@@ -1,0 +1,51 @@
+﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md). Country scope.
+# Recomputes the terms, stores them as country variables (read by econ_bench) and reapplies the modifiers.
+# cwp_demog_trans is curve F's transition term T in whole percent (positive: rural premium; negative: transition cut).
+cwp_demog_update = {
+	set_variable = { name = cwp_demog_room value = cwp_demog_room_value }
+	set_variable = { name = cwp_demog_urban value = cwp_demog_urban_value }
+	set_variable = { name = cwp_demog_birth value = cwp_demog_birth_lever_value }
+	set_variable = { name = cwp_demog_trans value = cwp_demog_transition_value }
+	if = {
+		limit = { has_modifier = cwp_demog_transition_rural }
+		remove_modifier = cwp_demog_transition_rural
+	}
+	if = {
+		limit = { has_modifier = cwp_demog_transition_urban }
+		remove_modifier = cwp_demog_transition_urban
+	}
+	if = {
+		limit = { var:cwp_demog_trans > 0 }
+		add_modifier = { name = cwp_demog_transition_rural multiplier = var:cwp_demog_trans }
+	}
+	else_if = {
+		limit = { var:cwp_demog_trans < 0 }
+		set_variable = { name = cwp_demog_trans_cut value = var:cwp_demog_trans }
+		change_variable = { name = cwp_demog_trans_cut multiply = -1 }
+		add_modifier = { name = cwp_demog_transition_urban multiplier = var:cwp_demog_trans_cut }
+	}
+	if = {
+		limit = { has_modifier = cwp_demog_birth_lever }
+		remove_modifier = cwp_demog_birth_lever
+	}
+	if = {
+		limit = { var:cwp_demog_birth > 0 }
+		add_modifier = { name = cwp_demog_birth_lever multiplier = var:cwp_demog_birth }
+	}
+	if = {
+		limit = { has_modifier = cwp_demog_land_room }
+		remove_modifier = cwp_demog_land_room
+	}
+	if = {
+		limit = { has_modifier = cwp_demog_urban_density }
+		remove_modifier = cwp_demog_urban_density
+	}
+	if = {
+		limit = { var:cwp_demog_room > 0 }
+		add_modifier = { name = cwp_demog_land_room multiplier = var:cwp_demog_room }
+	}
+	if = {
+		limit = { var:cwp_demog_urban > 0 }
+		add_modifier = { name = cwp_demog_urban_density multiplier = var:cwp_demog_urban }
+	}
+}

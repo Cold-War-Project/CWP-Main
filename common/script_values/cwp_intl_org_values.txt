@@ -1,0 +1,102 @@
+﻿# Cold War Project: international organization template (script values)
+
+# Vote weight of one member, per organization. Country scope.
+# The UN General Assembly is one state, one vote.
+cwp_io_vote_weight_un = {
+	value = 1
+}
+
+# Economic weight, Arkady's GDP plus prestige rule, for weighted organizations
+# (the IMF's quota votes come in a later slice). Country scope.
+cwp_io_economic_weight = {
+	value = gdp
+	divide = 1000000
+	add = prestige
+	divide = 100
+	min = 1
+}
+
+# 1 while a resolution has passed, else 0. Drives scaling_modifiers_while_active on the UN JE,
+# so a resolution's effect follows membership: new members gain it, leavers lose it.
+cwp_un_human_rights_in_force = {
+	value = 0
+	if = {
+		limit = { global_var:cwp_io_un_human_rights_result ?= flag:passed }
+		value = 1
+	}
+}
+
+cwp_un_law_of_the_sea_in_force = {
+	value = 0
+	if = {
+		limit = { global_var:cwp_io_un_law_of_the_sea_result ?= flag:passed }
+		value = 1
+	}
+}
+
+# NATO: one member, one voice (decisions by consensus).
+cwp_io_vote_weight_nato = {
+	value = 1
+}
+
+# Founding conferences: one signatory, one signature.
+cwp_io_vote_weight_nato_conf = {
+	value = 1
+}
+
+cwp_io_vote_weight_wp_conf = {
+	value = 1
+}
+
+# Warsaw Pact: weighted by economic weight, so the leading member dominates.
+cwp_io_vote_weight_wp = {
+	value = cwp_io_economic_weight
+}
+
+# IMF: votes weighted by quota, approximated by economic weight (Arkady's GDP plus prestige),
+# plus the 250 basic votes every member had, as a floor.
+cwp_io_vote_weight_imf = {
+	value = cwp_io_economic_weight
+	add = 2.5
+}
+
+# Size of an IMF stand-by arrangement: 2% of the borrower's GDP, read in the borrower's scope, rounded to
+# two significant figures with the same ladder as cwp_cost_s (cwp_cost_values.txt; JE costs rule R2).
+cwp_imf_standby_raw = {
+	value = gdp
+	multiply = 0.02
+}
+
+cwp_imf_standby_amount = {
+	value = cwp_imf_standby_raw
+	if = {
+		limit = { cwp_imf_standby_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_imf_standby_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_imf_standby_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_imf_standby_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}

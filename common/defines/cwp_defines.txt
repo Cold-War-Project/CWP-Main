@@ -4,7 +4,35 @@
 	MAX_NUMBER_OF_AUTOSAVES = 12 	# The game will only keep the MAX_NUMBER_OF_AUTOSAVES latest autosaves.
 }
 
+NTechnology = {
+	TECH_AHEAD_OF_TIME_PENALTY_FACTOR = 0.1	# vanilla 0.25. CWP eras are decades, not vanilla's ~25 years, so one era ahead is 10 years, not 25; scaled 0.25 x 10/25 = 0.1. At 0.25 the AI paid several times the base cost for scattered far-ahead techs and fell about a decade behind by 1990 (observer run b66e35e3d, 1991 save).
+}
+
 NTravelNetwork = {
 	PAVED_ROAD_TECH = "modern_urbanism"												# Technology required for paved roads
 	PAVED_ROAD_MIN_INFRASTRUCTURE = 500.0										# Minimum infrastructure for paved roads
+}
+
+NEconomy = {
+	EMPLOYMENT_RESOURCE_DEPLETE_CHANCE = 0.0025	# vanilla 0.005. Mining rework (Jack, 2 Dec 2026): fossil fuels deplete about half as fast per employed level; mature basins get deplete_chance_mult 2.0 per resource block and Gulf super-giants 0.5 (map_data). FULLY_DISCOVERED_RESOURCE_DEPLETE_CHANCE_MULT stays at vanilla 1.0 (REVIEW M2)
+	COMPANY_PROSPERITY_EMPLOYED_LEVELS_MULTIPLIER = 10	# vanilla 1; 4 from 30 Nov 2026 (Jack), 10 from 4 Dec 2026 (coordinator, pending Jack's review; revert to 4 if rejected). Target prosperity per fully employed RAW building level: the term reaches its 50 cap (COMPANY_PROSPERITY_EMPLOYED_LEVELS_MAX, unchanged) at 5 levels, the minimum every company holds (COMPANY_MINIMUM_LEVELS_PER_HQ), so it no longer favours labour-heavy buildings after labour density
+	BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR = 0.85	# vanilla 0.67: buildings target this share of expected SoL when setting wages; labour-share companion to the automation rule (economy audit 2026-11-21, lever L1)
+}
+
+# Population curve (econ/population-curve, docs/agents/areas/population.md, "Curve F"). Vanilla's transition finishes at
+# SoL 25, which is mod-scale poverty (most of the poor world's peasants sit at SoL 20-26), so the base curve stops at
+# SoL 18 with continuous floors and the fertility transition is a dynamic modifier (cwp_demog_transition_*): births fall
+# only where a country is both urban against its farmland and past SoL 22. Only STABLE_SOL and the floors change; the
+# segment slopes are vanilla's (the 11 Dec slope probe read an overlaid intercept key, but none is set here), so the
+# base curve is vanilla's lines up to SoL 18, then flat: births 29.0 and deaths 11.0 per 1,000 a year (+1.8%/yr before
+# modifiers; vanilla +1.6% at SoL 18, +0.18% from SoL 25).
+NPops = {
+	POP_GROWTH_MIN_BIRTHRATE = 0.00242								# vanilla 0.0006: = vanilla's birth line at SoL 18 (0.0071 - 0.00026 x 18), so births are continuous
+	POP_GROWTH_MAX_BIRTHRATE = 0.0045								# = vanilla
+	POP_GROWTH_MIN_MORTALITY = 0.000919								# vanilla 0.00045: = vanilla's mortality line at SoL 18 (0.002125 - 0.000067 x 18), continuous
+	POP_GROWTH_MAX_MORTALITY = 0.0055								# = vanilla
+	POP_GROWTH_EQUILIBRIUM_SOL = 5									# = vanilla
+	POP_GROWTH_TRANSITION_SOL = 10									# = vanilla
+	POP_GROWTH_MAX_SOL = 15											# = vanilla (12 cut mortality at SoL 12-15 by 40%; POP-COLLAPSE 2026-12-11)
+	POP_GROWTH_STABLE_SOL = 18										# vanilla 25. Never above about 23 with vanilla's slopes: births reach 0 at SoL 27.3 (POP-COLLAPSE 2026-12-11)
 }

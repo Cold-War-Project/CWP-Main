@@ -1,0 +1,133 @@
+﻿namespace = cwp_mena_reform
+
+# Cold War Project: reform from above (je_cwp_mena_reform). Both events fire from the JE's monthly pulse.
+
+# The landowners resist the land reform.
+cwp_mena_reform.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_mena_reform.1.t
+	desc = cwp_mena_reform.1.d
+	flavor = cwp_mena_reform.1.f
+
+	event_image = {
+		video = "southamerica_aristocrats"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_mena_reform
+		NOT = { has_variable = cwp_mena_reform_stage_land_var }
+		exists = ig:ig_landowners
+		exists = ig:ig_rural_folk
+	}
+
+	immediate = {
+		ig:ig_landowners = { save_scope_as = landowners_ig }
+		ig:ig_rural_folk = { save_scope_as = rural_folk_ig }
+	}
+
+	cooldown = { days = long_modifier_time }
+
+	# Concede: postpone the redistribution of the estates.
+	option = {
+		name = cwp_mena_reform.1.a
+		default_option = yes
+		scope:landowners_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:rural_folk_ig = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:landowners_ig = { is_in_government = yes } }
+				add = 2
+			}
+		}
+	}
+	# Override them: the crown's decree stands.
+	option = {
+		name = cwp_mena_reform.1.b
+		scope:landowners_ig = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		scope:rural_folk_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	# Buy the estates with state bonds.
+	option = {
+		name = cwp_mena_reform.1.c
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		scope:rural_folk_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0
+			}
+		}
+	}
+}
+
+# The clergy oppose the program.
+cwp_mena_reform.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_mena_reform.2.t
+	desc = cwp_mena_reform.2.d
+	flavor = cwp_mena_reform.2.f
+
+	event_image = {
+		video = "unspecific_ruler_speaking_to_people"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_mena_reform
+		exists = ig:ig_devout
+		exists = ig:ig_intelligentsia
+		OR = {
+			has_variable = cwp_mena_reform_stage_suffrage_var
+			has_variable = cwp_mena_reform_stage_literacy_var
+			has_variable = cwp_mena_reform_referendum_var
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = devout_ig }
+		ig:ig_intelligentsia = { save_scope_as = intelligentsia_ig }
+	}
+
+	cooldown = { days = long_modifier_time }
+
+	# Conciliate the clergy.
+	option = {
+		name = cwp_mena_reform.2.a
+		default_option = yes
+		scope:devout_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:intelligentsia_ig = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	# Confront them.
+	option = {
+		name = cwp_mena_reform.2.b
+		scope:devout_ig = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		scope:intelligentsia_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:devout_ig = { is_powerful = yes } }
+				add = -1
+			}
+		}
+	}
+}

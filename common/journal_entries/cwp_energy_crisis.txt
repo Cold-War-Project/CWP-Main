@@ -1,0 +1,181 @@
+﻿# Cold War Project: the energy crisis. A generic situation for any country whose market pays far more than the
+# base price for refined fuel. Nothing is scheduled. There is no bar: the crisis is the fuel price in our own market,
+# and each outcome is a list of conditions the player can see and work toward.
+
+je_cwp_energy_crisis = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_ec_candidate_tt
+			cwp_ec_is_candidate = yes
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ec_candidate_tt
+			cwp_ec_is_candidate = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_ec_months value = 0 }
+		set_variable = { name = cwp_ec_eased_months value = 0 }
+		trigger_event = { id = cwp_ec.1 popup = yes }
+	}
+
+	scripted_button = cwp_ec_stage_power_button
+	scripted_button = cwp_ec_stage_refining_button
+	scripted_button = cwp_ec_stage_demand_button
+	scripted_button = cwp_ec_conservation_button
+	scripted_button = cwp_ec_rationing_button
+	scripted_button = cwp_ec_price_controls_button
+	scripted_button = cwp_ec_diversify_button
+	scripted_button = cwp_ec_declare_independence_button
+
+	on_monthly_pulse = {
+		effect = {
+			change_variable = { name = cwp_ec_months add = 1 }
+			# Standing measures end with the crisis (cwp_ec_conclude), in default or by the player, never on the fuel
+			# price they move. Events skip their own timed conservation and price-controls modifiers while the stance holds.
+			if = {
+				limit = { has_variable = cwp_stance_ec_price_controls }
+				if = {
+					limit = { in_default = no }
+					cwp_stance_renew_cost = { COST = cwp_ec_price_controls_cost TIER = cwp_cost_l }
+				}
+				else = { cwp_ec_price_controls_stance_end = yes }
+			}
+			if = {
+				limit = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
+				set_variable = { name = cwp_ec_eased_months value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_ec_eased_months add = 1 }
+			}
+		}
+		random_events = {
+			100 = 0
+			10 = cwp_ec.2
+			10 = cwp_ec.3
+			10 = cwp_ec.4
+			10 = cwp_ec.5
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_energy_crisis_status_severe
+				trigger = { cwp_ec_fuel_pricier = { PCT = 1 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_energy_crisis_status_high
+				trigger = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
+			}
+			desc = je_cwp_energy_crisis_status_easing
+		}
+	}
+
+	# Fuel prices fall back toward normal.
+	outcome = {
+		header = je_cwp_energy_crisis_over_header
+		effect_header = je_cwp_energy_crisis_over_effect_header
+		conclusion_desc = je_cwp_energy_crisis_over_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ec_price_normal_tt
+				NOT = { cwp_ec_fuel_pricier = { PCT = 0.2 } }
+			}
+		}
+		effect = {
+			cwp_ec_conclude = yes
+			trigger_event = { id = cwp_ec.20 popup = yes }
+		}
+	}
+
+	# Fuel is still dear, but the crisis level has passed for two years: the economy has adapted.
+	outcome = {
+		header = je_cwp_energy_crisis_adapted_header
+		effect_header = je_cwp_energy_crisis_adapted_effect_header
+		conclusion_desc = je_cwp_energy_crisis_adapted_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ec_adapted_tt
+				has_variable = cwp_ec_eased_months
+				var:cwp_ec_eased_months >= 24
+			}
+		}
+		effect = {
+			cwp_ec_conclude = yes
+			trigger_event = { id = cwp_ec.20 popup = yes }
+		}
+	}
+
+	# Mission complete: the programme is built and the government declares the country free of the oil shock.
+	outcome = {
+		header = je_cwp_energy_crisis_independence_header
+		effect_header = je_cwp_energy_crisis_independence_effect_header
+		conclusion_desc = je_cwp_energy_crisis_independence_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ec_independence_declared_tt
+				has_variable = cwp_ec_independence_declared_var
+			}
+		}
+		effect = {
+			remove_variable = cwp_ec_independence_declared_var
+			add_modifier = {
+				name = cwp_ec_energy_diversified
+				years = 10
+			}
+			cwp_ec_conclude = yes
+			trigger_event = { id = cwp_ec.22 popup = yes }
+		}
+	}
+
+	# Fuel riots: a year into the crisis, fuel at twice its price, a government that has lost the public's trust,
+	# and nothing shielding consumers.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_energy_crisis_riots_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ec_year_of_crisis_tt
+				has_variable = cwp_ec_months
+				var:cwp_ec_months >= 12
+			}
+			custom_tooltip = {
+				text = cwp_ec_price_doubled_tt
+				cwp_ec_fuel_pricier = { PCT = 1 }
+			}
+			government_legitimacy < 50
+			custom_tooltip = {
+				text = cwp_ec_no_price_controls_tt
+				NOT = { has_modifier = cwp_ec_price_controls }
+			}
+		}
+		effect = {
+			cwp_ec_conclude = yes
+			add_modifier = {
+				name = cwp_ec_fuel_riots
+				years = 3
+			}
+			trigger_event = { id = cwp_ec.21 popup = yes }
+		}
+	}
+
+	weight = 800
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

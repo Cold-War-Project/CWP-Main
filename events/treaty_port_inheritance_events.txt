@@ -1,4 +1,5 @@
 ﻿namespace = treaty_port_inheritance_events
+# Cold War Project: same-name overwrite of the vanilla file; changes marked "# CWP:".
 
 # Fired when a country inherits the treaty ports a defeated host had ceded to a foreign power (won revolution, annexation, conquest)
 # Root = New host country
@@ -6,7 +7,7 @@
 treaty_port_inheritance_events.1 = {
 	type = country_event
 	event_image = {
-		video = "asia_westerners_arriving"
+		video = "unspecific_signed_contract" # CWP: was asia_westerners_arriving
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -21,12 +22,31 @@ treaty_port_inheritance_events.1 = {
 
 	immediate = {
 		save_scope_as = new_host
+		scope:target_country = {
+			random_scope_state = {
+				limit = {
+					is_treaty_port = yes
+					state_region = {
+						any_scope_state = { owner = root }
+					}
+				}
+				save_scope_as = inherited_treaty_port
+			}
+		}
 	}
 
 	# Honor the inherited treaty
 	option = {
 		name = treaty_port_inheritance_events.1.a
 		default_option = yes
+		if = {
+			limit = { exists = scope:inherited_treaty_port }
+			custom_tooltip = treaty_port_inheritance_events.1.a_tt
+		}
+		change_relations = {
+			country = scope:target_country
+			value = 30
+		}
 		hidden_effect = {
 			scope:target_country = {
 				trigger_event = { id = treaty_port_inheritance_events.2 }
@@ -49,10 +69,20 @@ treaty_port_inheritance_events.1 = {
 		}
 	}
 
-	# Renege: void the treaty and reclaim the ports
+	# Renege: void the treaty, the foreign power keeps the port provinces as ordinary territory
 	option = {
 		name = treaty_port_inheritance_events.1.b
 		renege_treaty_ports_with = scope:target_country
+		scope:target_country = {
+			change_relations = {
+				country = root
+				value = -50
+			}
+			create_diplomatic_catalyst = {
+				type = catalyst_event_negative
+				target = root
+			}
+		}
 		hidden_effect = {
 			scope:target_country = {
 				# Remember who reneged on us so our colonial AI is keen to retake the ports by force
@@ -84,7 +114,7 @@ treaty_port_inheritance_events.1 = {
 treaty_port_inheritance_events.2 = {
 	type = country_event
 	event_image = {
-		video = "asia_westerners_arriving"
+		video = "unspecific_signed_contract" # CWP: was asia_westerners_arriving
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -109,7 +139,7 @@ treaty_port_inheritance_events.2 = {
 treaty_port_inheritance_events.3 = {
 	type = country_event
 	event_image = {
-		video = "asia_westerners_arriving"
+		video = "unspecific_signed_contract" # CWP: was asia_westerners_arriving
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"

@@ -1,0 +1,84 @@
+﻿# Cold War Project: AI behaviour hooks (docs/agents/areas/ai.md). Chained into the code on_action, so no shared file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_ai_monthly cwp_ai_monthly_all cwp_ai_ptw_player_monthly }
+}
+
+cwp_ai_monthly = {
+	trigger = { is_ai = yes }
+	effect = {
+		cwp_ai_construction_backstop = yes
+		cwp_ai_command_construction_backstop = yes
+		cwp_ai_institution_austerity = yes
+		cwp_ai_authority_austerity = yes
+		cwp_ai_tax_relief = yes
+		cwp_ai_planned_economy = yes
+		cwp_ai_motives_update = yes
+	}
+}
+
+# Rivals play to win (docs/agents/areas/ai.md item 26): each player rebuilds its threat list.
+cwp_ai_ptw_player_monthly = {
+	trigger = { cwp_ai_counts_as_player = yes }
+	effect = { cwp_ai_ptw_update = yes }
+}
+
+on_yearly_pulse_state = {
+	on_actions = { cwp_ai_yearly_state }
+}
+
+cwp_ai_yearly_state = {
+	effect = {
+		cwp_construction_workforce_update = yes
+		cwp_ai_empty_building_cleanup = yes
+	}
+}
+
+cwp_ai_monthly_all = {
+	effect = {
+		cwp_ai_superpower_bloc_update = yes
+		cwp_garrison_subsidy_update = yes
+		cwp_ai_proxy_log = yes
+	}
+}
+
+# Cold War camps start cohesive. Bloc cohesion begins near 0 at game start whatever history sets (an
+# add_cohesion_number in history/power_blocs was reset) and climbs 1 a week, so in March 1946, when the
+# 6-month join lock from the 1945.9.2 founding runs out, it is still under 20. Below 20 the stay check
+# (invite_to_power_bloc accept_score) counts cohesion about x8 (~ -200 net), and members walk out.
+# Applies to the same blocs as cwp_superpower_bloc. Fires once, after the lobby.
+on_game_started_after_lobby = {
+	on_actions = { cwp_ai_cold_war_blocs_start }
+}
+
+cwp_ai_cold_war_blocs_start = {
+	effect = {
+		cwp_ai_proxy_log_init = yes
+		every_country = {
+			limit = {
+				is_power_bloc_leader = yes
+				country_rank >= rank_value:great_power
+				power_bloc ?= { NOT = { has_identity = identity:identity_sovereign_empire } }
+			}
+			save_scope_as = cwp_sp_leader
+			if = {
+				limit = {
+					any_country = {
+						is_power_bloc_leader = yes
+						NOT = { this = scope:cwp_sp_leader }
+						OR = {
+							has_diplomatic_pact = { who = scope:cwp_sp_leader type = rivalry }
+							scope:cwp_sp_leader = { has_diplomatic_pact = { who = prev type = rivalry } }
+						}
+					}
+				}
+				power_bloc = { add_cohesion_number = 50 }
+			}
+		}
+		# Grant cwp_superpower_bloc at once too: the monthly pulse can land weeks in, and Italy left on
+		# 1946.1.4 before the bloc had its stay bonus.
+		every_country = {
+			cwp_ai_superpower_bloc_update = yes
+		}
+	}
+}

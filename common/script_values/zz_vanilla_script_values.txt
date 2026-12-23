@@ -1,0 +1,4359 @@
+﻿# Base game script values that needed fixing for the mod
+# CWP exception MR-1 (re-diff note): REPLACE:liberty_desire_weekly_change carries two CWP edits to vanilla's logic,
+# both marked "CWP MR-1": the two shared-primary-culture branches skip a subject with cwp_mr_organized (colonial
+# minority rule, docs/agents/areas/minority-rule.md), and a block before the slave-revolt term adds
+# LIBERTY_DESIRE_MINORITY_RULE and LIBERTY_DESIRE_MINORITY_RULE_MOVEMENT. Keep them when re-copying from vanilla.
+REPLACE:ai_power_bloc_identity_score = {
+	if = { ### Trade League
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_trade_league } }
+		if = { ### Isolationism
+			limit = { modifier:country_disallow_trade_bool = yes }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE"
+				value = -200
+			}
+		}
+		
+		if = { ### Trade: increase with mutual trade value
+			limit = { "mutual_trade_value_with_country(scope:actor)" > 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+				value = "mutual_trade_value_with_country(scope:actor)"
+				multiply = 50000
+				divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+					value = gdp
+					max = scope:actor.gdp # We use whichever GDP is smaller
+					min = 1000000
+				}
+				max = 50
+			}
+		}
+		
+		if = { ### Economic Dependence: increase if high, decrease if low
+			limit = { "economic_dependence(scope:actor)" > 1 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:actor)"
+				subtract = 1
+				multiply = 25
+				max = 50
+			}
+		}
+		else_if = {
+			limit = { "economic_dependence(scope:actor)" < 1 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:actor)"
+				subtract = 1
+				multiply = 50
+				min = -50
+			}
+		}
+	}
+	else_if = { ### Sovereign Empire
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_sovereign_empire } }
+		if = { ### Anti-Imperialism
+			limit = { has_strategy = ai_strategy_anti_imperialism }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ANTI_IMPERIALISM"
+				value = -200
+			}
+		}
+		
+		if = { ### Doesn't need the protection
+			limit = { has_powerful_protectors = { ACTOR_SCOPE = scope:actor } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_POWERFUL_PROTECTORS_THEM"
+				value = -50
+			}
+		}
+	}
+	else_if = { ### Ideological Union
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_ideological_union } }
+		if = { ### Strong weight for ideological opinion
+			limit = { "ai_ideological_opinion(scope:actor)" > 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+				value = "ai_ideological_opinion(scope:actor)"
+				multiply = 0.5
+				max = 50
+			}
+		}
+		else_if = {
+			limit = { "ai_ideological_opinion(scope:actor)" < 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+				value = "ai_ideological_opinion(scope:actor)"
+				multiply = 0.5
+				min = -50
+			}
+		}
+		
+		if = { ### Bonus for ai strategy 'maintain balance of power'
+			limit = { has_strategy = ai_strategy_maintain_power_balance }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MAINTAIN_POWER_BALANCE"
+				value = 50
+			}
+		}
+		
+		if = { ### Bonus for ai strategy 'world revolution'
+			limit = { has_strategy = ai_strategy_international_socialism }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_WORLD_REVOLUTION"
+				value = 50
+			}
+		}
+	}
+	else_if = { ### Military Treaty
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_military_treaty_organization } }
+		if = { ### Big penalty for national militia law
+			limit = { has_law_or_variant = law_type:law_national_militia }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_NATIONAL_MILITIA"
+				value = -100
+			}
+		}
+		
+		if = { ### Bonus for territorial expansion strategy
+			limit = { has_strategy = ai_strategy_territorial_expansion }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_TERRITORIAL_EXPANSION"
+				value = 50
+			}
+		}
+		
+		if = { ### Military spending
+			limit = {
+				OR = {
+					military_expenses_share < 0.25
+					military_expenses < 2000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -50
+			}
+		}
+		else_if = {
+			limit = {
+				military_expenses_share > 0.3
+				military_expenses > 5000
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 50
+			}
+		}
+	}
+	else_if = { ### Religious homogeneity
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_religious } }
+		if = { ### Same religion
+			limit = { religion = scope:actor.religion }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 50
+			}
+		}
+		else = {
+			if = { ### If you share a religious discrimination trait
+				limit = { religion = { shares_heritage_trait_with_state_religion = scope:actor } }
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -25
+				}
+			}
+			else = { ### Different religion
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -50
+				}
+			}
+		}
+	}
+	else_if = { ### Cultural homogeneity
+		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_cultural } }
+		if = { ### Same religion
+			limit = { any_primary_culture = { is_primary_culture_of = scope:actor } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_CULTURE"
+				value = 50
+			}
+		}
+		else_if = { ### If you share a cultural discrimination trait
+			limit = { any_primary_culture = { shares_language_trait_with_any_primary_culture = ROOT } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_CULTURAL_ACCEPTANCE"
+				value = 50
+			}
+		}
+		else_if = { ### If you share a cultural discrimination trait
+			limit = { any_primary_culture = { shares_language_trait_group_with_any_primary_culture = ROOT } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_CULTURAL_ACCEPTANCE"
+				value = 0
+			}
+		}
+		else_if = { ### If you share a cultural discrimination trait
+			limit = { any_primary_culture = { scope:actor = { "cultural_acceptance_base(prev)" >= 40 } } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_CULTURE"
+				value = -50
+			}
+		}
+		else = { ### Different culture
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_CULTURE"
+				value = -100
+			}
+		}
+	}
+}
+
+REPLACE:ai_power_bloc_identity_score_treaties = {
+	if = { ### Trade League
+		limit = { scope:target_country.power_bloc ?= { has_identity = identity:identity_trade_league } }
+		if = { ### Isolationism
+			limit = { modifier:country_disallow_trade_bool = yes }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE"
+				value = -200
+			}
+		}
+		
+		if = { ### Trade: increase with mutual trade value
+			limit = { "mutual_trade_value_with_country(scope:target_country)" > 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+				value = "mutual_trade_value_with_country(scope:target_country)"
+				multiply = 50000
+				divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+					value = gdp
+					max = scope:target_country.gdp # We use whichever GDP is smaller
+					min = 1000000
+				}
+				max = 10
+			}
+		}
+		
+		if = { ### Economic Dependence: increase if high, decrease if low
+			limit = { "economic_dependence(scope:target_country)" > 1 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:target_country)"
+				subtract = 1
+				multiply = 25
+				max = 10
+			}
+		}
+		else_if = {
+			limit = { "economic_dependence(scope:target_country)" < 1 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:target_country)"
+				subtract = 1
+				multiply = 50
+				min = -25
+			}
+		}
+	}
+	else_if = { ### Sovereign Empire
+		limit = { scope:target_country.power_bloc ?= { has_identity = identity:identity_sovereign_empire } }
+		if = { ### Anti-Imperialism
+			limit = { has_strategy = ai_strategy_anti_imperialism }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ANTI_IMPERIALISM"
+				value = -200
+			}
+		}
+		
+		if = { ### Doesn't need the protection
+			limit = { has_powerful_protectors = { ACTOR_SCOPE = scope:target_country } }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_POWERFUL_PROTECTORS_THEM"
+				value = -50
+			}
+		}
+	}
+	else_if = { ### Ideological Union
+		limit = { scope:target_country.power_bloc ?= { has_identity = identity:identity_ideological_union } }
+		if = { ### Strong weight for ideological opinion
+			limit = { "ai_ideological_opinion(scope:target_country)" > 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.5
+				max = 25
+			}
+		}
+		else_if = {
+			limit = { "ai_ideological_opinion(scope:target_country)" < 0 }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.5
+				min = -25
+			}
+		}
+		
+		if = { ### Bonus for ai strategy 'maintain balance of power'
+			limit = { has_strategy = ai_strategy_maintain_power_balance }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MAINTAIN_POWER_BALANCE"
+				value = 25
+			}
+		}
+		
+		if = { ### Bonus for ai strategy 'world revolution'
+			limit = { has_strategy = ai_strategy_international_socialism }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_WORLD_REVOLUTION"
+				value = 25
+			}
+		}
+	}
+	else_if = { ### Military Treaty
+		limit = { scope:target_country.power_bloc ?= { has_identity = identity:identity_military_treaty_organization } }
+		if = { ### Big penalty for national militia law
+			limit = { has_law_or_variant = law_type:law_national_militia }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_NATIONAL_MILITIA"
+				value = -100
+			}
+		}
+
+		if = { ### Bonus for territorial expansion strategy
+			limit = { has_strategy = ai_strategy_territorial_expansion }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_TERRITORIAL_EXPANSION"
+				value = 25
+			}
+		}
+
+		if = { ### Military spending
+			limit = {
+				OR = {
+					military_expenses_share < 0.25
+					military_expenses < 2000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -25
+			}
+		}
+		else_if = {
+			limit = {
+				military_expenses_share > 0.3
+				military_expenses > 5000
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 25
+			}
+		}
+	}
+	else_if = { ### Religious homogeneity
+		limit = { scope:target_country.power_bloc ?= { has_identity = identity:identity_religious } }
+		if = { ### Same religion
+			limit = { religion = scope:target_country.religion }
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 25
+			}
+		}
+		else = {
+			if = { ### If you share a religious discrimination trait
+				limit = { religion = { shares_heritage_trait_with_state_religion = scope:target_country } }
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -10
+				}
+			}
+			else = { ### Different religion
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -25
+				}
+			}
+		}
+	}
+}
+
+REPLACE:average_italian_fervor = {
+    value = 0
+}
+
+REPLACE:base_impose_law_weight= {
+	value = 0.01
+
+	# Impose law is a fairly hostile act, AIs should use it mostly when angry at a subject
+	if = {
+		limit = {
+			has_attitude = {
+				who = scope:target_country
+				attitude = domineering
+			}
+		}
+		multiply = 0.5
+	}
+
+	# Non ideological unions make less use of this
+	if = {
+		limit = { NOT = { power_bloc ?= { has_identity = identity:identity_ideological_union } } }
+		multiply = 0.5
+	}
+
+	# Less likely to do this to subjects unless LD is low
+	if = {
+		limit = {
+			scope:target_country = {
+				is_subject = yes
+				liberty_desire > 25
+			}
+		}
+		multiply = 0.5
+	}
+
+	# Shouldn't care much about meddling in really tiny countries
+	if = {
+		limit = { scope:target_country = { gdp < 100000 } }
+		multiply = 0.25
+	}
+	else_if = {
+		limit = { scope:target_country = { gdp < 250000 } }
+		multiply = 0.5
+	}
+	else_if = {
+		limit = { scope:target_country = { gdp < 500000 } }
+		multiply = 0.75
+	}
+
+	# Impact of AI strategies
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_anti_imperialism
+				has_strategy = ai_strategy_maintain_power_balance
+			}
+		}
+		multiply = 2
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_armed_isolationism
+			}
+		}
+		multiply = 0.5
+	}
+}
+
+REPLACE:building_group_levels_to_increase_value = { #requires scope:ig, building group saved as variable ontop of it. Building groups must match exactly
+	save_temporary_scope_as = ig_for_calc
+	if = {
+		limit = { exists = var:promised_building_group }
+		add = { #minimum expected to build
+			if = { #things that cost 800
+				limit = {
+					var:promised_building_group = {
+						OR = {
+							this = bg:bg_heavy_industry
+							this = bg:bg_private_infrastructure
+							this = bg:bg_infrastructure
+						}
+					}
+				}
+				add = 1
+			}
+			else_if = { #things that cost 600
+				limit = { var:promised_building_group = { this = bg:bg_light_industry } }
+				add = 1.35
+			}
+			else_if = { #things that cost 400
+				limit = {
+					var:promised_building_group = {
+						OR = {
+							this = bg:bg_technology
+							this = bg:bg_arts
+						}
+					}
+				}
+				add = 2
+			}
+			else_if = { #things that cost 200
+				limit = {
+					var:promised_building_group = {
+						OR = {
+							this = bg:bg_agriculture
+							this = bg:bg_plantations
+							this = bg:bg_fishing
+							this = bg:bg_logging
+						}
+					}
+				}
+				add = 4
+			}
+			else_if = { #things that cost 100
+				limit = {
+					var:promised_building_group = {
+						OR = {
+							this = bg:bg_trade
+							this = bg:bg_bureaucracy
+						}
+					}
+				}
+				add = 8
+			}
+			else = { #backup
+				add = 3
+			}
+		}
+		multiply = building_scaler
+		min = 1
+		multiply = scope:ig_for_calc.var:promise_quest_degree
+		round = 1
+		add = "owner.country_has_building_group_levels(scope:ig_for_calc.var:promised_building_group)"
+	}
+	else = { #if you see this number we know exactly where the bug is
+		value = 88888888
+	}
+}
+
+REPLACE:cultural_community_creation_weight = {
+	# Conditions that block
+	if = {
+		limit = {
+			OR = {
+				devastation >= 0.5
+				turmoil >= 0.6
+				is_isolated_from_market = yes
+			}
+		}
+		add = 0
+	}
+	else = {
+		add = 0.001
+
+		# Conditions that add
+		if = {
+			limit = { has_port_state = yes }
+			add = 0.001
+		}
+
+		if = {
+			limit = { has_decree = decree_greener_grass_campaign }
+			add = 0.005
+		}
+
+		if = {
+			limit = { on_river = yes }
+			add = 0.001
+		}
+
+		if = {
+			limit = { is_coastal = yes }
+			add = 0.001
+		}
+
+		if = {
+			limit = { is_under_colonization = yes }
+			add = 0.005
+		}
+
+		if = {
+			limit = { free_arable_land > 20 }
+			add = 0.001
+		}
+
+		if = {
+			limit = { root = { has_building = building_trade_center } }
+			add = 0.001
+		}
+
+		# Positive Conditions that Multiply
+		if = {
+			limit = { is_capital = yes }
+			multiply = 1.1
+		}
+
+		if = {
+			limit = { owner = { country_has_primary_culture = scope:culture } }
+			multiply = 2.5
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_state_trait = state_trait_natural_harbors
+					has_state_trait = state_trait_good_soils
+					has_state_trait = state_trait_london_docklands
+					has_state_trait = state_trait_new_york_harbor
+					has_state_trait = state_trait_halifax_harbor
+					has_state_trait = state_trait_newark_harbor
+				}
+
+			}
+			multiply = 1.2
+		}
+
+		# Negative Conditions that multiply
+		if = {
+			limit = { has_decree = decree_violent_suppression }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { devastation >= 0.2 }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { turmoil >= 0.3 }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { state_unemployment_rate >= 0.1 }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { owner = { is_at_war = yes } }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { state_has_goods_shortage = yes }
+			multiply = 0.8
+		}
+
+		multiply = market_access
+
+		if = {
+			limit = { is_in_revolt = yes }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = {
+				is_slave_state = yes
+				scope:culture = { NOT = { shares_heritage_trait_group_with_any_primary_culture = root.owner } }
+			}
+			multiply = 0.1
+		}
+
+		if = {
+			limit = {
+				has_state_trait = state_trait_malaria
+				root.owner = { NOT = { has_technology_researched = antibiotics } }
+			}
+			multiply = 0.5
+		}
+
+		if = {
+			limit = {
+				has_state_trait = state_trait_severe_malaria
+				root.owner = { NOT = { has_technology_researched = antibiotics } }
+			}
+			multiply = 0.3
+		}
+
+		if = {
+			limit = { root.owner = { cultural_acceptance_base = { target = scope:culture value < acceptance_status_2 } } }
+			multiply = 0.1
+		}
+		else_if = {
+			limit = { root.owner = { cultural_acceptance_base = { target = scope:culture value < acceptance_status_3 } } }
+			multiply = 0.3
+		}
+		else_if = {
+			limit = { root.owner = { cultural_acceptance_base = { target = scope:culture value < acceptance_status_4 } } }
+			multiply = 0.5
+		}
+		else_if = {
+			limit = { root.owner = { cultural_acceptance_base = { target = scope:culture value < acceptance_status_5 } } }
+			multiply = 0.7
+		}
+
+		if = {
+			limit = { num_cultural_communities >=5 }
+			multiply = 0.5
+		}
+
+		if = {
+			limit = { num_cultural_communities >=10 }
+			multiply = 0.2
+		}
+
+		if = {
+			limit = { num_cultural_communities >=15 }
+			multiply = 0.1
+		}
+	}
+
+	# Bounds:
+	max = define:NPops|CULTURAL_COMMUNITY_MAX_PER_MONTH_CHANCE
+	min = 0
+}
+
+REPLACE:eagle_burger_freedom_index = {
+	value = 1
+
+	multiply = {
+		value = country_urbanization_rate
+		multiply = 4
+		max = 1
+		min = 0.05
+	}
+
+	multiply = {
+		value = literacy_rate
+		multiply = 2
+		max = 1
+		min = 0.05
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_elected_bureaucrats
+				always = no
+			}
+		}
+		multiply = 1.10
+	}
+	
+	if = {
+		limit = { any_active_law = { has_amendment = amendment_type:amendment_american_second_amendment } }
+		multiply = 1.01
+	}
+	
+	min = 0
+	max = 1
+}
+
+REPLACE:flagship_score_for_ship = {
+	# More powerful ships should have higher scoring flagships
+	add = {
+		value = power_projection
+		divide = 10 # 1 point per 10 power projection
+	}
+
+	# Capital ships should have higher scoring flagships
+	if = {
+		limit = { 
+			OR = {
+				ship_group = ship_group:ship_group_aviation_ships
+				ship_group = ship_group:ship_group_surface_combatants
+			}
+		}
+		add = 20
+	}
+
+	# Stickyness factor to keep the same flagship for a while
+	if = {
+		limit = { is_flagship = yes }
+		multiply = 1.5
+	}
+}
+
+REPLACE:free_dye_producing_arable_land = {
+	value = 0
+}
+
+REPLACE:free_opium_producing_arable_land = {
+	value = 0
+}
+
+REPLACE:front_battle_state_weight = {
+    value = 100000
+
+    if = {
+        limit = { scope:is_strategic_objective = yes }
+        add = 1000
+    }
+	else_if = {
+		limit = { scope:is_adjacent_to_strategic_objective = yes }
+        add = 100
+	}
+	else_if = {
+		limit = { exists = scope:distance_to_strategic_objective }
+		divide = scope:distance_to_strategic_objective
+	}
+	else_if = {
+		limit = { exists = scope:distance_to_closest_war_goal }
+		divide = scope:distance_to_closest_war_goal
+	}
+	
+	subtract = 100
+}
+
+REPLACE:ideology_anarchist_disfavoured_laws = {
+	# Laws that ideology_anarchist likes the least.
+	# Maximum value = 7
+	value = 0
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_ethnostate
+				has_law_or_variant = law_type:law_national_supremacy
+			}
+		}
+		add = 1
+	}
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_technocracy
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_autocracy
+			}
+		}
+		add = 1
+	}
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_interventionism
+				has_law_or_variant = law_type:law_traditionalism
+				has_law_or_variant = law_type:law_laissez_faire
+				has_law_or_variant = law_type:law_extraction_economy
+			}
+		}
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_peasant_levies }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_militarized_police }
+		add = 1
+	}
+	
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_monarchy
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_monarchy
+				has_law_or_variant = law_type:law_theocracy
+			}
+		}
+		add = 1
+	}
+}
+
+REPLACE:ideology_corporatist_leader_favoured_laws = {
+	# Laws that ideology_corporatist_leader likes the most.
+	# Maximum value = 5
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_monarchy
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_religious_schools
+				has_law_or_variant = law_type:law_public_schools
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_regulatory_bodies }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_wage_subsidies }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_corporatized_unions }
+		add = 1
+	}
+}
+
+REPLACE:ideology_fascist_favoured_laws = {
+	# Laws that ideology_fascist likes the most.
+	# Maximum value = 6
+	value = 0
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_single_party_state }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_ethnostate }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_mass_conscription }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_corporatized_unions }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_corporatized_unions }
+		add = 1
+	}
+}
+
+REPLACE:ideology_humanitarian_favoured_laws = {
+	# Laws that ideology_humanitarian likes the most.
+	# Maximum value = 6
+	value = 0
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_multicultural }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_national_guard }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_protected_speech }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_womens_suffrage }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_compulsory_primary_school }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_migration_controls }
+		add = 1
+	}
+}
+
+REPLACE:ideology_market_liberal_disfavoured_laws = {
+	# Laws that ideology_market_liberal likes the least.
+	# Maximum value = 6
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_cooperative_ownership
+				has_law_or_variant = law_type:law_command_economy
+				has_law_or_variant = law_type:law_industry_banned
+				has_law_or_variant = law_type:law_extraction_economy
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_compulsory_primary_school }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_isolationism }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_worker_protections }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_collectivized_agriculture }
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_combination_acts
+				has_law_or_variant = law_type:law_corporatized_unions
+			}
+		}
+		add = 1
+	}
+}
+
+REPLACE:ideology_radical_disfavoured_laws = {
+	# Laws that ideology_radical likes the least.
+	# Maximum value = 6
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_monarchy
+				has_law_or_variant = law_type:law_theocracy
+				has_law_or_variant = law_type:law_council_republic
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_anarchy
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_oligarchy
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_religious_schools
+				has_law_or_variant = law_type:law_no_schools
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_combination_acts }
+		add = 1
+	}
+}
+
+REPLACE:ideology_radical_favoured_laws = {
+	# Laws that ideology_radical likes the most.
+	# Maximum value = 6
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_presidential_republic
+				has_law_or_variant = law_type:law_parliamentary_republic
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_universal_suffrage }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_protected_speech }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_national_guard }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_public_schools }
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_right_to_associate
+				has_law_or_variant = law_type:law_anti_strike_laws
+			}
+		}
+		add = 1
+	}
+}
+
+REPLACE:ideology_reformer_disfavoured_laws = {
+	# Laws that ideology_reformer likes the least.
+	# Maximum value = 4
+	value = 0
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_multicultural
+				has_law_or_variant = law_type:law_ethnostate
+				has_law_or_variant = law_type:law_national_supremacy
+			}
+		}
+		add = 1
+	}
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_womens_suffrage
+				has_law_or_variant = law_type:law_no_womens_rights
+				has_law_or_variant = law_type:law_women_in_the_workplace
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_child_labor_allowed }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_combination_acts }
+		add = 1
+	}
+}
+
+REPLACE:ideology_traditionalist_favoured_laws = {
+	# Laws that ideology_traditionalist likes the most.
+	# Maximum value = 4
+	value = 0
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_womens_rights }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_state_religion }
+		add = 1
+	}
+	
+	if = {
+		limit = { has_law_or_variant = law_type:law_combination_acts }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_hindu_caste_enforced }
+		add = 1
+	}
+}
+
+REPLACE:ideology_traditionalist_minoritarian_favoured_laws = {
+	# Laws that ideology_traditionalist_minoritarian likes the most.
+	# Maximum value = 4
+	value = 0
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_womens_rights }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_total_separation }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_combination_acts }
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_hindu_caste_enforced }
+		add = 1
+	}
+}
+
+REPLACE:ideology_vanguardist_disfavoured_laws = {
+	# Laws that ideology_vanguardist likes the least.
+	# Maximum value = 6
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_monarchy
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_monarchy
+				has_law_or_variant = law_type:law_theocracy
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_census_voting
+				has_law_or_variant = law_type:law_wealth_voting
+				has_law_or_variant = law_type:law_landed_voting
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_laissez_faire
+				has_law_or_variant = law_type:law_industry_banned
+				has_law_or_variant = law_type:law_extraction_economy
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_free_trade }
+		add = 1
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_serfdom
+			}
+		}
+		add = 1
+	}
+	
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_combination_acts
+			}
+		}
+		add = 1
+	}
+}
+
+REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
+	add = {
+		value = 0.1
+		desc = "base_value"
+	}
+
+	if = {
+		limit = { root.second_country = { has_government_type = gov_chartered_company } }
+		add = {
+			value = -0.2
+			desc = "gov_chartered_company"
+		}
+	}
+
+	# Fervor and primary cultures
+	if = {
+		limit = {
+			root.second_country = { NOT = { has_law_or_variant = law_type:law_subjecthood } }
+			NOT = { root.second_country = { any_primary_culture = { is_primary_culture_of = root.first_country } } }
+		}
+		add = {
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_CULTURAL_FERVOUR"
+			value = root.second_country.country_fervor_primary_culture #grabs culture with highest fervor
+			subtract = 25
+			divide = 150
+			min = -0.10
+			max = 0.5
+		}
+	}
+	else_if = { #if shares primary culture and no others
+		limit = {
+			NOT = { root.second_country = { has_variable = cwp_mr_organized } } # CWP MR-1
+			root.second_country = {
+				any_primary_culture = {
+					percent = 1
+					is_primary_culture_of = root.first_country
+				}
+			}
+		}
+		add = { #extra for overlord culture's fervor. Note many overlord cultures do have high fervor because of literacy.
+			desc = "LIBERTY_DESIRE_SHARED_PRIMARY_CULTURE"
+			add = -0.05 #base for overlord having same culture
+			root.second_country = {
+				every_primary_culture = {
+					limit = { is_primary_culture_of = root.first_country }
+					add = culture_current_fervor
+					subtract = 25
+					divide = 150
+					divide = root.second_country.num_primary_cultures
+					multiply = -1
+					max = 0
+					min = -0.2
+				}
+			}
+		}
+	}
+	else_if = { #if shares primary culture and mix of others
+		limit = {
+			NOT = { root.second_country = { has_variable = cwp_mr_organized } } # CWP MR-1
+			root.second_country = { any_primary_culture = { is_primary_culture_of = root.first_country } }
+		}
+		add = {
+			desc = "LIBERTY_DESIRE_SHARED_PRIMARY_CULTURE_MIX"
+			add = { #extra for overlord culture's fervor. Note many overlord cultures do have high fervor because of literacy.
+				root.second_country = {
+					every_primary_culture = {
+						limit = { is_primary_culture_of = root.first_country }
+						add = culture_current_fervor
+						subtract = 25
+						divide = 150
+						divide = root.second_country.num_primary_cultures
+						multiply = -1
+						max = 0
+						min = -0.25
+					}
+
+					if = {
+						limit = { NOT = { has_law_or_variant = law_type:law_subjecthood } }
+						every_primary_culture = {
+							limit = { NOT = { is_primary_culture_of = root.first_country } }
+							add = culture_current_fervor
+							subtract = 25
+							divide = 150
+							divide = root.second_country.num_primary_cultures
+							min = 0
+							max = 0.50
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# CWP MR-1 (docs/agents/areas/minority-rule.md): a colonial administration under minority rule whose excluded
+	# communities have organized (cwp_mr_organized, set monthly by cwp_mr_monthly) gets no shared-culture loyalty
+	# (the two branches above) and instead a flat term plus the pressure of the excluded's movements.
+	if = {
+		limit = { root.second_country = { has_variable = cwp_mr_organized } }
+		add = {
+			desc = "LIBERTY_DESIRE_MINORITY_RULE"
+			value = 0.10
+		}
+		if = {
+			limit = {
+				root.second_country = {
+					has_variable = cwp_mr_pressure
+					var:cwp_mr_pressure > 0
+				}
+			}
+			add = {
+				desc = "LIBERTY_DESIRE_MINORITY_RULE_MOVEMENT"
+				root.second_country = {
+					add = var:cwp_mr_pressure
+				}
+				max = 0.25
+			}
+		}
+	}
+
+	#If there is a slave revolt movement, overlords' armies are useful.
+	if = {
+		limit = { root.second_country = { any_political_movement = { is_political_movement_type = movement_slave_revolt } } }
+		add = {
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SLAVE_REVOLT"
+			add = { #value will be negative, overlords help put down revolts
+				root.second_country = {
+					every_political_movement = {
+						limit = { is_political_movement_type = movement_slave_revolt }
+						add = this.political_movement_radicalism
+						multiply = 0.10
+						add = {
+							add = this.political_movement_support
+							multiply = 0.20
+						}
+					}
+				}
+			}
+			multiply = -1
+			min = -0.10
+		}
+	}
+
+	#Any Sovereignists in government
+	if = {
+		limit = {
+			root.second_country = {
+				any_scope_character = {
+					has_ideology = ideology:ideology_sovereignist_leader
+					OR = {
+						is_ruler_of_own_country = yes
+						AND = {
+							is_interest_group_leader = yes
+							interest_group ?= { is_in_government = yes }
+						}
+					}
+				}
+			}
+		}
+		add = {
+			add = 0.07
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SOVEREIGNIST_IN_GOV"
+		}
+	}
+
+	#relations
+	add = {
+		if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:hostile }
+			add = {
+				add = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_HOSTILE"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:cold }
+			add = {
+				add = 0.25
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_COLD"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:poor }
+			add = {
+				add = 0.10
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_POOR"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:cordial }
+			add = {
+				add = 0
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_NEUTRAL"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:friendly }
+			add = {
+				add = -0.1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_FRIENDLY"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:amicable }
+			add = {
+				add = -0.05
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_AMICABLE"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:cordial }
+			add = {
+				add = -0.025
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_CORDIAL"
+			}
+		}
+	}
+
+	#infamy
+	add = {
+		if = {
+			limit = { root.first_country.infamy >= infamy_threshold:pariah }
+			add = 2.0
+		}
+		else_if = {
+			limit = { root.first_country.infamy >= infamy_threshold:notorious }
+			add = 0.25
+		}
+		else_if = {
+			limit = { root.first_country.infamy >= infamy_threshold:infamous }
+			add = 0.1
+		}
+
+		desc = "concept_infamy"
+	}
+
+	#prestige
+	if = {
+		limit = { root.first_country.prestige < 1 }
+		add = {
+			add = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_PRESTIGE_POSITIVE"
+		}
+	}
+	else_if = {
+		limit = { root.second_country.prestige < 1 }
+		add = {
+			add = -0.10
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_PRESTIGE_NEGATIVE"
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = protectorate
+				is_diplomatic_action_type = tributary
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 1.5
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 150
+				min = 0.01
+				max = 0.05
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_1_5_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 1.5
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_1_5_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = personal_union
+				is_diplomatic_action_type = dominion
+				is_diplomatic_action_type = chartered_company
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 2.0
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 200
+				min = 0.01
+				max = 0.05
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_2_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 2.0
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_2_0_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = puppet
+				is_diplomatic_action_type = vassal
+				is_diplomatic_action_type = colony
+				is_diplomatic_action_type = crown_land
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 3
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 300
+				min = 0.01
+				max = 0.10
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_3_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 3
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_3_0_POSITIVE"
+			}
+		}
+	}
+
+	#army projection power
+	if = {
+		limit = { root.first_country.army_power_projection < 1 }
+		add = {
+			add = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_ARMY_POWER_PROJECTION_POSITIVE"
+		}
+	}
+	else_if = {
+		limit = { root.second_country.army_power_projection < 1 }
+		add = {
+			add = -0.25 #get an army
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_ARMY_POWER_PROJECTION_NEGATIVE"
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = protectorate
+				is_diplomatic_action_type = tributary
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					# determines the multiple of army_power_projection the overlord must have achieved in order for army_power_projection advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 5
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 100
+				min = 0.01
+				max = 0.10
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_5_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = { # same army power as overlord, will give +0.5, steps up towards that after having more than a fifth of overlords army power
+				add = root.second_country.army_power_projection
+				multiply = 5
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_5_0_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = dominion
+				is_diplomatic_action_type = personal_union
+				is_diplomatic_action_type = chartered_company
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 7.5
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 175
+				min = 0.01
+				max = 0.10
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_7_5_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.army_power_projection
+				multiply = 7.5
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_7_5_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = puppet
+				is_diplomatic_action_type = vassal
+				is_diplomatic_action_type = colony
+				is_diplomatic_action_type = crown_land
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 10
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 250
+				min = 0.01
+				max = 0.10
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.army_power_projection
+				multiply = 10
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_POSITIVE"
+			}
+		}
+	}
+
+	# overlord's overlord has a huge army, scales up to a great power alliance
+	if = {
+		limit = {
+			root.first_country = { is_subject = yes }
+			root.first_country.overlord.army_power_projection > 0
+			root.second_country.army_power_projection > 0
+		}
+		if = {
+			limit = {
+				root.first_country.overlord.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 10
+				}
+			}
+			add = {
+				add = root.first_country.overlord.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 250
+				min = 0.01
+				max = 0.10
+				multiply = -1
+				desc = "LIBERTY_DESIRE_OVERLORD_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_NEGATIVE"
+			}
+		}
+	}
+
+	# alliances and defensive pacts of first country (partially counters support independence). Negative.
+	first_country = {
+		add = {
+			if = { #alliances
+				limit = {
+					any_scope_treaty = {
+						binds = root.first_country
+						any_scope_article = { has_type = alliance }
+					}
+				}
+				add = {
+					every_scope_ally = {
+						limit = { country_rank >= rank_value:great_power }
+						add = 0.10
+					}
+					every_scope_ally = {
+						limit = { country_rank >= rank_value:major_power }
+						add = 0.05
+					}
+					every_scope_ally = {
+						limit = { country_rank >= rank_value:minor_power }
+						add = 0.03
+					}
+				}
+			}
+
+			if = {  #defensive pacts, try more performative way
+				limit = {
+					root.first_country = {
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = { has_type = defensive_pact }
+						}
+					}
+				}
+				every_country = {
+					limit = {
+						NOT = { this = root.first_country }
+						country_rank >= rank_value:great_power
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = { has_type = defensive_pact }
+						}
+					}
+					add = 0.05
+				}
+
+				every_country = {
+					limit = {
+						NOT = { this = root.first_country }
+						country_rank < rank_value:great_power
+						country_rank >= rank_value:major_power
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = { has_type = defensive_pact }
+						}
+					}
+					add = 0.03
+				}
+			}
+			desc = "LIBERTY_DESIRE_NEGATIVE_OVERLORD_ALLIANCES"
+			min = 0
+			max = 0.25
+			multiply = -1
+		}
+	}
+
+	#lobbies
+	second_country = {
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_pro_overlord
+					is_in_government = yes
+				}
+				subtract = ig_clout
+			}
+			divide = 2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRO_LOBBY_INTEREST_GROUP_IN_GOVERNMENT"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_pro_overlord
+					is_in_government = no
+				}
+				subtract = ig_clout
+			}
+			divide = 4
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRO_LOBBY_INTEREST_GROUP_IN_OPPOSITION"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_anti_overlord
+					is_in_government = yes
+				}
+				add = ig_clout
+			}
+			divide = 2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ANTI_LOBBY_INTEREST_GROUP_IN_GOVERNMENT"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_anti_overlord
+					is_in_government = no
+				}
+				add = ig_clout
+			}
+			divide = 4
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ANTI_LOBBY_INTEREST_GROUP_IN_OPPOSITION"
+		}
+	}
+
+	#economic dependence
+	if = {
+		limit = { "root.second_country.economic_dependence(root.first_country)" > 0 }
+		add = {
+			value = 1
+			subtract = "root.second_country.economic_dependence(root.first_country)"
+			divide = 10
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ECONOMIC_DEPENDENCE"
+		}
+	}
+	else = {
+		add = {
+			value = 1
+			subtract = "root.second_country.economic_dependence(root.first_country)"
+			divide = 3
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ECONOMIC_DEPENDENCE"
+		}
+	}
+
+	#economic dependence if in different markets
+	if = {
+		limit = {
+			root.second_country.market = root.first_country.market
+			root.second_country.capital = { is_isolated_from_market = yes }
+		}
+		add = {
+			value = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ISOLATED_FROM_MARKET"
+		}
+	}
+	else_if = {
+		limit = {
+			root.second_country.market = root.first_country.market
+			root.first_country.supply_network_strength < 1
+			root.second_country = { has_port_country = yes }
+			NOT = { root.second_country = { is_adjacent_to_country = root.first_country }}
+		}
+		add = {
+			value = 1
+			subtract = root.first_country.supply_network_strength
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_LOW_SUPPLY_NETWORK_STRENGTH"
+		}
+	}
+
+	#power bloc sacred civics effect
+	if = {
+		limit = {
+			root.first_country = {
+				is_in_power_bloc = yes
+				power_bloc = {
+					OR = {
+						has_principle = principle:principle_sacred_civics_2
+						has_principle = principle:principle_sacred_civics_3
+					}
+				}
+				religion = root.second_country.religion
+			}
+		}
+		 add = {
+		 	value = -0.1 desc =
+		 	"LIBERTY_DESIRE_WEEKLY_CHANGE_SACRED_CIVICS"
+		 }
+	}
+
+	#support independence boost. See pact for values. Scales by rank
+	add = {
+		value = root.second_country.liberty_desire_weekly_progress_from_support_independence
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_FROM_SUPPORTING_INDEPENDENCE"
+	}
+
+	#liberty desire modifiers on subject
+	add = {
+		value = root.second_country.modifier:country_liberty_desire_add
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_ADDS"
+	}
+
+	#liberty desire modifiers on overlord
+	add = {
+		value = root.first_country.modifier:country_liberty_desire_of_subjects_add
+		desc = "LIBERTY_SUBJECT_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_ADDS"
+	}
+
+	if = {
+		limit = { ROOT.first_country = { has_law_or_variant = law_type:law_isolationism } }
+		add = {
+            value = 0.2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_OVERLORD_ISOLATIONISM"
+		}
+	}
+
+	save_temporary_value_as = pre_scaling_value
+
+	#apply scaling
+	if = {
+		limit = {
+			scope:pre_scaling_value < 0
+			second_country = { liberty_desire < 50 }
+		}
+		multiply = {
+			add = second_country.liberty_desire
+			divide = 50
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SCALING_LOW"
+		}
+		max = -0.01
+	}
+	else_if = {
+		limit = {
+			scope:pre_scaling_value > 0
+			second_country = { liberty_desire > 50 }
+		}
+		multiply = {
+			add = 100
+			subtract = second_country.liberty_desire
+			divide = 50
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SCALING_HIGH"
+		}
+		min = 0.01
+	}
+
+	save_temporary_value_as = pre_mult_modifiers_value
+
+	multiply = {
+		value = 1
+
+		if = {
+			limit = { scope:pre_mult_modifiers_value > 0 }
+			add = root.second_country.modifier:country_liberty_desire_increase_mult
+		}
+		else_if = {
+			limit = { scope:pre_mult_modifiers_value < 0 }
+			add = root.second_country.modifier:country_liberty_desire_decrease_mult
+		}
+
+		min = 0
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_MULTS"
+	}
+
+	if = {
+		limit = {
+			root.second_country = {
+				has_truce_with = root.first_country
+				scope:pre_mult_modifiers_value > 0
+			}
+		}
+		multiply = {
+			value = 0.5
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_TRUCE"
+		}
+	}
+}
+
+REPLACE:metternich_agenda_value = {
+	value = 0
+}
+
+REPLACE:ship_mod_capital_doctrine = {
+	value = 1
+	#if = {
+	#	limit = {
+	#		OR = {
+	#			has_law = law_type:law_professional_navy
+	#			has_strategy = ai_strategy_maintain_power_balance
+	#		}
+	#	}
+	#	multiply = ship_mod_doctrine_boost
+	#}
+}
+
+REPLACE:ship_mod_jeune_ecole_doctrine = {
+	value = 1
+}
+
+REPLACE:ship_mod_merchant_navy_doctrine = {
+	value = 1
+}
+
+REPLACE:ship_mod_power_projection_doctrine = {
+	value = 1
+	#if = {
+	#	limit = {
+	#		OR = {
+	#			has_law = law_type:law_diplomatic_navy
+	#			has_strategy = ai_strategy_colonial_expansion
+	#			has_strategy = ai_strategy_economic_imperialism
+	#		}
+	#	}
+	#	multiply = ship_mod_doctrine_boost
+	#}
+}
+
+REPLACE:static_treaty_acceptance = {
+	value = 0
+
+	# We are doing this to be able to reuse loc across treaties and diplomatic actions
+	root = {
+		save_temporary_scope_as = target
+	}
+
+	scope:other_country = {
+		save_temporary_scope_as = actor
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_BASE"
+		value = -10
+	}
+
+	if = {
+		limit = { exists = scope:bad_faith_factor }
+		subtract = {
+			value = 10
+			add = {
+				value = scope:bad_faith_factor
+				multiply = 2
+			}
+			desc = "DIPLOMATIC_ACCEPTANCE_DEAL_IS_WORSE"
+		}
+	}
+
+	add = {
+		value = "scope:other_country.modifier:country_diplomatic_reputation_add"
+		desc = "DIPLOMATIC_REPUTATION_REASON"
+	}
+
+	subtract = {
+		desc = "DIPLOMATIC_ACCEPTANCE_BINDING_PERIOD"
+
+		if = {
+			limit = {
+				exists = scope:treaty_options.binding_period
+				scope:treaty_options.binding_period >= 18250
+			}
+			add = 25
+
+			add = {
+				value = scope:treaty_options.binding_period
+				min = 365
+				divide = 365
+				max = 150
+			}
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_ATTITUDE"
+		if = {
+			limit = {
+				OR = {
+					has_attitude = {
+						who = scope:other_country
+						attitude = genial
+					}
+					has_attitude = {
+						who = scope:other_country
+						attitude = conciliatory
+					}
+					has_attitude = {
+						who = scope:other_country
+						attitude = loyal
+					}
+				}
+			}
+			value = 20
+		}
+
+		if = {
+			limit = {
+				has_attitude = {
+					who = scope:other_country
+					attitude = cooperative
+				}
+				has_attitude = {
+					who = scope:other_country
+					attitude = protective
+				}
+			}
+			value = 10
+		}
+
+		if = {
+			limit = {
+				has_attitude = {
+					who = scope:other_country
+					attitude = cautious
+				}
+			}
+			value = -10
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_attitude = {
+						who = scope:other_country
+						attitude = antagonistic
+					}
+					has_attitude = {
+						who = scope:other_country
+						attitude = domineering
+					}
+					has_attitude = {
+						who = scope:other_country
+						attitude = belligerent
+					}
+					has_attitude = {
+						who = scope:other_country
+						attitude = rebellious
+					}
+				}
+			}
+			value = -50
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_RELATIONS"
+		if = {
+			limit = {
+				"relations(scope:other_country)" >= relations_threshold:amicable
+				"relations(scope:other_country)" < relations_threshold:friendly
+			}
+			value = 5
+		}
+
+		if = {
+			limit = { "relations(scope:other_country)" >= relations_threshold:friendly }
+			value = 10
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_INFAMY"
+		if = {
+			limit = {
+				"scope:other_country.infamy" >= infamy_threshold:infamous
+				"scope:other_country.infamy" < infamy_threshold:notorious
+			}
+			value = -10
+		}
+		
+		if = {
+			limit = {
+				"scope:other_country.infamy" >= infamy_threshold:notorious
+				"scope:other_country.infamy" < infamy_threshold:pariah
+			}
+			value = -25
+		}
+
+		if = {
+			limit = { "scope:other_country.infamy" >= infamy_threshold:pariah }
+			value = -50
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_RANK"
+		if = {
+			limit = { scope:other_country = { country_rank > root.country_rank } }
+			value = 10
+		}
+
+		if = {
+			limit = { scope:other_country = { country_rank < root.country_rank } }
+			value = -10
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_ARMY_STRENGTH"
+		if = {
+			limit = {
+				NOT = { exists = scope:is_treaty_active }
+				scope:other_country.army_power_projection > root.army_power_projection
+			}
+			value = {
+				add = "scope:other_country.ai_army_comparison(root)"
+				max = 20
+				min = -10
+			}
+
+			if = {
+				limit = { NOT = { has_strategic_land_adjacency = scope:other_country } }
+				max = 10
+			}
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_NAVY_STRENGTH"
+		if = {
+			limit = {
+				NOT = { exists = scope:is_treaty_active }
+				scope:other_country.naval_power_projection > root.naval_power_projection
+			}
+			value = {
+				add = "scope:other_country.ai_navy_comparison(root)"
+				max = 25
+				min = -15
+			}
+
+			if = {
+				limit = { NOT = { has_strategic_land_adjacency = scope:other_country } }
+				min = -100
+			}
+		}
+	}
+
+	if = {
+		limit = {
+			NOT = { exists = scope:is_treaty_active }
+			NOT = { exists = scope:is_renegotiation }
+			"ai_treaty_fairness(scope:other_country)" < 0
+		}
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_TREATY_FAIRNESS"
+			value = "ai_treaty_fairness(scope:other_country)"
+			divide = 2
+			max = -1
+			min = -50
+		}
+	}
+
+	if = {
+		limit = { "root.ai_ideological_opinion(scope:other_country)" > 0 }
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+			value = "root.ai_ideological_opinion(scope:other_country)"
+			multiply = 0.25
+			max = 10
+		}
+	}
+	else_if = {
+		limit = { "root.ai_ideological_opinion(scope:other_country)" < 0 }
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+			value = "root.ai_ideological_opinion(scope:other_country)"
+			multiply = 0.5
+			min = -25
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_PRINCIPLE_SACRED_CIVICS"
+		if = {
+			limit = {
+				AND = {
+					scope:other_country.power_bloc ?= {
+						OR = {
+							has_principle = principle:principle_sacred_civics_1
+							has_principle = principle:principle_sacred_civics_2
+							has_principle = principle:principle_sacred_civics_3
+						}
+					}
+					scope:other_country.religion = root.religion
+				}
+			}
+			value = 10
+		}
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_SOURCE_PRO_LOBBY_CLOUT"
+		value = "root.lobby_foreign_pro_clout(scope:other_country)"
+		multiply = 50
+		max = 15
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_SOURCE_ANTI_LOBBY_CLOUT"
+		value = "root.lobby_foreign_anti_clout(scope:other_country)"
+		multiply = -50
+		min = -15
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_TARGET_PRO_LOBBY_CLOUT"
+		value = "scope:other_country.lobby_foreign_pro_clout(root)"
+		multiply = 100
+		max = 15
+	}
+
+	add = {
+		desc = "DIPLOMATIC_ACCEPTANCE_TARGET_ANTI_LOBBY_CLOUT"
+		value = "scope:other_country.lobby_foreign_anti_clout(root)"
+		multiply = -100
+		min = -15
+	}
+
+	if = {
+		limit = {
+			scope:other_country ?= { is_ai = no }
+			scope:treaty_options ?= {
+				is_exchanging_obligations = no
+				any_scope_article_option = {
+					is_giftable_to = root
+					is_desired_by = root
+				}
+				NOT = {
+					any_scope_article_option = {
+						OR = {
+							NOT = { is_giftable_to = root }
+							NOT = { is_desired_by = root }
+						}
+					}
+				}
+			}
+		}
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_GIFT"
+			value = 1000
+		}
+	}
+	else_if = {
+		limit = {
+			scope:treaty_options ?= {
+				is_equal_exchange_for = root
+				any_scope_article_option = { is_desired_by = root }
+			}
+		}
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_EQUAL_EXCHANGE"
+			value = 30
+		}
+	}
+
+	if = {
+		limit = {
+			NOT = { exists = scope:is_renegotiation }
+			scope:treaty_options ?= {			
+				is_historical_treaty = yes
+				remaining_binding_period > 0
+			}
+		}
+		add = {
+			desc = "TRIGGER_IS_HISTORICAL_TREATY_NONE"
+			value = 1000
+		}
+	}
+}
+
+REPLACE:tenpo_hardliner_goals_completed = {
+	value = 0
+}
+
+REPLACE:tenpo_reformer_goals_completed = {
+	value = 0
+}
+
+REPLACE:tenpo_total_agenda_goals_completed = {
+	value = 0
+}
+
+REPLACE:wanted_army_size_script_value = {
+	# How many levels of barracks should the AI have
+	# Using this value in other strategies will function additively
+	save_temporary_scope_as = army_planning_country
+	value = 0
+
+	# GDP is the economic basis of the standing army, linearly: one barracks level per 2.5M GDP,
+	# which costs a country about 3% of GDP before the cost tiers (cwp_military_cost_tier_update).
+	# The earlier concave terms (gdp/250k capped at 20 plus gdp/1M capped at 100) saturated for every
+	# economy above 5M, so mid-sized countries such as Colombia or Mexico planned two to three
+	# times the army their economy could carry (5-15% of GDP by the 1950s).
+	add = {
+		value = gdp
+		divide = 2500000
+	}
+
+	# Maritime countries reserve up to a quarter of their military spending for
+	# the navy. This preserves the old coastal adjustment without making the
+	# army itself population-driven.
+	if = {
+		limit = {
+			cached_ai_total_population > 0
+			cached_ai_coastal_population > 0
+		}
+		multiply = {
+			value = 1
+			subtract = {
+				value = cached_ai_coastal_population
+				divide = cached_ai_total_population
+				divide = 4
+			}
+		}
+	}
+
+	# More advanced standing armies are expensive and should be smaller relative to population
+	if = {	# Combat Unit Type - Armored Brigade & Mechanized Brigade
+		limit = { has_technology_researched = armored_warfare }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Air Mobile Brigade & Air Mobile Howitzers
+		limit = { has_technology_researched = airmobile_warfare }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Tactical Brigade
+		limit = { has_technology_researched = fourth_generation_warfare }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Rocket Artillery
+		limit = { has_technology_researched = rocketry }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Tactical Ballistic Missile Launchers
+		limit = { has_technology_researched = tactical_ballistic_weapons }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Air Superiority Fighters
+		limit = { has_technology_researched = jet_engine }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Fighter-Bombers
+		limit = { has_technology_researched = multi_role_jets }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Stealth Aircraft
+		limit = { has_technology_researched = stealth_aircraft }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Main Battle Tank Brigade
+		limit = { has_technology_researched = main_battle_tanks }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Networked Brigade
+		limit = { has_technology_researched = network_centric_warfare }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Heavy Armored Brigade
+		limit = { has_technology_researched = depleted_uranium_rounds }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Networked Armored Brigade
+		limit = { has_technology_researched = active_protection_systems }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Long-Range Strike Battery
+		limit = { has_technology_researched = hypersonic_missiles }
+		multiply = 0.95
+	}
+	if = {	# Combat Unit Type - Crewed-Uncrewed Wing
+		limit = { has_technology_researched = collaborative_combat_aircraft }
+		multiply = 0.95
+	}
+
+	# Diplomatic strategy sets the military posture. Expansionist and
+	# interventionist strategies support a larger standing army, while
+	# defensive strategies receive a smaller readiness bonus.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_territorial_expansion
+				has_strategy = ai_strategy_restore_natural_borders
+			}
+		}
+		multiply = 1.25
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_economic_imperialism
+				has_strategy = ai_strategy_colonial_expansion
+				has_strategy = ai_strategy_global_liberalism
+				has_strategy = ai_strategy_international_socialism
+			}
+		}
+		multiply = 1.15
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_armed_isolationism
+				has_strategy = ai_strategy_maintain_power_balance
+				has_strategy = ai_strategy_anti_imperialism
+			}
+		}
+		multiply = 1.10
+	}
+
+	# Hegemons and autarkic superpowers devote additional economic capacity to
+	# their armed forces.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_maintain_hegemony
+				has_strategy = ai_strategy_superpower_industrial_complex
+			}
+		}
+		multiply = 1.10
+	}
+
+	# Subjects preparing for independence prioritize land forces, while a
+	# compliant subject is less likely to maintain an oversized army.
+	if = {
+		limit = { has_strategy = ai_strategy_subject_break_free }
+		multiply = 1.25
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_strengthen_self }
+		multiply = 1.15
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_maintain_autonomy }
+		multiply = 1.05
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_overlord_compliance }
+		multiply = 0.90
+	}
+
+	# Autocratic and military-led regimes sustain larger standing armies.
+	# Political strategies are included so the AI begins adapting before its
+	# preferred distribution-of-power law has finished enacting.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_autocratic_agenda
+				has_strategy = ai_strategy_juntaist_agenda
+				has_strategy = ai_strategy_hardline_communist
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		multiply = 1.20
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_nationalist_agenda
+				has_strategy = ai_strategy_reactionary_agenda
+				has_strategy = ai_strategy_conservative_communist
+				has_strategy = ai_strategy_security_agenda
+				has_law_or_variant = law_type:law_oligarchy
+			}
+		}
+		multiply = 1.10
+	}
+
+	# Rivalries are one-sided diplomatic pacts, so both directions must be
+	# checked. A peer-or-higher rank, or a rival with at least 75% of this
+	# country's GDP, creates additional military pressure.
+	if = {
+		limit = {
+			OR = {
+				any_rival_country = {
+					OR = {
+						country_rank >= scope:army_planning_country.country_rank
+						gdp >= {
+							value = scope:army_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+				any_rivaling_country = {
+					OR = {
+						country_rank >= scope:army_planning_country.country_rank
+						gdp >= {
+							value = scope:army_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+			}
+		}
+		multiply = 1.15
+	}
+
+	if = {
+		limit = { has_law_or_variant = law_type:law_national_militia }
+		multiply = 0.33
+	}
+
+	# Mass conscription states (the USSR and its allies) keep far larger standing armies than their
+	# economies alone would suggest.
+	if = {
+		limit = { has_law_or_variant = law_type:law_mass_conscription }
+		multiply = 2
+	}
+
+	# Countries at war arm themselves (civil wars, wars of independence, Korea...).
+	if = {
+		limit = { is_at_war = yes }
+		multiply = 1.5
+	}
+
+	# Population term: the target is driven by the economy (GDP terms above), and a large
+	# population adds to it (capped at 8 levels), so poor but populous countries such as
+	# China still raise an army. Weights to be settled from observer runs (military share of
+	# GDP and treasury health). Occupied or demilitarised nations get nothing from it.
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:law_disarmed_nation } }
+		add = {
+			value = cached_ai_incorporated_population
+			divide = 4000000
+			max = 8
+		}
+	}
+
+	# Affordability: a country in default cuts its army, and no army may outgrow what its
+	# economy can carry (see the affordability ceiling at the end).
+	if = {
+		limit = {
+			in_default = yes
+			is_at_war = no
+			NOT = { has_modifier = cwp_guerrilla_war }
+		}
+		multiply = 0.5
+	}
+
+	min = 1
+
+	# Liberation movements (cwp_guerrilla_war) raise armies from their population, not their GDP: the DRV's
+	# GDP-based target was 2-3 levels and it cut its 1946 barracks from 7 to 2 (batch 2bcb).
+	if = {
+		limit = { has_modifier = cwp_guerrilla_war }
+		min = {
+			value = cached_ai_incorporated_population
+			divide = 1000000
+			max = 15
+		}
+	}
+
+	# Population is a true final ceiling, applied after every economic,
+	# strategic, political, and rivalry modifier. The curve is adapted from the
+	# old population-based target: incorporated population supplies most of the
+	# manpower, while unincorporated population contributes at a reduced rate.
+	max = {
+		value = cached_ai_incorporated_population
+		divide = 100000
+		max = 10
+		add = {
+			value = cached_ai_incorporated_population
+			divide = 250000
+		}
+		add = {
+			value = cached_ai_unincorporated_population
+			divide = 1000000
+		}
+		min = 1
+	}
+
+	# Affordability ceiling, applied last so it can take the target below 1: one barracks level
+	# per 1.5M GDP. Microstates (Maldives, Malta, Djibouti, Qatar...) otherwise kept a brigade
+	# costing 2-6x their income and defaulted for decades. It used to sit before the floor of 1
+	# and never bit; a fixed_income ceiling tried in its place appeared to hold the USA near 220 brigades.
+	# Not while at war: insurgents and colonial wars (the DRV, the Indonesian Republic) disbanded
+	# their armies within months of 1946 because of this cap, and the wars stopped being fought.
+	if = {
+		limit = {
+			is_at_war = no
+			# Liberation movements between rounds of fighting keep their forces (the DRV fell from ~15k to under 1k
+			# manpower after its first war and lost every later one within months).
+			NOT = { has_modifier = cwp_guerrilla_war }
+		}
+		max = {
+			value = gdp
+			divide = 1500000
+		}
+	}
+
+	# Start-force floor (start audit H1), after the peacetime ceiling: keep at least 0.8x the 1946 army while
+	# cwp_military_start_floor_valid holds. Without it the GDP terms disband historically sized armies.
+	# Subjects whose protector pays half their army upkeep (cwp_has_garrison_subsidy) are exempt: the subsidy is their
+	# funding, and the floor would otherwise hold them to an army sized before the treaty.
+	if = {
+		limit = {
+			cwp_military_start_floor_valid = yes
+			NOT = { cwp_has_garrison_subsidy = yes }
+		}
+		min = {
+			value = var:cwp_start_army_size
+			multiply = 0.8
+		}
+	}
+}
+
+REPLACE:wanted_marines_size_script_value = {
+	save_temporary_scope_as = marine_planning_country
+	value = 0
+
+	# GDP is the economic basis of the marine force. These diminishing terms are
+	# one fifth of the navy curve, since marines are a specialized expeditionary
+	# component rather than a second standing army.
+	if = {
+		limit = { cached_ai_coastal_population > 0 }
+		add = {
+			value = gdp
+			divide = 5000000
+			max = 4
+		}
+		add = {
+			value = gdp
+			divide = 20000000
+			max = 10
+		}
+		add = {
+			value = gdp
+			divide = 75000000
+		}
+		add = {
+			value = cached_ai_overseas_subject_population
+			divide = 50000000
+			max = 5
+		}
+	}
+
+	# A small coastline still permits a marine force, but countries with a larger
+	# coastal share can apply more of their GDP-backed expeditionary capacity.
+	if = {
+		limit = {
+			cached_ai_total_population > 0
+			cached_ai_coastal_population > 0
+		}
+		multiply = {
+			value = cached_ai_coastal_population
+			divide = cached_ai_total_population
+			divide = 2
+			add = 0.5
+		}
+	}
+
+	# Less marines before we have steel ships
+	if = {
+		limit = { NOT = { has_technology_researched = naval_aviation } }
+		multiply = 0.5
+	}
+
+	# Expeditionary and expansionist strategies support a larger marine force.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_colonial_expansion
+				has_strategy = ai_strategy_economic_imperialism
+			}
+		}
+		multiply = 1.25
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_territorial_expansion
+				has_strategy = ai_strategy_restore_natural_borders
+				has_strategy = ai_strategy_global_liberalism
+				has_strategy = ai_strategy_international_socialism
+			}
+		}
+		multiply = 1.15
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_maintain_power_balance
+				has_strategy = ai_strategy_anti_imperialism
+			}
+		}
+		multiply = 1.10
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_armed_isolationism }
+		multiply = 0.5
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_maintain_hegemony
+				has_strategy = ai_strategy_superpower_industrial_complex
+			}
+		}
+		multiply = 1.10
+	}
+
+	# Subjects preparing for independence maintain more expeditionary troops;
+	# compliant subjects maintain fewer.
+	if = {
+		limit = { has_strategy = ai_strategy_subject_break_free }
+		multiply = 1.25
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_strengthen_self }
+		multiply = 1.15
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_maintain_autonomy }
+		multiply = 1.05
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_subject_overlord_compliance }
+		multiply = 0.90
+	}
+
+	# Autocratic and military-led regimes apply the same readiness preference to
+	# their marine forces as to their standing armies.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_autocratic_agenda
+				has_strategy = ai_strategy_juntaist_agenda
+				has_strategy = ai_strategy_hardline_communist
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		multiply = 1.20
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_nationalist_agenda
+				has_strategy = ai_strategy_reactionary_agenda
+				has_strategy = ai_strategy_conservative_communist
+				has_strategy = ai_strategy_security_agenda
+				has_law_or_variant = law_type:law_oligarchy
+			}
+		}
+		multiply = 1.10
+	}
+
+	# Rivalries are one-sided, so check both directions. A peer-or-higher rank,
+	# or a rival with at least 75% of this country's GDP, increases readiness.
+	if = {
+		limit = {
+			OR = {
+				any_rival_country = {
+					OR = {
+						country_rank >= scope:marine_planning_country.country_rank
+						gdp >= {
+							value = scope:marine_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+				any_rivaling_country = {
+					OR = {
+						country_rank >= scope:marine_planning_country.country_rank
+						gdp >= {
+							value = scope:marine_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+			}
+		}
+		multiply = 1.15
+	}
+
+	# Smaller or unrecognized countries focus on a limited expeditionary force
+	# rather than being prohibited from maintaining marines entirely.
+	if = {
+		limit = {
+			OR = {
+				country_rank < rank_value:major_power
+				is_country_type = unrecognized
+			}
+		}
+		multiply = 0.5
+	}
+
+	# Multiply final value by diplomatic pact expenses ratio - countries paying a lot to pacts have lower spending ambitions
+	multiply = {
+		value = 1
+		subtract = diplomatic_pact_expense_ratio
+	}
+
+	# Population is a true final ceiling. Incorporated coastal population
+	# supplies most marines, with smaller contributions from unincorporated
+	# coasts and direct overseas subjects.
+	max = {
+		value = cached_ai_incorporated_coastal_population
+		divide = 1000000
+		add = {
+			value = cached_ai_unincorporated_coastal_population
+			divide = 5000000
+		}
+		add = {
+			value = cached_ai_overseas_subject_population
+			divide = 20000000
+		}
+	}
+
+	# The fleet must have enough transport capacity for the requested force.
+	max = total_marine_capacity
+}
+
+REPLACE:wanted_navy_size_script_value = {
+	save_temporary_scope_as = navy_planning_country
+	value = 0
+
+	# GDP is the economic basis of the fleet. Landlocked countries receive no
+	# naval target, while the diminishing terms prevent the largest economies
+	# from scaling fleets linearly without limit.
+	if = {
+		limit = { cached_ai_coastal_population > 0 }
+		add = {
+			value = gdp
+			divide = 1000000
+			max = 20
+		}
+		add = {
+			value = gdp
+			divide = 4000000
+			max = 50
+		}
+		add = {
+			value = gdp
+			divide = 15000000
+		}
+		add = {
+			value = cached_ai_overseas_subject_population
+			divide = 10000000
+			max = 25
+		}
+	}
+
+	# A small coastline still permits a fleet, but countries with a larger
+	# coastal share can apply more of their GDP-backed naval capacity.
+	if = {
+		limit = {
+			cached_ai_total_population > 0
+			cached_ai_coastal_population > 0
+		}
+		multiply = {
+			value = cached_ai_coastal_population
+			divide = cached_ai_total_population
+			divide = 2
+			add = 0.5
+		}
+	}
+
+	# More advanced navies are expensive and should be smaller relative to population
+	if = {	# Combat Unit Type - Modernized Escorts
+		limit = { has_technology_researched = anti_submarine_warfare }
+		multiply = 0.9
+	}
+	if = {	# Combat Unit Type - Guided Missile Corvette
+		limit = { has_technology_researched = anti_ship_missile }
+		multiply = 0.9
+	}
+	if = {	# Combat Unit Type - Guided Missile Cruiser
+		limit = { has_technology_researched = integrated_air_defense }
+		multiply = 0.9
+	}
+	if = {	# Combat Unit Type - Aircraft Carrier
+		limit = { has_technology_researched = naval_aviation }
+		multiply = 0.9
+	}
+	if = {	# Combat Unit Type - Nuclear Supercarrier & Nuclear Submarine
+		limit = { has_technology_researched = marine_reactor }
+		multiply = 0.9
+	}
+	if = {	# Combat Unit Type - Modern Aircraft Carrier
+		limit = { has_technology_researched = modern_aircraft_carriers }
+		multiply = 0.9
+	}
+
+	# Naval and interventionist strategies set fleet ambition.
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_colonial_expansion
+				has_strategy = ai_strategy_economic_imperialism
+			}
+		}
+		multiply = 1.25
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_global_liberalism
+				has_strategy = ai_strategy_international_socialism
+				has_strategy = ai_strategy_maintain_power_balance
+			}
+		}
+		multiply = 1.15
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_territorial_expansion
+				has_strategy = ai_strategy_restore_natural_borders
+			}
+		}
+		multiply = 1.10
+	}
+	else_if = {
+		limit = { has_strategy = ai_strategy_armed_isolationism }
+		multiply = 0.75
+	}
+
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_maintain_hegemony
+				has_strategy = ai_strategy_superpower_industrial_complex
+			}
+		}
+		multiply = 1.10
+	}
+
+	# A powerful rival increases fleet ambition as well as army ambition.
+	if = {
+		limit = {
+			OR = {
+				any_rival_country = {
+					OR = {
+						country_rank >= scope:navy_planning_country.country_rank
+						gdp >= {
+							value = scope:navy_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+				any_rivaling_country = {
+					OR = {
+						country_rank >= scope:navy_planning_country.country_rank
+						gdp >= {
+							value = scope:navy_planning_country.gdp
+							multiply = 0.75
+						}
+					}
+				}
+			}
+		}
+		multiply = 1.15
+	}
+
+	# Smaller or unrecognized countries maintain a more limited blue-water
+	# fleet. Apply this only once when both conditions are true.
+	if = {
+		limit = {
+			OR = {
+				country_rank < rank_value:major_power
+				is_country_type = unrecognized
+			}
+		}
+		multiply = 0.5
+	}
+
+	# This final ceiling makes manpower genuinely binding. Coastal population
+	# provides most sailors, with smaller contributions from unincorporated
+	# coasts and direct overseas subjects.
+	max = {
+		value = cached_ai_incorporated_coastal_population
+		divide = 250000
+		add = {
+			value = cached_ai_unincorporated_coastal_population
+			divide = 1000000
+		}
+		add = {
+			value = cached_ai_overseas_subject_population
+			divide = 2500000
+		}
+	}
+
+	# Start-force floor (start audit H2): keep naval bases for at least 0.8x the 1946 fleet while
+	# cwp_military_start_floor_valid holds. The target counts naval-administration levels (1,000 sailors each) and
+	# CWP ships average ~650 crew, so 0.8 x ships x 0.65 levels a ship.
+	if = {
+		limit = { cwp_military_start_floor_valid = yes }
+		min = {
+			value = var:cwp_start_ships
+			multiply = 0.52
+		}
+	}
+}
+
+# Cold War Project AI military planning (ported from dev cwp_ai_script_values.txt)
+REPLACE:flagship_score_for_fleet = {
+	# More powerful fleets should have higher scoring flagships
+	add = {
+		value = power_projection
+		divide = 100 # 1 point per 100 power projection
+	}
+
+	# Fleets with more ships should have higher scoring flagships
+	add = {
+		value = num_ships
+		divide = 5 # 1 point per 5 ships
+	}
+
+	# Fleets with capital ships should have higher scoring flagships
+	add = {
+		value = "num_ships_of_group(ship_group:ship_group_aviation_ships)"
+		add = "num_ships_of_group(ship_group:ship_group_surface_combatants)"
+		multiply = 0.5 # 1 point per 2 capital ships
+	}
+
+	# Stickyness factor to keep the same flagship for a while
+	if = {
+		limit = { any_scope_ship = { is_flagship = yes } }
+		multiply = 1.5
+	}
+}
+
+REPLACE:ship_mod_coastal_defence_doctrine = {
+	value = 1
+	#if = {
+	#	limit = { has_strategy = ai_strategy_armed_isolationism }
+	#	multiply = ship_mod_doctrine_boost
+	#}
+}
+
+# Mod version: one naval-tech tier instead of the Victorian ironclad -> dreadnought ladder
+REPLACE:navy_size_adjusted_by_tech = {
+	value = navy_size
+
+	if = {
+		limit = { has_technology_researched = naval_warfare }
+		divide = 1.25
+	}
+}
+
+# war_support_values.txt: hand-written override (Carlist-war block removed: referenced the non-existent SPC tag).
+# Root = the country whose war support changes, scope:war = the war; summed into the per-beat war support change.
+# Areas add their own condition-based values here instead of pulsing add_war_war_support.
+REPLACE:war_support_from_journal_entries = {
+	if = {
+		limit = {
+			has_variable = rcw_russian_faction
+			has_global_variable = rcw_exhaustion_level
+			global_var:rcw_exhaustion_level >= 1
+			scope:war.diplomatic_play = {
+				OR = {
+					is_diplomatic_play_type = dp_unify_russia
+					is_diplomatic_play_type = dp_revolution
+				}
+			}
+		}
+		add = {
+			value = enemy_occupation
+			if = {
+				limit = { global_var:rcw_exhaustion_level >= 4 }
+				multiply = -2.0
+			}
+			else_if = {
+				limit = { global_var:rcw_exhaustion_level >= 3 }
+				multiply = -1.0
+			}
+			else_if = {
+				limit = { global_var:rcw_exhaustion_level >= 2 }
+				multiply = -0.5
+			}
+			else = {
+				multiply = -0.25
+			}
+			desc = "WAR_SUPPORT_CHANGE_FROM_RCW_EXHAUSTION"
+		}
+	}
+
+	# Cold War Project areas: one script value per area, each defined in that area's own cwp_ file.
+	add = cwp_decolonization_war_support
+	add = cwp_china_war_support
+	add = cwp_latam_war_support
+	add = cwp_isr_war_support
+}
+
+# occupation_values.txt: battle_victory_score with the vanilla Carlist block (SPC does not exist here) replaced by a hook
+# for CWP area content. Vanilla floors the score at 100 after unit_occupation_mult, so that modifier alone cannot slow
+# occupation; cwp_battle_victory_factor (one value per area, defined in the area's own cwp_ file) scales it after the floor.
+REPLACE:battle_victory_score = {
+	add = {
+		add = 100
+		desc = "BATTLE_VICTORY_BASE"
+	}
+
+	multiply = {
+			add = 1
+			add = modifier:unit_occupation_mult
+			min = 0
+			desc = "BATTLE_VICTORY_UNIT_OCCUPATION_MULT"
+		}
+
+	save_temporary_value_as = pre_min_amount_cap
+	if = {
+		limit = { scope:pre_min_amount_cap < 100 }
+		min = 100
+		desc = "BATTLE_VICTORY_MIN_VALUE_REACHED"
+	}
+
+	# Cold War Project areas
+	multiply = cwp_china_battle_victory_factor
+	multiply = cwp_rph_battle_victory_factor # regional power holders (cwp_regional_power_holder_values.txt)
+	multiply = cwp_indochina_battle_victory_factor
+}
+
+# Cold War Project: vanilla 00_infamy_values.txt state_infamy_value (1.15.2) with the "territorial integrity" premium
+# added before the minimum. Re-diff after each game update.
+REPLACE:state_infamy_value = {
+	value = 0
+
+	save_temporary_scope_as = infamy_target_state
+	region = {
+		save_temporary_scope_as = infamy_target_region
+	}
+
+	add = state_infamy_base
+
+	if = {
+		limit = {
+			is_homeland_of_country_cultures = root
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_HOMELAND"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_FACTOR
+		}
+		if = {
+			limit = {
+				root = {
+					modifier:country_homeland_infamy_reduction_bool = yes
+				}
+			}
+			multiply = {
+				desc = "INFAMY_AGGRESSOR_HOMELAND_BONUS"
+				value = 1
+				add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_BONUS_FACTOR
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_culture = {
+				has_homeland = scope:infamy_target_state
+				shares_language_trait_with_any_primary_culture = root
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_SHARED_LANGUAGE"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_SHARED_LANGUAGE_FACTOR
+		}
+		if = {
+			limit = {
+				root = {
+					modifier:country_shared_language_infamy_reduction_bool = yes
+				}
+			}
+			multiply = {
+				desc = "INFAMY_AGGRESSOR_SHARED_LANGUAGE_BONUS"
+				value = 1
+				add = define:NDiplomacy|WAR_GOAL_INFAMY_SHARED_LANGUAGE_BONUS_FACTOR
+			}
+		}
+	}
+
+	if = {
+		limit = {
+			OR = {
+				exists = scope:infamy_assumes_claim
+				AND = {
+					has_claim_by = root
+					NOT = { exists = scope:infamy_ignores_claim }
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_CLAIM"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_CLAIM_FACTOR
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				is_scripted_unification_conquest = { TARGET = scope:infamy_target_state.owner }
+			}
+		}
+		multiply = {
+			desc = "INFAMY_SCRIPTED_UNIFICATION"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_SCRIPTED_UNIFICATION_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				is_land_adjacent_to_state = scope:infamy_target_state
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_ADJACENT"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_ADJACENCY_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= interest_tier_effect_infamy_cost_increase_max_tier
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_high_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= 3
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_medium_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				has_strategic_region_interest_tier = {
+					strategic_region = scope:infamy_target_region
+					value >= interest_tier_effect_infamy_cost_decrease_min_tier
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_decrease_medium_value
+		}
+	}
+
+	multiply = {
+		desc = "country_infamy_generation_against_unrecognized_mult"
+		value = 1
+
+		if = {
+			limit = {
+				root = {
+					NOR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+				owner = {
+					OR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+			}
+			add = root.modifier:country_infamy_generation_against_unrecognized_mult
+		}
+	}
+
+	# Cold War Project: "territorial integrity" (UN Charter, Article 2(4)). Taking land from a state the international
+	# community recognizes costs half as much again; unrecognized breakaway, warlord and rogue states get the rank
+	# discount (country_infamy_generation_against_unrecognized_mult) above instead. Not for an overlord taking from its
+	# own subject, scripted unifications or divided nations (recognition rule, 2026-12-02).
+	if = {
+		limit = {
+			scope:infamy_target_state.owner = {
+				OR = {
+					is_country_type = recognized
+					is_country_type = colonial
+					is_country_type = company
+				}
+				NOT = { is_subject_of = root }
+			}
+			root = {
+				NOT = { is_scripted_unification_conquest = { TARGET = scope:infamy_target_state.owner } }
+				NOT = { cwp_is_divided_nation_pair = { TARGET = scope:infamy_target_state.owner } }
+			}
+		}
+		multiply = {
+			desc = "cwp_infamy_territorial_integrity"
+			value = 1.5
+		}
+	}
+
+	min = {
+		desc = "INFAMY_STATE_MINIMUM_VALUE"
+		value = define:NDiplomacy|WAR_GOAL_INFAMY_MINIMUM
+	}
+}
+
+# ---- generated error-cleanup overrides (Victorian content neutralised / remapped to mod content) ----
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_nihilist_disfavoured_laws = {
+	# Laws that ideology_nihilist likes the least.
+	# Maximum value = 3
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_theocracy
+				has_law = law_type:law_monarchy
+				has_law_or_variant = law_type:law_monarchy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_religion
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_hindu_caste_enforced
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 2 edits)
+REPLACE:ideology_republican_leader_disfavoured_laws = {
+	# Laws that ideology_republican_leader likes the least.
+	# Maximum value = 2
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_council_republic
+				has_law = law_type:law_monarchy
+				has_law_or_variant = law_type:law_monarchy
+				has_law_or_variant = law_type:law_theocracy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_hereditary_bureaucrats
+				has_law_or_variant = law_type:law_politicized_bureaucrats
+			}
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_state_socialist_disfavoured_laws = {
+	# Laws that ideology_state_socialist likes the least.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_workers_rights
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_consumption_based_taxation
+				has_law_or_variant = law_type:law_land_based_taxation
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_social_security
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_combination_acts
+				has_law_or_variant = law_type:law_factory_councils
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_hindu_caste_enforced
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_laissez_faire
+				has_law_or_variant = law_type:law_industry_banned
+				has_law_or_variant = law_type:law_extraction_economy
+			}
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 4 edits)
+REPLACE:ideology_communist_leader_disfavoured_laws = {
+	# Laws that ideology_communist_leader likes the least.
+	# Maximum value = 6
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_monarchy
+				always = no
+				has_law_or_variant = law_type:law_monarchy
+				has_law_or_variant = law_type:law_theocracy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_census_voting
+				has_law_or_variant = law_type:law_wealth_voting
+				has_law_or_variant = law_type:law_landed_voting
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_religion
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_combination_acts
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_corporatized_unions
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_appointed_bureaucrats
+				has_law_or_variant = law_type:law_hereditary_bureaucrats
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_peasant_levies
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 3 edits)
+REPLACE:ideology_communist_leader_favoured_laws = {
+	# Laws that ideology_communist_leader likes the most.
+	# Maximum value = 6
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_single_party_state
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_atheism
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_politicized_bureaucrats
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_national_militia
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_vanguardist_favoured_laws = {
+	# Laws that ideology_vanguardist likes the most.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_single_party_state
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_atheism
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_secret_police
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_collectivized_agriculture
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 4 edits)
+REPLACE:ideology_fascist_disfavoured_laws = {
+	# Laws that ideology_fascist likes the least.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_anarchy
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_multicultural
+				has_law_or_variant = law_type:law_subjecthood
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_peasant_levies
+				has_law_or_variant = law_type:law_national_militia
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_no_home_affairs
+				has_law_or_variant = law_type:law_secret_police
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_protected_speech
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_anarchist_favoured_laws = {
+	# Laws that ideology_anarchist likes the most.
+	# Maximum value = 8
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_anarchy
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_multicultural
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_politicized_bureaucrats
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_cooperative_ownership
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_police
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_protected_speech
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_market_liberal_favoured_laws = {
+	# Laws that ideology_market_liberal likes the most.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_laissez_faire
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_child_labor_allowed
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_free_trade
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			always = no
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_commercialized_agriculture
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_combination_acts
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_workers_rights
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_humanitarian_disfavoured_laws = {
+	# Laws that ideology_humanitarian likes the least.
+	# Maximum value = 6
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_ethnostate
+				has_law_or_variant = law_type:law_national_supremacy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_secret_police
+				has_law_or_variant = law_type:law_secret_police
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_outlawed_dissent
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_womens_rights
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_child_labor_allowed
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_closed_borders
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 2 edits)
+REPLACE:ideology_positivist_disfavoured_laws = {
+	# Laws that ideology_positivist likes the least.
+	# Maximum value = 4
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_theocracy
+				has_law_or_variant = law_type:law_council_republic
+				has_law = law_type:law_monarchy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_religion
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_anarchy
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_hereditary_bureaucrats
+				has_law_or_variant = law_type:law_politicized_bureaucrats
+			}
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 3 edits)
+REPLACE:ideology_integralist_disfavoured_laws = {
+	# Laws that ideology_integralist likes the least.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_technocracy
+				has_law_or_variant = law_type:law_census_voting
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_anarchy
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_multicultural
+				has_law_or_variant = law_type:law_ethnostate
+				has_law_or_variant = law_type:law_national_supremacy
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_total_separation
+				has_law_or_variant = law_type:law_state_atheism
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_no_home_affairs
+				has_law_or_variant = law_type:law_secret_police
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_no_police
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:ideology_integralist_favoured_laws = {
+	# Laws that ideology_integralist likes the most.
+	# Maximum value = 7
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_monarchy
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_autocracy
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_subjecthood
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_religion
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_secret_police
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_militarized_police
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_corporatized_unions
+		}
+		add = 1
+	}
+}
+
+# ideology_values.txt (FIX 1 edits)
+REPLACE:eagle_burger_freedom_crownland_diets_factor = {
+	value = 1
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_elected_bureaucrats }
+			has_law = law_type:law_hereditary_bureaucrats
+		}
+		value = 1.10
+	}
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:reform_or_revolution_map_country_contribution_value = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:state_and_revolution_missing_revolutionary_laws = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:state_and_revolution_active_revolutionary_laws = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:state_and_revolution_political_consolidation_pivot = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:liberalism_scale_country_value = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:forest_of_bayonets_country_institution_levels = {
+	value = 0
+}
+
+# ip5_je_values.txt (STUB)
+REPLACE:ai_russia_poland_threat_score = {
+	value = 0
+}
+
+# movement_values.txt (FIX 1 edits)
+REPLACE:movement_radicalism_lack_of_suffrage = {
+    value = 0
+    if = {
+        limit = {
+            has_global_variable = global_democracy_index
+            owner ?= {
+                always = no
+                country_has_voting_franchise = no
+            }
+        }
+        add = {
+            desc = "LACK_OF_SUFFRAGE"
+            value = global_var:global_democracy_index
+            multiply = {
+                value = owner.modifier:state_expected_sol_from_literacy
+                multiply = 0.10
+                add = 0.5
+            }
+            if = {
+                limit = {
+                    owner ?= {
+                        has_law_or_variant = law_type:law_elected_bureaucrats
+                    }
+                }
+                divide = 20
+            }
+            else = {
+                divide = 15
+            }
+            min = 0
+            max = 0.4
+        }
+    }
+}
+
+# movement_values.txt (FIX 4 edits)
+REPLACE:movement_radicalism_ruler_is_pro_slavery = {
+    value = 0
+    if = {
+        limit = {
+            owner.ruler ?= {
+                OR = {
+                    has_ideology = ideology:ideology_republican_leader
+                    has_ideology = ideology:ideology_traditionalist
+                    AND = {
+                        NOR = {
+                            has_ideology = ideology:ideology_abolitionist
+                            has_ideology = ideology:ideology_utilitarian_leader
+                            has_ideology = ideology:ideology_utopian
+                        }
+                        interest_group ?= {
+                            OR = {
+                                has_ideology = ideology:ideology_reactionary
+                                has_ideology = ideology:ideology_reactionary
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        add = {
+            value = 0.1
+            desc = "RULER_IS_PRO_SLAVERY"
+        }
+    }
+}
+
+# movement_values.txt (FIX 1 edits)
+REPLACE:movement_radicalism_royalist_monarchy_abolished = {
+    value = 0
+    owner ?= {
+        if = {
+            limit = {
+                has_law = law_type:law_monarchy
+            }
+
+            if = {
+                limit = {
+                    OR = {
+                        is_enacting_law = law_type:law_presidential_republic
+                        is_enacting_law = law_type:law_parliamentary_republic
+                        always = no
+                        is_enacting_law = law_type:law_theocracy
+                        is_enacting_law = law_type:law_council_republic
+                    }
+                }
+
+                add = {
+                    value = 0.25
+                    desc = "MONARCHY_BEING_ABOLISHED"
+                }
+            }
+            else = {
+                add = { # Only care about legitimacy in the context of a monarchy that isn't under direct threat
+                    value = 50
+                    subtract = legitimacy
+                    multiply = 0.005
+                    desc = "concept_legitimacy"
+                }
+            }
+        }
+    }
+}
+
+# russian_civil_war_values.txt (STUB)
+REPLACE:rcw_camp_weight_white = {
+	value = 0
+}
+
+# russian_civil_war_values.txt (STUB)
+REPLACE:rcw_movement_share_red = {
+	value = 0
+}
+
+# russian_civil_war_values.txt (STUB)
+REPLACE:rcw_movement_share_democratic = {
+	value = 0
+}
+
+# russian_revolution_values.txt (STUB)
+REPLACE:russian_conservative_monthly_change = {
+	value = 0
+}
+
+# russian_revolution_values.txt (STUB)
+REPLACE:russian_liberal_monthly_change = {
+	value = 0
+}
+
+# russian_revolution_values.txt (STUB; 1.15.2 made it check the vanilla tech socialism)
+REPLACE:russian_socialist_laws_value = {
+	value = 0
+}
+
+# tsarpoints_values.txt (STUB)
+REPLACE:tsarpoints_flagship_average_power_projection_value = {
+	value = 0
+}
+
+# tsarpoints_values.txt (STUB)
+REPLACE:tsarpoints_flagship_max_power_projection_value = {
+	value = 0
+}
+
+
+# ---- 2026-11-14 zero-error pass: vanilla entries with references to removed journal entries stripped ----
+
+# movement_values.txt
+REPLACE:movement_radicalism_acw_countdown = {
+	value = 0
+	if = {
+		limit = {
+			owner ?= { always = no }
+		}
+
+		add = {
+			value = 0.2
+			desc = "je_acw_countdown"
+		}
+	}
+}
+

@@ -1,0 +1,46 @@
+﻿# Cold War Project: same-name overwrite of the vanilla file. Retired: the coup system runs in je_cwp_coup
+# (common/journal_entries/cwp_coup.txt). je_ip4_coup is kept as an adoption stub for old saves and any vanilla caller:
+# it hands a live plot to je_cwp_coup, or closes it. Do not restore vanilla's body on a re-diff; see docs/agents/areas/coups.md.
+je_ip4_coup = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			always = yes
+		}
+		effect = {
+			if = {
+				limit = {
+					any_scope_character = { has_variable = golpista_var }
+					NOT = { has_journal_entry = je_cwp_coup }
+					NOT = { has_variable = cwp_coup_rolling }
+				}
+				if = { # A stale marker would close the adopted entry at once
+					limit = { has_variable = cwp_coup_resolved }
+					remove_variable = cwp_coup_resolved
+				}
+				add_journal_entry = { type = je_cwp_coup }
+			}
+			else_if = {
+				limit = {
+					NOT = { has_journal_entry = je_cwp_coup }
+					NOT = { has_variable = cwp_coup_rolling }
+				}
+				cwp_coup_close_plot = yes
+			}
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}

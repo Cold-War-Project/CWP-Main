@@ -1,0 +1,381 @@
+﻿# Cold War Project: the worldwide coup system (cwp_coup.*, je_cwp_coup). Country scope unless noted.
+# Stable API: docs/agents/areas/coups.md. Every condition reads game state; nothing is gated by date, tag or region.
+
+# One switch for player countries: coups reach players and AI alike, as in vanilla. Set to always = no to spare
+# players.
+cwp_coup_player_allowed = {
+	always = yes
+}
+
+# A sovereign country that runs its own politics and is not a communist state (communist states are excluded by rule).
+cwp_coup_country_eligible = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { cwp_cw_is_communist_state = yes }
+	OR = {
+		is_player = no
+		cwp_coup_player_allowed = yes
+	}
+}
+
+# A plot is running: the coup journal entry, an open plot event with its plotter still here, or a pending roll. The
+# plotter test lets a cancelled cwp_coup.10 (plotter dead or exiled; its after block does not run) stop blocking plots.
+cwp_coup_is_under_way = {
+	OR = {
+		has_journal_entry = je_cwp_coup
+		AND = {
+			has_variable = coup_event_active
+			any_scope_character = {
+				has_variable = golpista_var
+				is_in_exile_pool = no
+			}
+		}
+		has_variable = cwp_coup_rolling
+	}
+}
+
+# A recent plot or coup still holds the officers back (the mod's cooldown and vanilla's two).
+cwp_coup_on_cooldown = {
+	OR = {
+		has_variable = cwp_coup_cooldown
+		has_variable = coup_cooldown_var
+		has_variable = coup_immunity
+	}
+}
+
+# The left governs: strong unions in government, a union ruler, a large communist movement, or a leftist economy law.
+cwp_coup_left_in_power = {
+	OR = {
+		ig:ig_trade_unions ?= {
+			is_in_government = yes
+			is_powerful = yes
+		}
+		ruler ?= {
+			interest_group ?= { is_interest_group_type = ig_trade_unions }
+		}
+		cwp_cw_communist_movement_support = { VALUE = 0.25 }
+		has_radical_leftist_economy = yes
+	}
+}
+
+# The Armed Forces oppose the bill before the legislature (vanilla coup reason 1).
+cwp_coup_army_opposes_bill = {
+	exists = currently_enacting_law
+	ig:ig_armed_forces ?= {
+		law_enactment_stance = {
+			law = owner.currently_enacting_law.type
+			value < neutral
+		}
+	}
+}
+
+# Character scope (owner = the country): a general, an admiral or the Armed Forces leader who is disloyal and strong
+# enough to move against the government on his own. A domestic plot is led by an Armed Forces officer, or, only while the
+# Armed Forces are disaffected (Channel 1), by an officer whose own interest group is disaffected (approval -5 or lower):
+# the gate reads the officers' grievance, so another group's general cannot carry it for them. Where the army is
+# ambitious (Channel 2, cwp_coup_ambitious_army), an Armed Forces officer below neutral loyalty, or below reliable loyalty
+# while the Armed Forces' approval is below 5, is enough (a content governing army can still produce a Free
+# Officer). cwp_coup_begin_plot prefers Armed Forces officers (cwp_coup_plotter_rank).
+cwp_coup_is_plotter_candidate = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_busy = no
+	is_ruler_of_own_country = no
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+		AND = {
+			is_interest_group_leader = yes
+			interest_group ?= {
+				is_interest_group_type = ig_armed_forces
+				is_marginal = no
+			}
+		}
+	}
+	OR = {
+		AND = {
+			interest_group ?= { is_interest_group_type = ig_armed_forces }
+			OR = {
+				loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+				AND = {
+					OR = {
+						loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+						AND = {
+							interest_group ?= { ig_approval < 5 }
+							loyalty < define:NCharacters|LOYALTY_RELIABLE_THRESHOLD
+						}
+					}
+					owner ?= { cwp_coup_ambitious_army = yes }
+				}
+			}
+		}
+		AND = {
+			interest_group ?= { ig_approval <= -5 }
+			owner ?= { cwp_coup_army_disaffected = yes }
+		}
+	}
+	commander_coup_strength >= {
+		value = owner.country_coup_resistance
+		multiply = cwp_coup_strength_ratio
+	}
+}
+
+# Character scope: the same for a plot backed by a foreign sponsor; less disaffection and less strength are enough.
+cwp_coup_is_sponsored_candidate = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_busy = no
+	is_ruler_of_own_country = no
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+		AND = {
+			is_interest_group_leader = yes
+			interest_group ?= {
+				is_interest_group_type = ig_armed_forces
+				is_marginal = no
+			}
+		}
+	}
+	OR = {
+		loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+		interest_group ?= { ig_approval < 0 }
+	}
+	commander_coup_strength >= {
+		value = owner.country_coup_resistance
+		multiply = cwp_coup_sponsored_ratio
+	}
+}
+
+# Character scope: a sponsored plotter whose politics the sponsor can live with. $SPONSOR$ is the sponsoring country.
+# A Western sponsor never backs a communist (cwp_party_state_communist_leader); an Eastern sponsor never backs a fascist
+# or integralist. A sponsor outside both camps backs anyone.
+cwp_coup_fits_sponsor = {
+	OR = {
+		$SPONSOR$ = {
+			NOR = {
+				cwp_cw_in_west = yes
+				cwp_cw_in_east = yes
+			}
+		}
+		AND = {
+			$SPONSOR$ = { cwp_cw_in_west = yes }
+			NOT = { cwp_party_state_communist_leader = yes }
+		}
+		AND = {
+			$SPONSOR$ = { cwp_cw_in_east = yes }
+			NOR = {
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_integralist
+			}
+		}
+	}
+}
+
+# A disloyal officer able to lead a coup exists.
+cwp_coup_has_plotter = {
+	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
+}
+
+# The ruler belongs to the Armed Forces.
+cwp_coup_army_rules = {
+	ruler ?= {
+		interest_group ?= { is_interest_group_type = ig_armed_forces }
+	}
+}
+
+# Channel 1: the officers are disaffected (approval -5 or lower, or in open opposition).
+cwp_coup_army_disaffected = {
+	ig:ig_armed_forces ?= {
+		OR = {
+			ig_approval <= -5
+			is_insurrectionary = yes
+		}
+	}
+}
+
+# The government is discredited: low legitimacy, a lost war, default or heavy debt, or many radicals.
+cwp_coup_regime_discredited = {
+	OR = {
+		government_legitimacy < 40
+		has_variable = recently_lost_war
+		in_default = yes
+		scaled_debt >= 0.75
+		radical_fraction = { value >= 0.15 }
+	}
+}
+
+# An executive monarchy: the monarch governs (a crown that merely reigns is not one). Whatever the franchise, it is not
+# an electoral democracy for the coup system (a census-voting kingdom like the 1946 Egypt and Iraq).
+cwp_coup_executive_monarchy = {
+	has_law = law_type:law_monarchy
+	cwp_country_has_parliamentary_crown = no
+}
+
+# An electoral democracy: a broad franchise, no executive monarch and no successful coup in 20 years (cwp_coup_past_coup).
+# The pressure is damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more; a
+# long-established democracy takes -3 at any legitimacy).
+cwp_coup_electoral_democracy = {
+	NOT = { cwp_coup_executive_monarchy = yes }
+	OR = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		has_law_or_variant = law_type:law_census_voting
+	}
+	NOT = { has_variable = cwp_coup_past_coup }
+}
+
+# A long-established democracy: an electoral democracy whose franchise law carries the Tradition of Free Elections
+# amendment. Its officers accept an unpopular government as one the voters can remove, so the protection does not depend
+# on the government's legitimacy, and a left government is no grievance (cwp_coup_pressure). Lost with the amendment
+# (repeal, a change of voting law) or for 20 years after a successful coup.
+cwp_coup_established_democracy = {
+	cwp_coup_electoral_democracy = yes
+	active_law:lawgroup_distribution_of_power ?= {
+		has_amendment = amendment_type:amendment_tradition_of_free_elections
+	}
+}
+
+# A consolidated democracy: an electoral democracy with legitimacy 60 or more, or a long-established one at any
+# legitimacy. Shuts Channel 2 and takes the full pressure damping.
+cwp_coup_consolidated_democracy = {
+	OR = {
+		AND = {
+			government_legitimacy >= 60
+			cwp_coup_electoral_democracy = yes
+		}
+		cwp_coup_established_democracy = yes
+	}
+}
+
+# An unelected regime: no voting franchise, or a monarchy without universal or census suffrage.
+cwp_coup_regime_unelected = {
+	OR = {
+		country_has_voting_franchise = no
+		AND = {
+			has_law_or_variant = law_type:law_monarchy
+			NOR = {
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_census_voting
+			}
+		}
+	}
+}
+
+# The army has weight in politics. Clout is a share of all political strength, and where nobody votes the officer corps is
+# the one organised body outside the court, so clout understates it. A floor of 5% (the 1946 setup clout of the armies of
+# Turkey, Syria, Libya and Ethiopia is 4-8%); 2% where the regime is unelected or an executive monarchy (Egypt and Iraq
+# start at 2.7-2.8% with a monarch who governs and census voting, so cwp_coup_regime_unelected is false for them; the
+# Free Officers' kind of army); or powerful.
+cwp_coup_army_has_weight = {
+	OR = {
+		ig:ig_armed_forces ?= {
+			OR = {
+				ig_clout >= 0.05
+				is_powerful = yes
+			}
+		}
+		AND = {
+			OR = {
+				cwp_coup_regime_unelected = yes
+				cwp_coup_executive_monarchy = yes
+			}
+			ig:ig_armed_forces ?= { ig_clout >= 0.02 }
+		}
+		AND = { # an army that has overthrown a government before counts, whatever its clout
+			OR = {
+				has_variable = cwp_coup_trap
+				has_variable = cwp_coup_tradition
+			}
+			ig:ig_armed_forces ?= { ig_clout >= 0.01 }
+		}
+	}
+}
+
+# Channel 2: an army with weight (cwp_coup_army_has_weight) that does not rule faces a discredited government, outside a
+# consolidated democracy (the Free Officers pattern). Works whether or not the army sits in the government.
+cwp_coup_ambitious_army = {
+	cwp_coup_army_has_weight = yes
+	NOT = { cwp_coup_army_rules = yes }
+	cwp_coup_regime_discredited = yes
+	NOT = { cwp_coup_consolidated_democracy = yes }
+}
+
+# A plot can start on its own (the pulse tiers and cwp_coup.10; ip4_coup.1 forwards). Cheapest conditions first. A domestic
+# plot needs a grievance channel (disaffected or ambitious army); the pressure score sets the rate. No new plot while the
+# caretaker promise of a past coup runs.
+cwp_coup_can_start_plot = {
+	is_at_war = no
+	NOT = { has_variable = cwp_coup_caretaker }
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	cwp_coup_on_cooldown = no
+	has_free_government_reform = no
+	OR = {
+		cwp_coup_army_disaffected = yes
+		cwp_coup_ambitious_army = yes
+	}
+	cwp_coup_pressure >= 3 # After the cheap gate: the pressure iterates movements and civil wars
+	cwp_coup_has_plotter = yes
+}
+
+# Target scope: a foreign power can back a plot here (Sponsor a Coup, JE7's covert action). ROOT is the sponsor (the
+# actor of the diplomatic action, the owner of the button): the officer must fit its politics (cwp_coup_fits_sponsor).
+cwp_coup_can_be_sponsored = {
+	is_at_war = no
+	NOT = { has_variable = cwp_coup_caretaker }
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	NOT = { has_variable = cwp_coup_cooldown }
+	any_scope_character = {
+		cwp_coup_is_sponsored_candidate = yes
+		cwp_coup_fits_sponsor = { SPONSOR = ROOT }
+	}
+}
+
+# The plot has foreign backing that the government suspects (cwp_coup_suspect_sponsor or proof): the bars name the
+# money as foreign only from then on.
+cwp_coup_foreign_backing_known = {
+	has_variable = coup_sponsor
+	has_variable = cwp_coup_foreign_suspected
+}
+
+# A foreign power backs the plot (Sponsor a Coup, JE7's covert action).
+cwp_coup_is_sponsored = {
+	var:coup_sponsor ?= { is_country_alive = yes }
+}
+
+# Business leaders outside the government are angry enough to back the officers (plot bar, cwp_coup.16).
+cwp_coup_civilian_conspirators = {
+	OR = {
+		ig:ig_industrialists ?= {
+			is_in_government = no
+			ig_approval <= -5
+		}
+		ig:ig_landowners ?= {
+			is_in_government = no
+			ig_approval <= -5
+		}
+	}
+}
+
+# The plot is still open: no strike, arrest or other ending is pending. The journal entry's visible outcomes and the
+# arrest button need it; its hidden outcome closes the entry silently otherwise, and the pending event cleans up.
+cwp_coup_plot_live = {
+	NOR = {
+		has_variable = cwp_coup_resolved
+		has_variable = cwp_coup_rolling
+	}
+}
+
+# Country scope. The government has a security service that can investigate the officer corps.
+cwp_coup_has_security_service = {
+	OR = {
+		has_law_or_variant = law_type:law_secret_police
+		has_law_or_variant = law_type:law_national_guard
+		institution_investment_level = {
+			institution = institution_home_affairs
+			value >= 1
+		}
+	}
+}

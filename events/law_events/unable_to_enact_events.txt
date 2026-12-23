@@ -1,4 +1,5 @@
-﻿namespace = unable_to_enact
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only the unguarded currently_enacting_law comparison in the cancellation triggers was changed to ?= (2026-11-14).
+namespace = unable_to_enact
 
 # Unable to continue enacting law
 unable_to_enact.1 = {
@@ -21,6 +22,7 @@ unable_to_enact.1 = {
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
 	trigger = {
+		# triggered by on_action - on_monthly_pulse_country
 		NOT = { has_variable = legislative_failures_event }
 		enacting_any_law = yes
 		enactment_chance <= 0
@@ -28,16 +30,14 @@ unable_to_enact.1 = {
 	}
 
 	immediate = {
-		debug_log = "EVENT_LOG_TRIGGERED"
 		set_variable = { name = legislative_failures_event days = 100 }
-
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
 	}
 
 	cancellation_trigger = {
-		NOT = { currently_enacting_law = scope:current_law_scope }
+		NOT = { currently_enacting_law ?= scope:current_law_scope }
 	}
 
 	option = {
@@ -94,19 +94,66 @@ unable_to_enact.2 = {
 	}
 
 	immediate = {
-		debug_log = "EVENT_LOG_TRIGGERED"
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
 	}
 
 	cancellation_trigger = {
-		NOT = { currently_enacting_law = scope:current_law_scope }
+		NOT = { currently_enacting_law ?= scope:current_law_scope }
 	}
 
 	option = {
 		name = unable_to_enact.2.a
 		default_option = yes
 		cancel_enactment = yes
+	}
+}
+
+
+# Unable to continue enacting law
+unable_to_enact.3 = {
+	type = country_event
+	placement = root
+	title = unable_to_enact.1.t # Intended loc key
+	desc = unable_to_enact.3.d
+	flavor = unable_to_enact.1.f # Intended loc key
+
+	category = enactment
+
+	duration = 3
+
+	event_image = {
+		video = "africa_leader_arguing"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	trigger = {
+		# triggered by on_action - on_monthly_pulse_country
+		NOT = { has_variable = legislative_failures_event }
+		enacting_any_law = yes
+		enactment_chance <= 0
+		num_pending_events:enactment = 0
+	}
+
+	immediate = {
+		set_variable = { name = legislative_failures_event days = 100 }
+		currently_enacting_law = {
+			save_scope_as = current_law_scope
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = { currently_enacting_law ?= scope:current_law_scope }
+	}
+
+	option = {
+		name = unable_to_enact.1.b # Intended loc key
+		default_option = yes
+		cancel_enactment = yes
+		remove_variable = legislative_failures_event
 	}
 }

@@ -119,7 +119,9 @@ def definitions(folder: Path):
     for path in sorted(folder.glob("*.txt")):
         for p in pairs(parse(path.read_text(encoding="utf-8-sig"))):
             if isinstance(p.value, Node):
-                result.setdefault(p.key, []).append((path, p.value))
+                # REPLACE:/TRY_REPLACE:/... overrides (e.g. zz_vanilla_education_system.txt) redefine the same key
+                key = p.key.split(":", 1)[1] if ":" in p.key else p.key
+                result.setdefault(key, []).append((path, p.value))
     return result
 
 
@@ -138,8 +140,10 @@ def main() -> None:
     law_groups = definitions(ROOT / "common/law_groups")
     law_group = {key: scalar(entries[-1][1], "group") for key, entries in laws.items()}
     known_by_group = {}
+    law_parent = {key: scalar(entries[-1][1], "parent") for key, entries in laws.items()}
     for law, group in law_group.items():
-        if group:
+        # Variant laws (with a parent) inherit the parent's stance; Vic3 1.15 rejects explicit stances for them.
+        if group and not scalar(laws[law][-1][1], "parent"):
             known_by_group.setdefault(group, set()).add(law)
 
     packs = {}
@@ -154,7 +158,7 @@ def main() -> None:
                 if isinstance(p.value, Node):
                     require(p.key not in packs[kind], f"Duplicate pack ID: {p.key}")
                     packs[kind][p.key] = p.value
-    expected = {"character": 48, "interest_group": 8, "movement": 8}
+    expected = {"character": 22, "interest_group": 9, "movement": 10}
     for kind, count in expected.items():
         require(len(packs.get(kind, {})) == count, f"Expected {count} {kind} ideologies")
     new = {key: body for pack in packs.values() for key, body in pack.items()}
@@ -184,7 +188,10 @@ def main() -> None:
         icon = scalar(body, "icon")
         require(icon and ((ROOT / icon).is_file() or (args.vanilla / icon).is_file()), f"Missing icon: {key}: {icon}")
         groups = [p for p in pairs(body) if p.key.startswith("lawgroup_")]
-        cap = 3 if key in packs.get("interest_group", {}) else 4
+        # Original pack caps were 4 (character) and 3 (IG). Later area work deliberately added groups (army-model
+        # stances for Westbindung and the AI's IG law stances, a power-structure opinion for Dissident Democrat),
+        # so the caps are now 5 for both; keep profiles focused.
+        cap = 5
         require(1 <= len(groups) <= cap, f"Law-group cap exceeded: {key}: {len(groups)} > {cap}")
         direct = Counter(p.key for p in pairs(body))
         require(all(n == 1 for n in direct.values()), f"Repeated ideology field: {key}")
@@ -229,8 +236,10 @@ def main() -> None:
     for key in packs.get("character", {}):
         require(key in assigned_characters, f"Unreachable character ideology: {key}")
         body = packs["character"][key]
-        eligible = {p.value for p in walk(child(body, "interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
-        nonleader_eligible = {p.value for p in walk(child(body, "non_interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
+        # Jack 2026-12-10: any IG may follow a current; its usual bases are the IGs exempt from the leader-weight
+        # penalty (the NOR list in interest_group_leader_weight / non_interest_group_leader_weight).
+        eligible = {p.value for p in walk(child(body, "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
+        nonleader_eligible = {p.value for p in walk(child(body, "non_interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
         require(nonleader_eligible == eligible, f"Leader/nonleader eligibility mismatch: {key}: {nonleader_eligible ^ eligible}")
         assigned = {ig for ig, pool in character_pools.items() if key in pool}
         require(assigned == eligible, f"Character pool/eligibility mismatch: {key}: {assigned ^ eligible}")
@@ -238,11 +247,11 @@ def main() -> None:
         agitator_guards = [guard for guard in guards if scalar(guard, "has_role_of_type") == "agitator"]
         require(bool(agitator_guards), f"Missing agitator grievance guard: {key}")
         for guard in agitator_guards:
-            goal_laws = [p.value.removeprefix("law_type:") for p in walk(child(guard, "owner")) if p.key == "has_law_or_variant" and isinstance(p.value, str)]
+            goal_laws = [p.value.removeprefix("law_type:") for p in walk(child(guard, "owner")) if p.key in ("has_law_or_variant", "has_law") and isinstance(p.value, str)]
             require(bool(goal_laws), f"Empty agitator grievance goals: {key}")
             for law in goal_laws:
                 group = child(body, law_group.get(law, ""))
-                value = scalar(group, law)
+                value = scalar(group, law) or scalar(group, law_parent.get(law) or "")
                 require(value in {"approve", "strongly_approve"}, f"Agitator goal outside approved policy: {key}/{law}")
                 require(value is not None and ratings.get(value, -3) == max((ratings.get(p.value, -3) for p in pairs(group)), default=-3), f"Agitator goal below best policy: {key}/{law}")
     for key in packs.get("interest_group", {}):
@@ -250,7 +259,7 @@ def main() -> None:
 
     movements = definitions(ROOT / "common/political_movements")
     new_movements = {key: entries[-1][1] for key, entries in movements.items() if key.startswith("movement_cwp_")}
-    require(len(new_movements) == 8, "Expected 8 Cold War political movements")
+    require(len(new_movements) == 10, "Expected 10 Cold War political movements")
     assigned_movements = set()
     support_factors = set(definitions(args.vanilla / "common/political_movement_pop_support"))
     support_factors.update(definitions(ROOT / "common/political_movement_pop_support"))
@@ -269,20 +278,26 @@ def main() -> None:
         completion = child(body, "disband_trigger")
         negative_program = child(child(child(body, "creation_trigger"), "NOT"), "AND")
         require(completion == negative_program and bool(completion.items), f"Creation/disband completion mismatch: {key}")
-        goal_laws = [p.value.removeprefix("law_type:") for p in walk(completion) if p.key == "has_law_or_variant" and isinstance(p.value, str)]
+        goal_laws = [p.value.removeprefix("law_type:") for p in walk(completion) if p.key in ("has_law_or_variant", "has_law") and isinstance(p.value, str)]
         require(bool(goal_laws), f"Empty movement completion goals: {key}")
         movement_policy = packs.get("movement", {}).get(ideology, Node([]))
         for law in goal_laws:
             group = child(movement_policy, law_group.get(law, ""))
-            value = scalar(group, law)
+            value = scalar(group, law) or scalar(group, law_parent.get(law) or "")
             require(value in {"approve", "strongly_approve"}, f"Movement goal outside approved policy: {key}/{law}")
             require(value is not None and ratings.get(value, -3) == max((ratings.get(p.value, -3) for p in pairs(group)), default=-3), f"Movement goal below best policy: {key}/{law}")
         pressure_igs = {p.value for p in walk(child(body, "can_pressure_interest_group")) if p.key == "is_interest_group_type"}
         eligible_igs = set()
         for character in atoms(body, "character_ideologies"):
             if character in ideologies:
-                eligible_igs.update(p.value for p in walk(child(ideologies[character][-1][1], "interest_group_leader_trigger")) if p.key == "is_interest_group_type")
-        require(pressure_igs == eligible_igs, f"Movement pressure/character eligibility mismatch: {key}")
+                eligible_igs.update(p.value for p in walk(child(ideologies[character][-1][1], "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats")
+        # These three lost their own leader current in the November 2026 roster review; their
+        # pressure IGs keep the original movement design instead of the stand-in leader ideology.
+        # The Islamist movement's leader current is vanilla's theocrat (eligibility in a scripted trigger);
+        # the reform-communist one's apparatus eligibility depends on communist-state laws (10 Dec 2026).
+        if key not in {"movement_cwp_national_development", "movement_cwp_national_populist", "movement_cwp_market_reform",
+                       "movement_cwp_islamist", "movement_cwp_reform_communist"}:
+            require(pressure_igs == eligible_igs, f"Movement pressure/character eligibility mismatch: {key}")
         for factor in atoms(body, "pop_support_factors"):
             require(factor in support_factors, f"Unknown support factor: {key}/{factor}")
     for key in packs.get("movement", {}):
@@ -320,7 +335,7 @@ def main() -> None:
         clean = strip_comments(path.read_text(encoding="utf-8-sig"))
         for helper in re.findall(r"\bcwp_\w+_party_character", clean):
             require(helper in helpers, f"Unknown party compatibility helper: {path.name}/{helper}")
-    family_file = ROOT / "common/scripted_triggers/cwp_character_triggers.txt"
+    family_file = ROOT / "common/scripted_triggers/00_scripted_triggers.txt"
     family_nodes = {p.key: p.value for p in pairs(parse(family_file.read_text(encoding="utf-8-sig"))) if isinstance(p.value, Node)}
     family_loc_path = ROOT / "localization/english/replace/cwp_ideology_families_l_english.yml"
     family_loc = family_loc_path.read_text(encoding="utf-8-sig")
@@ -345,15 +360,10 @@ def main() -> None:
     expected_monarchists = {key for key, body in packs["character"].items() if scalar(child(body, "lawgroup_governance_principles"), "law_monarchy") == "strongly_approve"}
     require({key for key in monarchy_members if key.startswith("ideology_cwp_")} == expected_monarchists, "Focused monarchist family/policy mismatch")
 
-    # Law AI accepts explicit approvers and two documented inherited-policy cases.
+    # Law AI accepts explicit approvers (Maoist now states its own command-economy stance).
     for law, group in (("law_command_economy", "lawgroup_economic_system"), ("law_corporatized_unions", "lawgroup_labour_associations")):
         actual = {p.value.removeprefix("ideology:") for p in walk(child(laws[law][-1][1], "ai_will_do")) if p.key == "has_ideology" and isinstance(p.value, str) and p.value.startswith("ideology:ideology_cwp_")}
         expected = {key for key, body in packs["character"].items() if scalar(child(body, group), law) in {"approve", "strongly_approve"}}
-        if law == "law_command_economy":
-            inherited_policy = {"ideology_cwp_maoist", "ideology_cwp_soviet_conservative"}
-            for key in inherited_policy:
-                require(scalar(child(packs["character"][key], group), law) is None, f"Inherited-policy AI entry now has its own stance: {key}/{law}")
-            expected.update(inherited_policy)
         require(actual == expected, f"Law AI/focused character policy mismatch: {law}: {actual ^ expected}")
 
     focus = json.loads((ROOT / "docs/ideologies/core_policy_focus.json").read_text(encoding="utf-8-sig"))
@@ -361,7 +371,8 @@ def main() -> None:
         for suffix, groups in records.items():
             key = "ideology_cwp_" + suffix
             body = packs.get(kind, {}).get(key, Node([]))
-            require({"lawgroup_" + group for group in groups.split()} == {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Core policy-focus metadata mismatch: {key}")
+            # The research metadata records the original focus groups; later area work may add groups (subset check).
+            require({"lawgroup_" + group for group in groups.split()} <= {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Core policy-focus metadata mismatch: {key}")
 
     late_dates = {"titoist": "1950.1.1", "arab_socialist": "1952.1.1", "african_socialist": "1961.1.1", "military_developmentalist": "1961.1.1", "market_conservative": "1975.1.1"}
     expansion_records = []
@@ -369,7 +380,7 @@ def main() -> None:
         records = json.loads(path.read_text(encoding="utf-8-sig"))
         require(isinstance(records, list), f"Expected metadata array: {path.name}")
         expansion_records.extend(records)
-    require(len(expansion_records) == 36, "Expected metadata for 36 new character profiles")
+    require(len(expansion_records) == 15, "Expected metadata for 15 expansion character profiles")
     require(len({record["id"] for record in expansion_records}) == len(expansion_records), "Duplicate expansion metadata ID")
     for record in expansion_records:
         key = record["id"]
@@ -378,8 +389,8 @@ def main() -> None:
             continue
         body = packs["character"][key]
         late_dates[key.removeprefix("ideology_cwp_")] = record["start_date"]
-        require(set(record["law_groups"]) == {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Metadata policy mismatch: {key}")
-        eligible = {p.value for p in walk(child(body, "interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
+        require(set(record["law_groups"]) <= {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Metadata policy mismatch: {key}")
+        eligible = {p.value for p in walk(child(body, "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
         require(set(record["interest_groups"]) == eligible, f"Metadata IG mismatch: {key}")
         require(bool(record["sources"]), f"Missing historical sources: {key}")
         declared_parties = record.get("party_families")
@@ -391,15 +402,15 @@ def main() -> None:
         for family in record["families"]:
             family_body = family_nodes.get(f"has_{family}_ideology", Node([]))
             require(any(p.key == "has_ideology" and p.value == "ideology:"+key for p in walk(family_body)), f"Metadata family integration missing: {key}/{family}")
+    # Jack (2026-12-02): no ideology or movement is gated on game_date; tech gates replaced the dates
+    # (see "Ideology tech gates" in .claude/rules/politics.md). The metadata start_date is historical only.
     for key, body in packs.get("character", {}).items():
-        expected_date = late_dates.get(key.removeprefix("ideology_cwp_"), "1946.1.1")
-        require(scalar(child(body, "country_trigger"), "game_date") == expected_date, f"Unexpected earliest character date: {key}")
+        require(scalar(child(body, "country_trigger"), "game_date") is None, f"Date-gated character ideology (use a tech gate): {key}")
     for key, body in new_movements.items():
-        expected_date = {"movement_cwp_peasant_revolutionary": "1949.1.1", "movement_cwp_market_reform": "1975.1.1"}.get(key, "1946.1.1")
-        require(scalar(child(body, "creation_trigger"), "game_date") == expected_date, f"Unexpected earliest movement date: {key}")
+        require(scalar(child(body, "creation_trigger"), "game_date") is None, f"Date-gated movement (use a tech gate): {key}")
     if errors:
         raise SystemExit("FAILED:\n" + "\n".join(f"- {error}" for error in errors))
-    print(f"PASS: {len(new)} ideologies (48 character, 8 IG, 8 movement), {len(new_movements)} movements, {stance_count} law stances; group caps, focused goals, unique profiles, references, integration, localization and icons checked.")
+    print(f"PASS: {len(new)} ideologies (22 character, 9 IG, 8 movement), {len(new_movements)} movements, {stance_count} law stances; group caps, focused goals, unique profiles, references, integration, localization and icons checked.")
     print("Static validation only; launch, trigger execution, AI balance and saves are untested.")
 
 

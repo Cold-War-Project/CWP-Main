@@ -1,0 +1,131 @@
+﻿# Cold War Project: ending military occupations (docs/agents/proposals/occupation-exit.md).
+# The general exit for every military occupation no other content owns (cwp_occ_is_candidate). Missions, not a
+# bar: meet the occupier's conditions, then ask for a peace treaty (non-communist occupier), a treaty of
+# friendship (communist occupier and state) or, after pledging neutrality, a state treaty (any occupier).
+# The occupier decides (cwp_occ.1) and can also offer first (cwp_occ_offer_settlement_decision).
+
+je_cwp_ending_the_occupation = {
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_occ_is_candidate = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_occ_possible_tt
+			cwp_occ_is_candidate = yes
+		}
+	}
+
+	immediate = {
+		overlord ?= { save_scope_as = cwp_occ_occupier }
+	}
+
+	# Stages first, so the ticked boxes read as milestones above the action (JE costs rule R7).
+	scripted_button = cwp_occ_stage_recovery_begun_button
+	scripted_button = cwp_occ_stage_recovery_complete_button
+	scripted_button = cwp_occ_stage_elections_button
+	scripted_button = cwp_occ_pledge_neutrality_button
+	scripted_button = cwp_occ_request_treaty_button
+	scripted_button = cwp_occ_request_state_treaty_button
+	scripted_button = cwp_occ_request_friendship_button
+	scripted_button = cwp_occ_request_reunion_button
+
+	# Diagnostics for the observer dumps (which list variables, not legitimacy): what the treaty gates see.
+	on_yearly_pulse = {
+		effect = {
+			set_variable = { name = cwp_occ_probe_legitimacy value = legitimacy }
+			set_variable = { name = cwp_occ_probe_radicals value = radical_fraction }
+			if = {
+				limit = { cwp_communists_in_government = yes }
+				set_variable = { name = cwp_occ_probe_communists value = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_occ_probe_communists value = 0 }
+			}
+		}
+	}
+
+	# SCAP relief: while devastated states lack the Emergency Relief decree (its authority is the occupier's),
+	# the food crisis costs the government legitimacy and strengthens the unions
+	on_monthly_pulse = {
+		effect = {
+			cwp_note_war_damage = yes
+			cwp_ai_mission_wait = { NAME = cwp_occ_pledge READY = cwp_occ_neutrality_ready DAYS = 365 }
+			if = {
+				limit = { has_variable = cwp_occ_pledge_ai_due }
+				remove_variable = cwp_occ_pledge_ai_due
+				set_variable = cwp_occ_neutrality_var
+			}
+			cwp_ai_mission_wait = { NAME = cwp_occ_request READY = cwp_occ_request_ready DAYS = 180 }
+			if = {
+				limit = { has_variable = cwp_occ_request_ai_due }
+				remove_variable = cwp_occ_request_ai_due
+				cwp_occ_ai_send_best_request = yes
+			}
+			if = {
+				limit = { cwp_devastated_states_without_relief > 0 }
+				# Timed and renewed each month, so it also lapses if the JE goes away without an outcome
+				if = {
+					limit = { has_modifier = cwp_jap_food_crisis }
+					remove_modifier = cwp_jap_food_crisis
+				}
+				add_modifier = { name = cwp_jap_food_crisis days = 45 }
+			}
+			else_if = {
+				limit = { has_modifier = cwp_jap_food_crisis }
+				remove_modifier = cwp_jap_food_crisis
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_ending_the_occupation_status_refused
+				trigger = { has_variable = cwp_occ_refused_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_ending_the_occupation_status_food_crisis
+				trigger = { cwp_devastated_states_without_relief > 0 }
+			}
+			desc = je_cwp_ending_the_occupation_status
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_ending_the_occupation_success_desc
+		color = "gold_positive"
+		trigger = {
+			is_subject = no
+		}
+		effect = {
+			custom_tooltip = je_cwp_ending_the_occupation_success_result_tt
+			cwp_occ_cleanup = yes
+		}
+	}
+
+	# The occupation became some other kind of subject relationship: this question no longer applies.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_ending_the_occupation_success_desc
+		trigger = {
+			is_subject = yes
+			NOT = { is_subject_type = subject_type_military_occupation }
+		}
+		effect = {
+			cwp_occ_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

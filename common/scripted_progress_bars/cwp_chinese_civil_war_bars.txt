@@ -1,0 +1,114 @@
+﻿# Cold War Project: the Chinese Civil War (je_cwp_chinese_civil_war)
+# -50 = the Nationalists have the upper hand, +50 = the Communists do. Battles won move it through cwp_ccw_battle_won.
+
+cwp_ccw_balance_bar = {
+	name = "cwp_ccw_balance_bar"
+	desc = "cwp_ccw_balance_bar_desc"
+	second_desc = "cwp_ccw_balance_bar_second_desc"
+	# Two-sided: drawn with explicit textures (as the former Korea balance bar did) so second_desc shows; default looks drop it
+	progress_texture = "gfx/interface/progressbar/progressbar_bad.dds"
+	background_texture = "gfx/interface/progressbar/progressbar_gold.dds"
+	glow_texture = "gfx/interface/progressbar/progressbar_bad_glow.dds"
+	glow_line_texture = "gfx/interface/progressbar/progressbar_bad_glow_line.dds"
+	marker = yes
+
+	start_value = -10
+	min_value = -50
+	max_value = 50
+
+	monthly_progress = {
+		c:ROC ?= {
+			# Full strength while the government cannot pay its way (default, or debt above half the ceiling); half while
+			# its finances still hold and a reform could work (odds proposal, 19 Dec 2026, lever 1)
+			progress_condition = {
+				limit = {
+					has_modifier = cwp_ccw_hyperinflation
+					OR = {
+						in_default = yes
+						scaled_debt >= 0.5
+					}
+				}
+				add = {
+					desc = "cwp_ccw_bar_hyperinflation"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = {
+					has_modifier = cwp_ccw_hyperinflation
+					in_default = no
+					scaled_debt < 0.5
+				}
+				add = {
+					desc = "cwp_ccw_bar_hyperinflation_contained"
+					value = 0.5
+				}
+			}
+			# Counterpart of the Communist Manchurian base (lever 4). Half its size: after the handover both sides as a rule
+			# hold part of the northeast, and at equal size the two cancelled out and the war stalled (release runs, 22 Dec 2026)
+			progress_condition = {
+				limit = {
+					any_scope_state = { cwp_ccw_is_manchurian_state = yes }
+				}
+				add = {
+					desc = "cwp_ccw_bar_manchurian_nra"
+					value = -0.25
+				}
+			}
+			progress_condition = {
+				limit = { has_modifier = cwp_ccw_us_aid }
+				add = {
+					desc = "cwp_ccw_bar_us_aid"
+					value = -1
+				}
+			}
+		}
+		c:PRC ?= {
+			progress_condition = {
+				limit = { has_modifier = cwp_ccw_land_reform }
+				add = {
+					desc = "cwp_ccw_bar_land_reform"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = { has_modifier = cwp_ccw_soviet_aid }
+				add = {
+					desc = "cwp_ccw_bar_soviet_aid"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = {
+					any_scope_state = { cwp_ccw_is_manchurian_state = yes }
+				}
+				add = {
+					desc = "cwp_ccw_bar_manchurian_base"
+					value = 0.5
+				}
+			}
+		}
+		progress_condition = {
+			limit = {
+				exists = c:PRC
+				exists = c:ROC
+				c:PRC.army_size > { value = c:ROC.army_size multiply = 1.5 }
+			}
+			add = {
+				desc = "cwp_ccw_bar_pla_larger"
+				value = 0.5
+			}
+		}
+		progress_condition = {
+			limit = {
+				exists = c:PRC
+				exists = c:ROC
+				c:ROC.army_size > { value = c:PRC.army_size multiply = 1.5 }
+			}
+			add = {
+				desc = "cwp_ccw_bar_nra_larger"
+				value = -0.5
+			}
+		}
+	}
+}

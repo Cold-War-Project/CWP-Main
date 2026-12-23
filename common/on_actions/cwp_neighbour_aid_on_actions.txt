@@ -1,0 +1,44 @@
+﻿# Cold War Project: a communist state arms a communist-led rebellion in a neighbouring state (yearly, rule-based).
+# Docs: docs/agents/areas/western-europe.md "Greek civil war". Chained into the code on_actions, so no shared file changes.
+# The camp leaders' arming decisions (cwp_afr_decisions.txt) stay the main foreign support; this adds the support a
+# communist neighbour gives (Yugoslavia and Albania to the Greek rebels, China to the Viet Minh and the Pathet Lao).
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_neighbour_aid_yearly }
+}
+
+# Root = country. An independent communist state.
+cwp_neighbour_aid_yearly = {
+	trigger = {
+		is_subject = no
+		cwp_cw_is_communist_state = yes
+		NOT = { has_variable = cwp_neighbour_aid_cd }
+	}
+	effect = {
+		random_country = {
+			limit = {
+				cwp_proxy_is_target = yes
+				cwp_cw_is_communist_state = no
+				is_adjacent_to_country = root
+				NOT = { has_variable = cwp_neighbour_rebel_aid }
+				# The rebels fight as communists (a council republic or a communist-led revolution).
+				any_country = {
+					is_revolutionary = yes
+					civil_war_origin_country ?= prev
+					has_war_with = prev
+					cwp_cw_is_communist_state = yes
+				}
+			}
+			# Not every year: the neighbour's help is a chance, not a certainty.
+			random = {
+				chance = 35
+				set_variable = { name = cwp_neighbour_rebel_aid value = root months = 24 }
+				add_modifier = { name = cwp_neighbour_insurgents_armed months = 24 }
+				change_relations = { country = root value = -20 }
+				root = {
+					set_variable = { name = cwp_neighbour_aid_cd months = 24 }
+				}
+			}
+		}
+	}
+}

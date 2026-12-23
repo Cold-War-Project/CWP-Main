@@ -1,0 +1,85 @@
+﻿# Cold War Project: script values for the Cold War templates. Country scope.
+
+# ds: GDP as a share of its level when the development plan was adopted (1 = unchanged).
+cwp_tmpl_ds_ratio = {
+	value = 1
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_ds_base
+			var:cwp_tmpl_ds_base > 0
+		}
+		value = gdp
+		divide = var:cwp_tmpl_ds_base
+	}
+}
+
+# ds: growth since adoption in percent, 0 to 100: the development plan's native bar (goal 75).
+cwp_tmpl_ds_growth = {
+	value = cwp_tmpl_ds_ratio
+	subtract = 1
+	multiply = 100
+	round = yes
+	min = 0
+	max = 100
+}
+
+# ds: GDP per capita relative to the world average (1 = average). The development-plan template is for countries
+# still catching up; observer run b66e35e3d had it open for the USA, Britain and Sweden as well (tuned 10 Dec 2026).
+cwp_tmpl_ds_wealth_ratio = {
+	value = 1
+	if = {
+		limit = { global_average_gdp_per_capita > 0 }
+		value = country_gdp_per_capita
+		divide = global_average_gdp_per_capita
+	}
+}
+
+# dn: monthly rise in tension (0-100) for an escalating divided nation. Root = the revisionist half,
+# scope:cwp_tmpl_dn_rival = the other half. Default 1 a month (about eight years to 100); a region's
+# cwp_tmpl_dn_tension_rate on either half replaces it; +0.5 while a communist revisionist faces a communist
+# movement of 10% or more in the other half.
+cwp_tmpl_dn_tension_step = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_tmpl_dn_tension_rate }
+		value = var:cwp_tmpl_dn_tension_rate
+	}
+	else_if = {
+		limit = { scope:cwp_tmpl_dn_rival ?= { has_variable = cwp_tmpl_dn_tension_rate } }
+		value = scope:cwp_tmpl_dn_rival.var:cwp_tmpl_dn_tension_rate
+	}
+	if = {
+		limit = {
+			cwp_cw_is_communist_state = yes
+			scope:cwp_tmpl_dn_rival ?= { cwp_cw_communist_movement_support = { VALUE = 0.10 } }
+		}
+		add = 0.5
+	}
+}
+
+# cs: how far the regime stands on its own base (country scope, the smaller communist state). Read by the opening
+# chance, the bloc pull and the AI weights of the schism template (docs/agents/areas/cold-war-templates.md,
+# "Independent base"). A rule, not a tag: any communist regime scores the same way.
+#   +3 it rose by its own armed struggle (cwp_armed_resistance_base: start data under the resistance rule, or set
+#      when a communist rebel side won its civil war without a backer fighting for it)
+#   +1 its armed forces sit in the government (the army is its own, not a garrison of the patron)
+#   +2 a neighbour belongs to the Western camp; +1 instead if a neighbour stands outside the Eastern camp
+cwp_tmpl_cs_independence = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_armed_resistance_base }
+		add = 3
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		add = 1
+	}
+	if = {
+		limit = { any_country = { is_adjacent_to_country = prev has_variable = cwp_cw_west } }
+		add = 2
+	}
+	else_if = {
+		limit = { any_country = { is_adjacent_to_country = prev NOT = { has_variable = cwp_cw_east } } }
+		add = 1
+	}
+}

@@ -1,0 +1,494 @@
+﻿# Cold War Project: the Chinese Civil War (je_cwp_chinese_civil_war)
+# Design note: docs/agents/areas/chinese-civil-war.md
+
+# Scope: none. Called from the JE's immediate.
+cwp_ccw_open_effect = {
+	set_global_variable = cwp_ccw_active
+	set_global_variable = cwp_ccw_peoples_war_phase
+	set_global_variable = { name = cwp_ccw_balance value = -10 }
+	set_global_variable = { name = cwp_ccw_exhaustion value = 0 }
+	set_global_variable = { name = cwp_ccw_prc_campaigns value = 0 }
+	set_global_variable = { name = cwp_ccw_roc_campaigns value = 0 }
+	# The PLA's self-reliance: supplied by base-area production and captured stocks, not by a treasury. Without it the
+	# PRC's 1946 army costs 374% of its income and the AI may disband it (start-situation thread, 2026-11-27).
+	c:PRC ?= {
+		if = {
+			limit = { NOT = { has_modifier = cwp_ccw_pla_self_reliance } }
+			add_modifier = { name = cwp_ccw_pla_self_reliance }
+		}
+	}
+	c:ROC ?= {
+		if = {
+			limit = { NOT = { has_modifier = cwp_ccw_hyperinflation } }
+			add_modifier = { name = cwp_ccw_hyperinflation }
+		}
+	}
+	cwp_ccw_peoples_war_pulse = yes
+}
+
+# War support itself is not touched here: the people's-war floor, the strait floor and the decisive-phase drain are
+# per-beat terms in the script value cwp_china_war_support (common/script_values/cwp_chinese_civil_war_values.txt).
+
+# Scope: none. Monthly while the people's war lasts: the slowing modifier on both Chinas, and a month of stalemate counted
+# while the balance stays near the middle (cwp_ccw_exhaustion opens the armistice to a war that is going nowhere).
+cwp_ccw_peoples_war_pulse = {
+	every_country = {
+		limit = {
+			cwp_ccw_is_belligerent = yes
+			NOT = { has_modifier = cwp_ccw_peoples_war }
+		}
+		add_modifier = { name = cwp_ccw_peoples_war }
+	}
+	c:PRC ?= {
+		if = {
+			limit = { NOT = { has_modifier = cwp_ccw_base_areas } }
+			add_modifier = { name = cwp_ccw_base_areas }
+		}
+	}
+	if = {
+		limit = {
+			cwp_ccw_war_running = yes
+			global_var:cwp_ccw_balance > -15
+			global_var:cwp_ccw_balance < 15
+		}
+		change_global_variable = { name = cwp_ccw_exhaustion add = 1 }
+	}
+}
+
+# Scope: none. Monthly in the people's war phase, unless a ceasefire holds: two ways the phase ends besides the button.
+# - The Nationalist government has fled offshore and trails by 10 or more (from there the Communists hold the "winning" war
+#   support term): it has given up the positional war. In this phase its war support cannot break, so the mainland never
+#   fell (test game B, 22 Dec 2026). This one also starts a player's offensive.
+# - An AI side that may launch the strategic offensive (the button's own conditions: a lead of 25) does so with a chance each
+#   month. In game B the Communist AI led by 25 to 50 for 31 months and never pressed the button.
+cwp_ccw_offensive_pulse = {
+	if = {
+		limit = {
+			has_global_variable = cwp_ccw_peoples_war_phase
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+			cwp_ccw_war_running = yes
+		}
+		if = {
+			limit = {
+				cwp_ccw_roc_retreated = yes
+				global_var:cwp_ccw_balance >= 10
+			}
+			cwp_ccw_end_peoples_war = {
+				ATTACKER = c:PRC
+				DEFENDER = c:ROC
+			}
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_ccw_balance >= 25
+				c:PRC = { is_ai = yes }
+			}
+			cwp_ccw_ai_offensive = { ATTACKER = c:PRC DEFENDER = c:ROC }
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_ccw_balance <= -25
+				c:ROC = { is_ai = yes }
+			}
+			cwp_ccw_ai_offensive = { ATTACKER = c:ROC DEFENDER = c:PRC }
+		}
+	}
+}
+
+# Scope: none. One month's roll; the same price and effects as cwp_ccw_strategic_offensive_button.
+cwp_ccw_ai_offensive = {
+	random = {
+		chance = 15
+		$ATTACKER$ = {
+			add_modifier = {
+				name = cwp_ccw_strategic_offensive_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		cwp_ccw_end_peoples_war = {
+			ATTACKER = $ATTACKER$
+			DEFENDER = $DEFENDER$
+		}
+	}
+}
+
+# Scope: none. Monthly: the loss of the mainland. A government that has retreated offshore and whose war support breaks
+# (below 25) would have capitulated, and the annexation goal would have taken its refuge with the rest. It gives up the
+# mainland states it still owns instead and stays in the war on Formosa; the strait question follows. No date decides it:
+# war support is the engine's own measure of a side that can fight no longer, and the balance must favor the Communists.
+cwp_ccw_mainland_pulse = {
+	if = {
+		limit = {
+			cwp_ccw_war_running = yes
+			cwp_ccw_roc_retreated = yes
+			cwp_ccw_roc_holds_formosa = yes
+			has_global_variable = cwp_ccw_balance
+			global_var:cwp_ccw_balance > 0
+			c:ROC = {
+				any_scope_state = { cwp_ccw_is_mainland_state = yes }
+				any_scope_war = {
+					is_war_participant = c:PRC
+					has_war_support = { target = c:ROC value < 25 }
+				}
+			}
+		}
+		every_state = {
+			limit = {
+				owner ?= c:ROC
+				cwp_ccw_is_mainland_state = yes
+			}
+			add_to_temporary_list = cwp_ccw_lost_mainland
+		}
+		every_in_list = {
+			list = cwp_ccw_lost_mainland
+			set_state_owner = c:PRC
+		}
+		# a year: stragglers are ignored at first, but a later Nationalist landing counts again
+		set_global_variable = { name = cwp_ccw_mainland_fallen months = 12 }
+		c:PRC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:ROC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:USA ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:RUS ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+	}
+}
+
+# Scope: none. Monthly: put the strait question to the PRC.
+cwp_ccw_strait_question = {
+	if = {
+		limit = {
+			cwp_ccw_war_running = yes
+			cwp_ccw_roc_holds_formosa = yes
+			NOT = { cwp_ccw_roc_holds_mainland = yes }
+			NOT = { has_global_variable = cwp_ccw_strait_cd }
+		}
+		# Asked again every six months, since either side may decline (cwp_ccw.7, .16)
+		set_global_variable = { name = cwp_ccw_strait_cd months = 6 }
+		c:PRC = { trigger_event = { id = cwp_ccw.7 popup = yes } }
+	}
+}
+
+# Scope: none. Ends the people's war phase. $ATTACKER$ launched the offensive, $DEFENDER$ meets it.
+cwp_ccw_end_peoples_war = {
+	remove_global_variable = cwp_ccw_peoples_war_phase
+	every_country = {
+		limit = { has_modifier = cwp_ccw_peoples_war }
+		remove_modifier = cwp_ccw_peoples_war
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_base_areas }
+		remove_modifier = cwp_ccw_base_areas
+	}
+	$ATTACKER$ = {
+		add_modifier = {
+			name = cwp_ccw_offensive_momentum
+			multiplier = {
+				value = global_var:cwp_ccw_balance
+				abs = yes
+				min = 10
+			}
+			years = 2
+			is_decaying = yes
+		}
+	}
+	$DEFENDER$ = {
+		add_modifier = {
+			name = cwp_ccw_last_stand
+			multiplier = {
+				value = global_var:cwp_ccw_balance
+				abs = yes
+				min = 10
+			}
+			years = 1
+			is_decaying = yes
+		}
+	}
+	# cwp_ccw.4 reads who attacked
+	set_global_variable = { name = cwp_ccw_offensive_by value = $ATTACKER$ }
+	c:PRC ?= { trigger_event = { id = cwp_ccw.4 popup = yes } }
+	c:ROC ?= { trigger_event = { id = cwp_ccw.4 popup = yes } }
+}
+
+# Scope: none. Ends the war along the front line: every state owned by one China and controlled by the other passes whole to
+# its controller (Soviet-held Manchuria and third countries are untouched); each side claims the other's states that are
+# homelands of its own cultures; 60-month truce.
+cwp_ccw_front_line_settlement = {
+	every_state = {
+		limit = {
+			exists = owner
+			exists = controller
+			owner = { cwp_ccw_is_belligerent = yes }
+			controller = { cwp_ccw_is_belligerent = yes }
+			NOT = { controller = owner }
+			# after the loss of the mainland, Nationalist stragglers on it hold nothing
+			NOT = {
+				AND = {
+					has_global_variable = cwp_ccw_mainland_fallen
+					controller ?= c:ROC
+					cwp_ccw_is_mainland_state = yes
+				}
+			}
+		}
+		add_to_temporary_list = cwp_ccw_transfer_states
+	}
+	every_in_list = {
+		list = cwp_ccw_transfer_states
+		set_state_owner = controller
+	}
+	every_diplomatic_play = {
+		limit = {
+			exists = c:PRC
+			exists = c:ROC
+			OR = {
+				AND = {
+					initiator_is = c:PRC
+					target_is = c:ROC
+				}
+				AND = {
+					initiator_is = c:ROC
+					target_is = c:PRC
+				}
+			}
+		}
+		end_play = yes
+	}
+	# Neither side renounces the rest of China: each claims the other's states that are homelands of its own cultures
+	# (the same culture rule the divided-nation template reads), not a fixed list.
+	if = {
+		limit = {
+			exists = c:PRC
+			exists = c:ROC
+		}
+		c:ROC = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = c:PRC }
+				state_region = { add_claim = c:PRC }
+			}
+		}
+		c:PRC = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = c:ROC }
+				state_region = { add_claim = c:ROC }
+			}
+			create_bidirectional_truce = { country = c:ROC months = 60 }
+		}
+	}
+	every_country = {
+		limit = { cwp_ccw_is_belligerent = yes }
+		add_modifier = {
+			name = cwp_ccw_settlement
+			years = 10
+			is_decaying = yes
+		}
+	}
+	set_global_variable = cwp_ccw_settled
+}
+
+# Scope: none. Ends the Soviet aid benefits of the civil war (cwp_ccw_cleanup calls it, so every outcome does). The
+# treaty itself stays: it is the game's, and the players or the AI withdraw from it.
+cwp_ccw_stances_end = {
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_soviet_aid }
+			remove_modifier = cwp_ccw_soviet_aid
+		}
+	}
+}
+
+# Scope: none. Removes every war-time modifier and variable when the JE ends.
+cwp_ccw_cleanup = {
+	remove_global_variable = cwp_ccw_active
+	remove_global_variable = cwp_ccw_armistice_cd
+	every_country = {
+		limit = { has_modifier = cwp_ccw_pla_self_reliance }
+		remove_modifier = cwp_ccw_pla_self_reliance
+	}
+	remove_global_variable = cwp_ccw_peoples_war_phase
+	set_global_variable = cwp_ccw_concluded
+	every_country = {
+		limit = { has_modifier = cwp_ccw_peoples_war }
+		remove_modifier = cwp_ccw_peoples_war
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_base_areas }
+		remove_modifier = cwp_ccw_base_areas
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_nra_disintegration }
+		remove_modifier = cwp_ccw_nra_disintegration
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_pla_disintegration }
+		remove_modifier = cwp_ccw_pla_disintegration
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_ceasefire }
+		remove_modifier = cwp_ccw_ceasefire
+	}
+	cwp_ccw_stances_end = yes
+	every_country = {
+		limit = { has_modifier = cwp_ccw_us_arms_embargo }
+		remove_modifier = cwp_ccw_us_arms_embargo
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_manchurian_garrison }
+		remove_modifier = cwp_ccw_manchurian_garrison
+	}
+	remove_global_variable = cwp_ccw_ceasefire
+	remove_global_variable = cwp_ccw_marshall_yes
+	remove_global_variable = cwp_ccw_offensive_by
+	remove_global_variable = cwp_ccw_mainland_fallen
+	# The wartime inflation and the wartime reforms end with the war (quality sweep 2026-12-10)
+	every_country = {
+		limit = { has_modifier = cwp_ccw_hyperinflation }
+		remove_modifier = cwp_ccw_hyperinflation
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_currency_reform }
+		remove_modifier = cwp_ccw_currency_reform
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_land_reform }
+		remove_modifier = cwp_ccw_land_reform
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_offensive_momentum }
+		remove_modifier = cwp_ccw_offensive_momentum
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ccw_last_stand }
+		remove_modifier = cwp_ccw_last_stand
+	}
+	# The strait patrol and its cost outlive a standoff only as long as the patrol was set for.
+}
+
+# Scope: none. The Red Army leaves Manchuria. Each state it holds passes to the Chinese side whose forces hold the
+# surrounding country (cwp_ccw_handover_lean: neighboring states controlled by the PRC minus those controlled by the
+# ROC, with the balance of the war as a tie-break; at exactly zero the recognized government). The states are sorted
+# first and moved after, so one transfer does not change the count for the next.
+cwp_ccw_manchuria_handover = {
+	# The 1945 Sino-Soviet treaty leased Port Arthur (Lushun) and Dalian to the Soviet Union as a naval base. That lease
+	# was in force on 1 January 1946, so the base stays Soviet when the army leaves; its later fate is left to diplomacy.
+	if = {
+		limit = {
+			c:RUS ?= { any_scope_state = { state_region = s:STATE_SHENGJING } }
+		}
+		set_local_variable = cwp_ccw_lease_held
+	}
+	if = {
+		limit = { exists = c:RUS }
+		c:RUS = {
+			every_scope_state = {
+				limit = { cwp_ccw_is_manchurian_state = yes }
+				if = {
+					limit = {
+						exists = c:PRC
+						OR = {
+							NOT = { exists = c:ROC }
+							cwp_ccw_handover_lean > 0
+						}
+					}
+					add_to_temporary_list = cwp_ccw_to_prc
+				}
+				else_if = {
+					limit = { exists = c:ROC }
+					add_to_temporary_list = cwp_ccw_to_roc
+				}
+			}
+			every_in_list = {
+				list = cwp_ccw_to_prc
+				set_state_owner = c:PRC
+			}
+			every_in_list = {
+				list = cwp_ccw_to_roc
+				set_state_owner = c:ROC
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_local_variable = cwp_ccw_lease_held
+			exists = c:RUS
+			NOT = { c:RUS = { any_scope_state = { state_region = s:STATE_SHENGJING } } }
+		}
+		s:STATE_SHENGJING = {
+			set_owner_of_provinces = {
+				country = c:RUS
+				provinces = { x709001 xCF4570 x61D001 } # the southern tip of the Liaodong peninsula: Dalian Bay and Lushun
+			}
+		}
+		s:STATE_SHENGJING.region_state:RUS ?= { set_variable = cwp_ccw_naval_lease }
+	}
+	# the handed-over states join the war as contested states (one goal each for the other side)
+	random_diplomatic_play = {
+		limit = { is_diplomatic_play_type = dp_cwp_chinese_civil_war }
+		save_scope_as = cwp_ccw_play
+		c:ROC ?= {
+			every_scope_state = {
+				limit = { cwp_ccw_is_manchurian_state = yes }
+				scope:cwp_ccw_play = {
+					add_war_goal = {
+						holder = c:PRC
+						type = cwp_ccw_liberation
+						target_state = prev
+					}
+				}
+			}
+		}
+		c:PRC ?= {
+			every_scope_state = {
+				limit = { cwp_ccw_is_manchurian_state = yes }
+				scope:cwp_ccw_play = {
+					add_war_goal = {
+						holder = c:ROC
+						type = cwp_ccw_liberation
+						target_state = prev
+					}
+				}
+			}
+		}
+	}
+}
+
+# Scope: none. Monthly: in the decisive phase the losing army comes apart in proportion to the balance of the war, from
+# 10 points on: the Nationalist army in 1948-49 (desertion, defection), or the People's Liberation Army if the war turns
+# the other way. Nothing during the people's war.
+cwp_ccw_nra_disintegration_pulse = {
+	c:ROC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_nra_disintegration }
+			remove_modifier = cwp_ccw_nra_disintegration
+		}
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+				cwp_ccw_war_running = yes
+				global_var:cwp_ccw_balance >= 10
+			}
+			add_modifier = {
+				name = cwp_ccw_nra_disintegration
+				multiplier = global_var:cwp_ccw_balance
+			}
+		}
+	}
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_pla_disintegration }
+			remove_modifier = cwp_ccw_pla_disintegration
+		}
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+				cwp_ccw_war_running = yes
+				global_var:cwp_ccw_balance <= -10
+			}
+			add_modifier = {
+				name = cwp_ccw_pla_disintegration
+				multiplier = {
+					value = global_var:cwp_ccw_balance
+					multiply = -1
+				}
+			}
+		}
+	}
+}

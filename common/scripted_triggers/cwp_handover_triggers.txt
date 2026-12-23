@@ -1,0 +1,84 @@
+﻿# Cold War Project: a foreign governor does not stay on as ruler once direct rule from outside ends.
+# Effects: common/scripted_effects/cwp_handover_effects.txt. Notes: docs/agents/areas/handover.md.
+
+# Country: governed from outside, so a governor or military governor of another culture may rule it.
+# Only a subject counts: an independent country that still carries a colonial law or governor government
+# type is not administered by anyone (the government type follows its laws on its own).
+# A realm of the shared crown under its governor-general (a dominion that lost its parliament) is the crown
+# system's business (cwp_crown_effects.txt), not direct rule from outside.
+cwp_handover_administered_from_outside = {
+	is_subject = yes
+	NAND = {
+		has_government_type = gov_cwp_dominion_governor_general
+		cwp_crown_is_dominion_realm = yes
+	}
+	OR = {
+		has_law = law_type:law_colonial_administration
+		is_subject_type = subject_type_military_occupation
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+		cwp_handover_governor_government = yes
+	}
+}
+
+# Country: a government type in which a governor, governor-general or military governor holds the ruler slot.
+# Not gov_cwp_dominion or the minority-rule dominion, where the Prime Minister rules and settler Prime Ministers
+# are legitimate.
+cwp_handover_governor_government = {
+	OR = {
+		has_government_type = gov_colonial_administration_fallback
+		has_government_type = gov_military_occupation
+		has_government_type = gov_cwp_crown_colony_governor
+		has_government_type = gov_cwp_dominion_governor_general
+	}
+}
+
+# Character: of a primary culture of the given country.
+cwp_handover_is_local = {
+	culture = { is_primary_culture_of = $COUNTRY$ }
+}
+
+# Character: can take over as ruler of the given country.
+cwp_handover_can_succeed = {
+	is_character_alive = yes
+	owner ?= $COUNTRY$
+	is_ruler_of_own_country = no
+	cwp_handover_is_local = { COUNTRY = $COUNTRY$ }
+}
+
+# Country: direct colonial rule (not a military occupation or occupation statute): it takes on its local culture
+# when that rule ends (cwp_handover_take_local_culture).
+cwp_handover_colonial_rule = {
+	cwp_handover_administered_from_outside = yes
+	OR = {
+		has_law = law_type:law_colonial_administration
+		has_government_type = gov_colonial_administration_fallback
+		has_government_type = gov_cwp_crown_colony_governor
+		has_government_type = gov_cwp_dominion_governor_general
+	}
+}
+
+# Interest group scope, with scope:cwp_handover_country saved: the group has someone who can take over as ruler: its
+# leader (local), or a local historical politician or general among its members.
+cwp_handover_ig_has_candidate = {
+	OR = {
+		leader ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } }
+		any_scope_character = {
+			cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+			is_historical = yes
+			OR = {
+				has_role = character_role_politician
+				has_role = character_role_general
+			}
+		}
+	}
+}
+
+# Interest group scope, with scope:cwp_handover_governor_ig saved (if the governor had a group): a civilian group,
+# that is neither the Armed Forces nor the governor's own group, and has a candidate. The first two picks of the
+# weighted draw (cwp_handover_pick_successor) come from these.
+cwp_handover_ig_civilian_candidate = {
+	NOT = { is_interest_group_type = ig_armed_forces }
+	NOT = { scope:cwp_handover_governor_ig ?= this }
+	cwp_handover_ig_has_candidate = yes
+}

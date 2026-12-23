@@ -13,9 +13,7 @@
 	character_ideologies = {
 		ideology_moderate
 		ideology_traditionalist
-		ideology_cwp_market_conservative
-		ideology_cwp_one_nation_conservative
-		ideology_cwp_national_security_doctrine
+		ideology_cwp_paternal_conservative
 		ideology_cwp_monarchic_modernizer
 	}
 
@@ -32,6 +30,12 @@
 			set_ig_trait = ig_trait:ig_trait_family_ties
 			set_ig_trait = ig_trait:ig_trait_noblesse_oblige
 		}
+		# IG ideology shifts: start rules for countries created during the game (cwp_ig_ideology_effects.txt);
+		# the 1946 countries get them from common/history/global/cwp_ig_ideologies_1946.txt.
+		if = {
+			limit = { has_global_variable = cwp_ideo_baseline_done_var }
+			cwp_ideo_baseline_landowners = yes
+		}
 	}
 
 	on_disable = {}
@@ -47,6 +51,14 @@
 			is_pop_type = clergymen
 			is_pop_type = officers
 			is_pop_type = farmers
+			# Cold War: tenants, serfs and plantation labour follow their landlord (clientelism)
+			AND = {
+				OR = {
+					is_pop_type = peasants
+					is_pop_type = laborers
+				}
+				cwp_pop_under_rural_patronage = yes
+			}
 		}
 	}
 
@@ -92,6 +104,50 @@
 				if = {
 					limit = { state = { is_slave_state = yes } }
 					multiply = 4
+				}
+			}
+		}
+
+		# Cold War: rural clientelism. Where land is held by landlords (serfdom, tenancy, latifundia) or
+		# worked as plantations, illiterate peasants and farm labour are delivered to the landlord's
+		# politics. Literacy breaks the tie, so this fades as schools spread.
+		add = {
+			desc = "RURAL_CLIENTELISM"
+			if = {
+				limit = {
+					OR = {
+						is_pop_type = peasants
+						is_pop_type = laborers
+					}
+					cwp_pop_under_rural_patronage = yes
+				}
+				if = {
+					limit = {
+						owner = {
+							OR = {
+								has_law_or_variant = law_type:law_serfdom
+							}
+						}
+					}
+					value = 300
+				}
+				else_if = {
+					limit = {
+						owner = {
+							OR = {
+								has_law_or_variant = law_type:law_tenant_farmers
+							}
+						}
+					}
+					value = 150
+				}
+				else = {
+					value = 75 # plantation labour under other land laws
+				}
+				multiply = { # literacy loosens the tie, but patronage outlives schooling (coronelismo)
+					value = literacy_rate
+					multiply = -0.6
+					add = 1
 				}
 			}
 		}

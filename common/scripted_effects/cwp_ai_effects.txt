@@ -1,0 +1,1345 @@
+﻿# Cold War Project AI helpers (docs/agents/areas/ai.md).
+
+# Construction backstop. The vanilla AI sizes its construction sector from money-spending ratios,
+# so private capital can pile up with nothing to build it: in observer runs the USA's investment
+# pool reached 9 billion (about 900 weeks of spending) by 1989. When investors are waiting on
+# construction capacity and the budget is sound, a rational government adds capacity. Each level
+# is mostly paid back by the investment pool once private projects use it.
+cwp_ai_construction_backstop = {
+	if = {
+		limit = {
+			is_ai = yes
+			in_default = no
+			taking_loans = no
+			scaled_debt < 0.25
+			has_sufficient_construction_capacity_for_investment = no
+			# Count queued private levels instead of construction_queue_private_duration: the duration
+			# estimate logs "total construction speed is zero" for countries whose sectors produce nothing.
+			construction_queue_num_queued_private_levels >= 10
+			construction_queue_num_queued_government_levels < 25
+			# a state to build in (an empty ordered list logs "position bigger than the list")
+			any_scope_state = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
+		}
+		# Large economies add capacity in a second state as well.
+		if = {
+			limit = {
+				total_population >= 40000000
+				any_scope_state = {
+					count >= 2
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+				order_by = state_population
+				position = 1
+				check_range_bounds = no
+				start_building_construction = building_construction_sector
+			}
+		}
+	}
+}
+
+# Construction workforce. Technology sets a flat per-state cap on construction sector levels (30 by
+# 1960), the same for California as for Nevada, so large economies run out of room to build: in
+# observer runs every US state sat at the cap from the mid-1950s while the US and UK investment
+# pools grew to several times annual GDP. A state can host more construction with more people
+# (cwp_construction_workforce_target: 1 level per 150k, max 100).
+# Run yearly from on_yearly_pulse_state (root = state).
+cwp_construction_workforce_update = {
+	# Only ever raise the bonus. Removing it, even to re-add it at once, lowers the cap for a moment
+	# and the engine demolishes the levels above it; a shrinking population keeps what it built.
+	if = {
+		limit = {
+			state_population >= 150000
+			OR = {
+				NOT = { has_variable = cwp_construction_workforce_levels }
+				var:cwp_construction_workforce_levels < cwp_construction_workforce_target
+			}
+		}
+		remove_modifier = cwp_construction_workforce
+		set_variable = {
+			name = cwp_construction_workforce_levels
+			value = cwp_construction_workforce_target
+		}
+		add_modifier = {
+			name = cwp_construction_workforce
+			multiplier = var:cwp_construction_workforce_levels
+		}
+	}
+}
+
+# Empty-building clean-up. Buildings that start empty (mostly 1946 start levels) can sit at the
+# minimum hiring rate with no output and no profit for years: in observer runs about 2,200 such
+# buildings were still under 10% staffed in 1950, although most paid above the local subsistence
+# wage. A state-owned enterprise in that condition is a write-off, so AI governments close it.
+# Run yearly from on_yearly_pulse_state (root = state). Only government-owned (at least half the
+# levels) production buildings; infrastructure, military, government and subsistence buildings
+# are never touched. The building must be empty at three yearly checks in a row (2+ years).
+# Buildings can't hold variables, so the count is a state variable per building type.
+cwp_ai_empty_building_cleanup = {
+	if = {
+		limit = { owner = { is_ai = yes } }
+		cwp_ai_close_empty_building = { TYPE = building_aircraft_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_aluminum_refinery }
+		cwp_ai_close_empty_building = { TYPE = building_automobile_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_beverage_industries }
+		cwp_ai_close_empty_building = { TYPE = building_biofuel_refineries }
+		cwp_ai_close_empty_building = { TYPE = building_chemical_plants }
+		cwp_ai_close_empty_building = { TYPE = building_cement_plants }
+		cwp_ai_close_empty_building = { TYPE = building_computer_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_consumer_electronics_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_electronic_components_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_semiconductor_fabs }
+		cwp_ai_close_empty_building = { TYPE = building_explosives_industry }
+		cwp_ai_close_empty_building = { TYPE = building_food_industry }
+		cwp_ai_close_empty_building = { TYPE = building_furniture_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_glassworks }
+		cwp_ai_close_empty_building = { TYPE = building_motor_industry }
+		cwp_ai_close_empty_building = { TYPE = building_munitions_plants }
+		cwp_ai_close_empty_building = { TYPE = building_oil_refineries }
+		cwp_ai_close_empty_building = { TYPE = building_plastic_refineries }
+		cwp_ai_close_empty_building = { TYPE = building_paper_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_pharmaceutical_industry }
+		cwp_ai_close_empty_building = { TYPE = building_shipyard }
+		cwp_ai_close_empty_building = { TYPE = building_small_arms_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_steelworks }
+		cwp_ai_close_empty_building = { TYPE = building_synthetics_plant }
+		cwp_ai_close_empty_building = { TYPE = building_tank_factory }
+		cwp_ai_close_empty_building = { TYPE = building_textile_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_tool_manufactories }
+		cwp_ai_close_empty_building = { TYPE = building_livestock_ranch }
+		cwp_ai_close_empty_building = { TYPE = building_maize_farm }
+		cwp_ai_close_empty_building = { TYPE = building_millet_farm }
+		cwp_ai_close_empty_building = { TYPE = building_rice_farm }
+		cwp_ai_close_empty_building = { TYPE = building_rye_farm }
+		cwp_ai_close_empty_building = { TYPE = building_wheat_farm }
+		cwp_ai_close_empty_building = { TYPE = building_bauxite_mine }
+		cwp_ai_close_empty_building = { TYPE = building_coal_mine }
+		cwp_ai_close_empty_building = { TYPE = building_copper_mine }
+		cwp_ai_close_empty_building = { TYPE = building_gold_mine }
+		cwp_ai_close_empty_building = { TYPE = building_iron_mine }
+		cwp_ai_close_empty_building = { TYPE = building_lead_mine }
+		cwp_ai_close_empty_building = { TYPE = building_sulfur_mine }
+		cwp_ai_close_empty_building = { TYPE = building_rare_earth_elements_mine }
+		cwp_ai_close_empty_building = { TYPE = building_uranium_mine }
+		cwp_ai_close_empty_building = { TYPE = building_banana_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_coffee_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_cotton_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_sugar_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_tea_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_tobacco_plantation }
+		cwp_ai_close_empty_building = { TYPE = building_vineyard }
+		cwp_ai_close_empty_building = { TYPE = building_combustion_plant }
+		cwp_ai_close_empty_building = { TYPE = building_solar_farm }
+		cwp_ai_close_empty_building = { TYPE = building_wind_farm }
+		cwp_ai_close_empty_building = { TYPE = building_hydroelectric_power_plant }
+		cwp_ai_close_empty_building = { TYPE = building_media_industry }
+		cwp_ai_close_empty_building = { TYPE = building_service_sectors }
+		cwp_ai_close_empty_building = { TYPE = building_hotels }
+		cwp_ai_close_empty_building = { TYPE = building_banks }
+		cwp_ai_close_empty_building = { TYPE = building_nuclear_power_plant }
+		cwp_ai_close_empty_building = { TYPE = building_telecommunications }
+		cwp_ai_close_empty_building = { TYPE = building_fishing_wharf }
+		cwp_ai_close_empty_building = { TYPE = building_logging_camp }
+		cwp_ai_close_empty_building = { TYPE = building_natural_gas_well }
+		cwp_ai_close_empty_building = { TYPE = building_oil_platform }
+		cwp_ai_close_empty_building = { TYPE = building_oil_rig }
+	}
+}
+
+# $TYPE$: building type. remove_building takes a literal key, hence one call per type.
+cwp_ai_close_empty_building = {
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = $TYPE$
+				level >= 1	# ownership triggers error on buildings with no built levels yet
+				occupancy < 0.05
+				country_ownership_fraction >= 0.5
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_empty_$TYPE$ }
+			change_variable = { name = cwp_empty_$TYPE$ add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_empty_$TYPE$ value = 1 }
+		}
+		if = {
+			limit = { var:cwp_empty_$TYPE$ >= 3 }
+			remove_building = $TYPE$
+			remove_variable = cwp_empty_$TYPE$
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_empty_$TYPE$ }
+		remove_variable = cwp_empty_$TYPE$
+	}
+}
+
+# Institution austerity. Below a bureaucracy ratio of 1.0 the engine treats new administration as a
+# must-have that ignores the budget, so a broke state that runs short of bureaucracy builds offices
+# it can't pay for (observer 20261120-0529-d5350057e: North Korea 8 -> 24 admin levels on 3-6k/week
+# income, spending 10x it, in default from 1950; Iceland, Albania the same). A rational government in
+# that position trims an institution instead, which frees the bureaucracy without new costs. At most
+# one level per half year, never below 1, least essential first (judiciary, voting and corporate affairs
+# cost authority, legitimacy and company slots); administration is never cut. Bankruptcy
+# resets every institution to 1 anyway, so this is the cheaper path to the same place.
+# Monthly from on_monthly_pulse_country (root = country).
+cwp_ai_institution_austerity = {
+	if = {
+		limit = {
+			is_ai = yes
+			bureaucracy < 0
+			# One cut per half year: a cut takes effect gradually, so let it land before cutting again.
+			NOT = { has_variable = cwp_austerity_cooldown }
+			OR = {
+				in_default = yes
+				AND = {
+					taking_loans = yes
+					scaled_debt >= 0.5
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_institution = institution_church_and_state
+				NOT = { expanding_institution = institution_church_and_state }
+				institution_investment_level = { institution = institution_church_and_state value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_church_and_state investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_citizenship
+				NOT = { expanding_institution = institution_citizenship }
+				institution_investment_level = { institution = institution_citizenship value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_citizenship investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_border_control
+				NOT = { expanding_institution = institution_border_control }
+				institution_investment_level = { institution = institution_border_control value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_border_control investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_free_speech
+				NOT = { expanding_institution = institution_free_speech }
+				institution_investment_level = { institution = institution_free_speech value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_free_speech investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_voting
+				NOT = { expanding_institution = institution_voting }
+				institution_investment_level = { institution = institution_voting value >= 2 }
+				# under universal suffrage the AI rebuilds Voting soon after a cut (institutions thread), so
+				# there it goes last
+				NOT = { has_law_or_variant = law_type:law_universal_suffrage }
+			}
+			change_institution_investment_level = { institution = institution_voting investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_land_reform
+				NOT = { expanding_institution = institution_land_reform }
+				institution_investment_level = { institution = institution_land_reform value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_land_reform investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_judiciary
+				NOT = { expanding_institution = institution_judiciary }
+				institution_investment_level = { institution = institution_judiciary value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_judiciary investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_corporate_affairs
+				NOT = { expanding_institution = institution_corporate_affairs }
+				institution_investment_level = { institution = institution_corporate_affairs value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_corporate_affairs investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_workplace_safety
+				NOT = { expanding_institution = institution_workplace_safety }
+				institution_investment_level = { institution = institution_workplace_safety value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_workplace_safety investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_home_affairs
+				NOT = { expanding_institution = institution_home_affairs }
+				institution_investment_level = { institution = institution_home_affairs value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_home_affairs investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_police
+				NOT = { expanding_institution = institution_police }
+				institution_investment_level = { institution = institution_police value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_police investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_health_system
+				NOT = { expanding_institution = institution_health_system }
+				institution_investment_level = { institution = institution_health_system value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_health_system investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_social_security
+				NOT = { expanding_institution = institution_social_security }
+				institution_investment_level = { institution = institution_social_security value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_social_security investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_schools
+				NOT = { expanding_institution = institution_schools }
+				institution_investment_level = { institution = institution_schools value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_schools investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_economic_system
+				NOT = { expanding_institution = institution_economic_system }
+				institution_investment_level = { institution = institution_economic_system value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_economic_system investment = -1 }
+		}
+		else_if = {
+			limit = {
+				has_institution = institution_voting
+				NOT = { expanding_institution = institution_voting }
+				institution_investment_level = { institution = institution_voting value >= 2 }
+			}
+			change_institution_investment_level = { institution = institution_voting investment = -1 }
+		}
+		set_variable = { name = cwp_austerity_cooldown value = 1 months = 6 }
+	}
+}
+
+# Superpower-led blocs hold together (cwp_superpower_bloc). "Superpower" here means a bloc leader of
+# great-power rank or above locked in rivalry with another bloc leader: the two camps of the Cold War.
+# (The engine's superpower rank is prestige-based and in CWP runs only the USA reaches it; the USSR sits
+# at great power.) Refreshed monthly for two months, and removed as soon as the leader no longer
+# qualifies, so there is no yearly gap and no lingering bonus. Monthly from on_monthly_pulse_country
+# (root = country, AI or not).
+cwp_ai_superpower_bloc_update = {
+	# Scope (not root) so it also works from on_game_started_after_lobby, which has no root.
+	save_scope_as = cwp_sp_leader
+	if = {
+		limit = { is_power_bloc_leader = yes }
+		power_bloc = {
+			if = {
+				limit = { has_modifier = cwp_superpower_bloc }
+				remove_modifier = cwp_superpower_bloc
+			}
+		}
+		if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				# a Cold War camp, not a colonial empire (Britain's bloc picked it up through rivalries)
+				power_bloc ?= { NOT = { has_identity = identity:identity_sovereign_empire } }
+				any_country = {
+					is_power_bloc_leader = yes
+					NOT = { this = scope:cwp_sp_leader }
+					OR = {
+						has_diplomatic_pact = { who = scope:cwp_sp_leader type = rivalry }
+						scope:cwp_sp_leader = { has_diplomatic_pact = { who = prev type = rivalry } }
+					}
+				}
+			}
+			power_bloc = {
+				add_modifier = { name = cwp_superpower_bloc months = 2 }
+			}
+		}
+	}
+}
+
+# Construction backstop for command economies, which have no private queue for the backstop above to
+# read. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
+# queued no construction sector for 19 months (observer 0345d8eb1, and again with the planner running:
+# 8cf2352f4). When the government queue is long, money sits idle and the budget is sound, a rational
+# planner adds capacity: one level a month in the most populous state, two above 40M people. Sectors it
+# adds lengthen the queue, which holds back the planner's next factory batch until capacity catches up.
+cwp_ai_command_construction_backstop = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_law_or_variant = law_type:law_command_economy
+			in_default = no
+			taking_loans = no
+			scaled_debt < 0.25
+			gdp >= 2000000
+			# idle money: from 0.8 of the reserve limit, where the treasury ramp in wanted_construction_output
+			# starts, and only while the budget runs a surplus (review)
+			scaled_gold_reserves >= 0.8
+			net_total_income > 0
+			has_wasted_construction = no
+			# >= 5 queued levels also keeps the duration test off an empty queue, where it reads false
+			construction_queue_num_queued_government_levels >= 5
+			construction_queue_government_duration >= 26
+			construction_queue_num_queued_government_levels < 60
+			# at most 3 sector levels under way, so it doesn't queue a dozen before the first one helps (review)
+			NOT = {
+				any_scope_building = {
+					count >= 3
+					is_building_type = building_construction_sector
+					is_under_construction = yes
+				}
+			}
+			any_scope_state = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
+		}
+		if = {
+			limit = {
+				total_population >= 40000000
+				any_scope_state = {
+					count >= 2
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+				order_by = state_population
+				position = 1
+				check_range_bounds = no
+				start_building_construction = building_construction_sector
+			}
+		}
+	}
+}
+
+# Planned-economy construction. Under a command economy there is no investment pool, so only the
+# government builds industry, and the vanilla AI does not: in observer base 831affc99 the USSR's
+# government queue held no production building in any sample 1950-59 (administration, barracks,
+# airports, 37 power bloc statues), 8 items in 1952 against ~1,000 construction sectors, and its
+# industry shrank from 2,000 to 1,919 levels by 1962. A planner builds what the economy is short of.
+# Each month, for an AI command economy of some size (GDP 2M and up) that
+# owns its market (a customs-union member would react to the leader's prices), is solvent and has a
+# short queue: walk the key goods (consumer and heavy industry interleaved) and queue one level of the
+# building for each good that is not glutted (no more than 10% under base price) and whose main input is
+# not scarce, in the most populous incorporated state with spare infrastructure that isn't already
+# building that type. Monthly cap: 2 output units below 50 sector levels, 12 from 50, 30 from 300 and 60 from
+# 800 (a level of a building counts its labour-density factor f, so the caps buy the output they bought before
+# the resize; see cwp_ai_plan_industry); the larger tiers walk the list 2 or 4 times, since each walk starts at
+# most one level per good (more for buildings with f under ~0.67). Electronics, computers, consumer
+# electronics and semiconductors are planned too (economy thread: in release run 43ec6372b the USSR had
+# no computer or electronics plant through 1970 against the USA's 145, so it never reached the
+# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is
+# left out (a local good, priced per state). Independent review 2026-11-20 shaped these gates.
+# Monthly from on_monthly_pulse_country (root = country).
+cwp_ai_planned_economy = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_law_or_variant = law_type:law_command_economy
+			market ?= { owner = root }
+			# an economy of some size, not a count of construction sectors: the 1946 USSR has 10 sectors and
+			# queued nothing for its first 19 months (observer probe 0dc6488f3: no pause, war, enactment or
+			# negative influence; its construction went unused every month; the idle months are from observer
+			# 0345d8eb1). From 2M GDP the country_gdp_construction modifier gives the full free construction,
+			# so the queue-duration estimate below never sees a zero speed. The batch size is capped by
+			# capacity (cwp_plan_cap) because that check runs once, before the batch (review).
+			gdp >= 2000000
+			in_default = no
+			# P1 (ai.md item 23): a short treasury dip is allowed while debt is small
+			cwp_ai_plan_may_build = yes
+			scaled_debt < 0.25
+			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
+			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
+			# gate for 23 months, never this one), so an empty queue counts as short.
+			# Construction going unused with idle money also counts as a short queue: the duration estimate reads
+			# total capacity, but each project progresses at most country_max_weekly_construction_progress a week,
+			# so a queue "52 weeks long" can still leave most points idle (economy audit 2026-12-03, P1-5). Idle
+			# money is the command construction backstop's test (0.8 of the reserve limit and a surplus), so using
+			# idle points can't run the budget into deficit. Up to 104 weeks only, so the bypass can't stay on for
+			# good if the engine counts the unused private share (allocation x0.1, no private queue) as wasted.
+			OR = {
+				construction_queue_num_queued_government_levels < 1
+				construction_queue_government_duration < 52
+				AND = {
+					has_wasted_construction = yes
+					scaled_gold_reserves >= 0.8
+					net_total_income > 0
+					construction_queue_government_duration < 104
+				}
+			}
+		}
+		set_local_variable = { name = cwp_planned value = 0 }
+		# output units per month (pre-resize levels, a level counts its factor f): 12 with real construction
+		# capacity, else 2 (a 400-800 point factory is weeks of work for a country running on the free 10 points a week)
+		set_local_variable = { name = cwp_plan_cap value = 2 }
+		if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 50
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 12 }
+		}
+		# Large planned economies: with ~1,100 sector levels the 1960 USSR had 48 government projects queued,
+		# spent 2.9M a week on construction goods against an 11.4M income (5.8M spending), and let ~5M a
+		# week of surplus decay (0345d8eb1 + this branch, 3v3 to 1960). Monthly levels and projects per
+		# type in progress grow with capacity (cwp_plan_type_cap, read in cwp_ai_plan_industry, in output units).
+		set_local_variable = { name = cwp_plan_type_cap value = 5 }
+		if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 800
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 60 }
+			set_local_variable = { name = cwp_plan_type_cap value = 20 }
+		}
+		else_if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 300
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 30 }
+			set_local_variable = { name = cwp_plan_type_cap value = 10 }
+		}
+		# Idle capacity (economy audit 2026-12-03, P1-5): the USSR ran income/expense 1.07-2.99 every year from 1948,
+		# held 2-4x its reserve limit and let 70-97% of the excess decay while its points went unused. While
+		# construction is wasted, the treasury is above its reserve limit (where the excess decays) and the budget
+		# runs a surplus, the planner doubles both caps (4/24/60/120 output units a month, 10/20/40 per type)
+		# until the points are used. Glutted goods and states busy with a type still stop it, as do the solvency
+		# gates above.
+		set_local_variable = { name = cwp_plan_applied value = 1 }
+		if = {
+			limit = {
+				has_wasted_construction = yes
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+			}
+			change_local_variable = { name = cwp_plan_cap multiply = 2 }
+			change_local_variable = { name = cwp_plan_type_cap multiply = 2 }
+			set_local_variable = { name = cwp_plan_applied value = 2 }
+		}
+		# R-a (ai.md item 23, knob cwp_ai_plan_queue_knob): "a command economy's idle treasury is its investment pool". The pool AI spends
+		# the pool down; the treasury had no such rule, and the 1977-91 USSR queued 37-55 projects against 176 in 1975 with 1,000M idle.
+		# While reserves are above the limit and the budget runs a surplus, the monthly cap grows with the reserves, 1 to 4 times
+		# (cwp_ai_plan_queue_scale), and the per-type cap climbs a tier (5/10/20/40) at 2 and 4 times; the doubling above counts toward it.
+		# The factors are written to country variables (observer, probe).
+		set_variable = { name = cwp_ai_plan_cap_scale value = 1 }
+		if = {
+			limit = {
+				cwp_ai_plan_queue_knob >= 1
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+				cwp_ai_plan_queue_scale > local_var:cwp_plan_applied
+			}
+			set_variable = { name = cwp_ai_plan_cap_scale value = cwp_ai_plan_queue_scale }
+			change_local_variable = { name = cwp_plan_cap multiply = cwp_ai_plan_queue_scale }
+			change_local_variable = { name = cwp_plan_cap divide = local_var:cwp_plan_applied }
+			if = {
+				limit = { cwp_ai_plan_queue_type_mult > local_var:cwp_plan_applied }
+				change_local_variable = { name = cwp_plan_type_cap multiply = cwp_ai_plan_queue_type_mult }
+				change_local_variable = { name = cwp_plan_type_cap divide = local_var:cwp_plan_applied }
+				set_local_variable = { name = cwp_plan_type_cap value = { value = local_var:cwp_plan_type_cap max = 40 } }
+			}
+		}
+		set_variable = { name = cwp_ai_plan_cap_final value = local_var:cwp_plan_cap }
+		set_variable = { name = cwp_ai_plan_type_cap_final value = local_var:cwp_plan_type_cap }
+		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
+		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
+		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
+		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
+		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
+		# glut tolerance: a good counts as glutted below 10% under base price
+		set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		# Living standards (Jack approved 2026-12-04): a planner sitting on idle money (1.5x its reserve limit, which decays above the
+		# limit) builds consumer goods first and accepts prices up to 30% under base for them. In the 1960 3v3
+		# the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22. It shares the monthly cap
+		# with the passes below, so it redirects the idle-capacity spending to consumer goods, not adds to it.
+		if = {
+			limit = {
+				scaled_gold_reserves >= 1.5
+				net_total_income > 0
+				cwp_ai_plan_queue_knob < 1
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			cwp_ai_plan_consumer_goods = yes
+			set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		}
+		# R-c (knob cwp_ai_plan_queue_knob): with the cap raised by R-a, consumer goods come first, up to half the monthly cap, over as many
+		# passes as the per-type cap allows. Cooperatives pay their workers dividends and so create the demand a plan has to supply itself
+		# (the consumer goods programmes of the 1950s and 1960s); the main passes below take the rest.
+		else_if = {
+			limit = {
+				cwp_ai_plan_queue_knob >= 1
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			set_local_variable = { name = cwp_plan_half value = local_var:cwp_plan_cap }
+			change_local_variable = { name = cwp_plan_half divide = 2 }
+			set_local_variable = { name = cwp_plan_cpass value = 0 }
+			set_local_variable = { name = cwp_plan_clast value = -1 }
+			while = {
+				limit = {
+					local_var:cwp_planned < local_var:cwp_plan_half
+					local_var:cwp_planned > local_var:cwp_plan_clast
+					local_var:cwp_plan_cpass < local_var:cwp_plan_max_passes
+				}
+				set_local_variable = { name = cwp_plan_clast value = local_var:cwp_planned }
+				cwp_ai_plan_consumer_goods = yes
+				change_local_variable = { name = cwp_plan_cpass add = 1 }
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		}
+		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default on): after a full year of idle treasury the main
+		# passes accept goods up to 30% under base, as the consumer pass above does.
+		if = {
+			limit = {
+				cwp_ai_plan_idle_glut_knob >= 1
+				has_variable = cwp_ai_plan_idle_years
+				var:cwp_ai_plan_idle_years >= 1
+				scaled_gold_reserves >= 1.5
+				net_total_income > 0
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+		}
+		set_local_variable = { name = cwp_plan_passes value = 0 }
+		set_local_variable = { name = cwp_plan_last value = -1 }
+		while = {
+			limit = {
+				local_var:cwp_planned < local_var:cwp_plan_cap
+				local_var:cwp_planned > local_var:cwp_plan_last
+				local_var:cwp_plan_passes < local_var:cwp_plan_max_passes
+			}
+			set_local_variable = { name = cwp_plan_last value = local_var:cwp_planned }
+			cwp_ai_plan_all_goods = yes
+			change_local_variable = { name = cwp_plan_passes add = 1 }
+		}
+	}
+}
+
+# Consumer goods for living standards: one pass, called while money idles and the budget runs a
+# surplus. Furniture and automobiles are planned only here; the others are also in cwp_ai_plan_all_goods.
+cwp_ai_plan_consumer_goods = {
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = furniture BUILDING = building_furniture_manufactories INPUT = wood OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
+	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines OUT = 0.55 PASS = 2 T5 = 9 T10 = 18 T20 = 36 T40 = 73 }
+}
+
+# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
+cwp_ai_plan_all_goods = {
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal OUT = 1.07 PASS = 1 T5 = 5 T10 = 9 T20 = 19 T40 = 37 }
+	cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = refined_fuel BUILDING = building_oil_refineries INPUT = oil OUT = 5.18 PASS = 1 T5 = 1 T10 = 2 T20 = 4 T40 = 8 }
+	cwp_ai_plan_industry = { GOODS = chemicals BUILDING = building_chemical_plants INPUT = sulfur OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	# glass ahead of the electronics block, which uses it (review)
+	cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = electronics BUILDING = building_electronic_components_manufactories INPUT = copper OUT = 1.68 PASS = 1 T5 = 3 T10 = 6 T20 = 12 T40 = 24 }
+	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 2.25 PASS = 1 T5 = 2 T10 = 4 T20 = 9 T40 = 18 }
+	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics OUT = 0.46 PASS = 2 T5 = 11 T10 = 22 T20 = 43 T40 = 87 }
+	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel OUT = 0.72 PASS = 1 T5 = 7 T10 = 14 T20 = 28 T40 = 56 }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
+	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals OUT = 1.12 PASS = 1 T5 = 4 T10 = 9 T20 = 18 T40 = 36 }
+	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+}
+
+# $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue up to $PASS$ levels of
+# $BUILDING$ (one a state), while fewer than cwp_plan_cap output units (2, 12, 30 or 60; doubled while
+# construction is wasted) were queued this month (the last level may overshoot the cap by up to f, as at least one
+# level is always allowed). The caps are counted in output units, not levels (coordinator,
+# 4 Dec, judge F3): a level of $BUILDING$ counts $OUT$ (its labour-density factor f: a level now makes f x the
+# output of a pre-resize level), and the per-type caps $T5$/$T10$/$T20$/$T40$ and $PASS$ are the old 5/10/20/40
+# projects and 1 level a pass divided by f, rounded, at least 1. cwp_ai_plan_all_goods and cwp_ai_plan_consumer_goods
+# pass them; their calls are generated by `python3 -m tools.labour_density planner --write` from
+# tools/labour_density/factors.tsv.
+cwp_ai_plan_industry = {
+	set_local_variable = { name = cwp_plan_n value = 0 }
+	while = {
+		limit = {
+			local_var:cwp_plan_n < $PASS$
+			local_var:cwp_planned < local_var:cwp_plan_cap
+			# at most $T5$/$T10$/$T20$/$T40$ projects of a type at a time (about 5, 10, 20 or 40 pre-resize levels of
+			# output, by cwp_plan_type_cap), so prices can answer before more (review). With $PASS$ above 1 a level
+			# queued earlier in this call may not be counted yet, so the cap can be passed by up to $PASS$ - 1.
+			OR = {
+				AND = {
+					local_var:cwp_plan_type_cap < 10
+					NOT = {
+						any_scope_building = {
+							count >= $T5$
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				AND = {
+					local_var:cwp_plan_type_cap = 10
+					NOT = {
+						any_scope_building = {
+							count >= $T10$
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				AND = {
+					local_var:cwp_plan_type_cap = 20
+					NOT = {
+						any_scope_building = {
+							count >= $T20$
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				# while construction is wasted (cwp_ai_planned_economy doubles the caps)
+				AND = {
+					local_var:cwp_plan_type_cap >= 40
+					NOT = {
+						any_scope_building = {
+							count >= $T40$
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+			}
+			market ?= {
+				# Not glutted (a plan grows output wherever the market still pays at least ~base price;
+				# observer 8e7224176: at "25% above base" the USSR planner fired once in ten years while
+				# its market sat at or below base and 424M lay idle) and its main input not scarce.
+				NOT = { mg:$GOODS$ ?= { market_goods_cheaper > local_var:cwp_plan_glut } }
+				NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } }
+			}
+			any_scope_state = {
+				is_incorporated = yes
+				infrastructure > infrastructure_usage
+				can_construct_building = $BUILDING$
+				# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
+				# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
+				NOT = { has_variable = cwp_plan_$BUILDING$ }
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						is_under_construction = yes
+					}
+				}
+				# not where the existing plant of this type is already half empty
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						occupancy < 0.5
+					}
+				}
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				infrastructure > infrastructure_usage
+				can_construct_building = $BUILDING$
+				# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
+				# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
+				NOT = { has_variable = cwp_plan_$BUILDING$ }
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						is_under_construction = yes
+					}
+				}
+				# not where the existing plant of this type is already half empty
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						occupancy < 0.5
+					}
+				}
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = $BUILDING$
+			set_variable = { name = cwp_plan_$BUILDING$ days = 25 } # gone by the next monthly pulse
+		}
+		change_local_variable = { name = cwp_planned add = $OUT$ }
+		change_local_variable = { name = cwp_plan_n add = 1 }
+	}
+}
+
+# Authority austerity. The AI spends authority on decrees without keeping free authority above zero: the
+# economy audit (2026-12-03) found the USSR at -1,190 free authority with 50 decrees. A government that has
+# overspent its authority withdraws decrees, least essential first, one state a month (two below -500),
+# until free authority is back above zero. Recruitment and defense-production decrees are kept in wartime. Emergency relief is
+# never withdrawn. Occupiers paying an occupation-relief transfer are skipped: when their authority goes
+# negative the transfer lapses first (cwp_occupation_relief_effects.txt). Monthly from cwp_ai_monthly
+# (root = country).
+cwp_ai_authority_austerity = {
+	if = {
+		limit = {
+			authority < 0
+			NOT = { has_modifier = cwp_occupation_relief_occupier }
+		}
+		cwp_ai_withdraw_one_decree = yes
+		if = {
+			limit = { authority < -500 }
+			cwp_ai_withdraw_one_decree = yes
+		}
+	}
+}
+
+# Withdraws one decree from one state, least essential type first.
+cwp_ai_withdraw_one_decree = {
+	if = {
+		limit = { any_scope_state = { has_decree = decree_greener_grass_campaign } }
+		random_scope_state = {
+			limit = { has_decree = decree_greener_grass_campaign }
+			remove_decree = decree_greener_grass_campaign
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_greener_grass_campaign_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_greener_grass_campaign_tsarpoints }
+			remove_decree = decree_greener_grass_campaign_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_clean_air } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_clean_air }
+			remove_decree = decree_cwp_clean_air
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_public_housing } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_public_housing }
+			remove_decree = decree_cwp_public_housing
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_science_city } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_science_city }
+			remove_decree = decree_cwp_science_city
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_establish_missions } }
+		random_scope_state = {
+			limit = { has_decree = decree_establish_missions }
+			remove_decree = decree_establish_missions
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_promote_social_mobility } }
+		random_scope_state = {
+			limit = { has_decree = decree_promote_social_mobility }
+			remove_decree = decree_promote_social_mobility
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_promote_social_mobility_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_promote_social_mobility_tsarpoints }
+			remove_decree = decree_promote_social_mobility_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_promote_national_values } }
+		random_scope_state = {
+			limit = { has_decree = decree_promote_national_values }
+			remove_decree = decree_promote_national_values
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_promote_national_values_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_promote_national_values_tsarpoints }
+			remove_decree = decree_promote_national_values_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_agricultural_industry } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_agricultural_industry }
+			remove_decree = decree_encourage_agricultural_industry
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_agricultural_industry_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_agricultural_industry_tsarpoints }
+			remove_decree = decree_encourage_agricultural_industry_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_resource_industry } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_resource_industry }
+			remove_decree = decree_encourage_resource_industry
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_resource_industry_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_resource_industry_tsarpoints }
+			remove_decree = decree_encourage_resource_industry_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_manufacturing_industry } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_manufacturing_industry }
+			remove_decree = decree_encourage_manufacturing_industry
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_encourage_manufacturing_industry_tsarpoints } }
+		random_scope_state = {
+			limit = { has_decree = decree_encourage_manufacturing_industry_tsarpoints }
+			remove_decree = decree_encourage_manufacturing_industry_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_special_economic_zone } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_special_economic_zone }
+			remove_decree = decree_cwp_special_economic_zone
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_defense_production NOT = { owner = { is_at_war = yes } } } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_defense_production }
+			remove_decree = decree_cwp_defense_production
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_enlistment_efforts NOT = { owner = { is_at_war = yes } } } }
+		random_scope_state = {
+			limit = { has_decree = decree_enlistment_efforts }
+			remove_decree = decree_enlistment_efforts
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_enlistment_efforts_tsarpoints NOT = { owner = { is_at_war = yes } } } }
+		random_scope_state = {
+			limit = { has_decree = decree_enlistment_efforts_tsarpoints }
+			remove_decree = decree_enlistment_efforts_tsarpoints
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_road_maintenance } }
+		random_scope_state = {
+			limit = { has_decree = decree_road_maintenance }
+			remove_decree = decree_road_maintenance
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_hearts_and_minds } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_hearts_and_minds }
+			remove_decree = decree_cwp_hearts_and_minds
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_reconstruction } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_reconstruction }
+			remove_decree = decree_cwp_reconstruction
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_violent_suppression } }
+		random_scope_state = {
+			limit = { has_decree = decree_violent_suppression }
+			remove_decree = decree_violent_suppression
+		}
+	}
+}
+
+# Tax relief. The engine AI never cuts taxes below its strategy's desired level (medium): in release run
+# 43ec6372b no country ran low or very low taxes in 1950, 1965 or 1980, and the USSR held ~500M idle at an
+# income/expense ratio of ~1.97. Lowering LOWER_TAX_BELOW_DESIRED_INCOME_THRESHOLD to 1.6 changed nothing in a
+# probe (it only acts below the desired level; 1.5 crashed the game on start). A government with money piling
+# up above its reserve limit (where returns diminish) and ~45% of its income unspent hands the surplus back:
+# medium to low, at most once a year. The engine AI raises taxes again at a ratio of 1.25 or less.
+# Monthly from cwp_ai_monthly (root = country).
+cwp_ai_tax_relief = {
+	if = {
+		limit = {
+			tax_level = medium
+			in_default = no
+			scaled_debt < 0.1
+			scaled_gold_reserves >= 1.5
+			# income/expense ~1.8 or more, so the cut (part of the tax take) doesn't drop the ratio to the
+			# engine's raise-back threshold of 1.25 and swing taxes yearly (review)
+			net_total_income > {
+				value = income
+				multiply = 0.45
+			}
+			NOT = { has_variable = cwp_tax_relief_cooldown }
+		}
+		set_tax_level = low
+		set_variable = { name = cwp_tax_relief_cooldown months = 12 }
+	}
+}
+
+# Rivals play to win (docs/agents/areas/ai.md item 26). Player scope (root): rebuilds this player's threat list
+# monthly and flags each country on it (cwp_ai_ptw, 2 months, renewed while it stays on the list).
+cwp_ai_ptw_update = {
+	clear_variable_list = cwp_ai_ptw_by
+	if = {
+		limit = { NOT = { has_game_rule = cwp_ai_rivals_historical } }
+		every_country = {
+			limit = {
+				is_ai = yes
+				NOT = { this = root }
+				cwp_ai_ptw_core = yes
+			}
+			cwp_ai_ptw_mark = yes
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 0 }
+			cwp_ai_ptw_slot = { POSITION = 0 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 1 }
+			cwp_ai_ptw_slot = { POSITION = 1 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 2 }
+			cwp_ai_ptw_slot = { POSITION = 2 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 3 }
+			cwp_ai_ptw_slot = { POSITION = 3 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 4 }
+			cwp_ai_ptw_slot = { POSITION = 4 }
+		}
+	}
+}
+
+# Player scope (root): flags the candidate at $POSITION$ by threat score, if there is one.
+cwp_ai_ptw_slot = {
+	ordered_country = {
+		limit = {
+			is_ai = yes
+			NOT = { this = root }
+			cwp_ai_ptw_slot_candidate = yes
+		}
+		order_by = cwp_ai_threat_to_player
+		position = $POSITION$
+		check_range_bounds = no
+		cwp_ai_ptw_mark = yes
+	}
+}
+
+# Candidate scope, root = the player.
+cwp_ai_ptw_mark = {
+	remove_variable = cwp_ai_ptw
+	set_variable = {
+		name = cwp_ai_ptw
+		months = 2
+	}
+	# Visible marker, no effect (Jack, 2026-12-18): the country plays to win against a player
+	if = {
+		limit = { has_modifier = cwp_ai_strategic_rival }
+		remove_modifier = cwp_ai_strategic_rival
+	}
+	add_modifier = {
+		name = cwp_ai_strategic_rival
+		months = 2
+	}
+	save_temporary_scope_as = cwp_ptw_cand
+	root = {
+		add_to_variable_list = {
+			name = cwp_ai_ptw_by
+			target = scope:cwp_ptw_cand
+		}
+	}
+}
+
+# Rivals play to win, observer tests only (ai.md item 26). Nothing in the mod calls this. From the console:
+# effect c:USA = { cwp_ai_ptw_debug_set_player = yes }   makes that country count as a player for the threat list;
+# effect remove_global_variable = cwp_ai_ptw_debug_player   ends it.
+cwp_ai_ptw_debug_set_player = {
+	set_global_variable = {
+		name = cwp_ai_ptw_debug_player
+		value = this
+	}
+}
+
+# Historical motives (docs/agents/areas/ai.md item 26). AI country scope, monthly: caches each motive whose
+# condition holds while the country does not play to win; drops it otherwise.
+cwp_ai_motives_update = {
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_neutral_condition = yes
+		}
+		set_variable = cwp_aim_neutral
+	}
+	else = {
+		remove_variable = cwp_aim_neutral
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_pacifist_condition = yes
+		}
+		set_variable = cwp_aim_pacifist
+	}
+	else = {
+		remove_variable = cwp_aim_pacifist
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_patrimonial_condition = yes
+		}
+		set_variable = cwp_aim_patrimonial
+	}
+	else = {
+		remove_variable = cwp_aim_patrimonial
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_defence_condition = yes
+		}
+		set_variable = cwp_aim_defence
+	}
+	else = {
+		remove_variable = cwp_aim_defence
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_superpower_restraint_condition = yes
+		}
+		set_variable = cwp_aim_superpower_restraint
+	}
+	else = {
+		remove_variable = cwp_aim_superpower_restraint
+	}
+	# Kept for a country playing to win (cwp_ai_motive_triggers.txt)
+	if = {
+		limit = { cwp_ai_motive_arab_israel_condition = yes }
+		set_variable = cwp_aim_arab_israel
+	}
+	else = {
+		remove_variable = cwp_aim_arab_israel
+	}
+	if = {
+		limit = { cwp_ai_motive_camp_leader_condition = yes }
+		set_variable = cwp_aim_camp_leader
+	}
+	else = {
+		remove_variable = cwp_aim_camp_leader
+	}
+	# A former player's threat list
+	if = {
+		limit = {
+			has_variable_list = cwp_ai_ptw_by
+			cwp_ai_counts_as_player = no
+		}
+		clear_variable_list = cwp_ai_ptw_by
+	}
+}
+
+# Proxy-war observer log (docs/agents/areas/ai.md item 27). Counters start at 0 (cwp_ai_proxy_log_init, game start).
+# Any country scope, monthly. Global counters for the AAR
+# extractor: civil wars, the camp leaders' side in each (counted once per war and side), and direct wars between the
+# two camp leaders.
+cwp_ai_proxy_log = {
+	if = {
+		limit = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			is_at_war = yes
+			exists = civil_war_origin_country
+		}
+		save_temporary_scope_as = cwp_ai_log_reb
+		civil_war_origin_country = { save_temporary_scope_as = cwp_ai_log_gov }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_cw_logged } }
+			set_variable = cwp_ai_cw_logged
+			change_global_variable = { name = cwp_ai_cw_wars add = 1 }
+			if = {
+				limit = { is_country_type = unrecognized }
+				change_global_variable = { name = cwp_ai_cw_rebels_unrecognized add = 1 }
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							cwp_ai_cw_communist_rebels = yes
+							scope:cwp_ai_log_gov = { NOT = { cwp_cw_is_communist_state = yes } }
+						}
+						AND = {
+							NOT = { cwp_ai_cw_communist_rebels = yes }
+							scope:cwp_ai_log_gov = { cwp_cw_is_communist_state = yes }
+						}
+					}
+				}
+				change_global_variable = { name = cwp_ai_cw_split add = 1 }
+			}
+		}
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_gov }
+				change_global_variable = { name = cwp_ai_cw_west_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_reb }
+				change_global_variable = { name = cwp_ai_cw_west_reb add = 1 }
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_gov }
+				change_global_variable = { name = cwp_ai_cw_east_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_reb }
+				change_global_variable = { name = cwp_ai_cw_east_reb add = 1 }
+			}
+		}
+	}
+	# The war is over: clear the marks, so a reused tag's next civil war counts again.
+	else_if = {
+		limit = { has_variable = cwp_ai_cw_logged }
+		remove_variable = cwp_ai_cw_logged
+		remove_variable = cwp_ai_cw_seen_west_gov
+		remove_variable = cwp_ai_cw_seen_west_reb
+		remove_variable = cwp_ai_cw_seen_east_gov
+		remove_variable = cwp_ai_cw_seen_east_reb
+	}
+	# Direct war between the two camp leaders, counted once per war from the West leader's side.
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= { has_war_with = root }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_ai_direct_war_on } }
+				set_variable = cwp_ai_direct_war_on
+				change_global_variable = { name = cwp_ai_direct_wars add = 1 }
+				debug_log = "cwp_ai: direct war between the two camp leaders"
+				debug_log_scopes = yes
+			}
+		}
+		else = {
+			remove_variable = cwp_ai_direct_war_on
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ai_direct_war_on }
+		remove_variable = cwp_ai_direct_war_on
+	}
+}
+
+# Game start: the proxy-war log counters (cwp_ai_proxy_log).
+cwp_ai_proxy_log_init = {
+	set_global_variable = { name = cwp_ai_cw_wars value = 0 }
+	set_global_variable = { name = cwp_ai_cw_split value = 0 }
+	set_global_variable = { name = cwp_ai_cw_rebels_unrecognized value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_reb value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_reb value = 0 }
+	set_global_variable = { name = cwp_ai_direct_wars value = 0 }
+}

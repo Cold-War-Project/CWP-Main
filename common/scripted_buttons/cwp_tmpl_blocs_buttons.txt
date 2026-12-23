@@ -1,0 +1,284 @@
+﻿# Cold War Project: buttons for the ds, na and cs templates. Root = the country pressing.
+# Each button: a price, a benefit felt outside the journal entry, a game-state condition and one JE line.
+
+# ---- ds ----
+cwp_tmpl_ds_guidance_button = {
+	name = "cwp_tmpl_ds_guidance_button"
+	desc = "cwp_tmpl_ds_guidance_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_ds_guidance
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ds_guidance
+			AND = {
+				OR = {
+					ig:ig_bureaucrats ?= { is_in_government = yes }
+					has_law = law_type:law_national_champions
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ds_guidance_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: pressing it again ends it (cwp_tmpl_ds_guidance_stance_end); the JE's ending ends it too.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ds_guidance }
+			cwp_tmpl_ds_guidance_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_ds_guidance }
+			add_modifier = { name = cwp_tmpl_ds_guidance_price }
+			add_modifier = { name = cwp_tmpl_ds_guidance }
+			custom_tooltip = cwp_tmpl_ds_guidance_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ds_guidance }
+				NOT = { has_variable = cwp_stance_tmpl_ds_guidance_lockout }
+			}
+			add = 20
+		}
+	}
+}
+
+cwp_tmpl_ds_infrastructure_button = {
+	name = "cwp_tmpl_ds_infrastructure_button"
+	desc = "cwp_tmpl_ds_infrastructure_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_ds_infrastructure
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ds_infrastructure
+			AND = {
+				NOT = { has_law = law_type:law_isolationism }
+				is_at_war = no
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the price is renewed monthly by cwp_tmpl_ds_stance_pulse; war, isolationism, default or the
+	# JE's ending end it.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+			cwp_tmpl_ds_infrastructure_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_ds_infrastructure
+				cwp_stance_renew_cost = { COST = cwp_tmpl_ds_infrastructure_cost TIER = cwp_cost_m }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_ds_infrastructure }
+			custom_tooltip = cwp_tmpl_ds_infrastructure_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+				NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure_lockout }
+			}
+			add = 10
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_ds_infrastructure
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}
+
+# ---- na ----
+cwp_tmpl_na_conference_button = {
+	name = "cwp_tmpl_na_conference_button"
+	desc = "cwp_tmpl_na_conference_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_na_conference_partners_tt
+			any_country = {
+				count >= 2
+				NOT = { this = root }
+				is_subject = no
+				is_in_power_bloc = no
+				cwp_cw_in_east = no
+				cwp_cw_in_west = no
+				relations:root >= relations_threshold:cordial
+			}
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_na_conference_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_na_conference_held } }
+		}
+	}
+
+	# Once per journal entry: the summit is held once (the gate sits on the JE, which ends with the template).
+	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_na_conference_held } }
+		add_modifier = { name = cwp_tmpl_na_conference_price months = 12 }
+		add_modifier = { name = cwp_tmpl_na_conference months = 24 }
+		custom_tooltip = cwp_tmpl_na_conference_button_je_tt
+	}
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+# ---- cs ----
+# Stage checkbox: the split is in the open.
+cwp_tmpl_cs_split_open_button = {
+	# cwp-grind-ok: a stage checkbox, pressed once per journal entry (the variable is cleared only by cwp_tmpl_cs_cleanup)
+	name = "cwp_tmpl_cs_split_open_button"
+	desc = "cwp_tmpl_cs_split_open_button_desc"
+	autocomplete = yes
+
+	selected = {
+		has_variable = cwp_tmpl_cs_split_open
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_tmpl_cs_split_open }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_cs_relations_hostile_tt
+			var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:hostile }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_tmpl_cs_split_open }
+		add_modifier = { name = cwp_tmpl_cs_split_open months = 60 }
+	}
+}
+
+cwp_tmpl_cs_polemic_button = {
+	name = "cwp_tmpl_cs_polemic_button"
+	desc = "cwp_tmpl_cs_polemic_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_cs_polemic
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_cs_polemic
+			AND = {
+				custom_tooltip = {
+					text = cwp_tmpl_cs_relations_not_above_cordial_tt
+					var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:cordial }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_cs_polemic_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the public polemics continue until the party ends them or the JE ends; the JE's yearly pulse
+	# erodes relations while they run. Relations worsen at once only on the first adoption in a schism.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_cs_polemic }
+			cwp_tmpl_cs_polemic_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_cs_polemic }
+			add_modifier = { name = cwp_tmpl_cs_polemic_price }
+			add_modifier = { name = cwp_tmpl_cs_polemic }
+			# Once per schism: the gate sits on the journal entry, which each occurrence has anew.
+			if = {
+				limit = { scope:journal_entry ?= { NOT = { has_variable = cwp_stance_tmpl_cs_polemic_used } } }
+				scope:journal_entry ?= { set_variable = cwp_stance_tmpl_cs_polemic_used }
+				var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
+			}
+			custom_tooltip = cwp_tmpl_cs_polemic_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_cs_polemic }
+				NOT = { has_variable = cwp_stance_tmpl_cs_polemic_lockout }
+			}
+			add = 10
+			if = {
+				limit = { cwp_tmpl_cs_rift = yes }
+				multiply = 3
+			}
+		}
+	}
+}
+
+cwp_tmpl_cs_delegation_button = {
+	name = "cwp_tmpl_cs_delegation_button"
+	desc = "cwp_tmpl_cs_delegation_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_cs_relations_at_least_poor_tt
+			var:cwp_tmpl_cs_partner ?= { relations:root >= relations_threshold:poor }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_cs_delegation_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_cs_delegation_sent } }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_cs_no_polemic_tt
+			NOT = { has_variable = cwp_stance_tmpl_cs_polemic }
+		}
+	}
+
+	# Once per journal entry (the gate sits on the JE). Blocked while the polemics are in force.
+	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_cs_delegation_sent } }
+		add_modifier = { name = cwp_tmpl_cs_delegation_price months = 12 }
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 15 } }
+		custom_tooltip = cwp_tmpl_cs_delegation_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = {
+				var:cwp_tmpl_cs_partner ?= { is_in_same_power_bloc = root }
+			}
+			multiply = 3
+		}
+	}
+}

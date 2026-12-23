@@ -1,0 +1,130 @@
+﻿# Cold War Project: interest-group ideology shifts (docs/agents/areas/ig-ideology-shifts.md).
+
+# Country scope. A Catholic-majority democracy, for the Second Vatican Council flag (P1-10).
+cwp_ideo_is_catholic_democracy = {
+	has_law_or_variant = law_type:law_universal_suffrage
+	religion_percent_country = {
+		target = rel:catholic
+		value >= 0.5
+	}
+}
+
+# Country scope. Where Muslim democrats can form (ideology_cwp_islamic_democrat's country_trigger, and cwp_ideo.23,
+# which creates such a leader). Masyumi's generation (founded 1945): Southeast Asian Sunni states from the start.
+# Elsewhere in the Muslim world the current formed later, out of the Islamist student and professional movements of
+# the universities (Turkey's National Salvation Party 1972, Tunisia's MTI 1981, later the AKP and Ennahda): the
+# mass_higher_education gate (era 4). Widened on 11 Dec 2026 (Jack: go with the recommendation) from the Southeast
+# Asian gate alone, which left cwp_ideo.23 creating leaders whose ideology the country excluded.
+cwp_islamic_democrat_country = {
+	has_technology_researched = academia
+	country_is_islamic = yes
+	OR = {
+		AND = {
+			country_has_state_religion = rel:sunni
+			any_primary_culture = { has_discrimination_trait_group = heritage_group_southeast_asian }
+		}
+		has_technology_researched = mass_higher_education
+	}
+}
+
+# Country scope. Landlord tenure that a land reform replaces (P2-13 Land to the tiller).
+cwp_ideo_has_landed_estates = {
+	OR = {
+		has_law_or_variant = law_type:law_serfdom
+		has_law_or_variant = law_type:law_tenant_farmers
+	}
+}
+
+# Country scope. The ruler holds a communist current (the rulers' list of cwp_country_has_communist_leadership,
+# plus the reform currents neocommunism and market socialism). Ba'athist, Kemalist and other national-socialist
+# rulers do not count. Read only in AI weights (cwp_ideo.6, .7): never a gate for an IG ideology shift.
+cwp_ideo_has_communist_ruler = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_cwp_maoist
+			has_ideology = ideology:ideology_cwp_neocommunist
+			has_ideology = ideology:ideology_cwp_market_socialist
+		}
+	}
+}
+
+# Country scope. A communist party-state, read from laws only (10 Dec 2026 paradigm audit: the ruler's ideology is
+# a temporary pull, not the regime): a council republic, or a single-party state with a communist economic or
+# religious order (command economy, self-management, collectivized agriculture or state atheism; the economic laws
+# as cwp_cw_is_communist_state counts them). A Ba'athist, Kemalist or other
+# one-party state without those laws does not count, whoever rules it. It never requires the command economy alone,
+# which the party army and the nomenklatura push for. Gates start rules S1 and S3, cwp_ideo.7 and .8, and the
+# apparatus's communist leaders (cwp_ideo_has_communist_state_laws).
+cwp_ideo_is_communist_party_state = {
+	OR = {
+		has_law_or_variant = law_type:law_council_republic
+		AND = {
+			has_law_or_variant = law_type:law_single_party_state
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				has_law_or_variant = law_type:law_cooperative_ownership
+				has_law_or_variant = law_type:law_collectivized_agriculture
+				has_law_or_variant = law_type:law_state_atheism
+			}
+		}
+	}
+}
+
+# Country scope. Gates the communist currents among the apparatus's leaders (decision 11) and the party-state cadre
+# weights (cwp_party_state_ig): a communist party-state by law. A democracy's or a non-communist one-party state's
+# apparatus never gets a communist leader. Kept as its own name for its callers in the ideology files.
+cwp_ideo_has_communist_state_laws = {
+	cwp_ideo_is_communist_party_state = yes
+}
+
+# Country scope. A state religion of Christian heritage (P1-10 Christian democracy). Same test as vanilla's
+# coa_def_cross_trigger.
+cwp_ideo_is_christian_state = {
+	religion ?= { has_discrimination_trait = heritage_christian }
+}
+
+# Country scope. The apparatus still holds a party-state pole: the nomenklatura, or the self-management
+# socialism of P1-4 under cooperative ownership (cwp_ideo_bu_socialist_var). Read by P1-5 (.19, .10).
+cwp_ideo_bu_holds_regime_pole = {
+	ig:ig_bureaucrats ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_party_apparatus
+			AND = {
+				has_ideology = ideology:ideology_socialist
+				owner = { has_variable = cwp_ideo_bu_socialist_var }
+			}
+		}
+	}
+}
+
+# Country scope. Bureaucratic Authoritarianism (P1-8) needs a state the technocrats can take over: sovereign (no
+# colony, protectorate or other subject), a Bureaucratic Apparatus that is not marginal, and an economy of some size
+# (the 5M GDP floor other CWP content uses, and at least a minor power, which keeps out micro-states whose GDP
+# grows past the floor). O'Donnell's cases were the industrializing states of South America.
+cwp_ideo_ba_eligible = {
+	is_subject = no
+	country_rank >= rank_value:minor_power
+	gdp >= 5000000
+	ig:ig_bureaucrats ?= { is_marginal = no }
+}
+
+# Country scope. A new junta (P1-8): a coup or revolution within about three years (vanilla's
+# recent_coup_or_revolution_var counts years from 0 and lasts ten) with the army in government.
+cwp_ideo_ba_new_junta = {
+	cwp_ideo_recent_coup_years_value <= 2
+	ig:ig_armed_forces ?= { is_in_government = yes }
+}
+
+# Interest-group scope. The IG's leader holds an orthodox communist current (P1-7, cwp_ideo.12 and .13).
+cwp_ideo_ig_led_by_communist = {
+	leader ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+		}
+	}
+}

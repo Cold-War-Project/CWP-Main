@@ -1,0 +1,246 @@
+﻿namespace = cwp_nf
+
+# The National Convention is elected.
+cwp_nf.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nf.1.t
+	desc = cwp_nf.1.d
+	flavor = cwp_nf.1.f
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	option = { # Broadcast the debates on the radio
+		name = cwp_nf.1.a
+		default_option = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+			set_variable = { name = cwp_nf_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_nf_campaign_var add = 2 }
+		custom_tooltip = cwp_nf_broadcast_tt
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Keep the debates behind closed doors
+		name = cwp_nf.1.b
+		if = {
+			limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+			set_variable = { name = cwp_nf_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_nf_campaign_var add = -2 }
+		custom_tooltip = cwp_nf_closed_doors_tt
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+			}
+		}
+		ai_chance = { base = 5 }
+	}
+}
+
+# The first ballot: Commission, Responsible Government or Confederation.
+cwp_nf.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nf.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nf.2.d.confederation
+				trigger = { var:cwp_nf_result_var > 50 }
+			}
+			triggered_desc = {
+				desc = cwp_nf.2.d.responsible
+				trigger = { var:cwp_nf_rg_result_var > 50 }
+			}
+			desc = cwp_nf.2.d.runoff
+		}
+	}
+	flavor = cwp_nf.2.f
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_newfoundland_future
+	}
+
+	immediate = {
+		random_list = {
+			20 = { set_variable = { name = cwp_nf_swing_var value = -6 } }
+			20 = { set_variable = { name = cwp_nf_swing_var value = -3 } }
+			20 = { set_variable = { name = cwp_nf_swing_var value = 0 } }
+			20 = { set_variable = { name = cwp_nf_swing_var value = 3 } }
+			20 = { set_variable = { name = cwp_nf_swing_var value = 6 } }
+		}
+		set_variable = { name = cwp_nf_result_var value = cwp_nf_counted_result }
+		set_variable = { name = cwp_nf_cm_result_var value = cwp_nf_commission_share }
+		set_variable = { name = cwp_nf_rg_result_var value = cwp_nf_rg_counted_result }
+		save_scope_as = cwp_nf_newfoundland
+	}
+
+	option = { # Confederation wins outright
+		name = cwp_nf.2.a
+		trigger = { var:cwp_nf_result_var > 50 }
+		default_option = yes
+		custom_tooltip = cwp_nf_terms_of_union_tt
+		set_variable = cwp_nf_settled_var
+		c:CAN ?= {
+			trigger_event = { id = cwp_nf.3 days = 30 popup = yes }
+		}
+	}
+
+
+	option = { # Responsible Government wins outright
+		name = cwp_nf.2.b
+		trigger = { var:cwp_nf_rg_result_var > 50 }
+		default_option = yes
+		cwp_record_ending = { JE = newfoundland_future END = responsible_government }
+		set_variable = cwp_nf_settled_var
+		change_subject_type = subject_type_dominion
+	}
+
+
+	option = { # No majority: the Commission drops out, runoff
+		name = cwp_nf.2.c
+		trigger = {
+			NOT = { var:cwp_nf_result_var > 50 }
+			NOT = { var:cwp_nf_rg_result_var > 50 }
+		}
+		default_option = yes
+		custom_tooltip = cwp_nf_runoff_tt
+		trigger_event = { id = cwp_nf.4 days = 45 popup = yes }
+	}
+
+	option = {
+		name = cwp_nf.2.g
+		trigger = {
+			NOT = { var:cwp_nf_result_var > 50 }
+			NOT = { var:cwp_nf_rg_result_var > 50 }
+		}
+		custom_tooltip = cwp_nf_runoff_tt
+		trigger_event = { id = cwp_nf.4 days = 90 popup = yes }
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+			}
+		}
+		ai_chance = { base = 3 }
+	}
+}
+
+# The runoff: Confederation against Responsible Government.
+cwp_nf.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nf.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nf.4.d.confederation
+				trigger = { var:cwp_nf_runoff_var > 50 }
+			}
+			desc = cwp_nf.4.d.responsible
+		}
+	}
+	flavor = cwp_nf.4.f
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_newfoundland_future
+	}
+
+	immediate = {
+		random_list = {
+			25 = { set_variable = { name = cwp_nf_swing2_var value = -3 } }
+			50 = { set_variable = { name = cwp_nf_swing2_var value = 0 } }
+			25 = { set_variable = { name = cwp_nf_swing2_var value = 3 } }
+		}
+		set_variable = { name = cwp_nf_runoff_var value = cwp_nf_runoff_result }
+		save_scope_as = cwp_nf_newfoundland
+	}
+
+	option = {
+		name = cwp_nf.2.a
+		trigger = { var:cwp_nf_runoff_var > 50 }
+		default_option = yes
+		custom_tooltip = cwp_nf_terms_of_union_tt
+		set_variable = cwp_nf_settled_var
+		c:CAN ?= {
+			trigger_event = { id = cwp_nf.3 days = 30 popup = yes }
+		}
+	}
+
+
+	option = {
+		name = cwp_nf.2.b
+		trigger = { NOT = { var:cwp_nf_runoff_var > 50 } }
+		default_option = yes
+		cwp_record_ending = { JE = newfoundland_future END = responsible_government }
+		set_variable = cwp_nf_settled_var
+		change_subject_type = subject_type_dominion
+	}
+
+}
+
+# Canada: the Terms of Union. Root = CAN, scope:cwp_nf_newfoundland = NEW.
+cwp_nf.3 = {
+	type = country_event
+	placement = scope:cwp_nf_newfoundland.capital
+
+	title = cwp_nf.3.t
+	desc = cwp_nf.3.d
+	flavor = cwp_nf.3.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nf_newfoundland
+		scope:cwp_nf_newfoundland = { is_subject = yes }
+	}
+
+	option = { # Welcome the tenth province
+		name = cwp_nf.3.a
+		default_option = yes
+		scope:cwp_nf_newfoundland = { cwp_record_ending = { JE = newfoundland_future END = confederation } }
+		annex_with_incorporation = scope:cwp_nf_newfoundland
+		ai_chance = { base = 100 }
+	}
+
+	option = { # Decline
+		name = cwp_nf.3.b
+		scope:cwp_nf_newfoundland = {
+			cwp_record_ending = { JE = newfoundland_future END = responsible_government }
+			change_subject_type = subject_type_dominion
+		}
+		ai_chance = { base = 0 }
+	}
+}

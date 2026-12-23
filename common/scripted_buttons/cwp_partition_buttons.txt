@@ -1,0 +1,302 @@
+﻿# Cold War Project: communal partition tracker buttons. Country scope; scope:journal_entry available.
+# Costs follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): emergency rule costs authority,
+# talks cost bureaucracy, the garrison is a timed weekly expense, the UN referral costs influence, withdrawal is
+# free (it ends the running cost). No button frees, releases or transfers anything.
+# No grind (docs/agents/je-design-patterns.md): emergency rule and the garrison are standing stances (toggle buttons,
+# stance_end effects in cwp_partition_effects.txt); talks are once per journal entry; the UN referral and the
+# withdrawal are once per dependency (their variables), so they carry no cooldown.
+
+### Dependency (je_cwp_partition)
+
+# Emergency regulations: a standing stance. Authority for calmer states and a pause in escalation while it lasts;
+# it lapses with the communal violence, or when the player ends it.
+cwp_partition_emergency_button = {
+	name = "cwp_partition_emergency_button"
+	desc = "cwp_partition_emergency_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_partition_emergency_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_partition_emergency
+			custom_tooltip = {
+				text = cwp_partition_violence_tt
+				has_variable = cwp_partition_violence
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_partition_emergency }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_partition_emergency }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_partition_emergency_stance_end = yes }
+		}
+		else = {
+			hidden_effect = {
+				if = {
+					limit = { has_modifier = cwp_partition_emergency_regulations }
+					remove_modifier = cwp_partition_emergency_regulations
+				}
+			}
+			add_modifier = { name = cwp_partition_emergency_regulations }
+			custom_tooltip = cwp_partition_emergency_button_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_partition_emergency
+				cwp_partition_pause_escalation = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { has_variable = cwp_stance_partition_emergency }
+			value = 0
+		}
+	}
+}
+
+# Talks between the communities: once per journal entry; bureaucracy for calmer movements, and it counts toward a
+# unitary state.
+cwp_partition_talks_button = {
+	name = "cwp_partition_talks_button"
+	desc = "cwp_partition_talks_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		OR = {
+			custom_tooltip = {
+				text = cwp_partition_organised_tt
+				has_variable = cwp_partition_minority_organised
+			}
+			custom_tooltip = {
+				text = cwp_partition_violence_tt
+				has_variable = cwp_partition_violence
+			}
+		}
+		custom_tooltip = {
+			text = cwp_partition_talks_not_held_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_partition_talks_done } }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_partition_talks
+			months = 12
+		}
+		custom_tooltip = cwp_partition_talks_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_partition_talks_held
+			scope:journal_entry ?= { set_variable = cwp_partition_talks_done }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
+### Metropole (je_cwp_partition_mandate); the dependency is var:cwp_partition_dependency
+
+# Reinforce the garrison: a standing stance. A weekly expense for calmer states and lower liberty desire in the
+# dependency while it lasts; it lapses with the violence or the announced withdrawal, or when the player ends it.
+cwp_partition_garrison_button = {
+	name = "cwp_partition_garrison_button"
+	desc = "cwp_partition_garrison_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_partition_garrison_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_partition_garrison
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_partition_subject_tt
+					var:cwp_partition_dependency ?= { is_subject_of = root }
+				}
+				custom_tooltip = {
+					text = cwp_partition_violence_tt
+					var:cwp_partition_dependency ?= { has_variable = cwp_partition_violence }
+				}
+				custom_tooltip = {
+					text = cwp_partition_not_withdrawn_tt
+					NOT = { var:cwp_partition_dependency ?= { has_variable = cwp_partition_withdrawal_announced } }
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_partition_garrison }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_partition_garrison }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_partition_garrison_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			hidden_effect = {
+				var:cwp_partition_dependency ?= {
+					if = {
+						limit = { has_modifier = cwp_partition_garrison }
+						remove_modifier = cwp_partition_garrison
+					}
+				}
+			}
+			var:cwp_partition_dependency ?= {
+				add_modifier = { name = cwp_partition_garrison }
+			}
+			custom_tooltip = cwp_partition_garrison_button_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_partition_garrison
+				cwp_stance_renew_cost = { COST = cwp_partition_garrison_cost TIER = cwp_cost_m }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_has_imperialist_leaning_government = yes }
+			multiply = 2
+		}
+		if = {
+			limit = { has_variable = cwp_stance_partition_garrison }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
+	}
+}
+
+# Refer the question to the United Nations: influence for legitimacy; a special committee reports in a year. Once per
+# dependency (cwp_partition_un_referred), so no cooldown.
+cwp_partition_un_button = {
+	name = "cwp_partition_un_button"
+	desc = "cwp_partition_un_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_partition_un_member_tt
+			has_variable = cwp_io_member_un
+		}
+		custom_tooltip = {
+			text = cwp_partition_violence_tt
+			var:cwp_partition_dependency ?= { has_variable = cwp_partition_violence }
+		}
+		custom_tooltip = {
+			text = cwp_partition_not_referred_tt
+			var:cwp_partition_dependency ?= {
+				NOT = { has_variable = cwp_partition_un_referred }
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_partition_un_referral
+			months = 24
+		}
+		custom_tooltip = cwp_partition_un_button_je_tt
+		custom_tooltip = cwp_partition_un_button_withdrawal_tt
+		hidden_effect = {
+			var:cwp_partition_dependency ?= {
+				set_variable = cwp_partition_un_referred
+				save_scope_as = cwp_partition_un_dep
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_un_dep }
+				set_variable = { name = cwp_partition_un_dependency value = scope:cwp_partition_un_dep }
+			}
+			trigger_event = { id = cwp_partition.4 days = 365 popup = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# Announce withdrawal: free; the running security cost ends and the dependency's liberty desire rises. Once per
+# dependency (cwp_partition_withdrawal_announced), so no cooldown.
+cwp_partition_withdrawal_button = {
+	name = "cwp_partition_withdrawal_button"
+	desc = "cwp_partition_withdrawal_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_partition_subject_tt
+			var:cwp_partition_dependency ?= { is_subject_of = root }
+		}
+		custom_tooltip = {
+			text = cwp_partition_not_withdrawn_tt
+			NOT = { var:cwp_partition_dependency ?= { has_variable = cwp_partition_withdrawal_announced } }
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_un_tt
+				var:cwp_partition_dependency ?= { has_variable = cwp_partition_un_referred }
+			}
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_liberty_tt
+				var:cwp_partition_dependency ?= { liberty_desire >= 40 }
+			}
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_tide_tt
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 2
+			}
+		}
+	}
+
+	effect = {
+		var:cwp_partition_dependency ?= {
+			add_modifier = {
+				name = cwp_partition_withdrawal
+				months = 36
+			}
+		}
+		custom_tooltip = cwp_partition_withdrawal_button_je_tt
+		hidden_effect = {
+			# Withdrawing the garrison ends the stance with it (a withdrawal is free)
+			cwp_partition_garrison_stance_end = yes
+			remove_modifier = cwp_partition_security_cost
+			var:cwp_partition_dependency ?= {
+				set_variable = cwp_partition_withdrawal_announced
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { cwp_has_anticolonial_leaning_government = yes }
+			add = 10
+		}
+		if = {
+			limit = { has_modifier = cwp_partition_security_cost }
+			add = 10
+		}
+	}
+}

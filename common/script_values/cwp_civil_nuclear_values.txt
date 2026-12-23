@@ -1,0 +1,80 @@
+﻿# Cold War Project: civil nuclear programs. See docs/agents/areas/civil-nuclear.md.
+
+# AI weight for cwp_civnuc_establish_commission_decision (country scope). Same scale as the weapons decision.
+# Rich countries first; a bomb, dear coal, oil or electricity, an energy crisis, a supplier for a patron and an
+# unsafeguarded or nuclear rival next door raise it; low literacy and money trouble lower it.
+cwp_civnuc_ai_interest = {
+	value = 0
+	if = {
+		limit = { gdp_per_capita_ranking <= 15 }
+		add = 6
+	}
+	else_if = {
+		limit = { gdp_per_capita_ranking <= 35 }
+		add = 3
+	}
+	else_if = {
+		limit = { gdp_per_capita_ranking <= 60 }
+		add = 1
+	}
+	else = {
+		add = 0.3
+	}
+	if = {
+		limit = { cwp_is_nuclear_power = yes }
+		multiply = 3
+	}
+	if = {
+		limit = {
+			market ?= {
+				OR = {
+					mg:coal ?= { market_goods_pricier > 0.25 }
+					mg:oil ?= { market_goods_pricier > 0.25 }
+				}
+			}
+		}
+		multiply = 2
+	}
+	if = {
+		limit = {
+			market ?= {
+				mg:electricity ?= { market_goods_pricier > 0.25 }
+			}
+		}
+		multiply = 1.5
+	}
+	if = {
+		limit = { has_journal_entry = je_cwp_energy_crisis }
+		multiply = 2
+	}
+	if = {
+		limit = {
+			OR = {
+				overlord ?= { cwp_civnuc_is_supplier = yes }
+				power_bloc ?= {
+					power_bloc_leader ?= { cwp_civnuc_is_supplier = yes }
+				}
+			}
+		}
+		multiply = 1.5
+	}
+	save_temporary_scope_as = cwp_civnuc_ai_self
+	if = {
+		limit = {
+			any_country = {
+				is_adjacent_to_country = scope:cwp_civnuc_ai_self
+				cwp_rx_is_rival_of = { WHO = cwp_civnuc_ai_self }
+				OR = {
+					has_variable = cwp_civnuc_unsafeguarded_var
+					cwp_is_nuclear_power = yes
+				}
+			}
+		}
+		multiply = 2
+	}
+	if = {
+		limit = { literacy_rate < 0.4 }
+		multiply = 0.2
+	}
+	multiply = cwp_ai_money_factor
+}

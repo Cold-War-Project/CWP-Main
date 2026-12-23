@@ -1,0 +1,76 @@
+﻿# Cold War Project: unions of small newly independent states (cwp_small_union_). Design: docs/agents/areas/small-unions.md.
+# Variables (country): cwp_small_union_emerged (permanent mark of a state that came out of colonial tutelage),
+# cwp_small_union_window (timed, 8 years from independence: the state can be offered a union), cwp_small_union_cooldown (timed),
+# cwp_small_union_year (on the state that absorbed another: the year of the union, read by after-action reports),
+# cwp_su_partner / cwp_su_suitor (the other government of a pending offer).
+# Global: cwp_small_union_count.
+
+# Country scope: a former colony or protectorate has just become independent: open its window once. Only the
+# decolonization cohort qualifies (cwp_former_colony); occupation releases and secessions never open it.
+cwp_small_union_open_window = {
+	if = {
+		limit = {
+			has_variable = cwp_former_colony
+			NOT = { has_variable = cwp_small_union_emerged }
+		}
+		set_variable = cwp_small_union_emerged
+		set_variable = { name = cwp_small_union_window days = 2920 }
+	}
+}
+
+# Monthly: catches former colonies freed by a road that raised no on_action.
+cwp_small_union_safety_net = {
+	every_country = {
+		limit = {
+			is_subject = no
+			NOT = { has_variable = cwp_small_union_emerged }
+			has_variable = cwp_former_colony
+		}
+		cwp_small_union_open_window = yes
+	}
+}
+
+# Monthly pulse. Each state inside its window that has a larger independent neighbour of its own culture has a small
+# chance each month of raising the question: about 4% a month, about 97% over the 8 years of the window.
+cwp_small_union_pulse = {
+	cwp_small_union_safety_net = yes
+	every_country = {
+		limit = {
+			cwp_small_union_seeker = yes
+			save_temporary_scope_as = cwp_su_small
+			any_country = {
+				cwp_small_union_partner = yes
+			}
+		}
+		random = {
+			chance = 4
+			save_scope_as = cwp_su_small
+			ordered_country = {
+				limit = { cwp_small_union_partner = yes }
+				order_by = total_population
+				max = 1
+				save_scope_as = cwp_su_partner
+			}
+			set_variable = { name = cwp_su_partner value = scope:cwp_su_partner }
+			trigger_event = { id = cwp_small_union.1 popup = yes }
+		}
+	}
+}
+
+# Country scope (the larger state, root of cwp_small_union.2 option a), scope:cwp_su_small = the one absorbed.
+cwp_small_union_complete = {
+	annex_with_incorporation = scope:cwp_su_small
+	set_variable = { name = cwp_small_union_year value = year }
+	add_modifier = {
+		name = cwp_small_union_unification
+		years = 8
+		is_decaying = yes
+	}
+	hidden_effect = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_small_union_count } }
+			set_global_variable = { name = cwp_small_union_count value = 0 }
+		}
+		change_global_variable = { name = cwp_small_union_count add = 1 }
+	}
+}

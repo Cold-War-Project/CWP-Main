@@ -1,4 +1,5 @@
-﻿# COPY-PASTED FOR NOW
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15 file. Changes: the battle-against stat rows for vanilla ship types (which do not exist in the mod) are replaced by one row per CWP ship type (cwp_ship_battle_against_*), shown once across the two columns; three vanilla stat types that vanilla gui/custom_tooltip.gui names are kept (see the comment at ship_modifier_battle_against_early_ironclad_hull_damage).
+# COPY-PASTED FOR NOW
 @panel_width_minus_10 = 530			# used to be 450
 @panel_width = 540  				# used to be 460
 @panel_width_half = 270				# used to be 230
@@ -219,16 +220,17 @@ types ship_panel_types
 				flowcontainer = {
 					parentanchor = hcenter
 					spacing = 5
+					wrap_count = 2
 
 					### Flagship info
 					flowcontainer = {
 						direction = vertical
-						visible = "[HasDlcFeature('ship_designer')]"
+						visible = "[And(HasDlcFeature('ship_designer'), Ship.GetCountry.IsLocalPlayer)]"
 
 						button = {
 							visible = "[And(Not(Ship.IsFlagship), Ship.GetCountry.IsLocalPlayer)]"
 							using = default_button_action
-							size = { 180 40 }
+							size = { 272 40 }
 							onclick = "[PopupManager.AskConfirmation(Ship.AssignAsFlagship)]"
 							enabled = "[IsValid(Ship.AssignAsFlagship)]"
 
@@ -240,7 +242,7 @@ types ship_panel_types
 						button = {
 							visible = "[And(Ship.IsFlagship, Ship.GetCountry.IsLocalPlayer)]"
 							using = default_button_action
-							size = { 180 40 }
+							size = { 272 40 }
 							onclick = "[PopupManager.AskConfirmation(Ship.UnassignAsFlagship)]"
 							enabled = "[IsValid(Ship.UnassignAsFlagship)]"
 
@@ -254,6 +256,22 @@ types ship_panel_types
 						}
 					}
 
+					### REPAIR
+					flowcontainer = {
+						direction = vertical
+						visible = "[Ship.IsDamaged]"
+
+						button = {
+							using = default_button
+							size = { 272 40 }
+							enabled = "[IsValid(Ship.Repair)]"
+							onclick = "[Execute(Ship.Repair)]"
+							text = "REPAIR_SHIP_BUTTON"
+							tooltip = "REPAIR_SHIP_BUTTON_TOOLTIP"
+							using = tooltip_ne
+						}
+					}
+
 					### RETROFIT
 					flowcontainer = {
 						direction = vertical
@@ -262,7 +280,7 @@ types ship_panel_types
 						button = {
 							visible = "[Not(Ship.IsToRetrofit)]"
 							using = default_button
-							size = { 180 40 }
+							size = { 272 40 }
 							using = action_send_ship_to_retrofit
 							enabled = "[IsValid(Ship.Retrofit)]"
 							onclick = "[Execute(Ship.Retrofit)]"
@@ -276,7 +294,7 @@ types ship_panel_types
 						button = {
 							visible = "[Ship.IsToRetrofit]"
 							using = default_button_action
-							size = { 180 40 }
+							size = { 272 40 }
 							using = fleet_panel_construction_template_build_cancel
 							enabled = "[IsValid(Ship.CancelRetrofit)]"
 							onclick = "[Execute(Ship.CancelRetrofit)]"
@@ -293,7 +311,7 @@ types ship_panel_types
 						### Change Template
 						button = {
 							using = default_button
-							size = { 180 40 }
+							size = { 272 40 }
 							onclick = "[RightClickMenuManager.ToggleShipChangeTemplateActions(Ship.AccessSelf, PdxGuiWidget.AccessSelf)]"
 
 							text = "CHANGE_TEMPLATE"
@@ -582,7 +600,7 @@ types ship_panel_types
 							}
 
 							blockoverride "second_bar_text" {
-								raw_text = "@crew! #b [Ship.GetTotalCrew|D]#! / [Ship.GetCrewMax|D]"
+								text = "SHIP_CREW_BAR_VALUE"
 							}
 
 							blockoverride "entire_icon" {}
@@ -709,7 +727,35 @@ types ship_panel_types
 						### Accuracy
 						ship_stat_accuracy = {}
 
-					}
+						cwp_ship_battle_against_arsenal_ship = {}
+
+						cwp_ship_battle_against_attack_submarine = {}
+
+						cwp_ship_battle_against_aviation_cruiser = {}
+
+						cwp_ship_battle_against_battlecruiser = {}
+
+						cwp_ship_battle_against_battleship = {}
+
+						cwp_ship_battle_against_corvette = {}
+
+						cwp_ship_battle_against_cruise_missile_submarine = {}
+
+						cwp_ship_battle_against_cruiser = {}
+
+						cwp_ship_battle_against_destroyer = {}
+
+						cwp_ship_battle_against_diesel_electric_submarine = {}
+
+						cwp_ship_battle_against_escort_carrier = {}
+
+						cwp_ship_battle_against_fleet_carrier = {}
+
+						cwp_ship_battle_against_frigate = {}
+
+						cwp_ship_battle_against_guided_missile_corvette = {}
+
+}
 
 					vertical_divider_full = {}
 
@@ -743,438 +789,36 @@ types ship_panel_types
 						### Blockade Strength
 						ship_stat_blockade_strength = {}
 
-						ship_modifier_battle_against_ship_type_arsenal_ship_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_arsenal_ship_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_arsenal_ship_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_arsenal_ship_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_attack_submarine_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_attack_submarine_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_attack_submarine_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_attack_submarine_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_aviation_cruiser_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_aviation_cruiser_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_aviation_cruiser_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_aviation_cruiser_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battlecruiser_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battlecruiser_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battlecruiser_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battlecruiser_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battleship_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battleship_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battleship_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_battleship_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_corvette_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_corvette_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_corvette_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_corvette_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruise_missile_submarine_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruise_missile_submarine_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruise_missile_submarine_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruiser_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruiser_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruiser_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_cruiser_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_destroyer_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_destroyer_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_destroyer_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_destroyer_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_diesel_electric_submarine_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_diesel_electric_submarine_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_diesel_electric_submarine_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_escort_carrier_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_escort_carrier_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_escort_carrier_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_escort_carrier_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_fleet_carrier_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_fleet_carrier_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_fleet_carrier_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_fleet_carrier_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_frigate_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_frigate_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_frigate_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_frigate_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_corvette_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_corvette_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_corvette_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_corvette_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_cruiser_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_cruiser_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_cruiser_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_destroyer_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_destroyer_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_destroyer_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_frigate_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_frigate_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_frigate_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_guided_missile_frigate_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_landing_ship_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_landing_ship_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_landing_ship_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_landing_ship_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_corvette_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_corvette_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_corvette_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_corvette_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_cruiser_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_cruiser_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_cruiser_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_cruiser_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_destroyer_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_destroyer_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_destroyer_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_destroyer_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_frigate_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_frigate_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_frigate_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_modern_frigate_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_nuclear_attack_submarine_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_supercarrier_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_supercarrier_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_supercarrier_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_supercarrier_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_troopship_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_troopship_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_troopship_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_troopship_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_ultracarrier_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_ultracarrier_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_ultracarrier_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_ultracarrier_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_underway_replenishment_ship_accuracy_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_underway_replenishment_ship_accuracy_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_mult'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_underway_replenishment_ship_hull_damage_add = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_add'))]"
-						}
-	
-						ship_modifier_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult = {
-							visible = "[NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult'))]"
-						}
-					}
+						### Power Projection
+						ship_stat_power_projection = {}
+
+						cwp_ship_battle_against_guided_missile_cruiser = {}
+
+						cwp_ship_battle_against_guided_missile_destroyer = {}
+
+						cwp_ship_battle_against_guided_missile_frigate = {}
+
+						cwp_ship_battle_against_landing_ship = {}
+
+						cwp_ship_battle_against_modern_corvette = {}
+
+						cwp_ship_battle_against_modern_cruiser = {}
+
+						cwp_ship_battle_against_modern_destroyer = {}
+
+						cwp_ship_battle_against_modern_frigate = {}
+
+						cwp_ship_battle_against_nuclear_attack_submarine = {}
+
+						cwp_ship_battle_against_supercarrier = {}
+
+						cwp_ship_battle_against_troopship = {}
+
+						cwp_ship_battle_against_ultracarrier = {}
+
+						cwp_ship_battle_against_underway_replenishment_ship = {}
+
+}
 				}
 
 				widget = {
@@ -1383,25 +1027,30 @@ types ship_types
 			margin = { 10 5 }
 			spacing = 5
 
-			container = {
-				icon = {
-					size = { 24 24 }
-					block "stat_icon" {
-						texture = "gfx/interface/icons/harvest_condition_icons/placeholder.dds"
+			hbox = {
+				spacing = 5
+
+				block "stat_tooltip" {}
+
+				container = {
+					icon = {
+						size = { 24 24 }
+
+						block "stat_icon" {
+							texture = "gfx/interface/icons/harvest_condition_icons/placeholder.dds"
+						}
 					}
-				}
-				block "stat_icon_extra" {}
-			}
 
-			textbox = {
-				size = { 46 30 }
-				align = nobaseline
-				using = elide_fontsize_min
-
-				block "stat_tooltip" {
+					block "stat_icon_extra" {}
 				}
 
-				block "stat_value" {
+				textbox = {
+					size = { 46 30 }
+					align = nobaseline
+					using = elide_fontsize_min
+
+					block "stat_value" {
+					}
 				}
 			}
 
@@ -1596,29 +1245,7 @@ types ship_types
 	type ship_stat_base_veterancy = ship_stat {
 		blockoverride "stat_icon" {
 			texture = "[Ship.GetVeterancyLevel.GetTexture]"
-			tooltip = "SHIP_VETERANCY_TOOLTIP"
-			#parentanchor = vcenter|hcenter # todo PRCAL-45075 - comment back in once veteran rank number has been added by code
-        	#position = { 0 -9 } # todo PRCAL-45075 - comment back in once veteran rank number has been added by code
 		}
-
-		# blockoverride "stat_icon_extra" { # todo PRCAL-45075 - comment back in once veteran rank number has been added by code
-		# 	white_progressbar_vertical = {
-		# 		visible = "[Not(Ship.IsAtMaxVeterancy)]"
-		# 		size = { 20 6 }
-		# 		parentanchor = bottom|hcenter
-		# 		position = { 0 -3 }
-		# 		tooltip = "SHIP_VETERANCY_TOOLTIP"
-
-		# 		blockoverride "values" {
-		# 			min = "[Ship.GetVeterancyLevel.GetExperienceThreshold]"
-		# 			max = "[Ship.GetVeterancyLevel.GetNextLevel.GetExperienceThreshold]"
-		# 			value = "[Ship.GetVeterancyExperience]"
-		# 		}
-		# 		blockoverride "color" {
-		# 			color = { 0.6 0.4 0.6 1 }
-		# 		}
-		# 	}
-		# }
 
 		blockoverride "stat_label" {
 			text = "[concept_veterancy_level]"
@@ -1642,6 +1269,16 @@ types ship_types
 
 		blockoverride "stat_label" {
 			text = "[concept_readiness]"
+		}
+	}
+
+	type ship_stat_base_power_projection = ship_stat {
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/commander_order_icons/project_power.dds"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_power_projection]"
 		}
 	}
 
@@ -1673,6 +1310,16 @@ types ship_types
 
 		blockoverride "stat_value" {
 			text = "[Modifier.GetShipArmor|v0]"
+		}
+	}
+
+	type ship_modifier_stat_power_projection = ship_stat_base_power_projection {
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetShipPowerProjectionTooltip]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetShipPowerProjection|v0]"
 		}
 	}
 
@@ -1733,6 +1380,16 @@ types ship_types
 
 		blockoverride "stat_value" {
 			text = "[Modifier.GetShipHitPointsMax|v0]"
+		}
+	}
+
+	type ship_modifier_stat_crew_max = ship_stat_base_crew_max {
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetShipCrewMaxTooltip]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetShipCrewMax|v0]"
 		}
 	}
 
@@ -1849,7 +1506,7 @@ types ship_types
 	## Template types
 	type ship_template_stat_armor = ship_stat_base_armor {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetArmorBreakdown]"
+			tooltip = "SHIP_TEMPLATE_ARMOR_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1859,7 +1516,7 @@ types ship_types
 
 	type ship_template_stat_carrying_capacity = ship_stat_base_carrying_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetCarryingCapacityBreakdown]"
+			tooltip = "SHIP_TEMPLATE_CARRYING_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1869,7 +1526,7 @@ types ship_types
 
 	type ship_template_stat_crew_damage = ship_stat_base_crew_damage {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetCrewDamageBreakdown]"
+			tooltip = "SHIP_TEMPLATE_CREW_DAMAGE_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1879,7 +1536,7 @@ types ship_types
 
 	type ship_template_stat_critical_hit_chance = ship_stat_base_critical_hit_chance {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetCriticalHitChanceBreakdown]"
+			tooltip = "SHIP_TEMPLATE_CRITICAL_HIT_CHANCE_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1887,9 +1544,19 @@ types ship_types
 		}
 	}
 
+	type ship_template_stat_power_projection = ship_stat_base_power_projection {
+		blockoverride "stat_tooltip" {
+			tooltip = "SHIP_TEMPLATE_POWER_PROJECTION_TOOLTIP"
+		}
+
+		blockoverride "stat_value" {
+			text = "[ShipTemplate.GetPowerProjection|v0]"
+		}
+	}
+
 	type ship_template_stat_critical_hit_damage = ship_stat_base_critical_hit_multiplier {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetCriticalHitMultiplierBreakdown]"
+			tooltip = "SHIP_TEMPLATE_CRITICAL_HIT_MULTIPLIER_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1899,7 +1566,7 @@ types ship_types
 
 	type ship_template_stat_detection = ship_stat_base_detection {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetDetectionBreakdown]"
+			tooltip = "SHIP_TEMPLATE_DETECTION_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1909,7 +1576,7 @@ types ship_types
 
 	type ship_template_stat_hit_points = ship_stat_base_hit_points {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetHitPointsMaxBreakdown]"
+			tooltip = "SHIP_TEMPLATE_HIT_POINTS_MAX_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1917,9 +1584,19 @@ types ship_types
 		}
 	}
 
+	type ship_template_stat_crew_max = ship_stat_base_crew_max {
+		blockoverride "stat_tooltip" {
+			tooltip = "SHIP_TEMPLATE_CREW_MAX_TOOLTIP"
+		}
+
+		blockoverride "stat_value" {
+			text = "[ShipTemplate.GetCrewMax|v0]"
+		}
+	}
+
 	type ship_template_stat_hull_damage = ship_stat_base_hull_damage {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetHullDamageBreakdown]"
+			tooltip = "SHIP_TEMPLATE_HULL_DAMAGE_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1929,7 +1606,7 @@ types ship_types
 
 	type ship_template_stat_marine_capacity = ship_stat_base_marine_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetMarineCapacityBreakdown]"
+			tooltip = "SHIP_TEMPLATE_MARINE_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1939,7 +1616,7 @@ types ship_types
 
 	type ship_template_stat_screening = ship_stat_base_screening {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetScreeningBreakdown]"
+			tooltip = "SHIP_TEMPLATE_SCREENING_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1949,7 +1626,7 @@ types ship_types
 
 	type ship_template_stat_movement_speed = ship_stat_base_movement_speed {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetMovementSpeedBreakdown]"
+			tooltip = "SHIP_TEMPLATE_MOVEMENT_SPEED_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1959,7 +1636,7 @@ types ship_types
 
 	type ship_template_stat_supply_capacity = ship_stat_base_supply_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetSupplyCapacityBreakdown]"
+			tooltip = "SHIP_TEMPLATE_SUPPLY_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1969,7 +1646,7 @@ types ship_types
 
 	type ship_template_stat_supply_efficiency = ship_stat_base_supply_efficiency {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetSupplyEfficiencyBreakdown]"
+			tooltip = "SHIP_TEMPLATE_SUPPLY_EFFICIENCY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1979,7 +1656,7 @@ types ship_types
 
 	type ship_template_stat_visibility = ship_stat_base_visibility {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetVisibilityBreakdown]"
+			tooltip = "SHIP_TEMPLATE_VISIBILITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1989,7 +1666,7 @@ types ship_types
 
 	type ship_template_stat_vulnerability = ship_stat_base_vulnerability {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetVulnerabilityBreakdown]"
+			tooltip = "SHIP_TEMPLATE_VULNERABILITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -1999,7 +1676,7 @@ types ship_types
 
 	type ship_template_stat_accuracy = ship_stat_base_accuracy {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetAccuracyBreakdown]"
+			tooltip = "SHIP_TEMPLATE_ACCURACY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2009,7 +1686,7 @@ types ship_types
 
 	type ship_template_stat_blockade_strength = ship_stat_base_blockade_strength {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetBlockadeStrength]"
+			tooltip = "SHIP_TEMPLATE_BLOCKADE_STRENGTH_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2019,7 +1696,7 @@ types ship_types
 
 	type ship_template_stat_readiness_gain = ship_stat_base_readiness_gain {
 		blockoverride "stat_tooltip" {
-			tooltip = "[ShipTemplate.GetReadinessGainBreakdown]"
+			tooltip = "SHIP_TEMPLATE_READINESS_GAIN_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2030,7 +1707,7 @@ types ship_types
 	## Ships
 	type ship_stat_accuracy = ship_stat_base_accuracy {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetAccuracyBreakdown]"
+			tooltip = "SHIP_ACCURACY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2044,22 +1721,7 @@ types ship_types
 		}
 
 		blockoverride "stat_value" {
-			#text = "[Ship.GetVeterancyLevel.GetNameNoIcon]" # todo PRCAL-45075 - comment back in once veteran rank number has been added by code.
-			white_progressbar_vertical = { # todo PRCAL-45075 - delete once veteran rank number has been added by code.
-				visible = "[Not(Ship.IsAtMaxVeterancy)]"
-				size = { 6 20 }
-				parentanchor = vcenter|left
-				tooltip = "SHIP_VETERANCY_TOOLTIP"
-
-				blockoverride "values" {
-					min = "[Ship.GetVeterancyLevel.GetExperienceThreshold]"
-					max = "[Ship.GetVeterancyLevel.GetNextLevel.GetExperienceThreshold]"
-					value = "[Ship.GetVeterancyExperience]"
-				}
-				blockoverride "color" {
-					color = { 0.6 0.4 0.6 1 }
-				}
-			}
+			text = "[Ship.GetVeterancyLevel.GetNameNoFormatting]"
 		}
 	}
 
@@ -2075,7 +1737,7 @@ types ship_types
 
 	type ship_stat_armor = ship_stat_base_armor {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetArmorBreakdown]"
+			tooltip = "SHIP_ARMOR_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2085,7 +1747,7 @@ types ship_types
 
 	type ship_stat_blockade_strength = ship_stat_base_blockade_strength {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetBlockadeStrengthBreakdown]"
+			tooltip = "SHIP_BLOCKADE_STRENGTH_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2093,9 +1755,19 @@ types ship_types
 		}
 	}
 
+	type ship_stat_power_projection = ship_stat_base_power_projection {
+		blockoverride "stat_tooltip" {
+			tooltip = "SHIP_POWER_PROJECTION_TOOLTIP"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Ship.GetPowerProjection|v0]"
+		}
+	}
+
 	type ship_stat_carrying_capacity = ship_stat_base_carrying_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetCarryingCapacityBreakdown]"
+			tooltip = "SHIP_CARRYING_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2105,7 +1777,7 @@ types ship_types
 
 	type ship_stat_crew_damage = ship_stat_base_crew_damage {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetCrewDamageBreakdown]"
+			tooltip = "SHIP_CREW_DAMAGE_DESC"
 		}
 
 		blockoverride "stat_value" {
@@ -2115,7 +1787,7 @@ types ship_types
 
 	type ship_stat_crew_max = ship_stat_base_crew_max {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetCrewMaxBreakdown]"
+			tooltip = "SHIP_CREW_MAX_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2125,7 +1797,7 @@ types ship_types
 
 	type ship_stat_critical_hit_chance = ship_stat_base_critical_hit_chance {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetCriticalHitChanceBreakdown]"
+			tooltip = "SHIP_CRITICAL_HIT_CHANCE_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2135,7 +1807,7 @@ types ship_types
 
 	type ship_stat_critical_hit_multiplier = ship_stat_base_critical_hit_multiplier {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetCriticalHitMultiplierBreakdown]"
+			tooltip = "SHIP_CRITICAL_HIT_MULTIPLIER_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2145,7 +1817,7 @@ types ship_types
 
 	type ship_stat_detection = ship_stat_base_detection {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetDetectionBreakdown]"
+			tooltip = "SHIP_DETECTION_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2155,7 +1827,7 @@ types ship_types
 
 	type ship_stat_hit_points_max = ship_stat_base_hit_points_max {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetHitPointsMaxBreakdown]"
+			tooltip = "SHIP_HIT_POINTS_MAX_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2165,7 +1837,7 @@ types ship_types
 
 	type ship_stat_hull_damage = ship_stat_base_hull_damage {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetHullDamageBreakdown]"
+			tooltip = "SHIP_HULL_DAMAGE_DESC"
 		}
 
 		blockoverride "stat_value" {
@@ -2175,7 +1847,7 @@ types ship_types
 
 	type ship_stat_marine_capacity = ship_stat_base_marine_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetMarineCapacityBreakdown]"
+			tooltip = "SHIP_MARINE_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2185,7 +1857,7 @@ types ship_types
 
 	type ship_stat_readiness_gain = ship_stat_base_readiness_gain {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetReadinessGainBreakdown]"
+			tooltip = "SHIP_READINESS_GAIN_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2195,7 +1867,7 @@ types ship_types
 
 	type ship_stat_screening = ship_stat_base_screening {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetScreeningBreakdown]"
+			tooltip = "SHIP_SCREENING_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2215,7 +1887,7 @@ types ship_types
 
 	type ship_stat_supply_capacity = ship_stat_base_supply_capacity {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetSupplyCapacityBreakdown]"
+			tooltip = "SHIP_SUPPLY_CAPACITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2225,7 +1897,7 @@ types ship_types
 
 	type ship_stat_supply_efficiency = ship_stat_base_supply_efficiency {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetSupplyEfficiencyBreakdown]"
+			tooltip = "SHIP_SUPPLY_EFFICIENCY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2235,7 +1907,7 @@ types ship_types
 
 	type ship_stat_visibility = ship_stat_base_visibility {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetVisibilityBreakdown]"
+			tooltip = "SHIP_VISIBILITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2245,7 +1917,7 @@ types ship_types
 
 	type ship_stat_vulnerability = ship_stat_base_vulnerability {
 		blockoverride "stat_tooltip" {
-			tooltip = "[Ship.GetVulnerabilityBreakdown]"
+			tooltip = "SHIP_VULNERABILITY_TOOLTIP"
 		}
 
 		blockoverride "stat_value" {
@@ -2350,6 +2022,126 @@ types ship_types
 
 		blockoverride "stat_label" {
 			text = "[concept_hull_attack_damage]"
+		}
+	}
+
+	type ship_modifier_crew_damage_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/crew_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_crew_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_crew_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_crew_attack_damage]"
+		}
+	}
+
+	type ship_modifier_detection_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/detection_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_detection_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_detection_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_detection]"
+		}
+	}
+
+	type ship_modifier_readiness_gain_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/readiness_gain.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_readiness_gain_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_readiness_gain_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_readiness]"
+		}
+	}
+
+	type ship_modifier_screening_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/screening.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_screening_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_screening_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_screening]"
+		}
+	}
+
+	type ship_modifier_visibility_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/visibility.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_visibility_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_visibility_mult')|-=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_visibility]"
+		}
+	}
+
+	type ship_modifier_vulnerability_mult = ship_stat {
+		size = { 350 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/vulnerability.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_vulnerability_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_vulnerability_mult')|-=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[concept_vulnerability]"
 		}
 	}
 
@@ -2473,7 +2265,7 @@ types ship_types
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_arsenal_ship_accuracy_add = ship_stat {
+	type ship_modifier_battle_against_torpedo_boat_accuracy = ship_stat {
 		size = { 245 36 }
 
 		blockoverride "stat_icon" {
@@ -2481,19 +2273,19 @@ types ship_types
 		}
 
 		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_arsenal_ship_accuracy_add')]"
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_torpedo_boat_accuracy_mult')]"
 		}
 
 		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_add')|+=v0%]"
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_torpedo_boat_accuracy_mult')|+=v0%]"
 		}
 
 		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_arsenal_ship').GetName]"
+			text = "[GetShipType('ship_type_torpedo_boat').GetName]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_arsenal_ship_accuracy_mult = ship_stat {
+	type ship_modifier_battle_against_torpedo_boat_destroyer_accuracy = ship_stat {
 		size = { 245 36 }
 
 		blockoverride "stat_icon" {
@@ -2501,59 +2293,19 @@ types ship_types
 		}
 
 		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_arsenal_ship_accuracy_mult')]"
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_torpedo_boat_destroyer_accuracy_mult')]"
 		}
 
 		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_mult')|+=v0%]"
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_torpedo_boat_destroyer_accuracy_mult')|+=v0%]"
 		}
 
 		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_arsenal_ship').GetName]"
+			text = "[GetShipType('ship_type_torpedo_boat_destroyer').GetName]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_arsenal_ship_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_arsenal_ship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_arsenal_ship_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_arsenal_ship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_attack_submarine_accuracy_add = ship_stat {
+	type ship_modifier_battle_against_submarine_accuracy = ship_stat {
 		size = { 245 36 }
 
 		blockoverride "stat_icon" {
@@ -2561,579 +2313,19 @@ types ship_types
 		}
 
 		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_attack_submarine_accuracy_add')]"
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_submarine_accuracy_mult')]"
 		}
 
 		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_add')|+=v2%]"
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_submarine_accuracy_mult')|+=v0%]"
 		}
 
 		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_attack_submarine').GetName]"
+			text = "[GetShipType('ship_type_submarine').GetName]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_attack_submarine_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_attack_submarine_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_attack_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_attack_submarine_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_attack_submarine_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_attack_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_attack_submarine_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_attack_submarine_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_attack_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_aviation_cruiser_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_aviation_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_aviation_cruiser_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_aviation_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_aviation_cruiser_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_aviation_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_aviation_cruiser_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_aviation_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battlecruiser_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battlecruiser_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battlecruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battlecruiser_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battlecruiser_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battlecruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battlecruiser_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battlecruiser_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battlecruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battlecruiser_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battlecruiser_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battlecruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battleship_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battleship_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battleship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battleship_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battleship_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battleship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battleship_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battleship_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battleship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_battleship_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_battleship_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_battleship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_corvette_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_corvette_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_corvette_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_corvette_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_corvette_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_corvette_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_corvette_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_corvette_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruise_missile_submarine_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruise_missile_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruise_missile_submarine_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruise_missile_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruise_missile_submarine_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruise_missile_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruise_missile_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruiser_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruiser_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruiser_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruiser_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruiser_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruiser_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_cruiser_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_cruiser_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_destroyer_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_destroyer_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_destroyer').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_destroyer_accuracy_mult = ship_stat {
+	type ship_modifier_battle_against_destroyer_accuracy = ship_stat {
 		size = { 245 36 }
 
 		blockoverride "stat_icon" {
@@ -3145,7 +2337,7 @@ types ship_types
 		}
 
 		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_mult')|+=v2%]"
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_mult')|+=v0%]"
 		}
 
 		blockoverride "stat_label" {
@@ -3153,7 +2345,10 @@ types ship_types
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_destroyer_hull_damage_add = ship_stat {
+	# Copied back from vanilla 1.15.3: vanilla gui/custom_tooltip.gui names these three types; without them it logs
+	# "is not a valid type" each time a ship tooltip is drawn. CWP has no such ship types, so the modifiers stay 0 and
+	# the rows stay hidden, like the eight vanilla types kept around them.
+	type ship_modifier_battle_against_early_ironclad_hull_damage = ship_stat {
 		size = { 245 36 }
 
 		blockoverride "stat_icon" {
@@ -3161,1475 +2356,643 @@ types ship_types
 		}
 
 		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_destroyer_hull_damage_add')]"
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_early_ironclad_hull_damage_mult')]"
 		}
 
 		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_add')|+=v2%]"
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_early_ironclad_hull_damage_mult')|+=v0%]"
 		}
 
 		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_early_ironclad').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_monitor_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_monitor_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_monitor_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_monitor').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_coastal_defense_ship_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_coastal_defense_ship_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_coastal_defense_ship_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_coastal_defense_ship').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_modern_ironclad_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_ironclad_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_ironclad_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_modern_ironclad').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_pre_dreadnought_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_pre_dreadnought_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_pre_dreadnought_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_pre_dreadnought').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_dreadnought_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_dreadnought_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_dreadnought_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_dreadnought').GetName]"
+		}
+	}
+
+	type ship_modifier_battle_against_super_dreadnought_hull_damage = ship_stat {
+		size = { 245 36 }
+
+		blockoverride "stat_icon" {
+			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		}
+
+		blockoverride "stat_tooltip" {
+			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_super_dreadnought_hull_damage_mult')]"
+		}
+
+		blockoverride "stat_value" {
+			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_super_dreadnought_hull_damage_mult')|+=v0%]"
+		}
+
+		blockoverride "stat_label" {
+			text = "[GetShipType('ship_type_super_dreadnought').GetName]"
+		}
+	}
+
+	### Cold War Project ship types
+	# CWP: one row per ship type for the "battle against" modifiers (accuracy and hull damage, each flat and
+	# multiplier), in place of the four rows per type that CWP had before (removed 2026-12-05). Shown when any of the four
+	# is not zero. Values to one decimal: most are below 1%. raw_text: a text starting with a text icon is logged as
+	# "Unlocalized text" (tested 2026-12-05). Tooltip text: cwp_navy_battle_against_l_english.yml.
+	type cwp_ship_battle_against_row = widget {
+		parentanchor = left
+		size = { 270 46 }
+
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			margin = { 10 3 }
+			spacing = 5
+
+			textbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				align = left|nobaseline
+				using = elide_fontsize_min
+
+				block "cwp_row_label" {}
+			}
+
+			vbox = {
+				textbox = {
+					size = { 125 20 }
+					align = right|nobaseline
+					using = elide_fontsize_min
+
+					block "cwp_row_accuracy" {}
+				}
+
+				textbox = {
+					size = { 125 20 }
+					align = right|nobaseline
+					using = elide_fontsize_min
+
+					block "cwp_row_hull_damage" {}
+				}
+			}
+		}
+
+		divider_clean = {
+			parentanchor = bottom
+		}
+	}
+
+	type cwp_ship_battle_against_arsenal_ship = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_arsenal_ship_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_arsenal_ship').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_arsenal_ship_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_attack_submarine = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_attack_submarine_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_attack_submarine').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_attack_submarine_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_aviation_cruiser = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_aviation_cruiser_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_aviation_cruiser').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_aviation_cruiser_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_battlecruiser = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_battlecruiser_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_battlecruiser').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_battlecruiser_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_battleship = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_battleship_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_battleship').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_battleship_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_battleship_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_corvette = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_corvette_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_corvette').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_corvette_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_corvette_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_cruise_missile_submarine = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_cruise_missile_submarine_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_cruise_missile_submarine').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_cruise_missile_submarine_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_cruiser = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_cruiser_tt"
+
+		blockoverride "cwp_row_label" {
+			text = "[GetShipType('ship_type_cruiser').GetName]"
+		}
+
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_accuracy_mult')|+=v1%]"
+		}
+
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_cruiser_hull_damage_mult')|+=v1%]"
+		}
+	}
+
+	type cwp_ship_battle_against_destroyer = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_destroyer_tt"
+
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_destroyer').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_destroyer_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_destroyer_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_destroyer').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_destroyer_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_diesel_electric_submarine_accuracy_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_diesel_electric_submarine = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_diesel_electric_submarine_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_diesel_electric_submarine').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_diesel_electric_submarine_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_diesel_electric_submarine').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_diesel_electric_submarine_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_escort_carrier = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_escort_carrier_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_diesel_electric_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_diesel_electric_submarine_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_diesel_electric_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_escort_carrier_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_escort_carrier_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_escort_carrier').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_escort_carrier_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_escort_carrier_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_escort_carrier').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_escort_carrier_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_fleet_carrier = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_fleet_carrier_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_escort_carrier_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_escort_carrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_escort_carrier_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_escort_carrier_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_escort_carrier_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_escort_carrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_fleet_carrier_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_fleet_carrier_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_fleet_carrier').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_fleet_carrier_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_fleet_carrier_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_fleet_carrier').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_fleet_carrier_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_frigate = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_frigate_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_fleet_carrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_fleet_carrier_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_fleet_carrier_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_fleet_carrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_frigate_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_frigate_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_frigate').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_frigate_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_frigate_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_frigate_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_frigate').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_frigate_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_guided_missile_corvette = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_guided_missile_corvette_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_frigate_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_frigate_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_frigate_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_frigate_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_corvette_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_guided_missile_corvette').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_corvette_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_corvette').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_corvette_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_guided_missile_cruiser = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_guided_missile_cruiser_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_corvette_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_corvette_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_cruiser_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_guided_missile_cruiser').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_cruiser_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_cruiser').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_cruiser_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_guided_missile_destroyer = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_guided_missile_destroyer_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_cruiser_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_destroyer_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_guided_missile_destroyer').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_destroyer_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_destroyer').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_destroyer_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_guided_missile_frigate = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_guided_missile_frigate_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_destroyer').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_destroyer_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_destroyer').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_frigate_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_guided_missile_frigate').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_frigate_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_frigate').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_guided_missile_frigate_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_landing_ship = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_landing_ship_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_guided_missile_frigate_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_guided_missile_frigate_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_guided_missile_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_landing_ship_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_landing_ship_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_landing_ship').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_landing_ship_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_landing_ship_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_landing_ship').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_landing_ship_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_modern_corvette = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_modern_corvette_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_landing_ship_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_landing_ship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_landing_ship_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_landing_ship_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_landing_ship_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_landing_ship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_corvette_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_corvette_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_modern_corvette').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_modern_corvette_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_corvette_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_corvette').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_modern_corvette_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_modern_cruiser = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_modern_cruiser_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_corvette_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_corvette_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_corvette_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_corvette_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_corvette').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_cruiser_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_cruiser_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_modern_cruiser').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_modern_cruiser_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_cruiser_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_cruiser').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_modern_cruiser_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_modern_destroyer = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_modern_destroyer_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_cruiser_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_cruiser_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_cruiser').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_destroyer_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_destroyer_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_modern_destroyer').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_modern_destroyer_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_destroyer_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_destroyer').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_modern_destroyer_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_modern_frigate = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_modern_frigate_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_destroyer').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_destroyer_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_destroyer_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_destroyer').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_frigate_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_frigate_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_modern_frigate').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_modern_frigate_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_frigate_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_frigate').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_modern_frigate_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_nuclear_attack_submarine = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_nuclear_attack_submarine_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_frigate_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_modern_frigate_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_modern_frigate_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_modern_frigate_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_modern_frigate').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_nuclear_attack_submarine_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_nuclear_attack_submarine').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_nuclear_attack_submarine').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_supercarrier = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_supercarrier_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_nuclear_attack_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_nuclear_attack_submarine_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_nuclear_attack_submarine').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_supercarrier_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_supercarrier_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_supercarrier').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_supercarrier_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_supercarrier_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_supercarrier').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_supercarrier_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_troopship = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_troopship_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_supercarrier_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_supercarrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_supercarrier_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_supercarrier_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_supercarrier_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_supercarrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_troopship_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_troopship_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_troopship').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_troopship_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_troopship_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_troopship_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_troopship').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_troopship_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_ultracarrier = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_ultracarrier_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_troopship_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_troopship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_troopship_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_troopship_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_troopship_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_troopship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_ultracarrier_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_ultracarrier_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_ultracarrier').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_ultracarrier_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_ultracarrier_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_ultracarrier').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_ultracarrier_hull_damage_add = ship_stat {
-		size = { 245 36 }
+	type cwp_ship_battle_against_underway_replenishment_ship = cwp_ship_battle_against_row {
+		visible = "[Or(Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_mult'))), Or(NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_add')), NotZero_CFixedPoint(Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult'))))]"
+		tooltip = "cwp_ship_battle_against_underway_replenishment_ship_tt"
 
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_ultracarrier_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_ultracarrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_ultracarrier_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_ultracarrier_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_ultracarrier_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_ultracarrier').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_underway_replenishment_ship_accuracy_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
+		blockoverride "cwp_row_label" {
 			text = "[GetShipType('ship_type_underway_replenishment_ship').GetName]"
 		}
-	}
 
-	type ship_modifier_battle_against_ship_type_underway_replenishment_ship_accuracy_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/accuracy.dds"
+		blockoverride "cwp_row_accuracy" {
+			raw_text = "@ship_accuracy! [Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_mult')|+=v1%]"
 		}
 
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_accuracy_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_underway_replenishment_ship').GetName]"
+		blockoverride "cwp_row_hull_damage" {
+			raw_text = "@hull_attack_damage! [Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_add')|+=v1%] / [Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult')|+=v1%]"
 		}
 	}
 
-	type ship_modifier_battle_against_ship_type_underway_replenishment_ship_hull_damage_add = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_add')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_add')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_underway_replenishment_ship').GetName]"
-		}
-	}
-
-	type ship_modifier_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult = ship_stat {
-		size = { 245 36 }
-
-		blockoverride "stat_icon" {
-			texture = "gfx/interface/icons/military_icons/navy_icons/hull_damage_navy.dds"
-		}
-
-		blockoverride "stat_tooltip" {
-			tooltip = "[Modifier.GetDescFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult')]"
-		}
-
-		blockoverride "stat_value" {
-			text = "[Modifier.GetValueFor('ship_battle_against_ship_type_underway_replenishment_ship_hull_damage_mult')|+=v2%]"
-		}
-
-		blockoverride "stat_label" {
-			text = "[GetShipType('ship_type_underway_replenishment_ship').GetName]"
-		}
-	}
 }

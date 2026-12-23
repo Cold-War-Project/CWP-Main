@@ -1,0 +1,236 @@
+﻿# Cold War Project: sovietization. Country scope = the occupied country; scope:journal_entry = je_cwp_peoples_democracy.
+
+# Rákosi's "salami tactics": slice away the opposition one faction at a time.
+cwp_sov_salami_button = {
+	# cwp-grind-ok: each press takes a new target: an interest group is sliced once per journal entry
+	name = "cwp_sov_salami_button"
+	desc = "cwp_sov_salami_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		cwp_communists_in_government = yes
+		cwp_sov_has_opposition_target = yes
+		custom_tooltip = {
+			text = cwp_sov_salami_pending_tt
+			OR = {
+				NOT = { has_variable = cwp_sov_salami_pending }
+				NOT = {
+					any_interest_group = {
+						has_modifier = cwp_sov_salami_target
+						is_marginal = no
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The slice stays until the journal entry ends (cwp_sov_salami_clear) and is never repeated on the same interest
+		# group. Each press waits until the groups sliced so far are marginal, or two years from the last slice, so one
+		# that keeps its clout cannot lock the button for good.
+		hidden_effect = {
+			set_variable = { name = cwp_sov_salami_pending years = 2 }
+		}
+		ordered_interest_group = {
+			limit = {
+				is_marginal = no
+				cwp_sov_ig_is_opposition = yes
+				NOT = { has_modifier = cwp_sov_salami_target }
+			}
+			order_by = ig_clout
+			add_modifier = {
+				name = cwp_sov_salami_target
+			}
+		}
+		# Price: the executive's political capital; benefit: the unions' approval (JE costs rule R1, R4).
+		add_modifier = {
+			name = cwp_sov_salami_campaign
+			months = 12
+		}
+		scope:journal_entry = {
+			add_progress = { value = 5 name = cwp_sov_control_bar }
+			add_progress = { value = 3 name = cwp_sov_resistance_bar }
+		}
+	}
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+# Absorb the Social Democrats into a single workers' party.
+cwp_sov_merge_parties_button = {
+	name = "cwp_sov_merge_parties_button"
+	desc = "cwp_sov_merge_parties_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_sov_merged_var }
+	}
+
+	possible = {
+		cwp_communists_in_government = yes
+		scope:journal_entry = {
+			custom_tooltip = {
+				text = cwp_sov_control_40_tt
+				"scripted_bar_progress(cwp_sov_control_bar)" >= 40
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_sov_merged_var }
+		custom_tooltip = cwp_sov_merge_monthly_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_sov_merged_party
+				years = 10
+			}
+		}
+		# Price: a merger forced on the Social Democrats costs the government its legitimacy.
+		add_modifier = {
+			name = cwp_sov_forced_merger
+			months = 12
+		}
+		scope:journal_entry = {
+			add_progress = { value = 5 name = cwp_sov_control_bar }
+		}
+	}
+
+	ai_chance = { value = 30 }
+}
+
+# Break up the great estates and hand the land to the peasants who till it.
+cwp_sov_land_reform_button = {
+	name = "cwp_sov_land_reform_button"
+	desc = "cwp_sov_land_reform_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_sov_land_reform_var }
+	}
+
+	possible = {
+		cwp_communists_in_government = yes
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_sov_land_reform_var }
+		custom_tooltip = cwp_sov_land_reform_monthly_tt
+		# Price: land commissions in every district (JE costs rule R1).
+		add_modifier = {
+			name = cwp_sov_land_reform_drive
+			months = 12
+		}
+		# One line for both interest groups, to keep the tooltip at four lines.
+		custom_tooltip = {
+			text = cwp_sov_land_reform_igs_tt
+			ig:ig_rural_folk ?= {
+				add_modifier = {
+					name = cwp_sov_land_reform
+					years = 5
+				}
+			}
+			ig:ig_landowners ?= {
+				add_modifier = {
+					name = cwp_sov_land_reform_landowners
+					years = 5
+				}
+			}
+		}
+		scope:journal_entry = {
+			add_progress = { value = 3 name = cwp_sov_control_bar }
+			add_progress = { value = -10 name = cwp_sov_resistance_bar }
+		}
+	}
+
+	ai_chance = { value = 25 }
+}
+
+cwp_sov_show_trials_button = {
+	name = "cwp_sov_show_trials_button"
+	desc = "cwp_sov_show_trials_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		has_law = law_type:law_secret_police
+		cwp_communists_in_government = yes
+		custom_tooltip = {
+			text = cwp_sov_show_trials_once_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_sov_show_trials_done } }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_sov_show_trials
+			years = 2
+		}
+		custom_tooltip = cwp_sov_trials_monthly_tt
+		scope:journal_entry = {
+			add_progress = { value = 8 name = cwp_sov_control_bar }
+			add_progress = { value = 6 name = cwp_sov_resistance_bar }
+			set_variable = cwp_sov_show_trials_done
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				scope:journal_entry = { "scripted_bar_progress(cwp_sov_resistance_bar)" < 60 }
+			}
+			add = 15
+		}
+	}
+}
+
+# The opposition's card: appeal to the Western Allies and the Yalta promise of free elections.
+cwp_sov_appeal_west_button = {
+	name = "cwp_sov_appeal_west_button"
+	desc = "cwp_sov_appeal_west_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sov_no_communist_majority_tt
+			cwp_sov_opposition_clout >= 0.3
+		}
+		custom_tooltip = {
+			text = cwp_sov_appeal_west_once_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_sov_appeal_west_done } }
+		}
+	}
+
+	effect = {
+		scope:journal_entry = {
+			add_progress = { value = -8 name = cwp_sov_control_bar }
+			add_progress = { value = 4 name = cwp_sov_resistance_bar }
+			set_variable = cwp_sov_appeal_west_done
+		}
+		# One line for the three relations changes, to keep the tooltip at four lines.
+		custom_tooltip = {
+			text = cwp_sov_appeal_west_relations_tt
+			cwp_sov_save_patron = yes
+			scope:cwp_sov_occupier ?= {
+				change_relations = { country = root value = -20 }
+			}
+			c:USA ?= { change_relations = { country = root value = 10 } }
+			c:GBR ?= { change_relations = { country = root value = 10 } }
+		}
+		# Price: influence spent on the appeal (JE costs rule R1).
+		add_modifier = {
+			name = cwp_sov_appeal_west
+			months = 12
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_communists_in_government = no }
+			add = 15
+		}
+	}
+}

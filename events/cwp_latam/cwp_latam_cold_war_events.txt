@@ -1,0 +1,256 @@
+﻿namespace = cwp_latam_int
+namespace = cwp_latam_rx
+
+# Cold War Project: cwp_latam_ module, events of the intervention file and the communist-turn detector. Global.
+# cwp_latam_int  foreign intervention (je_cwp_latam_intervention), for the camp leader of either camp
+# cwp_latam_rx   neighbors' answer when a country turns communist (cwp_rx convention: sets cwp_rx_recent)
+
+### Intervention
+
+# A government threatens a camp leader's interests. Fired, with scope:cwp_latam_int_target saved by the caller, on:
+# - any camp leader whose investors lose estates (cwp_latam_land.1 a) or holdings (je_cwp_latam_nationalization);
+# - the Western leader when a country turns communist (detector, cwp_latam_on_actions.txt);
+# - the Eastern leader when a communist state stops being one (same detector).
+cwp_latam_int.1 = {
+	type = country_event
+	placement = root
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:cwp_latam_int_target = { has_variable = cwp_latam_expropriated } }
+				desc = cwp_latam_int.1.t_seized
+			}
+			triggered_desc = {
+				trigger = { scope:cwp_latam_int_target = { cwp_cw_is_communist_state = yes } }
+				desc = cwp_latam_int.1.t_communist
+			}
+			triggered_desc = {
+				trigger = { cwp_cw_is_east_leader = yes }
+				desc = cwp_latam_int.1.t_left
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_latam_int.1.t_generic
+			}
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:cwp_latam_int_target = { has_variable = cwp_latam_expropriated } }
+				desc = cwp_latam_int.1.d_seized
+			}
+			triggered_desc = {
+				trigger = { scope:cwp_latam_int_target = { cwp_cw_is_communist_state = yes } }
+				desc = cwp_latam_int.1.d_communist
+			}
+			triggered_desc = {
+				trigger = { cwp_cw_is_east_leader = yes }
+				desc = cwp_latam_int.1.d_left
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_latam_int.1.d_generic
+			}
+		}
+	}
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_latam_int_target
+		NOT = { scope:cwp_latam_int_target = root }
+		cwp_latam_is_camp_leader = yes
+		# Re-checked after the delay: the threat, judged from our side, must still stand (root = us).
+		scope:cwp_latam_int_target = { cwp_latam_int_threat = yes }
+	}
+
+	option = { # Open a file on the target
+		name = cwp_latam_int.1.a
+		trigger = {
+			NOT = { has_journal_entry = je_cwp_latam_intervention }
+		}
+		add_journal_entry = {
+			type = je_cwp_latam_intervention
+			target = scope:cwp_latam_int_target
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = { # A file is already open elsewhere: protest through diplomatic channels
+		name = cwp_latam_int.1.c
+		trigger = {
+			has_journal_entry = je_cwp_latam_intervention
+		}
+		add_modifier = {
+			name = cwp_choice_diplomatic_protest
+			years = 1
+		}
+		change_relations = {
+			country = scope:cwp_latam_int_target
+			value = -20
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = { # Accept the new situation and keep the channels open
+		name = cwp_latam_int.1.b
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_latam_int_target
+			value = 20
+		}
+		# Only countries with the Red Scare system are affected (guarded inside the effect).
+		cwp_rs_move_fear = { FEAR = 5 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The target of the intervention file has spent a year in the rival camp (outcome of the JE).
+cwp_latam_int.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_int.11.t
+	desc = cwp_latam_int.11.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_latam_int_lost
+	}
+
+	immediate = {
+		var:cwp_latam_int_lost ?= { save_scope_as = cwp_latam_int_target }
+		remove_variable = cwp_latam_int_lost
+	}
+
+	option = { # Investigate the foreign service
+		name = cwp_latam_int.11.a
+		default_option = yes
+		# Only countries with the Red Scare system are affected (guarded inside the effect).
+		cwp_rs_move_fear = { FEAR = 10 }
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = { # Publish a white paper
+		name = cwp_latam_int.11.b
+		add_modifier = {
+			name = cwp_latam_white_paper
+			months = 24
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+### Neighbors' answer to a country turning communist (fired by the detector in cwp_latam_on_actions.txt)
+
+# A non-communist neighbor with a communist movement of its own decides how to answer.
+cwp_latam_rx.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_rx.1.t
+	desc = cwp_latam_rx.1.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	# scope:cwp_latam_fallen is saved by the detector before trigger_event (one event per fallen state); the global
+	# is only a fallback.
+	trigger = {
+		trigger_if = {
+			limit = { exists = scope:cwp_latam_fallen }
+			NOT = { scope:cwp_latam_fallen = root }
+			is_adjacent_to_country = scope:cwp_latam_fallen
+		}
+		trigger_else = {
+			exists = global_var:cwp_latam_last_fallen
+			NOT = { global_var:cwp_latam_last_fallen ?= root }
+			is_adjacent_to_country = global_var:cwp_latam_last_fallen
+		}
+		exists = global_var:cwp_cw_west_leader
+		NOT = { cwp_cw_is_communist_state = yes }
+		cwp_rx_not_recent = yes
+	}
+
+	immediate = {
+		cwp_rx_mark_recent = yes
+		if = {
+			limit = { NOT = { exists = scope:cwp_latam_fallen } }
+			global_var:cwp_latam_last_fallen ?= { save_scope_as = cwp_latam_fallen }
+		}
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_latam_west_leader }
+	}
+
+	option = { # Break relations with the new government
+		name = cwp_latam_rx.1.a
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_latam_fallen
+			value = -50
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_latam_west_leader
+				NOT = { scope:cwp_latam_west_leader = root }
+			}
+			change_relations = {
+				country = scope:cwp_latam_west_leader
+				value = 20
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_hemispheric_solidarity
+			months = 60
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = { # Maintain relations and the principle of non-intervention
+		name = cwp_latam_rx.1.b
+		if = {
+			limit = {
+				exists = scope:cwp_latam_west_leader
+				NOT = { scope:cwp_latam_west_leader = root }
+			}
+			change_relations = {
+				country = scope:cwp_latam_west_leader
+				value = -20
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_nonintervention
+			months = 60
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}

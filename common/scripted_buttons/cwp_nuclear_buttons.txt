@@ -1,0 +1,226 @@
+﻿# Cold War Project: nuclear weapons programme. scope:journal_entry = je_cwp_nuclear_programme.
+
+cwp_nuc_uranium_button = {
+	name = "cwp_nuc_uranium_button"
+	desc = "cwp_nuc_uranium_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nuc_uranium_var }
+	}
+
+	# Ore is bought abroad only by a country without mines of its own (JE costs rule R6).
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_no_uranium_mine_tt
+			NOT = { any_scope_building = { is_building_type = building_uranium_mine } }
+			NOT = {
+				any_subject_or_below = {
+					any_scope_building = { is_building_type = building_uranium_mine }
+				}
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_nuc_uranium_var }
+		# Price: ore contracts and prospecting, a small weekly expense (cwp_cost_values.txt).
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nuc_uranium_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_nuc_uranium_tt
+	}
+
+	ai_chance = {
+		value = 30
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Spies inside a nuclear power's programme (Fuchs and the Rosenbergs for the Soviet Union).
+cwp_nuc_espionage_button = {
+	name = "cwp_nuc_espionage_button"
+	desc = "cwp_nuc_espionage_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nuc_espionage_var }
+		any_country = {
+			cwp_is_nuclear_power = yes
+			relations:root <= relations_threshold:neutral
+		}
+	}
+
+	possible = {
+		has_law = law_type:law_secret_police
+	}
+
+	effect = {
+		custom_tooltip = cwp_nuc_espionage_tt
+		# Price: the intelligence budget (cwp_cost_values.txt).
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nuc_espionage_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			set_variable = cwp_nuc_espionage_var
+			# The risk is stated in cwp_nuc_espionage_tt.
+			random_list = {
+				70 = {}
+				30 = {
+					random_country = {
+						limit = {
+							cwp_is_nuclear_power = yes
+							relations:root <= relations_threshold:neutral
+						}
+						change_relations = { country = root value = -30 }
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 40
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# A nuclear ally shares its knowledge (the Anglo-American partnership, Soviet aid to China in 1957).
+cwp_nuc_foreign_help_button = {
+	name = "cwp_nuc_foreign_help_button"
+	desc = "cwp_nuc_foreign_help_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nuc_foreign_help_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_friendly_nuclear_power_tt
+			OR = {
+				overlord ?= { cwp_is_nuclear_power = yes }
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = root }
+						cwp_is_nuclear_power = yes
+						relations:root >= relations_threshold:friendly
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_nuc_foreign_help_var }
+		custom_tooltip = cwp_nuc_foreign_help_tt
+		# Price: the diplomatic standing it takes to be trusted with the secret (JE costs rule R1).
+		add_modifier = {
+			name = cwp_nuc_foreign_help
+			months = 12
+		}
+	}
+
+	ai_chance = { value = 40 }
+}
+
+# Choose a remote state as the test site (Semipalatinsk, Monte Bello, Reggane, Lop Nur): the emptiest state we own.
+cwp_nuc_test_site_button = {
+	name = "cwp_nuc_test_site_button"
+	desc = "cwp_nuc_test_site_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nuc_test_site_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_has_territory_tt
+			any_scope_state = { is_incorporated = yes }
+		}
+	}
+
+	effect = {
+		ordered_scope_state = {
+			limit = { is_incorporated = yes }
+			order_by = {
+				value = 0
+				subtract = this.state_population
+			}
+			save_scope_as = cwp_nuc_site
+		}
+		set_variable = { name = cwp_nuc_test_site_var value = scope:cwp_nuc_site }
+		custom_tooltip = cwp_nuc_test_site_tt
+	}
+
+	ai_chance = { value = 50 }
+}
+
+cwp_nuc_test_button = {
+	name = "cwp_nuc_test_button"
+	desc = "cwp_nuc_test_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		scope:journal_entry = {
+			custom_tooltip = {
+				text = cwp_nuc_fissile_ready_tt
+				"scripted_bar_progress(cwp_nuc_fissile_bar)" >= 100
+			}
+		}
+		custom_tooltip = {
+			text = cwp_nuc_laboratory_tt
+			cwp_nuc_has_laboratory = yes
+		}
+		custom_tooltip = {
+			text = cwp_nuc_design_ready_tt
+			cwp_nuc_design_complete = yes
+		}
+		custom_tooltip = {
+			text = cwp_nuc_test_site_ready_tt
+			has_variable = cwp_nuc_test_site_var
+		}
+	}
+
+	effect = {
+		trigger_event = { id = cwp_nuc.1 popup = yes }
+	}
+
+	ai_chance = { value = 100 }
+}
+
+cwp_nuc_abandon_button = {
+	name = "cwp_nuc_abandon_button"
+	desc = "cwp_nuc_abandon_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_programme_running_tt
+			has_modifier = cwp_nuc_programme_cost
+		}
+	}
+
+	# Free (JE costs rule R8): the price is the weapon we give up. The outcome removes the running costs.
+	effect = {
+		hidden_effect = { set_variable = cwp_nuc_abandoned_var }
+		custom_tooltip = cwp_nuc_abandon_je_tt
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { in_default = yes }
+			add = 10
+		}
+	}
+}

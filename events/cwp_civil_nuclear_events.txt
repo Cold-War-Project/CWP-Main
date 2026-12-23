@@ -1,0 +1,626 @@
+﻿namespace = cwp_civnuc
+
+# Cold War Project: civil nuclear programs (je_cwp_civil_nuclear_programme). See docs/agents/areas/civil-nuclear.md.
+# Saved scopes come in through trigger_event: cwp_civnuc_supplier, cwp_civnuc_recipient, cwp_civnuc_country,
+# cwp_civnuc_presser. Fired by the cooperation pact (cwp_nuclear_cooperation), the journal entry's outcomes, the
+# reaction rule (cwp_civnuc_fire_reaction) and the yearly detector (cwp_civnuc_yearly_detector).
+
+### The agreement for cooperation
+
+# The supplier sets the terms.
+cwp_civnuc.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.1.t
+	desc = cwp_civnuc.1.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_recipient
+		scope:cwp_civnuc_recipient = { has_variable = cwp_civnuc_terms_pending }
+	}
+
+	option = { # Require safeguards
+		name = cwp_civnuc.1.a
+		default_option = yes
+		custom_tooltip = cwp_civnuc.1.a_tt
+		hidden_effect = {
+			scope:cwp_civnuc_recipient = {
+				trigger_event = { id = cwp_civnuc.2 days = 1 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { NOT = { is_in_same_power_bloc = scope:cwp_civnuc_recipient } }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_civnuc_diversions
+					global_var:cwp_civnuc_diversions >= 1
+				}
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_civnuc_diversions
+					global_var:cwp_civnuc_diversions >= 2
+				}
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_civnuc_diversions
+					global_var:cwp_civnuc_diversions >= 3
+				}
+				add = 10
+			}
+		}
+	}
+	option = { # Supply without conditions
+		name = cwp_civnuc.1.b
+		change_relations = { country = scope:cwp_civnuc_recipient value = 20 }
+		custom_tooltip = cwp_civnuc.1.b_tt
+		hidden_effect = {
+			scope:cwp_civnuc_recipient = {
+				if = {
+					limit = { has_variable = cwp_civnuc_safeguards_var }
+					remove_variable = cwp_civnuc_safeguards_var
+				}
+				set_variable = cwp_civnuc_unsafeguarded_var
+				remove_variable = cwp_civnuc_terms_pending
+				# A request after the journal entry has closed: outcome B has already run the dual-use rule.
+				if = {
+					limit = { NOT = { has_journal_entry = je_cwp_civil_nuclear_programme } }
+					cwp_civnuc_check_dual_use = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					is_in_same_power_bloc = scope:cwp_civnuc_recipient
+					scope:cwp_civnuc_recipient.relations:root >= relations_threshold:friendly
+				}
+				add = 15
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_civnuc_recipient = { has_variable = cwp_nuc_programme_var }
+					NOT = { is_in_same_power_bloc = scope:cwp_civnuc_recipient }
+				}
+				factor = 0
+			}
+		}
+	}
+}
+
+# The recipient answers the supplier's condition.
+cwp_civnuc.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.2.t
+	desc = cwp_civnuc.2.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_supplier
+		has_variable = cwp_civnuc_terms_pending
+	}
+
+	option = { # Accept the inspectors
+		name = cwp_civnuc.2.a
+		default_option = yes
+		custom_tooltip = cwp_civnuc_safeguards_tt
+		hidden_effect = {
+			remove_variable = cwp_civnuc_terms_pending
+			set_variable = cwp_civnuc_safeguards_var
+			if = {
+				limit = { has_variable = cwp_civnuc_unsafeguarded_var }
+				remove_variable = cwp_civnuc_unsafeguarded_var
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					OR = {
+						overlord ?= scope:cwp_civnuc_supplier
+						power_bloc ?= { power_bloc_leader ?= scope:cwp_civnuc_supplier }
+					}
+				}
+				add = 20
+			}
+		}
+	}
+	option = { # Refuse safeguards
+		name = cwp_civnuc.2.b
+		change_relations = { country = scope:cwp_civnuc_supplier value = -10 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		custom_tooltip = cwp_civnuc.2.b_tt
+		hidden_effect = {
+			remove_variable = cwp_civnuc_terms_pending
+			set_variable = { name = cwp_civnuc_terms_refused days = 60 }
+			set_variable = { name = cwp_civnuc_request_cd months = 12 }
+			if = {
+				limit = { has_variable = cwp_civnuc_fuel_supplied }
+				remove_variable = cwp_civnuc_fuel_supplied
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					cwp_nuc_faces_outside_nuclear_power = yes
+					NOT = { cwp_nuc_has_nuclear_protector = yes }
+				}
+				add = 10
+			}
+		}
+	}
+}
+
+### Indigenous development completed
+
+cwp_civnuc.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_civnuc.10.d_nuclear
+				trigger = { cwp_is_nuclear_power = yes }
+			}
+			desc = cwp_civnuc.10.d
+		}
+	}
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = { # International safeguards
+		name = cwp_civnuc.10.a
+		default_option = yes
+		trigger = { cwp_is_nuclear_power = no }
+		add_modifier = { name = cwp_civnuc_safeguards_prestige years = 10 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		custom_tooltip = cwp_civnuc_safeguards_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_unsafeguarded_var }
+				remove_variable = cwp_civnuc_unsafeguarded_var
+			}
+			set_variable = cwp_civnuc_safeguards_var
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+	option = { # National control
+		name = cwp_civnuc.10.b
+		trigger = { cwp_is_nuclear_power = no }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		custom_tooltip = cwp_civnuc_unsafeguarded_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_safeguards_var }
+				remove_variable = cwp_civnuc_safeguards_var
+			}
+			set_variable = cwp_civnuc_unsafeguarded_var
+			cwp_civnuc_check_dual_use = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					cwp_nuc_faces_outside_nuclear_power = yes
+					NOT = { cwp_nuc_has_nuclear_protector = yes }
+				}
+				add = 20
+			}
+		}
+	}
+	option = { # A nuclear power: the civil reactors join the military program
+		name = cwp_civnuc.10.b_nuclear
+		trigger = { cwp_is_nuclear_power = yes }
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_safeguards_var }
+				remove_variable = cwp_civnuc_safeguards_var
+			}
+			set_variable = cwp_civnuc_unsafeguarded_var
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+### Reactions to reactors without safeguards (cwp_civnuc_fire_reaction)
+
+# A rival, a hostile neighbor or the other camp's leader.
+cwp_civnuc.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.20.t
+	desc = cwp_civnuc.20.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_country
+		scope:cwp_civnuc_country = { has_variable = cwp_civnuc_unsafeguarded_var }
+	}
+
+	option = { # Press for safeguards
+		name = cwp_civnuc.20.a
+		add_modifier = { name = cwp_civnuc_pressure months = 12 }
+		custom_tooltip = cwp_civnuc.20.a_tt
+		hidden_effect = {
+			save_scope_as = cwp_civnuc_presser
+			scope:cwp_civnuc_country = {
+				trigger_event = { id = cwp_civnuc.21 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+	option = { # Start our own program
+		name = cwp_civnuc.20.b
+		trigger = {
+			cwp_civnuc_can_open_programme = yes
+			cwp_civnuc_programme_within_reach = yes
+		}
+		cwp_civnuc_open_programme = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { net_total_income < 0 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.1
+			}
+		}
+	}
+	option = { # Take no action
+		name = cwp_civnuc.20.c
+		default_option = yes
+		if = {
+			limit = {
+				scope:cwp_civnuc_country.relations:root <= relations_threshold:hostile
+			}
+			add_modifier = { name = cwp_civnuc_inaction_legitimacy years = 3 }
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# The program country hears the demand.
+cwp_civnuc.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.21.t
+	desc = cwp_civnuc.21.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_presser
+		has_variable = cwp_civnuc_unsafeguarded_var
+	}
+
+	immediate = {
+		save_scope_as = cwp_civnuc_country
+	}
+
+	option = { # Accept inspections
+		name = cwp_civnuc.21.a
+		change_relations = { country = scope:cwp_civnuc_presser value = 15 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		custom_tooltip = cwp_civnuc_safeguards_tt
+		hidden_effect = {
+			remove_variable = cwp_civnuc_unsafeguarded_var
+			set_variable = cwp_civnuc_safeguards_var
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					OR = {
+						overlord ?= scope:cwp_civnuc_presser
+						power_bloc ?= { power_bloc_leader ?= scope:cwp_civnuc_presser }
+					}
+				}
+				add = 20
+			}
+		}
+	}
+	option = { # Reject the demand
+		name = cwp_civnuc.21.b
+		default_option = yes
+		change_relations = { country = scope:cwp_civnuc_presser value = -20 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			scope:cwp_civnuc_presser = {
+				trigger_event = { id = cwp_civnuc.22 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					cwp_nuc_faces_outside_nuclear_power = yes
+					NOT = { cwp_nuc_has_nuclear_protector = yes }
+				}
+				add = 10
+			}
+		}
+	}
+}
+
+# The presser hears the refusal. An embargo is its choice, never automatic.
+cwp_civnuc.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.22.t
+	desc = cwp_civnuc.22.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_country
+	}
+
+	option = { # Impose an embargo
+		name = cwp_civnuc.22.a
+		trigger = {
+			can_create_diplomatic_pact = {
+				target = scope:cwp_civnuc_country
+				type = embargo
+			}
+		}
+		create_diplomatic_pact = {
+			country = scope:cwp_civnuc_country
+			type = embargo
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					OR = {
+						AND = { cwp_cw_in_west = yes scope:cwp_civnuc_country = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:cwp_civnuc_country = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = 10
+			}
+		}
+	}
+	option = { # Condemn the program: always available, so the event keeps a real choice when no embargo is possible
+		name = cwp_civnuc.22.c
+		change_relations = { country = scope:cwp_civnuc_country value = -30 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					NOT = {
+						can_create_diplomatic_pact = {
+							target = scope:cwp_civnuc_country
+							type = embargo
+						}
+					}
+				}
+				add = 5
+			}
+		}
+	}
+	option = { # Let the matter rest
+		name = cwp_civnuc.22.b
+		default_option = yes
+		add_modifier = { name = cwp_civnuc_let_rest_prestige years = 5 }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+### The supplier and its recipient
+
+# A recipient of our reactors starts a weapons program.
+cwp_civnuc.30 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.30.t
+	desc = cwp_civnuc.30.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_civnuc_recipient
+	}
+
+	option = { # Cut off cooperation
+		name = cwp_civnuc.30.a
+		add_modifier = { name = cwp_civnuc_cut_off_prestige years = 5 }
+		custom_tooltip = cwp_civnuc.30.a_tt
+		hidden_effect = {
+			scope:cwp_civnuc_recipient = {
+				set_variable = { name = cwp_civnuc_supply_cut years = 5 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { NOT = { is_in_same_power_bloc = scope:cwp_civnuc_recipient } }
+				add = 20
+			}
+		}
+	}
+	option = { # Continue cooperation
+		name = cwp_civnuc.30.b
+		default_option = yes
+		custom_tooltip = cwp_civnuc.30.b_tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					cwp_rx_is_rival_of = { WHO = cwp_civnuc_recipient }
+					relations:root >= relations_threshold:cordial
+				}
+				change_relations = { country = root value = -15 }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { is_in_same_power_bloc = scope:cwp_civnuc_recipient }
+				add = 20
+			}
+		}
+	}
+}
+
+# Reactors bought abroad, and the fuel has stopped. The detector adds cwp_civnuc_fuel_cutoff before this fires and
+# removes it when deliveries resume or the country fuels its own reactors.
+cwp_civnuc.31 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.31.t
+	desc = cwp_civnuc.31.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_modifier = cwp_civnuc_fuel_cutoff
+	}
+
+	option = { # Build our own fuel cycle
+		name = cwp_civnuc.31.a
+		trigger = {
+			cwp_civnuc_has_uranium = yes
+			NOT = { has_variable = cwp_civnuc_fuel_cycle_start }
+		}
+		custom_tooltip = cwp_cost_m_60m_tt
+		custom_tooltip = cwp_civnuc.31.a_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_civnuc_fuel_cycle_cost months = 60 multiplier = cwp_cost_m }
+			set_variable = cwp_civnuc_fuel_cycle_start
+			set_variable = { name = cwp_civnuc_fuel_cycle_timer years = 5 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { net_total_income < 0 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.1
+			}
+		}
+	}
+	option = { # Seek another supplier
+		name = cwp_civnuc.31.b
+		default_option = yes
+		custom_tooltip = cwp_civnuc.31.b_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_request_cd }
+				remove_variable = cwp_civnuc_request_cd
+			}
+			if = {
+				limit = { has_variable = cwp_civnuc_supply_cut }
+				remove_variable = cwp_civnuc_supply_cut
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+	option = { # Run the plants at reduced output
+		name = cwp_civnuc.31.c
+		custom_tooltip = cwp_civnuc.31.c_tt
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# A supplied country now designs and fuels its own reactors. One option: it formalizes a fact.
+cwp_civnuc.40 = {
+	type = country_event
+	placement = root
+
+	title = cwp_civnuc.40.t
+	desc = cwp_civnuc.40.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_civnuc.40.a
+		default_option = yes
+		custom_tooltip = cwp_civnuc.40.a_tt
+		hidden_effect = { set_variable = cwp_civnuc_indigenous_var }
+	}
+}

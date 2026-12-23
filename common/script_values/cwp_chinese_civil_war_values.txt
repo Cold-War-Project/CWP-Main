@@ -1,0 +1,281 @@
+﻿# Cold War Project: the Chinese Civil War (je_cwp_chinese_civil_war)
+# Root = country, scope:war = the war. Added per weekly beat to war support through war_support_from_journal_entries
+# (the REPLACE in zz_vanilla_script_values.txt, owned by the decolonization thread, calls this value).
+# Scale: occupation costs up to -5 a beat (NWar WAR_SUPPORT_CHANGE_ENEMY_OCCUPATION_FACTOR); vanilla's Carlist war adds +10.
+cwp_china_war_support = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_ccw_active
+			cwp_ccw_is_belligerent = yes
+			exists = c:PRC
+			exists = c:ROC
+			scope:war = {
+				is_war_participant = c:PRC
+				is_war_participant = c:ROC
+			}
+		}
+		# People's war: neither side is losing yet. Base areas and walled cities change hands without deciding anything,
+		# so the occupation penalty is cancelled as well (vanilla Carlist caps occupation at 0 and adds +10).
+		# Observer 2026-11-17 with 1946 armies (#833): +5 alone let the ROC annex the PRC by November 1947.
+		if = {
+			limit = { has_global_variable = cwp_ccw_peoples_war_phase }
+			add = {
+				value = enemy_occupation
+				multiply = 5
+				add = 5
+				desc = "cwp_ccw_war_support_peoples_war"
+			}
+			# Battles, casualties and devastation still wore the PRC down to capitulation in one 2026-11-17 run:
+			# below 50 the people's war adds as much as vanilla's Carlist war (+10)
+			if = {
+				limit = { scope:war = { has_war_support = { target = root value < 50 } } }
+				add = {
+					value = 10
+					desc = "cwp_ccw_war_support_peoples_war"
+				}
+			}
+			# Nationalist war-weariness: while hyperinflation runs, the Nationalist war effort loses support every beat.
+			if = {
+				limit = {
+					c:ROC = this
+					has_modifier = cwp_ccw_hyperinflation
+				}
+				add = {
+					value = -3
+					desc = "cwp_ccw_war_support_hyperinflation"
+				}
+			}
+		}
+		# The strait: the Nationalists on Formosa cannot be forced to capitulate without a landing. Once they hold nothing
+		# on the mainland the water protects both sides alike, so the PRC cannot be worn down to capitulation either.
+		if = {
+			limit = {
+				cwp_ccw_roc_holds_formosa = yes
+				OR = {
+					NOT = { cwp_ccw_roc_holds_mainland = yes }
+					AND = {
+						c:ROC = this
+						cwp_ccw_roc_retreated = yes
+					}
+				}
+			}
+			add = {
+				value = enemy_occupation
+				multiply = 5
+				add = 2
+				desc = "cwp_ccw_war_support_strait"
+			}
+			# The dead of the mainland war no longer wear down the government on Formosa. Vanilla divides all casualties of the
+			# war by the present army, and the loss of the mainland cuts that army to a fraction, so this one penalty can
+			# outgrow every term below and end in a capitulation without a landing (the likely cause of the fall from 28.9
+			# to 5.5 in a month in test game A, 22 Dec 2026). Mirrors WAR_SUPPORT_CHANGE_FROM_CASUALTIES in war_support_change.
+			if = {
+				limit = {
+					c:ROC = this
+					# owned, not controlled: a raid or stragglers on the coast do not bring the penalty back
+					NOT = { any_scope_state = { cwp_ccw_is_mainland_state = yes } }
+				}
+				add = {
+					value = war_support_from_casualties
+					multiply = {
+						value = 1
+						add = modifier:country_war_support_casualties_mult
+						min = 0
+					}
+					multiply = -1
+					desc = "cwp_ccw_war_support_strait_casualties"
+				}
+			}
+			# Run 1122081642-batch-199e: after the retreat the ROC still fell to war support 5 (bankruptcy, devastation) and was
+			# annexed with Formosa in 1949. Behind the strait it holds like the people's war does, but not while it still holds
+			# mainland states and the balance favors the Communists: this term then kept it near 40 for a year, above the 25 at
+			# which it loses the mainland (cwp_ccw_mainland_pulse), and the war froze (release run 2, 22 Dec 2026). The +25 below
+			# 15 still prevents its capitulation.
+			if = {
+				limit = {
+					OR = {
+						NOT = { cwp_ccw_roc_holds_mainland = yes }
+						NOT = { has_global_variable = cwp_ccw_balance }
+						global_var:cwp_ccw_balance <= 0
+					}
+					scope:war = { has_war_support = { target = root value < 50 } }
+				}
+				add = {
+					value = 10
+					desc = "cwp_ccw_war_support_strait"
+				}
+			}
+			# December 2026 runs: 58 Communist victories, 0 strait standoffs. After the retreat the ROC's war support still
+			# slid (default, devastation, the duration drain) to 0 over 1-3 years and it capitulated with mainland states
+			# left, so the annexation took Formosa with them. A government that has moved behind the sea is not forced to
+			# capitulate while it holds its refuge. While it still holds mainland states the recovery starts only below 15:
+			# under 25 the mainland is lost first (cwp_ccw_mainland_pulse). At 30 for both cases (12 to 21 December 2026) the
+			# Nationalists could not lose the war at all while the Communists still could, and 9 of 10 runs on 77897af2d
+			# ended without a PRC.
+			if = {
+				limit = {
+					OR = {
+						scope:war = { has_war_support = { target = root value < 15 } }
+						AND = {
+							NOT = { cwp_ccw_roc_holds_mainland = yes }
+							scope:war = { has_war_support = { target = root value < 30 } }
+						}
+					}
+				}
+				add = {
+					value = 25
+					desc = "cwp_ccw_war_support_strait"
+				}
+			}
+		}
+		# Decisive phase: the side the balance favours by 25 or more keeps its will to fight (victory is in sight), so its
+		# own casualties do not make it sue for peace in the middle of its offensive (observer 2026-11-18). An enemy
+		# government that has fled offshore counts as winning from 10 points on (the retreat's own gate), or the strait
+		# term above would hold up only the side that is losing.
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+				OR = {
+					AND = {
+						c:PRC = this
+						global_var:cwp_ccw_balance >= 25
+					}
+					AND = {
+						c:PRC = this
+						cwp_ccw_roc_retreated = yes
+						global_var:cwp_ccw_balance >= 10
+					}
+					AND = {
+						c:ROC = this
+						global_var:cwp_ccw_balance <= -25
+					}
+				}
+			}
+			add = {
+				value = 3
+				desc = "cwp_ccw_war_support_winning"
+			}
+			# Batch 1122110222-batch-71b7: the PRC, leading at +31.5 with its base areas unoccupied, still fell to 12.5
+			# war support (casualties, bankruptcy, the duration drain) and folded in 1949. The side that is winning holds
+			# the way the people's war does.
+			if = {
+				limit = { scope:war = { has_war_support = { target = root value < 50 } } }
+				add = {
+					value = 10
+					desc = "cwp_ccw_war_support_winning"
+				}
+			}
+		}
+		# Decisive phase: the balance of the war wears the losing side down (vanilla Russian Civil War exhaustion pattern)
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+				OR = {
+					AND = {
+						c:ROC = this
+						global_var:cwp_ccw_balance >= 25
+						cwp_ccw_roc_holds_mainland = yes
+					}
+					AND = {
+						c:PRC = this
+						global_var:cwp_ccw_balance <= -25
+					}
+				}
+			}
+			add = {
+				value = enemy_occupation
+				if = {
+					limit = {
+						OR = {
+							global_var:cwp_ccw_balance >= 40
+							global_var:cwp_ccw_balance <= -40
+						}
+					}
+					multiply = -2.0
+				}
+				else = {
+					multiply = -1.0
+				}
+				desc = "cwp_ccw_war_support_balance"
+			}
+		}
+	}
+}
+
+# Called from REPLACE:battle_victory_score (zz_vanilla_script_values.txt). Same scope as that value (the battle's winning
+# side, with a province link). Applies only to provinces owned by one of the two Chinas while the war runs.
+# - Either China's last half cannot be taken by occupation: the AI folds at once when 100% occupied
+#   (AI_CAPITULATE_COMPLETELY_DEFEATED, 00_ai.txt), which decided several runs regardless of war support. Keyed on the
+#   owner's occupation, not on the tag (fresh review 2026-11-22), so it protects whichever side is being overrun; the war
+#   is then decided by war support and capitulation.
+cwp_china_battle_victory_factor = {
+	value = 1
+	if = {
+		limit = {
+			has_global_variable = cwp_ccw_active
+			province ?= {
+				owner ?= {
+					cwp_ccw_is_belligerent = yes
+					enemy_occupation >= 0.5
+					# ...unless the war has turned decisively against the owner (bar 25+ for the other side): batch
+					# 1122115206-batch-aa2c froze at +50 for four years because the PRC could never take the ROC's last
+					# half of the mainland, so the strait question never came up
+					NOT = {
+						AND = {
+							c:ROC ?= this
+							global_var:cwp_ccw_balance >= 25
+						}
+					}
+					# ...and a government that has moved behind the sea has given up its mainland: no last-half protection
+					# there, or the strait floor and this block would freeze the war (review 2026-12-12)
+					NOT = {
+						AND = {
+							c:ROC ?= this
+							cwp_ccw_roc_retreated = yes
+						}
+					}
+					NOT = {
+						AND = {
+							c:PRC ?= this
+							global_var:cwp_ccw_balance <= -25
+						}
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0
+			desc = "cwp_ccw_occupation_last_half"
+		}
+	}
+}
+
+# Scope: state. Who holds the country around a state the Red Army hands over: +1 for each neighboring state the PRC
+# controls, -1 for each the ROC controls, plus the balance of the war / 100 as a tie-break (|balance| <= 50).
+cwp_ccw_handover_lean = {
+	value = 0
+	every_neighbouring_state = {
+		limit = {
+			exists = controller
+			exists = c:PRC
+			controller = c:PRC
+		}
+		add = 1
+	}
+	every_neighbouring_state = {
+		limit = {
+			exists = controller
+			exists = c:ROC
+			controller = c:ROC
+		}
+		subtract = 1
+	}
+	if = {
+		limit = { has_global_variable = cwp_ccw_balance }
+		add = {
+			value = global_var:cwp_ccw_balance
+			divide = 100
+		}
+	}
+}

@@ -1,0 +1,434 @@
+﻿# Cold War Project: pan-national movement tracker (cwp_pannat_), core effects.
+# Design, variables and hook contract: docs/agents/areas/pan-national.md. The tracker only reports and tracks what
+# the game's systems do (interest-group leaders, movements, laws, plays, formations); it never forms a union,
+# starts a play or changes a law, an interest group or a movement.
+#
+# Each current CUR (arab, african, german, latin) is defined by a registry: country triggers
+# cwp_pannat_<CUR>_reach / _in_power / _active and the no-scope effect cwp_pannat_<CUR>_watch. The owner of the
+# current calls cwp_pannat_pulse = { CUR = <CUR> } once a month from its own on_action.
+#
+# Saved scopes: every path that saves scope:cwp_pannat_country (or scope:cwp_pannat_other) either posts through
+# cwp_pannat_notify, which clears them, or clears them itself, so no later step of the same on_action reads a
+# stale country.
+
+# No scope: the monthly pass for one current.
+cwp_pannat_pulse = {
+	# 1. Countries: tiers with hysteresis, rise and fall notifications, counts.
+	set_global_variable = { name = cwp_pannat_$CUR$_n2 value = 0 }
+	set_global_variable = { name = cwp_pannat_$CUR$_n1 value = 0 }
+	every_country = {
+		limit = {
+			OR = {
+				cwp_pannat_$CUR$_reach = yes
+				has_variable = cwp_pannat_tier_$CUR$
+			}
+		}
+		if = {
+			limit = { NOT = { cwp_pannat_$CUR$_reach = yes } }
+			# Left the sphere (lost sovereignty, culture changed): forget it silently.
+			if = {
+				limit = { has_variable = cwp_pannat_tier_$CUR$ }
+				remove_variable = cwp_pannat_tier_$CUR$
+			}
+			if = {
+				limit = { has_variable = cwp_pannat_fall_$CUR$ }
+				remove_variable = cwp_pannat_fall_$CUR$
+			}
+		}
+		else = {
+			cwp_pannat_update_country = { CUR = $CUR$ }
+		}
+	}
+
+	# 2. Unions and unification plays (registry: union lines first, then play lines, or the no-play stub).
+	if = {
+		limit = { has_global_variable = cwp_pannat_$CUR$_play_on }
+		remove_global_variable = cwp_pannat_$CUR$_play_on
+	}
+	cwp_pannat_$CUR$_watch = yes
+
+	# 3. Live rule: the journal entry shows while the current is live; a year below the rule ends it.
+	if = {
+		limit = { cwp_pannat_live_rule = { CUR = $CUR$ } }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_pannat_$CUR$_live } }
+			set_global_variable = cwp_pannat_$CUR$_live
+			# open is news only once the current governs somewhere and the 5-year cooldown has passed.
+			if = {
+				limit = {
+					has_global_variable = cwp_pannat_$CUR$_seeded
+					NOT = { has_global_variable = cwp_pannat_$CUR$_open_cd }
+					global_var:cwp_pannat_$CUR$_n2 >= 1
+				}
+				set_global_variable = cwp_pannat_$CUR$_open_pending
+			}
+		}
+		set_global_variable = { name = cwp_pannat_$CUR$_idle value = 0 }
+		# The leading government, refreshed every month while live (named by open, quiet and failed).
+		cwp_pannat_save_strongest = { CUR = $CUR$ }
+		if = {
+			limit = { exists = scope:cwp_pannat_country }
+			if = {
+				limit = { scope:cwp_pannat_country = { is_country_alive = yes } }
+				set_global_variable = { name = cwp_pannat_$CUR$_lead value = scope:cwp_pannat_country }
+			}
+			clear_saved_scope = cwp_pannat_country
+		}
+		# open waits a month when a rise toast went out in this pass (one toast per change).
+		if = {
+			limit = {
+				has_global_variable = cwp_pannat_$CUR$_open_pending
+				NOT = { has_global_variable = cwp_pannat_$CUR$_rise_now }
+			}
+			remove_global_variable = cwp_pannat_$CUR$_open_pending
+			# Re-checked when it fires: the current must still govern somewhere.
+			if = {
+				limit = { global_var:cwp_pannat_$CUR$_n2 >= 1 }
+				global_var:cwp_pannat_$CUR$_lead ?= {
+					if = {
+						limit = { is_country_alive = yes }
+						save_scope_as = cwp_pannat_country
+					}
+				}
+				if = {
+					limit = { exists = scope:cwp_pannat_country }
+					set_global_variable = { name = cwp_pannat_$CUR$_open_cd years = 5 }
+					cwp_pannat_notify = { KIND = open CUR = $CUR$ }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_pannat_$CUR$_live }
+		if = {
+			limit = { has_global_variable = cwp_pannat_$CUR$_open_pending }
+			remove_global_variable = cwp_pannat_$CUR$_open_pending
+		}
+		change_global_variable = { name = cwp_pannat_$CUR$_idle add = 1 }
+		if = {
+			limit = { global_var:cwp_pannat_$CUR$_idle >= 12 }
+			remove_global_variable = cwp_pannat_$CUR$_live
+			set_global_variable = { name = cwp_pannat_$CUR$_idle value = 0 }
+			# Names the leading government of the last live month; no toast if it no longer exists.
+			global_var:cwp_pannat_$CUR$_lead ?= {
+				if = {
+					limit = { is_country_alive = yes }
+					save_scope_as = cwp_pannat_country
+				}
+			}
+			if = {
+				limit = {
+					exists = scope:cwp_pannat_country
+					has_global_variable = cwp_pannat_$CUR$_seeded
+				}
+				cwp_pannat_notify = { KIND = quiet CUR = $CUR$ }
+			}
+			else_if = {
+				limit = { exists = scope:cwp_pannat_country }
+				clear_saved_scope = cwp_pannat_country
+			}
+		}
+	}
+
+	# 4. Momentum: the current governs two or more states.
+	if = {
+		limit = {
+			global_var:cwp_pannat_$CUR$_n2 >= 2
+			NOT = { has_global_variable = cwp_pannat_$CUR$_momentum }
+		}
+		set_global_variable = cwp_pannat_$CUR$_momentum
+		set_global_variable = { name = cwp_pannat_$CUR$_mlow value = 0 }
+		if = {
+			limit = {
+				has_global_variable = cwp_pannat_$CUR$_seeded
+				NOT = { has_global_variable = cwp_pannat_$CUR$_momentum_cd }
+			}
+			set_global_variable = { name = cwp_pannat_$CUR$_momentum_cd years = 5 }
+			ordered_country = {
+				limit = { cwp_pannat_tier_at_least = { CUR = $CUR$ N = 2 } }
+				order_by = gdp
+				save_scope_as = cwp_pannat_country
+			}
+			if = {
+				limit = { exists = scope:cwp_pannat_country }
+				cwp_pannat_notify = { KIND = momentum CUR = $CUR$ }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_pannat_$CUR$_momentum
+			global_var:cwp_pannat_$CUR$_n2 < 2
+		}
+		change_global_variable = { name = cwp_pannat_$CUR$_mlow add = 1 }
+		if = {
+			limit = { global_var:cwp_pannat_$CUR$_mlow >= 3 }
+			# Silent: the journal entry's status line says it.
+			remove_global_variable = cwp_pannat_$CUR$_momentum
+			set_global_variable = { name = cwp_pannat_$CUR$_mlow value = 0 }
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_pannat_$CUR$_momentum }
+		set_global_variable = { name = cwp_pannat_$CUR$_mlow value = 0 }
+	}
+
+	# 5. Involvement sync (contextless JEs read should_be_involved only on activation; copy of cwp_io_sync_involved).
+	every_country = {
+		limit = {
+			cwp_pannat_tier_at_least = { CUR = $CUR$ N = 1 }
+			NOT = { is_involved_in_journal_entry = je_cwp_pannat_$CUR$ }
+		}
+		je:je_cwp_pannat_$CUR$ ?= { add_involved_country = PREV }
+	}
+	every_country = {
+		limit = {
+			is_involved_in_journal_entry = je_cwp_pannat_$CUR$
+			NOT = { cwp_pannat_tier_at_least = { CUR = $CUR$ N = 1 } }
+		}
+		je:je_cwp_pannat_$CUR$ ?= { remove_involved_country = PREV }
+	}
+
+	# 6. Seed: the first pass runs silently (the 1946 situation is background, not news).
+	if = {
+		limit = { NOT = { has_global_variable = cwp_pannat_$CUR$_seeded } }
+		set_global_variable = cwp_pannat_$CUR$_seeded
+	}
+}
+
+# Country scope (a country in the current's reach): compute the tier, apply hysteresis, notify, count.
+cwp_pannat_update_country = {
+	if = {
+		limit = { cwp_pannat_$CUR$_in_power = yes }
+		set_local_variable = { name = cwp_pannat_t value = 2 }
+	}
+	else_if = {
+		limit = { cwp_pannat_$CUR$_active = yes }
+		set_local_variable = { name = cwp_pannat_t value = 1 }
+	}
+	else = {
+		set_local_variable = { name = cwp_pannat_t value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_pannat_tier_$CUR$ } }
+		if = {
+			# A state that enters the sphere later starts at 0, so a current that already governs it is news.
+			limit = { has_global_variable = cwp_pannat_$CUR$_seeded }
+			set_variable = { name = cwp_pannat_tier_$CUR$ value = 0 }
+		}
+		else = {
+			set_variable = { name = cwp_pannat_tier_$CUR$ value = local_var:cwp_pannat_t }
+		}
+		set_variable = { name = cwp_pannat_fall_$CUR$ value = 0 }
+	}
+	if = {
+		limit = { local_var:cwp_pannat_t > var:cwp_pannat_tier_$CUR$ }
+		# Rise: reported at once. Only reaching tier 2 is news; 0 to 1 shows on the map only. At most one rise toast
+		# per current per monthly pass (cwp_pannat_<CUR>_rise_now), so a wave of new states sends one toast.
+		set_variable = { name = cwp_pannat_tier_$CUR$ value = local_var:cwp_pannat_t }
+		set_variable = { name = cwp_pannat_fall_$CUR$ value = 0 }
+		if = {
+			limit = {
+				local_var:cwp_pannat_t >= 2
+				has_global_variable = cwp_pannat_$CUR$_seeded
+				NOT = { has_variable = cwp_pannat_cd_rise_$CUR$ }
+				NOT = { has_global_variable = cwp_pannat_$CUR$_rise_now }
+			}
+			set_variable = { name = cwp_pannat_cd_rise_$CUR$ days = 365 }
+			set_global_variable = { name = cwp_pannat_$CUR$_rise_now days = 25 }
+			save_scope_as = cwp_pannat_country
+			cwp_pannat_notify = { KIND = rise CUR = $CUR$ }
+		}
+	}
+	else_if = {
+		limit = { local_var:cwp_pannat_t = var:cwp_pannat_tier_$CUR$ }
+		set_variable = { name = cwp_pannat_fall_$CUR$ value = 0 }
+	}
+	else = {
+		# Below the reported tier: reported only after three months in a row.
+		change_variable = { name = cwp_pannat_fall_$CUR$ add = 1 }
+		if = {
+			limit = { var:cwp_pannat_fall_$CUR$ >= 3 }
+			if = {
+				limit = {
+					var:cwp_pannat_tier_$CUR$ >= 2
+					has_global_variable = cwp_pannat_$CUR$_seeded
+					NOT = { has_variable = cwp_pannat_cd_fall_$CUR$ }
+				}
+				set_variable = { name = cwp_pannat_cd_fall_$CUR$ days = 365 }
+				save_scope_as = cwp_pannat_country
+				cwp_pannat_notify = { KIND = fall CUR = $CUR$ }
+			}
+			set_variable = { name = cwp_pannat_tier_$CUR$ value = local_var:cwp_pannat_t }
+			set_variable = { name = cwp_pannat_fall_$CUR$ value = 0 }
+		}
+	}
+	if = {
+		limit = { var:cwp_pannat_tier_$CUR$ >= 2 }
+		change_global_variable = { name = cwp_pannat_$CUR$_n2 add = 1 }
+	}
+	if = {
+		limit = { var:cwp_pannat_tier_$CUR$ >= 1 }
+		change_global_variable = { name = cwp_pannat_$CUR$_n1 add = 1 }
+	}
+}
+
+# No scope: save as scope:cwp_pannat_country the largest-GDP country where the current is at tier 2, else the
+# largest-GDP country where it is at tier 1. Callers clear the scope or pass it to cwp_pannat_notify.
+cwp_pannat_save_strongest = {
+	if = {
+		limit = { any_country = { cwp_pannat_tier_at_least = { CUR = $CUR$ N = 2 } } }
+		ordered_country = {
+			limit = { cwp_pannat_tier_at_least = { CUR = $CUR$ N = 2 } }
+			order_by = gdp
+			save_scope_as = cwp_pannat_country
+		}
+	}
+	else = {
+		ordered_country = {
+			limit = { cwp_pannat_tier_at_least = { CUR = $CUR$ N = 1 } }
+			order_by = gdp
+			save_scope_as = cwp_pannat_country
+		}
+	}
+}
+
+# No scope; called only from a registry watch effect. Reports the start of unification play PLAY, and its failure:
+# the play ended while both countries are alive and the target is not the initiator's subject. A play that ends with
+# the target annexed (the unification war goal) is not a failure; the union is reported when it is proclaimed.
+cwp_pannat_watch_play = {
+	if = {
+		limit = { any_diplomatic_play = { is_diplomatic_play_type = $PLAY$ } }
+		set_global_variable = cwp_pannat_$CUR$_play_on
+		if = {
+			limit = { NOT = { has_global_variable = cwp_pannat_play_$PLAY$ } }
+			set_global_variable = cwp_pannat_play_$PLAY$
+			random_diplomatic_play = {
+				limit = { is_diplomatic_play_type = $PLAY$ }
+				initiator = { save_scope_as = cwp_pannat_country }
+				target = { save_scope_as = cwp_pannat_other }
+			}
+			if = {
+				limit = {
+					exists = scope:cwp_pannat_country
+					exists = scope:cwp_pannat_other
+				}
+				set_global_variable = { name = cwp_pannat_play_init_$PLAY$ value = scope:cwp_pannat_country }
+				set_global_variable = { name = cwp_pannat_play_tgt_$PLAY$ value = scope:cwp_pannat_other }
+				if = {
+					limit = { has_global_variable = cwp_pannat_$CUR$_seeded }
+					cwp_pannat_notify = { KIND = play CUR = $CUR$ }
+				}
+			}
+			if = {
+				limit = { exists = scope:cwp_pannat_country }
+				clear_saved_scope = cwp_pannat_country
+			}
+			if = {
+				limit = { exists = scope:cwp_pannat_other }
+				clear_saved_scope = cwp_pannat_other
+			}
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_pannat_play_$PLAY$ }
+		remove_global_variable = cwp_pannat_play_$PLAY$
+		global_var:cwp_pannat_play_init_$PLAY$ ?= { save_scope_as = cwp_pannat_country }
+		global_var:cwp_pannat_play_tgt_$PLAY$ ?= { save_scope_as = cwp_pannat_other }
+		if = {
+			limit = {
+				has_global_variable = cwp_pannat_$CUR$_seeded
+				NOT = { has_global_variable = cwp_pannat_$CUR$_formed_now }
+				exists = scope:cwp_pannat_country
+				exists = scope:cwp_pannat_other
+				scope:cwp_pannat_country = { is_country_alive = yes }
+				scope:cwp_pannat_other = {
+					is_country_alive = yes
+					NOT = { is_subject_of = scope:cwp_pannat_country }
+				}
+			}
+			cwp_pannat_notify = { KIND = failed CUR = $CUR$ }
+		}
+		if = {
+			limit = { exists = scope:cwp_pannat_country }
+			clear_saved_scope = cwp_pannat_country
+		}
+		if = {
+			limit = { exists = scope:cwp_pannat_other }
+			clear_saved_scope = cwp_pannat_other
+		}
+		if = {
+			limit = { has_global_variable = cwp_pannat_play_init_$PLAY$ }
+			remove_global_variable = cwp_pannat_play_init_$PLAY$
+		}
+		if = {
+			limit = { has_global_variable = cwp_pannat_play_tgt_$PLAY$ }
+			remove_global_variable = cwp_pannat_play_tgt_$PLAY$
+		}
+	}
+}
+
+# No scope; called from a registry watch effect of a current that backs no unification play (german). Declares
+# the play variables the pulse and the union watch read, so the game's variable checker sees both halves.
+cwp_pannat_watch_no_play = {
+	if = {
+		limit = {
+			always = no
+			has_global_variable = cwp_pannat_$CUR$_formed_now
+		}
+		set_global_variable = cwp_pannat_$CUR$_play_on
+	}
+}
+
+# No scope; called only from a registry watch effect. Reports the proclamation of union TAG.
+cwp_pannat_watch_union = {
+	if = {
+		limit = {
+			exists = c:$TAG$
+			NOT = { has_global_variable = cwp_pannat_formed_$TAG$ }
+		}
+		set_global_variable = cwp_pannat_formed_$TAG$
+		set_global_variable = { name = cwp_pannat_$CUR$_formed_now days = 25 }
+		if = {
+			limit = { has_global_variable = cwp_pannat_$CUR$_seeded }
+			c:$TAG$ = { save_scope_as = cwp_pannat_country }
+			cwp_pannat_notify = { KIND = formed CUR = $CUR$ }
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { exists = c:$TAG$ }
+			has_global_variable = cwp_pannat_formed_$TAG$
+		}
+		# The union has fallen; a new proclamation is news again.
+		remove_global_variable = cwp_pannat_formed_$TAG$
+	}
+}
+
+# No scope; scope:cwp_pannat_country saved (scope:cwp_pannat_other for KIND = play and failed). Saves the current
+# as the scope value cwp_pannat_cur (the current's fixed number, script value cwp_pannat_cur_<CUR>; read by the selectors), sends notification cwp_pannat_<KIND> to
+# every player, counts it (also with no player present) and clears the saved country scopes.
+cwp_pannat_notify = {
+	save_scope_value_as = { name = cwp_pannat_cur value = cwp_pannat_cur_$CUR$ }
+	set_global_variable = { name = cwp_pannat_last_cur value = cwp_pannat_cur_$CUR$ }
+	# Notification text reads these globals: saved scopes do not survive to the toast (staging, 19 Dec 2026).
+	set_global_variable = { name = cwp_pannat_msg_country value = scope:cwp_pannat_country }
+	if = {
+		limit = { exists = scope:cwp_pannat_other }
+		set_global_variable = { name = cwp_pannat_msg_other value = scope:cwp_pannat_other }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_pannat_count_$KIND$ } }
+		set_global_variable = { name = cwp_pannat_count_$KIND$ value = 0 }
+	}
+	change_global_variable = { name = cwp_pannat_count_$KIND$ add = 1 }
+	every_country = {
+		limit = { is_player = yes }
+		post_notification = cwp_pannat_$KIND$
+	}
+	clear_saved_scope = cwp_pannat_country
+	if = {
+		limit = { exists = scope:cwp_pannat_other }
+		clear_saved_scope = cwp_pannat_other
+	}
+}

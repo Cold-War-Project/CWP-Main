@@ -1,0 +1,61 @@
+﻿# Cold War Project: communist states and their blocs. Country scope unless stated. General: no tags or dates.
+
+# A subject asks its overlord to decide on its crisis (cwp_ebloc.11). Subjects queue in a list on the overlord.
+cwp_ebloc_ask_overlord = {
+	overlord ?= {
+		add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
+		trigger_event = { id = cwp_ebloc.11 popup = yes }
+	}
+}
+
+# The succession question is settled or has lapsed.
+# After a transfer of power: it can return after a later change of leader (15-year cooldown), and the state keeps a
+# permanent record that a new leadership has taken over (cwp_ebloc_succession_settled_var, read by the reform course).
+# Opened by an old ruler who never left (a lapse): no transfer happened, no cooldown; the ruler is marked and cannot reopen it
+# by age, and his departure still opens it through the yearly leader tracking.
+cwp_ebloc_end_succession = {
+	if = {
+		limit = { has_variable = cwp_ebloc_new_leadership_var }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+		set_variable = cwp_ebloc_succession_settled_var
+	}
+	else = {
+		ruler ?= { set_variable = cwp_ebloc_succession_outlasted_var }
+	}
+	remove_variable = cwp_ebloc_leader_left_var
+	remove_variable = cwp_ebloc_new_leadership_var
+	remove_variable = cwp_ebloc_secret_speech_var
+	remove_variable = cwp_ebloc_anti_party_var
+}
+
+# A subject leaves the Warsaw Pact (the intl-orgs hook) if it is a member.
+cwp_ebloc_leave_warsaw_pact = {
+	if = {
+		limit = { cwp_io_is_member = { ORG = wp } }
+		cwp_io_remove_member = { ORG = wp }
+		je:je_cwp_wp ?= { remove_involved_country = ROOT }
+	}
+}
+
+# A subject brought back under control rejoins the Warsaw Pact if it had left and its overlord is a member.
+cwp_ebloc_rejoin_warsaw_pact = {
+	if = {
+		limit = {
+			has_global_variable = cwp_wp_founded
+			NOT = { cwp_io_is_member = { ORG = wp } }
+			overlord ?= { cwp_io_is_member = { ORG = wp } }
+		}
+		cwp_io_add_member = { ORG = wp }
+		je:je_cwp_wp ?= { add_involved_country = ROOT }
+	}
+}
+
+# The acceleration programme (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope: the reforming state.
+# End it by choice, by lapse or with the journal entry: the benefit, the price, the variable and a 12-month lockout.
+cwp_ebloc_acceleration_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_ebloc_acceleration }
+		remove_modifier = cwp_ebloc_acceleration
+	}
+	cwp_stance_close = { X = ebloc_acceleration COST = cwp_ebloc_acceleration_cost }
+}

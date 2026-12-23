@@ -1,0 +1,66 @@
+﻿# Cold War Project: German rearmament (docs/agents/areas/germany-occupation-end.md on the German occupation branches).
+# The zones were disarmed under occupation (law_disarmed_nation). Once a proclaimed Germany is no longer a
+# subject, its government can open the rearmament debate: the decision starts the enactment of a professional
+# army, and the interest groups pass, stall or defeat it as with any law. It needs a governing interest group
+# that approves of a professional army: the Armed Forces, or a group led by a Christian Democrat or a jingoist
+# (ideology stances in common/ideologies), as Adenauer's CDU-led coalition carried rearmament against the SPD.
+# Historical: after the Pleven Plan's European Defence Community failed (August 1954), the Paris Agreements
+# (October 1954) let the Federal Republic found the Bundeswehr in 1955 (conscription followed in 1956, a separate
+# step here); the Stalin Note (1952) offered a neutral Germany its own national armed forces.
+cwp_gq_german_rearmament_decision = {
+	is_shown = {
+		c:GER ?= this
+		has_global_variable = cwp_gq_frg_proclaimed
+		has_law_or_variant = law_type:law_disarmed_nation
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_rearmament_sovereign_tt
+			is_subject = no
+		}
+		custom_tooltip = {
+			text = cwp_gq_rearmament_not_enacting_tt
+			enacting_any_law = no
+		}
+		# The bill needs a sponsor: an enactment with no governing group behind it is stopped the day it opens
+		# (1946-1960 test run: an SPD-led neutral Germany took the decision twice and the bill died at once).
+		custom_tooltip = {
+			text = cwp_gq_rearmament_sponsor_tt
+			any_interest_group = {
+				is_in_government = yes
+				law_enactment_stance = {
+					law = law_type:law_professional_army
+					value > neutral
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_gq_rearmament_no_campaign_tt
+			in_election_campaign = no
+		}
+		# A failed rearmament bill is not brought back at once
+		custom_tooltip = {
+			text = cwp_gq_rearmament_not_recent_tt
+			NOT = { has_variable = cwp_gq_rearmament_debated_var }
+		}
+	}
+	when_taken = {
+		start_enactment = law_type:law_professional_army
+		hidden_effect = {
+			set_variable = { name = cwp_gq_rearmament_debated_var years = 3 }
+		}
+	}
+	ai_chance = {
+		value = 5
+		# Rearmament came with alliance membership (the Paris Agreements and NATO, 1954-55)
+		if = {
+			limit = { is_in_power_bloc = yes }
+			add = 25
+		}
+		# The Stalin Note's terms: a neutral Germany with national armed forces of its own
+		if = {
+			limit = { has_global_variable = cwp_gq_neutral_unification }
+			add = 20
+		}
+	}
+}

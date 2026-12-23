@@ -1,0 +1,407 @@
+"""Static checks for the mod's text files. Read-only; prints findings, exits 1 if any.
+
+    python ".claude/tools/check_mod.py"                 # whole mod
+    python ".claude/tools/check_mod.py" common/buildings localization   # only these paths (relative to the mod root)
+
+Checks
+  1. UTF-8 BOM on .txt / .yml / .gui (known exceptions excluded)
+  2. Balanced braces per script file (comments and strings ignored)
+  3. Localization files: header line, entry syntax, duplicate keys outside 'replace' folders
+  4. Duplicate top-level keys inside one database folder (entries with a database keyword are skipped)
+  5. PM ladders (check_ladders.py: same-tech rungs, backward rungs, step size, negative headcount and goods
+     totals, add-on swaps, icons) when the targets include production methods, their groups, buildings,
+     goods or technology, or the whole mod
+  6. 1946 start rules (tools/character_roster/gen.py --rules): the roster's ruler/IG-leader rule for each start
+     government type (elective: the ruler leads his IG; dictatorial/hereditary: he does not; parliamentary: no
+     scripted ruler) and start laws the engine rejects at setup (disallowing_laws), when the targets include
+     country or character history, character templates, laws, the starting law packages, the roster tool, or
+     the whole mod (needs the vanilla game folder; skipped with a note without it)
+  7. Grind buttons, a WARNING only (guideline, Jack 2026-12-19; docs/agents/je-design-patterns.md "Grind
+     buttons"; warnings never fail the run, but break it only in very strong extenuating circumstances): a scripted
+     button should not re-buy itself on a timer (a native cooldown, or a NOT has_variable / NOT has_modifier gate on
+     something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
+     are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
+     Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
+
+It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
+"""
+import os
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+MOD = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+NO_BOM_OK = {'common/coat_of_arms/template_lists/coa_templates.txt',
+             'common/coat_of_arms/template_lists/colored_emblem_lists.txt',
+             'map_data/province_terrains.txt'}  # generated file, vanilla's has no BOM either
+# folders whose top-level keys may legitimately repeat or are not a keyed database
+NO_DUP_CHECK = ('common/history', 'common/on_actions', 'common/defines', 'common/named_colors',
+                'common/coat_of_arms', 'common/flag_definitions', 'common/dynamic_country_names',
+                'common/genes', 'common/ethnicities', 'events', 'gfx', 'gui', 'map_data', 'tools', 'music')
+KEYWORD = re.compile(r'^(INJECT|REPLACE|TRY_INJECT|TRY_REPLACE|INJECT_OR_CREATE|REPLACE_OR_CREATE):')
+TOKEN = re.compile(r'#[^\n]*|"(?:[^"\\\n]|\\.)*"|[{}]|[^\s{}"#]+')
+LOC_LINE = re.compile(r'^ +([A-Za-z0-9_.\-\']+):\d* +"(.*)"\s*(#.*)?$')
+
+findings = []
+warnings = []   # advisory only: printed, never fail the run (grind buttons are a guideline, Jack 2026-12-19)
+
+
+def rel(p):
+    return os.path.relpath(p, MOD).replace('\\', '/')
+
+
+def report(path, line, msg):
+    findings.append(f"{rel(path)}:{line}: {msg}")
+
+
+def warn(path, line, msg):
+    warnings.append(f"{rel(path)}:{line}: warning: {msg}")
+
+
+def read(path):
+    with open(path, 'rb') as f:
+        raw = f.read()
+    bom = raw.startswith(b'\xef\xbb\xbf')
+    try:
+        text = raw[3 if bom else 0:].decode('utf-8')
+    except UnicodeDecodeError as e:
+        report(path, 1, f"not valid UTF-8 ({e.reason} at byte {e.start})")
+        text = raw.decode('utf-8', errors='replace')
+    return bom, text
+
+
+def check_script(path, text, top_keys):
+    depth = 0
+    line = 1
+    pos = 0
+    prev_atom = None
+    for m in TOKEN.finditer(text):
+        line += text.count('\n', pos, m.start())
+        pos = m.start()
+        t = m.group(0)
+        if t[0] == '#':
+            continue
+        if t == '{':
+            if depth == 0 and prev_atom:
+                top_keys.append((prev_atom, line))
+            depth += 1
+            prev_atom = None
+        elif t == '}':
+            depth -= 1
+            prev_atom = None
+            if depth < 0:
+                report(path, line, "closing brace without an opening brace")
+                depth = 0
+        elif t[0] != '"':
+            if depth == 0 and t not in ('=', '?='):
+                prev_atom = t.rstrip('=') or prev_atom
+            elif depth == 0:
+                pass
+    if depth != 0:
+        report(path, line, f"{depth} unclosed opening brace(s) at end of file")
+
+
+def check_je_bars(path, text):
+    """Journal list rows lay the native bar and the scripted bars side by side (vanilla gui/journal.gui,
+    type journal_entry): a JE with both overflows the row and clips its whole group. Vanilla never combines
+    them and never shows more than 3 scripted bars (docs/agents/je-gui-purposes.md, sections 6 and 7h)."""
+    # drop comments, but not a # inside a quoted string
+    clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+    depth, start, name = 0, 0, None
+    for m in re.finditer(r'([\w.:]+)\s*\??=\s*\{|\{|\}', clean):
+        if m.group(0).endswith('{'):
+            if depth == 0:
+                name, start = m.group(1), m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and name:
+                body = clean[start:m.end()]
+                bars = len(re.findall(r'\bscripted_progress_bar\s*\??=', body))
+                line = clean.count('\n', 0, start) + 1
+                if bars and re.search(r'\bprogressbar\s*\??=\s*yes\b', body):
+                    report(path, line, f"journal entry '{name}' has a native bar and a scripted bar (breaks the journal list row)")
+                if bars > 3:
+                    report(path, line, f"journal entry '{name}' has {bars} scripted bars (vanilla max 3)")
+                name = None
+
+
+GRIND_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grind_baseline.txt')
+
+
+def _top_blocks(clean):
+    """Top-level 'key = { ... }' blocks of a comment-stripped script: (name, start, end)."""
+    depth, start, name = 0, 0, None
+    for m in re.finditer(r'([\w.:]+)\s*\??=\s*\{|\{|\}', clean):
+        if m.group(0).endswith('{'):
+            if depth == 0:
+                name, start = m.group(1), m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and name:
+                yield name, start, m.end()
+                name = None
+
+
+def _inner(body, key):
+    """Text inside every 'key = { ... }' found in body (concatenated)."""
+    out = []
+    for m in re.finditer(r'\b' + key + r'\s*\??=\s*\{', body):
+        i, depth = m.end(), 1
+        while depth and i < len(body):
+            depth += {'{': 1, '}': -1}.get(body[i], 0)
+            i += 1
+        out.append(body[m.end():i - 1])
+    return '\n'.join(out)
+
+
+_SCRIPTS = {}
+
+
+def _script_defs():
+    """Scripted effects and triggers of the mod: name -> comment-stripped body (cached)."""
+    if not _SCRIPTS:
+        for sub in ('scripted_effects', 'scripted_triggers'):
+            d = os.path.join(MOD, 'common', sub)
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if f.endswith('.txt'):
+                    _, t = read(os.path.join(d, f))
+                    c = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', t)
+                    for n, a, b in _top_blocks(c):
+                        _SCRIPTS[n] = c[c.index('{', a) + 1:b - 1]
+    return _SCRIPTS
+
+
+def _block_at(text, i):
+    """Text inside the braces whose '{' is the first one at or after i, and the index after its '}'."""
+    i = text.index('{', i) + 1
+    j, depth = i, 1
+    while depth and j < len(text):
+        depth += {'{': 1, '}': -1}.get(text[j], 0)
+        j += 1
+    return text[i:j - 1], j
+
+
+def _expand(text, defs, levels=2):
+    """Inline calls to scripted effects/triggers (name = yes, or name = { PARAM = value }), $PARAM$ substituted."""
+    for _ in range(levels):
+        out, pos, changed = [], 0, False
+        for m in re.finditer(r'\b([A-Za-z_]\w*)\s*\??=\s*(yes\b|\{)', text):
+            if m.start() < pos or m.group(1) not in defs:
+                continue
+            if m.group(2) == '{':
+                args, end = _block_at(text, m.end() - 1)
+            else:
+                args, end = '', m.end()
+            body = defs[m.group(1)]
+            for k, v in re.findall(r'(\w+)\s*=\s*([\w.:@|]+)', args):
+                body = body.replace('$' + k + '$', v)
+            out += [text[pos:m.start()], body]
+            pos, changed = end, True
+        text = ''.join(out) + text[pos:]
+        if not changed:
+            break
+    return text
+
+
+def check_button_regrind(path, text, hits):
+    """Rule 7: a button that re-buys itself on a timer. Collects (button, path, line, message) in hits."""
+    clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+    for name, start, end in _top_blocks(clean):
+        # the marker is a comment, so look for it in the raw block
+        m = re.search(r'^' + re.escape(name) + r'\s*=\s*\{', text, re.M)
+        raw = ''
+        if m:
+            depth, j = 0, m.end() - 1
+            while j < len(text):
+                c = text[j]
+                if c == '#':
+                    j = text.find('\n', j)
+                    if j < 0:
+                        break
+                    continue
+                depth += {'{': 1, '}': -1}.get(c, 0)
+                j += 1
+                if depth == 0:
+                    break
+            raw = text[m.start():j]
+        if '# cwp-grind-ok:' in raw:
+            continue
+        body = clean[start:end]
+        defs = _script_defs()
+        # gates sit in possible and visible; scripted triggers and effects are expanded one or two levels
+        possible = _expand(_inner(body, 'possible') + '\n' + _inner(body, 'visible'), defs)
+        effect = _expand(_inner(body, 'effect'), defs)
+        gates = set()
+        for neg in re.finditer(r'\b(NOT|NOR)\s*=\s*\{', possible):
+            seg, _ = _block_at(possible, neg.start())
+            gates |= set(re.findall(r'has_(?:global_)?(?:variable|modifier)\s*\??=\s*([\w.]+)', seg))
+        timed = set()
+        for t in re.finditer(r'\b(?:add_modifier|set_variable|set_global_variable)\s*=\s*\{', effect):
+            # balanced block, so nested braces (multiplier = { value = ... }) do not hide the timer
+            blk, _ = _block_at(effect, t.start())
+            if re.search(r'\b(?:days|months|years)\s*=', blk):
+                n = re.search(r'\bname\s*=\s*([\w.]+)', blk)
+                if n:
+                    timed.add(n.group(1))
+        loop = {g for g in gates & timed if not g.endswith('_lockout')}
+        native = re.search(r'^\t?cooldown\s*=\s*\{', body[body.find('{') + 1:], re.M) is not None
+        if loop or native:
+            what = ', '.join(sorted(loop)) or 'cooldown'
+            msg = f"button '{name}' re-buys itself on a timer ({what})"
+            if re.search(r'\b(?:add_progress|set_bar_progress)\b', effect):
+                msg += " and pushes a bar"
+            hits.append((name, path, clean.count('\n', 0, start) + 1, msg))
+
+
+def check_bar_currency(bar_files, button_files):
+    """Rule 7: a scripted bar with no monthly/weekly progress that only buttons move."""
+    bars = {}
+    for path in bar_files:
+        _, text = read(path)
+        clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+        for name, start, end in _top_blocks(clean):
+            if not re.search(r'\b(?:monthly_progress|weekly_progress)\b', clean[start:end]):
+                bars[name] = (path, clean.count('\n', 0, start) + 1)
+    if not bars:
+        return
+    moved_by_buttons, moved_elsewhere = set(), set()
+    for dp, dn, fn in os.walk(os.path.join(MOD, 'common')):
+        for f in fn:
+            if not f.endswith('.txt'):
+                continue
+            path = os.path.join(dp, f)
+            _, text = read(path)
+            names = set(re.findall(r'\bname\s*=\s*(\w+)', ' '.join(
+                re.findall(r'(?:add_progress|set_bar_progress)\s*=\s*\{[^{}]*\}', text))))
+            (moved_by_buttons if path in button_files else moved_elsewhere).update(names & set(bars))
+    for b in sorted(moved_by_buttons - moved_elsewhere):
+        report(bars[b][0], bars[b][1], f"bar '{b}' is moved only by buttons")
+
+
+def apply_grind_baseline(hits, full_run):
+    base = set()
+    if os.path.exists(GRIND_BASELINE):
+        with open(GRIND_BASELINE, encoding='utf-8') as f:
+            base = {l.strip() for l in f if l.strip() and not l.startswith('#')}
+    names = {h[0] for h in hits}
+    for name, path, line, msg in hits:
+        if name not in base:
+            warn(path, line, msg)
+    if full_run:
+        for b in sorted(base - names):
+            warnings.append(f".claude/tools/grind_baseline.txt: warning: stale baseline entry '{b}' (no longer re-buys itself; delete the line)")
+
+
+def check_loc(path, text, loc_keys):
+    lines = text.split('\n')
+    first = next((l for l in lines if l.strip() and not l.strip().startswith('#')), '')
+    if not re.match(r'^l_[a-z_]+:\s*$', first.rstrip('\r')):
+        report(path, 1, f"first line should be 'l_english:' (found {first.strip()[:40]!r})")
+    in_replace = '/replace/' in '/' + rel(path)
+    for n, l in enumerate(lines, 1):
+        s = l.rstrip('\r')
+        if not s.strip() or s.strip().startswith('#') or re.match(r'^l_[a-z_]+:', s):
+            continue
+        m = LOC_LINE.match(s)
+        if not m:
+            report(path, n, "malformed localization line (need: one space, key:, space, \"text\")")
+            continue
+        if s.startswith('\t'):
+            report(path, n, "tab before key")
+        key = m.group(1)
+        if not in_replace:
+            if key in loc_keys:
+                report(path, n, f"duplicate loc key '{key}' (also {loc_keys[key]})")
+            else:
+                loc_keys[key] = f"{rel(path)}:{n}"
+
+
+def main():
+    targets = [os.path.join(MOD, a) for a in sys.argv[1:]] or [MOD]
+    folder_keys = defaultdict(dict)
+    loc_keys = {}
+    n_files = 0
+    grind_hits, button_files, bar_files = [], set(), []
+    for target in targets:
+        walker = os.walk(target) if os.path.isdir(target) else [(os.path.dirname(target), [], [os.path.basename(target)])]
+        for dp, dn, fn in walker:
+            # the two Claude-Vic3-* folders are guides with their own example mod, not part of this mod
+            dn[:] = [d for d in dn if d not in ('.claude', '.git', '.metadata') and not d.startswith('Claude-Vic3-')]
+            for f in sorted(fn):
+                ext = os.path.splitext(f)[1].lower()
+                if ext not in ('.txt', '.yml', '.gui'):
+                    continue
+                path = os.path.join(dp, f)
+                r = rel(path)
+                n_files += 1
+                bom, text = read(path)
+                if not bom and r not in NO_BOM_OK:
+                    report(path, 1, "missing UTF-8 BOM")
+                if ext == '.yml':
+                    check_loc(path, text, loc_keys)
+                    continue
+                keys = []
+                check_script(path, text, keys)
+                if os.path.dirname(r).startswith('common/journal_entries'):
+                    check_je_bars(path, text)
+                if os.path.dirname(r).startswith('common/scripted_buttons'):
+                    check_button_regrind(path, text, grind_hits)
+                    button_files.add(path)
+                if os.path.dirname(r).startswith('common/scripted_progress_bars'):
+                    bar_files.append(path)
+                folder = os.path.dirname(r)
+                if folder.startswith(NO_DUP_CHECK) or ext == '.gui':
+                    continue
+                seen = folder_keys[folder]
+                for k, line in keys:
+                    if KEYWORD.match(k) or k.startswith('@') or k == 'namespace':
+                        continue
+                    if k in seen:
+                        report(path, line, f"duplicate key '{k}' in folder (also {seen[k]})")
+                    else:
+                        seen[k] = f"{r}:{line}"
+    full_buttons = not sys.argv[1:] or any(rel(t) in ('.', 'common', 'common/scripted_buttons') for t in targets)
+    apply_grind_baseline(grind_hits, full_buttons)
+    if bar_files:
+        check_bar_currency(bar_files, button_files)
+    for f in findings + warnings:
+        print(f)
+    print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
+    ladder_rc = 0
+    econ = ('common/production_methods', 'common/production_method_groups', 'common/buildings', 'common/goods',
+            'common/technology')
+    if not sys.argv[1:] or any(rel(t) == '.' or rel(t).startswith(econ) or econ[0].startswith(rel(t) + '/')
+                               for t in targets):
+        ladder_rc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                 'check_ladders.py')]).returncode
+    start_rc = 0
+    start = ('common/history/countries', 'common/history/characters', 'common/history/governments',
+             'common/character_templates', 'common/laws', 'common/scripted_effects/00_starting_law_packages.txt',
+             'common/scripted_effects/cwp_1946_school_system_effects.txt', 'tools/character_roster')
+    if not sys.argv[1:] or any(rel(t) == '.' or rel(t).startswith(start) or any(s.startswith(rel(t) + '/') for s in start)
+                               for t in targets):
+        game = os.environ.get('VIC3_GAME', os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
+        if not os.path.isdir(game):
+            print('1946 start rules skipped: no vanilla game folder (set VIC3_GAME)')
+        else:
+            r = subprocess.run([sys.executable, os.path.join(MOD, 'tools', 'character_roster', 'gen.py'), '--rules'],
+                               capture_output=True, text=True)
+            errs = [l for l in r.stdout.splitlines() if l.startswith('ERR ')]
+            for l in errs:
+                print(l)
+            # gen.py ends with a "<n> rows <n> errors <n> warnings" line; without it (a crash) the check failed
+            summary = re.search(r'^\d+ rows (\d+) errors \d+ warnings$', r.stdout, re.M)
+            if summary is None or r.returncode not in (0, 1):
+                print('1946 start rules: FAILED, gen.py --rules did not finish (exit %d): %s' % (r.returncode, r.stderr.strip()[-300:]))
+                start_rc = 1
+            else:
+                print(f"1946 start rules: {len(errs)} error(s)")
+                start_rc = 0 if r.returncode == 0 else 1
+    sys.exit(1 if findings or ladder_rc or start_rc else 0)
+
+
+if __name__ == '__main__':
+    main()

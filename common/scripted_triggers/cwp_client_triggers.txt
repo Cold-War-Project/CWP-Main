@@ -1,0 +1,103 @@
+﻿# Cold War Project: client entry after a backed rebel victory (events/cwp_cold_war/cwp_client_events.txt).
+# Design and tuning: docs/agents/areas/cold-war.md, "Client entry after a backed rebel victory".
+
+# Camp-leader scope, saved scopes cwp_cl_rebels (the revolutionary or secessionist country) and cwp_cl_gov (the
+# government it fights): the Eastern leader is on the rebels' side. Three ways, all visible in the simulation, and
+# all the leader's own act: its diplomatic play side or war against the government, its own "arm the insurgents"
+# mission (cwp_afr_decisions.txt: the variable on the government holds the donor country), or its own fraternal
+# support pact against the government's communist movement (cwp_cold_war_actions.txt) while the rebels themselves
+# are communist. Aid by another member of the camp does not count as the leader's backing.
+
+cwp_cl_east_backs_rebels = {
+	cwp_cw_is_east_leader = yes
+	NOT = { this = scope:cwp_cl_gov }
+	OR = {
+		is_diplomatic_play_ally_of = scope:cwp_cl_rebels
+		AND = {
+			has_war_with = scope:cwp_cl_gov
+			NOT = { has_war_with = scope:cwp_cl_rebels }
+		}
+		scope:cwp_cl_gov = { var:cwp_proxy_rebel_aid_east ?= prev }
+		AND = {
+			scope:cwp_cl_rebels = { cwp_cw_is_communist_state = yes }
+			any_scope_diplomatic_pact = {
+				is_diplomatic_action_type = cwp_cw_fraternal_support
+				second_country = scope:cwp_cl_gov
+			}
+		}
+	}
+}
+
+# The Western leader on the rebels' side: same play or war side, or its own proxy-war arming mission.
+cwp_cl_west_backs_rebels = {
+	cwp_cw_is_west_leader = yes
+	NOT = { this = scope:cwp_cl_gov }
+	OR = {
+		is_diplomatic_play_ally_of = scope:cwp_cl_rebels
+		AND = {
+			has_war_with = scope:cwp_cl_gov
+			NOT = { has_war_with = scope:cwp_cl_rebels }
+		}
+		scope:cwp_cl_gov = { var:cwp_proxy_rebel_aid_west ?= prev }
+	}
+}
+
+# Camp-leader scope, saved scope cwp_cl_rebels: the backer is on the rebels' side by arms in the field, not only by
+# money (a war or play side rather than a mission).
+cwp_cl_backer_fought = {
+	OR = {
+		is_diplomatic_play_ally_of = scope:cwp_cl_rebels
+		AND = {
+			has_war_with = scope:cwp_cl_gov
+			NOT = { has_war_with = scope:cwp_cl_rebels }
+		}
+	}
+}
+
+# Country scope (the new regime), saved scope cwp_cl_backer: the regime shares its backer's ideology (communists
+# with the East, anti-communists with the West).
+cwp_cl_ideology_match = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			scope:cwp_cl_backer = { cwp_cw_is_east_leader = yes }
+		}
+		AND = {
+			NOT = { cwp_cw_is_communist_state = yes }
+			scope:cwp_cl_backer = { cwp_cw_is_west_leader = yes }
+		}
+	}
+}
+
+# Country scope (the new regime), saved scope cwp_cl_backer: the other camp presses on it: a state of the other
+# camp's inner ring (or its leader) shares a strategic border with the regime.
+cwp_cl_other_camp_threat = {
+	any_country = {
+		NOT = { this = scope:cwp_cl_backer }
+		has_strategic_land_adjacency = root
+		OR = {
+			AND = {
+				scope:cwp_cl_backer = { cwp_cw_is_east_leader = yes }
+				OR = {
+					cwp_cw_is_west_leader = yes
+					AND = { cwp_cw_in_west = yes has_variable = cwp_cw_core }
+				}
+			}
+			AND = {
+				scope:cwp_cl_backer = { cwp_cw_is_west_leader = yes }
+				OR = {
+					cwp_cw_is_east_leader = yes
+					AND = { cwp_cw_in_east = yes has_variable = cwp_cw_core }
+				}
+			}
+		}
+	}
+}
+
+# Country scope (the new regime): the offer can be taken up at all. Reads the record var:cwp_cl_pending (the backer),
+# not the scope saved two days earlier. Joining the bloc additionally needs a bloc leader (option a of the event).
+cwp_cl_offer_valid = {
+	is_subject = no
+	exists = var:cwp_cl_pending
+	NOT = { this = var:cwp_cl_pending }
+}

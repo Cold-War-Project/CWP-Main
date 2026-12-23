@@ -1,342 +1,202 @@
-﻿# Collected Army Commander Ranks
-cwp_country_collected_army_commander_ranks = {
+﻿# Cold War Project: the worldwide coup system (cwp_coup.*, je_cwp_coup). Country scope unless noted.
+# See docs/agents/areas/coups.md. Every term reads game state; nothing is gated by date, tag or region.
+
+# Plotter strength (commander_coup_strength) needed against the government's country_coup_resistance before a plot
+# can start on its own (vanilla ip4_coup.1 uses 0.9).
+cwp_coup_strength_ratio = 0.9
+
+# The same for a plot backed by a foreign sponsor: foreign money makes weaker officers usable.
+cwp_coup_sponsored_ratio = 0.75
+
+# The officers' grievance, ambition and the government's discredit (table in docs/agents/areas/coups.md). The gate
+# (cwp_coup_can_start_plot) needs 3; the pulse tiers compare it with literal thresholds (3 and 6). Armed Forces
+# approval -5 alone (+2) plus any one aggravating term reaches 3.
+cwp_coup_pressure = {
+	value = 0
+	# Grievance: the Armed Forces are unhappy with the government.
 	if = {
-		limit = { any_scope_character = { has_role_of_type = general } }
-		value = 0
-		every_scope_character = {
-			limit = {
-				has_role_of_type = general
-				exists = commander_rank
+		limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+		add = 2
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval <= -10 } }
+		add = 1
+	}
+	# The Armed Forces are already in open opposition.
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_insurrectionary = yes } }
+		add = 2
+	}
+	# Ambition: an army with weight in politics.
+	if = {
+		limit = { cwp_coup_army_has_weight = yes }
+		add = 1
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_powerful = yes } }
+		add = 1
+	}
+	# Ambition: a monarch without a broad franchise, or an unelected civilian, rules over the officers.
+	if = {
+		limit = {
+			NOT = { cwp_coup_army_rules = yes }
+			cwp_coup_regime_unelected = yes
+		}
+		add = 1
+	}
+	# Discredit: a government without authority.
+	if = {
+		limit = { government_legitimacy < 40 }
+		add = 1
+	}
+	if = {
+		limit = { government_legitimacy < 20 }
+		add = 1
+	}
+	# Discredit: economic crisis.
+	if = {
+		limit = { in_default = yes }
+		add = 2
+	}
+	else_if = {
+		limit = { scaled_debt >= 0.75 }
+		add = 1
+	}
+	# Discredit: defeat in war (vanilla variable, set on capitulation for five years).
+	if = {
+		limit = { has_variable = recently_lost_war }
+		add = 2
+	}
+	# Discredit: unrest (radicals 15% of the population or more).
+	if = {
+		limit = { radical_fraction = { value >= 0.15 } }
+		add = 1
+	}
+	# The left governs (not a grievance in a long-established democracy, where parties of the left take office by election).
+	if = {
+		limit = {
+			cwp_coup_left_in_power = yes
+			cwp_coup_established_democracy = no
+		}
+		add = 2
+	}
+	# The army opposes the bill before the legislature (vanilla coup reason 1).
+	if = {
+		limit = { cwp_coup_army_opposes_bill = yes }
+		add = 1
+	}
+	# A foreign power backs the officers.
+	if = {
+		limit = { has_variable = coup_sponsor }
+		add = 2
+	}
+	# The coup trap: a recent successful coup makes the next one more likely (Londregan and Poole 1990). The start
+	# variable cwp_coup_tradition (a successful coup in the 15 years before 1946, common/history/global) counts the same.
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_coup_trap
+				has_variable = cwp_coup_tradition
 			}
-			add = this.commander_rank
+		}
+		add = 1
+	}
+	# The new rulers broke their promise of elections (cwp_coup.5 b).
+	if = {
+		limit = { has_modifier = cwp_coup_broken_promise }
+		add = 1
+	}
+	# A communist insurgency is under way; any other revolt or secession counts the same (the insurgency coups:
+	# Thailand, Algiers 1958, Pakistan 1958, Burma 1962). Opens plots only while it brews: a fought civil war puts the
+	# country at war, which shuts cwp_coup_can_start_plot.
+	if = {
+		limit = { cwp_cw_communist_revolution_under_way = yes }
+		add = 1
+	}
+	else_if = {
+		limit = { any_civil_war = { always = yes } }
+		add = 1
+	}
+	# A new state (independent less than 10 years, cwp_coup_new_state, cwp_coup_on_actions.txt): weak institutions and
+	# an army that is the strongest national body (Syria 1949, Pakistan 1958, Burma 1962, Africa in the 1960s).
+	if = {
+		limit = { has_variable = cwp_coup_new_state }
+		add = 1
+	}
+	# The army already rules: military regimes are the likeliest to fall to a coup, from within the officer corps
+	# (counter-coups: Syria 1949-54, Iraq 1963-68, Bolivia, Benin, Nigeria 1966).
+	if = {
+		limit = { cwp_coup_army_rules = yes }
+		add = 1
+	}
+	# Damping: an electoral democracy (broad franchise, no successful coup in 20 years), graded by legitimacy; a
+	# long-established one (Tradition of Free Elections) takes the full damping at any legitimacy.
+	if = {
+		limit = { cwp_coup_electoral_democracy = yes }
+		if = {
+			limit = { cwp_coup_consolidated_democracy = yes }
+			add = -3
+		}
+		else_if = {
+			limit = { government_legitimacy >= 50 }
+			add = -2
+		}
+		else_if = {
+			limit = { government_legitimacy >= 40 }
+			add = -1
 		}
 	}
-	else = {
-		value = 0
-	}
 }
 
-
-# Collected Navy Commander Ranks
-cwp_country_collected_navy_commander_ranks = {
+# Character scope: the order in which cwp_coup_begin_plot picks the plotter. Armed Forces officers first, then the
+# strongest and least loyal (strength + 100 for the Armed Forces - loyalty / 2).
+cwp_coup_plotter_rank = {
+	value = commander_coup_strength
 	if = {
-		limit = { any_scope_character = { has_role_of_type = admiral } }
-		value = 0
-		every_scope_character = {
-			limit = {
-				has_role_of_type = admiral
-				exists = commander_rank
-			}
-			add = this.commander_rank
-		}
+		limit = { interest_group ?= { is_interest_group_type = ig_armed_forces } }
+		add = 100
 	}
-	else = {
-		value = 0
-	}
-}
-
-
-
-# Country Coup Resistance
-cwp_country_coup_resistance = {
-	add = {	# Government legitimacy
-		desc = "cwp_coup_legitimacy_tt"
-		value = legitimacy
-		divide = 10
-	}
-
-	add = {	# Coup resistance modifier
-		desc = "cwp_coup_resistance_modifier_add_tt"
-		value = 1
-		add = modifier:country_coup_resistance_add
-	}
-
-	multiply = {	# Coup resistance modifier
-		desc = "cwp_coup_resistance_modifier_tt"
-		value = 1
-		add = modifier:country_coup_resistance_mult
-	}
-}
-
-# Inverse of country's coup resistance - Must exactly match cwp_country_coup_resistance but reversed
-cwp_country_coup_resistance_reversed = {
 	subtract = {
-		desc = "cwp_coup_legitimacy_tt"
-		value = legitimacy
-		divide = 10
-	}
-
-	subtract = {
-		desc = "coup_resistance_modifier_add_tt"
-		value = 1
-		add = modifier:country_coup_resistance_add
-	}
-
-	multiply = {
-		desc = "coup_resistance_modifier_tt"
-		value = 1
-		add = modifier:country_coup_resistance_mult
+		value = this.loyalty
+		divide = 2
 	}
 }
 
-
-# Commander Coup Strength
-cwp_commander_coup_strength = {
-	add = {	# Popularity of the commander
-		desc = "cwp_coup_commander_popularity_tt"
-		value = popularity
-		divide = 10
-	}
-	
-	if = {	# General led coup
-		limit = {
-			exists = owner
-			has_role_of_type = general
-			owner.army_size_including_raised_conscripts > 0
-		}
-		add = {
-			desc = "cwp_coup_commander_rank_tt"
-			value = this.commander_rank
-			divide = owner.cwp_country_collected_army_commander_ranks
-		}
-	}
-
-	if = {	# Admiral led coup
-		limit = {
-			exists = owner
-			has_role_of_type = admiral
-			owner.navy_size > 0
-		}
-		add = {
-			desc = "cwp_coup_commander_rank_tt"
-			value = this.commander_rank
-			divide = owner.cwp_country_collected_navy_commander_ranks
-			multiply = 5
-		}
-	}
-
-	if = {	# Is the commander in the capital region?
-		limit = {
-			exists = owner
-			exists = this.commander_military_formation.current_hq
-			this.commander_military_formation.current_hq.region ?= owner.capital.region
-		}
-		add = {
-			desc = "cwp_coup_commander_core_location_tt"
-			value = 2
-		}
-	}
-	else_if = {	# Is the commander in an incorporated state that is not the capital region?
-		limit = {
-			exists = owner
-			exists = this.commander_military_formation.current_hq
-			this.commander_military_formation.current_hq.region ?= {
-				any_scope_state = {
-					owner ?= root.owner
-					is_incorporated = yes
-				}
-			}
-		}
-		add = {
-			desc = "cwp_coup_commander_periphery_location_tt"
-			value = 1
-		}
-	}
-	else_if = {	# Is the commander in a non-incorporated state?
-		limit = {
-			exists = owner
-			exists = this.commander_military_formation.current_hq
-			this.commander_military_formation.current_hq.region ?= {
-				any_scope_state = {
-					owner ?= root.owner
-					is_incorporated = no
-				}
-			}
-		}
-		add = {
-			desc = "cwp_coup_commander_colony_location_tt"
-			value = -2
-		}
-	}
-	else_if = {	# Is the commander not in a state at all but is assigned to a military formation?
-		limit = {
-			exists = this.commander_military_formation
-			NOT = { exists = this.commander_military_formation.current_hq }
-		}
-		add = {
-			desc = "cwp_coup_commander_no_location_tt"
-			value = -1
-		}
-	}
-	else_if = {	# Is the commander not assigned to a military formation at all?
-		limit = { NOT = { exists = this.commander_military_formation } }
-		add = {
-			desc = "cwp_coup_commander_unassigned_location_tt"
-			value = 2
-		}
-	}
-
-	add = {	# Clout of the interest group backing the coup
-		desc = "cwp_coup_interest_group_clout_tt"
-		value = this.interest_group.ig_clout
-		multiply = 10
-	}
-
-	add = {	# Coup strength modifier of the commander
-		desc = "cwp_coup_commander_strength_modifier_add_tt"
-		value = modifier:character_coup_strength_add
-	}
-
-	multiply = {	# Coup strength modifier of the commander
-		desc = "cwp_coup_commander_strength_modifier_tt"
-		value = modifier:character_coup_strength_mult
-	}
+# Plot bar term (cwp_coup_bars.txt): the officers' grievance above the plot threshold speeds their preparations.
+cwp_coup_bar_grievance = {
+	value = cwp_coup_pressure
+	subtract = 3
+	multiply = 0.25
+	min = 0
 }
 
-
-# Calculate coup strength for tooltip - Must match cwp_commander_coup_strength
-cwp_commander_coup_strength_country_display = { 
-	add = {
-		desc = "coup_popularity_vs_legitimacy_tt"
-		every_scope_character = {
-			limit = { has_variable = cwp_coup_character_leader_variable }
-			value = popularity
-			divide = 10
-		}
-	}
-	
-	if = { # Land coups
-		limit = {
-			army_size_including_raised_conscripts > 0
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				has_role_of_type = general
-			}
-		}
-		add = {
-			desc = "coup_commander_num_army_units_tt"
-			every_scope_character = {
-				limit = {
-					has_variable = cwp_coup_character_leader_variable
-					has_role_of_type = general
-				}
-				value = this.num_units_share
-				divide = owner.army_size_including_raised_conscripts
-				multiply = 5
-			}
-		}
-	}
-	
-	if = { # Boat coups
-		limit = {
-			navy_size > 0
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				has_role_of_type = admiral
-			}
-		}
-		add = {
-			desc = "coup_commander_num_navy_units_tt"
-			every_scope_character = {
-				limit = {
-					has_variable = cwp_coup_character_leader_variable
-					has_role_of_type = admiral
-				}
-				value = this.num_units_share
-				divide = owner.navy_size
-				multiply = 5
-			}
-		}
-	}
-	
+# Infamy for a sponsor who denies a proven plot (cwp_coup.4 a), by the target's rank; half as much again after false
+# assurances to the target (cwp_coup_lied, cwp_coup.19 e). Sponsor scope.
+cwp_coup_infamy_15 = {
+	value = 15
 	if = {
-		limit = {
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				exists = this.commander_military_formation.current_hq
-				this.commander_military_formation.current_hq.region ?= owner.capital.region
-			}
-		}
-		add = {
-			desc = "coup_commander_core_location_progress_tt"
-			value = 2
-		}
+		limit = { has_variable = cwp_coup_lied }
+		multiply = 1.5
 	}
-	else_if = {
-		limit = {
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				exists = this.commander_military_formation.current_hq
-				this.commander_military_formation.current_hq.region ?= {
-					any_scope_state = {
-						owner = root.owner
-						is_incorporated = yes
-					}
-				}
-			}
-		}
-		add = {
-			desc = "coup_commander_periphery_location_progress_tt"
-			value = 1
-		}
+}
+cwp_coup_infamy_10 = {
+	value = 10
+	if = {
+		limit = { has_variable = cwp_coup_lied }
+		multiply = 1.5
 	}
-	else_if = {
-		limit = {
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				exists = this.commander_military_formation.current_hq
-				this.commander_military_formation.current_hq.region ?= {
-					any_scope_state = {
-						owner = root.owner
-						is_incorporated = no
-					}
-				}
-			}
-		}
-		add = {
-			desc = "coup_commander_colony_location_progress_tt"
-			value = -2
-		}
+}
+cwp_coup_infamy_7 = {
+	value = 7.5
+	if = {
+		limit = { has_variable = cwp_coup_lied }
+		multiply = 1.5
 	}
-	else_if = {
-		limit = {
-			any_scope_character = {
-				has_variable = cwp_coup_character_leader_variable
-				NOT = { exists = this.commander_military_formation.current_hq }
-			}
-		}
-		add = {
-			desc = "coup_commander_no_location_progress_tt"
-			value = -1
-		}
-	}
-
-	add = {
-		desc = "coup_clout_of_coup_interest_group_tt"
-		every_interest_group = {
-			limit = { has_variable = cwp_coup_interest_group_variable }
-			value = ig_clout
-			multiply = 10
-		}
-	}
-
-	add = {
-		desc = "coup_strength_modifier_add_tt"
-		every_scope_character = {
-			limit = { has_variable = cwp_coup_character_leader_variable }
-			value = 1
-			
-			add = modifier:character_coup_strength_add
-		}
-	}
-
-	multiply = {
-		desc = "coup_strength_modifier_tt"
-		every_scope_character = {
-			limit = { has_variable = cwp_coup_character_leader_variable }
-			value = 1
-			
-			add = modifier:character_coup_strength_mult
-		}
+}
+cwp_coup_infamy_5 = {
+	value = 5
+	if = {
+		limit = { has_variable = cwp_coup_lied }
+		multiply = 1.5
 	}
 }

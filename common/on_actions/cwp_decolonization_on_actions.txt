@@ -1,0 +1,155 @@
+﻿# Cold War Project: decolonization. Chained into the code on_action, so no shared file changes.
+# Contextless journal entries do not open from their `possible` block; each is added here, once its
+# cwp_<x>_can_open trigger holds (common/scripted_triggers/cwp_decolonization_triggers.txt).
+# Each JE sets cwp_<x>_active in its immediate and clears it in every outcome.
+
+on_monthly_pulse = {
+	on_actions = { cwp_decolonization_monthly_pulse }
+}
+
+on_become_independent = {
+	on_actions = { cwp_decolonization_on_become_independent }
+}
+
+# Root = the new country. Colonial administration is a subject's constitution; whatever the road to independence
+# (a war, liberty desire, a release), a state that still holds it gets its own (cwp_decolonization_effects.txt).
+# Negotiated exits have already called cwp_new_state_constitution, which removed the law, so this does nothing.
+# The is_subject test also covers the engine raising this before the subject link is gone: the monthly safety net
+# below then catches the state.
+cwp_decolonization_on_become_independent = {
+	effect = {
+		if = {
+			limit = {
+				is_subject = no
+				has_law = law_type:law_colonial_administration
+			}
+			cwp_new_state_end_colonial_rule = yes
+		}
+	}
+}
+
+# The other roads to independence that recognition already follows (cwp_recognition_on_actions.txt): a release,
+# a secession, a revolution. scope:target is the new country; it gets its constitution at once, so it never sits
+# without a government type until the monthly safety net below.
+on_country_released_as_independent = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+on_secession_start = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+cwp_decolonization_on_new_country = {
+	effect = {
+		scope:target ?= {
+			if = {
+				limit = {
+					is_subject = no
+					has_law = law_type:law_colonial_administration
+				}
+				cwp_new_state_end_colonial_rule = yes
+			}
+		}
+	}
+}
+
+cwp_decolonization_monthly_pulse = {
+	effect = {
+		# The Eritrean question reaches the UN General Assembly once the occupation has run two years (historically
+		# the Four Powers' year under the Italian peace treaty ran out on 15 September 1948); Britain chooses a
+		# settlement (cwp_decolonization.6). Elapsed time, not a date (proposal occupation-exit.md, decision 5).
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_eritrea_clock_started }
+				c:ERI ?= { is_subject_of = c:GBR }
+			}
+			set_global_variable = cwp_eritrea_clock_started
+			set_global_variable = { name = cwp_eritrea_clock months = 24 }
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_eritrea_clock_started
+				NOT = { has_global_variable = cwp_eritrea_clock }
+				NOT = { has_global_variable = cwp_eritrea_settled }
+				NOT = { has_global_variable = cwp_eritrea_question_cd }
+				c:ERI ?= { is_subject_of = c:GBR }
+			}
+			set_global_variable = {
+				name = cwp_eritrea_question_cd
+				months = 12
+			}
+			c:GBR = { trigger_event = { id = cwp_decolonization.6 popup = yes } }
+		}
+		# Transjordan asks Britain to end the mandate by treaty (cwp_decolonization.5), again a year after a refusal.
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_transjordan_settled }
+				NOT = { has_global_variable = cwp_transjordan_treaty_cd }
+				c:EOT ?= {
+					is_subject_of = c:GBR
+					NOT = { has_war_with = c:GBR }
+				}
+			}
+			set_global_variable = {
+				name = cwp_transjordan_treaty_cd
+				months = 12
+			}
+			c:GBR = { trigger_event = { id = cwp_decolonization.5 popup = yes } }
+		}
+		if = {
+			limit = { cwp_woc_can_open = yes }
+			cwp_decolonization_register_colonies = yes   # before the add, so should_be_involved sees the colonies
+			add_contextless_journal_entry = je_cwp_winds_of_change
+		}
+		if = {
+			limit = { cwp_india_can_open = yes }
+			add_contextless_journal_entry = je_cwp_india_transfer_of_power
+		}
+		if = {
+			limit = { cwp_indonesia_can_open = yes }
+			add_contextless_journal_entry = je_cwp_indonesian_revolution
+		}
+		if = {
+			limit = { cwp_indochina_can_open = yes }
+			add_contextless_journal_entry = je_cwp_indochina_war
+		}
+		if = {
+			limit = { cwp_algeria_can_open = yes }
+			add_contextless_journal_entry = je_cwp_algerian_question
+		}
+		if = {
+			limit = { cwp_gold_can_open = yes }
+			add_contextless_journal_entry = je_cwp_gold_coast
+		}
+		if = {
+			limit = { cwp_kenya_can_open = yes }
+			add_contextless_journal_entry = je_cwp_kenya
+		}
+		if = {
+			limit = { cwp_congo_can_open = yes }
+			add_contextless_journal_entry = je_cwp_belgian_congo
+		}
+		if = {
+			limit = { cwp_portugal_can_open = yes }
+			add_contextless_journal_entry = je_cwp_portuguese_africa
+		}
+		if = {
+			limit = { cwp_katanga_can_open = yes }
+			add_contextless_journal_entry = je_cwp_katanga
+		}
+		# Safety net for the roads to independence that do not raise on_become_independent (a create_country split
+		# such as partition, a secession or a revolution in a colony): no independent state keeps colonial
+		# administration for more than a month.
+		every_country = {
+			limit = {
+				is_subject = no
+				has_law = law_type:law_colonial_administration
+			}
+			cwp_new_state_end_colonial_rule = yes
+		}
+	}
+}

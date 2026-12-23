@@ -24,7 +24,7 @@
 	}
 
 	change_law_chance = {
-		value = 2.5
+		value = 5 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 
 		if = {
 			limit = { any_interest_group = { is_insurrectionary = yes } }
@@ -603,6 +603,8 @@ ai_strategy_egalitarian_agenda = {
 		movement_nihilist
 		movement_feminist
 		movement_land_reform
+		movement_cwp_democratic_socialist # Cold War movements whose stances the pro interest groups share (see the note above ai_strategy_socialist_agenda)
+		movement_cwp_civil_rights
 	}
 
 	anti_movements = {
@@ -1129,7 +1131,7 @@ ai_strategy_reformist_communist = {
 		value = 15
 	}
 	change_law_chance = {
-		value = 2.5
+		value = 5 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 		if = {
 			limit = {
 				any_interest_group = {
@@ -1137,6 +1139,10 @@ ai_strategy_reformist_communist = {
 				}
 			}
 			add = 7.5
+		}
+		if = {
+			limit = { has_enactment_je_or_law_commitment = yes }
+			add = 25
 		}
 	}
 	pro_interest_groups = {
@@ -1208,6 +1214,22 @@ ai_strategy_reformist_communist = {
 	}
 }
 
+# CWP AI (2026-11-28): change_law_chance is the chance per AI update to start changing a law; strategies add
+# up, so the default strategy's 1 comes on top. Several Cold War agendas shipped at 2.5, and democracies
+# barely legislated: in release runs 43ec6372b West Germany kept the same 23 laws 1950-1990 in 2 of 3 runs,
+# and the USA kept racial segregation to 1990 in all three, while interest-group approval decayed from about
+# +5 to -5..-20 and radicals tracked it (r = -0.85, ~/forge/reports/ger-jap-radicals-2026-11-28.md). The
+# liberal, welfare, socialist and human-rights agendas now use vanilla's progressive value (10), the reformist
+# communist agenda and ai_strategy_conservative_agenda (top of file) 5, and each adds vanilla's +25 while an
+# enactment journal entry or a law commitment is active. The autocratic, juntaist, anti-communist and security
+# agendas stay at 3.5. Which law the AI picks still comes from its interest groups and movements.
+# CWP AI (AAR 1991 run b66e35e3d): no agenda listed a Cold War movement, so the AI never sided with one. A Cold War
+# movement (common/political_movements/cwp_cold_war_movements.txt) is in an agenda's pro_movements when the base
+# ideologies of the agenda's pro interest groups (common/interest_groups) side with the movement ideology's
+# non-neutral law stances: (stances agreeing - stances opposing) / stances compared >= 0.6, over >= 10, and the
+# movement can pressure at least one of those groups. The communist agendas (council republics) are left out.
+# Result: democratic socialist -> egalitarian, socialist, welfare; national development -> socialist, welfare;
+# civil rights -> egalitarian, socialist, welfare, human rights. The others match no agenda by this test.
 ai_strategy_socialist_agenda = {
 	icon = "gfx/interface/icons/ai_strategy_icons/conservative_agenda.dds"
 	type = political
@@ -1224,7 +1246,7 @@ ai_strategy_socialist_agenda = {
 		value = 5
 	}
 	change_law_chance = {
-		value = 2.5
+		value = 10 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 		if = {
 			limit = {
 				any_interest_group = {
@@ -1232,6 +1254,10 @@ ai_strategy_socialist_agenda = {
 				}
 			}
 			add = 7.5
+		}
+		if = {
+			limit = { has_enactment_je_or_law_commitment = yes }
+			add = 25
 		}
 	}
 	pro_interest_groups = {
@@ -1241,6 +1267,11 @@ ai_strategy_socialist_agenda = {
 	anti_interest_groups = {
 		ig_landowners
 		ig_industrialists
+	}
+	pro_movements = { # Cold War movements whose stances the pro interest groups share (see the note above ai_strategy_socialist_agenda)
+		movement_cwp_democratic_socialist
+		movement_cwp_national_development
+		movement_cwp_civil_rights
 	}
 	institution_scores = {
 		institution_social_security = {
@@ -1322,7 +1353,7 @@ ai_strategy_welfare_agenda = {
 		value = 5
 	}
 	change_law_chance = {
-		value = 2.5
+		value = 10 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 		if = {
 			limit = {
 				any_interest_group = {
@@ -1331,12 +1362,21 @@ ai_strategy_welfare_agenda = {
 			}
 			add = 7.5
 		}
+		if = {
+			limit = { has_enactment_je_or_law_commitment = yes }
+			add = 25
+		}
 	}
 	pro_interest_groups = {
 		ig_intelligentsia
 		ig_trade_unions
 	}
 	anti_interest_groups = {
+	}
+	pro_movements = { # Cold War movements whose stances the pro interest groups share (see the note above ai_strategy_socialist_agenda)
+		movement_cwp_democratic_socialist
+		movement_cwp_national_development
+		movement_cwp_civil_rights
 	}
 	institution_scores = {
 		institution_social_security = {
@@ -1418,7 +1458,7 @@ ai_strategy_liberal_agenda = {
 		value = 5
 	}
 	change_law_chance = {
-		value = 2.5
+		value = 10 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 		if = {
 			limit = {
 				any_interest_group = {
@@ -1426,6 +1466,10 @@ ai_strategy_liberal_agenda = {
 				}
 			}
 			add = 7.5
+		}
+		if = {
+			limit = { has_enactment_je_or_law_commitment = yes }
+			add = 25
 		}
 	}
 	pro_interest_groups = {
@@ -1898,7 +1942,7 @@ ai_strategy_security_agenda = {
 				ruler = {
 					OR = {
 						has_conservative_ideology = yes
-						has_fascist_ideology = yes
+						has_ideology = ideology:ideology_fascist
 					}
 				}
 			}
@@ -1938,7 +1982,7 @@ ai_strategy_human_rights_agenda = {
 		value = 5
 	}
 	change_law_chance = {
-		value = 2.5
+		value = 10 # CWP AI: was 2.5; see the note above ai_strategy_socialist_agenda
 		if = {
 			limit = { any_interest_group = { is_insurrectionary = yes } }
 			add = 5
@@ -1948,11 +1992,22 @@ ai_strategy_human_rights_agenda = {
 			limit = { has_journal_entry = je_government_petition  }
 			add = 25
 		}
+		# (has_enactment_je_or_law_commitment includes je_government_petition, so not added twice)
+		if = {
+			limit = {
+				has_enactment_je_or_law_commitment = yes
+				NOT = { has_journal_entry = je_government_petition }
+			}
+			add = 25
+		}
 	}
 	pro_interest_groups = {
 		ig_intelligentsia
 	}
 	anti_interest_groups = {
+	}
+	pro_movements = { # Cold War movements whose stances the pro interest groups share (see the note above ai_strategy_socialist_agenda)
+		movement_cwp_civil_rights
 	}
 	institution_scores = {
 		institution_social_security = {

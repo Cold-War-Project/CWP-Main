@@ -1,0 +1,685 @@
+﻿# Cold War Project: buttons for the German question, chapter 1 (occupation and division).
+# Journal entry: common/journal_entries/cwp_german_question.txt
+# root = the country pressing the button; scope:journal_entry is the German question.
+# Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+# Stage: reconstruction begun. Ticks once per German state; nothing is gated on it.
+cwp_gq_stage_recovery_begun_button = {
+	name = "cwp_gq_stage_recovery_begun_button"
+	desc = "cwp_gq_stage_recovery_begun_button_desc"
+	autocomplete = yes
+
+	visible = {
+		cwp_gq_is_german_party = yes
+		cwp_war_damage_seen = yes
+	}
+
+	selected = {
+		has_variable = cwp_gq_stage_recovery_begun
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_gq_stage_recovery_begun }
+		}
+		custom_tooltip = {
+			text = cwp_gq_recovery_begun_tt
+			cwp_recovery_begun = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_gq_stage_recovery_begun
+		add_modifier = {
+			name = cwp_gq_recovery_begun
+			months = 60
+		}
+	}
+}
+
+# Stage: reconstruction complete. Ticks once per German state; nothing is gated on it.
+cwp_gq_stage_recovery_complete_button = {
+	name = "cwp_gq_stage_recovery_complete_button"
+	desc = "cwp_gq_stage_recovery_complete_button_desc"
+	autocomplete = yes
+
+	visible = {
+		cwp_gq_is_german_party = yes
+		cwp_war_damage_seen = yes
+	}
+
+	selected = {
+		has_variable = cwp_gq_stage_recovery_complete
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_gq_stage_recovery_complete }
+		}
+		custom_tooltip = {
+			text = cwp_gq_recovery_complete_tt
+			cwp_recovery_complete = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_gq_stage_recovery_complete
+		add_modifier = {
+			name = cwp_gq_recovery_complete
+			months = 60
+		}
+	}
+}
+
+# USA and Britain: agree to merge the American and British zones (both must agree)
+cwp_gq_merge_zones_button = {
+	name = "cwp_gq_merge_zones_button"
+	desc = "cwp_gq_merge_zones_button_desc"
+
+	visible = {
+		OR = {
+			c:USA ?= this
+			c:GBR ?= this
+		}
+		NOT = { has_global_variable = cwp_gq_bizone }
+	}
+
+	possible = {
+		exists = c:AOZ
+		exists = c:BOZ
+		custom_tooltip = {
+			text = cwp_gq_already_agreed_tt
+			NOT = { has_variable = cwp_gq_agreed_bizone }
+		}
+	}
+
+	selected = {
+		has_variable = cwp_gq_agreed_bizone
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_merge_zones
+			months = 12
+		}
+		custom_tooltip = cwp_gq_merge_zones_button_tt
+		hidden_effect = { set_variable = cwp_gq_agreed_bizone }
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = {
+				NOT = { cwp_gq_four_power_accord = yes }
+			}
+			add = 10
+		}
+	}
+}
+
+# France: bring the French zone into the combined western economy
+cwp_gq_join_trizone_button = {
+	name = "cwp_gq_join_trizone_button"
+	desc = "cwp_gq_join_trizone_button_desc"
+
+	visible = {
+		c:FRA ?= this
+		NOT = { has_global_variable = cwp_gq_trizone }
+	}
+
+	possible = {
+		exists = c:FOZ
+		custom_tooltip = {
+			text = cwp_gq_needs_bizone_tt
+			has_global_variable = cwp_gq_bizone
+		}
+	}
+
+	effect = {
+		hidden_effect = { remove_global_variable = cwp_gq_french_reservations }
+		if = {
+			limit = { has_modifier = cwp_gq_french_reservations }
+			remove_modifier = cwp_gq_french_reservations
+		}
+		add_modifier = {
+			name = cwp_gq_trizone_joined
+			months = 12
+		}
+		custom_tooltip = cwp_gq_join_trizone_button_tt
+		hidden_effect = { set_global_variable = cwp_gq_trizone }
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = {
+				scope:journal_entry ?= {
+					"scripted_bar_progress(cwp_gq_western_bar)" >= 15
+					"scripted_bar_progress(cwp_gq_soviet_bar)" >= 30
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = { has_global_variable = cwp_gq_blockade }
+			add = 10
+		}
+	}
+}
+
+# USA: replace the Reichsmark with the Deutsche Mark in the western zones
+cwp_gq_currency_reform_button = {
+	# cwp-grind-ok: one reform per game: the gate is an untimed global variable that shares its name with the timed modifier
+	name = "cwp_gq_currency_reform_button"
+	desc = "cwp_gq_currency_reform_button_desc"
+
+	visible = {
+		c:USA ?= this
+		NOT = { has_global_variable = cwp_gq_currency_reform }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_needs_bizone_tt
+			has_global_variable = cwp_gq_bizone
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_currency_reform
+			months = 12
+		}
+		every_country = {
+			limit = { cwp_gq_is_west_german = yes }
+			add_modifier = {
+				name = cwp_gq_deutsche_mark
+				months = 24
+			}
+		}
+		custom_tooltip = cwp_gq_currency_reform_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_currency_reform
+			c:RUS ?= { trigger_event = { id = cwp_german_question.4 days = 7 popup = yes } }
+		}
+	}
+
+	# Washington moves once it has given up on four-power government, or once the Soviet zone has its own
+	# economy (historically June 1948, after the London conference). The AI barely presses buttons weighted
+	# below ~10 when their condition comes true years into the JE (docs/agents/areas/germany.md), so 25.
+	# A western-driven path too: Marshall aid flowing and the zones well integrated (the London programme).
+	ai_chance = {
+		value = 0.05
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_gq_backs_central_government }
+					scope:journal_entry ?= { "scripted_bar_progress(cwp_gq_soviet_bar)" >= 40 }
+					AND = {
+						scope:journal_entry ?= { "scripted_bar_progress(cwp_gq_western_bar)" >= 40 }
+						any_country = {
+							cwp_gq_is_west_german = yes
+							has_modifier = cwp_gq_marshall_aid
+						}
+					}
+				}
+			}
+			add = 25
+		}
+		# No standalone Marshall aid bonus: in 51 batch runs (24-26 Nov) a 1946 Marshall aid plus +5 here gave a
+		# Deutsche Mark in 1946-47 in most of the 11 early runs. Marshall aid counts through the western path above.
+	}
+}
+
+# Western zone or Federal Republic: elections and Länder governments
+cwp_gq_self_government_button = {
+	name = "cwp_gq_self_government_button"
+	desc = "cwp_gq_self_government_button_desc"
+
+	visible = {
+		cwp_gq_is_west_german = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_self_government_once_tt
+			NOT = { has_global_variable = cwp_gq_self_government_done }
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_gq_self_government_done
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_self_government
+			months = 12
+		}
+		custom_tooltip = cwp_gq_self_government_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_self_government_done
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# Any occupying power: back, or stop backing, central German administrations and an all-German
+# government (Potsdam). If all four back it before the zones split, Germany is united and neutral.
+cwp_gq_central_government_button = {
+	name = "cwp_gq_central_government_button"
+	desc = "cwp_gq_central_government_button_desc"
+
+	visible = {
+		cwp_gq_is_occupier = yes
+		NOT = { has_global_variable = cwp_gq_frg_proclaimed }
+		NOT = { has_global_variable = cwp_gq_gdr_proclaimed }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_control_council_tt
+			NOT = { has_global_variable = cwp_gq_concluded }
+		}
+	}
+
+	selected = {
+		has_variable = cwp_gq_backs_central_government
+	}
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_gq_backs_central_government }
+			remove_variable = cwp_gq_backs_central_government
+			custom_tooltip = cwp_gq_central_government_withdraw_tt
+		}
+		else = {
+			set_variable = cwp_gq_backs_central_government
+			custom_tooltip = cwp_gq_central_government_back_tt
+		}
+	}
+
+	# Pressing it toggles the stance. Washington and London give up on four-power government once the
+	# Soviet zone is being remade; Paris rarely accepts a central German authority; Moscow keeps backing it.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_variable = cwp_gq_backs_central_government
+				OR = {
+					c:USA ?= this
+					c:GBR ?= this
+				}
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_gq_soviet_bar)" >= 25 }	# kept at 25: 38 of 39 on-time Marks (24-26 Nov runs) followed this drop
+			}
+			add = 25	# was 10: in 0d86 (23 Nov) the USA kept backing four-power government through 1952
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_gq_backs_central_government }
+				c:FRA ?= this
+				NOT = { has_global_variable = cwp_gq_french_reservations }
+			}
+			add = 0.2
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_gq_backs_central_government }
+				c:RUS ?= this
+			}
+			add = 5
+		}
+	}
+}
+
+# Soviet Union or Soviet zone: expropriate the estates and give the land to farmers
+cwp_gq_land_reform_button = {
+	# cwp-grind-ok: one reform per game: the gate is an untimed global variable that shares its name with the timed modifier
+	name = "cwp_gq_land_reform_button"
+	desc = "cwp_gq_land_reform_button_desc"
+
+	visible = {
+		OR = {
+			c:RUS ?= this
+			c:DDR ?= this
+		}
+		NOT = { has_global_variable = cwp_gq_land_reform }
+	}
+
+	possible = {
+		exists = c:DDR
+	}
+
+	effect = {
+		hidden_effect = { set_global_variable = cwp_gq_land_reform }
+		c:DDR = {
+			add_modifier = {
+				name = cwp_gq_land_reform_administration
+				months = 12
+			}
+			add_modifier = {
+				name = cwp_gq_land_reform
+				days = long_modifier_time
+			}
+			ig:ig_landowners ?= {
+				add_modifier = {
+					name = cwp_gq_landowners_expropriated
+					days = long_modifier_time
+				}
+			}
+		}
+		custom_tooltip = cwp_gq_land_reform_je_tt
+	}
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+# Soviet Union or Soviet zone: merge the KPD and SPD into the Socialist Unity Party
+cwp_gq_sed_merger_button = {
+	name = "cwp_gq_sed_merger_button"
+	desc = "cwp_gq_sed_merger_button_desc"
+
+	visible = {
+		OR = {
+			c:RUS ?= this
+			c:DDR ?= this
+		}
+		NOT = { has_global_variable = cwp_gq_sed_formed }
+	}
+
+	possible = {
+		exists = c:DDR
+	}
+
+	effect = {
+		c:DDR = {
+			add_modifier = {
+				name = cwp_gq_sed_merger
+				months = 12
+			}
+		}
+		custom_tooltip = cwp_gq_sed_merger_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_sed_formed
+			c:DDR = { trigger_event = { id = cwp_german_question.9 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
+# Soviet Union: dismantle factories in the zone and ship them east as reparations
+cwp_gq_dismantling_button = {
+	name = "cwp_gq_dismantling_button"
+	desc = "cwp_gq_dismantling_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		NOT = { has_global_variable = cwp_gq_gdr_proclaimed }
+	}
+
+	possible = {
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_gq_dismantling_lockout } }
+		OR = {
+			has_variable = cwp_stance_gq_dismantling
+			AND = {
+				exists = c:DDR
+				cwp_gq_soviet_zone_held = yes
+			}
+		}
+	}
+
+	selected = {
+		has_variable = cwp_stance_gq_dismantling
+	}
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_gq_dismantling }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_gq_dismantling_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_gq_reparations }
+			c:DDR ?= {
+				add_modifier = { name = cwp_gq_dismantling }
+			}
+			custom_tooltip = cwp_gq_dismantling_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_gq_dismantling
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_gq_dismantling_used } }
+					set_variable = cwp_stance_gq_dismantling_used
+					every_country = {
+						limit = { cwp_gq_is_western_occupier = yes }
+						change_relations = { country = root value = -10 }
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { has_global_variable = cwp_gq_gdr_proclaimed }
+			add = -5
+		}
+		# The same button now ends the policy: the AI holds it until it lapses
+		if = {
+			limit = { has_variable = cwp_stance_gq_dismantling }
+			value = 0
+		}
+	}
+}
+
+# Soviet zone: the bloc of antifascist parties under SED leadership
+cwp_gq_antifascist_bloc_button = {
+	name = "cwp_gq_antifascist_bloc_button"
+	desc = "cwp_gq_antifascist_bloc_button_desc"
+
+	visible = {
+		c:DDR ?= this
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_needs_sed_tt
+			has_global_variable = cwp_gq_sed_formed
+		}
+		custom_tooltip = {
+			text = cwp_gq_antifascist_bloc_once_tt
+			NOT = { has_global_variable = cwp_gq_antifascist_bloc_done }
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_gq_antifascist_bloc_done
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_antifascist_bloc
+			days = short_modifier_time
+		}
+		custom_tooltip = cwp_gq_antifascist_bloc_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_antifascist_bloc_done
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# Soviet Union: cut the land and water routes to West Berlin
+cwp_gq_blockade_button = {
+	# cwp-grind-ok: one blockade per game: the gate is an untimed global variable that shares its name with the timed modifier
+	name = "cwp_gq_blockade_button"
+	desc = "cwp_gq_blockade_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		NOT = { has_global_variable = cwp_gq_blockade }
+		NOT = { has_global_variable = cwp_gq_berlin_settled }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_needs_currency_reform_tt
+			has_global_variable = cwp_gq_currency_reform
+		}
+		exists = c:DDR
+		cwp_gq_soviet_zone_held = yes
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_blockade
+			months = 12
+		}
+		custom_tooltip = cwp_gq_blockade_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_blockade
+			set_global_variable = { name = cwp_gq_blockade_months value = 0 }
+			if = {
+				limit = { exists = c:USA }
+				c:USA = { trigger_event = { id = cwp_german_question.5 days = 3 popup = yes } }
+			}
+			else = {
+				c:GBR ?= { trigger_event = { id = cwp_german_question.5 days = 3 popup = yes } }
+			}
+			every_country = {
+				limit = {
+					OR = {
+						c:GBR ?= this
+						c:FRA ?= this
+						c:DDR ?= this
+						cwp_gq_is_west_german = yes
+					}
+					NOT = {
+						AND = {
+							c:GBR ?= this
+							NOT = { exists = c:USA }
+						}
+					}
+				}
+				trigger_event = { id = cwp_german_question.6 days = 3 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = {
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_gq_soviet_bar)" >= 40 }
+			}
+			add = 10
+		}
+	}
+}
+
+# Soviet Union: reopen the routes to West Berlin
+cwp_gq_lift_blockade_button = {
+	name = "cwp_gq_lift_blockade_button"
+	desc = "cwp_gq_lift_blockade_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		has_global_variable = cwp_gq_blockade
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gq_blockade_on_tt
+			has_global_variable = cwp_gq_blockade
+		}
+	}
+
+	effect = {
+		cwp_gq_end_blockade = yes
+		if = {
+			limit = { has_modifier = cwp_gq_blockade }
+			remove_modifier = cwp_gq_blockade
+		}
+	}
+
+	# The longer the airlift holds, the likelier Moscow gives up
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { global_var:cwp_gq_blockade_months >= 3 }
+			add = 2
+		}
+		if = {
+			limit = { global_var:cwp_gq_blockade_months >= 6 }
+			add = 5
+		}
+		if = {
+			limit = { global_var:cwp_gq_blockade_months >= 9 }
+			add = 10
+		}
+		if = {
+			limit = { global_var:cwp_gq_blockade_months >= 12 }
+			add = 20
+		}
+	}
+}
+
+# Soviet Union: offer a united, neutral Germany before the West rearms it
+cwp_gq_stalin_note_button = {
+	# cwp-grind-ok: one note per game: the gate is an untimed global variable that shares its name with the timed modifier
+	name = "cwp_gq_stalin_note_button"
+	desc = "cwp_gq_stalin_note_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		has_global_variable = cwp_gq_frg_proclaimed
+		NOT = { has_global_variable = cwp_gq_stalin_note }
+		NOT = { has_global_variable = cwp_gq_frg_sovereign }
+	}
+
+	possible = {
+		exists = c:DDR
+		exists = c:GER
+		cwp_gq_soviet_zone_held = yes
+		custom_tooltip = {
+			text = cwp_gq_stalin_note_possible_tt
+			scope:journal_entry ?= { "scripted_bar_progress(cwp_gq_western_bar)" >= 70 }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_gq_stalin_note
+			months = 12
+		}
+		change_relations = { country = c:GER value = 10 }
+		custom_tooltip = cwp_gq_stalin_note_button_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_stalin_note
+			c:GER = { trigger_event = { id = cwp_german_question.12 days = 7 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}

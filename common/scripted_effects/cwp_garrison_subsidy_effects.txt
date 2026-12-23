@@ -1,0 +1,41 @@
+﻿# Cold War Project: garrison subsidy (treaty article cwp_garrison_subsidy). Monthly for every country (players too;
+# root = this country): a subject under the article receives half its military upkeep as a monthly payment, and its
+# overlord carries the same as a weekly expense, while the overlord can pay. Conditions only, never dates.
+cwp_garrison_subsidy_update = {
+	# Subject side: mark whether a treaty in force gives us the article, then take this month's payment.
+	if = {
+		limit = {
+			any_scope_treaty = {
+				any_scope_article = {
+					has_type = cwp_garrison_subsidy
+					target_country = root
+				}
+			}
+		}
+		set_variable = cwp_garrison_subsidy_var
+		if = {
+			limit = {
+				overlord ?= { cwp_can_pay_garrison_subsidy = yes }
+				cwp_garrison_subsidy_amount > 0
+			}
+			add_treasury = cwp_garrison_subsidy_monthly
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_garrison_subsidy_var }
+		remove_variable = cwp_garrison_subsidy_var
+	}
+	# Overlord side: the weekly expense for every subsidised subject.
+	remove_modifier = cwp_garrison_subsidy_paid
+	if = {
+		limit = {
+			cwp_can_pay_garrison_subsidy = yes
+			any_direct_subject = { cwp_has_garrison_subsidy = yes }
+			cwp_garrison_subsidy_paid_amount > 0
+		}
+		add_modifier = {
+			name = cwp_garrison_subsidy_paid
+			multiplier = cwp_garrison_subsidy_paid_amount
+		}
+	}
+}

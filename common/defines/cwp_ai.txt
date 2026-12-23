@@ -1,20 +1,37 @@
 ﻿NAI = {
-	CHANGE_TAX_SIGNIFICANT_DEBT_THRESHOLD = 0.001 # Almost zero, so the AI reacts instantly to even the smallest amount of debt.
-	RAISE_TAX_TO_DESIRED_INCOME_THRESHOLD = 0.1 # Extremely low, so the AI raises taxes as soon as income is slightly below expenses.
-	RAISE_TAX_ABOVE_DESIRED_INCOME_MAX_GOLD_RESERVES_THRESHOLD = 0.001 # Minimal, so the AI raises taxes even with negligible gold reserves.
-	RAISE_TAX_ABOVE_DESIRED_INCOME_NO_DEBT_THRESHOLD = 0.05 # Very low, so the AI raises taxes aggressively even without debt.
-	RAISE_TAX_ABOVE_DESIRED_INCOME_WITH_DEBT_THRESHOLD = 0.075 # Lowered further, so the AI raises taxes aggressively when in debt.
-	LOWER_TAX_TO_DESIRED_INCOME_NO_DEBT_THRESHOLD = 1.11 # Barely above 1, so the AI lowers taxes immediately when there is a small surplus and no debt.
-	LOWER_TAX_TO_DESIRED_INCOME_WITH_DEBT_THRESHOLD = 1.05 # Slightly above 1, so the AI lowers taxes even with debt if there is a small surplus.
-	LOWER_TAX_BELOW_DESIRED_INCOME_THRESHOLD = 1.1 # Reduced further, so the AI lowers taxes faster when income is high.
-	RAISE_TAX_HIGH_DEBT_OVERRIDE_RATIO = 0.01 # Minimal, so the AI raises taxes instantly when debt is high.
+	# CWP AI budget tuning (docs/agents/areas/ai.md). CWP budgets are ~100x vanilla's, and in observer
+	# runs rich states sat on idle money: the USA held 50+ weeks of spending and a 9-billion
+	# investment pool by 1990 while its AI trimmed government spending at an income/expense
+	# ratio of 1.0-1.05 and let construction sectors fall back to the cheapest PM.
 
-	# Below data is used to calculate how much weight the AI places on consumption taxes
-	CONSUMPTION_TAX_INCOME_VALUE = 10 # Per percent of state expenses in taxable value (this is then multiplied by relative authority cost of the good)
-	CONSUMPTION_TAX_STAPLE_MULT = 0.5 # Multiply desire to tax staple goods by this
-	CONSUMPTION_TAX_LUXURY_MULT = 2.0 # Multiply desire to tax luxury goods by this
-	CONSUMPTION_TAX_LOW_INCOME_THRESHOLD = 1.25 # Income-to-expenses threshold below which consumption taxes are a must-have
-	CONSUMPTION_TAX_HIGH_INCOME_THRESHOLD = 1.5 # Income-to-expenses threshold at which consumption taxes should be removed (if removal would not put us below this)
-	CONSUMPTION_TAX_MAX_NUM_TAXED_GOODS_BASE = 0 # Base max number of goods AI wants to tax
-	CONSUMPTION_TAX_MAX_NUM_TAXED_GOODS_PER_MISSING_TAX_TYPE = 2 # Added to max number of goods AI wants to tax for each other type of tax it does not collect
+	# Only cut spending when actually short, not at a 5-20% surplus.
+	MONEY_SPENDING_MAX_RATIO_TO_REMOVE_SHOULD_HAVE = 1.0			# vanilla 1.05
+	MONEY_SPENDING_MAX_RATIO_TO_REMOVE_WANTS_TO_HAVE = 1.03			# vanilla 1.10
+	MONEY_SPENDING_MAX_RATIO_TO_REMOVE_NICE_TO_HAVE = 1.08			# vanilla 1.20
+
+	# Spend a surplus instead of stockpiling it.
+	MONEY_SPENDING_MIN_RATIO_TO_ADD_SHOULD_HAVE = 1.1				# vanilla 1.2
+	MONEY_SPENDING_MIN_RATIO_TO_ADD_WANTS_TO_HAVE = 1.15			# vanilla 1.3
+	MONEY_SPENDING_MIN_RATIO_TO_ADD_NICE_TO_HAVE = 1.25				# vanilla 1.4
+
+	# Reserves that can carry current spending this long are a reason to ride out a dip, not to cut.
+	MONEY_SPENDING_MIN_WEEKS_OF_GOLD_RESERVES_TO_NOT_REMOVE_SHOULD_HAVE = 10	# vanilla 20
+	MONEY_SPENDING_MIN_WEEKS_OF_GOLD_RESERVES_TO_NOT_REMOVE_WANTS_TO_HAVE = 20	# vanilla 40
+
+	# Idle private capital: treat missing construction as a must-have sooner.
+	MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS = 26		# vanilla 52
+
+	# Institution spending (institutions thread, 2026-11-19; docs/agents/areas/institutions.md). The AI only
+	# raises an institution while its bureaucracy spending on institutions stays under this share of weekly
+	# GDP. At vanilla's values the cap sits below what every developed CWP state already spends, so from
+	# 1946 the AI never raised a level and cut ~65 a year (run 69ca9a5ba: 46 states with 30+ levels raised
+	# nothing in five years, even with 3x spare bureaucracy). x10 (1946-49 test, 508bb87a2): levels raised
+	# 66 -> 212, GBR/FRA/SWE grow 2-3 levels instead of losing them. Scaled by GDP, so richer states can fund
+	# more institutions: the funding-based compounding Jack asked for.
+	# x30 (follow-up, 2026-11-20): at x10 the USSR sat between 1x and 2x the cap, so it neither raised nor cut
+	# (all 14 institutions at 5 over 200M people on a quarter of US GDP); 1946-52 at x30 (bae6c4447) took it
+	# 64 -> 68 while rich democracies, limited by the one-level-a-year growth rate, barely changed.
+	MAX_INSTITUTION_SPENDING_BASE = 0.45			# vanilla 0.015
+	MAX_INSTITUTION_SPENDING_PER_INSTITUTION = 0.15	# vanilla 0.005
+
 }

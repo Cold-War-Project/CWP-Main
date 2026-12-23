@@ -37,7 +37,7 @@ law_monarchy = {
 
 	icon = "gfx/interface/icons/law_icons/monarchy.dds"
 
-	progressiveness = 0
+	progressiveness = 25	# Cold War Project: was 0. 75 from a republic, so regime change between republics and monarchies never imposes governance, while council republic (200) is still 100 or more from both (docs/agents/areas/regime-change.md)
 
 	disallowing_laws = {
 		law_anarchy
@@ -45,9 +45,16 @@ law_monarchy = {
 
 	can_enact = {
 		#NOT = { has_government_type = gov_chartered_company }
+		# Cold War Project: only countries with a monarchy tradition (cwp_crown_triggers.txt, Jack 2026-11-22)
+		custom_tooltip = {
+			text = cwp_crown_has_monarchy_tradition_tt
+			cwp_crown_has_monarchy_tradition = yes
+		}
 	}
 
 	can_impose = {
+		# Cold War Project: no crown imposed on a country without a monarchy tradition (root = the imposer)
+		scope:target_country ?= { cwp_crown_has_monarchy_tradition = yes }
 		OR = {
 			AND = {
 				is_in_same_power_bloc = scope:target_country
@@ -69,8 +76,11 @@ law_monarchy = {
 
 	ai_will_do = {
 		exists = ruler
-		ruler = {
-			has_monarchist_ideology = yes
+		OR = {
+			ruler = {
+				has_monarchist_ideology = yes
+			}
+			cwp_eur_tr_wants_crown = yes # Cold War Project: the constitutional stage of the transition steers toward a crowned democracy (cwp_eur_south_triggers.txt)
 		}
 	}
 
@@ -191,10 +201,33 @@ law_colonial_administration = {
 		law_anarchy
 	}
 
+	# Only colonial or company states can newly enact it. The 1946 colonies are recognized countries that start with it: while
+	# they are subjects they may keep it, or the engine logs "not permitted to retain" for each at every start.
 	can_enact = {
+		trigger_if = {
+			limit = { is_subject = yes }
+			NOR = {
+				is_subject_type = subject_type_personal_union
+				is_subject_type = subject_type_crown_land
+			}
+		}
+		OR = {
+			country_is_colonial_or_company = yes
+			AND = {
+				is_subject = yes
+				has_law = law_type:law_colonial_administration
+			}
+		}
 	}
 
 	is_visible = {
+		OR = {
+			country_is_colonial_or_company = yes
+			AND = {
+				is_subject = yes
+				has_law = law_type:law_colonial_administration
+			}
+		}
 	}
 
 	can_impose = {
@@ -266,12 +299,18 @@ law_presidential_republic = {
 	ai_will_do = {
 		exists = ruler
 		OR = {
-			ruler = {
-				OR = {
-					has_ideology = ideology:ideology_republican_leader
-					has_ideology = ideology:ideology_radical
-					has_ideology = ideology:ideology_positivist
-					has_socialist_ideology = yes
+			AND = {
+				# Cold War Project: under a parliamentary crown the ruler is the Prime Minister, whose own views
+				# do not make the AI abolish the monarchy (the interest group clause below still applies).
+				NOT = { cwp_country_has_parliamentary_crown = yes }
+				ruler = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_presidential_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+					}
 				}
 			}
 			any_interest_group = {
@@ -283,6 +322,8 @@ law_presidential_republic = {
 						has_ideology = ideology:ideology_radical
 						has_ideology = ideology:ideology_positivist
 						has_socialist_ideology = yes
+						cwp_ai_approves_presidential_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+						cwp_ai_against_foreign_shared_crown = yes # Cold War Project: a foreign shared crown (cwp_ai_triggers.txt)
 					}
 				}
 			}
@@ -386,12 +427,18 @@ law_parliamentary_republic = {
 	ai_will_do = {
 		exists = ruler
 		OR = {
-			ruler = {
-				OR = {
-					has_ideology = ideology:ideology_republican_leader
-					has_ideology = ideology:ideology_radical
-					has_ideology = ideology:ideology_positivist
-					has_socialist_ideology = yes
+			AND = {
+				# Cold War Project: under a parliamentary crown the ruler is the Prime Minister, whose own views
+				# do not make the AI abolish the monarchy (the interest group clause below still applies).
+				NOT = { cwp_country_has_parliamentary_crown = yes }
+				ruler = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_parliamentary_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+					}
 				}
 			}
 			any_interest_group = {
@@ -403,9 +450,12 @@ law_parliamentary_republic = {
 						has_ideology = ideology:ideology_radical
 						has_ideology = ideology:ideology_positivist
 						has_socialist_ideology = yes
+						cwp_ai_approves_parliamentary_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+						cwp_ai_against_foreign_shared_crown = yes # Cold War Project: a foreign shared crown (cwp_ai_triggers.txt)
 					}
 				}
 			}
+			cwp_eur_tr_wants_republic = yes # Cold War Project: the constitutional stage of the transition steers toward a parliamentary republic where there is no crown to return to (cwp_eur_south_triggers.txt)
 		}
 	}
 
@@ -626,6 +676,11 @@ law_council_republic = {
 		}
 	}
 
+	# IG ideology shifts P1-5: the end of the party-state (docs/agents/areas/ig-ideology-shifts.md)
+	on_deactivate = {
+		hidden_effect = { cwp_ideo_party_state_ending = yes }
+	}
+
 	can_impose = {
 		OR = {
 			AND = {
@@ -644,7 +699,8 @@ law_council_republic = {
 		country_legitimacy_govt_size_add = 1
 		country_legitimacy_ideological_incoherence_mult = -0.1
 		interest_group_ig_trade_unions_pol_str_mult = 0.10
-		country_bureaucrats_pol_str_mult = 0.15
+		country_bureaucrats_pol_str_mult = 1.0 # Cold War: the nomenklatura (was 0.15)
+		country_clerks_pol_str_mult = 0.25
 	}
 
 	ai_will_do = {
@@ -678,3 +734,78 @@ law_council_republic = {
 	}
 }
 
+law_corporate_state = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/corporate_state.dds"
+
+	# Cold War authoritarian corporatism: Franco's Spain, Salazar's Estado Novo, Peron's Argentina.
+	# The state licenses employer, union and professional corporations and rules above them.
+	progressiveness = 25
+
+	unlocking_technologies = {}
+
+	can_enact = {
+		is_subject = no
+	}
+
+	on_activate = {
+		transition_off_of_monarchy_effects = yes
+		crown_land_republic_effect = yes
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_authority_add = 100
+		country_legitimacy_govt_size_add = 2
+		country_legitimacy_ideological_incoherence_mult = -0.25
+		interest_group_ig_armed_forces_pol_str_mult = 0.10
+		interest_group_ig_devout_pol_str_mult = 0.10
+	}
+
+	ai_will_do = {
+		exists = ruler
+		ruler = {
+			OR = {
+				has_ideology = ideology:ideology_corporatist_leader
+				has_ideology = ideology:ideology_integralist
+				has_ideology = ideology:ideology_fascist
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_corporate_state
+				has_strategy = ai_strategy_nationalist_agenda
+			}
+
+			add = base_impose_law_weight
+			multiply = 5.0
+		}
+	}
+}

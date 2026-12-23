@@ -1,0 +1,274 @@
+﻿namespace = cwp_sov
+
+cwp_sov.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sov.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sov.1.d.neighbour
+				trigger = { cwp_iq_under_soviet_pressure = no }
+			}
+			desc = cwp_sov.1.d
+		}
+	}
+	flavor = cwp_sov.1.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	immediate = {
+		cwp_sov_save_patron = yes
+	}
+
+	option = { # Govern through the coalition for now
+		name = cwp_sov.1.a
+		default_option = yes
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = -5 name = cwp_sov_resistance_bar }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Take the interior ministry and the police first
+		name = cwp_sov.1.b
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = 5 name = cwp_sov_control_bar }
+			add_progress = { value = 5 name = cwp_sov_resistance_bar }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_communists_in_government = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# Control is complete.
+cwp_sov.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sov.2.t
+	desc = cwp_sov.2.d
+	flavor = cwp_sov.2.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	immediate = {
+		cwp_sov_save_patron = yes
+		# The party that took the state (#858): the same rule the party-state government uses afterwards.
+		# Only an IG with a party can lead the single legal party; Organized Labor is the fallback, the working-class
+		# party the journal entry already treats as the communists' vehicle.
+		cwp_party_state_pick_lead_ig = yes
+		if = {
+			limit = { scope:cwp_party_state_lead_ig ?= { has_party = yes } }
+			scope:cwp_party_state_lead_ig = { save_scope_as = cwp_sov_party_ig }
+		}
+		else_if = {
+			limit = {
+				any_active_party = { always = yes }
+				ig:ig_trade_unions ?= {
+					is_marginal = no
+					is_insurrectionary = no
+					has_party = yes
+				}
+			}
+			ig:ig_trade_unions = { save_scope_as = cwp_sov_party_ig }
+		}
+	}
+
+	option = {
+		name = cwp_sov.2.a
+		default_option = yes
+		hidden_effect = {
+			set_variable = cwp_sov_settled_var
+			remove_variable = cwp_sov_control_current_var
+			remove_variable = cwp_sov_low_control_months_var
+		}
+		custom_tooltip = cwp_sov_journal_ends_tt
+		# Vanilla's own hook: law_single_party_state's on_activate makes this IG's party the only legal one.
+		if = {
+			limit = { exists = scope:cwp_sov_party_ig }
+			custom_tooltip = cwp_sov_party_ig_tt
+			hidden_effect = {
+				set_variable = {
+					name = sps_dominant_party_ig_var
+					value = scope:cwp_sov_party_ig
+				}
+			}
+		}
+		activate_law = law_type:law_council_republic
+		activate_law = law_type:law_single_party_state
+		# The law's on_activate reads and clears it; clear it here too in case the law did not activate.
+		if = {
+			limit = { has_variable = sps_dominant_party_ig_var }
+			remove_variable = sps_dominant_party_ig_var
+		}
+		add_modifier = {
+			name = cwp_sov_peoples_republic
+			years = 5
+		}
+		if = {
+			limit = { is_subject_type = subject_type_military_occupation }
+			change_subject_type = subject_type_puppet
+		}
+		# Taken without an occupier: the new people's republic becomes a satellite of the power next door.
+		else_if = {
+			limit = {
+				is_subject = no
+				exists = scope:cwp_sov_occupier
+			}
+			scope:cwp_sov_occupier = {
+				create_diplomatic_pact = {
+					country = root
+					type = puppet
+				}
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Keep the allied bloc parties as a facade (National Front)
+		name = cwp_sov.2.b
+		hidden_effect = {
+			set_variable = cwp_sov_settled_var
+			remove_variable = cwp_sov_control_current_var
+			remove_variable = cwp_sov_low_control_months_var
+		}
+		custom_tooltip = cwp_sov_journal_ends_tt
+		activate_law = law_type:law_council_republic
+		add_modifier = {
+			name = cwp_sov_peoples_republic
+			years = 3
+		}
+		if = {
+			limit = { is_subject_type = subject_type_military_occupation }
+			change_subject_type = subject_type_puppet
+		}
+		# Taken without an occupier: the new people's republic becomes a satellite of the power next door.
+		else_if = {
+			limit = {
+				is_subject = no
+				exists = scope:cwp_sov_occupier
+			}
+			scope:cwp_sov_occupier = {
+				create_diplomatic_pact = {
+					country = root
+					type = puppet
+				}
+			}
+		}
+		overlord ?= {
+			change_relations = { country = root value = -10 }
+		}
+		ai_chance = { base = 3 }
+	}
+}
+
+# Resistance boils over.
+cwp_sov.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sov.3.t
+	desc = cwp_sov.3.d
+	flavor = cwp_sov.3.f
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_peoples_democracy
+	}
+
+	immediate = {
+		cwp_sov_save_patron = yes
+	}
+
+	option = { # Call in the occupation troops
+		name = cwp_sov.3.a
+		default_option = yes
+		trigger = { cwp_iq_under_soviet_pressure = yes }
+		hidden_effect = { remove_variable = cwp_sov_uprising_pending_var }
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = -70 name = cwp_sov_resistance_bar }
+			add_progress = { value = 10 name = cwp_sov_control_bar }
+		}
+		add_modifier = {
+			name = cwp_sov_soviet_intervention
+			years = 5
+		}
+		add_radicals = { value = 0.2 }
+		ai_chance = { base = 30 }
+	}
+
+	option = { # Without an occupier to call on: our own police crack down
+		name = cwp_sov.3.c
+		trigger = { cwp_iq_under_soviet_pressure = no }
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = -40 name = cwp_sov_resistance_bar }
+		}
+		add_modifier = {
+			name = cwp_sov_show_trials
+			years = 3
+		}
+		custom_tooltip = cwp_sov_trials_monthly_tt
+		add_radicals = { value = 0.15 }
+		hidden_effect = { remove_variable = cwp_sov_uprising_pending_var }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Concede free elections
+		name = cwp_sov.3.b
+		hidden_effect = {
+			remove_variable = cwp_sov_uprising_pending_var
+			set_variable = cwp_sov_settled_var
+			remove_variable = cwp_sov_control_current_var
+		}
+		custom_tooltip = cwp_sov_journal_ends_tt
+		activate_law = law_type:law_universal_suffrage
+		add_modifier = {
+			name = cwp_sov_democracy_survives
+			years = 5
+		}
+		scope:cwp_sov_occupier ?= {
+			change_relations = { country = root value = -40 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_iq_under_soviet_pressure = no }
+				add = 20
+			}
+			# The occupier is busy elsewhere, the government has lost its standing, or the communists are already
+			# out of the cabinet: conceding becomes a real option (Hungary 1956 before the second intervention).
+			modifier = {
+				trigger = { scope:cwp_sov_occupier ?= { is_at_war = yes } }
+				add = 15
+			}
+			modifier = {
+				trigger = { government_legitimacy < 50 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_sov_communist_led_ig_in_government = no }
+				add = 10
+			}
+		}
+	}
+}

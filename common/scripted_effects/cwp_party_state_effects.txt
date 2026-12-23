@@ -1,0 +1,122 @@
+﻿# Cold War Project: who leads a communist party-state (docs/agents/areas/party-state-leaders.md). General, no tags.
+
+# Country scope. Saves scope:cwp_party_state_lead_ig, the interest group that leads the party-state, if one qualifies.
+# With parties: the strongest non-marginal communist-led IG that has a party (issue #858). Without parties: the
+# strongest communist-led IG. The sovietization event cwp_sov.2 calls this too, so the single-party law and this
+# effect pick the same IG.
+cwp_party_state_pick_lead_ig = {
+	if = {
+		limit = { any_active_party = { always = yes } }
+		if = {
+			limit = {
+				any_interest_group = {
+					is_marginal = no
+					is_insurrectionary = no
+					has_party = yes
+					leader ?= { cwp_party_state_communist_leader = yes }
+				}
+			}
+			ordered_interest_group = {
+				limit = {
+					is_marginal = no
+					is_insurrectionary = no
+					has_party = yes
+					leader ?= { cwp_party_state_communist_leader = yes }
+				}
+				order_by = ig_clout
+				max = 1
+				save_scope_as = cwp_party_state_lead_ig
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			any_interest_group = {
+				is_marginal = no
+				is_insurrectionary = no
+				leader ?= { cwp_party_state_communist_leader = yes }
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				is_marginal = no
+				is_insurrectionary = no
+				leader ?= { cwp_party_state_communist_leader = yes }
+			}
+			order_by = ig_clout
+			max = 1
+			save_scope_as = cwp_party_state_lead_ig
+		}
+	}
+}
+
+# Country scope. When the party's monopoly is established (council republic and single-party law), the leading
+# IG (cwp_party_state_pick_lead_ig) forms the government, through vanilla's own single-party mechanism where the
+# country has parties. If no IG qualifies, nothing changes: the party has no one to govern with yet, and the game's
+# politics decide.
+cwp_party_state_form_government = {
+	cwp_party_state_pick_lead_ig = yes
+	if = {
+		limit = { exists = scope:cwp_party_state_lead_ig }
+		# With parties: the leading IG's party becomes the only legal one, then vanilla's single-party reshuffle
+		# (law_single_party_state's on_activate): IGs outside the party leave, IGs in it join.
+		if = {
+			limit = {
+				any_active_party = { always = yes }
+				scope:cwp_party_state_lead_ig = { has_party = yes }
+			}
+			set_only_legal_party_from_ig = scope:cwp_party_state_lead_ig
+			every_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_insurrectionary = no
+					NOT = { has_party = yes }
+				}
+				remove_ruling_interest_group = yes
+			}
+			every_interest_group = {
+				limit = {
+					is_in_government = no
+					has_party = yes
+					is_insurrectionary = no
+				}
+				add_ruling_interest_group = yes
+			}
+		}
+		# Without parties (no elections yet): the communist-led IGs form the government, the others leave it.
+		# With parties but no communist-led IG holding one, the single-party law's own choice stands.
+		else_if = {
+			limit = { NOT = { any_active_party = { always = yes } } }
+			every_interest_group = {
+				limit = {
+					is_in_government = no
+					is_marginal = no
+					is_insurrectionary = no
+					leader ?= { cwp_party_state_communist_leader = yes }
+				}
+				add_ruling_interest_group = yes
+			}
+			every_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_insurrectionary = no
+					NOT = { leader ?= { cwp_party_state_communist_leader = yes } }
+				}
+				remove_ruling_interest_group = yes
+			}
+		}
+		# Under a council republic the head of state comes from the party (as vanilla's Bolshevik content does),
+		# when the party has a communist leader to put there.
+		if = {
+			limit = {
+				NOT = { ruler ?= { cwp_party_state_communist_leader = yes } }
+				scope:cwp_party_state_lead_ig = {
+					leader ?= { cwp_party_state_communist_leader = yes }
+				}
+			}
+			scope:cwp_party_state_lead_ig = {
+				leader ?= { set_character_as_ruler = yes }
+			}
+		}
+	}
+}

@@ -1,0 +1,800 @@
+﻿# Cold War Project: decolonization scripted effects
+# The Winds of Change keeps its state in global variables and in variables on countries:
+#   cwp_colony (country)              a colony the tide tracks; cwp_metropole holds its overlord at registration
+#   cwp_former_colony (country)       a tracked colony that has become independent
+#   cwp_colonial_power (country)      ruled a tracked colony at some point
+#   global cwp_tide_tier              0..4, from the anti-colonial tide bar
+#   global cwp_tide_tier_applied      the tier the colonies' modifier was last set to
+#   global cwp_tide_new_independences independences detected last month (read by the tide bar, reset each month)
+#   global cwp_tide_setbacks          risings crushed last month (read by the tide bar, reset each month)
+#   global cwp_mr_tide_pending        minority-rule tide steps last month (cwp_mr_, read by the tide bar, reset each month)
+#   global cwp_mr_colonies            colonies under minority rule (cwp_mr_, Winds of Change status line)
+#   global cwp_free_former_colonies   number of free former colonies (read by the tide bar)
+#   global cwp_colonial_wars          colonies at war with their overlord (read by the tide bar)
+
+cwp_decolonization_init_globals = {
+	set_global_variable = { name = cwp_tide_tier value = 0 }
+	set_global_variable = { name = cwp_tide_tier_applied value = 0 }
+	set_global_variable = { name = cwp_tide_new_independences value = 0 }
+	set_global_variable = { name = cwp_tide_setbacks value = 0 }
+	set_global_variable = { name = cwp_free_former_colonies value = 0 }
+	set_global_variable = { name = cwp_colonial_wars value = 0 }
+}
+
+# No scope needed. Marks every subject that qualifies as a colony and its overlord.
+cwp_decolonization_register_colonies = {
+	every_country = {
+		limit = {
+			NOT = { has_variable = cwp_colony }
+			NOT = { has_variable = cwp_former_colony }
+			cwp_qualifies_as_colony = yes
+		}
+		set_variable = cwp_colony
+		set_variable = {
+			name = cwp_metropole
+			value = overlord
+		}
+		# The Philippines start with a statutory promise of independence (Tydings-McDuffie Act, 1934).
+		if = {
+			limit = {
+				c:PHI ?= this
+				overlord ?= { c:USA ?= this }
+			}
+			set_variable = cwp_independence_promised
+			add_modifier = { name = cwp_philippine_independence_promised }
+		}
+		overlord = {
+			set_variable = cwp_colonial_power
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_colonies_at_start } }
+			set_global_variable = { name = cwp_colonies_at_start value = 0 }
+		}
+		change_global_variable = { name = cwp_colonies_at_start add = 1 }
+	}
+}
+
+# Called by je_cwp_winds_of_change every month, with scope:journal_entry set.
+cwp_decolonization_monthly_update = {
+	# The bar has already read last month's counters.
+	set_global_variable = { name = cwp_tide_new_independences value = 0 }
+	set_global_variable = { name = cwp_tide_setbacks value = 0 }
+	set_global_variable = { name = cwp_mr_tide_pending value = 0 }
+	# Colonies under minority rule (cwp_mr_), for the status line.
+	set_global_variable = { name = cwp_mr_colonies value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_mr_minority_rule }
+		change_global_variable = { name = cwp_mr_colonies add = 1 }
+	}
+
+	# Colonies are registered once, when the JE opens: subjects created later (Cold War satellites, former
+	# occupation zones such as Japan) are not colonies. Make sure every tracked colony and its metropole is involved.
+	every_country = {
+		limit = {
+			OR = {
+				cwp_is_tracked_colony = yes
+				AND = {
+					has_variable = cwp_colonial_power
+					cwp_has_tracked_colonies = yes
+				}
+			}
+			NOT = { is_involved_in_journal_entry = je_cwp_winds_of_change }
+		}
+		scope:journal_entry = { add_involved_country = prev }
+	}
+
+	# Independence, by whatever road: a war, a release, a journal entry outcome.
+	every_country = {
+		limit = {
+			has_variable = cwp_colony
+			is_subject = no
+		}
+		remove_variable = cwp_colony
+		remove_variable = cwp_independence_promised
+		set_variable = cwp_former_colony
+		remove_modifier = cwp_anticolonial_tide
+		remove_modifier = cwp_philippine_independence_promised
+		change_global_variable = { name = cwp_tide_new_independences add = 1 }
+		save_scope_as = cwp_new_state
+		trigger_event = { id = cwp_decolonization.1 popup = yes }
+		var:cwp_metropole ?= {
+			if = {
+				limit = { exists = this }
+				trigger_event = { id = cwp_decolonization.2 popup = yes }
+			}
+		}
+	}
+
+	# Colonial wars are real wars: a colony fighting its overlord gets the guerrilla war modifier, which keeps
+	# an insurgent army in the field without bankrupting it. DAI and IDS get it from their own JEs.
+	every_country = {
+		limit = {
+			cwp_is_tracked_colony = yes
+			is_at_war = yes
+			overlord ?= { has_war_with = prev }
+			NOT = { has_modifier = cwp_guerrilla_war }
+		}
+		add_modifier = { name = cwp_guerrilla_war }
+	}
+	every_country = {
+		limit = {
+			has_modifier = cwp_guerrilla_war
+			NOT = {
+				overlord ?= { has_war_with = prev }
+			}
+			NOR = {
+				AND = {
+					c:DAI ?= this
+					has_global_variable = cwp_indochina_active
+				}
+				AND = {
+					c:IDS ?= this
+					has_global_variable = cwp_indonesia_active
+				}
+			}
+		}
+		remove_modifier = cwp_guerrilla_war
+	}
+
+	# Standing counts the tide bar reads.
+	set_global_variable = { name = cwp_free_former_colonies value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_former_colony }
+		change_global_variable = { name = cwp_free_former_colonies add = 1 }
+	}
+	set_global_variable = { name = cwp_colonial_wars value = 0 }
+	every_country = {
+		limit = {
+			cwp_is_tracked_colony = yes
+			is_at_war = yes
+			overlord ?= { has_war_with = prev }
+		}
+		change_global_variable = { name = cwp_colonial_wars add = 1 }
+	}
+
+	# The new states meet (the Bandung pattern): once eight former colonies are free, they hold their first
+	# conference of Asian and African states and the tide jumps.
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_woc_afro_asian_conference }
+			global_var:cwp_free_former_colonies >= 8
+		}
+		set_global_variable = cwp_woc_afro_asian_conference
+		scope:journal_entry = {
+			add_progress = {
+				name = cwp_tide_bar
+				value = 8
+			}
+		}
+		every_country = {
+			limit = {
+				OR = {
+					has_variable = cwp_former_colony
+					c:USA ?= this
+					c:RUS ?= this
+				}
+			}
+			trigger_event = { id = cwp_decolonization.4 }
+		}
+	}
+
+	# Tide tier from the bar.
+	if = {
+		limit = { scope:journal_entry = { "scripted_bar_progress(cwp_tide_bar)" >= 100 } }
+		set_global_variable = { name = cwp_tide_tier value = 4 }
+	}
+	else_if = {
+		limit = { scope:journal_entry = { "scripted_bar_progress(cwp_tide_bar)" >= 75 } }
+		set_global_variable = { name = cwp_tide_tier value = 3 }
+	}
+	else_if = {
+		limit = { scope:journal_entry = { "scripted_bar_progress(cwp_tide_bar)" >= 50 } }
+		set_global_variable = { name = cwp_tide_tier value = 2 }
+	}
+	else_if = {
+		limit = { scope:journal_entry = { "scripted_bar_progress(cwp_tide_bar)" >= 25 } }
+		set_global_variable = { name = cwp_tide_tier value = 1 }
+	}
+	else = {
+		set_global_variable = { name = cwp_tide_tier value = 0 }
+	}
+
+	# Milestone news when the tide rises a tier.
+	if = {
+		limit = { global_var:cwp_tide_tier > global_var:cwp_tide_tier_applied }
+		every_country = {
+			limit = {
+				OR = {
+					has_variable = cwp_colony
+					has_variable = cwp_colonial_power
+					has_variable = cwp_former_colony
+					c:USA ?= this
+					c:RUS ?= this
+				}
+			}
+			trigger_event = { id = cwp_decolonization.3 }
+		}
+	}
+
+	# Re-apply the colonies' modifier when the tier changes, and give it to newly registered colonies.
+	if = {
+		limit = { NOT = { global_var:cwp_tide_tier = global_var:cwp_tide_tier_applied } }
+		every_country = {
+			limit = { has_modifier = cwp_anticolonial_tide }
+			remove_modifier = cwp_anticolonial_tide
+		}
+		set_global_variable = { name = cwp_tide_tier_applied value = global_var:cwp_tide_tier }
+	}
+	if = {
+		limit = { global_var:cwp_tide_tier > 0 }
+		every_country = {
+			limit = {
+				cwp_is_tracked_colony = yes
+				NOT = { has_modifier = cwp_anticolonial_tide }
+			}
+			add_modifier = {
+				name = cwp_anticolonial_tide
+				multiplier = global_var:cwp_tide_tier
+			}
+		}
+	}
+}
+
+# Country scope: a metropole that crushed a rising. Slows the tide next month.
+cwp_decolonization_add_setback = {
+	change_global_variable = { name = cwp_tide_setbacks add = 1 }
+}
+
+# Country scope (the new state): the shared consequences of independence agreed with the metropole.
+# $METROPOLE$ = the former overlord.
+cwp_decolonization_negotiated_independence = {
+	make_independent = yes
+	cwp_new_state_constitution = { METROPOLE = $METROPOLE$ }
+	add_modifier = {
+		name = cwp_new_nation
+		years = 10
+		is_decaying = yes
+	}
+	change_relations = {
+		country = $METROPOLE$
+		value = 30
+	}
+}
+
+### India
+
+# Scope: none. Gives Pakistan the Muslim-majority provinces of British India that India still holds.
+# West: Punjab (the vanilla state is the western, Lahore half), Sindh, Baluchistan, Quetta, the North-West Frontier.
+# East: East Bengal. Kashmir stays with India and becomes a Pakistani claim.
+cwp_india_partition_effect = {
+	if = {
+		limit = { NOT = { exists = c:PAK } }
+		if = {
+			limit = { exists = s:STATE_PUNJAB.region_state:HND }
+			create_country = {
+				tag = PAK
+				origin = c:HND
+				state = s:STATE_PUNJAB.region_state:HND
+			}
+		}
+		else_if = {
+			limit = { exists = s:STATE_SINDH.region_state:HND }
+			create_country = {
+				tag = PAK
+				origin = c:HND
+				state = s:STATE_SINDH.region_state:HND
+			}
+		}
+		else_if = {
+			limit = { exists = s:STATE_EAST_BENGAL.region_state:HND }
+			create_country = {
+				tag = PAK
+				origin = c:HND
+				state = s:STATE_EAST_BENGAL.region_state:HND
+			}
+		}
+	}
+	# Partition was agreed (Indian Independence Act 1947): Pakistan is recognized at birth.
+	c:PAK ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sov_recognized } }
+			cwp_recognition_set_recognized = yes
+		}
+	}
+	# Pakistan is created from British India and inherits its laws, including law_monarchy with no crown of its
+	# own. Where India became a dominion under the shared Crown, Pakistan does too (a dominion until 1956);
+	# otherwise it starts as a parliamentary republic rather than a home-grown monarchy.
+	c:PAK ?= {
+		if = {
+			limit = {
+				has_law = law_type:law_monarchy
+				NOT = { has_variable = cwp_shared_crown_var }
+				c:HND ?= { has_variable = cwp_shared_crown_var }
+			}
+			set_variable = { name = cwp_shared_crown_var value = c:GBR }
+		}
+		else_if = {
+			limit = {
+				has_law = law_type:law_monarchy
+				NOT = { has_variable = cwp_shared_crown_var }
+			}
+			activate_law = law_type:law_parliamentary_republic
+		}
+	}
+	if = {
+		limit = { exists = c:PAK }
+		if = {
+			limit = { exists = s:STATE_SINDH.region_state:HND }
+			s:STATE_SINDH.region_state:HND = { set_state_owner = c:PAK }
+		}
+		if = {
+			limit = { exists = s:STATE_BALUCHISTAN.region_state:HND }
+			s:STATE_BALUCHISTAN.region_state:HND = { set_state_owner = c:PAK }
+		}
+		if = {
+			limit = { exists = s:STATE_QUETTA.region_state:HND }
+			s:STATE_QUETTA.region_state:HND = { set_state_owner = c:PAK }
+		}
+		if = {
+			limit = { exists = s:STATE_PASHTUNISTAN.region_state:HND }
+			s:STATE_PASHTUNISTAN.region_state:HND = { set_state_owner = c:PAK }
+		}
+		if = {
+			limit = { exists = s:STATE_EAST_BENGAL.region_state:HND }
+			s:STATE_EAST_BENGAL.region_state:HND = { set_state_owner = c:PAK }
+		}
+		if = {
+			limit = { exists = s:STATE_PUNJAB.region_state:HND }
+			s:STATE_PUNJAB.region_state:HND = { set_state_owner = c:PAK }
+		}
+		s:STATE_KASHMIR = { add_claim = c:PAK }
+		# Claims rule: a claim a government actually asserted over territory another country held, at or soon after independence.
+		# The partition successor claims the princely state of the partition the other side holds: India claims Kashmir for the Dominion too (Instrument of Accession, Oct 1947).
+		if = {
+			limit = { exists = c:HND }
+			s:STATE_KASHMIR = { add_claim = c:HND }
+		}
+		c:PAK = {
+			add_modifier = {
+				name = cwp_new_nation
+				years = 10
+				is_decaying = yes
+			}
+			set_variable = cwp_former_colony
+			every_scope_state = {
+				limit = {
+					OR = {
+						state_region = s:STATE_PUNJAB
+						state_region = s:STATE_EAST_BENGAL
+					}
+				}
+				add_modifier = {
+					name = cwp_india_communal_violence
+					years = 2
+					is_decaying = yes
+				}
+			}
+			change_relations = {
+				country = c:HND
+				value = -50
+			}
+		}
+		c:HND = {
+			every_scope_state = {
+				limit = {
+					OR = {
+						state_region = s:STATE_HILL_PUNJAB
+						state_region = s:STATE_WEST_BENGAL
+						state_region = s:STATE_DELHI
+					}
+				}
+				add_modifier = {
+					name = cwp_india_communal_violence
+					years = 2
+					is_decaying = yes
+				}
+			}
+		}
+	}
+}
+
+### Indochina
+
+# Scope: none. Laos and Cambodia leave French rule as kingdoms, from VNM or from France directly.
+cwp_indochina_release_kingdoms = {
+	if = {
+		limit = { NOT = { exists = c:LAO } }
+		if = {
+			limit = { exists = s:STATE_LAOS.region_state:VNM }
+			create_country = {
+				tag = LAO
+				origin = c:VNM
+				state = s:STATE_LAOS.region_state:VNM
+			}
+		}
+		else_if = {
+			limit = { exists = s:STATE_LAOS.region_state:FRA }
+			create_country = {
+				tag = LAO
+				origin = c:FRA
+				state = s:STATE_LAOS.region_state:FRA
+			}
+		}
+		c:LAO ?= { cwp_indochina_new_kingdom_setup = yes }
+	}
+	if = {
+		limit = { NOT = { exists = c:CAM } }
+		if = {
+			limit = { exists = s:STATE_CAMBODIA.region_state:VNM }
+			create_country = {
+				tag = CAM
+				origin = c:VNM
+				state = s:STATE_CAMBODIA.region_state:VNM
+			}
+		}
+		else_if = {
+			limit = { exists = s:STATE_CAMBODIA.region_state:FRA }
+			create_country = {
+				tag = CAM
+				origin = c:FRA
+				state = s:STATE_CAMBODIA.region_state:FRA
+			}
+		}
+		c:CAM ?= { cwp_indochina_new_kingdom_setup = yes }
+	}
+}
+
+# Country scope (LAO or CAM).
+cwp_indochina_new_kingdom_setup = {
+	set_variable = cwp_former_colony
+	cwp_recognition_set_recognized = yes   # Laos and Cambodia left the French Union by agreement
+	if = {
+		limit = { NOT = { has_modifier = cwp_new_nation } }
+		add_modifier = {
+			name = cwp_new_nation
+			years = 10
+			is_decaying = yes
+		}
+	}
+}
+
+# Scope: none. Ends every play or war between the French side and DAI (used by a negotiated settlement).
+cwp_indochina_end_war = {
+	every_diplomatic_play = {
+		limit = {
+			exists = c:DAI
+			OR = {
+				AND = {
+					initiator_is = c:FRA
+					target_is = c:DAI
+				}
+				AND = {
+					initiator_is = c:DAI
+					target_is = c:FRA
+				}
+			}
+		}
+		end_play = yes
+	}
+	c:DAI ?= {
+		every_country = {
+			limit = {
+				cwp_is_french_side = yes
+				is_subject = no
+			}
+			create_bidirectional_truce = {
+				country = c:DAI
+				months = 60
+			}
+		}
+	}
+}
+
+# Scope: none. The people's war phase: keeps the belligerents' fighting narrow and their war support from collapsing.
+cwp_indochina_peoples_war_pulse = {
+	every_country = {
+		limit = {
+			OR = {
+				c:DAI ?= this
+				c:FRA ?= this
+				c:VNM ?= this
+			}
+			NOT = { has_modifier = cwp_indochina_peoples_war }
+		}
+		add_modifier = { name = cwp_indochina_peoples_war }
+	}
+}
+
+# Scope: none. Ends the people's war phase. $ATTACKER$ launched the offensive and gains momentum.
+cwp_indochina_end_peoples_war = {
+	if = {
+		limit = { has_global_variable = cwp_indochina_peoples_war_phase }
+		remove_global_variable = cwp_indochina_peoples_war_phase
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_open_months }
+		remove_global_variable = cwp_indochina_open_months
+	}
+	every_country = {
+		limit = { has_modifier = cwp_indochina_peoples_war }
+		remove_modifier = cwp_indochina_peoples_war
+	}
+	$ATTACKER$ = {
+		add_modifier = {
+			name = cwp_indochina_offensive_momentum
+			years = 2
+			is_decaying = yes
+		}
+	}
+}
+
+# Scope: none. Clears the phase variable and the war modifiers when the JE ends.
+cwp_indochina_cleanup = {
+	cwp_indochina_stances_end_all = yes
+	# Every removal is guarded: the cleanup also runs from the invalid outcome, when some of these were never set
+	# (staging, 15 Dec 2026: an unguarded remove_modifier on DAI logged 140-275 lines in 5 months).
+	c:DAI ?= {
+		if = {
+			limit = { has_modifier = cwp_guerrilla_war }
+			remove_modifier = cwp_guerrilla_war
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_viet_minh_resistance }
+			remove_modifier = cwp_indochina_viet_minh_resistance
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_liberated_zone_taxes }
+			remove_modifier = cwp_indochina_liberated_zone_taxes
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_currency_finance }
+			remove_modifier = cwp_indochina_currency_finance
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_peoples_war_phase }
+		remove_global_variable = cwp_indochina_peoples_war_phase
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_months }
+		remove_global_variable = cwp_indochina_months
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_round_open }
+		remove_global_variable = cwp_indochina_round_open
+	}
+	# A reopened journal entry starts a new war: no carried-over "war fought" (which would let the French-victory
+	# outcome fire at once) or month counter (review, 15 Dec 2026).
+	if = {
+		limit = { has_global_variable = cwp_indochina_war_fought }
+		remove_global_variable = cwp_indochina_war_fought
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_open_months }
+		remove_global_variable = cwp_indochina_open_months
+	}
+	every_country = {
+		limit = { has_modifier = cwp_indochina_peoples_war }
+		remove_modifier = cwp_indochina_peoples_war
+	}
+	# The journal entry does not reopen in the same year (a guard against an open/close loop each month).
+	if = {
+		limit = { NOT = { has_global_variable = cwp_indochina_je_cooldown } }
+		set_global_variable = {
+			name = cwp_indochina_je_cooldown
+			months = 12
+		}
+	}
+}
+
+### Algeria
+
+# Scope: none. Algeria (ALD) is created from the French departments of Algeria and the Algerian Sahara.
+cwp_algeria_independence_effect = {
+	if = {
+		limit = {
+			NOT = { exists = c:ALD }
+			exists = s:STATE_ALGIERS.region_state:FRA
+		}
+		create_country = {
+			tag = ALD
+			origin = c:FRA
+			state = s:STATE_ALGIERS.region_state:FRA
+			on_created = {
+				set_variable = cwp_former_colony
+				add_modifier = {
+					name = cwp_new_nation
+					years = 10
+					is_decaying = yes
+				}
+			}
+		}
+	}
+	if = {
+		limit = { exists = c:ALD }
+		if = {
+			limit = { exists = s:STATE_ORAN.region_state:FRA }
+			s:STATE_ORAN.region_state:FRA = { set_state_owner = c:ALD }
+		}
+		if = {
+			limit = { exists = s:STATE_CONSTANTINE.region_state:FRA }
+			s:STATE_CONSTANTINE.region_state:FRA = { set_state_owner = c:ALD }
+		}
+		if = {
+			limit = { exists = s:STATE_SAHARA.region_state:FRA }
+			s:STATE_SAHARA.region_state:FRA = { set_state_owner = c:ALD }
+		}
+		if = {
+			limit = { exists = s:STATE_EAST_SAHARA.region_state:FRA }
+			s:STATE_EAST_SAHARA.region_state:FRA = { set_state_owner = c:ALD }
+		}
+		c:ALD = {
+			every_scope_state = {
+				add_modifier = {
+					name = cwp_algeria_settler_exodus
+					years = 3
+					is_decaying = yes
+				}
+			}
+		}
+	}
+}
+
+### Indonesia
+
+# Scope: none. The Round Table: every Dutch-held Indonesian state passes to IDS. Western New Guinea stays Dutch.
+cwp_indonesia_transfer_sovereignty = {
+	every_state = {
+		limit = {
+			owner = {
+				OR = {
+					c:NET ?= this
+					is_subject_of = c:NET
+				}
+				NOT = { c:IDS ?= this }
+			}
+			OR = {
+				state_region = s:STATE_WEST_JAVA
+				state_region = s:STATE_CENTRAL_JAVA
+				state_region = s:STATE_EAST_JAVA
+				state_region = s:STATE_NORTH_SUMATRA
+				state_region = s:STATE_SOUTH_SUMATRA
+				state_region = s:STATE_ACEH
+				state_region = s:STATE_WEST_BORNEO
+				state_region = s:STATE_EAST_BORNEO
+				state_region = s:STATE_CELEBES
+				state_region = s:STATE_MOLUCCAS
+				state_region = s:STATE_SUNDA_ISLANDS
+			}
+		}
+		set_state_owner = c:IDS
+	}
+}
+
+# Scope: none. Closes the Indonesian revolution once no Dutch rule remains (by war or by the Round Table).
+cwp_indonesia_independence_effects = {
+	remove_global_variable = cwp_indonesia_active
+	cwp_indonesia_stances_end_all = yes
+	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
+	c:IDS ?= {
+		set_variable = cwp_former_colony
+		if = {
+			limit = { NOT = { has_modifier = cwp_new_nation } }
+			add_modifier = {
+				name = cwp_new_nation
+				years = 10
+				is_decaying = yes
+			}
+		}
+	}
+	change_global_variable = { name = cwp_tide_new_independences add = 1 }
+	c:NET ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
+	c:IDS ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
+}
+
+# Country scope (a state that just became independent). A colony governed by colonial administration,
+# or a monarchy whose crown (and ruler) belonged to the metropole, does not keep that constitution: from
+# Britain it becomes a Commonwealth dominion under the shared Crown, otherwise a parliamentary republic
+# (India's Viceroy otherwise ruled on as a dynasty). Native
+# monarchies keep or regain theirs (Morocco and Tunisia already have law_monarchy; Libya, Malaya, Basutoland,
+# Swaziland, Zanzibar and Brunei are under colonial administration and get law_monarchy). Called in the
+# new state's scope (root is the metropole), hence the saved scope.
+# Every road out of colonial rule ends up here: the negotiated exits call it with the metropole; any other
+# independent state still under colonial administration (a war of independence, a release, a secession, a
+# create_country split) gets cwp_new_state_end_colonial_rule from cwp_decolonization_on_become_independent and
+# the monthly safety net. Running it twice changes nothing: the first run already removed the colonial law.
+cwp_new_state_constitution = {
+	save_scope_as = cwp_new_state
+	if = {
+		limit = { has_law = law_type:law_colonial_administration }
+		cwp_new_state_end_colonial_rule = yes
+	}
+	else_if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			ruler ?= { culture = { NOT = { is_primary_culture_of = scope:cwp_new_state } } }
+		}
+		if = {
+			limit = { $METROPOLE$ = { c:GBR ?= this } }
+			# A Commonwealth dominion under the shared Crown (India 1947-50, Pakistan to 1956, Ceylon to 1972):
+			# gov_cwp_dominion from feat/constitutional-monarchy; the PM rules and a Governor-General is
+			# appointed. Enacting a republic law later retires the Governor-General.
+			set_variable = { name = cwp_shared_crown_var value = $METROPOLE$ }
+		}
+		else = {
+			activate_law = law_type:law_parliamentary_republic
+		}
+		cwp_new_state_drop_segregation = yes
+	}
+	else = {
+		cwp_new_state_drop_segregation = yes
+	}
+}
+
+# Country scope: an independent state under colonial administration. Needs no metropole, so it also serves
+# the exits that have none in scope.
+cwp_new_state_end_colonial_rule = {
+	if = {
+		limit = {
+			has_law = law_type:law_colonial_administration
+			OR = {
+				c:LBY ?= this
+				c:MYY ?= this
+				c:BST ?= this
+				c:ESW ?= this
+				c:ZZB ?= this
+				c:BRU ?= this
+			}
+		}
+		# Native monarchies under colonial rule: the Sanusi king, the Malay rulers, the Basotho and Swazi kings,
+		# the Sultans of Zanzibar and Brunei.
+		activate_law = law_type:law_monarchy
+	}
+	else_if = {
+		limit = { has_law = law_type:law_colonial_administration }
+		activate_law = law_type:law_parliamentary_republic
+	}
+	cwp_new_state_drop_segregation = yes
+}
+
+# Country scope: a new state whose own primary cultures are the majority does not keep a colour bar written for a
+# settler minority (the 1946 settler package gives Kenya, Northern Rhodesia, Angola and Mozambique
+# law_racial_segregation). It takes law_subjecthood, the citizenship law of the other colonial packages. Where the
+# primary cultures are under half the population (the minority-rule government types' test), the law stays.
+cwp_new_state_drop_segregation = {
+	if = {
+		limit = {
+			has_law = law_type:law_racial_segregation
+			NOT = { cwp_afr_ruling_cultures_are_minority = yes }
+		}
+		activate_law = law_type:law_subjecthood
+	}
+}
+
+# Scope: none. Safety net when the Winds of Change ends: the monthly pulse should already have removed both
+# modifiers (the JE cannot end while a tracked colony remains), but nothing re-checks them afterwards, so strip
+# them from every country except DAI and IDS while their own JEs still run (they remove it themselves).
+cwp_decolonization_cleanup = {
+	cwp_woc_stances_end_all = yes
+	every_country = {
+		limit = {
+			has_modifier = cwp_guerrilla_war
+			NOR = {
+				AND = {
+					c:DAI ?= this
+					has_global_variable = cwp_indochina_active
+				}
+				AND = {
+					c:IDS ?= this
+					has_global_variable = cwp_indonesia_active
+				}
+			}
+		}
+		remove_modifier = cwp_guerrilla_war
+	}
+	every_country = {
+		limit = { has_modifier = cwp_anticolonial_tide }
+		remove_modifier = cwp_anticolonial_tide
+	}
+}
+

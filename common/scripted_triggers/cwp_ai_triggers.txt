@@ -1,200 +1,228 @@
-﻿lenient_ai_behavior_trigger = {
-	has_game_rule = lenient_ai_behavior
-	scope:target_country = { is_player = yes }
-}
+﻿# Cold War Project AI triggers (docs/agents/areas/ai.md).
 
-harsh_ai_behavior_trigger = {
-	has_game_rule = harsh_ai_behavior
-	scope:target_country = { is_player = yes }
-}
-
-ai_strongly_desires_target_state = {
-	OR = {
-		AND = {
-			has_secret_goal = { # AI wants to conquer the state owner
-				who = scope:target_state.owner
-				secret_goal = conquer
-			}
-			OR = {
-				has_strategic_land_adjacency = scope:target_state # Will limit its ambitions to land borders		
-				AND = {
-					scope:target_state.region ?= capital.region # Will try to annex states in its capital region regardless of whether they border it or not
-					can_reach_target_state = yes
-				}
-			}
-		}
-		scope:target_state = { has_claim_by = root } # AI always wants claims
+# Country scope (root) with scope:target_country set, as in ai_strategies secret_goal_scores:
+# the target leads the power bloc root belongs to. Not for subjects: they are in their overlord's
+# bloc automatically, and their attitude to it belongs to the subject strategies and decolonization.
+cwp_ai_target_leads_my_bloc = {
+	is_subject = no
+	is_in_power_bloc = yes
+	scope:target_country = {
+		is_power_bloc_leader = yes
+		is_in_same_power_bloc = root
 	}
 }
 
-ai_desires_target_state = {
+# Administrative strategy archetypes (common/ai_strategies/01_admin_strategies.txt). Rules, not tags:
+# a superpower that leads a power bloc builds the full domestic supply chain (USA, USSR at the start).
+cwp_ai_is_bloc_leading_superpower = {
+	country_rank = rank_value:superpower
+	is_power_bloc_leader = yes
+}
+
+# An East Asian country with a literate, industrial workforce follows the European reconstruction ->
+# high-value export path instead of the developing-Asia strategies (Japan at the start; later any
+# East Asian country that reaches the same literacy). A command economy keeps the planned-economy path.
+cwp_ai_is_industrialized_east_asian = {
+	country_is_in_east_asia = yes
+	literacy_rate >= 0.65
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+}
+
+# State scope (a decree's ai_weight): true when the owner can't pay for a decree it doesn't already have.
+# Gates every decree ai_weight except emergency relief (common/decrees/00_decree.txt) with
+# `if = { limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_x } } multiply = 0 }`, so the AI doesn't
+# start a decree it has no free authority for.
+# cwp_ai_authority_austerity (scripted effects) withdraws decrees once free authority is below zero.
+cwp_ai_cannot_afford_new_decree = {
+	NOT = { has_decree = $DECREE$ }
+	owner = { authority < prev.decree_cost:$DECREE$ }
+}
+
+# State scope: a colonial state for investment purposes. Either the owner is a colony as the decolonization
+# content defines it (cwp_qualifies_as_colony: the 1946 colonies are mostly puppet pacts, e.g. the Belgian
+# Congo), or a colonial subject type, or the state is an unincorporated state of a colonial metropole.
+cwp_ai_state_is_colonial = {
 	OR = {
-		ai_strongly_desires_target_state = yes
-		scope:target_state = { is_homeland_of_country_cultures = root } # AI is interested in homelands
-		AND = { # AI wants to unify split states
-			scope:target_state = {
-				is_split_state = yes
-				state_region = {
-					any_scope_state = {
-						owner = root
-						is_treaty_port = no
-					}
-				}
+		owner ?= {
+			OR = {
+				cwp_qualifies_as_colony = yes
+				is_subject_type = subject_type_colony
+				is_subject_type = subject_type_chartered_company
+				is_subject_type = subject_type_crown_land
 			}
 		}
-		AND = { # Aggressive AI wants nearby land
-			OR = {
-				# has_strategy = ai_strategy_world_revolution
-				has_strategy = ai_strategy_territorial_expansion
-			}
-			OR = {
-				has_strategic_land_adjacency = scope:target_state # Will limit its ambitions to land borders
-				AND = {
-					scope:target_state.region ?= capital.region # Will try to annex states in its capital region regardless of whether they border it or not
-					can_reach_target_state = yes
-				}
-			}
-		}
-		AND = { # Colonialist AI wants colonies
-			OR = {
-				has_strategy = ai_strategy_economic_imperialism
-				has_strategy = ai_strategy_colonial_expansion
-			}
-			scope:target_state.owner = { is_country_type = unrecognized }
-			can_reach_target_state = yes  # Willing to go overseas to acquire territories
-		}
-		AND = { # AI wants nearby states if gifted them by overlord
-			has_strategic_adjacency = scope:target_state
-			any_overlord_or_above = { this = scope:target_country }
+		AND = {
+			is_incorporated = no
+			owner ?= { cwp_is_colonial_metropole_tag = yes }
 		}
 	}
 }
 
-has_enactment_je_or_law_commitment = {
+# Movement journal entries as enactment journal entries (AAR 1991 run b66e35e3d: the USA kept segregation to
+# 1991 with the civil rights entry open since 1947). An entry that a movement opens against a law counts, while
+# that law stands, like vanilla's petition: change_law_chance +25 (has_enactment_je_or_law_commitment,
+# 00_ai_triggers.txt) and +750 ai_enact_weight_modifier (ai_has_enact_weight_modifier_journal_entries,
+# zz_vanilla_scripted_triggers.txt) for each law of the same group that the movement wants over the current one.
+# Entries of this kind: je_cwp_usa_civil_rights and je_cwp_afr_minority_rule, both opened by the civil rights
+# movement against an exclusionary citizenship law (cwp_afr_has_minority_citizenship).
+# Country scope.
+cwp_ai_has_movement_enactment_je = {
 	OR = {
-		has_journal_entry = je_government_petition
-		has_journal_entry = je_law_imposition
-		has_journal_entry = je_government_petition_negotiation_version
-		has_journal_entry = je_government_petition_negotiation_version_b
-		has_any_law_commitment = yes
+		has_journal_entry = je_cwp_usa_civil_rights
+		has_journal_entry = je_cwp_afr_minority_rule
 	}
+	cwp_afr_has_minority_citizenship = yes
 }
 
-ai_has_reasons_to_not_oppose_law = {
+# Country scope with scope:law (a law's ai_enact_weight_modifier): the law is one the entries' outcomes ask for
+# (cultural exclusion as the step up from segregation, multicultural citizenship, universal suffrage, an independent
+# judiciary), and the movement behind the entry wants it over the current law
+# (law_enactment_stance compares with the current law, so cultural exclusion counts as a step up from segregation).
+cwp_ai_movement_je_wants_law = {
+	cwp_ai_has_movement_enactment_je = yes
+	# Compared, not scoped into: scoping into scope:law.type mixed trigger scopes in the error.log (staging, 11 Dec 2026).
 	OR = {
-		has_law_commitment = scope:law.type
-		any_political_movement = {
-			law_enactment_stance = {
-				law = scope:law.type
-				value > neutral
-			}
-			OR = {
-				political_movement_radicalism >= 0.75
-				AND = {
-					political_movement_radicalism >= 0.25
-					any_influenced_interest_group = { is_in_government = yes }
-					relevant_law_is_critical_to_modernization = yes
-				}
-			}
-		}
-		AND = {
-			has_journal_entry = je_government_petition
-			var:desired_law_var ?= scope:law
-		}
-		AND = {
-			OR = {
-				has_journal_entry = je_government_petition_negotiation_version
-				has_journal_entry = je_government_petition_negotiation_version_b
-			}
-			any_interest_group = {
-				has_variable = desired_law_var
-				var:desired_law_var	?= scope:law
-			}
-		}
-		AND = {
-			has_journal_entry = je_law_imposition
-			imposed_law ?= scope:law.type
+		scope:law.type = law_type:law_cultural_exclusion
+		scope:law.type = law_type:law_multicultural
+		scope:law.type = law_type:law_universal_suffrage
+		scope:law.type = law_type:law_independent_judiciary
+	}
+	any_political_movement = {
+		is_political_movement_type = movement_cwp_civil_rights
+		law_enactment_stance = {
+			law = scope:law.type
+			value > neutral
 		}
 	}
 }
 
-ai_has_enact_weight_modifier_journal_entries = {
+# Character scope: an ideology whose definition (common/ideologies) strongly approves the republic law. Added to
+# the republic laws' ai_will_do next to vanilla's republican, radical and positivist leaders
+# (00_governance_principles.txt). Strongly, so that a leader who merely approves (dissident democrat, agrarian
+# reformer on the parliamentary republic) does not abolish a crown; both laws have strong approvers, so the
+# approve-level fallback (outside parliamentary crowns) is not needed. All listed ideologies disapprove the monarchy.
+# The lists are copied from the ideologies' lawgroup_governance_principles stance blocks: regenerate them whenever
+# a stance block changes or a character ideology is added.
+cwp_ai_approves_presidential_republic = {
 	OR = {
-		has_law_commitment = scope:law.type
-		AND = {
-			has_journal_entry = je_government_petition
-			has_variable = desired_law_var
-			scope:law = var:desired_law_var
-		}
-		AND = {
-			has_journal_entry = je_law_imposition
-			scope:law = imposed_law
+		has_ideology = ideology:ideology_cwp_arab_socialist
+		has_ideology = ideology:ideology_cwp_gaullist
+		has_ideology = ideology:ideology_cwp_agrarian_reformer
+	}
+}
+
+cwp_ai_approves_parliamentary_republic = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_kemalist
+		has_ideology = ideology:ideology_cwp_islamic_democrat
+		has_ideology = ideology:ideology_cwp_neocommunist
+	}
+}
+
+# Character scope: an ideology that approves or strongly approves law_monarchy (copied from the stance blocks like
+# the lists above; regenerate them together).
+cwp_ai_approves_monarchy = {
+	OR = {
+		has_ideology = ideology:ideology_royalist
+		has_ideology = ideology:ideology_humanitarian_royalist
+		has_ideology = ideology:ideology_integralist
+		has_ideology = ideology:ideology_cwp_monarchic_modernizer
+		has_ideology = ideology:ideology_cwp_paternal_conservative
+	}
+}
+
+# Country scope: a realm of a shared crown (cwp_shared_crown_var) whose monarch is foreign to its people: none of
+# its primary cultures shares a language with the crown country's. There a powerful governing interest group whose
+# leader does not approve the monarchy is enough for the republic laws' ai_will_do (India under Nehru, Ceylon,
+# Pakistan). The settler realms that share the monarch's language (Canada, Australia, New Zealand, South Africa)
+# keep the general rule, so a typical Labour, Liberal or conservative government does not end their crown.
+cwp_ai_has_foreign_shared_crown = {
+	has_law = law_type:law_monarchy
+	has_variable = cwp_shared_crown_var
+	save_temporary_scope_as = cwp_ai_realm
+	var:cwp_shared_crown_var ?= {
+		NOT = {
+			any_primary_culture = { shares_language_trait_with_any_primary_culture = scope:cwp_ai_realm }
 		}
 	}
 }
 
-has_je_conquest_reason = {
-	can_reach_target_country = yes
+# Character scope (an interest group leader): counts for the republic laws in a realm with a foreign shared crown. The
+# leader must also be of the realm's people, not of the crown's: a settler leader of a realm whose people share no language with the crown does not count.
+cwp_ai_against_foreign_shared_crown = {
+	owner ?= {
+		cwp_ai_has_foreign_shared_crown = yes
+		var:cwp_shared_crown_var ?= { save_temporary_scope_as = cwp_ai_crown }
+	}
+	NOT = { cwp_ai_approves_monarchy = yes }
+	culture ?= { NOT = { shares_language_trait_with_any_primary_culture = scope:cwp_ai_crown } }
 }
 
-has_je_subjugation_reason = {
-	can_reach_target_country = yes
+# Country scope (root) with a target country, as in ai_strategies wargoal_scores and secret_goal_scores: both are in
+# the same Cold War camp (cached monthly by cwp_cw_update_camps; subjects follow their top overlord). Used to keep
+# the AI from taking land or subjects off its own side: in observer run AAR 8 Britain won a 1947 play against
+# Belgium (both West) and took Flanders, Belgium's capital, and Belgium's subject Rwanda.
+# Claims (return_state), autonomy, regime change and every other goal stay open inside a camp.
+cwp_ai_same_cold_war_camp = {
+	# Only while the Cold War layer runs: after je_cwp_cold_war ends the camp variables are no longer updated.
+	has_global_variable = cwp_cw_active
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			$TARGET$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			$TARGET$ = { cwp_cw_in_east = yes }
+		}
+	}
 }
 
-has_je_befriend_reason = {
-	can_reach_target_country = yes
-	country_rank <= $TARGET$.country_rank
-}
-
-has_je_protect_reason = {
-	can_reach_target_country = yes
-	country_rank > $TARGET$.country_rank
-}
-
-has_powerful_protectors = {
-	exists = $ACTOR_SCOPE$
-	any_diplomatically_relevant_country = {
-		NOT = { this = $ACTOR_SCOPE$ }
-		NOT = { is_in_same_power_bloc = $ACTOR_SCOPE$ }
-		NOT = { is_subject_of = $ACTOR_SCOPE$ }
+# Country scope (any) with a target country: the target is a recognized country, or a subject whose top overlord is
+# one. Subjugating it, or taking it as a subject from its overlord, would end or redistribute a recognized state's
+# sovereignty, which in the 1946-2046 setting happens through occupation, start data, coups and regime change, not
+# through wars of subjugation. In observer run 77f7142a7 (AAR 9) the USSR took the French zone of Germany from France
+# in a 1947-49 war and opened a war to make Switzerland a dominion in 1986. Mirrors vanilla
+# ai_country_is_valid_colonization_target (00_ai_triggers.txt), which tests the top overlord the same way.
+cwp_ai_recognized_sovereignty = {
+	$TARGET$ = {
 		OR = {
-			country_rank >= $ACTOR_SCOPE$.country_rank
-			army_size >= $ACTOR_SCOPE$.army_size
-		}
-		any_scope_treaty = {
-			binds = root
-			any_scope_article = {
-				OR = {
-					has_type = alliance
-					has_type = defensive_pact
-					has_type = guarantee_independence
-				}
+			AND = {
+				is_subject = no
+				is_country_type = recognized
 			}
+			top_overlord ?= { is_country_type = recognized }
 		}
 	}
 }
 
-target_is_our_or_fellow_subject = {
+# Country scope (root, as in ai_strategies secret_goal_scores) with a target country: root should not hold the
+# dominate secret goal toward the target. True when the target is of recognized sovereignty
+# (cwp_ai_recognized_sovereignty), is not root's own subject, and is not in root's Cold War camp (the camp rule
+# cwp_ai_same_cold_war_camp keeps its own scores; after the Cold War layer ends no camps are shared, so the rule
+# covers every recognized country). Dominate toward one's own subjects (autonomy, loyalty) and toward unrecognized
+# countries and their subjects stays as in vanilla.
+cwp_ai_no_hostile_domination = {
+	cwp_ai_recognized_sovereignty = { TARGET = $TARGET$ }
+	NOT = { $TARGET$ = { is_subject_of = root } }
+	NOT = { cwp_ai_same_cold_war_camp = { TARGET = $TARGET$ } }
+	# A rival playing to win may seek to dominate the player or a subject of the player (ai.md item 26)
+	NOT = { cwp_ai_may_subjugate_player = { TARGET = $TARGET$ } }
+	NOT = { cwp_ai_may_take_player_subject = { TARGET = $TARGET$ } }
+}
+
+# Country scope (root) with a target country: the two are in opposite Cold War camps (ai.md item 26).
+cwp_ai_other_cold_war_camp = {
+	has_global_variable = cwp_cw_active
 	OR = {
-		is_subject_of = root
 		AND = {
-			root = { is_subject = yes }
-			is_subject_of = root.overlord
+			cwp_cw_in_west = yes
+			$TARGET$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			$TARGET$ = { cwp_cw_in_west = yes }
 		}
 	}
-}
-
-ai_can_incorporate_state = {
-	OR = {
-		is_homeland_of_country_cultures = root
-		"years_to_incorporate(root)" <= define:NAI|INCORPORATE_STATE_MAX_YEARS
-	}
-}
-
-ai_will_incorporate_state = {
-	OR = {
-		is_homeland_of_country_cultures = root
-		"years_to_incorporate(root)" <= define:NAI|INCORPORATE_STATE_MAX_YEARS
-	}
-	state_population >= define:NAI|INCORPORATE_STATE_MIN_POPULATION
 }

@@ -65,6 +65,262 @@ ai_strategy_default = {
 	# NOTE: You need to include a description when adding values here so there are correct tooltips, this is different from most of ai strategy data!
 	diplomatic_play_support = {
 		value = 0
+		# CWP AI: don't take sides against a member of one's own bloc. Observer runs: the USA joined
+		# Indonesia against the Netherlands in the January 1946 war, and the Netherlands left the
+		# Western bloc on 1946.1.4 with relations at -55.
+		if = {
+			limit = {
+				is_in_power_bloc = yes
+				scope:enemy_country ?= { is_in_same_power_bloc = root }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_OWN_BLOC"
+				value = -200
+			}
+		}
+		# CWP AI (ai.md item 26): a rival playing to win backs whoever opposes the player
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_RIVAL_PLAYER"
+				value = 50
+			}
+		}
+		# CWP historical motive: Arab-Israeli hostility (ai.md item 26). Backs whoever opposes an unreconciled Jewish state.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_motive_arab_israel_against = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_ARAB_ISRAEL"
+				value = cwp_ai_motive_arab_israel_play_support_scaled
+			}
+		}
+		# CWP historical motive: containment / proletarian internationalism (ai.md item 26). A camp leader backs its
+		# camp against the other camp, but not in a play led by the other camp's leader.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				# Civil wars have their own terms below (ai.md item 27)
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+				scope:enemy_country = {
+					NOR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CAMP_SOLIDARITY"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP clients (ai.md item 28): a camp leader backs a state it aids outside its camp against the other camp
+		# (Suez 1956: Soviet threats for Egypt). Not in civil wars, which have their own terms.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_camp_client = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CLIENT"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP superpower restraint (ai.md item 27): a camp leader does not back a side led by the other camp's
+		# leader, unless it defends its own subject or camp core as the target. In 7 observer runs to 1991 the
+		# USA and USSR fought each other directly in 3, every time through a play over a subject.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_leader = { TARGET = scope:enemy_country }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_leader
+			}
+		}
+		# ...nor against a core member of the other camp, unless the side is its own subject or camp core.
+		else_if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_core = { TARGET = scope:enemy_country }
+				NOT = { cwp_ai_own_camp_core = { TARGET = scope:country } }
+				# A client it aids may be backed against the other camp's core (Suez 1956), not against its leader.
+				NOT = { cwp_ai_camp_client = { TARGET = scope:country } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_core
+			}
+		}
+		# ...and stays out where the other camp's leader already stands on the opposite side, unless it defends its own
+		# subject or camp core as the target (Korea 1950). Not stacked on the first term.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_other_camp_leader = { TARGET = scope:enemy_country } }
+				NOT = { cwp_ai_other_camp_core = { TARGET = scope:enemy_country } }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+				OR = {
+					global_var:cwp_cw_west_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+					global_var:cwp_cw_east_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_engaged
+			}
+		}
+		# CWP proxy wars (ai.md item 27): a camp leader backs a government of its camp against rebels of the other
+		# kind (the West against communist rebels: Greece, Malaya, Vietnam; the East against anti-communist ones:
+		# Hungary, Afghanistan), and any government of its camp against secessionists. Rebels are known by
+		# civil_war_origin_country (cwp_ai_cw_pair). The Chinese civil war is fought between existing countries and
+		# has its own journal entry.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_cw_pair = {
+					GOV = scope:country
+					REB = scope:enemy_country
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { cwp_ai_cw_communist_rebels = yes }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+					}
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_GOVERNMENT"
+				value = cwp_ai_cw_gov_support
+			}
+		}
+		# The East's leader backs communist revolutionaries against a government outside the East (Vietnam, Laos,
+		# Angola). Revolutions only: CWP makes revolutionaries against a recognized government recognized, while
+		# secessionists are unrecognized and carry vanilla's penalty for backing an unrecognized power.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_east_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { cwp_ai_cw_communist_rebels = yes }
+				scope:enemy_country = { NOT = { cwp_cw_in_east = yes } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_EAST"
+				value = cwp_ai_cw_rebel_east
+			}
+		}
+		# The West's leader backs non-communist revolutionaries against a communist government (rarely: Afghanistan,
+		# Nicaragua through proxies; Hungary 1956 no).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_west_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+				scope:enemy_country = { cwp_cw_is_communist_state = yes }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_WEST"
+				value = cwp_ai_cw_rebel_west
+			}
+		}
+		# Aid, then arms, then troops: the camp leader backs a side its camp already supports through the proxy-war
+		# decisions (cwp_afr_decisions.txt; the variables sit on the government).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_east }
+					}
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_east }
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_PROXY_PLEDGE"
+				value = cwp_ai_cw_pledge
+			}
+		}
 	}
 
 	# Added to base neutrality in diplomatic plays
@@ -110,32 +366,69 @@ ai_strategy_default = {
 	# Which institutions should the AI prefer to invest in
 	# Using this value in other strategies will function additively
 	institution_scores = {
-		institution_social_security = {
-			value = -100
+		institution_social_security = { # was -100 (1.13-era), which stripped welfare even from rich, solvent democracies
+			value = 10
+			# but a government running out of credit trims welfare before it defaults (a default resets every institution to 1)
+			if = {
+				limit = { scaled_debt >= 0.4 }
+				add = -60
+			}
+			if = {
+				limit = { scaled_debt >= 0.7 }
+				add = -150
+			}
 		}
 		institution_workplace_safety = {
 			value = 10
 		}
 		institution_schools = {
 			value = 10
+			add = cwp_ai_institution_after_administration
 		}
 		institution_police = {
 			value = 10
 		}
 		institution_health_system = {
 			value = 10
+			add = cwp_ai_institution_after_administration
 		}
 		institution_home_affairs = {
 			value = 10
 		}
 		institution_economic_system = {
 			value = 30
+			add = cwp_ai_institution_after_administration
 		}
 		institution_corporate_affairs = {
 			value = 10
 		}
 		institution_administration = {
+			# Capacity first (institutions thread, 2026-11-19): Administration is the tax capacity that
+			# funds every other institution, so a state that has little of it or is short of bureaucracy
+			# puts it at the top of the list and cuts it last. Political strategies add 100 on top.
+			# Only where another level buys revenue (a state taxes past its capacity) and the budget can
+			# carry it (2026-11-20): a broke, populous state paid ~13k bureaucracy, about 15% of its income
+			# in offices, per level with no tax gain (PRC 1959-61) and kept defaulting.
 			value = 10
+			if = {
+				limit = {
+					cwp_ai_state_affordable = yes
+					cwp_ai_tax_capacity_binds = yes
+				}
+				if = {
+					limit = { institution_investment_level = { institution = institution_administration value < 3 } }
+					add = 300
+				}
+				if = {
+					limit = {
+						OR = {
+							approaching_bureaucracy_shortage = yes
+							bureaucracy < 0
+						}
+					}
+					add = 150
+				}
+			}
 		}
 		institution_judiciary = {
 			value = 10
@@ -144,6 +437,9 @@ ai_strategy_default = {
 			value = 20
 		}
 		institution_voting = {
+			value = 10
+		}
+		institution_lobbying = {
 			value = 10
 		}
 		institution_citizenship = {
@@ -313,7 +609,7 @@ ai_strategy_default = {
 			limit = {
 				OR = {
 					scope:target_state = { owner = root }
-					can_reach_target_state = yes
+					can_reach_target_state_to_conquer = { TARGET_STATE = scope:target_state }
 				}
 			}
 
@@ -321,7 +617,14 @@ ai_strategy_default = {
 				limit = {
 					OR = {
 						scope:target_state = { owner = root }
-						ai_desires_target_state = yes
+						OR = {
+							ai_state_ambition_homeland = yes
+							ai_state_ambition_capital_region = yes
+							ai_state_ambition_split_state = yes
+							ai_state_ambition_border = yes
+							ai_state_ambition_colonial = yes
+							ai_state_ambition_overlord_gift = yes
+						}
 					}
 				}
 
@@ -467,7 +770,7 @@ ai_strategy_default = {
 				if = {
 					limit = {
 						is_diplomatic_play_involved_with = scope:target_country
-						ai_strongly_desires_target_state = no
+						ai_state_has_core_ambition = no
 					}
 					multiply = 0.5
 				}
@@ -658,7 +961,7 @@ ai_strategy_default = {
 			}
 
 			if = {
-				limit = { can_reach_target_state = no }
+				limit = { NOT = { can_reach_target_state_to_coerce = { TARGET_STATE = scope:target_state } } }
 				multiply = 0
 			}
 		}
@@ -678,7 +981,7 @@ ai_strategy_default = {
 			limit = {
 				OR = {
 					scope:target_country = { is_subject_of = root }
-					can_reach_target_country = yes
+					can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
 				}
 			}
 
@@ -987,13 +1290,13 @@ ai_strategy_default = {
 
 		# Braver against pariah countries
 		if = {
-			limit = { scope:target_country.infamy >= infamy_threshold:pariah }
+			limit = { exists = scope:target_country scope:target_country.infamy >= infamy_threshold:pariah }
 			add = 1
 		}
 
 		# Braver against own overlord in general
 		if = {
-			limit = { is_subject_of = scope:target_country }
+			limit = { exists = scope:target_country is_subject_of = scope:target_country }
 			add = 1
 		}
 	}
@@ -1060,60 +1363,219 @@ ai_strategy_default = {
 			add = 1
 		}
 
-		# Neutral Switzerland
+		# CWP AI (ai.md item 26): a rival playing to win is more aggressive toward the player, more so under high
+		# aggression. Recklessness and infamy limits are unchanged: threatening, not suicidal.
 		if = {
-			limit = {
-				exists = c:SWI
-				this = c:SWI
+			limit = { cwp_ai_rival_hostile_to = { TARGET = scope:target_country } }
+			add = 0.5
+			if = {
+				limit = { has_game_rule = high_ai_aggression }
+				add = 0.5
 			}
-			multiply = 0.1
+		}
+
+		# ---- CWP historical motives (docs/agents/areas/ai.md item 26)
+		# Arab-Israeli hostility
+		if = {
+			limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+			add = {
+				value = cwp_ai_motive_arab_israel_aggression
+				multiply = cwp_ai_motive_arab_israel_tension
+			}
+		}
+		# Armed neutrality (was: Switzerland only)
+		if = {
+			limit = { cwp_ai_motive_neutral = yes }
+			multiply = cwp_ai_motive_neutral_aggression
+		}
+		# Pacifist constitution (Article 9)
+		if = {
+			limit = { cwp_ai_motive_pacifist = yes }
+			multiply = 0
 		}
 	}
 
 	# How much construction output should the AI aim for
 	# Using this value in other strategies will function additively
 	wanted_construction_output = {
-		value = 10 # Accounts for the 10 free construction from base modifiers
+		# The free construction from the country_gdp_construction modifier: 2 plus up to 8 more by GDP
+		# (full 10 from 2M GDP). CWP AI: a flat 10 made microstates (Qatar, Maldives, Bahrain) build
+		# construction sectors they could not pay for; in observer runs they sat in default for decades.
+		value = 2
+		add = {
+			value = gdp
+			divide = 2000000
+			multiply = 8
+			max = 8
+		}
 
 		add = {
 			value = investment_pool_income
 			subtract = 7500 # So small nations don't overshoot early on
-			divide = 750 # 1 construction output per this much into the investment pool
+			divide = 2250 # 1 construction output per this much into the investment pool (vanilla 750; x3 with the cost of a point, 2026-12-07)
 			min = 0
 		}
 
+		# CWP AI: spend down an idle pool. The term above only follows the pool's inflow, so a pool that has already
+		# piled up is never drawn down (economy audit 2026-12-03: US pool 3.1B in 1965, 17.9B or 595 weeks of inflow
+		# in 1990). Above 26 weeks of inflow (the MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS define), the
+		# excess asks for enough construction to spend it in 2 years: 1 point per 2250 a week (as above) for 104 weeks.
+		# Gated on the pool itself: the term is linear in the excess and reaches 0 at 26 weeks of inflow, so it
+		# winds down as the pool is spent. Capped at the inflow term above, so the pool-funded target at most
+		# doubles (review: an uncapped US 1965 pool asked ~36k points on top of a ~25k target). Command economies
+		# have no pool, so it is 0 there.
 		add = {
-			value = income
-			divide = 5000 # 1 construction output per this much income
+			value = investment_pool
+			subtract = {
+				value = investment_pool_income
+				min = 0
+				multiply = 26
+			}
 			min = 0
-			max = 200 # Above a certain point more government income isn't going to lead to more AI government construction
+			divide = 234000 # 104 weeks x 2250 per point
+			max = {
+				value = investment_pool_income
+				subtract = 7500
+				divide = 2250
+				min = 0
+			}
 		}
 
+		# Terms paid from the state budget. CWP AI: they read fixed_income, the recurring revenue (taxes, tariffs,
+		# government dividends), the same basis as cwp_revenue_week, not income, which also counts the investment-pool
+		# transfer (econ_bench slot 7; USA 1960 ~8M a week), money the pool terms above already count. Vanilla 1.15.3
+		# reads fixed_income here per the economy audit 2026-12-03; verify against vanilla 1.15.3.
+		# CWP AI: capped by what the budget can run. The divisors below that are sized on the cost of a
+		# point move with it (one rule: every term the budget or the pool pays for is in points at the cost of a
+		# point, so its divisor goes x3 and its flat points /3; only the free 2-10 points at the top cost nothing). They were set at ~2500/week a point
+		# on brick and ~1500 on steel framing, went x0.35 with the vanilla-level PMs (2026-12-02: ~750 /
+		# ~565 / ~545 a point) and x3 with the 3x-vanilla goods per point (2026-12-07: ~2190 brick, ~1640
+		# steel framing, ~1600 prefabricated with wages), so the budget terms claim the same share of income
+		# and GDP as before and buy a third of the points. The pool terms above follow the same rule (pool money pays
+		# the goods, so a pool-funded point costs 3x the inflow it used to: left at 750 the target asked for sectors
+		# the pool could not fund). The free 2-10 points at the top are free construction and stay in points.
+		# When a construction point cost ~2500/week on the default (brick) PM, a state whose income was a fraction of that
+		# (observer runs: Afghanistan, Mongolia, Yemen) used to be told by the population, kickstart and
+		# rank terms that it was "critically" short of construction. It kept building sectors while
+		# in default for decades, spending 5-30x its income. The pool-funded term above is unaffected.
 		add = {
-			value = total_population
-			divide = 2000000 # 1 construction output per this much population
-			max = 100
-		}
+			value = 0
 
-		# Kickstart private investors If above this population value
-		if = {
-			limit = { total_population >= 2000000 }
-			add = 10
-		}
+			add = {
+				value = fixed_income
+				divide = 15000 # 1 construction output per this much income (vanilla 5000; x3 with the cost of a point)
+				min = 0
+				max = 67 # vanilla 200, /3: Above a certain point more government income isn't going to lead to more AI government construction
+			}
 
-		# Add a baseline for high rank
-		if = {
-			limit = { country_rank >= rank_value:great_power }
-			add = 75
-		}
-		else_if = {
-			limit = {
-				OR = {
-					country_rank >= rank_value:major_power
-					country_rank >= rank_value:unrecognized_major_power
+			# CWP: budgets are ~100x vanilla's, so the cap above binds from 1M a week, which every
+			# major power passes in 1946. Above that, keep growing at about a fifth of income
+			# (sized when a point cost ~2500-3000 a week; rescaled with the cost per point as above). Without this, a command economy with no
+			# investment pool (USSR 1960: 194M idle cash, income 16% above spending) met its target
+			# and stopped growing its construction sector.
+			add = {
+				value = fixed_income
+				divide = 13125 # 12500 x0.35 x3 (cost per point)
+				subtract = 76 # starts at 1M a week, as before
+				min = 0
+			}
+
+			# CWP AI: a command economy has no private investors to put a surplus to work; idle treasury
+			# money is its investment fund (USSR 1949-60 sat on ~3x its reserve limit with income ~20%
+			# over spending). Ramp from nothing at 0.8 of the limit to income/16000 at 1.5x, so the target
+			# only grows on money that is truly idle (above the limit it decays) and fades well before the
+			# treasury runs low (review: income/8000 from 0.5x outran the surplus). Market economies are
+			# left out: there an all-country version lowered GDP in a 1946-60 test.
+			if = {
+				limit = { has_law_or_variant = law_type:law_command_economy }
+				add = {
+					value = scaled_gold_reserves
+					subtract = 0.8
+					divide = 0.7
+					min = 0
+					max = 1
+					multiply = {
+						value = fixed_income
+						divide = 16800 # 16000 x0.35 x3 (cost per point)
+					}
 				}
 			}
-			add = 50
+
+			add = {
+				value = total_population
+				divide = 6000000 # 1 construction output per this much population (vanilla 2M; x3 with the cost of a point)
+				max = 33 # vanilla 100, /3
+			}
+
+			# Kickstart private investors If above this population value
+			if = {
+				limit = { total_population >= 2000000 }
+				add = 3 # vanilla 10, /3 with the cost of a point
+			}
+
+			# Add a baseline for high rank
+			if = {
+				limit = { country_rank >= rank_value:great_power }
+				add = 25 # vanilla 75, /3 with the cost of a point
+			}
+			else_if = {
+				limit = {
+					OR = {
+						country_rank >= rank_value:major_power
+						country_rank >= rank_value:unrecognized_major_power
+					}
+				}
+				add = 17 # vanilla 50, /3 with the cost of a point
+			}
+
+			max = {
+				value = fixed_income
+				divide = 2625 # 2500 x0.35 x3 (cost per point)
+			}
+			# CWP AI: and by GDP. The income terms above reach their caps in every mid-size CWP economy, so
+			# the target ignored how much building the country actually does. In the 1946 start rebuild
+			# (history/start-situation runs) Italy went from 46 to 433 sector levels by 1952, borrowed 40M and
+			# then left most of the capacity idle. In CWP2 1952 (0345d8eb1) construction goods alone ran at
+			# 15-41% of GDP in ITA, FRA, JAP, POL and TUR, and 11% in the USA. A point cost ~2k a week in goods
+			# on the 1946 PMs (brick, steel frame) when this was set, so GDP/1.5M held budget-funded construction near 7% of GDP
+			# (x1.25 under the development strategies below). Command economies build all their own industry
+			# and the USSR invested a quarter of its GDP: GDP/400k, which does not bind for the USSR.
+			# The pool-funded term above is not capped: private demand is real demand.
+			if = {
+				limit = { has_law_or_variant = law_type:law_command_economy }
+				max = {
+					value = gdp
+					divide = 420000 # 400000 x0.35 x3 (cost per point)
+				}
+			}
+			else = {
+				max = {
+					value = gdp
+					divide = 1575000 # 1500000 x0.35 x3 (cost per point; same share of GDP)
+				}
+			}
+			# CWP AI: a country playing to win against a player builds more from the budget (ai.md item 26); the
+			# affordability cap below and the debt multipliers after this block still apply
+			if = {
+				limit = { has_variable = cwp_ai_ptw }
+				multiply = 1.15
+			}
+			# In default or borrowing past a quarter of the credit limit, the budget terms may claim about a
+			# quarter of income, not all of it (institutions thread, 2026-11-20): the PRC spent 0.9-1.2x its
+			# income on construction sectors while in debt and defaulted five times by 1962.
+			if = {
+				limit = { cwp_ai_state_affordable = no }
+				max = {
+					value = fixed_income
+					divide = 10500 # 10000 x0.35 x3 (cost per point)
+				}
+			}
+			# CWP historical motive: a patrimonial elite builds less from the budget (ai.md item 26)
+			if = {
+				limit = { cwp_ai_motive_patrimonial = yes }
+				multiply = cwp_ai_motive_patrimonial_construction
+			}
+			min = 0
 		}
 
 		# If pursuing a focused industrial or extractive development strategy
@@ -1130,10 +1592,32 @@ ai_strategy_default = {
 					has_strategy = ai_strategy_superpower_industrial_complex
 					has_strategy = ai_strategy_maintain_hegemony
 				}
+				NOT = { cwp_ai_motive_patrimonial = yes } # CWP historical motive (ai.md item 26)
 			}
 			multiply = 1.25
 		}
-		min = 10
+		# CWP AI: a state going into debt builds less. With private ownership (d457b9b30) GDP and the
+		# investment pool grew faster than tax revenue; the pool-funded term kept rising while revenue did
+		# not, and Norway, New Zealand and Egypt defaulted in 3 of 3 runs (Norway's construction spending
+		# 46k -> 91k a week on unchanged ~96k income, 1947-50). The target shrinks smoothly with debt
+		# (x0.85 at 10% of the ceiling, x0.55 at 30%, x0.25 from 50%) and is x0.25 in default. Continuous
+		# rather than stepped, so a state paying down debt doesn't see its target jump back (review).
+		if = {
+			limit = { in_default = yes }
+			multiply = 0.25
+		}
+		else = {
+			multiply = {
+				value = 1
+				subtract = {
+					value = scaled_debt
+					multiply = 1.5
+				}
+				min = 0.25
+				max = 1
+			}
+		}
+		min = 2
 	}
 
 	# How many levels of barracks should the AI have
@@ -1152,6 +1636,245 @@ ai_strategy_default = {
 		# Using this value in other strategies will function additively
 	}
 
+	# ---- Navy AI (Victoria 3 1.15 keys, adapted to the CWP fleet) ----
+	# Without these blocks the AI never builds or organises warships (1946-56 observer run: zero ships worldwide).
+	# The weights below are the share of the fleet the AI aims for in each ai_ship_category (common/ai_ship_categories).
+	# The CWP has no naval doctrine laws, so vanilla's law branches are left out; the shares shift with CWP technology instead.
+	ai_ship_category_weights = {
+		ai_ship_category_battle_line = { # Battleships and battlecruisers: still in service in 1946, giving way to carriers
+			value = 15
+			if = {
+				limit = { has_technology_researched = naval_aviation }
+				subtract = 10
+			}
+		}
+		ai_ship_category_coastal_defense = { # No CWP ship type uses this category
+			value = 0
+		}
+		ai_ship_category_screens = { # Cruisers, destroyers, frigates and corvettes: the bulk of every Cold War navy
+			value = 45
+		}
+		ai_ship_category_torpedo_craft = { # No CWP ship type uses this category
+			value = 0
+		}
+		ai_ship_category_submarines = {
+			value = 10
+			if = {
+				limit = { has_technology_researched = submarines }
+				add = 10
+			}
+		}
+		ai_ship_category_carriers = {
+			value = 5
+			if = {
+				limit = { has_technology_researched = naval_aviation }
+				add = 10
+			}
+			if = { # Only the largest navies field carrier groups at scale
+				limit = { country_rank >= rank_value:great_power }
+				add = 5
+			}
+		}
+		ai_ship_category_transports = {
+			value = 10
+		}
+	}
+
+	# A fleet composition is a role a fleet can take: what it is made of and which missions it pursues.
+	fleet_compositions = {
+		main_battle_fleet = { # The main fleet, built around capital ships or carriers
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 100.0
+				ai_ship_category_screens = 100.0
+				ai_ship_category_carriers = 100.0
+				ai_ship_category_transports = 100.0
+			}
+			mission_type_weights = {
+				intercept = 1.0
+				project_power = 0.0
+				blockade = 1.0
+				raid_supply = 0.0
+				protect_supply = 0.0
+				port_bombardment = 1.0
+				piracy = 0.0
+				privateer = 0.0
+				hunt_pirates = 0.0
+			}
+			min_ships_wanted = 30 # This is a soft limit
+			num_fleets_wanted = {
+				value = 1
+			}
+			potential = {
+				any_scope_ship = {
+					OR = {
+						is_ai_ship_category = ai_ship_category_battle_line
+						is_ai_ship_category = ai_ship_category_carriers
+					}
+				}
+			}
+		}
+		secondary_fleet = { # A second battle fleet for large navies so they can cover more of the world
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 50.0
+				ai_ship_category_screens = 50.0
+				ai_ship_category_carriers = 50.0
+				ai_ship_category_transports = 50.0
+			}
+			mission_type_weights = {
+				intercept = 0.5
+				project_power = 0.0
+				blockade = 0.25
+				raid_supply = 0.5
+				protect_supply = 1.0
+				port_bombardment = 0.25
+				piracy = 0.0
+				privateer = 0.0
+				hunt_pirates = 1.0
+			}
+			min_ships_wanted = 10 # This is a soft limit
+			num_fleets_wanted = { # Only with a large navy
+				value = navy_size_adjusted_by_tech
+				divide = 100
+				max = 1
+			}
+		}
+		light_ship_fleet = { # Escort and patrol squadrons that project power and guard trade
+			ai_ship_category_weights = {
+				ai_ship_category_screens = 30.0
+			}
+			mission_type_weights = {
+				intercept = 0.0
+				project_power = 1.0
+				blockade = 0.0
+				raid_supply = 1.0
+				protect_supply = 0.25
+				port_bombardment = 0.0
+				piracy = 1.0
+				privateer = 1.0
+				hunt_pirates = 1.0
+			}
+			min_ships_wanted = 5 # This is a soft limit
+			num_fleets_wanted = {
+				value = navy_size_adjusted_by_tech
+				divide = 30
+				max = 5
+			}
+		}
+		submarine_raiding_fleet = { # All-submarine fleets that raid enemy supply
+			ai_ship_category_weights = {
+				ai_ship_category_submarines = 100.0
+			}
+			mission_type_weights = {
+				raid_supply = 1.0
+			}
+			min_ships_wanted = 8 # This is a soft limit
+			num_fleets_wanted = { # About 10 submarines per fleet, splitting only once every fleet would have at least 6
+				value = ai_num_submarines
+				divide = 10
+				ceiling = yes
+				max = {
+					value = ai_num_submarines
+					divide = 6
+					floor = yes
+				}
+				min = 1
+				max = 8
+			}
+			potential = {
+				any_scope_ship = {
+					is_ai_ship_category = ai_ship_category_submarines
+				}
+			}
+		}
+	}
+
+	max_ship_design_complexity = {
+		value = 10
+		add = { # +3 to -3
+			value = country_rank
+			subtract = 4
+		}
+	}
+
+	ship_construction_output_multiplier = {
+		value = 10
+	}
+
+	wanted_num_supply_ships = {
+		value = wanted_navy_size_script_value
+		multiply = 20 # Straight multiplier on navy size
+	}
+
+	target_marine_formation_size = {
+		value = 10
+		add = {
+			value = total_marine_capacity
+			divide = 5
+			max = 5
+		}
+	}
+
+	wanted_naval_fortification_levels = {
+		value = 0
+		if = {
+			limit = {
+				state_population >= 50000
+			}
+			if = {
+				limit = {
+					has_building = building_port
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					has_building = building_shipyard
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					NOT = { any_neighbouring_state = {} } # Is this a one-state island?
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					is_capital = yes
+				}
+				add = 2
+			}
+		}
+		if = {
+			limit = {
+				is_world_market_hub = yes
+			}
+			add = 2
+		}
+		if = {
+			limit = {
+				any_scope_strait = {} # Is there a strait linked to this state?
+			}
+			add = 2
+		}
+		# CWP AI: a subject other than a dominion (colony, protectorate, puppet, occupation zone) leaves
+		# coastal defence to its overlord in peacetime. In the 1946 start audit (observer 0345d8eb1,
+		# 1946.10) colonies with no navy, such as the Belgian Congo and French Chad, had naval fortifications
+		# queued that their budgets paid for. Dominions (Canada, Australia, South Africa) kept their own.
+		if = {
+			limit = {
+				owner ?= {
+					is_subject = yes
+					NOT = { is_subject_type = subject_type_dominion }
+					is_at_war = no
+				}
+			}
+			multiply = 0
+		}
+		max = 5
+	}
+	# ---- end Navy AI ----
+
 	# Set the weights for combat unit groups, this determines the ratio that the AI aims to have of each, and thus what unit types it adds to formations
 	# Using this value in other strategies will function additively
 	# root = country
@@ -1161,8 +1884,28 @@ ai_strategy_default = {
 			value = 100
 		}
 
-		combat_unit_group_fire_support = {
+		# Armor: industrial economies field armored and mechanized brigades; infantry armies do not
+		combat_unit_group_armor = {
 			value = 0
+			if = {
+				limit = { has_technology_researched = armored_warfare }
+				if = {
+					limit = { gdp_per_capita_ranking <= 20 }
+					add = 25
+				}
+				else_if = {
+					limit = { gdp_per_capita_ranking <= 50 }
+					add = 10
+				}
+				if = {
+					limit = { has_law_or_variant = law_type:law_mass_conscription }
+					add = 10
+				}
+			}
+		}
+
+		combat_unit_group_fire_support = {
+			value = 15 # Towed artillery (wartime_artillery) is available from the start
 
 			if = {
 				limit = { has_technology_researched = mobile_warfare }
@@ -1405,6 +2148,8 @@ ai_strategy_default = {
 					limit = {
 						country_rank < rank_value:major_power
 						NOT = { is_adjacent_to_country = scope:target_country }
+						# CWP AI: except toward the leader of their own bloc, their protector
+						NOT = { cwp_ai_target_leads_my_bloc = yes }
 					}
 					add = 1000
 				}
@@ -1445,6 +2190,14 @@ ai_strategy_default = {
 				if = {
 					limit = { has_je_befriend_reason = { TARGET = scope:target_country } }
 					add = 10000
+				}
+
+				# CWP AI: a bloc member courts the bloc leader that protects it. In observer runs Western
+				# Europe's minor states scored "none" toward the USA (far away), turned cautious or
+				# antagonistic, and the Western bloc lost all but Norway by March 1946.
+				if = {
+					limit = { cwp_ai_target_leads_my_bloc = yes }
+					add = 200	# with the same-bloc x1.5 below, befriend outscores 'none' about 7 to 1
 				}
 
 				multiply = {
@@ -1823,6 +2576,20 @@ ai_strategy_default = {
 					limit = { is_in_same_power_bloc = scope:target_country }
 					multiply = 2.5
 				}
+
+				# CWP historical motive: containment / proletarian internationalism (ai.md item 26)
+				if = {
+					limit = {
+						cwp_ai_motive_camp_leader = yes
+						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					}
+					multiply = cwp_ai_motive_camp_protect
+				}
+				# CWP clients (ai.md item 28): a camp leader also protects the states it aids outside its camp.
+				if = {
+					limit = { cwp_ai_camp_client = { TARGET = scope:target_country } }
+					multiply = cwp_ai_motive_camp_protect
+				}
 			}
 		}
 		antagonize = {
@@ -1858,7 +2625,7 @@ ai_strategy_default = {
 
 				if = {
 					limit = {
-						can_reach_target_country = yes
+						can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:target_country }
 						NOT = { is_subject_of = scope:target_country }
 					}
 					add = 50
@@ -1963,12 +2730,22 @@ ai_strategy_default = {
 					limit = { country_is_power_struggle_rival = { TARGET = scope:target_country } }
 					multiply = 2
 				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_antagonize
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
+				}
 			}
 		}
 		conquer = {
 			trigger = {
-				can_reach_target_country = yes
+				can_reach_target_country_to_conquer = { TARGET_COUNTRY = scope:target_country }
 				NOT = { is_subject_of = scope:target_country }
+				NOT = { cwp_ai_motive_pacifist = yes } # CWP historical motive: pacifist constitution (ai.md item 26)
 
 				# Countries scripted to have a friendly pact or same power bloc shouldn't start with hostile goals
 				NAND = {
@@ -2026,6 +2803,13 @@ ai_strategy_default = {
 				if = {
 					limit = { scope:target_country = { any_scope_state = { root = { has_claim = prev } } } }
 					add = 200
+				}
+
+				# CWP AI (ai.md item 27): reabsorb a breakaway de facto state on our border (cwp_ai_reabsorbable_state).
+				# In 7 runs to 1991 Tibet and East Turkestan survived every time (Chinese rule 1950-51 in history).
+				if = {
+					limit = { scope:target_country = { cwp_ai_reabsorbable_country = yes } }
+					add = cwp_ai_reabsorb_conquer
 				}
 
 				#if = {
@@ -2133,6 +2917,30 @@ ai_strategy_default = {
 					limit = { is_in_same_power_bloc = scope:target_country }
 					multiply = 0.25
 				}
+
+				# CWP AI: no conquest goal toward a country in the same Cold War camp (cwp_ai_same_cold_war_camp;
+				# AAR 8: Britain took Belgium's capital and Rwanda in 1947). Rivalry inside a camp goes through
+				# claims, antagonism and regime change instead.
+				if = {
+					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+					multiply = 0
+				}
+
+				# CWP superpower restraint (ai.md item 27): no conquest goal toward the other superpower, its subjects
+				# or its camp core.
+				if = {
+					limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+					multiply = 0
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_conquer
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
+				}
 			}
 		}
 		dominate = {
@@ -2146,7 +2954,7 @@ ai_strategy_default = {
 					}
 				}
 
-				can_reach_target_country = yes
+				can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
 				
 				NOT = { is_subject_of = scope:target_country }
 
@@ -2165,6 +2973,17 @@ ai_strategy_default = {
 						is_in_same_power_bloc = scope:target_country
 						has_friendly_diplomatic_pact = { TARGET = scope:target_country }
 					}
+				}
+
+				# CWP AI: no dominate goal toward a recognized country (or a recognized country's subject) outside
+				# root's Cold War camp, unless it is root's own subject (cwp_ai_no_hostile_domination; AAR 9).
+				# The strategies that add to this score repeat the check (02_diplomatic_strategies.txt).
+				NOT = { cwp_ai_no_hostile_domination = { TARGET = scope:target_country } }
+
+				# CWP historical motive: a pacifist constitution seeks no domination beyond its own subjects (ai.md item 26)
+				OR = {
+					NOT = { cwp_ai_motive_pacifist = yes }
+					scope:target_country = { is_subject_of = root }
 				}
 			}
 			score = {
@@ -2207,7 +3026,7 @@ ai_strategy_default = {
 
 				if = {
 					limit = {
-						can_reach_target_country = yes
+						can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
 						country_rank > scope:target_country.country_rank
 						scope:target_country.country_rank < rank_value:major_power
 						scope:target_country = { NOT = { is_subject_of = root }	}
@@ -2362,6 +3181,12 @@ ai_strategy_default = {
 					limit = { country_is_in_different_power_bloc = { TARGET = scope:target_country } }
 					multiply = 1.5
 				}
+
+				# CWP AI: see the trigger above (cwp_ai_no_hostile_domination; AAR 9).
+				if = {
+					limit = { cwp_ai_no_hostile_domination = { TARGET = scope:target_country } }
+					multiply = 0
+				}
 			}
 		}
 	}
@@ -2427,6 +3252,47 @@ ai_strategy_default = {
 				add = scope:target_state.ai_state_value:root
 			}
 
+			# CWP AI: no conquests of land that isn't a homeland of one of our primary cultures (claimed states go
+			# through return_state, which conquer_state excludes, so claims are untouched). Colonial land grabs
+			# ended with the UN Charter; in observer run 1267efe20 (AAR 5) Britain took Yunnan from the ROC in 1950
+			# through a conquest play the ROC conceded mid-civil-war, and held it (16-28M people) to 1991.
+			# (If the engine keys these scores by war-goal kind, the CCW's liberation goal shares this block;
+			# Chinese states are Han homelands for both sides, so it is unaffected.)
+			if = {
+				limit = {
+					scope:target_state ?= {
+						NOT = { is_homeland_of_country_cultures = root }
+					}
+					# A rival playing to win under high aggression may conquer the player's states (ai.md item 26)
+					NOT = { cwp_ai_may_conquer_player = { TARGET = scope:target_state.owner } }
+					# A breakaway de facto state on our border may be reabsorbed (ai.md item 27)
+					NOT = { scope:target_state ?= { cwp_ai_reabsorbable_state = yes } }
+				}
+				multiply = 0
+			}
+			else_if = {
+				limit = {
+					scope:target_state ?= {
+						NOT = { is_homeland_of_country_cultures = root }
+						cwp_ai_reabsorbable_state = yes
+					}
+				}
+				multiply = cwp_ai_reabsorb_factor
+			}
+
+			# CWP superpower restraint (ai.md item 27): no state conquests from the other superpower, its subjects or
+			# its camp core (in 3 of 7 runs to 1991 such plays became direct US-Soviet wars).
+			if = {
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+				multiply = 0
+			}
+
+			# CWP AI: no state conquests against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			if = {
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
+			}
+
 			min = 0
 			max = 100
 		}
@@ -2469,11 +3335,29 @@ ai_strategy_default = {
 				add = scope:target_country.ai_subject_value:root
 			}
 
+			# CWP AI: no subject transfers against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			if = {
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
+			}
+
+			# CWP AI: no subject transfers of a recognized country or of a recognized country's subject, in any camp
+			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
+			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
+			if = {
+				limit = {
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may take the player's subjects (ai.md item 26)
+					NOT = { cwp_ai_may_take_player_subject = { TARGET = scope:target_country } }
+				}
+				multiply = 0
+			}
+
 			min = 0
 			max = 100
 		}
 
-		make_protectorate = {
+		make_subject = {
 			if = {
 				limit = {
 					has_secret_goal = {
@@ -2484,19 +3368,22 @@ ai_strategy_default = {
 				add = scope:target_country.ai_subject_value:root
 			}
 
-			min = 0
-			max = 100
-		}
+			# CWP AI: no subjugation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			if = {
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
+			}
 
-		make_tributary = {
+			# CWP AI: no subjugation of a recognized country or of a recognized country's subject, in any camp
+			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
+			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
 				limit = {
-					has_secret_goal = {
-						who = scope:target_country
-						secret_goal = dominate
-					}
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may subjugate the player (ai.md item 26)
+					NOT = { cwp_ai_may_subjugate_player = { TARGET = scope:target_country } }
 				}
-				add = scope:target_country.ai_subject_value:root
+				multiply = 0
 			}
 
 			min = 0
@@ -2580,6 +3467,13 @@ ai_strategy_default = {
 				}
 				add = 100
 			}
+
+			# CWP superpower restraint (ai.md item 27): no regime change against the other superpower, its subjects or its
+			# camp core (a play against a Soviet satellite is a play against the USSR).
+			if = {
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+				multiply = 0
+			}
 		}
 
 		force_nationalization = {
@@ -2629,7 +3523,7 @@ ai_strategy_default = {
 							type = embargo
 						}
 					}
-					can_reach_target_country = yes
+					can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:target_country }
 				}
 				add = 50
 			}
@@ -2707,6 +3601,26 @@ ai_strategy_default = {
 		annex_country = {
 			value = 0
 
+			# CWP: the revisionist half of a divided nation (dp_cwp_tmpl_reunification, war goal
+			# cwp_tmpl_reunify_country, kind annex_country; wargoal_scores are keyed by kind). Eager at crisis
+			# tension (75), more so at 90; far less eager against a much stronger other half.
+			if = {
+				limit = {
+					cwp_tmpl_dn_is_revisionist = yes
+					cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+					root.var:cwp_tmpl_dn_other ?= scope:target_country
+				}
+				add = 100
+				if = {
+					limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 90 } }
+					add = 50
+				}
+				if = {
+					limit = { scope:target_country = { army_power_projection > root.army_power_projection } }
+					multiply = 0.3
+				}
+			}
+
 			if = {
 				limit = {
 					OR = {
@@ -2748,6 +3662,16 @@ ai_strategy_default = {
 				multiply = 0.0
 			}
 
+			# CWP AI: no annexation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8),
+			# except the other half of a divided nation that this half's reunification play targets.
+			if = {
+				limit = {
+					cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					NOT = { root.var:cwp_tmpl_dn_other ?= scope:target_country }
+				}
+				multiply = 0
+			}
+
 			min = 0
 			max = 200
 		}
@@ -2768,6 +3692,47 @@ ai_strategy_default = {
 			if = {
 				limit = { has_strategic_adjacency = scope:target_country }
 				multiply = 1.5
+			}
+
+			# Major pan-national unions (docs/agents/areas/major-unions.md): only the lead of the awake union wages its
+			# unification war (backstop to the engine's sole-candidate rule), and it prefers peaceful accession of the
+			# states that rallied.
+			if = {
+				limit = {
+					scope:target_country = {
+						OR = {
+							cwp_union_sphere_culture_PTG = yes
+							cwp_union_sphere_culture_ARA = yes
+							cwp_union_sphere_culture_WAU = yes
+							cwp_union_sphere_culture_EAU = yes
+						}
+					}
+					NOR = {
+						AND = {
+							has_variable = cwp_union_lead_PTG
+							scope:target_country = { cwp_union_sphere_culture_PTG = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_ARA
+							scope:target_country = { cwp_union_sphere_culture_ARA = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_WAU
+							scope:target_country = { cwp_union_sphere_culture_WAU = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_EAU
+							scope:target_country = { cwp_union_sphere_culture_EAU = yes }
+						}
+					}
+				}
+				multiply = 0
+			}
+			if = {
+				limit = {
+					scope:target_country = { cwp_union_awake_stance = { STANCE = 1 } }
+				}
+				multiply = 0.5
 			}
 
 			if = {
@@ -2818,6 +3783,16 @@ ai_strategy_default = {
 				add = 1
 				min = 0.5
 				max = 2.0
+			}
+
+			# CWP superpower restraint (ai.md item 27): no play to free a subject of the other camp's leader.
+			if = {
+				limit = {
+					cwp_ai_motive_superpower_restraint = yes
+					scope:target_country = { is_subject = yes }
+					cwp_ai_other_camp_leader = { TARGET = scope:target_country.top_overlord }
+				}
+				multiply = 0
 			}
 
 			min = 0
@@ -2893,6 +3868,504 @@ ai_strategy_default = {
 	}
 
 	# Trigger for whether this strategy can be randomly allocated to a country
+	# ---- Victoria 3 1.15 keys missing from the 1.13-era CWP copy (taken from vanilla 1.15, Victorian journal-entry,
+	# variable and tag-specific branches removed). Navy keys live in the navy section above. ----
+	economic_vs_government_spending_balance = {
+		value = 0.0
+	}
+
+	interest_group_government_weight = {
+		value = 0
+	}
+
+	max_active_stances = {
+		value = 1
+
+		add = {
+			value = country_rank
+			divide = 2
+		}
+
+		add = {
+			value = navy_size
+			divide = 25
+		}
+
+		if = {
+			limit = {
+				has_strategy = ai_strategy_armed_isolationism
+			}
+			multiply = 0.5
+		}
+
+		min = 1
+		max = 10
+	}
+
+	negotiation_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				scope:interest_group ?= {
+					amenability_level != 4
+				}
+			}
+			value = scope:amenability
+
+			add = scope:stall_chance
+
+			if = {
+				limit = {
+					ai_has_reasons_to_not_oppose_law = yes
+				}
+				multiply = 2
+			}
+
+			subtract = {
+				value = scope:advance_chance
+				multiply = 2
+			}
+		}
+
+		max = 1
+	}
+
+	strategic_region_scores = {
+		value = 0
+
+		# Base Value
+		add = {
+			value = 100
+
+			add = {
+				scope:region = {
+					add = gdp
+				}
+				divide = 40000
+				max = 50
+			}
+
+			every_rival_country = {
+				limit = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:region
+						value >= 1
+					}
+				}
+				add = 25
+			}
+
+			scope:region = {
+				every_scope_state = {
+					limit = {
+						is_homeland_of_country_cultures = root
+					}
+					add = 10
+				}
+			}
+		}
+
+		# We care about the things happening at home
+		if = {
+			limit = {
+				any_scope_state = {
+					region = scope:region
+				}
+			}
+			add = 50
+
+			if = {
+				limit = {
+					scope:region = {
+						any_scope_state = {
+							owner = root
+							is_incorporated = yes
+						}
+					}
+				}
+				add = 50
+			}
+
+			if = {
+				limit = {
+					scope:region = capital.region
+				}
+				add = 100
+			}
+		}
+
+		# Certain Great Powers care about Egyptian-Ottoman conflict in the early game
+
+		# Britain is participating in the Caucasian War in a certain capacity early game.
+
+		# Annexation of Hawaii
+
+		# Sakoku
+
+		# Scramble for Africa
+
+		# Great Powers always care about Europe somehwat
+
+		# Europeans generally dont have any business in the Americas
+		if = {
+			limit = {
+				scope:region = sr:region_southern_europe
+			}
+			if = {
+				limit = {
+					is_in_geographic_region = geographic_region_europe
+					country_rank >= rank_value:great_power
+				}
+				add = 100
+			}
+		}
+		if = {
+			limit = {
+				scope:region = sr:region_northern_europe
+			}
+			if = { # Prussia should have an interest in Scandinavia
+				limit = {
+					wants_to_solve_schleswig_holstein = yes
+				}
+				add = 250
+			}
+		}
+
+		# Europeans in China
+
+		# Monroe Doctrine
+
+		# Conquest of Algeria
+
+		# CWP proxy wars (ai.md item 27): a camp leader projects power into a region with a civil war under way.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				scope:region = {
+					any_scope_country = {
+						OR = {
+							is_revolutionary = yes
+							is_secessionist = yes
+						}
+					}
+				}
+			}
+			add = cwp_ai_cw_region_interest
+		}
+
+		# Ensure we maintain interests in colonies
+		if = {
+			limit = {
+				scope:region = {
+					any_scope_state = {
+						is_under_colonization = yes
+						owner = root
+					}
+				}
+			}
+			add = 1000
+		}
+	}
+
+	strategic_region_stance_type_scores = {
+		stance_conquer_region = {
+			value = 0
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_protect_region = {
+			value = 0
+
+			if = {
+				limit = {
+					scope:target_region = {
+						any_scope_country = {
+							NOT = {
+								this = root
+							}
+						}
+					}
+				}
+				add = {
+					desc = "AI_REGION_STANCE_BASE_VALUE"
+					value = 100
+				}
+
+				if = {
+					limit = {
+						scope:target_region = {
+							this = root.capital.region
+						}
+					}
+					add = {
+						desc = "AI_REGION_STANCE_CAPITAL_REGION"
+						value = 100
+					}
+				}
+			}
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_colonize_region = {
+			value = 0
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_none = {
+			value = 0
+
+			add = {
+				desc = "AI_REGION_STANCE_BASE_VALUE"
+				value = 100
+				subtract = scope:region_score
+				min = 1
+			}
+		}
+	}
+
+	strait_scores = {
+		status_scores = {
+			open = {
+				value = 1 # Options scoring exactly 0 are skipped, so keep opening up available
+			}
+
+			no_military = {
+				value = 10
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "military_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+			}
+
+			closed = {
+				value = 0
+
+				if = { # Close canals to enemy trade
+					limit = {
+						scope:strait = {
+							OR = {
+								type = strait_type:canal_panama
+								type = strait_type:canal_suez
+							}
+						}
+					}
+
+					add = 100
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+			}
+		}
+
+		permissions_scores = {
+			all = {
+				value = 0
+			}
+
+			no_enemies = {
+				value = 10
+			}
+
+			only_allies = {
+				value = 0
+
+				subtract = { # Fallout with the non-allies this would shut out
+					value = {
+						scope:strait = {
+							add = "only_allies_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+
+				if = { # Don't close off gibraltar
+					limit = {
+						scope:strait = {
+							type = strait_type:strait_gibraltar
+						}
+					}
+
+					multiply = 0
+				}
+			}
+
+			only_controller = {
+				value = 0
+			}
+		}
+
+		toll_rate_scores = {
+			no_tolls = {
+				value = 1 # Options scoring exactly 0 are skipped, so keep dropping tolls available
+			}
+
+			low_tolls = {
+				value = 10
+
+				if = {
+					limit = {
+						scope:is_sole_controller = yes
+						OR = {
+							has_strategy = ai_strategy_maintain_power_balance
+							has_strategy = ai_strategy_anti_imperialism
+						}
+					}
+
+					add = 20
+				}
+
+				add = { # The income the tolls would bring
+					value = scope:toll_income_per_percent
+					multiply = define:NEconomy|TOLL_RATE_LOW_TOLLS
+					multiply = 100 # The toll rate defines are fractions, the income is per percent
+					multiply = ai_strait_toll_income_weight
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "trade_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+					multiply = define:NEconomy|TOLL_RATE_LOW_TOLLS # The share of their crossing trade the tolls would take
+					divide = 2
+					if = {
+						limit = {
+							scope:is_sole_controller = yes
+						}
+						multiply = define:NEconomy|TOLL_RATE_MULTIPLIER_FULL_CONTROL
+					}
+				}
+				min = 0
+			}
+
+			medium_tolls = {
+				value = 0
+
+				if = { # Can charge higher tolls if we control both sides
+					limit = {
+						scope:is_sole_controller = yes
+					}
+
+					add = 20
+				}
+
+				if = { # Don't extort in gibraltar
+					limit = {
+						scope:strait = {
+							type = strait_type:strait_gibraltar
+						}
+					}
+
+					multiply = 0.5
+				}
+				else_if = { # Make some money on your canals
+					limit = {
+						scope:strait = {
+							OR = {
+								type = strait_type:canal_panama
+								type = strait_type:canal_suez
+							}
+						}
+					}
+
+					add = 100
+				}
+
+				add = { # The income the tolls would bring
+					value = scope:toll_income_per_percent
+					multiply = define:NEconomy|TOLL_RATE_MEDIUM_TOLLS
+					multiply = 100 # The toll rate defines are fractions, the income is per percent
+					multiply = ai_strait_toll_income_weight
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "trade_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+					multiply = define:NEconomy|TOLL_RATE_MEDIUM_TOLLS # The share of their crossing trade the tolls would take
+					if = {
+						limit = {
+							scope:is_sole_controller = yes
+						}
+						multiply = define:NEconomy|TOLL_RATE_MULTIPLIER_FULL_CONTROL
+					}
+				}
+				min = 0
+			}
+
+			high_tolls = {
+				value = 0
+			}
+		}
+	}
+
+	liberate_country_scores = {
+		# Vanilla's entries (Holstein, Bulgaria) depend on Victorian journal entries; none for the CWP yet.
+	}
+
+	will_incorporate_state = {
+		trigger_if = { # Colonies have a different behaviour
+			limit = {
+				country_is_colonial_or_company = yes
+			}
+			scope:target_state = { ai_colony_will_incorporate_state = yes }
+		}
+		trigger_else = { # Default behaviour
+			scope:target_state = { ai_will_incorporate_state = yes }
+		}
+	}
+
 	possible = {
 		always = no
 	}

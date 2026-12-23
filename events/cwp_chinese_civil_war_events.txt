@@ -1,0 +1,866 @@
+﻿# Cold War Project: events for je_cwp_chinese_civil_war (docs/agents/areas/chinese-civil-war.md)
+namespace = cwp_ccw
+
+# The situation opens
+cwp_ccw.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ccw.1.d_prc
+				trigger = { c:PRC ?= root }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.1.d_roc
+				trigger = { c:ROC ?= root }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.1.d_usa
+				trigger = { c:USA ?= root }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.1.d_rus
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_ccw.1.f
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.1.a
+		default_option = yes
+	}
+	option = {
+		name = cwp_ccw.1.b_roc
+		trigger = { c:ROC ?= ROOT }
+		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } } }
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.1.b_prc
+		trigger = { c:PRC ?= ROOT }
+		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } } }
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.1.b_usa
+		trigger = { c:USA ?= ROOT }
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		if = { limit = { exists = c:ROC NOT = { c:ROC = ROOT } } change_relations = { country = c:ROC value = 10 } }
+		if = { limit = { exists = c:PRC NOT = { c:PRC = ROOT } } change_relations = { country = c:PRC value = -10 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The Red Army leaves Manchuria (RUS)
+cwp_ccw.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.2.t
+	desc = cwp_ccw.2.d
+	flavor = cwp_ccw.2.f
+
+	event_image = { video = "unspecific_armored_train" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	# Each state goes to the side that holds the country around it (cwp_ccw_manchuria_handover); the choice is what
+	# happens to the captured Japanese arms.
+	option = {
+		name = cwp_ccw.2.a
+		default_option = yes
+		custom_tooltip = cwp_ccw_handover_by_control_tt
+		cwp_ccw_manchuria_handover = yes
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_kwantung_given }
+				exists = c:PRC
+			}
+			set_global_variable = cwp_ccw_kwantung_given
+			c:PRC = { add_modifier = { name = cwp_ccw_kwantung_arsenals years = 5 is_decaying = yes } }
+		}
+		c:ROC ?= { change_relations = { country = root value = -20 } }
+		c:USA ?= { change_relations = { country = root value = -10 } }
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_ccw.2.b
+		custom_tooltip = cwp_ccw_handover_by_control_tt
+		cwp_ccw_manchuria_handover = yes
+		c:USA ?= { change_relations = { country = root value = 10 } }
+		c:PRC ?= { change_relations = { country = root value = -15 } }
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+}
+
+# Notification: the Soviets have left Manchuria
+cwp_ccw.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.3.t
+	desc = cwp_ccw.3.d
+	flavor = cwp_ccw.3.f
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.3.a
+		default_option = yes
+	}
+
+}
+
+# Notification: the strategic offensive begins
+cwp_ccw.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.4.t
+	desc = cwp_ccw.4.d
+	flavor = cwp_ccw.4.f
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.4.a
+		default_option = yes
+	}
+	# The attacker can throw in everything; the defender can commit its reserve or trade ground for time.
+	option = {
+		name = cwp_ccw.4.b_attack
+		trigger = { global_var:cwp_ccw_offensive_by ?= ROOT }
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } }
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.4.b_defend
+		trigger = {
+			has_global_variable = cwp_ccw_offensive_by
+			NOT = { global_var:cwp_ccw_offensive_by = ROOT }
+		}
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } }
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.4.c_defend
+		trigger = {
+			has_global_variable = cwp_ccw_offensive_by
+			NOT = { global_var:cwp_ccw_offensive_by = ROOT }
+		}
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -2 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 2 name = cwp_ccw_balance_bar } }
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_savings months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_save_m_12m_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# An armistice is proposed (the other China decides)
+cwp_ccw.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.5.t
+	desc = cwp_ccw.5.d
+	flavor = cwp_ccw.5.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ccw_war_running = yes
+	}
+
+	option = {
+		name = cwp_ccw.5.a
+		cwp_ccw_front_line_settlement = yes
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_ccw_armistice_by_prc }
+				c:PRC ?= { trigger_event = { id = cwp_ccw.6 popup = yes } }
+			}
+			else = {
+				c:ROC ?= { trigger_event = { id = cwp_ccw.6 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { any_scope_war = { has_war_support = { target = root value < 25 } } }
+				add = 30
+			}
+			modifier = {
+				trigger = { global_var:cwp_ccw_exhaustion >= 26 }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					c:ROC ?= root
+					NOT = { has_modifier = cwp_ccw_us_aid }
+				}
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ccw.5.b
+		default_option = yes
+		custom_tooltip = cwp_ccw_war_goes_on_tt
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_ccw_armistice_by_prc }
+				c:PRC ?= { trigger_event = { id = cwp_ccw.6 popup = yes } }
+			}
+			else = {
+				c:ROC ?= { trigger_event = { id = cwp_ccw.6 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							c:PRC ?= root
+							global_var:cwp_ccw_balance >= 15
+						}
+						AND = {
+							c:ROC ?= root
+							global_var:cwp_ccw_balance <= -15
+						}
+					}
+				}
+				add = 200
+			}
+		}
+	}
+
+}
+
+# Notification to the proposer
+cwp_ccw.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ccw.6.d_accepted
+				trigger = { has_global_variable = cwp_ccw_settled }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.6.d_rejected
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_ccw.6.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.6.a
+		default_option = yes
+	}
+
+}
+
+# The strait question (PRC)
+cwp_ccw.7 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.7.t
+	desc = cwp_ccw.7.d
+	flavor = cwp_ccw.7.f
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ccw_war_running = yes
+	}
+
+	option = {
+		name = cwp_ccw.7.a
+		custom_tooltip = cwp_ccw_prepare_crossing_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					exists = c:ROC
+					navy_size > { value = c:ROC.navy_size multiply = 2 }
+					NOT = { has_modifier = cwp_ccw_strait_patrolled }
+				}
+				add = 60
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ccw.7.b
+		default_option = yes
+		custom_tooltip = cwp_ccw_offer_line_tt
+		c:ROC ?= { trigger_event = { id = cwp_ccw.16 popup = yes } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { has_modifier = cwp_ccw_strait_patrolled }
+				add = 40
+			}
+		}
+	}
+
+}
+
+# Notification: the Nationalist government moves to Taiwan
+cwp_ccw.8 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.8.t
+	desc = cwp_ccw.8.d
+	flavor = cwp_ccw.8.f
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.8.a
+		default_option = yes
+	}
+
+}
+
+# The currency reform collapses (ROC)
+cwp_ccw.9 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.9.t
+	desc = cwp_ccw.9.d
+	flavor = cwp_ccw.9.f
+
+	event_image = { video = "unspecific_vandalized_storefront" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.9.a
+		default_option = yes
+	}
+	option = {
+		name = cwp_ccw.9.b
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.9.c
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_savings months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_save_m_12m_tt
+		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = 2 name = cwp_ccw_balance_bar } } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Notification: the US patrols the Taiwan Strait
+cwp_ccw.10 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.10.t
+	desc = cwp_ccw.10.d
+	flavor = cwp_ccw.10.f
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.10.a
+		default_option = yes
+	}
+
+}
+
+# The war ends
+cwp_ccw.11 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.11.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ccw.11.d_standoff
+				trigger = { has_global_variable = cwp_ccw_outcome_standoff }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.11.d_divided
+				trigger = { has_global_variable = cwp_ccw_outcome_divided }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.11.d_communist
+				trigger = { has_global_variable = cwp_ccw_outcome_communist }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.11.d_nationalist
+				trigger = { has_global_variable = cwp_ccw_outcome_nationalist }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.11.d_nationalist
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_ccw.11.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.11.a
+		default_option = yes
+	}
+
+}
+
+# The Marshall Mission offers a ceasefire (PRC and ROC each answer). The ceasefire starts when the second side accepts;
+# if the government refuses, the United States stops its arms deliveries.
+cwp_ccw.12 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.12.t
+	desc = cwp_ccw.12.d
+	flavor = cwp_ccw.12.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.12.a
+		default_option = yes
+		custom_tooltip = cwp_ccw_marshall_accept_tt
+		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = 10 } }
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_ccw_marshall_yes }
+				change_global_variable = { name = cwp_ccw_marshall_yes add = 1 }
+			}
+			if = {
+				limit = {
+					has_global_variable = cwp_ccw_marshall_yes
+					global_var:cwp_ccw_marshall_yes >= 2
+					cwp_ccw_war_running = yes
+				}
+				set_global_variable = cwp_ccw_ceasefire
+				c:PRC = { add_modifier = { name = cwp_ccw_ceasefire } }
+				c:ROC = { add_modifier = { name = cwp_ccw_ceasefire } }
+				c:PRC = { trigger_event = { id = cwp_ccw.18 popup = yes } }
+				c:ROC = { trigger_event = { id = cwp_ccw.18 popup = yes } }
+			}
+		}
+		# Talks are the default answer while neither side has a clear lead (both accepted in 1946 with the bar near
+		# -10); only a side ahead by 15 or more is tempted to refuse. Both accept in about three games in four at the start.
+		ai_chance = {
+			base = 80
+			# the side that is losing wants the pause
+			modifier = {
+				trigger = {
+					OR = {
+						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance < 0 }
+						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance > 0 }
+					}
+				}
+				add = 40
+			}
+		}
+	}
+	option = {
+		name = cwp_ccw.12.b
+		custom_tooltip = cwp_ccw_marshall_refuse_tt
+		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = -20 } }
+		if = {
+			limit = { c:ROC ?= ROOT }
+			add_modifier = { name = cwp_ccw_us_arms_embargo months = 12 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					OR = {
+						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance >= 15 }
+						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance <= -15 }
+					}
+				}
+				add = 45
+			}
+		}
+	}
+}
+
+# Notification: both sides accepted the Marshall Mission's ceasefire
+cwp_ccw.18 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.18.t
+	desc = cwp_ccw.18.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.18.a
+		default_option = yes
+	}
+}
+
+# Notification: the retreated Nationalist government loses what it still held on the mainland (cwp_ccw_mainland_pulse)
+cwp_ccw.19 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.19.t
+	desc = cwp_ccw.19.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.19.a
+		default_option = yes
+	}
+}
+
+# Notification: the ceasefire breaks down
+cwp_ccw.13 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.13.t
+	desc = cwp_ccw.13.d
+	flavor = cwp_ccw.13.f
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.13.a
+		default_option = yes
+	}
+
+}
+
+# Flavour (ROC): a Nationalist general goes over
+cwp_ccw.14 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.14.t
+	desc = cwp_ccw.14.d
+	flavor = cwp_ccw.14.f
+
+	event_image = { video = "southamerica_war_civilians" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ccw_war_running = yes
+		global_var:cwp_ccw_balance >= 15
+	}
+
+	option = {
+		name = cwp_ccw.14.a
+		default_option = yes
+		je:je_cwp_chinese_civil_war ?= {
+			add_progress = { value = 3 name = cwp_ccw_balance_bar }
+		}
+	}
+	option = {
+		name = cwp_ccw.14.b
+		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = -2 name = cwp_ccw_balance_bar } } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Flavour (ROC): students against hunger and civil war
+cwp_ccw.15 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.15.t
+	desc = cwp_ccw.15.d
+	flavor = cwp_ccw.15.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ccw_war_running = yes
+		has_modifier = cwp_ccw_hyperinflation
+	}
+
+	option = {
+		name = cwp_ccw.15.a
+		default_option = yes
+		ai_chance = { base = 70 }
+		add_radicals = {
+			strata = middle
+			value = 0.05
+		}
+		je:je_cwp_chinese_civil_war ?= {
+			add_progress = { value = 1 name = cwp_ccw_balance_bar }
+		}
+	}
+
+	option = {
+		name = cwp_ccw.15.b
+		ai_chance = { base = 30 }
+		je:je_cwp_chinese_civil_war ?= {
+			add_progress = { value = 2 name = cwp_ccw_balance_bar }
+		}
+	}
+
+}
+
+# The PRC stops at the strait: does the ROC accept the line?
+cwp_ccw.16 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.16.t
+	desc = cwp_ccw.16.d
+	flavor = cwp_ccw.16.f
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ccw_war_running = yes
+	}
+
+	option = {
+		name = cwp_ccw.16.a
+		default_option = yes
+		cwp_ccw_front_line_settlement = yes
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_ccw.16.b
+		custom_tooltip = cwp_ccw_war_goes_on_tt
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					exists = c:PRC
+					navy_size > c:PRC.navy_size
+				}
+				add = 30
+			}
+		}
+	}
+
+}
+
+# A campaign is won (cwp_ccw_campaign_*_button)
+cwp_ccw.17 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.17.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ccw.17.d_liaoshen
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:liaoshen }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_huaihai
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:huaihai }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_pingjin
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:pingjin }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_northeast
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:northeast }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_shandong
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:shandong }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_yanan
+				trigger = { global_var:cwp_ccw_last_campaign ?= flag:yanan }
+			}
+			triggered_desc = {
+				desc = cwp_ccw.17.d_yanan
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_ccw.17.f
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.17.a
+		default_option = yes
+	}
+}

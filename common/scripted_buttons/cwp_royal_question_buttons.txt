@@ -1,0 +1,231 @@
+﻿# Cold War Project: Belgium's Royal Question. Country scope = BEL.
+
+cwp_rq_campaign_return_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
+	name = "cwp_rq_campaign_return_button"
+	desc = "cwp_rq_campaign_return_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rq_campaign_cap_tt
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_return_presses }
+					var:cwp_rq_return_presses < 3
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The campaign grows with each press: the price modifiers scale with the number of this press. It is worked out
+		# before the counter moves: the button tooltip evaluates this block without running it.
+		save_scope_value_as = {
+			name = cwp_press_n
+			value = {
+				value = 1
+				if = {
+					limit = { scope:journal_entry ?= { has_variable = cwp_rq_return_presses } }
+					add = scope:journal_entry.var:cwp_rq_return_presses
+				}
+			}
+		}
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_return_presses } }
+					set_variable = { name = cwp_rq_return_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_return_presses add = 1 }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
+			set_variable = { name = cwp_rq_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_rq_campaign_var add = 3 }
+		custom_tooltip = cwp_rq_campaign_return_tt
+		ig:ig_trade_unions ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
+			add_modifier = {
+				name = cwp_rq_campaigned_against
+				years = 1
+				multiplier = scope:cwp_press_n
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { ig:ig_devout ?= { is_in_government = yes } }
+			add = 20
+		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_rq_campaigned_against } }
+			value = 0
+		}
+	}
+}
+
+cwp_rq_campaign_against_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
+	name = "cwp_rq_campaign_against_button"
+	desc = "cwp_rq_campaign_against_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rq_campaign_cap_tt
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_against_presses }
+					var:cwp_rq_against_presses < 3
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The campaign grows with each press: the price modifiers scale with the number of this press. It is worked out
+		# before the counter moves: the button tooltip evaluates this block without running it.
+		save_scope_value_as = {
+			name = cwp_press_n
+			value = {
+				value = 1
+				if = {
+					limit = { scope:journal_entry ?= { has_variable = cwp_rq_against_presses } }
+					add = scope:journal_entry.var:cwp_rq_against_presses
+				}
+			}
+		}
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_against_presses } }
+					set_variable = { name = cwp_rq_against_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_against_presses add = 1 }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
+			set_variable = { name = cwp_rq_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_rq_campaign_var add = -3 }
+		custom_tooltip = cwp_rq_campaign_against_tt
+		ig:ig_devout ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
+			add_modifier = {
+				name = cwp_rq_campaigned_against
+				years = 1
+				multiplier = scope:cwp_press_n
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				ig:ig_trade_unions ?= { is_in_government = yes }
+				ig:ig_devout ?= { is_in_government = no }
+			}
+			add = 20
+		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_rq_campaigned_against } }
+			value = 0
+		}
+	}
+}
+
+# The popular consultation: the Catholic party's demand. Its result is the poll on the day, give or take a few points.
+cwp_rq_consultation_button = {
+	name = "cwp_rq_consultation_button"
+	desc = "cwp_rq_consultation_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_rq_consultation_held_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rq_catholics_in_government_tt
+			ig:ig_devout ?= { is_in_government = yes }
+		}
+		custom_tooltip = {
+			text = cwp_rq_time_tt
+			scope:journal_entry = { journal_entry_age >= 365 }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_rq_consultation_held_var }
+		custom_tooltip = cwp_rq_consultation_tt
+		add_modifier = {
+			name = cwp_rq_consultation
+			months = 6
+		}
+		trigger_event = { id = cwp_rq.2 days = 30 popup = yes }
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_rq_return_pivot > 52 }
+			add = 30
+		}
+	}
+}
+
+# The compromise: the King gives way to his son without a vote.
+cwp_rq_abdicate_for_son_button = {
+	name = "cwp_rq_abdicate_for_son_button"
+	desc = "cwp_rq_abdicate_for_son_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_rq_king_back_var }
+		NOT = { has_variable = cwp_rq_abdication_pending_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rq_time_tt
+			scope:journal_entry = { journal_entry_age >= 365 }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_rq_abdication_pending_var }
+		custom_tooltip = cwp_rq_abdication_tt
+		# Price: a king pushed off his throne costs the crown its standing. The new king's legitimacy comes from cwp_rq.4.
+		add_modifier = {
+			name = cwp_rq_abdication_crisis
+			months = 12
+		}
+		trigger_event = { id = cwp_rq.4 popup = yes }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				cwp_rq_return_pivot < 45
+				ig:ig_trade_unions ?= { is_powerful = yes }
+			}
+			add = 10
+		}
+	}
+}

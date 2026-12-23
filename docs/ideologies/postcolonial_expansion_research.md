@@ -92,7 +92,7 @@ Eligible IGs: ig_devout, ig_intelligentsia, ig_petty_bourgeoisie, ig_rural_folk.
 
 Scholarship on Mohammad Natsir and Masyumi describes efforts to reconcile an Islamic state ideal with parliament, electoral competition, and constitutional methods, while also noting contradictions and tensions within the party. The selected axes favor representative government, suffrage, conscience, and independent courts while retaining a positive view of religion in public life. This does not turn Masyumi into a secular liberal party or imply that all later positions were pluralist. Its Southeast Asian Sunni generation context identifies the historical current and does not assign the ideology to every Muslim.
 
-Generation begins 1949.12.1; country gate: country_has_state_religion = rel:sunni any_primary_culture = { has_discrimination_trait_group = heritage_group_southeast_asian }.
+Generation begins 1949.12.1; country gate (`cwp_islamic_democrat_country`, widened 11 Dec 2026): Sunni state religion and a Southeast Asian primary culture from the start, any Muslim state religion once the country has `mass_higher_education` (the later Islamist-democratic parties: National Salvation Party 1972, MTI 1981, the AKP and Ennahda).
 
 Sources: [1](https://www.jstor.org/stable/j.ctv1ntfxk); [2](https://lontar.ui.ac.id/detail?id=75690); [3](https://journals.iium.edu.my/al-itqan/index.php/al-itqan/article/download/94/35/).
 

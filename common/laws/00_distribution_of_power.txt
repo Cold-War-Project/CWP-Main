@@ -7,7 +7,7 @@ law_autocracy = {
 
 	icon = "gfx/interface/icons/law_icons/autocracy.dds"
 
-	progressiveness = -100
+	progressiveness = -90	# Cold War Project: was -100, exactly the regime-change threshold (100) from single-party state, so communist states with the two laws were each other's targets (docs/agents/areas/regime-change.md)
 
 	# Has major legitimacy issues with parliamentary republic, they should be oligarchy instead
 	disallowing_laws = {
@@ -28,6 +28,9 @@ law_autocracy = {
 		country_aristocrats_pol_str_mult = 0.5
 		country_capitalists_pol_str_mult = 0.25
 		country_officers_pol_str_mult = 0.5
+		country_bureaucrats_pol_str_mult = 0.5 # Cold War: autocrats rule through their administrators
+		country_peasants_pol_str_mult = -0.5 # Cold War: no vote, no voice for the countryside
+		country_laborers_pol_str_mult = -0.25
 		country_authority_add = 200
 		country_bureaucracy_investment_cost_factor_mult = 0.50
 	}
@@ -88,7 +91,7 @@ law_neo_absolutism = { # Reward for completing the neo-absolutist content
 
 	icon = "gfx/interface/icons/law_icons/neo_absolutism.dds"
 
-	progressiveness = -100
+	progressiveness = -90	# Cold War Project: was -100; kept with law_autocracy (docs/agents/areas/regime-change.md)
 	
 	requires_law_or = {
 		law_monarchy
@@ -230,6 +233,8 @@ law_oligarchy = {
 		country_officers_pol_str_mult = 0.5
 		country_aristocrats_pol_str_mult = 0.5
 		country_capitalists_pol_str_mult = 0.25
+		country_peasants_pol_str_mult = -0.5 # Cold War: no vote, no voice for the countryside
+		country_laborers_pol_str_mult = -0.25
 		country_bureaucracy_investment_cost_factor_mult = 0.25
 		country_authority_add = 100
 	}
@@ -431,6 +436,7 @@ law_landed_voting = {
 		country_officers_voting_power_add = 50
 		country_clergymen_voting_power_add = 50
 		country_capitalists_voting_power_add = 50
+		country_peasants_pol_str_mult = -0.25 # Cold War: the landless have no vote
 		country_authority_add = 100
 		country_electoral_confidence_impact_mult = -0.3
 	}
@@ -626,6 +632,9 @@ law_census_voting = {
 		country_authority_add = 50
 		country_electoral_confidence_impact_mult = -0.1
 		country_institution_voting_max_investment_add = 3
+		# flat franchise: the institution only scales it; without this the country has no eligible voters and never holds elections
+		country_voting_power_from_literacy_add = 20
+		country_voting_power_wealth_threshold_add = 10
 	}
 
 	can_enact = {}
@@ -725,6 +734,8 @@ law_universal_suffrage = {
 		country_legitimacy_govt_total_clout_add = 25
 		country_legitimacy_govt_size_add = 1
 		country_institution_voting_max_investment_add = 5
+		# flat franchise: the institution only scales it; without this the country has no eligible voters and never holds elections
+		country_voting_power_base_add = 20
 	}
 
 	can_enact = {}
@@ -912,16 +923,45 @@ law_single_party_state = {
 		interest_group_in_government_attraction_mult = 0.20
 		country_electoral_confidence_impact_mult = -1.0
 		country_institution_voting_max_investment_add = 5
+		# Cold War: the ruling party's apparatus holds power; the masses are mobilized, not represented
+		country_bureaucrats_pol_str_mult = 1.0
+		country_clerks_pol_str_mult = 0.25
+		country_peasants_pol_str_mult = -0.5
+		country_laborers_pol_str_mult = -0.25
+		# flat franchise: the institution only scales it; without this the country has no eligible voters and never holds elections
+		country_voting_power_base_add = 20
 	}
 
 	on_activate = {
-		set_only_legal_party_from_ig = ruler.interest_group
+		if = {	# 1.15.2: the party chosen in single_party_state.8 becomes the only legal party
+			limit = {
+				var:sps_dominant_party_ig_var ?= {
+					has_party = yes
+				}
+			}
+			set_only_legal_party_from_ig = var:sps_dominant_party_ig_var
+		}
+		else_if = {
+			limit = {
+				exists = ruler
+				any_active_party = { always = yes } # no parties yet (e.g. no elections): the effect would error
+				exists = ruler.interest_group # a ruler without an IG would be an invalid target
+			}
+			set_only_legal_party_from_ig = ruler.interest_group
+		}
+		if = {
+			limit = {
+				has_variable = sps_dominant_party_ig_var
+			}
+			remove_variable = sps_dominant_party_ig_var
+		}
 
 		custom_tooltip = {
 			text = sps_government_reshuffle_tt
 			every_interest_group = {
 				limit = {
 					is_in_government = yes
+					is_insurrectionary = no
 					NOT = { has_party = yes }	# Removes all IGs from government that aren't in your party
 				}
 				remove_ruling_interest_group = yes
@@ -959,12 +999,13 @@ law_single_party_state = {
 	on_deactivate = {
 		unset_only_legal_party = yes
 		update_party_support = yes
+		hidden_effect = { cwp_ideo_party_state_ending = yes } # IG ideology shifts P1-5
 	}
 
 	ai_will_do = {
 		exists = ruler
 		ruler = {
-			interest_group = { has_party = yes }
+			interest_group ?= { has_party = yes }
 			law_stance = {
 				law = law_type:law_single_party_state
 				value > neutral
@@ -999,6 +1040,17 @@ law_single_party_state = {
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
 			add = 750
+		}
+		# Cold War: after a party-led succession (de-Stalinization or collective rule, je_cwp_ebloc_succession) the
+		# leadership moves from personal rule to party rule (USSR 1953-56).
+		if = {
+			limit = {
+				OR = {
+					has_modifier = cwp_ebloc_destalinized
+					has_modifier = cwp_ebloc_collective_rule
+				}
+			}
+			add = 300
 		}
 	}
 

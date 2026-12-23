@@ -1,0 +1,440 @@
+﻿# Cold War Project: decolonization in Africa, scripted effects
+
+# Scope: none. Monthly while the Portuguese JE runs: the guerrillas' foreign bases raise each colony's liberty
+# desire; every colony at 50+ is a front, and each front sours Portugal's Armed Forces.
+cwp_portugal_fronts_pulse = {
+	set_global_variable = { name = cwp_portugal_fronts value = 0 }
+	every_country = {
+		limit = {
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+				c:GNB ?= this
+			}
+			is_subject_of = c:POR
+			liberty_desire >= 50
+		}
+		change_global_variable = { name = cwp_portugal_fronts add = 1 }
+	}
+	# Months with at least one front open: the coup in Lisbon waits on years of war (cwp_portugal_coup_ready).
+	if = {
+		limit = { global_var:cwp_portugal_fronts > 0 }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_portugal_war_months } }
+			set_global_variable = { name = cwp_portugal_war_months value = 0 }
+		}
+		change_global_variable = { name = cwp_portugal_war_months add = 1 }
+	}
+	c:POR ?= {
+		ig:ig_armed_forces ?= {
+			if = { limit = { has_modifier = cwp_portugal_officers_discontent } remove_modifier = cwp_portugal_officers_discontent }
+			if = {
+				limit = { global_var:cwp_portugal_fronts > 0 }
+				add_modifier = {
+					name = cwp_portugal_officers_discontent
+					multiplier = global_var:cwp_portugal_fronts
+				}
+			}
+		}
+	}
+	if = {
+		limit = { c:CNG ?= { is_subject = no } }
+		c:OVM ?= {
+			if = {
+				limit = { is_subject_of = c:POR }
+				add_liberty_desire = 1
+			}
+		}
+	}
+	if = {
+		limit = { c:TNZ ?= { is_subject = no } }
+		c:MKU ?= {
+			if = {
+				limit = { is_subject_of = c:POR }
+				add_liberty_desire = 1
+			}
+		}
+	}
+	if = {
+		limit = { c:GLC ?= { is_subject = no } }
+		c:GNB ?= {
+			if = {
+				limit = { is_subject_of = c:POR }
+				add_liberty_desire = 0.5
+			}
+		}
+	}
+}
+
+# Scope: none. The Congo becomes independent. The less Belgium trained an African administration
+# (global cwp_congo_cadres, one round per 24 months of the training stance), the more unprepared the new state, and
+# with fewer than two rounds of training Katanga breaks away.
+cwp_congo_independence_effect = {
+	c:CNG = {
+		cwp_decolonization_negotiated_independence = { METROPOLE = c:BEL }
+		add_modifier = {
+			name = cwp_congo_unprepared
+			years = 10
+			is_decaying = yes
+			multiplier = {
+				value = 3
+				subtract = global_var:cwp_congo_cadres
+				min = 0
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOT = { exists = c:KTA }
+			exists = s:STATE_KATANGA.region_state:CNG
+			global_var:cwp_congo_cadres < 2
+		}
+		create_country = {
+			tag = KTA
+			origin = c:CNG
+			state = s:STATE_KATANGA.region_state:CNG
+			on_created = {
+				set_variable = cwp_former_colony
+				# A unilateral secession: unrecognized, with the Congo as the former sovereign (its claim is added below).
+				cwp_recognition_mark_unrecognized = { SOVEREIGN = c:CNG }
+				change_relations = {
+					country = c:BEL
+					value = 30
+				}
+			}
+		}
+		s:STATE_KATANGA = { add_claim = c:CNG }
+		c:CNG = {
+			change_relations = {
+				country = c:KTA
+				value = -50
+			}
+			trigger_event = { id = cwp_africa.22 popup = yes }
+		}
+		c:BEL ?= { trigger_event = { id = cwp_africa.22 popup = yes } }
+	}
+}
+
+# Scope: none. Portugal lets Angola, Mozambique and Portuguese Guinea go.
+cwp_portugal_release_effect = {
+	every_country = {
+		limit = {
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+				c:GNB ?= this
+			}
+			is_subject_of = c:POR
+		}
+		cwp_decolonization_negotiated_independence = { METROPOLE = c:POR }
+		trigger_event = { id = cwp_africa.31 popup = yes }
+	}
+}
+
+# Scope: none. Clears the officers' modifier when the Portuguese JE ends.
+cwp_portugal_cleanup = {
+	cwp_portugal_stances_end = yes
+	c:POR ?= {
+		ig:ig_armed_forces ?= { if = { limit = { has_modifier = cwp_portugal_officers_discontent } remove_modifier = cwp_portugal_officers_discontent } }
+	}
+}
+
+### Standing stances (docs/agents/je-design-patterns.md "No grind buttons", cwp_stance_effects.txt)
+# Each <x>_stance_start / _stance_end runs in the scope of the country that holds the stance (the payer).
+# The journal entries are contextless, so their pulses iterate the holders with every_country.
+
+# Britain: the state of emergency. Settler backing on Britain and the emergency regulations on Kenya hold while it lasts.
+cwp_kenya_emergency_stance_start = {
+	set_variable = cwp_stance_kenya_emergency
+	add_modifier = { name = cwp_kenya_settler_backing }
+	c:KKY ?= { add_modifier = { name = cwp_kenya_emergency_regulations } }
+	cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+	if = {
+		limit = { NOT = { has_global_variable = cwp_kenya_emergency_months } }
+		set_global_variable = { name = cwp_kenya_emergency_months value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_stance_kenya_emergency_used } }
+		set_variable = cwp_stance_kenya_emergency_used
+		change_infamy = 3
+		c:KKY ?= { add_liberty_desire = -15 }
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_kenya_leader_detained }
+				NOT = { has_global_variable = cwp_kenya_leader_martyred }
+				has_global_variable = cwp_kenya_leader
+				global_var:cwp_kenya_leader ?= { is_character_alive = yes }
+			}
+			set_global_variable = cwp_kenya_leader_detained
+			c:KKY ?= { add_modifier = { name = cwp_kenya_leader_in_detention } }
+		}
+	}
+}
+
+cwp_kenya_emergency_stance_end = {
+	if = { limit = { has_modifier = cwp_kenya_settler_backing } remove_modifier = cwp_kenya_settler_backing }
+	c:KKY ?= { if = { limit = { has_modifier = cwp_kenya_emergency_regulations } remove_modifier = cwp_kenya_emergency_regulations } }
+	cwp_stance_close = { X = kenya_emergency COST = cwp_kenya_emergency_cost }
+}
+
+# Scope: none. Monthly from je_cwp_kenya: renews the price and counts the months of emergency (24 break the rising).
+cwp_kenya_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_kenya_emergency }
+		if = {
+			limit = { cwp_kenya_emergency_valid = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+			change_global_variable = { name = cwp_kenya_emergency_months add = 1 }
+		}
+		else = { cwp_kenya_emergency_stance_end = yes }
+	}
+}
+
+# Scope: none. Ends every Kenyan stance (the rising is crushed, the journal entry ends).
+cwp_kenya_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_kenya_emergency }
+		cwp_kenya_emergency_stance_end = yes
+	}
+}
+
+# Belgium: training an African administration. Goodwill on the Congo holds while it lasts; every 24 months of it
+# is one round of cadres (global cwp_congo_cadres, read by cwp_congo_independence_effect and the JE's bar).
+cwp_congo_cadres_stance_start = {
+	set_variable = cwp_stance_congo_cadres
+	c:CNG ?= { add_modifier = { name = cwp_colonial_goodwill } }
+	cwp_stance_renew_cost = { COST = cwp_congo_cadres_cost TIER = cwp_cost_s }
+	if = {
+		limit = { NOT = { has_global_variable = cwp_congo_training_months } }
+		set_global_variable = { name = cwp_congo_training_months value = 0 }
+	}
+}
+
+cwp_congo_cadres_stance_end = {
+	c:CNG ?= { if = { limit = { has_modifier = cwp_colonial_goodwill } remove_modifier = cwp_colonial_goodwill } }
+	cwp_stance_close = { X = congo_cadres COST = cwp_congo_cadres_cost }
+}
+
+# Scope: none. Monthly from je_cwp_belgian_congo: renews the price, counts the months of training and sets the
+# rounds of cadres (one per 24 months, at most 3).
+cwp_congo_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_congo_cadres }
+		if = {
+			limit = { cwp_congo_cadres_valid = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_congo_cadres_cost TIER = cwp_cost_s }
+			change_global_variable = { name = cwp_congo_training_months add = 1 }
+		}
+		else = { cwp_congo_cadres_stance_end = yes }
+	}
+	if = {
+		limit = { has_global_variable = cwp_congo_training_months }
+		if = {
+			limit = { global_var:cwp_congo_training_months >= 72 }
+			set_global_variable = { name = cwp_congo_cadres value = 3 }
+		}
+		else_if = {
+			limit = { global_var:cwp_congo_training_months >= 48 }
+			set_global_variable = { name = cwp_congo_cadres value = 2 }
+		}
+		else_if = {
+			limit = { global_var:cwp_congo_training_months >= 24 }
+			set_global_variable = { name = cwp_congo_cadres value = 1 }
+		}
+	}
+}
+
+cwp_congo_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_congo_cadres }
+		cwp_congo_cadres_stance_end = yes
+	}
+}
+
+# Portugal: the counter-insurgency campaign. Army backing on Portugal, a lower liberty desire in the colonies.
+cwp_portugal_ci_stance_start = {
+	set_variable = cwp_stance_portugal_ci
+	add_modifier = { name = cwp_portugal_army_backing }
+	every_country = {
+		limit = {
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+				c:GNB ?= this
+			}
+			is_subject_of = c:POR
+		}
+		add_modifier = { name = cwp_portugal_ci_colony }
+	}
+	cwp_stance_renew_cost = { COST = cwp_portugal_counter_insurgency_cost TIER = cwp_cost_m }
+	if = {
+		limit = { NOT = { has_variable = cwp_stance_portugal_ci_used } }
+		set_variable = cwp_stance_portugal_ci_used
+		change_infamy = 2
+	}
+}
+
+cwp_portugal_ci_stance_end = {
+	if = { limit = { has_modifier = cwp_portugal_army_backing } remove_modifier = cwp_portugal_army_backing }
+	every_country = {
+		limit = { has_modifier = cwp_portugal_ci_colony }
+		remove_modifier = cwp_portugal_ci_colony
+	}
+	cwp_stance_close = { X = portugal_ci COST = cwp_portugal_counter_insurgency_cost }
+}
+
+# Portugal: the settlement scheme. Landowner support on Portugal, a lower liberty desire in Angola and Mozambique.
+cwp_portugal_colonatos_stance_start = {
+	set_variable = cwp_stance_portugal_colonatos
+	add_modifier = { name = cwp_portugal_settler_backing }
+	every_country = {
+		limit = {
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+			}
+			is_subject_of = c:POR
+		}
+		add_modifier = { name = cwp_portugal_colonatos_colony }
+	}
+	cwp_stance_renew_cost = { COST = cwp_portugal_colonatos_cost TIER = cwp_cost_s }
+}
+
+cwp_portugal_colonatos_stance_end = {
+	if = { limit = { has_modifier = cwp_portugal_settler_backing } remove_modifier = cwp_portugal_settler_backing }
+	every_country = {
+		limit = { has_modifier = cwp_portugal_colonatos_colony }
+		remove_modifier = cwp_portugal_colonatos_colony
+	}
+	cwp_stance_close = { X = portugal_colonatos COST = cwp_portugal_colonatos_cost }
+}
+
+# Scope: none. Monthly from je_cwp_portuguese_africa, after the fronts pulse: renews the prices, keeps the colony
+# modifiers on the colonies Portugal still holds and takes them off the ones it lost.
+cwp_portugal_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_portugal_ci }
+		save_scope_as = cwp_portugal_holder
+		if = {
+			limit = { cwp_portugal_ci_valid = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_portugal_counter_insurgency_cost TIER = cwp_cost_m }
+			every_country = {
+				limit = {
+					OR = {
+						c:OVM ?= this
+						c:MKU ?= this
+						c:GNB ?= this
+					}
+					is_subject_of = scope:cwp_portugal_holder
+					NOT = { has_modifier = cwp_portugal_ci_colony }
+				}
+				add_modifier = { name = cwp_portugal_ci_colony }
+			}
+			every_country = {
+				limit = {
+					has_modifier = cwp_portugal_ci_colony
+					NOT = { is_subject_of = scope:cwp_portugal_holder }
+				}
+				remove_modifier = cwp_portugal_ci_colony
+			}
+		}
+		else = { cwp_portugal_ci_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_portugal_colonatos }
+		save_scope_as = cwp_portugal_holder
+		if = {
+			limit = { cwp_portugal_colonatos_valid = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_portugal_colonatos_cost TIER = cwp_cost_s }
+			every_country = {
+				limit = {
+					has_modifier = cwp_portugal_colonatos_colony
+					NOT = { is_subject_of = scope:cwp_portugal_holder }
+				}
+				remove_modifier = cwp_portugal_colonatos_colony
+			}
+		}
+		else = { cwp_portugal_colonatos_stance_end = yes }
+	}
+}
+
+# Scope: none. Ends every Portuguese stance (the journal entry ends).
+cwp_portugal_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_portugal_ci }
+		cwp_portugal_ci_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_portugal_colonatos }
+		cwp_portugal_colonatos_stance_end = yes
+	}
+}
+
+# The Congo: the UN mission (ONUC) against the secession.
+cwp_katanga_un_stance_start = {
+	set_variable = cwp_stance_katanga_un
+	add_modifier = { name = cwp_katanga_un_mission }
+	cwp_stance_renew_cost = { COST = cwp_katanga_un_cost TIER = cwp_cost_s }
+}
+
+cwp_katanga_un_stance_end = {
+	if = { limit = { has_modifier = cwp_katanga_un_mission } remove_modifier = cwp_katanga_un_mission }
+	cwp_stance_close = { X = katanga_un COST = cwp_katanga_un_cost }
+}
+
+# Belgium: officers and arms for Katanga.
+cwp_katanga_back_stance_start = {
+	set_variable = cwp_stance_katanga_back
+	add_modifier = { name = cwp_katanga_belgian_arms }
+	c:KTA ?= { add_modifier = { name = cwp_katanga_belgian_backing } }
+	cwp_stance_renew_cost = { COST = cwp_katanga_back_cost TIER = cwp_cost_s }
+	if = {
+		limit = { NOT = { has_variable = cwp_stance_katanga_back_used } }
+		set_variable = cwp_stance_katanga_back_used
+		change_infamy = 3
+		c:KTA ?= {
+			change_relations = {
+				country = prev
+				value = 20
+			}
+		}
+	}
+}
+
+cwp_katanga_back_stance_end = {
+	if = { limit = { has_modifier = cwp_katanga_belgian_arms } remove_modifier = cwp_katanga_belgian_arms }
+	c:KTA ?= { if = { limit = { has_modifier = cwp_katanga_belgian_backing } remove_modifier = cwp_katanga_belgian_backing } }
+	cwp_stance_close = { X = katanga_back COST = cwp_katanga_back_cost }
+}
+
+# Scope: none. Monthly from je_cwp_katanga: renews the prices while Katanga stays independent.
+cwp_katanga_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_katanga_un }
+		if = {
+			limit = { cwp_katanga_seceded = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_katanga_un_cost TIER = cwp_cost_s }
+		}
+		else = { cwp_katanga_un_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_katanga_back }
+		if = {
+			limit = { cwp_katanga_seceded = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_katanga_back_cost TIER = cwp_cost_s }
+		}
+		else = { cwp_katanga_back_stance_end = yes }
+	}
+}
+
+# Scope: none. Ends every Katanga stance (the journal entry ends).
+cwp_katanga_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_katanga_un }
+		cwp_katanga_un_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_katanga_back }
+		cwp_katanga_back_stance_end = yes
+	}
+}

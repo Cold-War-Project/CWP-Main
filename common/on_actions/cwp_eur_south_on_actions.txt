@@ -1,0 +1,151 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Chained into the code on_actions, so no
+# shared file changes. Effects in common/scripted_effects/cwp_eur_south_effects.txt.
+
+on_game_started = {
+	on_actions = { cwp_eur_south_game_start }
+}
+
+on_law_activated = {
+	on_actions = { cwp_eur_south_on_law_activated cwp_eur_south_on_monarchy_in_stage }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_eur_south_on_enactment_started }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_eur_south_monthly_pulse_country cwp_eur_south_monthly_postcom cwp_eur_south_monthly_mark }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_eur_south_yearly_pulse_country }
+}
+
+# Mark the founders of every dictatorship of 1946 (cwp_eur_mark_founders), and flavor the shared
+# army-against-communists template for Western and Southern Europe.
+cwp_eur_south_game_start = {
+	effect = {
+		every_country = {
+			limit = { cwp_eur_tr_regime_law = yes }
+			cwp_eur_mark_founders = yes
+		}
+		every_country = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = cwp_tr_was_communist
+		}
+		every_country = {
+			cwp_eur_update_tmpl_flavor = yes
+		}
+	}
+}
+
+# Root = law, owner = country. A new dictatorship (personal rule, corporate state, one-party rule) has new founders:
+# whoever rules when its law comes into force. Under an Armed Forces government it is a junta.
+cwp_eur_south_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_autocracy
+			type = law_type:law_corporate_state
+			type = law_type:law_single_party_state
+		}
+	}
+	effect = {
+		owner = {
+			cwp_eur_mark_founders = yes
+			if = {
+				limit = { cwp_eur_military_regime = yes }
+				set_variable = cwp_eur_junta
+			}
+		}
+	}
+}
+
+# Root = law, owner = country. The monarchy law came into force during the constitutional stage (the enactment the
+# stage steers): the crown gets its constitution, the amendment that lets parliament govern. Nothing is added to a
+# crown that was already there.
+cwp_eur_south_on_monarchy_in_stage = {
+	trigger = {
+		type = law_type:law_monarchy
+		owner = {
+			has_variable = cwp_eur_tr_constitutional
+			cwp_crown_amendment = no
+		}
+	}
+	effect = {
+		owner = {
+			cwp_add_start_amendment = {
+				AMENDMENT = cwp_amendment_constitutional_monarchy
+				LAWGROUP = lawgroup_governance_principles
+				IG = ig_intelligentsia
+			}
+		}
+	}
+}
+
+# Root = country (the law's owner). The constitutional stage of the transition journal entry steers the governance
+# law the vanilla way: the enactment of the crown or the parliamentary republic gets an enactment modifier. It is added
+# whoever starts the enactment (the AI, through cwp_eur_tr_wants_law, or the player in the law panel).
+cwp_eur_south_on_enactment_started = {
+	trigger = {
+		has_variable = cwp_eur_tr_constitutional
+		OR = {
+			is_enacting_law = law_type:law_monarchy
+			is_enacting_law = law_type:law_parliamentary_republic
+		}
+	}
+	effect = {
+		add_enactment_modifier = { name = cwp_eur_constitution_enactment }
+	}
+}
+
+# Root = country. A dictatorship whose government the Armed Forces come to lead has been taken over by the army
+# (opens je_cwp_eur_prec through cwp_eur_prec_opening). Cheapest check first.
+cwp_eur_south_monthly_pulse_country = {
+	trigger = {
+		has_variable = cwp_eur_has_founder
+		cwp_eur_tr_eligible = yes
+	}
+	effect = {
+		cwp_eur_track_army_takeover = yes
+	}
+}
+
+# Root = country. Safety net for the game-start marking: a dictatorship whose founders were never marked (the
+# on_game_started pass found none) is marked on its first monthly pulse. Until then no founder-based opening of the
+# transition JE can fire (they all need cwp_eur_has_founder).
+cwp_eur_south_monthly_mark = {
+	trigger = {
+		NOT = { has_variable = cwp_eur_has_founder }
+		cwp_eur_tr_regime_law = yes
+		cwp_eur_tr_eligible = yes
+	}
+	effect = {
+		cwp_eur_mark_founders = yes
+	}
+}
+
+# Root = country. A former Marxist-Leninist state counts as fallen (cwp_tr_fell, opening the transition JE) only
+# after six months out of communist rule, so a brief flip does not open it. Tag-free.
+cwp_eur_south_monthly_postcom = {
+	trigger = {
+		has_variable = cwp_tr_was_communist
+	}
+	effect = {
+		cwp_eur_track_communist_fall = yes
+	}
+}
+
+cwp_eur_south_yearly_pulse_country = {
+	effect = {
+		cwp_eur_update_tmpl_flavor = yes
+		# A Marxist-Leninist state is remembered, so that if its regime falls later the transition JE can open
+		# for it (the ex-communist path of the global transition template). Tag-free.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_tr_was_communist }
+				cwp_cw_is_communist_state = yes
+			}
+			set_variable = cwp_tr_was_communist
+		}
+	}
+}

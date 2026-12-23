@@ -1,0 +1,570 @@
+﻿# Cold War Project: openers, hooks and cleanups for the territorial Cold War templates
+# (disputed territory dt, secessionist region sr, divided nation dn; docs/agents/areas/cold-war-templates.md).
+# Called from common/on_actions/cwp_tmpl_on_actions.txt (root = country). Nothing here changes a claim,
+# an owner or a law: the journal entries only track what wars, peace deals and movements decide.
+
+# ---- dt: disputed territory ----
+# Root = a country holding claims. Picks one claimed state per year (25%) and opens the JE for its owner.
+cwp_tmpl_try_open_dt = {
+	if = {
+		limit = {
+			cwp_tmpl_free = yes
+			number_of_claims > 0
+		}
+		save_scope_as = cwp_tmpl_claimant
+		random = {
+			chance = 25
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					is_subject = no
+					OR = {
+						is_adjacent_to_country = root
+						relations:root <= relations_threshold:poor
+					}
+					any_scope_state = { has_claim_by = root }
+				}
+				ordered_scope_state = {
+					limit = { cwp_tmpl_dt_candidate = yes }
+					order_by = gdp
+					save_scope_as = cwp_tmpl_target
+					owner = { cwp_tmpl_dt_open = yes }
+				}
+			}
+		}
+	}
+}
+
+# Root = the owner of scope:cwp_tmpl_target; scope:cwp_tmpl_claimant = the claimant.
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_dt_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_disputed_territory }
+			NOT = { has_variable = cwp_tmpl_dt_opened }
+		}
+		set_variable = cwp_tmpl_dt_opened
+		set_variable = { name = cwp_tmpl_dt_claimant value = scope:cwp_tmpl_claimant }
+		set_variable = { name = cwp_tmpl_dt_state value = scope:cwp_tmpl_target }
+		set_variable = { name = cwp_tmpl_dt_region value = scope:cwp_tmpl_target.state_region }
+		set_variable = { name = cwp_tmpl_dt_min months = 12 }
+		set_variable = { name = cwp_tmpl_dt_long months = 60 }
+		add_journal_entry = { type = je_cwp_tmpl_disputed_territory target = scope:cwp_tmpl_target }
+		trigger_event = { id = cwp_tmpl_dt.1 popup = yes }
+		debug_log = "cwp_tmpl dt opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# Journal entry outcome scope (root = owner, scope:target = the state).
+# Ends the garrison stance (money price: cwp_tmpl_dt_garrison_cost). Safe when it is not in force.
+cwp_tmpl_dt_garrison_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dt_garrison }
+		if = {
+			limit = { has_modifier = cwp_tmpl_dt_garrison }
+			remove_modifier = cwp_tmpl_dt_garrison
+		}
+		cwp_stance_close = { X = tmpl_dt_garrison COST = cwp_tmpl_dt_garrison_cost }
+	}
+}
+
+# Monthly, from the dt JE's pulse: the garrison renews its price at today's revenue; default ends it.
+cwp_tmpl_dt_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dt_garrison }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_dt_garrison_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_dt_garrison_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
+cwp_tmpl_dt_cleanup = {
+	cwp_tmpl_dt_garrison_stance_end = yes
+	remove_variable = cwp_tmpl_dt_opened
+	scope:target ?= { set_variable = { name = cwp_tmpl_dt_done years = 10 } }
+	remove_variable = cwp_tmpl_dt_claimant
+	# cwp_tmpl_dt_state is kept: the JE's text reads it after the JE ends; the next opening overwrites it.
+	remove_variable = cwp_tmpl_dt_region
+	remove_variable = cwp_tmpl_dt_min
+	remove_variable = cwp_tmpl_dt_long
+	remove_variable = cwp_tmpl_dt_war_fought
+	set_variable = { name = cwp_tmpl_dt_owner_done years = 2 }
+}
+
+# ---- sr: secessionist region ----
+# Root = owner. Looks for a cultural minority movement with a homeland state it can rise in (30% a year).
+cwp_tmpl_try_open_sr = {
+	if = {
+		limit = { cwp_tmpl_sr_candidate = yes }
+		random = {
+			chance = 30
+			every_political_movement = {
+				limit = {
+					is_political_movement_type = movement_cultural_minority
+					political_movement_support >= 0.10
+					# Without an engine secession under way, only the strong movement that opened the case qualifies
+					OR = {
+						political_movement_support >= 0.15
+						root = {
+							OR = {
+								has_any_secessionists_growing = yes
+								has_any_secessionists_broken_out = yes
+							}
+						}
+					}
+					root = { NOT = { has_variable = cwp_tmpl_sr_opened } }
+				}
+				save_scope_as = cwp_tmpl_sr_movement
+				root = {
+					ordered_scope_state = {
+						limit = { cwp_tmpl_sr_state_candidate = yes }
+						order_by = state_population
+						save_scope_as = cwp_tmpl_target
+						root = { cwp_tmpl_sr_open = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Root = owner; scope:cwp_tmpl_target = the state.
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_sr_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+			NOT = { has_variable = cwp_tmpl_sr_opened }
+		}
+		set_variable = cwp_tmpl_sr_opened
+		set_variable = { name = cwp_tmpl_sr_state value = scope:cwp_tmpl_target }
+		set_variable = { name = cwp_tmpl_sr_region value = scope:cwp_tmpl_target.state_region }
+		set_variable = { name = cwp_tmpl_sr_long months = 24 }
+		set_variable = { name = cwp_tmpl_sr_min months = 12 }
+		if = {
+			limit = { has_any_secessionists_broken_out = yes }
+			set_variable = cwp_tmpl_sr_rising
+		}
+		scope:cwp_tmpl_target = { set_variable = cwp_tmpl_sr_target }
+		add_journal_entry = { type = je_cwp_tmpl_secessionist_region target = scope:cwp_tmpl_target }
+		trigger_event = { id = cwp_tmpl_sr.1 popup = yes }
+		debug_log = "cwp_tmpl sr opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# on_secession_start (root = the country facing the secession). Records the rising for the JE and
+# asks hostile neighbors whether they will shelter the rebels; intervening stays their own act.
+cwp_tmpl_secession_start_effect = {
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_tmpl_secessionist_region
+			NOT = { has_variable = cwp_tmpl_sr_rising }
+		}
+		set_variable = cwp_tmpl_sr_rising
+		save_scope_as = cwp_tmpl_sr_owner
+		random_scope_state = {
+			limit = { has_variable = cwp_tmpl_sr_target }
+			save_scope_as = cwp_tmpl_target
+		}
+		every_country = {
+			limit = {
+				is_subject = no
+				NOT = { this = root }
+				is_adjacent_to_country = root
+				relations:root <= relations_threshold:poor
+			}
+			trigger_event = { id = cwp_tmpl_sr.2 popup = yes }
+		}
+	}
+}
+
+# Journal entry outcome scope (root = owner, scope:target = the state).
+# Ends the army deployment stance (money price: cwp_tmpl_sr_army_cost). Safe when it is not in force.
+cwp_tmpl_sr_army_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_sr_army }
+		if = {
+			limit = { has_modifier = cwp_tmpl_sr_army }
+			remove_modifier = cwp_tmpl_sr_army
+		}
+		cwp_stance_close = { X = tmpl_sr_army COST = cwp_tmpl_sr_army_cost }
+	}
+}
+
+# Monthly, from the sr JE's pulse: the deployment renews its price at today's revenue; default ends it.
+cwp_tmpl_sr_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_sr_army }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_sr_army_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_sr_army_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
+cwp_tmpl_sr_cleanup = {
+	cwp_tmpl_sr_army_stance_end = yes
+	scope:target ?= {
+		remove_variable = cwp_tmpl_sr_target
+		set_variable = { name = cwp_tmpl_sr_done years = 10 }
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_tmpl_sr_target }
+		remove_variable = cwp_tmpl_sr_target
+	}
+	remove_variable = cwp_tmpl_sr_opened
+	# cwp_tmpl_sr_state is kept: the JE's text reads it after the JE ends; the next opening overwrites it.
+	remove_variable = cwp_tmpl_sr_region
+	remove_variable = cwp_tmpl_sr_long
+	remove_variable = cwp_tmpl_sr_min
+	remove_variable = cwp_tmpl_sr_rising
+	remove_variable = cwp_tmpl_sr_autonomy
+	remove_variable = cwp_tmpl_sr_settle
+	set_variable = { name = cwp_tmpl_sr_owner_done years = 5 }
+}
+
+# ---- dn: divided nation ----
+# Root = a sovereign country. Looks at every country sharing a primary culture whose states root claims, or
+# whose government is opposed to root's,
+# tries each shared culture, and opens the JE for both sides in the same tick (25% a year).
+cwp_tmpl_try_open_dn = {
+	if = {
+		limit = {
+			cwp_tmpl_dn_sovereign = yes
+			NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+			NOT = { has_variable = cwp_tmpl_dn_done }
+		}
+		random = {
+			chance = 25
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					is_subject = no
+					any_primary_culture = { is_primary_culture_of = root }
+					# Root claims this country's states (the reverse case opens from the other side's own pulse),
+					# or the two governments are opposed; the candidate checks the shared homeland.
+					OR = {
+						any_scope_state = { has_claim_by = root }
+						cwp_tmpl_dn_opposed = { OTHER = root }
+					}
+				}
+				save_scope_as = cwp_tmpl_target
+				root = {
+					every_primary_culture = {
+						limit = { is_primary_culture_of = scope:cwp_tmpl_target }
+						save_scope_as = cwp_tmpl_dn_culture
+						root = {
+							if = {
+								limit = { cwp_tmpl_dn_candidate = yes }
+								cwp_tmpl_dn_open = yes
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Root = side A; scope:cwp_tmpl_target = side B.
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+# Opens both halves at once; refuses unless neither half has the JE or a pending opening.
+cwp_tmpl_dn_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+			NOT = { has_variable = cwp_tmpl_dn_opened }
+			scope:cwp_tmpl_target = {
+				NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+				NOT = { has_variable = cwp_tmpl_dn_opened }
+			}
+		}
+		save_scope_as = cwp_tmpl_dn_side_a
+		cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_target }
+		scope:cwp_tmpl_target = { cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_dn_side_a } }
+		debug_log = "cwp_tmpl dn opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# Only called from cwp_tmpl_dn_open, which has checked both halves.
+cwp_tmpl_dn_open_side = {
+	set_variable = cwp_tmpl_dn_opened
+	set_variable = { name = cwp_tmpl_dn_other value = $OTHER$ }
+	# Read the capital directly (both sides run in one tick, so a shared saved scope name would collide).
+	if = {
+		limit = { $OTHER$ = { exists = capital } }
+		set_variable = { name = cwp_tmpl_dn_capital value = $OTHER$.capital.state_region }
+	}
+	set_variable = { name = cwp_tmpl_dn_min months = 12 }
+	set_variable = { name = cwp_tmpl_dn_long months = 60 }
+	add_journal_entry = { type = je_cwp_tmpl_divided_nation target = $OTHER$ }
+	trigger_event = { id = cwp_tmpl_dn.1 popup = yes }
+}
+
+# Journal entry outcome scope (root = this side).
+# Ends the demarcation line stance (money price: cwp_tmpl_dn_fortify_cost). Safe when it is not in force.
+cwp_tmpl_dn_fortify_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dn_fortify }
+		if = {
+			limit = { has_modifier = cwp_tmpl_dn_fortify }
+			remove_modifier = cwp_tmpl_dn_fortify
+		}
+		cwp_stance_close = { X = tmpl_dn_fortify COST = cwp_tmpl_dn_fortify_cost }
+	}
+}
+
+# Monthly, from the dn JE's pulse: the fortification renews its price at today's revenue; default ends it.
+cwp_tmpl_dn_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dn_fortify }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_dn_fortify_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_dn_fortify_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
+cwp_tmpl_dn_cleanup = {
+	cwp_tmpl_dn_fortify_stance_end = yes
+	remove_variable = cwp_tmpl_dn_opened
+	# cwp_tmpl_dn_other is kept: the JE's text reads it after the JE ends; the next opening overwrites it.
+	remove_variable = cwp_tmpl_dn_capital
+	remove_variable = cwp_tmpl_dn_min
+	remove_variable = cwp_tmpl_dn_long
+	remove_variable = cwp_tmpl_dn_war
+	remove_variable = cwp_tmpl_dn_war_now
+	remove_variable = cwp_tmpl_dn_tension
+	remove_variable = cwp_tmpl_dn_revisionist
+	remove_variable = cwp_tmpl_dn_claims_done
+	remove_variable = cwp_tmpl_dn_patrons_asked
+	remove_variable = cwp_tmpl_dn_crisis_cd
+	remove_variable = cwp_tmpl_dn_postwar
+	remove_variable = cwp_tmpl_dn_war_block
+	remove_variable = cwp_tmpl_dn_war_ended
+	# cwp_tmpl_dn_aggressor is kept with cwp_tmpl_dn_other (read after the end); the next war or opening overwrites it.
+	set_variable = { name = cwp_tmpl_dn_done years = 15 }
+}
+
+# ---- dn paths: escalation and peaceful union (docs/agents/areas/cold-war-templates.md) ----
+# Country scope, root = a half with the divided-nation JE. Picks the revisionist half and mirrors it on both halves:
+# a region's pick (cwp_tmpl_dn_revisionist_pick) first, then the communist half against a non-communist one, then
+# the half with a claim on the other's ground, then the more populous half.
+cwp_tmpl_dn_pick_revisionist = {
+	if = {
+		limit = { var:cwp_tmpl_dn_other ?= { exists = capital } }
+		var:cwp_tmpl_dn_other = { save_scope_as = cwp_tmpl_dn_rival }
+		var:cwp_tmpl_dn_revisionist ?= { save_scope_as = cwp_tmpl_dn_rev_current }
+		if = {
+			# both halves carry a region pick: keep the current revisionist
+			limit = {
+				has_variable = cwp_tmpl_dn_revisionist_pick
+				scope:cwp_tmpl_dn_rival = { has_variable = cwp_tmpl_dn_revisionist_pick }
+				exists = scope:cwp_tmpl_dn_rev_current
+			}
+			scope:cwp_tmpl_dn_rev_current = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = { has_variable = cwp_tmpl_dn_revisionist_pick }
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = { scope:cwp_tmpl_dn_rival = { has_variable = cwp_tmpl_dn_revisionist_pick } }
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				scope:cwp_tmpl_dn_rival = { cwp_cw_is_communist_state = no }
+			}
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = no
+				scope:cwp_tmpl_dn_rival = { cwp_cw_is_communist_state = yes }
+			}
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_tmpl_dn_rival = { any_scope_state = { has_claim_by = root } }
+				NOT = { any_scope_state = { has_claim_by = scope:cwp_tmpl_dn_rival } }
+			}
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = {
+				any_scope_state = { has_claim_by = scope:cwp_tmpl_dn_rival }
+				NOT = { scope:cwp_tmpl_dn_rival = { any_scope_state = { has_claim_by = root } } }
+			}
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = { total_population > scope:cwp_tmpl_dn_rival.total_population }
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = { total_population < scope:cwp_tmpl_dn_rival.total_population }
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		# equal: keep the current revisionist, so both halves agree
+		else_if = {
+			limit = { exists = scope:cwp_tmpl_dn_rev_current }
+			scope:cwp_tmpl_dn_rev_current = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else = {
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		set_variable = { name = cwp_tmpl_dn_revisionist value = scope:cwp_tmpl_dn_rev }
+		scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_revisionist value = scope:cwp_tmpl_dn_rev } }
+	}
+}
+
+# Monthly, root = the revisionist half. Moves the tension (0-100, mirrored on both halves) and applies the levers.
+# Nothing here decides an outcome: claims, modifiers and events make a confrontation likely; wars, diplomacy and
+# movements settle it.
+cwp_tmpl_dn_escalation_tick = {
+	if = {
+		limit = { var:cwp_tmpl_dn_other ?= { exists = capital } }
+		var:cwp_tmpl_dn_other = { save_scope_as = cwp_tmpl_dn_rival }
+		# Only pairs a region has switched on carry a tension at all; unswitched divided nations are unchanged.
+		if = {
+			limit = {
+				cwp_tmpl_dn_escalation_on = yes
+				NOT = { has_variable = cwp_tmpl_dn_tension }
+			}
+			set_variable = { name = cwp_tmpl_dn_tension value = 0 }
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_dn_tension }
+			if = {
+				limit = { cwp_tmpl_dn_escalation_on = yes }
+				change_variable = { name = cwp_tmpl_dn_tension add = cwp_tmpl_dn_tension_step }
+			}
+			else = {
+				change_variable = { name = cwp_tmpl_dn_tension subtract = 1 }
+			}
+			clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+			scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_tension value = root.var:cwp_tmpl_dn_tension } }
+		}
+
+		if = {
+			limit = { cwp_tmpl_dn_escalation_on = yes }
+			# 25: each half claims the other's ground that is homeland of its own cultures (once)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 25 }
+					NOT = { has_variable = cwp_tmpl_dn_claims_done }
+				}
+				set_variable = cwp_tmpl_dn_claims_done
+				scope:cwp_tmpl_dn_rival = {
+					set_variable = cwp_tmpl_dn_claims_done
+					every_scope_state = {
+						limit = {
+							is_homeland_of_country_cultures = root
+							NOT = { has_claim_by = root }
+						}
+						state_region = { add_claim = root }
+					}
+				}
+				every_scope_state = {
+					limit = {
+						is_homeland_of_country_cultures = scope:cwp_tmpl_dn_rival
+						NOT = { has_claim_by = scope:cwp_tmpl_dn_rival }
+					}
+					state_region = { add_claim = scope:cwp_tmpl_dn_rival }
+				}
+			}
+			# 25: the revisionist government's drive to reunify
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 25 }
+					NOT = { has_modifier = cwp_tmpl_dn_drive }
+				}
+				add_modifier = { name = cwp_tmpl_dn_drive months = 12 }
+			}
+			# 50: agitation in the other half, communist if the revisionist half is communist
+			if = {
+				limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 50 } }
+				scope:cwp_tmpl_dn_rival = {
+					if = {
+						limit = {
+							root = { cwp_cw_is_communist_state = yes }
+							NOT = { has_modifier = cwp_tmpl_dn_infiltration_left }
+						}
+						add_modifier = { name = cwp_tmpl_dn_infiltration_left months = 12 }
+					}
+					else_if = {
+						limit = {
+							root = { cwp_cw_is_communist_state = no }
+							NOT = { has_modifier = cwp_tmpl_dn_infiltration }
+						}
+						add_modifier = { name = cwp_tmpl_dn_infiltration months = 12 }
+					}
+				}
+			}
+			# 50: the camp leaders are asked whether to back a half (once per JE)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 50 }
+					NOT = { has_variable = cwp_tmpl_dn_patrons_asked }
+				}
+				set_variable = cwp_tmpl_dn_patrons_asked
+				scope:cwp_tmpl_dn_rival = { set_variable = cwp_tmpl_dn_patrons_asked }
+				save_scope_as = cwp_tmpl_dn_client_a
+				scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_client_b }
+				global_var:cwp_cw_west_leader ?= {
+					if = {
+						limit = {
+							NOT = { this = scope:cwp_tmpl_dn_client_a }
+							NOT = { this = scope:cwp_tmpl_dn_client_b }
+						}
+						trigger_event = { id = cwp_tmpl_dn.4 days = 7 popup = yes }
+					}
+				}
+				global_var:cwp_cw_east_leader ?= {
+					if = {
+						limit = {
+							NOT = { this = scope:cwp_tmpl_dn_client_a }
+							NOT = { this = scope:cwp_tmpl_dn_client_b }
+						}
+						trigger_event = { id = cwp_tmpl_dn.4 days = 7 popup = yes }
+					}
+				}
+			}
+			# 75: a crisis between the halves (at most every five years)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+					NOT = { has_variable = cwp_tmpl_dn_crisis_cd }
+					NOT = { has_war_with = scope:cwp_tmpl_dn_rival }
+				}
+				set_variable = { name = cwp_tmpl_dn_crisis_cd years = 5 }
+				scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_crisis_cd years = 5 } }
+				trigger_event = { id = cwp_tmpl_dn.3 days = 3 popup = yes }
+				scope:cwp_tmpl_dn_rival = { trigger_event = { id = cwp_tmpl_dn.3 days = 3 popup = yes } }
+			}
+		}
+	}
+}
+

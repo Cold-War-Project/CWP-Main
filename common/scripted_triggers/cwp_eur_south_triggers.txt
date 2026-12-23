@@ -1,0 +1,307 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Triggers for the Truman decision, the
+# Transition to Democracy (a global template: see docs/agents/areas/western-europe.md, "Hook") and the
+# revolutionary process (common/journal_entries/cwp_eur_south.txt).
+
+############################################################
+# Aid to Greece and Turkey
+############################################################
+
+
+# Country scope: a Western European ally the West leader can arm (Truman Doctrine): a communist revolution, or a
+# border with the Eastern camp leader under poor relations.
+cwp_eur_truman_recipient = {
+	cwp_cw_in_west = yes
+	capital ?= { is_in_geographic_region = geographic_region_europe }
+	cwp_cw_is_west_leader = no
+	NOT = { has_modifier = cwp_eur_truman_aid }
+	OR = {
+		cwp_cw_communist_revolution_under_way = yes
+		AND = {
+			exists = global_var:cwp_cw_east_leader
+			global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_eur_truman_east_tmp }
+			any_neighbouring_state = {
+				owner ?= { this = scope:cwp_eur_truman_east_tmp }
+			}
+			"relations(scope:cwp_eur_truman_east_tmp)" <= relations_threshold:poor
+		}
+	}
+}
+
+############################################################
+# Transition to Democracy
+############################################################
+
+# Country scope: the regime the transition is about (personal or corporatist dictatorship, or one-party rule).
+cwp_eur_tr_regime_law = {
+	OR = {
+		has_law = law_type:law_autocracy
+		has_law = law_type:law_corporate_state
+		has_law = law_type:law_single_party_state
+	}
+}
+
+# Country scope: every founder of the regime marked at game start (a ruler of the regime's ideology, or else the
+# governing group leaders who hold it: Franco; Salazar) is dead or gone from the country (cwp_eur_south_on_actions.txt).
+cwp_eur_founder_gone = {
+	has_variable = cwp_eur_has_founder
+	cwp_eur_founder_present = no
+}
+
+# Country scope: a marked founder is still alive in the country.
+cwp_eur_founder_present = {
+	OR = {
+		ruler ?= { has_variable = cwp_eur_regime_founder }
+		any_interest_group = { leader ?= { has_variable = cwp_eur_regime_founder } }
+		any_scope_character = { has_variable = cwp_eur_regime_founder }
+	}
+}
+
+# Country scope: who the transition and revolutionary-process JEs apply to: Western and Southern Europe. Another
+# thread widens it by adding its own generic condition here in a coordinated edit (no tag checks).
+cwp_eur_tr_eligible = {
+	OR = {
+		cwp_eur_is_west_european = yes
+		cwp_tr_post_communist = yes
+	}
+}
+
+# Country scope: a former Marxist-Leninist state whose communist regime has fallen (any region). The
+# ex-communist path of the global transition template.
+cwp_tr_post_communist = {
+	has_variable = cwp_tr_was_communist
+	has_variable = cwp_tr_fell
+	cwp_cw_is_communist_state = no
+}
+
+# Country scope: a military regime: personal rule with the Armed Forces leading the government.
+cwp_eur_military_regime = {
+	has_law = law_type:law_autocracy
+	ig:ig_armed_forces ?= {
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+	}
+}
+
+# Country scope: one of the openings of a transition: the founders are gone; communist rule has fallen; a military
+# regime lost a war, or lost its legitimacy once its founder no longer rules; or legitimacy collapsed with no founder
+# left. One tooltip line per opening (the journal entry's "Will activate if" list).
+cwp_eur_tr_opening = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_eur_tr_founders_gone_tt
+			cwp_eur_founder_gone = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_communism_fell_tt
+			cwp_tr_post_communist = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_junta_lost_war_tt
+			OR = {
+				has_variable = cwp_eur_junta
+				cwp_eur_military_regime = yes
+			}
+			has_variable = recently_lost_war
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_junta_without_founder_tt
+			OR = {
+				has_variable = cwp_eur_junta
+				cwp_eur_military_regime = yes
+			}
+			legitimacy < 20
+			has_variable = cwp_eur_has_founder
+			NOT = { ruler ?= { has_variable = cwp_eur_regime_founder } }
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_collapse_tt
+			legitimacy < 15
+			has_variable = cwp_eur_has_founder
+			cwp_eur_founder_present = no
+		}
+	}
+}
+
+# Country scope: the ruler's own interest group does not dominate the state (its clout is under 40%). Spain's
+# Religious Groups held 42.5% at setup, so while they hold that much an integralist heir cannot be reformist by himself.
+cwp_eur_tr_ruler_ig_not_dominant = {
+	ruler ?= {
+		interest_group ?= { ig_clout < 0.4 }
+	}
+}
+
+# Country scope: who may launch the reform from inside the regime. A crowned head of state who can stand above it
+# (Juan Carlos), or a ruler who is no fascist or integralist, or one of the regime's own heirs (a ruler who is not a
+# marked founder) once his group no longer dominates the state or the regime's legitimacy is low: an integralist
+# succession cannot lock the reform (Suarez came out of the Movimiento).
+cwp_eur_tr_head_of_state_open = {
+	OR = {
+		exists = var:cwp_monarch_var
+		ruler ?= {
+			NOR = {
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_integralist
+			}
+		}
+		AND = {
+			ruler ?= { NOT = { has_variable = cwp_eur_regime_founder } }
+			OR = {
+				legitimacy < 50
+				cwp_eur_tr_ruler_ig_not_dominant = yes
+			}
+		}
+	}
+}
+
+# Country scope: the constitution is settled: a parliamentary republic, or a monarchy in which parliament governs.
+cwp_eur_tr_constitution_settled = {
+	OR = {
+		has_law = law_type:law_parliamentary_republic
+		AND = {
+			has_law = law_type:law_monarchy
+			cwp_crown_amendment = yes
+		}
+	}
+}
+
+# Country scope: universal suffrage is law but the governance law is still the regime's (a corporate state, or a
+# crown that governs): the constitutional stage of the transition (cwp_eur_tr_constitutional_stage).
+cwp_eur_tr_constitution_due = {
+	has_law = law_type:law_universal_suffrage
+	cwp_eur_tr_constitution_settled = no
+	OR = {
+		has_law = law_type:law_corporate_state
+		has_law = law_type:law_monarchy
+	}
+}
+
+# Country scope: a crown the country actually has or has had (a monarchy now, or a monarchy tradition mark), not
+# merely a pretender's claim (cwp_crown_has_monarchy_tradition also counts those: Portugal would be steered to a crown).
+cwp_eur_tr_has_crown = {
+	OR = {
+		has_law = law_type:law_monarchy
+		has_variable = cwp_crown_tradition_var
+	}
+}
+
+# Country scope, in the constitutional stage: the country has a crown to return to, so the constitution is a crowned
+# democracy; otherwise a parliamentary republic.
+cwp_eur_tr_wants_crown = {
+	has_variable = cwp_eur_tr_constitutional
+	cwp_eur_tr_has_crown = yes
+}
+
+cwp_eur_tr_wants_republic = {
+	has_variable = cwp_eur_tr_constitutional
+	cwp_eur_tr_has_crown = no
+}
+
+# Country scope with scope:law (an AI enactment hook, like vanilla's petition): the law is the one the constitutional
+# stage steers toward. Joins ai_has_enact_weight_modifier_journal_entries and ai_has_reasons_to_not_oppose_law
+# (zz_vanilla_scripted_triggers.txt, 00_ai_triggers.txt). Compared, not scoped into (see cwp_ai_movement_je_wants_law).
+cwp_eur_tr_wants_law = {
+	OR = {
+		AND = {
+			cwp_eur_tr_wants_crown = yes
+			scope:law.type = law_type:law_monarchy
+		}
+		AND = {
+			cwp_eur_tr_wants_republic = yes
+			scope:law.type = law_type:law_parliamentary_republic
+		}
+	}
+}
+
+# Country scope: the strongest party of government is not led by a fascist.
+cwp_eur_tr_cabinet_not_fascist = {
+	NOT = {
+		any_interest_group = {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+			leader ?= { has_ideology = ideology:ideology_fascist }
+		}
+	}
+}
+
+# Country scope: the officers are powerful and hostile (el bunker).
+cwp_eur_army_hostile = {
+	ig:ig_armed_forces ?= {
+		is_powerful = yes
+		ig_approval <= -10
+	}
+}
+
+# Country scope, in cwp_eur_tr.3 (scope:cwp_eur_king saved if a monarch reigns): the officers are strong enough to
+# attempt a real coup. Clout of the army against the government's legitimacy and the standing of whoever must face
+# them down (the monarch, or else the ruler).
+cwp_eur_tr_coup_prevails = {
+	ig:ig_armed_forces ?= { ig_clout >= 0.2 }
+	legitimacy < 50
+	trigger_if = {
+		limit = { exists = scope:cwp_eur_king }
+		scope:cwp_eur_king = { popularity < 25 }
+	}
+	trigger_else = {
+		ruler ?= { popularity < 25 }
+	}
+}
+
+# Character scope: a general of the Armed Forces who could lead a coup.
+cwp_eur_putschist = {
+	has_role_of_type = general
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_ruler_of_own_country = no
+	interest_group ?= { is_interest_group_type = ig_armed_forces }
+}
+
+############################################################
+# Revolutionary process (Portugal's PREC is the model)
+############################################################
+
+# Country scope: the army has overthrown the old regime and leads the government while its laws still stand:
+# the coup the Portuguese Africa JE produces (cwp_portugal_carnation), or any recent army takeover of a dictatorship
+# (cwp_eur_army_takeover, set monthly in cwp_eur_south_on_actions.txt when the Armed Forces come to lead the
+# government of a country with a marked regime founder).
+cwp_eur_prec_opening = {
+	OR = {
+		has_modifier = cwp_portugal_carnation
+		AND = {
+			has_variable = cwp_eur_army_takeover
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+		}
+	}
+}
+
+# Country scope: the Catholic and rural north outweighs the unions (the Hot Summer's balance of forces).
+cwp_eur_moderates_outweigh_unions = {
+	trigger_if = {
+		limit = { exists = ig:ig_trade_unions }
+		OR = {
+			AND = {
+				exists = ig:ig_devout
+				exists = ig:ig_rural_folk
+				ig:ig_trade_unions.ig_clout < {
+					value = ig:ig_devout.ig_clout
+					add = ig:ig_rural_folk.ig_clout
+				}
+			}
+			AND = {
+				exists = ig:ig_devout
+				NOT = { exists = ig:ig_rural_folk }
+				ig:ig_trade_unions.ig_clout < ig:ig_devout.ig_clout
+			}
+			AND = {
+				exists = ig:ig_rural_folk
+				NOT = { exists = ig:ig_devout }
+				ig:ig_trade_unions.ig_clout < ig:ig_rural_folk.ig_clout
+			}
+		}
+	}
+	trigger_else = {
+		always = yes
+	}
+}

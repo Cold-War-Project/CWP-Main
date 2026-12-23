@@ -1,0 +1,514 @@
+﻿namespace = cwp_mig
+
+# Cold War Project: scripted mass migrations (docs/agents/areas/mass-migrations.md). Fired by
+# common/scripted_effects/cwp_mig_effects.txt. Each event re-derives its scopes from country variables in immediate:
+# cwp_mig_ev_origin (the other country), cwp_mig_ev_cu, cwp_mig_ev_rel, cwp_mig_ev_kind; the effects set them fresh
+# before each trigger_event (cwp_mig_ev_clear first) and the `after` block of each event clears them.
+
+cwp_mig.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mig.1.t
+	desc = cwp_mig.1.d
+	flavor = cwp_mig.1.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	immediate = {
+		save_scope_as = cwp_mig_self
+		var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_other }
+		var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+		var:cwp_mig_ev_rel ?= { save_scope_as = cwp_mig_rel_cur }
+	}
+
+	after = {
+		cwp_mig_ev_clear = yes
+	}
+
+	option = {
+		name = cwp_mig.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_mig_guarantee_cost
+			months = 12
+		}
+		custom_tooltip = cwp_mig_rung_down_tt
+		hidden_effect = {
+			cwp_mig_guarantee_radicals = yes
+			cwp_mig_guarantee_run = { KIND = 1 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { is_subject = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_mig.1.b
+		custom_tooltip = cwp_mig_flow_tt
+		cwp_mig_unrest_run = yes
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_mig_exclusionary_citizenship = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_mig.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mig.2.t
+	desc = cwp_mig.2.d
+	flavor = cwp_mig.2.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		save_scope_as = cwp_mig_self
+		var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_other }
+		var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+		var:cwp_mig_ev_rel ?= { save_scope_as = cwp_mig_rel_cur }
+	}
+
+	after = {
+		cwp_mig_ev_clear = yes
+	}
+
+	option = {
+		name = cwp_mig.2.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_mig_guarantee_cost
+			months = 24
+		}
+		custom_tooltip = cwp_mig_rung_down_tt
+		hidden_effect = {
+			cwp_mig_guarantee_run = { KIND = 2 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					has_modifier = cwp_new_nation
+					NOT = { cwp_mig_exclusionary_citizenship = yes }
+				}
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_mig.2.b
+		add_modifier = {
+			name = cwp_mig_nationalist_mandate
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_mig_other
+			value = -20
+		}
+		custom_tooltip = cwp_mig_settler_loss_tt
+		hidden_effect = {
+			cwp_mig_settler_loss_run = yes
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_variable = cwp_fought_overlord }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_mig.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mig.3.t
+	desc = cwp_mig.3.d
+	flavor = cwp_mig.3.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	immediate = {
+		save_scope_as = cwp_mig_self
+		var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_other }
+		var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+		var:cwp_mig_ev_rel ?= { save_scope_as = cwp_mig_rel_cur }
+		# The flow kind, kept for the options: another popup can clear the ev_* inputs before an option runs.
+		cwp_mig_rm = { V = cwp_mig_ev3_flight }
+		cwp_mig_rm = { V = cwp_mig_ev3_forced }
+		if = {
+			limit = { var:cwp_mig_ev_kind ?= 3 }
+			set_variable = { name = cwp_mig_ev3_flight months = 4 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_mig_ev_kind ?= 2
+					var:cwp_mig_ev_kind ?= 4
+				}
+			}
+			set_variable = { name = cwp_mig_ev3_forced months = 4 }
+		}
+	}
+
+	after = {
+		cwp_mig_ev_clear = yes
+	}
+
+	option = {
+		name = cwp_mig.3.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_mig_resettlement_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+			cwp_mig_resettle_run = yes
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					has_variable = cwp_mig_ev3_forced
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_revenue_week <= 0 }
+				add = -15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_mig.3.b
+		custom_tooltip = cwp_mig_flow_tt
+		cwp_mig_leave_run = yes
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = {
+		name = cwp_mig.3.c
+		trigger = { has_variable = cwp_mig_ev3_flight }
+		custom_tooltip = cwp_mig_no_wave_tt
+		hidden_effect = {
+			cwp_mig_screen_run = yes
+		}
+		change_relations = {
+			country = scope:cwp_mig_other
+			value = -10
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_migration_controls }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_mig.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mig.4.t
+	desc = cwp_mig.4.d
+	flavor = cwp_mig.4.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		save_scope_as = cwp_mig_self
+		var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_other }
+		var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+		var:cwp_mig_ev_rel ?= { save_scope_as = cwp_mig_rel_cur }
+	}
+
+	after = {
+		cwp_mig_ev_clear = yes
+	}
+
+	option = {
+		name = cwp_mig.4.a
+		add_modifier = {
+			name = cwp_mig_expulsion_stigma
+			months = 60
+		}
+		custom_tooltip = cwp_mig_expel_tt
+		# The expulsion runs in a hidden follow-up event: the engine evaluates an option's effects for its tooltip on
+		# every frame while the popup is open, and in that dry run a variable that flow_start has just set cannot be
+		# read back (staging 19 Dec: ~950 errors a second). trigger_event's target is not evaluated in the tooltip.
+		hidden_effect = {
+			trigger_event = { id = cwp_mig.5 }
+		}
+		change_relations = {
+			country = scope:cwp_mig_other
+			value = -40
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_mig_harsh_citizenship = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mig_other = {
+						OR = {
+							has_war_with = root
+							has_truce_with = root
+						}
+					}
+				}
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_mig.4.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_mig_minority_retained
+			months = 36
+		}
+		custom_tooltip = cwp_mig_keep_tt
+		hidden_effect = {
+			cwp_mig_keep_run = yes
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# Hidden follow-up of cwp_mig.4 option a: runs the expulsion outside the popup's tooltip evaluation.
+cwp_mig.5 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_mig_expel_run = yes
+	}
+}
+
+# ---- debug (console: event cwp_mig.9N TAG). set_global_variable = cwp_mig_debug makes the detectors log. ----------------
+
+# Hook 1 on country TAG: origin, line, tension, the states that would send.
+cwp_mig.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_mig debug 90: hook 1 on this country (scopes below)"
+		debug_log_scopes = yes
+		if = {
+			limit = { has_variable = cwp_partition_successor }
+			var:cwp_partition_successor ?= { debug_log_scopes = yes }
+		}
+		else_if = {
+			limit = { has_variable = cwp_mig_origin }
+			var:cwp_mig_origin ?= { debug_log_scopes = yes }
+		}
+		every_scope_state = {
+			limit = { cwp_mig_state_tension = yes }
+			debug_log = "cwp_mig debug 90: tense state (scope below)"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# Hook 2 on country TAG: metropole, settler cultures, war flag, exception.
+cwp_mig.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_mig debug 91: hook 2 on this country (scopes below)"
+		debug_log_scopes = yes
+		if = {
+			limit = { has_variable = cwp_metropole }
+			var:cwp_metropole ?= { debug_log_scopes = yes }
+		}
+		if = {
+			limit = { has_variable = cwp_fought_overlord }
+			debug_log = "cwp_mig debug 91: fought the overlord"
+			debug_log_scopes = no
+		}
+		if = {
+			limit = { has_variable = cwp_mig_exc_settler }
+			debug_log = "cwp_mig debug 91: settler exception (Algeria)"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Hook 3 on country TAG: host scores of every country that passes the host test.
+cwp_mig.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = cwp_mig_o
+		ordered_primary_culture = {
+			order_by = "scope:cwp_mig_o.culture_percent_country(this)"
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_mig_cu
+		}
+		debug_log = "cwp_mig debug 92: refugee culture (scope below)"
+		scope:cwp_mig_cu ?= { debug_log_scopes = yes }
+		every_country = {
+			limit = { cwp_mig_host_ok = yes }
+			debug_log = "cwp_mig debug 92: host candidate (scope below)"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# Hook 4 on country TAG: states with a fresh change of owner or a start flag.
+cwp_mig.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = cwp_mig_n
+		every_scope_state = {
+			limit = {
+				OR = {
+					has_variable = cwp_mig_fresh
+					has_variable = cwp_mig_start_changed
+				}
+			}
+			debug_log = "cwp_mig debug 93: state under hook 4 (scope below)"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# Dump every state with a flow.
+cwp_mig.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_mig debug 94: active flows (global_var:cwp_mig_active, scopes below)"
+		every_state = {
+			limit = { has_variable = cwp_mig_flow }
+			debug_log = "cwp_mig debug 94: flow on this state (scopes below)"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# Test flow: mode 4, rung 4, 3 months, culture of the country's first primary culture, from the capital to the largest
+# neighbour. Tests move_partial_pop across countries.
+cwp_mig.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		# Turns the detectors' debug logging on for the rest of the session.
+		set_global_variable = cwp_mig_debug
+		save_scope_as = cwp_mig_o
+		random_primary_culture = { save_scope_as = cwp_mig_cu_s }
+		ordered_country = {
+			limit = {
+				NOT = { this = scope:cwp_mig_o }
+				any_scope_state = { scope:cwp_mig_o = { is_adjacent_to_state = PREV } }
+			}
+			order_by = total_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_mig_h
+		}
+		if = {
+			limit = { exists = scope:cwp_mig_h }
+			capital ?= {
+				# KIND 4 (expulsion): a test flow must not be stopped by kind 3's monthly host-score test, which ends
+				# the flow at once when the largest neighbour is not a richer host (Poland's is the USSR).
+				cwp_mig_flow_start = {
+					KIND = 4
+					MODE = 4
+					RUNG = 4
+					MONTHS = 3
+					DEST_C = scope:cwp_mig_h
+					ADJ = 1
+				}
+			}
+			if = {
+				limit = { capital ?= { has_variable = cwp_mig_flow } }
+				debug_log = "cwp_mig debug 95: test flow started from the capital (scope below)"
+			}
+			else = {
+				debug_log = "cwp_mig debug 95: FLOW NOT STARTED from the capital (cap full or state already flowing)"
+			}
+			capital ?= { debug_log_scopes = yes }
+		}
+	}
+}
+
+# Runs the India exception on the existing PAK and HND.
+cwp_mig.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { c:PAK ?= this }
+
+	immediate = {
+		c:HND ?= { save_scope_as = cwp_mig_o }
+		if = {
+			limit = { exists = scope:cwp_mig_o }
+			debug_log = "cwp_mig debug 96: running cwp_mig_exc_india"
+			cwp_mig_exc_india = yes
+			cwp_mig_hook1_events = yes
+		}
+	}
+}

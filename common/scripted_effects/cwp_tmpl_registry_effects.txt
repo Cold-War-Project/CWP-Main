@@ -1,0 +1,165 @@
+﻿# Cold War Project: registry of the regional flavor switches for the Cold War templates
+# (docs/agents/areas/cold-war-templates.md). Regions set cwp_tmpl_<code>_flavor_<region> from their own script;
+# until they do, the selectors in cwp_tmpl_flavor.txt would read variables nothing sets, which the game logs
+# at load. This effect is never called with a true limit: it only declares the switches (and the Germany
+# opt-out cwp_tmpl_dn_exclude) so the variable checker sees them. The Asian switches are set for real in
+# cwp_asia_tmpl_effects.txt. Country scope.
+
+cwp_tmpl_flavor_switch_registry = {
+	if = {
+		limit = { always = no }
+		set_variable = cwp_tmpl_er_flavor_eur
+		set_variable = cwp_tmpl_er_flavor_ebloc
+		set_variable = cwp_tmpl_er_flavor_mena
+		set_variable = cwp_tmpl_er_flavor_latam
+		set_variable = cwp_tmpl_er_flavor_usa
+		set_variable = cwp_tmpl_er_flavor_afr
+		set_variable = cwp_tmpl_ds_flavor_eur
+		set_variable = cwp_tmpl_ds_flavor_ebloc
+		set_variable = cwp_tmpl_ds_flavor_mena
+		set_variable = cwp_tmpl_ds_flavor_latam
+		set_variable = cwp_tmpl_ds_flavor_usa
+		set_variable = cwp_tmpl_ds_flavor_afr
+		set_variable = cwp_tmpl_dp_flavor_eur
+		set_variable = cwp_tmpl_dp_flavor_ebloc
+		set_variable = cwp_tmpl_dp_flavor_mena
+		set_variable = cwp_tmpl_dp_flavor_latam
+		set_variable = cwp_tmpl_dp_flavor_usa
+		set_variable = cwp_tmpl_dp_flavor_afr
+		set_variable = cwp_tmpl_ac_flavor_eur
+		set_variable = cwp_tmpl_ac_flavor_ebloc
+		set_variable = cwp_tmpl_ac_flavor_mena
+		set_variable = cwp_tmpl_ac_flavor_latam
+		set_variable = cwp_tmpl_ac_flavor_usa
+		set_variable = cwp_tmpl_ac_flavor_afr
+		set_variable = cwp_tmpl_na_flavor_eur
+		set_variable = cwp_tmpl_na_flavor_ebloc
+		set_variable = cwp_tmpl_na_flavor_mena
+		set_variable = cwp_tmpl_na_flavor_latam
+		set_variable = cwp_tmpl_na_flavor_usa
+		set_variable = cwp_tmpl_na_flavor_afr
+		set_variable = cwp_tmpl_dt_flavor_eur
+		set_variable = cwp_tmpl_dt_flavor_ebloc
+		set_variable = cwp_tmpl_dt_flavor_mena
+		set_variable = cwp_tmpl_dt_flavor_latam
+		set_variable = cwp_tmpl_dt_flavor_usa
+		set_variable = cwp_tmpl_dt_flavor_afr
+		set_variable = cwp_tmpl_sr_flavor_eur
+		set_variable = cwp_tmpl_sr_flavor_ebloc
+		set_variable = cwp_tmpl_sr_flavor_mena
+		set_variable = cwp_tmpl_sr_flavor_latam
+		set_variable = cwp_tmpl_sr_flavor_usa
+		set_variable = cwp_tmpl_sr_flavor_afr
+		set_variable = cwp_tmpl_dn_flavor_eur
+		set_variable = cwp_tmpl_dn_flavor_ebloc
+		set_variable = cwp_tmpl_dn_flavor_mena
+		set_variable = cwp_tmpl_dn_flavor_latam
+		set_variable = cwp_tmpl_dn_flavor_usa
+		set_variable = cwp_tmpl_dn_flavor_afr
+		set_variable = cwp_tmpl_cs_flavor_eur
+		set_variable = cwp_tmpl_cs_flavor_ebloc
+		set_variable = cwp_tmpl_cs_flavor_mena
+		set_variable = cwp_tmpl_cs_flavor_latam
+		set_variable = cwp_tmpl_cs_flavor_usa
+		set_variable = cwp_tmpl_cs_flavor_afr
+		set_variable = cwp_tmpl_dn_exclude
+		# Divided-nation path hooks, set by regions from their own script (cold-war-templates.md)
+		set_variable = cwp_tmpl_dn_escalate
+		set_variable = cwp_tmpl_dn_unify
+		set_variable = cwp_tmpl_dn_force_escalation
+		set_variable = cwp_tmpl_dn_force_peaceful
+		set_variable = cwp_tmpl_dn_revisionist_pick
+		set_variable = { name = cwp_tmpl_dn_tension_rate value = 1 }
+		set_variable = { name = cwp_tmpl_dn_union_ai_bonus value = 0 }
+		set_variable = { name = cwp_tmpl_dn_propose_ai_bonus value = 0 }
+		# cwp_tmpl_dn_aggressor is for other content (reactions); read here so the checker stays quiet
+		if = {
+			limit = { var:cwp_tmpl_dn_aggressor ?= { exists = capital } }
+			debug_log = "cwp_tmpl dn aggressor recorded"
+		}
+		# cwp_tmpl_na_leader is read only by loc (ROOT.Var), which the variable checker does not count
+		if = {
+			limit = { var:cwp_tmpl_na_leader ?= { is_ruler_of_own_country = yes } }
+			debug_log = "cwp_tmpl na leader still rules"
+		}
+		set_variable = cwp_mena_confessional_breakdown	# set for real by the MENA thread
+	}
+}
+
+# Yearly, country scope: clear an "opened" flag whose JE is gone without an outcome (e.g. dropped by a
+# revolution, can_revolution_inherit = no). The 12-month _min variable, set by the opener in the same
+# effect, covers the window in which a freshly added JE is not yet visible to has_journal_entry.
+cwp_tmpl_heal_open_flags = {
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_er_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
+			NOT = { has_variable = cwp_tmpl_er_min }
+		}
+		remove_variable = cwp_tmpl_er_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_dp_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_dominant_party }
+			NOT = { has_variable = cwp_tmpl_dp_min }
+		}
+		remove_variable = cwp_tmpl_dp_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_ac_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_army_vs_communists }
+			NOT = { has_variable = cwp_tmpl_ac_min }
+		}
+		remove_variable = cwp_tmpl_ac_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_ds_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_developmental_state }
+			NOT = { has_variable = cwp_tmpl_ds_min }
+		}
+		remove_variable = cwp_tmpl_ds_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_na_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_nonaligned_leader }
+			NOT = { has_variable = cwp_tmpl_na_min }
+		}
+		remove_variable = cwp_tmpl_na_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_cs_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_communist_schism }
+			NOT = { has_variable = cwp_tmpl_cs_min }
+		}
+		remove_variable = cwp_tmpl_cs_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_dt_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_disputed_territory }
+			NOT = { has_variable = cwp_tmpl_dt_min }
+		}
+		remove_variable = cwp_tmpl_dt_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_sr_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+			NOT = { has_variable = cwp_tmpl_sr_min }
+		}
+		remove_variable = cwp_tmpl_sr_opened
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_dn_opened
+			NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+			NOT = { has_variable = cwp_tmpl_dn_min }
+		}
+		remove_variable = cwp_tmpl_dn_opened
+	}
+}

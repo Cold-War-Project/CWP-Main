@@ -1,4 +1,5 @@
-﻿# script_context = <script context>	# see later for list of valid script contexts
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+# script_context = <script context>	# see later for list of valid script contexts
 # texture = <path>					# the path is relative to the "game" folder
 # valid = <trigger>					# an invalid alert will not be shown
 # open_panel = <panel_name>[|<tab>]	# if specified, this panel will open when the alert is clicked. Cannot specify both open_panel and open_popup
@@ -41,6 +42,19 @@ country_default = {
 	}
 
 	open_panel = budget|assets
+	type = alert
+	color = red
+}
+
+low_war_support_effects_alert = {
+	script_context = player_war
+	texture = "gfx/interface/icons/alert_icons/radicalized.dds"
+
+	valid = {
+		has_war_support = { target = scope:actor value < define:NDiplomacy|WAR_SUPPORT_RADICALIZATION_THRESHOLD }
+	}
+
+	open_panel = war_panel|peace
 	type = alert
 	color = red
 }
@@ -336,11 +350,25 @@ high_attrition_alert = {
 	color = red
 }
 
+naval_mission_no_area_alert = {
+	script_context = player_military_formation
+	texture = "gfx/interface/icons/alert_icons/invalid_mission.dds"
+
+	valid = { has_naval_mission_without_area = yes }
+
+	open_panel = military_formation
+	type = alert
+	color = red
+}
+
 naval_mission_invalid_area_alert = {
 	script_context = player_military_formation
 	texture = "gfx/interface/icons/alert_icons/invalid_mission.dds"
 
-	valid = { has_naval_mission_with_invalid_area = yes }
+	valid = {
+		has_naval_mission_with_invalid_area = yes
+		has_naval_mission_without_area = no
+	}
 
 	open_panel = military_formation
 	type = alert
@@ -385,12 +413,28 @@ active_peace_deal_alert = {
 	color = red
 }
 
+war_stalemate_alert = {
+	script_context = player_war
+	texture = "gfx/interface/icons/alert_icons/war_stalemate.dds"
+
+	valid = {
+		war_is_in_stalemate = yes
+	}
+
+	open_panel = war_panel
+	type = alert
+	color = red
+}
+
 legitimacy_level_illegitimate_alert = {
 	script_context = player_country
 	texture = "gfx/interface/icons/alert_icons/low_legitimacy.dds"
 
 	valid = {
 		government_legitimacy < 25
+		NOT = {
+			has_journal_entry = je_montenegrin_raiding
+		}
 	}
 
 	open_panel = politics|interest_groups
@@ -405,6 +449,21 @@ market_goods_shortage_alert = {
 	valid = {
 		market_goods_shortage_ratio > 0.33
 		country_has_local_shortage = scope:actor
+		NOT = { goods = { this = g:merchant_marine } }
+	}
+
+	open_panel = goods_panel
+	type = alert
+	color = red
+}
+
+merchant_marine_shortage_alert = {
+	script_context = player_market_goods
+	texture = "gfx/interface/icons/alert_icons/goods_shortage.dds"
+
+	valid = {
+		market_goods_has_goods_shortage = yes
+		goods = { this = g:merchant_marine }
 	}
 
 	open_panel = goods_panel
@@ -588,6 +647,19 @@ insufficient_construction_for_investment = {
 	open_panel = construction|default
 }
 
+insufficient_sailors_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/military_icons/navy_icons/total_crew_navy.dds"
+
+	valid = {
+		has_sufficient_sailors = no
+	}
+
+	type = angry_important_action
+	color = yellow
+	open_panel = military|navy
+}
+
 insufficient_ship_crew_alert = {
 	script_context = player_military_formation
 	texture = "gfx/interface/icons/military_icons/navy_icons/total_crew_navy.dds"
@@ -662,6 +734,20 @@ treaty_article_in_danger = {
 	alert_group = treaty_article_in_danger
 }
 
+treaty_withdrawal_planned = {
+	texture = "gfx/interface/icons/lens_toolbar_icons/diplomatic_actions_break.dds"
+	script_context = player_treaty
+
+	valid = {
+		has_planned_withdrawal = yes
+	}
+
+	open_panel = treaty_panel
+	type = alert
+	color = yellow
+	alert_group = treaty_withdrawal_planned
+}
+
 # Hidden by default
 #has_convoys_being_sunk = {
 #	script_context = player_country
@@ -683,6 +769,9 @@ legitimacy_level_unacceptable_alert = {
 	valid = {
 		government_legitimacy < 50
 		government_legitimacy >= 25
+		NOT = {
+			has_journal_entry = je_montenegrin_raiding
+		}
 	}
 
 	open_panel = politics|interest_groups
@@ -724,6 +813,7 @@ market_goods_shortage = {
 
 	valid = {
 		market_goods_has_goods_shortage = yes
+		NOT = { goods = { this = g:merchant_marine } }
 	}
 
 	open_panel = goods_panel
@@ -745,6 +835,26 @@ state_goods_shortage = {
 	type = angry_important_action
 	color = yellow
 	alert_group = state_goods_shortages
+}
+
+favorite_can_be_appointed_alert = {
+	texture = "gfx/interface/icons/character_role_icons/favorite.dds"
+	script_context = player_country
+
+	valid = {
+		has_dlc_feature = ip5_content
+		can_have_favorites = yes
+		NOT = { always = no }
+		NOT = {
+			any_scope_character = {
+				has_role = character_role_favorite
+			}
+		}
+	}
+
+	type = important_action
+	color = green
+	open_panel = pops_overview|national_cast
 }
 
 ### IMPORTANT ACTIONS
@@ -1030,6 +1140,28 @@ article_contravened = {
 	color = red
 }
 
+
+may_be_annexed_by_austria = {
+	script_context = player_country
+    texture = "gfx/interface/icons/war_goals/annex_country.dds"
+
+	valid = {
+		exists = c:AUS
+		is_subject_of = c:AUS
+		is_subject_type = subject_type_crown_land
+		liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+		c:AUS ?= {
+			NOT = {
+				has_variable = crownlands_annexed_var
+			}
+		}
+	}
+
+	open_panel = diplomatic_overview
+	type = alert
+	color = red
+}
+
 naval_hostilities_alert = {
 	script_context = player_country
 	texture = "gfx/interface/icons/alert_icons/naval_hostilities.dds"
@@ -1066,5 +1198,18 @@ insufficient_supply_maintenance_alert = {
 
 	open_panel = construction|ships
 	type = alert
+	color = yellow
+}
+
+unreachable_ship_construction_fleet_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/alert_icons/unreachable_ship_construction_fleet_alert.dds"
+
+	valid = {
+		has_unreachable_ship_construction_fleet = yes
+	}
+
+	open_panel = construction|ships
+	type = important_action
 	color = yellow
 }
