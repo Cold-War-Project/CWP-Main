@@ -112,19 +112,22 @@ cwp_sit_c_phase_set = {
 cwp_sit_open_war = {
 	$B$ = {
 		ordered_scope_state = {
-			limit = { is_homeland = $CULTURE$ }
+			limit = { state_region = { is_homeland = $CULTURE$ } }
 			order_by = state_population
 			position = 0
 			check_range_bounds = no
 			save_scope_as = cwp_sit_first_target
 		}
 	}
-	$A$ = {
-		create_diplomatic_play = {
-			name = $NAME$
-			target_state = scope:cwp_sit_first_target
-			war = yes
-			type = dp_cwp_sit_state_war
+	if = {
+		limit = { exists = scope:cwp_sit_first_target }
+		$A$ = {
+			create_diplomatic_play = {
+				name = $NAME$
+				target_state = scope:cwp_sit_first_target
+				war = yes
+				type = dp_cwp_sit_state_war
+			}
 		}
 	}
 	cwp_sit_add_state_goals = { A = $A$ B = $B$ CULTURE = $CULTURE$ }
@@ -143,7 +146,7 @@ cwp_sit_add_state_goals = {
 		$B$ = {
 			every_scope_state = {
 				limit = {
-					is_homeland = $CULTURE$
+					state_region = { is_homeland = $CULTURE$ }
 					NOT = { is_target_of_wargoal = $A$ }
 				}
 				save_scope_as = cwp_sit_goal_state
@@ -246,7 +249,7 @@ cwp_sit_stance_stop = {
 	}
 }
 
-# Monthly: pay again, or end in default
+# Monthly: pay again, or end in default. The benefit is put back if a timed copy from an event has run out.
 cwp_sit_stance_pulse = {
 	if = {
 		limit = { has_variable = cwp_stance_$X$ }
@@ -256,6 +259,10 @@ cwp_sit_stance_pulse = {
 		}
 		else = {
 			cwp_stance_renew_cost = { COST = $COST$ TIER = $TIER$ }
+			if = {
+				limit = { NOT = { has_modifier = $MOD$ } }
+				add_modifier = { name = $MOD$ }
+			}
 		}
 	}
 }

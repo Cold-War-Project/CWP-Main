@@ -15,8 +15,18 @@ cwp_sit_cn_open_effect = {
 }
 
 cwp_sit_cn_roles = {
-	c:PRC ?= { set_variable = { name = cwp_sit_cn_role value = flag:communist } }
-	c:ROC ?= { set_variable = { name = cwp_sit_cn_role value = flag:nationalist } }
+	c:PRC ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_cn_role } }
+			set_variable = { name = cwp_sit_cn_role value = flag:communist }
+		}
+	}
+	c:ROC ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_cn_role } }
+			set_variable = { name = cwp_sit_cn_role value = flag:nationalist }
+		}
+	}
 }
 
 cwp_sit_cn_tell_all = {
@@ -143,8 +153,8 @@ cwp_sit_cn_strait_pulse = {
 	}
 }
 
-# The Seventh Fleet: asked on the chapter's first pulse, then whenever a motive exists and nothing bars the strait, at
-# most once in two years
+# The Seventh Fleet: asked on the strait chapter's first pulse, then in either chapter whenever a motive exists and
+# nothing bars the strait, at most once in two years; a war in Korea can raise it once more
 cwp_sit_cn_ask_fleet = {
 	if = {
 		limit = {
@@ -152,20 +162,29 @@ cwp_sit_cn_ask_fleet = {
 			c:USA = { is_subject = no }
 			NOT = { cwp_sit_happened = { KEY = cn_fleet_asked } }
 			cwp_sit_cn_patrolled = no
+			cwp_sit_cn_us_pact = no
 			cwp_sit_cn_land_front = no
 			OR = {
-				global_var:cwp_sit_cn_months <= 1
+				AND = {
+					cwp_sit_in = { SIT = cn CH = strait }
+					global_var:cwp_sit_cn_months <= 1
+				}
 				cwp_sit_cn_us_motive = yes
 			}
 		}
 		# A war in Korea is a new situation: it may raise the question again within the two years
 		cwp_sit_happen = { KEY = cn_fleet_asked MONTHS = 24 }
+		if = {
+			limit = { cwp_rx_korean_war_running = yes }
+			set_global_variable = cwp_sit_cn_fleet_korea
+		}
 		c:USA = { trigger_event = { id = cwp_sit_cn.2 popup = yes } }
 	}
 	else_if = {
 		limit = {
 			exists = c:USA
 			cwp_sit_cn_patrolled = no
+			cwp_sit_cn_us_pact = no
 			cwp_sit_cn_land_front = no
 			cwp_rx_korean_war_running = yes
 			NOT = { has_global_variable = cwp_sit_cn_fleet_korea }
@@ -197,7 +216,7 @@ cwp_sit_cn_ai_attack = {
 					cwp_sit_cn_us_pact = yes
 				}
 			}
-			cwp_sit_open_war = { A = c:PRC B = c:ROC CULTURE = cu:min NAME = cwp_sit_cn_war_name }
+			cwp_sit_open_war = { A = c:PRC B = c:ROC CULTURE = cu:min NAME = cwp_sit_cn_strait_war_name }
 		}
 	}
 }
@@ -328,6 +347,7 @@ cwp_sit_cn_war_pulse = {
 
 # C3 Two Chinas
 cwp_sit_cn_two_pulse = {
+	cwp_sit_cn_ask_fleet = yes
 	cwp_sit_hold_tick = { KEY = cn_hold_b COND = cwp_sit_cn_new_crisis }
 	if = {
 		limit = { cwp_sit_held = { KEY = cn_hold_b MONTHS = 3 } }

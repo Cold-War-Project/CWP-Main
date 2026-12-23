@@ -12,10 +12,21 @@ cwp_sit_kr_open_effect = {
 	}
 }
 
-# Which half a country is survives a change of tag (a united Korea), so it is a variable and not a tag check
+# Which half a country is survives a change of tag (a united Korea), so it is a variable and not a tag check. Set once: a
+# victor that takes a new tag keeps its own role.
 cwp_sit_kr_roles = {
-	c:NRK ?= { set_variable = { name = cwp_sit_kr_role value = flag:north } }
-	c:STK ?= { set_variable = { name = cwp_sit_kr_role value = flag:south } }
+	c:NRK ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_kr_role } }
+			set_variable = { name = cwp_sit_kr_role value = flag:north }
+		}
+	}
+	c:STK ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_kr_role } }
+			set_variable = { name = cwp_sit_kr_role value = flag:south }
+		}
+	}
 }
 
 # The change event goes to everyone the situation involves
@@ -90,8 +101,13 @@ cwp_sit_kr_to_truce = {
 
 cwp_sit_kr_war_marks_end = {
 	remove_global_variable = cwp_sit_kr_guard
-	c:NRK ?= { remove_variable = cwp_tmpl_dn_war_now }
-	c:STK ?= { remove_variable = cwp_tmpl_dn_war_now }
+	every_country = {
+		limit = {
+			has_variable = cwp_sit_kr_role
+			has_variable = cwp_tmpl_dn_war_now
+		}
+		remove_variable = cwp_tmpl_dn_war_now
+	}
 	every_country = {
 		limit = { has_modifier = cwp_sit_kr_un_command }
 		remove_modifier = cwp_sit_kr_un_command

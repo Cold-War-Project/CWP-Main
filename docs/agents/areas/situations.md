@@ -46,7 +46,7 @@ The shared divided-nation template no longer opens for the pair (`cwp_tmpl_pair_
 The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged, 0.3.0 fixes included. When it has concluded with both governments standing, `je_cwp_sit_cn` opens in The Strait (phases crisis, crossing), or in Two Chinas (phases standoff, ties) if the Nationalists kept ground on the mainland.
 
 - **The strait** lowers the PRC's naval invasion efficiency by up to 50%, down to nothing at three times the reference navy (the ROC's, at least 8 flotillas). The ROC gets the island fortress modifier while it holds no mainland state.
-- **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when the chapter opens, when a Korean war breaks out, or on another motive every two years.
+- **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when The Strait opens and, in either chapter, when a Korean war breaks out or on another motive every two years.
 - **Out of The Strait:** 12 months without war under a patrol, a US pact or a PRC navy below twice the reference. **Back:** a bombardment of the offshore islands, or a fleet with no American guarantee, for 3 months.
 - **Ties:** ten years without war, an opening both accept, 12 months of neutral relations. Union can be offered after 15 years of ties between aligned governments.
 - **Endings:** `sit_cn` communist, nationalist, union, void. The civil war's own ledger is unchanged.
@@ -55,11 +55,11 @@ The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged
 
 The Indochina war is the first chapter and is unchanged. `je_cwp_sit_vn` opens when both Vietnams are independent: Two Vietnams, Insurgency, The Vietnam War, Paris Talks, and back to Two Vietnams ("ceasefire in place").
 
-- **Elections:** the South is asked once after 18 months; AI refuses at 85 to 15. If held, population times legitimacy decides.
+- **Elections:** the South is asked once after 18 months; AI refuses at 95 to 5, or 95 to 10 when it expects to win. If held, population times legitimacy decides.
 - **Insurgency:** the North's Resolution 15 (standing stance). Its weight on the South follows the support for its communist movement, levels 1 to 3.
 - **War:** AI North 3% a month in the insurgency or after a ceasefire; doubled when the South is weak and again when the Americans have left, halved under a US guarantee.
 - **US ground war:** event, AI 60 commit (+15 with advisers in place, +10 with a communist PRC, times 0.1 after a first withdrawal). Weariness: 0.1 a week for each year of the war, at most 0.6.
-- **Talks** after 6 months without a state changing hands and US war support at 35 or less. Accords give a truce of two years.
+- **Talks** after 6 months without a state changing hands and US war support at 35 or less (without Americans, both Vietnams at 50 or less). An agreed union is led by Hanoi if both are communist, by Saigon if neither is, otherwise by the more legitimate government. Accords give a truce of two years.
 - **Endings:** `sit_vn` north, south, union, void.
 
 Not built: a Geneva conference event inside the Indochina entry (owned by [decolonization.md](decolonization.md)); a revolt in the South that a patron can join (probe P5 was never run).
