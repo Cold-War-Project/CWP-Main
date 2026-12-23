@@ -33,6 +33,17 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 
 `ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
 
+## Warships
+
+`warships.py` builds 23 hulls and four mounts (gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 24 ship types. Battleship, battlecruiser and gun cruiser keep vanilla's modular ships, which still suit 1946.
+
+- Length and width follow the vanilla ship whose foam, damage and sinking effects the type uses, because those effects have fixed sizes.
+- One hull per type: it does not change with the armour or engine modification. Each `attach` still needs one `modification` per level of its slot. Landing, troop and replenishment ships have no weapon slot, so their gun hangs on the armour slot.
+- Mounts sit on locators in the hull's mesh. A fourth value on a locator turns it: 180 faces aft, "up" points a launch cell at the sky. The mount's own locator `gun` is where the shot leaves.
+- Every hull's `.asset` needs a `loc_figurehead` locator, or a flagship logs "has no attach point" each time it is drawn. Ours is tiny and inside the hull, which hides the ornament.
+- The ensign is a shape of its own with vanilla's flag shader (`standard_flag_basic`, `COA_TEXTURE`), so it shows the country's flag.
+- Left out on purpose: torn plating on damaged hulls (vanilla's `DYNAMIC_SHIP_SHADER` needs a second uv set and its own hull mesh; smoke and fire still show) and signal flags, which would not fit the new masts.
+
 ## Rules
 
 - Paradox's meshes and textures, changed or not, never go in the repo. Reuse them by entity name.
@@ -45,19 +56,18 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 |---|---|---|---|
 | `gfx/models/infrastructure/planes/cwp_airliner_*` | Original, `tools/3d/airliner_prop.py` and `airliner_jet.py` | Cold War Project | the mod's own |
 | `gfx/models/infrastructure/ships/cwp_ship_*`, `gfx/models/infrastructure/vehicles/` | Original, `tools/3d/ships.py`, `vehicles.py` | Cold War Project | the mod's own |
+| `gfx/models/military/cwp_navy/` | Original, `tools/3d/warships.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 
 The airliners replace `commercial_plane_white`: a propeller one, joined and mostly replaced by a jet once the country has `jetliners`, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
 
 ## What to replace next
 
-Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines and coaches were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
 | 8 | Front infantry | First World War soldiers | Soldiers with M1, AKM, M16 | `front_entities`, `army_dioramas` | Skeleton, hard |
-| 9 | Warships, on the map and in the ship designer | Dreadnoughts, early destroyers and submarines | Postwar classes, missiles | `fleet_entities/cwp_*_entities.txt` | Modular, hard; submarine is easiest |
-| 10 | Aircraft on carrier decks | Blériot XI | Carrier jets | aviation file in `fleet_entities` | Static, quick |
 | 11 | Artillery, camps, generals | First World War | Towed howitzer, tents | `front_entities`, `army_dioramas` | Skeleton |
 
 Leads from reading the files, not confirmed in game:
