@@ -1384,6 +1384,17 @@ with which it is at war from the first day. Both now have a right from the USSR,
 ([Wikipedia](https://en.wikipedia.org/wiki/Republic_of_Mahabad)), and Tabriz gets the railway to Soviet Julfa, opened in
 1915 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Iran)), and a trade centre.
 
+**Indonesian paper.** The Republic made 65 paper a week for offices that use 1,100, and their output fell from 157 to 62
+bureaucracy a level by July. Java's two mills, Padalarang (1922) and Letjes (1940), were missing
+([Wikipedia](https://en.wikipedia.org/wiki/Pulp_and_paper_industry_in_Indonesia)); both are in. It stays short: these
+were its only modern mills. Yugoslavia is short too (234 made, 1,191 used): it has no sulfur in its market.
+
+**Bureaucracy after the office cuts** (`gaps_1946.tsv` levels at the output per office of the 1 February save): use is at
+most 92% of supply in every country cut (Iceland 36%, Bulgaria 54%, Hungary 72%, Romania 75%, Poland 76%, Yugoslavia 92%
+before its institutions went to tier 2). Offices are fully staffed on 1 February. Fewer levels in the April save are
+offices the AI pulled down (Bulgaria 28 to 13, Iceland 13 to 1), not empty ones. A later drop comes from the AI switching
+offices to `pm_organic_administration` (Bulgaria by July, Yugoslavia by April, in debt) or from the paper shortage.
+
 **Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
 levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
 million and could not staff its industry (207 infrastructure used against 66). People now follow the 1951 census by
@@ -1416,7 +1427,7 @@ North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 **What a launch must check:** treaties FRA-ETH, GBR-AFH and GBR-TIB exist and give a hub (France and Britain do not border
 the other party directly, and `can_ratify` asks for adjacency: does history creation skip it? If not, Ethiopia has no route and Djibouti needs its own market); city railways are on in
 February; the new ports and railways staff up; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
-the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
+bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
 whether the AI raises Social Security again within the first year; Brunei in the Winds of Change entry.
 
