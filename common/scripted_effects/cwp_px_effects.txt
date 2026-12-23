@@ -20,7 +20,9 @@ cwp_px_war_monthly = {
 			cwp_px_ask = { SLOT = west DAYS = 1 }
 			cwp_px_ask = { SLOT = east DAYS = 30 }
 		}
+		cwp_px_ask_neighbour = yes
 	}
+	cwp_px_note_sides = yes
 }
 
 # Government scope: who is asked about this war.
@@ -190,6 +192,13 @@ cwp_px_patron_walks_away = {
 	save_scope_as = cwp_px_client
 	root = { save_scope_as = cwp_px_patron }
 	post_notification = cwp_px_patron_quits
+	if = {
+		limit = {
+			is_subject = no
+			cwp_proxy_in_civil_war = yes
+		}
+		trigger_event = { id = cwp_px.3 days = 7 popup = yes }
+	}
 }
 
 # Root = a patron, monthly and after every choice. Drops wars that are over, ends everything if we are bankrupt, renews
@@ -321,6 +330,81 @@ cwp_px_review_all = {
 					trigger_event = { id = cwp_px.1 popup = yes }
 				}
 			}
+		}
+	}
+}
+
+# Saved scopes cwp_px_gov and cwp_px_reb. Who helps whom, written on both armies for four months at a time, so that the end
+# of the war still knows it (cwp_px_war_decided).
+cwp_px_note_sides = {
+	cwp_px_note_side = { SIDE = gov SLOT = west }
+	cwp_px_note_side = { SIDE = gov SLOT = east }
+	cwp_px_note_side = { SIDE = rebel SLOT = west }
+	cwp_px_note_side = { SIDE = rebel SLOT = east }
+	if = {
+		limit = {
+			scope:cwp_px_gov ?= {
+				OR = {
+					cwp_px_government_has_patron = yes
+					cwp_px_rebels_have_patron = yes
+				}
+			}
+		}
+		scope:cwp_px_gov = { set_variable = { name = cwp_px_side_gov months = 4 } }
+		scope:cwp_px_reb = { set_variable = { name = cwp_px_side_rebel months = 4 } }
+	}
+}
+cwp_px_note_side = {
+	if = {
+		limit = { exists = scope:cwp_px_gov.var:cwp_proxy_$SIDE$_aid_$SLOT$ }
+		scope:cwp_px_gov.var:cwp_proxy_$SIDE$_aid_$SLOT$ = { save_scope_as = cwp_px_helper }
+		scope:cwp_px_gov = { set_variable = { name = cwp_px_helped_$SIDE$_$SLOT$ value = scope:cwp_px_helper months = 4 } }
+		scope:cwp_px_reb = { set_variable = { name = cwp_px_helped_$SIDE$_$SLOT$ value = scope:cwp_px_helper months = 4 } }
+	}
+}
+
+# Root = the side that won a civil war in which a patron took part.
+cwp_px_war_decided = {
+	root = { save_scope_as = cwp_px_winner }
+	if = {
+		limit = { has_variable = cwp_px_side_rebel }
+		cwp_record_ending = { JE = proxy_war END = rebels_win }
+		cwp_px_credit = { SIDE = rebel RESULT = won }
+		cwp_px_credit = { SIDE = gov RESULT = lost }
+		remove_variable = cwp_px_side_rebel
+	}
+	else = {
+		cwp_record_ending = { JE = proxy_war END = government_wins }
+		cwp_px_credit = { SIDE = gov RESULT = won }
+		cwp_px_credit = { SIDE = rebel RESULT = lost }
+		remove_variable = cwp_px_side_gov
+	}
+}
+cwp_px_credit = {
+	cwp_px_credit_one = { SIDE = $SIDE$ RESULT = $RESULT$ SLOT = west }
+	cwp_px_credit_one = { SIDE = $SIDE$ RESULT = $RESULT$ SLOT = east }
+}
+cwp_px_credit_one = {
+	var:cwp_px_helped_$SIDE$_$SLOT$ ?= {
+		add_modifier = {
+			name = cwp_px_client_$RESULT$
+			years = 3
+			is_decaying = yes
+		}
+		post_notification = cwp_px_war_$RESULT$
+	}
+}
+
+# Government scope, saved scopes cwp_px_gov and cwp_px_reb: once in three years, the strongest unfriendly neighbour is asked
+# whether the rebels may use its territory.
+cwp_px_ask_neighbour = {
+	if = {
+		limit = { NOT = { has_variable = cwp_px_sanctuary_asked } }
+		set_variable = { name = cwp_px_sanctuary_asked value = yes months = cwp_px_review_months }
+		ordered_country = {
+			limit = { cwp_px_can_shelter_rebels = yes }
+			order_by = army_power_projection
+			trigger_event = { id = cwp_px.5 days = 10 popup = yes }
 		}
 	}
 }

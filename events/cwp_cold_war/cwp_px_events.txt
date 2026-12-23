@@ -21,6 +21,10 @@ cwp_px.1 = {
 				desc = cwp_px.1.d_arming
 			}
 			triggered_desc = {
+				trigger = { scope:cwp_px_gov = { var:cwp_px_turned_to ?= root } }
+				desc = cwp_px.1.d_turned
+			}
+			triggered_desc = {
 				trigger = { scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes } }
 				desc = cwp_px.1.d_communist
 			}
@@ -78,12 +82,12 @@ cwp_px.1 = {
 		name = cwp_px.1.a
 		trigger = {
 			cwp_px_is_committed = no
-			cwp_px_government_is_theirs = no
+			cwp_px_would_be_enemy_client = no
 			cwp_px_can_commit = yes
 		}
 		show_as_unavailable = {
 			cwp_px_is_committed = no
-			cwp_px_government_is_theirs = no
+			cwp_px_would_be_enemy_client = no
 			cwp_px_can_commit = no
 		}
 		custom_tooltip = cwp_px_government_aid_tt
@@ -99,6 +103,11 @@ cwp_px.1 = {
 			modifier = {
 				trigger = { cwp_px_government_is_ours = yes }
 				add = 40
+			}
+			# It has left its old patron and come to us (cwp_px.3).
+			modifier = {
+				trigger = { scope:cwp_px_gov = { var:cwp_px_turned_to ?= root } }
+				add = 60
 			}
 			modifier = {
 				trigger = {
@@ -272,6 +281,208 @@ cwp_px.1 = {
 			modifier = {
 				trigger = { scaled_debt > 0.5 }
 				add = 60
+			}
+		}
+	}
+}
+
+# A government at war has lost its patron. Root = the government. Cairo 1972, Mogadishu 1977, Addis Ababa 1977: an
+# abandoned client may cross the floor.
+cwp_px.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_px.3.t
+	desc = cwp_px.3.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		has_variable = cwp_px_patron_left
+		cwp_proxy_in_civil_war = yes
+		is_subject = no
+	}
+
+	immediate = {
+		var:cwp_px_patron_left ?= { save_scope_as = cwp_px_old }
+		if = {
+			limit = {
+				exists = var:cwp_px_patron_west
+				NOT = { var:cwp_px_patron_west = scope:cwp_px_old }
+			}
+			var:cwp_px_patron_west = { save_scope_as = cwp_px_new }
+		}
+		else_if = {
+			limit = {
+				exists = var:cwp_px_patron_east
+				NOT = { var:cwp_px_patron_east = scope:cwp_px_old }
+			}
+			var:cwp_px_patron_east = { save_scope_as = cwp_px_new }
+		}
+	}
+
+	# Turn to the other side.
+	option = {
+		name = cwp_px.3.a
+		default_option = yes
+		trigger = {
+			exists = scope:cwp_px_new
+			scope:cwp_px_new = { is_country_alive = yes }
+			NOT = { has_war_with = scope:cwp_px_new }
+			NOT = { has_diplomatic_pact = { who = scope:cwp_px_new type = rivalry } }
+		}
+		change_relations = {
+			country = scope:cwp_px_old
+			value = -50
+		}
+		change_relations = {
+			country = scope:cwp_px_new
+			value = 50
+		}
+		custom_tooltip = cwp_px_turn_tt
+		hidden_effect = {
+			set_variable = { name = cwp_px_turned_to value = scope:cwp_px_new years = 3 }
+			# The question goes to the new patron again next month (cwp_px_ask).
+			if = {
+				limit = {
+					var:cwp_px_patron_west ?= scope:cwp_px_new
+					has_variable = cwp_px_asked_west
+				}
+				remove_variable = cwp_px_asked_west
+			}
+			if = {
+				limit = {
+					var:cwp_px_patron_east ?= scope:cwp_px_new
+					has_variable = cwp_px_asked_east
+				}
+				remove_variable = cwp_px_asked_east
+			}
+		}
+		ai_chance = {
+			base = 40
+			# A party in power by its creed does not cross easily.
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				multiply = 0.25
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_px_new ?= { cwp_cw_is_east_leader = yes }
+					cwp_coup_executive_monarchy = yes
+				}
+				multiply = 0.25
+			}
+		}
+	}
+
+	# No patron at all.
+	option = {
+		name = cwp_px.3.b
+		add_modifier = {
+			name = cwp_px_positive_neutralism
+			years = 5
+		}
+		change_relations = {
+			country = scope:cwp_px_old
+			value = -20
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Swallow it, and stay on speaking terms.
+	option = {
+		name = cwp_px.3.c
+		change_relations = {
+			country = scope:cwp_px_old
+			value = 20
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# Rebels across the border. Root = a neighbour that dislikes the government.
+cwp_px.5 = {
+	type = country_event
+	placement = scope:cwp_px_gov
+	duration = 3
+
+	title = cwp_px.5.t
+	desc = cwp_px.5.d
+
+	event_image = { video = "middleeast_jungle_expedition" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_px_gov
+		exists = scope:cwp_px_reb
+		scope:cwp_px_gov = {
+			is_country_alive = yes
+			cwp_proxy_in_civil_war = yes
+		}
+		scope:cwp_px_reb = { is_country_alive = yes }
+	}
+
+	option = {
+		name = cwp_px.5.a
+		scope:cwp_px_reb = {
+			add_modifier = {
+				name = cwp_px_sanctuary
+				years = 3
+			}
+		}
+		add_modifier = {
+			name = cwp_px_sheltering
+			years = 3
+		}
+		change_relations = {
+			country = scope:cwp_px_gov
+			value = -30
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { has_diplomatic_pact = { who = scope:cwp_px_gov type = rivalry } }
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_communist_state = yes
+					scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes }
+				}
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_px.5.b
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_px_gov
+			value = 20
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					cwp_cw_is_communist_state = no
+					scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes }
+				}
+				add = 30
 			}
 		}
 	}
