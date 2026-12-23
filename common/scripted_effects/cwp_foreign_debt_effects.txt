@@ -1,0 +1,1584 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). See also cwp_foreign_debt_values.txt for the slots.
+# Nothing here reads a treaty while it is being signed. A monthly pass over each borrower's treaties in force finds a loan
+# article, opens a slot, and from then on the slot is the debt: it outlives the treaty.
+
+# Monthly for every country; root = this country (cwp_foreign_debt_on_actions.txt).
+cwp_fd_update = {
+	cwp_fd_track_credit = yes
+	cwp_fd_register_loans = yes
+	if = {
+		limit = { cwp_fd_is_debtor = yes }
+		if = {
+			limit = {
+				in_default = yes
+				OR = {
+					cwp_fd_owes_east = yes
+					cwp_fd_owes_other = yes
+				}
+			}
+			cwp_fd_stop_east = yes
+			cwp_fd_stop_other = yes
+		}
+		cwp_fd_slot_month = { N = 1 }
+		cwp_fd_slot_month = { N = 2 }
+		cwp_fd_slot_month = { N = 3 }
+		cwp_fd_fund_month = yes
+	}
+	cwp_fd_refresh = yes
+	cwp_fd_lender_month = yes
+	cwp_fd_aid_month = yes
+}
+
+# Keeps two facts about the country's credit for the AI: a default within five years, and how many of the last months
+# it borrowed at home (0 to 12, up by one in a month with loans, down by one without).
+cwp_fd_track_credit = {
+	if = {
+		limit = { in_default = yes }
+		set_variable = { name = cwp_fd_recent_default years = 5 }
+	}
+	if = {
+		limit = { taking_loans = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_borrow_months } }
+			set_variable = { name = cwp_fd_borrow_months value = 0 }
+		}
+		change_variable = { name = cwp_fd_borrow_months add = 1 }
+		clamp_variable = { name = cwp_fd_borrow_months min = 0 max = 12 }
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_borrow_months }
+		change_variable = { name = cwp_fd_borrow_months subtract = 1 }
+		if = {
+			limit = { var:cwp_fd_borrow_months <= 0 }
+			remove_variable = cwp_fd_borrow_months
+		}
+	}
+}
+
+# Finds loan articles in force that have no record yet. cwp_fd_known lists the lenders whose present treaty is already
+# booked, so a loan paid off while its treaty runs on is not opened twice; the name leaves the list with the treaty.
+cwp_fd_register_loans = {
+	if = {
+		limit = {
+			any_scope_treaty = {
+				any_scope_article = {
+					cwp_fd_is_loan_article = yes
+					target_country = root
+				}
+			}
+		}
+		every_scope_treaty = {
+			limit = {
+				any_scope_article = {
+					cwp_fd_is_loan_article = yes
+					target_country = root
+				}
+			}
+			every_scope_article = {
+				limit = {
+					cwp_fd_is_loan_article = yes
+					target_country = root
+				}
+				source_country = { save_scope_as = cwp_fd_lender }
+				save_scope_as = cwp_fd_article
+				root = {
+					if = {
+						limit = {
+							NOT = { is_target_in_variable_list = { name = cwp_fd_known target = scope:cwp_fd_lender } }
+							NOT = { cwp_fd_owes_to = { LENDER = scope:cwp_fd_lender } }
+						}
+						cwp_fd_open_slot = yes
+					}
+				}
+			}
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_fd_known }
+		random_in_list = {
+			variable = cwp_fd_known
+			limit = {
+				save_temporary_scope_as = cwp_fd_known_lender
+				NOT = {
+					root = { cwp_fd_loan_treaty_with = { LENDER = scope:cwp_fd_known_lender } }
+				}
+			}
+			save_scope_as = cwp_fd_gone
+		}
+		if = {
+			limit = { exists = scope:cwp_fd_gone }
+			remove_list_variable = { name = cwp_fd_known target = scope:cwp_fd_gone }
+		}
+	}
+}
+
+# Borrower scope, scope:cwp_fd_lender and scope:cwp_fd_article: books the loan in the first free slot.
+cwp_fd_open_slot = {
+	add_to_variable_list = { name = cwp_fd_known target = scope:cwp_fd_lender }
+	if = {
+		# Project aid: the quantity is a number of building levels at a fixed price.
+		limit = { scope:cwp_fd_article = { has_type = cwp_project_aid } }
+		set_variable = {
+			name = cwp_fd_new
+			value = {
+				value = scope:cwp_fd_article.input_quantity
+				multiply = cwp_fd_level_cost
+			}
+		}
+	}
+	else = {
+		# The principal: the treaty's percentage of this country's GDP on the day the loan is booked.
+		set_variable = {
+			name = cwp_fd_new
+			value = {
+				value = scope:cwp_fd_article.input_quantity
+				multiply = 0.01
+				multiply = gdp
+				round = yes
+				min = 1000
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_fd_l1 } }
+		cwp_fd_book_slot = { N = 1 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_fd_l2 } }
+		cwp_fd_book_slot = { N = 2 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_fd_l3 } }
+		cwp_fd_book_slot = { N = 3 }
+	}
+	remove_variable = cwp_fd_new
+	cwp_fd_open_journal = yes
+}
+
+# Terms by article.
+cwp_fd_book_slot = {
+	if = {
+		limit = { scope:cwp_fd_article = { has_type = cwp_project_aid } }
+		cwp_fd_fill_slot = { N = $N$ KIND = 3 RATE = 0.025 MONTHS = 144 }
+		cwp_fd_fill_project = { N = $N$ }
+	}
+	else_if = {
+		limit = { scope:cwp_fd_article = { has_type = cwp_foreign_bank_loan } }
+		cwp_fd_fill_slot = { N = $N$ KIND = 2 RATE = cwp_fd_bank_rate MONTHS = 96 }
+	}
+	else = {
+		cwp_fd_fill_slot = { N = $N$ KIND = 1 RATE = 0.025 MONTHS = 144 }
+	}
+}
+
+cwp_fd_open_journal = {
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_foreign_debt } }
+		add_journal_entry = { type = je_cwp_foreign_debt }
+	}
+}
+
+# The loan of var:cwp_fd_new from scope:cwp_fd_lender goes into slot N, paid out over 24 months. KIND: 1 government
+# loan, 2 foreign bank loan, 3 project aid.
+cwp_fd_fill_slot = {
+	set_variable = { name = cwp_fd_l$N$ value = scope:cwp_fd_lender }
+	set_variable = { name = cwp_fd_k$N$ value = $KIND$ }
+	set_variable = { name = cwp_fd_b$N$ value = 0 }
+	set_variable = { name = cwp_fd_t$N$ value = var:cwp_fd_new }
+	set_variable = {
+		name = cwp_fd_d$N$
+		value = {
+			value = var:cwp_fd_new
+			divide = 24
+		}
+	}
+	set_variable = { name = cwp_fd_m$N$ value = $MONTHS$ }
+	set_variable = { name = cwp_fd_r$N$ value = $RATE$ }
+	set_variable = { name = cwp_fd_s$N$ value = 0 }
+	set_variable = { name = cwp_fd_u$N$ value = 0 }
+}
+
+cwp_fd_clear_slot = {
+	remove_variable = cwp_fd_l$N$
+	remove_variable = cwp_fd_k$N$
+	remove_variable = cwp_fd_b$N$
+	remove_variable = cwp_fd_t$N$
+	remove_variable = cwp_fd_d$N$
+	remove_variable = cwp_fd_m$N$
+	remove_variable = cwp_fd_r$N$
+	remove_variable = cwp_fd_s$N$
+	remove_variable = cwp_fd_u$N$
+	if = {
+		limit = { has_variable = cwp_fd_v$N$ }
+		remove_variable = cwp_fd_v$N$
+	}
+	if = {
+		limit = { has_variable = cwp_fd_x$N$ }
+		remove_variable = cwp_fd_x$N$
+	}
+	if = {
+		limit = { has_variable = cwp_fd_c$N$ }
+		remove_variable = cwp_fd_c$N$
+	}
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		cwp_fd_clear_project = { N = $N$ }
+	}
+}
+
+# One month of slot N. Order: a dead lender's claim lapses, then pay-out, then stopped payments, then repayment.
+cwp_fd_slot_month = {
+	cwp_fd_float_rate = { N = $N$ }
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			NOT = { var:cwp_fd_l$N$ ?= { is_country_alive = yes } }
+		}
+		cwp_fd_clear_slot = { N = $N$ }
+	}
+	else_if = {
+		limit = { cwp_fd_slot_paying_out = { N = $N$ } }
+		var:cwp_fd_l$N$ = { save_scope_as = cwp_fd_lender }
+		if = {
+			# The treaty has ended: the rest of the money is cancelled, what came is owed.
+			limit = { NOT = { cwp_fd_loan_treaty_with = { LENDER = scope:cwp_fd_lender } } }
+			set_variable = { name = cwp_fd_t$N$ value = 0 }
+			cwp_fd_abandon_project = { N = $N$ }
+			if = {
+				limit = { var:cwp_fd_b$N$ < 1 }
+				cwp_fd_clear_slot = { N = $N$ }
+			}
+		}
+		# A lender in default or at war with us sends nothing this month; the money stays to come.
+		else_if = {
+			limit = {
+				OR = {
+					scope:cwp_fd_lender = { in_default = no }
+					var:cwp_fd_k$N$ = 2
+				}
+				NOT = { has_war_with = scope:cwp_fd_lender }
+			}
+			set_variable = {
+				name = cwp_fd_flow
+				value = {
+					value = var:cwp_fd_d$N$
+					max = var:cwp_fd_t$N$
+				}
+			}
+			cwp_fd_take_pay_out = { N = $N$ }
+			change_variable = { name = cwp_fd_b$N$ add = var:cwp_fd_flow }
+			change_variable = { name = cwp_fd_t$N$ subtract = var:cwp_fd_flow }
+			cwp_fd_project_month = { N = $N$ }
+			if = {
+				limit = { var:cwp_fd_t$N$ < 1 }
+				set_variable = { name = cwp_fd_t$N$ value = 0 }
+			}
+			save_scope_value_as = { name = cwp_fd_flow_v value = var:cwp_fd_flow }
+			if = {
+				limit = { var:cwp_fd_k$N$ = 2 }
+				scope:cwp_fd_lender = { cwp_fd_banks_send = yes }
+			}
+			else = {
+				scope:cwp_fd_lender = {
+					if = {
+						limit = { NOT = { has_variable = cwp_fd_out } }
+						set_variable = { name = cwp_fd_out value = 0 }
+					}
+					change_variable = { name = cwp_fd_out add = scope:cwp_fd_flow_v }
+				}
+			}
+			remove_variable = cwp_fd_flow
+		}
+	}
+	else_if = {
+		limit = { cwp_fd_slot_stopped = { N = $N$ } }
+		cwp_fd_accrue = { N = $N$ }
+		change_variable = { name = cwp_fd_u$N$ add = 1 }
+		# Fifteen years unpaid: the lender writes the claim off.
+		if = {
+			limit = { var:cwp_fd_u$N$ >= 180 }
+			cwp_fd_clear_slot = { N = $N$ }
+			# Nobody forgets it soon
+			set_variable = { name = cwp_fd_no_new_loans years = 10 }
+		}
+	}
+	else_if = {
+		# At war with the lender: no payment, the interest runs on.
+		limit = {
+			has_variable = cwp_fd_l$N$
+			has_war_with = var:cwp_fd_l$N$
+		}
+		cwp_fd_accrue = { N = $N$ }
+	}
+	else_if = {
+		limit = { cwp_fd_slot_repaying = { N = $N$ } }
+		save_scope_value_as = { name = cwp_fd_flow_v value = cwp_fd_due_$N$ }
+		if = {
+			limit = { var:cwp_fd_k$N$ = 2 }
+			var:cwp_fd_l$N$ = { add_investment_pool = scope:cwp_fd_flow_v }
+		}
+		else = {
+			var:cwp_fd_l$N$ = { add_treasury = scope:cwp_fd_flow_v }
+		}
+		# This month's payments, charged as a weekly expense by cwp_fd_refresh.
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_paid } }
+			set_variable = { name = cwp_fd_paid value = 0 }
+		}
+		change_variable = { name = cwp_fd_paid add = scope:cwp_fd_flow_v }
+		change_variable = {
+			name = cwp_fd_b$N$
+			subtract = {
+				value = var:cwp_fd_b$N$
+				divide = {
+					value = var:cwp_fd_m$N$
+					min = 1
+				}
+			}
+		}
+		change_variable = { name = cwp_fd_m$N$ subtract = 1 }
+		if = {
+			# Rationing pays the principal twice over, so the loan ends in half the time.
+			limit = {
+				has_variable = cwp_fd_rationing_on
+				var:cwp_fd_m$N$ > 0
+			}
+			change_variable = {
+				name = cwp_fd_b$N$
+				subtract = {
+					value = var:cwp_fd_b$N$
+					divide = {
+						value = var:cwp_fd_m$N$
+						min = 1
+					}
+				}
+			}
+			change_variable = { name = cwp_fd_m$N$ subtract = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					var:cwp_fd_m$N$ <= 0
+					var:cwp_fd_b$N$ < 1
+				}
+			}
+			cwp_fd_clear_slot = { N = $N$ }
+		}
+	}
+	# Tell the lender what it is owed, for its limit on lending.
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		save_scope_value_as = {
+			name = cwp_fd_claim_v
+			value = {
+				value = var:cwp_fd_b$N$
+				add = var:cwp_fd_t$N$
+			}
+		}
+		var:cwp_fd_l$N$ = {
+			if = {
+				limit = { NOT = { has_variable = cwp_fd_claims_new } }
+				set_variable = { name = cwp_fd_claims_new value = 0 }
+			}
+			change_variable = { name = cwp_fd_claims_new add = scope:cwp_fd_claim_v }
+		}
+		if = {
+			limit = {
+				var:cwp_fd_k$N$ = 2
+				cwp_fd_slot_stopped = { N = $N$ }
+			}
+			var:cwp_fd_l$N$ = {
+				if = {
+					limit = { NOT = { has_variable = cwp_fd_bad_new } }
+					set_variable = { name = cwp_fd_bad_new value = 0 }
+				}
+				change_variable = { name = cwp_fd_bad_new add = scope:cwp_fd_claim_v }
+			}
+		}
+	}
+}
+
+# This month's part of slot N reaches the borrower.
+cwp_fd_take_pay_out = {
+	add_treasury = var:cwp_fd_flow
+}
+
+# A month's interest is added to the balance of slot N.
+cwp_fd_accrue = {
+	change_variable = {
+		name = cwp_fd_b$N$
+		add = {
+			value = var:cwp_fd_b$N$
+			multiply = var:cwp_fd_r$N$
+			divide = 12
+		}
+	}
+}
+
+# Borrower: rebuilds the weekly expense, the camp locks, the strain counter and the lasting costs from the slots.
+cwp_fd_refresh = {
+	if = {
+		limit = { has_modifier = cwp_fd_payments }
+		remove_modifier = cwp_fd_payments
+	}
+	if = {
+		limit = { has_variable = cwp_fd_paid }
+		add_modifier = {
+			name = cwp_fd_payments
+			multiplier = {
+				value = var:cwp_fd_paid
+				multiply = cwp_fd_month_to_week
+			}
+		}
+		remove_variable = cwp_fd_paid
+	}
+	if = {
+		limit = { cwp_fd_is_debtor = yes }
+		if = {
+			limit = { cwp_fd_share >= 30 }
+			if = {
+				limit = { NOT = { has_variable = cwp_fd_strain_months } }
+				set_variable = { name = cwp_fd_strain_months value = 0 }
+			}
+			change_variable = { name = cwp_fd_strain_months add = 1 }
+		}
+		else_if = {
+			limit = { has_variable = cwp_fd_strain_months }
+			remove_variable = cwp_fd_strain_months
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_strain_months }
+		remove_variable = cwp_fd_strain_months
+	}
+	cwp_fd_refresh_stops = yes
+}
+
+# The camp locks and the lasting costs last exactly as long as a slot is stopped.
+cwp_fd_refresh_stops = {
+	if = {
+		limit = { has_variable = cwp_fd_stopped_east }
+		remove_variable = cwp_fd_stopped_east
+	}
+	if = {
+		limit = { has_variable = cwp_fd_stopped_other }
+		remove_variable = cwp_fd_stopped_other
+	}
+	cwp_fd_mark_stop = { N = 1 }
+	cwp_fd_mark_stop = { N = 2 }
+	cwp_fd_mark_stop = { N = 3 }
+	if = {
+		limit = {
+			cwp_fd_payments_stopped = yes
+			NOT = { has_modifier = cwp_fd_suspended }
+		}
+		add_modifier = cwp_fd_suspended
+	}
+	else_if = {
+		limit = {
+			cwp_fd_payments_stopped = no
+			has_modifier = cwp_fd_suspended
+		}
+		remove_modifier = cwp_fd_suspended
+	}
+	if = {
+		limit = {
+			cwp_fd_payments_stopped = no
+			has_variable = cwp_fd_shut
+		}
+		remove_variable = cwp_fd_shut
+	}
+}
+
+cwp_fd_mark_stop = {
+	if = {
+		limit = { cwp_fd_slot_stopped = { N = $N$ } }
+		if = {
+			limit = { var:cwp_fd_l$N$ ?= { cwp_fd_is_eastern_lender = yes } }
+			set_variable = cwp_fd_stopped_east
+		}
+		else = {
+			set_variable = cwp_fd_stopped_other
+		}
+	}
+}
+
+# Lender: books last month's claims and charges last month's pay-outs as a weekly expense.
+cwp_fd_lender_month = {
+	if = {
+		limit = { has_modifier = cwp_fd_lent }
+		remove_modifier = cwp_fd_lent
+	}
+	if = {
+		limit = { has_variable = cwp_fd_out }
+		add_modifier = {
+			name = cwp_fd_lent
+			multiplier = cwp_fd_lent_week
+		}
+		remove_variable = cwp_fd_out
+	}
+	if = {
+		limit = { has_variable = cwp_fd_claims_new }
+		set_variable = { name = cwp_fd_claims value = var:cwp_fd_claims_new }
+		remove_variable = cwp_fd_claims_new
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_claims }
+		remove_variable = cwp_fd_claims
+	}
+	cwp_fd_banks_month = yes
+}
+
+# ---- Stopping and resuming payments. Borrower scope.
+
+# Payments to the Eastern camp / to every other lender stop. A loan still being paid out ends.
+cwp_fd_stop_east = {
+	cwp_fd_note_stop = { WHO = east }
+	cwp_fd_stop_slot = { N = 1 WHO = east }
+	cwp_fd_stop_slot = { N = 2 WHO = east }
+	cwp_fd_stop_slot = { N = 3 WHO = east }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_stop_other = {
+	cwp_fd_note_stop = { WHO = other }
+	cwp_fd_stop_slot = { N = 1 WHO = other }
+	cwp_fd_stop_slot = { N = 2 WHO = other }
+	cwp_fd_stop_slot = { N = 3 WHO = other }
+	cwp_fd_refresh_stops = yes
+}
+
+# A second stop within twenty years closes the other camp's door as well, for as long as payments stay stopped.
+cwp_fd_note_stop = {
+	if = {
+		limit = { cwp_fd_owes_$WHO$ = yes }
+		if = {
+			limit = {
+				has_variable = cwp_fd_stopped_before
+				cwp_fd_payments_stopped = no
+			}
+			set_variable = cwp_fd_shut
+		}
+		set_variable = { name = cwp_fd_stopped_before years = 20 }
+		set_variable = { name = cwp_fd_stopped_recently years = 2 }
+	}
+}
+
+cwp_fd_stop_slot = {
+	if = {
+		limit = { cwp_fd_slot_open_$WHO$ = { N = $N$ } }
+		if = {
+			limit = { var:cwp_fd_b$N$ < 1 }
+			# Nothing has been paid out yet: the loan simply ends.
+			cwp_fd_clear_slot = { N = $N$ }
+		}
+		else = {
+			set_variable = { name = cwp_fd_s$N$ value = 1 }
+			set_variable = { name = cwp_fd_t$N$ value = 0 }
+			set_variable = { name = cwp_fd_u$N$ value = 0 }
+			cwp_fd_abandon_project = { N = $N$ }
+			change_relations = { country = var:cwp_fd_l$N$ value = -30 }
+			save_scope_as = cwp_fd_debtor
+			var:cwp_fd_l$N$ = {
+				trigger_event = { id = cwp_foreign_debt.2 popup = yes }
+			}
+		}
+	}
+}
+
+# Every stopped slot starts paying again on its larger balance.
+cwp_fd_resume_all = {
+	cwp_fd_resume_slot = { N = 1 }
+	cwp_fd_resume_slot = { N = 2 }
+	cwp_fd_resume_slot = { N = 3 }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_resume_slot = {
+	if = {
+		limit = { cwp_fd_slot_stopped = { N = $N$ } }
+		set_variable = { name = cwp_fd_s$N$ value = 0 }
+		set_variable = { name = cwp_fd_u$N$ value = 0 }
+	}
+}
+
+# Borrower scope: the slot owed to LENDER gets twice the time / loses a quarter of its balance, and payments resume.
+cwp_fd_longer_terms = {
+	cwp_fd_longer_slot = { N = 1 LENDER = $LENDER$ }
+	cwp_fd_longer_slot = { N = 2 LENDER = $LENDER$ }
+	cwp_fd_longer_slot = { N = 3 LENDER = $LENDER$ }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_longer_slot = {
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			var:cwp_fd_l$N$ = $LENDER$
+		}
+		set_variable = { name = cwp_fd_c$N$ value = 1 }
+		change_variable = { name = cwp_fd_m$N$ multiply = 2 }
+		clamp_variable = { name = cwp_fd_m$N$ min = 24 max = 288 }
+		cwp_fd_resume_slot = { N = $N$ }
+	}
+}
+cwp_fd_quarter_off = {
+	cwp_fd_quarter_slot = { N = 1 LENDER = $LENDER$ }
+	cwp_fd_quarter_slot = { N = 2 LENDER = $LENDER$ }
+	cwp_fd_quarter_slot = { N = 3 LENDER = $LENDER$ }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_quarter_slot = {
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			var:cwp_fd_l$N$ = $LENDER$
+		}
+		set_variable = { name = cwp_fd_c$N$ value = 1 }
+		change_variable = { name = cwp_fd_b$N$ multiply = 0.75 }
+		cwp_fd_resume_slot = { N = $N$ }
+	}
+}
+
+# ---- Signing. Scope: none.
+
+# LENDER lends BORROWER PCT percent of the borrower's GDP. With investment rights in return where the game allows the
+# article, plain otherwise.
+cwp_fd_sign_loan = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = cwp_development_loan
+						source_country = $LENDER$
+						target_country = $BORROWER$
+						inputs = {
+							{ quantity = $PCT$ }
+						}
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = cwp_development_loan
+					source_country = $LENDER$
+					target_country = $BORROWER$
+					inputs = {
+						{ quantity = $PCT$ }
+					}
+				}
+			}
+		}
+	}
+}
+cwp_fd_sign_loan_for_rights = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = cwp_development_loan
+						source_country = $LENDER$
+						target_country = $BORROWER$
+						inputs = {
+							{ quantity = $PCT$ }
+						}
+					}
+					{
+						article = foreign_investment_rights
+						source_country = $LENDER$
+						target_country = $BORROWER$
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = cwp_development_loan
+					source_country = $LENDER$
+					target_country = $BORROWER$
+					inputs = {
+						{ quantity = $PCT$ }
+					}
+				}
+				{
+					article = foreign_investment_rights
+					source_country = $LENDER$
+					target_country = $BORROWER$
+				}
+			}
+		}
+	}
+	else = {
+		cwp_fd_sign_loan = { LENDER = $LENDER$ BORROWER = $BORROWER$ PCT = $PCT$ }
+	}
+}
+
+# A loan treaty with WITH ends: the next one with the same lender is a new loan.
+cwp_fd_forget_treaty = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_fd_known target = $WITH$ } }
+		remove_list_variable = { name = cwp_fd_known target = $WITH$ }
+	}
+}
+
+# LENDER gets investment rights in BORROWER for five years, where the game allows the article.
+cwp_fd_sign_rights = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = foreign_investment_rights
+						source_country = $LENDER$
+						target_country = $BORROWER$
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = foreign_investment_rights
+					source_country = $LENDER$
+					target_country = $BORROWER$
+				}
+			}
+		}
+	}
+}
+
+# ---- AI, once a year.
+
+# root = an AI country that may lend: at most one offer a year. Camp leaders look for neutrals first, above all neutrals
+# that already take the other side's money.
+cwp_fd_ai_offer = {
+	random = {
+		chance = 25
+		modifier = {
+			factor = 2.5
+			cwp_ai_motive_camp_leader = yes
+		}
+		random_country = {
+			limit = { cwp_fd_ai_offer_target = yes }
+			weight = {
+				base = 10
+				modifier = {
+					factor = 3
+					cwp_cw_in_west = no
+					cwp_cw_in_east = no
+				}
+				modifier = {
+					factor = 2
+					trigger_if = {
+						limit = { root = { cwp_fd_is_eastern_lender = yes } }
+						cwp_fd_owes_other = yes
+					}
+					trigger_else = { cwp_fd_owes_east = yes }
+				}
+				modifier = {
+					factor = 10
+					cwp_fd_has_unfinished_project = yes
+				}
+				modifier = {
+					factor = 2
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			save_scope_as = cwp_fd_target
+			save_scope_as = other_country
+		}
+		if = {
+			limit = { exists = scope:cwp_fd_target }
+			save_scope_as = cwp_fd_offerer
+			random = {
+				chance = 35
+				set_variable = { name = cwp_fd_offers_project days = 1 }
+			}
+			if = {
+				# First choice: finish what the other side left half-built; otherwise a project in a third of cases.
+				limit = {
+					OR = {
+						scope:cwp_fd_target = { cwp_fd_has_unfinished_project = yes }
+						has_variable = cwp_fd_offers_project
+					}
+					cwp_fd_levels_raw >= 1
+				}
+				cwp_fd_offer_project = yes
+			}
+			else_if = {
+				limit = {
+					scope:cwp_fd_target = { is_player = yes }
+					cwp_fd_loan_max >= 2
+				}
+				scope:cwp_fd_target = {
+					set_variable = { name = cwp_fd_offer_recent years = 3 }
+					trigger_event = { id = cwp_foreign_debt.1 popup = yes }
+				}
+			}
+			else_if = {
+				limit = {
+					scope:cwp_fd_target = { is_player = no }
+					cwp_fd_loan_max >= 8
+				}
+				cwp_fd_sign_loan_for_rights = { LENDER = root BORROWER = scope:cwp_fd_target PCT = 8 }
+			}
+			else_if = {
+				limit = {
+					scope:cwp_fd_target = { is_player = no }
+					cwp_fd_loan_max >= 4
+				}
+				cwp_fd_sign_loan = { LENDER = root BORROWER = scope:cwp_fd_target PCT = 4 }
+			}
+			else_if = {
+				limit = { scope:cwp_fd_target = { is_player = no } }
+				cwp_fd_sign_loan = { LENDER = root BORROWER = scope:cwp_fd_target PCT = 1 }
+			}
+		}
+	}
+}
+
+# root = a borrower: an AI lender that is still paying out may leave a client that has gone over to the other camp.
+cwp_fd_ai_cut_off = {
+	cwp_fd_cut_slot = { N = 1 }
+	cwp_fd_cut_slot = { N = 2 }
+	cwp_fd_cut_slot = { N = 3 }
+}
+cwp_fd_cut_slot = {
+	if = {
+		limit = {
+			cwp_fd_slot_paying_out = { N = $N$ }
+			# Banks do not cut a customer off over its foreign policy
+			NOT = { var:cwp_fd_k$N$ = 2 }
+			var:cwp_fd_l$N$ ?= {
+				is_player = no
+				cwp_ai_other_cold_war_camp = { TARGET = root }
+			}
+		}
+		var:cwp_fd_l$N$ = { save_scope_as = cwp_fd_lender }
+		random = {
+			chance = 25
+			modifier = {
+				factor = 2
+				scope:cwp_fd_lender = { relations:root <= relations_threshold:poor }
+			}
+			random_scope_treaty = {
+				limit = {
+					binds = scope:cwp_fd_lender
+					any_scope_article = {
+						cwp_fd_is_loan_article = yes
+						source_country = scope:cwp_fd_lender
+					}
+				}
+				withdraw = {
+					country = scope:cwp_fd_lender
+					apply_break_penalties = no
+				}
+			}
+			trigger_event = { id = cwp_foreign_debt.5 popup = yes }
+		}
+	}
+}
+
+# ---- Project aid (cwp_project_aid). Extra variables of the slot: cwp_fd_y building type, cwp_fd_j state, cwp_fd_q
+# levels not yet begun, cwp_fd_z months since the last one. The pay-out covers one level every six months; each level is
+# queued as a government construction in the borrower's own queue, with foreign engineers to help.
+
+cwp_fd_fill_project = {
+	set_variable = { name = cwp_fd_y$N$ value = scope:cwp_fd_article.input_building_type }
+	set_variable = { name = cwp_fd_j$N$ value = scope:cwp_fd_article.input_state }
+	set_variable = { name = cwp_fd_q$N$ value = scope:cwp_fd_article.input_quantity }
+	set_variable = { name = cwp_fd_z$N$ value = 0 }
+	set_variable = {
+		name = cwp_fd_d$N$
+		value = {
+			value = cwp_fd_level_cost
+			divide = 6
+		}
+	}
+	# A new lender takes over a half-built project.
+	if = {
+		limit = {
+			cwp_fd_has_unfinished_project = yes
+			var:cwp_fd_unfinished_type = var:cwp_fd_y$N$
+		}
+		cwp_fd_forget_unfinished = yes
+	}
+}
+
+cwp_fd_clear_project = {
+	remove_variable = cwp_fd_y$N$
+	remove_variable = cwp_fd_j$N$
+	remove_variable = cwp_fd_q$N$
+	remove_variable = cwp_fd_z$N$
+}
+
+# A month in which money came in: every sixth, starting with the first, a level is begun.
+cwp_fd_project_month = {
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		if = {
+			limit = {
+				var:cwp_fd_z$N$ = 0
+				var:cwp_fd_q$N$ > 0
+			}
+			var:cwp_fd_y$N$ = { save_scope_as = cwp_fd_type }
+			var:cwp_fd_j$N$ ?= {
+				if = {
+					limit = {
+						owner = root
+						cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type }
+					}
+					if = {
+						limit = { scope:cwp_fd_type = bt:building_hydroelectric_power_plant }
+						start_building_construction = building_hydroelectric_power_plant
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_combustion_plant }
+						start_building_construction = building_combustion_plant
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_steelworks }
+						start_building_construction = building_steelworks
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_chemical_plants }
+						start_building_construction = building_chemical_plants
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_cement_plants }
+						start_building_construction = building_cement_plants
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_railway }
+						start_building_construction = building_railway
+					}
+				}
+			}
+			change_variable = { name = cwp_fd_q$N$ subtract = 1 }
+			add_modifier = { name = cwp_fd_foreign_engineers months = 6 }
+		}
+		change_variable = { name = cwp_fd_z$N$ add = 1 }
+		if = {
+			limit = { var:cwp_fd_z$N$ >= 6 }
+			set_variable = { name = cwp_fd_z$N$ value = 0 }
+		}
+	}
+}
+
+# The pay-out has ended early with levels still to begin: for five years another lender can take the project over.
+cwp_fd_abandon_project = {
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		if = {
+			limit = {
+				var:cwp_fd_q$N$ > 0
+				var:cwp_fd_j$N$ ?= { owner = root }
+			}
+			set_variable = { name = cwp_fd_unfinished_type value = var:cwp_fd_y$N$ years = 5 }
+			set_variable = { name = cwp_fd_unfinished_state value = var:cwp_fd_j$N$ years = 5 }
+			set_variable = { name = cwp_fd_unfinished_levels value = var:cwp_fd_q$N$ years = 5 }
+			add_modifier = { name = cwp_fd_unfinished_project years = 5 }
+		}
+		cwp_fd_clear_project = { N = $N$ }
+	}
+}
+
+cwp_fd_forget_unfinished = {
+	remove_variable = cwp_fd_unfinished_type
+	remove_variable = cwp_fd_unfinished_state
+	remove_variable = cwp_fd_unfinished_levels
+	if = {
+		limit = { has_modifier = cwp_fd_unfinished_project }
+		remove_modifier = cwp_fd_unfinished_project
+	}
+}
+
+# LENDER pays for LEVELS levels of TYPE in STATE. Scope: none.
+cwp_fd_sign_project = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = cwp_project_aid
+						source_country = $LENDER$
+						target_country = $BORROWER$
+						inputs = {
+							{ quantity = $LEVELS$ }
+							{ state = $STATE$ }
+							{ building_type = $TYPE$ }
+						}
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = cwp_project_aid
+					source_country = $LENDER$
+					target_country = $BORROWER$
+					inputs = {
+						{ quantity = $LEVELS$ }
+						{ state = $STATE$ }
+						{ building_type = $TYPE$ }
+					}
+				}
+			}
+		}
+	}
+}
+
+# root = the lender, scope:cwp_fd_target = the borrower: chooses the site. The unfinished project if there is one,
+# otherwise power or heavy industry in the borrower's most populous state that can take it.
+cwp_fd_offer_project = {
+	scope:cwp_fd_target = {
+		if = {
+			limit = { cwp_fd_has_unfinished_project = yes }
+			var:cwp_fd_unfinished_state = { save_scope_as = cwp_fd_site }
+			var:cwp_fd_unfinished_type = { save_scope_as = cwp_fd_type }
+		}
+		else = {
+			random_list = {
+				40 = { bt:building_hydroelectric_power_plant = { save_scope_as = cwp_fd_type } }
+				40 = { bt:building_steelworks = { save_scope_as = cwp_fd_type } }
+				20 = { bt:building_chemical_plants = { save_scope_as = cwp_fd_type } }
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type }
+				}
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_fd_site
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_fd_site }
+		if = {
+			limit = { scope:cwp_fd_target = { is_player = yes } }
+			scope:cwp_fd_target = {
+				set_variable = { name = cwp_fd_offer_recent years = 3 }
+				trigger_event = { id = cwp_foreign_debt.6 popup = yes }
+			}
+		}
+		else = {
+			cwp_fd_sign_project_sized_by = { LENDER = root }
+		}
+	}
+}
+
+# Lender scope, scope:other_country = the borrower (for the limits): as many levels as fit, up to four.
+cwp_fd_sign_project_sized_by = {
+	if = {
+		limit = {
+			cwp_fd_levels_raw >= 4
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 4 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 4 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else_if = {
+		limit = {
+			cwp_fd_levels_raw >= 3
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 3 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 3 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else_if = {
+		limit = {
+			cwp_fd_levels_raw >= 2
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 2 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 2 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else = {
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 1 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+}
+
+# ---- Aid dependence. Five years of foreign money worth a tenth of revenue make a country dependent on it; it feels the
+# end of that money for a year.
+cwp_fd_aid_month = {
+	if = {
+		limit = { cwp_fd_receives_heavy_aid = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_aid_months } }
+			set_variable = { name = cwp_fd_aid_months value = 0 }
+		}
+		change_variable = { name = cwp_fd_aid_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_fd_aid_months >= 60
+				NOT = { has_modifier = cwp_fd_aid_dependent }
+			}
+			add_modifier = cwp_fd_aid_dependent
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_aid_months }
+		if = {
+			limit = { has_modifier = cwp_fd_aid_dependent }
+			remove_modifier = cwp_fd_aid_dependent
+			add_modifier = { name = cwp_fd_aid_withdrawn months = 12 }
+		}
+		remove_variable = cwp_fd_aid_months
+	}
+}
+
+# ---- Food aid. root = an AI country whose grain is cheap: a gift of grain to a friendly country where it is dear,
+# through the game's own goods transfer.
+cwp_fd_ai_food_aid = {
+	random_country = {
+		limit = {
+			NOT = { this = root }
+			is_subject = no
+			is_player = no
+			gdp < root.gdp
+			relations:root >= relations_threshold:neutral
+			NOT = { has_variable = cwp_fd_fed }
+			NOT = { is_in_customs_union_with = root }
+			NOT = {
+				root = { cwp_ai_other_cold_war_camp = { TARGET = prev } }
+			}
+			market ?= {
+				mg:grain ?= { market_goods_pricier > 0.35 }
+			}
+		}
+		save_scope_as = cwp_fd_hungry
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_fd_hungry
+			can_create_treaty = {
+				first_country = root
+				second_country = scope:cwp_fd_hungry
+				is_draft = no
+				binding_period = { years = 3 }
+				articles_to_create = {
+					{
+						article = goods_transfer
+						source_country = root
+						target_country = scope:cwp_fd_hungry
+						inputs = {
+							{ quantity = 100 }
+							{ goods = g:grain }
+						}
+					}
+				}
+			}
+		}
+		scope:cwp_fd_hungry = { set_variable = { name = cwp_fd_fed years = 5 } }
+		create_treaty = {
+			first_country = root
+			second_country = scope:cwp_fd_hungry
+			is_draft = no
+			binding_period = { years = 3 }
+			articles_to_create = {
+				{
+					article = goods_transfer
+					source_country = root
+					target_country = scope:cwp_fd_hungry
+					inputs = {
+						{ quantity = 100 }
+						{ goods = g:grain }
+					}
+				}
+			}
+		}
+	}
+}
+
+# ---- Creditors' terms. The debtor asks for more time or for a cut; every lender answers; after a month the claims that
+# agreed are counted, and two thirds of them by value bind all lenders. The Fund stands outside.
+
+# KIND: time or cut.
+cwp_fd_ask_terms = {
+	set_variable = { name = cwp_fd_asked_terms value = flag:$KIND$ years = 1 }
+	set_variable = { name = cwp_fd_asked_recently months = 18 }
+	save_scope_as = cwp_fd_debtor
+	cwp_fd_ask_slot = { N = 1 KIND = $KIND$ }
+	cwp_fd_ask_slot = { N = 2 KIND = $KIND$ }
+	cwp_fd_ask_slot = { N = 3 KIND = $KIND$ }
+	trigger_event = { id = cwp_foreign_debt.9 days = 30 popup = yes }
+}
+cwp_fd_ask_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		set_variable = { name = cwp_fd_v$N$ value = 0 }
+		if = {
+			limit = { var:cwp_fd_l$N$ ?= { is_player = yes } }
+			var:cwp_fd_l$N$ = { trigger_event = { id = cwp_foreign_debt.8 popup = yes } }
+		}
+		else_if = {
+			limit = { var:cwp_fd_l$N$ ?= { cwp_fd_ai_agrees_$KIND$ = yes } }
+			set_variable = { name = cwp_fd_v$N$ value = 1 }
+		}
+	}
+}
+
+# Debtor scope: LENDER agrees to the terms on the table.
+cwp_fd_lender_agrees = {
+	cwp_fd_agree_slot = { N = 1 LENDER = $LENDER$ }
+	cwp_fd_agree_slot = { N = 2 LENDER = $LENDER$ }
+	cwp_fd_agree_slot = { N = 3 LENDER = $LENDER$ }
+}
+cwp_fd_agree_slot = {
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			var:cwp_fd_l$N$ = $LENDER$
+		}
+		set_variable = { name = cwp_fd_v$N$ value = 1 }
+	}
+}
+
+# The agreed terms, on every slot.
+cwp_fd_apply_time = {
+	cwp_fd_term_slot = { N = 1 }
+	cwp_fd_term_slot = { N = 2 }
+	cwp_fd_term_slot = { N = 3 }
+	set_variable = { name = cwp_fd_rescheduled years = 20 }
+	set_variable = { name = cwp_fd_no_new_loans years = 2 }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_apply_cut = {
+	cwp_fd_cut_debt_slot = { N = 1 }
+	cwp_fd_cut_debt_slot = { N = 2 }
+	cwp_fd_cut_debt_slot = { N = 3 }
+	set_variable = { name = cwp_fd_no_new_loans years = 6 }
+	set_variable = { name = cwp_fd_reduced years = 10 }
+	if = {
+		limit = { has_variable = cwp_fd_rescheduled }
+		remove_variable = cwp_fd_rescheduled
+	}
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_term_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		# Banks also take two points off their rate
+		if = {
+			limit = { var:cwp_fd_k$N$ = 2 }
+			set_variable = { name = cwp_fd_x$N$ value = 0.02 }
+		}
+		change_variable = { name = cwp_fd_m$N$ multiply = 2 }
+		clamp_variable = { name = cwp_fd_m$N$ min = 24 max = 288 }
+		cwp_fd_resume_slot = { N = $N$ }
+	}
+}
+cwp_fd_cut_debt_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		change_variable = { name = cwp_fd_b$N$ multiply = 0.65 }
+		cwp_fd_term_slot = { N = $N$ }
+	}
+}
+
+# ---- The Fund's loan (je_cwp_imf_programme): four half-yearly parts, each after a review, then repaid over five years
+# ahead of everyone. cwp_fd_fund_b owed, cwp_fd_fund_m months left, cwp_fd_fund_parts parts still to come.
+
+# Borrower scope: the arrangement is approved, the first part comes at once.
+cwp_fd_fund_start = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fd_fund_b } }
+		set_variable = { name = cwp_fd_fund_b value = 0 }
+	}
+	set_variable = { name = cwp_fd_fund_size value = cwp_fd_fund_part }
+	set_variable = { name = cwp_fd_fund_parts value = 4 }
+	set_variable = { name = cwp_fd_fund_m value = 60 }
+	set_variable = { name = cwp_fd_fund_clock value = 0 }
+	set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+	set_variable = { name = cwp_fd_fund_missed value = 0 }
+	cwp_fd_fund_pay_part = yes
+	cwp_fd_open_journal = yes
+}
+cwp_fd_fund_pay_part = {
+	add_treasury = var:cwp_fd_fund_size
+	change_variable = { name = cwp_fd_fund_b add = var:cwp_fd_fund_size }
+	change_variable = { name = cwp_fd_fund_parts subtract = 1 }
+	if = {
+		limit = { var:cwp_fd_fund_parts <= 0 }
+		cwp_fd_fund_stop_parts = yes
+	}
+}
+cwp_fd_fund_stop_parts = {
+	if = {
+		limit = { has_variable = cwp_fd_fund_parts }
+		remove_variable = cwp_fd_fund_parts
+		remove_variable = cwp_fd_fund_size
+		remove_variable = cwp_fd_fund_clock
+		remove_variable = cwp_fd_fund_borrowed
+	}
+}
+
+# Monthly pulse of the programme: every six months a review. More than two months of borrowing at home, or a default,
+# withholds the part; a second miss in a row suspends the programme (an ending of its journal entry).
+cwp_fd_fund_review = {
+	if = {
+		limit = { has_variable = cwp_fd_fund_parts }
+		change_variable = { name = cwp_fd_fund_clock add = 1 }
+		if = {
+			limit = {
+				OR = {
+					taking_loans = yes
+					in_default = yes
+				}
+			}
+			change_variable = { name = cwp_fd_fund_borrowed add = 1 }
+		}
+		if = {
+			limit = { var:cwp_fd_fund_clock >= 6 }
+			if = {
+				limit = { var:cwp_fd_fund_borrowed <= 2 }
+				set_variable = { name = cwp_fd_fund_missed value = 0 }
+				set_variable = { name = cwp_fd_fund_clock value = 0 }
+				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+				cwp_fd_fund_pay_part = yes
+			}
+			else = {
+				change_variable = { name = cwp_fd_fund_missed add = 1 }
+				set_variable = { name = cwp_fd_fund_clock value = 0 }
+				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+			}
+		}
+	}
+}
+
+# Every ending of the programme: no more parts.
+cwp_fd_fund_end = {
+	cwp_fd_fund_stop_parts = yes
+	# The next request waits a year from here, not five from the last approval
+	set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
+	if = {
+		limit = { has_variable = cwp_fd_fund_missed }
+		remove_variable = cwp_fd_fund_missed
+	}
+}
+
+# A month of repayment to the Fund.
+cwp_fd_fund_month = {
+	if = {
+		limit = { cwp_fd_fund_repaying = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_paid } }
+			set_variable = { name = cwp_fd_paid value = 0 }
+		}
+		change_variable = { name = cwp_fd_paid add = cwp_fd_fund_due }
+		change_variable = {
+			name = cwp_fd_fund_b
+			subtract = {
+				value = var:cwp_fd_fund_b
+				divide = {
+					value = var:cwp_fd_fund_m
+					min = 1
+				}
+			}
+		}
+		change_variable = { name = cwp_fd_fund_m subtract = 1 }
+		if = {
+			limit = {
+				OR = {
+					var:cwp_fd_fund_m <= 0
+					var:cwp_fd_fund_b < 1
+				}
+			}
+			remove_variable = cwp_fd_fund_b
+			remove_variable = cwp_fd_fund_m
+		}
+	}
+}
+
+# ---- Foreign bank loans (kind 2)
+
+# The rate of a bank loan is set anew every month.
+cwp_fd_float_rate = {
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			var:cwp_fd_k$N$ = 2
+		}
+		set_variable = { name = cwp_fd_r$N$ value = cwp_fd_bank_rate }
+		if = {
+			limit = { has_variable = cwp_fd_x$N$ }
+			change_variable = { name = cwp_fd_r$N$ subtract = var:cwp_fd_x$N$ }
+		}
+	}
+}
+
+# Lender scope, scope:cwp_fd_flow_v = the sum: its banks send the money. Nothing in the game takes money out of an
+# investment pool, so the pool fills more slowly instead (cwp_fd_bank_outflow).
+cwp_fd_banks_send = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fd_bank_out } }
+		set_variable = { name = cwp_fd_bank_out value = 0 }
+	}
+	change_variable = { name = cwp_fd_bank_out add = scope:cwp_fd_flow_v }
+}
+
+# Lender scope, monthly: what its banks sent, and what they are not being paid.
+cwp_fd_banks_month = {
+	if = {
+		limit = { has_modifier = cwp_fd_bank_outflow }
+		remove_modifier = cwp_fd_bank_outflow
+	}
+	if = {
+		limit = { has_variable = cwp_fd_bank_out }
+		add_modifier = {
+			name = cwp_fd_bank_outflow
+			multiplier = cwp_fd_bank_out_share
+		}
+		remove_variable = cwp_fd_bank_out
+	}
+	if = {
+		limit = { has_variable = cwp_fd_bad_new }
+		set_variable = { name = cwp_fd_bad_loans value = var:cwp_fd_bad_new }
+		remove_variable = cwp_fd_bad_new
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_bad_loans }
+		remove_variable = cwp_fd_bad_loans
+	}
+	if = {
+		limit = { cwp_fd_bad_loans_share >= 0.5 }
+		if = {
+			limit = { NOT = { has_modifier = cwp_fd_bank_losses } }
+			add_modifier = { name = cwp_fd_bank_losses }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fd_bank_losses }
+		remove_modifier = cwp_fd_bank_losses
+	}
+}
+
+# Borrower scope: banks of LENDER lend a twentieth of GDP at once, without a treaty (cwp_ebloc.42).
+cwp_fd_bank_loan_at_once = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fd_l1 } }
+		cwp_fd_at_once_slot = { N = 1 LENDER = $LENDER$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_fd_l2 } }
+		cwp_fd_at_once_slot = { N = 2 LENDER = $LENDER$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_fd_l3 } }
+		cwp_fd_at_once_slot = { N = 3 LENDER = $LENDER$ }
+	}
+	cwp_fd_open_journal = yes
+}
+cwp_fd_at_once_slot = {
+	$LENDER$ = { save_scope_as = cwp_fd_lender }
+	set_variable = { name = cwp_fd_new value = cwp_fd_twentieth_of_gdp }
+	cwp_fd_fill_slot = { N = $N$ KIND = 2 RATE = cwp_fd_bank_rate MONTHS = 96 }
+	add_treasury = var:cwp_fd_new
+	set_variable = { name = cwp_fd_b$N$ value = var:cwp_fd_new }
+	set_variable = { name = cwp_fd_t$N$ value = 0 }
+	save_scope_value_as = { name = cwp_fd_flow_v value = var:cwp_fd_new }
+	scope:cwp_fd_lender = { cwp_fd_banks_send = yes }
+	remove_variable = cwp_fd_new
+}
+
+# Lender scope: its banks look for customers when fuel is dear, because the exporters' earnings are deposited with them.
+cwp_fd_ai_bank_offer = {
+	random_country = {
+		limit = {
+			cwp_fd_ai_offer_target = yes
+			cwp_ec_fuel_pricier = { PCT = 0.25 }
+		}
+		save_scope_as = cwp_fd_target
+		save_scope_as = other_country
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_fd_target
+			cwp_fd_bank_loan_max >= 10
+		}
+		save_scope_as = cwp_fd_offerer
+		if = {
+			limit = { scope:cwp_fd_target = { is_player = yes } }
+			scope:cwp_fd_target = {
+				set_variable = { name = cwp_fd_offer_recent years = 3 }
+				trigger_event = { id = cwp_foreign_debt.7 popup = yes }
+			}
+		}
+		else = {
+			cwp_fd_sign_bank_loan = { LENDER = root BORROWER = scope:cwp_fd_target PCT = 10 }
+		}
+	}
+}
+cwp_fd_sign_bank_loan = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = cwp_foreign_bank_loan
+						source_country = $LENDER$
+						target_country = $BORROWER$
+						inputs = {
+							{ quantity = $PCT$ }
+						}
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = cwp_foreign_bank_loan
+					source_country = $LENDER$
+					target_country = $BORROWER$
+					inputs = {
+						{ quantity = $PCT$ }
+					}
+				}
+			}
+		}
+	}
+}

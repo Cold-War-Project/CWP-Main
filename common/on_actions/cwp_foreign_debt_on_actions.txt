@@ -1,0 +1,63 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). Chained into the code on_actions, so
+# no shared file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_foreign_debt_monthly }
+}
+
+cwp_foreign_debt_monthly = {
+	trigger = { NOT = { is_country_type = decentralized } }
+	effect = { cwp_fd_update = yes }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_foreign_debt_yearly_lender cwp_foreign_debt_yearly_borrower cwp_foreign_debt_yearly_food_aid cwp_foreign_debt_yearly_banks }
+}
+
+cwp_foreign_debt_yearly_lender = {
+	trigger = {
+		is_ai = yes
+		country_rank >= rank_value:major_power
+		cwp_fd_can_lend = yes
+		influence > 100
+		is_at_war = no
+		scaled_debt < 0.5
+	}
+	effect = { cwp_fd_ai_offer = yes }
+}
+
+cwp_foreign_debt_yearly_borrower = {
+	trigger = { cwp_fd_is_debtor = yes }
+	effect = { cwp_fd_ai_cut_off = yes }
+}
+
+cwp_foreign_debt_yearly_food_aid = {
+	trigger = {
+		is_ai = yes
+		country_rank >= rank_value:major_power
+		in_default = no
+		is_at_war = no
+		market ?= {
+			mg:grain ?= { market_goods_cheaper > 0.15 }
+		}
+	}
+	effect = { cwp_fd_ai_food_aid = yes }
+}
+
+cwp_foreign_debt_yearly_banks = {
+	trigger = {
+		is_ai = yes
+		country_rank >= rank_value:major_power
+		cwp_fd_can_lend = yes
+		influence > 100
+		cwp_fd_has_banks = yes
+		NOT = { has_modifier = cwp_fd_bank_losses }
+		cwp_ec_fuel_pricier = { PCT = 0.25 }
+	}
+	effect = {
+		random = {
+			chance = 50
+			cwp_fd_ai_bank_offer = yes
+		}
+	}
+}
