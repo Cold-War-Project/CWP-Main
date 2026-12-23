@@ -49,8 +49,8 @@ AI in stage 1: Hard Peg and (for all but the key currency) Gold Convertibility c
 
 ## Stage 1 simplifications
 
-- The key currency keeps its place while it exists. The challenger rule comes with stage 3.
-- The par value system is in force while the key currency is on gold. The pegged-GDP share test comes with stage 3.
+- The key currency keeps its place while it exists. Replaced by the challenger rule of stage 3 while `cwp_fx_cover_live` is set.
+- The par value system is in force while the key currency is on gold. Replaced by the pegged-share rule of stage 3 while `cwp_fx_cover_live` is set.
 - No inflation, stance, parity, buttons or journal entries. These are stage 2.
 - No hysteresis on income tiers: a country on a boundary may change tier from year to year.
 - The income modifiers do not explain their thresholds to the player. A tooltip or concept comes with stage 2.
@@ -91,7 +91,7 @@ Treasury cash is never read: no script reads `gold_reserves` or any other treasu
 `on_yearly_pulse` calls `cwp_fx_yearly_pulse` (`common/scripted_effects/cwp_fx_dynamics_effects.txt`); `on_yearly_pulse_country` is no longer hooked (the on_action `cwp_fx_yearly_country` is gone). Order on 1 January:
 
 1. The monthly step `cwp_fx_monthly` for every authority that has not had it this month (the mark `cwp_fx_month_done`). `on_monthly_pulse_country` calls the same effect behind the same mark, so the step runs once whichever fires first. In 2a the step leaves the mark, makes sure a debt record exists, counts the month in `cwp_fx_m_war` if the country is at war, and under `cwp_fx_debug` writes the P0 line.
-2. World: `cwp_fx_refresh_world` (W1, W2, W7, stage 1), `cwp_fx_update_claims` (W3), `cwp_fx_shadow_cover` (W5), `cwp_fx_update_peg_share` (W6).
+2. World: `cwp_fx_refresh_world` (W1, W2, W7, stage 1), `cwp_fx_update_claims` (W3), `cwp_fx_update_cover` (W5; named `cwp_fx_shadow_cover` before stage 3), `cwp_fx_update_peg_share` (W6).
 3. C1 `cwp_fx_refresh_country` (now with C1.2, a new country's start state, the law code stored again each January, and C1.4, stance legality, after C1.3); C1b `cwp_fx_update_banks`; C2 `cwp_fx_update_inflation` (authorities without a Hard Peg first, then those with one); C2b `cwp_fx_update_fragility`; C3 `cwp_fx_update_parity` (an authority without a parity law has its figure set to 0 first, so a later peg starts at par); C4 `cwp_fx_update_valuation`; C5 `cwp_fx_copy_owner` (locked subjects).
 4. The log (`cwp_fx_log_pulse`), if `cwp_fx_debug` exists.
 5. `cwp_fx_close_year_record` for every authority: the debt level the borrowing test compares with until next January, and `cwp_fx_m_war` back to 0.
@@ -327,6 +327,118 @@ The prototype block of the tab is still in the files and is shown only while the
 13. A script value printed in a `debug_log` string from a variable set on the line before (`cwp_fx_log_event`).
 14. A timed modifier removed by `remove_modifier` before it expires (`cwp_fx_remove_timed_terms`).
 
+## Stage 2c: banking (built 4 Dec 2026, untested in game)
+
+Spec section 6A, control 12 of 5.1.5, the banking parts of 5.6, AI group G and rule A3. Script: `common/scripted_effects/cwp_fx_banking_effects.txt`. Everything acts only while `cwp_fx_is_live` holds.
+
+### Rules as built
+
+- **Fragility** (C2b, `cwp_fx_update_fragility`): six terms, each stored as counted (`cwp_fx_f1_counted` to `cwp_fx_f6_counted`), summed in `cwp_fx_frag_step`; fragility stays 0 to 5. Not counted while a banking crisis is open. `cwp_fx_frag_rose` marks a rise at the last count; `cwp_fx_frag_top` counts January counts in a row at 5.
+- **Banking crisis** (C7, `cwp_fx_bank_check`): opens when depth is 1 or more, fragility is 3 or more and a shock holds (`cwp_fx_bank_shock`): a run opened or a forced exit happened since the last count (`cwp_fx_run_seen`, `cwp_fx_forced_seen`), a default, a bust (`cwp_fx_bank_bust`: three tight months in or after a loose year), two counts at fragility 5, or very dear funding. Each later count adds a year and heals by `cwp_fx_bank_heal`; it ends at fragility 1 or less, or at the fifth count.
+- **Terms**: `cwp_fx_banking_crisis` (bank throughput, investment and construction, scaled by depth) and `cwp_fx_banking_crisis_rate` (+1.0 point). In a twin crisis each month of the run counts twice toward the forced exit. p12 (credit boom, +1) is the flag `cwp_fx_p12_counted`.
+- **Rescue** (control 12, `cwp_fx_do_bank_rescue`): ends the crisis at fragility 1; `cwp_fx_bank_rescue_cost` for 12 months (5% of normal revenue, 10% at depth 3); `cwp_fx_bailed` for ten years.
+- **Funding** (`cwp_fx_update_funding`): dormant. `cwp_fx_funding` is 0 unless the global flag `cwp_fx_funding_live` exists. The deposits change sets it from its start-up effect with `cwp_fx_funding_live_on = yes`; `cwp_fx_funding_live_off` is the console twin. With it: the three funding modifiers, fragility term f4 and the funding shock. The deposits good and the bank production methods are not touched here.
+- **AI**: G1 (rescue only at depth 2 or 3, not borrowing), A3 (easy money in a banking crisis), and A2b does not tighten into one.
+- **Display**: the banking banner and the live Banks and credit block of the tab; alerts `cwp_fx_bank_crisis_alert` and `cwp_fx_fragile_banks_alert`; the entry `je_cwp_fx_crisis` shows the lines of the crises that are open.
+- **Log**: C lines carry `f1` to `f6`, `bc`, `p12`, `target_no12`; L lines `bc`; E lines 30 (opened, with `shock`), 31 (ended), 32 (recapitalized).
+
+### Gate notes (spec 9.2c; five runs to 1976; game tests come later)
+
+`tools/econ_bench/fx_log.py` prints these under "stage 2c" when the log has the `bc` field.
+
+1. Between 1 and 15 banking crises a run worldwide.
+2. None open at more than five counts; none reopens in a country within three years.
+3. No great power enters one without one of the five shocks (the log's `shock` field; very dear funding is not one of them).
+4. Twin crises in at least two runs of five, and every one ends.
+5. No AI country at depth 0 or 1 recapitalizes; none while borrowing.
+6. p12 changes the inflation step in under 5% of authority-years (`target` against `target_no12`).
+7. 2b criteria 1, 2, 5 and 7 still hold. Shots G9 and G12.
+
+### Steps on the test machine for 2c
+
+1. Load check: `error.log` has no line for `cwp_fx_banking_effects.txt`, `cwp_fx_modifier_types.txt` or the new modifiers.
+2. Console on a country with banks: set fragility to 3 by `effect set_variable = { name = cwp_fx_fragility value = 3 }`, `effect set_variable = cwp_fx_run_seen`, then `effect cwp_fx_bank_check = yes`. Expect the banner, the red alert, the entry, the two modifiers.
+3. Press the rescue: the crisis ends, the cost modifier shows a weekly amount, the control is gone.
+4. `effect cwp_fx_funding_live_on = yes`, then a January count: the funding row of the tab appears and one of the three funding modifiers may be held.
+5. Five observer runs to 1976 with `cwp_fx_live_on`; read them with `fx_log.py`.
+
+## Stage 3: gold cover, par value system, key currency role (built 4 Dec 2026, untested in game)
+
+Spec sections 4.2, 5.4, 5.5 (`cwp_fx.3`, `cwp_fx.4`), 6, AI group E, p11. Script: `common/scripted_effects/cwp_fx_gold_effects.txt`.
+
+### The switch
+
+Stage 3 acts while `cwp_fx_cover_is_live` holds: the live rules and the global flag `cwp_fx_cover_live`. `cwp_fx_live_on` sets the flag, and a new game sets it when `cwp_fx_live_default` is 1. `effect cwp_fx_cover_live_off = yes` holds stage 3 back in a live game (stage 1's rules for the key currency and the par value flag return, the cover is measured only); `effect cwp_fx_cover_live_on = yes` brings it in. `cwp_fx_live_off` removes the flag, the band, the gold terms and the run count, and returns the par value flag to stage 1's rule.
+
+### Rules as built
+
+- **Cover** (W5, `cwp_fx_update_cover`): the yearly terms c1 to c4, c6, c7 as in 2a, now in force. Between counts: +5 for every twelve tight months, a point each time five twelfths of one are complete (`cwp_fx_cover_tight_month`), +1 for every two earned months of defense, +20 from a gold price rise, +2 when a follower revalues. Off gold the cover is kept; war and debt lower it and the peace term raises it up to 75.
+- **Band** (`cwp_fx_apply_cover_band`, global `cwp_fx_cover_band`): 0 sound, 1 thin (under 75), 2 short (under 50), 3 run (under 25); read at W5 and after every change of the cover; removed off gold. `cwp_fx_sync_amounts` holds `cwp_fx_cover_short` (+0.5) at 2 and 3, and `cwp_fx_cover_run` (+2.5) with `cwp_fx_cover_run_drain` (5% of normal revenue) at 3.
+- **Run on gold** (M3): `cwp_fx_run_months` on the key currency counts each month at band 3 that is not an earned month of defense; at 24, `cwp_fx_forced_suspension`. The count is 0 whenever the band is under 3.
+- **Defense of the gold price**: the same switch and the same earning rule as the defense of a par value (errata line 1); 10% of revenue at band 3; a point of defense is a point of cover.
+- **Raise the gold price** (`cwp_fx_do_raise_gold_price`): cover +20, own figure -20 and not under -24, influence -10% for 24 months, `cwp_fx_gold_price_mines` on every country for 60 months, `cwp_fx_gold_raised` until the cover is 75 or more.
+- **Suspend** (`cwp_fx_do_suspend_gold`), the forced suspension, and an ordinary enactment all run `cwp_fx_suspend_convertibility` from the law change: the band and its terms end, the system state and every country's system terms are read again on the day, and every authority that pegs to the key currency gets `cwp_fx.3` (keep the peg; peg to the overlord or bloc leader when one fits; float). A return to gold runs `cwp_fx_resume_convertibility`.
+- **System state** (W6, global `cwp_fx_system`): 1 par value system (key currency on gold and at least 50% of eligible GDP pegged to it), 2 pegs to a floating key currency, 3 generalized floating. W7: `cwp_fx_par_value_system` exists while the state is 1. A change is logged and reported to players by `cwp_fx.4`.
+- **Members when it ends**: the par value member term goes on the day (`cwp_fx_apply_system_terms` for every country); nothing else is forced on them.
+- **Key currency role**: W1 drops a holder with Inconvertible Currency and picks by `cwp_fx_pick_key_live` (largest claims if a tenth of eligible GDP, else the largest candidate economy, a Fund member first; the depth test is dropped when no candidate passes it). W4 `cwp_fx_challenger`: the candidate with the largest claims takes the role when they are a quarter above the incumbent's and a tenth of eligible GDP. The new holder starts at cover 100.
+- **p11** scarce reserves (-1): flag `cwp_fx_p11_counted`.
+- **AI**: group E at the monthly step (`cwp_fx_ai_gold_monthly`, E1 to E5, no roll); A2 holds tight with the cover short at peace; the -500 law weights are replaced by `cwp_fx_weight_key_pegs`, `cwp_fx_weight_key_leaves_gold`, `cwp_fx_weight_key_returns_to_gold`.
+- **Display**: the World block is in force (band word, thin line, the cover's terms in its tooltip); the gold banner with the three controls for the key currency under 50; alerts `cwp_fx_gold_run_alert`, `cwp_fx_gold_short_alert`, `cwp_fx_key_gold_run_alert`; the entry shows the run on gold.
+- **Log**: W lines carry `c5` (points tight money earned in the year before), `band`, `system`, `stall`; C lines `p11`, `target_no11`; E lines 40 gold price raised, 41 suspended by the control, 42 forced suspension, 43 left gold by any route, 44 role taken, 45 system state changed, 46 return to gold, 47 and 48 defense of the gold price on and off.
+
+### The two test arms
+
+Console effects, any country selected: `effect cwp_fx_arm_a_on = yes` / `_off`, `effect cwp_fx_arm_b_on = yes` / `_off`. They hold the inputs of the cover, not the country itself: under arm A the cover counts the key currency as at peace, at stable prices, on a neutral stance and with debt under a tenth of its credit limit; under arm B, from the fifth January count, as at war with debt of half its credit limit or more, and AI rule E1 reads the same. One command at the start of the run replaces a console script at every pulse.
+
+### Gate notes (spec 9.3; ten base runs to 1990 and three of each arm; game tests come later)
+
+`fx_log.py` prints these under "stage 3" when the W lines have the `band` field.
+
+1. Day 1: cover 100, system state 1, peg share 50 or more.
+2. Arm A: on gold in 1990 in every run, cover never under 75.
+3. Arm B: convertibility suspended before the nineteenth count in every run.
+4. Base runs: the cover's path equals the sum of its logged terms; no suspension without a logged cause; the short band stored wherever the cover fell under 50; a returning key currency resumes from its kept cover.
+5. The start's key currency holds the role in 1990 in at least 8 of 10 runs.
+6. After a suspension no follower enters a run because of it within 12 months; within ten years the state is 2 or 3 and was reported.
+7. p11 changes the inflation step in under 20% of the years of pegged authorities.
+8. 2b criteria 1, 2, 5, 7 and 10 still hold to 1990. Shot G8.
+
+### Steps on the test machine for stage 3
+
+1. Load check: no `error.log` line for `cwp_fx_gold_effects.txt`, events `cwp_fx.3` and `cwp_fx.4`, the three alerts.
+2. As the key currency: `effect set_global_variable = { name = cwp_fx_cover value = 45 }`, then `effect cwp_fx_apply_cover_band = yes`. Expect the banner, the list alert, +0.5 interest. At 20: the red alert, the entry, the drain. Raise the gold price: cover 40, the run terms end on the day, the control is disabled.
+3. Suspend: managed float, `cwp_fx.4` for the player, `cwp_fx.3` for a second player pegged to the key currency.
+4. Arm runs: one command each on day 1, then observe to 1990.
+
+### Deviations from the spec in 2c and 3, and why
+
+- Stage 3 has its own switch `cwp_fx_cover_live` beside the live flag (the spec names it); the 2b live switch sets it, so one console command still brings in everything.
+- The arms hold the cover's inputs instead of forcing the country by console at every pulse (errata line 9).
+- The entry's gold line ends at a cover of 25 or more, where the entry itself ends, not at 50 (errata line 10).
+- A banking crisis wound up at the fifth count ends the entry through its forced outcome (`cwp_fx_forced_mark`).
+- The log's `shock` field is 1 only for the five shocks of criterion 9.2c.3; a crisis opened by very dear funding logs 0.
+- `c5` in the W line is the points of the year before the count; the yearly sum check leaves it out, as the spec's c5 is not a yearly term.
+- The stall count, the mark of a price rise and the run months are variables on the key currency country, and go with `cwp_fx_drop_key`.
+- Bank levels are not weighted by production method (as in 2a).
+
+### Not built in 2c and 3
+
+- The two lines for the IMF entry's body (spec 6.10 hook): they belong to the files of the international organizations content.
+- Game concepts (as in 2b).
+- Own icons for the five new alerts; the event pictures are stand-ins.
+
+### Unverified in 2c and 3
+
+15. The modifier type `building_group_bg_financial_services_throughput_add` (defined in `cwp_fx_modifier_types.txt`), and `multiplier` on a country modifier that carries it.
+16. `market = { mg:deposits = { } }` from country scope (`cwp_fx_funding_value`).
+17. `scope:cwp_fx_incumbent`, saved in a no-scope effect, read in a called effect and in the script value `cwp_fx_incumbent_claims_line`.
+18. `gdp` through a global variable link in a value block (`cwp_fx_keeps_peg_to_key`).
+19. `any_country` inside the scopeless script value `cwp_fx_system_value`.
+20. `trigger_if` lines with `custom_tooltip` inside a journal entry outcome's trigger.
+21. `GetGlobalVariable('cwp_fx_key').GetCountry` in event text (`cwp_fx.3`, `cwp_fx.4`).
+22. `building_gold_mine_throughput_add` on a country modifier reaches the gold mines of that country.
+23. A custom loc with a country trigger that reads only global variables (`cwp_fx_cover_word`).
+
 ## Later stages
 
-2c the banking crisis; 3 gold cover and the par value system with two counterfactual observer arms, 4 currency areas and unions, 5 tidy-up. The on-hold `econ/interest-bands` branch is superseded by this rule and must not be merged with it.
+4 currency areas and unions, 5 tidy-up. The on-hold `econ/interest-bands` branch is superseded by this rule and must not be merged with it.
