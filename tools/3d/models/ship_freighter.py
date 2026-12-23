@@ -1,8 +1,4 @@
 """The model ship_freighter, built by tools/3d/ships.py, which also paints its texture."""
-import math
-
-import numpy as np
-
 from cargo_fittings import *
 
 

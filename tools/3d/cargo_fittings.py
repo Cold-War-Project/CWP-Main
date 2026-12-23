@@ -1,4 +1,8 @@
 """Hull with form, superstructure and deck gear shared by the detailed merchant ships in models/."""
+import math
+
+import numpy as np
+
 from ships import *
 
 
