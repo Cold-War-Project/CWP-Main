@@ -1,6 +1,131 @@
 # Currency, exchange-rate regimes and interest
 
-Status: stage 1, the prototype P0 and the measuring stage 2a are DRAFTS on `design/currency-exchange`. They have passed static checks only. Nothing has been loaded in game. Jack approved the design of stages 2 and 3 (revision 3.1 of the build spec) with all its defaults on 4 Dec 2026, and asked to see it built on a separate branch before it lands on `CWP2`; testing comes after integration. Do not land this branch before the test-machine steps below have been run.
+Status: stages 1, P0, 2a, 2b, 2c and 3 are built as DRAFTS on `design/currency-exchange` and have passed static checks only. Nothing has been loaded in game. Do not land this branch before the owner has seen it.
+
+## Hand-over (read this first)
+
+Written for someone who has not followed the work. Everything below this section is the detail by stage.
+
+### Status
+
+- Branch `design/currency-exchange`, 18 commits over `CWP2` (base `f34652773`). It is **not to land on `CWP2`** until the owner has seen it. He approved the design (build spec `spec-stages-2-3.md`, revision 3.1, in the project files under `reports/currency-design/`) and asked to see it built on a separate branch first.
+- **Nothing has been loaded in a game.** All of it has passed static checks only. Game tests wait until the integration work is done; they come after the owner's look, not before.
+- With the three flags off (the default) the branch plays as stage 1 plus measurement: the laws, the income and rank terms of interest, the Currency tab in its read-only form, and the yearly log. Three independent reviews confirmed "safe with the flags off" from the code.
+
+### What the branch contains
+
+| Stage | Content | Acts when | Main files |
+|---|---|---|---|
+| 1 | Six monetary regime laws, interest as a sum of named terms (world base, income tier, rank, regime, key currency, par value member), start rule, key currency | always | `common/laws/cwp_monetary_regime.txt`, `common/scripted_effects/cwp_fx_effects.txt` |
+| P0 | Prototype block of the tab, for five engine questions | only with `cwp_fx_debug` | `gui/cwp_fx_currency_tab.gui` (marked `P0 TEST`) |
+| 2a | Yearly and monthly measurement: pressure on prices, parity figure, claims, gold cover, peg share, bank depth, fragility; the Currency tab; the observer log | always (measures, changes nothing) | `cwp_fx_dynamics_effects.txt`, `cwp_fx_values.txt`, `cwp_fx_sguis.txt` |
+| 2b | Inflation, stance, parity, runs, twelve controls, events `cwp_fx.1`, `.2`, `.5`, alerts, the display entry, AI | `cwp_fx_live` | the same files, `events/cwp_fx_events.txt`, `common/journal_entries/cwp_fx_journal_entries.txt` |
+| 2c | Banking crisis, fragility terms, rescue, funding term | `cwp_fx_live`; funding also needs `cwp_fx_funding_live` | `cwp_fx_banking_effects.txt` |
+| 3 | Gold cover in force, bands, gold defense, gold price, suspension, system state, key currency challenger, `cwp_fx.3`, `.4` | `cwp_fx_live` and `cwp_fx_cover_live` | `cwp_fx_gold_effects.txt` |
+| Tools | Generator of the budget panel overwrite; reader of the observer log; self-tests of both | | `.claude/tools/make_budget_tab_override.py`, `tools/econ_bench/fx_log.py`, `.claude/tools/tests/` |
+
+### The three flags and the console effects
+
+All are global variables. Console effects need a country selected.
+
+| Flag | Default | On | Off | What it gates |
+|---|---|---|---|---|
+| `cwp_fx_live` | off (`cwp_fx_live_default = 0` in `cwp_fx_values.txt`) | `effect cwp_fx_live_on = yes` | `effect cwp_fx_live_off = yes` | All of 2b and 2c. Switching on also sets `cwp_fx_cover_live` |
+| `cwp_fx_cover_live` | off; set by `cwp_fx_live_on` | `effect cwp_fx_cover_live_on = yes` | `effect cwp_fx_cover_live_off = yes` | Stage 3. Needs `cwp_fx_live` as well |
+| `cwp_fx_funding_live` | off | `effect cwp_fx_funding_live_on = yes` | `effect cwp_fx_funding_live_off = yes` | The funding term of 2c. It waits for the deposits goods change, which calls the on-effect from its own start-up |
+
+Other console effects: `cwp_fx_debug_on` / `_off` (the observer log and the P0 block; set it in the first month, before observer mode), `cwp_fx_arm_a_on` / `_off` and `cwp_fx_arm_b_on` / `_off` (the two test arms of stage 3).
+
+A save made before a later commit of this branch lacks variables the later code reads. Always start a new game.
+
+### First steps on the test machine
+
+1. Get the branch: `git fetch origin design/currency-exchange` if it has been pushed; otherwise apply the patches made with `git format-patch f34652773..design/currency-exchange` in order (`git am`).
+2. Baseline before anything else: launch `CWP2` once, keep its `error.log` and `gui.log`, and shoot the three vanilla budget tabs (shot G1).
+3. Generate the panel overwrite. It is not in the repository because the vanilla file was not on the build machine: `python3 .claude/tools/make_budget_tab_override.py "<game>/gui/budget_panel.gui"`, then the same with `--check` (must print OK). The file has no BOM. Commit it. Without it the tab exists and nothing shows it.
+4. Static checks: `python3 .claude/tools/check_mod.py gui common/scripted_guis common/alert_types common/scripted_effects common/scripted_triggers common/script_values common/static_modifiers events localization/english/cwp`, `python3 .claude/tools/check_doc_facts.py`, `python3 .claude/tools/tests/test_make_budget_tab_override.py`, `python3 .claude/tools/tests/test_fx_log.py`.
+5. First launch under the lock (`cwp-vic`), 1946 start, **no console command**. Read `error.log` and `gui.log` oldest first and diff both against the baseline. No new line may name `cwp_fx`, `budget_panel`, a scripted GUI, an alert, events `cwp_fx.1` to `.5` or the modifier types of `cwp_fx_modifier_types.txt`.
+6. Screenshots with `cwp-gui-batch` (spec 9.4): G1 the vanilla tabs with one more button; G2 the tab for the key currency; G4 a subject inside its overlord's market; G5 an inconvertible planned economy, a hard peg and a float; G10 the longest strings; then with the flags on G3 and G6 (controls and a run), G7 (the display entry), G8 (gold banner), G9 (banking banner and block), G11 (alerts), G12 (each new alert, two red ones at once). Read each PNG, and diff the two logs after each.
+7. Then stage by stage, in this order. Each stage's checklist is the "first-launch checklist" (2a: "What cannot be confirmed without the game") at the end of its build review in the project files, `reports/currency-design/`. They are merged below; the review files have the reasons.
+
+**Flags off (reviews `review-build-2a.md`, `review-build-2b.md` items 21, `review-build-2c-3.md` items 1 and 2)**
+- After the settle step read `debug.log` with `cwp_fx_debug_on` set: the `CWPFX` lines show numbers, not bracketed text; on 1 January each country's `CWPFX;M` line comes once and before its `CWPFX;C` line.
+- After one January no country holds a `cwp_fx_` modifier of 2b, 2c or 3; the tab says "measured, not yet in force" beside the cover; the key currency's AI law weights read -500.
+- The tab with no player country (observer): hidden, no log lines. Alerts quiet.
+- P0 answers (spec 9.0): the day `on_monthly_pulse_country` fires; whether a hidden selector position leaves a gap; whether any AI country holds `cwp_fx_p0_test` after a month.
+- Five observer runs to 1966, then `python3 tools/econ_bench/fx_log.py <debug.log> ...` (the 2a gate, spec 9.1). Freeze `cwp_fx_revenue_share` and `cwp_fx_depth_t1` to `_t3` from its output.
+
+**2b, with `effect cwp_fx_live_on = yes` (`review-build-2b.md`, checklist items 1 to 22)**
+- An ordinary enactment of a regime law: the rules of the law change run on the day (VERIFY 13).
+- Each control once, on a country set up by console: confirmation windows, the one-line effect, the cost as a weekly amount, the modifier in the list.
+- A run: `effect cwp_fx_open_run = yes` on a parity country; banner, red alert, entry, month count; `cwp_fx.1` at the anchor; the forced exit at `set_variable = { name = cwp_fx_dry_months value = 23 }` plus one borrowing month.
+- The defense switched on the day before a monthly count and on the day after one: both show the 30-day modifier `cwp_fx_defense_cost_first` at once, the running cost from the first count, and the first point at the third count (`defm=` in the log).
+- `cwp_fx_live_on`, a year of play, `cwp_fx_live_off`: the modifier list of three countries before and after.
+- Five runs to 1976 against five control runs (spec 9.2).
+
+**2c (`review-build-2c-3.md`, checklist items 3, 5, 6, 10 to 16)**: the steps under "Steps on the test machine for 2c" below.
+
+**3 (`review-build-2c-3.md`, checklist items 4, 7 to 9, 17 to 29)**: the steps under "Steps on the test machine for stage 3" below.
+
+### VERIFY list
+
+Every assumption about the engine that no run has confirmed. "Comment" in the second column means a `# VERIFY in game:` comment marks the spot.
+
+| # | Item | Where | How to check | Fallback |
+|---|---|---|---|---|
+| 1 | Every country holds a law of the new group on day 1 | `cwp_fx_effects.txt`, start rule | `error.log` of the first launch; the law panel of five countries | fix the start rule's order |
+| 2 | `market.owner` resolves for subjects; dominions sit where the start table assumes | `cwp_fx_effects.txt` | shot G4; the L lines of the log at pulse 0 | test `is_subject` types explicitly |
+| 3 | A country created after the start gets a regime | `cwp_fx_effects.txt`, C1 | release a country by console, wait for January | call the start rule from the creation on_action |
+| 4 | Interest multipliers summing below -100% are clamped at zero | other content's `country_loan_interest_rate_mult` | interest tooltip of the country with the most such modifiers | cut one of the two -50% modifiers to -0.4 |
+| 5 | The interest tooltip lists each term by name; the 1946 rates match the table of "Rule" | laws, static modifiers | hover the interest rate in nine countries | none needed; correct the table |
+| 6 | Day-1 effect of the regime stances on interest groups, and of the trade advantage terms | laws file | compare approval and trade with the `CWP2` baseline | lower `ideological_opinion_impact` |
+| 7 | `open_panel = budget\|cwp_currency` opens the tab | `00_alert_types.txt`, comment | click an alert | `open_panel = budget` |
+| 8 | An alert whose `valid` sits behind `has_variable` is quiet without the variable | `00_alert_types.txt`, comment | first month of a game; `error.log` | add `exists` guards |
+| 9 | The tab with no player is hidden without log lines | `cwp_fx_currency_tab.gui`, comment | observer mode, `gui.log` | wrap the tab in a `GetPlayer.IsValid` test |
+| 10 | The four own row types draw as designed; a hidden row or selector position leaves no gap | `cwp_fx_currency_tab.gui`, comment | shots G2, G5 | spec 5.1.4 lists a fallback per type |
+| 11 | `confirm_title` and `confirm_text` as bare keys open a confirmation window | `cwp_fx_sguis.txt`, comment | press float, reform, rescue, suspend | a second scripted GUI as the confirm step |
+| 12 | The AI does not execute a scripted GUI without AI fields | `cwp_fx_sguis.txt`, comment | P0: does an AI country hold `cwp_fx_p0_test` after a month | add `ai_is_valid = { always = no }` |
+| 13 | `on_activate` runs for a scripted `activate_law` and sees the new law as active | laws file; `cwp_fx_law_change_rules` | enact by the ordinary route; read the E line code 14 and the stored law code | already covered: explicit calls, and C1 repairs at the next January |
+| 14 | A conditional `custom_tooltip` under `ExecuteTooltip` shows only when its `if` holds | `cwp_fx_sguis.txt` term lists | the pressure, fragility and cover tooltips | one scripted GUI per line |
+| 15 | `market = { mg:<good> = { } }` from country scope, false and no error when the good is absent; the same for `mg:deposits` | `cwp_fx_values.txt` staples; `cwp_fx_funding_value`, comment | `error.log` after a January; a market without the good | test `market = { has_goods }` first |
+| 16 | A variable read through a `var:` link (`var:cwp_fx_anchor.var:cwp_fx_mis`); `exists = var:x` for a variable never set | `cwp_fx_values.txt` | `error.log`; the `eff=` field of a follower in the log | copy the anchor's figure into the follower at C4 |
+| 17 | `level` and `is_building_group` in a building iterator from country scope; `devastation` on 0 to 1 in a state iterator | `cwp_fx_bank_level_sum`, staples | the `banks=` field against the building panel | iterate states, then buildings |
+| 18 | `scaled_debt` is the debt over the credit limit and rises with a deficit; `principal` is an amount that rises with a deficit and falls only by repayment | `cwp_fx_triggers.txt` `cwp_fx_is_borrowing`, comment; `cwp_fx_principal` | the `debt=` and `borrowing=` fields over a year of deficit | none: the debt lines 0.1, 0.25, 0.5 are re-read from the 2a log |
+| 19 | The day `on_monthly_pulse_country` fires | `cwp_fx_monthly`, comment | M line before C line on 1 January | none needed: the mark makes the order independent |
+| 20 | An inline `debug_log` string accepts `MakeScope.ScriptValue('x')\|0`, `GetGlobalVariable(...)`, `Var('x').GetCountry`; a value printed from a variable set on the line before | `cwp_fx_log_pulse`, `cwp_fx_log_event`, comment | `debug.log` after the settle step | write the values into variables and read them from a save |
+| 21 | `ScriptValue` inside `FixedPointToFloat( ... )` as a progress bar value | `cwp_fx_currency_tab.gui` | the cover meter in G2 | a text row |
+| 22 | `GetScriptedGui(...).ExecuteTooltip(...)` inside a localization string; `GetAdjectiveNoFlag` through `Var(...).GetCountry` | panel loc | tooltips in G2, G3 | put the tooltip on the widget, not in loc |
+| 23 | `multiplier` scales `state_construction_mult`, `country_expenses_add = 1`, `country_minting_add = 1`, the building group line and the state lines of a country modifier | `cwp_fx_apply_modifiers`, `cwp_fx_sync_amounts`, comment | modifier tooltips with the flag on | one static modifier per size |
+| 24 | `gdp` times `cwp_fx_revenue_share` is a weekly amount in the unit of `country_expenses_add` | `cwp_fx_values.txt` | the cost phrase against the budget's revenue line | rescale from the 2a log |
+| 25 | `save_scope_as` before `trigger_event` reaches `cwp_fx.1` when several runs open in one pulse | `cwp_fx_open_run` | two runs under one anchor by console | store the follower in a variable on the anchor |
+| 26 | `overlord.gdp`, `power_bloc.power_bloc_leader.gdp`, `global_var:cwp_fx_key.gdp` inside a value block | `cwp_fx_small_beside_candidate`, `cwp_fx_keeps_peg_to_key`, comment | `error.log`; the AI's choice in `cwp_fx.2` and `.3` | store GDP in a variable at the pulse |
+| 27 | An effect parameter that is a variable or a scope link (`POINTS = var:...`, `WHO = power_bloc.power_bloc_leader`) | `cwp_fx_add_pt`, `cwp_fx_move_anchor` | `error.log`; an anchor change by the bloc control | one effect per case |
+| 28 | `weeks_until_bankruptcy` for a country in surplus is not under 52 | AI rule A1 | the A1 choice of an AI at war with a surplus | add `cwp_fx_is_borrowing = yes` |
+| 29 | Journal entry: `$EFFECT$` headers, the month count in the status line, `trigger_if` lines with `custom_tooltip` in an outcome trigger | `cwp_fx_journal_entries.txt` | shot G7 in each of the four states | one entry per crisis |
+| 30 | A timed modifier removed before it expires; a timed modifier added again under its name (refresh or stack); `days = 30` on `add_modifier` with a `multiplier` | `cwp_fx_remove_timed_terms`, `cwp_fx_do_set_defense`, `cwp_fx_do_raise_gold_price` | switch the defense on, off and on within a week and read the modifier list | the code removes before it adds; if `days` fails use `months = 1` |
+| 31 | The modifier type `building_group_bg_financial_services_throughput_add` lowers bank throughput | `cwp_fx_modifier_types.txt`, comment | a forced banking crisis, a bank building's tooltip | the vanilla `building_group_..._throughput_add` of the parent group |
+| 32 | `building_gold_mine_throughput_add` on a country modifier reaches the country's gold mines | `cwp_fx_gold_price_mines` | raise the gold price, a mine's tooltip in a second country | a state modifier on states with a gold mine |
+| 33 | `scope:cwp_fx_incumbent`, saved in a no-scope effect, read in a called effect and in a script value | `cwp_fx_challenger`, comment | the challenger step below | a global variable for the incumbent |
+| 34 | `any_country` inside a script value with no scope | `cwp_fx_system_value` | the `system=` field at pulse 0 | compute it in the effect |
+| 35 | `trigger_if` with `trigger_else = { always = yes }` in a scripted trigger | `cwp_fx_key_depth_ok` | a key currency is picked at the start with the cover flag on | two triggers |
+| 36 | `GetGlobalVariable('cwp_fx_key').GetCountry` in event text | events `.3`, `.4` loc | the two events | save the key as an event scope |
+| 37 | A custom loc of type country whose triggers read only global variables | `cwp_fx_cover_word` | the cover row of the tab | a scripted GUI per word |
+| 38 | The generated `gui/budget_panel.gui` loads and the three vanilla tabs are unchanged | the tool | G1 against the baseline; `--check` | none: the tab cannot be reached without it |
+
+### Known placeholders
+
+- **Numbers awaiting the 2a log:** `cwp_fx_revenue_share = 0.004` (weekly revenue over GDP; every money amount is a share of GDP times this), the depth thresholds `cwp_fx_depth_t1` to `_t3`, and the debt lines 0.1, 0.25 and 0.5 (shares of the credit limit). `fx_log.py` prints the first two.
+- **Icons:** all eleven alerts use one vanilla texture; law icons are vanilla trade-policy icons; the modifiers use two vanilla coin icons.
+- **Event pictures:** every event uses one vanilla video.
+- **Game concepts:** none of the fourteen of spec 5.6 exists; the terms are explained only in tooltips. Needed before a hands-on session.
+- **IMF entry lines:** nothing calls `cwp_fx_imf_programme_start` or `_success` yet, and the two body lines of spec 6.10 are not written. They belong to the international organizations files. Until then the Fund does not lock the stance.
+- **Production-method weighting of bank levels:** depth counts unweighted levels. Decide before the depth thresholds are frozen, since a weighted measure gives other percentiles.
+- **The forced outcome of the display entry** has one description for three endings (forced float, forced suspension, banks wound up); the review proposes three texts by `first_valid`.
+- **Not done from the last review's nits:** a band around the 50% line of the system state (N8), removing the stale `cwp_fx_key` global when no candidate exists (N3), rounded money amounts in the cost phrases.
+
+### The errata file
+
+`docs/agents/areas/currency-spec-errata.md` lists every rule and number of the spec that the build changed, one line each with the reason. The spec file itself is never edited by a build; the next spec revision is written from that list.
 
 ## Rule (the one documented exception to vanilla)
 
@@ -57,18 +182,9 @@ AI in stage 1: Hard Peg and (for all but the key currency) Gold Convertibility c
 - A former subject keeps its Hard Peg or Inconvertible Currency after independence; the AI has +200 to return from an inherited inconvertible currency to an adjustable peg.
 - `digital_financial_transactions` has no modifier left; it becomes the union gate in stage 4.
 
-## Not yet verified (needs a load check on Forge)
+## Not yet verified
 
-- Every country holds a law in the new group on day 1 with no error-log lines.
-- `market.owner` resolves for subjects, and dominions sit where the table assumes.
-- What the engine gives a country created after the start (the rule covers a country with no regime, not one that inherits the wrong one).
-- Whether `on_activate` runs for a scripted `activate_law`, and with the new law already active.
-- Interest multipliers can now sum below -100% (the DRV's two -50% modifiers plus two technologies and the economic-system institution). Whether the engine clamps at zero is unknown; if not, cut one of the two to -0.4.
-- (No longer open: the order of `on_yearly_pulse` against `on_yearly_pulse_country`. Since stage 2a everything runs from `on_yearly_pulse`.)
-- The interest tooltip lists each term by name, and the 1946 rates match the table.
-- The day-1 effect of the regime stances on interest-group approval (group `ideological_opinion_impact = 0.5`).
-- The day-1 effect of trade advantage -10% on every inconvertible country and +5% on every peg.
-- Law icons are stand-ins from vanilla trade-policy laws.
+See the VERIFY list in the hand-over section, items 1 to 6 and 13. Law icons are stand-ins from vanilla trade-policy laws.
 
 ## Reviews
 
@@ -173,19 +289,9 @@ The tab needs a fourth tab button in the vanilla budget panel, which only a same
 - Added beyond the spec's custom loc list: `cwp_fx_key_line`, `cwp_fx_tier_word`, `cwp_fx_valuation_word` (the ladder's status word).
 - The shared guides are corrected in a commit of their own (working rule 8): `.claude/rules/gui-gfx.md` names the budget panel overwrite as the one approved copy of a vanilla window, and `CLAUDE.md` rule 4 lists it as the fourth file without a BOM.
 
-### Unverified (each has a `# VERIFY in game:` comment at the spot)
+### Unverified
 
-1. `open_panel = budget|cwp_currency` opens a tab name vanilla never uses (`00_alert_types.txt`). Fallback: `open_panel = budget`.
-2. An alert whose `valid` sits behind `has_variable` is quiet for a country without the variable (`00_alert_types.txt`).
-3. The tab with no player: hidden, no error lines (`cwp_fx_currency_tab.gui`).
-4. The four own row types draw as designed; a hidden row or selector position leaves no gap (`cwp_fx_currency_tab.gui`). Fallbacks in spec 5.1.4.
-5. `confirm_title` and `confirm_text` open a confirmation window; the AI does not execute a scripted GUI without AI fields; a conditional `custom_tooltip` shows only when its `if` holds (`cwp_fx_sguis.txt`).
-6. `market = { mg:<good> = { } }` from country scope for all six staples, false and not an error when a good is absent; `has_revolution` as the test for a civil war; a variable read through a `var:` link (`var:cwp_fx_anchor.var:cwp_fx_mis`); `level` and `is_building_group` in a building iterator from country scope; `income` and `gdp` in the same units (`cwp_fx_values.txt`).
-7. `scaled_debt` rises after a year of deficit. The engine reference says it is the debt relative to the debt ceiling, so every debt line of this system (0.1, 0.25, 0.5) is a share of the credit limit, and they must be re-read from the log (`cwp_fx_triggers.txt`).
-8. The day `on_monthly_pulse_country` fires; `devastation` on the 0 to 1 scale in a state iterator; GDP sums in millions inside script arithmetic; an inline `debug_log` string accepting `MakeScope.ScriptValue('x')|0`, `GetGlobalVariable` and `Var('x').GetCountry` beside the proven `THIS.GetCountry.GetNameNoFormatting` (`cwp_fx_dynamics_effects.txt`; fallback there).
-9. Data functions written from the facts file and the mod's own text, not from a run: `GetPlayer.MakeScope.Var('cwp_fx_anchor').GetCountry.GetAdjectiveNoFlag`, `GetScriptedGui(...).ExecuteTooltip(...)` inside a localization string, a `ScriptValue` inside `FixedPointToFloat( ... )` as a progress bar `value` (the form of `gui/ship_panel.gui`), `LessThan_CFixedPoint` on the cover.
-10. Whether `on_activate` runs for a scripted `activate_law` (stage 1's open point; the law code is stored explicitly either way).
-11. A growing credit limit can hide borrowing. The borrowing test compares `scaled_debt` with its value at the last January count, and both are ratios to the credit limit: a growing economy raises the limit, so the ratio can fall while the debt grows, and a country that loses buildings can read as borrowing without a new loan. If the log's borrowing share (criterion 4) looks wrong, compare an absolute measure instead: the engine reference has the country value `principal` ("the current debt principal of the country"; `credit` is the limit itself). Not used yet, and its units against `gdp` are unverified.
+See the VERIFY list in the hand-over section, items 7 to 22.
 
 ## Stage 2b: the loop and the controls (built 4 Dec 2026, untested in game)
 
@@ -286,17 +392,18 @@ Plus the measured arm for the inconvertible currency's trade term (-25% against 
 - Cost phrases show the weekly amount as a whole number, not rounded to two significant figures (no rounding format is confirmed).
 - The law descriptions already end with what each law locks; they were not changed.
 
-### The defense, as built (review finding E1)
+### The defense, as built (review finding E1, and the first-month charge)
 
-The cost (`cwp_fx_defense_cost`, 5% or 10% of normal weekly revenue) runs by the day while the switch is on, and switching off gives nothing back. Earnings are counted at the monthly step. A month is earned only if the defense was already on at the step before it, so every earned month was paid for in full. An earned month is spared from the forced-exit count; two earned months are one point off the figure (`cwp_fx_defend_earn`, `cwp_fx_defense_point`). The step that first finds the defense on earns nothing, and switching off sets both counts to 0.
+Switching the defense on charges the first month in full: the 30-day modifier `cwp_fx_defense_cost_first` (5% or 10% of normal weekly revenue), which stays when the switch goes off. The running cost `cwp_fx_defense_cost` starts at the first monthly step and runs by the day while the switch is on. Nothing is paid back. Earnings are counted at the monthly step. A month is earned only if the defense was already on at the step before it. An earned month is spared from the forced-exit count; two earned months are one point off the figure (`cwp_fx_defend_earn`, `cwp_fx_defense_point`). The step that first finds the defense on earns nothing, and switching off sets both counts to 0.
 
 | Schedule | Paid days | Earned |
 |---|---|---|
-| Held from the day after a monthly step | 30 to the first step (nothing), then 30 a month | A spared month for every 30 days from the second step; a point for every 60 days from the third step |
-| The 60-day rhythm of the review: on the day before step N, off the day after step N+1 | 32 in every 60 | Step N: nothing, and the month counts toward the forced exit. Step N+1: one spared month. No point, ever: the second earned month is never reached |
-| On the day before step N, off the day after step N+2 | 62 | Two spared months and one point, for two days more than the 60 that holding pays for the same |
+| Held from the day after a monthly step | 30 at once (to the first step, which earns nothing), then 30 a month | A spared month for every 30 days from the second step; a point for every 60 days from the third step |
+| On the day before step N, then held | 30 at once, and the running cost from step N: 60 paid days at step N+1 | The same as above for the same paid days: no day of the month is a cheaper day to begin |
+| On the day before step N, off the day after step N+1 | 61 | One spared month at step N+1. No point, ever |
+| On the day before step N, off the day after step N+2 | 91 | Two spared months and one point, which holding from a step buys for 90 |
 
-So a spared month never costs less than 30 paid days and a point never less than 60; a rhythm only adds the unearned days before its first step. The great power of spec walk 8(g)3 (+27, defense on from 1 January): nothing on 1 February (that month counts), a spared month from 1 March, points on 1 April, 1 June and 1 August, when the run ends at +24: seven months of 5%, 2.9% of a year's revenue, where the spec's walk has six months and 2.5%.
+So a spared month never costs less than 60 paid days from switch-on, a point never less than 90, and every new start costs 30 unearned days. The great power of spec walk 8(g)3 (+27, defense on from 1 January): nothing on 1 February (that month counts), a spared month from 1 March, points on 1 April, 1 June and 1 August, when the run ends at +24: seven months of 5%, 2.9% of a year's revenue, where the spec's walk has six months and 2.5%.
 
 ### The forced exit's new low (review finding E2)
 
@@ -310,22 +417,9 @@ So a spared month never costs less than 30 paid days and a point never less than
 
 The prototype block of the tab is still in the files and is shown only while the debug switch `cwp_fx_debug` is set (`cwp_fx_show_p0_sgui`), so it is absent from any shot taken without it.
 
-### Unverified in 2b (each has a `# VERIFY in game:` comment, or is listed here)
+### Unverified in 2b
 
-1. `multiplier` scales the `state_construction_mult` line of the two credit modifiers, and `country_expenses_add = 1` or `country_minting_add = 1` times a money amount (`cwp_fx_apply_modifiers`).
-2. `gdp` times `cwp_fx_revenue_share` is a weekly amount in the unit of `country_expenses_add` (`cwp_fx_values.txt`).
-3. `on_activate` sees the new law as the active one. If it does not, `cwp_fx_law_change_rules` compares the old code with the old law and skips; the explicit call after each scripted `activate_law` then does the work, and an ordinary enactment gets its rules at the next January count (C1 calls them when the stored code differs from the law held), a year late at most.
-4. The AI does not execute a scripted GUI without AI fields (`cwp_fx_sguis.txt`).
-5. `confirm_title` and `confirm_text` as bare keys (four controls).
-6. The outcome lists of `je_cwp_fx_crisis` and the month count in its status line (`ROOT.GetCountry.MakeScope.ScriptValue` in journal entry text).
-7. `save_scope_as` before `trigger_event` hands `scope:cwp_fx_follower` to `cwp_fx.1` when several runs open in one pulse.
-8. `overlord.gdp`, `power_bloc.power_bloc_leader.gdp` and `global_var:cwp_fx_key.gdp` inside a value block (`cwp_fx_small_beside_candidate`).
-9. An effect parameter that is a variable (`cwp_fx_add_pt = { POINTS = var:cwp_fx_parity_mem }`) or a scope link (`WHO = power_bloc.power_bloc_leader`).
-10. `weeks_until_bankruptcy` for a country with a surplus (AI rule A1 expects it not to be under 52).
-11. A stance selector position hidden by its own `IsShown` leaves no gap (prototype question 4).
-12. The value link `principal` in a script value (`cwp_fx_principal`), and that it falls only by repayment.
-13. A script value printed in a `debug_log` string from a variable set on the line before (`cwp_fx_log_event`).
-14. A timed modifier removed by `remove_modifier` before it expires (`cwp_fx_remove_timed_terms`).
+See the VERIFY list in the hand-over section, items 11 to 13, 18, 20 and 23 to 30.
 
 ## Stage 2c: banking (built 4 Dec 2026, untested in game)
 
@@ -334,9 +428,9 @@ Spec section 6A, control 12 of 5.1.5, the banking parts of 5.6, AI group G and r
 ### Rules as built
 
 - **Fragility** (C2b, `cwp_fx_update_fragility`): six terms, each stored as counted (`cwp_fx_f1_counted` to `cwp_fx_f6_counted`), summed in `cwp_fx_frag_step`; fragility stays 0 to 5. Not counted while a banking crisis is open. `cwp_fx_frag_rose` marks a rise at the last count; `cwp_fx_frag_top` counts January counts in a row at 5.
-- **Banking crisis** (C7, `cwp_fx_bank_check`): opens when depth is 1 or more, fragility is 3 or more and a shock holds (`cwp_fx_bank_shock`): a run opened or a forced exit happened since the last count (`cwp_fx_run_seen`, `cwp_fx_forced_seen`), a default, a bust (`cwp_fx_bank_bust`: three tight months in or after a loose year), two counts at fragility 5, or very dear funding. Each later count adds a year and heals by `cwp_fx_bank_heal`; it ends at fragility 1 or less, or at the fifth count.
+- **Banking crisis** (C7, `cwp_fx_bank_check`): opens when depth is 1 or more, fragility is 3 or more and a shock holds (`cwp_fx_bank_shock`): a run opened or a forced exit happened since the last count (`cwp_fx_run_seen`, `cwp_fx_forced_seen`), a default that began since the last count, a bust (`cwp_fx_bank_bust`: three tight months in or after a loose year), two counts at fragility 5, or funding that became very dear since the last count. Each later count adds a year and heals by `cwp_fx_bank_heal`; it ends at fragility 1 or less, or at the fifth count.
 - **Terms**: `cwp_fx_banking_crisis` (bank throughput, investment and construction, scaled by depth) and `cwp_fx_banking_crisis_rate` (+1.0 point). In a twin crisis each month of the run counts twice toward the forced exit. p12 (credit boom, +1) is the flag `cwp_fx_p12_counted`.
-- **Rescue** (control 12, `cwp_fx_do_bank_rescue`): ends the crisis at fragility 1; `cwp_fx_bank_rescue_cost` for 12 months (5% of normal revenue, 10% at depth 3); `cwp_fx_bailed` for ten years.
+- **Rescue** (control 12, `cwp_fx_do_bank_rescue`): ends the crisis at fragility 1; `cwp_fx_bank_rescue_cost` for 12 months (5% of normal revenue, 10% at depth 3); `cwp_fx_bailed` for ten years. Not offered while the cost of an earlier rescue is still being paid.
 - **Funding** (`cwp_fx_update_funding`): dormant. `cwp_fx_funding` is 0 unless the global flag `cwp_fx_funding_live` exists. The deposits change sets it from its start-up effect with `cwp_fx_funding_live_on = yes`; `cwp_fx_funding_live_off` is the console twin. With it: the three funding modifiers, fragility term f4 and the funding shock. The deposits good and the bank production methods are not touched here.
 - **AI**: G1 (rescue only at depth 2 or 3, not borrowing), A3 (easy money in a banking crisis), and A2b does not tighten into one.
 - **Display**: the banking banner and the live Banks and credit block of the tab; alerts `cwp_fx_bank_crisis_alert` and `cwp_fx_fragile_banks_alert`; the entry `je_cwp_fx_crisis` shows the lines of the crises that are open.
@@ -356,11 +450,19 @@ Spec section 6A, control 12 of 5.1.5, the banking parts of 5.6, AI group G and r
 
 ### Steps on the test machine for 2c
 
-1. Load check: `error.log` has no line for `cwp_fx_banking_effects.txt`, `cwp_fx_modifier_types.txt` or the new modifiers.
-2. Console on a country with banks: set fragility to 3 by `effect set_variable = { name = cwp_fx_fragility value = 3 }`, `effect set_variable = cwp_fx_run_seen`, then `effect cwp_fx_bank_check = yes`. Expect the banner, the red alert, the entry, the two modifiers.
-3. Press the rescue: the crisis ends, the cost modifier shows a weekly amount, the control is gone.
-4. `effect cwp_fx_funding_live_on = yes`, then a January count: the funding row of the tab appears and one of the three funding modifiers may be held.
-5. Five observer runs to 1976 with `cwp_fx_live_on`; read them with `fx_log.py`.
+Start a new game. Every console line needs a country selected. Steps 2 to 9 need `effect cwp_fx_live_on = yes` first.
+
+1. Flags off: load check. `error.log` has no line for `cwp_fx_banking_effects.txt`, `cwp_fx_modifier_types.txt` or the new modifiers; after one January no country holds `cwp_fx_banking_crisis`.
+2. Pick a country whose Banks and credit block of the tab shows a depth of "shallow" or more (depth 1 to 3). At depth 0 ("rudimentary") nothing below happens: no crisis can open.
+3. Open a crisis: `effect set_variable = { name = cwp_fx_fragility value = 3 }`, `effect set_variable = cwp_fx_run_seen`, `effect cwp_fx_bank_check = yes`. Expect the banking banner, the red alert, the entry with the banking lines only, and `cwp_fx_banking_crisis` and `cwp_fx_banking_crisis_rate` in the modifier list, the first at the size of the depth. Check a bank building's throughput (VERIFY 31).
+4. Twin crisis: on the same country, if it holds a parity law, `effect cwp_fx_open_run = yes`. The entry's status changes to the twin line; with `effect cwp_fx_debug_on = yes` the E lines show `dry=` rising by 2 for each counted month.
+5. The rescue: press "Recapitalize the banks". Confirmation window; the cost as a weekly amount; the crisis and both modifiers gone; the entry concluded (through the plain outcome if no run is open). The control is then disabled while `cwp_fx_bank_rescue_cost` lasts.
+6. The fifth-count end: open a crisis as in step 3 on another country, then `effect set_variable = { name = cwp_fx_bank_crisis_years value = 4 }`, `effect set_variable = { name = cwp_fx_fragility value = 4 }`, `effect set_variable = { name = cwp_fx_m_tight value = 3 }` (three tight months: no healing), then `effect cwp_fx_bank_check = yes`: the entry concludes through the forced outcome.
+7. A subject inside its overlord's market, crisis opened as in step 3: banner and red alert, no rescue row.
+8. A default as a shock: a country at fragility 3 that goes into default opens a crisis at the next January count, and after the crisis ends it does not reopen while the same default lasts.
+9. `effect cwp_fx_funding_live_on = yes`, then a January count: the funding row of the tab appears and one of the three funding modifiers may be held. `effect cwp_fx_funding_live_off = yes`: row and modifier gone on the day.
+10. Flag states: `effect cwp_fx_live_off = yes` with a crisis open: the modifier list of that country before and after (nothing of 2c may remain).
+11. Five observer runs to 1976 with `cwp_fx_live_on` and `cwp_fx_debug_on` set in the first month; read them with `python3 tools/econ_bench/fx_log.py <debug.log> ...` (its self-test: `python3 .claude/tools/tests/test_fx_log.py`).
 
 ## Stage 3: gold cover, par value system, key currency role (built 4 Dec 2026, untested in game)
 
@@ -374,6 +476,7 @@ Stage 3 acts while `cwp_fx_cover_is_live` holds: the live rules and the global f
 
 - **Cover** (W5, `cwp_fx_update_cover`): the yearly terms c1 to c4, c6, c7 as in 2a, now in force. Between counts: +5 for every twelve tight months, a point each time five twelfths of one are complete (`cwp_fx_cover_tight_month`), +1 for every two earned months of defense, +20 from a gold price rise, +2 when a follower revalues. Off gold the cover is kept; war and debt lower it and the peace term raises it up to 75.
 - **Band** (`cwp_fx_apply_cover_band`, global `cwp_fx_cover_band`): 0 sound, 1 thin (under 75), 2 short (under 50), 3 run (under 25); read at W5 and after every change of the cover; removed off gold. `cwp_fx_sync_amounts` holds `cwp_fx_cover_short` (+0.5) at 2 and 3, and `cwp_fx_cover_run` (+2.5) with `cwp_fx_cover_run_drain` (5% of normal revenue) at 3.
+- **Stall count** (`cwp_fx_gold_stall`, 0 to 3, AI rule E5): +1 at a January count when the cover was under 50 as the count before left it (`cwp_fx_cover_jan`) and the year since was a tight year. Walk 8(c) in debt, from the code: 46 after counts 11 to 14 with stall 1, 2, 3 at counts 12, 13, 14; the AI raises the price on 1 February after count 14 (66); 66 after count 15, then 61, 56, 51, 46 at count 19; stall 1, 2, 3 at counts 20, 21, 22; the AI suspends on 1 February after count 22. Out of debt the stall is 2 at count 31. Both as the spec's walk.
 - **Run on gold** (M3): `cwp_fx_run_months` on the key currency counts each month at band 3 that is not an earned month of defense; at 24, `cwp_fx_forced_suspension`. The count is 0 whenever the band is under 3.
 - **Defense of the gold price**: the same switch and the same earning rule as the defense of a par value (errata line 1); 10% of revenue at band 3; a point of defense is a point of cover.
 - **Raise the gold price** (`cwp_fx_do_raise_gold_price`): cover +20, own figure -20 and not under -24, influence -10% for 24 months, `cwp_fx_gold_price_mines` on every country for 60 months, `cwp_fx_gold_raised` until the cover is 75 or more.
@@ -405,10 +508,21 @@ Console effects, any country selected: `effect cwp_fx_arm_a_on = yes` / `_off`, 
 
 ### Steps on the test machine for stage 3
 
-1. Load check: no `error.log` line for `cwp_fx_gold_effects.txt`, events `cwp_fx.3` and `cwp_fx.4`, the three alerts.
-2. As the key currency: `effect set_global_variable = { name = cwp_fx_cover value = 45 }`, then `effect cwp_fx_apply_cover_band = yes`. Expect the banner, the list alert, +0.5 interest. At 20: the red alert, the entry, the drain. Raise the gold price: cover 40, the run terms end on the day, the control is disabled.
-3. Suspend: managed float, `cwp_fx.4` for the player, `cwp_fx.3` for a second player pegged to the key currency.
-4. Arm runs: one command each on day 1, then observe to 1990.
+Start a new game. Every console line needs a country selected. Steps 2 to 12 need `effect cwp_fx_live_on = yes` first (it also sets `cwp_fx_cover_live`); play them as the key currency country unless the step says otherwise.
+
+1. Flags off: load check. No `error.log` line for `cwp_fx_gold_effects.txt`, events `cwp_fx.3` and `cwp_fx.4`, or the three gold alerts. The tab says "measured, not yet in force" beside the cover.
+2. Day 1 of the live game: cover 100, band word "sound", system line "Par value system", peg share 50 or more.
+3. Short: `effect set_global_variable = { name = cwp_fx_cover value = 45 }`, `effect cwp_fx_apply_cover_band = yes`. Expect the gold banner with three controls, the list alert, +0.5 in the interest tooltip.
+4. Run: the same with 20. The red alert, the entry with the gold line, +2.5 more and the drain modifier.
+5. Tight money for twelve months from a cover of 43: points at the third, fifth, eighth, tenth and twelfth monthly count. With `cwp_fx_debug_on`, read `stall=` in the W line each January: it rises by 1 at each count where the cover was under 50 after the count before and the year was tight, also when the cover of the day is 50 or more.
+6. Raise the gold price at 20: cover 40, the run terms gone on the day, figure -20, the control disabled, `cwp_fx_gold_price_mines` on a second country (VERIFY 32).
+7. Forced suspension: at a cover under 25, `effect set_variable = { name = cwp_fx_run_months value = 23 }`, then one month with no defense: Managed Float, `cwp_fx.5` with the gold text, legitimacy -10.
+8. Suspend by the control (new game or before step 7) with a second player pegged to the key currency: `cwp_fx.4` for both, `cwp_fx.3` once for the follower with the right options, the par value member term gone on the day.
+9. Re-enact Gold Convertibility by the ordinary route: the kept cover and its band are back on the day; the run count starts at 0.
+10. Challenger: on a second country that could hold the role, `effect set_variable = { name = cwp_fx_claims value = N }` with N at 1.25 times the `key_claims=` of the last W line and at least a tenth of its `elig=`, then `effect cwp_fx_challenger = yes`. The role moves, cover 100, the old issuer keeps its law and takes the new one as its anchor, `cwp_fx.4` once.
+11. Flag states: in the state of step 3, `effect cwp_fx_cover_live_off = yes`: the issuer's modifier list before and after (the gold terms go; the par value flag follows stage 1's rule). `effect cwp_fx_cover_live_on = yes` brings them back. Then `effect cwp_fx_live_off = yes`: the modifier lists of three countries before and after. A cover that fell in shadow can put the issuer straight into a short cover or a run when the flag goes on mid-game; start test games live.
+12. Arm runs: `effect cwp_fx_arm_a_on = yes` or `effect cwp_fx_arm_b_on = yes` on day 1, then observe to 1990.
+13. Ten base runs to 1990 with `cwp_fx_debug_on`; read them with `fx_log.py`. An issuer on tight money for more than six years in a row without a gold price rise or a suspension would mean the stall count is not working.
 
 ### Deviations from the spec in 2c and 3, and why
 
@@ -420,6 +534,15 @@ Console effects, any country selected: `effect cwp_fx_arm_a_on = yes` / `_off`, 
 - `c5` in the W line is the points of the year before the count; the yearly sum check leaves it out, as the spec's c5 is not a yearly term.
 - The stall count, the mark of a price rise and the run months are variables on the key currency country, and go with `cwp_fx_drop_key`.
 - Bank levels are not weighted by production method (as in 2a).
+- The stall count tests the cover as the last January count left it (`cwp_fx_cover_jan`), not the cover of the day (errata line 12). A gold price rise sets that stored cover to the raised cover.
+- Borrowing compares the debt principal with the principal at the last January count (`cwp_fx_principal_review`); the "heavily indebted" line stays a share of the credit limit (errata line 13). `cwp_fx_is_borrowing` is the one definition and every rule reads it.
+- The cover's debt terms c3 and c6 read the highest share of the credit limit in use at any monthly step of the year (`cwp_fx_debt_high`), not the debt on 1 January (errata line 14).
+- A default and very dear funding are shocks only at the first January count that finds them (`cwp_fx_default_was`, `cwp_fx_funding_was`) (errata line 15).
+- A subject inside its overlord's market is exempt from the terms that read a stance record: `cwp_fx_copy_owner` sets its month record to 0, so f1, the bust and the changed healing do not apply. Spec 6A.5 gives it two shocks only (errata line 16).
+- A rescue is not offered while `cwp_fx_bank_rescue_cost` is still held (errata line 17).
+- The AI ends a gold defense at a debt of 0.3 of the credit limit and begins one under 0.25 (errata line 18).
+- Off gold, a cover of 75 clears the stall count and the mark of a price rise; an enactment out of gold with the issuer's figure at +10 or more pays the devaluation price of 2.11 (errata lines 19, 20).
+- Walks 8(g)4 and 8(h) have other numbers than the spec's because of the defense's earning rule (errata line 1 and line 21).
 
 ### Not built in 2c and 3
 
@@ -429,15 +552,7 @@ Console effects, any country selected: `effect cwp_fx_arm_a_on = yes` / `_off`, 
 
 ### Unverified in 2c and 3
 
-15. The modifier type `building_group_bg_financial_services_throughput_add` (defined in `cwp_fx_modifier_types.txt`), and `multiplier` on a country modifier that carries it.
-16. `market = { mg:deposits = { } }` from country scope (`cwp_fx_funding_value`).
-17. `scope:cwp_fx_incumbent`, saved in a no-scope effect, read in a called effect and in the script value `cwp_fx_incumbent_claims_line`.
-18. `gdp` through a global variable link in a value block (`cwp_fx_keeps_peg_to_key`).
-19. `any_country` inside the scopeless script value `cwp_fx_system_value`.
-20. `trigger_if` lines with `custom_tooltip` inside a journal entry outcome's trigger.
-21. `GetGlobalVariable('cwp_fx_key').GetCountry` in event text (`cwp_fx.3`, `cwp_fx.4`).
-22. `building_gold_mine_throughput_add` on a country modifier reaches the gold mines of that country.
-23. A custom loc with a country trigger that reads only global variables (`cwp_fx_cover_word`).
+See the VERIFY list in the hand-over section, items 15, 26 and 29 to 37.
 
 ## Later stages
 
