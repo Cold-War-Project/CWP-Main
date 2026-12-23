@@ -178,3 +178,169 @@ cwp_sh_ap_years = {
 		floor = yes
 	}
 }
+
+# --- Ageing and climate ---
+# This year's growth of the population in percent; jumps beyond 6% (annexation, secession) are not births.
+cwp_sh_ag_growth_now = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_sh_ag_last_pop
+			var:cwp_sh_ag_last_pop > 0
+		}
+		value = total_population
+		divide = var:cwp_sh_ag_last_pop
+		subtract = 1
+		multiply = 100
+	}
+}
+
+# Yearly step of the age index: 0.5 less a fifth of the average growth, between 0 and 0.6 (sim/ageing.py).
+cwp_sh_ag_step = {
+	value = 0.5
+	if = {
+		limit = { has_variable = cwp_sh_ag_growth }
+		subtract = {
+			value = var:cwp_sh_ag_growth
+			multiply = 0.2
+		}
+	}
+	min = 0
+	max = 0.6
+}
+
+# Weight of the penalty: 1 at an index of 32, one more for every 5 points, 5 at most; half on the gentle rule.
+cwp_sh_ag_weight = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_sh_age }
+		value = var:cwp_sh_age
+		subtract = 27
+		divide = 5
+		floor = yes
+	}
+	min = 1
+	max = 5
+	multiply = cwp_sh_pressure_scale
+}
+
+# First reading: 12 for a rich country and 6 for a poor one in 1946, more for countries founded later.
+cwp_sh_ag_start_rich = {
+	value = year
+	subtract = 1946
+	multiply = 0.22
+	add = 12
+}
+cwp_sh_ag_start_poor = {
+	value = year
+	subtract = 1946
+	multiply = 0.05
+	add = 6
+}
+
+cwp_sh_country_factories = {
+	value = 0
+	every_scope_state = { add = cwp_sh_factory_levels }
+}
+
+cwp_sh_robot_factories = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = {
+				is_building_group = bg_manufacturing
+				cwp_sh_ag_robot_factory = yes
+			}
+			add = level
+		}
+	}
+}
+
+cwp_sh_robot_share = {
+	value = 0
+	if = {
+		limit = { cwp_sh_country_factories > 0 }
+		add = cwp_sh_robot_factories
+		divide = cwp_sh_country_factories
+		multiply = 100
+	}
+}
+
+cwp_sh_oil_levels = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = {
+				OR = {
+					is_building_group = bg_oil_rig
+					is_building_group = bg_oil_platform
+				}
+			}
+			add = level
+		}
+	}
+}
+
+cwp_sh_fossil_power = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = { is_building_group = bg_combustion_power }
+			add = level
+		}
+	}
+}
+
+cwp_sh_clean_power = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = {
+				OR = {
+					is_building_group = bg_renewable_power
+					is_building_group = bg_nuclear_power
+				}
+			}
+			add = level
+		}
+	}
+}
+
+# Clean power stations in percent of all.
+cwp_sh_clean_share = {
+	value = cwp_sh_clean_power
+	add = cwp_sh_fossil_power
+	if = {
+		limit = { cwp_sh_all_power > 0 }
+		value = cwp_sh_clean_power
+		divide = cwp_sh_all_power
+		multiply = 100
+	}
+	round = yes
+}
+cwp_sh_all_power = {
+	value = cwp_sh_clean_power
+	add = cwp_sh_fossil_power
+}
+
+cwp_sh_world_pollution = {
+	value = 0
+	every_country = {
+		every_scope_state = { add = pollution_generation }
+	}
+}
+
+# Warming since the preindustrial climate, one step for every 0.1 degree above 0.8, 10 at most.
+cwp_sh_heat_steps = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_sh_heat }
+		add = global_var:cwp_sh_heat
+		subtract = 0.8
+		multiply = 10
+		round = yes
+	}
+	min = 0
+	max = 10
+	multiply = cwp_sh_pressure_scale
+}

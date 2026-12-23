@@ -67,3 +67,22 @@ Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_
 - When the banking branch lands, `in_default` in `cwp_sh_eu_monthly` should also read its foreign debt crisis trigger.
 - In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
 - **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_tr_post_communist`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
+
+## Ageing, a warming world, the last page
+
+Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six harvest conditions in `common/harvest_condition_types/00_harvest_condition_types.txt`.
+
+- **The Ageing Society.** The game has no ages. `cwp_sh_age` is an index read from smoothed yearly population growth (step 0.5 less a fifth of the growth in percent, 0 to 0.6), kept for every country over two million from 1946. The entry opens at 32 with 10 million people. Yearly jumps beyond 6% are taken for annexations and ignored.
+- Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years without pensions or with graduated taxation.
+- **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
+- The accord is an event for all countries with the entry, proposed by a button once in ten years. When the UN voting design is built, move it there.
+- **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It names the order left behind and records the endings of entries still open. It decides nothing.
+
+## What a test launch must check
+
+1. Load log: `add = pollution_generation` and `game_date >= 2045.6.1` have little or no vanilla precedent in this form.
+2. From a late save, in the console: `effect cwp_sh_ro_try_offer = yes`, `effect cwp_sh_lb_try_open = yes`, `effect cwp_sh_bs_try_open = yes`, `effect cwp_sh_lead_try_open = yes`, `effect cwp_sh_show_last_page = yes`; check the entry, the status lines, the buttons and the map colors.
+3. Whether the state penalty of the left behind reads as state modifiers in the state panel.
+4. An observer run past 1991, with the time per year measured: the yearly pass loops over every state once (`cwp_sh_world_pollution`).
+
+Nothing here has been run in the game yet.
