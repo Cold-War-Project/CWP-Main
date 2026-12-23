@@ -66,7 +66,7 @@ Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_
 - A federation is formed once: `cwp_sh_eu_federation_formed` hides the Schuman decision afterwards.
 - Exit: a member with a left-behind region, a nationalist in power or a bitter rescue may hold a referendum (one every ten years).
 - One default, one answer: `je_cwp_latam_debt_crisis` stays closed for a currency member while the union can still rescue it, and for a year after its rescue (`cwp_sh_eu_answers_for_debts`). It opens if the country leaves the currency, if no member can pay, if the union has spent its rescue on another member in the last five years, or if the country is still in default a year later. A member already in that entry is not rescued. Debt strain short of default does not open the entry either: every default passes through strain first, so the rescue would never be used.
-- When the banking branch lands, `in_default` in `cwp_sh_eu_needs_rescue` and `cwp_sh_eu_can_pay` should also read its foreign debt crisis trigger.
+- `cwp_sh_eu_needs_rescue` and `cwp_sh_eu_can_pay` also read the foreign debt crisis (`cwp_fd_crisis_due`), and trading partners cannot offer a rescue loan (`cwp_rx2.5`) while the union answers for the debts.
 - In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
 - **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_sh_ap_due`, set with `cwp_tr_fell`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
 
