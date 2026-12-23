@@ -10,7 +10,7 @@ Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands un
 - **A turned source is a deliberate deception.** Designs from that rival never arrive and warnings stay away. The report says "moderate confidence" at most, the tooltip says that sources can be turned, and the missing delivery is the clue. A design that we finished ourselves in the meantime is reported as set aside, true or false. It ends at war, after 36 months, or through Mole Hunt (10% a month), and `cwp_intel.9` then names what was false.
 - **Policies:** Active Measures and Mole Hunt are standing stances (`je-design-patterns.md`), one at a time.
 - **Red Scare:** a public trial during `je_cwp_red_scare` raises fear by 8 if the spy worked for the Eastern camp.
-- **Rivalry fix:** `countries_are_valid_rivals` now lets great and major powers rival a superpower. Without it the Soviet rivalry toward the United States fails its own requirement.
+- **Rivalry fix:** `countries_are_valid_rivals` now lets a great power rival a superpower (the same lines as the hotfix, so they merge cleanly). Without it the Soviet rivalry toward the United States fails its own requirement.
 
 ## Test in game
 
