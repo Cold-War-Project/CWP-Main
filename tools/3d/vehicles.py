@@ -137,38 +137,6 @@ def wheels(p, level, places, half, r, wide=0.05):
             wheel(p, side * half, y, r, wide, 12 if level == 0 else 7)
 
 
-def saloon(colour):
-    def build(sheet, level):
-        p = docks.Part(sheet)
-        name = "paint_" + colour
-        low = 0.055 if level < 2 else 0.02
-
-        def ring(w, belt, top):
-            return [(w * 0.94, low), (w, belt * 0.72), (w * 0.93, belt), (0, top)]
-        body = [(-0.50, ring(0.165, 0.145, 0.150)), (-0.46, ring(0.185, 0.170, 0.180)), (-0.16, ring(0.195, 0.195, 0.210)),
-                (0.26, ring(0.195, 0.195, 0.205)), (0.46, ring(0.180, 0.180, 0.186)), (0.50, ring(0.165, 0.150, 0.155))]
-        if level == 2:
-            body = [body[i] for i in (0, 2, 3, 5)]
-        loft(p, body, [(name, 0.4, 1), (name, 0.2, 0.4), (name, 0.0, 0.2)], name, name)
-        glass = [(-0.17, [(0.170, 0.19), (0.168, 0.192), (0, 0.205)]), (-0.05, [(0.172, 0.19), (0.138, 0.300), (0, 0.308)]),
-                 (0.16, [(0.172, 0.19), (0.138, 0.300), (0, 0.308)]), (0.31, [(0.165, 0.19), (0.160, 0.192), (0, 0.200)])]
-        screen = [("glass", 0, 1), ("glass", 0.1, 0.9)]
-        loft(p, glass, [("glass", 0, 1), (name, 0.0, 0.2)], "glass", "glass", {0: screen, 2: screen})
-        wheels(p, level, (-0.31, 0.31), 0.198, 0.075)
-        if level < 2:
-            for y0, y1 in ((-0.525, -0.495), (0.495, 0.525)):
-                p.box(-0.175, y0, 0.175, y1, 0.070, 0.095, "chrome")
-            for side in (-1, 1):
-                p.box(side * 0.125 - 0.022, -0.503, side * 0.125 + 0.022, -0.47, 0.105, 0.140, "lamp")
-                p.box(side * 0.140 - 0.016, 0.47, side * 0.140 + 0.016, 0.503, 0.105, 0.135, "tail")
-            if level == 0:
-                p.box(-0.085, -0.506, 0.085, -0.48, 0.102, 0.135, "chrome")
-                for side in (-1, 1):
-                    p.box(side * 0.198 - 0.002, -0.44, side * 0.198 + 0.002, 0.44, 0.128, 0.134, "chrome")
-        return p
-    return build
-
-
 def cabin(p, level, y0, y1, half, foot, high, bonnet=0.0):
     """Lorry cab, optionally with a bonnet in front."""
     if bonnet:
@@ -193,35 +161,6 @@ def cabin(p, level, y0, y1, half, foot, high, bonnet=0.0):
         p.box(-half, lamp_y - 0.028, half, lamp_y - 0.008, foot - 0.03, foot + 0.005, "dark")
 
 
-def lorry(sheet, level):
-    p = docks.Part(sheet)
-    cabin(p, level, -0.50, -0.24, 0.185, 0.115, 0.46, 0.20)
-    p.box(-0.10, -0.66, 0.10, 0.70, 0.085, 0.125, "dark")
-    w, foot, eave = 0.205, 0.165, 0.46
-    side = [(w, foot), (w, eave), (w * 0.72, eave + 0.07), (0, eave + 0.09)]
-    p.box(-w, -0.20, w, 0.72, 0.125, 0.166, "dark")
-    loft(p, [(-0.20, side), (0.72, side)], [("tilt", 0, 1), ("tilt", 0, 0.3), ("tilt", 0, 0.2)], "tilt", "tilt")
-    wheels(p, level, (-0.52, 0.34, 0.52), 0.200, 0.085, 0.06)
-    if level < 2:
-        for s in (-1, 1):
-            p.box(s * 0.16 - 0.02, 0.70, s * 0.16 + 0.02, 0.728, 0.13, 0.16, "tail")
-    return p
-
-
-def artic(sheet, level):
-    p = docks.Part(sheet)
-    cabin(p, level, -1.12, -0.80, 0.205, 0.115, 0.60)
-    p.box(-0.10, -1.10, 0.10, -0.25, 0.085, 0.130, "dark")
-    p.box(-0.215, -0.74, 0.215, 1.12, 0.185, 0.665, "cargo", "roof")
-    p.box(-0.11, -0.70, 0.11, 1.10, 0.125, 0.186, "dark")
-    wheels(p, level, (-0.94, -0.46, -0.28, 0.66, 0.85), 0.210, 0.085, 0.07)
-    if level < 2:
-        for s in (-1, 1):
-            p.box(s * 0.17 - 0.025, 1.11, s * 0.17 + 0.025, 1.128, 0.195, 0.225, "tail")
-            p.box(s * 0.15 - 0.012, -0.36, s * 0.15 + 0.012, -0.32, 0.02, 0.185, "dark")
-    return p
-
-
 def bogies(p, level, places, half=0.135):
     for y in places:
         p.box(-half, y - 0.20, half, y + 0.20, 0.035 if level < 2 else 0.0, 0.115, "bogie")
@@ -237,29 +176,6 @@ def rail_strips(name):
     return [(name, 0.86, 1), (name, 0, 0.86), ("roof", 0, 0.5), ("roof", 0.5, 1)]
 
 
-def diesel(sheet, level):
-    """Streamlined diesel with a raised nose cab."""
-    p = docks.Part(sheet)
-    w = 0.185
-    full = section(w, 0.10, 0.44, 0.525)
-    nose = [(-1.02, section(w * 0.55, 0.12, 0.24, 0.28)), (-0.99, section(w * 0.80, 0.10, 0.28, 0.335)),
-            (-0.86, section(w * 0.96, 0.10, 0.32, 0.385)), (-0.74, full), (1.02, full)]
-    if level == 2:
-        nose = [nose[1], nose[3], nose[4]]
-    red = rail_strips("side_diesel")[:2] + [("side_diesel", 0.02, 0.10)] * 2
-    loft(p, nose, rail_strips("side_diesel"), "side_diesel", "dark", {0: red, 1: red} if level < 2 else {0: red})
-    if level < 2:
-        for s in (-1, 1):  # windscreen halves on the slope behind the nose
-            pts = [(s * 0.012, -0.845, 0.392), (s * 0.115, -0.838, 0.372), (s * 0.105, -0.752, 0.488), (s * 0.012, -0.756, 0.522)]
-            p.panel(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], "glass")
-        p.cylinder(0, -1.0, 0.30, 0.355, 0.032, 0.032, 8 if level == 0 else 5, "lamp", 1, cap="chrome")
-        for y in (0.0, 0.35, 0.70):
-            p.box(-0.075, y - 0.10, 0.075, y + 0.10, 0.51, 0.548, "dark")
-    bogies(p, level, (-0.62, 0.62))
-    p.box(-0.12, -0.32, 0.12, 0.32, 0.05, 0.115, "dark")
-    return p
-
-
 def pantograph(p, level, y, foot, high):
     if level == 2:
         return
@@ -267,64 +183,6 @@ def pantograph(p, level, y, foot, high):
         p.bar((s * 0.08, y + 0.10, foot), (s * 0.05, y - 0.08, foot + high * 0.5), 0.010, "dark")
         p.bar((s * 0.05, y - 0.08, foot + high * 0.5), (s * 0.07, y + 0.06, foot + high), 0.010, "dark")
     p.box(-0.13, y + 0.05, 0.13, y + 0.07, foot + high, foot + high + 0.010, "chrome")
-
-
-def electric(sheet, level):
-    p = docks.Part(sheet)
-    w = 0.185
-    full, end = section(w, 0.10, 0.44, 0.515), section(w * 0.86, 0.12, 0.42, 0.485)
-    loft(p, [(-0.90, end), (-0.80, full), (0.80, full), (0.90, end)] if level < 2 else [(-0.90, full), (0.90, full)],
-         rail_strips("side_electric"), "side_electric", "side_electric")
-    for way in (-1, 1):
-        y = way * 0.904
-        for s in (-1, 1):
-            x0, x1 = sorted((s * 0.018, s * 0.135))
-            pts = [(x0, y, 0.33), (x1, y, 0.33), (x1, y, 0.42), (x0, y, 0.42)]
-            p.panel(pts if way < 0 else [pts[1], pts[0], pts[3], pts[2]], "glass")
-            if level < 2:
-                p.box(s * 0.10 - 0.02, y - 0.008, s * 0.10 + 0.02, y + 0.008, 0.20, 0.235, "lamp")
-    for y in (-0.52, 0.52):
-        pantograph(p, level, y, 0.51, 0.26)
-    if level < 2:
-        p.box(-0.08, -0.28, 0.08, 0.28, 0.505, 0.545, "dark")
-    bogies(p, level, (-0.52, 0.52))
-    return p
-
-
-def fast(sheet, level):
-    """High-speed power car with a long nose."""
-    p = docks.Part(sheet)
-    w = 0.190
-    full = section(w, 0.07, 0.42, 0.50)
-    nose = [(-1.04, section(w * 0.30, 0.11, 0.17, 0.19)), (-0.96, section(w * 0.62, 0.08, 0.21, 0.25)),
-            (-0.80, section(w * 0.86, 0.07, 0.27, 0.325)), (-0.60, section(w * 0.97, 0.07, 0.35, 0.425)), (-0.40, full), (1.00, full)]
-    if level == 2:
-        nose = [nose[1], nose[3], nose[5]]
-    loft(p, nose, [("side_fast", 0.86, 1), ("side_fast", 0, 0.86), ("side_fast", 0.6, 0.84), ("side_fast", 0.6, 0.84)], "side_fast", "dark")
-    if level < 2:
-        for s in (-1, 1):
-            pts = [(0, -0.775, 0.3425), (s * 0.080, -0.775, 0.328), (s * 0.095, -0.605, 0.412), (0, -0.605, 0.4275)]
-            p.panel(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], "glass")
-            p.box(s * 0.095 - 0.022, -0.975, s * 0.095 + 0.022, -0.92, 0.165, 0.190, "lamp")
-    pantograph(p, level, 0.55, 0.495, 0.27)
-    bogies(p, level, (-0.48, 0.62))
-    return p
-
-
-def coach(side):
-    def build(sheet, level):
-        p = docks.Part(sheet)
-        body = section(0.18, 0.09, 0.42, 0.50)
-        loft(p, [(-0.85, body), (0.85, body)], rail_strips(side), "dark", "dark")
-        if level < 2:
-            for y0, y1 in ((-0.875, -0.85), (0.85, 0.875)):
-                p.box(-0.09, y0, 0.09, y1, 0.10, 0.44, "dark")
-            if level == 0:
-                for y in (-0.6, -0.2, 0.2, 0.6):
-                    p.box(-0.04, y - 0.05, 0.04, y + 0.05, 0.49, 0.518, "roof")
-        bogies(p, level, (-0.55, 0.55))
-        return p
-    return build
 
 
 VEHICLE = """		shader = "standard"
@@ -335,6 +193,8 @@ ROAD = (0.0, 1.5, 0.5)  # vanilla's car changes at the same sizes
 
 
 def publish(folder, name, build, sheet, sound=None, particle=None, spot=None, percent=(0.0, 6.0, 3.0), scale=None):
+    if not kit.wanted(name):
+        return
     shapes, settings = [], []
     files = ["%s_%s.dds" % (TEXTURE, end) for end in ("diffuse", "normal", "properties")]
     for level in range(3):
@@ -362,14 +222,14 @@ def main():
     sheet = paint()
     sheet.save(out, TEXTURE)
     for i, colour in enumerate(PAINTS, 1):
-        publish(out, "cwp_car_saloon_%02d" % i, saloon(colour), sheet, "car", percent=ROAD, scale=0.4)
-    publish(out, "cwp_truck_lorry_01", lorry, sheet, "flatbed_truck", percent=ROAD, scale=0.45)
-    publish(out, "cwp_truck_artic_01", artic, sheet, "flatbed_truck", percent=ROAD, scale=0.45)
-    publish(out, "cwp_train_diesel_01", diesel, sheet, "train/diesel", "trains/diesel_lights", (0, -1.03, 0.33))
-    publish(out, "cwp_train_electric_01", electric, sheet, "train/electric", "trains/electric_lights_01", (0, -0.92, 0.22))
-    publish(out, "cwp_train_fast_01", fast, sheet, "train/electric", "trains/electric_lights_01", (0, -1.0, 0.18))
+        publish(out, "cwp_car_saloon_%02d" % i, kit.model("car_saloon")(colour), sheet, "car", percent=ROAD, scale=0.4)
+    publish(out, "cwp_truck_lorry_01", kit.model("truck_lorry"), sheet, "flatbed_truck", percent=ROAD, scale=0.45)
+    publish(out, "cwp_truck_artic_01", kit.model("truck_artic"), sheet, "flatbed_truck", percent=ROAD, scale=0.45)
+    publish(out, "cwp_train_diesel_01", kit.model("train_diesel"), sheet, "train/diesel", "trains/diesel_lights", (0, -1.03, 0.33))
+    publish(out, "cwp_train_electric_01", kit.model("train_electric"), sheet, "train/electric", "trains/electric_lights_01", (0, -0.92, 0.22))
+    publish(out, "cwp_train_fast_01", kit.model("train_fast"), sheet, "train/electric", "trains/electric_lights_01", (0, -1.0, 0.18))
     for name in ("green", "blue", "coach_fast"):
-        publish(out, "cwp_train_coach_" + name.replace("coach_", ""), coach("side_" + name), sheet, None, "trains/passenger_lights")
+        publish(out, "cwp_train_coach_" + name.replace("coach_", ""), kit.model("train_coach")("side_" + name), sheet, None, "trains/passenger_lights")
 
 
 if __name__ == "__main__":

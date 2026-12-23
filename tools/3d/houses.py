@@ -98,59 +98,6 @@ def shrub(p, x, y, size, level):
         p.cylinder(x, y, 0.004, size * 1.5, size * 0.6, size * 0.12, 4, "hedge", 0.3)
 
 
-def close(sheet, level):
-    """Four detached houses on a small suburban road."""
-    p = kit.Part(sheet)
-    kinds = [("render_low", "tile_red"), ("wood_low", "tile_grey"), ("brick_low", "tile_grey"), ("wood_low", "tile_red")]
-    for i, (wall, roof) in enumerate(kinds):
-        side = -1 if i % 2 else 1
-        cx = -0.235 if i < 2 else 0.235
-        cy = 0.265 * side
-        garden(p, cx - 0.21, cy - 0.20, cx + 0.21, cy + 0.20, level)
-        walls = [wall] if i != 0 else [wall, "render_up"]
-        eaves = 0.10 * len(walls)
-        gabled(p, cx - 0.04, cy, 0.22, 0.16, eaves, eaves + 0.075, walls, roof, level)
-        if level < 2:
-            gx = cx + 0.125
-            p.block(gx - 0.04, cy - 0.05, gx + 0.04, cy + 0.06, -0.12, 0.07, "garage", "trim", "trim", top="path", front_repeat=0.2, side_repeat=0.2)
-            p.block(gx - 0.03, 0 if side > 0 else cy + 0.06, gx + 0.03, cy - 0.05 if side > 0 else 0, 0.0, 0.010, "path", top="path")
-        shrub(p, cx - 0.17, cy + 0.13, 0.055, level)
-        shrub(p, cx + 0.05, cy - 0.15, 0.045, level)
-    return [p.finish("close%d" % level)]
-
-
-def terrace(sheet, level):
-    """Two facing rows of brick terraced houses with back gardens."""
-    p = kit.Part(sheet)
-    for side in (-1, 1):
-        cy = 0.24 * side
-        garden(p, -0.46, cy - 0.22, 0.46, cy + 0.22, level)
-        gabled(p, 0, cy, 0.88, 0.17, 0.20, 0.285, ["brick_low", "brick_up"], "tile_grey", level, repeat=2.0, chimney=False)
-        if level < 2:
-            for k in range(4 if level == 0 else 2):
-                cx = -0.33 + k * (0.22 if level == 0 else 0.44)
-                p.block(cx - 0.022, cy - 0.014, cx + 0.022, cy + 0.014, 0.24, 0.33, "brick_up", top="path", front_repeat=0.02, side_repeat=0.02)
-        if level == 0:
-            for k in range(1, 4):
-                cx = -0.44 + k * 0.22
-                p.block(cx - 0.004, cy + side * 0.15 - 0.065, cx + 0.004, cy + side * 0.15 + 0.065, 0.004, 0.03, "path", top="path")
-            for k in range(4):
-                shrub(p, -0.36 + k * 0.23, cy + side * 0.16, 0.04 + 0.01 * (k % 2), level)
-    return [p.finish("terrace%d" % level)]
-
-
-def cottage_flats(sheet, level):
-    """Garden-city flats: a three-storey rendered block with a hipped look and a green court."""
-    p = kit.Part(sheet)
-    garden(p, -0.46, -0.44, 0.46, 0.44, level)
-    walls = ["render_low", "render_up", "render_up"]
-    gabled(p, 0, 0.24, 0.84, 0.20, 0.32, 0.42, walls, "tile_red", level, repeat=2.0)
-    gabled(p, -0.02, -0.24, 0.60, 0.19, 0.22, 0.31, walls[:2], "tile_red", level, repeat=1.5)
-    for x, y, size in ((0.36, -0.30, 0.07), (0.38, -0.12, 0.055), (-0.39, -0.10, 0.065), (0.02, 0.0, 0.05)):
-        shrub(p, x, y, size, level)
-    return [p.finish("cottage%d" % level)]
-
-
 def main():
     extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = Path(extra[0]) if extra else HERE.parent.parent / "gfx/models/buildings/cwp_housing"
@@ -158,8 +105,10 @@ def main():
     kit.start()
     sheet = paint()
     sheet.save(out, TEXTURE)
-    for name, build in (("cwp_houses_close_01", close), ("cwp_houses_terrace_01", terrace), ("cwp_houses_garden_01", cottage_flats)):
-        kit.publish(out, name, TEXTURE, [build(sheet, i) for i in range(3)], yard=None, world_half=0.8, source="houses.py")
+    for kind in ("close", "terrace", "garden"):
+        name, build = "cwp_houses_%s_01" % kind, kit.model("houses_" + kind)
+        if kit.wanted(name):
+            kit.publish(out, name, TEXTURE, [build(sheet, i) for i in range(3)], yard=None, world_half=0.8, source="houses.py")
 
 
 if __name__ == "__main__":

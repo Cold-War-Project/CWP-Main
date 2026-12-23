@@ -363,112 +363,7 @@ def island(p, level, x, y0, y1, w, z, floors, step=0.20, arrays=False):
     return z + step * floors
 
 
-def supercarrier(sheet, level):
-    p = docks.Part(sheet)
-    z = 1.02
-    outline = [(-0.70, -8.05), (0.72, -8.05), (0.98, -5.4), (1.82, -3.0), (1.90, 1.6), (1.50, 4.6), (1.34, 8.05), (-1.02, 8.05), (-1.16, 5.9), (-1.52, 4.9), (-1.52, -3.6), (-0.98, -4.9)]
-    flat_top(p, level, 16.2, outline, z, ((0.12, 7.9), (1.42, -2.6), 0.42), ((-1.50, -3.2, -0.98, -2.1), (-1.50, 2.5, -0.98, 3.6)), 1.75)
-    if level < 2:
-        for x in (-0.36, 0.36):  # catapults
-            line(p, (x, -7.95), (x * 1.1, -4.0), z + 0.006, 0.030)
-    top = island(p, level, -1.16, -0.75, 1.05, 0.46, z, 4)
-    lattice(p, level, 0.42, top, top + 0.75, 0.26, 0.09, -1.16)
-    pole(p, level, 0.05, top, top + 0.55, -1.16)
-    air_search(p, level, -0.22, top, 0.42, 0.16, -1.16)
-    funnel(p, level, 0.72, 0.30, 0.36, top - 0.20, top + 0.16, 0.04, -1.16)
-    if level == 0:
-        dome(p, 0, -1.02, 0.28, top, 0.07)
-    for x, y, t in ((-1.20, -1.55, 65), (-1.22, -2.15, 65), (-1.20, 2.10, 65), (-1.20, 4.15, 65), (-1.18, 4.75, 65), (-0.55, -3.7, 40), (0.62, -3.6, -20), (-0.62, 6.9, 100), (-0.70, 6.0, 100), (-0.72, 5.2, 100), (1.42, 1.9, -70), (1.40, 2.6, -70)):
-        jet(p, level, x, y, z, t)
-    jet(p, level, -0.36, -5.2, z, 0)
-    helicopter(p, level, -1.12, 1.62, z, 20)
-    for x, y, t in ((1.40, 4.75, 90), (-1.30, 5.30, -90), (0.96, -4.9, 60)):
-        close_in(p, level, x, y, z - 0.10, t)
-    return p, {"missile_fore": sponson(p, 2.06, -2.2, z), "missile_aft": sponson(p, -1.40, 6.6, z)}
-
-
-def ultracarrier(sheet, level):
-    p = docks.Part(sheet)
-    z = 1.05
-    outline = [(-0.80, -8.10), (0.80, -8.10), (1.10, -5.6), (1.94, -3.4), (1.98, 2.2), (1.56, 5.0), (1.36, 8.10), (-1.10, 8.10), (-1.56, 5.6), (-1.60, -3.9), (-1.06, -5.3)]
-    flat_top(p, level, 16.2, outline, z, ((0.14, 7.95), (1.52, -3.0), 0.42), ((-1.57, -3.4, -1.04, -2.3), (-1.57, 0.4, -1.04, 1.5)), 1.80)
-    if level < 2:
-        for x in (-0.38, 0.38):
-            line(p, (x, -8.0), (x * 1.1, -4.1), z + 0.006, 0.030)
-    top = z
-    for a, b, w, high in ((2.55, 3.65, 0.46, 0.42), (2.66, 3.50, 0.40, 0.36)):  # small island far aft, with flat radars
-        block(p, a, b, w, top, top + high, w - 0.07, 0.06, 0.06, ("bridge", "array", "bridge", "array") if top > z + 0.1 else "house", "deck", -1.20)
-        top += high
-    block(p, 2.86, 3.30, 0.28, top, top + 0.42, 0.14, 0.08, 0.08, "house_plain", "dark", -1.20)
-    pole(p, level, 3.08, top + 0.40, top + 0.95, -1.20)
-    for x, y, t in ((-1.24, -1.70, 65), (-1.26, -1.05, 65), (-1.26, -0.40, 65), (-1.24, 1.95, 65), (-0.55, -3.9, 40), (-0.66, 6.9, 100), (-0.76, 6.1, 100), (1.46, 2.6, -70), (1.42, 3.3, -70)):
-        jet(p, level, x, y, z, t, 0.80, "jet")
-    for x, y, t in ((-1.30, 4.20, 65), (-1.28, 4.70, 65), (0.70, -4.2, -15), (1.40, 4.0, -70)):  # drones: a bare wing
-        if level < 2:
-            p.at(x, y, z + 0.06, t)
-            blade(p, [(0, -0.28, 0), (0.42, 0.12, 0), (0.0, 0.10, 0.0), (-0.42, 0.12, 0)], "dark")
-            p.bar((0, -0.18, 0.01), (0, 0.10, 0.01), 0.09, "dark", 0.07, width_b=0.04)
-            p.at()
-    for x, y, t in ((1.46, 5.2, 90), (-1.46, 5.9, -90), (1.06, -5.2, 60)):
-        close_in(p, level, x, y, z - 0.10, t)
-    return p, {"missile_fore": sponson(p, 2.14, -2.4, z), "missile_aft": sponson(p, -1.58, 6.6, z)}
-
-
-def fleet_carrier(sheet, level, long=16.0, k=1.0, name=""):
-    p = docks.Part(sheet)
-    z, h = 0.98 if k == 1.0 else 0.74, long / 2
-    w = 0.98 * k
-    outline = [(-w * 0.72, -h), (w * 0.72, -h), (w, -h * 0.80), (w * 1.12, -h * 0.30), (w * 1.12, h * 0.45), (w, h * 0.80), (w * 0.84, h), (-w * 0.84, h), (-w, h * 0.80), (-w * 1.08, h * 0.4), (-w * 1.08, -h * 0.4), (-w, -h * 0.80)]
-    flat_top(p, level, long, outline, z, ((0, h * 0.97), (0, -h * 0.97), w * 0.70), ((-0.30, -h * 0.52, 0.30, -h * 0.52 + 0.7), (-0.30, h * 0.48, 0.30, h * 0.48 + 0.7)), 1.55 * k)
-    x = -w * 0.92
-    top = island(p, level, x, -0.95 * k, 0.75 * k, 0.32 * k + 0.04, z, 3 if k == 1.0 else 2, 0.19)
-    funnel(p, level, 0.38 * k, 0.26 * k, 0.62 * k, top - 0.18, top + 0.24, 0.03, x)
-    lattice(p, level, -0.30 * k, top, top + 0.70 * k, 0.20, 0.08, x)
-    air_search(p, level, -0.30 * k, top + 0.68 * k, 0.40 * k, 0.16, x)
-    count = 5 if k == 1.0 else 3
-    for i in range(count):  # propeller aircraft ranged aft
-        for side in (-1, 1):
-            jet(p, level, side * 0.42 * k, h * (0.52 + 0.40 * i / count), z, side * 8, 0.62, "navy", False)
-    if level == 0:
-        for y in np.linspace(-h * 0.7, h * 0.7, 7):  # gun galleries along the deck edge
-            for side in (-1, 1):
-                if side > 0 or abs(y) > 1.4 * k:
-                    p.box(side * w * 1.14 - 0.07, y - 0.24, side * w * 1.14 + 0.07, y + 0.24, z - 0.20, z - 0.10, "steel", "deck")
-                    p.bar((side * w * 1.14, y, z - 0.08), (side * w * 1.30, y, z + 0.02), 0.022, "dark")
-    return p, {"gun_fore": (x, -1.55 * k, z), "gun_aft": (x, 1.30 * k, z, 180)}
-
-
-def escort_carrier(sheet, level):
-    return fleet_carrier(sheet, level, 11.0, 0.74)
-
-
 # Cruisers, destroyers, frigates, corvettes
-
-def cruiser_missile(sheet, level):
-    """Around 1965: big aerials on lattice masts, twin-arm launchers at both ends."""
-    p = docks.Part(sheet)
-    d = hull(p, 13.4, 1.42, 0.62, LEANER[level], 0.34)
-    block(p, -2.70, 3.10, 1.12, d, d + 0.26, 1.10)
-    block(p, -2.55, -0.55, 0.92, d + 0.26, d + 0.50, 0.90)
-    block(p, -2.45, -1.10, 0.80, d + 0.50, d + 0.72, 0.78, 0.04, 0.0, "house")
-    block(p, -2.38, -1.60, 0.72, d + 0.72, d + 0.90, 0.70, 0.02, 0.0, "bridge")
-    lattice(p, level, -0.80, d + 0.50, d + 1.85, 0.38, 0.12)
-    air_search(p, level, -0.80, d + 1.84, 0.62, 0.24)
-    funnel(p, level, -0.12, 0.46, 0.56, d + 0.26, d + 1.05, 0.10)
-    lattice(p, level, 0.85, d + 0.26, d + 1.60, 0.38, 0.12)
-    air_search(p, level, 0.85, d + 1.59, 0.50, 0.30, 0, -30)
-    funnel(p, level, 1.52, 0.46, 0.52, d + 0.26, d + 0.98, 0.10)
-    block(p, 2.10, 2.95, 0.80, d + 0.26, d + 0.52, 0.78)
-    for y, z, t in ((-1.95, d + 0.90, 0), (-1.68, d + 0.90, 0), (2.35, d + 0.52, 180), (2.72, d + 0.52, 180)):
-        director(p, level, 0, y, z, t)
-    for s in (-1, 1):
-        boat(p, level, s * 0.50, 0.5, d + 0.27)
-        rafts(p, level, s * 0.52, -0.3, 0.2, d + 0.26)
-        tubes(p, level, s * 0.40, 1.95, d + 0.27, s, 3)
-        close_in(p, level, s * 0.44, -0.75, d + 0.50, 90 * s)
-    landing_spot(p, level, 5.55, d)
-    return p, {"gun_fore": (0, -4.55, d + 0.05), "missile_fore": (0, -3.45, d + 0.02), "missile_aft": (0, 3.75, d, 180)}
-
 
 def sharp_ship(p, level, long, wide, deck, bridge, stack2=True, cell_rows=0.55, hangar=True):
     """Around 1990 and later: leaning walls, flat radar faces, hatches instead of launchers."""
@@ -500,221 +395,6 @@ def sharp_ship(p, level, long, wide, deck, bridge, stack2=True, cell_rows=0.55, 
             dome(p, 0, s * w * 0.24, y0 + 1.30 * k, d + 0.64 * k, 0.06)
     landing_spot(p, level, 3.62 * k, d, 0.27 * min(k, 1.2))
     return d, k
-
-
-def destroyer_modern(sheet, level):
-    p = docks.Part(sheet)
-    d, k = sharp_ship(p, level, 9.4, 1.12, 0.52, 0)
-    helicopter(p, level, 0, 3.55, d, 180, 0.62)
-    return p, {"gun_fore": (0, -3.55, d + 0.03), "missile_fore": (0.12, -2.80, d + 0.015), "missile_aft": (0.10, 2.00, d + 0.385)}
-
-
-def cruiser_modern(sheet, level):
-    p = docks.Part(sheet)
-    d, k = sharp_ship(p, level, 13.4, 1.50, 0.66, 0, True, 0.62)
-    helicopter(p, level, 0.06, 5.10, d, 180, 0.66)
-    return p, {"gun_fore": (0, -5.05, d + 0.05), "missile_fore": (0.15, -3.95, d + 0.015), "missile_aft": (0.12, 2.86, d + 0.36 * k + 0.025)}
-
-
-def frigate_modern(sheet, level):
-    p = docks.Part(sheet)
-    d, k = sharp_ship(p, level, 8.4, 0.98, 0.48, 0, False, 0.36)
-    helicopter(p, level, 0, 3.20, d, 180, 0.60)
-    return p, {"gun_fore": (0, -3.25, d + 0.03), "missile_fore": (0.10, -2.56, d + 0.015)}
-
-
-def destroyer_missile(sheet, level):
-    """Around 1965: two raked funnels with masts through them, a launcher aft."""
-    p = docks.Part(sheet)
-    d = hull(p, 9.4, 1.02, 0.48, LEANER[level], 0.28)
-    block(p, -1.85, 2.35, 0.78, d, d + 0.22, 0.76)
-    block(p, -1.75, -0.55, 0.68, d + 0.22, d + 0.42, 0.66)
-    block(p, -1.68, -0.95, 0.60, d + 0.42, d + 0.60, 0.58, 0.03, 0, "bridge")
-    director(p, level, 0, -1.25, d + 0.60)
-    funnel(p, level, -0.10, 0.34, 0.46, d + 0.22, d + 0.82, 0.10)
-    lattice(p, level, -0.48, d + 0.42, d + 1.42, 0.24, 0.09)
-    air_search(p, level, -0.48, d + 1.41, 0.42, 0.18)
-    funnel(p, level, 1.05, 0.34, 0.46, d + 0.22, d + 0.76, 0.10)
-    pole(p, level, 0.72, d + 0.22, d + 1.32)
-    air_search(p, level, 1.52, d + 0.50, 0.36, 0.26, 0, -25)
-    block(p, 1.42, 2.15, 0.52, d + 0.22, d + 0.50, 0.50)
-    director(p, level, 0, 1.92, d + 0.50, 180)
-    p.box(-0.17, 0.32, 0.17, 0.62, d + 0.22, d + 0.40, "raft", "house_plain")  # box launcher against submarines
-    for s in (-1, 1):
-        boat(p, level, s * 0.33, 0.28, d + 0.23)
-        rafts(p, level, s * 0.34, -0.55, -0.1, d + 0.22)
-        if level < 2:
-            p.bar((s * 0.40, 1.55, d + 0.06), (s * 0.40, 2.05, d + 0.06), 0.09, "steel", caps=True)  # torpedo tubes
-    return p, {"gun_fore": (0, -2.75, d + 0.04), "gun_aft": (0, 2.80, d, 180), "missile_aft": (0, 3.60, d, 180)}
-
-
-def frigate_missile(sheet, level):
-    p = docks.Part(sheet)
-    d = hull(p, 8.4, 0.92, 0.44, LEANER[level], 0.26)
-    block(p, -1.60, 2.05, 0.76, d, d + 0.24, 0.72)
-    block(p, -1.50, -0.45, 0.62, d + 0.24, d + 0.44, 0.60)
-    block(p, -1.42, -0.80, 0.56, d + 0.44, d + 0.61, 0.54, 0.03, 0, "bridge")
-    dome(p, level, 0, -1.02, d + 0.61, 0.10)
-    lattice(p, level, -0.32, d + 0.44, d + 1.25, 0.22, 0.08)
-    air_search(p, level, -0.32, d + 1.24, 0.42, 0.14)
-    funnel(p, level, 0.66, 0.38, 0.52, d + 0.24, d + 0.66, 0.06)
-    block(p, 1.18, 2.00, 0.66, d + 0.24, d + 0.52, 0.62, 0, 0.02, "house_plain")
-    close_in(p, level, 0, 1.62, d + 0.52, 180)
-    for s in (-1, 1):
-        tubes(p, level, s * 0.16, 0.10, d + 0.24, s, 4, 0.26)
-        rafts(p, level, s * 0.32, -0.40, -0.05, d + 0.24)
-        boat(p, level, s * 0.33, 0.95, d + 0.25)
-    landing_spot(p, level, 3.00, d, 0.25)
-    helicopter(p, level, 0, 2.92, d, 180, 0.60)
-    return p, {"gun_fore": (0, -3.05, d + 0.06), "missile_fore": (0, -2.10, d + 0.01)}
-
-
-def destroyer_gun(sheet, level):
-    """War-built: open gun mounts in pairs, two narrow funnels, tripod mast."""
-    p = docks.Part(sheet)
-    d = hull(p, 9.4, 0.94, 0.44, LEANER[level], 0.28)
-    block(p, -2.35, -1.02, 0.56, d, d + 0.20, 0.55)
-    block(p, -1.72, -1.05, 0.48, d + 0.20, d + 0.40, 0.47)
-    block(p, -1.62, -1.12, 0.44, d + 0.40, d + 0.55, 0.43, 0.02, 0, "bridge")
-    p.box(-0.10, -1.42, 0.10, -1.22, d + 0.55, d + 0.67, "steel")  # gunnery director
-    p.bar((0, -0.82, d), (0, -0.82, d + 1.30), 0.05, "steel", width_b=0.02)
-    if level < 2:
-        for s in (-1, 1):
-            p.bar((s * 0.17, -0.55, d), (0, -0.82, d + 0.95), 0.025, "steel")
-        air_search(p, level, -0.82, d + 1.24, 0.24, 0.12)
-    for y in (-0.42, 0.62):
-        block(p, y - 0.24, y + 0.24, 0.44, d, d + 0.12, 0.42)
-        p.cylinder(0, y, d + 0.10, d + 0.74, 0.115, 0.105, (10, 6, 4)[level], "funnel", 0.6, cap="dark")
-    if level < 2:
-        for y, t in ((0.12, 12), (1.12, -8)):  # torpedo tubes on the centreline
-            p.at(0, y, d + 0.05, t)
-            for x in ((-0.10, -0.05, 0, 0.05, 0.10) if level == 0 else (0,)):
-                p.bar((x, -0.27, 0.05), (x, 0.27, 0.05), 0.044 if level == 0 else 0.24, "steel", 0.05, caps=True)
-            p.at()
-    block(p, 1.50, 2.62, 0.50, d, d + 0.20, 0.49)
-    for s in (-1, 1):
-        for y in (-0.95, 1.75):
-            if level == 0:
-                p.box(s * 0.32 - 0.05, y - 0.07, s * 0.32 + 0.05, y + 0.07, d, d + 0.13, "steel")
-                p.bar((s * 0.32, y, d + 0.13), (s * 0.44, y - 0.05, d + 0.22), 0.018, "dark")
-        rafts(p, level, s * 0.30, -0.20, 0.05, d)
-    if level == 0:
-        for s in (-1, 1):  # depth charge racks
-            p.box(s * 0.16 - 0.04, 4.10, s * 0.16 + 0.04, 4.55, d, d + 0.09, "dark", "steel")
-    return p, {"gun_fore": (0, -3.02, d + 0.04), "gun_fore_high": (0, -2.05, d + 0.20), "gun_aft_high": (0, 2.32, d + 0.20, 180), "gun_aft": (0, 3.15, d, 180)}
-
-
-def frigate_gun(sheet, level):
-    """War-built escort: one funnel, a gun at each end, depth charges aft."""
-    p = docks.Part(sheet)
-    d = hull(p, 8.4, 0.92, 0.42, LEANER[level], 0.28)
-    block(p, -1.90, 1.15, 0.56, d, d + 0.20, 0.55)
-    block(p, -1.60, -0.72, 0.50, d + 0.20, d + 0.40, 0.49)
-    block(p, -1.52, -0.86, 0.46, d + 0.40, d + 0.56, 0.45, 0.02, 0, "bridge")
-    lattice(p, level, -0.52, d + 0.20, d + 1.32, 0.20, 0.07)
-    dome(p, level, 0, -0.52, d + 1.30, 0.06)
-    p.cylinder(0, 0.30, d + 0.18, d + 0.78, 0.15, 0.14, (10, 6, 4)[level], "funnel", 0.6, cap="dark")
-    for s in (-1, 1):
-        boat(p, level, s * 0.33, 0.30, d + 0.06)
-        rafts(p, level, s * 0.20, 0.62, 1.0, d + 0.20)
-        if level == 0:
-            for y in (-0.55, 0.95):
-                p.box(s * 0.36 - 0.05, y - 0.07, s * 0.36 + 0.05, y + 0.07, d, d + 0.13, "steel")
-                p.bar((s * 0.36, y, d + 0.13), (s * 0.48, y - 0.05, d + 0.22), 0.018, "dark")
-            for y in (2.75, 3.0, 3.25):  # depth charge throwers, then the racks
-                p.box(s * 0.27 - 0.04, y - 0.05, s * 0.27 + 0.04, y + 0.05, d, d + 0.10, "dark")
-            p.box(s * 0.16 - 0.04, 3.55, s * 0.16 + 0.04, 4.0, d, d + 0.09, "dark", "steel")
-    return p, {"gun_fore": (0, -2.55, d + 0.03), "gun_aft": (0, 1.95, d, 180)}
-
-
-def corvette_gun(sheet, level):
-    """Small patrol ship of the 1940s."""
-    p = docks.Part(sheet)
-    d = hull(p, 4.4, 0.64, 0.28, LEANER[level], 0.20)
-    block(p, -0.80, 0.80, 0.36, d, d + 0.15, 0.35)
-    block(p, -0.70, -0.25, 0.32, d + 0.15, d + 0.29, 0.31, 0.01, 0, "bridge")
-    pole(p, level, -0.12, d + 0.15, d + 0.85, 0, 2)
-    p.cylinder(0, 0.28, d + 0.13, d + 0.48, 0.095, 0.09, (8, 6, 4)[level], "funnel", 0.6, cap="dark")
-    if level == 0:
-        for s in (-1, 1):
-            p.box(s * 0.22 - 0.03, 0.05, s * 0.22 + 0.03, 0.40, d + 0.05, d + 0.10, "raft", "dark")
-            p.box(s * 0.12 - 0.03, 1.75, s * 0.12 + 0.03, 2.05, d, d + 0.07, "dark", "steel")
-        p.box(-0.05, 0.62, 0.05, 0.74, d + 0.15, d + 0.24, "steel")
-        p.bar((0, 0.68, d + 0.23), (0, 0.88, d + 0.33), 0.02, "dark")
-    return p, {"gun_fore": (0, -1.25, d + 0.03)}
-
-
-def corvette_missile(sheet, level):
-    """Fast missile boat."""
-    p = docks.Part(sheet)
-    d = hull(p, 4.3, 0.62, 0.26, LEANER[level], 0.16)
-    block(p, -0.95, 0.75, 0.40, d, d + 0.16, 0.36, 0.05, 0.03)
-    block(p, -0.85, -0.25, 0.34, d + 0.16, d + 0.29, 0.30, 0.04, 0.02, "bridge")
-    pole(p, level, -0.12, d + 0.16, d + 0.78, 0, 2)
-    dome(p, level, 0, -0.42, d + 0.29, 0.075)
-    for s in (-1, 1):  # big canisters pointing forward past the bridge
-        for y in (0.25, 1.05):
-            if level < 2 or y > 1:
-                p.bar((s * 0.21, y + 0.40, d + 0.05), (s * 0.23, y - 0.32, d + 0.17), 0.10, "raft", 0.10, caps=True)
-    close_in(p, level, 0, 1.72, d, 180)
-    return p, {"gun_fore": (0, -1.32, d + 0.02), "missile_aft": (0.22, 0.00, d + 0.20)}
-
-
-def corvette_modern(sheet, level):
-    p = docks.Part(sheet)
-    d = hull(p, 4.5, 0.66, 0.28, LEANER[level], 0.12)
-    block(p, -1.05, 0.95, 0.56, d, d + 0.24, 0.42, 0.14, 0.05, "house_plain")
-    block(p, -0.80, 0.05, 0.40, d + 0.24, d + 0.37, 0.32, 0.07, 0.04, "bridge")
-    block(p, -0.42, -0.08, 0.17, d + 0.37, d + 0.78, 0.08, 0.05, 0.03, ("array",) * 4, "dark")
-    pole(p, level, -0.24, d + 0.75, d + 1.02, 0, 1)
-    funnel(p, level, 0.48, 0.24, 0.30, d + 0.24, d + 0.36, 0.03)
-    cells(p, -0.13, 0.98, 0.13, 1.22, d)
-    landing_spot(p, level, 1.68, d, 0.18)
-    return p, {"gun_fore": (0, -1.42, d + 0.01), "missile_aft": (0, 1.10, d + 0.02)}
-
-
-def arsenal_ship(sheet, level):
-    """Low hull filled with launch cells, hardly any superstructure."""
-    p = docks.Part(sheet)
-    d = hull(p, 13.4, 1.62, 0.50, LEANER[level], 0.16)
-    for y in (-3.2, -2.15, -1.10, -0.05, 1.0):
-        for s in (-1, 1):
-            cells(p, s * 0.36 - 0.27, y, s * 0.36 + 0.27, y + 0.88, d)
-    block(p, 2.30, 4.30, 1.20, d, d + 0.40, 0.92, 0.22, 0.10, "house_plain")
-    block(p, 2.62, 3.90, 0.88, d + 0.40, d + 0.66, 0.66, 0.12, 0.10, ("bridge", "array", "house_plain", "array"))
-    block(p, 2.95, 3.55, 0.44, d + 0.66, d + 1.12, 0.18, 0.16, 0.12, ("array",) * 4, "dark")
-    pole(p, level, 3.28, d + 1.08, d + 1.45, 0, 1)
-    close_in(p, level, 0.42, 2.10, d, 45)
-    close_in(p, level, -0.42, 2.10, d, -45)
-    landing_spot(p, level, 5.35, d)
-    helicopter(p, level, 0, 5.30, d, 180, 0.62)
-    return p, {"missile_fore": (0.36, -2.75, d + 0.02), "missile_mid": (-0.36, -0.65, d + 0.02), "missile_aft": (0.36, 1.45, d + 0.02)}
-
-
-def aviation_cruiser(sheet, level):
-    """Missile cruiser forward, wide helicopter deck aft."""
-    p = docks.Part(sheet)
-    d = hull(p, 13.4, 1.56, 0.58, LEANER[level], 0.34)
-    z = d + 0.34
-    slab(p, [(-0.92, 0.55), (0.92, 0.55), (1.08, 1.5), (1.08, 5.2), (0.86, 6.75), (-0.86, 6.75), (-1.08, 5.2), (-1.08, 1.5)], z - 0.07, z, "flight", "side")
-    p.box(-0.66, 0.60, 0.66, 6.0, d, z - 0.06, "house_plain", "dark")
-    block(p, -2.60, 0.75, 1.14, d, d + 0.30, 1.10)
-    block(p, -2.45, 0.60, 0.96, d + 0.30, d + 0.56, 0.90, 0.10, 0.02)
-    block(p, -2.20, -1.20, 0.84, d + 0.56, d + 0.76, 0.80, 0.05, 0.02, "bridge")
-    lattice(p, level, -1.02, d + 0.56, d + 1.72, 0.40, 0.14)
-    air_search(p, level, -1.02, d + 1.70, 0.62, 0.26)
-    funnel(p, level, 0.00, 0.62, 0.78, d + 0.56, d + 1.18, 0.10)
-    pole(p, level, 0.30, d + 1.0, d + 1.65)
-    for y in (-1.92, -1.56):
-        director(p, level, 0, y, d + 0.76)
-    for s in (-1, 1):
-        close_in(p, level, s * 0.46, -0.65, d + 0.56, 90 * s)
-        rafts(p, level, s * 0.50, -1.8, -1.2, d + 0.30)
-    for y in (2.0, 3.3, 4.6, 5.9):
-        landing_spot(p, level, y, z, 0.32, False)
-    for x, y, t in ((0, 1.95, 180), (0.05, 3.3, 170), (0, 4.6, 180)):
-        helicopter(p, level, x, y, z, t, 0.70)
-    return p, {"gun_fore": (0, -5.05, d + 0.08), "missile_fore": (0, -3.95, d + 0.05), "missile_fore_2": (0, -3.05, d + 0.02)}
 
 
 # Submarines
@@ -769,122 +449,7 @@ def tail(p, y, r, axis):
         blade(p, [(s * r * 0.2, y - 0.46, axis), (s * r * 1.5, y - 0.18, axis), (s * r * 1.5, y - 0.02, axis), (s * r * 0.1, y - 0.06, axis)], "sub")
 
 
-def submarine_diesel(sheet, level):
-    """War-built hull with a streamlined tower, like the rebuilt boats of about 1950."""
-    p = docks.Part(sheet)
-    p.sheet = sheet
-    stations = ((0, 0.10, 0.05), (0.10, 0.45, 0.50), (0.30, 0.86, 1), (0.70, 0.86, 1), (0.88, 0.52, 0.55), (0.96, 0.26, 0.20), (1, 0.04, 0.02))
-    keep = stations if level < 2 else stations[::2]
-    rows = []
-    for t, deck, water in keep:
-        y = 3.05 - 6.1 * t
-        rows.append(((0.24 * water, y, -0.30), (0.31 * water, y, 0.02), (0.20 * deck, y - 0.10 * max(0, t - 0.9) * 10, 0.16 + 0.08 * max(0, t - 0.7) / 0.3)))
-    uv = p.sheet.uv
-    for i, (a, b) in enumerate(zip(rows, rows[1:])):
-        ta, tb = keep[i][0] * 2, keep[i + 1][0] * 2
-        for j, (va, vb) in ((0, (1, 0.55)), (1, (0.55, 0.12))):
-            p.face([b[j], a[j], a[j + 1], b[j + 1]], [uv("sub", tb, va), uv("sub", ta, va), uv("sub", ta, vb), uv("sub", tb, vb)])
-            q = [(-x, y, z) for x, y, z in (b[j], b[j + 1], a[j + 1], a[j])]
-            p.face(q, [uv("sub", tb, va), uv("sub", tb, vb), uv("sub", ta, vb), uv("sub", ta, va)])
-        p.panel([b[2], a[2], (-a[2][0], *a[2][1:]), (-b[2][0], *b[2][1:])], "dark")
-    for row, order in ((rows[0], 1), (rows[-1], -1)):
-        for j in (0, 1):
-            q = [row[j], (-row[j][0], *row[j][1:]), (-row[j + 1][0], *row[j + 1][1:]), row[j + 1]]
-            p.panel(q[::order], "sub")
-    sail(p, level, -0.75, 0.55, 0.24, 0.15, 0.62, 0.10, 0.14, False)
-    if level == 0:
-        p.bar((0, -0.05, 0.62), (0, -0.05, 1.02), 0.022, "steel")
-        for s in (-1, 1):  # folded bow planes
-            blade(p, [(s * 0.12, -2.55, 0.14), (s * 0.34, -2.45, 0.16), (s * 0.34, -2.25, 0.16), (s * 0.15, -2.15, 0.14)], "sub")
-        dome(p, 0, 0, -2.45, 0.18, 0.07, "dark")
-    return p, {}
-
-
-def submarine_attack(sheet, level):
-    p = docks.Part(sheet)
-    body(p, level, 6.1, 0.35, -0.10, TEAR if level < 2 else TEAR[::2] + TEAR[-1:])
-    sail(p, level, -1.35, -0.35, 0.20, 0.16, 0.74, 0.08, 0.10)
-    tail(p, 2.95, 0.30, -0.10)
-    return p, {}
-
-
-def submarine_nuclear(sheet, level):
-    p = docks.Part(sheet)
-    body(p, level, 6.3, 0.37, -0.11, LONG if level < 2 else LONG[::2])
-    sail(p, level, -1.55, -0.45, 0.21, 0.16, 0.72, 0.14, 0.06, False)
-    tail(p, 3.05, 0.31, -0.11)
-    if level == 0:
-        cells(p, -0.10, -2.45, 0.10, -2.05, 0.245)
-    return p, {}
-
-
-def submarine_missile(sheet, level):
-    """Longer and fatter, with a raised casing over the missile hatches."""
-    p = docks.Part(sheet)
-    body(p, level, 6.6, 0.42, -0.13, LONG if level < 2 else LONG[::2])
-    sail(p, level, -1.95, -1.05, 0.22, 0.20, 0.76, 0.06, 0.08)
-    block(p, -0.98, 1.55, 0.44, 0.12, 0.345, 0.36, 0.0, 0.35, "sub", "dark")
-    if level < 2:
-        for k in range(8 if level == 0 else 4):
-            y = -0.86 + (0.255 if level == 0 else 0.51) * k
-            for s in (-1, 1):
-                p.box(s * 0.085 - 0.065, y, s * 0.085 + 0.065, y + (0.19 if level == 0 else 0.44), 0.345, 0.358, "sub")
-    tail(p, 3.20, 0.35, -0.13)
-    return p, {}
-
-
 # Auxiliaries
-
-def landing_ship(sheet, level):
-    """Landing ship with a flight deck aft and a dock gate in the stern."""
-    p = docks.Part(sheet)
-    d = hull(p, 10.2, 1.50, 0.66, BLUFFER[level], 0.24)
-    block(p, -2.60, 0.70, 1.34, d, d + 0.36, 1.30)
-    block(p, -2.45, -0.20, 1.18, d + 0.36, d + 0.66, 1.12)
-    block(p, -2.36, -1.40, 1.10, d + 0.66, d + 0.88, 1.06, 0.03, 0, "bridge")
-    lattice(p, level, -1.05, d + 0.66, d + 1.62, 0.28, 0.10)
-    air_search(p, level, -1.05, d + 1.60, 0.46, 0.18)
-    for s in (-1, 1):
-        funnel(p, level, 0.10, 0.24, 0.44, d + 0.36, d + 0.92, 0.05, s * 0.44)
-        boat(p, level, s * 0.60, -0.35, d + 0.67)
-        close_in(p, level, s * 0.50, -2.85, d + rise(p, -2.85), 0)
-    if level < 2:
-        p.bar((0.36, 0.45, d + 0.36), (0.36, 0.45, d + 0.80), 0.06, "steel")
-        p.bar((0.36, 0.45, d + 0.78), (0.10, 1.35, d + 0.98), 0.045, "yellow")
-        p.box(-0.55, 5.08, 0.55, 5.115, 0.10, 0.56, "dark")
-    for y in (2.0, 3.8):
-        landing_spot(p, level, y, d, 0.40)
-    helicopter(p, level, 0.02, 3.75, d, 180, 0.78)
-    helicopter(p, level, 0.02, 1.95, d, 180, 0.78)
-    return p, {"gun_fore": (0, -3.65, d + 0.04)}
-
-
-def replenishment_ship(sheet, level):
-    """Fleet oiler with its transfer posts."""
-    p = docks.Part(sheet)
-    d = hull(p, 10.2, 1.42, 0.52, BLUFFER[level], 0.28)
-    block(p, 2.10, 4.10, 1.16, d, d + 0.34, 1.12)
-    block(p, 2.20, 3.80, 1.02, d + 0.34, d + 0.64, 0.98)
-    block(p, 2.26, 3.10, 0.96, d + 0.64, d + 0.84, 0.92, 0.03, 0, "bridge")
-    funnel(p, level, 3.48, 0.40, 0.50, d + 0.64, d + 1.16, 0.04)
-    pole(p, level, 2.85, d + 0.84, d + 1.42)
-    for y in (-2.55, -1.35, -0.15, 1.05):  # gallows for hoses and stores
-        for s in (-1, 1):
-            p.bar((s * 0.46, y, d), (s * 0.46, y, d + 0.92), 0.075, "house_plain", width_b=0.05)
-            if level < 2:
-                p.bar((s * 0.46, y, d + 0.80), (s * 0.80, y, d + 0.94), 0.035, "steel")
-                if level == 0:
-                    p.bar((s * 0.80, y, d + 0.92), (s * 0.50, y, d + 0.22), 0.020, "dark")
-        p.bar((-0.46, y, d + 0.89), (0.46, y, d + 0.89), 0.055, "house_plain")
-    for x in ((-0.20, -0.10, 0.10, 0.20) if level == 0 else (0,)):
-        if level < 2:
-            p.bar((x, -3.0, d + 0.06), (x, 2.05, d + 0.06), 0.045, "steel")
-    if level == 0:
-        for y in (-1.95, -0.75, 0.45):
-            p.box(-0.26, y - 0.22, 0.26, y + 0.22, d + 0.09, d + 0.22, "raft", "deck")
-    landing_spot(p, level, 4.55, d, 0.25)
-    return p, {"gun_fore": (0, -3.70, d + 0.04)}
-
 
 # Gun ships of the 1940s
 
@@ -930,176 +495,7 @@ def tripod(p, level, y, z, top, foot=0.20):
             p.bar((s * foot, y + foot * 1.3, z), (0, y, z + (top - z) * 0.72), 0.030, "steel")
 
 
-def battleship(sheet, level):
-    """Fast battleship of the 1940s: three triple turrets, tower foremast, two funnels."""
-    p = docks.Part(sheet)
-    d = hull(p, 16.8, 2.30, 0.78, LEANER[level], 0.42)
-    barbette(p, level, -3.55, d, d + 0.36, 0.42)
-    block(p, -2.60, 2.75, 1.42, d, d + 0.28, 1.40)
-    block(p, -2.35, 2.45, 1.12, d + 0.28, d + 0.52, 1.10)
-    block(p, -2.30, -1.10, 0.86, d + 0.52, d + 0.76, 0.84)
-    block(p, -2.22, -1.25, 0.70, d + 0.76, d + 0.98, 0.68, 0.03, 0.0, "bridge")
-    block(p, -1.98, -1.32, 0.50, d + 0.98, d + 1.42, 0.42, 0.05, 0.05)
-    block(p, -1.94, -1.36, 0.48, d + 1.42, d + 1.58, 0.46, 0.0, 0.0, "bridge")
-    gun_director(p, level, 0, -1.66, d + 1.58, 1.15)
-    gun_director(p, level, 0, -2.02, d + 0.98, 0.8)
-    tripod(p, level, -1.12, d + 0.52, d + 2.65, 0.14)
-    air_search(p, level, -1.12, d + 2.30, 0.46, 0.30)
-    funnel(p, level, -0.38, 0.52, 0.72, d + 0.52, d + 1.62, 0.10)
-    block(p, 0.12, 0.62, 0.58, d + 0.52, d + 0.78, 0.56)
-    funnel(p, level, 1.08, 0.52, 0.68, d + 0.52, d + 1.50, 0.10)
-    tripod(p, level, 1.52, d + 0.52, d + 2.15)
-    air_search(p, level, 1.52, d + 2.10, 0.34, 0.16, 0, -25)
-    block(p, 1.72, 2.32, 0.52, d + 0.52, d + 0.92, 0.46, 0.03, 0.03)
-    gun_director(p, level, 0, 2.02, d + 0.92, 1.05)
-    for s in (-1, 1):
-        for y in (-1.75, -0.65, 0.45, 1.55):
-            small_guns(p, level, s * 0.90, y, d, s)
-        for y in (-1.20, -0.10, 1.00):
-            small_guns(p, level, s * 0.60, y, d + 0.28, s)
-            light_guns(p, level, s * 0.94, y, d + 0.01, s)
-        light_guns(p, level, s * 0.55, 2.55, d + 0.28, s)
-        light_guns(p, level, s * 0.42, -2.92, d + 0.01, s)
-        light_guns(p, level, s * 0.40, 6.60, d + 0.01, s)
-        light_guns(p, level, s * 0.30, -6.55, d + rise(p, -6.55) + 0.01, s)
-        boat(p, level, s * 0.42, 0.37, d + 0.52)
-        rafts(p, level, s * 1.02, 2.95, 3.40, d)
-    return p, {"gun_fore": (0, -4.95, d + 0.03), "gun_fore_high": (0, -3.55, d + 0.37), "gun_aft": (0, 4.05, d + 0.03, 180)}
-
-
-def battlecruiser(sheet, level):
-    """Older capital ship as it looked in 1945: four twin turrets, spotting top on a tripod."""
-    p = docks.Part(sheet)
-    d = hull(p, 13.6, 1.72, 0.66, LEANER[level], 0.36)
-    barbette(p, level, -3.05, d, d + 0.28, 0.32)
-    barbette(p, level, 3.05, d, d + 0.28, 0.32)
-    block(p, -2.35, 2.35, 1.06, d, d + 0.24, 1.04)
-    block(p, -2.20, 0.95, 0.84, d + 0.24, d + 0.46, 0.82)
-    block(p, -2.15, -1.25, 0.66, d + 0.46, d + 0.72, 0.64)
-    block(p, -2.05, -1.35, 0.54, d + 0.72, d + 0.90, 0.52, 0.03, 0.0, "bridge")
-    gun_director(p, level, 0, -1.82, d + 0.90, 0.85)
-    tripod(p, level, -1.40, d + 0.46, d + 2.10, 0.22)
-    block(p, -1.52, -1.28, 0.26, d + 1.42, d + 1.58, 0.28, -0.02, -0.02, "bridge")
-    air_search(p, level, -1.40, d + 2.06, 0.32, 0.18)
-    funnel(p, level, -0.62, 0.46, 0.62, d + 0.46, d + 1.36, 0.03)
-    funnel(p, level, 0.42, 0.46, 0.58, d + 0.46, d + 1.32, 0.03)
-    block(p, 1.35, 2.05, 0.50, d + 0.24, d + 0.62, 0.46)
-    tripod(p, level, 1.18, d + 0.24, d + 1.80, 0.18)
-    gun_director(p, level, 0, 1.76, d + 0.62, 0.85)
-    for s in (-1, 1):
-        for y in (-1.45, -0.55, 0.35, 1.25):
-            small_guns(p, level, s * 0.67, y, d, s)
-        for y in (-1.00, -0.10, 0.80):
-            light_guns(p, level, s * 0.70, y, d + 0.01, s)
-        light_guns(p, level, s * 0.40, 2.20, d + 0.24, s)
-        boat(p, level, s * 0.40, 1.12, d + 0.25)
-        rafts(p, level, s * 0.44, -0.12, 0.10, d + 0.46)
-    return p, {"gun_fore": (0, -4.15, d + 0.03), "gun_fore_high": (0, -3.05, d + 0.29), "gun_aft_high": (0, 3.05, d + 0.29, 180), "gun_aft": (0, 4.15, d + 0.03, 180)}
-
-
-def cruiser_gun(sheet, level):
-    """War-built cruiser: three triple turrets, two funnels, floatplane catapults at the stern."""
-    p = docks.Part(sheet)
-    d = hull(p, 13.4, 1.36, 0.60, LEANER[level], 0.34)
-    barbette(p, level, -3.20, d, d + 0.24, 0.26)
-    block(p, -2.50, 2.35, 0.86, d, d + 0.24, 0.84)
-    block(p, -2.40, -0.95, 0.68, d + 0.24, d + 0.46, 0.66)
-    block(p, -2.30, -1.45, 0.56, d + 0.46, d + 0.66, 0.54)
-    block(p, -2.24, -1.55, 0.48, d + 0.66, d + 0.82, 0.46, 0.03, 0.0, "bridge")
-    gun_director(p, level, 0, -1.86, d + 0.82, 0.80)
-    tripod(p, level, -1.30, d + 0.46, d + 2.00, 0.18)
-    air_search(p, level, -1.30, d + 1.96, 0.38, 0.22)
-    funnel(p, level, -0.55, 0.34, 0.48, d + 0.24, d + 1.12, 0.08)
-    block(p, -0.10, 0.35, 0.44, d + 0.24, d + 0.42, 0.42)
-    funnel(p, level, 0.75, 0.34, 0.46, d + 0.24, d + 1.08, 0.08)
-    tripod(p, level, 1.20, d + 0.24, d + 1.62, 0.16)
-    air_search(p, level, 1.20, d + 1.58, 0.28, 0.14, 0, -25)
-    block(p, 1.42, 2.10, 0.50, d + 0.24, d + 0.52, 0.48)
-    gun_director(p, level, 0, 1.80, d + 0.52, 0.75)
-    for s in (-1, 1):
-        for y in (-1.05, 0.10, 1.30):
-            small_guns(p, level, s * 0.54, y, d, s)
-        for y in (-0.48, 0.70):
-            light_guns(p, level, s * 0.55, y, d + 0.01, s)
-        light_guns(p, level, s * 0.30, 2.24, d + 0.24, s)
-        light_guns(p, level, s * 0.28, -2.72, d + 0.01, s)
-        boat(p, level, s * 0.29, 0.12, d + 0.24)
-        if level < 2:  # catapult
-            p.bar((s * 0.36, 4.95, d + 0.055), (s * 0.36, 6.05, d + 0.075), 0.075, "lattice", 0.06)
-    if level == 0:
-        jet(p, level, 0.36, 5.45, d + 0.13, 180, 0.62, "navy", False)
-        for x in (0.28, 0.44):  # floats
-            p.bar((x, 5.12, d + 0.125), (x, 5.72, d + 0.125), 0.045, "navy", 0.05, caps=True)
-        p.bar((0, 6.35, d), (0, 6.35, d + 0.34), 0.035, "steel")
-        p.bar((0, 6.35, d + 0.34), (0, 5.95, d + 0.62), 0.028, "steel")
-    return p, {"gun_fore": (0, -4.15, d + 0.02), "gun_fore_high": (0, -3.20, d + 0.25), "gun_aft": (0, 3.10, d + 0.02, 180)}
-
 # Mounts. The game turns them and starts their fire state; the shot leaves from the locator "gun".
-
-def gun_mount(sheet, level):
-    """Enclosed gun house with one long barrel."""
-    p = docks.Part(sheet)
-    p.cylinder(0, 0, -0.02, 0.03, 0.125, 0.125, 10, "steel", 0.4)
-    block(p, -0.15, 0.13, 0.22, 0.025, 0.19, 0.13, 0.09, 0.03, "house_plain", "house_plain")
-    p.bar((0, -0.10, 0.115), (0, -0.46, 0.140), 0.034, "steel", width_b=0.024, caps=True)
-    return p, {"gun": (0, -0.46, 0.14)}
-
-
-def gun_twin(sheet, level):
-    """Gun house of the 1940s with two barrels."""
-    p = docks.Part(sheet)
-    p.cylinder(0, 0, -0.02, 0.03, 0.14, 0.14, 10, "steel", 0.4)
-    block(p, -0.14, 0.17, 0.27, 0.025, 0.20, 0.25, 0.05, 0.01, "house_plain", "house_plain")
-    for x in (-0.055, 0.055):
-        p.bar((x, -0.10, 0.115), (x, -0.42, 0.135), 0.028, "steel", width_b=0.020, caps=True)
-    return p, {"gun": (0, -0.42, 0.135)}
-
-
-def turret(barrels, k):
-    """Armoured gun house; k = 1 is a 16-inch triple turret."""
-    def build(sheet, level):
-        p = docks.Part(sheet)
-        wide = (0.40 + 0.115 * barrels) * k
-        p.cylinder(0, 0, -0.03, 0.03, 0.36 * k, 0.36 * k, 16, "steel", 0.8)
-        w, v = wide / 2, wide / 2 * 0.86
-        low = [(-w * 0.72, -0.44 * k), (w * 0.72, -0.44 * k), (w, -0.16 * k), (w, 0.50 * k), (-w, 0.50 * k), (-w, -0.16 * k)]
-        high = [(-v * 0.70, -0.26 * k), (v * 0.70, -0.26 * k), (v, -0.06 * k), (v, 0.48 * k), (-v, 0.48 * k), (-v, -0.06 * k)]
-        z0, z1 = 0.028, 0.028 + 0.27 * k
-        for i in range(6):
-            j = (i + 1) % 6
-            p.panel([(*low[i], z0), (*low[j], z0), (*high[j], z1), (*high[i], z1)], "house_plain")
-        uv = p.sheet.uv
-        p.face([(x, y, z1) for x, y in high], [uv("deck", 0.5 + y * 0.06, 0.5 + x) for x, y in high])
-        p.bar((-w * 1.12, 0.30 * k, z1 - 0.05 * k), (w * 1.12, 0.30 * k, z1 - 0.05 * k), 0.075 * k, "steel", caps=True)  # range finder
-        for x in ((-1, 0, 1) if barrels == 3 else (-0.6, 0.6)):
-            x *= 0.19 * k
-            p.bar((x, -0.30 * k, 0.15 * k + 0.02), (x, -0.52 * k, 0.165 * k + 0.02), 0.085 * k, "steel", caps=True)
-            p.bar((x, -0.50 * k, 0.163 * k + 0.02), (x, -1.26 * k, 0.215 * k + 0.02), 0.058 * k, "steel", width_b=0.036 * k, caps=True)
-        return p, {"gun": (0, -1.27 * k, 0.215 * k + 0.02)}
-    return build
-
-def missile_mount(sheet, level):
-    """Twin-arm launcher with two missiles on the rails."""
-    p = docks.Part(sheet)
-    p.cylinder(0, 0, -0.01, 0.06, 0.12, 0.10, 10, "steel", 0.4, cap="steel")
-    p.box(-0.055, -0.05, 0.055, 0.06, 0.05, 0.22, "house_plain")
-    p.bar((-0.15, 0, 0.19), (0.15, 0, 0.19), 0.05, "steel", caps=True)
-    for x in (-0.15, 0.15):
-        p.bar((x, 0.16, 0.18), (x, -0.20, 0.25), 0.030, "steel", caps=True)
-        p.bar((x, 0.22, 0.215), (x, -0.24, 0.305), 0.042, "white", caps=True)
-        p.bar((x, -0.24, 0.305), (x, -0.32, 0.321), 0.042, "dark", width_b=0.010)
-        for s in (-1, 1):
-            blade(p, [(x, 0.08, 0.242), (x + s * 0.065, 0.16, 0.226), (x + s * 0.065, 0.21, 0.217), (x, 0.21, 0.217)], "white")
-    return p, {"gun": (0, -0.32, 0.32)}
-
-
-def missile_cell(sheet, level):
-    """One open hatch of a vertical launcher; the shot goes straight up."""
-    p = docks.Part(sheet)
-    p.box(-0.035, -0.035, 0.035, 0.035, 0, 0.008, "dark")
-    p.bar((-0.036, 0.036, 0.005), (-0.036, 0.036, 0.07), 0.010, "steel", 0.07)
-    return p, {"gun": (0, 0, 0.03, "up")}
-
 
 SHADING = """		shader = "standard"
 		additional_shader_defines = { "EMISSIVE_NIGHT" }
@@ -1215,39 +611,39 @@ CARRIER, CRUISER, DESTROYER = ("cruisers/aircraft_carrier", "aircraftcarrier"), 
 BOAT, SUB, TROOP = ("torpedo_craft/torpedo_boat", "torpedoboat"), ("torpedo_craft/submarine", "submarine"), ("torpedo_craft/troop_ship", "troopship")
 # name: builder, sounds, ensign staff (y, foot of the flag)
 FLEET = {
-    "carrier_super": (supercarrier, CARRIER, (8.0, 1.30)),
-    "carrier_ultra": (ultracarrier, CARRIER, (8.0, 1.33)),
-    "carrier_fleet": (fleet_carrier, CARRIER, (7.95, 1.26)),
-    "carrier_escort": (escort_carrier, CARRIER, (5.45, 1.02)),
-    "battleship": (battleship, CAPITAL, (8.32, 1.14)),
-    "battlecruiser": (battlecruiser, CRUISER, (6.72, 0.98)),
-    "cruiser_gun": (cruiser_gun, CRUISER, (6.62, 0.90)),
-    "cruiser_missile": (cruiser_missile, CRUISER, (6.62, 0.92)),
-    "cruiser_modern": (cruiser_modern, CRUISER, (6.62, 0.96)),
-    "cruiser_aviation": (aviation_cruiser, CRUISER, (6.70, 1.18)),
-    "arsenal": (arsenal_ship, CRUISER, (6.62, 0.80)),
-    "destroyer_gun": (destroyer_gun, DESTROYER, (4.62, 0.72)),
-    "destroyer_missile": (destroyer_missile, DESTROYER, (4.62, 0.76)),
-    "destroyer_modern": (destroyer_modern, DESTROYER, (4.62, 0.80)),
-    "frigate_missile": (frigate_missile, DESTROYER, (4.12, 0.72)),
-    "frigate_modern": (frigate_modern, DESTROYER, (4.12, 0.76)),
-    "frigate_gun": (frigate_gun, DESTROYER, (4.12, 0.70)),
-    "corvette_gun": (corvette_gun, BOAT, (2.15, 0.52)),
-    "corvette_missile": (corvette_missile, BOAT, (2.10, 0.50)),
-    "corvette_modern": (corvette_modern, BOAT, (2.20, 0.52)),
-    "submarine_diesel": (submarine_diesel, SUB, None),
-    "submarine_attack": (submarine_attack, SUB, None),
-    "submarine_nuclear": (submarine_nuclear, SUB, None),
-    "submarine_missile": (submarine_missile, SUB, None),
-    "landing": (landing_ship, TROOP, (5.02, 0.96)),
-    "replenishment": (replenishment_ship, TROOP, (5.02, 0.82)),
-    "mount_gun": (gun_mount, None, None),
-    "mount_gun_twin": (gun_twin, None, None),
-    "mount_turret_heavy": (turret(3, 1.0), None, None),
-    "mount_turret_twin": (turret(2, 0.80), None, None),
-    "mount_turret_medium": (turret(3, 0.60), None, None),
-    "mount_missile": (missile_mount, None, None),
-    "mount_cell": (missile_cell, None, None),
+    "carrier_super": (kit.model("carrier_super"), CARRIER, (8.0, 1.30)),
+    "carrier_ultra": (kit.model("carrier_ultra"), CARRIER, (8.0, 1.33)),
+    "carrier_fleet": (kit.model("carrier_fleet"), CARRIER, (7.95, 1.26)),
+    "carrier_escort": (kit.model("carrier_escort"), CARRIER, (5.45, 1.02)),
+    "battleship": (kit.model("battleship"), CAPITAL, (8.32, 1.14)),
+    "battlecruiser": (kit.model("battlecruiser"), CRUISER, (6.72, 0.98)),
+    "cruiser_gun": (kit.model("cruiser_gun"), CRUISER, (6.62, 0.90)),
+    "cruiser_missile": (kit.model("cruiser_missile"), CRUISER, (6.62, 0.92)),
+    "cruiser_modern": (kit.model("cruiser_modern"), CRUISER, (6.62, 0.96)),
+    "cruiser_aviation": (kit.model("cruiser_aviation"), CRUISER, (6.70, 1.18)),
+    "arsenal": (kit.model("arsenal"), CRUISER, (6.62, 0.80)),
+    "destroyer_gun": (kit.model("destroyer_gun"), DESTROYER, (4.62, 0.72)),
+    "destroyer_missile": (kit.model("destroyer_missile"), DESTROYER, (4.62, 0.76)),
+    "destroyer_modern": (kit.model("destroyer_modern"), DESTROYER, (4.62, 0.80)),
+    "frigate_missile": (kit.model("frigate_missile"), DESTROYER, (4.12, 0.72)),
+    "frigate_modern": (kit.model("frigate_modern"), DESTROYER, (4.12, 0.76)),
+    "frigate_gun": (kit.model("frigate_gun"), DESTROYER, (4.12, 0.70)),
+    "corvette_gun": (kit.model("corvette_gun"), BOAT, (2.15, 0.52)),
+    "corvette_missile": (kit.model("corvette_missile"), BOAT, (2.10, 0.50)),
+    "corvette_modern": (kit.model("corvette_modern"), BOAT, (2.20, 0.52)),
+    "submarine_diesel": (kit.model("submarine_diesel"), SUB, None),
+    "submarine_attack": (kit.model("submarine_attack"), SUB, None),
+    "submarine_nuclear": (kit.model("submarine_nuclear"), SUB, None),
+    "submarine_missile": (kit.model("submarine_missile"), SUB, None),
+    "landing": (kit.model("landing"), TROOP, (5.02, 0.96)),
+    "replenishment": (kit.model("replenishment"), TROOP, (5.02, 0.82)),
+    "mount_gun": (kit.model("mount_gun"), None, None),
+    "mount_gun_twin": (kit.model("mount_gun_twin"), None, None),
+    "mount_turret_heavy": (kit.model("mount_turret_heavy"), None, None),
+    "mount_turret_twin": (kit.model("mount_turret_twin"), None, None),
+    "mount_turret_medium": (kit.model("mount_turret_medium"), None, None),
+    "mount_missile": (kit.model("mount_missile"), None, None),
+    "mount_cell": (kit.model("mount_cell"), None, None),
 }
 
 
@@ -1259,9 +655,8 @@ def main():
     sheet = paint()
     sheet.save(out, TEXTURE)
     for name, (build, sound, ensign) in FLEET.items():
-        if len(extra) > 1 and name not in extra[1:]:
-            continue
-        publish(out, "cwp_warship_%s" % name, build, sheet, sound, ensign)
+        if kit.wanted("cwp_warship_%s" % name):
+            publish(out, "cwp_warship_%s" % name, build, sheet, sound, ensign)
 
 
 if __name__ == "__main__":

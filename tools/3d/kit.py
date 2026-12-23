@@ -7,7 +7,9 @@ Textures are trim sheets. A `Sheet` is a square texture cut into full-width hori
 strips; every strip must tile left to right, so a wall of any length can repeat it. A wall
 is built one storey at a time, because strips do not tile from top to bottom.
 """
+import importlib
 import math
+import sys
 from pathlib import Path
 
 import bmesh
@@ -308,3 +310,14 @@ def publish(folder, name, texture, lods, percent=(0.0, 12.0, 6.0), yard=None, ya
 def start():
     """Empty scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def model(name):
+    """The build function in models/<name>.py. Every model has its own file, so that several can be worked on at once."""
+    return lambda *args: importlib.import_module("models." + name).build(*args)
+
+
+def wanted(name):
+    """Names given after the output folder limit the run to these models."""
+    names = sys.argv[sys.argv.index("--") + 2:] if "--" in sys.argv else []
+    return not names or name in names

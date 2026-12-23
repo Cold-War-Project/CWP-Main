@@ -158,78 +158,6 @@ def deckhouse(p, level, y0, y1, wide, foot, floors, funnel=None, step=0.17):
     return (0, back, z + 0.15)
 
 
-def freighter(sheet, level):
-    p = docks.Part(sheet)
-    d = hull(p, 7.2, 0.98, 0.42, "side_grey", "deck", (FINE, MIDDLE, FAR)[level], 0.24)
-    smoke = deckhouse(p, level, -0.62, 0.42, 0.80, d, 2, (0.10, 0.13, 0.42))
-    p.box(-0.26, 2.85, 0.26, 3.28, d, d + 0.20, "house", "white")
-    for y in (-2.30, -1.72, -1.02, 0.82, 1.62, 2.42)[:: 1 if level < 2 else 2]:
-        w = 0.20 if y < -2 else 0.27
-        p.box(-w, y - 0.24, w, y + 0.24, d, d + 0.075, "pipe", "tarpaulin")
-    for y in (-2.02, -1.38, 1.22, 2.05):
-        if level < 2 or y in (-1.38, 1.22):
-            mast(p, level, y, d, d + 1.15, 0.46)
-    if level == 0:
-        for y in (-2.02, -1.38, 1.22, 2.05):  # winch houses
-            p.box(-0.16, y - 0.05, 0.16, y + 0.05, d, d + 0.11, "white", "pipe")
-        p.box(-0.10, -2.92, 0.10, -2.78, d + 0.03, d + 0.16, "dark", "pipe")
-    return p, {"funnel": smoke}
-
-
-def tanker(sheet, level):
-    p = docks.Part(sheet)
-    d = hull(p, 7.8, 1.04, 0.34, "side_black", "deck_green", (FINE, MIDDLE, FAR)[level], 0.26)
-    smoke = deckhouse(p, level, 1.95, 3.15, 0.84, d, 2, (2.62, 0.14, 0.46))
-    deckhouse(p, level, -0.90, -0.30, 0.74, d, 2)
-    p.box(-0.035, -0.30, 0.035, 1.95, d + 0.17, d + 0.20, "pipe", "yellow")  # catwalk between the houses
-    p.box(-0.035, -2.75, 0.035, -0.90, d + 0.17, d + 0.20, "pipe", "yellow")
-    if level < 2:
-        for y in (-2.4, -1.9, -1.4, 0.2, 0.7, 1.2, 1.7):
-            p.bar((0, y, d), (0, y, d + 0.17), 0.03, "pipe")
-        for x in ((-0.17, -0.11, 0.11, 0.17) if level == 0 else (-0.14, 0.14)):
-            p.bar((x, -2.55, d + 0.05), (x, -0.95, d + 0.05), 0.035, "pipe")
-            p.bar((x, -0.25, d + 0.05), (x, 1.90, d + 0.05), 0.035, "pipe")
-    if level == 0:
-        for y in (0.62, 0.74, 0.86):  # loading manifold
-            p.bar((-0.44, y, d + 0.08), (0.44, y, d + 0.08), 0.04, "boot")
-        for s in (-1, 1):
-            for y in (-2.2, -1.75, -1.3, 0.1, 0.45, 1.15, 1.6):
-                p.cylinder(s * 0.32, y, d, d + 0.06, 0.05, 0.05, 6, "pipe", 1, cap="yellow")
-            p.bar((s * 0.24, 0.74, d), (s * 0.24, 0.74, d + 0.62), 0.045, "buff", width_b=0.03)
-            p.bar((s * 0.24, 0.72, d + 0.12), (s * 0.30, 0.18, d + 0.42), 0.028, "buff")
-        p.bar((0, -2.75, d), (0, -2.75, d + 0.72), 0.045, "buff", width_b=0.025)
-    return p, {"funnel": smoke}
-
-
-def container(sheet, level):
-    p = docks.Part(sheet)
-    d = hull(p, 8.4, 1.16, 0.40, "side_blue", "deck", (FINE, MIDDLE, FAR)[level], 0.26)
-    smoke = deckhouse(p, level, 1.90, 2.62, 0.96, d, 4, (2.44, 0.13, 0.20))
-    rng = kit.np.random.default_rng(7)
-    wide, long, high = 0.165, 0.50, 0.135
-    bays = [(-2.95 + k * 0.56, 4 if k == 0 else 6, (2, 3, 3)[min(k, 2)]) for k in range(8)] + [(3.18, 5, 2)]
-    for y, across, tiers in bays:
-        y -= long / 2
-        for row in range(across):
-            x = (row - across / 2) * wide
-            stack = tiers - int(rng.integers(0, 2)) if level == 0 else tiers
-            colours = [BOXES[int(rng.integers(0, 5))] for _ in range(tiers)]
-            offsets = [int(rng.integers(0, 4)) / 4 for _ in range(tiers)]
-            if level == 2:
-                if row % 2 == 0:
-                    p.box(x + 0.002, y, x + min(2, across - row) * wide - 0.002, y + long, d + 0.02, d + 0.02 + stack * high, colours[0])
-                continue
-            for i in range(stack):
-                if level == 1 and i:
-                    continue
-                z0, z1 = d + 0.02 + i * high, d + 0.02 + (i + 1 if level == 0 else stack) * high
-                hidden = "" if level == 0 else ("l" if row else "") + ("r" if row < across - 1 else "")
-                p.box(x + 0.003, y, x + wide - 0.003, y + long, z0, z1 - 0.003, colours[i], offset=offsets[i], open_sides=hidden)
-    if level < 2:
-        p.bar((0, -3.42, d + 0.1), (0, -3.42, d + 0.72), 0.04, "white", width_b=0.025)
-    return p, {"funnel": smoke}
-
-
 SHIP = """		shader = "standard"
 		additional_shader_defines = { "EMISSIVE_NIGHT" }
 		shader_file = "gfx/FX/pdxmesh.shader\""""
@@ -254,6 +182,8 @@ entity = {
 
 
 def publish(folder, name, build, sheet, long, percent=(0.0, 8.0, 4.0)):
+    if not kit.wanted(name):
+        return
     shapes, settings, spots = [], [], None
     files = ["%s_%s.dds" % (TEXTURE, end) for end in ("diffuse", "normal", "properties")]
     for level in range(3):
@@ -277,9 +207,9 @@ def main():
     kit.start()
     sheet = paint()
     sheet.save(out, TEXTURE)
-    publish(out, "cwp_ship_freighter_01", freighter, sheet, 7.2)
-    publish(out, "cwp_ship_tanker_01", tanker, sheet, 7.8)
-    publish(out, "cwp_ship_container_01", container, sheet, 8.4)
+    publish(out, "cwp_ship_freighter_01", kit.model("ship_freighter"), sheet, 7.2)
+    publish(out, "cwp_ship_tanker_01", kit.model("ship_tanker"), sheet, 7.8)
+    publish(out, "cwp_ship_container_01", kit.model("ship_container"), sheet, 8.4)
 
 
 if __name__ == "__main__":

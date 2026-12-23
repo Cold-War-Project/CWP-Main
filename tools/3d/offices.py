@@ -401,196 +401,6 @@ def monument(p, x, y, high=0.46):
     p.lid(p.circle(x, y, 0.036, 6), high, "copper", up=False) if L < 2 else p.lid(p.circle(x, y, 0.024, 4), high, "copper")
 
 
-def centre(sheet, level):
-    p = Town(sheet, level)
-    L = level
-    p.slab(-0.95, -0.95, 0.95, 0.95, 0.012, "paving")
-    # Headquarters slab on a podium.
-    p.block(rect(-0.92, 0.44, -0.08, 0.92), 1, 0.09, "stone", seed=3)
-    x0, y0, x1, y1 = -0.80, 0.56, -0.20, 0.78
-    p.box(x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, 0.19, 0.27, "shop")
-    z = 0.27 + 9 * 0.105
-    if L < 2:
-        p.lid(rect(x0, y0, x1, y1), 0.27, "concrete", up=False)
-    # Glass to the front and back, stone at the ends.
-    for a, b, strip in (((x0, y0), (x1, y0), "curtain"), ((x1, y1), (x0, y1), "curtain"), ((x1, y0), (x1, y1), "plain"), ((x0, y1), (x0, y0), "plain")):
-        n = (9, 5, 2)[L]
-        for k in range(n):
-            low, high = 0.27 + (z - 0.27) * k / n, 0.27 + (z - 0.27) * (k + 1) / n
-            p.quad([(*a, low), (*b, low), (*b, high), (*a, high)], strip, 0.75 if strip == "curtain" else 0.25, k * 0.375)
-    p.top(rect(x0, y0, x1, y1), z)
-    if L < 2:
-        for a, b in (((x0, y0), (x1, y0)), ((x1, y1), (x0, y1))):
-            p.fins(a, b, 0.27, z, 6, 0.016, 0.012, ends=True)
-        p.box(x0 + 0.14, y0 + 0.05, x1 - 0.14, y1 - 0.05, z, z + 0.095, "metal", "roof")
-    if L == 0:
-        p.beam((-0.30, 0.67, z), (-0.30, 0.67, z + 0.2), 0.010, "mast")
-    offices(p, 0.06, 0.60, 0.90, 0.90, 6, "stone")
-    store(p, 0.46, -0.14)
-    cinema(p, -0.92, -0.16)
-    offices(p, -0.90, -0.90, -0.46, -0.38, 4, "brick", copper=False, seed=2)
-    offices(p, 0.50, -0.90, 0.90, -0.40, 5, "ribbon", copper=False, seed=1)
-    monument(p, 0.0, 0.02)
-    for side in (-1, 1):
-        a, b = sorted((side * 0.10, side * 0.36))
-        p.lawn(a, -0.84, b, -0.36)
-        for y in (-0.76, -0.60, -0.44):
-            p.tree(side * 0.23, y, 0.055, 0.03)
-        for y in (0.30,):
-            p.tree(side * 0.30, y, 0.05)
-    return [p.finish("centre%d" % level)]
-
-
-def skyscraper(sheet, level):
-    p = Town(sheet, level)
-    L = level
-    p.slab(-0.95, -0.95, 0.95, 0.95, 0.012, "paving")
-    p.block(rect(-0.42, -0.42, 0.42, 0.42), 2, 0.1125, "stone", lip=0.016)
-    # A dark core with lighter shafts of different heights around it: x0, y0, x1, y1, top.
-    base, floor = 0.33, 0.112
-    shafts = [(-0.17, -0.22, 0.17, 0.22, 3.02, "glass"), (-0.33, -0.17, -0.165, 0.21, 2.46, "curtain"),
-              (0.165, -0.21, 0.33, 0.17, 1.90, "curtain"), (-0.12, -0.33, 0.12, -0.215, 1.34, "curtain"),
-              (-0.12, 0.215, 0.12, 0.33, 2.12, "curtain")]
-    for i, (x0, y0, x1, y1, high, strip) in enumerate(shafts):
-        outline = rect(x0, y0, x1, y1)
-        p.walls(outline, base, high, strip, round((high - base) / floor), seed=i, skip=(None, 1, 3, 2, 0)[i])
-        p.top(outline, high, edge="metal" if i else "concrete")
-        if L == 2:
-            continue
-        for low in (1.18, 2.30) if L == 0 else ():  # plant floors
-            if low + 0.1 < high:
-                p.walls(grow(outline, 0.007), low, low + 0.06, "metal")
-                p.ring(grow(outline, 0.007), outline, low + 0.06, "metal")
-        if i:
-            wide = x1 - x0 > y1 - y0
-            a, b = {1: ((x0, y1), (x0, y0)), 2: ((x1, y0), (x1, y1)), 3: ((x0, y0), (x1, y0)), 4: ((x1, y1), (x0, y1))}[i]
-            p.fins(a, b, base, high + 0.03, 4 if wide else 6, 0.022, 0.012, "metal", ends=True)
-    p.box(-0.12, -0.16, 0.12, 0.16, 3.02, 3.13, "metal", "roof")
-    p.box(-0.07, -0.09, 0.07, 0.09, 3.13, 3.21, "glass", "copper", seed=1)
-    p.cylinder(0, 0, 3.21, 3.55, 0.014, 0.004, 4 if L < 2 else 3, "mast", 0.1, rows=(4, 2, 1)[L])
-    offices(p, -0.90, 0.56, -0.12, 0.90, 4, "stone")
-    offices(p, 0.12, 0.60, 0.90, 0.90, 3, "ribbon", copper=False)
-    store(p, 0.54, -0.30, 0.36, 0.62)
-    cinema(p, -0.92, -0.06)
-    offices(p, -0.90, -0.90, -0.54, -0.30, 3, "brick", copper=False, seed=2)
-    offices(p, 0.56, -0.90, 0.90, -0.46, 4, "brick", copper=False, seed=4)
-    if L < 2:
-        p.box(-0.16, -0.52, 0.16, -0.42, 0.105, 0.125, "metal", "metal", bottom=True)
-    p.pool(0, -0.74, 0.13)
-    if L < 2:
-        p.cylinder(0, -0.74, 0.0, 0.17, 0.018, 0.05, 6, "copper", cap="copper")
-    for side in (-1, 1):
-        a, b = sorted((side * 0.18, side * 0.44))
-        p.lawn(a, -0.88, b, -0.58)
-        for x in (0.24, 0.38):
-            p.tree(side * x, -0.80, 0.05, 0.03)
-            p.tree(side * x, -0.66, 0.05, 0.03)
-    return [p.finish("skyscraper%d" % level)]
-
-
-def bank(sheet, level):
-    p = Town(sheet, level)
-    L = level
-    p.slab(-0.90, -0.90, 0.90, 0.90, 0.012, "paving")
-    # Low podium with the slab standing on a recessed lobby.
-    p.block(rect(-0.84, -0.12, 0.84, 0.80), 0, 0.1, "stone", low=0.13, lip=0.02)
-    x0, y0, x1, y1 = -0.66, 0.16, 0.42, 0.48
-    p.box(x0 + 0.05, y0 + 0.05, x1 - 0.05, y1 - 0.05, 0.13, 0.23, "shop")
-    if L < 2:
-        p.lid(rect(x0, y0, x1, y1), 0.23, "concrete", up=False)
-        for k in range(7):
-            x = x0 + 0.02 + (x1 - x0 - 0.04) * k / 6
-            for y in (y0 + 0.02, y1 - 0.02):
-                p.cylinder(x, y, 0.13, 0.23, 0.012, 0.012, 4, "concrete", 0.1)
-    z = 0.23 + 7 * 0.11
-    p.walls(rect(x0, y0, x1, y1), 0.23, z, "curtain", 7)
-    p.top(rect(x0, y0, x1, y1), z)
-    if L < 2:
-        for a, b in (((x0, y0), (x1, y0)), ((x1, y1), (x0, y1))):
-            p.fins(a, b, 0.23, z + 0.02, 10, 0.018, 0.012, ends=True)
-    p.box(x0 + 0.2, y0 + 0.07, x1 - 0.2, y1 - 0.07, z, z + 0.10, "metal", "roof")
-    # A darker, lower block across the end.
-    dark = rect(0.50, -0.02, 0.80, 0.74)
-    p.walls(dark, 0.13, 0.13 + 4 * 0.105, "glass", 4)
-    p.top(dark, 0.55, edge="copper")
-    if L == 0:
-        p.box(0.56, 0.42, 0.74, 0.62, 0.55, 0.63, "metal", "roof")
-    # Banking hall: stone columns under a deep flat roof.
-    hall = rect(-0.80, -0.62, -0.22, -0.20)
-    p.walls(grow(hall, -0.05), -0.12, 0.22, "shop" if L == 2 else "glass", 2)
-    if L < 2:
-        p.walls(hall, -0.12, 0.03, "plain")
-        p.ring(hall, grow(hall, -0.05), 0.03, "plain")
-        for i, a in enumerate(hall):
-            b = hall[(i + 1) % 4]
-            n = 7 if i % 2 == 0 else 5
-            for k in range(n):
-                t = k / n
-                x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-                x, y = min(max(x, -0.785), -0.235), min(max(y, -0.605), -0.215)
-                p.box(x - 0.014, y - 0.014, x + 0.014, y + 0.014, 0.03, 0.22, "concrete")
-        p.lid(grow(hall, 0.02), 0.22, "concrete", up=False)
-    p.walls(grow(hall, 0.02), 0.22, 0.275, "plain")
-    p.lid(grow(hall, 0.02), 0.275, "copper")
-    if L < 2:
-        p.hip(-0.70, -0.54, -0.32, -0.28, 0.275, 0.32, 0.03, "glass")
-    p.pool(0.18, -0.46, 0.16)
-    if L < 2:  # abstract sculpture
-        p.beam((0.14, -0.46, 0.03), (0.22, -0.44, 0.24), 0.022, "copper")
-        p.beam((0.22, -0.48, 0.03), (0.13, -0.45, 0.18), 0.022, "copper")
-    p.lawn(0.46, -0.82, 0.82, -0.22)
-    for x, y in ((0.55, -0.72), (0.72, -0.62), (0.56, -0.48), (0.73, -0.36), (-0.66, -0.77), (-0.46, -0.77), (-0.26, -0.77)):
-        p.tree(x, y, 0.055, 0.03 if x > 0.4 else 0.012)
-    return [p.finish("bank%d" % level)]
-
-
-def ministry(sheet, level):
-    p = Town(sheet, level)
-    L = level
-    p.slab(-0.45, -0.45, 0.45, 0.45, 0.012, "paving")
-    wing = 0.055 + 3 * 0.088
-    for side in (-1, 1):
-        a, b = sorted((side * 0.16, side * 0.34))
-        p.block(rect(a, -0.12, b, 0.16), 3, 0.088, "stone", base="plain", low=0.055, seed=side)
-        a, b = sorted((side * 0.30, side * 0.43))  # end pavilions reach forward and back
-        z = p.block(rect(a, -0.22, b, 0.38), 3, 0.093, "stone", base="plain", low=0.06, seed=2 + side)
-        p.hip(a + 0.02, -0.20, b - 0.02, 0.36, z, z + 0.055, 0.03, "copper")
-    if L < 2:
-        p.block(rect(-0.30, 0.28, 0.30, 0.38), 2, 0.088, "stone", base="plain", low=0.055)
-    # Centre: tall pilasters before dark glass, a heavy attic above.
-    p.box(-0.175, -0.20, 0.175, 0.20, -0.12, 0.07, "plain")
-    p.walls(rect(-0.165, -0.19, 0.165, 0.19), 0.07, 0.37, "glass", 3)
-    if L < 2:
-        p.ring(rect(-0.175, -0.20, 0.175, 0.20), rect(-0.165, -0.19, 0.165, 0.19), 0.07, "plain")
-        p.fins((-0.153, -0.19), (0.153, -0.19), 0.07, 0.372, 7, 0.045, 0.024, "concrete", ends=True)
-        p.fins((0.153, 0.19), (-0.153, 0.19), 0.07, 0.372, 7, 0.02, 0.024, "concrete", ends=True)
-        for x in (-0.165, 0.165):
-            a, b = ((x, 0.19), (x, -0.19)) if x < 0 else ((x, -0.19), (x, 0.19))
-            p.fins(a, b, 0.07, 0.372, 7, 0.01, 0.024, "concrete")
-    attic = rect(-0.185, -0.245, 0.185, 0.215)
-    if L < 2:
-        p.lid(attic, 0.37, "concrete", up=False)
-    p.walls(attic, 0.37, 0.425, "plain")
-    p.top(attic, 0.425, 0.01, 0.022)
-    p.box(-0.13, -0.14, 0.13, 0.14, 0.43, 0.475, "plain", "roof")
-    p.hip(-0.12, -0.13, 0.12, 0.13, 0.475, 0.525, 0.06, "copper")
-    # Steps up to the doors.
-    for k in range(3 if L == 0 else 1):
-        d = 0.03 * k
-        p.box(-0.15 + d / 3, -0.32 + d, 0.15 - d / 3, -0.20, -0.12 if k == 0 else 0.0, 0.028 + 0.016 * k, "concrete", "concrete")
-    p.cylinder(0, 0, 0.525, 0.74, 0.006, 0.004, 4 if L < 2 else 3, "metal", 0.05)
-    flag = [(0.004, 0, 0.655), (0.105, 0.012, 0.648), (0.105, 0.012, 0.718), (0.004, 0, 0.725)]
-    p.quad(flag, "water", 0.1)
-    back = [(x, y + 0.002, z) for x, y, z in flag]  # apart from the front, or the exporter merges them
-    p.quad([back[1], back[0], back[3], back[2]], "water", 0.1)
-    for side in (-1, 1):
-        a, b = sorted((side * 0.185, side * 0.42))
-        p.lawn(a, -0.42, b, -0.26)
-        p.tree(side * 0.25, -0.34, 0.036, 0.03)
-        p.tree(side * 0.36, -0.34, 0.036, 0.03)
-    return [p.finish("ministry%d" % level)]
-
-
 def mast(p, x, y, high, r=0.075):
     """Three-legged lattice mast."""
     L = p.level
@@ -611,54 +421,6 @@ def mast(p, x, y, high, r=0.075):
     p.beam((x, y, high * 0.86), (x, y, high), 0.010, "mast", 0.1)
 
 
-def campus(sheet, level):
-    p = Town(sheet, level)
-    L = level
-    p.slab(-0.90, -0.90, 0.90, 0.90, 0.012, "paving")
-    # Long teaching block, glass stairs at one end.
-    z = p.block(rect(-0.40, 0.46, 0.84, 0.72), 5, 0.1, "ribbon", low=0.1)
-    p.box(-0.50, 0.50, -0.40, 0.68, -0.12, 0.72, "curtain", "roof", storeys=7)
-    if L < 2:
-        p.box(0.10, 0.52, 0.50, 0.66, z, z + 0.075, "metal", "roof")
-        p.fins((-0.40, 0.46), (0.84, 0.46), 0.1, z, 10, 0.012, 0.014, "concrete", ends=True)
-        p.fins((0.84, 0.72), (-0.40, 0.72), 0.1, z, 10, 0.012, 0.014, "concrete", ends=True)
-    # Laboratories in brick around a court.
-    offices(p, 0.52, -0.30, 0.84, 0.36, 3, "brick", copper=False)
-    p.block(rect(0.10, 0.12, 0.52, 0.34), 1, 0.095, "brick", low=0.095, seed=2)
-    # Lecture hall: a fan that rises towards the back, stone sides and a copper roof.
-    front, back = 0.13, 0.36
-    fan = [(-0.26, -0.44), (0.14, -0.44), (0.28, 0.00), (-0.40, 0.00)]
-    heights = (front, front, back, back)
-    for i in range(4):
-        j = (i + 1) % 4
-        a, b = fan[i], fan[j]
-        p.quad([(*a, -0.12), (*b, -0.12), (*b, heights[j]), (*a, heights[i])], "shop" if i == 0 else "plain", 0.5, rows=(0, 1))
-    roof = [(*q, h) for q, h in zip(grow(fan, 0.025), heights)]
-    p.face([(a, b, h + 0.02) for a, b, h in roof], [sheet.uv("copper", a, 1 - (b + 0.47) * 2) for a, b, h in roof])
-    if L < 2:
-        p.quad([roof[i] for i in (1, 0, 3, 2)], "concrete", 0.6)
-        for i in range(4):
-            a, b = roof[i], roof[(i + 1) % 4]
-            p.quad([a, b, (b[0], b[1], b[2] + 0.02), (a[0], a[1], a[2] + 0.02)], "concrete", 0.5)
-        for k in (0.25, 0.5, 0.75):  # ribs of the side walls
-            for (ax, ay), (bx, by), sign in ((fan[1], fan[2], 1), (fan[0], fan[3], -1)):
-                x, y = ax + (bx - ax) * k, ay + (by - ay) * k
-                h = front + (back - front) * k
-                p.box(x - 0.013 + sign * 0.013, y - 0.012, x + 0.013 + sign * 0.013, y + 0.012, -0.12, h, "concrete")
-    # Broadcasting studio with an observatory dome, and its mast.
-    p.block(rect(-0.84, 0.02, -0.52, 0.38), 1, 0.1, "stone", low=0.1, seed=1)
-    p.cylinder(-0.68, 0.21, 0.2, 0.28, 0.115, 0.115, (12, 8, 6)[L], "plain", 0.7)
-    p.dome(-0.68, 0.21, 0.28, 0.115, "copper")
-    mast(p, -0.72, 0.66, 1.15)
-    p.lawn(-0.84, -0.84, -0.46, -0.10)
-    p.lawn(-0.36, -0.84, 0.30, -0.54)
-    p.lawn(0.42, -0.84, 0.84, -0.40)
-    for x, y in ((-0.74, -0.74), (-0.56, -0.60), (-0.74, -0.42), (-0.57, -0.24), (-0.22, -0.70), (0.16, -0.70),
-                 (0.52, -0.74), (0.74, -0.74), (0.74, -0.52)):
-        p.tree(x, y, 0.058, 0.03)
-    return [p.finish("campus%d" % level)]
-
-
 MINISTRY_SCALE = 1.8
 
 
@@ -671,18 +433,20 @@ def main():
     sheet.save(out, TEXTURE)
     beacon = {"locators": {"locator": (0, 0, 3.55)}, "attach": {"locator": "vfx_entity_skyscraper_light"}}
     models = {
-        "cwp_centre_01": (centre, 1.4, {}),
-        "cwp_centre_tower_01": (skyscraper, 1.4, beacon),
-        "cwp_office_slab_01": (bank, 1.4, {}),
-        "cwp_office_government_01": (ministry, 1.2, {}),
-        "cwp_office_campus_01": (campus, 1.4, {}),
+        "cwp_centre_01": (kit.model("centre"), 1.4, {}),
+        "cwp_centre_tower_01": (kit.model("centre_tower"), 1.4, beacon),
+        "cwp_office_slab_01": (kit.model("office_slab"), 1.4, {}),
+        "cwp_office_government_01": (kit.model("office_government"), 1.2, {}),
+        "cwp_office_campus_01": (kit.model("office_campus"), 1.4, {}),
     }
     usual = kit.BUILDING
     for name, (build, world, more) in models.items():
+        if not kit.wanted(name):
+            continue
         # Like vanilla's, a city centre is never wholly dark at night.
         kit.BUILDING = usual.replace(' "EMISSIVE_NIGHT_RANDOM"', '') if "centre" in name else usual
         lods = [build(sheet, i) for i in range(3)]
-        if build is ministry:  # drawn on one cell, shown on two like vanilla's
+        if "government" in name:  # drawn on one cell, shown on two like vanilla's
             for obj in lods[0] + lods[1] + lods[2]:
                 obj.data.transform(Matrix.Scale(MINISTRY_SCALE, 4))
                 kit.split_ground(obj.data, lift=0)

@@ -350,43 +350,6 @@ def freighter(p, level, x, y, turn=0):
 
 # The four models. Each returns (fixed objects, floating objects).
 
-def docks(sheet, level):
-    p, q = Part(sheet), Part(sheet)
-    long, x0, x1 = 2.30, -0.45, 0.27
-    pier(p, level, x0, -long, x1, 0)
-    z = QUAY + 0.002
-    if level < 2:
-        p.flat(0.115, -long + 0.05, 0.205, 0, z, "rail")
-        p.flat(-0.45 + 0.012, -long + 0.05, -0.45 + 0.062, 0, z, "rail")
-    for k, (a, b) in enumerate(((-1.03, -0.20), (-2.05, -1.22))):  # transit sheds
-        p.gable(-0.375, a, -0.045, b, QUAY, QUAY + 0.135, QUAY + 0.195, "shed", "roof")
-        if level < 2:
-            p.box(-0.235, a + 0.06, -0.185, b - 0.06, QUAY + 0.17, QUAY + 0.222, "house", "roof")  # ridge monitor
-        if level == 0:
-            p.box(-0.045, a + 0.03, -0.012, b - 0.03, QUAY, QUAY + 0.022, "quay", "deck")  # loading bank
-            for i in range(3):
-                p.cylinder(-0.29, a + 0.17 + i * 0.25, QUAY + 0.15, QUAY + 0.205, 0.013, 0.013, 5, "steel", 1, cap="dark")
-    cranes = ((-0.42, 68, "ochre", 50), (-1.12, 100, "green", 57), (-1.80, 128, "ochre", 46))
-    for y, turn, colour, rise in cranes:
-        portal_crane(p, level, 0.16, y, turn, colour, rise)
-    p.box(-0.37, -0.15, -0.16, -0.03, QUAY, QUAY + 0.15, "house", "steel")  # harbour office
-    if level < 2:
-        for y, strip in ((-0.72, "box_red"), (-0.88, "box_red"), (-1.42, "box_grey"), (-1.58, "box_red"), (-2.02, "box_green")):
-            goods_wagon(p, 0.16, y, strip)
-        for y in (-0.10, -1.125, -2.16):
-            lamp_mast(p, level, -0.02, y)
-    piles = ((-0.10, -2.19, 0.10, 0.07), (-0.24, -2.20, 0.11, 0.10), (-0.33, -2.16, 0.07, 0.05), (-0.22, -1.125, 0.10, 0.06), (-0.32, -1.12, 0.07, 0.09))
-    for i, (x, y, size, high) in enumerate(piles[:5 if level < 2 else 1]):
-        p.box(x - size / 2, y - size / 2.4, x + size / 2, y + size / 2.4, QUAY, QUAY + high, "crate", offset=i * 0.19)
-    if level == 0:
-        for i in range(7):
-            p.box(0.012 + (i % 2) * 0.022, -0.55 - i * 0.21, 0.044 + (i % 2) * 0.022, -0.50 - i * 0.21, QUAY, QUAY + 0.03 + 0.012 * (i % 3), "crate", offset=i * 0.13)
-        lorry(p, level, -0.02, -1.20, 12, "box_ochre")
-        lorry(p, level, -0.10, -0.12, 85, "box_green")
-    freighter(q, level, 0.385, -1.50)
-    return p, q
-
-
 def ship_crane(p, level, x, y, colour):
     """Ship-to-shore gantry crane with an A-frame; the boom reaches out over +x."""
     p.at(x, y)
@@ -447,88 +410,6 @@ def yard_crane(p, level, x, y, wide, colour):
     p.at()
 
 
-def container(sheet, level):
-    p, q = Part(sheet), Part(sheet)
-    long, x0, x1 = 2.40, -0.50, 0.27
-    pier(p, level, x0, -long, x1, 0)
-    z = QUAY + 0.002
-    if level < 2:
-        p.flat(0.225, -long + 0.03, 0.262, 0, z, "rail")
-        p.flat(0.005, -long + 0.03, 0.042, 0, z, "rail")
-    ship_crane(p, level, 0.125, -1.03, "ochre")
-    ship_crane(p, level, 0.125, -1.74, "ochre")
-    # Two yards of stacks, boxes 0.21 x 0.056 x 0.056, one height per slot
-    rng = np.random.default_rng(1970)
-    w, h, step, depth = 0.056, 0.056, 0.062, 0.21
-    xs = [-0.455 + step * i for i in range(7)]
-    rows = [-0.40 - 0.235 * i for i in range(8)]
-    for r, y in enumerate(rows):
-        tiers = np.clip(rng.integers(1, 5, 7) - (r in (0, 7)), 0, 4)
-        tiers[3] = 0  # lane between the yards
-        kinds = rng.integers(0, 5, (7, 4))
-        if level == 0:
-            for i, x in enumerate(xs):
-                t = 0
-                while t < tiers[i]:
-                    run = 2 if t + 2 <= tiers[i] and kinds[i][t] == 1 else 1
-                    for e in range(run):
-                        zz = QUAY + (t + e) * h
-                        last = t + e == tiers[i] - 1
-                        if last:
-                            p.box(x, y - depth / 2, x + w, y + depth / 2, zz, zz + h, BOXES[kinds[i][t]], offset=0.1 * i)
-                        else:  # no lid under another box
-                            for a, b in (((x, y - depth / 2), (x + w, y - depth / 2)), ((x + w, y - depth / 2), (x + w, y + depth / 2)),
-                                         ((x + w, y + depth / 2), (x, y + depth / 2)), ((x, y + depth / 2), (x, y - depth / 2))):
-                                p.wall_of(a, b, zz, zz + h, BOXES[kinds[i][t]], 0.1 * i)
-                    t += run
-        elif level == 1:
-            for i, j in ((0, 1), (2, 2), (4, 4), (5, 6)):
-                if max(tiers[i], tiers[j]):
-                    p.box(xs[i], y - depth / 2, xs[j] + w, y + depth / 2, QUAY, QUAY + max(tiers[i], tiers[j]) * h, BOXES[kinds[i][0]])
-        else:
-            for part in (range(0, 3), range(4, 7)):
-                high = np.mean([tiers[i] for i in part])
-                if r in (0, 3, 6) and high:
-                    other = min(r + 2, 7)
-                    p.box(xs[part[0]], rows[other] - depth / 2, xs[part[-1]] + w, y + depth / 2, QUAY, QUAY + max(high, 1.5) * h,
-                          BOXES[(r // 3 + part[0]) % 5], BOXES[(r // 3 + part[0] + 2) % 5])
-    if level < 2:
-        yard_crane(p, level, -0.364, -0.99, 0.215, "steel")
-        yard_crane(p, level, -0.116, -1.69, 0.215, "steel")
-    p.box(-0.47, -0.22, -0.20, -0.05, QUAY, QUAY + 0.13, "render", "steel")  # gate office
-    if level < 2:
-        p.box(-0.14, -0.20, 0.02, -0.15, QUAY + 0.075, QUAY + 0.09, "steel")  # canopy over the gate
-        for x in (-0.13, 0.01):
-            p.bar((x, -0.175, QUAY), (x, -0.175, QUAY + 0.075), 0.01, "steel")
-    for x, y in ((-0.485, -0.27), (0.02, -2.34), (-0.485, -2.34), (0.10, -0.08))[:4 if level == 0 else 2]:
-        lamp_mast(p, level, x, y, 0.50, 0.035)
-    lorry(p, level, 0.12, -1.26, 5, "box_blue")
-    lorry(p, level, -0.06, -0.26, 2, "box_red")
-    lorry(p, level, 0.13, -0.40, 176, "box_green")
-
-    # Cellular ship alongside
-    q.at(0.405, -1.28)
-    q.hull(1.50, 0.215, -0.10, 0.105, "hull", "steel", SHIP if level < 2 else SHIP_FAR, 0.04)
-    q.box(-0.085, 0.44, 0.085, 0.56, 0.10, 0.29, "house", "steel")
-    if level < 2:
-        q.box(-0.102, 0.432, 0.102, 0.485, 0.275, 0.318, "house", "steel")
-        q.box(-0.025, 0.575, 0.025, 0.625, 0.10, 0.30, "ochre", "dark")
-        q.bar((0, 0.50, 0.29), (0, 0.50, 0.38), 0.010, "steel")
-    bays = 5
-    for b in range(bays):
-        y = 0.31 - b * 0.18
-        if level == 0:
-            for i in range(3):
-                high = 1 + int(rng.integers(0, 3)) - (b == 2)
-                if high > 0:
-                    q.box(-0.093 + i * 0.063, y - 0.082, -0.033 + i * 0.063, y + 0.082, 0.10, 0.10 + high * 0.05, BOXES[int(rng.integers(0, 5))], offset=0.2 * i)
-        elif level == 1:
-            q.box(-0.093, y - 0.082, 0.093, y + 0.082, 0.10, 0.10 + 0.05 * (1 + b % 2), BOXES[(b * 2) % 5])
-        elif b in (0, 3):
-            q.box(-0.093, y - 0.25, 0.093, y + 0.08, 0.10, 0.18, BOXES[(b * 2) % 5])
-    return p, q
-
-
 def hammerhead(p, level, x, y, turn, high=0.60):
     """Tower crane with a long level jib; jib to local -y."""
     p.at(x, y, 0, turn)
@@ -554,107 +435,6 @@ def hammerhead(p, level, x, y, turn, high=0.60):
         p.bar((0, -0.34, z - 0.02), (0, -0.34, z - 0.19), 0.006, "dark")
         p.box(-0.05, -0.37, 0.05, -0.31, z - 0.205, z - 0.19, "plates")
     p.at()
-
-
-def shipyard(sheet, level):
-    p, q = Part(sheet), Part(sheet)
-    long, x, slip, head = 2.05, 0.50, 0.185, -0.50
-    # Two arms and the ground behind them, with the slip running down into the sea
-    for a, b, c, d, gap in ((-x, -long, -slip, head, "b"), (slip, -long, x, head, "b"), (-x, head, x, 0, "f")):
-        if level < 2:
-            p.box(a, b, c, d, -0.03, QUAY, "quay", "deck", open_sides=gap)
-            for key, m, n in (("f", (a, b), (c, b)), ("r", (c, b), (c, d)), ("b", (c, d), (a, d)), ("l", (a, d), (a, b))):
-                if key != gap:
-                    p.wall_of(m, n, DEEP, -0.03, "deck")
-        else:
-            p.box(a, b, c, d, DEEP, QUAY, "quay", "deck", open_sides=gap)
-    low = -0.16
-    p.panel([(slip, -long, low), (slip, head, QUAY), (-slip, head, QUAY), (-slip, -long, low)], "deck")
-    p.wall_of((-slip, -long), (slip, -long), DEEP, low, "deck")
-
-    def ground(y):
-        return QUAY + (low - QUAY) * (y - head) / (-long - head)
-
-    # The ship on the slip, stern first to the sea: plated aft, open frames towards the bow
-    y0, y1 = -1.80, -0.60  # sea end, land end
-    wide = 0.125
-    form = [(-1.80, 0.55), (-1.70, 0.90), (-1.50, 1.0), (-1.02, 1.0), (-0.80, 0.72), (-0.62, 0.10)]
-    if level == 2:
-        form = [form[0], form[2], form[3], form[5]]
-    top = lambda y: ground(y) + 0.285 + 0.02 * max(0, (y + 1.0) / 0.4)
-    keel = lambda y: ground(y) + 0.025
-    for (ya, wa), (yb, wb) in zip(form, form[1:]):
-        wa, wb = wa * wide, wb * wide
-        done = 1.0 if yb <= -1.0 else 0.62
-        ha, hb = keel(ya) + (top(ya) - keel(ya)) * done, keel(yb) + (top(yb) - keel(yb)) * done
-        ring_r = [(wa * 0.75, ya, keel(ya)), (wb * 0.75, yb, keel(yb)), (wb, yb, hb), (wa, ya, ha)]
-        ring_l = [(-wb * 0.75, yb, keel(yb)), (-wa * 0.75, ya, keel(ya)), (-wa, ya, ha), (-wb, yb, hb)]
-        p.panel(ring_r, "plates", offset=ya)
-        p.panel(ring_l, "plates", offset=-ya)
-        p.panel([(wa, ya, ha - 0.006), (wb, yb, hb - 0.006), (-wb, yb, hb - 0.006), (-wa, ya, ha - 0.006)], "steel" if done == 1 else "dark")
-    a, w = form[0]
-    w *= wide
-    p.panel([(-w * 0.75, a, keel(a)), (w * 0.75, a, keel(a)), (w, a, top(a)), (-w, a, top(a))], "plates")
-    # the step where the finished deck ends
-    y = -1.02
-    done = keel(y) + (top(y) - keel(y)) * 0.62
-    p.panel([(wide, y, done - 0.01), (-wide, y, done - 0.01), (-wide, y, top(y)), (wide, y, top(y))], "dark")
-    p.box(-0.085, -1.66, 0.085, -1.40, top(-1.53) - 0.03, top(-1.53) + 0.075, "plates", "steel")  # deckhouse
-    if level < 2:
-        for y in (-1.30, -1.13):  # open hatches
-            p.box(-0.06, y - 0.05, 0.06, y + 0.05, top(y) - 0.02, top(y) + 0.012, "box_red", "dark")
-    if level < 2:
-        ribs = 7 if level == 0 else 4
-        for k in range(ribs):
-            y = -0.96 + 0.30 * k / (ribs - 1)
-            f = np.interp(y, [f[0] for f in form], [f[1] for f in form]) * wide
-            lowest = keel(y) + (top(y) - keel(y)) * 0.5
-            for side in (-1, 1):
-                p.bar((side * f * 0.97, y, lowest), (side * f, y, top(y) + 0.01), 0.011, "box_red")
-            if k % 2 == 0:
-                p.bar((-f, y, top(y)), (f, y, top(y)), 0.010, "box_red")
-        # staging along both sides
-        count = 6 if level == 0 else 4
-        for side in (-1, 1):
-            for k in range(count):
-                y = -1.72 + 0.98 * k / (count - 1)
-                p.bar((side * 0.158, y, ground(y)), (side * 0.158, y, top(y) + 0.02), 0.010, "timber")
-            for lift in (0.10, 0.20) if level == 0 else (0.16,):
-                ya, yb = -1.75, -0.72
-                p.bar((side * 0.152, ya, ground(ya) + lift), (side * 0.152, yb, ground(yb) + lift), 0.034, "timber", 0.007)
-    if level == 0:
-        for k in range(8):  # keel blocks
-            y = -1.74 + k * 0.15
-            p.box(-0.10, y - 0.012, 0.10, y + 0.012, ground(y) - 0.01, ground(y) + 0.03, "timber")
-    # Plating shed at the head of the slip, workshop on one arm
-    p.gable(-0.46, -0.43, -0.02, -0.03, QUAY, QUAY + 0.20, QUAY + 0.27, "shed", "roof_grey")
-    p.gable(0.02, -0.43, 0.46, -0.03, QUAY, QUAY + 0.20, QUAY + 0.27, "shed", "roof_grey")
-    p.gable(0.29, -1.36, 0.47, -0.60, QUAY, QUAY + 0.12, QUAY + 0.165, "render", "roof")
-    if level < 2:
-        for x0 in (-0.265, 0.215):
-            p.box(x0, -0.40, x0 + 0.05, -0.06, QUAY + 0.245, QUAY + 0.297, "house", "roof_grey")
-        for x0 in (-0.30, 0.18):  # tall doors facing the slip
-            p.wall_of((x0, -0.433), (x0 + 0.12, -0.433), QUAY, QUAY + 0.155, "box_ochre")
-    hammerhead(p, level, -0.335, -1.12, 70)
-    hammerhead(p, level, 0.335, -1.72, -52, 0.52)
-    if level < 2:
-        p.flat(-0.262, -long + 0.04, -0.212, -0.52, QUAY + 0.002, "rail")
-        stacks = ((-0.41, -0.66, 0.10, 0.17, 0.022, "plates"), (-0.41, -0.86, 0.10, 0.15, 0.035, "box_grey"), (-0.40, -1.42, 0.12, 0.20, 0.028, "plates"),
-                  (-0.41, -1.68, 0.09, 0.15, 0.020, "box_grey"), (0.42, -1.48, 0.09, 0.15, 0.03, "timber"), (0.255, -0.85, 0.05, 0.16, 0.02, "plates"))
-        for x0, y, a, b, c, strip in stacks:
-            p.box(x0 - a / 2, y - b / 2, x0 + a / 2, y + b / 2, QUAY, QUAY + c, strip)
-        p.box(-0.45, -1.98, -0.30, -1.84, QUAY, QUAY + 0.09, "render", "steel")
-        p.box(-0.47, -1.30, -0.39, -1.00, QUAY, QUAY + 0.04, "plates")  # hull section waiting
-    if level == 0:
-        lorry(p, level, 0.25, -1.30, 4, "box_green")
-        goods_wagon(p, -0.237, -0.72, "box_grey")
-        goods_wagon(p, -0.237, -1.52, "box_red")
-        p.cylinder(0.40, -0.52, QUAY, QUAY + 0.34, 0.020, 0.014, 7, "roof", 1, cap="dark")
-    elif level == 1:
-        p.cylinder(0.40, -0.52, QUAY, QUAY + 0.34, 0.020, 0.014, 5, "roof", 1)
-    for x0, y in ((-0.20, -0.47), (0.21, -1.42), (-0.205, -1.95)):
-        lamp_mast(p, level, x0, y, 0.30, 0.035)
-    return p, None
 
 
 def trawler(p, level, x, y, turn, body, long=0.40):
@@ -692,54 +472,6 @@ def net_rack(p, level, x, y, long, strip):
         p.panel(ring if side > 0 else [ring[1], ring[0], ring[3], ring[2]], strip)
 
 
-def fishing(sheet, level):
-    p, q = Part(sheet), Part(sheet)
-    x, bend, long = 0.50, -0.80, 2.05
-    pier(p, level, -x, bend, x, 0)
-    pier(p, level, -0.13, -long + 0.13, 0.13, bend)
-    pier(p, level, -0.36, -long, 0.36, -long + 0.13)
-    # Cold store with ice tower, open market hall, smokehouse
-    p.box(-0.46, -0.44, 0.02, -0.06, QUAY, QUAY + 0.21, "render", "steel")
-    p.box(-0.17, -0.34, -0.01, -0.12, QUAY + 0.21, QUAY + 0.34, "render", "steel")
-    if level < 2:
-        p.box(-0.47, -0.45, 0.03, -0.44, QUAY + 0.105, QUAY + 0.118, "steel")  # canopy over the bank
-        p.box(-0.46, -0.50, 0.02, -0.44, QUAY, QUAY + 0.022, "quay", "deck")
-        for k in (-0.40, -0.31):
-            p.box(k, -0.30, k + 0.06, -0.20, QUAY + 0.21, QUAY + 0.245, "box_grey", "dark")
-    p.gable(0.09, -0.70, 0.36, -0.10, QUAY, QUAY + 0.12, QUAY + 0.175, "shed", "roof")
-    if level < 2:
-        p.box(0.20, -0.62, 0.25, -0.18, QUAY + 0.155, QUAY + 0.200, "house", "roof")
-        p.box(0.41, -0.24, 0.48, -0.12, QUAY, QUAY + 0.10, "roof", "steel")
-        p.cylinder(0.445, -0.18, QUAY + 0.10, QUAY + 0.24, 0.016, 0.013, 6 if level == 0 else 4, "roof", 1, cap="dark")
-    # Net racks on the quay and along the pier
-    racks = ((-0.41, -0.63, 0.24, "box_blue"), (-0.30, -0.63, 0.24, "box_green"), (-0.19, -0.63, 0.24, "box_red"), (0.0, -1.22, 0.30, "box_green"), (0.0, -1.64, 0.26, "box_blue"))
-    for i, rack in enumerate(racks):
-        if level < 2:
-            net_rack(p, level, *rack)
-        elif i in (0, 1, 3, 4):
-            a, y, size, strip = rack
-            p.panel([(a + 0.03, y - size / 2, QUAY), (a + 0.03, y + size / 2, QUAY), (a, y + size / 2, QUAY + 0.11), (a, y - size / 2, QUAY + 0.11)], strip)
-            p.panel([(a - 0.03, y + size / 2, QUAY), (a - 0.03, y - size / 2, QUAY), (a, y - size / 2, QUAY + 0.11), (a, y + size / 2, QUAY + 0.11)], strip)
-    # Landing crane and stacks of fish boxes
-    p.at(0.08, -0.92)
-    p.bar((0, 0, QUAY), (0, 0, QUAY + 0.27), 0.022 if level < 2 else 0.03, "ochre")
-    p.bar((0, 0, QUAY + 0.13), (0.17, 0.02, QUAY + 0.33), 0.016 if level < 2 else 0.024, "ochre")
-    if level < 2:
-        p.bar((0, 0, QUAY + 0.27), (0.17, 0.02, QUAY + 0.33), 0.006, "dark")
-    p.at()
-    if level < 2:
-        for i, (a, y, c) in enumerate(((-0.07, -0.94, 0.05), (-0.075, -1.02, 0.035), (0.42, -0.42, 0.06), (0.43, -0.52, 0.04), (0.42, -0.62, 0.05), (-0.08, -1.90, 0.045), (0.22, -1.98, 0.05), (-0.24, -1.98, 0.035), (-0.02, -0.56, 0.045), (0.03, -0.64, 0.03))):
-            p.box(a - 0.03, y - 0.027, a + 0.03, y + 0.027, QUAY, QUAY + c, "crate", offset=0.17 * i)
-    lorry(p, level, -0.05, -0.75, 92, "box_grey")
-    for a, y in ((0.105, -1.02), (-0.105, -1.44), (0.33, -1.94), (-0.33, -1.94), (-0.47, -0.76)):
-        lamp_mast(p, level, a, y, 0.26, 0.022)
-    boats = ((0.215, -1.17, 3, "hull_blue", 0.40), (0.22, -1.63, -2, "hull", 0.42), (-0.215, -1.10, 176, "hull_red", 0.38), (-0.22, -1.60, 2, "hull_blue", 0.44), (0.36, -1.20, -4, "hull_red", 0.38))
-    for i, (a, y, turn, body, size) in enumerate(boats):
-        if level < 2 or i < 4:
-            trawler(q, level, a, y, turn, body, size)
-    return p, q
-
-
 FIXED = kit.BUILDING.replace('"PDX_MESH_SNAP_VERTICES_TO_TERRAIN" ', "")  # vanilla's port pieces do not follow the terrain
 FLOATING = FIXED.replace("{ ", '{ "SNAP_TO_WATER" ')
 
@@ -770,9 +502,9 @@ def main():
     kit.start()
     sheet = paint()
     sheet.save(out, TEXTURE)
-    models = {"docks": docks, "container": container, "shipyard": shipyard, "fishing": fishing}
-    for name, build in models.items():
-        publish(out, "cwp_port_%s_01" % name, [build(sheet, level) for level in range(3)])
+    for name in ("docks", "container", "shipyard", "fishing"):
+        if kit.wanted("cwp_port_%s_01" % name):
+            publish(out, "cwp_port_%s_01" % name, [kit.model("port_" + name)(sheet, level) for level in range(3)])
 
 
 if __name__ == "__main__":

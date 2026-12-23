@@ -17,6 +17,7 @@ import bpy
 import numpy as np
 
 import dds
+import kit
 import pdxblender
 
 NAME = "cwp_airliner_jet_01"
@@ -138,23 +139,6 @@ def wing_stations(count):
     full = [(0.02, -0.39, -0.078, 0.68, 0.085), (0.50, -0.05, -0.035, 0.40, 0.050),
             (0.95, 0.27, 0.010, 0.27, 0.032), (1.42, 0.60, 0.060, 0.15, 0.016)]
     return full if count == 4 else [full[0], full[1], full[3]]
-
-
-def aircraft(level):
-    """All parts of one level of detail."""
-    sides = (16, 10, 6)[level]
-    foil = FOIL if level == 0 else FOIL_FAR
-    hull = HULL if level == 0 else [HULL[i] for i in ((0, 2, 4, 6, 7, 9, 11, 12) if level == 1 else (0, 3, 6, 7, 10, 12))]
-    parts = [tube("hull%d" % level, [(s * LENGTH, r, z) for s, r, z in hull], sides, R_HULL, start=-LENGTH / 2)]
-    fin = [(0.08, 0.90, 0, 0.50, 0.050), (0.56, 1.29, 0, 0.21, 0.022)]
-    parts.append(surface("fin%d" % level, fin, foil, R_FIN, R_FIN, upright=True))
-    for side in (-1, 1):
-        parts.append(surface("wing%d_%d" % (level, side), wing_stations(4 if level == 0 else 3), foil, R_WING_TOP, R_WING_LOW, side))
-        tail = [(0.02, 1.10, 0.055, 0.30, 0.030), (0.52, 1.42, 0.095, 0.13, 0.014)]
-        parts.append(surface("tail%d_%d" % (level, side), tail, foil, R_TAIL, R_TAIL, side))
-        for out, lead, height in ((0.46, -0.08, -0.140), (0.90, 0.235, -0.100)):
-            pod(parts, level, side * out, lead, height)
-    return parts
 
 
 def pod(parts, level, x, lead, z):
@@ -336,4 +320,4 @@ def produce(name, build, script):
 
 
 if __name__ == "__main__":
-    produce(NAME, aircraft, "airliner_jet.py")
+    produce(NAME, kit.model("airliner_jet"), "airliner_jet.py")
