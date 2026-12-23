@@ -22,3 +22,29 @@ A country short of authority drops it in `cwp_ai_withdraw_one_decree`.
 
 - **Pass:** world population in 1990 within 2% of the baseline, India and Nationalist China no higher than the baseline +1%; at least a few poor countries with a health system run the decree in 1960-80; no more countries with negative authority than in the baseline.
 - **Launch check:** the decree shows in the decree list of a peasant state (an Indonesian or Egyptian state after passing a health law), is greyed out with a readable reason in a country without a health system, and its icon and text fit. No error lines from `cwp_decrees.txt` or the new weight.
+
+## 2. Disease outbreaks
+
+`disease_outbreak` in `common/harvest_condition_types/00_harvest_condition_types.txt`. Vanilla's version is a crop blight that kills nobody, with extra rules for the 1840s, Ireland and Krakatoa. Those are gone, and the outbreak is now an epidemic.
+
+- **Deaths:** +5% per point of intensity, so +15% to +35% (intensity 3 to 7), the same step as earthquakes. `medical_science` still cuts every effect by a fifth. Emergency Relief (-40% deaths) can be enacted in a state with an outbreak, as before.
+- **Chance:** the base is unchanged (0.0008 a check) and multiplies by:
+
+| Cause | x |
+|---|---|
+| No health system | 1.5 |
+| Health system at level 1 or 2 | 1 |
+| Health system at level 3 or more | 0.6 |
+| `mass_vaccination` researched | 0.5 |
+| Average living standard under 15 / 15 to 25 / 25 and over | 1.5 / 1 / 0.6 |
+
+The worst case is 2.25 times the base, the best 0.18. In a state region split between countries the worst-served part counts. An outbreak also spreads to neighbouring regions, however healthy they are.
+
+**Size (estimate).** An outbreak lasts 36 to 96 weeks. At intensity 5, in a state with 20 deaths per 1,000 a year, it costs about 5 lives per 1,000. If the game checks each region once in three months and an outbreak reaches about five regions, a region is ill about 2% of the time at the base chance, which adds about 0.5% to world deaths, and about 1% in the poorest countries. The draft counted the length in days and expected a tenth of this toll; if an outbreak proves too deadly, lower the 0.05 first.
+
+The farm event that follows an outbreak (`natural_disaster_events.5`) spoke of a blight; its text now speaks of sick farmhands (`localization/english/replace/cwp_health_l_english.yml`).
+
+- **Pass:** world population in 1990 within 2% of the baseline for both parts of this page together; outbreaks clearly rarer in Western Europe than in South Asia after 1960; no state loses more than 2% of its people to one outbreak.
+- **Launch check:** `start_harvest_condition_with_params = { type = disease_outbreak intensity = 5 duration = 60 }` on one state region by console: the state's mortality tooltip shows about +20 to 25%, the harvest-condition tooltip shows the new text without overflow, and there are no error lines from the chance block (it runs in state region scope and reads owners through `any_scope_state`). After a year of observing, some outbreaks exist.
+
+**Left in a shared file.** `common/on_actions/00_code_on_actions.txt` still sets `hungry_forties_var` when 15 European states have an outbreak (block "Potato Famine" in the monthly global pulse) and marks regions with `had_disease_outbreak_recently`. Nothing outside that file uses either any more, so both blocks can go.
