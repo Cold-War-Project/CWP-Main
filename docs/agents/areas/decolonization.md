@@ -195,3 +195,14 @@ Effects in `common/scripted_effects/cwp_decolonization_stance_effects.txt` (`cwp
 - **Once per occurrence**: promise self-government (`cwp_woc_promise_made` on the metropole, never cleared) and appeal to the superpowers (`cwp_woc_appealed` on the colony); Cabinet Mission, Restore Order, Quit India and unity talks (`cwp_india_<x>_done` on the India JE; their 12/6-month bar drivers are unchanged); Indonesian talks (`cwp_indonesia_talks` on NET, no duration, removed by the JE pulse when the war ends); police action and Marshall pressure are rewards gated by their existing milestone variables.
 - **Marked `# cwp-grind-ok:`**: champion/guard (a switch between two postures) and managed withdrawal (each press hands over colonies, a finite set).
 - **Deleted**: the Indonesian diplomatic campaign (relations with the USA only) and its modifier.
+
+## Entries that come back (2026-12-23)
+
+A contextless journal entry that has **concluded** can never be opened again: `add_contextless_journal_entry` does nothing. Evidence: probe P1 (18 Dec 2026, a same-month re-add), and 15 observer runs to 1991 in which no concluded contextless entry was seen a second time in the saves. The producers' cartel is the clearest case: it ended by the early 1970s in most of them, its ten-year cooldown ran out, and it never returned (the saves do not show directly that its exporter condition held). Entries that **deactivate** (`can_deactivate = yes`, `possible` false) do come back, dozens of times per run (UN, IMF and NATO admissions). Country entries can be added again after they conclude.
+
+So a contextless ending that is meant to be followed by another round is not an `outcome`. It is a check at the end of the entry's monthly pulse that clears the flag its `possible` reads:
+
+- Indonesia (Dutch restoration), Indochina (the French Union holds), Algeria (Algeria remains French) and the void cases of all three: `cwp_<x>_close_check` in `cwp_decolonization_effects.txt`. `cwp_<x>_active` opens the entry; `cwp_<x>_settled` marks the endings that really conclude it.
+- The producers' cartel: `cwp_mena_cartel_close_check` ([mena-content.md](mena-content.md)).
+
+These endings no longer appear in the panel's outcome list, so the status line's tooltip names them (`cwp_<x>_closes_tt`). In the 15 runs no AI colonial power won one of the three wars, so mostly players of France or the Netherlands meet the change. **Untested in game:** check that each entry opens in 1946 as before, that a crushed rising closes the entry with its event, that it returns after the cooldown with a fresh bar, and the status tooltips. Saves in which such an ending has already concluded the entry stay as they are.
