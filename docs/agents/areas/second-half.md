@@ -50,11 +50,11 @@ Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign 
 
 ## The left behind, democratic backsliding
 
-Files: `cwp_sh_backlash*`, events `cwp_sh_lb` and `cwp_sh_bs`, game rule `cwp_sh_pressures` (`common/game_rules/cwp_sh_rules.txt`: full, gentle = half penalties, off).
+Files: `cwp_sh_backlash*`, events `cwp_sh_lb` and `cwp_sh_bs`, game rule `cwp_sh_pressures` (`common/game_rules/cwp_sh_rules.txt`: full, gentle = half the economic penalties, off).
 
 - **The Left Behind** marks the three most industrial states (20 factory levels or more) of a rich major power. Wave 1 needs `cwp_sh_giant_open` and `economic_globalization`; wave 2 needs `autonomous_industrial_robots`. Each wave comes once per country. The -10% throughput is a **push by the mod**: the game doesn't produce this decline itself.
 - Endings read the simulation: workplaces in the marked states, the trade law, tax and welfare laws with social security level 4.
-- **Democratic Backsliding** follows one interest group leader (`cwp_sh_bs_leader`). It opens at 15% radicals with one more grievance. While that person governs, one shortcut a year is offered. Each gives legitimacy, and `cwp_sh_bs_hollow` grows with years in power times shortcuts, so after some years the shortcuts are all that holds the government up.
+- **Democratic Backsliding** follows one interest group leader (`cwp_sh_bs_leader`). It opens at 15% radicals with one more grievance, for a leader in opposition. Two years out of power after governing count as voted out. While that person governs, one shortcut a year is offered. Each gives legitimacy, and `cwp_sh_bs_hollow` grows with years in power times shortcuts, so after some years the shortcuts are all that holds the government up.
 - No new political movement was added; the design's `movement_cwp_sovereigntist` can follow if the entry works.
 
 ## Ever closer union, after the plan
@@ -63,10 +63,11 @@ Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_
 
 - `je_cwp_eur_communities` goes on after the common market: `cwp_eur_ec_stage` 3 (single market) and 4 (common currency), each by a treaty every parliament must ratify. A member may keep an opt-out from the currency. A federation needs 20 years of common currency, two thirds of the members and the largest one; only countries that voted for it are annexed. The federation keeps the largest member's tag and gets the name European Federation (Germany, France, Britain, Italy; any other tag keeps its own name).
 - Twist: a member of the currency that defaults is everyone's problem. The largest solvent member pays with conditions, pays without, or lets it leave. The payment is real money (`add_treasury`).
+- A federation is formed once: `cwp_sh_eu_federation_formed` hides the Schuman decision afterwards.
 - Exit: a member with a left-behind region, a nationalist in power or a bitter rescue may hold a referendum (one every ten years).
 - When the banking branch lands, `in_default` in `cwp_sh_eu_monthly` should also read its foreign debt crisis trigger.
 - In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
-- **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_tr_post_communist`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
+- **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_sh_ap_due`, set with `cwp_tr_fell`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
 
 ## Ageing, a warming world, the last page
 
@@ -74,7 +75,7 @@ Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six ha
 
 - **The Ageing Society.** The game has no ages. `cwp_sh_age` is an index read from smoothed yearly population growth (step 0.5 less a fifth of the growth in percent, 0 to 0.6), kept for every country over two million from 1946. The entry opens at 32 with 10 million people. Yearly jumps beyond 6% are taken for annexations and ignored.
 - Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years without pensions or with graduated taxation.
-- **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
+- **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. The heat stays on a country after its entry ends. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
 - The accord is an event for all countries with the entry, proposed by a button once in ten years. When the UN voting design is built, move it there.
 - **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It names the order left behind and records the endings of entries still open. It decides nothing.
 
@@ -85,4 +86,7 @@ Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six ha
 3. Whether the state penalty of the left behind reads as state modifiers in the state panel.
 4. An observer run past 1991, with the time per year measured: the yearly pass loops over every state once (`cwp_sh_world_pollution`).
 
-Nothing here has been run in the game yet.
+5. Whether `is_diplomatic_play_initiator` and `is_diplomatic_play_target` stay true during the war itself: the attacked ally and the end of biding one's time depend on it.
+6. The World Order page and the map with a currency union inside a military bloc.
+
+An independent review read the whole branch once and its findings were fixed. Nothing here has been run in the game yet.
