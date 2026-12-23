@@ -93,7 +93,7 @@ def tube(p, x, z, profile, n, half=math.pi):
 # Stern, sail
 
 def stern(p, level):
-    """Rudders and planes set as a cross, end plates, the pod of the towed array, and the ring of the pump jet."""
+    """Rudders and planes set as a cross, the pod of the towed array, and the ring of the pump jet."""
     fin(p, ((0, 2.34, -0.06), (0, 2.83, -0.06)), ((0, 2.58, 0.425), (0, 2.88, 0.425)), 0.062)
     if level < 2:
         shape = ((2.44, 0, "sub"), (2.465, 0.022, "sub"), (2.54, 0.036, "sub"), (2.86, 0.036, "sub"), (3.02, 0.017, "dark"), (3.02, 0, "dark"))
@@ -101,7 +101,6 @@ def stern(p, level):
     for s in (-1, 1):
         if level < 2:
             fin(p, ((s * 0.10, 2.38, AXIS), (s * 0.08, 2.80, AXIS)), ((s * 0.445, 2.58, AXIS), (s * 0.445, 2.84, AXIS)), 0.050)
-            fin(p, ((s * 0.450, 2.52, -0.22), (s * 0.450, 2.88, -0.22)), ((s * 0.450, 2.62, 0.080), (s * 0.450, 2.87, 0.080)), 0.030)
     if level == 0:
         tube(p, 0, AXIS, ((2.93, 0.07, "dark"), (2.93, 0.160, "dark"), (2.85, 0.172, "steel"), (2.91, 0.192, "sub"), (3.10, 0.150, "dark"), (3.00, 0.142, "grille"), (3.00, 0.06, "dark")), 7, 1.6)
         tube(p, 0, AXIS, ((2.88, 0.085, "dark"), (3.15, 0, "dark")), 7)

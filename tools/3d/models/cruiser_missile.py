@@ -84,7 +84,7 @@ def build(sheet, level):
         forecastle(p, d)
         quarterdeck(p, d)
         for s in (-1, 1):
-            railing(p, [(s * (x - 0.012), y, z - 0.004) for x, y, z in p.edge[:5:2] + p.edge[5:7] + p.edge[8:-1]], 0.085, 0.8)
+            railing(p, [(s * (x - 0.012), y, z - 0.004) for x, y, z in p.edge[:5:2] + p.edge[5:7] + p.edge[8:-1]], 0.085, 1.0)
         x, y, z = p.edge[0]
         railing(p, [(-x, y - 0.012, z), (x, y - 0.012, z)], 0.085)
     elif level == 1:
