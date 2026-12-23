@@ -4,7 +4,7 @@
 #   global cwp_oas_founded, cwp_oas_target (the member whose suspension is voted on), cwp_oas_cooldown (timed),
 #   cwp_oas_sponsor (who tabled it), cwp_oas_next (the member that could be suspended now; the button names it)
 #   country cwp_oas_suspended, cwp_oas_why (flag: main reason for the vote, shown by cwp_oas_reason),
-#   cwp_oas_notice (flag: the result the last notice reports, cwp_oas.4)
+#   cwp_oas_spared (timed, after a vote that kept it), cwp_oas_notice (flag: the result the last notice reports, cwp_oas.4)
 
 # Country scope (the caller): found the organization with every American state on speaking terms with it.
 cwp_oas_found = {
@@ -266,6 +266,7 @@ cwp_oas_monthly = {
 					cwp_record_ending_global = { JE = oas_suspension END = suspended }
 					global_var:cwp_oas_target ?= {
 						cwp_io_remove_member = { ORG = oas }
+						je:je_cwp_oas ?= { remove_involved_country = PREV }
 						set_variable = cwp_oas_suspended
 						add_modifier = { name = cwp_oas_suspended_modifier }
 						if = {
@@ -278,6 +279,8 @@ cwp_oas_monthly = {
 				else = {
 					cwp_record_ending_global = { JE = oas_suspension END = kept }
 					cwp_oas_notify = { RESULT = kept }
+					# Left alone for four years, so that another member can come up first.
+					global_var:cwp_oas_target ?= { set_variable = { name = cwp_oas_spared years = 4 } }
 				}
 				cwp_io_close_proposal = { PROP = oas_suspend }
 			}
