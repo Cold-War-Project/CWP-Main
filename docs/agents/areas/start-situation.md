@@ -1351,7 +1351,9 @@ Senegal, which belonged to a French subject.
 rights from a country that now trades in someone else's market gets the same rights from the owner of that market, for a
 binding 10 years, tried at most once a year. The route has to be able to work: the market's owner reaches the world market
 itself, and the landlocked country borders a state in that market. A hostile owner gives nothing (war, an embargo either
-way, an antagonistic or belligerent attitude), so a Czechoslovakia embargoed by Moscow stays cut off. Isolationist
+way, an antagonistic or belligerent attitude), so a Czechoslovakia embargoed by Moscow
+gets nothing from Moscow; it may then ask a coastal neighbor
+([economy-overhaul-trade.md](economy-overhaul-trade.md), section E). Isolationist
 countries and rebels are left out. A landlocked player is asked first (`cwp_transit_market.1`); refusing closes the matter
 for five years. The member's own treaty stays and works again if the markets separate. `cwp_transit_monthly`
 (`common/on_actions/cwp_transit_on_actions.txt`), with its effects and triggers in `cwp_transit_*`. The treaty article also
