@@ -49,7 +49,7 @@ cwp_unsc_play_is_aggression = {
 		defender_warleader ?= {
 			# A government the world already treats as a pariah finds no sponsor.
 			infamy < infamy_threshold:pariah
-			NOT = { var:cwp_unsc_heard ?= scope:cwp_unsc_accused }
+			NOT = { is_target_in_variable_list = { name = cwp_unsc_heard target = scope:cwp_unsc_accused } }
 		}
 	}
 }
@@ -165,6 +165,16 @@ cwp_unsc_vote_is_open_to_offers = {
 	has_variable = cwp_unsc_elected
 	cwp_io_can_vote = { ORG = unsc PROP = unsc_case }
 	NOT = { has_variable = cwp_unsc_courted }
+	# Money does not outweigh a bloc or an alliance.
+	is_in_power_bloc = no
+	trigger_if = {
+		limit = {
+			exists = global_var:cwp_unsc_attacker
+			exists = global_var:cwp_unsc_defender
+		}
+		NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_unsc_attacker } }
+		NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_unsc_defender } }
+	}
 	NOR = {
 		cwp_cw_in_west = yes
 		cwp_cw_in_east = yes
@@ -181,6 +191,8 @@ cwp_unsc_may_volunteer = {
 	NOT = { global_var:cwp_unsc_authorized_attacker ?= this }
 	NOT = { global_var:cwp_unsc_authorized_defender ?= this }
 	NOT = { has_war_with = global_var:cwp_unsc_authorized_attacker }
+	NOT = { has_war_with = global_var:cwp_unsc_authorized_defender }
+	NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_unsc_authorized_attacker } }
 	NOT = { has_truce_with = global_var:cwp_unsc_authorized_attacker }
 	NOT = { is_in_same_power_bloc = global_var:cwp_unsc_authorized_attacker }
 	is_subject = no
@@ -194,5 +206,22 @@ cwp_unsc_may_unite = {
 	OR = {
 		cwp_io_voted = { PROP = unsc_case VOTE = yes }
 		global_var:cwp_unsc_defender ?= this
+	}
+}
+
+# Country scope: this country and PARTY stand in the same Cold War camp, and OTHER does not. PARTY and OTHER name global
+# variables. Read from laws, blocs and the camp markers, never from tags.
+cwp_unsc_shares_camp = {
+	OR = {
+		AND = {
+			cwp_io_in_eastern_camp = yes
+			global_var:$PARTY$ ?= { cwp_io_in_eastern_camp = yes }
+			NOT = { global_var:$OTHER$ ?= { cwp_io_in_eastern_camp = yes } }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			global_var:$PARTY$ ?= { cwp_cw_in_west = yes }
+			NOT = { global_var:$OTHER$ ?= { cwp_cw_in_west = yes } }
+		}
 	}
 }

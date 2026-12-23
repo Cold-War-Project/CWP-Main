@@ -14,6 +14,7 @@
 #   cwp_unsc_authorized_attacker / _defender           members may help this defender while the war lasts
 #   cwp_unsc_contingents                               how many have
 #   cwp_unsc_cooldown                                  timed; no new complaint is noted
+#   cwp_unsc_asking                                    timed; a player is deciding, so friends do not file yet
 #   list cwp_unsc_list_permanent / _elected            for the organizations window
 # Country variables
 #   cwp_io_member_unsc     holds a seat now            cwp_unsc_elected      timed: the elected term
@@ -21,7 +22,7 @@
 #   cwp_unsc_boycott       permanent member staying away; cwp_unsc_boycott_min timed: earliest return
 #   cwp_unsc_why           flag: the main reason behind the vote (cwp_unsc_weigh), shown by cwp_unsc_reason
 #   cwp_unsc_courted       flag:attacker / flag:defender: took aid for its vote
-#   cwp_unsc_heard         on a defender: the attacker whose war was already noted
+#   list cwp_unsc_heard    on a defender: the attackers whose wars were already noted, until it is at peace
 #   cwp_unsc_condemned     on an aggressor: the country it attacked (cwp_unsc_condemned_by_assembly: after a veto)
 #   cwp_unsc_contingent    has sent a contingent
 
@@ -138,6 +139,10 @@ cwp_unsc_take_seat = {
 		remove_variable = cwp_unsc_candidate
 	}
 	if = {
+		limit = { has_modifier = cwp_unsc_candidacy_modifier }
+		remove_modifier = cwp_unsc_candidacy_modifier
+	}
+	if = {
 		limit = { is_ai = no }
 		trigger_event = { id = cwp_unsc.6 popup = yes }
 	}
@@ -160,9 +165,11 @@ cwp_unsc_sync_seats = {
 			OR = {
 				NOT = { has_variable = cwp_io_member_un }
 				has_variable = cwp_unsc_boycott
+				# A term that runs out during a case lasts until the case is closed.
 				NOR = {
 					has_variable = cwp_io_veto_un
 					has_variable = cwp_unsc_elected
+					has_global_variable = cwp_unsc_stage
 				}
 			}
 		}
@@ -196,6 +203,14 @@ cwp_unsc_monthly = {
 				global_var:cwp_io_un_members >= 100
 			}
 			set_global_variable = { name = cwp_unsc_elected_seats value = 10 }
+		}
+		# Nine votes are needed once the new seats are filled.
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_unsc_stage }
+				global_var:cwp_unsc_majority < 9
+				global_var:cwp_unsc_elected_now >= 10
+			}
 			set_global_variable = { name = cwp_unsc_majority value = 9 }
 		}
 		cwp_unsc_sync_seats = yes
@@ -212,6 +227,14 @@ cwp_unsc_monthly = {
 				cwp_unsc_elect_one = { YEARS = 2 }
 				cwp_unsc_sync_seats = yes
 			}
+		}
+		# A country that lost its permanent seat has nothing left to stay away from.
+		every_country = {
+			limit = {
+				has_variable = cwp_unsc_boycott
+				NOT = { has_variable = cwp_io_veto_un }
+			}
+			cwp_unsc_return_to_council = yes
 		}
 		# Permanent members staying away over China's seat, AI only; players have the button.
 		every_country = {
@@ -304,7 +327,10 @@ cwp_unsc_weekly = {
 	}
 	else_if = {
 		limit = { cwp_unsc_complaint_stands = yes }
-		cwp_unsc_friends_may_file = yes
+		if = {
+			limit = { NOT = { has_global_variable = cwp_unsc_asking } }
+			cwp_unsc_friends_may_file = yes
+		}
 	}
 	else_if = {
 		limit = {
@@ -327,9 +353,10 @@ cwp_unsc_note_war = {
 			defender_warleader ?= {
 				set_global_variable = { name = cwp_unsc_candidate_defender value = this days = 60 }
 				save_scope_as = cwp_unsc_def
-				set_variable = { name = cwp_unsc_heard value = scope:cwp_unsc_att years = 5 }
+				add_to_variable_list = { name = cwp_unsc_heard target = scope:cwp_unsc_att }
 				if = {
 					limit = { is_ai = no }
+					set_global_variable = { name = cwp_unsc_asking days = 30 }
 					trigger_event = { id = cwp_unsc.1 popup = yes }
 				}
 				else = {
@@ -416,6 +443,10 @@ cwp_unsc_forget_reasons = {
 	every_country = {
 		limit = { has_variable = cwp_unsc_courted }
 		remove_variable = cwp_unsc_courted
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsc_offered }
+		remove_variable = cwp_unsc_offered
 	}
 }
 
@@ -511,6 +542,18 @@ cwp_unsc_weigh = {
 	}
 	else_if = {
 		limit = {
+			cwp_unsc_shares_camp = { PARTY = cwp_unsc_attacker OTHER = cwp_unsc_defender }
+		}
+		set_variable = { name = cwp_unsc_why value = flag:camp_attacker }
+	}
+	else_if = {
+		limit = {
+			cwp_unsc_shares_camp = { PARTY = cwp_unsc_defender OTHER = cwp_unsc_attacker }
+		}
+		set_variable = { name = cwp_unsc_why value = flag:camp_defender }
+	}
+	else_if = {
+		limit = {
 			var:cwp_unsc_courted ?= flag:defender
 		}
 		set_variable = { name = cwp_unsc_why value = flag:courted_yes }
@@ -581,6 +624,7 @@ cwp_unsc_vote_on_reason = {
 				var:cwp_unsc_why = flag:pact_attacker
 				var:cwp_unsc_why = flag:bloc_attacker
 				var:cwp_unsc_why = flag:leader_no
+				var:cwp_unsc_why = flag:camp_attacker
 				var:cwp_unsc_why = flag:courted_no
 			}
 		}
@@ -595,6 +639,7 @@ cwp_unsc_vote_on_reason = {
 				var:cwp_unsc_why = flag:pact_defender
 				var:cwp_unsc_why = flag:bloc_defender
 				var:cwp_unsc_why = flag:leader_yes
+				var:cwp_unsc_why = flag:camp_defender
 				var:cwp_unsc_why = flag:courted_yes
 				var:cwp_unsc_why = flag:hostile_attacker
 			}
@@ -606,9 +651,7 @@ cwp_unsc_vote_on_reason = {
 	}
 	else_if = {
 		limit = {
-			OR = {
-				var:cwp_unsc_why = flag:friend_attacker
-			}
+			var:cwp_unsc_why = flag:friend_attacker
 		}
 		random_list = {
 			30 = { cwp_io_cast_vote = { PROP = $PROP$ VOTE = no } }
@@ -617,9 +660,7 @@ cwp_unsc_vote_on_reason = {
 	}
 	else_if = {
 		limit = {
-			OR = {
-				var:cwp_unsc_why = flag:hostile_defender
-			}
+			var:cwp_unsc_why = flag:hostile_defender
 		}
 		random_list = {
 			40 = { cwp_io_cast_vote = { PROP = $PROP$ VOTE = no } }
@@ -628,9 +669,7 @@ cwp_unsc_vote_on_reason = {
 	}
 	else_if = {
 		limit = {
-			OR = {
-				var:cwp_unsc_why = flag:nonaligned
-			}
+			var:cwp_unsc_why = flag:nonaligned
 		}
 		random_list = {
 			50 = { cwp_io_cast_vote = { PROP = $PROP$ VOTE = yes } }
@@ -658,6 +697,7 @@ cwp_unsc_ai_votes = {
 # to bargain; the vote closes in the fifth week.
 cwp_unsc_advance = {
 	change_global_variable = { name = cwp_unsc_week add = 1 }
+	cwp_unsc_sync_involved = yes
 	if = {
 		limit = { cwp_unsc_case_stands = no }
 		cwp_record_ending_global = { JE = unsc_case END = lapsed }
@@ -885,6 +925,21 @@ cwp_unsc_lift_condemnation = {
 	}
 }
 
+# No scope: UN members and the two parties, members or not, take part in the case's entry.
+cwp_unsc_sync_involved = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_io_member_un
+				global_var:cwp_unsc_attacker ?= this
+				global_var:cwp_unsc_defender ?= this
+			}
+			NOT = { is_involved_in_journal_entry = je_cwp_unsc_case }
+		}
+		je:je_cwp_unsc_case ?= { add_involved_country = PREV }
+	}
+}
+
 # No scope, weekly: condemnation, authorization and contingents end with the war.
 cwp_unsc_end_authorization = {
 	every_country = {
@@ -897,6 +952,13 @@ cwp_unsc_end_authorization = {
 			NOT = { var:cwp_unsc_condemned ?= { has_war_with = PREV } }
 		}
 		cwp_unsc_lift_condemnation = yes
+	}
+	every_country = {
+		limit = {
+			has_variable_list = cwp_unsc_heard
+			is_at_war = no
+		}
+		clear_variable_list = cwp_unsc_heard
 	}
 	every_country = {
 		limit = {
@@ -946,22 +1008,21 @@ cwp_unsc_send_contingent = {
 # AI members take it and are likely to vote accordingly; a player may refuse (event cwp_unsc.5).
 cwp_unsc_make_offer = {
 	save_scope_as = cwp_unsc_courter
-	set_variable = { name = cwp_unsc_offer_total value = cwp_unsc_offer_cost }
-	set_variable = { name = cwp_unsc_offer_count value = 0 }
-	every_country = {
-		limit = { cwp_unsc_vote_is_open_to_offers = yes }
-		scope:cwp_unsc_courter = { change_variable = { name = cwp_unsc_offer_count add = 1 } }
-	}
+	global_var:cwp_unsc_attacker ?= { save_scope_as = cwp_unsc_att }
+	global_var:cwp_unsc_defender ?= { save_scope_as = cwp_unsc_def }
 	if = {
-		limit = { var:cwp_unsc_offer_count > 0 }
-		add_treasury = {
-			value = var:cwp_unsc_offer_total
-			multiply = -1
+		limit = { any_country = { cwp_unsc_vote_is_open_to_offers = yes } }
+		set_variable = { name = cwp_unsc_offer_count value = 0 }
+		every_country = {
+			limit = { cwp_unsc_vote_is_open_to_offers = yes }
+			scope:cwp_unsc_courter = { change_variable = { name = cwp_unsc_offer_count add = 1 } }
 		}
+		set_variable = { name = cwp_unsc_offer_total value = cwp_unsc_offer_cost }
+		add_treasury = cwp_unsc_offer_charge
 		every_country = {
 			limit = { cwp_unsc_vote_is_open_to_offers = yes }
 			set_variable = { name = cwp_unsc_offer_received value = cwp_unsc_offer_share }
-			add_treasury = var:cwp_unsc_offer_received
+			add_treasury = cwp_unsc_offer_share
 			set_variable = { name = cwp_unsc_courted value = flag:$FOR$ }
 			change_relations = { country = scope:cwp_unsc_courter value = 10 }
 			if = {
