@@ -47,3 +47,12 @@ Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign 
 - The only economic effect is `country_tech_spread_mult`, 5% to 25%, shrinking as the gap closes. There is **no growth bonus**. The best 20 years of any test game gave 2.2 times, so `miracle` will not appear until the economy branch finds what holds poor giants back.
 - Twist: when income per head doubles, the middle class asks for rights. A promise is judged by the laws in force after five years; surveillance is paid for every week.
 - `cwp_sh_giant_open` (global) is read by the left behind.
+
+## The left behind, democratic backsliding
+
+Files: `cwp_sh_backlash*`, events `cwp_sh_lb` and `cwp_sh_bs`, game rule `cwp_sh_pressures` (`common/game_rules/cwp_sh_rules.txt`: full, gentle = half penalties, off).
+
+- **The Left Behind** marks the three most industrial states (20 factory levels or more) of a rich major power. Wave 1 needs `cwp_sh_giant_open` and `economic_globalization`; wave 2 needs `autonomous_industrial_robots`. Each wave comes once per country. The -10% throughput is a **push by the mod**: the game doesn't produce this decline itself.
+- Endings read the simulation: workplaces in the marked states, the trade law, tax and welfare laws with social security level 4.
+- **Democratic Backsliding** follows one interest group leader (`cwp_sh_bs_leader`). It opens at 15% radicals with one more grievance. While that person governs, one shortcut a year is offered. Each gives legitimacy, and `cwp_sh_bs_hollow` grows with years in power times shortcuts, so after some years the shortcuts are all that holds the government up.
+- No new political movement was added; the design's `movement_cwp_sovereigntist` can follow if the entry works.
