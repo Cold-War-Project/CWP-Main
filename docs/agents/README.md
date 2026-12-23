@@ -12,6 +12,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [forge-testing.md](forge-testing.md) | *(maintainers)* Launching the game, error.log, observer runs, performance, baselines |
 | [run-requests.md](run-requests.md) | *(maintainers)* You need a test run (smoke, observe or A/B measure): request it with `cwp-runs` instead of queueing your own game |
 | [landing-work.md](landing-work.md) | *(maintainers)* Getting your branch tested and onto CWP2 (pushed feature branches, staging queue, PRs only for dev/main) |
+| [placeholders/](placeholders/README.md) | Replacing art or text, or adding a placeholder: the list of placeholder pictures and lines, and the tool that shows what is still open |
 | [privacy.md](privacy.md) | Before your first commit: what must never reach the public repo, and the automatic hooks (`.claude/tools/privacy_setup.sh`) |
 | [instruction-changes.md](instruction-changes.md) | You work the old Windows way, or wonder why `CLAUDE.md` / `.claude/` differ from Maddie's originals |
 | [je-gui-purposes.md](je-gui-purposes.md) | What each journal entry GUI element (title, reason, status, bars, buttons, outcomes) is for in vanilla, the rule an auditor checks, and CWP's deliberate deviations |
