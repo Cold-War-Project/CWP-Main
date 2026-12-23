@@ -1338,7 +1338,8 @@ vanilla's own use of the article.
 ## Start gaps: cut-off states, railways and offices (`python3 -m tools.start_history gaps`, Dec 2026)
 
 Rule (Jack): no shortage, missing market access or other problem a player would want to fix on day one, unless history
-supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of the 0.3.0 files. **Untested in game.**
+supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of the 0.3.0 files. **A test game ran
+on 9496ff678 (results below); everything marked as later there is untested in game.**
 
 **What was wrong, and the fix**
 
@@ -1362,19 +1363,59 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | Same in Yugoslavia, and its budget deficit | Three quarters of the bridges and half the rolling stock gone; 415.6 million dollars of UNRRA relief ([Istorija 20. veka](https://istorija20veka.rs/wp-content/uploads/2020/07/2020_2_6_ajl_129-150.pdf)). That relief is not modelled |
 | Same in Poland | 23,000 freight cars and 2,500 locomotives idle for lack of repair shops ([UNRRA, 7th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-S-8a84b5b7007d67e7aac43148bedeb290/html/GOVPUB-S-8a84b5b7007d67e7aac43148bedeb290.htm)) |
 | Same in Hungary | 79% of passenger carriages lost ([Peterffy](https://real.mtak.hu/91350/1/P%c3%a9terffy.pdf)) |
+| Same in Bohemia and Moravia | "The most serious damage suffered by Czechoslovakia ... was to its transportation system", few bridges rebuilt by September 1945 ([UNRRA, 5th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf/html/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf.htm)); some places around Ostrava 80-90% destroyed ([Radio Prague](https://english.radio.cz/80-years-ago-moravia-ostrava-offensive-bloodiest-battles-czech-soil-8844927)) |
+| Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
+| Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
 | Chinese states cut off and short of goods (owned by the Chinese Civil War thread, not touched) | Tientsin-Pukow line cut and repair blocked in 1946 ([FRUS 1946 IX, 215](https://history.state.gov/historicaldocuments/frus1946v09/d215)); traffic on the Peiping-Mukden line stopped by sabotage ([Press, 14 Jan 1947](https://paperspast.natlib.govt.nz/newspapers/CHP19470114.2.15)) |
-| No railway in Kabul, poor access | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)) |
+| No railway in Kabul | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)). Goods came by lorry over the Khyber, by which most foreign trade went ([Wikipedia](https://en.wikipedia.org/wiki/1948_in_Afghanistan)), so Kabul has the state trait Khyber Road (+25 infrastructure; it takes the slot of Mes Aynak, whose copper bonus only came with a late technology) and 3 trade centre levels instead of 1; before that 3 infrastructure served a use of 16. Lhasa also has 3 trade centre levels |
 | India and the other colonies reach few taxpayers (74% of India's people beyond tax capacity) | taxes stayed at 5-7% of national income ([Encyclopedia of India](https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/fiscal-system-and-policy-1858-1947)) |
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |
+| No railway in Lhasa | "no mechanical transport", "practically no wheeled traffic" ([The Spectator, 4 May 1951](https://archive.spectator.co.uk/article/4th-may-1951/8/unknown-tibet)) |
+| No railway in Urga | the line from Naushki reached Ulaanbaatar in November 1949 ([Wikipedia](https://en.wikipedia.org/wiki/Trans-Mongolian_Railway)) |
+| No railway in Urumqi | the line from Lanzhou was begun in 1952 and reached it in 1962 ([Wikipedia](https://en.wikipedia.org/wiki/Lanzhou%E2%80%93Xinjiang_railway)) |
+| No railway in inland Mauritania and Niger | first Mauritanian line 1961-63 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Mauritania)); none in Niger in the colonial era ([Wikipedia](https://en.wikipedia.org/wiki/Roads_in_Niger)) |
+| No railway in Santa Cruz (Bolivia) | completed in the 1950s ([Wikipedia](https://en.wikipedia.org/wiki/Rail_transport_in_Bolivia)) |
+| Poor access in Isfahan, Mashhad and Urmia | the Mashhad line opened in 1957, a branch to Isfahan was still a proposal in the early 1960s, the line west of Lake Urmia was being built then ([Farnworth](https://rogerfarnworth.com/2020/03/28/railways-in-iran-part-3-1945-to-the-1960s/)). Isfahan and Khorasan keep the one level older history data gives them, which stands for the truck roads |
+| Easter Island cut off | islanders were confined to Hanga Roa until the 1960s and could leave easily only once the airport was built in 1965 ([Wikipedia](https://en.wikipedia.org/wiki/Easter_Island_History)) |
+| Almost no economy in eastern Colombia (Guaviare) | under 2% of Colombians lived there, see below |
 
-Kept without a source read (common knowledge, check before relying on it): no railway in Lhasa, Urga, Urumqi, inland
-Mauritania and Niger, Santa Cruz (Bolivia) or Urmia, and none yet to Isfahan or Mashhad (their one level is older history
-data); Easter Island cut off; damage in the western USSR, Moravia and Java; the Mahabad and Tabriz republics cut off from
-trade until they fall.
+**Tabriz and Mahabad** had no trade at all: Azerbaijan had no trade centre, and Mahabad's transit right came from Iran,
+with which it is at war from the first day. Both now have a right from the USSR, which bought Mahabad's whole tobacco crop
+([Wikipedia](https://en.wikipedia.org/wiki/Republic_of_Mahabad)), and Tabriz gets the railway to Soviet Julfa, opened in
+1915 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Iran)), and a trade centre.
 
-Known gap, a setup fault that is not fixed: Cauca (Colombia) uses 207 infrastructure against 66. It has more industry than
-its 718,000 people can staff (1 of 11 railway levels is manned), so it needs its industry cut, not more track.
+**Indonesian paper.** The Republic made 65 paper a week for offices that use 1,100, and their output fell from 157 to 62
+bureaucracy a level by July. Java's two mills, Padalarang (1922) and Letjes (1940), were missing
+([Wikipedia](https://en.wikipedia.org/wiki/Pulp_and_paper_industry_in_Indonesia)); both are in. It stays short: these
+were its only modern mills. Yugoslavia is short too (234 made, 1,191 used): it has no sulfur in its market.
+
+**Bureaucracy after the office cuts** (`gaps_1946.tsv` levels at the output per office of the 1 February save): use is at
+most 92% of supply in every country cut (Iceland 36%, Bulgaria 54%, Hungary 72%, Romania 75%, Poland 76%, Yugoslavia 92%
+before its institutions went to tier 2). Offices are fully staffed on 1 February. Fewer levels in the April save are
+offices the AI pulled down (Bulgaria 28 to 13, Iceland 13 to 1), not empty ones. A later drop comes from the AI switching
+offices to `pm_organic_administration` (Bulgaria by July, Yugoslavia by April, in debt) or from the paper shortage.
+
+**Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
+levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
+million and could not staff its industry (207 infrastructure used against 66). People now follow the 1951 census by
+department ([CEPAL, table 1](https://repositorio.cepal.org/server/api/core/bitstreams/a0c3181a-2847-4c1e-9e3a-6c18066f4db6/content));
+the national total and each culture's total are unchanged:
+
+| State | Departments counted | 1951 census | Share | Before | Now |
+|---|---|---|---|---|---|
+| Antioquia | Antioquia, Atlantico, Bolivar with Cordoba, Magdalena, both Santanders, La Guajira | 4.64m | 40% | 4.36m | 4.36m |
+| Cundinamarca | Bogota, Cundinamarca, Boyaca, Tolima, Caldas | 4.18m | 36% | 2.35m | 3.94m |
+| Cauca | Valle, Cauca, Narino, Huila, Choco | 2.52m | 22% | 0.72m | 2.38m |
+| Guaviare | Meta, Caqueta and the other eastern territories | 0.20m | 2% | 3.44m | 0.19m |
+
+Its buildings moved with them (blocks marked `colombia-1951 census`): offices and universities mostly to Bogota, oil to
+Antioquia (Barrancabermeja), logging, rice and small industry to Cundinamarca and Cauca. Its 23 railway levels are gone.
+Cauca's industry is unchanged: Valle alone had 13% of the country's industrial jobs in 1945
+([Espana and Sanchez](https://economia.uniandes.edu.co/sites/default/files/imagenes/eventos/Industrializacionregional-IrinaEspana-FSanchez.pdf)),
+and by an estimate from the February save (about 1.05m jobs, 1.17m workers) its new population can staff all of it. Arable land was split by where the
+peasants were, so it moved too (`arable-land.md`). `specs/CLM.tsv` is the older record and is not rerun. Left as it was: the map gives Cauca no sugar plantations, though the
+Valle was cane country, so all 21 levels stand in the other two states.
 
 Support for the changes: Oman took 5% customs, its main revenue, on trade of 510,120 pounds in 1928-29
 ([Muscat trade report](https://www.qdl.qa/en/archive/81055/vdc_100066080884.0x00001f)); Tibet traded freely through India
@@ -1384,9 +1425,24 @@ Yemen had commercial treaties with the USSR (1928) and Britain (1934) and import
 February 1946 and Okinawa lived on US supplies ([Asia-Pacific Journal](https://apjjf.org/?p=26104)); the Soviet Union was
 North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 
-**What a launch must check:** treaties FRA-ETH, GBR-AFH and GBR-TIB exist and give a hub (France and Britain do not border
-the other party directly, and `can_ratify` asks for adjacency: does history creation skip it? If not, Ethiopia has no route and Djibouti needs its own market); city railways are on in
-February; the new ports and railways staff up; the French zone joins the French market with no error; input shortages in
+**Measured** (observer game on 9496ff678, before the Colombia, Tabriz, Java paper, Khyber and US zone fixes; 0.3.0 files in
+the same months, one game each):
+
+| | 1 Feb before | after | 1 Apr before | after | 1 Jul before | after |
+|---|---|---|---|---|---|---|
+| States where most buildings lack goods | 37 | 11 | 38 | 13 | 45 | 10 |
+| States over their infrastructure | 126 | 43 | 118 | 46 | 111 | 46 |
+| Countries spending over 5% above income | 25 | 10 | 59 | 43 | 71 | 62 |
+| Countries short of bureaucracy | 4 | 0 | 5 | 3 | 9 | 2 |
+
+What is left on 1 February is the table above plus small or slight cases. By July the AI's own spending drives most
+deficits. One fault the test showed: Britain took the British zone back into its market in January, so the US zone's
+transit right from the zone gave no hub and it was short of ships, copper and iron by April. It now has a second row, from
+Britain. Not explained: Ceylon short of most goods on 1 July.
+
+**What a launch must check:** (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
+keeps a hub after the British zone leaves or joins a market; Kabul and Lhasa get goods; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
+bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
 whether the AI raises Social Security again within the first year; Brunei in the Winds of Change entry.
 
