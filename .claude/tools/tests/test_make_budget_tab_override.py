@@ -221,7 +221,13 @@ class Case(unittest.TestCase):
         self.assert_refused(raw=b"\xef\xbb\xbf" + plain)
         self.assert_refused(raw=plain.replace(b"\n", b"\r\n"))
         self.assert_refused(raw=plain.replace(b"OVERVIEW", b"\xc3\x9cBERSICHT", 1))
-        self.assert_refused(raw=plain[:-1])
+
+    def test_missing_final_line_end_is_accepted(self):
+        plain = ("\n".join(fixture()) + "\n").encode("ascii")
+        self.write(self.vanilla, None, raw=plain[:-1])
+        self.assertEqual(self.run_tool(), 0)
+        self.assertTrue(self.read(self.out).endswith(b"}\n"))
+        self.assertEqual(self.run_tool("--check"), 0)
 
     def test_input_is_already_an_overwrite(self):
         self.assertEqual(self.run_tool(), 0)

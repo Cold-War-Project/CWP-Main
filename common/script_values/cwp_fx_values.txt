@@ -66,15 +66,18 @@ cwp_fx_val_0_max = 9
 cwp_fx_val_p1_max = 24
 cwp_fx_run_any_min = 40		# a run opens at this effective figure whatever the debt (5.2; logged only in 2a)
 
-# Start figure (2.9).
+# Start figure (2.9). The debt line is a share of the credit limit.
 cwp_fx_start_mis = 15
 cwp_fx_start_debt = 0.5
 cwp_fx_start_devastation = 0.1
 
-# Borrowing (2.1): scaled_debt at or above this, or above the level stored at the last January count.
+# Borrowing (2.1): scaled_debt (debt as a share of the credit limit) at or above this, or above the level
+# stored at the last January count.
 cwp_fx_borrowing_debt = 0.25
+cwp_fx_war_year_months = 6	# monthly steps at war that make a war year
 
-# Gold cover (6.1), a shadow in 2a: computed, stored and logged, with no effect.
+# Gold cover (6.1), a shadow until stage 3: computed, stored and logged, with no effect. The three debt lines
+# are shares of the key currency country's credit limit.
 cwp_fx_cover_start = 100
 cwp_fx_cover_max = 150
 cwp_fx_cover_off_gold_max = 75
@@ -190,10 +193,13 @@ cwp_fx_cap = {
 		}
 		value = 2
 	}
-	else_if = {	# Hard Peg: the anchor's step + 1, at most 3
+	else_if = {	# Hard Peg: the anchor's step + 1, at most 3; 1 without an anchor
 		limit = {
 			has_law_or_variant = law_type:law_cwp_hard_peg
-			cwp_fx_anchor_inf_is = { STEP = 0 }
+			OR = {
+				NOT = { exists = var:cwp_fx_anchor }
+				cwp_fx_anchor_inf_is = { STEP = 0 }
+			}
 		}
 		value = 1
 	}
@@ -426,7 +432,10 @@ cwp_fx_fragility_step = {
 cwp_fx_cover_c1_value = {
 	value = 0
 	if = {
-		limit = { var:cwp_fx_inf = 1 }
+		limit = {
+			has_variable = cwp_fx_inf
+			var:cwp_fx_inf = 1
+		}
 		value = -5
 	}
 }
@@ -460,6 +469,7 @@ cwp_fx_cover_c6_value = {
 	if = {
 		limit = {
 			cwp_fx_war_year = no
+			has_variable = cwp_fx_inf
 			var:cwp_fx_inf = 0
 			scaled_debt < cwp_fx_cover_debt_2
 		}
@@ -516,11 +526,20 @@ cwp_fx_log_authority = {
 	}
 }
 
+# 1 if the January count took the year as a war year (the flag is stored at C2).
 cwp_fx_log_at_war = {
 	value = 0
 	if = {
-		limit = { is_at_war = yes }
+		limit = { has_variable = cwp_fx_war_counted }
 		value = 1
+	}
+}
+
+cwp_fx_log_war_months = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_war }
+		value = var:cwp_fx_m_war
 	}
 }
 

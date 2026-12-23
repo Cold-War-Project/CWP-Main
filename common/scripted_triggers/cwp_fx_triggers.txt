@@ -91,8 +91,10 @@ cwp_fx_qualifies_as_par_value_member = {
 
 # "Borrowing", defined once (spec 2.1): in default, heavily indebted, or more indebted than at the last January
 # count. Compares two stored levels a year apart; the budget of the day is never read.
-# VERIFY in game: scaled_debt is higher after a year of deficit. The engine reference says it is debt against
-# the debt ceiling, not against GDP: re-read the 0.25 line from the 2a log.
+# scaled_debt is the debt as a share of the credit limit (engine reference), not of GDP: 0.25 means a quarter
+# of the credit limit is used.
+# VERIFY in game: scaled_debt is higher after a year of deficit. A growing economy raises its credit limit, so
+# the share can fall while the debt grows; if the 2a log shows that, compare the value link principal instead.
 cwp_fx_is_borrowing = {
 	OR = {
 		in_default = yes
@@ -149,10 +151,11 @@ cwp_fx_anchor_inf_is = {
 	}
 }
 
-# A war year. Stage 2a reads the day of the January count; stage 2b replaces this with the months record
-# (cwp_fx_m_war >= 6), so that a peace signed in December does not erase a year of war.
+# A war year (spec 2.1): six or more monthly steps at war since the last January count, so that a peace signed
+# in December does not erase a year of war. Read inside the pulse, before the record is closed.
 cwp_fx_war_year = {
-	is_at_war = yes
+	has_variable = cwp_fx_m_war
+	var:cwp_fx_m_war >= cwp_fx_war_year_months
 }
 
 # The monthly step runs for this country.

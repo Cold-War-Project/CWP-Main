@@ -79,9 +79,9 @@ def read_plain(path, what):
         text = data.decode("ascii")
     except UnicodeDecodeError as e:
         raise OverrideError("%s: %s is not plain ASCII (byte %d); the vanilla file is" % (what, path, e.start))
-    if not text.endswith("\n"):
-        raise OverrideError("%s: %s does not end with a line end" % (what, path))
-    return text[:-1].split("\n")
+    if text.endswith("\n"):    # a missing final line end is accepted; the overwrite is always written with one
+        text = text[:-1]
+    return text.split("\n")
 
 
 def brace_delta(line):
@@ -265,7 +265,8 @@ def main(argv=None):
                 print("FAIL: the marked blocks of %s are not the ones this tool writes. Regenerate it with "
                       "--force." % args.out)
                 return 1
-            print("OK: %s equals vanilla outside its two marked blocks (ASCII, no BOM, LF)." % args.out)
+            print("OK: %s equals vanilla outside its two marked blocks (ASCII, no BOM, LF). Its header names "
+                  "game version %s." % (args.out, HEADER_RE.match(override[0]).group(1)))
             return 0
         lines = build(vanilla, args.game_version)
         if os.path.exists(args.out) and not args.force:

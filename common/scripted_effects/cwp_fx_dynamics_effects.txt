@@ -17,6 +17,9 @@
 #   cwp_fx_claims, cwp_fx_claims_direct   GDP pegged to this country, in millions
 #   cwp_fx_was_follower flag: pegged to the key currency at the last pulse
 #   cwp_fx_month_done   timed, 20 days: the monthly step has run this month
+#   cwp_fx_m_war        monthly steps at war since the last January count (reset when the pulse closes)
+#   cwp_fx_war_counted  flag: the last January count took the year as a war year (six war months or more)
+#   cwp_fx_p0_guard     P0 TEST only: set by the console effect cwp_fx_p0_guard_on, read by the second test alert
 # State added (global): cwp_fx_cover (shadow), cwp_fx_cover_prev, cwp_fx_cover_rising, cwp_fx_cover_c1..c7,
 #   cwp_fx_elig_gdp, cwp_fx_fol_gdp_prev, cwp_fx_fol_gdp_now, cwp_fx_key_gdp_prev, cwp_fx_peg_share,
 #   cwp_fx_pulse_n, cwp_fx_log_auth, cwp_fx_log_locked, cwp_fx_debug (console: effect cwp_fx_debug_on = yes).
@@ -75,7 +78,16 @@ cwp_fx_yearly_pulse = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_update_fragility = yes
 	}
-	# C3: the parity figure.
+	# C3: the parity figure. An authority without a parity law holds none, so a later peg starts at par.
+	every_country = {
+		limit = {
+			cwp_fx_runs_monthly = yes
+			cwp_fx_has_parity = no
+			NOT = { var:cwp_fx_mis = 0 }
+		}
+		set_variable = { name = cwp_fx_mis value = 0 }
+		set_variable = { name = cwp_fx_drift value = 0 }
+	}
 	every_country = {
 		limit = {
 			cwp_fx_runs_monthly = yes
@@ -104,12 +116,20 @@ cwp_fx_yearly_pulse = {
 	# The year's record is closed. (Stage 2b: C6 to C8b take this place.)
 	every_country = {
 		limit = { cwp_fx_runs_monthly = yes }
-		cwp_fx_debt_record = yes
+		cwp_fx_close_year_record = yes
 	}
 }
 
-# Country scope (an authority). The monthly step. Stage 2a keeps the mark that fixes the January order, and
-# makes sure the debt record exists; stage 2b adds M0 to M4 here.
+# Country scope (an authority). C8b: the debt level for next year's borrowing test, and the war months start
+# again from 0.
+cwp_fx_close_year_record = {
+	cwp_fx_debt_record = yes
+	set_variable = { name = cwp_fx_m_war value = 0 }
+}
+
+# Country scope (an authority). The monthly step. Stage 2a keeps the mark that fixes the January order, makes
+# sure the debt record exists and counts the months at war (the record of spec 2.1 that the war term reads);
+# stage 2b adds the rest of M0 to M4 here.
 # VERIFY in game: the day on which on_monthly_pulse_country fires. The mark makes the January order independent
 # of it.
 cwp_fx_monthly = {
@@ -118,9 +138,17 @@ cwp_fx_monthly = {
 		limit = { NOT = { has_variable = cwp_fx_debt_review } }
 		cwp_fx_debt_record = yes
 	}
+	if = {
+		limit = { NOT = { has_variable = cwp_fx_m_war } }
+		set_variable = { name = cwp_fx_m_war value = 0 }
+	}
+	if = {
+		limit = { is_at_war = yes }
+		change_variable = { name = cwp_fx_m_war add = 1 }
+	}
 	if = {	# P0 TEST of the January order: one line per country, before the pulse line. Remove when P0 passes.
 		limit = { has_global_variable = cwp_fx_debug }
-		debug_log = cwp_fx_log_month
+		debug_log = "CWPFX;M;c=[THIS.GetCountry.GetNameNoFormatting];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0]"
 	}
 }
 
@@ -447,6 +475,15 @@ cwp_fx_update_banks = {
 # Country scope, an authority. C2: staples, pressure, target under the law's cap, and the step, which moves
 # one a year. (Stage 2b adds the stance terms, the financing exception and the counters.)
 cwp_fx_update_inflation = {
+	# The war term as counted this January, kept for the tab's list and the log.
+	if = {
+		limit = { cwp_fx_war_year = yes }
+		set_variable = cwp_fx_war_counted
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_war_counted }
+		remove_variable = cwp_fx_war_counted
+	}
 	set_variable = { name = cwp_fx_staples value = cwp_fx_staple_count }
 	set_variable = { name = cwp_fx_press value = cwp_fx_pressure }
 	if = {
@@ -517,6 +554,14 @@ cwp_fx_update_valuation = {
 cwp_fx_copy_owner = {
 	if = {
 		limit = {
+			has_variable = cwp_fx_mis
+			NOT = { var:cwp_fx_mis = 0 }
+		}
+		set_variable = { name = cwp_fx_mis value = 0 }
+		set_variable = { name = cwp_fx_drift value = 0 }
+	}
+	if = {
+		limit = {
 			exists = market.owner
 			NOT = { market.owner = this }
 			market.owner = {
@@ -530,13 +575,24 @@ cwp_fx_copy_owner = {
 }
 
 # ---- Log (spec 9.1), only while the global flag cwp_fx_debug exists ------------------------------------------
-# The lines print through localization/english/cwp/journal_entries/cwp_fx_log_l_english.yml and are parsed by
-# tools/econ_bench/fx_log.py.
-# VERIFY in game: debug_log resolves a localization key and THIS in it is the current scope.
+# Inline strings, as every debug_log of the mod and of vanilla. Fields are separated by semicolons and parsed
+# by tools/econ_bench/fx_log.py. Lines: C one currency authority, A its anchor (only when it has one), L one
+# locked subject, W the world, X the largest claims other than the key currency's, M the monthly step.
+# n counts yearly pulses (0 = the start census). f1, f3, f4, f5 and c5 are always 0 in stage 2a. rev1000 is
+# weekly revenue over GDP, times 1000. gdp and claims are in millions.
+# VERIFY in game: a debug_log string accepts MakeScope.ScriptValue('x') with a |0 format, GetGlobalVariable and
+# Var('x').GetCountry, as loc strings do (the mod's precedents use THIS.GetCountry.GetNameNoFormatting only).
+# Fallback: copy each field to a variable first and print [THIS.GetCountry.MakeScope.Var('x').GetValue].
 
 # Any scope. Switches for observer runs, from the console: effect cwp_fx_debug_on = yes
 cwp_fx_debug_on = {
 	set_global_variable = cwp_fx_debug
+}
+
+# P0 TEST: remove with the prototype. The second test alert reads this variable, which nothing else sets, so
+# the alert stays quiet for every country until this is run from the console: effect cwp_fx_p0_guard_on = yes
+cwp_fx_p0_guard_on = {
+	set_variable = { name = cwp_fx_p0_guard value = 3 }
 }
 
 cwp_fx_debug_off = {
@@ -555,18 +611,23 @@ cwp_fx_log_pulse = {
 		if = {
 			limit = { cwp_fx_is_authority = yes }
 			change_global_variable = { name = cwp_fx_log_auth add = 1 }
-			debug_log = cwp_fx_log_country
+			debug_log = "CWPFX;C;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];tier=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tier')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];auth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_authority')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];staples=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_staples')|0];war=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_at_war')|0];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0];debt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt')|3];debt_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_debt_review')|3];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];rev1000=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_revenue_share')|4];band=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt_band')|0];default=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_default')|0];press=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_press')|0];target=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_target')|0];cap=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_cap')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mis=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_mis')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];drift=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_drift')|0];run=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_run')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];f1=0;f2=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f2')|0];f3=0;f4=0;f5=0;f6=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f6')|0]"
+			if = {
+				limit = { exists = var:cwp_fx_anchor }
+				debug_log = "CWPFX;A;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];anchor=[THIS.GetCountry.MakeScope.Var('cwp_fx_anchor').GetCountry.GetNameNoFormatting]"
+			}
 		}
 		else = {
 			change_global_variable = { name = cwp_fx_log_locked add = 1 }
+			debug_log = "CWPFX;L;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0]"
 		}
 	}
 	if = {
 		limit = { any_country = { cwp_fx_is_key = yes } }
-		debug_log = cwp_fx_log_world
+		debug_log = "CWPFX;W;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];key=[GetGlobalVariable('cwp_fx_key').GetCountry.GetNameNoFormatting];key_law=[GetGlobalVariable('cwp_fx_key').GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];key_claims=[GetGlobalVariable('cwp_fx_key').GetCountry.MakeScope.ScriptValue('cwp_fx_gui_claims')|0];cover=[GetGlobalVariable('cwp_fx_cover').GetValue|0];cover_prev=[GetGlobalVariable('cwp_fx_cover_prev').GetValue|0];c1=[GetGlobalVariable('cwp_fx_cover_c1').GetValue|0];c2=[GetGlobalVariable('cwp_fx_cover_c2').GetValue|0];c3=[GetGlobalVariable('cwp_fx_cover_c3').GetValue|0];c4=[GetGlobalVariable('cwp_fx_cover_c4').GetValue|0];c5=0;c6=[GetGlobalVariable('cwp_fx_cover_c6').GetValue|0];c7=[GetGlobalVariable('cwp_fx_cover_c7').GetValue|0];peg_share=[GetGlobalVariable('cwp_fx_peg_share').GetValue|0];elig=[GetGlobalVariable('cwp_fx_elig_gdp').GetValue|0];authorities=[GetGlobalVariable('cwp_fx_log_auth').GetValue|0];locked=[GetGlobalVariable('cwp_fx_log_locked').GetValue|0]"
 	}
 	else = {
-		debug_log = cwp_fx_log_world_no_key
+		debug_log = "CWPFX;W;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];key=none;cover=[GetGlobalVariable('cwp_fx_cover').GetValue|0];cover_prev=[GetGlobalVariable('cwp_fx_cover_prev').GetValue|0];c1=[GetGlobalVariable('cwp_fx_cover_c1').GetValue|0];c2=[GetGlobalVariable('cwp_fx_cover_c2').GetValue|0];c3=[GetGlobalVariable('cwp_fx_cover_c3').GetValue|0];c4=[GetGlobalVariable('cwp_fx_cover_c4').GetValue|0];c5=0;c6=[GetGlobalVariable('cwp_fx_cover_c6').GetValue|0];c7=[GetGlobalVariable('cwp_fx_cover_c7').GetValue|0];peg_share=[GetGlobalVariable('cwp_fx_peg_share').GetValue|0];elig=[GetGlobalVariable('cwp_fx_elig_gdp').GetValue|0];authorities=[GetGlobalVariable('cwp_fx_log_auth').GetValue|0];locked=[GetGlobalVariable('cwp_fx_log_locked').GetValue|0]"
 	}
 	ordered_country = {
 		limit = {
@@ -575,6 +636,6 @@ cwp_fx_log_pulse = {
 		}
 		order_by = var:cwp_fx_claims
 		max = 1
-		debug_log = cwp_fx_log_claims
+		debug_log = "CWPFX;X;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];largest_other_claims=[THIS.GetCountry.GetNameNoFormatting];claims=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_claims')|0]"
 	}
 }
