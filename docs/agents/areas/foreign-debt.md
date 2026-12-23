@@ -30,7 +30,9 @@ One commit per part, so a part can be left out. Later parts need part 1.
 - The articles are `is_one_time`: an AI lender leaves after the five binding years and stops paying influence.
 - **AI:** a major power that can lend makes at most one offer a year (`cwp_fd_ai_offer`); a player gets it as an event.
   Borrowers with a default in the last five years or steady home borrowing are left out.
-- `cwp_in_foreign_debt_crisis` is the trigger for other systems. It does not cover home debt: test `in_default` too.
+- `cwp_in_debt_crisis` is the test for other systems: in default at home, or in a foreign debt crisis (payments at 30% of revenue
+  for six months, or stopped on a debt that would take 15%). It is one term, so the two never count twice. Coup pressure and
+  the coup reason, secession causes and the fragmentation signs read it.
 - **Known gaps:** a claim of an annexed lender lapses instead of passing to the annexer. What happens to the slots when a
   revolution wins is not checked.
 
