@@ -1,7 +1,8 @@
 ﻿# Cold War Project: two sibling situations of the German question.
-# je_cwp_austrian_state_treaty: the four-power occupation of Austria (start state from #794: AUS owns all
-#   Austrian land under a Soviet occupation pact) ends in a State Treaty once a list of conditions holds:
-#   neutrality pledged, the Soviet-held German assets bought back, Soviet and US consent, relief in devastated states. No bar.
+# je_cwp_austrian_state_treaty: the four-power occupation of Austria. Austria is whole, governs itself and is nobody's
+#   subject; the Allied Council's limits and truces hold until the question is settled. It ends in a State Treaty once a
+#   list of conditions holds (the Soviet-held German assets bought back, the consent of all four powers, reconstruction
+#   begun), with or without a pledge of neutrality, or in a people's republic. No bar.
 # je_cwp_saar: France's economic union with the Saar ends in a vote once France and the Federal Republic
 #   agree to hold one. Design: docs/agents/areas/germany.md. Nothing reads the date.
 
@@ -31,8 +32,7 @@ je_cwp_austrian_state_treaty = {
 			text = cwp_at_possible_tt
 			NOT = { has_global_variable = cwp_at_concluded }
 			exists = c:AUS
-			exists = c:RUS
-			c:AUS = { is_subject_of = c:RUS }
+			c:AUS = { is_subject = no }
 		}
 	}
 
@@ -76,10 +76,17 @@ je_cwp_austrian_state_treaty = {
 			}
 			c:AUS ?= {
 				if = {
+					limit = { cwp_at_occupied = yes }
+					cwp_at_protect = yes
+					cwp_at_relief_update = yes
+				}
+				# The pledge: not once Moscow has consented without one
+				if = {
 					limit = {
 						is_ai = yes
 						NOT = { has_global_variable = cwp_at_neutrality_pledged }
 						has_global_variable = cwp_gq_frg_proclaimed
+						NOT = { c:RUS ?= { has_variable = cwp_at_consent } }
 					}
 					random = {
 						chance = 10
@@ -92,10 +99,9 @@ je_cwp_austrian_state_treaty = {
 						c:RUS ?= { change_relations = { country = c:AUS value = 20 } }
 					}
 				}
-				else_if = {
+				if = {
 					limit = {
 						is_ai = yes
-						has_global_variable = cwp_at_neutrality_pledged
 						NOT = { has_global_variable = cwp_at_assets_bought }
 						c:RUS ?= { has_variable = cwp_at_consent }
 					}
@@ -109,6 +115,35 @@ je_cwp_austrian_state_treaty = {
 								name = cwp_at_assets_returned
 								months = 24
 							}
+						}
+					}
+				}
+			}
+			# Moscow can also settle Austria apart from Germany, with or without a pledge: under détente between the camp
+			# leaders, or, rarely, while the four powers still negotiate over an undivided Germany (the foreign ministers'
+			# talks of 1947-49). Its main route is the consent button's weight after the German settlement.
+			c:RUS ?= {
+				if = {
+					limit = {
+						is_ai = yes
+						NOT = { has_variable = cwp_at_consent }
+						c:AUS ?= {
+							cwp_at_occupied = yes
+							cwp_recovery_begun = yes
+						}
+					}
+					if = {
+						limit = { cwp_eur_detente = yes }
+						random_list = {
+							3 = { set_variable = cwp_at_consent }
+							97 = { }
+						}
+					}
+					else_if = {
+						limit = { NOT = { has_global_variable = cwp_gq_frg_proclaimed } }
+						random_list = {
+							3 = { set_variable = cwp_at_consent }
+							997 = { }
 						}
 					}
 				}
@@ -134,60 +169,99 @@ je_cwp_austrian_state_treaty = {
 
 	# Historical: a State Treaty and a neutral Austria
 	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
+		header = cwp_at_outcome_neutral
+		effect_header = cwp_at_outcome_neutral_effect_header
 		conclusion_desc = cwp_at_outcome_treaty_desc
 		color = "gold_positive"
+		flags = { historical }
 		trigger = {
 			custom_tooltip = {
 				text = cwp_at_neutrality_tt
 				has_global_variable = cwp_at_neutrality_pledged
 			}
-			custom_tooltip = {
-				text = cwp_at_assets_tt
-				has_global_variable = cwp_at_assets_bought
-			}
-			custom_tooltip = {
-				text = cwp_at_soviet_consent_tt
-				c:RUS ?= { has_variable = cwp_at_consent }
-			}
-			custom_tooltip = {
-				text = cwp_at_western_consent_tt
-				OR = {
-					NOT = { exists = c:USA }
-					c:USA = { has_variable = cwp_at_consent }
-				}
-			}
-			# Rehabilitation: no devastated Austrian state left without relief (docs/agents/areas/germany.md)
-			custom_tooltip = {
-				text = cwp_at_relief_tt
-				c:AUS ?= { cwp_devastated_states_without_relief < 1 }
-			}
+			cwp_at_treaty_terms_met = yes
 		}
 		effect = {
-			set_global_variable = cwp_at_concluded
-			cwp_at_stances_end = yes
+			cwp_record_ending_global = { JE = austrian_state_treaty END = state_treaty }
+			cwp_at_occupation_ends = yes
 			c:AUS ?= {
-				if = {
-					limit = { is_subject = yes }
-					make_independent = yes
-				}
 				add_modifier = {
 					name = cwp_at_state_treaty
 					days = long_modifier_time
 				}
 				if = {
-					limit = { has_global_variable = cwp_at_neutrality_pledged }
-					if = {
-						limit = { is_in_power_bloc = yes }
-						leave_power_bloc = yes
-					}
-					add_modifier = { name = cwp_at_neutrality }
+					limit = { is_in_power_bloc = yes }
+					leave_power_bloc = yes
 				}
+				add_modifier = { name = cwp_at_neutrality }
+				# The AI's armed-neutrality motive reads it (cwp_ai_motive_neutral_condition)
+				hidden_effect = { set_variable = cwp_occ_neutrality_var }
 			}
 		}
 		effect_all_involved = {
 			trigger_event = { id = cwp_austria_saar.2 days = 1 popup = yes }
+		}
+	}
+
+	# A State Treaty without a pledge: Austria is free to choose its alliances
+	outcome = {
+		header = cwp_at_outcome_unpledged
+		effect_header = cwp_at_outcome_unpledged_effect_header
+		conclusion_desc = cwp_at_outcome_unpledged_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_at_no_pledge_tt
+				NOT = { has_global_variable = cwp_at_neutrality_pledged }
+			}
+			cwp_at_treaty_terms_met = yes
+		}
+		effect = {
+			cwp_record_ending_global = { JE = austrian_state_treaty END = treaty_no_neutrality }
+			cwp_at_occupation_ends = yes
+			c:AUS ?= {
+				add_modifier = {
+					name = cwp_at_state_treaty
+					days = long_modifier_time
+				}
+			}
+		}
+		effect_all_involved = {
+			trigger_event = { id = cwp_austria_saar.5 days = 1 popup = yes }
+		}
+	}
+
+	# The Communists take the state while the armies are still there
+	outcome = {
+		header = cwp_at_outcome_peoples_republic
+		effect_header = cwp_at_outcome_peoples_republic_effect_header
+		conclusion_desc = cwp_at_outcome_peoples_republic_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_at_peoples_republic_tt
+				c:AUS ?= { cwp_at_is_peoples_republic = yes }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = austrian_state_treaty END = peoples_republic }
+			cwp_at_occupation_ends = yes
+			c:AUS ?= {
+				save_scope_as = cwp_at_austria
+				every_country = {
+					limit = {
+						OR = {
+							c:USA ?= this
+							c:GBR ?= this
+							c:FRA ?= this
+						}
+					}
+					change_relations = { country = scope:cwp_at_austria value = -30 }
+				}
+			}
+		}
+		effect_all_involved = {
+			trigger_event = { id = cwp_austria_saar.6 days = 1 popup = yes }
 		}
 	}
 
@@ -199,14 +273,13 @@ je_cwp_austrian_state_treaty = {
 				text = cwp_at_invalid_tt
 				OR = {
 					NOT = { exists = c:AUS }
-					NOT = { exists = c:RUS }
-					c:AUS = { is_subject = no }
+					c:AUS ?= { is_subject = yes }
 				}
 			}
 		}
 		effect = {
-			set_global_variable = cwp_at_concluded
-			cwp_at_stances_end = yes
+			cwp_record_ending_global = { JE = austrian_state_treaty END = void }
+			cwp_at_occupation_ends = yes
 		}
 	}
 

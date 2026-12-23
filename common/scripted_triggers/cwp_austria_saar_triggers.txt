@@ -1,11 +1,80 @@
 ﻿# Cold War Project: triggers for the Austrian State Treaty (common/journal_entries/cwp_austria_saar.txt).
 
-# Country scope (the Soviet Union). The USIA concern can run: Austria is still held in the Soviet zone and the assets
-# have not been bought back. The occurrence, not a number the stance moves. Reads the country it is evaluated in
-# (prev inside c:AUS), not root: the journal entry pulse calls it inside every_country, where root is not the
-# Soviet Union (staging, 20 Dec: "is_subject_of trigger [ Invalid Country! ]").
+# Country scope: Austria under the four-power occupation. Austria is nobody's subject (Jack, 23 Dec 2026): the
+# occupation is a status that lasts until the Austrian question is settled, not a tie to one overlord.
+cwp_at_occupied = {
+	c:AUS ?= this
+	is_subject = no
+	NOT = { has_global_variable = cwp_at_concluded }
+}
+
+# Country scope: may not enter a power bloc or an alliance: occupied by the four powers, or permanently neutral.
+# Read by the bloc actions, the bloc treaty article, NATO and the Schuman plan.
+cwp_at_barred_from_blocs = {
+	OR = {
+		cwp_at_occupied = yes
+		has_modifier = cwp_at_neutrality
+	}
+}
+
+# Country scope (the Soviet Union). The USIA concern can run: Austria is still occupied and the assets have not been
+# bought back. Reads the country it is evaluated in, not root: the journal entry pulse calls it inside every_country.
 cwp_at_usia_valid = {
-	exists = c:AUS
-	c:AUS = { is_subject_of = prev }
+	c:RUS ?= this
+	c:AUS ?= { cwp_at_occupied = yes }
 	NOT = { has_global_variable = cwp_at_assets_bought }
+}
+
+# No scope needed: the terms every State Treaty needs, neutral or not. A power that no longer exists is not waited for.
+cwp_at_treaty_terms_met = {
+	custom_tooltip = {
+		text = cwp_at_assets_tt
+		OR = {
+			has_global_variable = cwp_at_assets_bought
+			NOT = { exists = c:RUS }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_at_soviet_consent_tt
+		OR = {
+			NOT = { exists = c:RUS }
+			c:RUS ?= { has_variable = cwp_at_consent }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_at_american_consent_tt
+		OR = {
+			NOT = { exists = c:USA }
+			c:USA ?= { has_variable = cwp_at_consent }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_at_british_consent_tt
+		OR = {
+			NOT = { exists = c:GBR }
+			c:GBR ?= { has_variable = cwp_at_consent }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_at_french_consent_tt
+		OR = {
+			NOT = { exists = c:FRA }
+			c:FRA ?= { has_variable = cwp_at_consent }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_at_reconstruction_tt
+		c:AUS ?= { cwp_recovery_begun = yes }
+	}
+}
+
+# Country scope (Austria): the Communists have taken the state: a council republic, or a communist party-state.
+cwp_at_is_peoples_republic = {
+	OR = {
+		has_law_or_variant = law_type:law_council_republic
+		AND = {
+			has_law_or_variant = law_type:law_single_party_state
+			cwp_cw_is_communist_state = yes
+		}
+	}
 }

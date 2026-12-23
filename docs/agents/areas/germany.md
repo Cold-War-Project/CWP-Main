@@ -103,7 +103,7 @@ Outcomes: **Unity** (revolution at 100 and every existing four power has pressed
 
 ## Siblings: the Austrian State Treaty and the Saar (`cwp_austria_saar.txt`)
 
-**`je_cwp_austrian_state_treaty`** (contextless: AUS and the four powers). It builds on #794, where AUS owns all Austrian land at start under a Soviet occupation pact, and activates while AUS is a Soviet subject. **No bar: a checklist.** The treaty is signed when Austria has pledged neutrality, Austria has agreed to buy back the Soviet-held German assets (a mission button after the pledge: payments in oil and goods, which end the USIA modifiers), the Soviet Union and the US have consented, and (since 2026-11-28) no devastated Austrian state lacks the Emergency Relief decree (see "Relief in occupied areas"). Moscow's consent AI waits for the pledge and the FRG's sovereignty (see "Occupations that never ended"). On signing, AUS becomes independent and neutral.
+**`je_cwp_austrian_state_treaty`** (contextless: AUS and the four powers). See "Austria: whole and nobody's subject" at the end of this file. **No bar: a checklist.** The older notes in this file that call Austria a Soviet subject describe builds before 23 Dec 2026.
 
 **`je_cwp_saar`** (contextless: FRA and GER). It activates once the FRG is proclaimed, and France holds `cwp_saar_economic_union`. The Saar is part of STATE_RHINELAND on the vanilla map (it has no state of its own), so the JE is economic and political only. When both governments press *Agree to a Saar Referendum*, the Saar votes: rejection is weighted 65 (+10 if the FRG is sovereign) and acceptance 35 (+15 if French-German relations ≥ 50). Rejection (historical, 1955) returns the Saar's economy to Germany; acceptance keeps a European statute.
 
@@ -171,7 +171,7 @@ On branch fix/gq-currency-reform-ai. In 2 of the 6 staging-batch runs of 23 Nov 
 
 Jack: the military occupation works with decrees, and the occupation JEs reward keeping them up. The Emergency Relief decree's authority falls on the occupier (start-situation.md, "Relief in occupied areas"); "devastated" is the decree's own test (`devastation > 0.2`), so every term below ends by itself as devastation clears (the trigger reads a fraction, so about 1.3 years from 60; confirmed in game 4 Dec 2026, decrees.md).
 - **German question:** western bar +0.25 (`cwp_gq_western_bar_garioa`) while every devastated West German state has the decree and at least one does, -0.25 (`_unrelieved`) while any lacks it; Soviet bar -0.25 (`cwp_gq_soviet_bar_unrelieved`) while a devastated Soviet-zone state lacks it.
-- **Austrian State Treaty:** a fifth treaty condition, `cwp_at_relief_tt`: no devastated Austrian state without the decree. It binds only if the treaty comes before the devastation clears (a guard against an early treaty with Austria unrelieved).
+- **Austrian State Treaty:** the relief condition was replaced by "reconstruction begun" (`cwp_recovery_begun`) on 2026-12-23, when Austria stopped being a subject.
 
 ## Reunification after the chapters (2026-12-10)
 
@@ -189,3 +189,16 @@ An AI GDR behaves as before. A human one gets a choice:
 - **Stalin Note:** if Bonn accepts (`cwp_german_question.12` b), the GDR answers in `.22`. Accept unites Germany through the hidden `.23`; refuse costs relations with Moscow and Bonn, `cwp_gq_note_refused` and Sovietization, and chapter 1 goes on as if Bonn had rejected the note.
 - **Continuing as Germany:** `cwp_gq_player_follows_gdr` runs `play_as` for the GDR's player just before the annexation, unless a human holds the Federal Republic. It also covers the all-German government (`.21`), which has no choice: the four powers decide there. The order is copied from `05_austria_buttons.txt`; untested in game.
 - **Buttons:** *Credits for Moscow* also opens when the Wall was never built; *Block Unity* improves relations with the GDR once per country (`cwp_dw_block_thanked`).
+
+## Austria: whole and nobody's subject (Jack, 2026-12-23)
+
+Jack objected that all of Austria started Soviet: one overlord cannot stand for four occupiers. Three plans were judged (partition, an Allied Commission subject type, a sovereign Austria); he picked "Whole and independent". Untested in game.
+
+- **Start.** AUS owns all Austrian land, has its own map color, market and elected government, and no overlord. The occupation is a status, `cwp_at_occupied` (AUS, not a subject, `cwp_at_concluded` unset). Its name is then "Allied-Occupied Austria". `cwp_at_game_start` (`common/on_actions/cwp_austria_saar_on_actions.txt`) puts relief decrees in devastated states and starts the protection.
+- **Protection.** `cwp_at_protect` (start and monthly): the `cwp_at_allied_council` modifier and 60-month truces with the four powers and every neighbor. A distant country is not covered. `cwp_at_relief_update` refunds the authority of relief decrees; no single power is charged.
+- **Blocs.** Vanilla's `country_cannot_join_power_bloc_bool` is script-only and nothing reads it, so the rule is `cwp_at_barred_from_blocs` (occupied or `cwp_at_neutrality`), read by the two bloc actions, the bloc treaty article and NATO eligibility. Before this a neutral Austria joined the French, British or Western bloc in 4 of 7 runs. A later Austrian government can take `cwp_at_renounce_neutrality_decision` (AI never does). While occupied, Austria is also left out of the Schuman plan and of coups; the European Recovery Program can reach it, as in 1948.
+- **Terms of every treaty** (`cwp_at_treaty_terms_met`): the German assets bought back, the consent of all four powers (a power that is gone is not waited for), and reconstruction begun. Neutrality is Austria's choice, not a term.
+- **Moscow's AI** consents by its button (+25) after a pledge and the German settlement, as before. The monthly pulse adds two rarer routes that need no pledge, once reconstruction has begun: 3% a month under détente (`cwp_eur_detente`), and 0.3% a month until a Federal Republic is proclaimed (the foreign ministers' talks of 1947-49; about one run in ten over 40 months). They also stop a stuck German question from holding Austria for good.
+- **Endings** (targets in outcome-targets.tsv): `state_treaty` 70-82, `treaty_no_neutrality` 8-16, `peoples_republic` 2-8, `void` 0-2, still open 4-12.
+- **Old saves:** Austria is still a Soviet subject there, so the entry ends as void and the general occupation exit takes over.
+- **Check in game:** truces stop plays by the USSR, USA, Italy and Yugoslavia (fallback: a guard in the scripted rule `can_start_diplomatic_plays_against`); the name changes when the treaty is signed; bloc invitations are refused with the tooltip; authority and the economy hold for a year; a revolution in Austria leaves the entry running. If Austria is overrun too often, fall back to a Soviet subject type with its own color and government.
