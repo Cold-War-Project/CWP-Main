@@ -3,7 +3,7 @@
 photo_icon.py <photo> <isnet.onnx> <out.png> ['{"soft":330}']
 The background is removed with ISNet (isnet-general-use.onnx from the rembg releases)."""
 import sys,os,json,numpy as np,cv2
-from PIL import Image,ImageOps
+from PIL import Image
 _s={}
 def net(model):
     import onnxruntime as o
@@ -48,14 +48,19 @@ def tint(im):
     "black and white photos get the cool shadows and warm lights of a hand-coloured print"
     g=np.asarray(im.convert('RGB')).astype(np.float32).mean(-1,keepdims=True); k=g/255
     return Image.fromarray(np.clip(g*(np.float32([.90,.98,1.10])*(1-k)+np.float32([1.10,1.01,.86])*k),0,255).astype(np.uint8))
-def cutout(im,model,crop=None,soft=None,only=None,one=False,bright=None,keep=.08):
+def cutout(im,model,crop=None,soft=None,only=None,one=False,bright=None,keep=.08,poly=None):
     """crop: part of the photo to use (x0,y0,x1,y1 as fractions); only: same, but applied to the mask after detection;
     soft: find the subject on a copy this many pixels wide (keeps lattices, towers and machines whole);
-    one: keep only the largest piece; bright: gamma; keep: drop pieces smaller than this share of the largest."""
+    one: keep only the largest piece; bright: gamma; keep: drop pieces smaller than this share of the largest;
+    poly: outlines drawn by hand, lists of (x,y) fractions, used instead of ISNet."""
     im=im.convert('RGB'); w,h=im.size
     if crop: im=im.crop((int(crop[0]*w),int(crop[1]*h),int(crop[2]*w),int(crop[3]*h)))
     im.thumbnail((1000,1000)); w,h=im.size
-    if soft: m=mask(im.resize((soft,round(h*soft/w))),model); m=np.asarray(Image.fromarray(m.astype(np.float32)).resize((w,h),3)).clip(0,1)
+    if poly:
+        m=np.zeros((h,w),np.uint8)
+        for p in poly: cv2.fillPoly(m,[np.int32([(x*w,y*h) for x,y in p])],255)
+        m=cv2.GaussianBlur(m,(0,0),2).astype(np.float32)/255
+    elif soft: m=mask(im.resize((soft,round(h*soft/w))),model); m=np.asarray(Image.fromarray(m.astype(np.float32)).resize((w,h),3)).clip(0,1)
     else: m=mask(im,model)
     if only:
         z=np.zeros_like(m); q=np.s_[int(only[1]*h):int(only[3]*h),int(only[0]*w):int(only[2]*w)]; z[q]=m[q]; m=z
