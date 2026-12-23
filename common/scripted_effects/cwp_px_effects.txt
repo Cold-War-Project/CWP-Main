@@ -10,6 +10,7 @@ cwp_px_war_monthly = {
 	save_scope_as = cwp_px_reb
 	civil_war_origin_country ?= { save_scope_as = cwp_px_gov }
 	scope:cwp_px_gov = {
+		cwp_px_open_war = yes
 		cwp_px_choose_patrons = yes
 		if = {
 			limit = { cwp_cw_in_east = yes }
@@ -23,6 +24,22 @@ cwp_px_war_monthly = {
 		cwp_px_ask_neighbour = yes
 	}
 	cwp_px_note_sides = yes
+}
+
+# Government scope: a civil war after at least three months of peace is a new one, and the patrons are asked at once.
+cwp_px_open_war = {
+	if = {
+		limit = { NOT = { has_variable = cwp_px_war_running } }
+		if = {
+			limit = { has_variable = cwp_px_asked_west }
+			remove_variable = cwp_px_asked_west
+		}
+		if = {
+			limit = { has_variable = cwp_px_asked_east }
+			remove_variable = cwp_px_asked_east
+		}
+	}
+	set_variable = { name = cwp_px_war_running months = 3 }
 }
 
 # Government scope: who is asked about this war.
@@ -71,6 +88,7 @@ cwp_px_fill_slot = {
 				has_interest_marker_in_region = scope:cwp_px_region
 			}
 			order_by = prestige
+			check_range_bounds = no
 			save_scope_as = cwp_px_candidate
 			scope:cwp_px_gov = { set_variable = { name = cwp_px_patron_$SLOT$ value = scope:cwp_px_candidate } }
 		}
@@ -201,7 +219,8 @@ cwp_px_patron_walks_away = {
 	}
 }
 
-# Root = a patron, monthly and after every choice. Drops wars that are over, ends everything if we are bankrupt, renews
+# Root = a patron, monthly and after every choice. Drops wars that are over or that
+# now belong to another patron (the leadership of a camp can change hands), ends everything if we are bankrupt, renews
 # what the aid gives and what it costs.
 cwp_px_patron_monthly = {
 	every_in_list = {
@@ -209,6 +228,7 @@ cwp_px_patron_monthly = {
 		limit = {
 			is_country_alive = yes
 			cwp_proxy_in_civil_war = yes
+			cwp_px_root_is_patron = yes
 		}
 		add_to_temporary_list = cwp_px_live_governments
 	}
@@ -217,6 +237,7 @@ cwp_px_patron_monthly = {
 		limit = {
 			is_country_alive = yes
 			cwp_proxy_in_civil_war = yes
+			cwp_px_root_is_patron = yes
 		}
 		add_to_temporary_list = cwp_px_live_insurgencies
 	}
@@ -231,7 +252,21 @@ cwp_px_patron_monthly = {
 		# No money, no arms: our clients are on their own.
 		every_in_list = {
 			list = cwp_px_live_governments
-			cwp_px_patron_walks_away = yes
+			save_scope_as = cwp_px_gov
+			cwp_px_clear_record = { RECORD = cwp_proxy_gov_aid }
+			if = {
+				limit = { cwp_px_government_has_patron = no }
+				if = {
+					limit = { has_modifier = cwp_px_gov_aid }
+					remove_modifier = cwp_px_gov_aid
+				}
+				cwp_px_patron_walks_away = yes
+			}
+		}
+		every_in_list = {
+			list = cwp_px_live_insurgencies
+			save_scope_as = cwp_px_gov
+			cwp_px_clear_record = { RECORD = cwp_proxy_rebel_aid }
 		}
 	}
 	else = {
