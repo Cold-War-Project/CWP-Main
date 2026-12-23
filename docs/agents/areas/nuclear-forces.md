@@ -8,8 +8,9 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - Country variables: `cwp_nw_warheads`, `cwp_nw_goal` (1 to 3), `cwp_nw_survivors`, `cwp_nw_tier` (own level 1 to 3), `cwp_nw_rival`, `cwp_nw_cap`; on any country `cwp_nw_shield` (protection level), `cwp_nw_guarantor`, `cwp_nw_shield_doubted`, `cwp_nw_host`.
 - Levels by surviving warheads: under 10, 10 to 199, 200 and more.
 - AI terms in `common/ai_strategies`: `cwp_nw_aggression_factor` closes each of the 13 `aggression` blocks (aggression adds across strategies); `cwp_nw_survival_factor` and `cwp_nw_limited_factor` follow the caps in `wargoal_scores`; `CWP_NW_PLAY_DETERRED` in `diplomatic_play_support`. A new strategy with an `aggression` block needs the same line.
-- Exempt (`cwp_nw_deterrence_exempt`): the halves of a divided nation, and rebels against their government. Without this the American guarantee would switch off the Korean War.
+- Exempt (`cwp_nw_deterrence_exempt`): the halves of a divided nation (the shared template, and by name Korea, China and Vietnam, whose own entries do not use it), and rebels against their government. Without this the American guarantee would switch off the Korean War.
 - Nothing may depend on Cold War camp leaders alone: `cwp_cw_*_leader` freeze when `je_cwp_cold_war` closes. Use `cwp_nw_rival`.
+- An AI government in default leaves superiority at once (`cwp_nw_ai_retrench`) and takes it up again only when its debt is under three quarters of its limit.
 - Aircraft reach is read from neighbors, subjects, bloc partners and hosts (`cwp_nw_can_reach`), not from `military_reach`, which measures an army's route.
 - Old saves: a nuclear power without `cwp_nw_warheads` gets a stock from `cwp_nw_setup` on the first pulse.
 - Technology `intercontinental_missiles` (era 3) is shared with the space design.

@@ -128,15 +128,44 @@ cwp_nw_may_seek_superiority = {
 	}
 }
 
+# An AI government already at superiority stays there until it defaults; it does not take it up while deep in debt.
+cwp_nw_ai_affords_more = {
+	OR = {
+		var:cwp_nw_goal >= 3
+		scaled_debt <= 0.75
+	}
+}
+
 # ---- What the AI reads. Scope and root = the attacking AI country, TARGET = a scope: link.
 
-# Wars the bomb does not decide: the two halves of a divided nation (Korea), and rebels against their government.
+# Wars the bomb does not decide: the two halves of a divided nation, and rebels against their government. Korea,
+# China and Vietnam are named, because their own entries do not use the shared divided-nation variable.
 cwp_nw_deterrence_exempt = {
 	OR = {
+		cwp_nw_are_halves = { A = c:NRK B = c:STK TARGET = $TARGET$ }
+		cwp_nw_are_halves = { A = c:PRC B = c:ROC TARGET = $TARGET$ }
+		# either government can proclaim a united China while the other holds out
+		cwp_nw_are_halves = { A = c:CHI B = c:ROC TARGET = $TARGET$ }
+		cwp_nw_are_halves = { A = c:CHI B = c:PRC TARGET = $TARGET$ }
+		cwp_nw_are_halves = { A = c:DAI B = c:VNM TARGET = $TARGET$ }
 		var:cwp_tmpl_dn_other ?= $TARGET$
 		$TARGET$ = { var:cwp_tmpl_dn_other ?= root }
 		civil_war_origin_country ?= $TARGET$
 		$TARGET$ = { civil_war_origin_country ?= root }
+	}
+}
+
+# Country scope: this country and TARGET are A and B, either way round.
+cwp_nw_are_halves = {
+	OR = {
+		AND = {
+			$A$ ?= this
+			$B$ ?= $TARGET$
+		}
+		AND = {
+			$B$ ?= this
+			$A$ ?= $TARGET$
+		}
 	}
 }
 
