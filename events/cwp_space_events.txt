@@ -1,0 +1,540 @@
+﻿namespace = cwp_space
+
+# Cold War Project: the space race (docs/agents/areas/space.md). Fired by cwp_space_effects.txt and the space journal
+# entries. No event is tied to a country or a date.
+
+# Where to build. One site a country, chosen once.
+cwp_space.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.1.t
+	desc = cwp_space.1.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+		NOT = { cwp_space_holds_site = yes }
+	}
+
+	immediate = {
+		ordered_scope_state = {
+			limit = {
+				cwp_space_site_candidate = yes
+				is_coastal = yes
+			}
+			order_by = { value = 0 subtract = state_population }
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_space_coast
+		}
+		ordered_scope_state = {
+			limit = {
+				cwp_space_site_candidate = yes
+				is_coastal = no
+			}
+			order_by = { value = 0 subtract = state_population }
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_space_interior
+		}
+		ordered_scope_state = {
+			limit = {
+				cwp_space_site_candidate = yes
+				NOT = { this ?= scope:cwp_space_coast }
+				NOT = { this ?= scope:cwp_space_interior }
+			}
+			order_by = infrastructure
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_space_industrial
+		}
+	}
+
+	option = {
+		name = cwp_space.1.a
+		trigger = {
+			exists = scope:cwp_space_coast
+		}
+		custom_tooltip = cwp_space.1.a_tt
+		scope:cwp_space_coast = {
+			if = {
+				limit = { NOT = { has_variable = cwp_space_site_var } }
+				add_modifier = { name = cwp_space_site_coast }
+			}
+		}
+		hidden_effect = {
+			scope:cwp_space_coast = { cwp_space_make_site = yes }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law = law_type:law_protected_speech }
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_space.1.b
+		trigger = {
+			exists = scope:cwp_space_interior
+		}
+		custom_tooltip = cwp_space.1.b_tt
+		scope:cwp_space_interior = {
+			if = {
+				limit = { NOT = { has_variable = cwp_space_site_var } }
+				add_modifier = { name = cwp_space_site_interior }
+			}
+		}
+		hidden_effect = {
+			scope:cwp_space_interior = { cwp_space_make_site = yes }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_space_can_hide_failure = yes }
+				add = 30
+			}
+		}
+	}
+	option = {
+		name = cwp_space.1.c
+		trigger = {
+			exists = scope:cwp_space_industrial
+		}
+		custom_tooltip = cwp_space.1.c_tt
+		scope:cwp_space_industrial = {
+			if = {
+				limit = { NOT = { has_variable = cwp_space_site_var } }
+				add_modifier = { name = cwp_space_site_industrial }
+			}
+		}
+		hidden_effect = {
+			scope:cwp_space_industrial = { cwp_space_make_site = yes }
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+	option = {
+		name = cwp_space.1.e
+		default_option = yes
+		custom_tooltip = cwp_space.1.e_tt
+		hidden_effect = {
+			set_variable = cwp_space_called_off
+		}
+		ai_chance = {
+			base = 0
+		}
+	}
+}
+
+# Which rocket. Faster and the army's, or slower and better placed for the Moon.
+cwp_space.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.2.t
+	desc = cwp_space.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+	}
+
+	option = {
+		name = cwp_space.2.a
+		default_option = yes
+		custom_tooltip = cwp_space.2.a_tt
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			set_variable = cwp_space_mil
+			if = {
+				limit = { has_technology_researched = intercontinental_missiles }
+				cwp_space_set_method = { PM = pm_space_converted_missile }
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { has_law = law_type:law_command_economy }
+				add = 150
+			}
+			modifier = {
+				trigger = { NOT = { has_technology_researched = space_launch_vehicles } }
+				add = 30
+			}
+		}
+	}
+	option = {
+		name = cwp_space.2.b
+		custom_tooltip = cwp_space.2.b_tt
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			remove_variable = cwp_space_mil
+			if = {
+				limit = { has_technology_researched = space_launch_vehicles }
+				cwp_space_set_method = { PM = pm_space_civilian_launcher }
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { has_technology_researched = space_launch_vehicles }
+				add = 30
+			}
+		}
+	}
+}
+
+# A program country with a developed subject (an occupied power, for one) that knew rocketry.
+cwp_space.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.3.t
+	desc = cwp_space.3.d
+
+	event_image = { video = "ip4_university_lecture" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+		any_subject_or_below = {
+			NOT = { this = root }
+			has_technology_researched = rocketry
+			total_population >= 5000000
+		}
+	}
+
+	immediate = {
+		ordered_subject_or_below = {
+			limit = {
+				NOT = { this = root }
+				has_technology_researched = rocketry
+				total_population >= 5000000
+			}
+			order_by = total_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_space_subject
+		}
+	}
+
+	option = {
+		name = cwp_space.3.a
+		default_option = yes
+		custom_tooltip = cwp_space.3.a_tt
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_overruled }
+		hidden_effect = {
+			change_variable = { name = cwp_space_readiness add = 15 }
+			change_relations = { country = scope:cwp_space_subject value = -20 }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+	option = {
+		name = cwp_space.3.b
+		custom_tooltip = cwp_space.3.b_tt
+		hidden_effect = {
+			change_variable = { name = cwp_space_readiness add = 5 }
+			change_relations = { country = scope:cwp_space_subject value = 10 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The heart of the program: launch at the odds shown, or test on while a rival may go first.
+cwp_space.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.4.t
+	desc = {
+		first_valid = {
+			desc = cwp_space.4.d6
+		}
+	}
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+		has_variable = cwp_space_goal
+	}
+
+	immediate = {
+		set_variable = { name = cwp_space_shown_odds value = cwp_space_odds }
+	}
+
+	option = {
+		name = cwp_space.4.a
+		custom_tooltip = cwp_space.4.a_tt
+		hidden_effect = {
+			cwp_space_launch = yes
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { var:cwp_space_shown_odds >= cwp_space_ai_threshold }
+				add = 100
+			}
+			modifier = {
+				trigger = { var:cwp_space_readiness >= 100 }
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_space.4.b
+		default_option = yes
+		custom_tooltip = cwp_space.4.b_tt
+		hidden_effect = {
+			cwp_space_keep_testing = yes
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Orbit reached.
+cwp_space.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_space.5.d1
+				trigger = { has_variable = cwp_space_was_first }
+			}
+			desc = cwp_space.5.d2
+		}
+	}
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+	}
+
+	option = {
+		name = cwp_space.5.b
+		default_option = yes
+		custom_tooltip = cwp_space.5.b_tt
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			set_variable = cwp_space_done
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+	option = {
+		name = cwp_space.5.c
+		custom_tooltip = cwp_space.5.c_tt
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			set_variable = cwp_space_done
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# A failed launch without loss of life.
+cwp_space.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.6.t
+	desc = cwp_space.6.d
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_space.6.a
+		default_option = yes
+		custom_tooltip = cwp_space.6.a_tt
+		add_modifier = { name = cwp_space_launch_failure years = 2 is_decaying = yes }
+		hidden_effect = {
+			set_variable = cwp_space_lessons
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
+		name = cwp_space.6.b
+		add_modifier = { name = cwp_space_launch_failure years = 1 is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 20
+		}
+	}
+	option = {
+		name = cwp_space.6.c
+		trigger = {
+			cwp_space_can_hide_failure = yes
+		}
+		custom_tooltip = cwp_space.6.c_tt
+		hidden_effect = {
+			random_list = {
+				3 = { }
+				1 = { trigger_event = { id = cwp_space.8 months = 6 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# A rival was first.
+cwp_space.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.7.t
+	desc = {
+		first_valid = {
+			desc = cwp_space.7.d6
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_space_winner
+	}
+
+	option = {
+		name = cwp_space.7.b
+		trigger = {
+			has_variable = cwp_space_program
+			NOT = { has_variable = cwp_stance_space_priority }
+		}
+		custom_tooltip = cwp_space.7.b_tt
+		hidden_effect = {
+			set_variable = cwp_stance_space_priority
+			if = {
+				limit = { is_ai = yes }
+				set_variable = { name = cwp_space_ai_priority_recent years = 3 }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -25
+			}
+		}
+	}
+	option = {
+		name = cwp_space.7.c
+		trigger = {
+			cwp_space_can_found = yes
+			cwp_space_needs_first_flight = yes
+			cwp_space_within_reach = yes
+		}
+		custom_tooltip = cwp_space.7.c_tt
+		hidden_effect = {
+			cwp_space_open_program = yes
+		}
+		ai_chance = {
+			base = 100
+			modifier = {
+				trigger = { cwp_space_ai_can_afford = no }
+				add = -100
+			}
+		}
+	}
+	option = {
+		name = cwp_space.7.e
+		custom_tooltip = cwp_space.7.e_tt
+		add_modifier = { name = cwp_space_education_drive years = 5 }
+		add_modifier = { name = cwp_space_education_cost years = 5 multiplier = cwp_cost_s }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -25
+			}
+		}
+	}
+	option = {
+		name = cwp_space.7.g
+		default_option = yes
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# A suppressed failure leaks.
+cwp_space.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.8.t
+	desc = cwp_space.8.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_space.8.a
+		default_option = yes
+		add_modifier = { name = cwp_space_launch_failure years = 2 is_decaying = yes }
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
+		name = cwp_space.8.b
+		add_modifier = { name = cwp_space_cover_up years = 3 is_decaying = yes }
+		ai_chance = {
+			base = 50
+		}
+	}
+}

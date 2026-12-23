@@ -1,0 +1,190 @@
+﻿# Cold War Project: the space race (docs/agents/areas/space.md). Country scope unless noted.
+
+cwp_space_is_camp_leader = {
+	OR = {
+		global_var:cwp_cw_west_leader ?= this
+		global_var:cwp_cw_east_leader ?= this
+	}
+}
+
+cwp_space_has_program = {
+	has_variable = cwp_space_program
+}
+
+# No program now, and free to found or reopen one.
+cwp_space_can_found = {
+	NOT = { has_variable = cwp_space_program }
+	NOT = { has_variable = cwp_space_refound_cd }
+	cwp_space_may_have_program = yes
+	has_technology_researched = rocketry
+}
+
+# Never in orbit, or the launch site is lost: the first goal is a satellite (again).
+cwp_space_needs_first_flight = {
+	OR = {
+		NOT = { has_variable = cwp_space_cap_orbit }
+		cwp_space_holds_site = no
+	}
+}
+
+# The AI founds a program when the lowest weekly cost (30K) is at most 5% of its revenue, and when an orbital rocket
+# is known; a camp leader starts a step earlier.
+cwp_space_ai_can_afford = {
+	cwp_cost_s >= 12000
+	OR = {
+		has_technology_researched = intercontinental_missiles
+		has_technology_researched = space_launch_vehicles
+		AND = {
+			cwp_space_is_camp_leader = yes
+			has_technology_researched = guided_missiles
+		}
+	}
+}
+
+# What a first program needs.
+cwp_space_within_reach = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_space_university_tt
+		any_scope_building = {
+			is_building_type = building_university
+			level >= 1
+		}
+	}
+	custom_tooltip = {
+		text = cwp_space_site_exists_tt
+		OR = {
+			cwp_space_holds_site = yes
+			any_scope_state = { cwp_space_site_candidate = yes }
+		}
+	}
+}
+
+# Someone who may run a program at all.
+cwp_space_may_have_program = {
+	NOT = { is_country_type = decentralized }
+	is_subject = no
+	is_revolutionary = no
+}
+
+# We still hold the launch site.
+cwp_space_holds_site = {
+	has_variable = cwp_space_site
+	var:cwp_space_site ?= { owner ?= prev }
+}
+
+# The first level is finished: only then is there a production method to choose.
+cwp_space_complex_stands = {
+	cwp_space_holds_site = yes
+	var:cwp_space_site ?= {
+		any_scope_building = {
+			is_building_type = building_space_launch_complex
+			level >= 1
+		}
+	}
+}
+
+# The complex has LEVEL levels, staff, and runs production method PM.
+cwp_space_site_runs = {
+	has_variable = cwp_space_site
+	var:cwp_space_site ?= {
+		owner ?= prev
+		any_scope_building = {
+			is_building_type = building_space_launch_complex
+			level >= $LEVEL$
+			occupancy >= 0.5
+			has_active_production_method = $PM$
+		}
+	}
+}
+
+# An orbital launcher is flying: the converted missile counts only for a program that chose it.
+cwp_space_orbital_running = {
+	OR = {
+		AND = {
+			has_variable = cwp_space_mil
+			cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_converted_missile }
+		}
+		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_civilian_launcher }
+	}
+}
+
+# The complex can work toward the current goal.
+cwp_space_goal_running = {
+	OR = {
+		AND = {
+			var:cwp_space_goal ?= 1
+			cwp_space_orbital_running = { LEVEL = 1 }
+		}
+	}
+}
+
+cwp_space_has_shortage = {
+	has_variable = cwp_space_site
+	var:cwp_space_site ?= {
+		any_scope_building = {
+			is_building_type = building_space_launch_complex
+			building_has_goods_shortage = yes
+		}
+	}
+}
+
+# A working satellite: we have reached orbit and still keep the pads supplied.
+cwp_space_has_satellites = {
+	has_variable = cwp_space_cap_orbit
+	cwp_space_orbital_running = { LEVEL = 1 }
+}
+
+# Another program on bad terms with us works on the same goal, and nobody has reached it yet.
+cwp_space_is_racing = {
+	save_temporary_scope_as = cwp_space_racer
+	any_country = {
+		has_variable = cwp_space_program
+		has_variable = cwp_space_goal
+		cwp_rx_is_rival_of = { WHO = cwp_space_racer }
+		var:cwp_space_goal = scope:cwp_space_racer.var:cwp_space_goal
+	}
+	cwp_space_goal_open = yes
+}
+
+# No country has reached our current goal yet.
+cwp_space_goal_open = {
+	OR = {
+		AND = { var:cwp_space_goal ?= 1 NOT = { has_global_variable = cwp_space_first_orbit } }
+	}
+}
+
+# A government that controls the press can keep a failed launch out of the papers.
+cwp_space_can_hide_failure = {
+	OR = {
+		has_law = law_type:law_censorship
+		has_law = law_type:law_outlawed_dissent
+	}
+}
+
+# Better estimates of a rival's program.
+cwp_space_has_good_intelligence = {
+	OR = {
+		has_law = law_type:law_domestic_intelligence_agency
+		has_law = law_type:law_secret_police
+		cwp_space_has_satellites = yes
+	}
+}
+
+# State scope: a possible launch site.
+cwp_space_site_candidate = {
+	is_incorporated = yes
+	is_capital = no
+}
+
+cwp_space_program_invalid = {
+	OR = {
+		is_country_type = decentralized
+		is_subject = yes
+		has_variable = cwp_space_called_off
+		AND = {
+			has_variable = cwp_space_site
+			NOT = { cwp_space_holds_site = yes }
+		}
+	}
+}

@@ -1,0 +1,211 @@
+﻿# Cold War Project: the space race. Design and tuning: docs/agents/areas/space.md.
+# je_cwp_space_program   One country's program (pattern: build it, then a decision under uncertainty; the review event
+#                        cwp_space.4 is the twist: launch now at the odds shown, or test on while a rival may go first).
+# je_cwp_space_race      The world's board: who was first at what. Contextless, never closes, no buttons.
+
+je_cwp_space_program = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	scripted_progress_bar = cwp_space_readiness_bar
+	scripted_button = cwp_space_priority_button
+	scripted_button = cwp_space_end_button
+
+	immediate = {
+		cwp_stance_renew_cost = { COST = cwp_space_program_cost TIER = cwp_space_program_cost_value }
+		scope:journal_entry ?= {
+			set_bar_progress = { name = cwp_space_readiness_bar value = root.var:cwp_space_readiness }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_space_monthly_step = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_space_program_status_closed
+				trigger = { has_variable = cwp_space_pads_closed }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_need_rocket
+				trigger = {
+					NOT = { has_technology_researched = intercontinental_missiles }
+					NOT = { has_technology_researched = space_launch_vehicles }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_idle
+				trigger = { cwp_space_goal_running = no }
+			}
+			desc = je_cwp_space_program_status_1
+		}
+	}
+
+	outcome = {
+		header = je_cwp_space_program_orbit_header
+		effect_header = je_cwp_space_program_orbit_effect_header
+		conclusion_desc = je_cwp_space_program_orbit_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_in_orbit_tt
+				has_variable = cwp_space_cap_orbit
+			}
+			custom_tooltip = {
+				text = cwp_space_settled_tt
+				has_variable = cwp_space_done
+			}
+			hidden_trigger = { NOT = { has_variable = cwp_space_end } }
+		}
+		effect = {
+			# Each ending is counted once per country, however often a program settles.
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_variable = cwp_space_told_orbital_power } }
+					set_variable = cwp_space_told_orbital_power
+					cwp_record_ending = { JE = space_program END = orbital_power }
+				}
+			}
+			custom_tooltip = cwp_space_capability_kept_tt
+			hidden_effect = { cwp_space_close_program = yes }
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_space_program_ended_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_ended_tt
+				has_variable = cwp_space_end
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_program END = program_ended }
+			custom_tooltip = cwp_space_ended_effect_tt
+			hidden_effect = {
+				cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+				cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+				change_variable = { name = cwp_space_flights multiply = 0.5 }
+				change_variable = { name = cwp_space_readiness multiply = 0.5 }
+				set_variable = { name = cwp_space_refound_cd years = 5 }
+				cwp_space_close_program = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_space_program_ended_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_invalid_tt
+				cwp_space_program_invalid = yes
+			}
+		}
+		effect = {
+			hidden_effect = {
+				cwp_space_close_program = yes
+				if = {
+					limit = { cwp_space_holds_site = no }
+					remove_variable = cwp_space_site
+				}
+			}
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_space_race = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_space
+	context = none
+
+	activation_description = { always = yes }
+
+	should_be_involved = {
+		has_variable = cwp_space_program
+	}
+
+	should_show_when_not_involved = {
+		has_technology_researched = rocketry
+	}
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 500
+	can_revolution_inherit = yes
+
+	on_monthly_pulse = {
+		effect = {
+			every_country = {
+				limit = {
+					has_variable = cwp_space_program
+					NOT = { is_involved_in_journal_entry = je_cwp_space_race }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_space_race_status_orbit
+				trigger = { has_global_variable = cwp_space_first_orbit }
+			}
+			desc = je_cwp_space_race_status_none
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_space_site_var
+				owner ?= { has_variable = cwp_space_cap_orbit }
+			}
+			value = "cwp_space_flying"
+		}
+		else_if = {
+			limit = { has_variable = cwp_space_site_var }
+			value = "cwp_space_building"
+		}
+		else = {
+			value = "cwp_space_none"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = {
+				has_variable = cwp_space_site_var
+				owner ?= { has_variable = cwp_space_cap_orbit }
+			}
+			custom_tooltip_no_bullet = cwp_space_map_flying_tt
+		}
+		else_if = {
+			limit = { has_variable = cwp_space_site_var }
+			custom_tooltip_no_bullet = cwp_space_map_building_tt
+		}
+	}
+
+	# The board stays open: later firsts belong on it too.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_space_race_status_none
+		trigger = { always = no }
+	}
+}
