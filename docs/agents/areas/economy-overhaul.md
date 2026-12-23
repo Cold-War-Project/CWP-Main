@@ -4,6 +4,16 @@ One commit per part, so each part can be taken or left. **Nothing here has run i
 
 Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are the evidence behind the numbers.
 
+## Pages of this overhaul
+
+| Page | Part |
+|---|---|
+| this page | the five repairs, and the building budget of schooled farming countries |
+| [economy-overhaul-planning.md](economy-overhaul-planning.md) | planning burden of command economies |
+| [economy-overhaul-oil.md](economy-overhaul-oil.md) | concessions, field yields, cartel and energy repairs |
+| [economy-overhaul-trade.md](economy-overhaul-trade.md) | tariff rounds, customs unions, foreign ownership |
+| [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |
+
 ## A. Births slow where farmland runs out
 
 `cwp_demog_transition_crowded_ceiling` (`cwp_population_values.txt`). Rule, replay and pass marks: [population.md](population.md), "Crowded ceiling".
