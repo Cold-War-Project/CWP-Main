@@ -20,6 +20,7 @@ One commit per part, so a part can be left out. Later parts need part 1.
   nobody has checked in game which inputs can be read then. The debt outlives the treaty.
 - **Terms:** 24 monthly pay-outs, then 144 monthly payments of principal plus 2.5% a year. At most 10% of the borrower's
   GDP, 2% of the lender's, 20% of GDP owed abroad, three lenders, one loan per lender.
+- Every share of revenue is measured against `cwp_fd_revenue_week`. Regular income paid with `add_treasury` is added there.
 - **Money** follows the garrison subsidy: `add_treasury` for the receiver, a weekly `country_expenses_add` for the payer.
 - **Stopping payment** is per side: the Eastern camp, or everyone else. The costs (`cwp_fd_suspended`) and the closed door last
   while a slot is stopped. A default at home stops everything. A second stop within twenty years closes both sides.
