@@ -1,12 +1,12 @@
 # Corruption (`cwp_corruption`)
 
-Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
+Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit, followed by one commit of review fixes across all parts. Part 3 needs part 2; 4a and 4b need only part 1. To leave a part out, ask for a branch rebuilt without it rather than reverting by hand. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
 
 ## The rule
 
 Every country has `var:cwp_corruption`, 0 to 100. Once a year it moves by at most 2 toward the script value `cwp_corruption_target`. No tag, date or start value is set by hand: at the start the level equals the target.
 
-**The knob:** `cwp_corruption_strength` in `common/script_values/cwp_corruption_values.txt`. 1 = full, 0.5 = half the waste, 0 = the level is counted and shown and does nothing. Spoils of Office, ghost soldiers and the coup term are flat steps: they are on at any strength above 0.
+**The knob:** `cwp_corruption_strength` in `common/script_values/cwp_corruption_values.txt`. 1 = full, 0.5 = half the waste, 0 = the level is counted and shown, and everything that changes the game is off, including the commission, campaign, scandals and journal entry (`cwp_corruption_is_on`). Spoils of Office, ghost soldiers and the coup term are flat steps: they are on at any strength above 0.
 
 ## Causes
 
@@ -26,8 +26,8 @@ A bureaucracy deficit is left out because the game already wastes taxes for it.
 
 | Level | Modifier | Effect at strength 1 |
 |---|---|---|
-| 0-20 | `cwp_corruption_low` | none, shows the name |
-| above 20 | `_moderate`, `_high` (40), `_systemic` (60), `_kleptocracy` (80) | Tax Waste and government dividends waste +0.2% for each point above 20 |
+| any | `cwp_corruption_low`, `_moderate` (above 20), `_high` (40), `_systemic` (60), `_kleptocracy` (80) | none, they name the band |
+| above 20 | `cwp_corruption_waste` | Tax Waste and government dividends waste +0.2% for each point above 20 |
 | 40 / 60 / 80 | `cwp_corruption_patronage` | approval of interest groups in government +1 / +2 / +3 |
 | 60 / 80 | `cwp_corruption_ghost_soldiers` | military goods cost +5% / +10% |
 | 60 | term in `cwp_coup_pressure` | +1 |
@@ -35,9 +35,9 @@ A bureaucracy deficit is left out because the game already wastes taxes for it.
 ## Actions
 
 - **Anti-Corruption Commission**: amendment, target -10.
-- **Anti-Corruption Campaign**: decision from 40, once per ruler and at least 10 years apart. It moves the level only.
+- **Anti-Corruption Campaign**: decision from 40, once per ruler and at least 10 years apart. It moves the level only. The AI uses it from 60, or from 40 with the Educated Professionals in government.
 - **Scandals** (`cwp_corruption.2` to `.4`): yearly chance 3% plus a fifth of the level, at most one in three years, only with contested elections and assembly or protected speech. While the dominant-party entry runs, `cwp_tmpl_dp.2` takes their place.
-- **`je_cwp_corruption`**: opens after five years at 60 or more with the target there too (at most 12 AI countries at once, minor powers and up). Endings `reform`, `kleptocracy`, `regime_fell`, `void`. The target shares in `outcome-targets.tsv` are first guesses.
+- **`je_cwp_corruption`**: opens after five years at 60 or more with the target there too (at most 20 countries at once unless it is the player, minor powers and up). Endings `reform` (level and target below 40), `contained` (40 to 60 after ten years), `kleptocracy`, `regime_fell`, `void`. The target shares in `outcome-targets.tsv` are first guesses.
 
 ## 1946 start values
 
@@ -45,12 +45,13 @@ From the laws and institution levels in the history files, before wages: Sweden 
 
 ## Test in game
 
-1. Load: no new error.log lines.
-2. Is `country_cwp_corruption_add` summed from a law's `institution_modifier`? Sweden should start near 0 and the USSR near 52. If institution levels are not counted, Sweden shows about 20.
+1. Load: no new error.log lines. Levels are read again three days after the start (`cwp_corruption_first_days`, a delayed on_action that nothing else in the mod uses); if they look wrong on day one, check them on 5 January.
+2. Is `country_cwp_corruption_add` summed from a law's `institution_modifier`? Sweden should start near 0 and the USSR near 52. If institution levels are not counted, Sweden shows about 25.
 3. `government_wage_level` in script (nothing used it before): set wages to very low, check that the target rises by 10.
 4. Is a script-only type counted in an interest group trait while the group is unhappy?
 5. Screenshots: a law tooltip, the Low and High Corruption modifiers with the concept tooltip open, the alert, the budget's Tax Waste tooltip, the decision, `cwp_corruption.1` and `.4`, `je_cwp_corruption`.
-6. Two observer runs to 1966 at strength 0 and 1: defaults among small states, GDP, `tax_waste_share`, coups per decade, spread of the level.
+6. A revolution that wins against a corrupt government: does `cwp_corruption.5` fire? It relies on `civil_war_target_var` still being set when the chained on_action runs, as `cwp_tmpl_cs_mark_own_revolution` does. Rebels copy the level of the state they fight.
+7. Two observer runs to 1966 at strength 0 and 1: defaults among small states, GDP, `tax_waste_share`, coups per decade, spread of the level.
 
 ## Not built
 

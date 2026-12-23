@@ -1,4 +1,4 @@
-﻿# The worldwide coup system (`cwp_coup.*`, `je_cwp_coup`)
+# The worldwide coup system (`cwp_coup.*`, `je_cwp_coup`)
 
 Prefix `cwp_coup_`. Built 2 December 2026 on vanilla's revived coup pipeline (branch `feat/cold-war-coups`); **rebuilt 3 December 2026 as a DLC-free system** of its own (branch `feat/coups-no-dlc`, worktree `~/forge/worktrees/coups-nodlc`) from a judged plan (two plans, one judge). Jack (3 Dec 2026): "Coups are too important to leave to DLC content ... take what vanilla does, add our own spin ... make it meaningfully transformative enough that we can ship it without the DLC requirement." Jack's earlier decisions (2 Dec 2026): coups work globally, and the player's own country can be couped, as in vanilla.
 

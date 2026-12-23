@@ -2,7 +2,17 @@
 
 # Game start, and countries that appear later: the level begins where laws and institutions point.
 cwp_corruption_start = {
-	set_variable = { name = cwp_corruption value = cwp_corruption_target }
+	if = {
+		# Rebels fight for the same state, so they take over its level and not one of their own.
+		limit = {
+			is_revolutionary = yes
+			civil_war_origin_country ?= { has_variable = cwp_corruption }
+		}
+		set_variable = { name = cwp_corruption value = civil_war_origin_country.var:cwp_corruption }
+	}
+	else = {
+		set_variable = { name = cwp_corruption value = cwp_corruption_target }
+	}
 	set_variable = { name = cwp_corruption_ownership value = cwp_corruption_ownership_code }
 	cwp_corruption_apply = yes
 }
@@ -72,30 +82,45 @@ cwp_corruption_apply = {
 	if = { limit = { has_modifier = cwp_corruption_kleptocracy } remove_modifier = cwp_corruption_kleptocracy }
 	if = { limit = { has_modifier = cwp_corruption_patronage } remove_modifier = cwp_corruption_patronage }
 	if = { limit = { has_modifier = cwp_corruption_ghost_soldiers } remove_modifier = cwp_corruption_ghost_soldiers }
-	# Nothing is wasted at a low level, or with the knob at 0: only the name is shown.
+	if = { limit = { has_modifier = cwp_corruption_waste } remove_modifier = cwp_corruption_waste }
+	# The band names the level, whatever the knob says.
 	if = {
-		limit = { cwp_corruption_waste_points <= 0 }
-		add_modifier = { name = cwp_corruption_low }
-	}
-	else_if = {
 		limit = { var:cwp_corruption >= 80 }
-		add_modifier = { name = cwp_corruption_kleptocracy multiplier = cwp_corruption_waste_points }
-		add_modifier = { name = cwp_corruption_patronage multiplier = 3 }
-		add_modifier = { name = cwp_corruption_ghost_soldiers multiplier = 2 }
+		add_modifier = { name = cwp_corruption_kleptocracy }
 	}
 	else_if = {
 		limit = { var:cwp_corruption >= 60 }
-		add_modifier = { name = cwp_corruption_systemic multiplier = cwp_corruption_waste_points }
-		add_modifier = { name = cwp_corruption_patronage multiplier = 2 }
-		add_modifier = { name = cwp_corruption_ghost_soldiers }
+		add_modifier = { name = cwp_corruption_systemic }
 	}
 	else_if = {
 		limit = { var:cwp_corruption >= 40 }
-		add_modifier = { name = cwp_corruption_high multiplier = cwp_corruption_waste_points }
-		add_modifier = { name = cwp_corruption_patronage multiplier = 1 }
+		add_modifier = { name = cwp_corruption_high }
+	}
+	else_if = {
+		limit = { var:cwp_corruption > 20 }
+		add_modifier = { name = cwp_corruption_moderate }
 	}
 	else = {
-		add_modifier = { name = cwp_corruption_moderate multiplier = cwp_corruption_waste_points }
+		add_modifier = { name = cwp_corruption_low }
+	}
+	# Effects
+	if = {
+		limit = { cwp_corruption_waste_points > 0 }
+		add_modifier = { name = cwp_corruption_waste multiplier = cwp_corruption_waste_points }
+		if = {
+			limit = { var:cwp_corruption >= 80 }
+			add_modifier = { name = cwp_corruption_patronage multiplier = 3 }
+			add_modifier = { name = cwp_corruption_ghost_soldiers multiplier = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_corruption >= 60 }
+			add_modifier = { name = cwp_corruption_patronage multiplier = 2 }
+			add_modifier = { name = cwp_corruption_ghost_soldiers }
+		}
+		else_if = {
+			limit = { var:cwp_corruption >= 40 }
+			add_modifier = { name = cwp_corruption_patronage }
+		}
 	}
 }
 
@@ -127,6 +152,7 @@ cwp_corruption_try_scandal = {
 							NOT = { this = root }
 							country_rank >= rank_value:great_power
 							relations:root >= 0
+							NOT = { has_law_or_variant = law_type:law_command_economy }
 						}
 					}
 					trigger_event = { id = cwp_corruption.4 popup = yes }
@@ -151,7 +177,7 @@ cwp_corruption_scandal_resignation = {
 cwp_corruption_scandal_closed_ranks = {
 	scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_protected years = 2 } }
 	add_modifier = { name = cwp_corruption_closed_ranks years = 2 }
-	add_modifier = { name = cwp_corruption_impunity years = 5 }
+	cwp_corruption_add_impunity = yes
 }
 
 # ---- Systemic Corruption (je_cwp_corruption) ----
@@ -180,11 +206,13 @@ cwp_corruption_try_open_je = {
 			has_variable = cwp_corruption_systemic_years
 			var:cwp_corruption_systemic_years >= 5
 			var:cwp_corruption < 80
+			cwp_corruption_is_on = yes
 			cwp_tmpl_free = yes
 			NOT = { has_variable = cwp_corruption_je_recent }
 			NOT = { has_journal_entry = je_cwp_corruption }
-			cwp_tmpl_ai_cap = { JE = je_cwp_corruption N = 12 }
+			cwp_tmpl_ai_cap = { JE = je_cwp_corruption N = 20 }
 		}
+		set_variable = { name = cwp_corruption_je_min years = 10 }
 		add_journal_entry = { type = je_cwp_corruption }
 	}
 }
@@ -200,8 +228,23 @@ cwp_corruption_je_cleanup = {
 # A coup or a revolution has removed the government of this country.
 cwp_corruption_on_regime_fell = {
 	if = {
-		limit = { cwp_corruption_at_least = { LEVEL = 60 } }
+		limit = {
+			cwp_corruption_is_on = yes
+			OR = {
+				cwp_corruption_at_least = { LEVEL = 60 }
+				has_journal_entry = je_cwp_corruption
+			}
+		}
 		set_variable = { name = cwp_corruption_regime_fell months = 3 }
 		trigger_event = { id = cwp_corruption.5 days = 30 popup = yes }
 	}
+}
+
+# Nobody was punished. Renewed, not stacked, when it happens again.
+cwp_corruption_add_impunity = {
+	if = {
+		limit = { has_modifier = cwp_corruption_impunity }
+		remove_modifier = cwp_corruption_impunity
+	}
+	add_modifier = { name = cwp_corruption_impunity years = 5 }
 }
