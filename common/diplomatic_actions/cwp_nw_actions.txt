@@ -1,0 +1,186 @@
+﻿# Cold War Project: nuclear weapons stationed abroad. Root (first country) = the nuclear power that owns them,
+# scope:target_country = the host. The host must agree. Modelled on cwp_nuclear_cooperation.
+
+cwp_nw_station_weapons = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		cwp_nw_has_arsenal = yes
+	}
+
+	potential = {
+		scope:target_country = { cwp_is_nuclear_power = no }
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		custom_tooltip = {
+			text = cwp_nw_station_enough_tt
+			has_variable = cwp_nw_warheads
+			var:cwp_nw_warheads >= 100
+		}
+		custom_tooltip = {
+			text = cwp_nw_station_shelter_tt
+			cwp_nw_shelters = { TARGET = scope:target_country }
+		}
+		custom_tooltip = {
+			text = cwp_nw_station_single_tt
+			scope:target_country = {
+				OR = {
+					NOT = { has_variable = cwp_nw_host }
+					var:cwp_nw_host ?= root
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_nw_station_cd_tt
+			scope:target_country = { NOT = { has_variable = cwp_nw_host_refused } }
+		}
+	}
+
+	accept_effect = {
+		custom_tooltip = cwp_nw_station_effect_tt
+		scope:target_country = {
+			set_variable = { name = cwp_nw_host value = root days = 21 }
+		}
+	}
+
+	decline_effect = {
+		scope:target_country = {
+			set_variable = { name = cwp_nw_host_refused years = 3 }
+		}
+	}
+
+	pact = {
+		cost = 25
+		maintenance_paid_by = first_country
+		is_two_sided_pact = no
+		show_in_outliner = yes
+
+		second_modifier = {
+			interest_group_ig_intelligentsia_approval_add = -1
+			interest_group_ig_trade_unions_approval_add = -1
+		}
+
+		weekly_effect = {
+			scope:target_country = {
+				set_variable = { name = cwp_nw_host value = root days = 21 }
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
+					NOT = { has_war_with = scope:target_country }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_nw_station_shelter_tt
+					cwp_nw_shelters = { TARGET = scope:target_country }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_nw_station_roles_tt
+					cwp_is_nuclear_power = yes
+					scope:target_country = { cwp_is_nuclear_power = no }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_nw_station_wanted_tt
+					scope:target_country = { NOT = { has_variable = cwp_nw_host_expelled } }
+				}
+			}
+		}
+	}
+
+	# root proposes in will_propose, propose_score and will_break; in accept_score root is the host and scope:actor the
+	# nuclear power.
+	ai = {
+		evaluation_chance = { value = 0.05 }
+		# Where the guarantee is doubted, or the ally borders a hostile power. Five hosts at most.
+		will_propose = {
+			has_variable = cwp_nw_goal
+			var:cwp_nw_goal >= 3
+			scope:target_country = {
+				NOT = { has_variable = cwp_nw_host }
+				country_rank >= rank_value:minor_power
+				is_subject = no
+			}
+			OR = {
+				scope:target_country = {
+					has_variable = cwp_nw_shield_doubted
+				}
+				AND = {
+					exists = var:cwp_nw_rival
+					scope:target_country = { is_adjacent_to_country = root.var:cwp_nw_rival }
+				}
+			}
+			save_temporary_scope_as = cwp_nw_owner
+			NOT = {
+				any_country = {
+					count >= 5
+					var:cwp_nw_host ?= scope:cwp_nw_owner
+				}
+			}
+		}
+		propose_score = {
+			value = 20
+			if = {
+				limit = { scope:target_country = { is_adjacent_to_country = root.var:cwp_nw_rival } }
+				add = 20
+			}
+		}
+		accept_score = {
+			value = -10
+			add = {
+				value = "relations(scope:actor)"
+				divide = 5
+			}
+			if = {
+				limit = { is_in_same_power_bloc = scope:actor }
+				add = 15
+			}
+			# A hostile neighbour, or a guarantee nobody quite believes
+			if = {
+				limit = {
+					any_country = {
+						is_adjacent_to_country = root
+						"relations(root)" <= relations_threshold:poor
+						country_rank >= rank_value:major_power
+					}
+				}
+				add = 20
+			}
+			if = {
+				limit = { has_variable = cwp_nw_shield_doubted }
+				add = 10
+			}
+			if = {
+				limit = {
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+				}
+				add = -10
+			}
+			if = {
+				limit = { cwp_ai_motive_pacifist = yes }
+				add = -200
+			}
+		}
+		will_break = {
+			"relations(scope:target_country)" <= relations_threshold:cold
+		}
+	}
+}

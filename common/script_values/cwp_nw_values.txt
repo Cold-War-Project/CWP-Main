@@ -1,0 +1,329 @@
+﻿# Cold War Project: nuclear forces (docs/agents/areas/nuclear-forces.md). Country scope unless noted.
+
+# Own economy against the largest one, 0.05 to 1 (1.3 x the ratio). cwp_nw_top_gdp is refreshed monthly.
+cwp_nw_economy_share = {
+	value = gdp
+	multiply = 1.3
+	if = {
+		limit = {
+			has_global_variable = cwp_nw_top_gdp
+			global_var:cwp_nw_top_gdp > 0
+		}
+		divide = global_var:cwp_nw_top_gdp
+	}
+	else = { multiply = 0 }
+	min = 0.05
+	max = 1
+}
+
+# How large a force the chosen goal ever builds. Better accuracy needs fewer weapons, so the superiority ceiling falls.
+cwp_nw_goal_ceiling = {
+	value = 100
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
+		add = 250
+		if = {
+			limit = {
+				exists = var:cwp_nw_rival
+				var:cwp_nw_rival = { has_technology_researched = ballistic_missile_defense }
+			}
+			add = 350
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		add = 31900
+		if = {
+			limit = { has_technology_researched = network_centric_warfare }
+			subtract = 26000
+		}
+		else_if = {
+			limit = { has_technology_researched = satellite_navigation }
+			subtract = 12000
+		}
+		else_if = {
+			limit = { has_technology_researched = electronic_command_and_control }
+			subtract = 8000
+		}
+		# No hostile power with a sizeable arsenal: far less to aim at (the monopoly years; a thaw)
+		if = {
+			limit = {
+				NOT = {
+					var:cwp_nw_rival ?= {
+						has_variable = cwp_nw_warheads
+						var:cwp_nw_warheads >= 100
+					}
+				}
+			}
+			multiply = 0.25
+			min = 3000
+		}
+		multiply = {
+			value = cwp_nw_economy_share
+			multiply = 2.5
+			max = 1
+		}
+	}
+}
+
+# ...and a signed limit, if lower.
+cwp_nw_ceiling = {
+	value = cwp_nw_goal_ceiling
+	if = {
+		limit = { has_variable = cwp_nw_cap }
+		max = var:cwp_nw_cap
+	}
+}
+
+# New warheads a month.
+cwp_nw_growth = {
+	value = 0.5
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
+		add = 0.7
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		add = 1
+		add = {
+			value = cwp_nw_economy_share
+			multiply = 0.015
+			add = 0.02
+			multiply = var:cwp_nw_warheads
+		}
+		max = {
+			value = cwp_nw_economy_share
+			multiply = 250
+		}
+	}
+	# No uranium of our own or under contract
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_nw_ore }
+			NOT = { cwp_nuc_has_uranium = yes }
+		}
+		multiply = 0.5
+	}
+}
+
+# Warheads scrapped a month above the ceiling: 1.5% of the excess.
+cwp_nw_decay = {
+	value = var:cwp_nw_warheads
+	subtract = cwp_nw_ceiling
+	multiply = 0.015
+	min = 0.5
+}
+
+cwp_nw_growth_year = {
+	value = 0
+	if = {
+		limit = { var:cwp_nw_warheads < cwp_nw_ceiling }
+		multiply = 0
+		add = cwp_nw_growth
+		multiply = 12
+	}
+}
+
+# Share of the force that survives a surprise attack, in percent.
+cwp_nw_survival = {
+	value = 5
+	if = {
+		limit = { cwp_nw_has_missiles = yes }
+		add = 10
+	}
+	if = {
+		limit = { cwp_nw_has_warning = yes }
+		add = 5
+	}
+	if = {
+		limit = { cwp_nw_has_submarines = yes }
+		add = 25
+	}
+	if = {
+		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
+		add = 10
+	}
+	max = 50
+}
+
+# Warheads left after a surprise attack. A force kept on a smaller budget than built it counts only up to three times
+# the size that budget keeps up.
+cwp_nw_survivable = {
+	value = var:cwp_nw_warheads
+	max = {
+		value = cwp_nw_goal_ceiling
+		multiply = 3
+	}
+	multiply = cwp_nw_survival
+	divide = 100
+}
+
+# What others believe we have.
+cwp_nw_estimate = {
+	value = 0
+	if = {
+		limit = { cwp_nw_has_arsenal = yes }
+		add = var:cwp_nw_warheads
+		if = {
+			limit = { has_variable = cwp_nw_estimate_error }
+			multiply = var:cwp_nw_estimate_error
+		}
+		if = {
+			limit = { var:cwp_nw_warheads >= 1000 }
+			divide = 100
+			round = yes
+			multiply = 100
+		}
+		else_if = {
+			limit = { var:cwp_nw_warheads >= 100 }
+			divide = 10
+			round = yes
+			multiply = 10
+		}
+		else = { round = yes }
+	}
+}
+
+# Weekly price of the force goal: 2%, 5% or 10% of revenue. Arms agreements make superiority cheaper, never cheaper
+# than sufficiency.
+cwp_nw_goal_cost = {
+	value = cwp_cost_s
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
+		multiply = 0
+		add = cwp_cost_m
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		multiply = 0
+		add = cwp_cost_l
+		if = {
+			limit = { has_variable = cwp_nw_cap has_variable = cwp_nw_cap_discount }
+			multiply = var:cwp_nw_cap_discount
+		}
+	}
+}
+
+# ---- The AI. Root = the attacking country, scope:target_country = its target.
+
+# Protection of the target as this attacker sees it, 0 to 3 for aims that threaten its survival.
+cwp_nw_level_faced = {
+	value = 0
+	if = {
+		limit = {
+			scope:target_country ?= {
+				has_variable = cwp_nw_shield
+				var:cwp_nw_shield >= 1
+			}
+			NOT = { cwp_nw_deterrence_exempt = { TARGET = scope:target_country } }
+		}
+		if = {
+			# Its own protector is held back by the target's own weapons only (Hungary, Czechoslovakia)
+			limit = {
+				scope:target_country = {
+					has_variable = cwp_nw_guarantor
+					var:cwp_nw_guarantor = root
+				}
+			}
+			if = {
+				limit = { scope:target_country = { has_variable = cwp_nw_tier } }
+				add = scope:target_country.var:cwp_nw_tier
+			}
+		}
+		else = {
+			add = scope:target_country.var:cwp_nw_shield
+			# Without weapons of our own we cannot answer
+			if = {
+				limit = { cwp_is_nuclear_power = no }
+				add = 1
+			}
+		}
+		max = 3
+	}
+}
+
+# The same for limited aims and for opening a play at all: two well-armed states can still fight over a border
+# (the stability-instability paradox).
+cwp_nw_level_faced_limited = {
+	value = cwp_nw_level_faced
+	if = {
+		limit = { has_variable = cwp_nw_tier var:cwp_nw_tier >= 2 }
+		subtract = 1
+	}
+	min = 0
+}
+
+cwp_nw_aggression_factor = {
+	value = 1
+	if = {
+		limit = { cwp_nw_level_faced_limited >= 3 }
+		multiply = 0.35
+	}
+	else_if = {
+		limit = { cwp_nw_level_faced_limited >= 2 }
+		multiply = 0.5
+	}
+	else_if = {
+		limit = { cwp_nw_level_faced_limited >= 1 }
+		multiply = 0.7
+	}
+}
+
+# Annexation, subjugation, regime change, containment, conquest of a homeland. An AI opens a play at a score of 20
+# (START_DIPLO_PLAY_MIN_WARGOAL_SCORE) and annexation is capped at 200, so level 2 has to be below 0.1.
+cwp_nw_survival_factor = {
+	value = 1
+	if = {
+		limit = { cwp_nw_level_faced >= 3 }
+		multiply = 0
+	}
+	else_if = {
+		limit = { cwp_nw_level_faced >= 2 }
+		multiply = 0.08
+	}
+	else_if = {
+		limit = { cwp_nw_level_faced >= 1 }
+		multiply = 0.5
+	}
+}
+
+# Claims, border land, subjects.
+cwp_nw_limited_factor = {
+	value = 1
+	if = {
+		limit = { cwp_nw_level_faced_limited >= 3 }
+		multiply = 0.6
+	}
+	else_if = {
+		limit = { cwp_nw_level_faced_limited >= 2 }
+		multiply = 0.8
+	}
+}
+
+# Joining a side against a protected country. Root = the AI, scope:enemy_country = the other side.
+cwp_nw_join_level = {
+	value = 0
+	if = {
+		limit = {
+			scope:enemy_country ?= {
+				has_variable = cwp_nw_shield
+				var:cwp_nw_shield >= 1
+			}
+		}
+		add = scope:enemy_country.var:cwp_nw_shield
+		if = {
+			limit = { cwp_is_nuclear_power = no }
+			add = 1
+		}
+		max = 3
+	}
+}
+
+cwp_nw_join_penalty = {
+	value = cwp_nw_join_level
+	multiply = -30
+	if = {
+		limit = { cwp_nw_join_level >= 3 }
+		subtract = 10
+	}
+}

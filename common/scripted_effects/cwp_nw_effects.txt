@@ -1,0 +1,408 @@
+﻿# Cold War Project: nuclear forces (docs/agents/areas/nuclear-forces.md). Everything runs from the monthly pulse of the
+# contextless je_cwp_nw_balance, so the AI terms only read stored numbers.
+
+# Country scope: the first weapons, two bombs. Called by the test event cwp_nuc.1 and by the 1946 start.
+cwp_nw_first_weapons = {
+	hidden_effect = {
+		set_variable = { name = cwp_nw_warheads value = 2 }
+		set_variable = { name = cwp_nw_goal value = 1 }
+		# The programme drops its ore contracts when it closes; the arsenal keeps them.
+		if = {
+			limit = { cwp_nuc_has_uranium = yes }
+			set_variable = cwp_nw_ore
+		}
+	}
+}
+
+# Country scope: a nuclear power from a save made before this system, or one that got the bomb by another road (a
+# successful revolution). Stock by its most advanced technology.
+cwp_nw_setup = {
+	set_variable = cwp_nw_ore
+	if = {
+		limit = {
+			has_global_variable = cwp_cw_active
+			OR = {
+				cwp_cw_is_west_leader = yes
+				cwp_cw_is_east_leader = yes
+			}
+		}
+		set_variable = { name = cwp_nw_goal value = 3 }
+		if = {
+			limit = { has_technology_researched = electronic_command_and_control }
+			set_variable = { name = cwp_nw_warheads value = 24000 }
+		}
+		else_if = {
+			limit = { has_technology_researched = integrated_air_defense }
+			set_variable = { name = cwp_nw_warheads value = 16000 }
+		}
+		else_if = {
+			limit = { has_technology_researched = guided_missiles }
+			set_variable = { name = cwp_nw_warheads value = 2500 }
+		}
+		else = { set_variable = { name = cwp_nw_warheads value = 200 } }
+		change_variable = { name = cwp_nw_warheads multiply = cwp_nw_economy_share }
+	}
+	else = {
+		if = {
+			limit = { country_rank >= rank_value:major_power }
+			set_variable = { name = cwp_nw_goal value = 2 }
+		}
+		else = { set_variable = { name = cwp_nw_goal value = 1 } }
+		if = {
+			limit = {
+				has_technology_researched = electronic_command_and_control
+				country_rank >= rank_value:major_power
+			}
+			set_variable = { name = cwp_nw_warheads value = 200 }
+		}
+		else_if = {
+			limit = { has_technology_researched = integrated_air_defense }
+			set_variable = { name = cwp_nw_warheads value = 100 }
+		}
+		else_if = {
+			limit = { has_technology_researched = guided_missiles }
+			set_variable = { name = cwp_nw_warheads value = 60 }
+		}
+		else = { set_variable = { name = cwp_nw_warheads value = 20 } }
+	}
+	# Nobody loses a leg to the update
+	if = {
+		limit = {
+			has_technology_researched = integrated_air_defense
+			NOT = { has_technology_researched = intercontinental_missiles }
+		}
+		add_technology_researched = intercontinental_missiles
+	}
+}
+
+# Country scope: put the weekly price of the present goal on the budget, at today's revenue.
+cwp_nw_refresh_cost = {
+	remove_modifier = cwp_nw_forces_cost
+	add_modifier = {
+		name = cwp_nw_forces_cost
+		multiplier = cwp_nw_goal_cost
+	}
+}
+
+# Country scope. GOAL = 1, 2 or 3. The player's button and the yearly AI review both use it.
+cwp_nw_set_goal = {
+	hidden_effect = {
+		set_variable = { name = cwp_nw_goal value = $GOAL$ }
+		set_variable = { name = cwp_nw_goal_locked months = 12 }
+		cwp_nw_refresh_cost = yes
+	}
+}
+
+# Country scope: the yearly review of an AI government.
+cwp_nw_ai_review = {
+	set_variable = { name = cwp_nw_ai_reviewed months = 12 }
+	if = {
+		# A camp leader facing the other camp's bomb, and any large arsenal facing another large arsenal
+		limit = {
+			cwp_nw_may_seek_superiority = yes
+			OR = {
+				AND = {
+					has_global_variable = cwp_cw_active
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+				AND = {
+					var:cwp_nw_warheads >= 1000
+					any_country = {
+						NOT = { this = scope:cwp_nw_self }
+						cwp_nw_has_arsenal = yes
+						var:cwp_nw_warheads >= 1000
+						NOT = { is_in_same_power_bloc = scope:cwp_nw_self }
+					}
+				}
+			}
+		}
+		cwp_nw_set_goal = { GOAL = 3 }
+	}
+	else_if = {
+		# Another great power with a superpower's economy and a rival at superiority: rarely
+		limit = {
+			cwp_nw_may_seek_superiority = yes
+			cwp_nw_economy_share >= 0.6
+			var:cwp_nw_goal < 3
+			var:cwp_nw_rival ?= {
+				has_variable = cwp_nw_goal
+				var:cwp_nw_goal >= 3
+			}
+		}
+		random_list = {
+			97 = {
+				if = {
+					limit = { var:cwp_nw_goal < 2 }
+					cwp_nw_set_goal = { GOAL = 2 }
+				}
+			}
+			3 = { cwp_nw_set_goal = { GOAL = 3 } }
+		}
+	}
+	else_if = {
+		limit = {
+			country_rank >= rank_value:major_power
+			# one that chose superiority keeps it while its rival does
+			NAND = {
+				var:cwp_nw_goal >= 3
+				var:cwp_nw_rival ?= {
+					has_variable = cwp_nw_goal
+					var:cwp_nw_goal >= 3
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { var:cwp_nw_goal = 2 } }
+			cwp_nw_set_goal = { GOAL = 2 }
+		}
+	}
+	else_if = {
+		limit = {
+			country_rank < rank_value:major_power
+			var:cwp_nw_goal > 1
+		}
+		cwp_nw_set_goal = { GOAL = 1 }
+	}
+}
+
+# Country scope, monthly: rival, goal, growth, survival and own level.
+cwp_nw_monthly = {
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_warheads } }
+		cwp_nw_setup = yes
+	}
+	save_temporary_scope_as = cwp_nw_self
+
+	# The rival with the largest arsenal
+	remove_variable = cwp_nw_rival
+	ordered_country = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			cwp_nw_hostile_to = { TARGET = scope:cwp_nw_self }
+		}
+		order_by = var:cwp_nw_warheads
+		check_range_bounds = no
+		save_temporary_scope_as = cwp_nw_top_rival
+		scope:cwp_nw_self = {
+			set_variable = { name = cwp_nw_rival value = scope:cwp_nw_top_rival }
+		}
+	}
+
+	if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_variable = cwp_nw_ai_reviewed }
+		}
+		cwp_nw_ai_review = yes
+	}
+	cwp_nw_refresh_cost = yes
+
+	# Growth or decline
+	if = {
+		limit = { in_default = yes }
+		change_variable = { name = cwp_nw_warheads multiply = 0.99 }
+	}
+	else_if = {
+		limit = { var:cwp_nw_warheads > cwp_nw_ceiling }
+		change_variable = {
+			name = cwp_nw_warheads
+			subtract = cwp_nw_decay
+		}
+	}
+	else_if = {
+		# An indebted AI government stops adding, it does not disarm
+		limit = {
+			NAND = {
+				is_ai = yes
+				scaled_debt > 0.75
+			}
+		}
+		change_variable = { name = cwp_nw_warheads add = cwp_nw_growth }
+		if = {
+			limit = { var:cwp_nw_warheads > cwp_nw_ceiling }
+			set_variable = { name = cwp_nw_warheads value = cwp_nw_ceiling }
+		}
+	}
+	if = {
+		limit = { var:cwp_nw_warheads < 1 }
+		set_variable = { name = cwp_nw_warheads value = 1 }
+	}
+
+	# How wrongly others count, drawn once a year
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_estimate_error } }
+		random_list = {
+			15 = { set_variable = { name = cwp_nw_estimate_error value = 0.7 months = 12 } }
+			25 = { set_variable = { name = cwp_nw_estimate_error value = 0.9 months = 12 } }
+			25 = { set_variable = { name = cwp_nw_estimate_error value = 1 months = 12 } }
+			20 = { set_variable = { name = cwp_nw_estimate_error value = 1.2 months = 12 } }
+			15 = { set_variable = { name = cwp_nw_estimate_error value = 1.5 months = 12 } }
+		}
+	}
+
+	# Own level
+	set_variable = { name = cwp_nw_survivors value = cwp_nw_survivable }
+	if = {
+		limit = { var:cwp_nw_survivors >= 200 }
+		set_variable = { name = cwp_nw_tier value = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_nw_survivors >= 10 }
+		set_variable = { name = cwp_nw_tier value = 2 }
+	}
+	else = { set_variable = { name = cwp_nw_tier value = 1 } }
+}
+
+# Country scope: a former nuclear power (weapons given up, or lost with the state) drops out.
+cwp_nw_clear = {
+	remove_modifier = cwp_nw_forces_cost
+	remove_variable = cwp_nw_warheads
+	remove_variable = cwp_nw_goal
+	remove_variable = cwp_nw_tier
+	remove_variable = cwp_nw_survivors
+	remove_variable = cwp_nw_rival
+	remove_variable = cwp_nw_cap
+	remove_variable = cwp_nw_cap_discount
+	remove_variable = cwp_nw_ore
+}
+
+# Country scope = a nuclear power: extend its level to those it shelters. One less when a hostile power at level 3 can
+# strike our own territory (would Washington trade New York for Paris?), unless our weapons stand on the ally's soil;
+# one less for five years after we left an ally in the lurch.
+cwp_nw_extend_protection = {
+	save_temporary_scope_as = cwp_nw_protector
+	set_variable = { name = cwp_nw_offer value = var:cwp_nw_tier }
+	if = {
+		limit = { has_variable = cwp_nw_broken_word }
+		change_variable = { name = cwp_nw_offer subtract = 1 }
+	}
+	remove_variable = cwp_nw_vulnerable
+	if = {
+		limit = {
+			any_country = {
+				cwp_nw_has_arsenal = yes
+				has_variable = cwp_nw_tier
+				var:cwp_nw_tier >= 3
+				cwp_nw_hostile_to = { TARGET = scope:cwp_nw_protector }
+				cwp_nw_can_reach = { TARGET = scope:cwp_nw_protector }
+			}
+		}
+		set_variable = cwp_nw_vulnerable
+	}
+	every_country = {
+		limit = {
+			save_temporary_scope_as = cwp_nw_ward
+			scope:cwp_nw_protector = { cwp_nw_shelters = { TARGET = scope:cwp_nw_ward } }
+		}
+		set_variable = { name = cwp_nw_offered value = scope:cwp_nw_protector.var:cwp_nw_offer }
+		if = {
+			limit = {
+				scope:cwp_nw_protector = { has_variable = cwp_nw_vulnerable }
+				NOT = { var:cwp_nw_host ?= scope:cwp_nw_protector }
+			}
+			change_variable = { name = cwp_nw_offered subtract = 1 }
+			set_variable = cwp_nw_doubted
+		}
+		if = {
+			limit = {
+				var:cwp_nw_offered >= 1
+				OR = {
+					NOT = { has_variable = cwp_nw_shield }
+					var:cwp_nw_offered > var:cwp_nw_shield
+				}
+			}
+			set_variable = { name = cwp_nw_shield value = var:cwp_nw_offered }
+			set_variable = { name = cwp_nw_guarantor value = scope:cwp_nw_protector }
+			remove_variable = cwp_nw_shield_doubted
+			if = {
+				limit = { has_variable = cwp_nw_doubted }
+				set_variable = cwp_nw_shield_doubted
+			}
+		}
+		remove_variable = cwp_nw_offered
+		remove_variable = cwp_nw_doubted
+	}
+	remove_variable = cwp_nw_offer
+}
+
+# No scope: the whole monthly count.
+cwp_nw_world_monthly = {
+	ordered_country = {
+		limit = { country_rank >= rank_value:major_power }
+		order_by = gdp
+		set_global_variable = { name = cwp_nw_top_gdp value = gdp }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_nw_warheads
+			cwp_is_nuclear_power = no
+		}
+		cwp_nw_clear = yes
+	}
+	every_country = {
+		limit = { cwp_is_nuclear_power = yes }
+		cwp_nw_monthly = yes
+	}
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_nw_shield
+				cwp_is_nuclear_power = yes
+			}
+		}
+		remove_variable = cwp_nw_shield
+		remove_variable = cwp_nw_guarantor
+		remove_variable = cwp_nw_shield_doubted
+		if = {
+			limit = { cwp_nw_has_arsenal = yes }
+			set_variable = { name = cwp_nw_shield value = var:cwp_nw_tier }
+			set_variable = { name = cwp_nw_guarantor value = this }
+		}
+	}
+	every_country = {
+		limit = { cwp_nw_has_arsenal = yes }
+		cwp_nw_extend_protection = yes
+	}
+	cwp_nw_rank_arsenals = yes
+	# For after-action reports: the largest arsenal so far, and how many countries hold weapons
+	set_global_variable = { name = cwp_nw_power_count value = 0 }
+	every_country = {
+		limit = { cwp_nw_has_arsenal = yes }
+		change_global_variable = { name = cwp_nw_power_count add = 1 }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_global_variable = cwp_nw_peak_arsenal }
+					var:cwp_nw_warheads > global_var:cwp_nw_peak_arsenal
+				}
+			}
+			set_global_variable = { name = cwp_nw_peak_arsenal value = var:cwp_nw_warheads }
+		}
+	}
+}
+
+# No scope: the eight largest arsenals, for the world entry's text.
+cwp_nw_rank_arsenals = {
+	cwp_nw_rank_slot = { SLOT = 1 POSITION = 0 }
+	cwp_nw_rank_slot = { SLOT = 2 POSITION = 1 }
+	cwp_nw_rank_slot = { SLOT = 3 POSITION = 2 }
+	cwp_nw_rank_slot = { SLOT = 4 POSITION = 3 }
+	cwp_nw_rank_slot = { SLOT = 5 POSITION = 4 }
+	cwp_nw_rank_slot = { SLOT = 6 POSITION = 5 }
+	cwp_nw_rank_slot = { SLOT = 7 POSITION = 6 }
+	cwp_nw_rank_slot = { SLOT = 8 POSITION = 7 }
+}
+
+cwp_nw_rank_slot = {
+	remove_global_variable = cwp_nw_top_$SLOT$
+	ordered_country = {
+		limit = { cwp_nw_has_arsenal = yes }
+		order_by = var:cwp_nw_warheads
+		position = $POSITION$
+		check_range_bounds = no
+		set_global_variable = { name = cwp_nw_top_$SLOT$ value = this }
+	}
+}

@@ -321,6 +321,41 @@ ai_strategy_default = {
 				value = cwp_ai_cw_pledge
 			}
 		}
+		# CWP nuclear deterrence (nuclear-forces.md): who joins against a protected country. Skipped for a protector
+		# standing by its own ward, for countries that have already taken this side, in civil wars and the wars of a
+		# divided nation, and where the superpower restraint above already speaks.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_nw_join_level >= 1
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+					scope:diplomatic_play_type = play_type:dp_cwp_tmpl_reunification
+					AND = {
+						cwp_ai_motive_superpower_restraint = yes
+						OR = {
+							cwp_ai_other_camp_leader = { TARGET = scope:enemy_country }
+							cwp_ai_other_camp_core = { TARGET = scope:enemy_country }
+						}
+					}
+					is_diplomatic_play_ally_of = scope:country
+				}
+				NOT = { scope:country = { var:cwp_nw_guarantor ?= root } }
+			}
+			add = {
+				desc = "CWP_NW_PLAY_DETERRED"
+				value = cwp_nw_join_penalty
+			}
+		}
+		# It has just left this very side to end a nuclear crisis: it does not walk back in for half a year.
+		if = {
+			limit = { var:cwp_nw_left_side ?= scope:country }
+			add = {
+				desc = "CWP_NW_PLAY_DETERRED"
+				value = -200
+			}
+		}
 	}
 
 	# Added to base neutrality in diplomatic plays
@@ -1340,6 +1375,11 @@ ai_strategy_default = {
 						}
 					}
 				}
+				# CWP: nobody marches on a well-armed nuclear state for its infamy alone, unless it has used the bomb
+				OR = {
+					cwp_nw_level_faced < 2
+					scope:target_country = { has_variable = cwp_nw_used }
+				}
 			}
 			add = 100
 		}
@@ -1393,6 +1433,8 @@ ai_strategy_default = {
 			limit = { cwp_ai_motive_pacifist = yes }
 			multiply = 0
 		}
+		# CWP nuclear deterrence (docs/agents/areas/nuclear-forces.md): aggression adds across strategies, so each scales its own
+		multiply = cwp_nw_aggression_factor
 	}
 
 	# How much construction output should the AI aim for
@@ -3295,6 +3337,20 @@ ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md): the target's homeland or capital against other land
+			if = {
+				limit = {
+					scope:target_state ?= {
+						OR = {
+							is_capital = yes
+							is_homeland_of_country_cultures = owner
+						}
+					}
+				}
+				multiply = cwp_nw_survival_factor
+			}
+			else = { multiply = cwp_nw_limited_factor }
 		}
 
 		return_state = {
@@ -3322,6 +3378,9 @@ ai_strategy_default = {
 				min = 0
 				max = 200
 			}
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		transfer_subject = {
@@ -3355,6 +3414,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		make_subject = {
@@ -3388,6 +3450,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_survival_factor
 		}
 
 		increase_autonomy = {
@@ -3474,6 +3539,9 @@ ai_strategy_default = {
 				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
 				multiply = 0
 			}
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_survival_factor
 		}
 
 		force_nationalization = {
@@ -3592,10 +3660,22 @@ ai_strategy_default = {
 
 			min = 0
 			max = 50
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		contain_threat = {
 			value = 1000
+
+			# CWP nuclear deterrence (nuclear-forces.md); a country that has used the bomb gets no such caution
+			if = {
+				limit = {
+					cwp_nw_level_faced >= 2
+					scope:target_country = { NOT = { has_variable = cwp_nw_used } }
+				}
+				multiply = 0
+			}
 		}
 
 		annex_country = {
@@ -3674,6 +3754,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 200
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_survival_factor
 		}
 
 		colonization_rights = {
@@ -3742,6 +3825,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 200
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		liberate_subject = {
@@ -3797,6 +3883,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		liberate_country = {
@@ -3842,6 +3931,9 @@ ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# CWP nuclear deterrence, after the cap (nuclear-forces.md)
+			multiply = cwp_nw_limited_factor
 		}
 
 		leave_power_bloc = {
