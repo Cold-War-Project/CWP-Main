@@ -141,7 +141,7 @@ redirects the month's output units, it does not add to them) and its calls take 
 (food and furniture f 2: counts 2, 3/5/10/20, 1 a pass; clothes f 1; consumer electronics as above; automobiles
 f 0.55: counts 0.55, 9/18/36/73, 2 a pass). Furniture and automobiles are planned only there; both have f in
 `factors.tsv`. `python3 -m tools.labour_density planner [--write]` generates the
-arguments of the calls in `cwp_ai_plan_all_goods` and `cwp_ai_plan_consumer_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
+arguments of the calls in `cwp_ai_plan_all_goods`, `cwp_ai_plan_consumer_goods` and `cwp_ai_plan_heavy_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
 the file is stale; `apply --write` runs it). The cost-per-level question (a level's construction cost did not change)
 stays open with the construction-tier step. Known effects (review): the monthly cap keeps total output, not each
 good's share: a level of an f > 1 good uses f units, so in a cap-12 month the front of the list (food, steel, clothes,

@@ -123,6 +123,37 @@ cwp_ai_plan_may_build = {
 	}
 }
 
+# The planner's solvency gate (cwp_ai_planned_economy), for the AI and for a player's planning ministry.
+cwp_ai_plan_solvent = {
+	in_default = no
+	# P1 (ai.md item 23): a short treasury dip is allowed while debt is small
+	cwp_ai_plan_may_build = yes
+	scaled_debt < 0.25
+}
+
+# The planner's queue gate. Its comments moved here from cwp_ai_planned_economy.
+cwp_ai_plan_queue_short = {
+	# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
+	# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
+	# gate for 23 months, never this one), so an empty queue counts as short.
+	# Construction going unused with idle money also counts as a short queue: the duration estimate reads
+	# total capacity, but each project progresses at most country_max_weekly_construction_progress a week,
+	# so a queue "52 weeks long" can still leave most points idle (economy audit 2026-12-03, P1-5). Idle
+	# money is the command construction backstop's test (0.8 of the reserve limit and a surplus), so using
+	# idle points can't run the budget into deficit. Up to 104 weeks only, so the bypass can't stay on for
+	# good if the engine counts the unused private share (allocation x0.1, no private queue) as wasted.
+	OR = {
+		construction_queue_num_queued_government_levels < 1
+		construction_queue_government_duration < 52
+		AND = {
+			has_wasted_construction = yes
+			scaled_gold_reserves >= 0.8
+			net_total_income > 0
+			construction_queue_government_duration < 104
+		}
+	}
+}
+
 
 # ---- who is told (LEGIBLE-PLAN 3.3). Candidate country scope, scope:cwp_plan_reformer saved by cwp_ai_plan_save_scopes. ----
 # A player in the reformer's camp, the rival camp's leader, or the reformer itself: a toast.

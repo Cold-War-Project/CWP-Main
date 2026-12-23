@@ -9,8 +9,8 @@ converted to output units:
   T5..T40    the per-type cap of 5/10/20/40 projects in progress, per building: old / f, rounded half up, at least 1
   PASS       levels a pass (one before the resize): 1 / f, rounded half up, at least 1
 Buildings not in factors.tsv keep f = 1 only if listed in OUT_OF_SCOPE (mines); any other is an error, as is a call
-line the pattern does not read. Only the call lines in BLOCKS (cwp_ai_plan_all_goods and the living-standards
-pass cwp_ai_plan_consumer_goods) are rewritten, each from its GOODS/BUILDING/INPUT, so a rerun writes the same
+line the pattern does not read. Only the call lines in BLOCKS (cwp_ai_plan_all_goods, the living-standards
+pass cwp_ai_plan_consumer_goods and the heavy industry priority's cwp_ai_plan_heavy_goods) are rewritten, each from its GOODS/BUILDING/INPUT, so a rerun writes the same
 text; every block must have at least one call. The consumer-goods pass shares cwp_plan_cap and cwp_plan_type_cap
 with the main passes, so its calls get the same per-building caps (furniture and automobiles are planned only
 there and take their f from factors.tsv like the rest). Without --write, prints the table and exits 1 if the
@@ -25,7 +25,8 @@ import re
 
 FILE = os.path.join("common", "scripted_effects", "cwp_ai_effects.txt")
 TYPE_CAPS = (5, 10, 20, 40)
-BLOCKS = ("cwp_ai_plan_all_goods", "cwp_ai_plan_consumer_goods", "cwp_ai_plan_power")   # effects whose call lines are generated
+BLOCKS = ("cwp_ai_plan_all_goods", "cwp_ai_plan_consumer_goods", "cwp_ai_plan_heavy_goods",
+          "cwp_ai_plan_power")   # effects whose call lines are generated
 OUT_OF_SCOPE = {"building_coal_mine", "building_iron_mine", "building_copper_mine", "building_bauxite_mine", "building_lead_mine",
                 "building_sulfur_mine", "building_media_industry", "building_skyscraper"}   # planned, not resized by the rule: f = 1
 CALL = re.compile(r"^(\s*)cwp_ai_plan_industry = \{ GOODS = (\S+) BUILDING = (\S+) INPUT = (\S+)(?: [^}]*)?\}[ \t]*$")

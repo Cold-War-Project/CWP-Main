@@ -10,6 +10,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 |---|---|
 | this page | the five repairs, and the building budget of schooled farming countries |
 | [economy-overhaul-planning.md](economy-overhaul-planning.md) | planning burden of command economies |
+| [economy-overhaul-five-year-plan.md](economy-overhaul-five-year-plan.md) | the Five-Year Plan entry: the plan's priority, and a planning ministry for players |
 | [economy-overhaul-oil.md](economy-overhaul-oil.md) | concessions, field yields, cartel and energy repairs |
 | [economy-overhaul-trade.md](economy-overhaul-trade.md) | tariff rounds, customs unions, foreign ownership |
 | [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |

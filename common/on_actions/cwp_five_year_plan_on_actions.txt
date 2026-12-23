@@ -1,0 +1,58 @@
+﻿# Cold War Project: the Five-Year Plan (docs/agents/areas/economy-overhaul-five-year-plan.md).
+
+# A player who lets the planning ministry order factories gets the AI's monthly planner. The AI's own call is in
+# cwp_ai_on_actions.txt; is_ai = no here keeps a country from planning twice a month.
+on_monthly_pulse_country = {
+	on_actions = { cwp_plan_ministry_monthly }
+}
+
+cwp_plan_ministry_monthly = {
+	trigger = {
+		has_variable = cwp_plan_ministry
+		is_ai = no
+	}
+	effect = { cwp_ai_planned_economy = yes }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_plan_yearly }
+}
+
+cwp_plan_yearly = {
+	trigger = {
+		OR = {
+			has_law_or_variant = law_type:law_command_economy
+			has_variable = cwp_plan_priority
+			has_variable = cwp_plan_ministry
+		}
+	}
+	effect = {
+		if = {
+			limit = { NOT = { has_law_or_variant = law_type:law_command_economy } }
+			cwp_plan_clear = yes
+		}
+		else_if = {
+			limit = { is_ai = yes }
+			cwp_plan_ai_choose_priority = yes
+		}
+	}
+}
+
+# Leaving the command economy ends the plan at once.
+on_law_activated = {
+	on_actions = { cwp_plan_law }
+}
+
+cwp_plan_law = {
+	trigger = {
+		exists = owner
+		owner = {
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			OR = {
+				has_variable = cwp_plan_priority
+				has_variable = cwp_plan_ministry
+			}
+		}
+	}
+	effect = { owner = { cwp_plan_clear = yes } }
+}

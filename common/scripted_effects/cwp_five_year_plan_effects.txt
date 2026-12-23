@@ -1,0 +1,46 @@
+﻿# Cold War Project: the Five-Year Plan (docs/agents/areas/economy-overhaul-five-year-plan.md). Country scope.
+# The planner reads cwp_plan_priority and cwp_plan_ministry (cwp_ai_planned_economy, common/scripted_effects/cwp_ai_effects.txt).
+
+# A priority stands for at least five years, for players and AI alike.
+cwp_plan_set_priority = {
+	set_variable = { name = cwp_plan_priority value = $PRIORITY$ }
+	set_variable = { name = cwp_plan_priority_term years = 5 }
+}
+
+# The AI's choice, once a year: consumer goods as soon as a year of surplus lies idle (cwp_ai_plan_idle_years, kept by
+# cwp_ai_plan_on_actions.txt), even inside the five years, so that living standards never wait for a plan to end;
+# otherwise, once the five years are over, heavy industry while building materials are dear, else balanced growth.
+# A war is no reason of its own: a small one would stop consumer plants for five years.
+cwp_plan_ai_choose_priority = {
+	if = {
+		limit = {
+			has_variable = cwp_ai_plan_idle_years
+			var:cwp_ai_plan_idle_years >= 1
+		}
+		if = {
+			limit = { NOT = { cwp_plan_priority_value = 2 } }
+			cwp_plan_set_priority = { PRIORITY = 2 }
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_plan_priority_term } }
+		if = {
+			limit = { cwp_plan_building_materials_dear = yes }
+			if = {
+				limit = { NOT = { cwp_plan_priority_value = 1 } }
+				cwp_plan_set_priority = { PRIORITY = 1 }
+			}
+		}
+		else_if = {
+			limit = { NOT = { cwp_plan_priority_value = 0 } }
+			cwp_plan_set_priority = { PRIORITY = 0 }
+		}
+	}
+}
+
+# The command economy is gone: nothing of the plan is kept for a later one.
+cwp_plan_clear = {
+	if = { limit = { has_variable = cwp_plan_priority } remove_variable = cwp_plan_priority }
+	if = { limit = { has_variable = cwp_plan_priority_term } remove_variable = cwp_plan_priority_term }
+	if = { limit = { has_variable = cwp_plan_ministry } remove_variable = cwp_plan_ministry }
+}
