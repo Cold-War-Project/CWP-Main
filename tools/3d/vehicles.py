@@ -80,7 +80,7 @@ def paint():
                 continue
             x = 0.09 + k * 0.07
             s.window(x, 0.17, x + 0.05, 0.50, frame=(170, 170, 162), panes=1, lit=0.85, edge=0.003)
-        for x in (0.025, 0.945):
+        for x in (0.945,) if name == "side_fast" else (0.025, 0.945):
             s.rect(x, 0.12, x + 0.035, 0.92, [c * 0.8 for c in base], height=-1)
             s.window(x + 0.008, 0.18, x + 0.027, 0.45, panes=1, lit=0.6, edge=0.002)
     return sheet
@@ -128,10 +128,12 @@ def wheel(p, x, y, r, wide, sides):
 
 
 def wheels(p, level, places, half, r, wide=0.05):
-    if level == 2:
-        return
     for y in places:
         for side in (-1, 1):
+            if level == 2:
+                a, b = sorted((side * half, side * (half - wide)))
+                p.box(a, y - r * 0.85, b, y + r * 0.85, 0, r * 1.7, "tyre")
+                continue
             wheel(p, side * half, y, r, wide, 12 if level == 0 else 7)
 
 
@@ -146,7 +148,7 @@ def saloon(colour):
         body = [(-0.50, ring(0.165, 0.145, 0.150)), (-0.46, ring(0.185, 0.170, 0.180)), (-0.16, ring(0.195, 0.195, 0.210)),
                 (0.26, ring(0.195, 0.195, 0.205)), (0.46, ring(0.180, 0.180, 0.186)), (0.50, ring(0.165, 0.150, 0.155))]
         if level == 2:
-            body = [body[i] for i in (0, 2, 5)]
+            body = [body[i] for i in (0, 2, 3, 5)]
         loft(p, body, [(name, 0.4, 1), (name, 0.2, 0.4), (name, 0.0, 0.2)], name, name)
         glass = [(-0.17, [(0.170, 0.19), (0.168, 0.192), (0, 0.205)]), (-0.05, [(0.172, 0.19), (0.138, 0.300), (0, 0.308)]),
                  (0.16, [(0.172, 0.19), (0.138, 0.300), (0, 0.308)]), (0.31, [(0.165, 0.19), (0.160, 0.192), (0, 0.200)])]
@@ -223,7 +225,8 @@ def artic(sheet, level):
 def bogies(p, level, places, half=0.135):
     for y in places:
         p.box(-half, y - 0.20, half, y + 0.20, 0.035 if level < 2 else 0.0, 0.115, "bogie")
-        wheels(p, level, (y - 0.12, y + 0.12), half + 0.006, 0.055, 0.03)
+        if level < 2:
+            wheels(p, level, (y - 0.12, y + 0.12), half + 0.006, 0.055, 0.03)
 
 
 def section(w, foot, eave, top):
@@ -299,9 +302,9 @@ def fast(sheet, level):
         nose = [nose[1], nose[3], nose[5]]
     loft(p, nose, [("side_fast", 0.86, 1), ("side_fast", 0, 0.86), ("side_fast", 0.6, 0.84), ("side_fast", 0.6, 0.84)], "side_fast", "dark")
     if level < 2:
-        pts = [(-0.080, -0.775, 0.345), (0.080, -0.775, 0.345), (0.095, -0.605, 0.432), (-0.095, -0.605, 0.432)]
-        p.panel(pts, "glass")
         for s in (-1, 1):
+            pts = [(0, -0.775, 0.3425), (s * 0.080, -0.775, 0.328), (s * 0.095, -0.605, 0.412), (0, -0.605, 0.4275)]
+            p.panel(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], "glass")
             p.box(s * 0.095 - 0.022, -0.975, s * 0.095 + 0.022, -0.92, 0.165, 0.190, "lamp")
     pantograph(p, level, 0.55, 0.495, 0.27)
     bogies(p, level, (-0.48, 0.62))
@@ -327,6 +330,8 @@ def coach(side):
 VEHICLE = """		shader = "standard"
 		additional_shader_defines = { "EMISSIVE_NIGHT" }
 		shader_file = "gfx/FX/pdxmesh.shader\""""
+
+ROAD = (0.0, 1.5, 0.5)  # vanilla's car changes at the same sizes
 
 
 def publish(folder, name, build, sheet, sound=None, particle=None, spot=None, percent=(0.0, 6.0, 3.0)):
@@ -357,9 +362,9 @@ def main():
     sheet = paint()
     sheet.save(out, TEXTURE)
     for i, colour in enumerate(PAINTS, 1):
-        publish(out, "cwp_car_saloon_%02d" % i, saloon(colour), sheet, "car")
-    publish(out, "cwp_truck_lorry_01", lorry, sheet, "flatbed_truck")
-    publish(out, "cwp_truck_artic_01", artic, sheet, "flatbed_truck")
+        publish(out, "cwp_car_saloon_%02d" % i, saloon(colour), sheet, "car", percent=ROAD)
+    publish(out, "cwp_truck_lorry_01", lorry, sheet, "flatbed_truck", percent=ROAD)
+    publish(out, "cwp_truck_artic_01", artic, sheet, "flatbed_truck", percent=ROAD)
     publish(out, "cwp_train_diesel_01", diesel, sheet, "train/diesel", "trains/diesel_lights", (0, -1.03, 0.33))
     publish(out, "cwp_train_electric_01", electric, sheet, "train/electric", "trains/electric_lights_01", (0, -0.92, 0.22))
     publish(out, "cwp_train_fast_01", fast, sheet, "train/electric", "trains/electric_lights_01", (0, -1.0, 0.18))

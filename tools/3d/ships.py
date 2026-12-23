@@ -21,7 +21,7 @@ KEEL, BOOT = -0.30, 0.07
 FINE = ((0, 0.45, 0.10), (0.03, 0.68, 0.30), (0.08, 0.88, 0.62), (0.16, 0.98, 0.90), (0.26, 1, 1), (0.72, 1, 1),
         (0.82, 0.90, 0.80), (0.90, 0.68, 0.46), (0.96, 0.36, 0.18), (1, 0.04, 0.02))
 MIDDLE = tuple(FINE[i] for i in (0, 2, 4, 5, 7, 9))
-FAR = tuple(FINE[i] for i in (1, 4, 5, 9))
+FAR = tuple(FINE[i] for i in (1, 4, 5, 7, 9))
 
 
 def paint():
@@ -100,8 +100,9 @@ def hull(p, long, wide, deck, side, floor, stations, sheer):
             u = [ta * count, tb * count]
             quad = [b[i], a[i], a[i + 1], b[i + 1]]
             p.face(quad, [uv(strip, u[1], 1), uv(strip, u[0], 1), uv(strip, u[0], 0), uv(strip, u[1], 0)])
-            mirror = [(-x, y, z) for x, y, z in (a[i], b[i], b[i + 1], a[i + 1])]
-            p.face(mirror, [uv(strip, u[0], 1), uv(strip, u[1], 1), uv(strip, u[1], 0), uv(strip, u[0], 0)])
+            # starts at the same corner as its twin, so that both sides split along the same diagonal
+            mirror = [(-x, y, z) for x, y, z in (b[i], b[i + 1], a[i + 1], a[i])]
+            p.face(mirror, [uv(strip, u[1], 1), uv(strip, u[1], 0), uv(strip, u[0], 0), uv(strip, u[0], 1)])
         low = 0.035  # bulwark: the deck lies below the edge, whose inner side is modelled too
         (wa, ya, za), (wb, yb, zb) = a[2], b[2]
         ia, ib = max(wa - 0.02, 0.004), max(wb - 0.02, 0.004)
@@ -112,6 +113,9 @@ def hull(p, long, wide, deck, side, floor, stations, sheer):
     for i, strip in ((0, "boot"), (1, side)):  # transom
         low, high = rows[0][1][i], rows[0][1][i + 1]
         p.panel([low, (-low[0], *low[1:]), (-high[0], *high[1:]), high], strip)
+    for i, strip in ((0, "boot"), (1, side)):  # stem
+        low, high = rows[-1][1][i], rows[-1][1][i + 1]
+        p.panel([(-low[0], *low[1:]), low, high, (-high[0], *high[1:])], strip)
     w, y, z = rows[0][1][2]
     p.panel([(-w, y - 0.02, z - 0.035), (w, y - 0.02, z - 0.035), (w, y, z), (-w, y, z)], "white")
     return deck - 0.035
@@ -208,12 +212,12 @@ def container(sheet, level):
         y -= long / 2
         for row in range(across):
             x = (row - across / 2) * wide
-            stack = tiers - int(rng.integers(0, 2)) if level < 2 else tiers
+            stack = tiers - int(rng.integers(0, 2)) if level == 0 else tiers
             colours = [BOXES[int(rng.integers(0, 5))] for _ in range(tiers)]
             offsets = [int(rng.integers(0, 4)) / 4 for _ in range(tiers)]
             if level == 2:
                 if row % 2 == 0:
-                    p.box(x + 0.002, y, x + 2 * wide - 0.002, y + long, d + 0.02, d + 0.02 + stack * high, colours[0])
+                    p.box(x + 0.002, y, x + min(2, across - row) * wide - 0.002, y + long, d + 0.02, d + 0.02 + stack * high, colours[0])
                 continue
             for i in range(stack):
                 if level == 1 and i:

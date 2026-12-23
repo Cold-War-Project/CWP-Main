@@ -31,7 +31,7 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 
 ## Ships and vehicles
 
-`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. High-speed trains run where `pm_high_speed_rail` is active, as complete sets.
+`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
 
 ## Rules
 
@@ -51,7 +51,7 @@ The airliners replace `commercial_plane_white`: a propeller one, joined and most
 
 ## What to replace next
 
-Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines and coaches were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines and coaches were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
