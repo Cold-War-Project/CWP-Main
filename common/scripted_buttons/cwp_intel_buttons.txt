@@ -1,0 +1,136 @@
+﻿# Cold War Project: the two standing policies of the intelligence service (docs/agents/areas/intelligence.md).
+
+cwp_intel_active_measures_button = {
+	name = "cwp_intel_active_measures_button"
+	desc = "cwp_intel_active_measures_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_intel_active_measures_lockout }
+		}
+		custom_tooltip = {
+			text = cwp_intel_one_policy_tt
+			NOT = { has_variable = cwp_stance_intel_mole_hunt }
+		}
+		custom_tooltip = {
+			text = cwp_intel_not_in_default_tt
+			OR = {
+				has_variable = cwp_stance_intel_active_measures
+				in_default = no
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_intel_active_measures }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_intel_active_measures }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_intel_active_measures_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_intel_active_measures_tt
+			custom_tooltip = cwp_cost_s_standing_tt
+			hidden_effect = {
+				set_variable = cwp_stance_intel_active_measures
+				cwp_stance_renew_cost = { COST = cwp_intel_active_measures_cost TIER = cwp_cost_s }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_variable = cwp_stance_intel_active_measures
+				OR = {
+					scaled_debt > 0.75
+					# Make room for the mole hunt
+					has_variable = cwp_intel_shaken
+				}
+			}
+			add = 50
+		}
+		else_if = {
+			limit = {
+				NOR = {
+					has_variable = cwp_stance_intel_active_measures
+					has_variable = cwp_intel_shaken
+				}
+				OR = {
+					cwp_cw_is_west_leader = yes
+					cwp_cw_is_east_leader = yes
+					is_at_war = yes
+				}
+				any_rival_country = { exists = this }
+				scaled_debt < 0.5
+			}
+			add = 15
+		}
+	}
+}
+
+cwp_intel_mole_hunt_button = {
+	name = "cwp_intel_mole_hunt_button"
+	desc = "cwp_intel_mole_hunt_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_intel_mole_hunt_lockout }
+		}
+		custom_tooltip = {
+			text = cwp_intel_one_policy_tt
+			NOT = { has_variable = cwp_stance_intel_active_measures }
+		}
+		custom_tooltip = {
+			text = cwp_intel_not_in_default_tt
+			OR = {
+				has_variable = cwp_stance_intel_mole_hunt
+				in_default = no
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_intel_mole_hunt }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_intel_mole_hunt }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_intel_mole_hunt_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_intel_mole_hunt_tt
+			add_modifier = { name = cwp_intel_mole_hunt }
+			hidden_effect = {
+				set_variable = cwp_stance_intel_mole_hunt
+				set_variable = { name = cwp_intel_hunt_months value = 0 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_variable = cwp_stance_intel_mole_hunt
+				NOT = { has_variable = cwp_intel_shaken }
+			}
+			add = 15
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_intel_mole_hunt }
+				has_variable = cwp_intel_shaken
+			}
+			add = 30
+		}
+	}
+}
