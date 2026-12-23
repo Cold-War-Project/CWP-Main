@@ -15,20 +15,30 @@ cwp_transit_needs_route = {
 				has_type = transit_rights
 				target_country ?= $SEEKER$
 				OR = {
-					# The leader of the merged market takes these over.
-					cwp_transit_article_lost_to_merger = { TAKER = $SEEKER$ }
+					# The leader of the merged market takes these over, if a route through its market could work.
+					AND = {
+						cwp_transit_article_lost_to_merger = { TAKER = $SEEKER$ }
+						source_country ?= {
+							market.owner ?= { cwp_transit_route_could_work = { SEEKER = $SEEKER$ } }
+						}
+					}
 					# The granter still trades by itself, and the seeker still borders its market. If not (France after
 					# Djibouti is independent), the treaty is dead and the seeker may turn to someone else.
 					source_country ?= {
 						is_junior_in_customs_union = no
-						capital ?= { world_market_access > 0 }
-						save_temporary_scope_as = cwp_transit_source
-						$SEEKER$ = { cwp_transit_borders_market_of = { COUNTRY = scope:cwp_transit_source } }
+						cwp_transit_route_could_work = { SEEKER = $SEEKER$ }
 					}
 				}
 			}
 		}
 	}
+}
+
+# Country scope: this country reaches the world market, and $SEEKER$ borders a state in its market.
+cwp_transit_route_could_work = {
+	capital ?= { world_market_access > 0 }
+	save_temporary_scope_as = cwp_transit_source
+	$SEEKER$ = { cwp_transit_borders_market_of = { COUNTRY = scope:cwp_transit_source } }
 }
 
 # Country scope: a neighbor of $SEEKER$ that can open a route and has no quarrel with it. It runs its own market, as the
@@ -39,8 +49,9 @@ cwp_transit_can_offer = {
 	is_junior_in_customs_union = no
 	is_revolutionary = no
 	is_secessionist = no
+	# The article asks for the first. It also passes on military access or a war goal, so the border is checked too.
 	$SEEKER$ = { has_strategic_land_adjacency = PREV }
-	capital ?= { world_market_access > 0 }
+	cwp_transit_route_could_work = { SEEKER = $SEEKER$ }
 	NOT = { has_war_with = $SEEKER$ }
 	"relations($SEEKER$)" > relations_threshold:cold
 	# It has not given the seeker transit rights already.
