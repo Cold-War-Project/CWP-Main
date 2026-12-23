@@ -1,0 +1,81 @@
+﻿# Cold War Project: trade agreements (docs/agents/areas/economy-overhaul-trade.md).
+
+# Country scope: points taken off the import tariff ceiling, 0 to 80. Zero under a law without a ceiling (free trade,
+# isolationism), so the ceiling never goes below zero.
+cwp_trade_ceiling_cut_value = {
+	value = 0
+	if = {
+		limit = {
+			cwp_trade_law_has_ceiling = yes
+			has_variable = cwp_trade_rounds_signed
+		}
+		add = {
+			value = var:cwp_trade_rounds_signed
+			multiply = 8
+		}
+	}
+	max = 80
+}
+
+# The three sums below need no scope and count thousands, to stay clear of the fixed-point limit.
+# Production of all self-governing countries (colonies and occupied countries make no trade policy of their own).
+cwp_trade_world_gdp = {
+	value = 0
+	every_country = {
+		limit = { cwp_trade_self_governing = yes }
+		add = { value = gdp divide = 1000 }
+	}
+	min = 1
+}
+
+# Production of the countries that could take part in a round now and do not plan their trade.
+cwp_trade_market_gdp = {
+	value = 0
+	every_country = {
+		limit = {
+			cwp_trade_eligible = yes
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+		add = { value = gdp divide = 1000 }
+	}
+}
+
+# Production of the signatories of the open round.
+cwp_trade_signed_gdp = {
+	value = 0
+	every_country = {
+		limit = { cwp_trade_signed_open_round = yes }
+		add = { value = gdp divide = 1000 }
+	}
+}
+
+# Production of everyone the open round is measured against: the members, and the newcomers who signed.
+cwp_trade_table_gdp = {
+	value = 0
+	every_country = {
+		limit = {
+			OR = {
+				cwp_trade_signed_open_round = yes
+				AND = {
+					has_variable = cwp_io_member_gatt
+					cwp_trade_eligible = yes
+				}
+			}
+		}
+		add = { value = gdp divide = 1000 }
+	}
+	min = 1
+}
+
+# Percent of production behind the open round: of the world's for the founding round, of the members' afterwards.
+cwp_trade_signed_share = {
+	value = cwp_trade_signed_gdp
+	if = {
+		limit = { has_global_variable = cwp_trade_rounds_held }
+		divide = cwp_trade_table_gdp
+	}
+	else = {
+		divide = cwp_trade_world_gdp
+	}
+	multiply = 100
+}

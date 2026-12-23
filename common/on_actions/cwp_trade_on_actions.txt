@@ -1,0 +1,63 @@
+﻿# Cold War Project: trade agreements (docs/agents/areas/economy-overhaul-trade.md). Chained into the code on_actions,
+# so no shared file changes.
+
+# No scope.
+on_yearly_pulse = {
+	on_actions = { cwp_trade_yearly_pulse }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_trade_yearly_pulse_country }
+}
+
+# Root = law, owner = country.
+on_law_activated = {
+	on_actions = { cwp_trade_on_law_activated }
+}
+
+cwp_trade_yearly_pulse = {
+	effect = {
+		cwp_trade_yearly_world = yes
+	}
+}
+
+# Keeps the modifiers right after a revolution, a restored variable or an agreement that ended.
+cwp_trade_yearly_pulse_country = {
+	trigger = {
+		OR = {
+			has_variable = cwp_io_member_gatt
+			has_modifier = cwp_trade_ceiling_cut
+		}
+	}
+	effect = {
+		cwp_trade_refresh = yes
+	}
+}
+
+cwp_trade_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_mercantilism
+			type = law_type:law_protectionism
+			type = law_type:law_free_trade
+			type = law_type:law_isolationism
+		}
+		owner = {
+			OR = {
+				has_variable = cwp_io_member_gatt
+				has_modifier = cwp_trade_ceiling_cut
+			}
+		}
+	}
+	effect = {
+		owner = {
+			if = {
+				limit = { has_law_or_variant = law_type:law_isolationism }
+				cwp_trade_leave = yes
+			}
+			else = {
+				cwp_trade_refresh = yes
+			}
+		}
+	}
+}

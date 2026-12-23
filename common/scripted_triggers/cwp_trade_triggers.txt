@@ -1,0 +1,95 @@
+﻿# Cold War Project: trade agreements (docs/agents/areas/economy-overhaul-trade.md). Country scope unless noted.
+
+# The trade law lets the government levy import tariffs up to a ceiling.
+cwp_trade_law_has_ceiling = {
+	OR = {
+		has_law_or_variant = law_type:law_mercantilism
+		has_law_or_variant = law_type:law_protectionism
+	}
+}
+
+# Decides its own trade policy: independent, or a dominion.
+cwp_trade_self_governing = {
+	OR = {
+		is_subject = no
+		is_subject_type = subject_type_dominion
+	}
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+}
+
+# May sign the next round, as a member or as a newcomer. Eight rounds are the most a country can sign.
+cwp_trade_eligible = {
+	cwp_trade_self_governing = yes
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	NOT = {
+		AND = {
+			has_variable = cwp_trade_rounds_signed
+			var:cwp_trade_rounds_signed >= 8
+		}
+	}
+}
+
+cwp_trade_signed_open_round = {
+	has_variable = cwp_io_vote_gatt_round
+	var:cwp_io_vote_gatt_round = flag:yes
+}
+
+# No scope: a round can be called. The cooldown runs five years after a success and three after a failure; market
+# economies that still have something to sign must hold at least half of the world's production.
+cwp_trade_round_can_open = {
+	NOT = { has_global_variable = cwp_io_gatt_round_open }
+	NOT = { has_global_variable = cwp_io_gatt_round_cooldown }
+	cwp_trade_market_gdp >= {
+		value = cwp_trade_world_gdp
+		multiply = 0.5
+	}
+}
+
+# A government that can call the others to a conference.
+cwp_trade_can_sponsor = {
+	cwp_trade_eligible = yes
+	country_rank >= rank_value:major_power
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+	NOT = { has_variable = cwp_trade_sponsor_declined }
+	is_at_war = no
+	in_default = no
+}
+
+# No scope, after cwp_trade_round_share is set: at least three signatories, with half of the world's production in the
+# founding round and two thirds of the members' production in later ones.
+cwp_trade_round_passes = {
+	any_country = {
+		count >= 3
+		cwp_trade_signed_open_round = yes
+	}
+	trigger_if = {
+		limit = { has_global_variable = cwp_trade_rounds_held }
+		global_var:cwp_trade_round_share >= 66
+	}
+	trigger_else = {
+		global_var:cwp_trade_round_share >= 50
+	}
+}
+
+# Unemployment of 10% or more in at least a third of the states.
+cwp_trade_high_unemployment = {
+	any_scope_state = {
+		percent >= 0.34
+		state_unemployment_rate >= 0.1
+	}
+}
+
+# Industry that fears imports: a country outside the forty richest per head.
+cwp_trade_weak_industry = {
+	gdp_per_capita_ranking > 40
+}
+
+# Weak industry, with its owners or its unions in the cabinet.
+cwp_trade_protectionist_cabinet = {
+	cwp_trade_weak_industry = yes
+	OR = {
+		ig:ig_industrialists ?= { is_in_government = yes }
+		ig:ig_trade_unions ?= { is_in_government = yes }
+	}
+}
