@@ -1425,22 +1425,41 @@ Yemen had commercial treaties with the USSR (1928) and Britain (1934) and import
 February 1946 and Okinawa lived on US supplies ([Asia-Pacific Journal](https://apjjf.org/?p=26104)); the Soviet Union was
 North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 
-**Measured** (observer game on 9496ff678, before the Colombia, Tabriz, Java paper, Khyber and US zone fixes; 0.3.0 files in
-the same months, one game each):
+**Measured** (observer game on 9496ff678, before the Colombia, Tabriz, Java paper, Khyber and US zone fixes; before = next-patch
+241881500 with the same settings, one game each):
 
 | | 1 Feb before | after | 1 Apr before | after | 1 Jul before | after |
 |---|---|---|---|---|---|---|
-| States where most buildings lack goods | 37 | 11 | 38 | 13 | 45 | 10 |
-| States over their infrastructure | 126 | 43 | 118 | 46 | 111 | 46 |
-| Countries spending over 5% above income | 25 | 10 | 59 | 43 | 71 | 62 |
+| States where most buildings lack goods | 36 | 11 | 47 | 13 | 39 | 10 |
+| States over their infrastructure | 118 | 43 | 107 | 46 | 103 | 46 |
+| Countries spending over 5% above income | 24 | 10 | 58 | 43 | 71 | 62 |
 | Countries short of bureaucracy | 4 | 0 | 5 | 3 | 9 | 2 |
 
 What is left on 1 February is the table above plus small or slight cases. By July the AI's own spending drives most
 deficits. One fault the test showed: Britain took the British zone back into its market in January, so the US zone's
 transit right from the zone gave no hub and it was short of ships, copper and iron by April. It now has a second row, from
-Britain. Not explained: Ceylon short of most goods on 1 July.
+Britain.
 
-**What a launch must check:** (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
+**Ceylon** (every run of 0.3.0, next-patch and this branch; short of most goods from spring 1946). It trades through Bombay
+while India is in Britain's market. When India leaves (February to April), Ceylon becomes its own hub with 0 trade
+capacity, although its port and trade centres are staffed, its infrastructure is 503 for a use of 114, nobody blockades it
+and Britain has a shipping lane to it. The save counts how often a state's market access was calculated
+(`counters={ market_access= }`): Ceylon stands at 33 right after the split and still at 33 on 1 July. Burma had the same
+break in our run (0 capacity in May) and recovered in June, when its infrastructure rose past its use and the count jumped
+from 36 to 51. Reading (inferred from the saves, not proved): the engine calculates access once at the split, before the
+new lane exists, and again only when something changes. So `common/on_actions/cwp_shipping_routes_on_actions.txt` gives a
+cut-off state with a port, no blockade and enough infrastructure a ten-day modifier that takes its infrastructure below its
+use and back (at most every three months). It covers any port state this happens to, for example in decolonization.
+
+Also corrected after that test:
+
+| Place | Was | Now |
+|---|---|---|
+| Oman | one trade centre, full (11 of 11) from February; a railway without rolling stock | three trade centres; no railway, it had none |
+| Andaman and Nicobar Islands (India's part of `STATE_PEGU`) | 1.08 million people, a railway, no port | 31,000 people ([33,768 in 1941, 30,971 in 1951](https://ecostat.andamannicobar.gov.in/stats/Economic%20survey%20ANI/CHAPTER%20-%202.pdf)), a port; the others live in Circars and Mysore, so India's total is unchanged |
+| Miyako and Yaeyama (`xBB27F6` in `STATE_RYUKYU_ISLANDS`) | owned by China, with 787,000 Taiwanese | part of the US-run Ryukyus ([US Military Government from 1945](https://en.wikipedia.org/wiki/Government_of_the_Ryukyu_Islands)); the people live in Formosa, so China's total is unchanged |
+
+**What a launch must check:** Ceylon after India leaves the British market: `cwp_shipping_routes_reorganized` appears, then trade capacity above 0 and no shortages within a month or two, and the modifier does not keep coming back; the Miyako province is US-run and China has no state there; Oman gets goods; (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
 keeps a hub after the British zone leaves or joins a market; Kabul and Lhasa get goods; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
 bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
