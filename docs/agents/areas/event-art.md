@@ -1,0 +1,50 @@
+# Event art
+
+Pictures shown in event windows, and what still needs painting. Sources and credits: `credits.txt`, "Event Pictures".
+
+## Rules (Jack, 2026-12-23)
+
+- No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
+- The seven painted pictures of December 2026 are in `gfx/event_pictures/cwp/`. The eleven earlier (April) repaints are not shipped for now.
+- Match the picture to what the text says happens. `cwp_flag_lowering` shows the Union Jack and an African guard, so events whose metropole varies ask `cwp_british_african_independence` first. `cwp_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `cwp_night_arrests` shows Soviet-style uniforms: only for the socialist bloc.
+
+## Format
+
+- `event_image = { texture = "gfx/event_pictures/cwp/<name>.dds" }` shows a still. Vanilla's `gui/eventwindow.gui` has the widget for it (`Event.HasTexture`), and several Workshop mods use it. Not yet seen in our own game.
+- Several `event_image` blocks with a `trigger` each pick a picture by condition; vanilla makes the triggers exclude each other (`ig_petitions.4`).
+- Size: 1700x1200, like vanilla's videos, as DXT1 without mipmaps (1 MB; a video is 15 MB). The text covers the right half, so the subject belongs in the left 45%. `.claude/tools/event_still.py` crops and converts.
+- A video alias also plays its ambience; a still does not. Name the sound with `on_opened_soundeffect = "event:/SFX/Events/..."`. Avoid `SFX/DLC` sounds, which may be missing without the DLC.
+
+## Events without a fitting picture
+
+[`event-art-needed.tsv`](event-art-needed.tsv) lists each event, its current vanilla video and the scene it needs. The rows were picked by the subject of the vanilla video (steam ships, top hats, line infantry) and by event text, not by watching each video. April pictures are named only as a possible fit; check the country before using one. When an event gets a picture, delete its row.
+
+| Scene | Events | What to paint | April picture that would fit |
+|---|---|---|---|
+| `parade` | 21 | Military parade or officers after 1945: tanks, missiles, uniforms of the period | `eastbloc_anniversaryparade` |
+| `troops` | 20 | Modern troops on the move: trucks, tanks, field radios | `westbloc_conflictfire` |
+| `conference` | 17 | International organization in session: delegates, name plates, microphones | `unspecified_confrence` |
+| `front` | 15 | A post-1945 front line: dug-in infantry, artillery, armour | `westbloc_conflictfire` |
+| `boardroom` | 15 | Businessmen, bankers or officials in a postwar office | `unspecified_confrence` |
+| `factory` | 14 | Postwar factory floor or assembly line | `westbloc_carfactory` |
+| `nuclear` | 11 | Atomic test, reactor hall or control room |  |
+| `students` | 11 | Student occupation, sit-in or antiwar march | `westbloc_riotmillitary` |
+| `street_fight` | 10 | Street fighting or a blockade with cars, buses and tanks | `eastbloc_revolutiontank` |
+| `single` | 10 | One event only: see its title |  |
+| `rail` | 9 | Diesel or electric train, station of the period |  |
+| `hearing` | 9 | Televised committee hearing: microphones, cameras, witness table |  |
+| `independence` | 9 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |  |
+| `road` | 7 | Motorway, petrol station, cars of the 1950s-80s |  |
+| `ship_people` | 6 | Passenger or refugee ship of the 1940s-60s | `unspecified_shipindock` |
+| `market` | 6 | Trading floor or central bank in a panic | `westbloc_marketcrash` |
+| `berlin_wall` | 6 | Crowds at the Berlin Wall, or the wall being built |  |
+| `shipyard` | 6 | Shipyard or mine strike with an independent union |  |
+| `jungle` | 5 | Jungle or hill war: patrol, helicopters or guerrillas |  |
+| `navy` | 5 | Carrier, destroyers or a naval patrol after 1945 |  |
+| `city` | 5 | City street or newsstand after 1945 |  |
+| `farm` | 4 | Mechanized farm or farm workers after 1945 |  |
+| `society` | 4 | Reception, party or charity event after 1945 | `eastbloc_politburo` |
+| `airlift` | 3 | Transport aircraft landing or unloading |  |
+| `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s | `westbloc_euroterrorism` |
+
+Other placeholder art (the ten loading screens and the images copied from them, seven state pictures) has no replacement yet either.

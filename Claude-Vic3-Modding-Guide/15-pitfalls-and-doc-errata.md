@@ -49,7 +49,7 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 | Loc entry without the leading space, or with a tab | That line, or the file, is ignored |
 | Event with no `default_option`, or no `cooldown` / `fire_only_once` | Hangs for AI / fires over and over |
 | Journal entry written with `complete` / `on_complete` / `fail` / `on_fail` / `on_timeout` | Those blocks no longer exist; 1.15 uses `outcome = { }` blocks (chapter 10) |
-| `event_image = { texture = … }` | Vanilla events only use `video = "…"` |
+| `event_image = { texture = … }` | Works as a field (the vanilla event window has a texture widget, and Workshop mods use it), but vanilla events only use `video = "…"`; the still plays no ambience |
 | Building-group keys in a state region's `arable_resources` / `capped_resources` | 1.15 lists **building** keys there (`building_rye_farm`, `building_iron_mine = 60`) |
 | A BOM added to a `.gui` file | Vanilla `.gui` files have none |
 | `effect = { }` in an on-action expecting its saved scopes in the events it fires | The effect runs alongside the events, not before; scopes do not carry over (chapter 09) |
