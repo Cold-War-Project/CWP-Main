@@ -242,6 +242,18 @@ Start-audit hand-off I1 (`~/forge/notes/start-audit/plans/judge.md` §2.4). Numb
   Change: every ROC state's levels x0.51 (700 -> 357), organic -> filing systems in history: about 54k bureaucracy for the 43-46k demand, if every level stays on filing systems. Filing systems and mail couriers take paper (about 3.5k for ROC, down from 6.6k), and ROC makes only ~0.6k at start, so the AI may again switch some levels to organic administration as it did in game (236 levels); each switched level gives 120 less bureaucracy, and about 100 switched would put ROC just under demand. Check ROC's PM mix in the test run. This compares with India's landed cut (`local/history-egy-hnd-costs`, 454 -> 155), sized the same way. ROC still runs a war deficit (military goods ~1.1M/week); this only removes the office overhang.
 - The history thread owns these files. The edit is small enough to read from the diff (31 ROC blocks scaled, 5 NOR/SWI blocks set or added). Reviewed by an independent agent: no bugs; paper is the open risk.
 
+## Start social security and surplus offices (Dec 2026)
+
+The parliamentary-monarchy and social-democracy packages set Social Security to 5. In the February 1946 save nine countries
+(GBR, CAN, NET, AST, BEL, SWE, DEN, NOR, NZL) spent 45-88% of revenue and 14-35% of GDP on welfare payments and most opened
+in deficit. Real transfers, health included, were still only 7-13% of GDP in 1960 in those countries
+([Lindert, table 1, OECD data](https://personal.lse.ac.uk/LARCINES/SummerSchool/lindert.pdf)). Both packages now set 3:
+countries at 3-4 paid about 3-10% of GDP in the same save. Turkey is set to 1, Yugoslavia is on state capacity tier 2.
+
+The start bureaucracy rule below only ever adds offices. `python3 -m tools.start_history gaps` also takes them off where a
+country in deficit had far more than it needs, and moves them to states short of tax capacity (table and formula in
+`start-situation.md`, "Start gaps"). Rerunning `start-admin` after it is safe only with a save made from the new history.
+
 ## Start bureaucracy (branch `fix/start-institutions`, 2026-12-05)
 
 Jack's Indonesia playtest: tax waste at -100% and a debt spiral from the first month. Cause: at the CWP2 start (first autosave 1946.2.1 of a build with CWP2's history) 45 of 138 countries used more bureaucracy than their offices made, and 19 used at least twice as much, so `administrative_overburden` (vanilla static modifier: tax waste = used / produced - 1, all taxes gone at 2x) wiped out every tax they had: Indonesia, North Korea, Ethiopia, Vietnam (DAI), Lebanon, Yugoslavia, Albania, Hungary, Bolivia, Afghanistan, Nepal and others, plus 26 at partial waste (South Africa 84%, South Korea 83%, the Netherlands 78%, the USA 32%). In the CWP2 observer run Indonesia collected no tax at all through 1948.
