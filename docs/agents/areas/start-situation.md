@@ -702,7 +702,7 @@ decompressed 1946.9.1 save).
   occupations' devastated states while its available authority covers the cost. For journal entries:
   `cwp_state_has_occupation_relief` (scripted trigger, state), `cwp_occupation_relief_decrees`,
   `cwp_devastated_states_with_relief`, `cwp_devastated_states_without_relief` (script values, country).
-  Used by the German question and Korea bars, the Austrian treaty conditions and Japan's constitution JE
+  Used by the German question and Korea bars and Japan's constitution JE
   (germany.md, korea.md, minor-content.md, "Relief").
 
 Findings to carry forward:
