@@ -1,0 +1,37 @@
+﻿# Cold War Project: regional wars over claims (docs/agents/areas/proxy-wars.md).
+
+# Root = an AI claimant. Picks one weakened holder and one claimed state, and may demand it back in an ordinary diplomatic
+# play: the holder can give way, both can find friends, and nothing decides how it ends.
+cwp_rw_consider_quarrel = {
+	random_country = {
+		limit = {
+			NOT = { this = root }
+			save_temporary_scope_as = cwp_rw_candidate
+			root = { cwp_rw_can_open_quarrel = { TARGET = scope:cwp_rw_candidate } }
+		}
+		save_scope_as = cwp_rw_holder
+		random_scope_state = {
+			limit = { root = { has_claim = prev } }
+			save_scope_as = cwp_rw_state
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_rw_holder
+			exists = scope:cwp_rw_state
+		}
+		random = {
+			chance = cwp_rw_quarrel_chance
+			create_diplomatic_play = {
+				name = cwp_rw_claim_play
+				target_country = scope:cwp_rw_holder
+				type = dp_return_state
+				add_war_goal = {
+					holder = root
+					type = return_state
+					target_state = scope:cwp_rw_state
+				}
+			}
+		}
+	}
+}
