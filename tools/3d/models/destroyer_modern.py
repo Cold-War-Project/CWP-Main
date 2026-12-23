@@ -75,7 +75,7 @@ def build(sheet, level):
         deck_gear(p, d)
         for s in (-1, 1):
             side_nets(p, 2.86, 4.40, s)
-    return p, {"gun_fore": (0, -3.55, d + 0.032), "missile_fore": (0.128, -2.80, d + 0.015), "missile_aft": (0.128, 2.00, d + 0.385)}
+    return p, {"gun_fore": (0, -3.55, d + 0.032), "missile_fore": (0.136, -2.88, d + 0.015), "missile_aft": (0.136, 1.90, d + 0.385)}
 
 
 # Pieces other modern ships could use. A wall is a list of four points: foot left and right, head right and left, seen from outside
