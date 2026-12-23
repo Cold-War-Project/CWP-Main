@@ -1,0 +1,117 @@
+﻿# Cold War Project: international broadcasting (docs/agents/areas/broadcasting.md). A power broadcasts into a country
+# of the opposite camp that has no free press. The effect depends on the listeners: it feeds unrest where many are
+# discontented, lets off steam where few are, and does nothing if the sender's own people live worse.
+
+cwp_cw_broadcasting = {
+	groups = { general }
+	requires_approval = no
+	is_hostile = yes
+	should_notify_third_parties = yes
+
+	selectable = {
+		NOT = { is_country_type = decentralized }
+		is_revolutionary = no
+		is_subject = no
+		country_rank >= rank_value:major_power
+		OR = {
+			cwp_cw_in_west = yes
+			cwp_cw_in_east = yes
+		}
+	}
+
+	potential = {
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+			is_revolutionary = no
+		}
+		cwp_broadcast_opposite_camps = { A = root B = scope:target_country }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_broadcast_no_free_press_tt
+			scope:target_country = { cwp_broadcast_press_is_controlled = yes }
+		}
+	}
+
+	accept_effect = {
+		save_scope_as = cwp_broadcast_sender
+		scope:target_country = {
+			# The answer is given once and holds for every broadcaster
+			if = {
+				limit = { NOT = { has_variable = cwp_broadcast_answered } }
+				trigger_event = { id = cwp_broadcast.1 popup = yes }
+			}
+		}
+	}
+
+	pact = {
+		cost = 50
+		is_two_sided_pact = no
+		show_in_outliner = yes
+
+		monthly_effect = {
+			change_relations = { country = scope:target_country value = -1 }
+			cwp_broadcast_reach = yes
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_broadcast_no_free_press_tt
+					scope:target_country = { cwp_broadcast_press_is_controlled = yes }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_broadcast_opposite_camps_tt
+					cwp_broadcast_opposite_camps = { A = root B = scope:target_country }
+				}
+			}
+		}
+	}
+
+	ai = {
+		max_influence_spending_fraction = 0.25
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+				add = 0.2
+			}
+		}
+		propose_score = {
+			value = 10
+			if = {
+				limit = { scope:target = { radical_fraction = { value >= 0.1 } } }
+				add = 30
+			}
+		}
+		will_propose = {
+			is_at_war = no
+			num_diplomatic_pacts = {
+				type = cwp_cw_broadcasting
+				value < 3
+			}
+			average_sol >= scope:target.average_sol
+			scope:target = {
+				relations:root < relations_threshold:cordial
+				radical_fraction = { value >= 0.1 }
+			}
+		}
+		will_break = {
+			OR = {
+				average_sol < scope:target.average_sol
+				# Contented listeners only let off steam. Lower than the 10% it starts at, so that it does not flicker
+				scope:target = { radical_fraction = { value < 0.07 } }
+			}
+		}
+	}
+}
