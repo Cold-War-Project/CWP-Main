@@ -39,9 +39,20 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 - **Ahead-of-time penalty** (Dec 2026): `TECH_AHEAD_OF_TIME_PENALTY_FACTOR` 0.25 -> 0.1 in `common/defines/cwp_defines.txt`. The engine adds the factor x cost for every unresearched earlier-era tech in the same category, times the eras between. Vanilla's 0.25 is sized for ~25-year eras; CWP eras are decades, so it is scaled by 10/25. Reason: in observer run b66e35e3d (1991 save) leaders held 60-100% of era 5 and 20-50% of era 6, about a decade behind the design, while already holding scattered era 7-9 techs at a large markup; innovation was at or above the cap, so research itself was not short. An A/B to 1991 measures techs held per era by leaders.
 
+### Pipelines in the 1940s (Jack, 23 Dec 2026, issue 863)
+
+`long_distance_pipelines` moved from era_3 behind `hydraulic_fracking` to era_2 behind `mechanized_oil_and_gas_extraction`: trunk
+lines came before 1946 (Kirkuk to Haifa 1934, the Big Inch 1943) and owe nothing to fracking. Oil and gas wells can swap
+automobiles for steel and engines (`pm_pipelines`) from then on; `pm_dense_natural_gas_pumping` and the bonuses of 11 state
+traits come forward with it, for everyone. The Middle Eastern exporters of 1946 start with it: IRQ, PER, NEJ, KUW, BHN, and
+their wells use pipelines (Bahrain has none at the start). Kuwait and Bahrain also get its prerequisite. Not Qatar (first export 1949), the Trucial States and Oman (no oil yet) or Egypt (not counted as
+an exporter). The USA and other producers elsewhere research it. Side effects: `cwp_mining_tier_natural_gas` counts the technology, so gas discovery and the regional gas ceiling
+(0.5 to 1.0) start a decade earlier for whoever holds it; a well level on pipelines employs 500 fewer labourers (7,000 fewer
+jobs over the 14 start levels). Untested in game.
+
 ### Gas wells
 
-`pm_natural_gas_fracking` and `pm_dense_natural_gas_pumping` both sit on `shale_gas_fracturing` (2000s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
+`pm_natural_gas_fracking` sits on `shale_gas_fracturing` (2000s) and `pm_dense_natural_gas_pumping` on `long_distance_pipelines` (1940s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
 
 ### Merges and stacked modifiers
 
