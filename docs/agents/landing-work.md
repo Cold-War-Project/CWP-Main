@@ -6,18 +6,18 @@ Older PRs that are still open stay untouched; when their tested commits land on 
 
 ## 1. Work on a feature branch
 
-In the cloud: branch from `origin/CWP2`, commit as you go, and push the branch to `origin` (never to `CWP2`, `dev` or `main`). Push again after every fix: the staging session tests whatever the remote branch head is when its batch is built.
+In the cloud: branch from `origin/next-patch` (the next Workshop patch; `CWP2` is kept equal to it, see [maintainers.md](maintainers.md)), commit as you go, and push the branch to `origin` (never to `CWP2`, `dev` or `main`). Push again after every fix: the staging session tests whatever the remote branch head is when its batch is built.
 
 ```bash
-git fetch origin CWP2
-git switch -c <area>/<topic> origin/CWP2
+git fetch origin next-patch
+git switch -c <area>/<topic> origin/next-patch
 # ... commits ...
 git push -u origin <area>/<topic>
 ```
 
 ## 2. Before you queue it
 
-1. Rebased on the latest `origin/CWP2`.
+1. Rebased on the latest `origin/next-patch`.
 2. `python3 .claude/tools/check_mod.py <every path you touched>` is clean.
 3. Every new key has localization, and every key it references exists in the mod (grep).
 4. On Forge only (the staging session): a quick launch with `cwp-vic` if needed: main menu reached, no new lines in `cwp-vic errors`, canary clean ([forge-testing.md](forge-testing.md)).
@@ -44,7 +44,7 @@ A branch **passes** when the build reached the main menu, started a game and ran
 ## 5. Land what passed
 
 ```bash
-cwp-integrate land <branch|PR#> ...   # merges each item's TESTED commit into CWP2 and pushes CWP2
+cwp-integrate land <branch|PR#> ...   # merges each item's TESTED commit into CWP2 and pushes CWP2 (CWP_BASE=next-patch: into next-patch)
 cwp-integrate dequeue <branch> ...
 ```
 
