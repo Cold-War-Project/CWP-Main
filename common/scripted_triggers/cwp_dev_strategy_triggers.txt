@@ -1,0 +1,77 @@
+﻿# Cold War Project: development strategies (docs/agents/areas/economy-overhaul-development.md). Country scope.
+
+# Other countries sell into the same market, so its exports are not all ours.
+cwp_dev_market_shared = {
+	OR = {
+		is_junior_in_customs_union = yes
+		leads_customs_union = yes
+	}
+}
+
+# The export tariff setting of a good is a subvention, at any level. All states of a country have the same setting.
+cwp_dev_subsidizes_exports_of = {
+	capital ?= {
+		sg:$GOOD$ ?= {
+			OR = {
+				export_tariff_level = low_subventions
+				export_tariff_level = high_subventions
+				export_tariff_level = max_subventions
+			}
+		}
+	}
+}
+
+# An import tariff of 20% or more on a good that is made here and also imported. "High" is half of the ceiling and "maximum" all of it; the
+# ceiling is 80 points less what tariff rounds and customs unions took off (cwp_trade_ceiling_cut_value).
+cwp_dev_protects = {
+	cwp_trade_law_has_ceiling = yes
+	OR = {
+		AND = {
+			cwp_trade_ceiling_cut_value <= 40
+			capital ?= { sg:$GOOD$ ?= { import_tariff_level = high_tariffs } }
+		}
+		AND = {
+			cwp_trade_ceiling_cut_value <= 60
+			capital ?= { sg:$GOOD$ ?= { import_tariff_level = max_tariffs } }
+		}
+	}
+	any_scope_state = {
+		sg:$GOOD$ ?= { state_goods_production > 0 }
+	}
+	market ?= { mg:$GOOD$ ?= { market_goods_imports > 0 } }
+}
+
+# The three below read the local variables of cwp_dev_strategy_update.
+cwp_dev_is_export_led = {
+	is_junior_in_customs_union = no
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	institution_investment_level = { institution = institution_schools value >= 2 }
+	local_var:cwp_dev_subsidized >= 3
+	local_var:cwp_dev_exports > 0
+	local_var:cwp_dev_manufactures >= { value = local_var:cwp_dev_exports multiply = 0.3 }
+	# Subventions on goods hardly anybody buys abroad are not a strategy.
+	local_var:cwp_dev_subsidized_value >= { value = local_var:cwp_dev_manufactures multiply = 0.3 }
+}
+
+cwp_dev_is_import_substituting = {
+	is_junior_in_customs_union = no
+	local_var:cwp_dev_protected >= 3
+	local_var:cwp_dev_exports > 0
+	local_var:cwp_dev_manufactures <= { value = local_var:cwp_dev_exports multiply = 0.3 }
+}
+
+# One raw good is half of the exports (45% to stay so), and the exports are 5% of GDP. Exports are weekly, GDP is yearly.
+cwp_dev_is_commodity_dependent = {
+	local_var:cwp_dev_top_value > 0
+	local_var:cwp_dev_top_value >= {
+		value = local_var:cwp_dev_exports
+		multiply = {
+			value = 0.5
+			if = {
+				limit = { has_variable = cwp_dev_main_export }
+				subtract = 0.05
+			}
+		}
+	}
+	local_var:cwp_dev_exports >= { value = gdp multiply = 0.05 divide = 52 }
+}

@@ -1,0 +1,69 @@
+﻿# Cold War Project: the payoff of land reform (docs/agents/areas/economy-overhaul-development.md). Chained into the code on_actions.
+on_yearly_pulse_country = {
+	on_actions = { cwp_land_reform_yearly }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_land_reform_on_enactment_started }
+}
+
+on_law_activated = {
+	on_actions = { cwp_land_reform_on_law_activated }
+}
+
+cwp_land_reform_yearly = {
+	effect = {
+		cwp_land_reform_record = yes
+		if = {
+			limit = { has_variable = cwp_land_reform_years }
+			if = {
+				limit = {
+					cwp_land_owner_farming = yes
+					var:cwp_land_reform_years < 15
+				}
+				change_variable = { name = cwp_land_reform_years add = 1 }
+			}
+			cwp_land_reform_refresh = yes
+		}
+	}
+}
+
+# Root = country. The old law is gone when on_law_activated runs, so it is recorded here and by the yearly pulse.
+cwp_land_reform_on_enactment_started = {
+	effect = {
+		cwp_land_reform_record = yes
+	}
+}
+
+# Root = law, owner = country.
+cwp_land_reform_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_serfdom
+			type = law_type:law_manorialism
+			type = law_type:law_tenant_farmers
+			type = law_type:law_latifundias
+			type = law_type:law_expanded_latifundias
+			type = law_type:law_commercialized_agriculture
+			type = law_type:law_collectivized_agriculture
+			type = law_type:law_peasant_proprietorship
+			type = law_type:law_homesteading
+		}
+	}
+	effect = {
+		owner = {
+			if = {
+				limit = {
+					cwp_land_owner_farming = yes
+					has_variable = cwp_land_had_estates
+					NOT = { has_variable = cwp_land_reform_years }
+				}
+				set_variable = { name = cwp_land_reform_years value = 0 }
+			}
+			if = {
+				limit = { has_variable = cwp_land_reform_years }
+				cwp_land_reform_refresh = yes
+			}
+		}
+	}
+}

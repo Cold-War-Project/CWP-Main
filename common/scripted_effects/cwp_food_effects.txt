@@ -1,0 +1,350 @@
+﻿# Cold War Project: food shortfall (docs/agents/areas/economy-overhaul-food.md). Sizes: cwp_food_values.txt.
+# Runner: common/on_actions/cwp_food_on_actions.txt, half-yearly, root = the country.
+#
+# On the country: cwp_food_campaign_shock (0-40), the hook for a forced mass campaign. This file only sets it to 0 when
+# it is missing; the campaign sets it and clears it.
+# On a state: cwp_food_bad (half-yearly checks in a row with a failed harvest); cwp_food_short (shortfall in points; it
+# exists while there is a shock, also when the response has brought it under the minimum) and cwp_food_cause (1
+# harvest, 2 war, 3 both, 4 forced campaign); cwp_food_famine_seen (the shortfall became a famine);
+# cwp_food_hungry and cwp_food_imports_steps (hunger without a cause).
+# On the country: cwp_food_event_recent (five years between two events), cwp_food_memory_size.
+
+# Country scope, root = the country.
+cwp_food_half_yearly_effect = {
+	if = {
+		limit = { NOT = { has_variable = cwp_food_campaign_shock } }
+		set_variable = { name = cwp_food_campaign_shock value = 0 }
+	}
+	if = {
+		limit = { cwp_food_needs_update = yes }
+		every_scope_state = {
+			cwp_food_count_harvest = yes
+		}
+		cwp_food_apply = yes
+		every_scope_state = {
+			limit = {
+				OR = {
+					has_famine = yes
+					has_variable = cwp_food_hungry
+				}
+			}
+			cwp_food_imports_update = yes
+		}
+		every_scope_state = {
+			limit = { has_variable = cwp_food_famine_seen }
+			cwp_food_rebound_update = yes
+		}
+		# The engine needs weeks to turn a shortfall into a famine; the event checks again when it opens.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_food_event_recent }
+				any_scope_state = {
+					has_variable = cwp_food_short
+					var:cwp_food_short >= cwp_food_shortfall_serious
+				}
+			}
+			trigger_event = { id = cwp_food.1 days = 90 popup = yes }
+		}
+	}
+}
+
+# State scope: how long has the harvest been failing?
+cwp_food_count_harvest = {
+	if = {
+		limit = { cwp_food_harvest_failed = yes }
+		if = {
+			limit = { has_variable = cwp_food_bad }
+			change_variable = { name = cwp_food_bad add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_food_bad value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_food_bad }
+		remove_variable = cwp_food_bad
+	}
+}
+
+# Country scope: work out the shortfall of every state again. Safe to call at any time.
+cwp_food_apply = {
+	set_local_variable = { name = cwp_food_land value = cwp_demog_land_lack }
+	set_local_variable = { name = cwp_food_resp value = cwp_food_response_country_value }
+	set_local_variable = { name = cwp_food_camp value = 0 }
+	if = {
+		limit = { has_variable = cwp_food_campaign_shock }
+		set_local_variable = {
+			name = cwp_food_camp
+			value = {
+				value = var:cwp_food_campaign_shock
+				min = 0
+				max = cwp_food_shock_campaign_max
+			}
+		}
+	}
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_food_short
+				has_variable = cwp_food_bad
+				cwp_food_war_damage = yes
+				local_var:cwp_food_camp > 0
+			}
+		}
+		cwp_food_apply_state = yes
+	}
+}
+
+# State scope, inside cwp_food_apply.
+cwp_food_apply_state = {
+	cwp_food_clear_modifiers = yes
+	if = {
+		limit = { cwp_food_shock_value > 0 }
+		set_variable = { name = cwp_food_short value = cwp_food_shortfall_value }
+		# The cause the player reads.
+		if = {
+			limit = { local_var:cwp_food_camp > 0 }
+			set_variable = { name = cwp_food_cause value = 4 }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_food_bad
+				cwp_food_war_damage = yes
+			}
+			set_variable = { name = cwp_food_cause value = 3 }
+		}
+		else_if = {
+			limit = { cwp_food_war_damage = yes }
+			set_variable = { name = cwp_food_cause value = 2 }
+		}
+		else = {
+			set_variable = { name = cwp_food_cause value = 1 }
+		}
+		if = {
+			limit = { var:cwp_food_short >= cwp_food_shortfall_min }
+			if = {
+				limit = { var:cwp_food_cause = 1 }
+				add_modifier = { name = cwp_food_shortfall_harvest multiplier = var:cwp_food_short }
+			}
+			else_if = {
+				limit = { var:cwp_food_cause = 2 }
+				add_modifier = { name = cwp_food_shortfall_war multiplier = var:cwp_food_short }
+			}
+			else_if = {
+				limit = { var:cwp_food_cause = 3 }
+				add_modifier = { name = cwp_food_shortfall_harvest_war multiplier = var:cwp_food_short }
+			}
+			else = {
+				add_modifier = { name = cwp_food_shortfall_campaign multiplier = var:cwp_food_short }
+			}
+			if = {
+				limit = {
+					has_famine = yes
+					NOT = { has_variable = cwp_food_famine_seen }
+				}
+				set_variable = cwp_food_famine_seen
+			}
+			if = {
+				limit = { var:cwp_food_short > cwp_food_shortfall_flight }
+				add_modifier = { name = cwp_food_flight }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_food_short }
+		remove_variable = cwp_food_short
+		remove_variable = cwp_food_cause
+	}
+}
+
+# State scope. One of the four shortfall modifiers is on at a time.
+cwp_food_clear_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_food_shortfall_harvest }
+		remove_modifier = cwp_food_shortfall_harvest
+	}
+	if = {
+		limit = { has_modifier = cwp_food_shortfall_war }
+		remove_modifier = cwp_food_shortfall_war
+	}
+	if = {
+		limit = { has_modifier = cwp_food_shortfall_harvest_war }
+		remove_modifier = cwp_food_shortfall_harvest_war
+	}
+	if = {
+		limit = { has_modifier = cwp_food_shortfall_campaign }
+		remove_modifier = cwp_food_shortfall_campaign
+	}
+	if = {
+		limit = { has_modifier = cwp_food_flight }
+		remove_modifier = cwp_food_flight
+	}
+}
+
+# State scope: a famine that no shock explains. After the wait, food imports come in a step at a time. They last ten
+# years; if hunger returns after that, the same step comes back at once.
+cwp_food_imports_update = {
+	if = {
+		limit = {
+			has_famine = yes
+			cwp_food_in_shortfall = no
+		}
+		if = {
+			limit = { has_variable = cwp_food_hungry }
+			change_variable = { name = cwp_food_hungry add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_food_hungry value = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					var:cwp_food_hungry >= cwp_food_imports_wait_large
+					AND = {
+						var:cwp_food_hungry >= cwp_food_imports_wait_small
+						state_population < cwp_food_imports_small_people
+					}
+					has_variable = cwp_food_imports_steps
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_food_imports_steps } }
+				set_variable = { name = cwp_food_imports_steps value = 1 }
+			}
+			else_if = {
+				limit = {
+					has_modifier = cwp_food_imports
+					var:cwp_food_imports_steps < cwp_food_imports_steps_max
+				}
+				change_variable = { name = cwp_food_imports_steps add = 1 }
+			}
+			if = {
+				limit = { has_modifier = cwp_food_imports }
+				remove_modifier = cwp_food_imports
+			}
+			add_modifier = {
+				name = cwp_food_imports
+				years = 10
+				multiplier = var:cwp_food_imports_steps
+			}
+		}
+	}
+	else_if = { # a real shortfall only pauses the count
+		limit = {
+			has_famine = no
+			has_variable = cwp_food_hungry
+		}
+		remove_variable = cwp_food_hungry
+	}
+}
+
+# State scope: the famine is over. More children are born for two years.
+cwp_food_rebound_update = {
+	if = {
+		limit = {
+			has_famine = no
+			NOT = { has_variable = cwp_food_short }
+		}
+		remove_variable = cwp_food_famine_seen
+		add_modifier = { name = cwp_food_birth_rebound years = 2 }
+	}
+}
+
+# Country scope. SIZE = approval lost at first; it fades over ten years. A later famine replaces the older memory.
+# cwp_food_memory_size lasts five years: after that less than half is left, and a new ruler changes nothing.
+cwp_food_remember = {
+	set_variable = { name = cwp_food_memory_size value = $SIZE$ years = 5 }
+	cwp_food_remember_ig = { IG = ig_rural_folk SIZE = $SIZE$ }
+	cwp_food_remember_ig = { IG = ig_intelligentsia SIZE = $SIZE$ }
+}
+
+cwp_food_remember_ig = {
+	ig:$IG$ ?= {
+		if = {
+			limit = { has_modifier = cwp_food_memory }
+			remove_modifier = cwp_food_memory
+		}
+		if = {
+			limit = { has_modifier = cwp_food_memory_inherited }
+			remove_modifier = cwp_food_memory_inherited
+		}
+		add_modifier = { name = cwp_food_memory years = 10 multiplier = $SIZE$ is_decaying = yes }
+	}
+}
+
+# Country scope: a new head of state or government. Half the blame, for five more years.
+cwp_food_memory_new_ruler = {
+	set_local_variable = {
+		name = cwp_food_half
+		value = {
+			value = var:cwp_food_memory_size
+			divide = 2
+		}
+	}
+	remove_variable = cwp_food_memory_size
+	cwp_food_memory_halve_ig = { IG = ig_rural_folk }
+	cwp_food_memory_halve_ig = { IG = ig_intelligentsia }
+}
+
+cwp_food_memory_halve_ig = {
+	ig:$IG$ ?= {
+		if = {
+			limit = { has_modifier = cwp_food_memory }
+			remove_modifier = cwp_food_memory
+			add_modifier = { name = cwp_food_memory_inherited years = 5 multiplier = local_var:cwp_food_half is_decaying = yes }
+		}
+	}
+}
+
+# Country scope, yearly, only for owners of green_revolution: improved seed spreads on the peasant farms of each state.
+# The modifier is one of four with the same effect; its name tells the player what holds the state back.
+cwp_food_seed_country = {
+	every_scope_state = {
+		limit = { cwp_food_seed_has_farms = yes }
+		cwp_food_seed_update = yes
+	}
+}
+
+# State scope.
+cwp_food_seed_update = {
+	if = {
+		limit = { NOT = { has_variable = cwp_food_seed } }
+		set_variable = { name = cwp_food_seed value = 0 }
+	}
+	change_variable = { name = cwp_food_seed add = cwp_food_seed_change }
+	clamp_variable = { name = cwp_food_seed min = 0 max = 100 }
+	if = {
+		limit = { has_modifier = cwp_food_seed_spreading }
+		remove_modifier = cwp_food_seed_spreading
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_water }
+		remove_modifier = cwp_food_seed_no_water
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_roads }
+		remove_modifier = cwp_food_seed_no_roads
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_fertilizer }
+		remove_modifier = cwp_food_seed_no_fertilizer
+	}
+	if = {
+		limit = { var:cwp_food_seed > 0 }
+		if = {
+			limit = { cwp_food_seed_has_roads = no }
+			add_modifier = { name = cwp_food_seed_no_roads multiplier = var:cwp_food_seed }
+		}
+		else_if = {
+			limit = { cwp_food_seed_has_fertilizer = no }
+			add_modifier = { name = cwp_food_seed_no_fertilizer multiplier = var:cwp_food_seed }
+		}
+		else_if = {
+			limit = { cwp_food_seed_has_water = no }
+			add_modifier = { name = cwp_food_seed_no_water multiplier = var:cwp_food_seed }
+		}
+		else = {
+			add_modifier = { name = cwp_food_seed_spreading multiplier = var:cwp_food_seed }
+		}
+	}
+}

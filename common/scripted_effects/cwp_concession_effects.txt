@@ -1,0 +1,123 @@
+﻿# Cold War Project: resource concessions (treaty article cwp_resource_concession, docs/agents/areas/economy-overhaul-oil.md). The host of a
+# concession receives its share of the profit on the foreign-owned levels, and the investor's treasury carries the same
+# sum as a weekly expense, so no money is created. Conditions only: no tags, no dates.
+
+# No scope. Marks every country that hosts a concession in force, so the monthly payment reads only those.
+cwp_concession_refresh_hosts = {
+	every_country = {
+		save_scope_as = cwp_concession_host
+		if = {
+			limit = {
+				any_scope_treaty = {
+					any_scope_article = {
+						cwp_is_concession = yes
+						source_country = scope:cwp_concession_host
+					}
+				}
+			}
+			set_variable = cwp_concession_host_var
+		}
+		else = {
+			if = {
+				limit = { has_variable = cwp_concession_host_var }
+				remove_variable = cwp_concession_host_var
+			}
+			if = {
+				limit = { has_variable = cwp_concession_income_var }
+				remove_variable = cwp_concession_income_var
+			}
+		}
+	}
+}
+
+# Article scope; scope:cwp_concession_host = the host. Pays one article's month, unless the investor is in default.
+# SHARE = the host's share of the profit.
+cwp_concession_pay = {
+	target_country = { save_scope_as = cwp_concession_investor }
+	if = {
+		limit = {
+			scope:cwp_concession_investor = { in_default = no }
+		}
+		scope:cwp_concession_host = {
+			set_local_variable = {
+				name = cwp_concession_weekly
+				value = {
+					value = cwp_concession_investor_profit
+					multiply = $SHARE$
+				}
+			}
+			if = {
+				limit = { local_var:cwp_concession_weekly > 0 }
+				add_treasury = cwp_concession_monthly_payment
+				change_variable = {
+					name = cwp_concession_income_var
+					add = local_var:cwp_concession_weekly
+				}
+				scope:cwp_concession_investor = {
+					if = {
+						limit = { NOT = { has_variable = cwp_concession_due_var } }
+						set_variable = {
+							name = cwp_concession_due_var
+							value = 0
+						}
+					}
+					change_variable = {
+						name = cwp_concession_due_var
+						add = local_var:cwp_concession_weekly
+					}
+				}
+			}
+		}
+	}
+}
+
+# No scope, monthly. First every host is paid and each investor's bill added up, then the bills become expenses.
+cwp_concession_monthly_payments = {
+	every_country = {
+		limit = { has_variable = cwp_concession_host_var }
+		save_scope_as = cwp_concession_host
+		set_variable = {
+			name = cwp_concession_income_var
+			value = 0
+		}
+		every_scope_treaty = {
+			every_scope_article = {
+				limit = {
+					cwp_is_concession = yes
+					source_country = scope:cwp_concession_host
+				}
+				if = {
+					limit = { has_type = cwp_concession_participation }
+					cwp_concession_pay = { SHARE = cwp_concession_share_participation }
+				}
+				else_if = {
+					limit = { has_type = cwp_concession_equal_split }
+					cwp_concession_pay = { SHARE = cwp_concession_share_equal }
+				}
+				else = {
+					cwp_concession_pay = { SHARE = cwp_concession_share_royalty }
+				}
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_concession_due_var
+				has_modifier = cwp_concession_paid
+			}
+		}
+		if = {
+			limit = { has_modifier = cwp_concession_paid }
+			remove_modifier = cwp_concession_paid
+		}
+		if = {
+			limit = { has_variable = cwp_concession_due_var }
+			add_modifier = {
+				name = cwp_concession_paid
+				multiplier = var:cwp_concession_due_var
+			}
+			remove_variable = cwp_concession_due_var
+		}
+	}
+}

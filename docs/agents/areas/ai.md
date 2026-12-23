@@ -289,6 +289,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     capped in output units like them (the labour-density bullet of "Command economies use idle construction"): `cwp_plan_cap` counts a level as its f and each
     call takes its per-building per-type cap and levels a pass (automobiles f 0.55: 9/18/36/73, 2 a pass), generated
     by `python3 -m tools.labour_density planner --write`.
+    Since 23 Dec 2026 the Five-Year Plan's priority can put heavy industry or consumer goods first, and a player can use
+    the planner: [economy-overhaul-five-year-plan.md](economy-overhaul-five-year-plan.md).
 
 22. Construction cost per point x3 (branch `econ/construction-cost`, Jack 2026-12-07: keep the raised points, raise
     the cost per point so richer nations develop faster). Goods per point are about 3x vanilla (brick 2144, steel

@@ -1,0 +1,34 @@
+﻿# Cold War Project: the payoff of land reform (docs/agents/areas/economy-overhaul-development.md). Country scope.
+#   country var  cwp_land_had_estates	timed; landlords owned the land up to now
+#   country var  cwp_land_reform_years   years of owner farming since the first reform, 0 to 15; never reset
+
+cwp_land_reform_record = {
+	if = {
+		limit = { cwp_ideo_has_landed_estates = yes }
+		set_variable = { name = cwp_land_had_estates years = 2 }
+	}
+}
+
+# Needs cwp_land_reform_years.
+cwp_land_reform_refresh = {
+	if = {
+		limit = { has_modifier = cwp_land_reform_disruption }
+		remove_modifier = cwp_land_reform_disruption
+	}
+	if = {
+		limit = { has_modifier = cwp_land_reform_payoff }
+		remove_modifier = cwp_land_reform_payoff
+	}
+	if = {
+		limit = { cwp_land_reform_disruption_value > 0 }
+		add_modifier = { name = cwp_land_reform_disruption multiplier = cwp_land_reform_disruption_value }
+	}
+	else_if = {
+		limit = {
+			cwp_land_owner_farming = yes
+			var:cwp_land_reform_years < 15
+			institution_investment_level = { institution = institution_land_reform value >= 3 }
+		}
+		add_modifier = { name = cwp_land_reform_payoff }
+	}
+}

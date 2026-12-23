@@ -1,0 +1,250 @@
+﻿# Cold War Project: trade agreements (docs/agents/areas/economy-overhaul-trade.md).
+# Fired by cwp_trade_yearly_world and cwp_trade_open_round (common/scripted_effects/cwp_trade_effects.txt).
+namespace = cwp_trade
+
+# The largest willing economy: call a tariff conference?
+cwp_trade.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_trade.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_trade.1.d
+				trigger = { has_global_variable = cwp_trade_rounds_held }
+			}
+			desc = cwp_trade.1.d_first
+		}
+	}
+	flavor = cwp_trade.1.f
+
+	duration = 3
+
+	trigger = {
+		cwp_trade_can_sponsor = yes
+		NOT = { has_global_variable = cwp_io_gatt_round_open }
+		NOT = { has_global_variable = cwp_io_gatt_round_cooldown }
+	}
+
+	# Call the conference.
+	option = {
+		name = cwp_trade.1.a
+		add_modifier = { name = cwp_trade_conference_diplomacy months = 12 }
+		custom_tooltip = cwp_trade.1.a.tt
+		custom_tooltip = cwp_trade_round_rule_tt
+		if = {
+			limit = { cwp_trade_law_has_ceiling = yes }
+			custom_tooltip = cwp_trade_round_ceiling_tt
+		}
+		custom_tooltip = cwp_trade_round_reward_tt
+		hidden_effect = {
+			cwp_trade_open_round = yes
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_free_trade }
+				add = 30
+			}
+			modifier = {
+				# A bloc leader wants its partners' trade.
+				trigger = { is_power_bloc_leader = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_trade_high_unemployment = yes }
+				add = -40
+			}
+			modifier = {
+				trigger = { cwp_trade_protectionist_cabinet = yes }
+				add = -30
+			}
+		}
+	}
+
+	# Our own market comes first.
+	option = {
+		name = cwp_trade.1.b
+		default_option = yes
+		custom_tooltip = cwp_trade.1.b.tt
+		hidden_effect = {
+			set_variable = { name = cwp_trade_sponsor_declined years = 5 }
+		}
+		cwp_trade_affected_interest = { MODIFIER = cwp_choice_concession }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_trade_high_unemployment = yes }
+				add = 30
+			}
+		}
+	}
+}
+
+# Every other eligible government: sign the round?
+cwp_trade.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_trade.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_trade.2.d
+				trigger = { has_variable = cwp_io_member_gatt }
+			}
+			triggered_desc = {
+				desc = cwp_trade.2.d_join
+				trigger = { has_global_variable = cwp_trade_rounds_held }
+			}
+			desc = cwp_trade.2.d_first
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_trade.2.f
+				trigger = { has_global_variable = cwp_trade_rounds_held }
+			}
+			desc = cwp_trade.1.f
+		}
+	}
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_io_gatt_round_open
+		exists = global_var:cwp_trade_round_sponsor
+		cwp_trade_eligible = yes
+	}
+
+	immediate = {
+		global_var:cwp_trade_round_sponsor ?= { save_scope_as = cwp_trade_sponsor }
+	}
+
+	# Sign the concessions.
+	option = {
+		name = cwp_trade.2.a
+		highlighted_option = yes
+		custom_tooltip = cwp_trade_round_rule_tt
+		if = {
+			limit = { cwp_trade_law_has_ceiling = yes }
+			custom_tooltip = cwp_trade_round_ceiling_tt
+		}
+		custom_tooltip = cwp_trade_round_reward_tt
+		hidden_effect = {
+			set_variable = { name = cwp_io_vote_gatt_round value = flag:yes }
+		}
+		cwp_trade_affected_interest = { MODIFIER = cwp_choice_grievance }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_free_trade }
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						is_in_same_power_bloc = scope:cwp_trade_sponsor
+						"relations(scope:cwp_trade_sponsor)" >= relations_threshold:amicable
+					}
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_trade_high_unemployment = yes }
+				add = -25
+			}
+			modifier = {
+				trigger = { cwp_trade_protectionist_cabinet = yes }
+				add = -25
+			}
+		}
+	}
+
+	# Sign, and help those who lose by it.
+	option = {
+		name = cwp_trade.2.b
+		trigger = { in_default = no }
+		show_as_unavailable = { in_default = yes }
+		custom_tooltip = cwp_trade_round_rule_tt
+		if = {
+			limit = { cwp_trade_law_has_ceiling = yes }
+			custom_tooltip = cwp_trade_round_ceiling_tt
+		}
+		custom_tooltip = cwp_trade_round_reward_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			set_variable = { name = cwp_io_vote_gatt_round value = flag:yes }
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_s }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_trade_high_unemployment = yes
+						cwp_trade_protectionist_cabinet = yes
+					}
+					net_total_income > 0
+				}
+				add = 15
+			}
+		}
+	}
+
+	# Stand aside.
+	option = {
+		name = cwp_trade.2.c
+		default_option = yes
+		custom_tooltip = cwp_trade.2.c.tt
+		hidden_effect = {
+			set_variable = { name = cwp_io_vote_gatt_round value = flag:no }
+		}
+		cwp_trade_affected_interest = { MODIFIER = cwp_choice_concession }
+		ai_chance = {
+			base = 12
+			modifier = {
+				# State trading does not live by tariffs.
+				trigger = { has_law_or_variant = law_type:law_command_economy }
+				add = 100
+			}
+			modifier = {
+				# The Eastern camp stays out of a conference the other camp has called.
+				trigger = {
+					cwp_io_in_eastern_camp = yes
+					scope:cwp_trade_sponsor = { cwp_io_in_eastern_camp = no }
+				}
+				add = 100
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_trade_sponsor)" <= relations_threshold:poor }
+				add = 40
+			}
+			modifier = {
+				trigger = { cwp_trade_high_unemployment = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_trade_protectionist_cabinet = yes }
+				add = 30
+			}
+			modifier = {
+				# The customs office is the surest revenue of a broke state.
+				trigger = { in_default = yes }
+				add = 30
+			}
+		}
+	}
+}

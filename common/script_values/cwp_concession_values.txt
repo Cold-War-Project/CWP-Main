@@ -1,0 +1,141 @@
+﻿# Cold War Project: resource concessions (treaty article cwp_resource_concession, docs/agents/areas/economy-overhaul-oil.md).
+
+# The host's share of the profit under the 1946 terms.
+cwp_concession_share_royalty = {
+	value = 0.15
+}
+
+# The share under an equal split and under participation.
+cwp_concession_share_equal = {
+	value = 0.5
+}
+
+cwp_concession_share_participation = {
+	value = 0.6
+}
+
+# Treaty acceptance only: scope:source_country (the host), scope:target_country (the investor, who is evaluating). What
+# the host can press for. Every line shows in the treaty's acceptance tooltip. An equal split needs about 30, participation
+# about 50.
+cwp_concession_bargaining_score = {
+	value = 0
+	if = {
+		limit = {
+			cwp_mining_r_oil >= 1.10
+			scope:source_country = {
+				any_scope_building = { is_building_type = building_oil_rig }
+			}
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_OIL_SHORT"
+			value = 20
+		}
+	}
+	add = {
+		desc = "CWP_CONCESSION_ACCEPT_HOST_SKILLS"
+		value = scope:source_country.literacy_rate
+		subtract = 0.2
+		multiply = 50
+		min = 0
+		max = 20
+	}
+	if = {
+		limit = {
+			scope:source_country = { cwp_concession_host_has_own_extraction = yes }
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_HOST_OWN_WELLS"
+			value = 10
+		}
+	}
+	if = {
+		limit = {
+			scope:target_country = { cwp_concession_pays_more_elsewhere = yes }
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_PRECEDENT"
+			value = 20
+		}
+	}
+	if = {
+		limit = {
+			scope:source_country = { cwp_mena_cartel_member = yes }
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_CARTEL"
+			value = 15
+		}
+	}
+	if = {
+		limit = {
+			scope:target_country = {
+				market ?= {
+					mg:oil ?= { cwp_mena_cartel_net_exports > 0 }
+				}
+			}
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_SPARE_SUPPLY"
+			value = -15
+		}
+	}
+	if = {
+		limit = {
+			scope:source_country = { is_subject_of = scope:target_country }
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_HOST_IS_SUBJECT"
+			value = -30
+		}
+	}
+	else_if = {
+		limit = {
+			scope:source_country = {
+				any_scope_treaty = {
+					binds = scope:target_country
+					any_scope_article = { has_type = alliance }
+				}
+			}
+		}
+		add = {
+			desc = "CWP_CONCESSION_ACCEPT_HOST_IS_ALLY"
+			value = -10
+		}
+	}
+}
+
+# Country scope (the host); scope:cwp_concession_investor. The weekly profit of the levels that the investor's country
+# (its state, companies and private owners) holds in our extraction buildings. A building that loses money counts as 0.
+cwp_concession_investor_profit = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			cwp_concession_covers_building = yes
+			weekly_profit > 0
+			levels_owned_by_country = {
+				target = scope:cwp_concession_investor
+				value > 0
+			}
+		}
+		add = {
+			value = weekly_profit
+			multiply = "fraction_of_levels_owned_by_country(scope:cwp_concession_investor)"
+		}
+	}
+}
+
+# Inside cwp_concession_pay: one concession's month, 52/12 weeks of local_var:cwp_concession_weekly.
+cwp_concession_monthly_payment = {
+	value = local_var:cwp_concession_weekly
+	multiply = 4.33
+}
+
+# Country scope (the host): what all concessions paid last month, per week. Shown in the article text.
+cwp_concession_income_weekly = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_concession_income_var }
+		add = var:cwp_concession_income_var
+	}
+	round = yes
+}

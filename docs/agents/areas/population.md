@@ -192,6 +192,8 @@ Open: whether the engine applies `state_birth_rate_mult` to the base rate multip
 
 ## Curve F (11 Dec 2026, default)
 
+> **Mortality terms since the fit (23 Dec 2026, untested in game).** `mass_vaccination` gives -2% deaths instead of -5%; the other 3 points moved into the Village Health Workers decree (-5% in the peasant states that have it). Disease outbreaks now kill. Both raise deaths a little: [economy-overhaul-health.md](economy-overhaul-health.md).
+
 **D-g: vanilla's transition is mis-scaled for the mod's SoL levels. F is the default.** Vanilla finishes the fertility transition at SoL 25. In the mod most of the poor world's peasants sit at SoL 20-26 (India 88% at SoL 25+ in the 1950s), so they got rich-country demography: births 7-12 per 1,000. The control runs end 1991 at -21% to -56% of history for HND, BRZ, MEX, TUR, EGY and IDS (POP-POOR.md). F stops the base curve at SoL 18 and puts the transition into a dynamic modifier. Fertility falls only where a country is both urban against its farmland (or short of land) and past SoL 22. This follows Jack's rules: generic, with no tags, no dates and no technology-gated slowdown.
 
 ### Base curve (`common/defines/cwp_defines.txt`, NPops)
@@ -242,7 +244,10 @@ So T is +18 in a rural or poor country and falls to -42 in an urban one past SoL
 | `cwp_demog_transition_urban_full` | 0.15 (0.20 was tried for Set C and reverted 17 Dec: see below) | U/(U+A) at which the urban factor is 1 |
 | `cwp_demog_transition_land_none` / `_land_full` / `_land_weight` | 35 / 15 / 0.5 | lack of land: 0 at R >= 35, 1 at R <= 15, weight 0.5 |
 | `cwp_demog_transition_sol_start` / `_sol_full` | 22 / 25 | SoL ramp |
+| `cwp_demog_transition_premium_fade` | 0.75 | crowded ceiling: share of the rural premium gone when lack = 1; 0 = the 0.3.0 curve |
 | `cwp_demog_room_strength` | 7 | land-room premium |
+
+**Crowded ceiling (23 Dec 2026, untested in game).** T can't be above 18 x (1 - 0.75 x lack). Before, lack of land was multiplied by the SoL factor, so it did nothing in a poor country: China kept +18% births from 1946 to 1990 while its farmland per million people fell from 13 to 5 units. The ceiling only lowers T and never touches a country already in transition. Replay on Set C's stack1 (1990, % of history): China 140 -> 115, India 119 -> 113, Pakistan with Bengal 111 -> 99, Indonesia 112 -> 92, Egypt 80 -> 64; USA, USSR, France, Britain and Japan within 1%. Pass marks for a run: China 1990 1,220-1,390M under the Nationalists, 1,095-1,270M under the Communists. If a later change adds health-related deaths, tune the two together (0.5 if deaths rise by a fifth).
 
 **Per-stratum rule (no pop above 3.5%/yr).** The worst case is a SoL 15 pop (births 38.4, deaths 13.4) in a land-rich, rural country at average SoL 26 or more. There T + room = 18 + 7 = +0.25, which gives 34.6 per 1,000, or **3.46%/yr**. This 3.46% is before other modifiers: tech mortality cuts plus health laws take it to about 3.8%. The fitted sim's fastest pop over 20k people peaks at 3.25%/yr (IDS). Under the tip, room 25 put TUR at 4.56 and USA at 4.57-4.81.
 

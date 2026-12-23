@@ -126,7 +126,7 @@ pm_a = {
 
 ## Pop needs and buy packages
 
-- `pop_needs`: `popneed_x = { default = <goods>  entry = { goods = g weight = 1 max_supply_share = 0.5 min_supply_share = 0.0 } ... }`. `default` must be one of the entries. Mod needs: `popneed_simple_clothing crude_items basic_food heating household_items standard_clothing services basic_intoxicants luxury_intoxicants luxury_drinks transportation free_movement communication luxury_food luxury_items financial_services media tourism` (prefix `popneed_`).
+- `pop_needs`: `popneed_x = { default = <goods>  entry = { goods = g weight = 1 max_supply_share = 0.5 min_supply_share = 0.0 } ... }`. `default` must be one of the entries. Mod needs: `popneed_simple_clothing crude_items basic_food heating household_items standard_clothing services basic_intoxicants luxury_intoxicants luxury_drinks transportation free_movement communication luxury_food luxury_items financial_services media tourism healthcare` (prefix `popneed_`).
 - `buy_packages`: `wealth_1` .. `wealth_99`, each `{ political_strength = x  goods = { popneed_x = amount ... } }`. All 99 levels must exist and should rise smoothly; a new pop need has to be threaded through the levels where it applies.
 
 ## Pop types (`common/pop_types/<type>.txt`)

@@ -1,0 +1,149 @@
+﻿# Cold War Project: trade agreements (docs/agents/areas/economy-overhaul-trade.md).
+#
+# One rule: an agreement lowers the ceiling the trade law sets on import tariffs. The player still sets each good's
+# tariff on the normal screen.
+#
+# State (the names follow the international organization template, cwp_intl_org_effects.txt, ORG = gatt,
+# PROP = gatt_round, so that an organizations screen can read them):
+#   country var  cwp_io_member_gatt           member of the General Agreement on Tariffs and Trade
+#   country var  cwp_trade_rounds_signed      rounds this member has signed, 1 to 8
+#   country var  cwp_io_vote_gatt_round       flag:yes or flag:no in the open round
+#   country var  cwp_trade_sponsor_declined   timed; does not want to call a conference
+#   global var   cwp_io_gatt_round_open       a round is open; settled by the next yearly pulse
+#   global var   cwp_io_gatt_round_cooldown   timed; no new round yet
+#   global var   cwp_trade_round_sponsor      the country that called the open round
+#   global var   cwp_trade_round_share        percent of production behind the last round
+#   global var   cwp_trade_rounds_held        rounds concluded; unset until the Agreement is founded
+
+# Country scope: make the modifiers match the country's agreements and trade law.
+cwp_trade_refresh = {
+	if = {
+		limit = { has_modifier = cwp_trade_ceiling_cut }
+		remove_modifier = cwp_trade_ceiling_cut
+	}
+	if = {
+		limit = { cwp_trade_ceiling_cut_value > 0 }
+		add_modifier = { name = cwp_trade_ceiling_cut multiplier = cwp_trade_ceiling_cut_value }
+	}
+	if = {
+		limit = { has_modifier = cwp_trade_concessions }
+		remove_modifier = cwp_trade_concessions
+	}
+	if = {
+		limit = { has_variable = cwp_trade_rounds_signed }
+		add_modifier = { name = cwp_trade_concessions multiplier = var:cwp_trade_rounds_signed }
+	}
+}
+
+# Country scope: leave the Agreement. The ceiling goes back up, and a country that returns starts from zero.
+cwp_trade_leave = {
+	if = {
+		limit = { has_variable = cwp_io_member_gatt }
+		remove_variable = cwp_io_member_gatt
+	}
+	if = {
+		limit = { has_variable = cwp_trade_rounds_signed }
+		remove_variable = cwp_trade_rounds_signed
+	}
+	if = {
+		limit = { has_variable = cwp_io_vote_gatt_round }
+		remove_variable = cwp_io_vote_gatt_round
+	}
+	cwp_trade_refresh = yes
+}
+
+# No scope, yearly: settle the open round, or ask the largest willing economy to call one.
+cwp_trade_yearly_world = {
+	if = {
+		limit = { has_global_variable = cwp_io_gatt_round_open }
+		cwp_trade_settle_round = yes
+	}
+	else_if = {
+		limit = { cwp_trade_round_can_open = yes }
+		ordered_country = {
+			limit = { cwp_trade_can_sponsor = yes }
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			trigger_event = { id = cwp_trade.1 popup = yes }
+		}
+	}
+}
+
+# Country scope (cwp_trade.1): open the round, sign as its sponsor and invite every other eligible government.
+cwp_trade_open_round = {
+	set_global_variable = cwp_io_gatt_round_open
+	set_global_variable = { name = cwp_trade_round_sponsor value = this }
+	set_variable = { name = cwp_io_vote_gatt_round value = flag:yes }
+	every_country = {
+		limit = {
+			NOT = { this = root }
+			cwp_trade_eligible = yes
+		}
+		trigger_event = { id = cwp_trade.2 popup = yes }
+	}
+}
+
+# No scope: count the signatures and close the round.
+cwp_trade_settle_round = {
+	set_global_variable = { name = cwp_trade_round_share value = cwp_trade_signed_share }
+	if = {
+		limit = { cwp_trade_round_passes = yes }
+		every_country = {
+			limit = {
+				cwp_trade_signed_open_round = yes
+				cwp_trade_eligible = yes
+			}
+			set_variable = cwp_io_member_gatt
+			if = {
+				limit = { has_variable = cwp_trade_rounds_signed }
+				change_variable = { name = cwp_trade_rounds_signed add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_trade_rounds_signed value = 1 }
+			}
+			cwp_trade_refresh = yes
+		}
+		if = {
+			limit = { has_global_variable = cwp_trade_rounds_held }
+			change_global_variable = { name = cwp_trade_rounds_held add = 1 }
+		}
+		else = {
+			set_global_variable = { name = cwp_trade_rounds_held value = 1 }
+		}
+		set_global_variable = { name = cwp_io_gatt_round_cooldown years = 5 }
+		cwp_trade_notify = { MESSAGE = cwp_trade_round_concluded }
+	}
+	else = {
+		set_global_variable = { name = cwp_io_gatt_round_cooldown years = 3 }
+		cwp_trade_notify = { MESSAGE = cwp_trade_round_failed }
+	}
+	every_country = {
+		limit = { has_variable = cwp_io_vote_gatt_round }
+		remove_variable = cwp_io_vote_gatt_round
+	}
+	remove_global_variable = cwp_trade_round_sponsor
+	remove_global_variable = cwp_io_gatt_round_open
+}
+
+# No scope: tell the players who were invited.
+cwp_trade_notify = {
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_io_vote_gatt_round
+		}
+		post_notification = $MESSAGE$
+	}
+}
+
+# Country scope: the interest that loses protection. Industry where it is weak, the farm lobby in a rich country.
+cwp_trade_affected_interest = {
+	if = {
+		limit = { cwp_trade_weak_industry = yes }
+		ig:ig_industrialists ?= { add_modifier = { name = $MODIFIER$ years = 2 } }
+	}
+	else = {
+		ig:ig_rural_folk ?= { add_modifier = { name = $MODIFIER$ years = 2 } }
+	}
+}

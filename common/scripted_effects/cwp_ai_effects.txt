@@ -475,9 +475,8 @@ cwp_ai_command_construction_backstop = {
 # government queue held no production building in any sample 1950-59 (administration, barracks,
 # airports, 37 power bloc statues), 8 items in 1952 against ~1,000 construction sectors, and its
 # industry shrank from 2,000 to 1,919 levels by 1962. A planner builds what the economy is short of.
-# Each month, for an AI command economy of some size (GDP 2M and up) that
-# owns its market (a customs-union member would react to the leader's prices), is solvent and has a
-# short queue: walk the key goods (consumer and heavy industry interleaved) and queue one level of the
+# Each month, for an AI command economy of some size (GDP 2M and up) that is solvent and has a short queue: walk
+# the key goods (consumer and heavy industry interleaved) and queue one level of the
 # building for each good that is not glutted (no more than 10% under base price) and whose main input is
 # not scarce, in the most populous incorporated state with spare infrastructure that isn't already
 # building that type. Monthly cap: 2 output units below 50 sector levels, 12 from 50, 30 from 300 and 60 from
@@ -486,15 +485,21 @@ cwp_ai_command_construction_backstop = {
 # most one level per good (more for buildings with f under ~0.67). Electronics, computers, consumer
 # electronics and semiconductors are planned too (economy thread: in release run 43ec6372b the USSR had
 # no computer or electronics plant through 1970 against the USA's 145, so it never reached the
-# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is
-# left out (a local good, priced per state). Independent review 2026-11-20 shaped these gates.
+# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is a
+# local good, priced per state, so it is not in the goods list: cwp_ai_plan_power builds plants state by state
+# where power is dear, ahead of the goods passes. A planned economy in another country's market plans at half pace,
+# so that two planners don't answer the same price. Independent review 2026-11-20 shaped these gates.
 # Monthly from on_monthly_pulse_country (root = country).
 cwp_ai_planned_economy = {
 	if = {
 		limit = {
-			is_ai = yes
+			# the AI, or a player who lets the planning ministry order factories (je_cwp_five_year_plan)
+			OR = {
+				is_ai = yes
+				has_variable = cwp_plan_ministry
+			}
 			has_law_or_variant = law_type:law_command_economy
-			market ?= { owner = root }
+			exists = market
 			# an economy of some size, not a count of construction sectors: the 1946 USSR has 10 sectors and
 			# queued nothing for its first 19 months (observer probe 0dc6488f3: no pause, war, enactment or
 			# negative influence; its construction went unused every month; the idle months are from observer
@@ -502,29 +507,10 @@ cwp_ai_planned_economy = {
 			# so the queue-duration estimate below never sees a zero speed. The batch size is capped by
 			# capacity (cwp_plan_cap) because that check runs once, before the batch (review).
 			gdp >= 2000000
-			in_default = no
-			# P1 (ai.md item 23): a short treasury dip is allowed while debt is small
-			cwp_ai_plan_may_build = yes
-			scaled_debt < 0.25
-			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
-			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
-			# gate for 23 months, never this one), so an empty queue counts as short.
-			# Construction going unused with idle money also counts as a short queue: the duration estimate reads
-			# total capacity, but each project progresses at most country_max_weekly_construction_progress a week,
-			# so a queue "52 weeks long" can still leave most points idle (economy audit 2026-12-03, P1-5). Idle
-			# money is the command construction backstop's test (0.8 of the reserve limit and a surplus), so using
-			# idle points can't run the budget into deficit. Up to 104 weeks only, so the bypass can't stay on for
-			# good if the engine counts the unused private share (allocation x0.1, no private queue) as wasted.
-			OR = {
-				construction_queue_num_queued_government_levels < 1
-				construction_queue_government_duration < 52
-				AND = {
-					has_wasted_construction = yes
-					scaled_gold_reserves >= 0.8
-					net_total_income > 0
-					construction_queue_government_duration < 104
-				}
-			}
+			# solvency and a short queue: one definition for the AI's planner, a player's ministry and the status line of the
+			# Five-Year Plan entry (common/scripted_triggers/cwp_ai_plan_triggers.txt)
+			cwp_ai_plan_solvent = yes
+			cwp_ai_plan_queue_short = yes
 		}
 		set_local_variable = { name = cwp_planned value = 0 }
 		# output units per month (pre-resize levels, a level counts its factor f): 12 with real construction
@@ -604,6 +590,12 @@ cwp_ai_planned_economy = {
 				set_local_variable = { name = cwp_plan_type_cap value = { value = local_var:cwp_plan_type_cap max = 40 } }
 			}
 		}
+		# A planned economy inside another country's market (the Soviet satellites) sees the same prices as the market's
+		# owner, whose own planner answers them too: half the monthly allowance. Before, such a country had no planner.
+		if = {
+			limit = { NOT = { market ?= { owner = root } } }
+			change_local_variable = { name = cwp_plan_cap divide = 2 }
+		}
 		set_variable = { name = cwp_ai_plan_cap_final value = local_var:cwp_plan_cap }
 		set_variable = { name = cwp_ai_plan_type_cap_final value = local_var:cwp_plan_type_cap }
 		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
@@ -613,12 +605,25 @@ cwp_ai_planned_economy = {
 		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
 		# glut tolerance: a good counts as glutted below 10% under base price
 		set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		# The Five-Year Plan's priority (cwp_plan_priority: 0 or unset balanced, 1 heavy industry, 2 consumer goods). With a
+		# priority, electricity comes first, then the priority's goods up to half the monthly cap, then the usual order. It
+		# only reorders the month's orders: caps and gates stay the same. Balanced leaves everything below as it was.
+		if = {
+			limit = { cwp_plan_priority_value > 0 }
+			cwp_ai_plan_power = yes # the later call finds its states already tried this month
+		}
+		if = {
+			limit = { cwp_plan_priority_value = 1 }
+			cwp_ai_plan_heavy_half = yes
+		}
 		# Living standards (Jack approved 2026-12-04): a planner sitting on idle money (1.5x its reserve limit, which decays above the
 		# limit) builds consumer goods first and accepts prices up to 30% under base for them. In the 1960 3v3
 		# the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22. It shares the monthly cap
 		# with the passes below, so it redirects the idle-capacity spending to consumer goods, not adds to it.
+		# Not with heavy industry first: furniture, cars and consumer electronics then wait, which is that priority's price.
 		if = {
 			limit = {
+				NOT = { cwp_plan_priority_value = 1 }
 				scaled_gold_reserves >= 1.5
 				net_total_income > 0
 				cwp_ai_plan_queue_knob < 1
@@ -630,15 +635,29 @@ cwp_ai_planned_economy = {
 		# R-c (knob cwp_ai_plan_queue_knob): with the cap raised by R-a, consumer goods come first, up to half the monthly cap, over as many
 		# passes as the per-type cap allows. Cooperatives pay their workers dividends and so create the demand a plan has to supply itself
 		# (the consumer goods programmes of the 1950s and 1960s); the main passes below take the rest.
+		# A consumer priority runs it in every month, at the normal glut tolerance unless money is idle.
 		else_if = {
 			limit = {
-				cwp_ai_plan_queue_knob >= 1
-				scaled_gold_reserves >= 1
-				net_total_income > 0
+				NOT = { cwp_plan_priority_value = 1 }
+				OR = {
+					cwp_plan_priority_value = 2
+					AND = {
+						cwp_ai_plan_queue_knob >= 1
+						scaled_gold_reserves >= 1
+						net_total_income > 0
+					}
+				}
 			}
-			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			if = {
+				limit = {
+					scaled_gold_reserves >= 1
+					net_total_income > 0
+				}
+				set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			}
 			set_local_variable = { name = cwp_plan_half value = local_var:cwp_plan_cap }
 			change_local_variable = { name = cwp_plan_half divide = 2 }
+			change_local_variable = { name = cwp_plan_half add = local_var:cwp_planned } # power plants, with a priority; else 0
 			set_local_variable = { name = cwp_plan_cpass value = 0 }
 			set_local_variable = { name = cwp_plan_clast value = -1 }
 			while = {
@@ -665,6 +684,9 @@ cwp_ai_planned_economy = {
 			}
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 		}
+		# Electricity first: power plants for industrial states where power is dear, ahead of the main goods passes
+		# (the consumer pass, when it runs, comes first).
+		cwp_ai_plan_power = yes
 		set_local_variable = { name = cwp_plan_passes value = 0 }
 		set_local_variable = { name = cwp_plan_last value = -1 }
 		while = {
@@ -681,7 +703,7 @@ cwp_ai_planned_economy = {
 }
 
 # Consumer goods for living standards: one pass, called while money idles and the budget runs a
-# surplus. Furniture and automobiles are planned only here; the others are also in cwp_ai_plan_all_goods.
+# surplus. Furniture, automobiles and consumer electronics are planned only here; the others are also in cwp_ai_plan_all_goods.
 cwp_ai_plan_consumer_goods = {
 	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
 	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
@@ -690,7 +712,49 @@ cwp_ai_plan_consumer_goods = {
 	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines OUT = 0.55 PASS = 2 T5 = 9 T10 = 18 T20 = 36 T40 = 73 }
 }
 
-# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
+# Heavy industry first (cwp_plan_priority 1): the heavy goods take up to half the month's cap, over as many passes as the
+# per-type cap allows, and accept prices up to 30% under base only while money is idle, as the consumer pass does.
+cwp_ai_plan_heavy_half = {
+	if = {
+		limit = {
+			scaled_gold_reserves >= 1
+			net_total_income > 0
+		}
+		set_local_variable = { name = cwp_plan_glut value = 0.3 }
+	}
+	set_local_variable = { name = cwp_plan_half value = local_var:cwp_plan_cap }
+	change_local_variable = { name = cwp_plan_half divide = 2 }
+	change_local_variable = { name = cwp_plan_half add = local_var:cwp_planned }
+	set_local_variable = { name = cwp_plan_hpass value = 0 }
+	set_local_variable = { name = cwp_plan_hlast value = -1 }
+	while = {
+		limit = {
+			local_var:cwp_planned < local_var:cwp_plan_half
+			local_var:cwp_planned > local_var:cwp_plan_hlast
+			local_var:cwp_plan_hpass < local_var:cwp_plan_max_passes
+		}
+		set_local_variable = { name = cwp_plan_hlast value = local_var:cwp_planned }
+		cwp_ai_plan_heavy_goods = yes
+		change_local_variable = { name = cwp_plan_hpass add = 1 }
+	}
+	set_local_variable = { name = cwp_plan_glut value = 0.1 }
+}
+
+# The goods of the heavy industry priority: one pass. All are also in cwp_ai_plan_all_goods.
+cwp_ai_plan_heavy_goods = {
+	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal OUT = 1.07 PASS = 1 T5 = 5 T10 = 9 T20 = 19 T40 = 37 }
+	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 2.25 PASS = 1 T5 = 2 T10 = 4 T20 = 9 T40 = 18 }
+	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel OUT = 0.72 PASS = 1 T5 = 7 T10 = 14 T20 = 28 T40 = 56 }
+	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals OUT = 1.12 PASS = 1 T5 = 4 T10 = 9 T20 = 18 T40 = 36 }
+}
+
+# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy). Consumer electronics is
+# planned only in the consumer pass, which needs an idle treasury (in both lists, the USSR ended with 5-11 times the
+# US plants). Metals, sulfur and wood follow the industries that use them (copper reached 1.68 of base in the 1990 USSR
+# and no mine opened). Services come last: a plan had none, 90 levels against 500 in the USA.
 cwp_ai_plan_all_goods = {
 	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
 	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
@@ -706,11 +770,142 @@ cwp_ai_plan_all_goods = {
 	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 2.25 PASS = 1 T5 = 2 T10 = 4 T20 = 9 T40 = 18 }
 	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics OUT = 0.46 PASS = 2 T5 = 11 T10 = 22 T20 = 43 T40 = 87 }
 	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel OUT = 0.72 PASS = 1 T5 = 7 T10 = 14 T20 = 28 T40 = 56 }
-	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
 	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
 	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
 	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals OUT = 1.12 PASS = 1 T5 = 4 T10 = 9 T20 = 18 T40 = 36 }
 	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = copper BUILDING = building_copper_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = bauxite BUILDING = building_bauxite_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = lead BUILDING = building_lead_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = sulfur BUILDING = building_sulfur_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = wood BUILDING = building_logging_camp INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_local_industry = { GOODS = services BUILDING = building_service_sectors }
+	cwp_ai_plan_local_industry = { GOODS = telecommunications BUILDING = building_telecommunications }
+	cwp_ai_plan_industry = { GOODS = media BUILDING = building_media_industry INPUT = paper OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = professional_services BUILDING = building_skyscraper INPUT = paper OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+}
+
+# Shops and telephones in the plan. Services and telecommunications are priced per state, so the goods passes can't see
+# a shortage of them: one level of $BUILDING$ a pass, in the most populous incorporated state where $GOODS$ sells more
+# than 10% above base, under the same guards as cwp_ai_plan_industry (infrastructure, one project of the type a state,
+# the existing plant at least half staffed). A level counts 1 against cwp_plan_cap.
+cwp_ai_plan_local_industry = {
+	if = {
+		limit = { local_var:cwp_planned < local_var:cwp_plan_cap }
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				infrastructure > infrastructure_usage
+				can_construct_building = $BUILDING$
+				sg:$GOODS$ ?= { state_goods_pricier > 0.1 }
+				NOT = { has_variable = cwp_plan_$BUILDING$ }
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						is_under_construction = yes
+					}
+				}
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						occupancy < 0.5
+					}
+				}
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = $BUILDING$
+			set_variable = { name = cwp_plan_$BUILDING$ days = 25 } # gone by the next monthly pulse
+			change_local_variable = { name = cwp_planned add = 1 }
+		}
+	}
+}
+
+# Electricity in the plan. Electricity is priced per state, so the goods passes can't
+# see a shortage of it, and the USSR's combustion plants sold at 1.38-1.58x base 1976-91. A planner builds power before
+# industry: in each incorporated state with 20 or more manufacturing levels whose electricity sells more than 25% above
+# base, by population, one level of the first of hydro, nuclear and combustion plants the state can build, whose main
+# input is not scarce and whose type is under its per-type cap. Each state is tried once a month (the flag), so the
+# loop ends; levels count against cwp_plan_cap like the goods passes. Called from cwp_ai_planned_economy, so it keeps
+# its solvency gates. The cwp_ai_plan_power_plant calls are generated by
+# `python3 -m tools.labour_density planner --write` (OUT and the per-type caps, as for cwp_ai_plan_industry).
+cwp_ai_plan_power = {
+	while = {
+		limit = {
+			local_var:cwp_planned < local_var:cwp_plan_cap
+			any_scope_state = {
+				is_incorporated = yes
+				NOT = { has_variable = cwp_plan_power }
+				infrastructure > infrastructure_usage
+				sg:electricity ?= { state_goods_pricier > 0.25 }
+				cwp_ai_plan_state_industry_levels >= 20
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				NOT = { has_variable = cwp_plan_power }
+				infrastructure > infrastructure_usage
+				sg:electricity ?= { state_goods_pricier > 0.25 }
+				cwp_ai_plan_state_industry_levels >= 20
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			set_variable = { name = cwp_plan_power days = 25 } # tried this month, queued or not; gone by the next monthly pulse
+			set_local_variable = { name = cwp_plan_power_done value = 0 }
+			cwp_ai_plan_power_plant = { BUILDING = building_hydroelectric_power_plant INPUT = steel OUT = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+			cwp_ai_plan_power_plant = { BUILDING = building_nuclear_power_plant INPUT = uranium OUT = 0.5 T5 = 10 T10 = 20 T20 = 40 T40 = 80 }
+			cwp_ai_plan_power_plant = { BUILDING = building_combustion_plant INPUT = coal OUT = 0.57 T5 = 9 T10 = 18 T20 = 35 T40 = 70 }
+		}
+	}
+}
+
+# State scope, from cwp_ai_plan_power: queue one level of $BUILDING$ unless a plant was already queued in this state this
+# month (cwp_plan_power_done), if the state can build it, holds no project of the type, $INPUT$ (the default method's
+# main input: steel for dams, uranium, coal) is not scarce in the owner's market and the type is under the per-type cap
+# ($T5$/$T10$/$T20$/$T40$ by cwp_plan_type_cap, as in cwp_ai_plan_industry). A level counts $OUT$ against cwp_plan_cap.
+cwp_ai_plan_power_plant = {
+	if = {
+		limit = {
+			local_var:cwp_plan_power_done = 0
+			can_construct_building = $BUILDING$
+			NOT = {
+				any_scope_building = {
+					is_building_type = $BUILDING$
+					OR = {
+						is_under_construction = yes
+						occupancy < 0.5 # power is dear for want of workers or fuel, not of plants
+					}
+				}
+			}
+			owner = {
+				market ?= { NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } } }
+				OR = {
+					AND = {
+						local_var:cwp_plan_type_cap < 10
+						NOT = { any_scope_building = { count >= $T5$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap = 10
+						NOT = { any_scope_building = { count >= $T10$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap = 20
+						NOT = { any_scope_building = { count >= $T20$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap >= 40
+						NOT = { any_scope_building = { count >= $T40$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+				}
+			}
+		}
+		start_building_construction = $BUILDING$
+		set_local_variable = { name = cwp_plan_power_done value = 1 }
+		change_local_variable = { name = cwp_planned add = $OUT$ }
+	}
 }
 
 # $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue up to $PASS$ levels of
@@ -899,6 +1094,13 @@ cwp_ai_withdraw_one_decree = {
 		random_scope_state = {
 			limit = { has_decree = decree_establish_missions }
 			remove_decree = decree_establish_missions
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { has_decree = decree_cwp_village_health_workers } }
+		random_scope_state = {
+			limit = { has_decree = decree_cwp_village_health_workers }
+			remove_decree = decree_cwp_village_health_workers
 		}
 	}
 	else_if = {

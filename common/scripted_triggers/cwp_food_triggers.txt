@@ -1,0 +1,228 @@
+﻿# Cold War Project: food shortfall (docs/agents/areas/economy-overhaul-food.md). Sizes: cwp_food_values.txt.
+
+# State scope: a failed harvest. Frost (intensity 4 at most) and the milder conditions never reach the mark. When two
+# conditions overlap in a state the stronger one is read, whichever it is.
+cwp_food_harvest_failed = {
+	state_region = {
+		OR = {
+			has_harvest_condition = drought
+			has_harvest_condition = flood
+			has_harvest_condition = locust_swarm
+		}
+	}
+	any_harvest_condition = {
+		harvest_condition_intensity = { target = prev.owner value > cwp_food_harvest_intensity }
+	}
+}
+
+# State scope: a war is being fought and has ruined the state.
+cwp_food_war_damage = {
+	devastation > cwp_food_war_devastation
+	owner = { is_at_war = yes }
+}
+
+# Country scope: the state collects the harvest itself.
+cwp_food_procures_grain = {
+	OR = {
+		has_law_or_variant = law_type:law_collectivized_agriculture
+		has_law_or_variant = law_type:law_command_economy
+	}
+}
+
+# Country scope: elected, with a free press.
+cwp_food_press_free = {
+	cwp_country_is_established_democracy = yes
+	OR = {
+		has_law_or_variant = law_type:law_right_of_assembly
+		has_law_or_variant = law_type:law_protected_speech
+	}
+}
+
+# Country scope: unelected, and the press may not report hunger.
+cwp_food_press_silenced = {
+	cwp_country_is_established_democracy = no
+	OR = {
+		has_law_or_variant = law_type:law_outlawed_dissent
+		has_law_or_variant = law_type:law_censorship
+	}
+}
+
+# Country scope, root = the country in famine: could it send food? Not at odds with us, better fed, solvent, grain not dear
+# at home, and not already feeding somebody else.
+cwp_food_can_donate = {
+	NOT = { this = root }
+	NOT = { has_modifier = cwp_food_aid_sent }
+	has_famine = no
+	in_default = no
+	scaled_debt < 0.5
+	average_sol > root.average_sol
+	relations:root > relations_threshold:cold
+	NOT = { has_war_with = root }
+	market ?= {
+		mg:grain ?= { market_goods_pricier < 0.1 }
+	}
+}
+
+# State scope: a shortfall large enough to be applied (cwp_food_short alone may be a point or two).
+cwp_food_in_shortfall = {
+	has_variable = cwp_food_short
+	var:cwp_food_short >= cwp_food_shortfall_min
+}
+
+# Country scope: a shortfall has become a famine large enough for the capital to answer (cwp_food.1).
+cwp_food_national_famine = {
+	any_scope_state = {
+		has_famine = yes
+		cwp_food_in_shortfall = yes
+	}
+	cwp_food_hungry_people >= cwp_food_event_threshold
+}
+
+# Country scope: is there anything to work out? Everywhere else the half-yearly check ends here.
+cwp_food_needs_update = {
+	OR = {
+		AND = {
+			has_variable = cwp_food_campaign_shock
+			var:cwp_food_campaign_shock > 0
+		}
+		any_scope_state = {
+			OR = {
+				has_variable = cwp_food_short
+				has_variable = cwp_food_bad
+				has_variable = cwp_food_hungry
+				has_variable = cwp_food_famine_seen
+				has_famine = yes
+				cwp_food_war_damage = yes
+				cwp_food_harvest_failed = yes
+			}
+		}
+	}
+}
+
+# --- Improved seed on peasant farms ---
+
+# State scope: peasant grain or rice farms.
+cwp_food_seed_has_farms = {
+	OR = {
+		has_building = building_subsistence_farm
+		has_building = building_subsistence_rice_farm
+	}
+}
+
+# State scope: a river, delta or irrigated plain (state traits; rivers of the far north are left out).
+cwp_food_seed_has_water = {
+	OR = {
+		has_state_trait = state_trait_amazon_river
+		has_state_trait = state_trait_amur_river
+		has_state_trait = state_trait_bengal_delta
+		has_state_trait = state_trait_benue_river
+		has_state_trait = state_trait_brahmaputra_river
+		has_state_trait = state_trait_caroni_river
+		has_state_trait = state_trait_cauvery_delta
+		has_state_trait = state_trait_chao_phraya_delta
+		has_state_trait = state_trait_colorado_river
+		has_state_trait = state_trait_columbia_river
+		has_state_trait = state_trait_congo_river
+		has_state_trait = state_trait_danube_river
+		has_state_trait = state_trait_daugava_river
+		has_state_trait = state_trait_delaware_river
+		has_state_trait = state_trait_dnieper_river
+		has_state_trait = state_trait_don_river
+		has_state_trait = state_trait_douro_river
+		has_state_trait = state_trait_drava_river
+		has_state_trait = state_trait_ebro_river
+		has_state_trait = state_trait_elbe_river
+		has_state_trait = state_trait_euphrates_river
+		has_state_trait = state_trait_ganges_river
+		has_state_trait = state_trait_godavari_delta
+		has_state_trait = state_trait_han_river
+		has_state_trait = state_trait_huai_river
+		has_state_trait = state_trait_indus_river
+		has_state_trait = state_trait_irrwaddy_delta
+		has_state_trait = state_trait_irtysh_river
+		has_state_trait = state_trait_jinsha_river
+		has_state_trait = state_trait_kapuas_river
+		has_state_trait = state_trait_karun_river
+		has_state_trait = state_trait_loire_river
+		has_state_trait = state_trait_mahakam_delta
+		has_state_trait = state_trait_main_river
+		has_state_trait = state_trait_mekong_delta
+		has_state_trait = state_trait_mekong_river
+		has_state_trait = state_trait_mississippi_river
+		has_state_trait = state_trait_narmada_river
+		has_state_trait = state_trait_nemunas_river
+		has_state_trait = state_trait_niger_river
+		has_state_trait = state_trait_nile_river
+		has_state_trait = state_trait_oder_river
+		has_state_trait = state_trait_ohio_river
+		has_state_trait = state_trait_oka_river
+		has_state_trait = state_trait_orinoco_river
+		has_state_trait = state_trait_paraguay_river
+		has_state_trait = state_trait_parana_river
+		has_state_trait = state_trait_pearl_river
+		has_state_trait = state_trait_po_river
+		has_state_trait = state_trait_potomac_river
+		has_state_trait = state_trait_red_river_delta
+		has_state_trait = state_trait_rhine_river
+		has_state_trait = state_trait_rhone_river
+		has_state_trait = state_trait_rio_grande_river
+		has_state_trait = state_trait_sarawak_river
+		has_state_trait = state_trait_seine_river
+		has_state_trait = state_trait_songhua_river
+		has_state_trait = state_trait_st_lawrence_river
+		has_state_trait = state_trait_taedong_river
+		has_state_trait = state_trait_tagus_river
+		has_state_trait = state_trait_tennessee_river
+		has_state_trait = state_trait_tiber_river
+		has_state_trait = state_trait_tigris_river
+		has_state_trait = state_trait_ubangi_river
+		has_state_trait = state_trait_uruguay_river
+		has_state_trait = state_trait_vakhsh_river
+		has_state_trait = state_trait_vardar_river
+		has_state_trait = state_trait_vistula_river
+		has_state_trait = state_trait_volga_river
+		has_state_trait = state_trait_volta_river
+		has_state_trait = state_trait_yalu_river
+		has_state_trait = state_trait_yangtze_river
+		has_state_trait = state_trait_yellow_river
+		has_state_trait = state_trait_zambezi_river
+		has_state_trait = state_trait_indus_valley
+		has_state_trait = state_trait_mesopotamian_floodplain
+		has_state_trait = state_trait_gezira_plain
+		has_state_trait = state_trait_north_china_plain
+		has_state_trait = state_trait_the_red_basin
+		has_state_trait = state_trait_central_luzon_plain
+		has_state_trait = state_trait_honam_plain
+		has_state_trait = state_trait_fergana_valley
+		has_state_trait = state_trait_amu_darya_basin
+		has_state_trait = state_trait_syr_darya
+		has_state_trait = state_trait_khorezm_oasis
+		has_state_trait = state_trait_helmand_valley
+		has_state_trait = state_trait_herat_oasis
+		has_state_trait = state_trait_white_nile
+		has_state_trait = state_trait_central_valley
+		has_state_trait = state_trait_guadalquivir
+		has_state_trait = state_trait_yangtze_estuary
+		has_state_trait = state_trait_echigo_plain
+		has_state_trait = state_trait_cukurova
+		has_state_trait = state_trait_first_cataract
+		has_state_trait = state_trait_yaqui_valley
+	}
+}
+
+# State scope.
+cwp_food_seed_has_roads = {
+	market_access >= cwp_food_seed_access
+}
+
+# State scope: chemicals stand for fertilizer.
+cwp_food_seed_has_fertilizer = {
+	owner = {
+		market ?= {
+			mg:chemicals ?= {
+				market_goods_has_goods_shortage = no
+				market_goods_pricier < cwp_food_seed_fertilizer
+			}
+		}
+	}
+}

@@ -51,6 +51,11 @@ vanilla for key swaps that changed meaning.
   events were swapped for existing vanilla pictures. Vanilla-only event files changed for this or for script became
   same-name overwrites with `# CWP:` marks.
 
+## Later changes
+
+- 23 Dec 2026: the seven famine events (`famine_events.3/.4`, `famine_political.1-.5`) are hidden stubs; `cwp_food.1` replaces them, so a country does not get both ([economy-overhaul-food.md](economy-overhaul-food.md)). The counts above are from before.
+- 23 Dec 2026: `natural_disaster_events.5` moved from KEEP to REWRITE: disease outbreaks now strike people, not crops ([economy-overhaul-health.md](economy-overhaul-health.md)). Its text is in `cwp_health_l_english.yml`.
+
 ## Open
 
 - `ai_avoids_radicals` / `ai_wants_radicals` steer the AI again since 2026-12-23 ([ai.md](ai.md) item 30).

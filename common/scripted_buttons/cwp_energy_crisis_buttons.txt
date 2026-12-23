@@ -55,21 +55,22 @@ cwp_ec_stage_power_button = {
 	}
 }
 
-# Stage: refining. Ticks once while the programme runs; the declaration still checks the live condition.
-cwp_ec_stage_refining_button = {
-	name = "cwp_ec_stage_refining_button"
-	desc = "cwp_ec_stage_refining_button_desc"
+# Stage: supply. Our own energy or less fuel burnt, not refineries, which only need more crude.
+# Ticks once while the programme runs; the declaration still checks the live condition.
+cwp_ec_stage_supply_button = {
+	name = "cwp_ec_stage_supply_button"
+	desc = "cwp_ec_stage_supply_button_desc"
 	autocomplete = yes
 
 	visible = {
 		OR = {
 			has_variable = cwp_ec_diversify_var
-			has_variable = cwp_ec_stage_refining_var
+			has_variable = cwp_ec_stage_supply_var
 		}
 	}
 
 	selected = {
-		has_variable = cwp_ec_stage_refining_var
+		has_variable = cwp_ec_stage_supply_var
 	}
 
 	ai_chance = {
@@ -79,21 +80,15 @@ cwp_ec_stage_refining_button = {
 	possible = {
 		hidden_trigger = {
 			has_variable = cwp_ec_diversify_var
-			NOT = { has_variable = cwp_ec_stage_refining_var }
+			NOT = { has_variable = cwp_ec_stage_supply_var }
 		}
-		custom_tooltip = {
-			text = cwp_ec_domestic_refining_tt
-			any_scope_building = {
-				is_building_type = building_oil_refineries
-				level >= 1	# labour density: 3 old oil refineries levels / f 5.18 (same output)
-			}
-		}
+		cwp_ec_less_dependent = yes
 	}
 
 	effect = {
-		set_variable = cwp_ec_stage_refining_var
+		set_variable = cwp_ec_stage_supply_var
 		add_modifier = {
-			name = cwp_ec_stage_refining_reward
+			name = cwp_ec_stage_supply_reward
 			years = 5
 		}
 	}
@@ -297,7 +292,7 @@ cwp_ec_price_controls_button = {
 	}
 }
 
-# Fund a long-term programme to cut dependence on oil: nuclear power, hydro, domestic refining.
+# Fund a long-term programme to cut dependence on oil: nuclear power, hydro, wells of our own.
 cwp_ec_diversify_button = {
 	name = "cwp_ec_diversify_button"
 	desc = "cwp_ec_diversify_button_desc"
@@ -314,7 +309,18 @@ cwp_ec_diversify_button = {
 	}
 
 	effect = {
-		hidden_effect = { set_variable = cwp_ec_diversify_var }
+		hidden_effect = {
+			set_variable = cwp_ec_diversify_var
+			# Where we stand today: the supply stage counts from here.
+			set_variable = {
+				name = cwp_ec_start_energy_var
+				value = cwp_ec_energy_levels
+			}
+			set_variable = {
+				name = cwp_ec_start_fuel_var
+				value = cwp_ec_fuel_use
+			}
+		}
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_ec_programme_cost
@@ -361,13 +367,7 @@ cwp_ec_declare_independence_button = {
 				}
 			}
 		}
-		custom_tooltip = {
-			text = cwp_ec_domestic_refining_tt
-			any_scope_building = {
-				is_building_type = building_oil_refineries
-				level >= 1	# labour density: 3 old oil refineries levels / f 5.18 (same output)
-			}
-		}
+		cwp_ec_less_dependent = yes
 		custom_tooltip = {
 			text = cwp_ec_demand_cut_tt
 			OR = {

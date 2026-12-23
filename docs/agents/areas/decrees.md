@@ -1,6 +1,6 @@
 ﻿# Decrees
 
-Jack (3 Dec 2026): one cohesive decree set, vanilla decrees overhauled lightly plus seven new ones. Authority is the
+Jack (3 Dec 2026): one cohesive decree set, vanilla decrees overhauled lightly plus eight new ones. Authority is the
 real cost; minuses are small and sparse. Files: `common/decrees/cwp_decrees.txt` (new), `00_decree.txt` (same-name overwrite of vanilla's file: the
 reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decrees.txt` is a comment-only stub since 10 Dec 2026 (it used to repeat every block as `REPLACE:`, so 00_decree.txt's copies were dead text), Science City's pulse in
 `common/{static_modifiers,script_values,scripted_effects,on_actions}/cwp_decree_*.txt`, loc in
@@ -29,9 +29,10 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 | Defense Production Priority (`decree_cwp_defense_production`) | Industrial | 100 | none |
 | State of Emergency (`decree_violent_suppression`) | Order | 100 | turmoil mortality; barred under `law_protected_speech` |
 | Hearts and Minds (`decree_cwp_hearts_and_minds`) | Order | 100 | tax -5% |
-| Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%) |
+| Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%); also open in a state with a food shortfall ([economy-overhaul-food.md](economy-overhaul-food.md)) |
 | Reconstruction Program (`decree_cwp_reconstruction`) | Recovery | 100 | none; an occupier carries its authority like relief's |
 | Public Housing Program (`decree_cwp_public_housing`) | Recovery | 100 | tax -5% |
+| Village Health Workers (`decree_cwp_village_health_workers`) | Recovery | 100 | none; needs a health system and a state at least half peasant (ends under 40%). Carries 3 of the 5 mortality points `mass_vaccination` used to give ([economy-overhaul-health.md](economy-overhaul-health.md)) |
 | Literacy Campaign (`decree_promote_social_mobility`) | Recovery | 100 | none; ends at 75% literacy |
 | Infrastructure Program (`decree_road_maintenance`) | Development | 100 | none |
 | Land Settlement Scheme (`decree_greener_grass_campaign`) | Development | 100 | none; needs free arable land |
@@ -71,8 +72,8 @@ country lacking the group (vanilla's gap).
 
 ## Icons
 
-Only 11 decree icons exist (158 px medallions; one, Establish Missions, is retired), so 17 live decrees cannot all differ and
-no art was made. Pairs sharing one: Recruitment/Defense Production, Manufacturing/Special Economic Zone, Relief/Reconstruction,
+Only 11 decree icons exist (158 px medallions; one, Establish Missions, is retired), so 18 live decrees cannot all differ and
+no art was made. Pairs sharing one: Recruitment/Defense Production, Manufacturing/Special Economic Zone, Relief/Reconstruction/Village Health Workers,
 Infrastructure/Public Housing, Literacy/Science City, Land Settlement/Clean Air. Hearts and Minds takes the retired Missions icon.
 
 ## Open

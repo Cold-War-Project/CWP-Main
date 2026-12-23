@@ -1,0 +1,209 @@
+﻿namespace = cwp_food
+
+# Cold War Project: a food shortfall has become a famine (docs/agents/areas/economy-overhaul-food.md).
+# Fired by cwp_food_half_yearly_effect 90 days after a serious shortfall; at most once in five years. The relief decree is not
+# an option here, because it is already a button of its own.
+cwp_food.1 = {
+	type = country_event
+	placement = scope:cwp_food_state
+
+	title = cwp_food.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_food.1.d_campaign
+				trigger = { scope:cwp_food_state = { var:cwp_food_cause = 4 } }
+			}
+			triggered_desc = {
+				desc = cwp_food.1.d_harvest_war
+				trigger = { scope:cwp_food_state = { var:cwp_food_cause = 3 } }
+			}
+			triggered_desc = {
+				desc = cwp_food.1.d_war
+				trigger = { scope:cwp_food_state = { var:cwp_food_cause = 2 } }
+			}
+			triggered_desc = {
+				desc = cwp_food.1.d_harvest
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	event_image = { video = "asia_dead_cattle_poor_harvest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_food_event_recent }
+		cwp_food_national_famine = yes
+	}
+
+	immediate = {
+		set_variable = { name = cwp_food_event_recent value = 1 years = 5 }
+		save_scope_as = cwp_food_recipient
+		ordered_scope_state = {
+			limit = {
+				has_famine = yes
+				cwp_food_in_shortfall = yes
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_food_state
+		}
+		ordered_country = {
+			limit = { cwp_food_can_donate = yes }
+			order_by = cwp_food_donor_order
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_food_donor
+		}
+	}
+
+	# Lower the grain deliveries (only where the state collects the harvest)
+	option = {
+		name = cwp_food.1.a
+		default_option = yes
+		trigger = { cwp_food_procures_grain = yes }
+		custom_tooltip = cwp_food.1.a.tt
+		add_modifier = { name = cwp_food_deliveries_lowered years = 2 }
+		cwp_food_remember = { SIZE = cwp_food_memory_relief }
+		hidden_effect = { cwp_food_apply = yes }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { cwp_food_press_free = yes }
+				add = 6
+			}
+		}
+	}
+	# Buy food and ration it
+	option = {
+		name = cwp_food.1.b
+		default_option = yes
+		trigger = { cwp_food_procures_grain = no }
+		custom_tooltip = cwp_food.1.b.tt
+		add_modifier = { name = cwp_food_public_rations years = 2 multiplier = cwp_cost_m }
+		cwp_food_remember = { SIZE = cwp_food_memory_relief }
+		hidden_effect = { cwp_food_apply = yes }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { cwp_food_press_free = yes }
+				add = 6
+			}
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt > 0.75 } }
+				factor = 0.2
+			}
+		}
+	}
+	# Appeal to a country that has food to spare
+	option = {
+		name = cwp_food.1.c
+		trigger = { exists = scope:cwp_food_donor }
+		custom_tooltip = cwp_food.1.c.tt
+		add_modifier = { name = cwp_food_aid_appeal years = 2 }
+		cwp_food_remember = { SIZE = cwp_food_memory_relief }
+		scope:cwp_food_donor = {
+			trigger_event = { id = cwp_food.2 days = 5 popup = yes }
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { cwp_food_press_free = yes }
+				add = 3
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_isolationism }
+				factor = 0
+			}
+		}
+	}
+	# Deny the famine (only where nobody may contradict it)
+	option = {
+		name = cwp_food.1.e
+		trigger = { cwp_food_press_silenced = yes }
+		custom_tooltip = cwp_food.1.e.tt
+		add_modifier = { name = cwp_food_famine_denied years = 2 }
+		cwp_food_remember = { SIZE = cwp_food_memory_denied }
+		hidden_effect = { cwp_food_apply = yes }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_food_procures_grain = yes }
+				add = 2
+			}
+		}
+	}
+	# Leave it to charities
+	option = {
+		name = cwp_food.1.g
+		trigger = { cwp_food_press_silenced = no }
+		cwp_food_remember = { SIZE = cwp_food_memory_left_alone }
+		scope:cwp_food_state = {
+			add_radicals_in_state = {
+				strata = lower
+				value = 0.1
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The donor's answer. root = the donor, scope:cwp_food_recipient = the country in famine.
+cwp_food.2 = {
+	type = country_event
+	placement = scope:cwp_food_state
+
+	title = cwp_food.2.t
+	desc = cwp_food.2.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_food_recipient
+		exists = scope:cwp_food_state
+		NOT = { has_modifier = cwp_food_aid_sent }
+	}
+
+	option = {
+		name = cwp_food.2.a
+		default_option = yes
+		custom_tooltip = cwp_food.2.a.tt
+		add_modifier = { name = cwp_food_aid_sent years = 2 multiplier = cwp_food_aid_cost }
+		change_relations = { country = scope:cwp_food_recipient value = 30 }
+		scope:cwp_food_recipient = {
+			add_modifier = { name = cwp_food_aid_received years = 2 }
+			hidden_effect = {
+				cwp_food_apply = yes
+				post_notification = cwp_food_aid_granted
+			}
+		}
+		ai_chance = {
+			base = 8
+		}
+	}
+	option = {
+		name = cwp_food.2.b
+		change_relations = { country = scope:cwp_food_recipient value = -15 }
+		scope:cwp_food_recipient = {
+			hidden_effect = { post_notification = cwp_food_aid_refused }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:cwp_food_recipient = { relations:root < 0 } }
+				add = 6
+			}
+		}
+	}
+}

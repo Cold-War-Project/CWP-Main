@@ -1,4 +1,4 @@
-﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass); disease_outbreak is reworked (docs/agents/areas/economy-overhaul-health.md).
 # Negative
 drought = {
 	trigger = {
@@ -566,6 +566,9 @@ disease_outbreak = {
 
 		#Subsistence
 		state_peasants_consumption_multiplier_add = 0.03
+
+		#Mortality (Cold War Project: vanilla's outbreak is a crop blight and kills nobody)
+		state_mortality_mult = 0.05
 	}
 
 	intensity = {
@@ -575,8 +578,55 @@ disease_outbreak = {
 		}
 	}
 
+	# Cold War Project: the worst-served part of a split state region decides (economy-overhaul-health.md).
 	chance = {
 		value = 0.0008
+		# Health system: none, weak (level 1 or 2), or level 3 and up
+		if = {
+			limit = {
+				any_scope_state = {
+					owner = { NOT = { has_institution = institution_health_system } }
+				}
+			}
+			multiply = 1.5
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					any_scope_state = {
+						owner = {
+							institution_investment_level = { institution = institution_health_system value < 3 }
+						}
+					}
+				}
+			}
+			multiply = 0.6
+		}
+		if = {
+			limit = {
+				NOT = {
+					any_scope_state = {
+						owner = { NOT = { has_technology_researched = mass_vaccination } }
+					}
+				}
+			}
+			multiply = 0.5
+		}
+		# Living standard
+		if = {
+			limit = {
+				any_scope_state = { average_sol < 15 }
+			}
+			multiply = 1.5
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					any_scope_state = { average_sol < 25 }
+				}
+			}
+			multiply = 0.6
+		}
 	}
 
 	color = { 78 70 57 }
