@@ -1,0 +1,41 @@
+﻿# Cold War Project: party membership at the 1946 start (docs/agents/areas/start-governments.md). Called from
+# common/history/governments/cwp_1946_ruling_parties.txt before the ruling party is set.
+# The engine sorts groups into parties before the start governments are seated and again only at the first monthly updates, so the join
+# weights in common/parties (cwp_ig_backs_1946_president) came too late for the first government.
+
+# Country scope. Moves $IG$ into $PARTY$, or, while that party does not exist, into the party of the head of government's group $HEAD$.
+cwp_1946_ig_joins_party = {
+	if = {
+		limit = {
+			exists = ig:$IG$
+			exists = py:$PARTY$
+		}
+		py:$PARTY$ = { save_scope_as = cwp_1946_party }
+		cwp_1946_ig_moves_to_saved_party = { IG = $IG$ }
+	}
+	else_if = {
+		limit = {
+			exists = ig:$IG$
+			ig:$HEAD$ ?= { exists = party }
+		}
+		ig:$HEAD$ = { party = { save_scope_as = cwp_1946_party } }
+		cwp_1946_ig_moves_to_saved_party = { IG = $IG$ }
+	}
+}
+
+# Country scope; needs scope:cwp_1946_party.
+cwp_1946_ig_moves_to_saved_party = {
+	if = {
+		limit = {
+			ig:$IG$ = { NOT = { is_member_of_party = scope:cwp_1946_party } }
+		}
+		ig:$IG$ = {
+			save_scope_as = cwp_1946_party_ig
+			if = {
+				limit = { exists = party }
+				party = { remove_ig_from_party = scope:cwp_1946_party_ig }
+			}
+		}
+		scope:cwp_1946_party = { add_ig_to_party = scope:cwp_1946_party_ig }
+	}
+}
