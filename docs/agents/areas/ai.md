@@ -632,6 +632,24 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       tuned to outcome targets.
     - Untested in game. Measure: radicals and revolutions per decade against a baseline (fewer in democracies is
       expected; a collapse of revolutions worldwide would mean the conciliating group is too wide).
+31. Tiny oil states (same branch, issue 863, 2026-12-23). `ai_strategy_oil_entrepot` for Middle Eastern countries under
+    3 million people with offshore oil in the capital's region that trade abroad (`cwp_ai_is_tiny_oil_state`: Kuwait, Bahrain, Qatar and the
+    Trucial States at the start). Oil and trade x3; heavy industry, mining and farming x0.25 (on top of the default farming x1.25); light industry x0.5, because
+    refineries sit in it (the subsidy list keeps the refineries). The three strategies they could otherwise draw
+    exclude them.
+    - Before: they could take `ai_strategy_petroleum_export_economy`, written for Iran and Saudi Arabia, which wants
+      heavy industry x1.25 and other factories x0.75. In two December runs none passed one oil well by 1991 or had a
+      trade centre. Those runs started them on isolationism, which bans trade centres; next-patch starts them on
+      protectionism.
+    - The larger producers' strategy now wants trade x2.5 (was 1.75), oil or no oil: a well needs tools and engines, and
+      automobiles or steel, from abroad, and Saudi trade capacity was full in the 1946 shortage games.
+    - It cannot make them rich alone. A well needs 4,000 workers and Kuwait has about 36,000 (economy sprint draft 4), so
+      expect a second or third well, not a boom. Foreign workers, concessions and output per worker are that draft's.
+    - Untested in game. Measure wells, trade centres, trade capacity and population for KUW BHN QAT ABU NEJ against a
+      baseline, whether all four hold the strategy at the start (if not, `has_potential_resource` may wait for the offshore
+      technology), and that they have enough food.
+    - Every strategy the country panel can list now has a name and description
+      (`localization/english/cwp/ai/cwp_ai_l_english.yml`, or vanilla's); a new strategy needs both.
 
 ## Workshop AI mods
 
