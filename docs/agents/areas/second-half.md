@@ -34,7 +34,7 @@ To check in game: whether the national question now opens for the Soviet Union i
 Files: `cwp_sh_powers*` in journal_entries, scripted_buttons, scripted_effects, scripted_triggers; events `cwp_sh_lead`, `cwp_sh_pt`, `cwp_sh_world.2-3`.
 
 - **Primacy** (`je_cwp_sh_leading_power`) opens for the weightiest country when `cwp_sh_is_leading_power` holds (yearly check). Three grand strategies, one at a time, five years between changes. Deep engagement scales with the number of protected countries (subjects, bloc members, defense pacts; capped at 15) and its price grows with the same number.
-- Twist: when a protected country is attacked by a foreign state, the leader has six months to join the war or to send money, goods or military assistance by treaty. The JE only reads the war and treaty screens. A country attacked counts once in five years.
+- Twist: when a protected country is attacked by a foreign state, the leader has six months to join the war or to send money, arms or military assistance by treaty (other goods, such as food, do not count). The JE only reads the war and treaty screens. A country attacked counts once in five years.
 - **Power Transition** (`je_cwp_sh_power_transition`, contextless) opens when the second power weighs 70% of the first. Middle powers next to the challenger may hedge. A challenger that asserts itself below 85% faces a counterbalancing coalition penalty.
 - **Peace dividend**: offered to major powers of the winning side when `je_cwp_cold_war` ends (both sides in a settlement). The army must really shrink by a quarter (`army_size`) within five years.
 - `primacy_held` is recorded by the last page of the campaign, not by the entry.
@@ -65,7 +65,8 @@ Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_
 - Twist: a member of the currency that defaults is everyone's problem. The largest solvent member pays with conditions, pays without, or lets it leave. The payment is real money (`add_treasury`).
 - A federation is formed once: `cwp_sh_eu_federation_formed` hides the Schuman decision afterwards.
 - Exit: a member with a left-behind region, a nationalist in power or a bitter rescue may hold a referendum (one every ten years).
-- When the banking branch lands, `in_default` in `cwp_sh_eu_monthly` should also read its foreign debt crisis trigger.
+- One default, one answer: `je_cwp_latam_debt_crisis` stays closed for a currency member while the union can still rescue it, and for a year after its rescue (`cwp_sh_eu_answers_for_debts`). It opens if the country leaves the currency, if no member can pay, if the union has spent its rescue on another member in the last five years, or if the country is still in default a year later. A member already in that entry is not rescued. Debt strain short of default does not open the entry either: every default passes through strain first, so the rescue would never be used.
+- When the banking branch lands, `in_default` in `cwp_sh_eu_needs_rescue` and `cwp_sh_eu_can_pay` should also read its foreign debt crisis trigger.
 - In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
 - **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_sh_ap_due`, set with `cwp_tr_fell`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
 
