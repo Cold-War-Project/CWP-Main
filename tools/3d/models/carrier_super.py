@@ -578,9 +578,9 @@ def deck_helicopter(p, level, x, y, z, turn, folded=False, size=0.80, strip="hel
     p.at(x, y, z, turn)
 
     def at(u, v, w):
-        return u * size, v * size, w * size
+        return u * size, v * size, (w if level == 0 else w - 0.045) * size  # without wheels it sits on its belly
     if level:
-        p.bar(at(0, 0.12, 0.13), at(0, -0.38, 0.11), 0.15 * size, "house_plain", 0.16 * size, width_b=0.10 * size, caps=level == 1)
+        p.bar(at(0, 0.12, 0.13), at(0, -0.38, 0.11), 0.15 * size, "house_plain", 0.16 * size, width_b=0.10 * size, caps=True)
         if level == 1:
             p.bar(at(0, 0.12, 0.16), at(0, 0.50, 0.16), 0.08 * size, "house_plain", width_b=0.03 * size)
             blade(p, [at(0, 0.40, 0.15), at(0, 0.48, 0.15), at(0, 0.56, 0.30), at(0, 0.50, 0.30)], "jet")

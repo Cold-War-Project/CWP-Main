@@ -312,7 +312,7 @@ def triple_tubes(p, level, x, y, z, turn=0):
     """Three light torpedo tubes on z, two below and one above, mouths to local -y; 0.42 long."""
     p.at(x, y, z, turn)
     if level:
-        p.bar((0, 0.20, 0.075), (0, -0.20, 0.075), 0.085, "house_plain", 0.08, caps=True)
+        p.bar((0, 0.20, 0.050), (0, -0.20, 0.050), 0.085, "house_plain", 0.11, caps=True)
         return p.at()
     p.cylinder(0, 0, -0.005, 0.035, 0.055, 0.045, 8, "steel", 0.2, cap="dark")
     for u, w in ((-0.027, 0.063), (0.027, 0.063), (0, 0.108)):

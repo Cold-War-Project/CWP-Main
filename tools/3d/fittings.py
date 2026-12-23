@@ -168,6 +168,8 @@ def railing(p, path, high=0.085, gap=0.34, wires=2, closed=False):
     """Stanchions and wires along points in space."""
     path = list(path) + list(path[:1]) * closed
     for a, b in zip(path, path[1:]):
+        if math.dist(a[:2], b[:2]) < 1e-6:
+            continue
         n = max(round(math.dist(a, b) / gap), 1)
         for k in range(wires):
             up = (0, 0, high * (k + 1) / wires)

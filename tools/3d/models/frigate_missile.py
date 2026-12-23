@@ -74,7 +74,7 @@ def build(sheet, level):
                 launch(p, s * 0.375, 0.12, l1 + 0.07, 0.52, 0.13)
                 p.box(s * 0.325 - 0.025, -0.02, s * 0.325 + 0.025, 0.26, l1 - 0.005, l1 + 0.075, "steel")
     if mid:
-        deck_helicopter(p, level, 0, 2.86, d + (0.018 if near else -0.026), 0, True, 0.74)
+        deck_helicopter(p, level, 0, 2.86, d + (0.018 if near else 0.006), 0, True, 0.74)
     else:
         block(p, 2.58, 3.02, 0.13, d - 0.01, d + 0.155, 0.08, 0.10, 0.04, "house_plain", "steel")
         p.box(-0.02, 3.00, 0.02, 3.28, d + 0.06, d + 0.12, "house_plain")
