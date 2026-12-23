@@ -1,0 +1,438 @@
+﻿# Cold War Project: reaction events, second wave (namespace cwp_rx2). See docs/agents/areas/reactions-second-wave.md.
+#
+# cwp_rx2_detect (monthly) remembers what each country looked like and compares. A country seen for the first time is
+# only noted, so whatever is true at the start (or when the mod is added to a save) is old news. At most one happening
+# of each kind is reported per year (cwp_rx2_cap_<kind>); the cap is set only when a country is actually told.
+# Scopes: scope:cwp_rx2_subject = the country that caused it.
+
+cwp_rx2_cap = {
+	set_global_variable = { name = cwp_rx2_cap_$KIND$ days = 365 }
+}
+
+# Half a year without another second-wave event. Separate from cwp_rx_recent, so the second wave never blocks the first.
+cwp_rx2_mark_recent = {
+	set_variable = { name = cwp_rx2_recent days = 180 }
+}
+
+# A communist or far-right government in a great or major power: every neighbour, and the four largest other powers
+# with a stake.
+cwp_rx2_send_new_regime = {
+	every_country = {
+		limit = {
+			cwp_rx2_listener = yes
+			cwp_rx2_leader_told = no
+			is_adjacent_to_country = scope:cwp_rx2_subject
+			# A communist neighbour has nothing to guard against in a new communist state.
+			NOT = { AND = { scope:cwp_rx2_subject = { cwp_cw_is_communist_state = yes } cwp_cw_is_communist_state = yes } }
+			# These neighbours get cwp_latam_rx.1 about the same country (cwp_latam_on_actions.txt).
+			NOT = {
+				AND = {
+					scope:cwp_rx2_subject = { cwp_cw_is_communist_state = yes is_subject = no }
+					cwp_latam_is_camp_leader = no
+					cwp_cw_communist_movement_support = { VALUE = 0.05 }
+				}
+			}
+		}
+		cwp_rx2_cap = { KIND = $KIND$ }
+		trigger_event = { id = $EVENT$ days = 21 popup = yes }
+	}
+	ordered_country = {
+		limit = {
+			cwp_rx2_listener = yes
+			cwp_rx2_leader_told = no
+			NOT = { is_adjacent_to_country = scope:cwp_rx2_subject }
+			cwp_rx2_has_stake = yes
+			NOT = { AND = { scope:cwp_rx2_subject = { cwp_cw_is_communist_state = yes } cwp_cw_is_communist_state = yes } }
+		}
+		order_by = gdp
+		max = 4
+		check_range_bounds = no
+		cwp_rx2_cap = { KIND = $KIND$ }
+		trigger_event = { id = $EVENT$ days = 30 popup = yes }
+	}
+}
+
+# A country leaves or joins a camp leader's bloc: its neighbours, and the three largest members of the bloc led by
+# scope:cwp_rx2_camp (the bloc left, or the rival of the bloc joined). scope:cwp_rx2_leader = the leader of the bloc
+# left or joined. Leaving and joining share one cap, two years long:
+# these are the most frequent happenings.
+cwp_rx2_send_camp = {
+	every_country = {
+		limit = {
+			cwp_rx2_listener = yes
+			cwp_rx2_leader_told = no
+			is_adjacent_to_country = scope:cwp_rx2_subject
+			NOT = { is_in_same_power_bloc = scope:cwp_rx2_subject }
+		}
+		set_global_variable = { name = cwp_rx2_cap_bloc days = 730 }
+		trigger_event = { id = $EVENT$ days = 21 popup = yes }
+	}
+	ordered_country = {
+		limit = {
+			cwp_rx2_listener = yes
+			cwp_rx2_leader_told = no
+			NOT = { is_adjacent_to_country = scope:cwp_rx2_subject }
+			power_bloc ?= { scope:cwp_rx2_camp ?= this.power_bloc_leader }
+		}
+		order_by = gdp
+		max = 3
+		check_range_bounds = no
+		set_global_variable = { name = cwp_rx2_cap_bloc days = 730 }
+		trigger_event = { id = $EVENT$ days = 30 popup = yes }
+	}
+}
+
+# Monthly, independent country: has it left or joined a camp leader's bloc since last month? The bloc is remembered as
+# its leader (cwp_rx2_bloc). If the old leader is gone or no longer leads a bloc, the change is noted in silence.
+cwp_rx2_check_camp = {
+	remove_variable = cwp_rx2_bloc_now
+	if = {
+		limit = { exists = power_bloc }
+		set_variable = { name = cwp_rx2_bloc_now value = power_bloc.power_bloc_leader }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_rx2_camp_seen
+			country_rank >= rank_value:minor_power
+			NOT = { has_variable = cwp_rx2_red_told }
+			NOT = { has_global_variable = cwp_rx2_cap_bloc }
+		}
+		save_scope_as = cwp_rx2_subject
+		clear_saved_scope = cwp_rx2_camp
+		if = {
+			limit = {
+				var:cwp_rx2_bloc ?= {
+					is_country_alive = yes
+					is_power_bloc_leader = yes
+					cwp_latam_is_camp_leader = yes
+				}
+				NOT = { var:cwp_rx2_bloc_now ?= var:cwp_rx2_bloc }
+			}
+			var:cwp_rx2_bloc = {
+				save_scope_as = cwp_rx2_leader
+				save_scope_as = cwp_rx2_camp
+			}
+			cwp_rx2_send_camp = { EVENT = cwp_rx2.3 }
+		}
+		else_if = {
+			limit = {
+				var:cwp_rx2_bloc_now ?= { cwp_latam_is_camp_leader = yes }
+				NOT = { var:cwp_rx2_bloc_now ?= this }
+				NOT = { var:cwp_rx2_bloc_now ?= var:cwp_rx2_bloc }
+				OR = {
+					NOT = { has_variable = cwp_rx2_bloc }
+					var:cwp_rx2_bloc ?= { is_country_alive = yes is_power_bloc_leader = yes }
+				}
+			}
+			var:cwp_rx2_bloc_now = { save_scope_as = cwp_rx2_leader }
+			if = {
+				limit = { scope:cwp_rx2_leader = { cwp_cw_is_west_leader = yes } }
+				global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_rx2_camp }
+			}
+			else = {
+				global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_rx2_camp }
+			}
+			cwp_rx2_send_camp = { EVENT = cwp_rx2.4 }
+		}
+	}
+	# Note the present state for next month.
+	set_variable = cwp_rx2_camp_seen
+	if = {
+		limit = { has_variable = cwp_rx2_bloc_now }
+		set_variable = { name = cwp_rx2_bloc value = var:cwp_rx2_bloc_now }
+		remove_variable = cwp_rx2_bloc_now
+	}
+	else = { remove_variable = cwp_rx2_bloc }
+}
+
+# A revolution starts. Root = the old country, scope:target = the revolutionaries. They take over what this file
+# remembers about the country, so their victory is compared with the old government and not taken as a first sight.
+cwp_rx2_inherit = {
+	scope:target ?= {
+		if = {
+			limit = { root = { has_variable = cwp_rx2_seen } }
+			set_variable = cwp_rx2_seen
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_red } }
+			set_variable = cwp_rx2_red
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_far } }
+			set_variable = cwp_rx2_far
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_old_crown } }
+			set_variable = cwp_rx2_old_crown
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_crown_of } }
+			set_variable = { name = cwp_rx2_crown_of value = root.var:cwp_rx2_crown_of }
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_camp_seen } }
+			set_variable = cwp_rx2_camp_seen
+		}
+		if = {
+			limit = { root = { has_variable = cwp_rx2_bloc } }
+			set_variable = { name = cwp_rx2_bloc value = root.var:cwp_rx2_bloc }
+		}
+	}
+}
+
+# Country scope (the conqueror): it enforced a war goal on scope:cwp_rx2_prey_state's owner, which no longer exists.
+cwp_rx2_check_annexation = {
+	if = {
+		limit = {
+			has_variable = cwp_rx2_prey
+			has_variable = cwp_rx2_prey_state
+			NOT = { var:cwp_rx2_prey ?= { is_country_alive = yes } }
+		}
+		save_scope_as = cwp_rx2_subject
+		if = {
+			limit = {
+				country_rank < rank_value:great_power
+				var:cwp_rx2_prey_state ?= { owner ?= scope:cwp_rx2_subject }
+				NOT = { has_global_variable = cwp_rx2_cap_annex }
+			}
+			var:cwp_rx2_prey_state ?= { save_scope_as = cwp_rx2_state }
+			every_country = {
+				limit = {
+					cwp_rx2_listener = yes
+					is_adjacent_to_country = scope:cwp_rx2_subject
+				}
+				cwp_rx2_cap = { KIND = annex }
+				trigger_event = { id = cwp_rx2.8 days = 21 popup = yes }
+			}
+			# One camp leader: the one on the other side from the conqueror (the West's when it is in neither).
+			if = {
+				limit = { cwp_cw_in_west = yes }
+				global_var:cwp_cw_east_leader ?= {
+					if = {
+						limit = { cwp_rx2_listener = yes NOT = { is_adjacent_to_country = scope:cwp_rx2_subject } }
+						cwp_rx2_cap = { KIND = annex }
+						trigger_event = { id = cwp_rx2.8 days = 30 popup = yes }
+					}
+				}
+			}
+			else = {
+				global_var:cwp_cw_west_leader ?= {
+					if = {
+						limit = { cwp_rx2_listener = yes NOT = { is_adjacent_to_country = scope:cwp_rx2_subject } }
+						cwp_rx2_cap = { KIND = annex }
+						trigger_event = { id = cwp_rx2.8 days = 30 popup = yes }
+					}
+				}
+			}
+		}
+		remove_variable = cwp_rx2_prey
+		remove_variable = cwp_rx2_prey_state
+	}
+}
+
+# Monthly detector (no scope).
+cwp_rx2_detect = {
+	every_country = {
+		limit = {
+			cwp_rx_can_react = yes
+			is_revolutionary = no
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rx2_seen } }
+			# First sight: note, do not report.
+			set_variable = cwp_rx2_seen
+			if = {
+				limit = { cwp_cw_is_communist_state = yes }
+				set_variable = cwp_rx2_red
+			}
+			if = {
+				limit = { cwp_rx2_is_far_right = yes }
+				set_variable = cwp_rx2_far
+			}
+			if = {
+				limit = { has_modifier = cwp_ebloc_soviet_occupation }
+				set_variable = cwp_rx2_crushed
+			}
+			# Only monarchies that stood at the first pass count as old crowns.
+			if = {
+				limit = {
+					NOT = { has_global_variable = cwp_rx2_started }
+					cwp_rx2_is_monarchy = yes
+				}
+				set_variable = cwp_rx2_old_crown
+				if = {
+					limit = { exists = var:cwp_shared_crown_var }
+					set_variable = { name = cwp_rx2_crown_of value = var:cwp_shared_crown_var }
+				}
+			}
+		}
+		else = {
+			# A communist state. A change either way also reaches the camp leaders through cwp_cold_war.1/.2, so
+			# they are not told twice (cwp_rx2_leaders_told).
+			if = {
+				limit = { cwp_cw_is_communist_state = yes NOT = { has_variable = cwp_rx2_red } }
+				set_variable = cwp_rx2_red
+				set_variable = { name = cwp_rx2_leaders_told days = 90 }
+				if = {
+					limit = { country_rank >= rank_value:major_power }
+					set_variable = { name = cwp_rx2_red_told days = 400 }
+					if = {
+						limit = { NOT = { has_global_variable = cwp_rx2_cap_red } }
+						save_scope_as = cwp_rx2_subject
+						cwp_rx2_send_new_regime = { EVENT = cwp_rx2.1 KIND = red }
+					}
+				}
+			}
+			else_if = {
+				limit = { has_variable = cwp_rx2_red cwp_cw_is_communist_state = no }
+				remove_variable = cwp_rx2_red
+				set_variable = { name = cwp_rx2_leaders_told days = 90 }
+			}
+			# A far-right government
+			if = {
+				limit = { cwp_rx2_is_far_right = yes NOT = { has_variable = cwp_rx2_far } }
+				set_variable = cwp_rx2_far
+				if = {
+					limit = {
+						country_rank >= rank_value:major_power
+						NOT = { has_global_variable = cwp_rx2_cap_far }
+					}
+					save_scope_as = cwp_rx2_subject
+					cwp_rx2_send_new_regime = { EVENT = cwp_rx2.2 KIND = far }
+				}
+			}
+			else_if = {
+				limit = { has_variable = cwp_rx2_far cwp_rx2_is_far_right = no }
+				remove_variable = cwp_rx2_far
+			}
+			# An old crown gives way to a republic. Any other end of the monarchy forgets the crown.
+			if = {
+				limit = { has_variable = cwp_rx2_old_crown cwp_rx2_is_monarchy = no }
+				remove_variable = cwp_rx2_old_crown
+				if = {
+					limit = {
+						cwp_rx2_is_republic = yes
+						country_rank >= rank_value:minor_power
+						NOT = { has_global_variable = cwp_rx2_cap_crown }
+					}
+					save_scope_as = cwp_rx2_subject
+					ordered_country = {
+						limit = {
+							cwp_rx2_listener = yes
+							cwp_rx2_crown_watches = yes
+						}
+						order_by = gdp
+						max = 6
+						check_range_bounds = no
+						cwp_rx2_cap = { KIND = crown }
+						trigger_event = { id = cwp_rx2.6 days = 30 popup = yes }
+					}
+				}
+			}
+			# A rising crushed by the protector's troops (the Eastern Bloc entries add the occupation modifier)
+			if = {
+				limit = { has_modifier = cwp_ebloc_soviet_occupation NOT = { has_variable = cwp_rx2_crushed } }
+				set_variable = cwp_rx2_crushed
+				if = {
+					limit = {
+						exists = overlord
+						NOT = { has_global_variable = cwp_rx2_cap_crushed }
+					}
+					save_scope_as = cwp_rx2_subject
+					overlord = { save_scope_as = cwp_rx2_protector }
+					ordered_country = {
+						limit = {
+							cwp_rx2_listener = yes
+							NOT = { this = scope:cwp_rx2_protector }
+							cwp_cw_in_east = no
+							OR = {
+								is_adjacent_to_country = scope:cwp_rx2_subject
+								AND = {
+									cwp_cw_in_west = yes
+									cwp_rx_has_communists = { VALUE = 0.03 }
+								}
+							}
+						}
+						order_by = gdp
+						max = 6
+						check_range_bounds = no
+						cwp_rx2_cap = { KIND = crushed }
+						trigger_event = { id = cwp_rx2.7 days = 21 popup = yes }
+					}
+				}
+			}
+			else_if = {
+				limit = { has_variable = cwp_rx2_crushed NOT = { has_modifier = cwp_ebloc_soviet_occupation } }
+				remove_variable = cwp_rx2_crushed
+			}
+		}
+		# Blocs: independent countries only; a subject follows its overlord.
+		if = {
+			limit = { has_global_variable = cwp_cw_initialised is_subject = no }
+			cwp_rx2_check_camp = yes
+		}
+		else = {
+			remove_variable = cwp_rx2_camp_seen
+			remove_variable = cwp_rx2_bloc
+		}
+		cwp_rx2_check_annexation = yes
+		# Remember the capital, to name the land of a country that is later swallowed.
+		if = {
+			limit = { exists = capital }
+			set_variable = { name = cwp_rx2_capital value = capital }
+		}
+	}
+	set_global_variable = cwp_rx2_started
+}
+
+# A default by a great or major power (on_country_default). Country scope: the defaulter.
+cwp_rx2_on_default = {
+	if = {
+		limit = {
+			country_rank >= rank_value:major_power
+			NOT = { has_global_variable = cwp_rx2_cap_default }
+		}
+		save_scope_as = cwp_rx2_subject
+		ordered_country = {
+			limit = {
+				cwp_rx2_listener = yes
+				is_subject = no
+				in_default = no
+				cwp_rx2_has_business_with = yes
+			}
+			order_by = gdp
+			max = 4
+			check_range_bounds = no
+			cwp_rx2_cap = { KIND = default }
+			trigger_event = { id = cwp_rx2.5 days = 21 popup = yes }
+		}
+	}
+}
+
+# A war goal was enforced (on_wargoal_enforced). scope:actor won it over scope:target. Kept for three months: if the
+# target is gone by then and the actor holds its old capital, the actor swallowed it. Secessions and wars between
+# countries that share a primary culture (civil wars, divided nations) are not the annexation of a neighbour.
+cwp_rx2_on_wargoal = {
+	if = {
+		limit = {
+			exists = scope:actor
+			exists = scope:target
+			scope:target = {
+				is_subject = no
+				is_revolutionary = no
+				is_secessionist = no
+				has_variable = cwp_rx2_capital
+				NOT = { any_primary_culture = { is_primary_culture_of = scope:actor } }
+			}
+			scope:actor = {
+				is_revolutionary = no
+				is_secessionist = no
+				country_rank < rank_value:great_power
+			}
+		}
+		scope:actor = {
+			set_variable = { name = cwp_rx2_prey value = scope:target months = 3 }
+			set_variable = { name = cwp_rx2_prey_state value = scope:target.var:cwp_rx2_capital months = 3 }
+		}
+	}
+}

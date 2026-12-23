@@ -1,0 +1,494 @@
+﻿namespace = cwp_rx2
+
+# Cold War Project: reaction events, second wave. See docs/agents/areas/reactions-second-wave.md.
+# .1 new communist power, .2 new far-right government, .3 a country leaves a bloc, .4 a country joins one, .5 a power
+# defaults, .6 an old crown falls, .7 a rising is crushed, .8 a smaller state swallows a neighbour.
+# Fired by common/scripted_effects/cwp_rx2_effects.txt. scope:cwp_rx2_subject = the country that caused it.
+
+cwp_rx2.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.1.t
+	desc = cwp_rx2.1.d
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.1.a
+		default_option = yes
+		add_modifier = { name = cwp_rx2_frontier_guard days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_budget_raised }
+		change_relations = { country = scope:cwp_rx2_subject value = -15 }
+		cwp_rs_move_fear = { FEAR = 5 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.1.b
+		change_relations = { country = scope:cwp_rx2_subject value = 20 }
+		add_modifier = { name = cwp_rx2_open_door days = normal_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_landowners MOD = cwp_rx_ig_overruled }
+		cwp_rx_ig_mood = { IG = ig_devout MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.1.c
+		trigger = { cwp_rx_has_communists = { VALUE = 0.03 } }
+		add_modifier = { name = cwp_rx2_party_curbed days = normal_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_civil_liberties_curtailed }
+		add_radicals = { strata = lower value = small_radicals }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				add = 1
+			}
+		}
+	}
+}
+
+cwp_rx2.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.2.t
+	desc = cwp_rx2.2.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.2.a
+		default_option = yes
+		add_modifier = { name = cwp_rx2_frontier_guard days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_budget_raised }
+		change_relations = { country = scope:cwp_rx2_subject value = -10 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.2.b
+		change_relations = { country = scope:cwp_rx2_subject value = 15 }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:cwp_rx2_subject = { relations:root <= relations_threshold:cold } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.2.c
+		change_relations = { country = scope:cwp_rx2_subject value = -20 }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { ig:ig_trade_unions ?= { is_in_government = yes } }
+				add = 2
+			}
+		}
+	}
+}
+
+cwp_rx2.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.3.t
+	desc = cwp_rx2.3.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+		exists = scope:cwp_rx2_leader
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.3.a
+		trigger = { NOT = { scope:cwp_rx2_subject = { relations:root <= relations_threshold:cold } } }
+		add_modifier = { name = cwp_rx2_courtship days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		change_relations = { country = scope:cwp_rx2_subject value = 20 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.3.b
+		change_relations = { country = scope:cwp_rx2_subject value = -20 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_rx2.3.c
+		default_option = yes
+		add_modifier = { name = cwp_rx2_government_hesitates days = short_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+cwp_rx2.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.4.t
+	desc = cwp_rx2.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+		exists = scope:cwp_rx2_leader
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.4.a
+		default_option = yes
+		add_modifier = { name = cwp_rx2_frontier_guard days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_budget_raised }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_social_spending_cut }
+		change_relations = { country = scope:cwp_rx2_subject value = -10 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.4.b
+		change_relations = { country = scope:cwp_rx2_subject value = 15 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+cwp_rx2.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.5.t
+	desc = cwp_rx2.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+	}
+
+	immediate = {
+		# What a rescue loan would pay, read in the lender's scope.
+		save_scope_value_as = { name = cwp_rx2_loan value = cwp_rx_cost_rearmament }
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.5.a
+		add_modifier = { name = cwp_rx2_rescue_loan days = 365 multiplier = cwp_rx_cost_rearmament }
+		# The defaulter receives what the lender pays.
+		scope:cwp_rx2_subject = {
+			add_modifier = { name = cwp_rx2_rescue_funds days = 365 multiplier = scope:cwp_rx2_loan }
+		}
+		change_relations = { country = scope:cwp_rx2_subject value = 20 }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_social_spending_cut }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.5.b
+		default_option = yes
+		change_relations = { country = scope:cwp_rx2_subject value = -25 }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_rx2.5.c
+		add_modifier = { name = cwp_rx2_bank_guarantee days = 365 multiplier = cwp_rx_cost_small }
+		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+}
+
+cwp_rx2.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.6.t
+	desc = cwp_rx2.6.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+		cwp_rx2_is_monarchy = yes
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.6.a
+		default_option = yes
+		add_modifier = { name = cwp_rx2_royal_tour days = 365 multiplier = cwp_rx_cost_small }
+		add_modifier = { name = cwp_rx2_crown_reaffirmed days = short_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.6.b
+		add_modifier = { name = cwp_rx2_crown_debated days = short_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_landowners MOD = cwp_rx_ig_overruled }
+		cwp_rx_ig_mood = { IG = ig_devout MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+cwp_rx2.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.7.t
+	desc = cwp_rx2.7.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+		exists = scope:cwp_rx2_protector
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.7.a
+		default_option = yes
+		change_relations = { country = scope:cwp_rx2_protector value = -25 }
+		add_modifier = { name = cwp_rx2_rising_condemned days = normal_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				add = 1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.7.b
+		change_relations = { country = scope:cwp_rx2_protector value = -5 }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_rx2.7.c
+		add_modifier = { name = cwp_rx2_refugee_relief days = 365 multiplier = cwp_rx_cost_small }
+		change_relations = { country = scope:cwp_rx2_protector value = -10 }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_rural_folk MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+}
+
+cwp_rx2.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rx2.8.t
+	desc = cwp_rx2.8.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rx2_subject
+		cwp_rx2_not_recent = yes
+		exists = scope:cwp_rx2_state
+	}
+
+	immediate = {
+		cwp_rx2_mark_recent = yes
+	}
+
+	option = {
+		name = cwp_rx2.8.a
+		trigger = { is_adjacent_to_country = scope:cwp_rx2_subject }
+		add_modifier = { name = cwp_rx2_frontier_guard days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_budget_raised }
+		change_relations = { country = scope:cwp_rx2_subject value = -15 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -2
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.8.e
+		trigger = { NOT = { is_adjacent_to_country = scope:cwp_rx2_subject } }
+		add_modifier = { name = cwp_rx2_frontier_guard days = normal_modifier_time multiplier = cwp_rx_cost_small }
+		change_relations = { country = scope:cwp_rx2_subject value = -20 }
+		every_country = {
+			limit = { is_adjacent_to_country = scope:cwp_rx2_subject NOT = { this = root } }
+			change_relations = { country = root value = 10 }
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { OR = { in_default = yes scaled_debt >= 0.5 } }
+				add = -1
+			}
+		}
+	}
+	option = {
+		name = cwp_rx2.8.b
+		default_option = yes
+		change_relations = { country = scope:cwp_rx2_subject value = -20 }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_rx2.8.c
+		change_relations = { country = scope:cwp_rx2_subject value = 10 }
+		add_modifier = { name = cwp_rx2_government_hesitates days = short_modifier_time is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
+		ai_chance = {
+			base = 1
+		}
+	}
+}

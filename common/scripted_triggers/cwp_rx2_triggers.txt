@@ -1,0 +1,84 @@
+﻿# Cold War Project: reaction events, second wave (namespace cwp_rx2). See docs/agents/areas/reactions-second-wave.md.
+
+# Country scope: a government led by a fascist or an integralist (the same test the coup and transition content use).
+cwp_rx2_is_far_right = {
+	cwp_cw_is_communist_state = no
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_fascist
+			has_ideology = ideology:ideology_integralist
+		}
+	}
+}
+
+cwp_rx2_is_monarchy = {
+	has_law = law_type:law_monarchy
+}
+
+cwp_rx2_is_republic = {
+	cwp_rx2_is_monarchy = no
+	OR = {
+		has_law_or_variant = law_type:law_presidential_republic
+		has_law_or_variant = law_type:law_parliamentary_republic
+		has_law_or_variant = law_type:law_council_republic
+	}
+}
+
+# Country scope: no reaction event of either wave in the last half year.
+cwp_rx2_not_recent = {
+	cwp_rx_not_recent = yes
+	NOT = { has_variable = cwp_rx2_recent }
+}
+
+# Country scope: may be sent a second-wave event about scope:cwp_rx2_subject.
+cwp_rx2_listener = {
+	cwp_rx_can_react = yes
+	cwp_rx2_not_recent = yes
+	is_revolutionary = no
+	# Subjects leave foreign policy to their overlord.
+	is_subject = no
+	country_rank >= rank_value:minor_power
+	NOT = { this = scope:cwp_rx2_subject }
+}
+
+# Country scope: a major power with a stake in scope:cwp_rx2_subject (a close friend or a rival).
+cwp_rx2_has_stake = {
+	country_rank >= rank_value:major_power
+	OR = {
+		scope:cwp_rx2_subject = { relations:prev >= relations_threshold:cordial }
+		cwp_rx_is_rival_of = { WHO = cwp_rx2_subject }
+	}
+}
+
+# Country scope: a camp leader that already got cwp_cold_war.1 or .2 about scope:cwp_rx2_subject.
+cwp_rx2_leader_told = {
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+	scope:cwp_rx2_subject = { has_variable = cwp_rx2_leaders_told }
+}
+
+# Country scope: a monarchy that would feel the fall of the crown in scope:cwp_rx2_subject.
+cwp_rx2_crown_watches = {
+	cwp_rx2_is_monarchy = yes
+	OR = {
+		is_adjacent_to_country = scope:cwp_rx2_subject
+		any_primary_culture = { shares_language_trait_with_any_primary_culture = scope:cwp_rx2_subject }
+		AND = {
+			scope:cwp_rx2_subject = { has_variable = cwp_rx2_crown_of }
+			OR = {
+				scope:cwp_rx2_subject.var:cwp_rx2_crown_of ?= this
+				var:cwp_shared_crown_var ?= scope:cwp_rx2_subject.var:cwp_rx2_crown_of
+			}
+		}
+	}
+}
+
+# Country scope: does business with scope:cwp_rx2_subject (one market, or goods traded between their markets).
+cwp_rx2_has_business_with = {
+	OR = {
+		market_capital.market ?= scope:cwp_rx2_subject.market_capital.market
+		"mutual_trade_value_with_country(scope:cwp_rx2_subject)" >= 1000
+	}
+}
