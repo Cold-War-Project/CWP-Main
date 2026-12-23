@@ -1,0 +1,189 @@
+﻿# Cold War Project: the United Nations Security Council. Design: docs/agents/areas/un-security-council.md.
+# Machinery and state layout: common/scripted_effects/cwp_unsc_effects.txt.
+
+# Diplomatic play scope: a war of aggression the Council can take up. One government's war on another: no revolutions,
+# secessions or wars between an overlord and its subject, and no colonial reconquests (dp_make_dominion opens the
+# Indochina and Indonesia wars at the 1946 start; those have their own journal entries).
+cwp_unsc_play_is_aggression = {
+	is_war = yes
+	NOR = {
+		is_diplomatic_play_type = dp_revolution
+		is_diplomatic_play_type = dp_secession
+		is_diplomatic_play_type = dp_independence
+		is_diplomatic_play_type = dp_native_uprising
+		is_diplomatic_play_type = dp_cwp_chinese_civil_war
+		is_diplomatic_play_type = dp_taiping_rebellion
+		is_diplomatic_play_type = dp_sepoy_mutiny
+		is_diplomatic_play_type = dp_hungarian_revolution
+		is_diplomatic_play_type = dp_polish_uprising
+		is_diplomatic_play_type = dp_restore_union
+		is_diplomatic_play_type = dp_leave_power_bloc
+		is_diplomatic_play_type = dp_contain_threat
+		is_diplomatic_play_type = dp_make_dominion
+		is_diplomatic_play_type = dp_reassert_dominion
+		is_diplomatic_play_type = dp_reduce_autonomy
+		is_diplomatic_play_type = dp_increase_autonomy
+		is_diplomatic_play_type = dp_annex_subject
+		is_diplomatic_play_type = dp_release_as_subject
+	}
+	war ?= {
+		war_duration_months < 6
+		attacker_warleader ?= {
+			is_revolutionary = no
+			is_secessionist = no
+			save_temporary_scope_as = cwp_unsc_accused
+		}
+		defender_warleader ?= {
+			is_revolutionary = no
+			is_secessionist = no
+			NOT = { is_subject_of = scope:cwp_unsc_accused }
+			NOT = { scope:cwp_unsc_accused = { is_subject_of = prev } }
+			# A government the world already treats as a pariah finds no sponsor.
+			infamy < infamy_threshold:pariah
+			NOT = { var:cwp_unsc_heard ?= scope:cwp_unsc_accused }
+		}
+	}
+}
+
+# No scope: the two countries of the pending complaint are still at war.
+cwp_unsc_complaint_stands = {
+	has_global_variable = cwp_unsc_candidate_attacker
+	has_global_variable = cwp_unsc_candidate_defender
+	NOT = { has_global_variable = cwp_unsc_stage }
+	global_var:cwp_unsc_candidate_defender ?= {
+		has_war_with = global_var:cwp_unsc_candidate_attacker
+	}
+}
+
+# No scope: the parties of the open case are still at war.
+cwp_unsc_case_stands = {
+	exists = global_var:cwp_unsc_attacker
+	exists = global_var:cwp_unsc_defender
+	global_var:cwp_unsc_defender ?= { has_war_with = global_var:cwp_unsc_attacker }
+}
+
+# Country scope: may this country file the pending complaint? Any member may (Charter, Art. 35), except the accused.
+cwp_unsc_may_file = {
+	cwp_io_is_member = { ORG = un }
+	cwp_unsc_complaint_stands = yes
+	NOT = { global_var:cwp_unsc_candidate_attacker ?= this }
+}
+
+cwp_unsc_stage_is = { global_var:cwp_unsc_stage ?= flag:$STAGE$ }
+
+# Country scope: may this country vote on the open case, in whichever body has it?
+cwp_unsc_can_vote = {
+	OR = {
+		AND = {
+			cwp_unsc_stage_is = { STAGE = council }
+			cwp_io_can_vote = { ORG = unsc PROP = unsc_case }
+		}
+		AND = {
+			cwp_unsc_stage_is = { STAGE = assembly }
+			cwp_io_can_vote = { ORG = un PROP = unsc_ga }
+		}
+	}
+}
+
+# Country scope: does this country belong to the body that has the case?
+cwp_unsc_is_voter = {
+	OR = {
+		AND = {
+			cwp_unsc_stage_is = { STAGE = council }
+			cwp_io_is_member = { ORG = unsc }
+		}
+		AND = {
+			cwp_unsc_stage_is = { STAGE = assembly }
+			cwp_io_is_member = { ORG = un }
+		}
+	}
+}
+
+cwp_unsc_voted = {
+	OR = {
+		AND = {
+			cwp_unsc_stage_is = { STAGE = council }
+			cwp_io_voted = { PROP = unsc_case VOTE = $VOTE$ }
+		}
+		AND = {
+			cwp_unsc_stage_is = { STAGE = assembly }
+			cwp_io_voted = { PROP = unsc_ga VOTE = $VOTE$ }
+		}
+	}
+}
+
+# Country scope: may this country be elected to the Council? Retiring members sit out a term (Charter, Art. 23).
+cwp_unsc_eligible = {
+	cwp_io_is_member = { ORG = un }
+	is_subject = no
+	is_revolutionary = no
+	NOR = {
+		has_variable = cwp_io_veto_un
+		has_variable = cwp_unsc_elected
+		has_variable = cwp_unsc_served
+	}
+}
+
+# No scope: fewer than MAX elected members have their capital in the region.
+cwp_unsc_region_open = {
+	NOT = {
+		any_country = {
+			count >= $MAX$
+			has_variable = cwp_unsc_elected
+			capital ?= { is_in_geographic_region = geographic_region_$REGION$ }
+		}
+	}
+}
+
+# Country scope (a permanent member): a government friendly to this country rules mainland China while another holds
+# China's seat. The ground on which a permanent member may stay away from the Council.
+cwp_unsc_has_seat_grievance = {
+	save_temporary_scope_as = cwp_unsc_protester
+	any_country = {
+		cwp_un_china_seat_claimant = yes
+		cwp_un_china_seat_holds_mainland = yes
+		NOT = { has_variable = cwp_io_veto_un }
+		NOT = { this = scope:cwp_unsc_protester }
+		OR = {
+			is_in_same_power_bloc = scope:cwp_unsc_protester
+			scope:cwp_unsc_protester = { relations:prev >= relations_threshold:cordial }
+		}
+	}
+}
+
+# Country scope: an elected member outside both camps, whose vote nobody has bargained for yet.
+cwp_unsc_vote_is_open_to_offers = {
+	has_variable = cwp_unsc_elected
+	cwp_io_can_vote = { ORG = unsc PROP = unsc_case }
+	NOT = { has_variable = cwp_unsc_courted }
+	NOR = {
+		cwp_cw_in_west = yes
+		cwp_cw_in_east = yes
+		global_var:cwp_unsc_attacker ?= this
+		global_var:cwp_unsc_defender ?= this
+	}
+}
+
+# Country scope: may this country send a contingent to the defender the United Nations supports?
+cwp_unsc_may_volunteer = {
+	cwp_io_is_member = { ORG = un }
+	has_global_variable = cwp_unsc_authorized_attacker
+	has_global_variable = cwp_unsc_authorized_defender
+	NOT = { global_var:cwp_unsc_authorized_attacker ?= this }
+	NOT = { global_var:cwp_unsc_authorized_defender ?= this }
+	NOT = { has_war_with = global_var:cwp_unsc_authorized_attacker }
+	NOT = { has_truce_with = global_var:cwp_unsc_authorized_attacker }
+	NOT = { is_in_same_power_bloc = global_var:cwp_unsc_authorized_attacker }
+	is_subject = no
+}
+
+# Country scope: may this country take a vetoed case to the General Assembly? Those that voted for it, and the country
+# attacked if it is a member.
+cwp_unsc_may_unite = {
+	cwp_unsc_stage_is = { STAGE = vetoed }
+	cwp_io_is_member = { ORG = un }
+	OR = {
+		cwp_io_voted = { PROP = unsc_case VOTE = yes }
+		global_var:cwp_unsc_defender ?= this
+	}
+}
