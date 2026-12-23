@@ -22,7 +22,6 @@ Called by save.extract; adds per country:
         "peasant_wealth": the country's subsistence peasants' workforce-weighted wealth,
         "peasant_sol": their workforce-weighted standard of living (the pops' previous_quality_of_life),
         "sol_over_wealth": peasant_sol - peasant_wealth (measured own-produce SoL plus any other SoL modifiers),
-        "own_produce_sol": the model's own-produce SoL at the country's steps, 0 since 24 Dec 2026,
         "radicals_share": radicals / population (all pops of the country's states),
     }
 
@@ -54,7 +53,6 @@ MAX_STEPS = 14          # cwp_subsistence_max_steps
 MIN_WAGE_WORKFORCE = 20000  # cwp_subsistence_min_wage_workforce (x 1000 workers); per country, else the market's
 # The own-produce SoL counter was removed on 24 Dec 2026 (docs/agents/areas/standard-of-living.md): peasants' SoL is their
 # wealth. Older builds had 3 + (0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 8, 10, 11, 13, 15)[steps]; read their sol_over_wealth.
-OWN_PRODUCE_SOL = 0
 HIGH_STEPS = 8          # "deep cut" countries for the radical-counter metrics (peasant SoL, radicals share)
 FOUR_UNIT_LAWS = {"law_homesteading", "law_peasant_proprietorship"}
 WAGE_POP_TYPES = {"laborers", "machinists"}
@@ -212,7 +210,6 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         s["peasant_sol"] = solw / soln if soln else None
         s["sol_over_wealth"] = (s["peasant_sol"] - s["peasant_wealth"]
                                 if s["peasant_sol"] is not None and s["peasant_wealth"] is not None else None)
-        s["own_produce_sol"] = OWN_PRODUCE_SOL
         countries[cid]["subs"] = s
     return {"subs_markets_with_w_low": len(market_w_low),
             "subs_country_market_field": any(country_market.values())}

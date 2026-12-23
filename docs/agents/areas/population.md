@@ -322,5 +322,5 @@ technology and health laws set at -12% deaths; no migration. History in brackets
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1.0 / 0.8 (1.6) | 1.9 / 1.5 (2.0) | 0.7 / 0.7 (0.5) | 0.8 / 0.7 (0.9) | 1.4 / 0.8 (1.1) | 1.3 / 1.2 (1.6) | 2.5 / 3.1 (2.0) | 2.2 / 1.7 (2.0) | 2.3 / 2.3 (2.1) | 2.0 / 2.2 (2.9) | 1.9 / 1.9 (3.1) | 2.0 / 1.4 (2.5) |
 
-India may run high and Latin America low. The fastest stratum (SoL 15, land-rich, rural) nets about 3.0% a year, under the
+India may run high and Latin America low. The fastest stratum (SoL 15, land-rich, rural) nets about 2.8% a year (3.0% with health technology and laws), under the
 3.5% rule. Watch in the first long run: India, China, the USA (1950 and 1990) and Egypt.

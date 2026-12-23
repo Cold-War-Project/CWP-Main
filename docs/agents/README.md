@@ -32,9 +32,9 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods rung of the automation groups, script thresholds |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
-| `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
+| `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, coordination with P0-3 and collective farms |
 | `areas/standard-of-living.md` | Standard of living: the wealth scale, what 1946 should show country by country, peasants, war damage and rationing, rising expectations, everything that reads SoL and which thresholds to use |
-| `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
+| `areas/population.md` | Population curve (long-term economy lever 1): the NPops growth keys, the fertility transition, land and urban birth terms, the current "Curve G", batch targets and pass lines |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
 | `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |

@@ -28,7 +28,7 @@ real saves to the new rules offline, not from a run.
    as the state is rebuilt, and applies to every later war.
 4. **Rationing.** Nine countries that were not in ruins start with ration books: Britain 5 points, France, the Low
    Countries, Denmark, Norway and Finland 2, the USSR and Czechoslovakia 1. A point (1 SoL) goes each year the economy grows
-   in peace. The points are a judgement, not a measurement.
+   in peace, from the second yearly check on (the first only notes the size of the economy). The points are a judgement, not a measurement.
 5. **Rising expectations** (`cwp_expectations_*`, yearly). Minimum expected SoL rises above vanilla's with what a country has
    grown used to (its own SoL, followed at 25% of the gap a year upward and 5% downward: gains are soon taken for granted,
    losses remembered) and with what it sees abroad (the best-off great power, times literacy). At most +12. This is Davies'
@@ -45,7 +45,8 @@ real saves to the new rules offline, not from a run.
 
 `common/history/global/cwp_subsistence_start_1946.txt` puts every country's subsistence ceiling where the monthly runs of 1946
 would take it, so peasants do not fall 5-8 levels in the first year. Unproven: whether history modifiers reach the
-wealth the engine computes at setup. If not, peasant wealth falls over the first months of 1946 as before.
+wealth the engine computes at setup. If not, peasant wealth falls over the first months of 1946 as before
+(the settle gate is armed at the start, so the monthly rule does not cut a second time meanwhile).
 
 Average SoL on 1 January 1946, before (measured) and after (calculated):
 
@@ -78,8 +79,14 @@ On vanilla's names: 5-9 struggling, 10-14 impoverished, 15-19 middling, 20-24 se
 Many conditions kept from the base game ask for SoL below 10 or above 15; they could never be true or false before and now
 work as written. Use these when writing new ones: poor country < 10, industrial country 15, the USA of 1946 about 20, the
 USA of the mid-1960s about 25, rich country of 1990 30 and over. `je_cwp_obj_west_affluent_society` moved from 18 to 25.
+`je_cwp_ebloc_stagnation` asks for +1.5 (was 2), the perestroika check for a gap 0.8 wider (was 1), and the income tax law event
+splits at 34 (was 40): the same incomes as before. Both Soviet entries decide endings, so watch them in long runs.
 The economy branch has conditions at 15 and 25 written for the old scale (`any_scope_state = { average_sol < 15 / 25 }`),
 and the combined trial build one at 22: check them when the branches meet.
+
+## Saves
+
+Needs a new campaign. In a running one peasants lose 3-18 points at once and every wealth level is repriced.
 
 ## What a launch must check
 
