@@ -1,0 +1,46 @@
+﻿# Cold War Project: regime change (docs/agents/areas/proxy-wars.md). Chained into the code on_actions, so no shared file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_rc_monthly }
+}
+
+on_lost_war = {
+	on_actions = { cwp_rc_lost_war_record }
+}
+
+# Root = country.
+cwp_rc_monthly = {
+	trigger = {
+		is_subject = no
+	}
+	effect = {
+		cwp_rc_refresh_flags = yes
+	}
+}
+
+# Root = country that lost. Its own flag, not recently_lost_war: a capitulation sets that one on every subject and ally of
+# the loser (37 countries in one 1970 save). Only an independent country that had a war goal enforced against it is
+# discredited at home.
+cwp_rc_lost_war_record = {
+	trigger = {
+		is_subject = no
+		exists = scope:victim_of_wargoal
+	}
+	effect = {
+		set_variable = { name = cwp_rc_lost_war_var years = 5 }
+	}
+}
+
+# Root = the side that won a civil war. A victorious revolution keeps the country's variables, and the new government does
+# not answer for the war the old one lost.
+on_civil_war_won = {
+	on_actions = { cwp_rc_civil_war_won }
+}
+cwp_rc_civil_war_won = {
+	trigger = {
+		has_variable = cwp_rc_lost_war_var
+	}
+	effect = {
+		remove_variable = cwp_rc_lost_war_var
+	}
+}

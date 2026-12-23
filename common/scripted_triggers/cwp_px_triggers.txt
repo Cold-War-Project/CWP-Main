@@ -1,0 +1,157 @@
+﻿# Cold War Project: patrons of civil wars. Design and tuning: docs/agents/areas/proxy-wars.md.
+# Saved scopes used throughout: cwp_px_gov = the government fighting rebels, cwp_px_reb = the rebels it fights.
+# A patron is one of at most two powers asked about each civil war: the two Cold War leaders while the Cold War lasts,
+# afterwards the two strongest great powers with an interest in the region. The government holds them in the variables
+# cwp_px_patron_west and cwp_px_patron_east. After the Cold War the names are only two slots.
+
+# Country scope (a rebel country): its war is one that patrons are asked about.
+cwp_px_war_counts = {
+	OR = {
+		is_revolutionary = yes
+		is_secessionist = yes
+	}
+	is_at_war = yes
+	civil_war_origin_country ?= {
+		is_subject = no
+		cwp_proxy_in_civil_war = yes
+		cwp_cw_is_west_leader = no
+		cwp_cw_is_east_leader = no
+	}
+}
+
+# Patron scope: free to be asked. A power whose army already fights in this war has made its choice.
+cwp_px_can_be_asked = {
+	is_subject = no
+	is_country_alive = yes
+	NOT = { this = scope:cwp_px_gov }
+	NOT = { this = scope:cwp_px_reb }
+	NOT = { has_war_with = scope:cwp_px_gov }
+	NOT = { has_war_with = scope:cwp_px_reb }
+}
+
+# Patron scope: what we already do in this war.
+cwp_px_backs_government = {
+	is_target_in_variable_list = { name = cwp_px_governments target = scope:cwp_px_gov }
+}
+cwp_px_arms_rebels = {
+	is_target_in_variable_list = { name = cwp_px_insurgencies target = scope:cwp_px_gov }
+}
+cwp_px_is_committed = {
+	OR = {
+		cwp_px_backs_government = yes
+		cwp_px_arms_rebels = yes
+	}
+}
+
+# Patron scope: the government belongs to our side: our camp in the Cold War, our bloc or treaty ally otherwise.
+cwp_px_government_is_ours = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			scope:cwp_px_gov = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			scope:cwp_px_gov = { cwp_cw_in_east = yes }
+		}
+		is_in_same_power_bloc = scope:cwp_px_gov
+		cwp_ai_has_pact_with = { ALLY = scope:cwp_px_gov }
+	}
+}
+
+# Patron scope: the government belongs to the other side.
+cwp_px_government_is_theirs = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			scope:cwp_px_gov = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			scope:cwp_px_gov = { cwp_cw_in_west = yes }
+		}
+		has_diplomatic_pact = { who = scope:cwp_px_gov type = rivalry }
+	}
+}
+
+# Patron scope: the other patron is on the government's side, or on the rebels'.
+cwp_px_rival_backs_government = {
+	any_country = {
+		NOT = { this = root }
+		cwp_px_backs_government = yes
+	}
+}
+cwp_px_rival_arms_rebels = {
+	any_country = {
+		NOT = { this = root }
+		cwp_px_arms_rebels = yes
+	}
+}
+
+# Patron scope: room for one more war, and the means to pay for it.
+cwp_px_can_commit = {
+	custom_tooltip = {
+		text = cwp_px_under_three_tt
+		NOT = {
+			AND = {
+				has_variable = cwp_px_commitments
+				var:cwp_px_commitments >= 3
+			}
+		}
+	}
+	in_default = no
+}
+
+# Government scope: root holds one of the two patron places of this war.
+cwp_px_root_is_patron = {
+	OR = {
+		var:cwp_px_patron_west ?= root
+		var:cwp_px_patron_east ?= root
+	}
+}
+
+# Country scope: patrons still help this government (or its rebels), whoever they are.
+cwp_px_government_has_patron = {
+	OR = {
+		has_variable = cwp_proxy_gov_aid_west
+		has_variable = cwp_proxy_gov_aid_east
+	}
+}
+cwp_px_rebels_have_patron = {
+	OR = {
+		has_variable = cwp_proxy_rebel_aid_west
+		has_variable = cwp_proxy_rebel_aid_east
+	}
+}
+
+# Country scope: a neighbour with a reason to let the rebels use its territory.
+cwp_px_can_shelter_rebels = {
+	is_adjacent_to_country = scope:cwp_px_gov
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	is_at_war = no
+	cwp_cw_is_west_leader = no
+	cwp_cw_is_east_leader = no
+	NOT = { this = scope:cwp_px_gov }
+	NOT = { this = scope:cwp_px_reb }
+	NOT = { cwp_ai_has_pact_with = { ALLY = scope:cwp_px_gov } }
+	OR = {
+		has_diplomatic_pact = { who = scope:cwp_px_gov type = rivalry }
+		"relations(scope:cwp_px_gov)" <= relations_threshold:poor
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_px_gov = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_px_gov = { cwp_cw_in_east = yes }
+		}
+	}
+}
+
+# Patron scope: we do not back a government of the other side, unless it has just come over to us (cwp_px.3).
+cwp_px_would_be_enemy_client = {
+	cwp_px_government_is_theirs = yes
+	NOT = { scope:cwp_px_gov = { var:cwp_px_turned_to ?= root } }
+}

@@ -1,0 +1,128 @@
+﻿# Cold War Project: regime change, the sizes behind common/scripted_triggers/cwp_rc_triggers.txt.
+# Design and tuning: docs/agents/areas/proxy-wars.md. Activism runs 0 to 1: a movement organizes a revolution at 0.75 and
+# can only launch it at 1. Slow grievances make a country tense, a shock tips it over. If an observer run shows no new
+# revolutions, multiply the raising terms by 1.3.
+
+# Slow grievances
+cwp_rc_no_franchise = 0.20
+cwp_rc_narrow_franchise = 0.15
+cwp_rc_landlords = 0.15
+cwp_rc_weak_government = 0.20
+
+# Shocks
+cwp_rc_lost_war = 0.25
+cwp_rc_bankrupt = 0.20
+cwp_rc_famine = 0.20
+cwp_rc_patron_left = 0.25
+
+# What holds a government up
+cwp_rc_elected = -0.30
+cwp_rc_oil_rents = -0.20
+cwp_rc_loyal_army = -0.10
+cwp_rc_guarantee = -0.10
+
+# Thresholds
+cwp_rc_low_legitimacy = 40
+cwp_rc_default_population = 1000000
+cwp_rc_revolt_support = 0.10
+
+# Country scope: oil-rig levels that make a rentier state, 3 per million people and never fewer than 3. In a 1970 save
+# Libya has 12 per million, Iran 0.3, Iraq 0.1 and Egypt 0.06.
+cwp_rc_oil_rentier_levels = {
+	value = total_population
+	divide = 1000000
+	multiply = 3
+	min = 3
+}
+
+# Country scope: the protection an elected executive gives, full at legitimacy 50 and gone at 30.
+cwp_rc_elected_protection = {
+	value = government_legitimacy
+	subtract = 30
+	divide = 20
+	min = 0
+	max = 1
+	multiply = cwp_rc_elected
+}
+
+# Country scope (a political movement's owner), added to the movement's activism. Each line shows in the activism tooltip.
+cwp_rc_grievances = {
+	value = 0
+	if = {
+		limit = { cwp_rc_grievances_apply = yes }
+
+		if = {
+			limit = { country_has_voting_franchise = no }
+			add = { value = cwp_rc_no_franchise desc = "CWP_RC_NO_FRANCHISE" }
+		}
+		else_if = {
+			limit = {
+				cwp_coup_executive_monarchy = yes
+				cwp_rc_elected_executive = no
+			}
+			add = { value = cwp_rc_narrow_franchise desc = "CWP_RC_NARROW_FRANCHISE" }
+		}
+		if = {
+			limit = { cwp_rc_landlord_agriculture = yes }
+			add = { value = cwp_rc_landlords desc = "CWP_RC_LANDLORDS" }
+		}
+		if = {
+			limit = { government_legitimacy < cwp_rc_low_legitimacy }
+			add = { value = cwp_rc_weak_government desc = "CWP_RC_WEAK_GOVERNMENT" }
+		}
+
+		if = {
+			limit = { has_variable = cwp_rc_lost_war_var }
+			add = { value = cwp_rc_lost_war desc = "CWP_RC_LOST_WAR" }
+		}
+		if = {
+			limit = {
+				in_default = yes
+				total_population >= cwp_rc_default_population
+			}
+			add = { value = cwp_rc_bankrupt desc = "CWP_RC_BANKRUPT" }
+		}
+		if = {
+			limit = { has_famine = yes }
+			add = { value = cwp_rc_famine desc = "CWP_RC_FAMINE" }
+		}
+		if = {
+			limit = { has_variable = cwp_px_patron_left }
+			add = { value = cwp_rc_patron_left desc = "CWP_RC_PATRON_LEFT" }
+		}
+
+		if = {
+			limit = {
+				cwp_rc_elected_executive = yes
+				government_legitimacy > 30
+			}
+			add = { value = cwp_rc_elected_protection desc = "CWP_RC_ELECTED" }
+		}
+		if = {
+			limit = { has_variable = cwp_rc_rentier_var }
+			add = { value = cwp_rc_oil_rents desc = "CWP_RC_OIL_RENTS" }
+		}
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval >= 5 } }
+			add = { value = cwp_rc_loyal_army desc = "CWP_RC_LOYAL_ARMY" }
+		}
+		if = {
+			limit = { has_variable = cwp_rc_guaranteed_var }
+			add = { value = cwp_rc_guarantee desc = "CWP_RC_GUARANTEE" }
+		}
+	}
+}
+
+# Political movement scope: a movement crushed in a civil war stays quiet, fading over 20 years (vanilla's term).
+cwp_rc_defeated_movement = {
+	value = 0
+	if = {
+		limit = { this.days_since_movement_defeated <= very_long_modifier_time }
+		add = {
+			value = this.days_since_movement_defeated
+			subtract = very_long_modifier_time
+			divide = { value = very_long_modifier_time }
+			desc = "movement_suppressed_after_civil_war"
+		}
+	}
+}

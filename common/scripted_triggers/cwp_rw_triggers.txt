@@ -1,0 +1,66 @@
+﻿# Cold War Project: regional wars over claims. Design and tuning: docs/agents/areas/proxy-wars.md. No tag or date.
+
+# Country scope: its neighbours can see that it is weak.
+cwp_rw_is_weakened = {
+	OR = {
+		has_variable = cwp_rc_lost_war_var
+		has_variable = cwp_px_patron_left
+		AND = {
+			in_default = yes
+			total_population >= cwp_rc_default_population
+		}
+		cwp_proxy_in_civil_war = yes
+	}
+}
+
+# Country scope: officers rule without much support and look for a quarrel abroad.
+cwp_rw_wants_diversion = {
+	cwp_coup_army_rules = yes
+	government_legitimacy < cwp_rc_low_legitimacy
+}
+
+# Root = the claimant, $TARGET$ = the holder: a window of opportunity. The holder keeps a state we claim, and it is weakened
+# or we want a diversion. Never against a superpower, the inner ring of either camp or a subject.
+cwp_rw_window = {
+	is_subject = no
+	number_of_claims > 0
+	$TARGET$ = {
+		NOT = { this = root }
+		is_subject = no
+		cwp_cw_is_west_leader = no
+		cwp_cw_is_east_leader = no
+		NOT = { has_variable = cwp_cw_core }
+		OR = {
+			cwp_rw_is_weakened = yes
+			root = { cwp_rw_wants_diversion = yes }
+		}
+		any_scope_state = { root = { has_claim = prev } }
+	}
+}
+
+# Root = the claimant, $TARGET$ = the holder: something holds both back. A shared camp, or nuclear weapons on both sides.
+cwp_rw_is_restrained = {
+	OR = {
+		cwp_ai_same_cold_war_camp = { TARGET = $TARGET$ }
+		AND = {
+			cwp_is_nuclear_power = yes
+			$TARGET$ = { cwp_is_nuclear_power = yes }
+		}
+	}
+}
+
+# Root = the claimant, $TARGET$ = the holder: a quarrel can be opened now.
+cwp_rw_can_open_quarrel = {
+	cwp_rw_window = { TARGET = $TARGET$ }
+	is_at_war = no
+	NOT = { any_diplomatic_play = { any_scope_play_involved = { this = root } } }
+	aggressive_diplomatic_plays_permitted = yes
+	NOT = { has_truce_with = $TARGET$ }
+	NOT = { is_in_same_power_bloc = $TARGET$ }
+	NOT = { cwp_ai_has_pact_with = { ALLY = $TARGET$ } }
+	"relations($TARGET$)" < relations_threshold:cordial
+	army_power_projection >= {
+		value = $TARGET$.army_power_projection
+		multiply = 0.5
+	}
+}

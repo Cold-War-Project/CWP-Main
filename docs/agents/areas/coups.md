@@ -58,6 +58,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Discredit | radicals 15% of the population or more | +1 |
 | Other | the left in power (does not open Channel 2; not in a long-established democracy) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
+| Other | the patron left within 3 years (`cwp_px_patron_left`, [proxy-wars.md](proxy-wars.md)) | +1 |
 | Sponsor | a foreign sponsor (`coup_sponsor`) | +2 |
 | Other | the coup trap (10 years) or the start `cwp_coup_tradition` (once if both) / postponed elections | +1 each |
 | Other | a communist insurgency, else any other revolt or secession brewing (a civil war already fought puts the country at war, which shuts the gate; the term then only feeds plots already running) | +1 |

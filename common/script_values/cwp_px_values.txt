@@ -1,0 +1,90 @@
+﻿# Cold War Project: patrons of civil wars (docs/agents/areas/proxy-wars.md).
+
+cwp_px_review_months = 36 # the question returns after three years
+
+# Patron scope: what all its commitments cost a week. A government costs 5% of revenue, an insurgency 2%.
+cwp_px_total_cost = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_px_n_governments }
+		add = {
+			value = cwp_cost_m
+			multiply = var:cwp_px_n_governments
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_px_n_insurgencies }
+		add = {
+			value = cwp_cost_s
+			multiply = var:cwp_px_n_insurgencies
+		}
+	}
+}
+
+# Root = the country whose war support changes, scope:war = the war. Added to war_support_from_journal_entries
+# (zz_vanilla_script_values.txt). Only in the civil war itself: +1 for each camp on our side, -1 for each on the other, so
+# help to both sides cancels out and the war goes on.
+cwp_px_war_support = {
+	value = 0
+	# The government, against its own rebels.
+	if = {
+		limit = {
+			scope:war = {
+				any_war_participant = {
+					OR = {
+						is_revolutionary = yes
+						is_secessionist = yes
+					}
+					civil_war_origin_country ?= root
+					has_war_with = root
+				}
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_proxy_gov_aid_west }
+			add = { value = 1 desc = "CWP_PX_WAR_SUPPORT_OURS" }
+		}
+		if = {
+			limit = { has_variable = cwp_proxy_gov_aid_east }
+			add = { value = 1 desc = "CWP_PX_WAR_SUPPORT_OURS" }
+		}
+		if = {
+			limit = { has_variable = cwp_proxy_rebel_aid_west }
+			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
+		}
+		if = {
+			limit = { has_variable = cwp_proxy_rebel_aid_east }
+			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
+		}
+	}
+	# The rebels, against the government they broke away from.
+	else_if = {
+		limit = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			civil_war_origin_country ?= {
+				has_war_with = root
+				save_temporary_scope_as = cwp_px_origin
+			}
+			scope:war = { is_war_participant = scope:cwp_px_origin }
+		}
+		if = {
+			limit = { civil_war_origin_country ?= { has_variable = cwp_proxy_rebel_aid_west } }
+			add = { value = 1 desc = "CWP_PX_WAR_SUPPORT_OURS" }
+		}
+		if = {
+			limit = { civil_war_origin_country ?= { has_variable = cwp_proxy_rebel_aid_east } }
+			add = { value = 1 desc = "CWP_PX_WAR_SUPPORT_OURS" }
+		}
+		if = {
+			limit = { civil_war_origin_country ?= { has_variable = cwp_proxy_gov_aid_west } }
+			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
+		}
+		if = {
+			limit = { civil_war_origin_country ?= { has_variable = cwp_proxy_gov_aid_east } }
+			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
+		}
+	}
+}

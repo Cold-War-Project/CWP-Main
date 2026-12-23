@@ -1,0 +1,95 @@
+﻿# Cold War Project: patrons of civil wars (docs/agents/areas/proxy-wars.md). Chained into the code on_actions, so no shared
+# file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_px_war_pulse cwp_px_patron_pulse }
+}
+
+on_country_withdrawn_from_treaty = {
+	on_actions = { cwp_px_pact_ended }
+}
+
+on_country_broke_treaty = {
+	on_actions = { cwp_px_pact_ended }
+}
+
+# Root = a rebel country at war with the government it broke away from.
+cwp_px_war_pulse = {
+	trigger = {
+		cwp_px_war_counts = yes
+	}
+	effect = {
+		cwp_px_war_monthly = yes
+	}
+}
+
+# Root = a power with commitments.
+cwp_px_patron_pulse = {
+	trigger = {
+		has_variable = cwp_px_commitments
+		var:cwp_px_commitments > 0
+	}
+	effect = {
+		cwp_px_patron_monthly = yes
+	}
+}
+
+# Root = treaty. A superpower that ends a defense pact or military assistance leaves its client exposed, in peace as in war.
+cwp_px_pact_ended = {
+	trigger = {
+		NOT = { scope:partial_withdrawal = yes } # the treaty stays in force
+		scope:withdrawing_country = {
+			OR = {
+				cwp_cw_is_west_leader = yes
+				cwp_cw_is_east_leader = yes
+			}
+		}
+		scope:non_withdrawing_country = {
+			is_subject = no
+			country_rank < rank_value:great_power
+		}
+		any_scope_article = {
+			OR = {
+				has_type = alliance
+				has_type = defensive_pact
+				has_type = military_assistance
+			}
+		}
+	}
+	effect = {
+		scope:withdrawing_country = { save_scope_as = cwp_px_patron }
+		scope:non_withdrawing_country = {
+			set_variable = { name = cwp_px_patron_left value = scope:cwp_px_patron years = 3 }
+			save_scope_as = cwp_px_client
+			post_notification = cwp_px_patron_quits
+		}
+	}
+}
+
+# A new government does not answer for the patron the old one lost.
+on_civil_war_won = {
+	on_actions = { cwp_px_forget_old_patron cwp_px_civil_war_won }
+}
+
+# Root = the side that won a civil war.
+cwp_px_forget_old_patron = {
+	trigger = {
+		has_variable = cwp_px_patron_left
+	}
+	effect = {
+		remove_variable = cwp_px_patron_left
+	}
+}
+
+# Root = the side that won a civil war.
+cwp_px_civil_war_won = {
+	trigger = {
+		OR = {
+			has_variable = cwp_px_side_rebel
+			has_variable = cwp_px_side_gov
+		}
+	}
+	effect = {
+		cwp_px_war_decided = yes
+	}
+}
