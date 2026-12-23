@@ -1163,6 +1163,8 @@ def main():
         "cwp_office_slab_01": (kit.model("office_slab"), 1.4, {}),
         "cwp_office_government_01": (kit.model("office_government"), 1.2, {}),
         "cwp_office_campus_01": (kit.model("office_campus"), 1.4, {}),
+        "cwp_town_block_01": (kit.model("town_block_01"), 0.8, {}),
+        "cwp_town_block_02": (kit.model("town_block_02"), 0.8, {}),
     }
     usual = kit.BUILDING
     for name, (build, world, more) in models.items():
