@@ -1,0 +1,297 @@
+﻿# Cold War Project: great dams (je_cwp_great_dam). See docs/agents/areas/great-dams.md.
+# Pattern: build it (je-design-patterns.md, 5). The twist: the foreign money comes with a camp, and can leave.
+# There is no bar: the entry ends when the dam stands, is given up, or the site is lost.
+
+je_cwp_great_dam = {
+	icon = "gfx/interface/icons/building_icons/power_plant.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_dam_done }
+		cwp_dam_developing = yes
+		any_scope_state = { cwp_dam_site_open = yes }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_dam_can_open_tt
+			cwp_dam_can_open = yes
+		}
+	}
+
+	immediate = {
+		ordered_scope_state = {
+			limit = { cwp_dam_site_open = yes }
+			order_by = state_population
+			save_scope_as = cwp_dam_site
+		}
+		set_variable = { name = cwp_dam_state value = scope:cwp_dam_site }
+		trigger_event = { id = cwp_dam.1 popup = yes }
+	}
+
+	scripted_button = cwp_dam_rush_button
+
+	on_monthly_pulse = {
+		effect = {
+			# The chosen site is no longer ours, or another owner dammed its region: pick another.
+			if = {
+				limit = {
+					OR = {
+						NOT = { var:cwp_dam_state ?= { owner = root } }
+						var:cwp_dam_state ?= {
+							cwp_dam_region_taken = yes
+							NOT = { cwp_dam_finished_here = yes }
+						}
+					}
+					any_scope_state = { cwp_dam_site_open = yes }
+				}
+				var:cwp_dam_state ?= {
+					if = {
+						limit = { has_modifier = cwp_dam_patron_engineers }
+						remove_modifier = cwp_dam_patron_engineers
+					}
+				}
+				ordered_scope_state = {
+					limit = { cwp_dam_site_open = yes }
+					order_by = state_population
+					save_scope_as = cwp_dam_new_site
+				}
+				set_variable = { name = cwp_dam_state value = scope:cwp_dam_new_site }
+				# The new site has its own downstream neighbours.
+				remove_variable = cwp_dam_warned
+			}
+			# The dam may be started in another of our site states.
+			if = {
+				limit = { any_scope_state = { cwp_dam_building_here = yes } }
+				random_scope_state = {
+					limit = { cwp_dam_building_here = yes }
+					save_scope_as = cwp_dam_started
+				}
+				set_variable = { name = cwp_dam_state value = scope:cwp_dam_started }
+				# While a request is open the question stays open, so the answer still counts.
+				if = {
+					limit = { NOT = { has_variable = cwp_dam_asking } }
+					set_variable = cwp_dam_ordered
+				}
+				cwp_dam_warn_downstream = yes
+			}
+			# The order was cancelled: no dam is queued, being built or standing (a queued building
+			# already exists with no levels). The aid and levy end, the backer will not pay again and the
+			# question is open again. A second failed order closes the entry.
+			if = {
+				limit = {
+					has_variable = cwp_dam_ordered
+					NOT = { has_variable = cwp_dam_grace }
+					NOT = { has_variable = cwp_dam_abandoned }
+					NOT = {
+						any_scope_state = {
+							any_scope_building = { is_building_type = building_cwp_great_dam }
+						}
+					}
+				}
+				remove_variable = cwp_dam_ordered
+				if = {
+					limit = { has_variable = cwp_dam_patron }
+					if = {
+						limit = { has_variable = cwp_dam_backer_east }
+						set_variable = cwp_dam_refused_east
+					}
+					else = { set_variable = cwp_dam_refused_west }
+				}
+				cwp_dam_end_aid = yes
+				cwp_dam_end_levy = yes
+				cwp_dam_clear_rush = yes
+				if = {
+					limit = { has_variable = cwp_dam_failed_order }
+					set_variable = cwp_dam_given_up
+				}
+				else = { set_variable = cwp_dam_failed_order }
+			}
+			# No order and no open request (also after an unanswered one): ask.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_dam_ordered }
+					NOT = { has_variable = cwp_dam_asking }
+					NOT = { has_variable = cwp_dam_given_up }
+				}
+				trigger_event = { id = cwp_dam.1 popup = yes }
+			}
+			if = {
+				# Once the grant has run out the backer has nothing left to withdraw.
+				limit = {
+					has_variable = cwp_dam_patron
+					has_modifier = cwp_dam_grant
+				}
+				if = {
+					limit = {
+						OR = {
+							NOT = { exists = var:cwp_dam_patron }
+							var:cwp_dam_patron ?= { has_war_with = root }
+						}
+					}
+					cwp_dam_withdraw = yes
+				}
+				else_if = {
+					limit = { NOT = { has_variable = cwp_dam_pause } }
+					var:cwp_dam_patron = { save_scope_as = cwp_dam_backer }
+					if = {
+						limit = {
+							OR = {
+								"relations(scope:cwp_dam_backer)" < relations_threshold:poor
+								AND = { has_variable = cwp_dam_backer_west has_variable = cwp_cw_east }
+								AND = { has_variable = cwp_dam_backer_east has_variable = cwp_cw_west }
+							}
+						}
+						set_variable = { name = cwp_dam_pause years = 2 }
+						save_scope_as = cwp_dam_asker
+						scope:cwp_dam_backer = { trigger_event = { id = cwp_dam.3 popup = yes } }
+					}
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_great_dam_status_asking
+				trigger = { has_variable = cwp_dam_asking }
+			}
+			triggered_desc = {
+				desc = je_cwp_great_dam_status_backed
+				trigger = {
+					has_variable = cwp_dam_patron
+					exists = var:cwp_dam_patron
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_great_dam_status_alone
+				trigger = { has_variable = cwp_dam_ordered }
+			}
+			desc = je_cwp_great_dam_status_undecided
+		}
+	}
+
+	timeout = 7300
+
+	outcome = {
+		header = je_cwp_great_dam_built_header
+		effect_header = je_cwp_great_dam_built_effect_header
+		conclusion_desc = je_cwp_great_dam_built_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dam_finished_tt
+				any_scope_state = {
+					cwp_dam_site_state = yes
+					cwp_dam_finished_here = yes
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_dam_built_result_tt
+			hidden_effect = {
+				save_scope_as = cwp_dam_asker
+				if = {
+					limit = { has_variable = cwp_dam_patron }
+					var:cwp_dam_patron ?= { save_scope_as = cwp_dam_backer }
+					if = {
+						limit = { has_variable = cwp_dam_backer_east }
+						cwp_record_ending = { JE = great_dam END = east }
+					}
+					else = { cwp_record_ending = { JE = great_dam END = west } }
+					if = {
+						limit = { exists = var:cwp_dam_patron }
+						set_owes_obligation_to = {
+							country = var:cwp_dam_patron
+							setting = yes
+						}
+					}
+				}
+				else = { cwp_record_ending = { JE = great_dam END = own } }
+				trigger_event = { id = cwp_dam.8 popup = yes }
+				cwp_dam_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_great_dam_abandoned_header
+		effect_header = je_cwp_great_dam_abandoned_effect_header
+		conclusion_desc = je_cwp_great_dam_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dam_abandoned_tt
+				has_variable = cwp_dam_abandoned
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_dam_abandoned_result_tt
+			hidden_effect = {
+				cwp_record_ending = { JE = great_dam END = abandoned }
+				cwp_dam_clear_rush = yes
+				cwp_dam_cleanup = yes
+				add_modifier = { name = cwp_dam_levy_burden years = 2 }
+			}
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = cwp_dam_timeout_result_tt
+			hidden_effect = {
+				cwp_record_ending = { JE = great_dam END = abandoned }
+				cwp_dam_cleanup = yes
+			}
+		}
+	}
+
+	# Silent close: no site left, we are no longer independent, or two orders failed.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				has_variable = cwp_dam_given_up
+				NOT = { any_scope_state = { cwp_dam_site_state = yes } }
+			}
+		}
+		effect = {
+			# Given up after failed orders: closed for good, or it would open again at once.
+			if = {
+				limit = { has_variable = cwp_dam_given_up }
+				cwp_record_ending = { JE = great_dam END = abandoned }
+				cwp_dam_cleanup = yes
+			}
+			else = {
+				cwp_record_ending = { JE = great_dam END = lost }
+				cwp_dam_end_aid = yes
+				cwp_dam_end_levy = yes
+				remove_variable = cwp_dam_state
+				remove_variable = cwp_dam_aid
+				remove_variable = cwp_dam_rushed
+				remove_variable = cwp_dam_refused_west
+				remove_variable = cwp_dam_refused_east
+				remove_variable = cwp_dam_pause
+				remove_variable = cwp_dam_abandoned
+				remove_variable = cwp_dam_ordered
+				remove_variable = cwp_dam_asking
+				remove_variable = cwp_dam_warned
+				remove_variable = cwp_dam_grace
+				remove_variable = cwp_dam_failed_order
+			}
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	weight = 20
+}
