@@ -1,0 +1,352 @@
+﻿# Cold War Project: votes and packages in the European Communities, inside je_cwp_eur_communities.
+# Doc: docs/agents/areas/communities-votes.md. Events: cwp_ecv (events/cwp_europe/cwp_ecv_events.txt).
+# The vote itself runs on the organization template (cwp_intl_org_effects.txt) as proposal ec_package.
+#
+# State:
+#   global var  cwp_eur_ec_rule          flag:unanimity / flag:majority
+#   global var  cwp_ecv_package          the package before the Council, or the last one: flag:farm / region / market / majority
+#   global var  cwp_ecv_farm, cwp_ecv_region, cwp_ecv_market   adopted policies
+#   global var  cwp_ecv_passed           number of adopted policies
+#   global var  cwp_ecv_chair_due        a new chair may propose, once no accession is before the members
+#   global var  cwp_ecv_pending          timed; the chair is deciding what to propose (cwp_ecv.1)
+#   global var  cwp_io_ec_package_cooldown   timed; the Council has decided on a package (3 years adopted, 600 days not)
+#   global var  cwp_ecv_sum_pop, _sum_farms, _sum_gdp, cwp_ecv_rank, cwp_ecv_votes_total   see cwp_ecv_sort_members
+#   country var cwp_ecv_votes_var        votes in the Council: 4, 2 or 1
+#   country var cwp_ecv_low_farm, cwp_ecv_poor, cwp_ecv_rich   who pays and who receives
+
+# No scope, from the journal entry's immediate.
+cwp_ecv_setup = {
+	set_global_variable = { name = cwp_eur_ec_rule value = flag:unanimity }
+	set_global_variable = { name = cwp_ecv_passed value = 0 }
+}
+
+# No scope: votes and budget position of every member. Yearly, and before a chair proposes.
+cwp_ecv_sort_members = {
+	every_country = {
+		limit = { has_variable = cwp_ecv_votes_var }
+		remove_variable = cwp_ecv_votes_var
+		if = {
+			limit = { has_variable = cwp_ecv_low_farm }
+			remove_variable = cwp_ecv_low_farm
+		}
+		if = {
+			limit = { has_variable = cwp_ecv_poor }
+			remove_variable = cwp_ecv_poor
+		}
+		if = {
+			limit = { has_variable = cwp_ecv_rich }
+			remove_variable = cwp_ecv_rich
+		}
+	}
+	set_global_variable = { name = cwp_ecv_sum_pop value = 0 }
+	set_global_variable = { name = cwp_ecv_sum_farms value = 0 }
+	set_global_variable = { name = cwp_ecv_sum_gdp value = 0 }
+	set_global_variable = { name = cwp_ecv_rank value = 0 }
+	set_global_variable = { name = cwp_ecv_votes_total value = 0 }
+	cwp_io_count_members = { ORG = ec }
+	every_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		change_global_variable = { name = cwp_ecv_sum_pop add = { value = total_population } }
+		change_global_variable = { name = cwp_ecv_sum_farms add = { value = cwp_ecv_farm_levels } }
+		change_global_variable = { name = cwp_ecv_sum_gdp add = { value = gdp } }
+	}
+	every_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		set_variable = { name = cwp_ecv_votes_var value = 1 }
+		if = {
+			limit = {
+				total_population >= {
+					value = global_var:cwp_ecv_sum_pop
+					multiply = 0.15
+				}
+			}
+			set_variable = { name = cwp_ecv_votes_var value = 4 }
+		}
+		else_if = {
+			limit = {
+				total_population >= {
+					value = global_var:cwp_ecv_sum_pop
+					multiply = 0.04
+				}
+			}
+			set_variable = { name = cwp_ecv_votes_var value = 2 }
+		}
+		change_global_variable = { name = cwp_ecv_votes_total add = var:cwp_ecv_votes_var }
+		if = {
+			limit = { cwp_ecv_farms_per_million < cwp_ecv_farm_line }
+			set_variable = cwp_ecv_low_farm
+		}
+		if = {
+			limit = { country_gdp_per_capita < cwp_ecv_poor_line }
+			set_variable = cwp_ecv_poor
+		}
+	}
+	# The richest third, by GDP per head. A member that draws on the fund does not pay into it.
+	ordered_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		order_by = country_gdp_per_capita
+		min = 0
+		max = 60
+		check_range_bounds = no
+		change_global_variable = { name = cwp_ecv_rank add = 3 }
+		if = {
+			limit = {
+				global_var:cwp_ecv_rank <= global_var:cwp_io_ec_members
+				NOT = { has_variable = cwp_ecv_poor }
+			}
+			set_variable = cwp_ecv_rich
+		}
+	}
+}
+
+# No scope, yearly, right after the chair has changed.
+cwp_ecv_yearly = {
+	if = {
+		limit = { global_var:cwp_eur_ec_stage >= 2 }
+		cwp_ecv_sort_members = yes
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_io_ec_package_open }
+				NOT = { has_global_variable = cwp_io_ec_package_cooldown }
+				cwp_ecv_has_package_left = yes
+			}
+			set_global_variable = cwp_ecv_chair_due
+		}
+	}
+}
+
+# No scope, monthly.
+cwp_ecv_monthly = {
+	cwp_ecv_apply_benefits = yes
+	if = {
+		limit = { has_global_variable = cwp_io_ec_package_open }
+		cwp_ecv_vote_month = yes
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_ecv_chair_due
+			NOT = { has_global_variable = cwp_io_ec_admission_open }
+		}
+		remove_global_variable = cwp_ecv_chair_due
+		global_var:cwp_io_ec_president ?= {
+			if = {
+				limit = { has_variable = cwp_io_member_ec }
+				cwp_ecv_sort_members = yes
+				set_global_variable = { name = cwp_ecv_pending days = 120 }
+				trigger_event = { id = cwp_ecv.1 popup = yes }
+			}
+		}
+	}
+}
+
+# No scope: end the adopted policies' modifiers for everyone who still has them.
+cwp_ecv_stop_benefits = {
+	every_country = {
+		limit = { has_modifier = cwp_ecv_farm_prices }
+		remove_modifier = cwp_ecv_farm_prices
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ecv_regional_fund }
+		remove_modifier = cwp_ecv_regional_fund
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ecv_internal_market }
+		remove_modifier = cwp_ecv_internal_market
+	}
+	every_country = {
+		limit = { has_modifier = cwp_ecv_contribution }
+		remove_modifier = cwp_ecv_contribution
+	}
+}
+
+# No scope: the adopted policies, renewed for the members (45 days, like cwp_eur_ec_apply_benefits).
+cwp_ecv_apply_benefits = {
+	cwp_ecv_stop_benefits = yes
+	every_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		if = {
+			limit = { has_global_variable = cwp_ecv_farm }
+			add_modifier = { name = cwp_ecv_farm_prices days = 45 }
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_ecv_region
+				has_variable = cwp_ecv_poor
+			}
+			add_modifier = { name = cwp_ecv_regional_fund days = 45 }
+		}
+		if = {
+			limit = { has_global_variable = cwp_ecv_market }
+			add_modifier = { name = cwp_ecv_internal_market days = 45 }
+		}
+		if = {
+			limit = { cwp_ecv_contribution_amount > 0 }
+			add_modifier = {
+				name = cwp_ecv_contribution
+				days = 45
+				multiplier = cwp_ecv_contribution_amount
+			}
+		}
+	}
+}
+
+# Chair scope (cwp_ecv.1): put a package to the other members. PKG = farm / region / market / majority.
+cwp_ecv_table = {
+	if = {
+		limit = { has_global_variable = cwp_ecv_pending }
+		remove_global_variable = cwp_ecv_pending
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_io_ec_admission_open }
+			NOT = { has_global_variable = cwp_io_ec_package_open }
+		}
+		set_global_variable = { name = cwp_ecv_package value = flag:$PKG$ }
+		cwp_io_open_proposal = { PROP = ec_package }
+		cwp_ecv_set_threshold = yes
+		cwp_io_cast_vote = { PROP = ec_package VOTE = yes }
+		save_scope_as = cwp_ecv_chair
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_ec
+				NOT = { this = scope:cwp_ecv_chair }
+			}
+			trigger_event = { id = cwp_ecv.2 popup = yes }
+		}
+	}
+}
+
+# No scope: the share of votes the package before the Council needs. The way of voting itself is always changed by
+# unanimity.
+cwp_ecv_set_threshold = {
+	if = {
+		limit = {
+			global_var:cwp_eur_ec_rule ?= flag:majority
+			NOT = { global_var:cwp_ecv_package ?= flag:majority }
+		}
+		set_global_variable = { name = cwp_io_ec_threshold value = 71 }
+	}
+	else = {
+		set_global_variable = { name = cwp_io_ec_threshold value = 100 }
+	}
+}
+
+# No scope, monthly while a package is before the Council. A member that has not answered by the third month agrees.
+cwp_ecv_vote_month = {
+	if = {
+		limit = { global_var:cwp_io_ec_package_months >= 2 }
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_ec
+				NOT = { has_variable = cwp_io_vote_ec_package }
+			}
+			cwp_io_cast_vote = { PROP = ec_package VOTE = yes }
+		}
+	}
+	cwp_io_advance_proposal = { ORG = ec PROP = ec_package VETO = cwp_io_no_veto_check MONTHS = 3 COOLDOWN = 600 }
+	if = {
+		limit = { cwp_io_proposal_passed = { PROP = ec_package } }
+		cwp_ecv_adopt = yes
+		cwp_io_close_proposal = { PROP = ec_package }
+		set_global_variable = { name = cwp_io_ec_package_cooldown years = 3 }
+		cwp_ecv_after_vote = yes
+		cwp_ecv_notify = { MSG = cwp_ecv_adopted }
+	}
+	else_if = {
+		limit = { global_var:cwp_io_ec_package_result ?= flag:failed }
+		cwp_ecv_after_vote = yes
+		cwp_ecv_notify = { MSG = cwp_ecv_rejected }
+	}
+}
+
+# No scope: accessions are unanimous again.
+cwp_ecv_after_vote = {
+	set_global_variable = { name = cwp_io_ec_threshold value = 100 }
+}
+
+# No scope: the package before the Council enters into force.
+cwp_ecv_adopt = {
+	if = {
+		limit = { global_var:cwp_ecv_package ?= flag:majority }
+		set_global_variable = { name = cwp_eur_ec_rule value = flag:majority }
+	}
+	else = {
+		change_global_variable = { name = cwp_ecv_passed add = 1 }
+		if = {
+			limit = { global_var:cwp_ecv_package ?= flag:farm }
+			set_global_variable = cwp_ecv_farm
+		}
+		else_if = {
+			limit = { global_var:cwp_ecv_package ?= flag:region }
+			set_global_variable = cwp_ecv_region
+		}
+		else = {
+			set_global_variable = cwp_ecv_market
+		}
+		cwp_ecv_apply_benefits = yes
+	}
+}
+
+# No scope: a toast to every player whose country is a member.
+cwp_ecv_notify = {
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_io_member_ec
+		}
+		post_notification = $MSG$
+	}
+}
+
+# Country scope, for tooltips: what each package does and what it costs the country reading it.
+cwp_ecv_show_farm = {
+	custom_tooltip = cwp_ecv_farm_tt
+	if = {
+		limit = { has_variable = cwp_ecv_low_farm }
+		custom_tooltip = cwp_ecv_we_pay_tt
+	}
+	else = {
+		custom_tooltip = cwp_ecv_we_do_not_pay_tt
+	}
+}
+
+cwp_ecv_show_region = {
+	custom_tooltip = cwp_ecv_region_tt
+	if = {
+		limit = { has_variable = cwp_ecv_poor }
+		custom_tooltip = cwp_ecv_we_receive_tt
+	}
+	else_if = {
+		limit = { has_variable = cwp_ecv_rich }
+		custom_tooltip = cwp_ecv_we_pay_tt
+	}
+	else = {
+		custom_tooltip = cwp_ecv_we_neither_tt
+	}
+}
+
+cwp_ecv_show_market = {
+	custom_tooltip = cwp_ecv_market_tt
+}
+
+cwp_ecv_show_majority = {
+	custom_tooltip = cwp_ecv_majority_tt
+}
+
+cwp_ecv_show_package = {
+	if = {
+		limit = { global_var:cwp_ecv_package ?= flag:farm }
+		cwp_ecv_show_farm = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_ecv_package ?= flag:region }
+		cwp_ecv_show_region = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_ecv_package ?= flag:market }
+		cwp_ecv_show_market = yes
+	}
+	else = {
+		cwp_ecv_show_majority = yes
+	}
+}

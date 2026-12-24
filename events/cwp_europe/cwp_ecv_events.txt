@@ -1,0 +1,267 @@
+﻿namespace = cwp_ecv
+
+# Cold War Project: votes and packages in the European Communities (docs/agents/areas/communities-votes.md).
+# Effects: common/scripted_effects/cwp_ecv_effects.txt.
+
+# The country that has just taken the chair: what does its presidency propose? (cwp_ecv_monthly)
+cwp_ecv.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_ecv.1.t
+	desc = cwp_ecv.1.d
+	flavor = cwp_ecv.1.f
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_io_member_ec
+		has_global_variable = cwp_ecv_pending
+	}
+
+	# Common farm prices.
+	option = {
+		name = cwp_ecv.1.a
+		trigger = { NOT = { has_global_variable = cwp_ecv_farm } }
+		cwp_ecv_show_farm = yes
+		hidden_effect = { cwp_ecv_table = { PKG = farm } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { NOT = { has_variable = cwp_ecv_low_farm } }
+				add = 20
+			}
+			modifier = {
+				trigger = { ig:ig_rural_folk ?= { is_in_government = yes } }
+				add = 30
+			}
+		}
+	}
+
+	# A regional fund.
+	option = {
+		name = cwp_ecv.1.b
+		trigger = { NOT = { has_global_variable = cwp_ecv_region } }
+		cwp_ecv_show_region = yes
+		hidden_effect = { cwp_ecv_table = { PKG = region } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_variable = cwp_ecv_poor }
+				add = 50
+			}
+			modifier = {
+				trigger = { has_variable = cwp_ecv_rich }
+				add = -10
+			}
+		}
+	}
+
+	# An open internal market.
+	option = {
+		name = cwp_ecv.1.c
+		trigger = { NOT = { has_global_variable = cwp_ecv_market } }
+		cwp_ecv_show_market = yes
+		hidden_effect = { cwp_ecv_table = { PKG = market } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 40
+			}
+		}
+	}
+
+	# Majority voting.
+	option = {
+		name = cwp_ecv.1.e
+		trigger = { cwp_ecv_majority_can_be_tabled = yes }
+		cwp_ecv_show_majority = yes
+		custom_tooltip = cwp_ecv_majority_needs_all_tt
+		hidden_effect = { cwp_ecv_table = { PKG = majority } }
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_ecv_guards_sovereignty = yes }
+				add = -55
+			}
+		}
+	}
+
+	# Nothing: the next chair may propose.
+	option = {
+		name = cwp_ecv.1.g
+		default_option = yes
+		custom_tooltip = cwp_ecv.1.g.tt
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_ecv_pending }
+				remove_global_variable = cwp_ecv_pending
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Every other member: vote on the package (cwp_ecv_table).
+cwp_ecv.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "asia_politician_parliament_motion"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_ecv.2.t
+	desc = cwp_ecv.2.d
+	flavor = cwp_ecv.2.f
+
+	duration = 3
+
+	trigger = {
+		cwp_io_can_vote = { ORG = ec PROP = ec_package }
+	}
+
+	cancellation_trigger = {
+		NOT = { has_global_variable = cwp_io_ec_package_open }
+	}
+
+	immediate = {
+		global_var:cwp_io_ec_president ?= { save_scope_as = cwp_ecv_chair }
+	}
+
+	# Vote yes.
+	option = {
+		name = cwp_ecv.2.a
+		default_option = yes
+		cwp_io_cast_vote = { PROP = ec_package VOTE = yes }
+		cwp_ecv_show_package = yes
+		if = {
+			limit = { exists = scope:cwp_ecv_chair }
+			change_relations = { country = scope:cwp_ecv_chair value = 10 }
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	# Vote yes for a price.
+	option = {
+		name = cwp_ecv.2.b
+		trigger = { exists = scope:cwp_ecv_chair }
+		cwp_io_cast_vote = { PROP = ec_package VOTE = yes }
+		custom_tooltip = cwp_ecv.2.b.tt
+		if = {
+			limit = { has_modifier = cwp_ecv_price_gained }
+			remove_modifier = cwp_ecv_price_gained
+		}
+		add_modifier = { name = cwp_ecv_price_gained months = 12 }
+		scope:cwp_ecv_chair ?= {
+			if = {
+				limit = { NOT = { has_modifier = cwp_ecv_price_paid } }
+				add_modifier = { name = cwp_ecv_price_paid months = 12 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_ecv_would_pay = yes }
+				add = 60
+			}
+		}
+	}
+
+	# Vote no.
+	option = {
+		name = cwp_ecv.2.c
+		cwp_io_cast_vote = { PROP = ec_package VOTE = no }
+		custom_tooltip = cwp_ecv.2.c.tt
+		if = {
+			limit = { exists = scope:cwp_ecv_chair }
+			change_relations = { country = scope:cwp_ecv_chair value = -10 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_ecv_would_pay = yes
+						cwp_ecv_government_dislikes = yes
+					}
+				}
+				add = 60
+			}
+		}
+	}
+}
+
+# Test shortcuts, fired only from the console. A West European democracy: "event cwp_ecv.90 FRA" founds the Communities
+# with up to five neighbors; a month later "event cwp_ecv.91 FRA" jumps to an old common market with two policies in
+# force; "event cwp_ecv.92 FRA" puts France in the chair, to propose now.
+cwp_ecv.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_io_add_member = { ORG = ec }
+		ordered_country = {
+			limit = {
+				NOT = { this = root }
+				cwp_eur_schuman_invitee = yes
+			}
+			order_by = total_population
+			min = 0
+			max = 5
+			check_range_bounds = no
+			cwp_io_add_member = { ORG = ec }
+		}
+		set_global_variable = cwp_eur_ec_founded
+	}
+}
+
+cwp_ecv.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_global_variable = cwp_eur_ec_stage }
+
+	immediate = {
+		set_global_variable = { name = cwp_eur_ec_stage value = 2 }
+		set_global_variable = { name = cwp_eur_ec_stage_months value = 100 }
+		set_global_variable = cwp_eur_eec_founded
+		set_global_variable = cwp_ecv_farm
+		set_global_variable = cwp_ecv_market
+		set_global_variable = { name = cwp_ecv_passed value = 2 }
+		cwp_ecv_sort_members = yes
+	}
+}
+
+cwp_ecv.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_io_member_ec
+		cwp_ecv_has_package_left = yes
+		NOT = { has_global_variable = cwp_io_ec_package_open }
+		NOT = { has_global_variable = cwp_io_ec_admission_open }
+	}
+
+	immediate = {
+		set_global_variable = { name = cwp_io_ec_president value = this }
+		cwp_ecv_sort_members = yes
+		set_global_variable = { name = cwp_ecv_pending days = 120 }
+		trigger_event = { id = cwp_ecv.1 popup = yes }
+	}
+}

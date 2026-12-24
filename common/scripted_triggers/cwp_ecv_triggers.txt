@@ -1,0 +1,74 @@
+﻿# Cold War Project: votes and packages in the European Communities (docs/agents/areas/communities-votes.md).
+
+# No scope: the Council may take up an application. A package and an accession are never open together, and a chair
+# that is about to propose goes first.
+cwp_ecv_council_free = {
+	NOT = { has_global_variable = cwp_io_ec_package_open }
+	NOT = { has_global_variable = cwp_ecv_chair_due }
+	NOT = { has_global_variable = cwp_ecv_pending }
+}
+
+# No scope: the common market has run for eight years and two policies are in force, so the way of voting itself can be
+# put to the members.
+cwp_ecv_majority_can_be_tabled = {
+	global_var:cwp_eur_ec_rule ?= flag:unanimity
+	global_var:cwp_ecv_passed >= 2
+	OR = {
+		global_var:cwp_eur_ec_stage >= 3
+		global_var:cwp_eur_ec_stage_months >= 96
+	}
+}
+
+# No scope: something is left for a chair to propose.
+cwp_ecv_has_package_left = {
+	OR = {
+		NOT = { has_global_variable = cwp_ecv_farm }
+		NOT = { has_global_variable = cwp_ecv_region }
+		NOT = { has_global_variable = cwp_ecv_market }
+		cwp_ecv_majority_can_be_tabled = yes
+	}
+}
+
+# Country scope: this member would pay for the package before the Council.
+cwp_ecv_would_pay = {
+	OR = {
+		AND = {
+			global_var:cwp_ecv_package ?= flag:farm
+			has_variable = cwp_ecv_low_farm
+		}
+		AND = {
+			global_var:cwp_ecv_package ?= flag:region
+			has_variable = cwp_ecv_rich
+		}
+	}
+}
+
+# Country scope (AI): a governing group, or the ruler, is against the package before the Council.
+cwp_ecv_government_dislikes = {
+	OR = {
+		AND = {
+			# Dear food for the factory towns.
+			global_var:cwp_ecv_package ?= flag:farm
+			has_law_or_variant = law_type:law_free_trade
+			ig:ig_industrialists ?= { is_in_government = yes }
+		}
+		AND = {
+			# Small shops and workshops against foreign competition.
+			global_var:cwp_ecv_package ?= flag:market
+			ig:ig_petty_bourgeoisie ?= { is_in_government = yes }
+		}
+		AND = {
+			global_var:cwp_ecv_package ?= flag:majority
+			cwp_ecv_guards_sovereignty = yes
+		}
+	}
+}
+
+# Country scope (AI): a Gaullist ruler, or a cabinet with a group that will not let others outvote the nation.
+cwp_ecv_guards_sovereignty = {
+	OR = {
+		ruler ?= { has_ideology = ideology:ideology_cwp_gaullist }
+		ig:ig_landowners ?= { is_in_government = yes }
+		ig:ig_armed_forces ?= { is_in_government = yes }
+	}
+}
