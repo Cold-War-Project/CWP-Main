@@ -30,10 +30,6 @@ cwp_emp_set.1 = {
 	option = {
 		name = cwp_emp_set.1.a
 		default_option = yes
-		add_modifier = {
-			name = cwp_afr_embargo_price
-			months = 12
-		}
 		custom_tooltip = {
 			text = cwp_emp_set.1.a.tt
 			scope:cwp_emp_set_state = {
@@ -44,7 +40,22 @@ cwp_emp_set.1 = {
 		if = {
 			limit = { cwp_emp_set_can_embargo = { TARGET = scope:cwp_emp_set_state } }
 			custom_tooltip = cwp_emp_set.1.a.embargo.tt
-			cwp_emp_set_embargo = { TARGET = scope:cwp_emp_set_state }
+			show_as_tooltip = {
+				add_modifier = {
+					name = cwp_afr_embargo_price
+					months = 12
+				}
+			}
+			hidden_effect = {
+				cwp_emp_set_embargo = { TARGET = scope:cwp_emp_set_state }
+				if = {
+					limit = { cwp_emp_set_embargoes = { TARGET = scope:cwp_emp_set_state } }
+					add_modifier = {
+						name = cwp_afr_embargo_price
+						months = 12
+					}
+				}
+			}
 		}
 		ai_chance = {
 			base = 40
@@ -226,7 +237,8 @@ cwp_emp_set.3 = {
 	}
 }
 
-# A neighbor has been in the Siege for 24 months and trades through us. To its settler-ruled neighbor, once in ten years.
+# An independent neighbor has been in the Siege for 24 months, is under embargo and trades through us. To its independent
+# settler-ruled neighbor, once in ten years.
 # scope:cwp_emp_set_regime is the besieged regime.
 cwp_emp_set.4 = {
 	type = country_event
@@ -241,8 +253,12 @@ cwp_emp_set.4 = {
 	icon = "gfx/interface/icons/event_icons/event_trade.dds"
 
 	trigger = {
+		is_subject = no
 		exists = scope:cwp_emp_set_regime
-		scope:cwp_emp_set_regime = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+		scope:cwp_emp_set_regime = {
+			is_subject = no
+			cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+		}
 	}
 
 	option = {
@@ -348,10 +364,13 @@ cwp_emp_set.5 = {
 				years = 5
 			}
 		}
-		custom_tooltip = {
-			text = cwp_emp_set.5.b.tt
-			set_variable = cwp_emp_set_no_guarantees
-			remove_variable = cwp_emp_land_guarantee
+		if = {
+			limit = { has_journal_entry = je_cwp_afr_minority_rule }
+			custom_tooltip = {
+				text = cwp_emp_set.5.b.tt
+				set_variable = cwp_emp_set_no_guarantees
+				remove_variable = cwp_emp_land_guarantee
+			}
 		}
 		ai_chance = {
 			base = 25
@@ -379,15 +398,18 @@ cwp_emp_set.6 = {
 	option = {
 		name = cwp_emp_set.6.a
 		default_option = yes
-		custom_tooltip = cwp_emp_set.6.a.tt
-		custom_tooltip = {
-			text = cwp_afr_mr_negotiations_button_je_tt
-			set_variable = cwp_afr_mr_released
-			if = {
-				limit = { NOT = { has_variable = cwp_stance_afr_negotiations } }
-				cwp_afr_negotiations_stance_start = yes
+		if = {
+			limit = { cwp_emp_set_fatigue_stands = yes }
+			custom_tooltip = {
+				text = cwp_emp_set.6.a.tt
+				set_variable = cwp_afr_mr_released
+				cwp_afr_lift_liberation_ban = yes
 			}
-			cwp_emp_set_enter_talks = yes
+			custom_tooltip = {
+				text = cwp_afr_mr_negotiations_button_je_tt
+				cwp_afr_negotiations_stance_start = yes
+				cwp_emp_set_enter_talks = yes
+			}
 		}
 		ai_chance = {
 			base = 45
@@ -400,16 +422,19 @@ cwp_emp_set.6 = {
 
 	option = {
 		name = cwp_emp_set.6.b
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 2
+		if = {
+			limit = { cwp_emp_set_fatigue_stands = yes }
+			ig:ig_armed_forces ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
 			}
-		}
-		custom_tooltip = {
-			text = cwp_emp_set.6.b.tt
-			set_variable = { name = cwp_emp_set_stalling months = 36 }
-			cwp_emp_set_enter_talks = yes
+			custom_tooltip = {
+				text = cwp_emp_set.6.b.tt
+				set_variable = { name = cwp_emp_set_stalling months = 36 }
+				cwp_emp_set_enter_talks = yes
+			}
 		}
 		ai_chance = {
 			base = 35
@@ -683,7 +708,8 @@ cwp_emp_set.91 = {
 	}
 }
 
-# Test: the regime has 24 months of Siege behind it; settler-ruled neighbors get cwp_emp_set.4.
+# Test: the regime has 24 months of Siege behind it; settler-ruled neighbors get cwp_emp_set.4, if
+# the regime is independent and under an embargo (cwp_emp_set.96 first).
 cwp_emp_set.92 = {
 	type = country_event
 	hidden = yes

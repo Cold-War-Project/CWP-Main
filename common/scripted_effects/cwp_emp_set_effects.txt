@@ -151,7 +151,12 @@ cwp_emp_set_mr_end = {
 	remove_variable = cwp_emp_set_round_extra
 	remove_variable = cwp_emp_set_refused_by
 	remove_variable = cwp_afr_mr_released
-	remove_variable = cwp_afr_liberation_ban
+	cwp_afr_lift_liberation_ban = yes
+	# Majority rule reads this once more, for Reconstruction, and removes it there.
+	if = {
+		limit = { cwp_afr_is_majority_rule = no }
+		remove_variable = cwp_emp_set_no_guarantees
+	}
 }
 
 # Embargoes hurt business (independent only). Set again each month, because the number of steps changes.
@@ -200,16 +205,20 @@ cwp_emp_set_law_lever_for = {
 	}
 }
 
-# After 24 months of Siege, a settler-ruled neighbor that still trades with us is asked to drop us.
+# After 24 months of Siege under at least one embargo, an independent settler-ruled neighbor that still trades with us is
+# asked to drop us. Root = the regime, independent: a subject cannot be embargoed.
 cwp_emp_set_ask_lifelines = {
 	if = {
 		limit = {
 			cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
 			cwp_sit_c_months = { SIT = mr MONTHS = 24 }
+			is_subject = no
+			cwp_afr_embargo_count >= 1
 		}
 		save_scope_as = cwp_emp_set_regime
 		every_country = {
 			limit = {
+				is_subject = no
 				cwp_emp_set_is_lifeline = { REGIME = root }
 				cwp_afr_settler_self_government = yes
 				NOT = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
@@ -278,8 +287,12 @@ cwp_emp_set_round = {
 			random = {
 				chance = cwp_emp_set_round_chance
 				cwp_emp_set_embargo = { TARGET = scope:cwp_emp_set_regime }
-				scope:cwp_emp_set_regime = {
-					change_variable = { name = cwp_emp_set_round_left subtract = 1 }
+				# A place is taken only by an embargo that exists.
+				if = {
+					limit = { cwp_emp_set_embargoes = { TARGET = scope:cwp_emp_set_regime } }
+					scope:cwp_emp_set_regime = {
+						change_variable = { name = cwp_emp_set_round_left subtract = 1 }
+					}
 				}
 			}
 		}
@@ -293,6 +306,28 @@ cwp_emp_set_round = {
 		}
 		add_to_variable_list = { name = cwp_emp_set_asked_by target = root }
 		trigger_event = { id = cwp_afr.22 popup = yes }
+	}
+}
+
+# Monthly. The former overlord that refused recognition embargoes the regime in every round, until it or the world has
+# recognized the state. An AI's embargo ends then; a player's stays until the player ends it.
+cwp_emp_set_refusal_pulse = {
+	if = {
+		limit = { cwp_emp_set_refusal_over = yes }
+		save_scope_as = cwp_emp_set_regime
+		var:cwp_emp_set_refused_by ?= {
+			if = {
+				limit = {
+					is_player = no
+					cwp_emp_set_embargoes = { TARGET = scope:cwp_emp_set_regime }
+				}
+				remove_diplomatic_pact = {
+					country = scope:cwp_emp_set_regime
+					type = embargo
+				}
+			}
+		}
+		remove_variable = cwp_emp_set_refused_by
 	}
 }
 
@@ -467,6 +502,7 @@ cwp_emp_set_recon_pulse = {
 		set_variable = { name = cwp_emp_set_recon_months value = 0 }
 	}
 	cwp_emp_set_accept_measure = yes
+	cwp_sit_c_hold_tick = { KEY = emp_recon_void COND = cwp_emp_set_ruling_majority }
 	if = {
 		limit = { var:cwp_emp_accept >= 60 }
 		change_variable = { name = cwp_emp_accept_months add = 1 }
@@ -525,6 +561,7 @@ cwp_emp_set_recon_end = {
 	remove_variable = cwp_emp_accept_months
 	remove_variable = cwp_emp_on_paper
 	remove_variable = cwp_emp_set_recon_months
+	remove_variable = cwp_sit_emp_recon_void
 	remove_variable = cwp_emp_set_recon_popup_cd
 	remove_variable = cwp_emp_set_n_land
 	remove_variable = cwp_emp_set_n_violence
@@ -551,6 +588,7 @@ cwp_emp_set_settler_radicals = {
 # Monthly, any settler state: the guarantee given at the conference runs down, Reconstruction opens where the vote came
 # without the entry, and a color bar that comes back opens the Minority Rule entry again.
 cwp_emp_set_country_pulse = {
+	cwp_emp_set_refusal_pulse = yes
 	if = {
 		limit = { has_variable = cwp_emp_land_guarantee }
 		change_variable = { name = cwp_emp_land_guarantee subtract = 1 }
