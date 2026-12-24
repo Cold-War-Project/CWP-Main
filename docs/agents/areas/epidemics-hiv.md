@@ -39,7 +39,7 @@ Throwaway script, 300 runs of a century, 140 countries in six regions with the r
 
 Endings: contained 41%, treated 38%, generation lost 22% of entries. Real 2001 for comparison (adults 15 to 49, revised estimates): Botswana 26.3%, Zimbabwe 23.7%, South Africa 17.1%, Kenya 8.4%, Senegal 0.6%. The worst real epidemics lie near the 90th percentile of the simulation: possible, but graver than an ordinary run.
 
-**AI weights** (before the money factor): campaign button 2, 4 where 5% or more of adults are infected; generics 1, +4 below SoL 15, +2 at 5% or more; patented drugs 10 from SoL 15 up, 1 or 2 below.
+**AI weights** (before the money factor): campaign button 2, 4 where 5% or more of adults are infected, 0 at `scaled_debt` above 0.5 (the event's campaign option too); generics 1, +4 below SoL 15, +2 at 5% or more; patented drugs 10 from SoL 15 up, 1 or 2 below.
 
 **Levers:** the growth rate 0.4 and fall 0.1 in `cwp_ep_hiv_step`, the spread draw in `cwp_ep_hiv_seed`, 0.8% a month in `cwp_ep_hiv_world_month`.
 
