@@ -1,43 +1,69 @@
 ﻿# Cold War Project: coup waves. Country scope: the country where a coup has just succeeded (cwp_coup_succeed). Costs
 # nothing between coups. See docs/agents/areas/coups.md, "Coup wave".
 
-# Mark the coup for four years and look at each area this country lies in.
+# Mark the coup, as recent for two years and as part of the region's record for twelve, and look at each area this
+# country lies in.
 cwp_coup_wave_check = {
-	set_variable = { name = cwp_coup_wave_mark years = 4 }
-	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_africa }
-	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_middle_east }
-	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_latin_america }
-	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_asia }
+	set_variable = { name = cwp_coup_wave_mark years = 2 }
+	set_variable = { name = cwp_coup_wave_past years = 12 }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_africa KEY = africa }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_middle_east KEY = middle_east }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_latin_america KEY = latin_america }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_asia KEY = asia }
 }
 
-# Three countries of the area with a coup in the last four years make a wave: for three years every independent country
-# there carries cwp_coup_wave (+1 coup pressure outside firm democracies). Another coup renews it.
+# A wave is out of the ordinary for its region: at least four countries with a coup in the last two years, and at least
+# three times the rate of the ten years before (three times two years out of ten: 0.6 of the older countries). For three
+# years every independent country of the area carries cwp_coup_wave (+1 coup pressure outside firm democracies). Coups
+# during a wave do not renew it, and the area has no other wave for twelve years from its start: it cannot feed itself.
 cwp_coup_wave_check_area = {
 	if = {
 		limit = {
 			$AREA$ = yes
+			NOT = { has_global_variable = cwp_coup_wave_pause_$KEY$ }
 			any_country = {
-				count >= 3
+				count >= 4
 				has_variable = cwp_coup_wave_mark
 				$AREA$ = yes
 			}
 		}
+		set_local_variable = { name = cwp_coup_wave_new value = 0 }
+		set_local_variable = { name = cwp_coup_wave_old value = 0 }
 		every_country = {
 			limit = {
+				has_variable = cwp_coup_wave_past
 				$AREA$ = yes
-				is_subject = no
-				NOT = { is_country_type = decentralized }
 			}
 			if = {
-				limit = {
-					is_player = yes
-					NOT = { has_variable = cwp_coup_wave }
-					NOT = { has_variable = cwp_coup_wave_mark } # It has had its coup
-					NOT = { has_journal_entry = je_cwp_coup_wave }
-				}
-				add_journal_entry = { type = je_cwp_coup_wave }
+				limit = { has_variable = cwp_coup_wave_mark }
+				change_local_variable = { name = cwp_coup_wave_new add = 1 }
 			}
-			set_variable = { name = cwp_coup_wave years = 3 }
+			else = {
+				change_local_variable = { name = cwp_coup_wave_old add = 1 }
+			}
+		}
+		if = {
+			limit = {
+				local_var:cwp_coup_wave_new >= { value = local_var:cwp_coup_wave_old multiply = 0.6 }
+			}
+			set_global_variable = { name = cwp_coup_wave_pause_$KEY$ years = 12 }
+			every_country = {
+				limit = {
+					$AREA$ = yes
+					is_subject = no
+					NOT = { is_country_type = decentralized }
+				}
+				if = {
+					limit = {
+						is_player = yes
+						NOT = { has_variable = cwp_coup_wave }
+						NOT = { has_variable = cwp_coup_wave_mark } # It has had its coup
+						NOT = { has_journal_entry = je_cwp_coup_wave }
+					}
+					add_journal_entry = { type = je_cwp_coup_wave }
+				}
+				set_variable = { name = cwp_coup_wave years = 3 }
+			}
 		}
 	}
 }

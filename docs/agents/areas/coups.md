@@ -74,7 +74,20 @@ Two bars, no buttons, seven beats (`cwp_self_coup.11`-`.17`). Emergency Powers a
 
 ### Coup wave
 
-`cwp_coup_wave_check` runs only when a coup succeeds. It marks the country for 4 years (`cwp_coup_wave_mark`) and counts the marked countries in each area it lies in (Africa, Middle East, Latin America, Asia: `cwp_coup_wave_triggers.txt`). From three on, every independent country of the area carries `cwp_coup_wave` for 3 years: +1 in `cwp_coup_pressure`, except in consolidated democracies. A player there gets `je_cwp_coup_wave` with one event (`cwp_coup_wave.1`) and, if no coup comes, legitimacy and prestige for 5 years. A country whose own coup is part of the wave gets no entry. Not counted: palace coups that another module runs without `cwp_coup_succeed`. Effect on frequency: at most one more pressure point in one region for a few years; not measured. **Test event:** `event cwp_coup_wave.90`.
+`cwp_coup_wave_check` runs only when a coup succeeds. It marks the country (`cwp_coup_wave_mark` 2 years, `cwp_coup_wave_past` 12 years) and looks at each area it lies in (Africa, Middle East, Latin America, Asia: `cwp_coup_wave_triggers.txt`). A wave starts when **four countries** of the area had a coup in the last two years **and that is three times the area's own rate** of the ten years before (recent >= 0.6 x older countries). Then every independent country of the area carries `cwp_coup_wave` for 3 years: +1 in `cwp_coup_pressure`, except in consolidated democracies. **It cannot feed itself:** coups during a wave do not renew it, they count as ordinary from then on (which raises the bar), and the area has no other wave for 12 years from its start (`cwp_coup_wave_pause_<area>`, global).
+
+A player there gets `je_cwp_coup_wave` with one event (`cwp_coup_wave.1`) and, if no coup comes, legitimacy and prestige for 5 years. A country whose own coup is part of the wave gets no entry. Not counted: palace coups that another module runs without `cwp_coup_succeed`. **Test event:** `event cwp_coup_wave.90`.
+
+Simulated at the target rates of 1960-79 (coups a year: Africa 2-3, Latin America 1.25, Asia 0.8, Middle East 0.6; a third of the countries has 60% of the coups; the wave raises the rate by 35%, a guess):
+
+| Area | Share of time in a wave | Waves in 40 years |
+|---|---|---|
+| Africa | 11-12% | 1.4-1.6 |
+| Latin America | 17% | 2.2 |
+| Asia | 14% | 1.8 |
+| Middle East | 9% | 1.2 |
+
+Without the comparison to the usual rate (and a pause of nine years) the shares are 10-34%; the first version (three in four years, renewed by each coup) was permanent. The number of waves with and without the added pressure is the same, so nothing feeds back. Knobs: the count (5 instead of 4 brings Asia and the Middle East to 3-8%), the factor 0.6, the pause.
 
 ### Frequency
 
