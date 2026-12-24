@@ -2,7 +2,7 @@
 
 Built 2026-12-24 for the next patch, **never launched**. Each part is its own commit and can be left out. The arms supplier system is in [arms-and-doctrine.md](arms-and-doctrine.md).
 
-## Bases abroad (`cwp_base_*`, treaty article `cwp_basing_rights`)
+## Bases abroad (`cwp_basing_*`, treaty article `cwp_basing_rights`)
 
 A base is a right in one state of a sovereign country: asked for, paid for, and lost. The land stays with the host, and armies cannot be stationed there. Bases in one's own subjects need no treaty.
 
@@ -10,15 +10,15 @@ A base is a right in one state of a sovereign country: asked for, paid for, and 
 |---|---|
 | Article | Host = source, power = target (major power or more, pays 25 influence). Input: any one state. Rent: see below. At most one base a state and four a host |
 | Effects | Host: +3% army defense a base. State: `cwp_foreign_base` (+5 infrastructure, +0.25 standard of living, +10% radicals from movements). Power: up to 1,500 involvement in the region (the engaged tier starts at 1,000) |
-| AI power asks | `cwp_base_ai_seek`, yearly, great powers only, at most 4 bases (a camp leader 10): one country, one state that faces an enemy or rival or lies in the region of `cwp_air_wants_base`. The host answers in `cwp_base.1`: sign, ask for twice the rent (`cwp_base.2`), or refuse (no AI asks again for five years) |
+| AI power asks | `cwp_basing_ai_seek`, yearly, great powers only, at most 4 bases (a camp leader 10): one country, one state that faces an enemy or rival or lies in the region of `cwp_air_wants_base`. The host answers in `cwp_basing.1`: sign, ask for twice the rent (`cwp_basing.2`), or refuse (no AI asks again for five years) |
 | AI host offers | Through the treaty AI (`offer`), when it is threatened, on good terms with the power, and the power needs the state. It adds the rent with vanilla's money transfer |
 | Player asks | The treaty screen. The host's score is in `inherent_accept_score`; rent adds vanilla's own points |
-| Rent agreed in events | `cwp_base_rent_offer`: 5% of the host's income, at most 1% of the power's. Kept on the state (`cwp_base_rent_due`), paid as one modifier on each side (`cwp_base_rent_paid`, `cwp_base_rent_received`: weekly expenses up and down), refreshed at every change and monthly. It costs no influence, ends with the base, and touches no other treaty. For the treaty AI of the host it counts like a money transfer (a point for each 100, at most 75) |
+| Rent agreed in events | `cwp_basing_rent_offer`: 5% of the host's income, at most 1% of the power's. Kept on the state (`cwp_basing_rent_due`), paid as one modifier on each side (`cwp_basing_rent_paid`, `cwp_basing_rent_received`: weekly expenses up and down), refreshed at every change and monthly. It costs no influence, ends with the base, and touches no other treaty. For the treaty AI of the host it counts like a money transfer (a point for each 100, at most 75) |
 | Rent in the treaty screen | The game's `money_transfer` article. The host, as its target, pays 25 influence for it, times 1.5 with a major power, 2 with a great power, 2.5 with a superpower (`common/country_ranks`). The article's text says so |
-| A raise | `cwp_base_rent_raise`: the rent grows by half, to at least today's offer and at most three times that offer. At that limit the host can no longer ask for more |
-| Grievance | `cwp_base_grievance` on the state, 0 to 100, monthly (`cwp_base_grievance_change`). At 50 `cwp_base_protests` appears and both sides are told. At 100 the host gets `cwp_base.3` |
-| The base question | `cwp_base.3` (host, one base at a time in a country: `cwp_base_question_open`, 7 months): higher rent, order them out, or let it stand. `cwp_base.4` (power): pay (grievance 0), keep the old terms (grievance stays at 50), or leave. `cwp_base.5` (power): leave now (prestige -5% for 12 months), agree a date 20 months away (no prestige loss), or stay against the host's will (+10 infamy; Guantanamo). The host gets a notification of every answer |
-| After a base is lost | No AI power asks the host again for five years (`cwp_base_refused`), also after an agreed date |
+| A raise | `cwp_basing_rent_raise`: the rent grows by half, to at least today's offer and at most three times that offer. At that limit the host can no longer ask for more |
+| Grievance | `cwp_basing_grievance` on the state, 0 to 100, monthly (`cwp_basing_grievance_change`). At 50 `cwp_basing_protests` appears and both sides are told. At 100 the host gets `cwp_basing.3` |
+| The base question | `cwp_basing.3` (host, one base at a time in a country: `cwp_basing_question_open`, 7 months): higher rent, order them out, or let it stand. `cwp_basing.4` (power): pay (grievance 0), keep the old terms (grievance stays at 50), or leave. `cwp_basing.5` (power): leave now (prestige -5% for 12 months), agree a date 20 months away (no prestige loss), or stay against the host's will (+10 infamy; Guantanamo). The host gets a notification of every answer |
+| After a base is lost | No AI power asks the host again for five years (`cwp_basing_refused`), also after an agreed date |
 | Lost at once | The host loses the state, or the two countries are at war. The article breaks, and the monthly pulse cleans up |
 
 | Grievance a month | Points |
@@ -27,13 +27,13 @@ A base is a right in one state of a sovereign country: asked for, paid for, and 
 | Rent (or other treaty money) paid / not | -1 / +1 |
 | Opposite camps / same camp | +10 / -2 |
 | Relations poor or worse / cordial or better | +2 / -1 |
-| Nationalist or communist leader (`cwp_base_government_turned`), not in the power's camp | +4 |
+| Nationalist or communist leader (`cwp_basing_government_turned`), not in the power's camp | +4 |
 | The power fights a friend of the host | +4 |
 | The power refused to leave | +2 |
 
-**For other systems.** `cwp_base_has_rights_in_state = { USER = <country scope> }` (state scope) is one variable read. Variables on the state: `cwp_base_power`, `cwp_base_host`, `cwp_base_grievance`, `cwp_base_leaving`, `cwp_base_held`, `cwp_base_rent_due`. On the power: variable list `cwp_base_states`. The air power system sets `cwp_air_wants_base` (a strategic region) on a country; without it nothing changes, but until that branch lands the game may log the variable as read and never set.
+**For other systems.** `cwp_basing_has_rights_in_state = { USER = <country scope> }` (state scope) is one variable read. Variables on the state: `cwp_basing_power`, `cwp_basing_host`, `cwp_basing_grievance`, `cwp_basing_leaving`, `cwp_basing_held`, `cwp_basing_rent_due`. On the power: variable list `cwp_basing_states`. The air power system sets `cwp_air_wants_base` (a strategic region) on a country; without it nothing changes, but until that branch lands the game may log the variable as read and never set.
 
-**Cleanup.** The start of a treaty opens the base (`on_entry_into_force`), a withdrawal closes it (`on_withdrawal`), and a monthly comparison of `cwp_base_states` with the treaties in force catches every other ending. The article has no `non_fulfillment`, so it never freezes. Leaving through an event ends the whole treaty that holds the article, and closes every other base in it without counting it as lost.
+**Cleanup.** The start of a treaty opens the base (`on_entry_into_force`), a withdrawal closes it (`on_withdrawal`), and a monthly comparison of `cwp_basing_states` with the treaties in force catches every other ending. The article has no `non_fulfillment`, so it never freezes. Leaving through an event ends the whole treaty that holds the article, and closes every other base in it without counting it as lost.
 
 **Bases on 1 January 1946** (`common/history/treaties/cwp_basing_rights.txt`). No rent is scripted: the real sums (4,085 dollars a year for Guantanamo) are below the smallest transfer. Panama gets `international_relations_theory` in its country history: the article needs it, and its technology package lacks it.
 
@@ -49,7 +49,7 @@ A base is a right in one state of a sovereign country: asked for, paid for, and 
 
 Not checked against a source: the exact days on which the older treaties entered into force, and the 25-year term for Iraq. Left out: Dhahran (not finished before 1946) and Roberts Field in Liberia ([run by contractors since 1945](https://history.state.gov/historicaldocuments/frus1952-54v11p1/d219)).
 
-**Levers:** the points above, `cwp_base_rent_offer`, `cwp_base_rent_raise`, the caps in `cwp_base_ai_wants_more`, `ai_chance` in the events, the article's influence cost.
+**Levers:** the points above, `cwp_basing_rent_offer`, `cwp_basing_rent_raise`, the caps in `cwp_basing_ai_wants_more`, `ai_chance` in the events, the article's influence cost.
 
 | # | Test in game | If it fails |
 |---|---|---|

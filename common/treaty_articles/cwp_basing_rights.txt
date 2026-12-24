@@ -1,8 +1,8 @@
 ﻿# Cold War Project: basing rights (docs/agents/areas/bases-and-licenses.md). Built like the treaty port article, but the
 # land stays with the host. The host is the source, the power that uses the base is the target and pays the influence.
 # Rent is either the game's own money transfer in the same treaty (treaty screen; costs the host influence) or a sum agreed
-# in our events (cwp_base_rent_due on the state). No non_fulfillment block: the article never freezes, so
-# "in force" is all that cwp_base_has_rights_in_state has to know.
+# in our events (cwp_basing_rent_due on the state). No non_fulfillment block: the article never freezes, so
+# "in force" is all that cwp_basing_has_rights_in_state has to know.
 cwp_basing_rights = {
 	kind = directed
 	cost = 25
@@ -52,7 +52,7 @@ cwp_basing_rights = {
 	requirement_to_maintain = {
 		trigger = {
 			custom_tooltip = {
-				text = cwp_base_host_owns_state_tt
+				text = cwp_basing_host_owns_state_tt
 				trigger_if = {
 					limit = { exists = scope:is_treaty_active }
 					scope:article.input_state ?= { owner = scope:article.source_country }
@@ -67,7 +67,7 @@ cwp_basing_rights = {
 	requirement_to_maintain = {
 		trigger = {
 			custom_tooltip = {
-				text = cwp_base_not_at_war_tt
+				text = cwp_basing_not_at_war_tt
 				scope:source_country = { NOT = { has_war_with = scope:target_country } }
 			}
 		}
@@ -95,10 +95,10 @@ cwp_basing_rights = {
 			}
 		}
 		custom_tooltip = {
-			text = cwp_base_host_limit_tt
+			text = cwp_basing_host_limit_tt
 			OR = {
 				scope:treaty ?= { is_renegotiation = yes }
-				scope:source_country = { cwp_base_num_hosted < 4 }
+				scope:source_country = { cwp_basing_num_hosted < 4 }
 			}
 		}
 	}
@@ -108,16 +108,16 @@ cwp_basing_rights = {
 		scope:input = {
 			owner = root
 			OR = {
-				NOT = { has_variable = cwp_base_power }
-				cwp_base_has_rights_in_state = { USER = scope:other_country }
+				NOT = { has_variable = cwp_basing_power }
+				cwp_basing_has_rights_in_state = { USER = scope:other_country }
 			}
 		}
 	}
 
 	on_entry_into_force = {
 		hidden_effect = {
-			scope:article_options.target_country = { save_scope_as = cwp_base_user }
-			scope:article_options.input_state ?= { cwp_base_open = yes }
+			scope:article_options.target_country = { save_scope_as = cwp_basing_user }
+			scope:article_options.input_state ?= { cwp_basing_open = yes }
 		}
 	}
 
@@ -125,16 +125,16 @@ cwp_basing_rights = {
 	on_withdrawal = {
 		hidden_effect = {
 			scope:article ?= {
-				target_country = { save_scope_as = cwp_base_user }
+				target_country = { save_scope_as = cwp_basing_user }
 				input_state ?= {
 					if = {
-						limit = { cwp_base_has_rights_in_state = { USER = scope:cwp_base_user } }
+						limit = { cwp_basing_has_rights_in_state = { USER = scope:cwp_basing_user } }
 						if = {
-							limit = { scope:withdrawing_country = scope:cwp_base_user }
-							cwp_base_close = yes
+							limit = { scope:withdrawing_country = scope:cwp_basing_user }
+							cwp_basing_close = yes
 						}
 						else = {
-							cwp_base_lose = yes
+							cwp_basing_lose = yes
 						}
 					}
 				}
@@ -154,7 +154,7 @@ cwp_basing_rights = {
 		}
 
 		# A small country under threat offers a base itself, and asks for rent with the money transfer article. A power
-		# asks through cwp_base_ai_seek and event cwp_base.1, because the treaty AI never offers money.
+		# asks through cwp_basing_ai_seek and event cwp_basing.1, because the treaty AI never offers money.
 		article_ai_usage = {
 			offer
 		}
@@ -182,14 +182,14 @@ cwp_basing_rights = {
 					exists = scope:source_country
 					exists = scope:target_country
 				}
-				scope:target_country = { save_temporary_scope_as = cwp_base_user }
+				scope:target_country = { save_temporary_scope_as = cwp_basing_user }
 				if = {
 					limit = {
 						scope:source_country = {
 							OR = {
-								cwp_base_host_is_threatened = no
-								cwp_base_government_turned = yes
-								scope:cwp_base_user.relations:this < relations_threshold:cordial
+								cwp_basing_host_is_threatened = no
+								cwp_basing_government_turned = yes
+								scope:cwp_basing_user.relations:this < relations_threshold:cordial
 							}
 						}
 					}
@@ -201,16 +201,16 @@ cwp_basing_rights = {
 		# root = the host, scope:other_country = the power
 		state_input_filter = {
 			scope:input = {
-				save_temporary_scope_as = cwp_base_candidate
+				save_temporary_scope_as = cwp_basing_candidate
 				is_capital = no
-				scope:other_country = { cwp_base_is_needed_in = { SITE = scope:cwp_base_candidate } }
+				scope:other_country = { cwp_basing_is_needed_in = { SITE = scope:cwp_basing_candidate } }
 			}
 		}
 
 		inherent_accept_score = {
 			value = 0
 
-			scope:target_country = { save_temporary_scope_as = cwp_base_user }
+			scope:target_country = { save_temporary_scope_as = cwp_basing_user }
 
 			if = {
 				# The host
@@ -226,7 +226,7 @@ cwp_basing_rights = {
 					divide = 5
 				}
 				if = {
-					limit = { cwp_base_host_is_threatened = yes }
+					limit = { cwp_basing_host_is_threatened = yes }
 					add = {
 						desc = "CWP_ACCEPTANCE_BASE_THREATENED"
 						value = 20
@@ -247,14 +247,14 @@ cwp_basing_rights = {
 					}
 				}
 				if = {
-					limit = { cwp_base_government_turned = yes }
+					limit = { cwp_basing_government_turned = yes }
 					add = {
 						desc = "CWP_ACCEPTANCE_BASE_GOVERNMENT"
 						value = -40
 					}
 				}
 				if = {
-					limit = { cwp_base_user_fights_our_friend = yes }
+					limit = { cwp_basing_user_fights_our_friend = yes }
 					add = {
 						desc = "CWP_ACCEPTANCE_BASE_FIGHTS_FRIEND"
 						value = -30
@@ -264,11 +264,11 @@ cwp_basing_rights = {
 				if = {
 					limit = {
 						exists = scope:is_treaty_active
-						scope:article.input_state ?= { has_variable = cwp_base_rent_due }
+						scope:article.input_state ?= { has_variable = cwp_basing_rent_due }
 					}
 					add = {
 						desc = "CWP_ACCEPTANCE_BASE_RENT"
-						value = scope:article.input_state.var:cwp_base_rent_due
+						value = scope:article.input_state.var:cwp_basing_rent_due
 						divide = 100
 						max = 75
 					}
@@ -306,9 +306,9 @@ cwp_basing_rights = {
 				}
 				if = {
 					limit = { exists = scope:article.input_state }
-					scope:article.input_state = { save_temporary_scope_as = cwp_base_candidate }
+					scope:article.input_state = { save_temporary_scope_as = cwp_basing_candidate }
 					if = {
-						limit = { cwp_base_is_needed_in = { SITE = scope:cwp_base_candidate } }
+						limit = { cwp_basing_is_needed_in = { SITE = scope:cwp_basing_candidate } }
 						add = {
 							desc = "CWP_ACCEPTANCE_BASE_NEEDED"
 							value = 40
@@ -318,7 +318,7 @@ cwp_basing_rights = {
 						limit = {
 							NOT = {
 								has_strategic_region_interest_tier = {
-									strategic_region = scope:cwp_base_candidate.region
+									strategic_region = scope:cwp_basing_candidate.region
 									value >= 2
 								}
 							}

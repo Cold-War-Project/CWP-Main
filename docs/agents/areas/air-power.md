@@ -34,7 +34,7 @@ Modifiers on the generals of the front, two months, renewed monthly (`cwp_air_mo
 
 - `cwp_air_home_defense`: country value, 0 to 100. It loops over states, so ask once a month and keep the answer.
 - `cwp_air_flies` on a country: it has interceptors (read by the AI's air defense options).
-- `cwp_air_wants_base` on an AI power: a strategic region where its aircraft lack runways (read by `cwp_base_is_needed_in`).
+- `cwp_air_wants_base` on an AI power: a strategic region where its aircraft lack runways (read by `cwp_basing_is_needed_in`).
 - Screen: list `cwp_air_sectors` on a player at war holds one state per front, with `cwp_air_s_a_leader`, `_d_leader`, `cwp_air_s_{a,d}_{air,need,rw,ad}`, `cwp_air_s_level` (2, 1 attackers; -1, -2 defenders), `cwp_air_s_deny` (1 attackers, 2 defenders), `cwp_air_s_bar` (0 to 1, attackers' share). Lists `cwp_air_reached` and `cwp_air_threatened` on every player hold strategic regions.
 
 ## To check in game
