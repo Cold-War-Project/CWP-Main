@@ -53,7 +53,8 @@
 #                              decolonization hand-over read it (flag, not tag)
 #   cwp_isr_cost_m             the holder's security cost has moved to the 5% tier
 #   cwp_isr_intervener         sent its army (cwp_isr.5 a); cwp_isr_intervener_fresh: timed, 6 months
-#   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts
+#   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts;
+#                              cwp_isr_open_failed: its play came to nothing, so it does not open again
 #   cwp_isr_offer_cd           timed, 36 months: an alternative site was offered
 #   cwp_stance_isr_white_paper on the holder: the White Paper stance is in force (see cwp_stance_effects.txt);
 #                              cwp_isr_white_paper_target: the seed owner that carries its modifier
@@ -759,6 +760,59 @@ cwp_isr_pick_war_leader = {
 	}
 }
 
+# Country scope (an Arab state that has sent its army and claims the coastal plain): opens the war against Israel.
+cwp_isr_open_war = {
+	set_variable = cwp_isr_war_opener
+	set_global_variable = { name = cwp_isr_war_leader value = this }
+	create_diplomatic_play = {
+		name = cwp_isr_war_play
+		# The state it claims (cwp_isr_intervene): the base game allows conquer_state only where the attacker has no claim.
+		type = dp_return_state
+		war = yes
+		target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
+	}
+	debug_log = "cwp_isr: the war play is created"
+	debug_log_scopes = yes
+}
+
+# No scope needed, monthly. The strongest state still waiting to join opens the war itself if nobody has opened it, or if
+# the opener's play came to nothing (no war, no play, no truce with Israel). A failed opener waits to join like the others
+# and does not open again. Waiting ends after six months (cwp_isr_after_founding).
+cwp_isr_retry_war = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_war_seen }
+			NOT = { cwp_isr_at_war_with_arab = yes }
+			NOT = {
+				any_country = {
+					has_variable = cwp_isr_war_opener
+					OR = {
+						has_war_with = c:ISR
+						is_diplomatic_play_enemy_of = c:ISR
+						has_truce_with = c:ISR
+					}
+				}
+			}
+			any_country = { cwp_isr_can_retry_war = yes }
+		}
+		every_country = {
+			limit = { has_variable = cwp_isr_war_opener }
+			remove_variable = cwp_isr_war_opener
+			set_variable = cwp_isr_open_failed
+			set_variable = cwp_isr_join_pending
+			debug_log = "cwp_isr: the war play came to nothing; another state opens the war"
+			debug_log_scopes = yes
+		}
+		ordered_country = {
+			limit = { cwp_isr_can_retry_war = yes }
+			order_by = army_power_projection
+			position = 0
+			remove_variable = cwp_isr_join_pending
+			cwp_isr_open_war = yes
+		}
+	}
+}
+
 # Root = an Arab state answering cwp_isr.5 a. The first with troops to send its army opens the war (dp_return_state on the
 # coastal plain); the others join its war once it starts (cwp_isr_after_founding).
 cwp_isr_intervene = {
@@ -768,24 +822,9 @@ cwp_isr_intervene = {
 	if = {
 		limit = {
 			NOT = { any_country = { has_variable = cwp_isr_war_opener } }
-			exists = s:STATE_COASTAL_PLAIN.region_state:ISR
-			# An AI state without an army leaves the opening to one that has troops, and joins it.
-			OR = {
-				is_ai = no
-				army_power_projection >= 1
-			}
+			cwp_isr_can_open_war = yes
 		}
-		set_variable = cwp_isr_war_opener
-		set_global_variable = { name = cwp_isr_war_leader value = root }
-		create_diplomatic_play = {
-			name = cwp_isr_war_play
-			# The state it claims (above): the base game allows conquer_state only where the attacker has no claim.
-			type = dp_return_state
-			war = yes
-			target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
-		}
-		debug_log = "cwp_isr: the war play is created"
-		debug_log_scopes = yes
+		cwp_isr_open_war = yes
 	}
 	else = {
 		set_variable = cwp_isr_join_pending
@@ -832,6 +871,7 @@ cwp_isr_after_founding = {
 	}
 	if = {
 		limit = { exists = c:ISR }
+		cwp_isr_retry_war = yes
 		# Late joiners
 		every_country = {
 			limit = { has_variable = cwp_isr_join_pending }
