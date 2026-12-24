@@ -1,0 +1,62 @@
+﻿# Cold War Project: the army's political weight (docs/agents/areas/army-weight.md).
+
+# The way to Subordination of the Military in play: an elected civilian government puts the officers under a civilian
+# ministry. Groups offer amendments only while a law is negotiated, and a country that is content with its army model
+# never reopens it. The officers resent it for five years.
+cwp_army_weight_subordination_decision = {
+	is_shown = {
+		OR = {
+			has_law_or_variant = law_type:law_universal_suffrage
+			has_law_or_variant = law_type:law_census_voting
+		}
+		NOT = { cwp_coup_executive_monarchy = yes }
+		cwp_army_weight_can_take_subordination = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_army_weight_no_guardianship_tt
+			NOT = {
+				active_law:lawgroup_army_model ?= {
+					has_amendment = amendment_type:cwp_amendment_military_guardianship
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_army_weight_no_recent_coup_tt
+			NOT = { has_modifier = cwp_army_weight_post_coup }
+		}
+		custom_tooltip = {
+			text = cwp_army_weight_no_plot_tt
+			NOT = { has_journal_entry = je_cwp_coup }
+		}
+		government_legitimacy >= 50
+		institution_investment_level = { institution = institution_administration value >= 2 }
+		ig:ig_armed_forces ?= {
+			is_in_government = no
+			is_powerful = no
+		}
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = cwp_army_weight_subordination_tt
+			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_civilian_control LAWGROUP = lawgroup_army_model IG = ig_intelligentsia }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+	}
+
+	# An AI waits until its officers can stand the loss.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval >= 3 } }
+			add = 2
+		}
+	}
+}
