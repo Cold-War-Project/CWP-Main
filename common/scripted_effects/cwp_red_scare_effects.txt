@@ -76,7 +76,8 @@ cwp_rs_conclude = {
 	trigger_event = { id = cwp_rs.20 popup = yes }
 }
 
-# Lift every repressive measure still in force (event choices after the scare).
+# Lift the repressive measures still in force (event choices after the scare). Not the ban on the Communist Party:
+# that is law, and runs its five years.
 cwp_rs_lift_measures = {
 	ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review }
 	ig:ig_intelligentsia ?= {
@@ -84,11 +85,6 @@ cwp_rs_lift_measures = {
 		remove_modifier = cwp_rs_blacklisted
 	}
 	ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated }
-	every_interest_group = {
-		limit = { has_modifier = cwp_rs_party_banned_ig }
-		remove_modifier = cwp_rs_party_banned_ig
-	}
-	remove_modifier = cwp_rs_party_banned
 }
 
 # Name the Red Scare's accuser: the leader of the strongest powerful interest group with an anti-communist leader,
@@ -150,6 +146,101 @@ cwp_rs_pick_accuser = {
 		set_variable = {
 			name = cwp_rs_accuser
 			value = scope:cwp_rs_accuser_scope
+		}
+	}
+}
+
+# Outlaw the Communist Party: its interest groups are punished, the party is disbanded, and while cwp_rs_party_banned
+# holds no interest group can join it again (cwp_rs_communist_party_outlawed, common/parties/communist_party.txt).
+# Only call it behind cwp_rs_can_ban_party.
+cwp_rs_ban_party = {
+	hidden_effect = { set_variable = cwp_rs_party_banned_var }
+	if = {
+		limit = { exists = py:communist_party }
+		every_interest_group = {
+			limit = { is_member_of_party = owner.py:communist_party }
+			add_modifier = {
+				name = cwp_rs_party_banned_ig
+				years = 5
+			}
+		}
+	}
+	add_modifier = {
+		name = cwp_rs_party_banned
+		years = 5
+	}
+	py:communist_party ?= { disband_party = yes }
+}
+
+# Settle what the accusers demand next and remember it, so that the event's text and its effect always agree.
+# Only call it behind cwp_rs_can_demand_anything.
+cwp_rs_pick_demand = {
+	if = {
+		limit = { cwp_rs_can_demand_loyalty = yes }
+		set_variable = { name = cwp_rs_demand value = flag:loyalty }
+	}
+	else_if = {
+		limit = { cwp_rs_can_ban_party = yes }
+		set_variable = { name = cwp_rs_demand value = flag:party }
+	}
+	else_if = {
+		limit = { cwp_rs_can_demand_unions = yes }
+		set_variable = { name = cwp_rs_demand value = flag:unions }
+	}
+	else = {
+		set_variable = { name = cwp_rs_demand value = flag:blacklist }
+	}
+}
+
+# The government concedes the demand (cwp_rs.9). Guarded: the event can be answered after the entry has ended.
+# cwp_rs_conceded_var counts the concessions of the last three years, for the price of going back on them.
+cwp_rs_concede_demand = {
+	if = {
+		limit = { has_journal_entry = je_cwp_red_scare }
+		if = {
+			limit = { var:cwp_rs_demand ?= flag:loyalty }
+			ig:ig_bureaucrats ?= {
+				add_modifier = {
+					name = cwp_rs_loyalty_review
+					years = 3
+				}
+			}
+		}
+		else_if = {
+			limit = { var:cwp_rs_demand ?= flag:unions }
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_rs_unions_investigated
+					years = 3
+				}
+			}
+		}
+		else_if = {
+			limit = { var:cwp_rs_demand ?= flag:blacklist }
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_rs_blacklisted
+					years = 3
+				}
+			}
+		}
+		else_if = {
+			limit = { cwp_rs_can_ban_party = yes }
+			cwp_rs_ban_party = yes
+		}
+		cwp_rs_move_fear = { FEAR = -10 }
+		hidden_effect = {
+			if = {
+				limit = { var:cwp_rs_conceded_var ?= 1 }
+				set_variable = { name = cwp_rs_conceded_var value = 2 months = 36 }
+			}
+			else_if = {
+				limit = { has_variable = cwp_rs_conceded_var }
+				set_variable = { name = cwp_rs_conceded_var value = 3 months = 36 }
+			}
+			else = {
+				set_variable = { name = cwp_rs_conceded_var value = 1 months = 36 }
+			}
 		}
 	}
 }
