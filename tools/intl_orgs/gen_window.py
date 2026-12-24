@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write gui/cwp_intl_orgs_window.gui and common/scripted_guis/cwp_io_window_sguis.txt.
+"""Write gui/cwp_intl_orgs_window.gui, common/scripted_guis/cwp_io_window_sguis.txt and
+common/scripted_effects/cwp_io_window_effects.txt.
 
 The organizations tab is one page per organization, all built from the same few pieces, so it is described here as
 data (PAGES) and written out. Edit this file, not the output. Run from the mod root:
@@ -302,7 +303,6 @@ def apps(app, needed):
     buttons = "\n".join(f'''cwp_io_ballot_button = {{
             blockoverride "ballot_chosen" {{ visible = "[{scope('IsShown', f'cwp_app_{app}_{v}_cast_sgui')}]" }}
             blockoverride "ballot_do" {{
-                visible = "[{scope('IsShown', f'cwp_app_{app}_{v}_sgui')}]"
                 enabled = "[{scope('IsValid', f'cwp_app_{app}_{v}_sgui')}]"
                 tooltip = "[{scope('ExecuteTooltip', f'cwp_app_{app}_{v}_sgui')}]"
                 onclick = "[{scope('Execute', f'cwp_app_{app}_{v}_sgui')}]"
@@ -351,6 +351,7 @@ def apps(app, needed):
                     {veto}
                     {loan}
                 }}
+                blockoverride "app_may_vote" {{ visible = "[And(GetPlayer.MakeScope.Var('cwp_io_member_{APP_ORG[app]}').IsSet, Not(Country.IsLocalPlayer))]" }}
                 blockoverride "app_buttons" {{
                     {buttons}
                 }}
@@ -582,7 +583,7 @@ def tab_button(p):
     member = f"GetPlayer.MakeScope.Var('cwp_io_member_{p['org']}').IsSet"
     due = ""
     if p.get("due") or p.get("due_props") or p.get("due_apps"):
-        due = f'''blockoverride "tab_due" {{ visible = "[GetScriptedGui('cwp_io_due_{k}_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }}'''
+        due = f'''blockoverride "tab_due" {{ visible = "[GetPlayer.MakeScope.Var('cwp_io_due_{k}').IsSet]" }}'''
     return f'''cwp_io_tab_button = {{
         {hide}
         tooltip = "cwp_io_tab_{k}_tt"
@@ -618,29 +619,41 @@ def sguis():
                 }}
             }}
             ''')
+    return "\n".join(out)
+
+
+def due_effect():
+    """The amber marks and the number on the button are stored, so that the screen asks no script while it is drawn."""
+    blocks = []
     for p in PAGES:
-        if not (p.get("due") or p.get("due_props") or p.get("due_apps")):
-            continue
         lines = list(p.get("due", []))
         lines += [f"cwp_io_can_vote = {{ ORG = {o} PROP = {q} }}" for o, q in p.get("due_props", [])]
         lines += [f"cwp_app_owes_vote = {{ APP = {a} ORG = {APP_ORG[a]} }}" for a in p.get("due_apps", [])]
-        body = "\n".join(lines)
-        out.append(f'''# A vote of the player's is due in this organization: the amber mark on its emblem.
-            cwp_io_due_{p['key']}_sgui = {{
-                scope = country
-
-                is_shown = {{
-                    trigger_if = {{
-                        limit = {{ exists = root }}
-                        OR = {{
-                            {body}
-                        }}
-                    }}
-                    trigger_else = {{ always = no }}
+        if not lines:
+            continue
+        body, var = "\n".join(lines), f"cwp_io_due_{p['key']}"
+        blocks.append(f'''if = {{
+            limit = {{
+                OR = {{
+                    {body}
                 }}
             }}
-            ''')
-    return "\n".join(out)
+            set_variable = {var}
+        }}
+        else_if = {{
+            limit = {{ has_variable = {var} }}
+            remove_variable = {var}
+        }}''')
+    return f'''# Cold War Project: what the organizations tab reads instead of asking the script while it is drawn.
+        # Written by tools/intl_orgs/gen_window.py: edit that file.
+
+        # Country scope (a player): cwp_io_due_<page> = a vote of ours is due there, cwp_io_due_count = how many in all.
+        # Runs weekly from je_cwp_un and when a player votes (cwp_io_cast_vote, cwp_app_cast).
+        cwp_io_refresh_due = {{
+            {chr(10).join(blocks)}
+            set_variable = {{ name = cwp_io_due_count value = cwp_io_unanswered_votes }}
+        }}
+        '''
 
 
 def write(path, text):
@@ -655,3 +668,4 @@ if __name__ == "__main__":
              .replace("%PAGES%", "\n".join(map(page, PAGES))))
     write("gui/cwp_intl_orgs_window.gui", TYPES + "\n" + frame)
     write("common/scripted_guis/cwp_io_window_sguis.txt", sguis())
+    write("common/scripted_effects/cwp_io_window_effects.txt", due_effect())

@@ -40,7 +40,7 @@ One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; 
 | `tools/intl_orgs/gen_window.py` | **edit this**: each page as data (`PAGES`), months per vote (`MONTHS`), and the rows |
 | `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the sidebar place |
 | `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` (own drawings; needs Pillow) |
-| `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt` | written by the generator |
+| `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt`, `common/scripted_effects/cwp_io_window_effects.txt` | written by the generator |
 | `common/scripted_guis/cwp_io_sguis.txt` | the vote buttons on applications |
 | `gui/cwp_intl_orgs_je_widgets.gui`, `gui/scripted_widgets/cwp_scripted_widgets.txt` | the button inside the journal entries; startup registration |
 
@@ -49,6 +49,7 @@ One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; 
 - **Vote or action.** A scripted button with an `icon` is drawn as a mark, one without as a button with its name. So a new vote button needs `icon = "gfx/interface/cwp_orgs/vote_yes.dds"` (or `_no`, `_abstain`).
 - **It draws the journal entries** of `je_group_cwp_international_organizations`, so votes run the same script as in the journal, for the player, the AI and multiplayer.
 - **Who voted how**: global lists `cwp_io_<prop>_list_yes/_no/_abstain/_pending`; for applications the same lists on the applicant. Members: `cwp_io_<org>_members_list`, refreshed monthly by `cwp_io_count_members`. Display only.
+- **Running cost.** Amber marks and the number on the button are stored on the player (`cwp_io_due_<page>`, `cwp_io_due_count`, written by the generator into `cwp_io_window_effects.txt`), refreshed weekly for players only and when one votes. Closed, the tab reads two variables. Open, only the page in view is drawn; the only questions to the script are six per application row (which of the three votes is ours, which we may cast). Do not add a scripted GUI or a `ScriptValue` to the button or the emblem bar.
 - **Interface variables** `cwp_window` (`orgs`; shared by all our windows, so opening one closes the others) and `cwp_io_tab`. Local, not saved.
 - **European Communities** votes are cast in an event, so that page has no vote buttons, no amber mark and is not in the count in the sidebar.
 - **Both looks.** Only vanilla frame, button and bar templates are used, so the vanilla look and a skin that replaces textures both work without a second file. The tab opens from the shared sidebar (`cwp_ui_slot_orgs`; screens.md).
