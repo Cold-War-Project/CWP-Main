@@ -1,0 +1,50 @@
+﻿# Cold War Project: 1991 to 2046 (docs/agents/areas/second-half.md). The Green Movement. Country scope.
+
+# Levels of what the movement opposes: nuclear power stations (cause 1) or hydroelectric ones (cause 2).
+cwp_sh_gr_levels = {
+	value = 0
+	if = {
+		limit = { var:cwp_sh_gr_cause ?= 1 }
+		value = "country_has_building_type_levels(bt:building_nuclear_power_plant)"
+	}
+	else_if = {
+		limit = { var:cwp_sh_gr_cause ?= 2 }
+		value = "country_has_building_type_levels(bt:building_hydroelectric_power_plant)"
+	}
+}
+
+# Levels above the record the movement holds us to; above 0 = we have built more.
+cwp_sh_gr_built = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sh_gr_base }
+		value = cwp_sh_gr_levels
+		subtract = var:cwp_sh_gr_base
+	}
+}
+
+# Years the demand must count: 10 for reactors and dams, 3 for clean power; 5 and 2 with an environment ministry.
+cwp_sh_gr_needed = {
+	value = 10
+	if = {
+		limit = { has_variable = cwp_sh_gr_ministry }
+		value = 5
+	}
+	if = {
+		limit = { var:cwp_sh_gr_cause ?= 3 }
+		value = 3
+		if = {
+			limit = { has_variable = cwp_sh_gr_ministry }
+			value = 2
+		}
+	}
+}
+
+# Years still missing; 0 or less = the demand is met.
+cwp_sh_gr_left = {
+	value = cwp_sh_gr_needed
+	if = {
+		limit = { has_variable = cwp_sh_gr_count }
+		subtract = var:cwp_sh_gr_count
+	}
+}

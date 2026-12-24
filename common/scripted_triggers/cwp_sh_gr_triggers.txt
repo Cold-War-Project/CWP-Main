@@ -1,0 +1,104 @@
+﻿# Cold War Project: 1991 to 2046 (docs/agents/areas/second-half.md). The Green Movement. Country scope.
+
+# Cheap checks first. The cap holds for the AI only; it counts the flag, since an entry is not visible in the tick it is added.
+cwp_sh_gr_candidate = {
+	cwp_sh_pressures_on = yes
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_sh_gr_open }
+	NOT = { has_variable = cwp_sh_gr_done }
+	has_technology_researched = clean_air_measures
+	literacy_rate >= 0.7
+	OR = {
+		has_variable = cwp_sh_gr_seed
+		has_variable = cwp_end_new_left__absorbed
+		has_variable = cwp_end_new_left__reform_won
+		gdp_per_capita_ranking <= 40
+		country_turmoil >= 0.10
+	}
+	OR = {
+		cwp_sh_gr_cause_reactor = yes
+		cwp_sh_gr_cause_dam = yes
+		cwp_sh_gr_cause_smokestack = yes
+	}
+	OR = {
+		is_player = yes
+		NOT = {
+			any_country = {
+				count >= 8
+				has_variable = cwp_sh_gr_open
+			}
+		}
+	}
+}
+
+# What we built gives the movement its cause. Each cause serves once per country.
+cwp_sh_gr_cause_reactor = {
+	NOT = { has_variable = cwp_sh_gr_used_1 }
+	country_has_building_type_levels = {
+		target = bt:building_nuclear_power_plant
+		value >= 5
+	}
+}
+cwp_sh_gr_cause_dam = {
+	NOT = { has_variable = cwp_sh_gr_used_2 }
+	country_has_building_type_levels = {
+		target = bt:building_hydroelectric_power_plant
+		value >= 20
+	}
+}
+cwp_sh_gr_cause_smokestack = {
+	NOT = { has_variable = cwp_sh_gr_used_3 }
+	cwp_sh_country_factories >= 100
+	cwp_sh_clean_share < 50
+}
+
+cwp_sh_gr_demand_met = {
+	has_variable = cwp_sh_gr_count
+	cwp_sh_gr_left <= 0
+}
+
+cwp_sh_gr_in_office = {
+	country_has_voting_franchise = yes
+	any_interest_group = {
+		is_in_government = yes
+		leader ?= { has_ideology = ideology:ideology_cwp_green }
+	}
+}
+
+cwp_sh_gr_has_police = {
+	OR = {
+		has_law_or_variant = law_type:law_dedicated_police
+		has_law_or_variant = law_type:law_militarized_police
+		has_law_or_variant = law_type:law_secret_police
+	}
+}
+
+# The Intelligentsia could lead a green party and does not yet.
+cwp_sh_gr_can_found_party = {
+	country_has_voting_franchise = yes
+	ig:ig_intelligentsia ?= {
+		is_marginal = no
+		leader ?= {
+			NOT = { has_ideology = ideology:ideology_cwp_green }
+		}
+	}
+}
+
+cwp_sh_gr_new_technology = {
+	OR = {
+		has_technology_researched = offshore_wind_farms
+		has_technology_researched = gene_edited_crops
+		has_technology_researched = carbon_capture_and_storage
+	}
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): no ministry, no police at the sites, and the demand does not advance.
+cwp_neglect_sh_greens_when = {
+	in_default = no
+	NOT = { has_variable = cwp_sh_gr_ministry }
+	NOT = { has_variable = cwp_stance_sh_gr_clear }
+	has_variable = cwp_sh_gr_count
+	var:cwp_sh_gr_count < 1
+}
