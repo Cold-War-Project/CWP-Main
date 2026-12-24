@@ -84,6 +84,10 @@ Saves of four builds agree: tracked colonies start at liberty desire 50 and drif
 
 - `cwp_is_long_holdout_colony` no longer names MTB and NAM. `cwp_colony_waits_for_handover` (so Transfer Power and the AI weights that count waiting colonies) excludes any colony under settler self-government ([minority-rule.md](minority-rule.md)). The 1946 result is the same; once the colour bar falls, Transfer Power can pick the colony.
 
+## The Kenya Emergency and minority rule (24 Dec 2026, untested in game)
+
+Only while Kenya is under colonial minority rule (Britain made English its ruling culture), each start of the Emergency adds one to `cwp_mr_emergencies_declared` and pays 2%, 5% or 10% of weekly revenue by how many went before (`cwp_kenya_emergency_renew_cost`). Otherwise it stays at 2%. "Hold the line" and the tide are unchanged. Screen to check: the Emergency button's tooltip in both cases.
+
 ## DRV war of independence starts as a war (2026-11-21)
 
 Run r22 (7830ccc5e): the DRV sat at liberty desire 100 as a French dominion from 1947, then became a puppet in 1948 with no FRA-DAI war. The accords event's dp_independence play was a plain play; the DRV AI backed down and France's reduce_autonomy war goal was enforced without a shot. The play now has `war = yes`, as the independent-DRV branch of the same event already had (branch fix/indochina-war-yes). After an independent review the option also checks `can_start_play_against_overlord` and peace, and a DRV already reduced to a puppet (which vanilla `dp_independence` refuses while `can_increase_autonomy` holds) first fights a `dp_increase_autonomy` war, so the struggle can resume after a lost round.

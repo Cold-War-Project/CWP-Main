@@ -144,11 +144,32 @@ cwp_portugal_cleanup = {
 # The journal entries are contextless, so their pulses iterate the holders with every_country.
 
 # Britain: the state of emergency. Settler backing on Britain and the emergency regulations on Kenya hold while it lasts.
+# While Kenya is under colonial minority rule (cwp_mr_), it counts as one of the colony's states of emergency:
+# cwp_mr_emergencies_declared goes up, and cwp_kenya_emergency_nth (on the payer) keeps which one this is for the price.
 cwp_kenya_emergency_stance_start = {
 	set_variable = cwp_stance_kenya_emergency
+	set_variable = { name = cwp_kenya_emergency_nth value = 1 }
+	if = {
+		limit = { cwp_kenya_under_minority_rule = yes }
+		if = {
+			limit = { cwp_kenya_earlier_emergencies_ge = { N = 2 } }
+			set_variable = { name = cwp_kenya_emergency_nth value = 3 }
+		}
+		else_if = {
+			limit = { cwp_kenya_earlier_emergencies_ge = { N = 1 } }
+			set_variable = { name = cwp_kenya_emergency_nth value = 2 }
+		}
+		c:KKY ?= {
+			if = {
+				limit = { NOT = { has_variable = cwp_mr_emergencies_declared } }
+				set_variable = { name = cwp_mr_emergencies_declared value = 0 }
+			}
+			change_variable = { name = cwp_mr_emergencies_declared add = 1 }
+		}
+	}
 	add_modifier = { name = cwp_kenya_settler_backing }
 	c:KKY ?= { add_modifier = { name = cwp_kenya_emergency_regulations } }
-	cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+	cwp_kenya_emergency_renew_cost = yes
 	if = {
 		limit = { NOT = { has_global_variable = cwp_kenya_emergency_months } }
 		set_global_variable = { name = cwp_kenya_emergency_months value = 0 }
@@ -171,7 +192,32 @@ cwp_kenya_emergency_stance_start = {
 	}
 }
 
+# The payer: 2% of weekly revenue, or the colonial minority rule ladder (cwp_mr_emergency: 5% for the colony's second
+# emergency, 10% after) for as long as Kenya is under minority rule.
+cwp_kenya_emergency_renew_cost = {
+	if = {
+		limit = {
+			cwp_kenya_under_minority_rule = yes
+			has_variable = cwp_kenya_emergency_nth
+			var:cwp_kenya_emergency_nth >= 3
+		}
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_l }
+	}
+	else_if = {
+		limit = {
+			cwp_kenya_under_minority_rule = yes
+			has_variable = cwp_kenya_emergency_nth
+			var:cwp_kenya_emergency_nth >= 2
+		}
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_m }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+	}
+}
+
 cwp_kenya_emergency_stance_end = {
+	remove_variable = cwp_kenya_emergency_nth
 	if = { limit = { has_modifier = cwp_kenya_settler_backing } remove_modifier = cwp_kenya_settler_backing }
 	c:KKY ?= { if = { limit = { has_modifier = cwp_kenya_emergency_regulations } remove_modifier = cwp_kenya_emergency_regulations } }
 	cwp_stance_close = { X = kenya_emergency COST = cwp_kenya_emergency_cost }
@@ -183,7 +229,7 @@ cwp_kenya_stances_pulse = {
 		limit = { has_variable = cwp_stance_kenya_emergency }
 		if = {
 			limit = { cwp_kenya_emergency_valid = yes in_default = no }
-			cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+			cwp_kenya_emergency_renew_cost = yes
 			change_global_variable = { name = cwp_kenya_emergency_months add = 1 }
 		}
 		else = { cwp_kenya_emergency_stance_end = yes }
