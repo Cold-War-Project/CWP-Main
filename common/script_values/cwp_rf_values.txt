@@ -51,9 +51,15 @@ cwp_rf_return_people = {
 	max = var:cwp_rf_n
 }
 
-# State scope, a possible destination; reads scope:cwp_rf_cu_s: living standard, and kin across the border.
+# State scope, a possible destination; reads scope:cwp_rf_cu_s: living standard, room (1 point per million
+# people of the owner, at most 20), and kin across the border.
 cwp_rf_dest_score = {
 	value = owner.average_sol
+	add = {
+		value = owner.total_population
+		divide = 1000000
+		max = 20
+	}
 	if = {
 		limit = {
 			culture_percent_state = {
@@ -70,6 +76,24 @@ cwp_rf_host_cap = {
 	value = total_population
 	multiply = 0.02
 }
+
+# Country scope = a possible host: how many more it takes in all.
+cwp_rf_host_left = {
+	value = cwp_rf_host_cap
+	if = {
+		limit = { has_variable = cwp_rf_total }
+		subtract = var:cwp_rf_total
+		subtract = var:cwp_rf_in_m
+	}
+	min = 0
+}
+
+# Reads scope:cwp_rf_s, the home state: the room that a host should have, 5% of its people.
+cwp_rf_room_needed = {
+	value = scope:cwp_rf_s.state_population
+	multiply = 0.05
+}
+
 cwp_rf_host_monthly = {
 	value = total_population
 	multiply = 0.005

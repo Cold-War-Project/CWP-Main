@@ -112,7 +112,29 @@ cwp_rf_host_open = {
 	}
 }
 
-# State scope: finds a host and opens the count. People only cross a land border that their own state has: into a
+# State region of the home (reads scope:cwp_rf_s, scope:cwp_rf_o, scope:cwp_rf_cu_s): the best state that passes the
+# trigger OK, next door or else in the same region.
+cwp_rf_pick_host = {
+	ordered_neighbouring_state = {
+		limit = { $OK$ = yes }
+		order_by = cwp_rf_dest_score
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_rf_dst
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_rf_dst } }
+		ordered_scope_state = {
+			limit = { $OK$ = yes }
+			order_by = cwp_rf_dest_score
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rf_dst
+		}
+	}
+}
+
+# State scope: finds a host and opens the count. A host with room for 5% of the state's people goes first. People only cross a land border that their own state has: into a
 # neighbouring state, or into the part of the same region that another country holds. From elsewhere they flee within
 # their country, which the engine's own migration covers.
 cwp_rf_start = {
@@ -129,22 +151,10 @@ cwp_rf_start = {
 	if = {
 		limit = { exists = scope:cwp_rf_cu_s }
 		state_region = {
-			ordered_neighbouring_state = {
-				limit = { cwp_rf_dest_ok = yes }
-				order_by = cwp_rf_dest_score
-				position = 0
-				check_range_bounds = no
-				save_scope_as = cwp_rf_dst
-			}
+			cwp_rf_pick_host = { OK = cwp_rf_dest_roomy }
 			if = {
 				limit = { NOT = { exists = scope:cwp_rf_dst } }
-				ordered_scope_state = {
-					limit = { cwp_rf_dest_ok = yes }
-					order_by = cwp_rf_dest_score
-					position = 0
-					check_range_bounds = no
-					save_scope_as = cwp_rf_dst
-				}
+				cwp_rf_pick_host = { OK = cwp_rf_dest_ok }
 			}
 		}
 	}
@@ -222,6 +232,16 @@ cwp_rf_state_step = {
 						cwp_rf_unsafe = no
 						var:cwp_rf_n < 1000
 					}
+					# The host takes nobody more, hardly anybody got in, and another host would take them: the record ends,
+					# and cwp_rf_start chooses again. With 1,000 people or more abroad it cannot: the record holds one host,
+					# and the way home starts there.
+					AND = {
+						cwp_rf_unsafe = yes
+						var:cwp_rf_n < 1000
+						scope:cwp_rf_moved_v <= 0
+						scope:cwp_rf_hst = { cwp_rf_takes_more = no }
+						cwp_rf_other_host = yes
+					}
 					# They have stayed: citizenship for the people of the camps, ten years without camps, or twenty
 					# years in them.
 					scope:cwp_rf_hst = { var:cwp_rf_policy ?= 4 }
@@ -236,7 +256,8 @@ cwp_rf_state_step = {
 				limit = { var:cwp_rf_n >= 1000 }
 				scope:cwp_rf_hst = { set_variable = cwp_rf_stayed }
 			}
-			else = {
+			else_if = {
+				limit = { cwp_rf_unsafe = no }
 				scope:cwp_rf_hst = { set_variable = cwp_rf_back }
 			}
 			cwp_rf_state_clear = yes
@@ -586,10 +607,13 @@ cwp_rf_host_step = {
 		}
 		if = {
 			limit = { var:cwp_rf_policy ?= 1 }
-			add_modifier = {
-				name = cwp_rf_camps_cost
-				months = 2
-				multiplier = cwp_cost_s
+			if = {
+				limit = { in_default = no }
+				add_modifier = {
+					name = cwp_rf_camps_cost
+					months = 2
+					multiplier = cwp_cost_s
+				}
 			}
 			if = {
 				limit = {
