@@ -2,7 +2,7 @@
 
 Civilian nuclear power that can go wrong, up to a large part of a continent uninhabitable. Prefix `cwp_rad_`, event namespace `cwp_rad`. **Nothing here has been run in game.** Jack, 23 Dec 2026: "nuclear power should be able to go horribly wrong. Think rendering large portions of the map uninhabitable", in the spirit of "able to go historically, but also go a little crazy". Two independent plans and a judge; the build follows the judge.
 
-It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)). To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, and the rows `rad_*` in `outcome-targets.tsv`.
+It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)). To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, the reads of `cwp_rad_clean` and `state_trait_cwp_rad_dead` in the files under "Other systems", and the rows `rad_*` in `outcome-targets.tsv`.
 
 ## How it works
 
@@ -49,3 +49,15 @@ To see it quickly: in a debug game run `effect = { random_scope_state = { limit 
 ## Left out
 
 Strikes on reactors as a war goal, waste accidents (weapons content has one), a safety treaty, sea contamination, a contamination bar, moving a capital (`set_capital` takes a fixed key). Refugees move with this system's own effect; it doesn't read the mass-migration, climate or disaster-relief content.
+
+## Other systems
+
+Content that picks a state must not pick land people are leaving: `cwp_rad_clean = yes` (no exclusion zone, not uninhabitable), or `NOT = { has_state_trait = state_trait_cwp_rad_dead }` where an exclusion zone is fine.
+
+Done here: destinations of the mass migrations (`cwp_mig_effects.txt`), the immigration and the airlift to Israel (`cwp_isr_effects.txt`), small earthquakes, floods and the like (`natural_disasters_events.txt`), and nuclear waste accidents (`cwp_nw_accidents_effects.txt`, only where the weapons content is present; a commit of its own).
+
+Needed once these land too (written in the trial build `claude/project-thread-j3kjr3`, commits eb5dbf16e, 6a6c2b63b and dd0352653):
+
+- Disaster relief: `cwp_dis_effects.txt`. Still open there: when the worst-hit state is uninhabitable, no relief opens for the others.
+- Great dam: `cwp_dam_triggers.txt`, `cwp_great_dam.txt`.
+- Space: `cwp_space_triggers.txt` (site choice, loss of the site), the clean-up in `cwp_space_effects.txt`, and `building_space_launch_complex` and `building_commercial_spaceport` in `cwp_rad_close_all`. `cwp_rad.8` tells the player that a launch site is given up; the space entry's own closing text should say so as well.
