@@ -43,41 +43,48 @@ real saves to the new rules offline, not from a run.
 
 ## The start
 
-`common/history/global/cwp_subsistence_start_1946.txt` puts every country's subsistence ceiling where the monthly runs of 1946
-would take it. The first start test (1b5f2689d) showed that this is not enough: the engine computes pop wealth at setup before
-the steps count, so peasants began 5-8 levels too high and lost a level a month, still falling on 1 July. The settle gate
-opened after four months and the monthly rule cut 3-4 more steps on a fall that was not finished. World radicals went from
-0.7% to 3.8%, against 0.7% in 0.3.0. So now:
+The engine computes pop wealth at setup before the start ceilings of `common/history/global/cwp_subsistence_start_1946.txt`
+count, so `cwp_subsistence_start_wealth` (on_game_started) lowers peasants' wealth by what their steps cost, once, without
+radicals. What the start tests taught:
 
-- `cwp_subsistence_start_wealth` (on_game_started) lowers peasants' wealth by what their steps cost, once, without radicals;
-- the gate waits as long as wealth is still moving (at most 12 runs until July 1947), and the first cut cannot come before July;
-- the steps were recomputed from that test (most countries within one step of before).
+- **1b5f2689d** (no lowering): peasants slid 5-8 levels, a level a month, and world radicals went from 0.7% to 3.8% by July.
+- **d357e342f**: Indian peasants started at 8.5 as meant, radicals were 0.9% in July and 1.4% in January 1947. But a step
+  costs peasants only about 3/4 of what the model said. They were set too low, rose 1-2 levels by July, and the monthly rule
+  then cut again because the start steps were too few: China 9.9 to 7.8, Brazil 10.8 to 8.8. In the poorest countries wages
+  fell with the peasants' demand and the ceiling followed them down (EQA).
+- So now: the model uses the measured 0.0375 a step, start steps and their cost are calibrated per country on both tests,
+  and no cut goes below wealth 6.
 
-Average SoL on 1 January 1946 in 0.3.0, on 1 July in the first start test (pops' own SoL, peasants still falling), and what
-the next test should show in February (calculated). Wages rise in the spring: about 2 more by July in Britain and the USA, 1
-elsewhere in industrial countries.
+**Measure with `python3 tools/sol_scale/read_sol.py SAVE...`, not with the country's `avgsoltrend`** (the graph in the country
+panel, and econ_bench's `sol`). The trend's first point is taken before the lowering, so on 1 February it still read 15.2 for
+Communist China when its pops stood at 9.6. The falls of 7-8 points first reported for d357e342f were this. The script trigger
+`average_sol` reads the real value.
 
-| Country | 0.3.0, January | First test, July | Expected, February |
-|---|---|---|---|
-| World | 19 | 11.9 | 11 |
-| United States (USA) | 21 | 21.3 | 19 |
-| Sweden (SWE) | 24 | 22.5 | 21 |
-| Britain (GBR) | 24 | 19.0 | 16 |
-| France (FRA) | 21 | 14.8 | 14 |
-| Italy (ITA) | 21 | 17.7 | 16 |
-| Soviet zone of Germany (DDR) | 21 | 14.5 | 14 |
-| Japan (JAP) | 21 | 15.0 | 15 |
-| Soviet Union (RUS) | 21 | 18.0 | 16 |
-| Poland (POL) | 22 | 12.7 | 10 |
-| Argentina (ARG) | 11 | 12.8 | 11 |
-| Brazil (BRZ) | 19 | 10.0 | 10 |
-| Mexico (MEX) | 16 | 10.1 | 9 |
-| Turkey (TUR) | 21 | 15.3 | 14 |
-| Egypt (EGY) | 14 | 7.4 | 7 |
-| India (HND) | 19 | 9.7 | 9 |
-| China, Nationalist (ROC) | 17 | 8.0 | 8 |
-| Indonesia (IDS) | 15 | 6.9 | 6 |
-| Nigeria (SOK) | 17 | 9.2 | 9 |
+Average SoL of the pops, measured in d357e342f, and what the next test should start at (calculated, before war damage and
+rationing, which take 1-3 points in the ruined countries and 5 in Britain from the first month):
+
+| Country | Feb 1946 | Jul 1946 | Jan 1947 | Next test, 1 Jan 1946 |
+|---|---|---|---|---|
+| World | 11.7 | 12.3 | 11.6 | 11.4 |
+| United States (USA) | 19.7 | 21.4 | 22.0 | 19.4 |
+| Britain (GBR) | 16.9 | 20.0 | 20.0 | 20.6 |
+| France (FRA) | 14.2 | 14.9 | 17.2 | 16.9 |
+| Soviet Union (RUS) | 16.1 | 17.7 | 18.1 | 15.9 |
+| Soviet zone of Germany (DDR) | 14.8 | 14.8 | 14.6 | 13.9 |
+| Japan (JAP) | 15.8 | 16.0 | 15.2 | 15.0 |
+| Poland (POL) | 10.7 | 12.6 | 12.5 | 12.6 |
+| Yugoslavia (YUG) | 11.6 | 12.5 | 11.2 | 10.8 |
+| Argentina (ARG) | 11.0 | 12.2 | 12.8 | 10.9 |
+| Brazil (BRZ) | 10.3 | 10.8 | 8.8 | 9.5 |
+| Mexico (MEX) | 9.2 | 9.6 | 8.8 | 9.3 |
+| Turkey (TUR) | 15.2 | 16.1 | 15.4 | 13.6 |
+| Egypt (EGY) | 7.8 | 8.1 | 7.2 | 7.3 |
+| India (HND) | 9.4 | 10.5 | 9.3 | 8.6 |
+| China, Nationalist (ROC) | 9.3 | 9.8 | 8.6 | 8.0 |
+| China, Communist (PRC) | 9.6 | 9.9 | 7.8 | 8.5 |
+| Indonesia (IDS) | 7.2 | 7.7 | 7.2 | 8.7 |
+| Nigeria (SOK) | 9.3 | 9.5 | 8.9 | 9.3 |
+| Tanganyika (TNZ) | 7.3 | 7.3 | 5.3 | 7.3 |
 
 On vanilla's names: 5-9 struggling, 10-14 impoverished, 15-19 middling, 20-24 secure, 25-29 prosperous, 30-39 affluent.
 
@@ -98,13 +105,14 @@ Needs a new campaign. In a running one peasants lose 3-18 points at once and eve
 ## What a launch must check
 
 1. error.log clean; the birth and death terms of `base_values` show in a state's tooltip.
-2. SoL of the table above on 1 February, 1 July and 1 January 1947 (the 1 January 1946 save has no country averages yet; its
-   pops do); no country falls more than 1 point after February, and world radicals stay under about 1.5%.
+2. SoL by country with `read_sol.py` on 1 January, 1 February and 1 July 1946 and 1 January 1947 against the table above. No
+   country over 5 million people down more than 1 point from February to January 1947; world radicals under 1.5%.
 3. Radicals and unrest in 1946-50 in India, China, Indonesia, Egypt, Mexico and Argentina. Too many: lower
    `cwp_expect_from_demonstration` first.
    Indonesia is the lowest of the large countries (6): ruins, a war of independence.
-4. War damage fades fast: Poland's cost was 2 points in February and 1 in July 1946. If ruined countries are whole by 1947,
-   slow the recovery of devastation, not the penalty.
+4. War damage fades with devastation, at vanilla's rate: the worst states went from about 55 in February to 40 in July 1946
+   and 20 in January 1947, so ruins are whole by about the summer of 1947. History took until 1948-50. Slowing it would change the
+   whole postwar economy, so it is left as it is.
 5. Peasants in countries with devastation: famine deaths in Indonesia, Poland, Japan, Germany.
 6. Screens: the country's SoL tooltip, a state's population tab (birth rate, death rate), the modifiers "Rising
    Expectations" and "Postwar Rationing" in the country's modifier list.

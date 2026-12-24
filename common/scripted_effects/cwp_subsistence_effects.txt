@@ -10,11 +10,11 @@
 #
 # Steps: the gap g = P - (W_low - margin). Pop wealth follows income with a lag of a few months, and one wealth level
 # is about 10% of income (the buy packages), so the target is sized from that model: the fewest steps s' with
-# (1 - 0.05 s') <= (1 - 0.05 s) x 1.10^-g, rounded up unless within a quarter step of the step below: s' = ceil(20 - (20 - s) x 1.10^-g - 0.25). Tighten
+# (1 - 0.0375 s') <= (1 - 0.0375 s) x 1.10^-g (a step takes 5% of subsistence income but about 3.75% of what
+# peasants can buy: cwp_subsistence_step_effect), rounded up unless within a quarter step of the step below: s' = ceil(26.7 - (26.7 - s) x 1.10^-g - 0.25). Tighten
 # while g > 0, release while g < -deadband (1.5 levels), both to that target and within the run limits. The
 # controller rests within a quarter step on the loose side of the model's target, so it does not hunt across the
-# deadband if the model holds. Above 12 steps one step is 1.4-1.6 levels, about the deadband, so a
-# stronger real response than the model's could cycle there by a step.
+# deadband if the model holds. One step is 0.4-0.8 levels, inside the deadband.
 # Settle gate: after a change, no further change in the same direction until P has answered it: moved at least half the wealth the model
 # predicts for the change (cwp_subs_d) and stopped moving (less than cwp_subsistence_settle_levels since the last
 # run), or cwp_subsistence_settle_timeout runs (cwp_subsistence_settle_moving_timeout while it is still moving) have passed. A move the other way (a release while a cut is
@@ -137,13 +137,17 @@ cwp_subsistence_ceiling_country = {
 				divide = local_var:cwp_subs_wn
 			}
 		}
-		# Gap in wealth levels: > 0 means peasants sit closer to the lowest wage than the margin allows.
+		# Gap in wealth levels: > 0 means peasants sit closer to the lowest wage than the margin allows, and above the
+		# floor. The floor stops a spiral: poorer peasants buy less, wages fall, and the ceiling follows them down.
 		set_local_variable = {
 			name = cwp_subs_gap
 			value = {
 				value = var:cwp_subs_p
-				subtract = var:cwp_subs_w_low
-				add = cwp_subsistence_margin_levels
+				subtract = {
+					value = var:cwp_subs_w_low
+					subtract = cwp_subsistence_margin_levels
+					min = cwp_subsistence_floor_wealth
+				}
 			}
 		}
 		# How far P moved since the last run (0 when there was no previous P).
@@ -238,8 +242,8 @@ cwp_subsistence_ceiling_country = {
 				}
 			}
 		}
-		# A change: remember P and the move the model predicts, d = -(s' - s) x 0.5246 / (1 - 0.025 (s' + s))
-		# (wealth levels; the midpoint of 0.05 / ((1 - 0.05 s) ln 1.10), within 2% of the exact log).
+		# A change: remember P and the move the model predicts, d = -(s' - s) x 0.3935 / (1 - 0.01875 (s' + s))
+		# (wealth levels; the midpoint of 0.0375 / ((1 - 0.0375 s) ln 1.10), within 2% of the exact log).
 		if = {
 			limit = { NOT = { var:cwp_subs_steps = local_var:cwp_subs_s } }
 			set_variable = { name = cwp_subs_p_cut value = var:cwp_subs_p }
@@ -255,7 +259,7 @@ cwp_subsistence_ceiling_country = {
 						subtract = {
 							value = var:cwp_subs_steps
 							add = local_var:cwp_subs_s
-							multiply = cwp_subsistence_step
+							multiply = cwp_subsistence_step_effect
 							divide = 2
 						}
 					}
@@ -303,7 +307,7 @@ cwp_subsistence_ceiling_settled = {
 }
 
 # Any scope, inside cwp_subsistence_ceiling_country: local_var:cwp_subs_target = the steps the income model asks
-# for, ceil(20 - (20 - s) x 1.10^-g - 0.25) in 0..max_steps, with s = local_var:cwp_subs_s and g = local_var:cwp_subs_gap.
+# for, ceil(26.7 - (26.7 - s) x 1.10^-g - 0.25) in 0..max_steps, with s = local_var:cwp_subs_s and g = local_var:cwp_subs_gap.
 # 1.10^-g: whole levels by repeated multiplication, the remaining |f| < 1 by 1 - 0.09531 f + 0.00454 f^2 (error
 # below 0.0002 on that interval).
 cwp_subsistence_ceiling_target = {
@@ -345,12 +349,12 @@ cwp_subsistence_ceiling_target = {
 			subtract = {
 				value = 1
 				subtract = {
-					value = cwp_subsistence_step
+					value = cwp_subsistence_step_effect
 					multiply = local_var:cwp_subs_s
 				}
 				multiply = local_var:cwp_subs_r
 			}
-			divide = cwp_subsistence_step
+			divide = cwp_subsistence_step_effect
 			subtract = 0.25
 			ceiling = yes
 			max = cwp_subsistence_max_steps

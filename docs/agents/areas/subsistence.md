@@ -34,7 +34,7 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 | Income units: tenant, commercialized, collectivized | 3 (base PM) | 3 (`pm_serfdom_no`) |
 | Homesteading | 3 + 4 = 7 | 4 |
 | Serfdom, manorialism, latifundias, expanded latifundias, peasant proprietorship | 3 (base PM; land-law PMG empty) | P0-3's PM: 3 / 3 / 3 / 3 / 4 |
-| Income where the cap binds | land law's | cut until P <= W_low - 1, at most -70% (14 steps of 5%) |
+| Income where the cap binds | land law's | cut until P <= max(W_low - 1, 6), at most -70% (14 steps of 5%) |
 | Peasant start SoL | 5 | 3 |
 
 Measured without the ceiling (CWP2 p0-parity observer save, 1947.3, econ_bench, market measure): gap
@@ -75,33 +75,32 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   pool: a country whose first run comes before its owner's keeps its steps until its next run (first fix-pop check:
   Zanzibar ran before Britain, read a partial-market W_low of 9.1 instead of 16.1 and was cut 4 steps). Fewer than 20 thousand in the whole market
   too, or no subsistence peasants: no ceiling, `cwp_subs_w_low` = 0, the steps release.
-- **Gap** g = P - (W_low - 1), in wealth levels.
-- **Step model** (review F1, fix 2; `cwp_subsistence_step` is the 0.05 here, review M3). Pop wealth follows income: one wealth level is about 10% of income (the buy
-  packages). With s steps the income is (1 - 0.05 s) of the land law's, so the target is the fewest steps s' with
-  (1 - 0.05 s') <= (1 - 0.05 s) x 1.10^-g:
+- **Gap** g = P - max(W_low - 1, 6), in wealth levels. The floor (`cwp_subsistence_floor_wealth`) stops a spiral: poorer
+  peasants buy less, wages fall, and the ceiling would follow them down (EQA in the test of d357e342f).
+- **Step model** (review F1, fix 2; `cwp_subsistence_step_effect` is the 0.0375 here: a step takes 5% of subsistence income, but in the start tests of 24 Dec 2026 peasants lost only about 3/4 of that in buying power). Pop wealth follows income: one wealth level is about 10% of income (the buy
+  packages). With s steps buying power is (1 - 0.0375 s) of the land law's, so the target is the fewest steps s' with
+  (1 - 0.0375 s') <= (1 - 0.0375 s) x 1.10^-g:
 
-  s* = (1 - (1 - 0.05 s) x 1.10^-g) / 0.05 = 20 - (20 - s) x 1.10^-g, s' = ceil(s* - 0.25), in 0..14.
+  s* = 26.7 - (26.7 - s) x 1.10^-g, s' = ceil(s* - 0.25), in 0..14.
 
   Rounded up unless s* is within a quarter step of the step below (coordinator, review of fix-pop M1): India's
-  startup s* = 10.07 gives 10, not 11, a whole 5% of income for 0.07 of a step. So the controller rests at most a
-  quarter step on the loose side of the model's target (about 0.2-0.4 levels of gap, inside econ_bench's 1-level
+  startup s* of 10.07 gave 10, not 11, a whole step for 0.07 of one. So the controller rests at most a
+  quarter step on the loose side of the model's target (about 0.1-0.2 levels of gap, inside econ_bench's 1-level
   tolerance) and at most three quarters on the tight side.
 
-  This is the review's formula (steps needed from 0 are (1 - 1.10^-g) / 0.05; from s, the same applied to the
+  This is the review's formula (steps needed from 0 are (1 - 1.10^-g) / 0.0375; from s, the same applied to the
   income left). Script has no power operator: `cwp_subsistence_ceiling_target` multiplies by 1 / 1.10 per whole
   level (a `while` loop) and takes the last fraction f from 1 - 0.09531 f + 0.00454 f^2 (error < 0.0002).
 - **Tighten** while g > 0, to min(s', s + run limit); **release** while g < -1.5 (`cwp_subsistence_deadband_levels`),
   to max(s', s - run limit, 0). The release target is the same s', so if the step model holds a release lifts P
-  at most a quarter step over the target and the controller does not hunt across the deadband. Below 12 steps a
-  step (0.5 to 1.2 levels) is inside the 1.5-level deadband anyway. Above 12 steps one step is 1.4-1.6
-  levels, about the deadband, so if the real response is stronger than the model's the controller can cycle
-  by one step there (review of fix-pop, M2). The expected settle points are below 12.
+  at most a quarter step over the target and the controller does not hunt across the deadband. A step is
+  0.4 to 0.8 levels, well inside the 1.5-level deadband.
 - **Settle gate** (review F1, fix 1). Wealth answers a cut late: in the startup checks, 4 steps moved peasant
   wealth about 1 level in the first month in some countries (ROC, PRC, Brazil), about a quarter level in Egypt and
   not at all in others (India, Yugoslavia, Indonesia), against 2.7 levels at equilibrium. A controller that re-reads that lagging gap every month winds up
   to the guard. So after every change the controller stores P (`cwp_subs_p_cut`) and the move the model predicts,
-  d = -(s' - s) x 0.5246 / (1 - 0.025 (s' + s)) levels (`cwp_subs_d`; the midpoint form of
-  ln((1 - 0.05 s) / (1 - 0.05 s')) / ln 1.10, within 2% for changes of 4 steps), and makes no further change until P has moved at least
+  d = -(s' - s) x 0.3935 / (1 - 0.01875 (s' + s)) levels (`cwp_subs_d`; the midpoint form of
+  ln((1 - 0.0375 s) / (1 - 0.0375 s')) / ln 1.10, within 2% for changes of 4 steps), and makes no further change until P has moved at least
   half of d and is moving less than 0.25 levels a run (`cwp_subsistence_settle_levels`) in that direction: "P has
   stopped falling" (coordinator) after it has started. A first version that only asked "stopped falling" let
   Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
