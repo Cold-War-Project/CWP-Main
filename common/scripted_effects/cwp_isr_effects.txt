@@ -898,7 +898,8 @@ cwp_isr_airlift = {
 		limit = { exists = scope:cwp_isr_al }
 		# Once per source country: the monthly refresh skips it from now on, and the button waits for the next one.
 		scope:cwp_isr_al = { set_variable = cwp_isr_airlifted }
-		capital ?= {
+		cwp_isr_save_clean_capital = yes
+		scope:cwp_isr_land ?= {
 			if = {
 				limit = { state_is_eligible_as_mass_migration_target = yes }
 				if = {
@@ -1107,17 +1108,46 @@ cwp_isr_set_tier = {
 }
 
 # Country scope (Israel). Saves scope:cwp_isr_dest: our most populous state with the greener grass (migration)
-# campaign decree, else our capital.
+# campaign decree, else our capital. Nobody is sent to land that a reactor accident is emptying (cwp_rad_clean); with
+# no other land left, nobody comes.
 cwp_isr_save_dest = {
+	clear_saved_scope = cwp_isr_dest
 	ordered_scope_state = {
-		limit = { state_has_decree_variant = { DECREE = decree_greener_grass_campaign } }
+		limit = {
+			state_has_decree_variant = { DECREE = decree_greener_grass_campaign }
+			cwp_rad_clean = yes
+		}
 		order_by = state_population
 		position = 0
+		check_range_bounds = no
 		save_scope_as = cwp_isr_dest
 	}
 	if = {
 		limit = { NOT = { exists = scope:cwp_isr_dest } }
-		capital ?= { save_scope_as = cwp_isr_dest }
+		cwp_isr_save_clean_capital = yes
+		if = {
+			limit = { exists = scope:cwp_isr_land }
+			scope:cwp_isr_land = { save_scope_as = cwp_isr_dest }
+		}
+	}
+}
+
+# Country scope (Israel). Saves scope:cwp_isr_land: our capital, or our largest clean state if a reactor accident has
+# made the capital an exclusion zone.
+cwp_isr_save_clean_capital = {
+	clear_saved_scope = cwp_isr_land
+	if = {
+		limit = { capital ?= { cwp_rad_clean = yes } }
+		capital = { save_scope_as = cwp_isr_land }
+	}
+	else = {
+		ordered_scope_state = {
+			limit = { cwp_rad_clean = yes }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_isr_land
+		}
 	}
 }
 
