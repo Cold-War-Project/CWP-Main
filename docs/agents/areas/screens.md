@@ -71,7 +71,7 @@ With the regional struggles (`cwp_th_*`) in the build it also has: dials for sev
 
 **Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 6,200 statements a month by `running_cost.py`); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second; a crisis adds about 1,400 for the sign at the capital. Opening the window again on the same day costs nothing.
 
-**Take it out.** Remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
+**Take it out.** First the crisis room (below), which is made from its pieces. Then remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
 
 ## The window "The Military Balance"
 
@@ -104,12 +104,12 @@ The window in which a crisis between the superpowers asks for an answer: both le
 | `gui_window = event_window_cwp_crisis` | A crisis that runs: the country with the challenger's arrows, five lamps for the stakes. From step 4 on the light turns red and the bombers of both sides are on the map |
 | `gui_window = event_window_cwp_crisis_question` | A country that has just changed sides (`cwp_th_question` on the player), before anybody has demanded anything |
 
-Both show the camps on the map with a sign at the country's capital, and in the strip below the flag of each leader, the sign of a country with nuclear weapons, and its credibility; in red what backing down now would cost. The events come from the regional struggles (`cwp_th_events.txt`); a link patch adds the two lines to them, because the window is not on their branch. For another crisis make a third window from `cwp_crisis_room`: it has the blocks `room_alarm`, `room_marks`, `room_country` and `room_stakes`, and `gui/eventwindow.gui` needs its name.
+Both show the camps on the map with a sign at the country's capital, and in the strip below the flag of each leader, the sign of a country with nuclear weapons, and its credibility; in a crisis also in red what backing down now would cost. The window shows the crisis that runs, not the one an event was about when it came, so its events need `cancellation_trigger = { NOT = { global_var:cwp_th_crisis ?= scope:cwp_th_country } }`. The events come from the regional struggles (`cwp_th_events.txt`); a link patch adds the window and this trigger to them, because the window is not on their branch. For another crisis make a third window from `cwp_crisis_room`: it has the blocks `room_alarm`, `room_marks`, `room_country` and `room_stakes`, and `gui/eventwindow.gui` needs its name.
 
 **Needs** the window "Cold War": the map's camps, the lamps and the credibility bars are its pieces, and `cwp_cwb_open_map_sgui` works out who stands where when the crisis room opens.
 
 **Levers.** When the alarm begins: `room_alarm`, and the bombers in `cwp_cwb_crisis_marks`. The pictures: `tools/ui_art/room.py`.
 
-**Running cost.** Nothing until such an event opens; then the map refreshes once a second as in the window "Cold War". One pass over all countries when it opens, unless there was one on the same day, and one in each of the two months after it (`cwp_cwb_open_map`).
+**Running cost.** Nothing until such an event opens. Then the game builds about 4,900 widgets, nearly all of them for the map (an event with two characters has about 90), so a launch must show whether opening it stutters; the sign at the capital is 1,350 of them and the first thing to drop. The map refreshes once a second as in the window "Cold War". One pass over all countries when it opens, unless there was one on the same day, and one in each of the three months after it (`cwp_cwb_open_map`).
 
-**Take it out.** Remove `gui/cwp_crisis_room.gui`, `gui/eventwindow.gui`, `gfx/interface/cwp_ui/crisis/` and the lines `gui_window = event_window_cwp_crisis...` in the events. They then open in the game's normal window.
+**Take it out.** Remove `gui/cwp_crisis_room.gui`, `gui/eventwindow.gui`, `gfx/interface/cwp_ui/crisis/`, `cwp_cwb_open_map` with its scripted gui, `cwp_cwb_bomb_tt`, and the lines `gui_window = event_window_cwp_crisis...` in the events. They then open in the game's normal window.

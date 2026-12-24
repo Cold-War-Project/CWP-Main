@@ -2,8 +2,8 @@
 """DDS files in BC7, one byte for each pixel: for the large pictures, where dds.py would write four times as much.
 
 Every block uses mode 6 of the format: one line through the colours of its 4x4 pixels, opacity included, with 16 steps.
-That is enough for renders and soft light, and hides no banding in dark pictures, unlike DXT. The game has pictures of
-this kind itself. Needs numpy; the self test reads the file back with Pillow.
+That is enough for renders and soft light, and shows no banding in dark pictures, unlike DXT. The game has pictures of
+this kind itself. Width and height must be multiples of 4, or DirectX may refuse the picture. Needs numpy; the self test reads the file back with Pillow.
 
     python3 bc7.py file.dds [...]      prints size and mipmaps, and that Pillow can read the files
 """
@@ -105,6 +105,8 @@ def encode(img):
     if img[..., 3].min() < 0.5 / 255 and img.shape[0] * img.shape[1] > 0:
         img = dds.bleed(img, 24)
     h, w = img.shape[:2]
+    if h % 4 or w % 4:
+        raise ValueError(f'{w} x {h}: width and height of a compressed picture must be multiples of 4')
     levels = [img]
     while max(levels[-1].shape[:2]) > 1:
         levels.append(dds.halve(levels[-1]))

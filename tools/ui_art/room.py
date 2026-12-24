@@ -82,10 +82,12 @@ def scene(layer):
         seen(box((0.10, 0.22, 2.9), concrete, (i * 0.62, y + 0.25, 1.2), bevelled=0.02), hall)
     seen(box((14, 0.5, 0.35), concrete, (0, y + 0.1, bottom - 0.42), bevelled=0.04), hall)
 
-    # people on the far side of the table
-    cloth = painted('cloth', (0.020, 0.022, 0.027), 0.0, 0.75, brush=0.15, crease=0.5, edge=0.05, dist=0.15, spec=0.3)
-    skin = painted('skin', (0.135, 0.088, 0.064), 0.0, 0.55, brush=0.1, crease=0.5, edge=0.0, dist=0.1, spec=0.3)
-    hair = painted('hair', (0.030, 0.024, 0.020), 0.0, 0.6, brush=0.1, crease=0.3, edge=0.0)
+    # people on the far side of the table: shapes in the dark with the board's light on their shoulders, because the
+    # two portraits in front of them are the only faces that count
+    cloth = painted('cloth', (0.0050, 0.0054, 0.0064), 0.0, 0.85, brush=0.0, crease=0.0, edge=0.0, spec=0.03)
+    skin = painted('skin', (0.020, 0.0135, 0.0105), 0.0, 0.70, brush=0.0, crease=0.0, edge=0.0, spec=0.06)
+    hair = painted('hair', (0.0060, 0.0052, 0.0046), 0.0, 0.55, brush=0.0, crease=0.0, edge=0.0, spec=0.10)
+    collar = painted('collar', (0.075, 0.075, 0.075), 0.0, 0.8, brush=0.0, crease=0.0, edge=0.0, spec=0.0)
     white = painted('paper', (0.70, 0.70, 0.66), 0.0, 0.7, brush=0.04, crease=0.2, edge=0.0)
     for k, turn in enumerate((-50, -34, -20, 20, 34, 50)):
         a = math.radians(turn)
@@ -93,8 +95,9 @@ def scene(layer):
         size = (1.0, 0.97, 1.03, 0.99, 1.02, 0.96)[k]
         g = bl.empty('person', loc=(r * math.sin(a), r * math.cos(a), 0), rot=(0, 0, -turn), scale=size)
         # shoulders and chest: rounded slices, broad at the shoulders
-        slices = [(0.215, 0.120, 0.70), (0.225, 0.128, 0.95), (0.238, 0.130, 1.10), (0.240, 0.124, 1.17),
-                  (0.228, 0.112, 1.215), (0.190, 0.095, 1.250), (0.120, 0.078, 1.280), (0.062, 0.062, 1.310)]
+        slices = [(0.205, 0.120, 0.55), (0.212, 0.128, 0.95), (0.222, 0.130, 1.10), (0.226, 0.122, 1.17),
+                  (0.214, 0.108, 1.215), (0.180, 0.092, 1.248), (0.125, 0.076, 1.278), (0.078, 0.066, 1.308),
+                  (0.060, 0.060, 1.335)]
         verts, faces, n = [], [], 40
         for hx, hy, hz in slices:
             for i in range(n):
@@ -107,28 +110,25 @@ def scene(layer):
                 faces.append((j * n + i, j * n + m, (j + 1) * n + m, (j + 1) * n + i))
         seen(bl.obj('chest', bl.mesh_from(verts, faces), cloth, g, auto=None), hall)
         for side in (-1, 1):
-            arm = [(side * 0.215, 0.0, 1.165), (side * 0.262, -0.03, 1.02), (side * 0.255, -0.14, 0.86),
-                   (side * 0.150, -0.34, 0.825)]
-            seen(tube(arm, 0.056, cloth, g, radii=[1.0, 0.95, 0.85, 0.70], smooth=True, res=8), hall)
-            seen(sphere(0.044, skin, (side * 0.125, -0.385, 0.822), g, 20, 12, (1.0, 1.25, 0.6)), hall)
+            arm = [(side * 0.185, 0.0, 1.170), (side * 0.224, -0.01, 1.08), (side * 0.238, -0.05, 0.96),
+                   (side * 0.240, -0.10, 0.60)]
+            seen(tube(arm, 0.062, cloth, g, radii=[0.95, 1.0, 0.95, 0.85], smooth=True, res=8), hall)
         turned = (14, -10, 6, -8, 12, -16)[k]
         h = bl.empty('head', g, (0, -0.02, 1.445), (6, 0, turned))
         seen(sphere(0.093, skin, (0, 0, 0), h, 32, 20, (0.80, 0.96, 1.20)), hall)
         seen(sphere(0.098, hair, (0, 0.020, 0.024), h, 32, 20, (0.86, 0.96, 1.08)), hall)
         for side in (-1, 1):
-            seen(sphere(0.0165, dark, (side * 0.032, -0.0815, 0.010), h, 16, 10, (1.25, 0.55, 0.75)), hall)
             seen(sphere(0.020, skin, (side * 0.076, 0.004, 0.0), h, 16, 10, (0.45, 0.8, 1.3)), hall)
         seen(sphere(0.014, skin, (0, -0.093, -0.014), h, 16, 10, (0.85, 1.0, 1.9)), hall)
-        seen(sphere(0.020, dark, (0, -0.0735, -0.058), h, 16, 10, (1.1, 0.35, 0.22)), hall)
         seen(lathe([(0.0001, 0.02), (0.050, 0.02), (0.056, -0.13), (0.0001, -0.13)], skin, (0, 0.01, -0.03), parent=h,
                    seg=24), hall)
         if k in (1, 4):    # caps
             seen(lathe([(0.0001, 0.052), (0.098, 0.048), (0.118, 0.030), (0.092, 0.006), (0.090, -0.030)], cloth,
                        (0, 0.0, 0.082), (6, 0, 0), h, 40), hall)
         shirt = [(-0.046, -0.112, 1.262), (0.046, -0.112, 1.262), (0.0, -0.140, 1.105)]
-        seen(bl.obj('shirt', bl.mesh_from(shirt, [(0, 1, 2)]), white, g, smooth=False), hall)
+        seen(bl.obj('shirt', bl.mesh_from(shirt, [(0, 1, 2)]), collar, g, smooth=False), hall)
         tie = [(-0.012, -0.118, 1.250), (0.012, -0.118, 1.250), (0.015, -0.146, 1.12), (-0.015, -0.146, 1.12)]
-        seen(bl.obj('tie', bl.mesh_from(tie, [(0, 1, 2, 3)]), dark, g, smooth=False), hall)
+        seen(bl.obj('tie', bl.mesh_from(tie, [(0, 1, 2, 3)]), hair, g, smooth=False), hall)
 
     # ---- the ring of light
     z = up(268, BACK)
@@ -200,6 +200,9 @@ def scene(layer):
     # ---- light: the lamp itself, a soft pool on the table, a cold glow from the board
     area((0, 0, z + 0.02), (0, 0, 0), 3.6, 62, (1.0, 0.95, 0.86)).visible_camera = False
     area((cx, y - 0.3, cz), (0, -2, 0.5), 6.0, 60, (0.45, 0.72, 1.0), 2.6).visible_camera = False
+    if hall:    # from behind on the heads and shoulders of the people at the table
+        rim = (1.0, 0.10, 0.06) if layer == 'alarm' else (0.55, 0.78, 1.0)
+        area((0, 4.0, 2.9), (0, 1.9, 1.3), 5.5, 420, rim, 0.4).visible_camera = False
     if layer == 'alarm':
         for side in (-1, 1):
             area((side * 2.75, y - 1.15, 2.05), (side * 2.0, y + 1, 1.45), 0.5, 150, (1.0, 0.030, 0.012)).visible_camera = False
@@ -229,7 +232,7 @@ def soft(a, sigma):
 
 
 def build(raw, out):
-    """The layers as textures, twice the size on the screen; the alarm, which only fades in and out, once the size."""
+    """The layers as textures, twice the size on the screen; alarm and shade, which have no fine lines, once the size."""
     import bc7
     import cv2
     import numpy as np
@@ -245,7 +248,7 @@ def build(raw, out):
         return 1 - 0.9 * ramp(528, 574, WIDTH * zoom, zoom)
 
     def fade(zoom):
-        return 1 - ramp(562, 618, int(WIDTH * zoom), zoom)
+        return 1 - ramp(562, 618, WIDTH * zoom, zoom)
 
     # the hall: a little grain keeps the dark walls from showing bands
     hall = load(raw, 'hall')[..., :3].clip(0, 1) ** 1.06
@@ -272,10 +275,10 @@ def build(raw, out):
     table[..., 3] *= fade(ZOOM)
     bc7.write(f'{out}/table.dds', table[400 * ZOOM:HEIGHT * ZOOM])
 
-    # the same dark over the shoulder of the leader on the right, from 528, 300 on: 92 x 300 on the screen, at half size
-    shade = np.zeros((HEIGHT // 2, WIDTH // 2, 4), np.float32)
-    shade[..., 3] = 0.96 * ramp(300, 360, HEIGHT // 2, 0.5)[:, None] * ramp(528, 574, WIDTH // 2, 0.5) * fade(0.5)
-    bc7.write(f'{out}/shade.dds', shade[300 // 2:, 528 // 2:])
+    # the same dark over the shoulder of the leader on the right, from 528, 300 on: 92 x 300, once the size
+    shade = np.zeros((HEIGHT, WIDTH, 4), np.float32)
+    shade[..., 3] = 0.96 * ramp(300, 360, HEIGHT, 1)[:, None] * ramp(528, 574, WIDTH, 1) * fade(1)
+    bc7.write(f'{out}/shade.dds', shade[300:, 528:])
 
     # the hall under red alarm light, for the last steps before war. It fades in and out over the other one
     alarm = load(raw, 'alarm', 1)[..., :3].clip(0, 1) ** 1.06
