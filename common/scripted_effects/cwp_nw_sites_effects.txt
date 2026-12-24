@@ -9,6 +9,8 @@ cwp_nw_count_sites = {
 	set_variable = { name = cwp_nw_output value = 0 }
 	set_variable = { name = cwp_nw_places_m value = 0 }
 	set_variable = { name = cwp_nw_places_b value = 0 }
+	set_variable = { name = cwp_nw_screen_1 value = 0 }
+	set_variable = { name = cwp_nw_screen_2 value = 0 }
 	set_variable = { name = cwp_nw_places_s value = cwp_nw_submarine_places }
 	every_scope_state = {
 		limit = { has_variable = cwp_nw_places_here }
@@ -48,6 +50,15 @@ cwp_nw_count_sites = {
 			}
 			else = {
 				owner = { change_variable = { name = cwp_nw_places_m add = prev.var:cwp_nw_yield } }
+				set_variable = { name = cwp_nw_shield_here value = cwp_nw_site_interceptors }
+				if = {
+					limit = { has_active_production_method = pm_cwp_nw_glide_defense }
+					owner = { change_variable = { name = cwp_nw_screen_2 add = prev.var:cwp_nw_shield_here } }
+				}
+				else = {
+					owner = { change_variable = { name = cwp_nw_screen_1 add = prev.var:cwp_nw_shield_here } }
+				}
+				remove_variable = cwp_nw_shield_here
 			}
 			if = {
 				limit = { var:cwp_nw_yield > 0 }
@@ -61,6 +72,17 @@ cwp_nw_count_sites = {
 			}
 		}
 		remove_variable = cwp_nw_yield
+	}
+	if = {
+		limit = { has_variable = cwp_nw_cap }
+		if = {
+			limit = { var:cwp_nw_screen_1 > 20 }
+			set_variable = { name = cwp_nw_screen_1 value = 20 }
+		}
+		if = {
+			limit = { var:cwp_nw_screen_2 > 20 }
+			set_variable = { name = cwp_nw_screen_2 value = 20 }
+		}
 	}
 }
 
@@ -205,6 +227,26 @@ cwp_nw_best_methods = {
 	else = {
 		cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_single_warheads }
 	}
+	# Interceptors make sense against a few dozen missiles, not against hundreds
+	if = {
+		limit = {
+			has_technology_researched = ballistic_missile_defense
+			exists = var:cwp_nw_rival
+			var:cwp_nw_rival = {
+				has_variable = cwp_nw_warheads
+				var:cwp_nw_warheads < 350
+			}
+		}
+		if = {
+			limit = { has_technology_researched = glide_phase_interception }
+			cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_glide_defense }
+		}
+		else = { cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_site_defense } }
+	}
+	else_if = {
+		limit = { is_ai = yes }
+		cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_no_interceptors }
+	}
 }
 
 cwp_nw_use_method = {
@@ -333,6 +375,8 @@ cwp_nw_close_sites = {
 	remove_variable = cwp_nw_load_s
 	remove_variable = cwp_nw_load_m
 	remove_variable = cwp_nw_load_b
+	remove_variable = cwp_nw_screen_1
+	remove_variable = cwp_nw_screen_2
 	cwp_nw_forget_coverage = yes
 }
 cwp_nw_remove_site = {

@@ -76,6 +76,7 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 - Each nuclear power carries `cwp_nw_r_<region>` (0 to 1), counted monthly by `cwp_nw_measure_coverage`. Read a state's value with `cwp_nw_reach_here` (state scope, `scope:cwp_nw_att` = the bombers' owner).
 - What arrives: missiles and submarines always, less the interceptors; bombers by coverage and air defense (`cwp_nw_air_defense`: 10, 30 or 50% shot down, half as many against stealth aircraft and cruise missiles). Heavy jets under superiority reach everywhere, a quarter of them at least.
 - `cwp_nw_can_reach`: missiles, submarines, heavy jets under superiority, neighbors, or bombers that cover the target's capital by half or more.
+- Interceptors stand in missile fields (second group of methods): 10 a level with `ballistic_missile_defense`, 30 with `glide_phase_interception`; each stops one missile of an order. `hypersonic_missiles` pass the first kind. Under a signed limit 20 of each kind count. The AI switches them on when its rival has fewer than 350 warheads, and sufficiency aims higher against a rival with 10 or more.
 - An order takes warheads from submarines first, then missiles, then bombers (`cwp_nw_draw_arms`).
 
 ## Agreements
