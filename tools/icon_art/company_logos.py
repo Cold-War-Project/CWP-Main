@@ -4,7 +4,8 @@
   python3 company_logos.py <game-icons> [key ...]   draw all badges, or only the named ones, and point the icon lines at them
 
 A row whose company is not in the mod yet is drawn all the same, for firms still on another branch.
-The tsv columns are key, name, glyph, shape, pattern, field, second, metal, font. A generic company has an empty name.
+The tsv columns are COLUMNS below: emblem, outline, engraving under the enamel, two colours, metal, lettering, what surrounds the badge,
+the kind of nameplate and what sits on top. A generic company has an empty name.
 The badges are the mod's own designs: never copy a firm's real emblem (no lions for Peugeot, no shell for Shell).
 """
 import csv,glob,hashlib,os,re,subprocess,sys
@@ -16,10 +17,11 @@ from to_dds import save
 
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(os.path.dirname(HERE))
 TABLE=f'{HERE}/company_logos.tsv'; OUT='gfx/interface/icons/company_icons/cwp/'
-COLUMNS='key name glyph shape pattern field second metal font'.split()
+COLUMNS='key name glyph shape pattern field second metal font ornament plate crest'.split()
 N=1024                                                # drawn at 4x
-METAL={'gold':((250,222,150),(150,106,44)),'silver':((236,238,240),(122,128,136)),'bronze':((232,184,138),(120,72,40))}
+METAL={'gold':((250,222,150),(150,106,44)),'silver':((236,238,240),(122,128,136)),'bronze':((230,172,120),(108,60,32))}
 SHAPES=['round','shield','gear','hexagon','oval','diamond','square','banner','octagon']
+ORNAMENTS=['wings','laurel','wheat','cog','rays','rope','bolts','pins','picks']; PLATES=['ribbon','arch','plaque','arrow']; CRESTS=['star','gem','pearls','']
 PATTERNS=['plain','ring','stripe','split','rays']
 FIELDS=[('#7c1f1f','#c9a35a'),('#1f3f6e','#c9d4de'),('#1f5a40','#d8c58a'),('#2b2b30','#b8803a'),('#8a4b16','#ecd9a8'),('#1c5a66','#dfe3d2'),('#4d2a5c','#d9b8d0'),('#5b6a24','#e6dba6'),('#3b4a57','#d98a3c'),('#8c2f4b','#ead0c0')]
 FONTS={'sans':'Inter Display:bold','serif':'Caladea:bold','plain':'Carlito:bold'}
@@ -93,6 +95,17 @@ hydroelectric_power_plant dam
 nuclear_power_plant nuclear-plant
 construction_sector crane'''.split('\n'))
 
+# what surrounds the badge of a new row, by its emblem
+SURROUND={g:l.split()[0] for l in '''wings jet-fighter commercial-airplane plane-wing helicopter rocket own/armed_drone speedometer full-motorcycle-helmet scooter bus
+wheat wheat bowl-of-rice bull-horns grain-bundle flour beer-stein beer-bottle opened-food-can milk-carton cheese-wedge butter steak rooster hamburger farm-tractor brandy-bottle banana-bunch cigarette cigar soda-bottle
+laurel coffee-beans cotton-flower bank two-coins coins-pile cash abacus film-projector musical-notes old-microphone bed-lamp ample-dress shirt trousers t-shirt clothes rolled-cloth sewing-machine spinning-wheel wooden-chair wine-glass soap medicine-pills medicines pill syringe vial dna1 dna2 microscope soccer-ball running-shoe chelsea-boot shopping-cart shopping-bag circular-sawblade water-drop
+cog gears melting-metal foundry-bucket metal-bar i-beam anvil-impact lorc/anvil 3d-hammer gear-hammer factory brick-wall brick-pile lead-pipe steam-locomotive truck spark-plug car-wheel car-door gear-stick tire-tracks tire-iron-cross tank field-gun artillery-shell ak47 lee-enfield uzi revolver pistol-gun washing-machine pocket-watch battery-pack battery-pack-alt car-battery block-house
+rays oil-rig oil-pump oil-drum barrel jerrycan fuel-tank gas-pump flame light-bulb desk-lamp gas-stove nuclear nuclear-plant reactor wind-turbine snowflake-2 round-bottom-flask bubbling-flask erlenmeyer test-tubes chemical-tank molecule plastic-duck tv radio-tower radar-dish
+rope ship-bow cargo-ship fishing-boat iceberg
+bolts electric power-lightning power-generator dam turbine plug laser-precision satellite-communication
+pins processor microchip cpu circuitry server-rack pc laptop keyboard smartphone vibrating-smartphone phone wifi-router gamepad magnifying-glass compact-disc
+picks war-pick mine-truck mine-wagon coal-wagon coal-pile miner mining minerals gold-stack gold-bar gold-nuggets'''.split('\n') for g in l.split()[1:]}
+
 def rgb(h): return np.float32([int(h[i:i+2],16) for i in (1,3,5)])
 def picture(draw):
     im=Image.new('L',(N,N)); draw(ImageDraw.Draw(im)); return np.asarray(im).astype(np.float32)/255
@@ -124,13 +137,70 @@ def over(base,colour,m): return base*(1-m[...,None])+colour*m[...,None]
 def raise_metal(img,m,name,width=5,strength=3.2,shadow=.55):
     s=np.roll(cv2.GaussianBlur(m,(0,0),9),(10,6),(0,1)); img=img*(1-shadow*np.clip(s,0,1)*(1-m))[...,None]
     e=relief(m,width,strength); return over(img,np.clip(metal_fill(name)*(1+e)+np.maximum(e,0)*50,0,255),m)
-def pattern_mask(kind):
+GY,GX=(np.mgrid[0:N,0:N].astype(np.float32)-N/2)/N; GR,GA=np.hypot(GX,GY),np.arctan2(GX,-GY)          # position, distance and angle from the middle
+def engraving(kind):
+    "engine-turned lines under the enamel, -1 to 1"
+    if kind=='ring': return np.sin(GR*150+1.6*np.sin(GA*18))
+    if kind=='rays': return np.sign(np.sin(GA*14))*.75+.35*np.sin(GR*120)
+    if kind=='stripe': return np.sin((GX+GY)*110)*.5+np.sign(np.sin((GX+GY)*13.5+.8))*.6
+    if kind=='split': return np.sin(GA*72+GR*30)*.6
+    return np.sin(GA*44+7*np.sin(GR*24))*.8                                                          # plain: woven rosette
+def leaf(d,x,y,angle,long,wide):
+    t=np.linspace(0,np.pi,9); side=np.sin(t)**.8*wide; along=np.linspace(0,long,9); pts=list(zip(along,side))+list(zip(along[::-1],-side[::-1])); c,s=np.cos(angle),np.sin(angle)
+    d.polygon([(x+u*c-v*s,y+u*s+v*c) for u,v in pts],fill=255)
+def both_sides(draw):
+    m=picture(draw); return np.maximum(m,m[:,::-1])
+def wreath(grain):
+    "two branches from the bottom to the upper sides: laurel leaves, or ears of wheat"
+    def draw(d):
+        c=N/2; r=N*.425; n=11 if grain else 10; first,last=.10,(2.62 if grain else 2.45)
+        d.arc((c-r,c-r,c+r,c+r),90,90+int(np.degrees(last)),fill=255,width=12)
+        for i in range(n):
+            a=np.pi+first+(last-first)*(i+.5)/n; x,y=c+r*np.sin(a),c-r*np.cos(a); forward=a                  # direction of travel, as an angle for cos/sin
+            for side in (-1,1): leaf(d,x,y,forward+side*(.42 if grain else .62),N*(.088 if grain else .098),N*(.021 if grain else .024))
+            if grain and i>n-5: d.line((x,y,x+N*.10*np.cos(forward-.75),y+N*.10*np.sin(forward-.75)),fill=255,width=5)
+        a=np.pi+last; leaf(d,c+r*np.sin(a),c-r*np.cos(a),a,N*.09,N*.022)
+    return both_sides(draw)
+def wings():
+    "straight feathers in steps, as on aviators' badges and radiator caps"
+    def draw(d):
+        for i in range(6):
+            y=N*(.285+.062*i); x1=N*(.985-.040*i-.012*i*i); h=N*.050; xs=np.linspace(N*.5,x1,14); lift=lambda x:-N*.13*((x-N*.5)/(N*.5))**2
+            top=[(x,y+lift(x)) for x in xs]; low=[(x,y+h+lift(x)) for x in xs[:-1]]; tip=[(x1+N*.012,y+h*.45+lift(x1)),(x1-N*.012,y+h*.95+lift(x1))]
+            d.polygon(top+tip+low[::-1],fill=255)
+    return both_sides(draw)
+def star(n,outer,inner,cx,cy): return [(cx+(outer if i%2==0 else inner)*np.sin(np.pi*i/n),cy-(outer if i%2==0 else inner)*np.cos(np.pi*i/n)) for i in range(2*n)]
+def ornament_mask(kind):
     c=N/2
-    if kind=='ring': return picture(lambda d:d.ellipse((c-N*.34,c-N*.34,c+N*.34,c+N*.34),fill=255))
-    if kind=='stripe': return picture(lambda d:d.polygon([(0,N*.80),(N*.80,0),(N*1.12,0),(0,N*1.12)],fill=255))
-    if kind=='split': return picture(lambda d:d.rectangle((c,0,N,N),fill=255))
-    if kind=='rays': return picture(lambda d:[d.polygon([(c,c),*[(c+N*np.sin(a),c-N*np.cos(a)) for a in (2*np.pi*i/12,2*np.pi*(i+.5)/12)]],fill=255) for i in range(12)])
+    if kind=='wings': return wings()
+    if kind in('laurel','wheat'): return wreath(kind=='wheat')
+    if kind=='cog': return soften(((GR<.445)|((GR<.492)&(np.sin(GA*18)>-.1))).astype(np.float32),5)
+    if kind=='rays': return picture(lambda d:[d.polygon(star(16,N*.495,N*.36,c,c),fill=255),d.polygon([(c+(x-c)*np.cos(np.pi/16)-(y-c)*np.sin(np.pi/16),c+(x-c)*np.sin(np.pi/16)+(y-c)*np.cos(np.pi/16)) for x,y in star(16,N*.44,N*.36,c,c)],fill=255)])
+    if kind=='rope': return np.clip((.045-abs(GR-.445)+.007*np.sin(GA*44))*220,0,1)*np.clip((abs(np.sin(GA*22+(GR-.445)*36))-.16)*9,0,1)
+    if kind=='bolts':
+        zig=np.float32([(-.024,-.27),(.040,-.27),(.012,-.385),(.052,-.385),(-.022,-.515),(-.002,-.415),(-.040,-.415)])
+        def draw(d):
+            for a in np.radians((45,90,135,-45,-90,-135)): d.polygon([(c+N*(x*np.cos(a)-y*np.sin(a)),c+N*(x*np.sin(a)+y*np.cos(a))) for x,y in zig*(1,.97)],fill=255)
+        return picture(draw)
+    if kind=='pins':
+        def draw(d):
+            for i in range(6):
+                u=N*(.215+.114*i); w=N*.022
+                for box in ((u-w,N*.015,u+w,N*.985),(N*.015,u-w,N*.985,u+w)): d.rounded_rectangle(box,N*.014,fill=255)
+        return picture(draw)
+    if kind=='picks':
+        def draw(d):
+            for s in (-1,1):
+                a=s*np.pi/4; turn=lambda x,y:(c+N*(x*np.cos(a)-y*np.sin(a)),c+N*(x*np.sin(a)+y*np.cos(a)))
+                d.polygon([turn(*q) for q in ((-.026,-.44),(.026,-.44),(.032,.60),(-.032,.60))],fill=255)
+                d.polygon([turn(*q) for q in ((-.135,-.545),(.10,-.545),(.17,-.485),(.10,-.425),(-.135,-.425))],fill=255)
+        return picture(draw)
     return np.zeros((N,N),np.float32)
+def shrink(m,k,dy=0):
+    n=round(N*k); s=cv2.resize(m,(n,n),interpolation=cv2.INTER_AREA); o=np.zeros((N,N),np.float32); p=(N-n)//2; y=p+round(N*dy); a=max(0,-y); b=min(n,N-y); o[y+a:y+b,p:p+n]=s[a:b]; return o
+def bend(m,rise):
+    "arch a horizontal strip: the ends drop by `rise` pixels"
+    y,x=np.mgrid[0:N,0:N].astype(np.float32); return cv2.remap(m,x,y-rise*((x-N/2)/(N/2))**2,cv2.INTER_LINEAR)
 def script(text):
     "font for names outside the Latin and Cyrillic alphabets"
     if re.search('[\u0600-\u06ff]',text): return 'DejaVu Sans:bold'
@@ -142,30 +212,63 @@ def font(kind,size,text=''):
     return ImageFont.truetype(f,size)
 def text_mask(text,kind,width,height,y):
     cap=text if script(text) else 'H'; f=font(kind,200,text); l,t,r,b=f.getbbox(text); k=min(width/(r-l),height*(1.25 if script(text) else 1)/(f.getbbox(cap)[3]-f.getbbox(cap)[1]),height*1.25/(b-t)); f=font(kind,int(200*k),text)
-    return picture(lambda d:d.text((N/2,y),text,font=f,fill=255,anchor='mm'))
+    return picture(lambda d:d.text((N/2,y),text,font=f,fill=255,anchor='mm',stroke_width=3 if script(text)=='WenQuanYi Zen Hei' else 0))
 def glyph_mask(name,icons,box,cy):
     m=G.mask(G.find(icons,name),N); ys,xs=np.where(m>.3); m=m[ys.min():ys.max()+1,xs.min():xs.max()+1]; k=min(box*1.18/m.shape[1],box/m.shape[0])
     m=cv2.resize(m,(round(m.shape[1]*k),round(m.shape[0]*k)),interpolation=cv2.INTER_AREA); o=np.zeros((N,N),np.float32)
     y=round(cy-m.shape[0]/2); x=(N-m.shape[1])//2; o[y:y+m.shape[0],x:x+m.shape[1]]=m; return o
+def glossy(colour,mask,strength=1):
+    "enamel: lighter above, a soft reflection, dark where it meets the metal"
+    y,x=GY+.5,GX+.5; e=np.broadcast_to(colour,(N,N,3))*(1.25-.55*y)[...,None]+34*strength*np.exp(-(((x-.36)/.30)**2+((y-.27)/.15)**2))[...,None]
+    edge=np.clip(cv2.GaussianBlur(1-mask,(0,0),12)*1.1,0,.7); return e*(1-edge)[...,None]
+def beads(outline,count,size):
+    "metal beads at even steps along a contour"
+    line=max(cv2.findContours((outline>.5).astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=len)[:,0].astype(float); step=np.r_[0,np.cumsum(np.hypot(*np.diff(line,axis=0).T))]
+    at=[line[np.searchsorted(step,step[-1]*i/count)] for i in range(count)]; return picture(lambda d:[d.ellipse((x-size,y-size,x+size,y+size),fill=255) for x,y in at])
+def nameplate(img,row,cy,h):
+    "ribbon with folded tails, arched band, plaque with rivets, or arrow-ended band; returns picture and outline"
+    kind,metal,field=row['plate'],row['metal'],rgb(row['field']); c=N/2; wide=.97 if kind!='ribbon' else .84; x0,x1=N*(1-wide)/2,N*(1+wide)/2; y0,y1=cy-h/2,cy+h/2
+    rise={'arch':N*.055,'ribbon':N*.035}.get(kind,0); curved=(lambda m:bend(m,rise)) if rise else (lambda m:m)
+    if kind=='arrow': body=picture(lambda d:d.polygon([(x0+N*.045,y0),(x1-N*.045,y0),(x1,cy),(x1-N*.045,y1),(x0+N*.045,y1),(x0,cy)],fill=255))
+    else: body=curved(picture(lambda d:d.rounded_rectangle((x0,y0,x1,y1),N*(.012 if kind=='ribbon' else .025),fill=255)))
+    outer=body.copy()
+    if kind=='ribbon':
+        drop=N*.075; tail=both_sides(lambda d:d.polygon([(x1-N*.11,y0+drop),(N*.995,y0+drop),(N*.955,cy+drop),(N*.995,y1+drop),(x1-N*.11,y1+drop)],fill=255)); tail=bend(tail,N*.02)
+        img=raise_metal(img,tail,metal,6,3); img=over(img,np.broadcast_to(field*.62,(N,N,3)),inset(tail,11)); fold=both_sides(lambda d:d.polygon([(x1-N*.11,y1+N*.01),(x1,y1+N*.028),(x1-N*.11,y1+N*.075)],fill=255)); img=over(img,metal_fill(metal)*.32,fold); outer=np.maximum(outer,tail)
+    img=raise_metal(img,body,metal,6,3); face=inset(body,12); engraved=row['font']=='plain' and kind!='ribbon'
+    text=curved(text_mask(row['name'],row['font'],(x1-x0)*(.84 if kind in('plaque','arrow') else .90),h*.60,cy))
+    if engraved: img=over(img,np.broadcast_to(field*.22,(N,N,3)),np.clip(inset(body,16)-inset(body,22),0,1)*.8); img=over(img,np.broadcast_to(field*.28+np.float32([8,7,6]),(N,N,3)),text)
+    else: img=over(img,glossy(field*.40+np.float32([10,9,8]),face,.5),face); img=raise_metal(img,text,metal,2.5,2.2,.4)
+    if kind=='plaque': img=raise_metal(img,picture(lambda d:[d.ellipse((x-11,cy-11,x+11,cy+11),fill=255) for x in (x0+N*.034,x1-N*.034)]),metal,4,3)
+    return img,outer
 def badge(row,icons):
-    outer=shape_mask(row['shape']); inner=inset(outer,46); field,second=rgb(row['field']),rgb(row['second'])
-    y,x=np.mgrid[0:N,0:N].astype(np.float32)/N; img=np.zeros((N,N,3),np.float32)
-    lum=field@np.float32([.3,.59,.11]); tint=field*.72+(second if lum<90 else field*.5)*.28   # pattern: a second tone of the field, so the glyph stays readable
-    enamel=over(np.broadcast_to(field,(N,N,3)),tint,pattern_mask(row['pattern']))
-    enamel=enamel*(1.22-.55*y)[...,None]+38*np.exp(-(((x-.34)/.30)**2+((y-.22)/.16)**2))[...,None]
-    rng=np.random.default_rng(int(hashlib.md5(row['key'].encode()).hexdigest()[:8],16)); n=cv2.resize(rng.normal(0,1,(N//8,N//8)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC); enamel=enamel*(1+.022*n[...,None])
-    img=raise_metal(img,outer,row['metal'],9,2.6,0); edge=np.clip(cv2.GaussianBlur(1-inner,(0,0),16)*1.1,0,.75); img=over(img,enamel*(1-edge)[...,None],inner)
-    line=inset(outer,66)-inset(outer,74); img=over(img,metal_fill(row['metal'])*.9,np.clip(line,0,1)*.8)
-    name=row['name']; oval=row['shape']=='oval'; tight=row['shape'] in('diamond','hexagon')
+    metal,field,second=row['metal'],rgb(row['field']),rgb(row['second']); ornament=row['ornament']; name=row['name']; shape=row['shape']; dy=-.015 if name else 0
+    size={'wings':.70,'picks':.76,'pins':.86}.get(ornament,.79 if ornament else .97)
+    if shape in('diamond','oval') and ornament!='wings': size=min(size+.06,.97)
+    img=np.zeros((N,N,3),np.float32); outer=np.zeros((N,N),np.float32)
+    if ornament:
+        o=ornament_mask(ornament); other='bronze' if metal=='gold' and ornament in('cog','picks','rope') else metal
+        img=raise_metal(img,o,other,7,3,0); outer=np.maximum(outer,o)
+        if ornament=='wings': q=inset(o,12); img=over(img,glossy(field*.85+np.float32([14,14,16]),q,.3),q*(abs(GX)<.40))                  # enamel in the feathers and the leaves
+        if ornament=='laurel': q=inset(o,10); img=over(img,glossy(np.float32([38,92,58]),q,.3)*1.15,q)
+        if ornament=='cog': q=np.clip((.012-abs(GR-.425))*300,0,1); img=img*(1-.55*q)[...,None]
+    body=shrink(shape_mask(shape),size,dy); img=raise_metal(img,body,metal,9,2.6,.6); outer=np.maximum(outer,body)
+    band=inset(body,20); inner=inset(body,62); colour=second if second@np.float32([.3,.59,.11])<175 else field*.45                    # outer enamel band, then a metal line, then the field
+    img=over(img,glossy(colour,band,.4),band); img=raise_metal(img,beads(inset(body,40),44,9),metal,4,3,.4); img=raise_metal(img,inset(body,56),metal,5,3,.4)
+    enamel=field+(second-field)*(.30 if field.mean()<95 else .12)*(row['pattern']=='split')*(GX>0)[...,None] if row['pattern']=='split' else np.broadcast_to(field,(N,N,3))
+    img=over(img,glossy(enamel*(1.08+.15*engraving(row['pattern']))[...,None],inner),inner)
+    tight=shape in('diamond','hexagon'); box=N*size*(.47 if name else .60)*(.88 if shape in('oval','diamond') else 1); cy=N*(.5+dy)-(N*size*(.105 if not tight else .10) if name else N*size*(.04 if shape in('shield','banner') else 0))
+    g=glyph_mask(row['glyph'],icons,box,cy); halo=np.clip(cv2.GaussianBlur(cv2.dilate(g,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(23,23))),(0,0),3)*1.2,0,1); img=over(img,field*.20,halo*.85*(inner>.5))
+    img=raise_metal(img,g,metal,5,3.4)
+    if row['crest']:
+        top=np.where(body[:,N//2]>.5)[0][0]; r=N*.062; y=max(top+N*.018,r*1.35)
+        if row['crest']=='star': m=picture(lambda d:d.polygon(star(5,r*1.5,r*.62,N/2,y+N*.004),fill=255)); img=raise_metal(img,m,metal,5,3.4,.8); img=over(img,glossy(second if second.mean()<170 else np.float32([170,34,30]),inset(m,11),0)*1.25,inset(m,11)); outer=np.maximum(outer,m)
+        elif row['crest']=='gem':
+            m=picture(lambda d:d.ellipse((N/2-r,y-r,N/2+r,y+r),fill=255)); q=inset(m,13); shine=np.exp(-(((GX+.5)*N-N/2+r*.3)**2+((GY+.5)*N-y+r*.35)**2)/(2*(r*.25)**2))[...,None]
+            img=raise_metal(img,m,metal,5,3.4,.8); img=over(img,np.clip(field*1.25+30+170*shine,0,255),q); outer=np.maximum(outer,m)
+        else: m=picture(lambda d:[d.ellipse((N/2+x-s,y+u-s,N/2+x+s,y+u+s),fill=255) for x,u,s in ((-r*1.35,r*.25,r*.52),(0,-r*.2,r*.78),(r*1.35,r*.25,r*.52))]); img=raise_metal(img,m,metal,6,3.4,.8); outer=np.maximum(outer,m)
     if name:
-        cy,bh=(N*.70,N*.15) if not tight else (N*.665,N*.145)
-        if oval: cy,bh=N*.665,N*.135
-        band=picture(lambda d:d.rounded_rectangle((N*.03,cy-bh/2,N*.97,cy+bh/2),N*.022,fill=255)); face=inset(band,13)
-        g=glyph_mask(row['glyph'],icons,N*(.34 if oval else .40),N*(.385 if oval else .375 if not tight else .365))
-        img=raise_metal(img,g,row['metal'])
-        img=raise_metal(img,band,row['metal'],6,3); img=over(img,np.broadcast_to(field*.32+np.float32([10,9,8]),(N,N,3)),face)
-        img=raise_metal(img,text_mask(name,row['font'],N*.85,bh*.62,cy),row['metal'],2.5,2.2,.4); outer=np.maximum(outer,band)
-    else: img=raise_metal(img,glyph_mask(row['glyph'],icons,N*(.46 if oval or tight else .54),N*(.52 if row['shape']!='shield' else .47)),row['metal'])
+        img,plate=nameplate(img,row,N*(.755 if not tight else .735)-(N*.02 if shape=='oval' else 0)+N*dy,N*.158); outer=np.maximum(outer,plate)
     shadow=np.roll(cv2.GaussianBlur(outer,(0,0),14),10,0)*.6; al=outer+shadow*(1-outer); img=img*outer[...,None]              # premultiplied
     out=cv2.resize(np.dstack([img,al*255]),(256,256),interpolation=cv2.INTER_AREA); out[...,:3]/=np.maximum(out[...,3:]/255,1e-3)
     return Image.fromarray(np.clip(out,0,255).astype(np.uint8),'RGBA')
@@ -186,7 +289,8 @@ def default_row(key,buildings):
     h=hashlib.md5(key.encode()).digest(); field,second=FIELDS[h[0]%len(FIELDS)]; generic=key.startswith('company_cwp_basic_'); names={}
     for f in glob.glob(f'{ROOT}/localization/english/**/*.yml',recursive=True): names.update(re.findall(r'^\s*('+key+r'):\d*\s+"(.*)"',open(f,encoding='utf-8-sig').read(),re.M))
     name='' if generic else re.sub(r'\b(company|corporation|co|inc|ltd|limited|works|group|the)\b\.?','',names.get(key,key[8:].replace('cwp_','').replace('_',' ')),flags=re.I); name=' '.join(name.split()).upper()
-    return dict(key=key,name=name,glyph=next((GLYPHS[b] for b in buildings if b in GLYPHS),'factory'),shape=SHAPES[h[1]%len(SHAPES)],pattern=PATTERNS[h[2]%len(PATTERNS)],field=field,second=second,metal=list(METAL)[h[3]%3],font=list(FONTS)[h[4]%3])
+    glyph=next((GLYPHS[b] for b in buildings if b in GLYPHS),'factory'); plate='' if generic else ['arch','plaque','ribbon','arrow'][h[5]%(4 if len(name)<10 else 2)]
+    return dict(key=key,name=name,glyph=glyph,ornament=SURROUND.get(glyph,''),plate=plate,crest='' if generic else CRESTS[h[6]%4],shape=SHAPES[h[1]%len(SHAPES)],pattern=PATTERNS[h[2]%len(PATTERNS)],field=field,second=second,metal=list(METAL)[h[3]%3],font=list(FONTS)[h[4]%3])
 def point_icon(key,path,icon=None):
     "set the icon line of an object; keeps BOM and line endings"
     icon=icon or f'{OUT}{key}.dds'
