@@ -1,0 +1,66 @@
+"""Building icons from the list in photo_options.json, "buildings": fetches the photo, draws the icon, installs it.
+
+  python3 building_icons.py <icon name> ...     e.g. building_icons.py wheat_farm
+
+An entry needs "photo" (file title on Wikimedia Commons, openly licensed) and "buildings" (the building keys that show the icon).
+Optional: "crop" (cx, cy, size as fractions), "object" (goods/x, invention/x, event/x), "scale" of the object, "warm" and "tint" (colour washed over the scene).
+The icon line of each building, the source row and the credits are updated as well."""
+import glob,io,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request
+import numpy as np
+from PIL import Image
+import building_icon,sources
+from to_dds import save
+ROOT=sources.ROOT; ICONS='gfx/interface/icons/'; CACHE=os.environ.get('ICON_CACHE','/tmp/icon_photos')
+OPTIONS=json.load(open(f'{os.path.dirname(os.path.abspath(__file__))}/photo_options.json',encoding='utf-8'))['buildings']
+OBJECT={'goods':'goods_icons','invention':'invention_icons','event':'event_icons'}
+def get(url):
+    for _ in range(8):
+        try: return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'cwp-icon-fetcher/1.0'}),timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if e.code!=429: raise
+            time.sleep(float(e.headers.get('Retry-After') or 5)+1)            # one request at a time, wait when asked
+    raise SystemExit('still refused: '+url)
+def information(titles):
+    "title -> imageinfo; 50 titles per request"
+    out={}
+    for i in range(0,len(titles),50):
+        q=dict(action='query',format='json',titles='|'.join('File:'+t for t in titles[i:i+50]),prop='imageinfo',iiprop='url|size|extmetadata',iiurlwidth=960)
+        r=json.loads(get('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(q)))['query']
+        for p in r['pages'].values():
+            if 'imageinfo' in p: out[p['title'].removeprefix('File:')]=p['imageinfo'][0]
+    return out
+def photo(title,info):
+    os.makedirs(CACHE,exist_ok=True); path=f'{CACHE}/{re.sub(r"[^A-Za-z0-9]+","_",title)}'
+    if not os.path.exists(path):
+        data=get((info.get('thumburl') or info['url']).split('?')[0]); open(path,'wb').write(data)
+    return Image.open(path).convert('RGB')
+def wash(im,colour):
+    a=np.asarray(im).astype(np.float32); c=np.float32([int(colour[i:i+2],16) for i in (1,3,5)]); g=a.mean(-1,keepdims=True)/150
+    return Image.fromarray(np.clip(a*.35+c*g*.65,0,255).astype(np.uint8))
+def draw(o,im):
+    if o.get('tint'): im=wash(im,o['tint'])
+    ob=o.get('object')
+    if ob: kind,name=ob.split('/'); ob=Image.open(f'{ROOT}/{ICONS}{OBJECT[kind]}/{name}.dds').convert('RGBA')
+    return building_icon.compose(building_icon.background(im,o.get('crop'),o.get('warm',.12)),ob,o.get('scale',.6))
+def point_icon(building,icon):
+    for f in glob.glob(f'{ROOT}/common/buildings/*.txt'):
+        with open(f,encoding='utf-8',newline='') as h: t=h.read()
+        new,n=re.subn(r'(^\ufeff?'+building+r'\s*=\s*\{(?:(?!^\}).)*?^\s*icon\s*=\s*)"[^"]*"',lambda m:f'{m[1]}"{icon}"',t,count=1,flags=re.M|re.S)
+        if n:
+            if new!=t:
+                with open(f,'w',encoding='utf-8',newline='') as h: h.write(new)
+            return
+    raise SystemExit('no icon line found for '+building)
+def source_row(file,title,info):
+    x=info['extmetadata']; field=lambda n: ' '.join(re.sub('<[^>]+>','',x.get(n,{}).get('value') or '').split())
+    licence=field('LicenseShortName')
+    if not licence.startswith(sources.OPEN) or '-SA' in licence or '-N' in licence: raise SystemExit(f'{title}: licence {licence} is not one we use')
+    return [file,title,field('Artist') or 'unknown',licence,field('LicenseUrl').replace('http:','https:') or 'https://creativecommons.org/publicdomain/mark/1.0/',info['descriptionurl'],'background: cropped, colours and contrast changed, framed']
+if __name__=='__main__':
+    names=sys.argv[1:]; info=information(sorted({OPTIONS[n]['photo'] for n in names})); new=[]
+    for n in names:
+        o=OPTIONS[n]; i=info[o['photo']]; file=f'{ICONS}building_icons/{n}.dds'; new.append(source_row(file,o['photo'],i))
+        save(draw(o,photo(o['photo'],i)),f'{ROOT}/{file}')
+        for b in o['buildings']: point_icon(b,file)
+        print(n,flush=True)
+    sources.replace(new)
