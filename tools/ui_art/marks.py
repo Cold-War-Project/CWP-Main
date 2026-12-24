@@ -235,8 +235,57 @@ def table(s):
         s.disc(24 + 17.6 * math.cos(a), 24 + 17.6 * math.sin(a), 3.4)
 
 
+def doctrine(s):
+    """Shield: we protect our friends there."""
+    s.poly([(24.2, 3.4), (18.0, 6.8), (7.0, 8.6), (7.0, 21.0), (9.4, 30.4), (15.4, 38.4), (24.2, 44.8)])
+    s.mirror()
+    s.poly(star(24, 23.0, 10.4, 4.25), 0)
+
+
+def development(s):
+    """Cogwheel: a development program."""
+    for i in range(8):
+        a = math.tau * (i + 0.5) / 8
+        c, d = math.cos(a), math.sin(a)
+        s.poly([(24 + r * c - w * d, 24 + r * d + w * c) for r, w in ((13, 5.2), (20.6, 3.7), (20.6, -3.7), (13, -5.2))])
+    s.disc(24, 24, 15.4)
+    s.disc(24, 24, 7.2, 0)
+
+
+def pillar(s):
+    """Column: a regional pillar is built up."""
+    s.poly([(8.4, 4.4), (24.2, 4.4), (24.2, 9.6), (8.4, 9.6)])
+    s.poly([(12.0, 11.2), (24.2, 11.2), (24.2, 14.8), (13.6, 14.8)])
+    s.poly([(14.6, 14.6), (24.2, 14.6), (24.2, 35.4), (14.0, 35.4)])
+    s.poly([(12.0, 35.0), (24.2, 35.0), (24.2, 38.4), (12.0, 38.4)])
+    s.poly([(7.4, 39.8), (24.2, 39.8), (24.2, 44.6), (7.4, 44.6)])
+    s.poly([(18.4, 17.2), (20.4, 17.2), (20.2, 33.0), (18.0, 33.0)], 0)
+    s.mirror()
+    s.poly([(23.0, 17.2), (25.0, 17.2), (25.0, 33.0), (23.0, 33.0)], 0)
+
+
+def restraint(s):
+    """Open hand: stay out of the quarrels there."""
+    s.poly([(13.6, 25.0), (33.4, 23.0), (34.6, 34.0), (30.6, 42.0), (28.6, 45.4), (17.6, 45.4), (14.6, 39.0)])
+    for (x0, y0), (x1, y1), w in (((16.6, 27), (13.9, 11.4), 5.3), ((22.4, 26), (21.5, 6.6), 5.4),
+                                  ((28.2, 26), (29.3, 7.6), 5.4), ((32.2, 27), (36.3, 12.6), 4.9),
+                                  ((15.4, 38.5), (6.4, 28.6), 5.6)):
+        s.line([(x0, y0), (x1, y1)], w)
+
+
+def push(s):
+    """Two arrow heads to the right: which way the balance moves."""
+    for x in (8.0, 22.0):
+        s.poly([(x, 6), (x + 7.4, 6), (x + 19.0, 24), (x + 7.4, 42), (x, 42), (x + 11.6, 24)])
+
+
+def push_left(s):
+    push(s)
+    s._put(np.asarray(s.img)[:, ::-1])
+
+
 MARKS = {f.__name__: f for f in (base, airbase, silo, submarine, spy, satellite, crisis, coup, target, dot, ring,
-                                 summit)}
+                                 summit, doctrine, development, pillar, restraint, push, push_left)}
 
 
 def draw(name):

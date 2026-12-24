@@ -81,7 +81,8 @@ assumed to be true, widgets of the file that `visible` hides, and values it had 
 		"GetGlobalList('cwp_members')": [{"Country.GetName": "France"}, {"Country.GetName": "Italy"}],
 		"GetPlayer.MakeScope.GetList('stations')": 5
 	},
-	"flags": {"France": "#2a4b9b"},
+	"objects": {"USA": {"Country.GetName": "United States", "Country.GetNameNoFlag": "United States", "cwp_cw_core": 1}},
+	"flags": {"France": "#2a4b9b", "Italy": "/tmp/flags/italy.png"},
 	"default_visible": true
 }
 ```
@@ -92,7 +93,10 @@ assumed to be true, widgets of the file that `visible` hides, and values it had 
 - `vars`: interface variables (`GetVariableSystem`). Set the one that opens your window and the one for its tab.
 - `scripted`: scripted guis; not listed means shown and valid.
 - `lists`: how many items a `datamodel` has, or one object per item with the values inside that item.
-- `flags`: colour of a country's flag, by the item's `Country.GetName`.
+- `objects`: a country (state, character) with the values and variables that belong to it. Written as `"@USA"` it can
+  be a list item, the value of a variable or of any expression (`"GetPlayer": "@USA"`), and a `datacontext` with that
+  value makes everything below read from it. `ObjectsEqual` compares by name.
+- `flags`: the colour of a country's flag or a picture of it, by its `Country.GetName`.
 - `And`, `Or`, `Not`, comparisons, sums, `Select_...`, `TransparentIfFalse` and conversions are computed. A condition
   that is not listed counts as true, or as false with `"default_visible": false`.
 - `GetCustom('x')` without a value shows the longest text that `common/customizable_localization` has for `x`, since all
@@ -108,8 +112,9 @@ Not like the game, or guessed:
 
 - Nothing moves: hover and pressed looks are left out. What fades or slides in by itself (`_show`, `trigger_on_create`)
   is drawn the way it ends up; other `state = { }` blocks do nothing.
-- Flags are striped boxes of the right size, portraits and other 3D pictures are plain boxes, charts are a circle or
-  a box.
+- Flags without a picture are striped boxes of the right size, people are a silhouette, other 3D pictures are plain
+  boxes, charts are a circle or a box.
+- A lamp that blinks is drawn lit.
 - `hbox` and `vbox` follow Qt's rules, whose words the engine shares; free room without an `expand` child is spread
   evenly.
 - Scroll areas stand at their top. Drop-down lists stay closed. `attachto` is ignored.

@@ -49,7 +49,7 @@ def parse(text):
 def properties(widget):
     """The plain settings of a widget: numbers of `{ a b }` lists as a tuple, everything else as text."""
     return {words[0]: value if numbers is None else tuple(float(number[0].rstrip("%")) for number, _, _ in numbers)
-            for words, value, numbers in widget if words[0] in ("position", "size", "texture", "visible", "using", "color")}
+            for words, value, numbers in widget if words[0] in ("position", "size", "texture", "visible", "using", "color", "datacontext")}
 
 
 def draw(picture, widget, tint):
@@ -85,18 +85,22 @@ def check_sizes():
 
 
 def lit_camps(types, templates):
-    """The state shapes as the game would light them when every state's variable holds its number modulo 4."""
-    numbers = {row["state"].lower(): int(row["number"]) for row in build.read_table(build.HERE / "states.tsv")}
-    question = re.compile(r"\[EqualTo_CFixedPoint\(GetGlobalVariable\('cwp_wb_(\d+)'\)\.GetValue,'\(CFixedPoint\)(\d)'\)\]")
+    """The state shapes as the game would light them when the number of a state modulo 4 were the camp of its owner."""
+    numbers = {row["state"]: int(row["number"]) for row in build.read_table(build.HERE / "states.tsv")}
+    owner = re.compile(r"\[GetStateRegion\('(\w+)'\)\.GetLargestStateOwner\]")
     lit = []
     for _, _, group in (part for part in types["cwp_ui_world_camps"] if part[0] == ["widget"]):
-        for words, _, icon in (part for part in group if part[0][0].startswith("cwp_ui_world_state_")):
-            number, value = map(int, question.fullmatch(properties(icon)["visible"]).groups())
-            assert number == numbers[words[0].removeprefix("cwp_ui_world_")], words
-            assert properties(group)["visible"] == f"[GetGlobalVariable('cwp_wb_{number}').IsSet]", words
-            if number % 4 == value:
+        state = owner.fullmatch(properties(group)["datacontext"])[1]
+        icons = [part for part in group if part[0][0].startswith("cwp_ui_world_state_")]
+        assert {words[0] for words, _, _ in icons} == {f"cwp_ui_world_{state.lower()}"}, state
+        assert len(icons) == len(build.CAMPS) + 1, state
+        for value, (camp, _, _) in enumerate(build.CAMPS, 1):
+            words, _, icon = icons[value - 1]
+            assert properties(icon)["using"] == f"cwp_ui_world_camp_{camp}", state
+            if numbers[state] % 4 == value:
                 override = next(content for name, _, content in icon if name == ["blockoverride", "shape_color"])
-                lit.append((properties(types[words[0]]), templates[properties(override)["using"]]["color"]))
+                colour = templates[properties(override)["using"]]["color"]
+                lit.append((properties(types[words[0]]), (*colour[:3], build.CAMP_OPACITY)))
     return lit
 
 

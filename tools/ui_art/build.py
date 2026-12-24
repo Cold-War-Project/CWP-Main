@@ -118,26 +118,19 @@ def button_glow(raw, size=480):
     return np.concatenate([rgb, alpha[..., None]], -1)
 
 
-# ---------------------------------------------------------------- doomsday clock, 148 and 360
+# ---------------------------------------------------------------- doomsday clock, 148
 
 def clock_layers(raw, out):
-    path = os.path.join(raw, 'clock_face.npz')
-    for prefix, size in (('', 148), ('big_', 360)):
-        if os.path.exists(path):
-            rgba, aux = post.load(path)
-            unit = rgba.shape[0] / size
-            img = post.place(post.grade(rgba, aux, unit=unit, ink=0.25, brush=0.5, contrast=0.3), size, scale=unit)
-            big = size > 200
-            img = post.contour(post.sharpen(img, 0.3), 0.3, 0.2, 1.4 if big else 1.0)
-            yield 'clock/' + prefix + 'face', post.halo(img, 5.0 if big else 2.6, 0.7, 2 if big else 1)
-        yield 'clock/' + prefix + 'glass', clock.glass(size)
-        yield 'clock/' + prefix + 'hour', clock.hour_hand(size)
-        hands = [clock.minute_hand(size, m) for m in range(18)]
-        if prefix:
-            for m, img in enumerate(hands):
-                yield 'clock/big_minute_%02d' % m, img
-        else:
-            yield 'clock/minute_strip', np.concatenate(hands[::-1], 1)
+    path, size = os.path.join(raw, 'clock_face.npz'), 148
+    if os.path.exists(path):
+        rgba, aux = post.load(path)
+        unit = rgba.shape[0] / size
+        img = post.place(post.grade(rgba, aux, unit=unit, ink=0.25, brush=0.5, contrast=0.3), size, scale=unit)
+        img = post.contour(post.sharpen(img, 0.3), 0.3, 0.2, 1.0)
+        yield 'clock/face', post.halo(img, 2.6, 0.7, 1)
+    yield 'clock/glass', clock.glass(size)
+    yield 'clock/hour', clock.hour_hand(size)
+    yield 'clock/minute_strip', np.concatenate([clock.minute_hand(size, m) for m in range(17, -1, -1)], 1)
 
 
 # ---------------------------------------------------------------- signs for the world map, 48x48
