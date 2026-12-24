@@ -42,7 +42,7 @@ Checks
      The engine gives each country one inactive copy at the start; once it has concluded, the entry never opens by
      itself again. The entry's ending sets a cwp_..._closed variable, and a monthly on_action adds the entry once its
      conditions hold (example: cwp_reopen_entries). Rule 11 lets such a call pass.
-15. Faults that used to show only in the game's log: arguments a definition never reads (rule 13 reports them),
+ 15. Faults that used to show only in the game's log: arguments a definition never reads (rule 13 reports them),
      variable_list_size, unquoted relations with a saved scope, a value block after "=" in a trigger, can_build on a
      building, a building picture that isn't there, a building group modifier without a type, a message group with
      mixed kinds, a $concept$ in quotes without |q, and an entry's _goal text that nothing shows.
