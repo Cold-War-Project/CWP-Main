@@ -169,3 +169,7 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 ## Entries that come back
 
 The engine never opens a concluded journal entry a second time by itself (seen in the saves of run 5a096d598). `cwp_nw_reopen_entries` (`common/on_actions/cwp_nw_reopen_on_actions.txt`, monthly) adds `je_cwp_nw_forces`, `je_cwp_nw_reductions` and `je_cwp_rad_safety` again when their conditions hold: every ending sets `cwp_nw_forces_closed`, `cwp_nw_reductions_closed` or `cwp_rad_safety_closed`. Reductions wait eight years after a signature and two after broken off or void talks. A new nuclear entry that should return needs both parts. Untested in game.
+
+## Orders stand in hidden events
+
+While an event window is open, or a button with `ExecuteTooltip` is under the mouse, the game walks through the option's effects to write the tooltip, `hidden_effect` and the inside of `custom_tooltip` included, without carrying them out. A variable that the effect sets first is then missing when the effect reads it, and error.log fills (run 60269e37e, January 1962: about 2,000 lines a second from `cwp_nw_use.11`). So an option or button never sets a variable and reads it in the same effect. Orders stand in `events/cwp_nuclear/cwp_nw_act_events.txt`, and the option calls the hidden event; the window's keys have plain texts, and the red button reads its text from `cwp_nw_fire_tip_sgui`.
