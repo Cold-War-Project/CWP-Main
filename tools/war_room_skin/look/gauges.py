@@ -10,7 +10,7 @@ from scipy import ndimage
 
 import signs
 from base import (AMBER, BAIZE, CONCRETE, CORE, GREEN, LAMP, PITCH, RED_LAMP, SIGN, STEEL, WEST, cones, cov, dither,
-                  evenly, facing_up, halo, lamps, line, nothing, ring, seat, table)
+                  evenly, facing_up, felt, halo, lamps, line, nothing, ring, seat, table)
 from build import tex
 from frames import Title, fastener
 from paint import (Tex, box, circle, clip, cut_box, ellipse, fbm, glow, grey, polygon, polyline, round_box, segment, smooth, strip)
@@ -689,7 +689,19 @@ def menu_frame_top_mask(w, h, name):
     return t.over("#FFFFFF", menu_title(t).cloth())
 
 
-tex("menu/menu_header_dec.dds", "menu/menu_top_corner.dds", "menu/menu_top_corner_overlay.dds")(nothing)
+@tex("menu/menu_header_dec.dds")
+def menu_header_dec(w, h, name):
+    """The light of the lamps on the cloth behind the name of the game. An overlay: the game does not look
+    at its alpha, so "nothing" would be half grey, and a clear picture makes the cloth black."""
+    t = Tex(w, h)
+    title = menu_title(t)
+    deep = np.maximum(-(title.rim + title.pad), 0)
+    beam = clip(cones(t, title.bulbs, 60, 6, 0.17)) * np.exp(-deep / 24)
+    pool = np.exp(-np.square(title.out / 300)) * np.exp(-np.square((t.y - 210) / 150))
+    return grey((0.29 + 0.14 * pool + 0.44 * beam) * (1 + (felt(w, h, 87) - 0.5) * 0.14))
+
+
+tex("menu/menu_top_corner.dds", "menu/menu_top_corner_overlay.dds")(nothing)
 
 
 def menu_plate(t, h):
