@@ -16,6 +16,8 @@
 #         cwp_gw_paid        money that left the hosts' investment pools for it this month
 #         cwp_gw_units       the multiplier of the remittance modifier in force
 #         cwp_gw_peak        highest share of GDP from remittances (percent)
+# State:  cwp_rf_busy        read only: war refugees leave or reach this state (cwp_rf_effects.txt). It is skipped, so that
+#                            nobody is moved twice. Without war refugees in the build it is never set and nothing changes
 # Global: cwp_gw_scan        12 months: the last search of all countries for hosts
 
 # No scope, monthly.
@@ -326,6 +328,7 @@ cwp_gw_send_out = {
 		limit = {
 			state_population >= 20000
 			NOT = { has_variable = cwp_mig_flow }
+			NOT = { has_variable = cwp_rf_busy }
 			any_scope_pop = { cwp_gw_recruitable = yes }
 		}
 		save_scope_as = cwp_gw_from
@@ -458,15 +461,24 @@ cwp_gw_send_back = {
 	clear_saved_scope = cwp_gw_from
 	clear_saved_scope = cwp_gw_to
 	random_scope_state = {
-		limit = { state_population >= 20000 }
+		limit = {
+			state_population >= 20000
+			NOT = { has_variable = cwp_rf_busy }
+		}
 		save_scope_as = cwp_gw_to
 	}
 	if = {
 		limit = { NOT = { exists = scope:cwp_gw_to } }
-		capital ?= { save_scope_as = cwp_gw_to }
+		capital ?= {
+			if = {
+				limit = { NOT = { has_variable = cwp_rf_busy } }
+				save_scope_as = cwp_gw_to
+			}
+		}
 	}
 	scope:cwp_gw_h = {
 		ordered_scope_state = {
+			limit = { NOT = { has_variable = cwp_rf_busy } }
 			order_by = cwp_gw_community_here
 			position = 0
 			check_range_bounds = no
@@ -498,8 +510,14 @@ cwp_gw_send_back = {
 				}
 			}
 			if = {
-				limit = { scope:cwp_gw_pool_v < 50 }
-				# The community has merged into the population or moved on: count it down.
+				# The community has merged into the population or moved on: count it down. Not while a state was skipped
+				# above, because the community may live there.
+				limit = {
+					scope:cwp_gw_pool_v < 50
+					scope:cwp_gw_h = {
+						NOT = { any_scope_state = { has_variable = cwp_rf_busy } }
+					}
+				}
 				save_scope_value_as = {
 					name = cwp_gw_moved_v
 					value = {
