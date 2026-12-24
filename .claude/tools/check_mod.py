@@ -42,6 +42,10 @@ Checks
      The engine gives each country one inactive copy at the start; once it has concluded, the entry never opens by
      itself again. The entry's ending sets a cwp_..._closed variable, and a monthly on_action adds the entry once its
      conditions hold (example: cwp_reopen_entries). Rule 11 lets such a call pass.
+15. Faults that used to show only in the game's log: arguments a definition never reads (rule 13 reports them),
+     variable_list_size, unquoted relations with a saved scope, a value block after "=" in a trigger, can_build on a
+     building, a building picture that isn't there, a building group modifier without a type, a message group with
+     mixed kinds, a $concept$ in quotes without |q, and an entry's _goal text that nothing shows.
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -482,17 +486,116 @@ def check_call_parameters(root=MOD):
                         need = set(re.findall(r'\$(\w+)\$', clean[a:b]))
                         if need and name.startswith('cwp_'):
                             params[name] = need
+    def check(path, line, name, given):
+        need = params[name]
+        if need - given:
+            report(path, line, f"{name} is called without {', '.join(sorted(need - given))}")
+        extra = {g for g in given - need if g.isupper()}
+        if extra:
+            report(path, line, f"{name} never reads {', '.join(sorted(extra))}: the game drops a call with an "
+                               "argument that the definition doesn't use (rule 13)")
+
+    # A table such as cwp_emp_new_rows calls whatever its caller names: $DO$ = { TAG = ... }.
+    rows = defaultdict(set)
+    for path, clean in texts:
+        if os.path.basename(os.path.dirname(path)) in ('scripted_effects', 'scripted_triggers'):
+            for name, a, b in _top_blocks(clean):
+                for m in re.finditer(r'\$(\w+)\$\s*=\s*\{([^{}]*)\}', clean[a:b]):
+                    rows[name].add((m.group(1), frozenset(re.findall(r'(\w+)\s*=', m.group(2)))))
     for path, clean in texts:
         depth = pos = 0
         for m in re.finditer(r'\b(cwp_\w+)\s*=\s*(?:\{([^{}]*)\}|(?:yes|no)\b)', clean):
             depth += clean.count('{', pos, m.start()) - clean.count('}', pos, m.start())
             pos = m.start()
-            need = params.get(m.group(1))
-            if need and depth:   # at depth 0 it is the definition itself, or another object of the same name
-                missing = need - set(re.findall(r'(\w+)\s*=', m.group(2) or ''))
-                if missing:
-                    report(path, clean.count('\n', 0, m.start()) + 1,
-                           f"{m.group(1)} is called without {', '.join(sorted(missing))}")
+            if not depth:   # at depth 0 it is the definition itself, or another object of the same name
+                continue
+            line = clean.count('\n', 0, m.start()) + 1
+            given = dict(re.findall(r'(\w+)\s*=\s*([\w.:]+)', m.group(2) or ''))
+            if m.group(1) in params:
+                check(path, line, m.group(1), set(re.findall(r'(\w+)\s*=', m.group(2) or '')))
+            for slot, args in rows.get(m.group(1), ()):
+                if given.get(slot) in params:
+                    check(path, line, given[slot], set(args))
+
+
+# Forms that parse here and that the game refuses (menu log of 24 Dec 2026).
+BAD_FORMS = [
+    (re.compile(r'\bvariable_list_size\s*=\s*\{[^{}]*\btarget\s*[<>=]'),
+     "variable_list_size fails to read its target: use any_in_list = { variable = X count >= N always = yes }"),
+    (re.compile(r'\brelations:\w+:\w+'), 'a relation with a saved scope is written "relations(scope:name)", in quotes'),
+    (re.compile(r'\bvar:\w+\s*=\s*\{\s*value\s*='), "a value block after = is read as triggers: use >= and <="),
+]
+
+
+def check_log_faults(root=MOD):
+    """Faults that only the game's log showed until now (rule 15)."""
+    building_keys, seen_mods, defined = {'can_build'}, [], set()
+    for sub in ('common', 'events'):
+        for dp, _, fn in os.walk(os.path.join(root, sub)):
+            for f in sorted(fn):
+                if not f.endswith('.txt'):
+                    continue
+                path = os.path.join(dp, f)
+                r = rel(path)
+                _, text = read(path)
+                clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+
+                def at(i):
+                    return clean.count('\n', 0, i) + 1
+                for rx, msg in BAD_FORMS:
+                    if rx.pattern.startswith(r'\bvar:') and not r.startswith('common/scripted_triggers'):
+                        continue
+                    for m in rx.finditer(clean):
+                        report(path, at(m.start()), msg)
+                if r.startswith('common/buildings/'):
+                    for m in re.finditer(r'(?m)^\t(\w+)\s*=', clean):
+                        if m.group(1) in building_keys:
+                            report(path, at(m.start()), "a building has no can_build: use can_build_government or can_build_private")
+                    for m in re.finditer(r'(?m)^\ticon\s*=\s*"(gfx/[^"]+)"', clean):
+                        if not os.path.exists(os.path.join(root, m.group(1))):
+                            report(path, at(m.start()), f"no such picture in the mod: {m.group(1)}")
+                if r.startswith('common/modifier_type_definitions/'):
+                    defined |= set(re.findall(r'(?m)^(?:\w+:)?(building_group_\w+)\s*=', clean))
+                else:
+                    seen_mods += [(path, at(m.start()), m.group(1))
+                                  for m in re.finditer(r'\b(building_group_bg_\w+_throughput_add)\s*=', clean)]
+                if r.startswith('common/messages/'):
+                    kinds = defaultdict(set)
+                    for _, a, b in _top_blocks(clean):
+                        g = re.search(r'group\s*=\s*"?(\w+)', clean[a:b])
+                        n = re.search(r'notification_type\s*=\s*(\w+)', clean[a:b])
+                        if g and n:
+                            kinds[g.group(1)].add(n.group(1))
+                    for g, k in kinds.items():
+                        if len(k) > 1:
+                            report(path, 1, f"message group {g} mixes {', '.join(sorted(k))}: one kind for each group")
+    # The game's own types: listed in the guide's reference.
+    ref = os.path.join(root, 'Claude-Vic3-Modding-Guide', 'reference')
+    for dp, _, fn in os.walk(ref):
+        for f in fn:
+            if f.startswith('modifier'):
+                defined |= set(re.findall(r'\bbuilding_group_bg_\w+_throughput_add\b', read(os.path.join(dp, f))[1]))
+    for path, line, name in seen_mods:
+        if name not in defined:
+            report(path, line, f"{name} has no entry in common/modifier_type_definitions")
+    goals = {}
+    for dp, _, fn in os.walk(os.path.join(root, 'localization', 'english')):
+        for f in fn:
+            if f.endswith('.yml'):
+                path = os.path.join(dp, f)
+                _, text = read(path)
+                for i, l in enumerate(text.split('\n'), 1):
+                    m = re.match(r'\s*(je_\w+)_goal:', l)
+                    if m:
+                        goals[m.group(1)] = (path, i)
+                    if re.search(r"'\$concept_\w+\$'", l):
+                        report(path, i, "a $concept_...$ inside quotes needs |q: '$concept_x|q$'")
+    folder = os.path.join(root, 'common', 'journal_entries')
+    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        clean = re.sub(r'#[^\n]*', '', read(os.path.join(folder, f))[1])
+        for name, a, b in _top_blocks(clean):
+            if name in goals and 'is_goal_complete' not in clean[a:b]:
+                report(*goals[name], f"{name}_goal is never shown: no outcome of the entry asks is_goal_complete")
 
 
 def apply_grind_baseline(hits, full_run):
@@ -638,6 +741,7 @@ def main():
         check_je_reopen()
         check_law_variants()
         check_call_parameters()
+        check_log_faults()
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
