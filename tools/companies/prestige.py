@@ -78,8 +78,8 @@ def firms_own(row):
 
 
 def files(rows, factors, companies):
-    """The generated goods, triggers and names. A row holds only where no earlier row of its good that generic companies
-    list does.
+    """The generated goods, triggers and names. A row fails where an earlier row of its good holds, except that an origin
+    which only named firms list shuts no other row.
     companies: {path: text} after attach()."""
     texture = dict(re.findall(r'^(\w+) = \{[^}]*?texture = "([^"]+)"', read("common/goods/00_goods.txt"), re.M | re.S))
     listers = collections.defaultdict(list)
@@ -108,6 +108,10 @@ def files(rows, factors, companies):
     return {GOODS: "\n".join(goods), TRIGGERS: "\n".join(triggers), LOC: names}
 
 
+# Named firms that make an older, hand-written origin (cwp_regional_prestige_goods.txt) instead of a grade of the same good.
+OLDER_ORIGINS = {"john_brown": ["prestige_good_cwp_clyde_built_ships"]}
+
+
 def attach(text, rows, base):
     """List the goods in the company types of one file. Drops what an earlier run listed first, so it can be rerun."""
     mine = {r["key"] for r in rows} | {k for k, _ in entries(read(GOODS) if os.path.exists(GOODS) else "")}
@@ -118,6 +122,7 @@ def attach(text, rows, base):
         core = set(re.findall(r"building_\w+", re.search(r"^\tbuilding_types = \{(.*?)\}", body, re.M | re.S).group(1)))
         block = re.search(r"^\tpossible_prestige_goods = \{\n(.*?)^\t\}\n\n?", body, re.M | re.S)
         own = [g for g in block.group(1).split() if g not in mine] if block else []
+        own += [g for g in OLDER_ORIGINS.get(name, []) if g not in own]
         generic = name.startswith("cwp_basic_")
         taken = set() if generic else {base[g] for g in own}  # a firm with a brand in this good makes the brand
         origins = {r["good"] for r in rows if firms_own(r) and name in r["firms"]}  # and a firm with an origin the origin
