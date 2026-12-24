@@ -55,13 +55,13 @@ Jack asked for Iberia: the peninsula, 19 named states (15 Spanish, including the
 
 | Formable | Was | Now | Why |
 |---|---|---|---|
-| CLM | 7 of 8 | 3 of 4 | needed Venezuela or Ecuador; the capital must now be in Colombia |
-| BGL | 4 of 7 | 1 of 1 | needed Assam, Awadh, Bihar, Nepal or Arakan; now East Bengal, with the capital there, and not PAK |
-| PAN | 5 of 5 | 2 of 2 | needed Kashmir, Delhi and the Pashtun lands; not PAK |
+| CLM | 7 of 8 | 3 of 4 | needed Venezuela or Ecuador; the capital must now be in Colombia, and GCO and PTG cannot turn back into it |
+| BGL | 4 of 7 | 1 of 1 | needed Assam, Awadh, Bihar, Nepal or Arakan; now East Bengal, with the capital there (the tag's capital too), and not PAK, so in practice for a Bengali breakaway |
+| PAN | 5 of 5 | 2 of 2 | needed Kashmir, Delhi and the Pashtun lands; not PAK, so in practice for a Punjabi breakaway |
 | CZH | 4 of 4 | 3 of 3 | needed Soviet Ruthenia |
 | ITA | 16 of 17 | 14 of 15 | needed French Savoy or Istria |
 | SCA | 12 of 17 | 10 of 11 | the four Nordic states of its cultures hold 11 |
-| MUG | 20 of 20 | 17 of 18 | needed Arakan, left out Punjab and Rajputana. Arakan was all that kept India from turning into MUG at the start, so HND and BIC are now excluded |
+| MUG | 20 of 20 | 17 of 18 | needed Arakan, left out Punjab and Rajputana. Arakan was all that kept India from turning into MUG at the start, so the AI no longer forms it as HND or BIC; a human India may |
 | HND | 21 of 27 | 21 of 27 | Nepal's state replaced by Bundelkhand |
 | KUR | 6 of 12 | 3 of 6 | listed Adana, Trabzon and Tabriz |
 | MAG | 13 of 21 | 10 of 16 | listed western Egypt, Niger and Timbuktu |
@@ -71,8 +71,8 @@ Jack asked for Iberia: the peninsula, 19 named states (15 Spanish, including the
 | PNS | 12 of 16 | 10 of 14 | listed Western New Guinea and the Indian Ocean territories |
 | TWT | 7 of 13 | 6 of 10 | listed central Colombia |
 | GBR | 9 of 12 | 9 of 10 | listed the Cape and the South Atlantic islands |
-| SAF | 3 of 3 | 5 of 6 | was the Cape alone |
-| SGA | 2 of 2 | 1 of 1 | needed Guinea; now Senegal and Gambia, which share one state region that must not be split |
+| SAF | 3 of 3 | 4 of 6 | was the Cape alone |
+| SGA | 2 of 2 | 1 of 1 | needed Guinea; now Senegal and Gambia, which share one state region that must not be split; not WAU |
 | KAZ, CAU, TRH | 3 of 4, 3 of 4, 9 of 11 | 4 of 6, 4 of 5, 12 of 15 | the dev map's lists missed states that exist on the vanilla map |
 | ARA, PTG | 18 of 23, 26 of 32 | 18 of 25, 26 of 34 | states inside the union were missing (Egyptian and Libyan Deserts; Arequipa, Tarapaca); the number needed is unchanged |
 | PLC, ZAP, TAN | 15 of 15, 18 of 18, 62 of 77 | 11 of 11, 12 of 12, 25 of 31 | closed or sandbox unions; listed Berlin, or most of Siberia |
