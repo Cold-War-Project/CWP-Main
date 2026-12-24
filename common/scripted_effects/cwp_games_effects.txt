@@ -399,6 +399,8 @@ cwp_games_open = {
 			set_variable = { name = cwp_games_opening months = 6 }
 			set_variable = { name = cwp_games_hosted years = 20 }
 			set_variable = cwp_games_has_hosted
+			cwp_games_count = { VAR = cwp_games_times_hosted BY = 1 }
+			cwp_games_stamp = { VAR = cwp_games_hosted_in }
 			set_global_variable = { name = cwp_games_prev_host value = this }
 		}
 		cwp_games_medals = yes
@@ -452,6 +454,7 @@ cwp_games_medals = {
 		change_variable = { name = cwp_games_t add = var:cwp_games_b }
 	}
 	cwp_games_rank = yes
+	cwp_games_record = yes
 	cwp_games_rival_award = yes
 	cwp_games_report = yes
 }
@@ -630,4 +633,190 @@ cwp_games_sport_renew = {
 
 cwp_games_sport_end = {
 	cwp_stance_close = { X = games_sport COST = cwp_games_sport_cost }
+}
+
+# ---- Records. Kept on the country (cwp_games_all_g gold, _all_t all medals, _teams Games attended, _best best place with a
+# medal, _best_in its year, _times_hosted, _hosted_in) and in globals: cwp_games_e1 (the last Games) to _e8, each with _host,
+# _win, _g (the winner's gold medals) and its year; cwp_games_a1 to _a5, the all-time table. A year is stored in two halves
+# (_cc 19, _yy 48), because a number may be shown with a thousands separator.
+
+# No scope, after cwp_games_rank.
+cwp_games_record = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_games_since_cc } }
+		set_global_variable = { name = cwp_games_since_cc value = cwp_games_cc_value }
+		set_global_variable = { name = cwp_games_since_yy value = cwp_games_yy_value }
+	}
+	every_country = {
+		limit = { has_variable = cwp_games_score }
+		cwp_games_count = { VAR = cwp_games_teams BY = 1 }
+		cwp_games_count = { VAR = cwp_games_all_g BY = var:cwp_games_g }
+		cwp_games_count = { VAR = cwp_games_all_t BY = var:cwp_games_t }
+		remove_variable = cwp_games_new_best
+		if = {
+			limit = {
+				var:cwp_games_t > 0
+				NOT = { has_variable = cwp_games_best }
+			}
+			set_variable = { name = cwp_games_best value = var:cwp_games_place }
+			cwp_games_stamp = { VAR = cwp_games_best_in }
+		}
+		else_if = {
+			limit = {
+				var:cwp_games_t > 0
+				var:cwp_games_place < var:cwp_games_best
+			}
+			set_variable = { name = cwp_games_best value = var:cwp_games_place }
+			cwp_games_stamp = { VAR = cwp_games_best_in }
+			set_variable = cwp_games_new_best
+			# The first three have their own award
+			if = {
+				limit = { var:cwp_games_place > 3 }
+				cwp_games_award = { MEDAL = cwp_games_best_result }
+			}
+		}
+	}
+	cwp_games_shift = { FROM = 7 TO = 8 }
+	cwp_games_shift = { FROM = 6 TO = 7 }
+	cwp_games_shift = { FROM = 5 TO = 6 }
+	cwp_games_shift = { FROM = 4 TO = 5 }
+	cwp_games_shift = { FROM = 3 TO = 4 }
+	cwp_games_shift = { FROM = 2 TO = 3 }
+	cwp_games_shift = { FROM = 1 TO = 2 }
+	set_global_variable = { name = cwp_games_e1_cc value = cwp_games_cc_value }
+	set_global_variable = { name = cwp_games_e1_yy value = cwp_games_yy_value }
+	global_var:cwp_games_prev_host ?= {
+		set_global_variable = { name = cwp_games_e1_host value = this }
+	}
+	global_var:cwp_games_p1 ?= {
+		set_global_variable = { name = cwp_games_e1_win value = this }
+		set_global_variable = { name = cwp_games_e1_g value = var:cwp_games_g }
+	}
+	cwp_games_all_time = yes
+}
+
+# No scope: the five countries with the most gold medals since the records began, among those still on the map.
+cwp_games_all_time = {
+	set_global_variable = { name = cwp_games_pos value = 0 }
+	ordered_country = {
+		limit = { has_variable = cwp_games_all_g }
+		order_by = cwp_games_all_time_value
+		max = 5
+		check_range_bounds = no
+		change_global_variable = { name = cwp_games_pos add = 1 }
+		if = {
+			limit = { global_var:cwp_games_pos = 1 }
+			cwp_games_fill_all_time = { N = 1 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 2 }
+			cwp_games_fill_all_time = { N = 2 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 3 }
+			cwp_games_fill_all_time = { N = 3 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 4 }
+			cwp_games_fill_all_time = { N = 4 }
+		}
+		else = {
+			cwp_games_fill_all_time = { N = 5 }
+		}
+	}
+	remove_global_variable = cwp_games_pos
+}
+
+cwp_games_fill_all_time = {
+	set_global_variable = { name = cwp_games_a$N$ value = this }
+	set_global_variable = { name = cwp_games_a$N$_g value = var:cwp_games_all_g }
+	set_global_variable = { name = cwp_games_a$N$_t value = var:cwp_games_all_t }
+}
+
+# Country scope: add BY to a running count, from 0.
+cwp_games_count = {
+	if = {
+		limit = { NOT = { has_variable = $VAR$ } }
+		set_variable = { name = $VAR$ value = 0 }
+	}
+	change_variable = { name = $VAR$ add = $BY$ }
+}
+
+# Country scope: note this year.
+cwp_games_stamp = {
+	set_variable = { name = $VAR$_cc value = cwp_games_cc_value }
+	set_variable = { name = $VAR$_yy value = cwp_games_yy_value }
+}
+
+# No scope: move one line of the list of earlier Games down.
+cwp_games_shift = {
+	if = {
+		limit = { cwp_games_line_known = { N = $FROM$ } }
+		set_global_variable = { name = cwp_games_e$TO$_cc value = global_var:cwp_games_e$FROM$_cc }
+		set_global_variable = { name = cwp_games_e$TO$_yy value = global_var:cwp_games_e$FROM$_yy }
+		set_global_variable = { name = cwp_games_e$TO$_host value = global_var:cwp_games_e$FROM$_host }
+		set_global_variable = { name = cwp_games_e$TO$_win value = global_var:cwp_games_e$FROM$_win }
+		set_global_variable = { name = cwp_games_e$TO$_g value = global_var:cwp_games_e$FROM$_g }
+	}
+}
+
+# Country scope (a revolutionary country, or the winner of a revolution): it is the same nation under a new government, so it
+# takes over the record of scope:cwp_games_old, the country it rose against.
+cwp_games_take_record = {
+	cwp_games_take = { VAR = cwp_games_all_g }
+	cwp_games_take = { VAR = cwp_games_all_t }
+	cwp_games_take = { VAR = cwp_games_teams }
+	cwp_games_take = { VAR = cwp_games_best }
+	cwp_games_take = { VAR = cwp_games_best_in_cc }
+	cwp_games_take = { VAR = cwp_games_best_in_yy }
+	cwp_games_take = { VAR = cwp_games_has_hosted }
+	cwp_games_take = { VAR = cwp_games_times_hosted }
+	cwp_games_take = { VAR = cwp_games_hosted_in_cc }
+	cwp_games_take = { VAR = cwp_games_hosted_in_yy }
+	cwp_games_take = { VAR = cwp_games_outside }
+	# Its last result, for the next medal table
+	cwp_games_take = { VAR = cwp_games_place }
+	cwp_games_take = { VAR = cwp_games_t }
+}
+
+cwp_games_take = {
+	if = {
+		limit = { scope:cwp_games_old = { has_variable = $VAR$ } }
+		set_variable = { name = $VAR$ value = scope:cwp_games_old.var:$VAR$ }
+	}
+}
+
+# Country scope (the winner of a revolution): the lists name the new government's country in place of the old one.
+cwp_games_repoint_all = {
+	cwp_games_repoint = { VAR = cwp_games_prev_host }
+	cwp_games_repoint_line = { N = 1 }
+	cwp_games_repoint_line = { N = 2 }
+	cwp_games_repoint_line = { N = 3 }
+	cwp_games_repoint_line = { N = 4 }
+	cwp_games_repoint_line = { N = 5 }
+	cwp_games_repoint_line = { N = 6 }
+	cwp_games_repoint_line = { N = 7 }
+	cwp_games_repoint_line = { N = 8 }
+	cwp_games_repoint = { VAR = cwp_games_p1 }
+	cwp_games_repoint = { VAR = cwp_games_p2 }
+	cwp_games_repoint = { VAR = cwp_games_p3 }
+	cwp_games_repoint = { VAR = cwp_games_p4 }
+	cwp_games_repoint = { VAR = cwp_games_p5 }
+	cwp_games_repoint = { VAR = cwp_games_a1 }
+	cwp_games_repoint = { VAR = cwp_games_a2 }
+	cwp_games_repoint = { VAR = cwp_games_a3 }
+	cwp_games_repoint = { VAR = cwp_games_a4 }
+	cwp_games_repoint = { VAR = cwp_games_a5 }
+}
+
+cwp_games_repoint_line = {
+	cwp_games_repoint = { VAR = cwp_games_e$N$_host }
+	cwp_games_repoint = { VAR = cwp_games_e$N$_win }
+}
+
+cwp_games_repoint = {
+	if = {
+		limit = { global_var:$VAR$ ?= var:cwp_games_origin }
+		set_global_variable = { name = $VAR$ value = this }
+	}
 }

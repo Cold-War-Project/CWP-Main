@@ -3,7 +3,7 @@
 A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The calendar only sets when Games open (years divisible by four, from 1948); who hosts and who wins come from game state and luck.
 
 ## Files
-`common/{on_actions,scripted_effects,scripted_triggers,script_values,decisions,journal_entries,static_modifiers,messages}/cwp_games*`, `events/cwp_games_events.txt`, `localization/english/cwp/games/`.
+`common/{on_actions,scripted_effects,scripted_triggers,script_values,customizable_localization,decisions,journal_entries,static_modifiers,messages}/cwp_games*`, `events/cwp_games_events.txt`, `localization/english/cwp/games/`.
 
 ## Cycle
 - First yearly pulse: sets the next Games year and appoints a host without bids.
@@ -22,11 +22,18 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 - Medals: `cwp_games_events_value` gold medals (136 in 1948, 262 in 1988, 300 in 2000, then +1 a year; the real numbers were 136, 241 and 300) and as many silver and bronze. Each colour is shared out by the fourth power of the score with 25% luck either way; whole medals first, the ones left over one each to the countries closest to another, with luck. So the counts always add up. In a rough simulation of 1948 the first country wins 17-35 of 136 and a third of the countries nothing. Raising the power favours the strongest teams.
 - Sports programme: decision, standing stance, `cwp_cost_s`; AI great powers and communist states.
 
+## Records
+- On the country, updated at every Games (`cwp_games_record`): `cwp_games_all_g`, `_all_t` (gold and all medals), `_teams` (Games attended), `_best` and `_best_in_cc/_yy` (best place with a medal, and its year), `_times_hosted`, `_hosted_in_cc/_yy`. A year is two numbers (19 and 48) because the game may print 1,948.
+- In globals: the last eight Games `cwp_games_e1` (newest) to `_e8`, each `_cc _yy _host _win _g`; the all-time table `cwp_games_a1` to `_a5`, each with `_g _t`, for countries on the map when the last Games ended.
+- Read them at the decision "See the Olympic Records" (players only, after the first Games) or from the medal report: `cwp_games.20` and `.21`.
+- A country that no longer exists keeps its name in the list of earlier Games if the game still knows it, else the line says "a country that no longer exists". A revolution's winner takes over the old country's record and its place in the lists (`cwp_games_take_record`, `cwp_games_repoint_all`). A state that breaks away starts with no record.
+- A country outside the first three that beats its own best place gets prestige +1% for four years (`cwp_games_best_result`).
+
 ## Defaults chosen
 No continent rotation. The 1948 host is appointed without bidding. Germany and Japan, not invited in 1948, do compete if they meet the general conditions. Subjects of minor rank compete; decentralized and revolutionary countries do not. The medal window goes to human hosts, bidders, boycotters and the first five; other players get a toast. Reports and bid requests can each be switched off for 20 years.
 
 ## Launch checks
-No new error.log lines. `event cwp_games.90` (next Games one year off: protest and boycott step), `event cwp_games.92` (judge pending bids), `event cwp_games.91` (open now). Screens: host journal entry, `cwp_games.1/5/6/7/10` (`.10`: five rows with flags, names and three numbers each, the player's own row below them if it is not among the five, line breaks; add up a colour on a small save: it must not exceed the total in the first sentence), the two decisions, the toasts, the modifier tooltips.
+No new error.log lines. `event cwp_games.90` (next Games one year off: protest and boycott step), `event cwp_games.92` (judge pending bids), `event cwp_games.91` (open now). Fire `.91` three times (the same year each time is fine) to fill the records. Screens: host journal entry, `cwp_games.20/.21` (years read 1948, not 19 48; eight lines fit), `cwp_games.1/5/6/7/10` (`.10`: five rows with flags, names and three numbers each, the player's own row below them if it is not among the five, line breaks; add up a colour on a small save: it must not exceed the total in the first sentence), the two decisions, the toasts, the modifier tooltips.
 
 ## Not built
-Winter Games, history records, a map marker for the host.
+Winter Games, a map marker for the host.
