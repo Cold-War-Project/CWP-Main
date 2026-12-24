@@ -1,0 +1,1109 @@
+﻿# Cold War Project: founder and succession (cwp_ls_). docs/agents/areas/founder-succession.md.
+# Root = the country. scope:cwp_ls_f = the founder, scope:cwp_ls_h = his successor (cwp_ls_save_scopes).
+# Options that move the story check the state again (limit), because a window can stay open while the story moves on.
+
+namespace = cwp_ls
+
+# The war is won: who governs?
+cwp_ls.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.1.t
+	desc = cwp_ls.1.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	left_icon = scope:cwp_ls_f
+
+	duration = 3
+
+	trigger = { has_variable = cwp_ls_opened }
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.1.a
+		default_option = yes
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ls_ig_stronger months = 60 } }
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = cwp_ls.1.b
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_ig_army_first months = 60 } }
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = cwp_ls.1.c
+		add_modifier = { name = cwp_ls_household months = 60 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ls_ig_passed_over months = 60 } }
+		ai_chance = { base = 25 }
+	}
+}
+
+# A political campaign against one group
+cwp_ls.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.2.d_landowners
+				trigger = { scope:cwp_ls_target ?= { is_interest_group_type = ig_landowners } }
+			}
+			triggered_desc = {
+				desc = cwp_ls.2.d_industrialists
+				trigger = { scope:cwp_ls_target ?= { is_interest_group_type = ig_industrialists } }
+			}
+			triggered_desc = {
+				desc = cwp_ls.2.d_intelligentsia
+				trigger = { scope:cwp_ls_target ?= { is_interest_group_type = ig_intelligentsia } }
+			}
+			desc = cwp_ls.2.d
+		}
+	}
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = command }
+		cwp_ls_founder_lives = yes
+		cwp_ls_campaign_target_exists = yes
+	}
+
+	immediate = {
+		cwp_ls_save_scopes = yes
+		if = {
+			limit = { cwp_ls_target_landowners = yes }
+			ig:ig_landowners = { save_scope_as = cwp_ls_target }
+		}
+		else_if = {
+			limit = { cwp_ls_target_industrialists = yes }
+			ig:ig_industrialists = { save_scope_as = cwp_ls_target }
+		}
+		else_if = {
+			limit = { cwp_ls_target_intelligentsia = yes }
+			ig:ig_intelligentsia = { save_scope_as = cwp_ls_target }
+		}
+		else = {
+			ig:ig_bureaucrats ?= { save_scope_as = cwp_ls_target }
+		}
+	}
+
+	option = {
+		name = cwp_ls.2.a
+		default_option = yes
+		scope:cwp_ls_target ?= { add_modifier = { name = cwp_ls_campaign_full months = 36 } }
+		add_radicals = { value = 0.01 }
+		hidden_effect = { scope:cwp_ls_target ?= { set_variable = cwp_ls_campaigned } }
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = cwp_ls.2.b
+		scope:cwp_ls_target ?= { add_modifier = { name = cwp_ls_campaign_half months = 18 } }
+		random_interest_group = {
+			limit = { has_variable = cwp_ls_founder_ig }
+			add_modifier = { name = cwp_ls_ig_passed_over months = 18 }
+		}
+		hidden_effect = { scope:cwp_ls_target ?= { set_variable = cwp_ls_campaigned } }
+		ai_chance = { base = 35 }
+	}
+
+	option = {
+		name = cwp_ls.2.c
+		add_modifier = { name = cwp_ls_campaign_refused months = 12 }
+		custom_tooltip = cwp_ls_line_broken_24m_tt
+		hidden_effect = {
+			cwp_ls_break_line_two_years = yes
+			scope:cwp_ls_target ?= { set_variable = cwp_ls_campaigned }
+		}
+		ai_chance = { base = 15 }
+	}
+}
+
+# Who comes after him?
+cwp_ls.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.3.d_again
+				trigger = { var:cwp_ls_heir_no >= 1 }
+			}
+			desc = cwp_ls.3.d
+		}
+	}
+
+	event_image = { video = "votp_monarch_holding_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	left_icon = scope:cwp_ls_f
+
+	duration = 3
+
+	trigger = {
+		cwp_ls_founder_lives = yes
+		cwp_ls_heir_stands = no
+		NOT = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+	}
+
+	immediate = {
+		cwp_ls_save_scopes = yes
+		save_temporary_scope_as = cwp_ls_t
+		# The administrator
+		if = {
+			limit = {
+				ig:ig_bureaucrats ?= {
+					NOT = { has_variable = cwp_ls_founder_ig }
+					leader ?= {
+						is_character_alive = yes
+						NOT = { scope:cwp_ls_f ?= this }
+					}
+				}
+			}
+			ig:ig_bureaucrats.leader = { save_scope_as = cwp_ls_adm }
+		}
+		else = {
+			ordered_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_insurrectionary = no
+					NOT = { has_variable = cwp_ls_founder_ig }
+					NOT = { is_interest_group_type = ig_armed_forces }
+					leader ?= {
+						is_character_alive = yes
+						NOT = { scope:cwp_ls_f ?= this }
+					}
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				leader = { save_scope_as = cwp_ls_adm }
+			}
+		}
+		# The marshal
+		if = {
+			limit = {
+				ig:ig_armed_forces ?= {
+					leader ?= {
+						is_character_alive = yes
+						NOT = { scope:cwp_ls_f ?= this }
+					}
+				}
+			}
+			ig:ig_armed_forces.leader = { save_scope_as = cwp_ls_mar }
+		}
+		# The loyalist
+		random_interest_group = {
+			limit = { has_variable = cwp_ls_founder_ig }
+			ordered_scope_character = {
+				limit = {
+					is_character_alive = yes
+					is_in_exile_pool = no
+					has_role = character_role_politician
+					NOT = { scope:cwp_ls_f ?= this }
+					NOT = { scope:cwp_ls_adm ?= this }
+					NOT = { scope:cwp_ls_mar ?= this }
+				}
+				order_by = popularity
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_ls_loy
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.3.a
+		default_option = yes
+		trigger = { exists = scope:cwp_ls_adm }
+		custom_tooltip = cwp_ls_name_adm_tt
+		show_as_tooltip = { add_modifier = { name = cwp_ls_heir_administrator } }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_heir_stands = no
+					scope:cwp_ls_adm = { is_character_alive = yes }
+				}
+				scope:cwp_ls_adm = { save_scope_as = cwp_ls_new_heir }
+				cwp_ls_set_heir = { KIND = administrator }
+			}
+		}
+		ai_chance = { base = 45 }
+	}
+
+	option = {
+		name = cwp_ls.3.b
+		trigger = { exists = scope:cwp_ls_mar }
+		custom_tooltip = cwp_ls_name_mar_tt
+		ig:ig_armed_forces ?= { show_as_tooltip = { add_modifier = { name = cwp_ls_heir_marshal } } }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_heir_stands = no
+					scope:cwp_ls_mar = { is_character_alive = yes }
+				}
+				scope:cwp_ls_mar = { save_scope_as = cwp_ls_new_heir }
+				cwp_ls_set_heir = { KIND = marshal }
+			}
+		}
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = cwp_ls.3.c
+		trigger = { exists = scope:cwp_ls_loy }
+		custom_tooltip = cwp_ls_name_loy_tt
+		show_as_tooltip = { add_modifier = { name = cwp_ls_heir_loyalist } }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_heir_stands = no
+					scope:cwp_ls_loy = { is_character_alive = yes }
+				}
+				scope:cwp_ls_loy = { save_scope_as = cwp_ls_new_heir }
+				cwp_ls_set_heir = { KIND = loyalist }
+			}
+		}
+		ai_chance = { base = 25 }
+	}
+
+	# Nobody suitable in the founder's group: a new man
+	option = {
+		name = cwp_ls.3.f
+		trigger = { NOT = { exists = scope:cwp_ls_loy } }
+		custom_tooltip = cwp_ls_name_new_loy_tt
+		show_as_tooltip = { add_modifier = { name = cwp_ls_heir_loyalist } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_heir_stands = no }
+				cwp_ls_create_loyalist = yes
+			}
+		}
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = cwp_ls.3.e
+		custom_tooltip = cwp_ls_name_nobody_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_heir_stands = no }
+				set_variable = cwp_ls_nobody
+			}
+		}
+		ai_chance = { base = 5 }
+	}
+}
+
+# After a setback: a letter about the line
+cwp_ls.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.4.t
+	desc = cwp_ls.4.d
+
+	event_image = { video = "ep2_intellectual_writer" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	left_icon = scope:cwp_ls_comrade
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = command }
+		cwp_ls_founder_lives = yes
+		cwp_ls_comrade_exists = yes
+	}
+
+	immediate = {
+		cwp_ls_save_scopes = yes
+		save_temporary_scope_as = cwp_ls_t
+		ordered_scope_character = {
+			limit = { cwp_ls_is_comrade = yes }
+			order_by = popularity
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_ls_comrade
+		}
+	}
+
+	option = {
+		name = cwp_ls.4.a
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_ls_letter_heard months = 36 } }
+		custom_tooltip = cwp_ls_line_broken_24m_tt
+		custom_tooltip = cwp_ls.4.a_tt
+		hidden_effect = {
+			cwp_ls_break_line_two_years = yes
+			remove_variable = cwp_ls_conf_pending
+			trigger_event = { id = cwp_ls.5 days = 5 popup = yes }
+		}
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = cwp_ls.4.b
+		default_option = yes
+		add_modifier = { name = cwp_ls_letter_punished months = 24 }
+		custom_tooltip = cwp_ls.4.b_tt
+		hidden_effect = {
+			remove_variable = cwp_ls_conf_pending
+			scope:cwp_ls_comrade ?= {
+				if = {
+					limit = {
+						is_character_alive = yes
+						is_ruler_of_own_country = no
+					}
+					cwp_ls_retire_character = yes
+				}
+			}
+		}
+		ai_chance = { base = 50 }
+	}
+}
+
+# The conference after the failure
+cwp_ls.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.5.t
+	desc = cwp_ls.5.d
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	left_icon = scope:cwp_ls_f
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = command }
+		cwp_ls_founder_lives = yes
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.5.a
+		default_option = yes
+		custom_tooltip = cwp_ls.5.a_tt
+		show_as_tooltip = { add_modifier = { name = cwp_ls_second_line } }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_sit_c_in = { SIT = ls CH = command }
+					cwp_ls_founder_lives = yes
+				}
+				cwp_ls_withdraw = yes
+			}
+		}
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = cwp_ls.5.b
+		add_modifier = { name = cwp_ls_keeps_helm months = 36 }
+		custom_tooltip = cwp_ls.5.b_tt
+		hidden_effect = {
+			set_variable = cwp_ls_humbled
+			set_variable = { name = cwp_ls_humbled_wait months = 24 }
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# The founder turns on his successor
+cwp_ls.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.6.t
+	desc = cwp_ls.6.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	left_icon = scope:cwp_ls_f
+	right_icon = scope:cwp_ls_h
+
+	duration = 3
+
+	trigger = {
+		cwp_ls_founder_lives = yes
+		cwp_ls_heir_stands = yes
+		NOT = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.6.a
+		default_option = yes
+		custom_tooltip = cwp_ls.6.a_tt
+		scope:cwp_ls_h.interest_group ?= { add_modifier = { name = cwp_ls_heir_fallen months = 60 } }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_founder_lives = yes
+					cwp_ls_heir_stands = yes
+				}
+				cwp_ls_heir_falls = { HOW = retire }
+			}
+		}
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = cwp_ls.6.b
+		custom_tooltip = cwp_ls.6.b_tt
+		if = {
+			limit = { cwp_ls_army_backs_heir = yes }
+			add_modifier = { name = cwp_ls_heir_defended months = 60 }
+			hidden_effect = {
+				if = {
+					limit = {
+						cwp_ls_founder_lives = yes
+						cwp_ls_heir_stands = yes
+					}
+					cwp_ls_founder_retires = yes
+				}
+			}
+		}
+		else = {
+			add_modifier = { name = cwp_ls_defiance_failed months = 24 }
+			hidden_effect = {
+				if = {
+					limit = {
+						cwp_ls_founder_lives = yes
+						cwp_ls_heir_stands = yes
+					}
+					cwp_ls_heir_falls = { HOW = retire }
+				}
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_ls_army_backs_heir = yes }
+				add = 35
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.6.c
+		trigger = { cwp_ls_heir_is = { KIND = marshal } }
+		add_modifier = { name = cwp_ls_flight months = 60 }
+		custom_tooltip = cwp_ls.6.c_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_founder_lives = yes
+					cwp_ls_heir_stands = yes
+				}
+				set_variable = cwp_ls_warned
+				cwp_ls_heir_falls = { HOW = exile }
+				trigger_event = { id = cwp_ls.8 days = 10 popup = yes }
+			}
+		}
+		ai_chance = { base = 15 }
+	}
+}
+
+# He calls on the young against his own party
+cwp_ls.7 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.7.t
+	desc = cwp_ls.7.d
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	left_icon = scope:cwp_ls_f
+
+	duration = 3
+
+	trigger = {
+		cwp_ls_founder_lives = yes
+		OR = {
+			cwp_sit_c_in = { SIT = ls CH = command }
+			cwp_sit_c_in = { SIT = ls CH = second_line }
+		}
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.7.a
+		custom_tooltip = cwp_ls.7.a_tt
+		show_as_tooltip = {
+			add_modifier = { name = cwp_ls_turmoil }
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_ls_turmoil_teachers } }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ls_turmoil_officials } }
+		}
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_founder_lives = yes
+					NOT = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+					NOT = { cwp_sit_c_in = { SIT = ls CH = after } }
+				}
+				if = {
+					limit = {
+						cwp_ls_heir_stands = yes
+						NOT = { cwp_ls_heir_is = { KIND = loyalist } }
+					}
+					cwp_ls_heir_falls = { HOW = retire }
+				}
+				cwp_ls_to_turmoil = yes
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = {
+					var:cwp_ls_founder ?= {
+						OR = {
+							has_ideology = ideology:ideology_cwp_maoist
+							has_ideology = ideology:ideology_vanguardist
+						}
+					}
+				}
+				add = 25
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.7.b
+		show_as_unavailable = {
+			OR = {
+				ig:ig_armed_forces ?= { ig_approval < 0 }
+				cwp_ls_has_successor = no
+			}
+		}
+		trigger = {
+			ig:ig_armed_forces ?= { ig_approval >= 0 }
+			cwp_ls_has_successor = yes
+		}
+		add_modifier = { name = cwp_ls_honours months = 24 }
+		custom_tooltip = cwp_ls.7.b_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_ls_founder_lives = yes
+					NOT = { cwp_sit_c_in = { SIT = ls CH = after } }
+				}
+				cwp_ls_founder_retires = yes
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ls.7.c
+		default_option = yes
+		random_interest_group = {
+			limit = { has_variable = cwp_ls_founder_ig }
+			add_modifier = { name = cwp_ls_call_ignored months = 24 }
+		}
+		custom_tooltip = cwp_ls.7.c_tt
+		hidden_effect = {
+			remove_variable = cwp_ls_call_due
+			remove_variable = cwp_ls_humbled
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# The marshal's aircraft
+cwp_ls.8 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.8.t
+	desc = cwp_ls.8.d
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_ls_opened
+		has_variable = cwp_ls_warned
+	}
+
+	option = {
+		name = cwp_ls.8.a
+		add_modifier = { name = cwp_ls_truth_told months = 24 }
+		custom_tooltip = cwp_ls.8.a_tt
+		hidden_effect = { set_variable = cwp_ls_told_country }
+		ai_chance = { base = 40 }
+	}
+
+	option = {
+		name = cwp_ls.8.b
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_army_uneasy months = 36 } }
+		random = {
+			chance = 30
+			add_modifier = { name = cwp_ls_truth_leaked months = 24 }
+		}
+		ai_chance = { base = 60 }
+	}
+}
+
+# The army is asked to restore order
+cwp_ls.9 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.9.t
+	desc = cwp_ls.9.d
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = turmoil }
+		NOT = { has_variable = cwp_ls_villages_order }
+		cwp_ls_founder_lives = yes
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.9.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_army_restores months = 60 } }
+		custom_tooltip = cwp_ls.9.a_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_sit_c_in = { SIT = ls CH = turmoil }
+					cwp_ls_founder_lives = yes
+				}
+				cwp_ls_end_turmoil = yes
+				if = {
+					limit = { ig:ig_armed_forces ?= { is_in_government = no } }
+					ig:ig_armed_forces = { add_ruling_interest_group = yes }
+				}
+				if = {
+					limit = {
+						cwp_ls_heir_stands = no
+						ig:ig_armed_forces ?= {
+							leader ?= {
+								is_character_alive = yes
+								NOT = { scope:cwp_ls_f ?= this }
+							}
+						}
+					}
+					ig:ig_armed_forces.leader = { save_scope_as = cwp_ls_new_heir }
+					cwp_ls_set_heir = { KIND = marshal }
+				}
+			}
+		}
+		ai_chance = { base = 55 }
+	}
+
+	option = {
+		name = cwp_ls.9.b
+		custom_tooltip = cwp_ls.9.b_tt
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+			add_modifier = { name = cwp_ls_garrisons months = 24 }
+			add_radicals = { value = 0.03 }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_army_uneasy months = 36 } }
+		ai_chance = { base = 20 }
+	}
+
+	option = {
+		name = cwp_ls.9.c
+		custom_tooltip = cwp_ls.9.c_tt
+		add_modifier = { name = cwp_ls_villages months = 60 }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_ls_lost_generation years = 10 } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+				set_variable = cwp_ls_villages_order
+				set_variable = { name = cwp_ls_villages_wait months = 12 }
+			}
+		}
+		ai_chance = { base = 25 }
+	}
+}
+
+# The founder is dead, in exile, or removed by something outside this entry
+cwp_ls.10 = {
+	type = country_event
+	placement = ROOT
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.10.t
+				trigger = { has_variable = cwp_ls_founder_died }
+			}
+			triggered_desc = {
+				desc = cwp_ls.10.t_exile
+				trigger = { var:cwp_ls_founder ?= { is_in_exile_pool = yes } }
+			}
+			desc = cwp_ls.10.t_gone
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.10.d
+				trigger = { has_variable = cwp_ls_founder_died }
+			}
+			triggered_desc = {
+				desc = cwp_ls.10.d_exile
+				trigger = { var:cwp_ls_founder ?= { is_in_exile_pool = yes } }
+			}
+			desc = cwp_ls.10.d_gone
+		}
+	}
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = after }
+		NOT = { has_variable = cwp_ls_line }
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.10.a
+		trigger = { cwp_ls_heir_stands = yes }
+		custom_tooltip = cwp_ls.10.a_tt
+		if = {
+			limit = { cwp_ls_heir_weak = yes }
+			add_modifier = { name = cwp_ls_weak_successor months = 18 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_seat_successor = yes
+				cwp_ls_guard_successor = yes
+			}
+		}
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = cwp_ls.10.b
+		default_option = yes
+		custom_tooltip = cwp_ls.10.b_tt
+		add_modifier = { name = cwp_ls_collective months = 18 }
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_pick_best = yes
+				if = {
+					limit = { exists = scope:cwp_ls_best }
+					scope:cwp_ls_best = { cwp_ls_take_chair = yes }
+				}
+			}
+		}
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = cwp_ls.10.c
+		trigger = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+		custom_tooltip = cwp_ls.10.c_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_guard_rewarded months = 36 } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				set_variable = cwp_ls_circle_arrested
+				cwp_ls_seat_successor = yes
+				cwp_ls_guard_successor = yes
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_variable = cwp_ls_had_turmoil }
+				add = 25
+			}
+		}
+	}
+}
+
+# The plenum. No default option: a player who does not answer gets the draw after three months (cwp_ls_monthly_after).
+cwp_ls.11 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ls.11.t
+	desc = cwp_ls.11.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = ls CH = after }
+		NOT = { has_variable = cwp_ls_line }
+	}
+
+	immediate = { cwp_ls_save_scopes = yes }
+
+	option = {
+		name = cwp_ls.11.a
+		trigger = { cwp_ls_offer_reformers = yes }
+		custom_tooltip = cwp_ls.11.a_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_choose_reformers = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { var:cwp_ls_pick ?= flag:reformers }
+				add = 100
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.11.b
+		trigger = { cwp_ls_offer_planners = yes }
+		custom_tooltip = cwp_ls.11.b_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_choose_planners = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { var:cwp_ls_pick ?= flag:planners }
+				add = 100
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.11.c
+		trigger = { cwp_ls_offer_radicals = yes }
+		custom_tooltip = cwp_ls.11.c_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_choose_radicals = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { var:cwp_ls_pick ?= flag:radicals }
+				add = 100
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ls.11.e
+		trigger = { cwp_ls_offer_generals = yes }
+		custom_tooltip = cwp_ls.11.e_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_ls_plenum_open = yes }
+				cwp_ls_choose_generals = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { var:cwp_ls_pick ?= flag:generals }
+				add = 100
+			}
+		}
+	}
+}
+
+# To the other half of the same people: their founder is dead or gone. scope:cwp_ls_home = that country.
+cwp_ls.12 = {
+	type = country_event
+	placement = ROOT
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.12.t
+				trigger = { scope:cwp_ls_home ?= { has_variable = cwp_ls_founder_died } }
+			}
+			desc = cwp_ls.12.t_gone
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ls.12.d
+				trigger = { scope:cwp_ls_home ?= { has_variable = cwp_ls_founder_died } }
+			}
+			desc = cwp_ls.12.d_gone
+		}
+	}
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_ls_home
+		NOT = { this = scope:cwp_ls_home }
+	}
+
+	option = {
+		name = cwp_ls.12.a
+		default_option = yes
+		change_relations = { country = scope:cwp_ls_home value = 20 }
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = cwp_ls.12.b
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_alert months = 12 } }
+		change_relations = { country = scope:cwp_ls_home value = -20 }
+		ai_chance = { base = 45 }
+	}
+
+	option = {
+		name = cwp_ls.12.c
+		scope:cwp_ls_home = { add_radicals = { value = 0.01 } }
+		change_relations = { country = scope:cwp_ls_home value = -10 }
+		ai_chance = { base = 30 }
+	}
+}
+
+# ---- Debug: console only ----
+# Opens the entry whatever the conditions
+cwp_ls.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = { cwp_ls_open = yes }
+}
+
+# A successor whom the founder watches: the leader of his own group, and the line reversed (two marks for certain)
+cwp_ls.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { cwp_ls_founder_lives = yes }
+	immediate = {
+		cwp_ls_save_scopes = yes
+		if = {
+			limit = { cwp_ls_heir_stands = yes }
+			cwp_ls_clear_heir = yes
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_ls_founder_ig }
+			random_scope_character = {
+				limit = {
+					is_character_alive = yes
+					has_role = character_role_politician
+					NOT = { scope:cwp_ls_f ?= this }
+				}
+				set_as_interest_group_leader = yes
+				save_scope_as = cwp_ls_new_heir
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_ls_new_heir }
+			cwp_ls_set_heir = { KIND = loyalist }
+		}
+		set_variable = { name = cwp_ls_line_broken months = 60 }
+		remove_variable = cwp_ls_strike_wait
+	}
+}
+
+cwp_ls.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { cwp_ls_founder_lives = yes }
+	immediate = { cwp_ls_withdraw = yes }
+}
+
+cwp_ls.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { cwp_ls_founder_lives = yes }
+	immediate = { cwp_ls_to_turmoil = yes }
+}
+
+cwp_ls.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { cwp_ls_founder_lives = yes }
+	immediate = { var:cwp_ls_founder = { kill_character = yes } }
+}
+
+# The plenum at the next monthly pulse
+cwp_ls.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ls_opened }
+	immediate = {
+		if = {
+			limit = { NOT = { cwp_sit_c_in = { SIT = ls CH = after } } }
+			cwp_ls_to_after = yes
+		}
+		remove_variable = cwp_ls_plenum_wait
+	}
+}
+
+cwp_ls.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ls_opened }
+	immediate = {
+		debug_log = "cwp_ls [THIS.GetCountry.GetNameNoFormatting]: marks [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_ticks')|0], chance [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_strike_chance')|0], reformers [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_score_reformers')|0], planners [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_score_planners')|0], radicals [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_score_radicals')|0]"
+		debug_log = "cwp_ls clout x100: founder's group [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_rad_clout')|0], bureaucrats [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_pla_clout')|0], intelligentsia and industrialists [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_ref_clout')|0]; living standard best of five years [THIS.GetCountry.MakeScope.ScriptValue('cwp_ls_sol_best')|2]"
+		debug_log_scopes = yes
+	}
+}

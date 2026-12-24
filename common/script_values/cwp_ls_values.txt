@@ -1,0 +1,355 @@
+﻿# Cold War Project: founder and succession (cwp_ls_). docs/agents/areas/founder-succession.md. Country scope.
+
+# ---- Knobs ----
+cwp_ls_founder_age = 60 # TUNE: from this age he looks at his successor
+cwp_ls_heir_clout_feared = 0.20 # TUNE: a successor's group this strong is feared
+cwp_ls_heir_clout_weak = 0.10 # TUNE: a successor's group under this does not carry him
+cwp_ls_strike_two = 35 # TUNE: percent a year with two marks against the successor
+cwp_ls_strike_three = 70 # TUNE: the same with three
+cwp_ls_setback_drop = 1 # TUNE: fall of the standard of living under the best of five years that counts as a setback
+cwp_ls_offer_gap = 30 # TUNE: a line is on offer within this many points of the best
+
+# ---- Best standard of living of the last five yearly readings ----
+cwp_ls_sol_best = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_sol_1 }
+		value = var:cwp_ls_sol_1
+		if = {
+			limit = { var:cwp_ls_sol_2 > var:cwp_ls_sol_1 }
+			value = var:cwp_ls_sol_2
+		}
+		if = {
+			limit = {
+				var:cwp_ls_sol_3 > var:cwp_ls_sol_1
+				var:cwp_ls_sol_3 > var:cwp_ls_sol_2
+			}
+			value = var:cwp_ls_sol_3
+		}
+		if = {
+			limit = {
+				var:cwp_ls_sol_4 > var:cwp_ls_sol_1
+				var:cwp_ls_sol_4 > var:cwp_ls_sol_2
+				var:cwp_ls_sol_4 > var:cwp_ls_sol_3
+			}
+			value = var:cwp_ls_sol_4
+		}
+		if = {
+			limit = {
+				var:cwp_ls_sol_5 > var:cwp_ls_sol_1
+				var:cwp_ls_sol_5 > var:cwp_ls_sol_2
+				var:cwp_ls_sol_5 > var:cwp_ls_sol_3
+				var:cwp_ls_sol_5 > var:cwp_ls_sol_4
+			}
+			value = var:cwp_ls_sol_5
+		}
+	}
+}
+
+cwp_ls_sol_floor = {
+	value = cwp_ls_sol_best
+	subtract = cwp_ls_setback_drop
+}
+
+# ---- What the founder has noticed ----
+cwp_ls_founder_popularity = {
+	value = 0
+	if = {
+		limit = { cwp_ls_founder_lives = yes }
+		add = var:cwp_ls_founder.popularity
+	}
+}
+
+cwp_ls_heir_popularity = {
+	value = 0
+	if = {
+		limit = { cwp_ls_heir_stands = yes }
+		add = var:cwp_ls_heir.popularity
+	}
+}
+
+cwp_ls_ticks = {
+	value = 0
+	if = {
+		limit = { cwp_ls_tick_base = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_ls_tick_line = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_ls_tick_liked = yes }
+		add = 1
+	}
+}
+
+# Percent chance at the next yearly look; 0 while he is younger than cwp_ls_founder_age
+cwp_ls_strike_chance = {
+	value = 0
+	if = {
+		limit = {
+			cwp_ls_heir_stands = yes
+			cwp_ls_founder_old = yes
+		}
+		if = {
+			limit = { cwp_ls_ticks >= 3 }
+			add = cwp_ls_strike_three
+		}
+		else_if = {
+			limit = { cwp_ls_ticks >= 2 }
+			add = cwp_ls_strike_two
+		}
+		if = {
+			limit = { has_variable = cwp_ls_warned }
+			multiply = 0.5
+		}
+	}
+	round = yes
+}
+
+# ---- The plenum: every line of the three scores is a value of its own, so that the text can print it ----
+cwp_ls_part_nobody = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_nobody }
+		subtract = 10
+	}
+}
+
+# Radicals
+cwp_ls_rad_clout = {
+	value = 0
+	every_interest_group = {
+		limit = { has_variable = cwp_ls_founder_ig }
+		add = ig_clout
+	}
+	multiply = 100
+	round = yes
+}
+cwp_ls_rad_turmoil = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_turmoil_at_death }
+		add = 25
+	}
+}
+cwp_ls_rad_loyalist = {
+	value = 0
+	if = {
+		limit = {
+			cwp_ls_heir_is = { KIND = loyalist }
+			cwp_ls_heir_holds = yes
+		}
+		add = 15
+	}
+}
+cwp_ls_rad_ruler = {
+	value = 0
+	if = {
+		limit = { ruler ?= { cwp_ls_radical_ideology = yes } }
+		add = 10
+	}
+}
+cwp_ls_rad_army = {
+	value = 0
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval < 0 } }
+		subtract = 10
+	}
+}
+cwp_ls_rad_arrest = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_circle_arrested }
+		subtract = 30
+	}
+}
+cwp_ls_score_radicals = {
+	value = cwp_ls_rad_clout
+	add = cwp_ls_rad_turmoil
+	add = cwp_ls_rad_loyalist
+	add = cwp_ls_rad_ruler
+	add = cwp_ls_rad_army
+	add = cwp_ls_rad_arrest
+	add = cwp_ls_part_nobody
+	min = 0
+}
+
+# Planners
+cwp_ls_pla_clout = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_bureaucrats }
+		add = ig:ig_bureaucrats.ig_clout
+	}
+	multiply = 100
+	round = yes
+}
+cwp_ls_pla_sol = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_ls_sol0
+			average_sol > var:cwp_ls_sol0
+		}
+		add = 10 # TUNE: nearly every country grows richer over a founder's lifetime
+	}
+}
+cwp_ls_pla_calm = {
+	value = 0
+	if = {
+		limit = { NOT = { has_variable = cwp_ls_setback_recent } }
+		add = 10
+	}
+}
+cwp_ls_pla_approval = {
+	value = 0
+	if = {
+		limit = { ig:ig_bureaucrats ?= { ig_approval >= 5 } }
+		add = 15
+	}
+}
+cwp_ls_pla_heir = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				cwp_ls_heir_is = { KIND = administrator }
+				cwp_ls_heir_is = { KIND = marshal }
+			}
+			cwp_ls_heir_holds = yes
+		}
+		add = 15
+	}
+}
+cwp_ls_pla_turmoil = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_had_turmoil }
+		subtract = 10
+	}
+}
+cwp_ls_score_planners = {
+	value = cwp_ls_pla_clout
+	add = cwp_ls_pla_sol
+	add = cwp_ls_pla_calm
+	add = cwp_ls_pla_approval
+	add = cwp_ls_pla_heir
+	add = cwp_ls_pla_turmoil
+	add = cwp_ls_part_nobody
+	min = 0
+}
+
+# Reformers
+cwp_ls_ref_clout = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_intelligentsia }
+		add = ig:ig_intelligentsia.ig_clout
+	}
+	if = {
+		limit = { exists = ig:ig_industrialists }
+		add = ig:ig_industrialists.ig_clout
+	}
+	multiply = 100
+	round = yes
+}
+cwp_ls_ref_turmoil = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_had_turmoil }
+		add = 25
+	}
+}
+cwp_ls_ref_poor = {
+	value = 0
+	if = {
+		limit = { cwp_tmpl_ds_wealth_ratio < 0.5 }
+		add = 20
+	}
+}
+cwp_ls_ref_kin = {
+	value = 0
+	if = {
+		limit = { cwp_ls_richer_kin = yes }
+		add = 15
+	}
+}
+cwp_ls_ref_leader = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				ruler ?= { cwp_ebloc_reform_ideology = yes }
+				AND = {
+					cwp_ls_heir_stands = yes
+					var:cwp_ls_heir ?= { cwp_ebloc_reform_ideology = yes }
+				}
+			}
+		}
+		add = 10
+	}
+}
+cwp_ls_ref_told = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ls_told_country }
+		add = 10
+	}
+}
+cwp_ls_score_reformers = {
+	value = cwp_ls_ref_clout
+	add = cwp_ls_ref_turmoil
+	add = cwp_ls_ref_poor
+	add = cwp_ls_ref_kin
+	add = cwp_ls_ref_leader
+	add = cwp_ls_ref_told
+	add = cwp_ls_part_nobody
+	min = 0
+}
+
+cwp_ls_score_best = {
+	value = cwp_ls_score_reformers
+	if = {
+		limit = { cwp_ls_score_planners > cwp_ls_score_reformers }
+		value = cwp_ls_score_planners
+	}
+	if = {
+		limit = {
+			cwp_ls_score_radicals > cwp_ls_score_reformers
+			cwp_ls_score_radicals > cwp_ls_score_planners
+		}
+		value = cwp_ls_score_radicals
+	}
+}
+
+cwp_ls_offer_floor = {
+	value = cwp_ls_score_best
+	subtract = cwp_ls_offer_gap
+}
+
+# Weights of the draw that decides for the AI, and for a player who never answers: the score squared / 100
+cwp_ls_weight_reformers = {
+	value = cwp_ls_score_reformers
+	multiply = cwp_ls_score_reformers
+	divide = 100
+}
+cwp_ls_weight_planners = {
+	value = cwp_ls_score_planners
+	multiply = cwp_ls_score_planners
+	divide = 100
+}
+cwp_ls_weight_radicals = {
+	value = cwp_ls_score_radicals
+	multiply = cwp_ls_score_radicals
+	divide = 100
+}
+
+cwp_ls_intelligentsia_clout = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_intelligentsia }
+		add = ig:ig_intelligentsia.ig_clout
+	}
+}
