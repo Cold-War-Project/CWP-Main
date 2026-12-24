@@ -110,6 +110,18 @@ cwp_nat_sector_transport = {
 cwp_nat_sector_power = { is_building_group = bg_power }
 cwp_nat_sector_telephones = { is_building_group = bg_telecommunications }
 
+# What the profit levy covers.
+cwp_nat_sector_any = {
+	OR = {
+		cwp_nat_sector_oil = yes
+		cwp_nat_sector_mines = yes
+		cwp_nat_sector_plantations = yes
+		cwp_nat_sector_transport = yes
+		cwp_nat_sector_power = yes
+		cwp_nat_sector_telephones = yes
+	}
+}
+
 # ---- The two sides
 
 # Host scope: $WHO$ (the investor) and the host are allies.
@@ -131,6 +143,46 @@ cwp_nat_investor_has_rights = {
 				has_type = foreign_investment_rights
 			}
 			source_country = $HOST$
+		}
+	}
+}
+
+# Host scope, scope:cwp_nat_host and scope:cwp_nat_investor saved: the investor's companies run mines or wells here and
+# leave us less than half of the profit (1946 terms, or no concession treaty at all).
+cwp_nat_poor_concession_terms = {
+	any_scope_building = {
+		cwp_concession_covers_building = yes
+		levels_owned_by_country = {
+			target = scope:cwp_nat_investor
+			value > 0
+		}
+	}
+	NOT = {
+		any_scope_treaty = {
+			binds = scope:cwp_nat_investor
+			any_scope_article = {
+				OR = {
+					has_type = cwp_concession_equal_split
+					has_type = cwp_concession_participation
+				}
+				source_country = scope:cwp_nat_host
+			}
+		}
+	}
+}
+
+# Host scope: a new deposit was let to foreign companies (cwp_mining.1, option a).
+cwp_nat_deposit_let_out = {
+	any_scope_state = { has_modifier = cwp_mining_foreign_concession }
+}
+
+# Host scope, scope:cwp_nat_investor saved: the investor's companies own part of a commanding sector.
+cwp_nat_levy_has_base = {
+	any_scope_building = {
+		cwp_nat_sector_any = yes
+		levels_owned_by_country = {
+			target = scope:cwp_nat_investor
+			value > 0
 		}
 	}
 }

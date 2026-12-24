@@ -11,7 +11,8 @@ cwp_nat_share_percent = {
 	round = yes
 }
 
-# How strongly the case stands against the foreign owners; scope:cwp_nat_investor = the largest of them. The demand
+# How strongly the case stands against the foreign owners; scope:cwp_nat_investor = the largest of them,
+# scope:cwp_nat_host = this country. The demand
 # comes from 5. Read once a year, and only where foreigners own a tenth of the economy.
 cwp_nat_grievance = {
 	value = 0
@@ -45,6 +46,15 @@ cwp_nat_grievance = {
 	if = {
 		limit = { cwp_cw_is_communist_state = yes }
 		add = 2
+	}
+	# What the mines and wells leave us
+	if = {
+		limit = { cwp_nat_poor_concession_terms = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_nat_deposit_let_out = yes }
+		add = 1
 	}
 	# Another country has taken over foreign holdings in the last ten years
 	if = {
@@ -108,4 +118,29 @@ cwp_nat_levels_three_quarters = {
 	}
 	multiply = 0.75
 	ceiling = yes
+}
+
+# The host's share of the profit under a levy.
+cwp_nat_levy_share = {
+	value = 0.25
+}
+
+# Host scope; scope:cwp_concession_investor. The weekly profit of what the investor's country owns in the commanding
+# sectors. A building that loses money counts as 0.
+cwp_nat_levy_base = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			cwp_nat_sector_any = yes
+			weekly_profit > 0
+			levels_owned_by_country = {
+				target = scope:cwp_concession_investor
+				value > 0
+			}
+		}
+		add = {
+			value = weekly_profit
+			multiply = "fraction_of_levels_owned_by_country(scope:cwp_concession_investor)"
+		}
+	}
 }

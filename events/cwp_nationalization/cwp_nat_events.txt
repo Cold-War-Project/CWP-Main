@@ -1,6 +1,6 @@
 ﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md).
-# 1-3, 5: the host. 4: the leader of the other camp. 10-12: the investors' government. Every event starts with scope:cwp_nat_host (the host) and
-# scope:cwp_nat_investor (the country whose investors own most there).
+# 1-3, 5: the host. 4: the leader of the other camp. 10-13: the investors' government.
+# Every event starts with scope:cwp_nat_host (the host) and scope:cwp_nat_investor (the country whose investors own most there).
 namespace = cwp_nat
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -79,6 +79,38 @@ cwp_nat.1 = {
 		}
 	}
 
+	# Renegotiate the concessions: half of the profit.
+	option = {
+		name = cwp_nat.1.b
+		trigger = {
+			cwp_nat_poor_concession_terms = yes
+			scope:cwp_nat_investor = { in_default = no }
+		}
+		custom_tooltip = cwp_nat_offer_split_tt
+		hidden_effect = {
+			set_variable = cwp_nat_waiting
+			scope:cwp_nat_investor ?= {
+				trigger_event = { id = cwp_nat.11 days = 10 popup = yes }
+			}
+		}
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_nat_ruler_wants_it = yes }
+				add = -10
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0
+			}
+		}
+	}
+
 	# Take them over by decree.
 	option = {
 		name = cwp_nat.1.c
@@ -101,6 +133,26 @@ cwp_nat.1 = {
 			modifier = {
 				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
 				factor = 0.2
+			}
+		}
+	}
+
+	# Leave the owners in place and tax them.
+	option = {
+		name = cwp_nat.1.levy
+		trigger = { cwp_nat_levy_has_base = yes }
+		cwp_nat_impose_levy = yes
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		change_relations = { country = scope:cwp_nat_investor value = -10 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.3
 			}
 		}
 	}
@@ -549,6 +601,89 @@ cwp_nat.10 = {
 	}
 }
 
+# The investors' government: the host wants half of the profit on our companies' mines and wells.
+cwp_nat.11 = {
+	type = country_event
+	placement = scope:cwp_nat_host
+
+	title = cwp_nat.11.t
+	desc = cwp_nat.11.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		scope:cwp_nat_host = {
+			has_journal_entry = je_cwp_nationalization
+			has_variable = cwp_nat_waiting
+		}
+	}
+
+	immediate = {
+		scope:cwp_nat_host = { cwp_nat_save_parties = yes }
+	}
+
+	# Sign.
+	option = {
+		name = cwp_nat.11.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nat_split_signed_tt
+			scope:cwp_nat_host = {
+				cwp_nat_sign_equal_split = yes
+				post_notification = cwp_nat_split_accepted
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = 20 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 45
+			modifier = {
+				# Others have lost everything.
+				trigger = { has_global_variable = cwp_nat_precedent }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" >= relations_threshold:cordial }
+				add = 15
+			}
+		}
+	}
+
+	# Refuse.
+	option = {
+		name = cwp_nat.11.b
+		custom_tooltip = {
+			text = cwp_nat_refused_tt
+			scope:cwp_nat_host = {
+				trigger_event = { id = cwp_nat.2 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = -20 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 3 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					ig:ig_industrialists ?= {
+						is_in_government = yes
+						is_powerful = yes
+					}
+				}
+				add = 10
+			}
+		}
+	}
+}
+
 # The investors' government: the host has seized the holdings.
 cwp_nat.12 = {
 	type = country_event
@@ -692,6 +827,54 @@ cwp_nat.12 = {
 					}
 				}
 				add = 20
+			}
+		}
+	}
+}
+
+# The investors' government: the host taxes our companies' profit.
+cwp_nat.13 = {
+	type = country_event
+	placement = scope:cwp_nat_host
+
+	title = cwp_nat.13.t
+	desc = cwp_nat.13.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		scope:cwp_nat_host = { has_modifier = cwp_nat_levy }
+	}
+
+	# Pay.
+	option = {
+		name = cwp_nat.13.a
+		default_option = yes
+		change_relations = { country = scope:cwp_nat_host value = 10 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Pay, and stop new investment.
+	option = {
+		name = cwp_nat.13.b
+		scope:cwp_nat_host = {
+			add_modifier = { name = cwp_nat_investment_halt months = 60 }
+		}
+		change_relations = { country = scope:cwp_nat_host value = -20 }
+		add_modifier = { name = cwp_nat_pressure_diplomacy months = 24 }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				add = 25
 			}
 		}
 	}

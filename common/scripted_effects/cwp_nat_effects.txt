@@ -168,6 +168,20 @@ cwp_nat_seize = {
 			cwp_nat_mark_states = yes
 		}
 	}
+	if = {
+		limit = { cwp_nat_deposit_let_out = yes }
+		custom_tooltip = {
+			text = cwp_nat_deposits_reserved_tt
+			every_scope_state = {
+				limit = { has_modifier = cwp_mining_foreign_concession }
+				remove_modifier = cwp_mining_foreign_concession
+				if = {
+					limit = { NOT = { has_modifier = cwp_mining_state_reserve } }
+					add_modifier = { name = cwp_mining_state_reserve years = 5 }
+				}
+			}
+		}
+	}
 	add_modifier = { name = cwp_nat_investors_wary months = 120 is_decaying = yes }
 	ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
 	ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
@@ -190,6 +204,76 @@ cwp_nat_defend_owners = {
 	ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
 	hidden_effect = {
 		set_variable = { name = cwp_nat_closed value = flag:defended }
+	}
+}
+
+# The investor's government signs: half of the profit on its investors' mines and wells for us, and no nationalization
+# of what they own while the treaty lasts. The journal entry closes.
+cwp_nat_sign_equal_split = {
+	cwp_nat_end_rights = { PENALTY = no }
+	create_treaty = {
+		first_country = scope:cwp_nat_host
+		second_country = scope:cwp_nat_investor
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = cwp_concession_equal_split
+				source_country = scope:cwp_nat_host
+				target_country = scope:cwp_nat_investor
+			}
+		}
+	}
+	# The article's on_entry_into_force sets it too; a treaty made by script may skip that.
+	set_variable = cwp_concession_host_var
+	cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
+	set_variable = { name = cwp_nat_closed value = flag:renegotiated }
+}
+
+# The owners stay, and we take a quarter of their profit (paid by cwp_nat_pay_levies). The journal entry closes.
+cwp_nat_impose_levy = {
+	add_modifier = { name = cwp_nat_levy months = 120 }
+	hidden_effect = {
+		set_variable = { name = cwp_nat_closed value = flag:regulated }
+		scope:cwp_nat_investor ?= {
+			trigger_event = { id = cwp_nat.13 days = 10 popup = yes }
+		}
+	}
+	custom_tooltip = cwp_nat_levy_tt
+}
+
+# No scope, monthly, from cwp_concession_monthly_payments: the levies, booked like a concession (paid to the host, added
+# to the investor's bill, so no money is created). An investor in default pays nothing.
+cwp_nat_pay_levies = {
+	every_country = {
+		limit = {
+			has_modifier = cwp_nat_levy
+			has_variable = cwp_nat_investor
+			exists = var:cwp_nat_investor
+			var:cwp_nat_investor = { in_default = no }
+		}
+		var:cwp_nat_investor = { save_scope_as = cwp_concession_investor }
+		set_local_variable = {
+			name = cwp_concession_weekly
+			value = {
+				value = cwp_nat_levy_base
+				multiply = cwp_nat_levy_share
+			}
+		}
+		if = {
+			limit = { local_var:cwp_concession_weekly > 0 }
+			add_treasury = cwp_concession_monthly_payment
+			scope:cwp_concession_investor = {
+				if = {
+					limit = { NOT = { has_variable = cwp_concession_due_var } }
+					set_variable = { name = cwp_concession_due_var value = 0 }
+				}
+				change_variable = {
+					name = cwp_concession_due_var
+					add = local_var:cwp_concession_weekly
+				}
+			}
+		}
 	}
 }
 
