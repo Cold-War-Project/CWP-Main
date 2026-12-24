@@ -28,21 +28,29 @@ those buildings stood at 0. The per-building number is now a script value
 (`common/script_values/cwp_ownership_values.txt`) that reads the government
 (`common/scripted_triggers/cwp_ownership_triggers.txt`). No dates, no tags.
 
-| Buildings | Ordinary government | Left or state-led nationalists govern | Business powerful, or `economic_globalization` | Laissez-faire, or market liberals / default after `floated_exchange_rates` |
+| Buildings | Ordinary government | Left or state-led nationalists | `economic_globalization`, not the left | Laissez-faire; or, after `floated_exchange_rates`, market liberals or a default |
 |---|---|---|---|---|
-| Coal, power, steel, telephones | keep | nationalize | sell | sell |
-| Railways, ports | keep | nationalize | keep | sell |
+| Coal, gold, power, steel, telephones | keep | nationalize | sell | sell |
+| Railways, ports, airports | keep | nationalize | keep | sell |
 | Oil and gas | keep | nationalize, unless a major power | sell | sell |
-| Banks, cars, ships, chemicals | keep | keep | sell | sell |
-| Everything else | sell (vanilla) | sell | sell | sell |
+| Banks, broadcasting, cars, ships, chemicals | keep | keep | sell | sell |
+| Arms, munitions, explosives, aircraft; tools, paper, plastics, biofuel (constants) | keep | keep | keep | keep |
+| Other mines and factories | sell | sell; communists and other believers in state industry keep | sell | sell |
+| Farms, plantations, services, hotels, fishing, logging, trade centers | sell | sell | sell | sell |
 
-- "Left or state-led nationalists govern": such a politician rules, or leads a powerful group in government, business is not in
-  the coalition, and the debt is under half the limit. Checked against saves: 17 countries at the start (Britain, the Nordics, Benelux,
-  Austria, Argentina...), 8 to 10 in 1956 to 1991.
-- "Business powerful": the industrialists are a powerful group. In 1946 that is the USA, not Britain, France, Italy or Japan.
+- "Left or state-led nationalists": such a politician rules, or leads a powerful group in government, and business is not in the
+  coalition. Applied by hand to saves of older builds: 17 countries at the start (Britain, the Nordics, Benelux, Austria,
+  Poland, Argentina...), 8 to 10 in 1956 to 1991.
+- They buy only while the debt is under half the limit; above it they keep what they have, so they never flip to selling.
+- Wanting to nationalize is not doing it. Gold mines stood at 1.0 in every country in that run, and Britain and South Africa
+  still never took theirs, cause unknown (compensation, radicals or reserves).
+- "Keep" does not make the state's share grow by itself where private investors build: American steel stood at "keep" in that
+  run and was 2% state-owned in 1991. Where the government builds most of the power stations the share can rise; watch it.
 - The AI builds factories with public money and sells them; consumer industry must stay at 0 or below or the state's
   share only grows.
-- Under a command economy, farms on land the law already gave to peasants or collectives are neither seized nor sold.
+- Under a command economy the strategy's 100 makes the AI take over everything else, cooperatives and private shops included. Farms
+  are the exception: where the law gave the land to peasants or collectives they are neither seized nor sold, landlords'
+  remaining estates included.
 - A state-owned level costs 1 bureaucracy and pays its profit to the treasury; a private one feeds the investment pool.
 
 ## Checking a run
