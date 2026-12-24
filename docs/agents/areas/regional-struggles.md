@@ -38,6 +38,10 @@ A demand starts a crisis, at most one in the world: `.2` patron, `.3` challenger
 
 A courted country gets offers from both superpowers once in three years (`.8`, `.9`). When a major ally attacks a country of the four regions, its superpower restrains it or stands by it, and the region remembers for five years (`.10`).
 
+## Contacts (`cwp_th_contacts_tick`, `cwp_thc.1` to `.4`)
+
+Single events. After a crisis at stakes 4 or more a superpower may propose a direct line (a quarter less credibility lost in later crises). During such a crisis the challenger may get a private message (a secret bargain, one chance in four that it leaks). In quiet years both open exhibitions; the model home works only for the country with the higher standard of living.
+
 ## Names for other content (read only)
 
 | Name | Scope | Meaning |

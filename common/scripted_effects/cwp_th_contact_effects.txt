@@ -1,0 +1,93 @@
+﻿# Cold War Project: contacts between the superpowers (events/cwp_cold_war/cwp_th_contact_events.txt). Three single events: a direct
+# line after the world came close to war, a private message in a crisis, an exchange of exhibitions in quiet years.
+
+# Monthly, no scope
+cwp_th_contacts_tick = {
+	# A crisis near the top of the stakes is remembered: the line is proposed by whoever was challenged
+	if = {
+		limit = {
+			cwp_th_crisis_runs = yes
+			global_var:cwp_th_crisis_stakes >= 4
+		}
+		set_global_variable = { name = cwp_th_after_brink value = yes months = 36 }
+		# The private message goes to the challenger, once in a crisis, while nobody mediates
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_th_message_sent }
+				NOT = { exists = global_var:cwp_th_mediator }
+			}
+			random = {
+				chance = 40
+				set_global_variable = { name = cwp_th_message_sent value = yes months = 12 }
+				global_var:cwp_th_challenger = { trigger_event = { id = cwp_thc.3 popup = yes } }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_th_after_brink
+			NOT = { has_global_variable = cwp_th_direct_line }
+			NOT = { has_global_variable = cwp_th_line_proposed }
+			NOT = { has_global_variable = cwp_th_crisis_stakes }
+		}
+		random = {
+			chance = 15
+			set_global_variable = { name = cwp_th_line_proposed value = yes years = 5 }
+			random_country = {
+				limit = { cwp_th_is_leader = yes }
+				trigger_event = { id = cwp_thc.1 popup = yes }
+			}
+		}
+	}
+	# Exhibitions: no war or crisis between the two, moderate tension, relations better than cold, once in 12 years
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_th_exhibitions }
+			NOT = { has_global_variable = cwp_th_crisis_stakes }
+			global_var:cwp_th_tension <= 40
+			global_var:cwp_cw_west_leader = {
+				NOT = { has_war_with = global_var:cwp_cw_east_leader }
+				global_var:cwp_cw_east_leader = { relations:prev > relations_threshold:cold }
+			}
+		}
+		random = {
+			chance = 4
+			set_global_variable = { name = cwp_th_exhibitions value = yes years = 12 }
+			global_var:cwp_cw_west_leader = { trigger_event = { id = cwp_thc.4 popup = yes } }
+			global_var:cwp_cw_east_leader = { trigger_event = { id = cwp_thc.4 popup = yes } }
+		}
+	}
+}
+
+cwp_th_toast_leaders = {
+	global_var:cwp_cw_west_leader ?= { post_notification = $KEY$ }
+	global_var:cwp_cw_east_leader ?= { post_notification = $KEY$ }
+}
+
+# Challenger scope: the crisis ends as a draw in public; in private the patron gives something up. One time in four it comes out.
+cwp_th_secret_bargain = {
+	custom_tooltip = cwp_thc_bargain_tt
+	hidden_effect = {
+		if = {
+			limit = { cwp_th_crisis_runs = yes }
+			cwp_record_ending_global = { JE = th_crisis END = cooled }
+			change_relations = { country = global_var:cwp_th_patron value = 10 }
+			add_modifier = { name = cwp_th_bargain months = 24 }
+			random = {
+				chance = 25
+				global_var:cwp_th_patron = {
+					cwp_th_credibility_change = { N = -8 }
+					save_scope_as = cwp_th_loser
+				}
+				every_country = {
+					limit = { cwp_th_is_ally_of_loser = yes }
+					change_relations = { country = scope:cwp_th_loser value = -10 }
+				}
+			}
+			global_var:cwp_th_crisis = { save_scope_as = cwp_th_country }
+			set_global_variable = { name = cwp_th_msg_country value = scope:cwp_th_country }
+			cwp_th_toast_region = { KEY = cwp_th_crisis_cooled }
+			cwp_th_crisis_close = yes
+		}
+	}
+}
