@@ -1,0 +1,91 @@
+﻿# Cold War Project: applications to an organization, each its own ballot. State: cwp_io_app_effects.txt.
+
+# Country scope (a member), scope:cwp_app_applicant = the applicant. VOTE = yes / no / abstain / pending
+cwp_app_voted = {
+	save_temporary_scope_as = cwp_app_asked
+	scope:cwp_app_applicant = {
+		is_target_in_variable_list = { name = cwp_app_$APP$_list_$VOTE$ target = scope:cwp_app_asked }
+	}
+}
+
+# Country scope (a member), scope:cwp_app_applicant = the applicant: it has voted yes, no or abstain.
+cwp_app_has_voted = {
+	save_temporary_scope_as = cwp_app_asked
+	scope:cwp_app_applicant = {
+		OR = {
+			is_target_in_variable_list = { name = cwp_app_$APP$_list_yes target = scope:cwp_app_asked }
+			is_target_in_variable_list = { name = cwp_app_$APP$_list_no target = scope:cwp_app_asked }
+			is_target_in_variable_list = { name = cwp_app_$APP$_list_abstain target = scope:cwp_app_asked }
+		}
+	}
+}
+
+# The same, or it is listed as still to vote.
+cwp_app_is_listed = {
+	OR = {
+		cwp_app_has_voted = { APP = $APP$ }
+		cwp_app_voted = { APP = $APP$ VOTE = pending }
+	}
+}
+
+# Country scope (a member), scope:cwp_app_applicant = the applicant: may vote on it now.
+cwp_app_may_vote = {
+	has_variable = cwp_io_member_$ORG$
+	exists = scope:cwp_app_applicant
+	NOT = { this = scope:cwp_app_applicant }
+	scope:cwp_app_applicant = { has_variable = cwp_app_$APP$_open }
+}
+
+# Country scope (a member): some application still waits for this country's vote.
+cwp_app_owes_vote = {
+	has_variable = cwp_io_member_$ORG$
+	save_temporary_scope_as = cwp_app_debtor
+	any_country = {
+		has_variable = cwp_app_$APP$_open
+		NOT = { this = scope:cwp_app_debtor }
+		is_target_in_variable_list = { name = cwp_app_$APP$_list_pending target = scope:cwp_app_debtor }
+	}
+}
+
+# Country scope (the applicant): four weeks are over and every player has voted, or eight weeks are over.
+cwp_app_vote_is_over = {
+	OR = {
+		var:cwp_app_$APP$_weeks >= cwp_app_longest_vote
+		AND = {
+			var:cwp_app_$APP$_weeks >= cwp_app_shortest_vote
+			save_temporary_scope_as = cwp_app_closing
+			NOT = {
+				any_country = {
+					is_ai = no
+					has_variable = cwp_io_member_$ORG$
+					scope:cwp_app_closing = {
+						is_target_in_variable_list = { name = cwp_app_$APP$_list_pending target = prev }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope (the applicant): would the application pass if the ballot closed now?
+cwp_app_would_pass = {
+	var:cwp_app_$APP$_yes > 0
+	OR = {
+		AND = {
+			has_variable = cwp_app_$APP$_majority
+			var:cwp_app_$APP$_share > 50
+		}
+		AND = {
+			NOT = { has_variable = cwp_app_$APP$_majority }
+			var:cwp_app_$APP$_vetoed = 0
+			var:cwp_app_$APP$_share >= global_var:cwp_io_$ORG$_threshold
+		}
+	}
+}
+
+# Country scope (the applicant), scope:cwp_app_debtor = a member: that member has not voted on it yet.
+cwp_app_waits_for_debtor = {
+	has_variable = cwp_app_$APP$_open
+	scope:cwp_app_debtor = { has_variable = cwp_io_member_$ORG$ }
+	is_target_in_variable_list = { name = cwp_app_$APP$_list_pending target = scope:cwp_app_debtor }
+}
