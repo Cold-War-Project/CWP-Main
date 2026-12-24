@@ -61,7 +61,6 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/nuclear-forces.md` | Nuclear arsenals, deterrence, arms limits, crises and use in war: variables, monthly pulse, AI terms, what to check in game |
 | `areas/space.md` | The space race: launch complex, readiness and odds, the review event, firsts, AI, what to check in game |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
-| `areas/corruption.md` | Corruption (`cwp_corruption`): the level, its target, the strength knob, commission, campaign, scandals, `je_cwp_corruption`, what to test in game |
 | `areas/reactions-second-wave.md` | Second-wave reaction events (`cwp_rx2`): new regimes, bloc changes, fallen crowns, defaults, crushed risings, annexations, and what to check in game |
 | `areas/opening-briefing.md` | The one-off opening popup (`cwp_brief`): the pressures and their priority, what start countries see, and the help entries with the files they were checked against |
 | `areas/small-state-base.md` | The fishing limits dispute (`cwp_base_`): a small ally threatens to close a base; who qualifies, numbers, what to test |

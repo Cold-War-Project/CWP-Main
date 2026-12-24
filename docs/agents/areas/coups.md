@@ -54,7 +54,6 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Discredit | legitimacy below 40 / below 20 | +1 / +1 more |
 | Discredit | default or a foreign debt crisis (`cwp_in_debt_crisis`), else debt at 75% of the ceiling | +2, else +1 |
 | Discredit | a lost war (`recently_lost_war`, 5 years) | +2 |
-| Discredit | corruption 60 or more (`corruption.md`; not yet measured) | +1 |
 | Discredit | radicals 15% of the population or more | +1 |
 | Other | the left in power (does not open Channel 2; not in a long-established democracy) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
