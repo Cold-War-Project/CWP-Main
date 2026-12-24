@@ -4,6 +4,8 @@ cwp_self_coup_start = {
 	ruler ?= {
 		root = { set_variable = { name = cwp_self_coup_ruler value = prev } }
 	}
+	# The order before the emergency: a law that abolishes elections can win it (cwp_self_coup_no_vote_tt)
+	set_variable = { name = cwp_self_coup_old_power value = active_law:lawgroup_distribution_of_power.type }
 	add_modifier = { name = cwp_self_coup_emergency }
 	add_journal_entry = { type = je_cwp_self_coup }
 	hidden_effect = { set_variable = { name = cwp_self_coup_cooldown years = 10 } }
@@ -25,10 +27,14 @@ cwp_self_coup_wins = {
 	cwp_record_ending = { JE = self_coup END = powers_won }
 	hidden_effect = {
 		cwp_coup_record_old_order = yes
+		if = {
+			limit = { has_variable = cwp_self_coup_old_power }
+			set_variable = { name = cwp_coup_old_power value = var:cwp_self_coup_old_power years = 20 }
+		}
 		set_variable = { name = cwp_coup_trap years = 10 }
 		set_variable = { name = cwp_coup_past_coup years = 20 }
 		set_variable = { name = cwp_coup_cooldown years = 3 }
-		set_variable = { name = cwp_self_coup_rolling days = 30 }
+		set_variable = { name = cwp_self_coup_rolling days = 120 } # The event can stay open for three months
 		trigger_event = { id = cwp_self_coup.1 days = 1 popup = yes }
 	}
 }
@@ -237,6 +243,10 @@ cwp_self_coup_close = {
 	if = {
 		limit = { has_variable = cwp_self_coup_ruler }
 		remove_variable = cwp_self_coup_ruler
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_old_power }
+		remove_variable = cwp_self_coup_old_power
 	}
 	if = {
 		limit = { has_variable = cwp_self_coup_beat_pause }
