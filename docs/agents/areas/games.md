@@ -14,7 +14,7 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 ## Rules and numbers to tune
 - Bidding: at peace, not in default, minor power or higher, GDP 5M, literacy 40%, has not hosted in 20 years.
 - Bid score: luck 0-40, rank 8/14/20, literacy x10, never hosted +10, friendly camp leader +5 each, turmoil x-50.
-- Host checklist: capital infrastructure not overloaded, capital calm, and either at peace or not in default. Success: prestige +5% and tourism throughput +10% for 4 years, times 1 - 5% per absentee (floor 30%). Failure, which is what a host that ignores the checklist risks: prestige -5% and legitimacy -5 for 3 years, on top of the money spent on preparation.
+- Host checklist: capital infrastructure not overloaded, capital calm, and either at peace or not in default. Success: prestige +5% and tourism throughput +10% for 4 years, times 1 - 5% per absentee (floor 30%). Failure, which is what a host that ignores the checklist risks: prestige -5% and legitimacy -5 for 3 years, on top of the money spent on preparation. A country that steps in on opening day is spared this.
 - Preparation: `cwp_cost_s` a week for 3 years (1 year if appointed late). Bid: bureaucracy -5% for a year.
 - Boycott grounds: host started a war in the last 3 years, minority rule, racial segregation, or is a camp leader at war with or at -30 relations with the other. Each boycotter: -10 relations with the host.
 - Medal score: (population per 10M (max 20) + literacy x15 + SoL (max 40) + sports programme 15 + host 10 + luck 0-20), times population / 5M (max 1). Gold/silver/bronze prestige +5/3/2%; the camp leader placing above its rival +2%.
