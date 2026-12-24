@@ -1,0 +1,113 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Life after Oil.
+
+cwp_sh_ao_fund_button = {
+	name = "cwp_sh_ao_fund_button"
+	desc = "cwp_sh_ao_fund_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_after_oil
+			NOT = { has_variable = cwp_stance_sh_ao_fund }
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		has_technology_researched = sovereign_wealth_fund
+		in_default = no
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_sh_ao_fund_lockout }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_ao_fund_je_tt
+		custom_tooltip = cwp_cost_m_standing_tt
+		hidden_effect = {
+			set_variable = cwp_stance_sh_ao_fund
+			cwp_stance_renew_cost = { COST = cwp_sh_ao_fund_cost TIER = cwp_cost_m }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { scaled_debt < 0.25 }
+			value = 25
+		}
+	}
+}
+
+cwp_sh_ao_fund_end_button = {
+	name = "cwp_sh_ao_fund_end_button"
+	desc = "cwp_sh_ao_fund_end_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_after_oil
+			has_variable = cwp_stance_sh_ao_fund
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_ao_fund_stays_tt
+		custom_tooltip = cwp_stance_end_tt
+		hidden_effect = { cwp_sh_ao_end_fund = yes }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { scaled_debt > 0.85 }
+			value = 40
+		}
+	}
+}
+
+cwp_sh_ao_raid_button = {
+	name = "cwp_sh_ao_raid_button"
+	desc = "cwp_sh_ao_raid_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_after_oil
+			NOT = { has_variable = cwp_sh_ao_raided }
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sh_ao_fund_36_tt
+			has_variable = cwp_sh_ao_fund
+			var:cwp_sh_ao_fund >= 36
+		}
+		government_legitimacy < 50
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_ao_raid_je_tt
+		add_modifier = { name = cwp_sh_ao_raid years = 2 }
+		hidden_effect = {
+			set_variable = cwp_sh_ao_raided
+			set_variable = { name = cwp_sh_ao_fund value = 0 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { government_legitimacy < 30 }
+			value = 25
+		}
+	}
+}

@@ -1,0 +1,139 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Life after Oil.
+
+je_cwp_sh_after_oil = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_ao_yearly only.
+
+	scripted_button = cwp_sh_ao_fund_button
+	scripted_button = cwp_sh_ao_fund_end_button
+	scripted_button = cwp_sh_ao_raid_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_ao_monthly = yes }
+	}
+
+	# Factory levels in percent of oil levels, cached yearly (cwp_sh_ao_yearly).
+	current_value = {
+		value = cwp_sh_ao_share_value
+	}
+
+	# The goal is the value at the opening plus this: always 300.
+	goal_add_value = {
+		value = 300
+		subtract = cwp_sh_ao_share_value
+	}
+
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_after_oil_status_fund
+				trigger = {
+					has_variable = cwp_sh_ao_fund
+					var:cwp_sh_ao_fund >= 1
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_after_oil_status_cheap
+				trigger = { cwp_sh_ao_oil_not_dear = yes }
+			}
+			desc = je_cwp_sh_after_oil_status_dear
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_after_oil_diversified_header
+		effect_header = je_cwp_sh_after_oil_diversified_effect_header
+		conclusion_desc = je_cwp_sh_after_oil_diversified_desc
+		color = "gold_positive"
+		trigger = {
+			is_goal_complete = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_after_oil END = diversified }
+			add_modifier = { name = cwp_sh_ao_diversified years = 15 }
+			hidden_effect = { cwp_sh_ao_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_after_oil_endowment_header
+		effect_header = je_cwp_sh_after_oil_endowment_effect_header
+		conclusion_desc = je_cwp_sh_after_oil_endowment_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ao_fund_180_tt
+				has_variable = cwp_sh_ao_fund
+				var:cwp_sh_ao_fund >= 180
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_after_oil END = endowment }
+			add_modifier = { name = cwp_sh_ao_endowment years = 15 }
+			hidden_effect = { cwp_sh_ao_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_after_oil_broke_header
+		effect_header = je_cwp_sh_after_oil_broke_effect_header
+		conclusion_desc = je_cwp_sh_after_oil_broke_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				in_default = yes
+				custom_tooltip = {
+					text = cwp_sh_ao_slump_tt
+					cwp_sh_ao_slump = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_after_oil END = broke }
+			add_modifier = { name = cwp_sh_ao_broke years = 5 }
+			hidden_effect = { cwp_sh_ao_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_after_oil_rentier_header
+		effect_header = je_cwp_sh_after_oil_rentier_effect_header
+		conclusion_desc = je_cwp_sh_after_oil_rentier_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ao_20_years_tt
+				has_variable = cwp_sh_ao_months
+				var:cwp_sh_ao_months >= 240
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_after_oil END = rentier }
+			add_modifier = { name = cwp_sh_ao_rentier years = 10 }
+			hidden_effect = { cwp_sh_ao_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_after_oil END = void }
+			hidden_effect = { cwp_sh_ao_cleanup = yes }
+		}
+	}
+
+	weight = 85
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

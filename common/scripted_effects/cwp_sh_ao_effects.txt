@@ -1,0 +1,95 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Life after Oil.
+#
+# VARIABLES (all on the country)
+#   cwp_sh_ao_open       the entry is running (counted for the cap of 6)
+#   cwp_sh_ao_done       the entry has ended: it comes once
+#   cwp_sh_ao_share      factory levels in percent of oil levels, this year's
+#   cwp_sh_ao_months     months since the opening
+#   cwp_sh_ao_fund       months paid into the sovereign fund, 180 at most; it stays when we stop paying
+#   cwp_sh_ao_raided     the fund has been raided (once)
+#   cwp_sh_ao_subsidy_seen, cwp_sh_ao_buyers_seen   events .2 and .3 have come
+#   cwp_stance_sh_ao_fund (and _lockout)   we pay into the fund
+
+# Root = country, yearly.
+cwp_sh_ao_yearly = {
+	if = {
+		limit = { has_variable = cwp_sh_ao_open }
+		set_variable = { name = cwp_sh_ao_share value = cwp_sh_ao_share_now }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sh_ao_buyers_seen }
+				cwp_sh_ao_batteries_known = yes
+			}
+			set_variable = cwp_sh_ao_buyers_seen
+			trigger_event = { id = cwp_sh_ao.3 popup = yes }
+		}
+	}
+	else_if = {
+		limit = { cwp_sh_ao_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sh_ao_open
+			set_variable = { name = cwp_sh_ao_share value = cwp_sh_ao_share_now }
+			set_variable = { name = cwp_sh_ao_months value = 0 }
+			set_variable = { name = cwp_sh_ao_fund value = 0 }
+			add_journal_entry = { type = je_cwp_sh_after_oil }
+		}
+	}
+}
+
+cwp_sh_ao_monthly = {
+	change_variable = { name = cwp_sh_ao_months add = 1 }
+	if = {
+		limit = { has_variable = cwp_stance_sh_ao_fund }
+		if = {
+			limit = { in_default = yes }
+			cwp_sh_ao_end_fund = yes
+		}
+		else = {
+			if = {
+				limit = { var:cwp_sh_ao_fund < 180 }
+				change_variable = { name = cwp_sh_ao_fund add = 1 }
+			}
+			cwp_stance_renew_cost = { COST = cwp_sh_ao_fund_cost TIER = cwp_cost_m }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_ao_subsidy_seen }
+			var:cwp_sh_ao_months >= 12
+			cwp_sh_ao_oil_not_dear = yes
+		}
+		set_variable = cwp_sh_ao_subsidy_seen
+		trigger_event = { id = cwp_sh_ao.2 popup = yes }
+	}
+	cwp_neglect = { X = sh_after_oil GRACE = 36 }
+}
+
+# We stop paying in. The months already paid stay in the fund.
+cwp_sh_ao_end_fund = {
+	cwp_stance_close = { X = sh_ao_fund COST = cwp_sh_ao_fund_cost }
+}
+
+cwp_sh_ao_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_sh_ao_fund }
+		cwp_sh_ao_end_fund = yes
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ao_raided }
+		remove_variable = cwp_sh_ao_raided
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ao_subsidy_seen }
+		remove_variable = cwp_sh_ao_subsidy_seen
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ao_buyers_seen }
+		remove_variable = cwp_sh_ao_buyers_seen
+	}
+	remove_variable = cwp_sh_ao_share
+	remove_variable = cwp_sh_ao_months
+	remove_variable = cwp_sh_ao_fund
+	remove_variable = cwp_sh_ao_open
+	set_variable = cwp_sh_ao_done
+}

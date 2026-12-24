@@ -1,0 +1,70 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Life after Oil.
+
+# Country scope: an oil state, once somebody has begun to do without its oil. The loops over states come late.
+cwp_sh_ao_candidate = {
+	NOT = { has_variable = cwp_sh_ao_open }
+	NOT = { has_variable = cwp_sh_ao_done }
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	in_default = no
+	OR = {
+		AND = {
+			has_global_variable = cwp_sh_heat
+			global_var:cwp_sh_heat >= 1.2
+		}
+		any_country = {
+			country_rank >= rank_value:great_power
+			has_technology_researched = electric_vehicles
+		}
+	}
+	cwp_sh_oil_levels >= 15
+	cwp_sh_ao_share_now <= 200
+	cwp_sh_ao_slump = no # The entry would end at once
+	OR = {
+		is_player = yes
+		NOT = { any_country = { count >= 6 has_variable = cwp_sh_ao_open } }
+	}
+}
+
+# Country scope: oil costs no more than its base price in our market.
+cwp_sh_ao_oil_not_dear = {
+	NOT = {
+		market_capital ?= {
+			market = {
+				mg:oil ?= { market_goods_pricier > 0 }
+			}
+		}
+	}
+}
+
+# Country scope: oil at least a quarter under its base price, with unrest at home.
+cwp_sh_ao_slump = {
+	country_turmoil >= 0.2
+	market_capital ?= {
+		market = {
+			mg:oil ?= { market_goods_cheaper >= 0.25 }
+		}
+	}
+}
+
+# Country scope: we or a great power make the batteries that replace the fuel tank.
+cwp_sh_ao_batteries_known = {
+	OR = {
+		has_technology_researched = solid_state_batteries
+		any_country = {
+			country_rank >= rank_value:great_power
+			has_technology_researched = solid_state_batteries
+		}
+	}
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): oil is cheap, and there are neither factories nor a fund.
+cwp_neglect_sh_after_oil_when = {
+	has_variable = cwp_sh_ao_share
+	var:cwp_sh_ao_share < 100
+	NOT = { has_variable = cwp_stance_sh_ao_fund }
+	has_variable = cwp_sh_ao_fund
+	var:cwp_sh_ao_fund < 1
+	cwp_sh_ao_oil_not_dear = yes
+}
