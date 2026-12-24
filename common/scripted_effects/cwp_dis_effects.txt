@@ -1,0 +1,196 @@
+﻿# Cold War Project: disaster relief. See docs/agents/areas/disaster-relief.md.
+
+# Country (from on_harvest_condition_started_in_country): decides whether a relief story opens.
+# The random gates keep the world total near ten stories a decade (arithmetic in the area doc).
+cwp_dis_check = {
+	if = {
+		limit = {
+			cwp_dis_country_ok = yes
+			NOT = { has_variable = cwp_dis_cooldown }
+			NOT = { has_journal_entry = je_cwp_drought }
+			scope:state = {
+				owner = root
+				state_region = { NOT = { has_variable = cwp_dis_story } }
+			}
+		}
+		if = {
+			limit = {
+				scope:area.type = harvest_condition_type:earthquake
+				scope:intensity >= 3.5
+			}
+			random = {
+				chance = 25
+				cwp_dis_start = { TYPE = earthquake }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = earthquake }
+			}
+		}
+		else_if = {
+			limit = {
+				scope:area.type = harvest_condition_type:flood
+				scope:intensity >= 5
+			}
+			random = {
+				chance = 9
+				cwp_dis_start = { TYPE = flood }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = flood }
+			}
+		}
+		else_if = {
+			limit = {
+				scope:area.type = harvest_condition_type:extreme_winds
+				scope:intensity >= 4
+				scope:state = { is_coastal = yes }
+			}
+			random = {
+				chance = 8
+				cwp_dis_start = { TYPE = extreme_winds }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = extreme_winds }
+			}
+		}
+		else_if = {
+			# Tsunamis have no natural spawn chance; only scripted ones reach here.
+			limit = { scope:area.type = harvest_condition_type:tsunami }
+			cwp_dis_start = { TYPE = tsunami }
+		}
+	}
+}
+
+# Country with scope:state: opens the story. Marks every own state region under the same disaster, so the
+# generic natural disaster events leave it alone.
+cwp_dis_start = {
+	set_variable = { name = cwp_dis_cooldown years = 10 }
+	set_variable = { name = cwp_dis_state value = scope:state years = 3 }
+	set_variable = { name = cwp_dis_type value = flag:$TYPE$ years = 3 }
+	every_scope_state = {
+		limit = { state_region = { has_harvest_condition = $TYPE$ } }
+		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	}
+	scope:state.state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	trigger_event = { id = cwp_dis.1 popup = yes }
+}
+
+# Country: the government pays for relief itself. Needs scope:cwp_dis_state.
+cwp_dis_pay_relief = {
+	# A standing relief administration (cwp_dis.15) does the same work for less.
+	if = {
+		limit = { has_modifier = cwp_dis_famine_code }
+		custom_tooltip = cwp_dis_code_saves_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_relief_cost months = 12 multiplier = cwp_cost_s }
+		}
+	}
+	else = {
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_relief_cost months = 12 multiplier = cwp_cost_m }
+		}
+	}
+	scope:cwp_dis_state ?= {
+		add_modifier = { name = cwp_dis_relief years = 2 }
+		add_loyalists_in_state = { value = 0.1 }
+	}
+	add_modifier = { name = cwp_dis_response years = 1 }
+}
+
+# Donor country, inside an effect of the country that was hit. The tier is saved in this scope first: a bare script value
+# in add_modifier may read the effect's root (cwp_stance_effects.txt).
+cwp_dis_donor_cost = {
+	hidden_effect = {
+		save_scope_value_as = { name = cwp_dis_donor_price value = cwp_cost_s }
+		add_modifier = { name = cwp_dis_aid_cost months = 12 multiplier = scope:cwp_dis_donor_price }
+	}
+}
+
+# Country (root = the country that was hit): what $DONOR$ pays and gains. Shared with cwp_dis_dr_accept_grain.
+cwp_dis_donor_pays = {
+	$DONOR$ ?= {
+		custom_tooltip = cwp_dis_aid_accept_tt
+		cwp_dis_donor_cost = yes
+		change_relations = { country = root value = 15 }
+		if = {
+			limit = {
+				is_power_bloc_leader = yes
+				scope:cwp_dis_victim = { is_in_power_bloc = no }
+			}
+			power_bloc = {
+				add_leverage = { target = scope:cwp_dis_victim value = 150 }
+			}
+		}
+	}
+}
+
+# Country (root = the country that was hit): takes the aid offered by $DONOR$.
+cwp_dis_accept_aid = {
+	cwp_dis_donor_pays = { DONOR = $DONOR$ }
+	# Without leverage to give, the country pays a share of the work instead.
+	if = {
+		limit = {
+			OR = {
+				is_in_power_bloc = yes
+				NOT = { $DONOR$ ?= { is_power_bloc_leader = yes } }
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_share_cost months = 12 multiplier = cwp_cost_s }
+		}
+	}
+	scope:cwp_dis_state ?= {
+		add_modifier = { name = cwp_dis_relief years = 2 }
+		add_loyalists_in_state = { value = 0.05 }
+	}
+}
+
+# Country: forgets the open appeal.
+cwp_dis_close_appeal = {
+	remove_variable = cwp_dis_waiting
+	remove_variable = cwp_dis_offer_w
+	remove_variable = cwp_dis_offer_e
+	remove_variable = cwp_dis_offer_n
+}
+
+# Country: forgets the relief money.
+cwp_dis_close_graft = {
+	remove_variable = cwp_dis_graft
+	remove_variable = cwp_dis_ig
+}
+
+# ROOT = the country that was hit. Drops the offers of donors who are gone, at war with us or now our subjects, and saves
+# the others as scopes for the event.
+cwp_dis_check_offers = {
+	# An offer lapses if the donor is gone, at war with us or now our subject.
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_w
+			NOT = { var:cwp_dis_offer_w ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_w
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_e
+			NOT = { var:cwp_dis_offer_e ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_e
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_n
+			NOT = { var:cwp_dis_offer_n ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_n
+	}
+	var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
+	var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
+	var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
+}

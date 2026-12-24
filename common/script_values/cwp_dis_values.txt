@@ -1,0 +1,557 @@
+﻿# Cold War Project: drought and famine (je_cwp_drought). See docs/agents/areas/disaster-relief.md.
+
+# State: number of peasants, for picking the debug state.
+cwp_dis_dr_peasants = {
+	value = 0
+	every_scope_pop = {
+		limit = { is_pop_type = peasants }
+		add = total_size
+	}
+}
+
+# Country: how long before the lean season the capital learns of the drought. Reporters tell it early; officials who
+# fear for their posts tell it late.
+cwp_dis_dr_warning_months = {
+	value = 6
+	if = {
+		limit = { has_law_or_variant = law_type:law_protected_speech }
+		add = 3
+	}
+	else_if = {
+		limit = { cwp_dis_press_free = yes }
+		add = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_censorship }
+		subtract = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		subtract = 3
+	}
+	if = {
+		limit = { cwp_dis_dr_has_code = yes }
+		add = 2
+	}
+}
+
+# Country: chance in percent that a hidden famine comes out in a year (cwp_dis.14).
+cwp_dis_dr_exposure = {
+	value = 25
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		subtract = 10
+	}
+	if = {
+		limit = { cwp_dis_press_free = yes }
+		add = 35
+	}
+	if = {
+		limit = { cwp_dis_dr_new_ruler = yes }
+		add = 20
+	}
+}
+
+# Country: preparations that hold now (the journal entry's list).
+cwp_dis_dr_ready = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_has_grain = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_works = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_decree = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_roads = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_farms = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_code = yes }
+		add = 1
+	}
+}
+
+# Country: how many preparations are missing.
+cwp_dis_dr_missing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_need }
+		add = var:cwp_dis_dr_need
+		subtract = cwp_dis_dr_ready
+	}
+	min = 0
+}
+
+# Country: the poor of the stricken state.
+cwp_dis_dr_people = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_state }
+		var:cwp_dis_dr_state = {
+			every_scope_pop = {
+				limit = { strata = lower }
+				add = total_size
+			}
+		}
+	}
+}
+
+# Country: severity of the hunger now, 0 to 5. Each point kills 0.3% of the state's poor at each of three passes
+# (cwp_dis_dr_deaths). What was ready before the lean season is already in the base and is not taken off again.
+cwp_dis_dr_severity = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_base }
+		add = var:cwp_dis_dr_base
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_kitchens }
+		subtract = 2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_works
+			var:cwp_dis_dr_works = 0
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain = 0
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid = 0
+		}
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_denied }
+		add = 1
+	}
+	min = 0
+	max = 5
+}
+
+# Country: percent of the poor who have died so far.
+cwp_dis_dr_toll_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_toll
+			has_variable = cwp_dis_dr_poor
+			var:cwp_dis_dr_poor > 0
+		}
+		add = var:cwp_dis_dr_toll
+		divide = var:cwp_dis_dr_poor
+		multiply = 100
+	}
+}
+
+# Country: the severity at the passes 6, 3 and 0 months before the harvest, counting relief that will have arrived by then.
+cwp_dis_dr_months_to_pass_6 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_months }
+		add = var:cwp_dis_dr_months
+		subtract = 6
+	}
+}
+
+cwp_dis_dr_severity_at_6 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_base }
+		add = var:cwp_dis_dr_base
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_kitchens }
+		subtract = 2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_works
+			var:cwp_dis_dr_works >= 0
+			var:cwp_dis_dr_works <= cwp_dis_dr_months_to_pass_6
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain >= 0
+			var:cwp_dis_dr_grain <= cwp_dis_dr_months_to_pass_6
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid >= 0
+			var:cwp_dis_dr_aid <= cwp_dis_dr_months_to_pass_6
+		}
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_denied }
+		add = 1
+	}
+}
+
+cwp_dis_dr_months_to_pass_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_months }
+		add = var:cwp_dis_dr_months
+		subtract = 3
+	}
+}
+
+cwp_dis_dr_severity_at_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_base }
+		add = var:cwp_dis_dr_base
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_kitchens }
+		subtract = 2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_works
+			var:cwp_dis_dr_works >= 0
+			var:cwp_dis_dr_works <= cwp_dis_dr_months_to_pass_3
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain >= 0
+			var:cwp_dis_dr_grain <= cwp_dis_dr_months_to_pass_3
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid >= 0
+			var:cwp_dis_dr_aid <= cwp_dis_dr_months_to_pass_3
+		}
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_denied }
+		add = 1
+	}
+}
+
+cwp_dis_dr_months_to_pass_0 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_months }
+		add = var:cwp_dis_dr_months
+	}
+}
+
+cwp_dis_dr_severity_at_0 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_base }
+		add = var:cwp_dis_dr_base
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_kitchens }
+		subtract = 2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_works
+			var:cwp_dis_dr_works >= 0
+			var:cwp_dis_dr_works <= cwp_dis_dr_months_to_pass_0
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain >= 0
+			var:cwp_dis_dr_grain <= cwp_dis_dr_months_to_pass_0
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid >= 0
+			var:cwp_dis_dr_aid <= cwp_dis_dr_months_to_pass_0
+		}
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_denied }
+		add = 1
+	}
+}
+
+# Country: percent of the state's poor who will have died by the harvest: the dead so far and the passes to come.
+cwp_dis_dr_forecast = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# The same if relief works are ordered now (3 months).
+cwp_dis_dr_forecast_works = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_6 >= 3 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_3 >= 3 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_0 >= 3 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# The same if grain is bought now (4 months).
+cwp_dis_dr_forecast_grain = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_6 >= 4 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_3 >= 4 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_0 >= 4 }
+				subtract = 1
+			}
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# The same with free kitchens (at once).
+cwp_dis_dr_forecast_kitchens = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			subtract = 2
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			subtract = 2
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			subtract = 2
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# The same if foreign grain is accepted now (2 months).
+cwp_dis_dr_forecast_aid = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_6 >= 2 }
+				subtract = 2
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_3 >= 2 }
+				subtract = 2
+			}
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			if = {
+				limit = { cwp_dis_dr_months_to_pass_0 >= 2 }
+				subtract = 2
+			}
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# The same if the government denies the famine.
+cwp_dis_dr_forecast_denied = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_6 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_6
+			add = 1
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_3 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_3
+			add = 1
+			min = 0
+			max = 5
+		}
+	}
+	if = {
+		limit = { cwp_dis_dr_months_to_pass_0 > 0 }
+		add = {
+			value = cwp_dis_dr_severity_at_0
+			add = 1
+			min = 0
+			max = 5
+		}
+	}
+	multiply = 0.3
+	add = cwp_dis_dr_toll_share
+}
+
+# Country: months until bought or given grain arrives (journal entry status).
+cwp_dis_dr_grain_due = {
+	value = 99
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain > 0
+		}
+		max = var:cwp_dis_dr_grain
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid > 0
+		}
+		max = var:cwp_dis_dr_aid
+	}
+}
