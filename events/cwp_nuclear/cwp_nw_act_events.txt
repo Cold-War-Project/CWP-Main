@@ -1,0 +1,230 @@
+﻿namespace = cwp_nw_act
+
+# Cold War Project: hidden events that carry out nuclear orders and agreements. While an event window is open the game walks
+# through the effects of every option to write its tooltip, hidden_effect and custom_tooltip included, without carrying them
+# out. An effect that sets a variable and then reads it floods error.log that way (cwp_nw_use.11, 2,000 lines a second).
+# So such effects stand here, and the option only calls the event. Root and saved scopes are those of the option.
+
+# The halt is asked for (cwp_nw_use.1.a)
+cwp_nw_act.1 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_request_armistice = { OF = scope:cwp_nw_authorizer }
+	}
+}
+
+# General strike (cwp_nw_use.3.g)
+cwp_nw_act.2 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_nw_may_order = yes }
+			cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+		}
+	}
+}
+
+# One weapon (cwp_nw_use.4.a)
+cwp_nw_act.3 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_nw_may_order = yes }
+			cwp_nw_strike_state = { KIND = 1 SIZE = 1 }
+		}
+	}
+}
+
+# A few weapons (cwp_nw_use.4.b)
+cwp_nw_act.4 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_nw_may_order = yes }
+			cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+		}
+	}
+}
+
+# Limited answer (cwp_nw_use.5.a)
+cwp_nw_act.5 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_answer = { HOW = limited_reply }
+	}
+}
+
+# General answer (cwp_nw_use.5.b)
+cwp_nw_act.6 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_answer = { HOW = general_reply }
+	}
+}
+
+# The answer is planned in the window (cwp_nw_use.5.e)
+cwp_nw_act.7 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_open_release_at_once = yes
+		set_variable = { name = cwp_nw_in_exchange days = 30 }
+		set_variable = { name = cwp_nw_plan_foe value = scope:cwp_nw_answer_to }
+		clear_variable_list = cwp_nw_plan
+		cwp_nw_fill_drawer = yes
+		cwp_nw_refresh_board = yes
+	}
+}
+
+# The protector answers (cwp_nw_use.6.a)
+cwp_nw_act.8 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_join_war_for = { FOR = scope:cwp_nw_hit_country AGAINST = scope:cwp_nw_answer_to }
+		cwp_nw_answer = { HOW = protector_reply }
+	}
+}
+
+# Fallout of a test at home (cwp_nw_use.11.b)
+cwp_nw_act.9 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		random_scope_state = {
+			limit = { is_incorporated = yes is_capital = no }
+			cwp_nw_add_fallout = { AMOUNT = 0.3 }
+		}
+	}
+}
+
+# Waste, evacuated (cwp_nw_accident.4.a)
+cwp_nw_act.10 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		scope:cwp_nw_waste_state = { cwp_nw_add_fallout = { AMOUNT = 0.15 } }
+	}
+}
+
+# Waste, kept secret (cwp_nw_accident.4.b)
+cwp_nw_act.11 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		scope:cwp_nw_waste_state = { cwp_nw_add_fallout = { AMOUNT = 0.4 } }
+	}
+}
+
+# Reductions signed (cwp_nw_arms.1.a)
+cwp_nw_act.12 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nw_sign_ceiling = { PARTNER = scope:cwp_nw_proposer SHARE = 0.5 FLOOR = 1500 PRICE = 0.5 }
+		set_variable = { name = cwp_nw_reductions_signed years = 8 }
+		set_variable = { name = cwp_nw_reductions_recorder months = 3 }
+		scope:cwp_nw_proposer = { set_variable = { name = cwp_nw_reductions_signed years = 8 } }
+	}
+}
+
+# An offer (cwp_nw_crisis.1.c)
+cwp_nw_act.13 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nw_cr_wait var:cwp_nw_cr_wait = 1 }
+			remove_variable = cwp_nw_cr_wait
+			cwp_nw_move_offer = yes
+		}
+	}
+}
+
+# Withdrawal (cwp_nw_crisis.1.e)
+cwp_nw_act.14 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nw_cr_wait var:cwp_nw_cr_wait = 1 }
+			remove_variable = cwp_nw_cr_wait
+			cwp_nw_move_withdraw = yes
+		}
+	}
+}
+
+# The offer is accepted (cwp_nw_crisis.2.a)
+cwp_nw_act.15 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nw_cr_wait var:cwp_nw_cr_wait = 2 }
+			remove_variable = cwp_nw_cr_wait
+			cwp_nw_crisis_settle = yes
+		}
+	}
+}
+
+# The last offer is accepted (cwp_nw_crisis.3.a)
+cwp_nw_act.16 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nw_cr_wait var:cwp_nw_cr_wait = 3 }
+			remove_variable = cwp_nw_cr_wait
+			set_variable = cwp_nw_cr_yes
+			cwp_nw_both_settle = yes
+		}
+	}
+}
+
+# The weapons go back (cwp_nw_legacy.2.a)
+cwp_nw_act.17 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		save_scope_as = cwp_nw_old_state
+		scope:cwp_nw_holder ?= {
+			if = {
+				limit = { has_variable = cwp_nw_stranded }
+				cwp_nw_return_price = { FROM = scope:cwp_nw_old_state }
+				cwp_nw_return_stranded = yes
+				cwp_record_ending = { JE = nw_stranded END = returned }
+			}
+		}
+	}
+}
+
+# A treaty on arms limits is signed (cwp_usa.60, cwp_usa_arms_sign_option)
+cwp_nw_act.18 = {
+	type = country_event
+	hidden = yes
+
+	immediate = { cwp_usa_arms_sign_pending = yes }
+}
