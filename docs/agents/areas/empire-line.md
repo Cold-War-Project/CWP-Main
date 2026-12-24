@@ -31,7 +31,7 @@ The count of colonies under minority rule moved to the tooltip of the tide bar.
 
 ## Tide news
 
-`cwp_emp_line_tide_news`, called by `cwp_decolonization_monthly_update`: 25 and 75 are popups (`cwp_decolonization.3`), 50 and 100 toasts to human players.
+`cwp_emp_line_tide_news`, called by `cwp_decolonization_monthly_update`: 25 and 75 are popups (`cwp_decolonization.3`), 50 and 100 toasts to human players. Each comes once: a tide that falls back and returns is no news (`cwp_tide_tier_news`; the test events reset it).
 
 ## Links
 
