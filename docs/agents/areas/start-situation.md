@@ -552,6 +552,8 @@ audit.
 administration rows. Its inputs are the start-audit tables `gen/navies.tsv` (one row per fleet and real class, with
 source; the tool fills `game_type` and `game_count`), `gen/naval_bases.tsv` (real main bases and weights) and
 `gen/fleet_names.tsv`. Edit those and regenerate; do not hand-edit the generated files.
+One exception to repeat after regenerating: 2 `ship_type_troopship` in France's Mediterranean Squadron (`decolonization.md`,
+"French troops in Indochina from day one").
 
 | | rule |
 |---|---|
@@ -575,7 +577,9 @@ Findings to carry forward:
 `tools/start_history/armies.py`, driven by the start audit's `gen/armies.tsv` (real force per country with sources,
 garrison states and weights, mix) and the 1946.10 data pack. Ownership: this slice owns barracks levels and the
 `cwp_1946_armies_<group>.txt` formation files; the AI's army sizing and the start-force floor stay with the
-military thread (`docs/agents/areas/military.md`).
+military thread (`docs/agents/areas/military.md`). One exception to repeat after regenerating: 11 of France's levels stand in
+`cwp_1946_expeditionary_corps.txt`, so take them out of its western army again or France gets them twice
+(`decolonization.md`, "French troops in Indochina from day one").
 
 | | value |
 |---|---|
