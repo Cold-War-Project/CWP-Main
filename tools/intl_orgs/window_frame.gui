@@ -1,0 +1,166 @@
+types cwp_intl_orgs_window_frame_types {
+	type cwp_intl_orgs_window = default_block_window {
+		name = "cwp_intl_orgs_window"
+		datacontext = "[AccessPlayer]"
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]"
+
+		blockoverride "animation_state_block" {
+			state = {
+				name = _show
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/journal"
+				}
+			}
+			state = {
+				name = _hide
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/journal_stop"
+				}
+			}
+		}
+
+		blockoverride "window_header_name" {
+			text = "je_group_cwp_international_organizations"
+		}
+
+		blockoverride "entire_back_button" {}
+
+		blockoverride "header_close_button" {
+			onclick = "[GetVariableSystem.Clear('cwp_window')]"
+		}
+
+		blockoverride "fixed_top" {
+			widget = {
+				size = { @cwp_io_width 138 }
+
+				flowcontainer = {
+					parentanchor = center
+					direction = vertical
+					spacing = 4
+
+					flowcontainer = {
+						direction = horizontal
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						%TABS_1%
+					}
+
+					flowcontainer = {
+						direction = horizontal
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						%TABS_2%
+					}
+				}
+			}
+		}
+
+		blockoverride "scrollarea_content" {
+			flowcontainer = {
+				direction = vertical
+				using = default_list_position
+				ignoreinvisible = yes
+				margin_top = 5
+				margin_bottom = 10
+				%PAGES%
+			}
+		}
+	}
+}
+
+### Root widget, created at startup
+widget = {
+	name = "cwp_intl_orgs_widget"
+	size = { 100% 100% }
+	layer = layer_ingame_menu
+	visible = "[And(IsInGame, GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
+
+	# Close the window when a panel of the game's own opens, as those close each other.
+	widget = {
+		state = {
+			trigger_when = "[InformationPanelBar.IsAnyPanelOpen]"
+			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
+		}
+	}
+	widget = {
+		state = {
+			trigger_when = "[MapListPanelManager.IsVisible]"
+			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
+		}
+	}
+
+	vbox = {
+		parentanchor = top|left
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = expanding
+		margin_top = 85 # the top bar
+
+		widget = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+
+				cwp_intl_orgs_window = {}
+
+				expand = {}
+			}
+		}
+	}
+}
+
+### The round button under the left-hand icons (vanilla's bar starts at y 200 and its background ends near y 853). It
+### goes when the shared sidebar slot is in (type cwp_ui_slot_orgs, /gui/00_cwp_ui_parts.gui of the screens branch).
+widget = {
+	name = "cwp_intl_orgs_button"
+	position = { 2 858 }
+	size = { 44 44 }
+	layer = layer_ingame_hud
+	visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
+
+	button_icon_round = {
+		visible = "[Not(GetVariableSystem.HasValue('cwp_window', 'orgs'))]"
+		size = { 100% 100% }
+		tooltip = "cwp_io_button_tt"
+		onclick = "[InformationPanelBar.ClosePanel]"
+		onclick = "[MapListPanelManager.CloseCurrentPanel]"
+		onclick = "[GetVariableSystem.Set('cwp_window', 'orgs')]"
+
+		blockoverride "icon" {
+			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"
+		}
+	}
+
+	button_icon_round = {
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]"
+		size = { 100% 100% }
+		tooltip = "cwp_io_button_close_tt"
+		onclick = "[GetVariableSystem.Clear('cwp_window')]"
+
+		blockoverride "icon" {
+			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"
+		}
+	}
+
+	# Open votes we have not answered
+	textbox = {
+		datacontext = "[GetMetaPlayer.GetPlayedOrObservedCountry]"
+		visible = "[GreaterThan_CFixedPoint(Country.MakeScope.ScriptValue('cwp_io_unanswered_votes'), '(CFixedPoint)0')]"
+		parentanchor = right|top
+		position = { 4 -4 }
+		autoresize = yes
+		alwaystransparent = yes
+		align = left|nobaseline
+		using = fontsize_small
+		raw_text = "#bold [Country.MakeScope.ScriptValue('cwp_io_unanswered_votes')|0]#!"
+
+		background = {
+			using = default_background
+			margin = { 8 5 }
+		}
+	}
+}
