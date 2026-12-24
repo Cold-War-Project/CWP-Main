@@ -2,7 +2,7 @@
 """Every building, company type, law and institution must have a picture of its own, made for this mod.
 
   python3 .claude/tools/check_icons.py            list what is missing, from vanilla, without a source, or shared
-  python3 .claude/tools/check_icons.py --unused   also list building and company pictures nothing refers to
+  python3 .claude/tools/check_icons.py --unused   also list pictures of these kinds nothing refers to
 
 Exit code 1 when something needs a picture. How to make one: tools/icon_art/README.md.
 """
@@ -70,7 +70,7 @@ def main():
             for p in (ROOT / folder).rglob("*")
             if p.suffix in (".txt", ".gui", ".yml", ".asset", ".gfx")
         )
-        for folder in ("building_icons", "company_icons"):
+        for folder in ("building_icons", "company_icons", "law_icons", "institution_icons"):
             for p in sorted((ROOT / ICONS / folder).rglob("*.dds")):
                 if p.name not in text:
                     print("unused:", p.relative_to(ROOT).as_posix())

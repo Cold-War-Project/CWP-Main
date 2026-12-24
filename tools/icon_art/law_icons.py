@@ -16,7 +16,7 @@ if __name__=='__main__':
     for f in FOLDER.values(): os.makedirs(f'{ROOT}/{f}',exist_ok=True)
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor() as p: list(p.map(job,[(i,k,spec[k],icons) for i,k in enumerate(keys)]))
-    sources.replace([r for k in keys for r in sources.glyph_rows(path(k),spec[k],icons)])
+    sources.replace([r for k in keys for r in sources.glyph_rows(path(k),spec[k],icons)],[path(k) for k in keys])
     for k in keys:
         files=[f for f in glob.glob(f"{ROOT}/common/{DATABASE[k.split('_')[0]]}/*.txt") if re.search(rf'^\ufeff?(\w+:)?{k}\s*=\s*\{{',open(f,encoding='utf-8').read(),re.M)]
         if not files: raise SystemExit(f'{k} is not defined in common/{DATABASE[k.split("_")[0]]}')

@@ -17,9 +17,9 @@ def glyph_rows(file,glyph,icons,changes='recoloured, embossed, resized'):
     return out
 def rows():
     with open(TABLE,encoding='utf-8',newline='') as f: return [r for r in csv.reader(f) if r]
-def replace(new):
-    "swap in the rows of every file named in new"
-    files={r[0] for r in new}; old=rows()
+def replace(new,files=()):
+    "swap in the rows of every file named in new, and drop those of the other files, which were redrawn without outside art"
+    files={r[0] for r in new}|set(files); old=rows()
     with open(TABLE,'w',encoding='utf-8',newline='') as f: w=csv.writer(f,lineterminator='\n'); w.writerow(old[0]); w.writerows(sorted([r for r in old[1:] if r[0] not in files]+new))
     credits()
 def credits():
