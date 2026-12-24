@@ -30,7 +30,7 @@ Contract: `docs/agents/areas/cold-war-templates.md` on `feat/asia-generalize`. `
 
 ## Flavor to add later (not built)
 
-- Latin America's nationalization template (`feat/latam-cold-war-content`, not on CWP2 yet): canal nationalization by a canal-owning state, oil nationalization through a national oil company or a consortium.
+- Flavor for the worldwide [nationalization disputes](nationalization.md): canal nationalization by a canal-owning state, oil nationalization through a national oil company or a consortium.
 - Emergency rule: martial law and rule by decree under a regent or officers' council. Dominant party: the Arab socialist party-state, controlled multipartyism. Developmental state: five-year plans, land reform, high dams. Divided nation or a union template: pan-Arab union projects.
 - The Arab-Israeli wars, Suez, the Iran-Iraq War and the Palestine question now come only from normal diplomacy and claims; their texture belongs in the disputed-territory flavor once the template lands.
 

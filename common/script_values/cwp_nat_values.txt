@@ -85,7 +85,8 @@ cwp_nat_demand_chance = {
 	max = 50
 }
 
-# Building levels here that scope:cwp_nat_investor owns (its state, companies and private owners).
+# Building levels here that scope:cwp_nat_investor's companies and private owners hold and that we could nationalize:
+# not what a foreign state owns, nor building types under a monopoly. scope:cwp_nat_host = this country.
 cwp_nat_levels_held = {
 	value = 0
 	every_scope_building = {
@@ -94,12 +95,27 @@ cwp_nat_levels_held = {
 				target = scope:cwp_nat_investor
 				value > 0
 			}
+			NOT = {
+				scope:cwp_nat_host = { country_has_building_type_monopoly = prev.type }
+			}
 		}
-		add = "levels_owned_by_country(scope:cwp_nat_investor)"
+		add = {
+			value = "levels_owned_by_country(scope:cwp_nat_investor)"
+			max = cwp_nat_levels_not_state_owned
+		}
 	}
 }
 
-# Levels to take over: a purchase needs half of what the investor held at the start, a seizure three quarters.
+# Building scope: levels that no government owns.
+cwp_nat_levels_not_state_owned = {
+	value = 1
+	subtract = country_ownership_fraction
+	multiply = level
+	round = yes
+}
+
+# Levels to take over: half of what the investor held at the start. A company keeps its last levels in any case, so more
+# than that may be out of reach.
 cwp_nat_levels_half = {
 	value = 0
 	if = {
@@ -108,16 +124,7 @@ cwp_nat_levels_half = {
 	}
 	multiply = 0.5
 	ceiling = yes
-}
-
-cwp_nat_levels_three_quarters = {
-	value = 0
-	if = {
-		limit = { has_variable = cwp_nat_levels_start }
-		add = var:cwp_nat_levels_start
-	}
-	multiply = 0.75
-	ceiling = yes
+	min = 1
 }
 
 # The host's share of the profit under a levy.

@@ -15,6 +15,14 @@ cwp_nat_consider = {
 				has_variable = cwp_nat_sector
 			}
 			cwp_nat_grievance >= 5
+			# The government must have an answer besides giving in.
+			OR = {
+				cwp_nat_levy_has_base = yes
+				AND = {
+					cwp_nat_bloc_rights = no
+					cwp_nat_levels_held >= 1
+				}
+			}
 		}
 		random = {
 			chance = cwp_nat_demand_chance
@@ -86,7 +94,11 @@ cwp_nat_weigh_sector = {
 }
 
 # scope:cwp_nat_investor must be saved.
+# The game may have dropped an earlier entry without an ending (a revolution, can_revolution_inherit = no), so what it
+# left behind goes first.
 cwp_nat_open = {
+	cwp_nat_reset = yes
+	cwp_nat_drop_claims = yes
 	set_variable = { name = cwp_nat_investor value = scope:cwp_nat_investor }
 	set_variable = { name = cwp_nat_levels_start value = cwp_nat_levels_held }
 	set_variable = { name = cwp_nat_levels_taken value = 0 }
@@ -120,30 +132,23 @@ cwp_nat_count = {
 # The investor's government has agreed to sell. BONDS = cwp_cost_m or cwp_cost_l.
 cwp_nat_buy_out = {
 	if = {
-		limit = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
-		custom_tooltip = {
-			text = cwp_nat_rights_end_tt
-			cwp_nat_end_rights = { PENALTY = no }
-		}
-	}
-	custom_tooltip = {
-		text = cwp_nat_purchase_terms_tt
+		limit = { has_journal_entry = je_cwp_nationalization }
 		if = {
-			limit = { is_player = yes }
-			add_modifier = { name = cwp_nat_purchase_terms }
+			limit = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
+			custom_tooltip = {
+				text = cwp_nat_rights_end_tt
+				cwp_nat_end_rights = { PENALTY = no }
+			}
 		}
-		else = {
-			add_modifier = { name = cwp_nat_purchase_terms_ai }
-			cwp_nat_mark_states = yes
-		}
-	}
-	hidden_effect = {
-		cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
-		set_variable = { name = cwp_nat_policy value = flag:purchase }
-		add_modifier = {
-			name = cwp_nat_bonds_cost
-			months = 60
-			multiplier = $BONDS$
+		cwp_nat_add_terms = { POLICY = purchase }
+		hidden_effect = {
+			cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
+			set_variable = { name = cwp_nat_policy value = flag:purchase }
+			add_modifier = {
+				name = cwp_nat_bonds_cost
+				months = 60
+				multiplier = $BONDS$
+			}
 		}
 	}
 }
@@ -151,95 +156,211 @@ cwp_nat_buy_out = {
 # Seizure by decree. One place for its price, so every option that leads here shows the same.
 cwp_nat_seize = {
 	if = {
-		limit = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
-		custom_tooltip = {
-			text = cwp_nat_rights_break_tt
-			cwp_nat_end_rights = { PENALTY = yes }
-		}
-	}
-	custom_tooltip = {
-		text = cwp_nat_decree_terms_tt
+		limit = { has_journal_entry = je_cwp_nationalization }
 		if = {
-			limit = { is_player = yes }
-			add_modifier = { name = cwp_nat_decree_terms }
+			limit = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
+			custom_tooltip = {
+				text = cwp_nat_rights_break_tt
+				cwp_nat_end_rights = { PENALTY = yes }
+			}
 		}
-		else = {
-			add_modifier = { name = cwp_nat_decree_terms_ai }
-			cwp_nat_mark_states = yes
-		}
-	}
-	if = {
-		limit = { cwp_nat_deposit_let_out = yes }
-		custom_tooltip = {
-			text = cwp_nat_deposits_reserved_tt
-			every_scope_state = {
-				limit = { has_modifier = cwp_mining_foreign_concession }
-				remove_modifier = cwp_mining_foreign_concession
-				if = {
-					limit = { NOT = { has_modifier = cwp_mining_state_reserve } }
-					add_modifier = { name = cwp_mining_state_reserve years = 5 }
+		cwp_nat_add_terms = { POLICY = decree }
+		if = {
+			limit = { cwp_nat_deposit_let_out = yes }
+			custom_tooltip = {
+				text = cwp_nat_deposits_reserved_tt
+				every_scope_state = {
+					limit = { has_modifier = cwp_mining_foreign_concession }
+					remove_modifier = cwp_mining_foreign_concession
+					if = {
+						limit = { NOT = { has_modifier = cwp_mining_state_reserve } }
+						add_modifier = { name = cwp_mining_state_reserve years = 5 }
+					}
 				}
 			}
 		}
+		add_modifier = { name = cwp_nat_investors_wary months = 120 is_decaying = yes }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		hidden_effect = {
+			cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
+			set_variable = { name = cwp_nat_policy value = flag:decree }
+			set_variable = cwp_nat_claims
+			# The entry can't end with open claims before the investors' government has answered.
+			set_variable = { name = cwp_nat_answer_pending months = 6 }
+			scope:cwp_nat_investor ?= {
+				trigger_event = { id = cwp_nat.12 days = 10 popup = yes }
+			}
+		}
+		custom_tooltip = cwp_nat_investor_answers_tt
 	}
-	add_modifier = { name = cwp_nat_investors_wary months = 120 is_decaying = yes }
-	ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
-	ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
-	hidden_effect = {
-		cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
-		set_variable = { name = cwp_nat_policy value = flag:decree }
-		set_variable = cwp_latam_expropriated
-		scope:cwp_nat_investor ?= {
-			trigger_event = { id = cwp_nat.12 days = 10 popup = yes }
+}
+
+# The game's nationalization on special terms for a year. POLICY = purchase or decree. The cost modifier for owners
+# outside our power bloc leaves domestic owners at the full price; where the investor sits in our own bloc it does
+# nothing, so that case takes the general one. An AI host acts through cwp_nat_ai_carry_out instead.
+cwp_nat_add_terms = {
+	if = {
+		limit = {
+			is_in_power_bloc = yes
+			is_in_same_power_bloc = scope:cwp_nat_investor
+		}
+		custom_tooltip = {
+			text = cwp_nat_$POLICY$_terms_bloc_tt
+			if = {
+				limit = { is_player = yes }
+				add_modifier = { name = cwp_nat_$POLICY$_terms_bloc months = 12 }
+			}
 		}
 	}
-	custom_tooltip = cwp_nat_investor_answers_tt
+	else = {
+		custom_tooltip = {
+			text = cwp_nat_$POLICY$_terms_tt
+			if = {
+				limit = { is_player = yes }
+				add_modifier = { name = cwp_nat_$POLICY$_terms months = 12 }
+			}
+		}
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_traditionalism }
+		custom_tooltip = {
+			text = cwp_nat_surcharge_waived_tt
+			cwp_nat_sync_surcharge = yes
+		}
+	}
+}
+
+# Traditionalism doubles the price of every nationalization. While the terms run the surcharge is waived, and if the law
+# changes the waiver goes with it (on_law_activated; monthly for terms that ran out).
+cwp_nat_sync_surcharge = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_traditionalism
+			cwp_nat_has_terms = yes
+			NOT = { has_modifier = cwp_nat_surcharge_waived }
+		}
+		add_modifier = { name = cwp_nat_surcharge_waived months = 12 }
+	}
+	else_if = {
+		limit = {
+			has_modifier = cwp_nat_surcharge_waived
+			OR = {
+				NOT = { has_law_or_variant = law_type:law_traditionalism }
+				cwp_nat_has_terms = no
+			}
+		}
+		remove_modifier = cwp_nat_surcharge_waived
+	}
+}
+
+# ---- The AI host carries out what it decided. Monthly from the journal entry, both parties saved.
+
+# First the holdings change hands at once through the game's own Force Nationalization demand. If that isn't possible or
+# leaves too much, the engine's AI is made to want them.
+cwp_nat_ai_carry_out = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_nat_transfer_tried }
+			cwp_nat_can_transfer = yes
+		}
+		cwp_nat_transfer_holdings = yes
+	}
+	else_if = {
+		limit = { NOT = { has_modifier = cwp_nat_ai_terms } }
+		cwp_nat_mark_states = yes
+		add_modifier = { name = cwp_nat_ai_terms months = 24 }
+		cwp_nat_sync_surcharge = yes
+	}
+}
+
+# No effect moves building levels between owners, but a Force Nationalization demand does: the host opens the play and
+# it is resolved in the host's favor in the same moment. The dispute already has its own price, so the infamy and the
+# truce are taken back.
+cwp_nat_transfer_holdings = {
+	set_variable = cwp_nat_transfer_tried
+	set_local_variable = { name = cwp_nat_infamy_before value = infamy }
+	create_diplomatic_play = {
+		name = cwp_nat_transfer_play
+		type = dp_force_nationalization
+		target_country = scope:cwp_nat_investor
+	}
+	every_diplomatic_play = {
+		limit = {
+			is_diplomatic_play_type = dp_force_nationalization
+			initiator_is = scope:cwp_nat_host
+			target_is = scope:cwp_nat_investor
+		}
+		resolve_play_for = scope:cwp_nat_host
+	}
+	if = {
+		limit = { infamy > local_var:cwp_nat_infamy_before }
+		change_infamy = {
+			value = local_var:cwp_nat_infamy_before
+			subtract = infamy
+		}
+	}
+	if = {
+		limit = { has_truce_with = scope:cwp_nat_investor }
+		end_truce = scope:cwp_nat_investor
+	}
 }
 
 # The government leaves the holdings with their owners. The journal entry closes.
 cwp_nat_defend_owners = {
-	add_modifier = { name = cwp_nat_owners_defended months = 60 }
-	ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
-	ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
-	ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
-	hidden_effect = {
-		set_variable = { name = cwp_nat_closed value = flag:defended }
+	if = {
+		limit = { has_journal_entry = je_cwp_nationalization }
+		add_modifier = { name = cwp_nat_owners_defended months = 60 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		hidden_effect = {
+			set_variable = { name = cwp_nat_closed value = flag:defended }
+		}
+		custom_tooltip = cwp_nat_question_closed_tt
 	}
 }
 
 # The investor's government signs: half of the profit on its investors' mines and wells for us, and no nationalization
 # of what they own while the treaty lasts. The journal entry closes.
 cwp_nat_sign_equal_split = {
-	cwp_nat_end_rights = { PENALTY = no }
-	create_treaty = {
-		first_country = scope:cwp_nat_host
-		second_country = scope:cwp_nat_investor
-		is_draft = no
-		binding_period = { years = 10 }
-		articles_to_create = {
-			{
-				article = cwp_concession_equal_split
-				source_country = scope:cwp_nat_host
-				target_country = scope:cwp_nat_investor
+	if = {
+		limit = { has_journal_entry = je_cwp_nationalization }
+		cwp_nat_end_rights = { PENALTY = no }
+		create_treaty = {
+			first_country = scope:cwp_nat_host
+			second_country = scope:cwp_nat_investor
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = cwp_concession_equal_split
+					source_country = scope:cwp_nat_host
+					target_country = scope:cwp_nat_investor
+				}
 			}
 		}
+		# The article's on_entry_into_force sets it too; a treaty made by script may skip that.
+		set_variable = cwp_concession_host_var
+		cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
+		set_variable = { name = cwp_nat_closed value = flag:renegotiated }
 	}
-	# The article's on_entry_into_force sets it too; a treaty made by script may skip that.
-	set_variable = cwp_concession_host_var
-	cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
-	set_variable = { name = cwp_nat_closed value = flag:renegotiated }
 }
 
 # The owners stay, and we take a quarter of their profit (paid by cwp_nat_pay_levies). The journal entry closes.
 cwp_nat_impose_levy = {
-	add_modifier = { name = cwp_nat_levy months = 120 }
-	hidden_effect = {
-		set_variable = { name = cwp_nat_closed value = flag:regulated }
-		scope:cwp_nat_investor ?= {
-			trigger_event = { id = cwp_nat.13 days = 10 popup = yes }
+	if = {
+		limit = { has_journal_entry = je_cwp_nationalization }
+		add_modifier = { name = cwp_nat_levy months = 120 }
+		hidden_effect = {
+			set_variable = { name = cwp_nat_closed value = flag:regulated }
+			scope:cwp_nat_investor ?= {
+				trigger_event = { id = cwp_nat.13 days = 10 popup = yes }
+			}
 		}
+		custom_tooltip = cwp_nat_levy_tt
+		custom_tooltip = cwp_nat_question_closed_tt
 	}
-	custom_tooltip = cwp_nat_levy_tt
 }
 
 # No scope, monthly, from cwp_concession_monthly_payments: the levies, booked like a concession (paid to the host, added
@@ -297,12 +418,10 @@ cwp_nat_settle_claims = {
 	}
 }
 
-# Host scope: the dispute over compensation is over.
+# Host scope: the dispute over compensation is over. Claims from a land reform (cwp_latam_expropriated) are separate.
 cwp_nat_drop_claims = {
-	if = {
-		limit = { has_variable = cwp_latam_expropriated }
-		remove_variable = cwp_latam_expropriated
-	}
+	cwp_nat_remove_mark = { MARK = cwp_nat_claims }
+	cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending }
 	if = {
 		limit = { has_modifier = cwp_nat_credit_freeze }
 		remove_modifier = cwp_nat_credit_freeze
@@ -356,8 +475,21 @@ cwp_nat_end_rights = {
 	}
 }
 
+# Investor scope, scope:cwp_nat_host saved: ends the treaty that lets our investors build there. A resource concession
+# stays, because its payments and ours hang together.
+cwp_nat_end_investment = {
+	every_scope_treaty = {
+		limit = { cwp_nat_is_plain_investment_treaty = yes }
+		withdraw = {
+			country = scope:cwp_nat_investor
+			apply_break_penalties = no
+		}
+	}
+}
+
 # AI host: states with holdings of the investor. The engine's AI wants to nationalize foreign (never domestic) property
 # in a state with this modifier (NATIONALIZATION_DESIRE_FROM_RECENTLY_LIBERATED). It takes all foreign holdings there.
+# The fallback of cwp_nat_ai_carry_out.
 cwp_nat_mark_states = {
 	every_scope_state = {
 		limit = {
@@ -369,15 +501,25 @@ cwp_nat_mark_states = {
 				}
 			}
 		}
-		add_modifier = { name = recently_liberated_state months = 60 }
+		add_modifier = { name = recently_liberated_state months = 24 }
 		set_variable = cwp_nat_marked
 	}
 }
 
-# Host scope, every ending. The investor and the sector stay, because texts still read them; the next dispute
-# overwrites both.
+# Host scope, every ending.
 cwp_nat_cleanup = {
 	set_variable = { name = cwp_nat_cd years = 10 }
+	cwp_nat_reset = yes
+	# Unsettled claims outlive the entry by five years.
+	if = {
+		limit = { has_variable = cwp_nat_claims }
+		set_variable = { name = cwp_nat_claims years = 5 }
+	}
+}
+
+# Host scope: everything a dispute leaves behind, except the claims. The investor and the sector stay, because texts
+# still read them; the next dispute overwrites both.
+cwp_nat_reset = {
 	every_scope_state = {
 		limit = { has_variable = cwp_nat_marked }
 		remove_variable = cwp_nat_marked
@@ -387,19 +529,19 @@ cwp_nat_cleanup = {
 		}
 	}
 	cwp_nat_remove_terms = { TERMS = cwp_nat_purchase_terms }
-	cwp_nat_remove_terms = { TERMS = cwp_nat_purchase_terms_ai }
+	cwp_nat_remove_terms = { TERMS = cwp_nat_purchase_terms_bloc }
 	cwp_nat_remove_terms = { TERMS = cwp_nat_decree_terms }
-	cwp_nat_remove_terms = { TERMS = cwp_nat_decree_terms_ai }
+	cwp_nat_remove_terms = { TERMS = cwp_nat_decree_terms_bloc }
+	cwp_nat_remove_terms = { TERMS = cwp_nat_ai_terms }
+	cwp_nat_remove_terms = { TERMS = cwp_nat_surcharge_waived }
 	cwp_nat_remove_mark = { MARK = cwp_nat_policy }
 	cwp_nat_remove_mark = { MARK = cwp_nat_closed }
 	cwp_nat_remove_mark = { MARK = cwp_nat_waiting }
+	cwp_nat_remove_mark = { MARK = cwp_nat_full_value }
+	cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending }
+	cwp_nat_remove_mark = { MARK = cwp_nat_transfer_tried }
 	cwp_nat_remove_mark = { MARK = cwp_nat_rival_asked }
 	cwp_nat_remove_mark = { MARK = cwp_nat_prior_coup }
-	# Unsettled claims outlive the entry by five years.
-	if = {
-		limit = { has_variable = cwp_latam_expropriated }
-		set_variable = { name = cwp_latam_expropriated years = 5 }
-	}
 }
 
 cwp_nat_remove_terms = {

@@ -23,6 +23,54 @@ cwp_nat_law_forbids = {
 	has_law_or_variant = law_type:law_corporate_deregulation
 }
 
+# Host scope, both parties saved: the third Foreign Investment principle of our common power bloc lets a member
+# of higher rank invest here, which blocks nationalization. No treaty of ours can lift that.
+cwp_nat_bloc_rights = {
+	is_in_power_bloc = yes
+	is_in_same_power_bloc = scope:cwp_nat_investor
+	power_bloc ?= { has_principle = principle:principle_foreign_investment_3 }
+	scope:cwp_nat_investor.country_rank > scope:cwp_nat_host.country_rank
+}
+
+# Host scope, both parties saved, dispute open: we could take the holdings over.
+cwp_nat_can_take_over = {
+	cwp_nat_law_forbids = no
+	cwp_nat_bloc_rights = no
+	has_variable = cwp_nat_levels_start
+	var:cwp_nat_levels_start >= 1
+}
+
+# Special terms are running.
+cwp_nat_has_terms = {
+	OR = {
+		has_modifier = cwp_nat_purchase_terms
+		has_modifier = cwp_nat_purchase_terms_bloc
+		has_modifier = cwp_nat_decree_terms
+		has_modifier = cwp_nat_decree_terms_bloc
+		has_modifier = cwp_nat_ai_terms
+	}
+}
+
+# Host scope, both parties saved: a Force Nationalization demand can be opened and settled at once.
+cwp_nat_can_transfer = {
+	cwp_nat_can_take_over = yes
+	is_diplomatic_play_committed_participant = no
+	NOT = { is_diplomatic_play_involved_with = scope:cwp_nat_investor }
+	NOT = { has_war_with = scope:cwp_nat_investor }
+	NOT = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+	NOT = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
+}
+
+# Treaty scope, scope:cwp_nat_host saved: the host grants foreign investment rights and no resource concession.
+cwp_nat_is_plain_investment_treaty = {
+	binds = scope:cwp_nat_host
+	any_scope_article = {
+		has_type = foreign_investment_rights
+		source_country = scope:cwp_nat_host
+	}
+	NOT = { any_scope_article = { cwp_is_concession = yes } }
+}
+
 # ---- Politics
 
 # The ruler comes from a current that wants industry in national hands: economic nationalists of the right and the
@@ -203,9 +251,10 @@ cwp_nat_investor_has_rival = {
 
 # ---- Hooks to read from other content
 
-# Host scope: foreign holdings have been seized and the owners' claims are unsettled. Stays for five years after the
-# journal entry ends without a settlement. The intervention file of a camp leader reads it (cwp_latam_int_threat).
-cwp_nat_claims_unsettled = { has_variable = cwp_latam_expropriated }
+# Host scope: foreign holdings have been seized in a dispute and the owners' claims are unsettled. Stays for five years
+# after the journal entry ends without a settlement. A camp leader's intervention file reads it (cwp_latam_int_threat).
+# Estates seized in a land reform are a quarrel of their own (cwp_latam_expropriated).
+cwp_nat_claims_unsettled = { has_variable = cwp_nat_claims }
 
 # Host scope: a dispute with $WHO$ is running (for coups, covert pressure, wars).
 cwp_nat_dispute_with = {

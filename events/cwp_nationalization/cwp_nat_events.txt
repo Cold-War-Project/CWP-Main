@@ -1,5 +1,5 @@
 ﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md).
-# 1-3, 5: the host. 4: the leader of the other camp. 10-13: the investors' government.
+# 1-3, 5, 6: the host. 4: the leader of the other camp. 10-13: the investors' government.
 # Every event starts with scope:cwp_nat_host (the host) and scope:cwp_nat_investor (the country whose investors own most there).
 namespace = cwp_nat
 
@@ -49,7 +49,7 @@ cwp_nat.1 = {
 		default_option = yes
 		trigger = {
 			in_default = no
-			cwp_nat_law_forbids = no
+			cwp_nat_can_take_over = yes
 		}
 		custom_tooltip = cwp_nat_offer_purchase_tt
 		hidden_effect = {
@@ -114,7 +114,7 @@ cwp_nat.1 = {
 	# Take them over by decree.
 	option = {
 		name = cwp_nat.1.c
-		trigger = { cwp_nat_law_forbids = no }
+		trigger = { cwp_nat_can_take_over = yes }
 		cwp_nat_seize = yes
 		ai_chance = {
 			base = 5
@@ -237,6 +237,7 @@ cwp_nat.2 = {
 		trigger = {
 			has_variable = cwp_nat_full_value
 			in_default = no
+			cwp_nat_can_take_over = yes
 		}
 		cwp_nat_buy_out = { BONDS = cwp_cost_l }
 		custom_tooltip = cwp_nat_cost_l_60m_tt
@@ -253,6 +254,7 @@ cwp_nat.2 = {
 	# Take the holdings over without their consent.
 	option = {
 		name = cwp_nat.2.b
+		trigger = { cwp_nat_can_take_over = yes }
 		cwp_nat_seize = yes
 		ai_chance = {
 			base = 15
@@ -268,6 +270,21 @@ cwp_nat.2 = {
 				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
 				factor = 0.3
 			}
+		}
+	}
+
+	# Where a law or our power bloc rules out taking them over: tax them.
+	option = {
+		name = cwp_nat.2.levy
+		trigger = {
+			cwp_nat_can_take_over = no
+			cwp_nat_levy_has_base = yes
+		}
+		cwp_nat_impose_levy = yes
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		change_relations = { country = scope:cwp_nat_investor value = -10 }
+		ai_chance = {
+			base = 20
 		}
 	}
 
@@ -336,10 +353,16 @@ cwp_nat.3 = {
 	# Our courts decide.
 	option = {
 		name = cwp_nat.3.b
-		add_modifier = { name = cwp_nat_credit_freeze months = 60 }
+		if = {
+			limit = { cwp_nat_claims_unsettled = yes }
+			add_modifier = { name = cwp_nat_credit_freeze months = 60 }
+			hidden_effect = {
+				cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending }
+				cwp_nat_rival_may_help = yes
+			}
+		}
 		add_modifier = { name = cwp_choice_rally_effect years = 2 }
 		change_relations = { country = scope:cwp_nat_investor value = -20 }
-		hidden_effect = { cwp_nat_rival_may_help = yes }
 		ai_chance = {
 			base = 30
 			modifier = {
@@ -482,6 +505,68 @@ cwp_nat.5 = {
 		change_relations = { country = scope:cwp_nat_rival value = -10 }
 		ai_chance = {
 			base = 35
+		}
+	}
+}
+
+# The host: the investors' government contests the levy.
+cwp_nat.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nat.6.t
+	desc = cwp_nat.6.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_modifier = cwp_nat_levy
+		exists = var:cwp_nat_investor
+	}
+
+	immediate = {
+		cwp_nat_save_parties = yes
+	}
+
+	# Lift it.
+	option = {
+		name = cwp_nat.6.a
+		if = {
+			limit = { has_modifier = cwp_nat_levy }
+			remove_modifier = cwp_nat_levy
+		}
+		change_relations = { country = scope:cwp_nat_investor value = 20 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = 10
+			}
+		}
+	}
+
+	# Keep it.
+	option = {
+		name = cwp_nat.6.b
+		default_option = yes
+		add_modifier = { name = cwp_nat_levy_pressure months = 60 }
+		change_relations = { country = scope:cwp_nat_investor value = -20 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession years = 3 } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_nat_ruler_wants_it = yes }
+				add = 15
+			}
 		}
 	}
 }
@@ -739,6 +824,7 @@ cwp_nat.12 = {
 		custom_tooltip = {
 			text = cwp_nat_arbitration_tt
 			scope:cwp_nat_host = {
+				set_variable = { name = cwp_nat_answer_pending months = 6 }
 				trigger_event = { id = cwp_nat.3 days = 10 popup = yes }
 			}
 		}
@@ -752,10 +838,14 @@ cwp_nat.12 = {
 	option = {
 		name = cwp_nat.12.c
 		scope:cwp_nat_host = {
-			add_modifier = { name = cwp_nat_credit_freeze months = 60 }
-			hidden_effect = {
-				post_notification = cwp_nat_pressure_applied
-				cwp_nat_rival_may_help = yes
+			if = {
+				limit = { cwp_nat_claims_unsettled = yes }
+				add_modifier = { name = cwp_nat_credit_freeze months = 60 }
+				hidden_effect = {
+					cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending }
+					post_notification = cwp_nat_pressure_applied
+					cwp_nat_rival_may_help = yes
+				}
 			}
 		}
 		change_relations = { country = scope:cwp_nat_host value = -30 }
@@ -787,10 +877,14 @@ cwp_nat.12 = {
 			}
 		}
 		scope:cwp_nat_host = {
-			add_modifier = { name = cwp_nat_boycott months = 36 }
-			hidden_effect = {
-				post_notification = cwp_nat_pressure_applied
-				cwp_nat_rival_may_help = yes
+			if = {
+				limit = { cwp_nat_claims_unsettled = yes }
+				add_modifier = { name = cwp_nat_boycott months = 36 }
+				hidden_effect = {
+					cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending }
+					post_notification = cwp_nat_pressure_applied
+					cwp_nat_rival_may_help = yes
+				}
 			}
 		}
 		change_relations = { country = scope:cwp_nat_host value = -40 }
@@ -814,6 +908,9 @@ cwp_nat.12 = {
 		add_journal_entry = {
 			type = je_cwp_latam_intervention
 			target = scope:cwp_nat_host
+		}
+		hidden_effect = {
+			scope:cwp_nat_host = { cwp_nat_remove_mark = { MARK = cwp_nat_answer_pending } }
 		}
 		ai_chance = {
 			base = 15
@@ -862,11 +959,21 @@ cwp_nat.13 = {
 		}
 	}
 
-	# Pay, and stop new investment.
+	# Pay, and put pressure on them: dearer credit, and no new investment under a treaty of ours.
 	option = {
 		name = cwp_nat.13.b
 		scope:cwp_nat_host = {
-			add_modifier = { name = cwp_nat_investment_halt months = 60 }
+			if = {
+				limit = { has_modifier = cwp_nat_levy }
+				add_modifier = { name = cwp_nat_levy_pressure months = 60 }
+			}
+		}
+		if = {
+			limit = { any_scope_treaty = { cwp_nat_is_plain_investment_treaty = yes } }
+			custom_tooltip = {
+				text = cwp_nat_investment_ends_tt
+				cwp_nat_end_investment = yes
+			}
 		}
 		change_relations = { country = scope:cwp_nat_host value = -20 }
 		add_modifier = { name = cwp_nat_pressure_diplomacy months = 24 }
@@ -875,6 +982,26 @@ cwp_nat.13 = {
 			modifier = {
 				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
 				add = 25
+			}
+		}
+	}
+
+	# Demand that they lift it.
+	option = {
+		name = cwp_nat.13.c
+		custom_tooltip = {
+			text = cwp_nat_levy_contested_tt
+			scope:cwp_nat_host = {
+				trigger_event = { id = cwp_nat.6 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = -10 }
+		add_modifier = { name = cwp_nat_pressure_diplomacy months = 12 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { country_rank >= rank_value:great_power }
+				add = 10
 			}
 		}
 	}

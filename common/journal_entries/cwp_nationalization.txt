@@ -2,7 +2,9 @@
 # Pattern 2 (competing lists of conditions) with a choice at the start: vanilla 05_danubian_federation. No bar.
 # Added only by script (cwp_nat_open), with target = the country whose investors own most here. The first event
 # (cwp_nat.1) sets the policy; a purchase or a seizure is then carried out with the game's own building
-# nationalization, which the entry makes cheap and counts (cwp_nat_count).
+# nationalization, which the entry makes cheap and counts (cwp_nat_count); an AI host does it in cwp_nat_ai_carry_out.
+# Endings that an event option decides on the spot (split, levy, contracts upheld) are hidden, because an outcome has
+# no visibility trigger and the player learns of them in that option.
 je_cwp_nationalization = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 	group = je_group_internal_affairs
@@ -20,6 +22,10 @@ je_cwp_nationalization = {
 
 	scripted_button = cwp_nat_settle_button
 
+	modifiers_while_active = {
+		cwp_nat_privatization_suspended
+	}
+
 	on_monthly_pulse = {
 		effect = {
 			if = {
@@ -28,6 +34,16 @@ je_cwp_nationalization = {
 					exists = var:cwp_nat_investor
 				}
 				cwp_nat_count = yes
+				cwp_nat_sync_surcharge = yes
+				if = {
+					limit = {
+						is_player = no
+						NOT = { has_variable = cwp_nat_answer_pending }
+						var:cwp_nat_levels_taken < cwp_nat_levels_half
+					}
+					cwp_nat_ai_carry_out = yes
+					cwp_nat_count = yes
+				}
 			}
 		}
 	}
@@ -79,7 +95,7 @@ je_cwp_nationalization = {
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = bought_out }
-			add_modifier = { name = cwp_nat_economic_sovereignty months = 120 }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
 			hidden_effect = {
 				cwp_nat_set_precedent = yes
 				cwp_nat_cleanup = yes
@@ -104,13 +120,13 @@ je_cwp_nationalization = {
 				cwp_nat_claims_unsettled = no
 			}
 			custom_tooltip = {
-				text = cwp_nat_three_quarters_taken_tt
-				var:cwp_nat_levels_taken >= cwp_nat_levels_three_quarters
+				text = cwp_nat_half_taken_tt
+				var:cwp_nat_levels_taken >= cwp_nat_levels_half
 			}
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = settled }
-			add_modifier = { name = cwp_nat_economic_sovereignty months = 120 }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
 			hidden_effect = {
 				cwp_nat_set_precedent = yes
 				cwp_nat_cleanup = yes
@@ -135,13 +151,17 @@ je_cwp_nationalization = {
 				cwp_nat_claims_unsettled = yes
 			}
 			custom_tooltip = {
-				text = cwp_nat_three_quarters_taken_tt
-				var:cwp_nat_levels_taken >= cwp_nat_levels_three_quarters
+				text = cwp_nat_investor_answered_tt
+				NOT = { has_variable = cwp_nat_answer_pending }
+			}
+			custom_tooltip = {
+				text = cwp_nat_half_taken_tt
+				var:cwp_nat_levels_taken >= cwp_nat_levels_half
 			}
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = expropriated }
-			add_modifier = { name = cwp_nat_economic_sovereignty months = 120 }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
 			custom_tooltip = cwp_nat_claims_stay_tt
 			hidden_effect = {
 				cwp_nat_set_precedent = yes
@@ -152,61 +172,43 @@ je_cwp_nationalization = {
 
 	# Renegotiated: the owners stay and share the profit equally.
 	outcome = {
-		header = je_cwp_nationalization_split_header
-		effect_header = je_cwp_nationalization_split_effect_header
 		conclusion_desc = je_cwp_nationalization_split_desc
-		color = "gold_positive"
+		flags = { hidden }
 		trigger = {
-			custom_tooltip = {
-				text = cwp_nat_split_agreed_tt
-				has_variable = cwp_nat_closed
-				var:cwp_nat_closed = flag:renegotiated
-			}
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:renegotiated
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = renegotiated }
-			custom_tooltip = cwp_nat_split_result_tt
-			hidden_effect = { cwp_nat_cleanup = yes }
+			cwp_nat_cleanup = yes
 		}
 	}
 
 	# Regulated: the owners stay and pay a levy.
 	outcome = {
-		header = je_cwp_nationalization_levy_header
-		effect_header = je_cwp_nationalization_levy_effect_header
 		conclusion_desc = je_cwp_nationalization_levy_desc
-		color = "gold_positive"
+		flags = { hidden }
 		trigger = {
-			custom_tooltip = {
-				text = cwp_nat_levy_imposed_tt
-				has_variable = cwp_nat_closed
-				var:cwp_nat_closed = flag:regulated
-			}
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:regulated
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = regulated }
-			custom_tooltip = cwp_nat_levy_result_tt
-			hidden_effect = { cwp_nat_cleanup = yes }
+			cwp_nat_cleanup = yes
 		}
 	}
 
 	# The owners keep their holdings: the government stood by them, or gave way after a refusal.
 	outcome = {
-		header = je_cwp_nationalization_defended_header
-		effect_header = je_cwp_nationalization_defended_effect_header
 		conclusion_desc = je_cwp_nationalization_defended_desc
-		color = "blue_negative"
+		flags = { hidden }
 		trigger = {
-			custom_tooltip = {
-				text = cwp_nat_owners_keep_tt
-				has_variable = cwp_nat_closed
-				var:cwp_nat_closed = flag:defended
-			}
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:defended
 		}
 		effect = {
 			cwp_record_ending = { JE = nationalization END = defended }
-			custom_tooltip = cwp_nat_question_closed_tt
-			hidden_effect = { cwp_nat_cleanup = yes }
+			cwp_nat_cleanup = yes
 		}
 	}
 

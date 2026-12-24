@@ -11,6 +11,7 @@ Once a year (`cwp_nat_yearly`), for a sovereign country without Corporate Deregu
 - **Economic gate:** 25% of the economy, or 10% and at least half of three or more levels in one commanding sector (oil and gas, mines, plantations, railways/ports/airports/canals, power, telephones).
 - **The investor** is the country that owns most, with at least 3% of the economy.
 - **Grievance** (`cwp_nat_grievance`) of 5 or more. It counts the share, the sector, who governs, movements, a nationalization elsewhere in the last ten years, poor concession terms and newly let deposits. A richer host, an alliance with the investor and laissez-faire hold it back.
+- **An answer besides giving in:** something that can be taken over, or a base for the levy.
 - **Chance:** 10% a year at 5, 50% from 9.
 
 A player can also raise it with `cwp_nat_raise_question_decision`. The next dispute can come ten years after one ends.
@@ -19,22 +20,32 @@ A player can also raise it with `cwp_nat_raise_question_decision`. The next disp
 
 | Host's answer (`cwp_nat.1`) | What follows | Ending |
 |---|---|---|
-| Offer to buy | The investor's government sells, wants twice the price or refuses (`.10`, `.2`). Bonds cost 5% or 10% of weekly revenue for 5 years; nationalizing gets 85% cheaper | `bought_out` at half of the levels |
+| Offer to buy | The investor's government sells, wants twice the price or refuses (`.10`, `.2`). Bonds cost 5% or 10% of weekly revenue for 5 years; nationalizing foreign holdings gets 85% cheaper for 12 months | `bought_out` at half of the levels |
 | Demand half of the profit (mines and wells on poorer terms) | The investor signs the existing `cwp_concession_equal_split` treaty for 10 years, or refuses (`.11`, `.2`) | `renegotiated` |
-| Decree | Free of cost, wary lenders for ten years. The investor accepts, asks for a tribunal, freezes credit, boycotts oil and ores, or opens its intervention file (`.12`, `.3`) | `settled` or `expropriated` at three quarters of the levels |
-| Regulate and tax | 25% of the profit in the commanding sectors for 10 years; the investor may halt new investment (`.13`) | `regulated` |
+| Decree | Foreign holdings cost nothing for 12 months, wary lenders for ten years. The investor accepts, asks for a tribunal, freezes credit, boycotts oil and ores, or opens its intervention file (`.12`, `.3`) | `settled` or `expropriated` at half of the levels |
+| Regulate and tax | 25% of the profit in the commanding sectors for 10 years; the investor may put credit pressure on the host and end its investment treaty, or contest the levy, which the host lifts or keeps (`.13`, `.6`) | `regulated` |
 | Contracts stand | Cheaper loans, less legitimacy, more communist appeal | `defended` |
 
 Also `reversed` (a coup), `lapsed` (five years) and `void`. After a credit freeze or a boycott, the leader of the other camp may offer credit and engineers (`.4`, `.5`).
 
-No script effect transfers ownership, so the host nationalizes with the game's own building action and the entry counts levels. An AI host gets `recently_liberated_state` on the states concerned, because the define `NATIONALIZATION_DESIRE_FROM_RECENTLY_LIBERATED` makes the AI nationalize foreign property there.
+A player nationalizes with the game's own building action, and the entry counts levels. The count covers what the investor's companies and citizens hold: not what a foreign state owns, nor a building type under a monopoly. Half is the goal because a company keeps its last levels.
+
+**The AI host** (`cwp_nat_ai_carry_out`, monthly). No effect moves levels between owners, but the Force Nationalization war goal does. So the host opens `dp_force_nationalization` against the investor and `resolve_play_for` settles it at once in the host's favor; the infamy and the truce are taken back. If that isn't possible (an alliance, a war, another play) or leaves too much, the states get `recently_liberated_state`, because the define `NATIONALIZATION_DESIRE_FROM_RECENTLY_LIBERATED` makes the AI nationalize foreign property there.
+
+**Terms and laws.** `country_nationalization_cost_non_members_mult` ("buildings owned by a country outside of your power bloc") leaves domestic owners at the full price. An investor in the host's own bloc needs `building_nationalization_cost_mult`, which covers every owner. Traditionalism adds 100% to the price; `cwp_nat_surcharge_waived` takes exactly that back while the terms run and goes when the law goes (`on_law_activated`). Other laws and amendments only lower the price.
+
+**No quick resale.** Privatization (except by companies) is suspended while the entry runs and for the five years of Economic Sovereignty. The AI's `nationalization_desire` is 0.3 higher in that time: enough to keep consumer goods, too little to touch domestic arms firms or railways.
+
+**Late answers.** A seizure can't end as `expropriated` until the investor has answered or six months have passed (`cwp_nat_answer_pending`). Policies work only while the entry runs. Claims left open can be paid later with `cwp_nat_pay_owners_decision`.
+
+**Foreign Investment III.** Where this principle of a common power bloc gives a higher-ranked investor the right to invest, the game blocks nationalization: buying and seizing are not offered.
 
 The levy is booked in `cwp_concession_monthly_payments` (`cwp_nat_pay_levies`): paid to the host and billed to the investor, so no money is created. It comes on top of a concession's share.
 
 ## Hooks for other content
 
 - `cwp_nat_exempt` (country variable, set by you): this system leaves the country alone. For a canal or oil crisis with its own entry.
-- `cwp_nat_dispute_with = { WHO = <country> }`, `cwp_nat_claims_unsettled`, `cwp_nat_under_pressure` (triggers, host scope): for coups, covert pressure and wars. `cwp_nat_claims_unsettled` reads the older variable `cwp_latam_expropriated`, which land reform also sets and the intervention entry reads.
+- `cwp_nat_dispute_with = { WHO = <country> }`, `cwp_nat_claims_unsettled`, `cwp_nat_under_pressure` (triggers, host scope): for coups, covert pressure and wars. Claims (`cwp_nat_claims`) and estates seized in a land reform (`cwp_latam_expropriated`) are settled separately; the intervention entry reads both (`cwp_latam_holds_seized_property`).
 - `var:cwp_nat_investor` and `var:cwp_nat_sector` on the host; global variable `cwp_nat_precedent`.
 
 ## Numbers
@@ -45,18 +56,18 @@ The levy is booked in `cwp_concession_monthly_payments` (`cwp_nat_pay_levies`): 
 
 ## Known limits
 
-- The cheap terms cover all foreign holdings, not only the investor's, and the AI takes every foreign holding in a marked state.
-- A marked AI state shows the game's name "Recently Liberated".
-- Investment rights that come from a power bloc are not lifted.
+- The cheap terms cover all foreign holdings, not only the investor's. In the fallback the AI takes every foreign holding in a marked state, and such a state shows the game's name "Recently Liberated".
+- The modifier texts, not a test, say that the non-member price leaves out domestic owners.
+- An outcome has no visibility trigger, so the three endings that an event option decides on the spot are hidden outcomes; four endings and the timeout stay visible.
 - A save with the old Latin American entry running loses it.
 
 ## Launch checks
 
 1. No new error.log lines naming `cwp_nat`.
-2. An AI host really nationalizes after a purchase or a decree. If it doesn't, the disputes end `lapsed`; the fallback is a scripted force-nationalization play.
-3. A decree costs nothing and never pays money back, also with a command economy.
+2. An AI host really takes the holdings a month after the answer, through the resolved play: no crash, no lasting play, infamy, truce or fall in relations, and no confusing popup for a player investor. If neither way works, the disputes end `lapsed`.
+3. A decree costs nothing for foreign holdings under Traditionalism (Persia) and any other law, never pays money back (command economy, Foreign Investment II), and domestic owners cost the full price.
 4. Ending the investment treaty unblocks nationalization the same day; the equal split appears after `cwp_nat.11` a.
 5. Levy: the host's treasury rises monthly, and the investor's "Concession Payments" rises by the same weekly sum.
-6. Screens: `cwp_nat.1` with five options, the journal entry with eight visible outcomes, its status lines.
+6. Screens: `cwp_nat.1` with five options, `cwp_nat.13` with three, the journal entry with five visible outcomes, its status lines.
 
 **Pass:** by 1991 the endings lie in their target ranges, and `lapsed` stays under 10% of cases.
