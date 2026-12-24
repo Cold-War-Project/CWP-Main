@@ -42,6 +42,15 @@ cwp_games_bid_value = {
 		value = country_turmoil
 		multiply = 50
 	}
+	# A team known to be clean, or one caught in the last eight years
+	if = {
+		limit = { has_variable = cwp_games_clean }
+		add = 10
+	}
+	if = {
+		limit = { has_variable = cwp_games_tainted }
+		subtract = 10
+	}
 	if = {
 		limit = {
 			global_var:cwp_cw_west_leader ?= {
@@ -107,7 +116,47 @@ cwp_games_pts_drugs = {
 	value = 0
 	if = {
 		limit = { has_variable = cwp_games_doping }
-		add = 8
+		add = 10
+	}
+}
+
+# Country scope: percent chance of positive drug tests at the next Games: 15, 10 more for every Games at which the country has
+# used drugs, 20 more once it has denied a case. At most 80.
+cwp_games_test_risk = {
+	value = 15
+	if = {
+		limit = { has_variable = cwp_games_doped }
+		add = {
+			value = var:cwp_games_doped
+			multiply = 10
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_games_denied }
+		add = 20
+	}
+	max = 80
+}
+
+# The same if the country denies this case.
+cwp_games_deny_risk = {
+	value = cwp_games_test_risk
+	if = {
+		limit = { NOT = { has_variable = cwp_games_denied } }
+		add = 20
+	}
+	max = 80
+}
+
+# Country scope: authority lost to the sick athletes, in percent.
+cwp_games_sick_cost = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_games_doped }
+		add = {
+			value = var:cwp_games_doped
+			multiply = 2
+		}
 	}
 }
 

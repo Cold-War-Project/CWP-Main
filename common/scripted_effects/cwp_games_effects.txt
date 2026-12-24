@@ -653,13 +653,30 @@ cwp_games_sport_renew = {
 cwp_games_sport_end = {
 	cwp_stance_close = { X = games_sport COST = cwp_games_sport_cost }
 	remove_variable = cwp_games_sport_age
-	remove_variable = cwp_games_doping
 	remove_variable = cwp_games_doctors_asked
+	remove_variable = cwp_games_clean
+	cwp_games_drugs_stop = yes
+}
+
+# Country scope: the drugs end. The athletes who are ill cost authority for two more years.
+cwp_games_drugs_stop = {
+	remove_variable = cwp_games_doping
 	remove_variable = cwp_games_denied
+	if = {
+		limit = {
+			has_modifier = cwp_games_sick_athletes
+			has_variable = cwp_games_doped
+		}
+		remove_modifier = cwp_games_sick_athletes
+		add_modifier = { name = cwp_games_sick_athletes months = 24 multiplier = var:cwp_games_doped }
+	}
+	remove_variable = cwp_games_doped
 }
 
 # ---- Drugs. A government with a sports programme is asked once whether its doctors may give athletes drugs (cwp_games_doping).
-# Once the Olympic committee tests athletes (cwp_games_tests), a country that does so can be caught at every Games.
+# Once the Olympic committee tests athletes (cwp_games_tests), a country that does so can be caught at every Games, more easily
+# each time (cwp_games_doped counts the Games, cwp_games_test_risk is the chance), and more of its athletes fall ill.
+# A government that refuses keeps a clean name while the programme runs (cwp_games_clean).
 
 # No scope, the year before the Games: the question, once for each programme of two years or more.
 cwp_games_doctors = {
@@ -706,6 +723,14 @@ cwp_games_drug_tests = {
 			global_var:cwp_games_host ?= { has_technology_researched = valium }
 		}
 		set_global_variable = cwp_games_tests
+	}
+	# The first Games with tests, whoever asked for them
+	if = {
+		limit = {
+			has_global_variable = cwp_games_tests
+			NOT = { has_global_variable = cwp_games_tests_begun }
+		}
+		set_global_variable = cwp_games_tests_begun
 		set_global_variable = cwp_games_tests_new
 	}
 	if = {
@@ -717,18 +742,9 @@ cwp_games_drug_tests = {
 				var:cwp_games_g >= 1
 				cwp_games_room = yes
 			}
-			if = {
-				limit = { has_variable = cwp_games_denied }
-				random = {
-					chance = 60
-					set_variable = cwp_games_positive
-				}
-			}
-			else = {
-				random = {
-					chance = 30
-					set_variable = cwp_games_positive
-				}
+			random = {
+				chance = cwp_games_test_risk
+				set_variable = cwp_games_positive
 			}
 		}
 		ordered_country = {
@@ -742,6 +758,24 @@ cwp_games_drug_tests = {
 			remove_variable = cwp_games_positive
 		}
 	}
+	every_country = {
+		limit = {
+			has_variable = cwp_games_score
+			has_variable = cwp_games_doping
+		}
+		cwp_games_sicken = yes
+	}
+}
+
+# Country scope, after Games at which the country used drugs: more athletes are ill, and keeping it quiet costs more authority.
+cwp_games_sicken = {
+	cwp_games_count = { VAR = cwp_games_doped BY = 1 }
+	clamp_variable = { name = cwp_games_doped min = 0 max = 4 }
+	if = {
+		limit = { has_modifier = cwp_games_sick_athletes }
+		remove_modifier = cwp_games_sick_athletes
+	}
+	add_modifier = { name = cwp_games_sick_athletes multiplier = var:cwp_games_doped }
 }
 
 # Country scope: the country that is caught.
@@ -765,6 +799,16 @@ cwp_games_strip = {
 		}
 	}
 	remove_global_variable = cwp_games_left
+	set_variable = { name = cwp_games_tainted years = 8 }
+	# Until the government has answered, the drugs can't be stopped by decision
+	set_variable = { name = cwp_games_case months = 4 }
+	every_country = {
+		limit = {
+			has_variable = cwp_games_clean
+			has_variable = cwp_games_score
+		}
+		cwp_games_award = { MEDAL = cwp_games_clean_team }
+	}
 	cwp_games_note_story = yes
 	trigger_event = { id = cwp_games.41 days = 10 popup = yes }
 }
