@@ -18,7 +18,7 @@
 #         cwp_gw_peak        highest share of GDP from remittances (percent)
 # State:  cwp_rf_busy        read only: war refugees leave or reach this state (cwp_rf_effects.txt). It is skipped, so that
 #                            nobody is moved twice. Without war refugees in the build it is never set and nothing changes
-#         cwp_gw_hub         10 years, renewed by arrivals: guests settle here; a host has at most four such states
+#         cwp_gw_hub         10 years, renewed by arrivals: guests settle here; more than four only when the four have no open jobs
 # Global: cwp_gw_scan        12 months: the last search of all countries for hosts
 
 # No scope, monthly.
@@ -335,7 +335,8 @@ cwp_gw_send_out = {
 		save_scope_as = cwp_gw_from
 	}
 	scope:cwp_gw_h = {
-		# Guests of all senders gather in at most four states, so that their peoples do not spread over the whole host.
+		# Guests of all senders gather in four states while those have open jobs, so that their peoples do not spread over
+		# the whole host. When the four are full, another state joins.
 		if = {
 			limit = {
 				any_scope_state = {
@@ -344,14 +345,18 @@ cwp_gw_send_out = {
 				}
 			}
 			ordered_scope_state = {
-				limit = { has_variable = cwp_gw_hub }
+				limit = {
+					has_variable = cwp_gw_hub
+					available_jobs >= 1000
+				}
 				order_by = cwp_gw_jobs_here
 				position = 0
 				check_range_bounds = no
 				save_scope_as = cwp_gw_to
 			}
 		}
-		else = {
+		if = {
+			limit = { NOT = { exists = scope:cwp_gw_to } }
 			ordered_scope_state = {
 				order_by = cwp_gw_jobs_here
 				position = 0
@@ -359,9 +364,6 @@ cwp_gw_send_out = {
 				save_scope_as = cwp_gw_to
 			}
 		}
-	}
-	scope:cwp_gw_to ?= {
-		set_variable = { name = cwp_gw_hub value = 1 years = 10 }
 	}
 	if = {
 		limit = {
@@ -454,6 +456,10 @@ cwp_gw_send_out = {
 				cwp_gw_ship = { R = 0.0001 }
 			}
 		}
+	}
+	if = {
+		limit = { scope:cwp_gw_moved_v > 0 }
+		scope:cwp_gw_to = { set_variable = { name = cwp_gw_hub value = 1 years = 10 } }
 	}
 	clear_saved_scope = cwp_gw_from
 	clear_saved_scope = cwp_gw_to
