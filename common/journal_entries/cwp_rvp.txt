@@ -1,0 +1,235 @@
+﻿# Cold War Project: The Revolution in Power. A revolution has won a civil war, and its leaders disagree about what comes
+# next: build here, export it, or hold the elections it promised. Opened only by cwp_rvp_open (cwp_rvp_effects.txt), from
+# the simulation: no date, tag or region. Pattern: competing checklists, one of them four live promises
+# (docs/agents/je-design-patterns.md, pattern 2). See docs/agents/areas/cwp_rvp.md.
+
+je_cwp_rvp_revolution = {
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_rvp_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rvp_revolution_status_volunteers
+				trigger = {
+					cwp_rvp_target_stands = yes
+					has_variable = cwp_rvp_volunteers
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_rvp_revolution_status_support
+				trigger = { cwp_rvp_target_stands = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_rvp_revolution_status_ballot
+				trigger = {
+					has_variable = cwp_rvp_ballot
+					NOT = { has_variable = cwp_rvp_voted }
+				}
+			}
+			desc = je_cwp_rvp_revolution_status_kept
+		}
+	}
+
+	# Officers or rivals drive the revolutionaries from power.
+	outcome = {
+		header = je_cwp_rvp_revolution_overthrown_header
+		effect_header = je_cwp_rvp_revolution_overthrown_effect_header
+		conclusion_desc = je_cwp_rvp_revolution_overthrown_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_rvp_couped_tt
+					has_variable = cwp_rvp_couped
+				}
+				custom_tooltip = {
+					text = cwp_rvp_regime_fell_tt
+					cwp_rvp_regime_fell = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = overthrown }
+			custom_tooltip = je_cwp_rvp_revolution_overthrown_result_tt
+			hidden_effect = { cwp_rvp_cleanup = yes }
+		}
+	}
+
+	# The country the revolution supported has a revolution of its own.
+	outcome = {
+		header = je_cwp_rvp_revolution_spread_header
+		effect_header = je_cwp_rvp_revolution_spread_effect_header
+		conclusion_desc = je_cwp_rvp_revolution_spread_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rvp_spread_tt
+				has_variable = cwp_rvp_target
+				var:cwp_rvp_target ?= { cwp_cw_is_communist_state = yes }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = spread }
+			add_modifier = {
+				name = cwp_rvp_vanguard
+				years = 10
+			}
+			custom_tooltip = {
+				text = cwp_rvp_spread_relations_tt
+				var:cwp_rvp_target ?= {
+					change_relations = {
+						country = root
+						value = 50
+					}
+				}
+			}
+			hidden_effect = { cwp_rvp_cleanup = yes }
+		}
+	}
+
+	# The voters have had their say, whoever won. A revolution that never promised the vote, or withdrew the promise, and
+	# wins an ordinary election stays in power and can still be consolidated.
+	outcome = {
+		header = je_cwp_rvp_revolution_ballot_header
+		effect_header = je_cwp_rvp_revolution_ballot_effect_header
+		conclusion_desc = je_cwp_rvp_revolution_ballot_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rvp_ballot_road_tt
+				OR = {
+					has_variable = cwp_rvp_ballot
+					cwp_rvp_is_radical = no
+				}
+			}
+			country_has_voting_franchise = yes
+			custom_tooltip = {
+				text = cwp_rvp_parties_tt
+				NOT = { has_law_or_variant = law_type:law_single_party_state }
+			}
+			custom_tooltip = {
+				text = cwp_rvp_voted_tt
+				has_variable = cwp_rvp_voted
+				NOT = { has_variable = cwp_rvp_vote_settling }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = ballot }
+			add_modifier = {
+				name = cwp_rvp_mandate
+				years = 5
+			}
+			if = {
+				limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
+				change_relations = {
+					country = global_var:cwp_cw_west_leader
+					value = 30
+				}
+			}
+			hidden_effect = { cwp_rvp_cleanup = yes }
+		}
+	}
+
+	# Three of the four promises are kept, and the new order stands.
+	outcome = {
+		header = je_cwp_rvp_revolution_consolidated_header
+		effect_header = je_cwp_rvp_revolution_consolidated_effect_header
+		conclusion_desc = je_cwp_rvp_revolution_consolidated_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rvp_five_years_tt
+				NOT = { has_variable = cwp_rvp_young }
+			}
+			custom_tooltip = {
+				text = cwp_rvp_radical_tt
+				cwp_rvp_is_radical = yes
+			}
+			custom_tooltip = {
+				text = cwp_rvp_no_civil_war_tt
+				cwp_rvp_at_peace_at_home = yes
+			}
+			government_legitimacy >= 45
+			calc_true_if = {
+				amount >= 3
+				custom_tooltip = {
+					text = cwp_rvp_kept_land_tt
+					cwp_rvp_kept_land = yes
+				}
+				custom_tooltip = {
+					text = cwp_rvp_kept_schools_tt
+					cwp_rvp_kept_schools = yes
+				}
+				custom_tooltip = {
+					text = cwp_rvp_kept_bread_tt
+					cwp_rvp_kept_bread = yes
+				}
+				custom_tooltip = {
+					text = cwp_rvp_kept_protector_tt
+					cwp_rvp_kept_protector = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = consolidated }
+			add_modifier = {
+				name = cwp_rvp_established
+				years = 10
+			}
+			hidden_effect = {
+				cwp_rvp_cleanup = yes
+				cwp_rvp_keep_watching_patron = yes
+			}
+		}
+	}
+
+	# Fifteen years on, none of it has happened.
+	outcome = {
+		header = je_cwp_rvp_revolution_exhausted_header
+		effect_header = je_cwp_rvp_revolution_exhausted_effect_header
+		conclusion_desc = je_cwp_rvp_revolution_exhausted_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rvp_generation_tt
+				NOT = { has_variable = cwp_rvp_generation }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = exhausted }
+			add_modifier = {
+				name = cwp_rvp_spent
+				years = 10
+			}
+			hidden_effect = { cwp_rvp_cleanup = yes }
+		}
+	}
+
+	# The country has lost its independence: the entry closes quietly.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		flags = { hidden invalid_outcome }
+		trigger = { is_subject = yes }
+		effect = {
+			cwp_record_ending = { JE = rvp_revolution END = void }
+			cwp_rvp_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,668 @@
+﻿namespace = cwp_rvp
+
+# Cold War Project: The Revolution in Power (je_cwp_rvp_revolution). See docs/agents/areas/cwp_rvp.md.
+# .1 the first choice, .2 the comandante asks to leave, .3 news from the mountains, .4 the promised elections,
+# .5 the patron's deliveries stop, .6 whom the radio reaches (only while S1 is out), .90 test opener, .91 a rising has won.
+
+# The revolution has won. Fired by cwp_rvp_open.
+cwp_rvp.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.1.t
+	desc = cwp_rvp.1.d
+	flavor = cwp_rvp.1.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_rvp_west }
+		}
+	}
+
+	# Socialism in one country.
+	option = {
+		name = cwp_rvp.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_rvp_mobilization
+			months = 60
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { total_population <= 3000000 }
+				add = 20
+			}
+		}
+	}
+
+	# Proletarian internationalism.
+	option = {
+		name = cwp_rvp.1.b
+		if = {
+			limit = { cwp_rvp_pact_available = yes }
+			custom_tooltip = cwp_rvp_export_pact_tt
+		}
+		else = {
+			custom_tooltip = cwp_rvp_export_radio_tt
+		}
+		if = {
+			limit = { exists = scope:cwp_rvp_west }
+			change_relations = {
+				country = scope:cwp_rvp_west
+				value = -40
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		hidden_effect = { cwp_rvp_start_export = yes }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					ruler ?= {
+						OR = {
+							has_ideology = ideology:ideology_cwp_maoist
+							has_ideology = ideology:ideology_vanguardist
+						}
+					}
+				}
+				add = 25
+			}
+		}
+	}
+
+	# Elections within two years.
+	option = {
+		name = cwp_rvp.1.c
+		custom_tooltip = cwp_rvp_ballot_tt
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		hidden_effect = {
+			set_variable = cwp_rvp_ballot
+			set_variable = { name = cwp_rvp_ballot_clock months = 24 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_rvp_free_franchise = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# A general of the revolution wants to fight in the country we support.
+cwp_rvp.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.2.t
+	desc = cwp_rvp.2.d
+
+	event_image = { video = "middleeast_jungle_expedition" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rvp_export
+		NOT = { has_variable = cwp_rvp_comandante_done }
+		cwp_rvp_target_stands = yes
+		any_scope_character = { cwp_rvp_is_comandante = yes }
+	}
+
+	immediate = {
+		set_variable = cwp_rvp_comandante_done
+		var:cwp_rvp_target = { save_scope_as = cwp_rvp_there }
+		ordered_scope_character = {
+			limit = { cwp_rvp_is_comandante = yes }
+			order_by = popularity
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rvp_comandante
+		}
+	}
+
+	left_icon = scope:cwp_rvp_comandante
+
+	# Let them go.
+	option = {
+		name = cwp_rvp.2.a
+		default_option = yes
+		custom_tooltip = cwp_rvp_volunteers_tt
+		add_modifier = {
+			name = cwp_rvp_internationalists
+			years = 5
+		}
+		hidden_effect = {
+			cwp_rvp_send_volunteers = yes
+			scope:cwp_rvp_comandante = { exile_character_with_role_cleanup = yes }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# The revolution needs them here.
+	option = {
+		name = cwp_rvp.2.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The movement abroad has collapsed, or five years of support have brought no victory.
+cwp_rvp.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rvp.3.d_quiet
+				trigger = {
+					exists = scope:cwp_rvp_there
+					cwp_rvp_target_quiet = yes
+				}
+			}
+			triggered_desc = {
+				desc = cwp_rvp.3.d_long
+				trigger = { exists = scope:cwp_rvp_there }
+			}
+			desc = cwp_rvp.3.d
+		}
+	}
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rvp_export
+		NOT = { has_variable = cwp_rvp_mountains_done }
+	}
+
+	immediate = {
+		set_variable = cwp_rvp_mountains_done
+		if = {
+			limit = { cwp_rvp_target_stands = yes }
+			var:cwp_rvp_target = { save_scope_as = cwp_rvp_there }
+		}
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_rvp_west }
+		}
+	}
+
+	# Close the training camps.
+	option = {
+		name = cwp_rvp.3.a
+		default_option = yes
+		custom_tooltip = cwp_rvp_camps_closed_tt
+		if = {
+			limit = { exists = scope:cwp_rvp_there }
+			change_relations = {
+				country = scope:cwp_rvp_there
+				value = 20
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_rvp_west
+				NOT = {
+					AND = {
+						exists = scope:cwp_rvp_there
+						scope:cwp_rvp_there = scope:cwp_rvp_west
+					}
+				}
+			}
+			change_relations = {
+				country = scope:cwp_rvp_west
+				value = 20
+			}
+		}
+		hidden_effect = {
+			cwp_rvp_end_pacts = yes
+			cwp_rvp_end_broadcast = yes
+			remove_variable = cwp_rvp_export
+			remove_variable = cwp_rvp_export_young
+			remove_variable = cwp_rvp_export_long
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Go on.
+	option = {
+		name = cwp_rvp.3.b
+		if = {
+			limit = { cwp_rvp_pact_available = no }
+			custom_tooltip = cwp_rvp_new_broadcast_tt
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		add_modifier = {
+			name = cwp_rvp_long_campaign
+			years = 5
+		}
+		hidden_effect = {
+			if = {
+				limit = { cwp_rvp_pact_available = no }
+				cwp_rvp_end_broadcast = yes
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Two years are over, and the election has not been held.
+cwp_rvp.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rvp.4.d
+				trigger = { cwp_rvp_free_franchise = yes }
+			}
+			desc = cwp_rvp.4.d_no_franchise
+		}
+	}
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rvp_ballot
+		NOT = { has_variable = cwp_rvp_ballot_done }
+		NOT = { has_variable = cwp_rvp_voted }
+	}
+
+	immediate = {
+		set_variable = cwp_rvp_ballot_done
+	}
+
+	# Hold them.
+	option = {
+		name = cwp_rvp.4.a
+		default_option = yes
+		if = {
+			limit = { cwp_rvp_free_franchise = yes }
+			custom_tooltip = cwp_rvp_vote_in_six_months_tt
+			hidden_effect = { call_election = { months = 6 } }
+		}
+		else = {
+			custom_tooltip = cwp_rvp_constituent_tt
+			hidden_effect = { set_variable = cwp_rvp_constituent_due }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+				add = 20
+			}
+		}
+	}
+
+	# The revolution has already voted.
+	option = {
+		name = cwp_rvp.4.b
+		custom_tooltip = cwp_rvp_no_vote_tt
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_rvp_broken_promise
+			years = 5
+		}
+		hidden_effect = { remove_variable = cwp_rvp_ballot }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# A year without the great power that protected and supplied us. Fired by cwp_rvp_patron_pulse, also after the entry has
+# ended with a consolidated revolution.
+cwp_rvp.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rvp.5.d
+				trigger = { exists = scope:cwp_rvp_old_patron }
+			}
+			desc = cwp_rvp.5.d_gone
+		}
+	}
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rvp_had_patron
+		NOT = { has_variable = cwp_rvp_patron_done }
+	}
+
+	immediate = {
+		set_variable = cwp_rvp_patron_done
+		if = {
+			limit = {
+				has_variable = cwp_rvp_patron
+				exists = var:cwp_rvp_patron
+			}
+			var:cwp_rvp_patron = { save_scope_as = cwp_rvp_old_patron }
+		}
+		remove_variable = cwp_rvp_patron_watch
+		cwp_rvp_forget_patron = yes
+	}
+
+	# Open the farmers' markets.
+	option = {
+		name = cwp_rvp.5.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_rvp_markets
+			months = 60
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Ration everything.
+	option = {
+		name = cwp_rvp.5.b
+		add_modifier = {
+			name = cwp_rvp_rationing
+			months = 36
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# Look for another friend.
+	option = {
+		name = cwp_rvp.5.c
+		trigger = {
+			any_country = {
+				country_rank >= rank_value:great_power
+				cwp_cw_in_east = no
+				NOT = { this = root }
+			}
+		}
+		every_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				cwp_cw_in_east = no
+				NOT = { this = root }
+			}
+			change_relations = {
+				country = root
+				value = 20
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+# Our radio: which neighbor's comrades do we support? Up to three countries, the strongest communist movements first.
+# Only while S1 is out (cwp_rvp_pact_available = no).
+cwp_rvp.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rvp.6.t
+	desc = cwp_rvp.6.d
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rvp_export
+		NOT = { has_variable = cwp_rvp_radio_chosen }
+		cwp_rvp_has_radio_candidate = yes
+	}
+
+	immediate = {
+		set_variable = { name = cwp_rvp_radio_chosen months = 12 }
+		save_scope_as = cwp_rvp_self
+		ordered_country = {
+			limit = { cwp_rvp_radio_candidate = yes }
+			order_by = cwp_rvp_movement_strength
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rvp_first
+		}
+		ordered_country = {
+			limit = {
+				cwp_rvp_radio_candidate = yes
+				NOT = { this = scope:cwp_rvp_first }
+			}
+			order_by = cwp_rvp_movement_strength
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rvp_second
+		}
+		if = {
+			limit = { exists = scope:cwp_rvp_second }
+			ordered_country = {
+				limit = {
+					cwp_rvp_radio_candidate = yes
+					NOT = { this = scope:cwp_rvp_first }
+					NOT = { this = scope:cwp_rvp_second }
+				}
+				order_by = cwp_rvp_movement_strength
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_rvp_third
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rvp.6.a
+		default_option = yes
+		trigger = { exists = scope:cwp_rvp_first }
+		custom_tooltip = cwp_rvp_radio_first_tt
+		change_relations = {
+			country = scope:cwp_rvp_first
+			value = -20
+		}
+		hidden_effect = {
+			cwp_rvp_broadcast_to = { AT = scope:cwp_rvp_first }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_rvp.6.b
+		trigger = { exists = scope:cwp_rvp_second }
+		custom_tooltip = cwp_rvp_radio_second_tt
+		change_relations = {
+			country = scope:cwp_rvp_second
+			value = -20
+		}
+		hidden_effect = {
+			cwp_rvp_broadcast_to = { AT = scope:cwp_rvp_second }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_rvp.6.c
+		trigger = { exists = scope:cwp_rvp_third }
+		custom_tooltip = cwp_rvp_radio_third_tt
+		change_relations = {
+			country = scope:cwp_rvp_third
+			value = -20
+		}
+		hidden_effect = {
+			cwp_rvp_broadcast_to = { AT = scope:cwp_rvp_third }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	# Not this year.
+	option = {
+		name = cwp_rvp.6.wait
+		custom_tooltip = cwp_rvp_radio_wait_tt
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# Test opener (console: event cwp_rvp.90 CUB): opens the entry with every condition skipped.
+cwp_rvp.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_rvp_is_radical = no }
+			set_variable = cwp_rvp_testing
+		}
+		cwp_rvp_open = yes
+	}
+}
+
+# Five days after a rising won its civil war (cwp_rvp_note_victory). Waits while another civil war runs, and tries again
+# up to three times, 30 days apart, while the winner is still marked as revolutionary or has no revolutionary government.
+cwp_rvp.91 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_rvp_rising
+	}
+
+	immediate = {
+		if = {
+			limit = { cwp_in_unresolved_civil_war = yes }
+			trigger_event = { id = cwp_rvp.91 days = 60 }
+		}
+		else = {
+			# The old government's entry may have left its flags behind.
+			if = {
+				limit = {
+					has_variable = cwp_rvp_opened
+					NOT = { has_journal_entry = je_cwp_rvp_revolution }
+				}
+				cwp_rvp_cleanup = yes
+				remove_variable = cwp_rvp_cd
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_rvp_tries } }
+				set_variable = { name = cwp_rvp_tries value = 0 }
+			}
+			if = {
+				limit = {
+					var:cwp_rvp_tries < 3
+					OR = {
+						is_revolutionary = yes
+						cwp_rvp_is_radical = no
+					}
+				}
+				change_variable = { name = cwp_rvp_tries add = 1 }
+				trigger_event = { id = cwp_rvp.91 days = 30 }
+			}
+			else = {
+				remove_variable = cwp_rvp_rising
+				remove_variable = cwp_rvp_tries
+				cwp_rvp_try_open = yes
+			}
+		}
+	}
+}
