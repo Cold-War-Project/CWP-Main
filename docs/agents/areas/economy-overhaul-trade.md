@@ -81,7 +81,8 @@ Once a year each country reads how much of its economy is owned from abroad (`cw
 The technology gain needs literacy of 50%. Resentment does not.
 
 - **The trigger.** `gdp_ownership_ratio` (triggers.md; used the same way in vanilla's achievement effects) gives the share of a country's GDP that one other country owns. The share is the sum over all others. An overlord counts as foreign. It measures GDP, not building levels, and may leave out levels owned by companies.
-- **Not built:** a demand for nationalization over 40%, the effects in the investors' home country, and the investment article without DLC (it is to be shared with the oil part).
+- **Not built:** the effects in the investors' home country, and the investment article without DLC (it is to be shared with the oil part).
+- **Built elsewhere:** the demand to nationalize foreign holdings ([nationalization.md](nationalization.md)).
 - **Pass:** 8-15% of building levels foreign-owned worldwide in 1991; no country leaves the top band and returns more than twice in ten years.
 - **Launch checks:** compare `cwp_foreign_owned_share` in a save with the building ownership of a heavily invested country (Chile had 61% of levels in 1991) and of one without foreign owners (0). No slower yearly tick: the reading is one pass over all countries per country and year.
 
