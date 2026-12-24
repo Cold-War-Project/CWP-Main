@@ -56,6 +56,18 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/ownership.md` | Who owns industry and farms: the 1946 table and its tool, and when AI governments nationalize or sell |
 | `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
+| `areas/cwp_rfr.md` | Reform or Revolution (`cwp_rfr_`): countries near a new communist revolution choose reform or repression |
+| `areas/cwp_rvp.md` | The Revolution in Power (`cwp_rvp_`): what a victorious revolution does: build, export, or hold the promised elections |
+| `areas/cwp_tj.md` | Truth and Justice (`cwp_tj_`): what a new democracy does with the officers of the old regime |
+| `areas/cwp_crop.md` | The Illicit Crop (`cwp_crop_`): the drug trade in weak states, moving from country to country |
+| `areas/cwp_road.md` | The Democratic Road to Socialism (`cwp_road_`): an elected Marxist government without a majority changes the economy by law |
+| `areas/cwp_vote.md` | The Disputed Election (`cwp_vote_`): a government that lost stops the count; how the election result is read |
+| `areas/cwp_bargain.md` | The Communal Bargain (`cwp_bargain_`): a constitutional settlement between a majority and a large second community |
+| `areas/cwp_city.md` | The City-State (`cwp_city_`): a port city without a hinterland, its three needs and its crossing |
+| `areas/cwp_cap.md` | A New Capital (`cwp_cap_`): the decision to found a capital inland, the mission, `set_capital` |
+| `areas/cwp_apt.md` | The way out of military rule (`cwp_apt_`): how juntas outside Western Europe use the Transition to Democracy entry |
+| `areas/cwp_reg.md` | The Outer Regions (`cwp_reg_`): army councils in neglected export regions far from the capital |
+| `areas/cwp_own_voices.md` | Country text for the shared `cwp_tmpl_` entries in Latin America and Southeast Asia: gates, keys, how to add a voice |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/proxy-wars.md` | Grievances and revolts (`cwp_rc_`), backers of civil wars (`cwp_px_`), regional wars over claims (`cwp_rw_`), the revolutionary situation entry (`cwp_rsit_`): design, levers, launch checks |
 | `areas/reactor-accidents.md` | Reactor accidents: faults of a plant, the emergency, contaminated and uninhabitable land, how it spreads, the odds and what to check in game |

@@ -1,0 +1,377 @@
+﻿# Cold War Project: The Democratic Road to Socialism (docs/agents/areas/cwp_road.md). Country scope.
+
+cwp_road_try_open = {
+	if = {
+		limit = {
+			cwp_road_can_open = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_road_socialism N = 3 }
+		}
+		cwp_road_open = yes
+	}
+}
+
+# The only place the entry is added. The flag is set first: an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_road_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_road_socialism }
+			NOT = { has_variable = cwp_road_opened }
+		}
+		set_variable = cwp_road_opened
+		set_variable = { name = cwp_road_min months = 12 } # read by cwp_road_heal
+		set_variable = { name = cwp_road_months value = 0 }
+		set_variable = { name = cwp_road_out_months value = 0 }
+		set_variable = { name = cwp_road_compromise_months value = 0 }
+		set_variable = { name = cwp_road_pace months = 36 }
+		# The left: the socialist-led group at the head of the government, else the socialist ruler's group.
+		if = {
+			limit = {
+				any_interest_group = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					leader ?= { cwp_road_socialist_leader = yes }
+				}
+			}
+			random_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					leader ?= { cwp_road_socialist_leader = yes }
+				}
+				set_variable = cwp_road_left
+			}
+		}
+		else_if = {
+			limit = {
+				ruler ?= {
+					cwp_road_socialist_leader = yes
+					interest_group ?= { is_in_government = yes }
+				}
+			}
+			ruler = {
+				interest_group = { set_variable = cwp_road_left }
+			}
+		}
+		else = { # the test event only
+			random_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+				set_variable = cwp_road_left
+			}
+		}
+		ordered_interest_group = {
+			limit = { cwp_road_centre_candidate = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			set_variable = cwp_road_centre
+		}
+		# What is already in place does not count as carried out by us.
+		if = {
+			limit = { has_variable = cwp_latam_expropriated }
+			set_variable = cwp_road_seized
+		}
+		set_variable = {
+			name = cwp_road_start
+			value = cwp_road_planks
+		}
+		cwp_road_note_plank = { PLANK = land }
+		cwp_road_note_plank = { PLANK = mines }
+		cwp_road_note_plank = { PLANK = health }
+		cwp_road_note_plank = { PLANK = factories }
+		add_journal_entry = { type = je_cwp_road_socialism }
+		debug_log = "cwp_road opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_road.1 popup = yes }
+	}
+}
+
+cwp_road_note_plank = {
+	if = {
+		limit = { cwp_road_plank_$PLANK$ = yes }
+		set_variable = cwp_road_done_$PLANK$
+	}
+}
+
+# A reform came into force: its supporters gain, its opponents take it badly, and the unions regain their patience. The
+# next reform renews the supporters' gains; each opponent's grievance has its own key, so two of them add up.
+cwp_road_pay_plank = {
+	hidden_effect = {
+		set_variable = { name = cwp_road_pace months = 36 }
+		cwp_road_end_neglect = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_road_pause } }
+		hidden_effect = {
+			ig:ig_trade_unions ?= {
+				if = {
+					limit = { has_modifier = cwp_road_reform_ally }
+					remove_modifier = cwp_road_reform_ally
+				}
+			}
+			if = {
+				limit = { has_modifier = cwp_road_gains }
+				remove_modifier = cwp_road_gains
+			}
+		}
+		add_modifier = {
+			name = cwp_road_gains
+			years = 3
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_road_reform_ally
+				years = 3
+			}
+		}
+	}
+}
+
+cwp_road_check_plank = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_road_done_$PLANK$ }
+			cwp_road_plank_$PLANK$ = yes
+		}
+		set_variable = cwp_road_done_$PLANK$
+		cwp_road_pay_plank = yes
+		ig:$OPPONENT$ ?= {
+			add_modifier = {
+				name = cwp_road_foe_$PLANK$
+				years = 3
+			}
+		}
+	}
+}
+
+cwp_road_end_neglect = {
+	ig:ig_trade_unions ?= {
+		if = {
+			limit = { has_modifier = cwp_road_impatience }
+			remove_modifier = cwp_road_impatience
+		}
+	}
+	every_political_movement = {
+		limit = { has_modifier = cwp_road_restless }
+		remove_modifier = cwp_road_restless
+	}
+}
+
+# No reform in 36 months while part of the program is still open. Applied again each month, so a movement that forms
+# later gets it too.
+cwp_road_apply_neglect = {
+	ig:ig_trade_unions ?= {
+		if = {
+			limit = { NOT = { has_modifier = cwp_road_impatience } }
+			add_modifier = { name = cwp_road_impatience }
+		}
+	}
+	every_political_movement = {
+		limit = {
+			cwp_road_left_movement = yes
+			NOT = { has_modifier = cwp_road_restless }
+		}
+		add_modifier = { name = cwp_road_restless }
+	}
+}
+
+cwp_road_break_statute = {
+	if = {
+		limit = { has_variable = cwp_road_statute }
+		custom_tooltip = cwp_road_break_statute_tt
+		hidden_effect = {
+			remove_variable = cwp_road_statute
+			remove_variable = cwp_road_breach_start
+		}
+		add_modifier = {
+			name = cwp_road_broken_word
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+	}
+}
+
+# Called once a month from the journal entry.
+cwp_road_monthly = {
+	change_variable = { name = cwp_road_months add = 1 }
+	if = {
+		limit = {
+			has_variable = cwp_latam_expropriated
+			NOT = { has_variable = cwp_road_seized }
+		}
+		set_variable = cwp_road_seized
+	}
+	# Who governs?
+	if = {
+		limit = { cwp_road_left_holds = yes }
+		set_variable = { name = cwp_road_out_months value = 0 }
+		if = {
+			limit = { has_variable = cwp_road_turned_out }
+			remove_variable = cwp_road_turned_out
+		}
+	}
+	else = {
+		change_variable = { name = cwp_road_out_months add = 1 }
+		if = {
+			limit = { has_variable = cwp_road_vote_year }
+			set_variable = cwp_road_turned_out
+		}
+	}
+	if = {
+		limit = {
+			cwp_road_centre_in_government = yes
+			cwp_road_left_in_government = yes
+		}
+		change_variable = { name = cwp_road_compromise_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_road_compromise_months value = 0 }
+	}
+	# The four reforms
+	cwp_road_check_plank = { PLANK = land OPPONENT = ig_landowners }
+	cwp_road_check_plank = { PLANK = mines OPPONENT = ig_industrialists }
+	cwp_road_check_plank = { PLANK = factories OPPONENT = ig_industrialists }
+	if = { # the opponent of the health reform is the center group, whichever it is
+		limit = {
+			NOT = { has_variable = cwp_road_done_health }
+			cwp_road_plank_health = yes
+		}
+		set_variable = cwp_road_done_health
+		cwp_road_pay_plank = yes
+		every_interest_group = {
+			limit = { has_variable = cwp_road_centre }
+			add_modifier = {
+				name = cwp_road_foe_health
+				years = 3
+			}
+		}
+	}
+	# The statute: only a law that comes into force after the signature breaks it.
+	if = {
+		limit = {
+			has_variable = cwp_road_statute
+			has_variable = cwp_road_breach_start
+		}
+		if = {
+			limit = { cwp_road_breaches > var:cwp_road_breach_start }
+			cwp_road_break_statute = yes
+		}
+		else_if = {
+			limit = { cwp_road_breaches < var:cwp_road_breach_start }
+			set_variable = {
+				name = cwp_road_breach_start
+				value = cwp_road_breaches
+			}
+		}
+	}
+	# Neglect
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_road_pace }
+			cwp_road_planks < 4
+		}
+		cwp_road_apply_neglect = yes
+	}
+	# One event a month at most, and only while the left leads.
+	if = {
+		limit = { cwp_road_left_leads = yes }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_road_seen_wages }
+				var:cwp_road_months >= 3
+			}
+			set_variable = cwp_road_seen_wages
+			trigger_event = { id = cwp_road.2 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_road_seen_strike }
+				cwp_road_new_planks >= 2
+				cwp_road_owners_hostile = yes
+			}
+			set_variable = cwp_road_seen_strike
+			trigger_event = { id = cwp_road.3 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_road_seen_factories }
+				var:cwp_road_months >= 12
+				cwp_road_plank_factories = no
+				ig:ig_trade_unions ?= { is_powerful = yes }
+			}
+			set_variable = cwp_road_seen_factories
+			trigger_event = { id = cwp_road.4 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_road_seen_chamber }
+				var:cwp_road_months >= 6
+				government_legitimacy < 40
+				cwp_road_gov_clout < 0.5
+				in_election_campaign = no
+				NOT = { has_variable = cwp_road_vote_window }
+			}
+			set_variable = cwp_road_seen_chamber
+			trigger_event = { id = cwp_road.5 popup = yes }
+		}
+	}
+}
+
+# Every ending. The wage rise, its price and the shortages after it run their course (hidden event cwp_road.6).
+cwp_road_cleanup = {
+	cwp_road_end_neglect = yes
+	every_interest_group = {
+		limit = { has_variable = cwp_road_left }
+		remove_variable = cwp_road_left
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_road_centre }
+		remove_variable = cwp_road_centre
+	}
+	remove_variable = cwp_road_opened
+	remove_variable = cwp_road_min
+	remove_variable = cwp_road_months
+	remove_variable = cwp_road_out_months
+	remove_variable = cwp_road_compromise_months
+	remove_variable = cwp_road_pace
+	remove_variable = cwp_road_pause
+	remove_variable = cwp_road_start
+	remove_variable = cwp_road_seized
+	remove_variable = cwp_road_councils
+	remove_variable = cwp_road_done_land
+	remove_variable = cwp_road_done_mines
+	remove_variable = cwp_road_done_health
+	remove_variable = cwp_road_done_factories
+	remove_variable = cwp_road_statute
+	remove_variable = cwp_road_breach_start
+	remove_variable = cwp_road_voted
+	remove_variable = cwp_road_vote_year
+	remove_variable = cwp_road_turned_out
+	remove_variable = cwp_road_couped
+	remove_variable = cwp_road_seen_wages
+	remove_variable = cwp_road_seen_strike
+	remove_variable = cwp_road_seen_factories
+	remove_variable = cwp_road_seen_chamber
+	set_variable = { name = cwp_road_cd years = 15 }
+}
+
+# Yearly: the entry is gone without an ending. A revolution's new country does not inherit it, so the rebels won
+# (counted only if that country keeps the variables, which is not proven).
+cwp_road_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_road_opened
+			NOT = { has_variable = cwp_road_min }
+			NOT = { has_journal_entry = je_cwp_road_socialism }
+		}
+		cwp_record_ending = { JE = road_socialism END = overthrown }
+		cwp_road_cleanup = yes
+	}
+}

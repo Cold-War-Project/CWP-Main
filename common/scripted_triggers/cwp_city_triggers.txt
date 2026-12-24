@@ -1,0 +1,172 @@
+﻿# Cold War Project: the city-state (je_cwp_city_survival). Country scope unless noted. No tag, state key or date.
+# Area page: docs/agents/areas/cwp_city.md.
+
+# A trading port cut out of somebody else's country: one or two states, a working harbor with docks and a trade center,
+# hardly any farms, and a capital whose state region another country partly owns. Arable land is not read: arable_land_country
+# gave 0 in a load check (docs/agents/areas/population.md). Cheapest test first: the yearly chain runs this for
+# every country.
+cwp_city_is_city = {
+	is_coastal = yes
+	country_has_building_type_levels = {
+		target = bt:building_port
+		value >= 3
+	}
+	country_has_building_type_levels = {
+		target = bt:building_trade_center
+		value >= 4
+	}
+	country_has_building_type_levels = {
+		target = bt:building_shipyard
+		value >= 3
+	}
+	any_scope_state = {
+		count <= 2
+	}
+	cwp_city_farm_levels <= 12
+	save_temporary_scope_as = cwp_city_ic
+	capital.state_region ?= {
+		any_scope_state = {
+			owner ?= { NOT = { this = scope:cwp_city_ic } }
+		}
+	}
+}
+
+# Opening rule, checked yearly.
+cwp_city_candidate = {
+	NOT = { has_variable = cwp_city_opened }
+	cwp_city_is_city = yes
+	cwp_latam_is_eligible_country = yes
+	total_population >= 300000
+	# Oil states with little farmland live by something else.
+	NOT = {
+		any_scope_state = {
+			state_has_building_type_levels = {
+				target = bt:building_oil_rig
+				value > 3
+			}
+		}
+	}
+	save_temporary_scope_as = cwp_city_me
+	any_country = { cwp_city_is_neighbor = yes }
+}
+
+# Candidate neighbor's scope; needs scope:cwp_city_me. Independent, and next to the city or in its state region.
+cwp_city_is_neighbor = {
+	NOT = { this = scope:cwp_city_me }
+	cwp_latam_is_eligible_country = yes
+	OR = {
+		is_adjacent_to_country = scope:cwp_city_me
+		any_scope_state = {
+			state_region = { this = scope:cwp_city_me.capital.state_region }
+		}
+	}
+}
+
+# ---- The three needs
+
+cwp_city_jobs = {
+	capital ?= { state_unemployment_rate < 0.08 }
+}
+
+cwp_city_industry = {
+	OR = {
+		country_has_building_type_levels = {
+			target = bt:building_electronic_components_manufactories
+			value >= 10
+		}
+		country_has_building_type_levels = {
+			target = bt:building_consumer_electronics_manufactories
+			value >= 10
+		}
+		country_has_building_type_levels = {
+			target = bt:building_textile_manufactories
+			value >= 10
+		}
+		country_has_building_type_levels = {
+			target = bt:building_shipyard
+			value >= 10
+		}
+		country_has_building_type_levels = {
+			target = bt:building_oil_refineries
+			value >= 10
+		}
+		country_has_building_type_levels = {
+			target = bt:building_tool_manufactories
+			value >= 10
+		}
+	}
+}
+
+cwp_city_port = {
+	country_has_building_type_levels = {
+		target = bt:building_port
+		value >= 8
+	}
+}
+
+# A treaty with a major power or stronger that opens its market to us or our industry to its investors.
+cwp_city_trade_treaty = {
+	save_temporary_scope_as = cwp_city_tt
+	any_country = {
+		country_rank >= rank_value:major_power
+		NOT = { this = scope:cwp_city_tt }
+		any_scope_treaty = {
+			binds = scope:cwp_city_tt
+			any_scope_article = {
+				OR = {
+					has_type = trade_privilege
+					has_type = foreign_investment_rights
+				}
+			}
+		}
+	}
+}
+
+cwp_city_housed = {
+	OR = {
+		AND = {
+			has_variable = cwp_city_roof_months
+			var:cwp_city_roof_months >= 60
+		}
+		average_sol >= 18
+	}
+}
+
+cwp_city_need_work = {
+	cwp_city_jobs = yes
+	cwp_city_industry = yes
+}
+
+cwp_city_need_trade = {
+	cwp_city_port = yes
+	cwp_city_trade_treaty = yes
+}
+
+# ---- The protector: an overlord, or a great power bound to us by an alliance or a defensive pact.
+cwp_city_has_protector = {
+	save_temporary_scope_as = cwp_city_tp
+	OR = {
+		is_subject = yes
+		any_country = {
+			country_rank >= rank_value:great_power
+			NOT = { this = scope:cwp_city_tp }
+			any_scope_treaty = {
+				binds = scope:cwp_city_tp
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+					}
+				}
+			}
+		}
+	}
+}
+
+# Unions can be held to a wage agreement: the state controls them, or they have no right to organize freely.
+cwp_city_unions_bound = {
+	OR = {
+		has_law_or_variant = law_type:law_corporatized_unions
+		NOT = { has_law_or_variant = law_type:law_right_to_associate }
+	}
+}

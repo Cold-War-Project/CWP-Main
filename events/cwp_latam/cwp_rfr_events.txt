@@ -1,0 +1,386 @@
+﻿# Cold War Project: events of Reform or Revolution (je_cwp_rfr_example). See docs/agents/areas/cwp_rfr.md.
+# .1 opening choice, .2 the officers object (reform road), .3 the Western leader's aid, .4 fortified villages
+# (pacification road), .5 / .6 the advisers / the aid arrive. .90 opens the entry from the console.
+
+namespace = cwp_rfr
+
+# The opening. Fired by cwp_rfr_open.
+cwp_rfr.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rfr.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rfr.1.d
+				trigger = { exists = scope:cwp_rfr_example_scope }
+			}
+			desc = cwp_rfr.1.d_abroad
+		}
+	}
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_rfr_example }
+			var:cwp_rfr_example ?= { save_scope_as = cwp_rfr_example_scope }
+		}
+	}
+
+	option = { # A peaceful revolution
+		name = cwp_rfr.1.a
+		cwp_rfr_answer_reform = yes
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_coup_electoral_democracy = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						ig:ig_rural_folk ?= { is_in_government = yes }
+						ig:ig_intelligentsia ?= { is_in_government = yes }
+					}
+				}
+				add = 15
+			}
+		}
+	}
+
+	option = { # Order in the countryside
+		name = cwp_rfr.1.b
+		cwp_rfr_answer_pacify = yes
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_latam_military_regime = yes }
+				add = 25
+			}
+		}
+	}
+
+	option = { # No answer: the neglect clock runs
+		name = cwp_rfr.1.c
+		default_option = yes
+		custom_tooltip = cwp_rfr.1.c_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Reform road: a land reform bill is before the legislature and the army dislikes the government.
+cwp_rfr.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rfr.2.t
+	desc = cwp_rfr.2.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rfr_reform
+		cwp_latam_enacting_land_reform = yes
+	}
+
+	option = { # Raise their pay
+		name = cwp_rfr.2.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_rfr_pay_cost months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = { # The constitution commands the army
+		name = cwp_rfr.2.b
+		add_modifier = { name = cwp_rfr_civilian_command years = 3 }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = { # Withdraw the bill's hardest clause
+		name = cwp_rfr.2.c
+		custom_tooltip = cwp_rfr.2.c_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_latam_enacting_land_reform = yes }
+				add_enactment_modifier = { name = cwp_rfr_watered_down }
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Root = the leader of the Western camp; scope:cwp_rfr_recipient = the country with the journal entry.
+cwp_rfr.3 = {
+	type = country_event
+	placement = scope:cwp_rfr_recipient
+
+	title = cwp_rfr.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rfr.3.d_reform
+				trigger = { scope:cwp_rfr_recipient ?= { has_variable = cwp_rfr_reform } }
+			}
+			triggered_desc = {
+				desc = cwp_rfr.3.d_pacify
+				trigger = { scope:cwp_rfr_recipient ?= { has_variable = cwp_rfr_pacify } }
+			}
+			desc = cwp_rfr.3.d
+		}
+	}
+	flavor = {
+		first_valid = {
+			# Kennedy, White House address, 13 March 1962: only for the United States, only from that date
+			triggered_desc = {
+				desc = cwp_rfr.3.f_kennedy
+				trigger = {
+					c:USA ?= this
+					game_date >= 1962.3.13
+				}
+			}
+			desc = cwp_rfr.3.f
+		}
+	}
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rfr_recipient
+		NOT = { scope:cwp_rfr_recipient = root }
+	}
+
+	immediate = {
+		save_scope_as = cwp_rfr_donor
+	}
+
+	option = { # Pay for schools and land titles
+		name = cwp_rfr.3.a
+		hidden_effect = {
+			add_modifier = { name = cwp_rfr_aid_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		custom_tooltip = cwp_rfr_aid_sent_tt
+		hidden_effect = {
+			scope:cwp_rfr_recipient ?= {
+				trigger_event = { id = cwp_rfr.6 popup = yes }
+			}
+		}
+		change_relations = {
+			country = scope:cwp_rfr_recipient
+			value = 20
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { scope:cwp_rfr_recipient ?= { has_variable = cwp_rfr_reform } }
+				add = 20
+			}
+		}
+	}
+
+	option = { # Send military advisers
+		name = cwp_rfr.3.b
+		custom_tooltip = cwp_rfr_advisers_offered_tt
+		hidden_effect = {
+			scope:cwp_rfr_recipient ?= {
+				trigger_event = { id = cwp_rfr.5 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { scope:cwp_rfr_recipient ?= { has_variable = cwp_rfr_pacify } }
+				add = 20
+			}
+		}
+	}
+
+	option = { # Not our affair
+		name = cwp_rfr.3.c
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_rfr_recipient
+			value = -10
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Pacification road, a year in: the army wants to resettle the farmers of the most troubled state.
+cwp_rfr.4 = {
+	type = country_event
+	placement = scope:cwp_rfr_state
+
+	title = cwp_rfr.4.t
+	desc = cwp_rfr.4.d
+
+	event_image = { video = "middleeast_jungle_expedition" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rfr_pacify
+		any_scope_state = { turmoil >= 0.1 }
+	}
+
+	immediate = {
+		ordered_scope_state = {
+			limit = { turmoil >= 0.1 }
+			order_by = turmoil
+			position = 0
+			save_scope_as = cwp_rfr_state
+		}
+	}
+
+	option = { # Move the farmers behind the wire
+		name = cwp_rfr.4.a
+		default_option = yes
+		scope:cwp_rfr_state ?= {
+			add_modifier = { name = cwp_rfr_villages months = 36 }
+		}
+		custom_tooltip = cwp_rfr.4.a_tt
+		ig:ig_rural_folk ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = { # Leave them on their land
+		name = cwp_rfr.4.b
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Root = the country with the journal entry; scope:cwp_rfr_donor = the Western leader, who offers advisers (.3 b).
+cwp_rfr.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rfr.5.t
+	desc = cwp_rfr.5.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rfr_donor
+	}
+
+	option = { # Welcome them
+		name = cwp_rfr.5.a
+		default_option = yes
+		add_modifier = { name = cwp_rfr_advisers months = 60 }
+		change_relations = {
+			country = scope:cwp_rfr_donor
+			value = 10
+		}
+		ai_chance = {
+			base = 75
+		}
+	}
+
+	option = { # We command our own army
+		name = cwp_rfr.5.b
+		change_relations = {
+			country = scope:cwp_rfr_donor
+			value = -10
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# Root = the country with the journal entry; scope:cwp_rfr_donor = the Western leader, whose money arrives (.3 a). One
+# option: it only tells the government what the donor decided.
+cwp_rfr.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rfr.6.t
+	desc = cwp_rfr.6.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rfr_donor
+	}
+
+	option = {
+		name = cwp_rfr.6.a
+		default_option = yes
+		add_modifier = { name = cwp_rfr_aid months = 60 }
+	}
+}
+
+# Debug only: "event cwp_rfr.90 TAG" opens the journal entry with the cap, the cooldown and every condition skipped.
+# Nothing in the mod fires it. Without a fresh communist state in earshot the text names no country, and
+# cwp_rfr_test keeps the entry from fading at once.
+cwp_rfr.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_rfr_opened }
+				NOT = { has_journal_entry = je_cwp_rfr_example }
+			}
+			set_variable = cwp_rfr_test
+			cwp_rfr_open = yes
+		}
+	}
+}

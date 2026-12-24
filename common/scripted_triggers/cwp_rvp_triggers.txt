@@ -1,0 +1,263 @@
+﻿# Cold War Project: The Revolution in Power (je_cwp_rvp_revolution). See docs/agents/areas/cwp_rvp.md.
+# Country scope unless noted.
+
+# SWITCH (docs/agents/areas/cwp_rvp.md, "The S1 switch"). "yes": a revolution that chooses internationalism uses the
+# diplomatic action Give Fraternal Support (cwp_cw_fraternal_support is open to holders of cwp_rvp_export). "no": it
+# broadcasts to one country instead (cwp_rvp.6, modifier cwp_rvp_radio). Set it to no if that action is closed again.
+cwp_rvp_pact_available = {
+	always = yes
+}
+
+# ---- Who counts
+
+# Character scope.
+cwp_rvp_has_radical_ideology = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_marxist_leninist
+		has_ideology = ideology:ideology_cwp_maoist
+		has_ideology = ideology:ideology_communist
+		has_ideology = ideology:ideology_vanguardist
+		has_ideology = ideology:ideology_socialist
+		has_ideology = ideology:ideology_cwp_democratic_socialist
+		has_ideology = ideology:ideology_cwp_liberation_theologist
+	}
+}
+
+# Revolutionaries govern: a communist state, or a ruler or leading government group of the radical left.
+cwp_rvp_is_radical = {
+	OR = {
+		cwp_cw_is_communist_state = yes
+		ruler ?= { cwp_rvp_has_radical_ideology = yes }
+		any_interest_group = {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+			leader ?= { cwp_rvp_has_radical_ideology = yes }
+		}
+	}
+}
+
+# A revolution has just won here (tested by cwp_rvp.91). No population floor and no AI cap.
+cwp_rvp_can_open = {
+	cwp_latam_is_eligible_country = yes
+	country_rank < rank_value:great_power
+	NOT = { has_variable = cwp_rvp_cd }
+	cwp_rvp_is_radical = yes
+}
+
+# ---- The four promises
+
+cwp_rvp_kept_land = {
+	cwp_latam_has_land_reform_law = yes
+}
+
+cwp_rvp_kept_schools = {
+	institution_investment_level = {
+		institution = institution_schools
+		value >= 3
+	}
+}
+
+cwp_rvp_kept_bread = {
+	has_variable = cwp_rvp_sol
+	average_sol >= cwp_rvp_sol_goal
+}
+
+cwp_rvp_kept_protector = {
+	save_temporary_scope_as = cwp_rvp_self
+	any_country = {
+		country_rank >= rank_value:great_power
+		cwp_rvp_protects_us = yes
+	}
+}
+
+# Great power scope, scope:cwp_rvp_self = us: it leads our bloc or is bound to us by treaty.
+cwp_rvp_protects_us = {
+	NOT = { this = scope:cwp_rvp_self }
+	OR = {
+		AND = {
+			is_power_bloc_leader = yes
+			is_in_same_power_bloc = scope:cwp_rvp_self
+		}
+		any_scope_treaty = {
+			binds = scope:cwp_rvp_self
+			any_scope_article = {
+				OR = {
+					has_type = defensive_pact
+					has_type = alliance
+				}
+			}
+		}
+	}
+}
+
+# Great power scope, scope:cwp_rvp_self = us: a patron protects us, sends us money by treaty or gives us economic aid.
+cwp_rvp_backs_us = {
+	OR = {
+		cwp_rvp_protects_us = yes
+		AND = {
+			NOT = { this = scope:cwp_rvp_self }
+			OR = {
+				any_scope_treaty = {
+					binds = scope:cwp_rvp_self
+					any_scope_article = {
+						has_type = money_transfer
+						source_country = { country_rank >= rank_value:great_power }
+					}
+				}
+				any_scope_diplomatic_pact = {
+					is_diplomatic_action_type = cwp_cw_economic_aid
+					second_country = scope:cwp_rvp_self
+				}
+			}
+		}
+	}
+}
+
+cwp_rvp_has_patron = {
+	save_temporary_scope_as = cwp_rvp_self
+	any_country = {
+		country_rank >= rank_value:great_power
+		cwp_rvp_backs_us = yes
+	}
+}
+
+# ---- Elections and the fall
+
+# Voters have been to the polls since the revolution, and more than one party may stand.
+cwp_rvp_elected = {
+	has_variable = cwp_rvp_voted
+	cwp_rvp_free_franchise = yes
+}
+
+# Citizens can vote and more than one party may stand. A single-party state has a franchise in the engine's sense.
+cwp_rvp_free_franchise = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+}
+
+# The revolutionaries have not governed for a year (cwp_rvp_out_months, counted monthly), and no election explains it.
+# A year, because a death or a small shift between interest groups changes the test for a month or two.
+# cwp_rvp_testing is set only by the test event.
+cwp_rvp_regime_fell = {
+	NOT = { has_variable = cwp_rvp_testing }
+	cwp_rvp_is_radical = no
+	cwp_rvp_elected = no
+	has_variable = cwp_rvp_out_months
+	var:cwp_rvp_out_months >= 12
+}
+
+# Nobody is fighting a civil war against this government.
+cwp_rvp_at_peace_at_home = {
+	save_temporary_scope_as = cwp_rvp_self
+	NOT = {
+		any_country = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			civil_war_origin_country ?= scope:cwp_rvp_self
+			has_war_with = scope:cwp_rvp_self
+		}
+	}
+}
+
+# ---- The revolution abroad
+
+# The country in scope and $OTHER$ border each other or lie in the same region.
+cwp_rvp_in_earshot = {
+	OR = {
+		is_adjacent_to_country = $OTHER$
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_latin_america }
+			$OTHER$ = { capital ?= { is_in_geographic_region = geographic_region_latin_america } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_south_east_asia }
+			$OTHER$ = { capital ?= { is_in_geographic_region = geographic_region_south_east_asia } }
+		}
+	}
+}
+
+# Scope: a country our radio could reach; scope:cwp_rvp_self = us.
+cwp_rvp_radio_candidate = {
+	NOT = { this = scope:cwp_rvp_self }
+	cwp_latam_is_eligible_country = yes
+	country_rank < rank_value:great_power
+	NOT = { has_modifier = cwp_rvp_radio }
+	cwp_rvp_in_earshot = { OTHER = scope:cwp_rvp_self }
+	NOT = { cwp_cw_is_communist_state = yes }
+	cwp_cw_communist_movement_support = { VALUE = 0.03 }
+}
+
+cwp_rvp_has_radio_candidate = {
+	save_temporary_scope_as = cwp_rvp_self
+	any_country = { cwp_rvp_radio_candidate = yes }
+}
+
+# The country we support still stands and is not communist.
+cwp_rvp_target_stands = {
+	has_variable = cwp_rvp_target
+	var:cwp_rvp_target ?= { NOT = { cwp_cw_is_communist_state = yes } }
+}
+
+# Its communist movement has collapsed (at least a year after we began).
+cwp_rvp_target_quiet = {
+	cwp_rvp_target_stands = yes
+	NOT = { has_variable = cwp_rvp_target_new }
+	var:cwp_rvp_target ?= {
+		NOT = { cwp_cw_communist_movement_support = { VALUE = 0.03 } }
+	}
+}
+
+# Character scope: a general who may leave for the war abroad.
+cwp_rvp_is_comandante = {
+	has_role_of_type = general
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_busy = no
+	is_ruler_of_own_country = no
+	is_interest_group_leader = no
+}
+
+# For cwp_cw_fraternal_support (possible): scope = the sender, scope:target_country = the target. A major power of
+# the East may choose any target, a revolution that exports itself only a country within earshot.
+cwp_rvp_fraternal_target_ok = {
+	trigger_if = {
+		limit = {
+			has_variable = cwp_rvp_export
+			NOT = { cwp_rvp_pact_by_right = yes }
+		}
+		custom_tooltip = {
+			text = cwp_rvp_in_earshot_tt
+			cwp_rvp_in_earshot = { OTHER = scope:target_country }
+		}
+	}
+}
+
+# A country that may give fraternal support without our marker.
+cwp_rvp_pact_by_right = {
+	cwp_cw_in_east = yes
+	country_rank >= rank_value:major_power
+}
+
+# ---- AI
+
+# For cwp_je_ai_wants_law. ROOT = AI country, scope:law = the law being scored.
+cwp_rvp_ai_wants_law = {
+	has_journal_entry = je_cwp_rvp_revolution
+	OR = {
+		AND = {
+			scope:law.type ?= law_type:law_peasant_proprietorship
+			cwp_rvp_kept_land = no
+		}
+		AND = {
+			scope:law.type ?= law_type:law_public_schools
+			has_law_or_variant = law_type:law_no_schools
+		}
+		AND = {
+			scope:law.type ?= law_type:law_universal_suffrage
+			has_variable = cwp_rvp_constituent_due
+			cwp_rvp_free_franchise = no
+		}
+	}
+}

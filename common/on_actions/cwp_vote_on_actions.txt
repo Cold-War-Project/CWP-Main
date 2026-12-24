@@ -1,0 +1,76 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). Chained into code on_actions.
+# Root = country everywhere.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_vote_yearly }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_vote_window_monthly }
+}
+
+on_election_campaign_start = {
+	on_actions = { cwp_vote_campaign_start }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_vote_election_end }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_vote_on_coup }
+}
+
+cwp_vote_yearly = {
+	trigger = { has_variable = cwp_vote_opened }
+	effect = { cwp_vote_heal = yes }
+}
+
+# An election can seat a new president before the count is stopped, so the old one is remembered.
+cwp_vote_campaign_start = {
+	trigger = {
+		exists = ruler
+		NOT = { has_variable = cwp_vote_opened }
+	}
+	effect = {
+		if = {
+			limit = { cwp_vote_monarchy = no }
+			set_variable = { name = cwp_vote_incumbent value = ruler }
+		}
+		# A monarch is not on the ballot, and must not come back as president after the monarchy ends.
+		else = { remove_variable = cwp_vote_incumbent }
+	}
+}
+
+# A change of president counts at once. Clout may move later, so it is first read at the next monthly pulse; cwp_vote_check_result
+# opens nothing after the second month and only logs until the sixth.
+cwp_vote_election_end = {
+	trigger = { is_subject = no }
+	effect = {
+		set_variable = { name = cwp_vote_window months = 6 }
+		set_variable = { name = cwp_vote_month value = 0 }
+		remove_variable = cwp_vote_logged
+		cwp_vote_check_result = yes
+	}
+}
+
+cwp_vote_window_monthly = {
+	trigger = { has_variable = cwp_vote_window }
+	effect = {
+		if = {
+			limit = { has_variable = cwp_vote_month }
+			change_variable = { name = cwp_vote_month add = 1 }
+		}
+		cwp_vote_check_result = yes
+	}
+}
+
+cwp_vote_on_coup = {
+	effect = {
+		remove_variable = cwp_vote_incumbent
+		if = {
+			limit = { has_variable = cwp_vote_opened }
+			set_variable = cwp_vote_couped
+		}
+	}
+}

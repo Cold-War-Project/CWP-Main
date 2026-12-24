@@ -1,0 +1,665 @@
+﻿namespace = cwp_reg
+
+# Cold War Project: The Outer Regions (je_cwp_reg_council, docs/agents/areas/cwp_reg.md). .1 the councils form, .2 the
+# commander obeys, .3 he refuses, .4 the demand for a new cabinet, .5 an offer of surrender, .6 the expedition is
+# recalled, .7 a Cold War camp leader is asked for arms (root = that leader), .8 the arms are discovered; hidden: .9 the
+# discovery roll, .10 the roll on the transfer order, .90 console test.
+
+# The councils form. Fired by cwp_reg_open; the entry is not visible yet on its opening tick, so the trigger reads the flag.
+cwp_reg.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.1.t
+	desc = cwp_reg.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_reg_opened
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# Receive a delegation: the exporters are pleased, the capital's officials less so.
+	option = {
+		name = cwp_reg.1.a
+		default_option = yes
+		scope:cwp_reg_backer_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# The revenue belongs to the whole nation.
+	option = {
+		name = cwp_reg.1.b
+		add_modifier = {
+			name = cwp_reg_firm_answer
+			months = 24
+		}
+		scope:cwp_reg_backer_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# The commander obeys. Fired by cwp_reg.10.
+cwp_reg.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.2.t
+	desc = cwp_reg.2.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# A post at army headquarters.
+	option = {
+		name = cwp_reg.2.a
+		default_option = yes
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_reg_settling_tt
+		ai_chance = {
+			base = 15
+		}
+	}
+
+	# Retire him, and tell the officers why.
+	option = {
+		name = cwp_reg.2.b
+		add_modifier = {
+			name = cwp_reg_general_retired
+			months = 24
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		if = {
+			limit = {
+				scope:cwp_reg_commander_scope ?= { cwp_reg_is_our_commander = yes }
+			}
+			scope:cwp_reg_commander_scope ?= { retire_character = yes }
+		}
+		custom_tooltip = cwp_reg_settling_tt
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_reg_drop_commander = yes }
+	}
+}
+
+# The commander refuses. Fired by cwp_reg.10.
+cwp_reg.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.3.t
+	desc = cwp_reg.3.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# Let him keep the post for now.
+	option = {
+		name = cwp_reg.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_reg_defied
+			months = 24
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_reg_exp_used } }
+			custom_tooltip = cwp_reg_exp_open_tt
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { army_size < 20 }
+				add = 10
+			}
+		}
+	}
+
+	# Strike him off the army list.
+	option = {
+		name = cwp_reg.3.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_reg_dismiss_tt
+		if = {
+			limit = { NOT = { has_variable = cwp_reg_exp_used } }
+			custom_tooltip = cwp_reg_exp_open_tt
+		}
+		hidden_effect = { set_variable = cwp_reg_dismissed }
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { government_legitimacy >= 40 }
+				add = 8
+			}
+		}
+	}
+}
+
+# The councils demand a new cabinet. Fired by cwp_reg_monthly.
+cwp_reg.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.4.t
+	desc = cwp_reg.4.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+		cwp_reg_commander_in_post = yes
+		NOR = {
+			has_variable = cwp_reg_exp
+			has_variable = cwp_reg_obeyed
+		}
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# Refuse. The commander marches if he can.
+	option = {
+		name = cwp_reg.4.a
+		default_option = yes
+		if = {
+			limit = { cwp_reg_can_march = yes }
+			custom_tooltip = cwp_reg_march_tt
+			hidden_effect = {
+				create_coup_from_character = { CHARACTER = scope:cwp_reg_commander_scope }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_reg_rival_radicals_tt
+			hidden_effect = {
+				every_scope_state = {
+					limit = { has_variable = cwp_reg_council }
+					add_radicals_in_state = { value = 0.10 }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_reg_exp_used } }
+			custom_tooltip = cwp_reg_exp_open_tt
+		}
+		hidden_effect = { set_variable = cwp_reg_rival }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+				add = 15
+			}
+		}
+	}
+
+	# Call a national conference: eighteen months' delay, once.
+	option = {
+		name = cwp_reg.4.b
+		trigger = {
+			NOT = { has_variable = cwp_reg_conference }
+		}
+		add_modifier = {
+			name = cwp_reg_national_conference
+			months = 12
+		}
+		scope:cwp_reg_backer_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_reg_conference_tt
+		hidden_effect = { set_variable = cwp_reg_conference }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# Accept: their interest group enters the government.
+	option = {
+		name = cwp_reg.4.c
+		trigger = {
+			scope:cwp_reg_backer_ig ?= {
+				is_in_government = no
+				is_marginal = no
+			}
+		}
+		scope:cwp_reg_backer_ig ?= { add_ruling_interest_group = yes }
+		custom_tooltip = cwp_reg_accept_tt
+		hidden_effect = { set_variable = cwp_reg_cabinet }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { government_legitimacy < 25 }
+				add = 12
+			}
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+				add = 8
+			}
+		}
+	}
+}
+
+# The expedition is ashore and part of the council's troops offer to lay down their arms. Fired by cwp_reg_exp_monthly.
+cwp_reg.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.5.t
+	desc = cwp_reg.5.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+		has_variable = cwp_reg_exp
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# Offer an amnesty.
+	option = {
+		name = cwp_reg.5.a
+		default_option = yes
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_reg_amnesty_tt
+		hidden_effect = {
+			change_variable = { name = cwp_reg_exp_length subtract = 3 }
+		}
+		ai_chance = {
+			base = 12
+		}
+	}
+
+	# Unconditional surrender.
+	option = {
+		name = cwp_reg.5.b
+		add_modifier = {
+			name = cwp_reg_no_terms
+			months = 24
+		}
+		custom_tooltip = cwp_reg_no_terms_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = { has_variable = cwp_reg_council }
+				add_radicals_in_state = { value = 0.10 }
+			}
+		}
+		ai_chance = {
+			base = 8
+		}
+	}
+}
+
+# The expedition is recalled. Fired by cwp_reg_exp_monthly.
+cwp_reg.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.6.t
+	desc = cwp_reg.6.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+	}
+
+	left_icon = scope:cwp_reg_commander_scope
+
+	# The government takes the blame.
+	option = {
+		name = cwp_reg.6.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_reg_failed_expedition
+			months = 24
+		}
+		custom_tooltip = cwp_reg_exp_over_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# The generals take the blame.
+	option = {
+		name = cwp_reg.6.b
+		add_modifier = {
+			name = cwp_reg_defied
+			months = 24
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_reg_exp_over_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Root = the leader of a Cold War camp, scope:cwp_reg_target = the country with the councils. Fired by cwp_reg_ask_sponsor.
+cwp_reg.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.7.t
+	desc = cwp_reg.7.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_reg_target = {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_reg_council
+		}
+	}
+
+	immediate = {
+		scope:cwp_reg_target = {
+			var:cwp_reg_state ?= { save_scope_as = cwp_reg_state_scope }
+		}
+	}
+
+	# Stay out.
+	option = {
+		name = cwp_reg.7.a
+		default_option = yes
+		custom_tooltip = cwp_reg_stay_out_tt
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { scope:cwp_reg_target = { relations:root <= relations_threshold:cold } }
+				add = -20
+			}
+		}
+	}
+
+	# Send arms quietly.
+	option = {
+		name = cwp_reg.7.b
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_reg_arms_effect_tt
+		custom_tooltip = cwp_reg_arms_risk_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_reg_arms_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+			scope:cwp_reg_target = {
+				set_variable = { name = cwp_reg_armed value = root }
+				if = {
+					limit = { has_variable = cwp_reg_exp }
+					change_variable = { name = cwp_reg_exp_length add = 6 }
+				}
+			}
+			trigger_event = { id = cwp_reg.9 days = 240 }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = -20
+			}
+		}
+	}
+}
+
+# The arms are discovered; root = the country with the councils. Fired by cwp_reg.9.
+cwp_reg.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_reg.8.t
+	desc = cwp_reg.8.d
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_reg_council
+		var:cwp_reg_armed ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		cwp_reg_save_scopes = yes
+		var:cwp_reg_armed ?= { save_scope_as = cwp_reg_sponsor }
+	}
+
+	# Show the crew to the press.
+	option = {
+		name = cwp_reg.8.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_reg_foreign_plot
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_reg_sponsor
+			value = -40
+		}
+		custom_tooltip = cwp_reg_arms_go_on_tt
+		ai_chance = {
+			base = 12
+		}
+	}
+
+	# Settle it between the two foreign ministries.
+	option = {
+		name = cwp_reg.8.b
+		change_relations = {
+			country = scope:cwp_reg_sponsor
+			value = -10
+		}
+		custom_tooltip = cwp_reg_arms_stop_tt
+		hidden_effect = {
+			cwp_reg_clear_var = { VAR = cwp_reg_armed }
+			if = {
+				limit = { has_variable = cwp_reg_exp }
+				change_variable = { name = cwp_reg_exp_length subtract = 6 }
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Hidden, root = the power that sent arms: an even chance that a shipment is discovered. The saved target comes with
+# the event.
+cwp_reg.9 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				scope:cwp_reg_target ?= {
+					is_country_alive = yes
+					has_journal_entry = je_cwp_reg_council
+					var:cwp_reg_armed ?= { this = root }
+				}
+			}
+			random = {
+				chance = 50
+				scope:cwp_reg_target = {
+					trigger_event = { id = cwp_reg.8 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# Hidden: the commander answers the transfer order (cwp_reg_obey_chance, shown on the button).
+cwp_reg.10 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_reg_clear_var = { VAR = cwp_reg_order_sent }
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_reg_council
+				has_variable = cwp_reg_ordered
+				cwp_reg_commander_in_post = yes
+			}
+			random_list = {
+				1 = {
+					modifier = {
+						add = {
+							value = cwp_reg_obey_chance
+							subtract = 1
+						}
+					}
+					set_variable = cwp_reg_obeyed
+					set_variable = { name = cwp_reg_settling months = 6 }
+					trigger_event = { id = cwp_reg.2 popup = yes }
+				}
+				1 = {
+					modifier = {
+						add = {
+							value = cwp_reg_refuse_chance
+							subtract = 1
+						}
+					}
+					set_variable = cwp_reg_refused
+					trigger_event = { id = cwp_reg.3 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# Console test: opens the entry without the AI cap, the yearly chance and the conditions. The country needs a general
+# and an incorporated state away from its capital with three levels of plantations, mines, logging or oil.
+cwp_reg.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				any_scope_state = { cwp_reg_is_outer_state = yes }
+				any_scope_general = { cwp_reg_can_command = yes }
+			}
+			cwp_reg_open = yes
+		}
+		else = {
+			debug_log = "cwp_reg.90: no exporting state away from the capital, or no general"
+		}
+	}
+}

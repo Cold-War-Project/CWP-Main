@@ -1,0 +1,394 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). .1 decides whether there is a dispute at all
+# (from cwp_vote_begin); .2 (day 20), .3 (day 30, to the leader of our camp) and .4 (day 45) are scheduled by
+# cwp_vote_open and re-check that nothing is decided yet. .90 is the console test.
+
+namespace = cwp_vote
+
+# The election commission stops publishing the returns.
+cwp_vote.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_vote.1.t
+	desc = cwp_vote.1.d
+	flavor = cwp_vote.1.f
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	# A coup overtakes the decision; the yearly heal then closes the case.
+	cancellation_trigger = {
+		has_variable = cwp_vote_couped
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_vote_winner }
+			save_scope_as = cwp_vote_winner_scope
+		}
+	}
+
+	option = {
+		name = cwp_vote.1.a
+		cwp_record_ending = { JE = vote_count END = conceded }
+		if = {
+			limit = { cwp_vote_monarchy = yes }
+			custom_tooltip = cwp_vote_hand_over_monarchy_tt
+		}
+		else = {
+			custom_tooltip = cwp_vote_hand_over_tt
+		}
+		add_modifier = {
+			name = cwp_vote_conceded
+			years = 5
+		}
+		hidden_effect = {
+			cwp_vote_hand_over = yes
+			cwp_vote_cleanup = yes
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					NOT = { ig:ig_armed_forces ?= { is_in_government = yes } }
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_vote.1.b
+		default_option = yes
+		custom_tooltip = cwp_vote_dispute_tt
+		hidden_effect = { cwp_vote_open = yes }
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_coup_army_rules = yes
+						government_legitimacy < 40
+					}
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_vote.1.c
+		add_modifier = {
+			name = cwp_vote_annulled
+			months = 12
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		add_radicals = { value = small_radicals }
+		custom_tooltip = cwp_vote_dispute_tt
+		hidden_effect = { cwp_vote_open = yes }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# A crowd settles in the capital.
+cwp_vote.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_vote.2.t
+	desc = cwp_vote.2.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_vote_undecided = yes
+	}
+
+	cancellation_trigger = {
+		cwp_vote_undecided = no
+	}
+
+	immediate = {
+		set_variable = cwp_vote_in_streets
+		random_interest_group = {
+			limit = { has_variable = cwp_vote_pulpit }
+			save_scope_as = cwp_vote_pulpit_scope
+		}
+	}
+
+	option = {
+		name = cwp_vote.2.a
+		default_option = yes
+		add_radicals = { value = medium_radicals }
+		scope:cwp_vote_pulpit_scope ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_vote.2.b
+		add_modifier = {
+			name = cwp_vote_vigil
+			months = 24
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_vote.2.c
+		trigger = {
+			NOT = { has_variable = cwp_vote_second_vote }
+		}
+		call_election = { months = 6 }
+		add_modifier = {
+			name = cwp_vote_new_vote
+			months = 6
+		}
+		custom_tooltip = cwp_vote_end_rerun_tt
+		hidden_effect = {
+			cwp_vote_decide = { WAY = rerun }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# To the leader of the country's camp. Root = the patron, scope:cwp_vote_country = the country of the count.
+cwp_vote.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_vote.3.t
+	desc = cwp_vote.3.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_vote_country ?= { cwp_vote_undecided = yes }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_vote_country ?= { cwp_vote_undecided = yes }
+		}
+	}
+
+	immediate = {
+		scope:cwp_vote_country = {
+			random_interest_group = {
+				limit = { has_variable = cwp_vote_winner }
+				save_scope_as = cwp_vote_winner_scope
+			}
+		}
+	}
+
+	option = {
+		name = cwp_vote.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_vote_patron_price
+			months = 12
+		}
+		change_relations = {
+			country = scope:cwp_vote_country
+			value = 20
+		}
+		if = {
+			limit = { cwp_cw_is_west_leader = yes }
+			scope:cwp_vote_country = {
+				add_modifier = {
+					name = cwp_vote_patron_blamed
+					years = 5
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = {
+					cwp_cw_is_west_leader = yes
+					scope:cwp_vote_winner_scope ?= {
+						leader ?= { cwp_party_state_communist_leader = yes }
+					}
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_vote.3.b
+		change_relations = {
+			country = scope:cwp_vote_country
+			value = -30
+		}
+		custom_tooltip = cwp_vote.3.b_tt
+		hidden_effect = {
+			scope:cwp_vote_country = {
+				if = {
+					limit = { cwp_vote_undecided = yes }
+					set_variable = cwp_vote_friend_gone
+				}
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = {
+					scope:cwp_vote_country ?= { country_turmoil >= 0.15 }
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# Day 45: the order to the army.
+cwp_vote.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_vote.4.t
+	desc = cwp_vote.4.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_vote_undecided = yes
+	}
+
+	cancellation_trigger = {
+		cwp_vote_undecided = no
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_vote_winner }
+			save_scope_as = cwp_vote_winner_scope
+		}
+	}
+
+	option = {
+		name = cwp_vote.4.a
+		default_option = yes
+		custom_tooltip = cwp_vote.4.a_tt
+		custom_tooltip = cwp_vote.4.a_results_tt
+		hidden_effect = {
+			random_list = {
+				1 = {
+					modifier = {
+						add = { value = cwp_vote_troops_obey }
+						min = 0
+					}
+					cwp_vote_decide = { WAY = order }
+				}
+				1 = {
+					modifier = {
+						add = { value = cwp_vote_troops_refuse }
+						min = 0
+					}
+					cwp_vote_decide = { WAY = people }
+				}
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_vote.4.b
+		if = {
+			limit = { cwp_vote_monarchy = yes }
+			custom_tooltip = cwp_vote_topple_monarchy_tt
+		}
+		else = {
+			custom_tooltip = cwp_vote_topple_tt
+		}
+		custom_tooltip = cwp_vote.4.b_tt
+		hidden_effect = {
+			cwp_vote_decide = { WAY = people }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					cwp_vote_lost_supports >= 2
+				}
+				add = 25
+			}
+		}
+	}
+
+	option = {
+		name = cwp_vote.4.c
+		if = {
+			limit = { cwp_vote_undecided = yes }
+			hidden_effect = { set_variable = cwp_vote_to_shared }
+			scope:cwp_vote_winner_scope ?= { add_ruling_interest_group = yes }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_vote_army_passed_over
+				years = 3
+			}
+		}
+		custom_tooltip = cwp_vote.4.c_tt
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Console test: stops a count with every condition skipped (event cwp_vote.90 TAG). The strongest group in opposition
+# is the winner.
+cwp_vote.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		ordered_interest_group = {
+			limit = {
+				cwp_vote_winner_candidate = yes
+				is_in_government = no
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_vote_winner_scope
+		}
+		cwp_vote_begin = yes
+	}
+}

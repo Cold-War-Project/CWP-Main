@@ -1,0 +1,323 @@
+﻿namespace = cwp_bargain
+
+# Cold War Project: the communal bargain (je_cwp_bargain_compact, common/journal_entries/cwp_bargain.txt).
+# .1 the bargain (opening), .2 riots in the capital, .3 the quota at twenty years, .4 the language law, .90 test.
+# Root = the country. scope:cwp_bargain_min = the second community's culture, saved in every immediate.
+# Area page: docs/agents/areas/cwp_bargain.md.
+
+# The bargain. Fired by cwp_bargain_open.
+cwp_bargain.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_bargain.1.t
+	desc = cwp_bargain.1.d
+	flavor = cwp_bargain.1.f
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		var:cwp_bargain_culture ?= { save_scope_as = cwp_bargain_min }
+	}
+
+	# Citizenship for the one, primacy for the other.
+	option = {
+		name = cwp_bargain.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_bargain_exchange
+			years = 5
+		}
+		add_culture_acceptance_modifier = {
+			culture = scope:cwp_bargain_min
+			multiplier = 10
+			years = 10
+		}
+		cwp_bargain_primary_radicals = yes
+		custom_tooltip = cwp_bargain_exchange_tt
+		hidden_effect = {
+			set_variable = { name = cwp_bargain_accept months = 119 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Quotas in schools, offices and firms.
+	option = {
+		name = cwp_bargain.1.b
+		trigger = {
+			in_default = no
+		}
+		cwp_bargain_quota_start = yes
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { capital ?= { turmoil >= 0.15 } }
+				add = 30
+			}
+		}
+	}
+
+	# One nation, one language.
+	option = {
+		name = cwp_bargain.1.c
+		add_modifier = { name = cwp_bargain_exclusion }
+		custom_tooltip = cwp_bargain_exclusion_tt
+		add_culture_acceptance_modifier = {
+			culture = scope:cwp_bargain_min
+			multiplier = -10
+			years = 10
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_bargain_accept months = 119 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_ethnostate
+						has_law_or_variant = law_type:law_national_supremacy
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# Riots in the capital. Fired by cwp_bargain_pulse, at most once in ten years.
+cwp_bargain.2 = {
+	type = country_event
+	placement = scope:cwp_bargain_capital
+
+	title = cwp_bargain.2.t
+	desc = cwp_bargain.2.d
+
+	event_image = { video = "unspecific_vandalized_storefront" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_bargain_compact
+	}
+
+	immediate = {
+		var:cwp_bargain_culture ?= { save_scope_as = cwp_bargain_min }
+		capital = { save_scope_as = cwp_bargain_capital }
+		set_variable = { name = cwp_bargain_riot years = 10 }
+		set_variable = { name = cwp_bargain_riot_8 years = 8 }
+	}
+
+	# Suspend the assembly and rule by council.
+	option = {
+		name = cwp_bargain.2.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_bargain_council
+			months = 24
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	# A new compact: the quota, and seats for everyone in it.
+	option = {
+		name = cwp_bargain.2.b
+		trigger = {
+			in_default = no
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_stance_bargain_quota } }
+			cwp_bargain_quota_start = yes
+		}
+		else = { custom_tooltip = cwp_bargain_quota_stays_tt }
+		every_interest_group = {
+			limit = { is_in_government = yes }
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Blame the leaders of one community.
+	option = {
+		name = cwp_bargain.2.c
+		add_radicals = {
+			value = medium_radicals
+			culture = scope:cwp_bargain_min
+		}
+		add_modifier = {
+			name = cwp_bargain_flight
+			months = 60
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The quota at twenty years. Fired once by cwp_bargain_pulse.
+cwp_bargain.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_bargain.3.t
+	desc = cwp_bargain.3.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_bargain_compact
+		has_variable = cwp_stance_bargain_quota
+	}
+
+	# Extend it without a date.
+	option = {
+		name = cwp_bargain.3.a
+		default_option = yes
+		custom_tooltip = cwp_bargain_extend_tt
+		hidden_effect = {
+			if = {
+				limit = { has_journal_entry = je_cwp_bargain_compact }
+				set_variable = cwp_bargain_extended
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Let it lapse.
+	option = {
+		name = cwp_bargain.3.b
+		custom_tooltip = cwp_stance_end_tt
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		hidden_effect = { cwp_bargain_quota_end = yes }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 15
+			}
+		}
+	}
+}
+
+# The language law, three years on. Fired once by cwp_bargain_pulse while cwp_bargain_exclusion is in force.
+cwp_bargain.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_bargain.4.t
+	desc = cwp_bargain.4.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_bargain_compact
+		cwp_bargain_exclusion_in_force = yes
+	}
+
+	immediate = {
+		var:cwp_bargain_culture ?= { save_scope_as = cwp_bargain_min }
+	}
+
+	# Two languages in the schools.
+	option = {
+		name = cwp_bargain.4.a
+		default_option = yes
+		if = {
+			limit = { has_modifier = cwp_bargain_exclusion }
+			remove_modifier = cwp_bargain_exclusion
+		}
+		custom_tooltip = cwp_bargain_two_languages_tt
+		add_modifier = {
+			name = cwp_bargain_two_languages
+			months = 36
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Hold to the law.
+	option = {
+		name = cwp_bargain.4.b
+		custom_tooltip = cwp_bargain_hold_law_tt
+		add_radicals = {
+			value = medium_radicals
+			culture = scope:cwp_bargain_min
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_ethnostate
+						has_law_or_variant = law_type:law_national_supremacy
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# Test: opens the entry with the conditions and the cap skipped. Console: event cwp_bargain.90 TAG
+cwp_bargain.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_bargain_force_open = yes }
+}

@@ -1,0 +1,102 @@
+﻿# Cold War Project: Truth and Justice (cwp_tj_). Country scope unless noted. See docs/agents/areas/cwp_tj.md.
+
+# The regime this piece is about: the Armed Forces lead the government without a vote, or under personal rule.
+cwp_tj_military_regime = {
+	OR = {
+		cwp_latam_military_regime = yes
+		cwp_eur_military_regime = yes
+	}
+}
+
+# Civilians have taken over from a regime of three years or more: the entry can open. The caller has checked that
+# cwp_tj_regime_years is set.
+cwp_tj_can_open = {
+	NOT = { has_variable = cwp_tj_opened }
+	NOT = { has_variable = cwp_tj_cd }
+	cwp_latam_is_eligible_country = yes
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	OR = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		has_law_or_variant = law_type:law_census_voting
+	}
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	ig:ig_armed_forces ?= { is_in_government = no }
+	cwp_coup_army_rules = no
+	cwp_coup_executive_monarchy = no
+	cwp_cw_is_communist_state = no
+	cwp_mr_is_minority_rule = no
+	cwp_tmpl_in_civil_war = no
+	cwp_tmpl_ai_cap = { JE = je_cwp_tj_justice N = 4 }
+}
+
+# The government has chosen one of the four roads.
+cwp_tj_has_road = {
+	OR = {
+		has_variable = cwp_tj_road_trials
+		has_variable = cwp_tj_road_commission
+		has_variable = cwp_tj_road_amnesty
+		has_variable = cwp_tj_road_courts
+	}
+}
+
+# Courts that can try an officer without the consent of the army or the ruler.
+cwp_tj_has_courts = {
+	OR = {
+		has_law_or_variant = law_type:law_independent_judiciary
+		has_law_or_variant = law_type:law_judicial_interference
+	}
+}
+
+# Country scope, with scope:cwp_tj_me saved: a country of the same region that has tried or exposed its own officers
+# in the last ten years.
+cwp_tj_is_example_for_me = {
+	has_variable = cwp_tj_precedent
+	NOT = { this = scope:cwp_tj_me }
+	OR = {
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_latin_america }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_latin_america } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_south_east_asia }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_south_east_asia } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_africa }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_africa } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_middle_east }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_middle_east } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_east_asia }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_east_asia } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_india }
+			scope:cwp_tj_me = { capital ?= { is_in_geographic_region = geographic_region_india } }
+		}
+	}
+}
+
+cwp_tj_has_precedent = {
+	save_temporary_scope_as = cwp_tj_me
+	any_country = { cwp_tj_is_example_for_me = yes }
+}
+
+# cwp_tj.2, option a: the officers are angry enough, and one of them is strong enough, for a real plot.
+# scope:cwp_tj_rebel is saved by the event.
+cwp_tj_revolt_is_real = {
+	exists = scope:cwp_tj_rebel
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	ig:ig_armed_forces ?= { ig_approval <= -10 }
+}

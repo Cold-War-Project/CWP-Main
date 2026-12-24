@@ -1,0 +1,172 @@
+﻿# Cold War Project: the way out of military rule (cwp_apt_). Country scope. Design: docs/agents/areas/cwp_apt.md.
+
+# Monthly, for a country with a coup in its past (cwp_apt_monthly).
+cwp_apt_track = {
+	if = {
+		limit = { cwp_apt_regime = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_apt_origin } }
+			set_variable = cwp_apt_origin
+		}
+		# The Latin American text of the transition entry (cwp_eur_south_custom_loc.txt).
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_tr_flavor_latam }
+				cwp_latam_is_latin_american = yes
+			}
+			set_variable = cwp_tr_flavor_latam
+		}
+	}
+	# Part of the people can vote: ten years of it end the entry as stalled.
+	if = {
+		limit = {
+			cwp_apt_limited_vote = yes
+			NOT = { has_variable = cwp_apt_limited }
+		}
+		set_variable = cwp_apt_limited
+		set_variable = { name = cwp_apt_limited_clock months = 120 }
+	}
+	else_if = {
+		limit = {
+			cwp_apt_limited_vote = no
+			has_variable = cwp_apt_limited
+		}
+		remove_variable = cwp_apt_limited
+		if = {
+			limit = { has_variable = cwp_apt_limited_clock }
+			remove_variable = cwp_apt_limited_clock
+		}
+	}
+	# Months in a row in which the army leads the government and nobody votes.
+	if = {
+		limit = {
+			cwp_apt_regime = yes
+			cwp_latam_military_regime = yes
+		}
+		if = {
+			limit = { has_variable = cwp_apt_months }
+			change_variable = { name = cwp_apt_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_apt_months value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_apt_months }
+		remove_variable = cwp_apt_months
+	}
+	# Once the new rulers have settled in (cwp_coup.1 is answered, the strongman seated), they are the regime's founders.
+	if = {
+		limit = {
+			has_variable = cwp_apt_new_rulers
+			has_variable = cwp_apt_months
+			var:cwp_apt_months >= 4
+		}
+		cwp_eur_mark_founders = yes
+		remove_variable = cwp_apt_new_rulers
+	}
+	# The regime is over and the entry is closed: forget the case, and the founders with it, so that a later regime
+	# is not born with a dead founder.
+	if = {
+		limit = {
+			has_variable = cwp_apt_origin
+			cwp_apt_regime = no
+			NOT = { has_journal_entry = je_cwp_eur_transition }
+		}
+		remove_variable = cwp_apt_origin
+		if = {
+			limit = { has_variable = cwp_apt_seized }
+			remove_variable = cwp_apt_seized
+		}
+		if = {
+			limit = { has_variable = cwp_apt_new_rulers }
+			remove_variable = cwp_apt_new_rulers
+		}
+		if = {
+			limit = { has_variable = cwp_apt_texts }
+			remove_variable = cwp_apt_texts
+		}
+		if = {
+			limit = {
+				has_variable = cwp_eur_has_founder
+				cwp_eur_is_west_european = no
+				cwp_eur_tr_regime_law = no
+			}
+			remove_variable = cwp_eur_has_founder
+		}
+	}
+}
+
+# A coup has won (hook cwp_coup_on_succeeded), outside Western Europe. The fallen regime's founders do not count any more
+# (cwp_eur_south_monthly_mark marks the new rulers on the next pulse), the months start again, and a war lost before the
+# coup is the fallen government's. Elections held before the coup do not count toward a consolidation after it.
+cwp_apt_new_junta = {
+	set_variable = { name = cwp_apt_seized months = 60 }
+	if = {
+		limit = { has_variable = cwp_eur_tr_elections }
+		remove_variable = cwp_eur_tr_elections
+	}
+	if = {
+		limit = { has_variable = cwp_eur_tr_in_campaign }
+		remove_variable = cwp_eur_tr_in_campaign
+	}
+	set_variable = cwp_apt_new_rulers
+	if = {
+		limit = { has_variable = cwp_eur_has_founder }
+		remove_variable = cwp_eur_has_founder
+	}
+	if = {
+		limit = { has_variable = cwp_apt_months }
+		remove_variable = cwp_apt_months
+	}
+	if = {
+		limit = { has_variable = recently_lost_war }
+		set_variable = { name = cwp_apt_prior_defeat months = 60 }
+	}
+}
+
+# From the immediate of je_cwp_eur_transition. A regime born of a coup gets its own two events (cwp_apt.1, cwp_apt.2) in
+# place of cwp_eur_tr.1 and cwp_eur_tr.3, whose text is about Europe; those two count as already held. Each new
+# transition has its events again.
+cwp_apt_enter = {
+	# The closing text of an earlier transition (cwp_tr_consolidation_desc, cwp_tr_stalled_desc).
+	if = {
+		limit = { has_variable = cwp_apt_presidential }
+		remove_variable = cwp_apt_presidential
+	}
+	if = {
+		limit = { has_variable = cwp_apt_stalled_limited }
+		remove_variable = cwp_apt_stalled_limited
+	}
+	if = {
+		limit = { cwp_apt_regime = yes }
+		set_variable = cwp_apt_origin
+		set_variable = cwp_apt_texts
+		set_variable = cwp_eur_tr1_done
+		set_variable = cwp_eur_tr3_done
+		if = {
+			limit = { has_variable = cwp_apt_ban_done }
+			remove_variable = cwp_apt_ban_done
+		}
+		if = {
+			limit = { has_variable = cwp_apt_officers_done }
+			remove_variable = cwp_apt_officers_done
+		}
+	}
+}
+
+# With a democratic ending: the junta's own modifier (cwp_coup.1 b) ends with the junta, and the closing text keeps the
+# constitution of the day (cwp_apt_presidential) whatever law comes later.
+cwp_apt_end_junta = {
+	if = {
+		limit = { cwp_apt_settled = yes }
+		hidden_effect = { set_variable = cwp_apt_presidential }
+	}
+	if = {
+		limit = {
+			cwp_apt_case = yes
+			has_modifier = cwp_coup_military_junta
+		}
+		remove_modifier = cwp_coup_military_junta
+	}
+}

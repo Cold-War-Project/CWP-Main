@@ -1,0 +1,188 @@
+﻿# Cold War Project: a new capital (docs/agents/areas/cwp_cap.md).
+# Pattern: build it, then a button (je-design-patterns.md 5 and 3). Opened by cwp_cap_found_decision only. The twist is
+# the founder: the entry remembers the ruler who began the city, and a successor may stop it.
+
+je_cwp_cap_capital = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_cap_inaugurate_button
+	scripted_button = cwp_cap_abandon_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_cap_capital_status_moved
+				trigger = { has_variable = cwp_cap_inaugurated }
+			}
+			triggered_desc = {
+				desc = je_cwp_cap_capital_status_stopped
+				trigger = { has_variable = cwp_cap_stopped }
+			}
+			triggered_desc = {
+				desc = je_cwp_cap_capital_status_ready
+				trigger = { cwp_cap_ticks >= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_cap_capital_status_slowed
+				trigger = { has_variable = cwp_cap_slowed }
+			}
+			triggered_desc = {
+				desc = je_cwp_cap_capital_status_building
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_cap_monthly = yes
+		}
+	}
+
+	# The ruler who began the city opens it.
+	outcome = {
+		header = je_cwp_cap_capital_founder_header
+		effect_header = je_cwp_cap_capital_founder_effect_header
+		conclusion_desc = je_cwp_cap_capital_founder_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cap_offices_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_offices_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_link_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_link_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_builders_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_builders_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_inaugurated_tt
+				has_variable = cwp_cap_inaugurated
+			}
+			custom_tooltip = {
+				text = cwp_cap_founder_rules_tt
+				NOT = { has_variable = cwp_cap_successor }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cap_capital END = founder }
+			add_modifier = { name = cwp_cap_founder_glory years = 10 }
+			hidden_effect = { cwp_cap_cleanup = yes }
+		}
+	}
+
+	# A successor finishes the city and gets no prestige for it.
+	outcome = {
+		header = je_cwp_cap_capital_successor_header
+		effect_header = je_cwp_cap_capital_successor_effect_header
+		conclusion_desc = je_cwp_cap_capital_successor_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cap_offices_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_offices_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_link_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_link_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_builders_tt
+				OR = {
+					has_variable = cwp_cap_inaugurated
+					cwp_cap_builders_done = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_cap_inaugurated_tt
+				has_variable = cwp_cap_inaugurated
+			}
+			custom_tooltip = {
+				text = cwp_cap_successor_tt
+				has_variable = cwp_cap_successor
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cap_capital END = successor }
+			custom_tooltip = cwp_cap_no_glory_tt
+			hidden_effect = { cwp_cap_cleanup = yes }
+		}
+	}
+
+	# Stopped, or not finished in twelve years.
+	outcome = {
+		header = je_cwp_cap_capital_white_elephant_header
+		effect_header = je_cwp_cap_capital_white_elephant_effect_header
+		conclusion_desc = je_cwp_cap_capital_white_elephant_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cap_not_inaugurated_tt
+				NOT = { has_variable = cwp_cap_inaugurated }
+			}
+			custom_tooltip = {
+				text = cwp_cap_stopped_or_late_tt
+				OR = {
+					has_variable = cwp_cap_stopped
+					NOT = { has_variable = cwp_cap_clock }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cap_capital END = white_elephant }
+			add_modifier = { name = cwp_cap_unfinished years = 5 }
+			hidden_effect = { cwp_cap_cleanup = yes }
+		}
+	}
+
+	# The country is a subject, the site is lost, or the capital reached the site some other way.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NOT = { has_variable = cwp_cap_inaugurated }
+			OR = {
+				is_subject = yes
+				cwp_cap_site_held = no
+				var:cwp_cap_site ?= { is_capital = yes }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cap_capital END = void }
+			cwp_cap_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

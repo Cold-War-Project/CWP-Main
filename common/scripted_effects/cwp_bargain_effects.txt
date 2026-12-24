@@ -1,0 +1,364 @@
+﻿# Cold War Project: the communal bargain (je_cwp_bargain_compact). Country scope.
+# Variables: cwp_bargain_opened (kept for good: once per country), _culture, _floor (two thirds of the opening share),
+# _gdp (GDP at the last test), _growth (percent at the last test), _passes (tests passed in a row), _test (months since
+# the last test), _months, _quota_months, _equal_months, _thin_months, _full_months (all
+# three clauses, without a break), _voted (12 months after an election),
+# _riot (10 years), _riot_8 (8 years), _accept (acceptance modifier running), _asked_quota, _asked_language, _extended.
+
+# Yearly. Saves the largest second community and opens the entry.
+cwp_bargain_try_open = {
+	if = {
+		limit = {
+			cwp_bargain_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_bargain_compact N = 4 }
+		}
+		save_scope_as = cwp_bargain_me
+		ordered_scope_culture = {
+			limit = { cwp_bargain_is_second_community = yes }
+			order_by = "scope:cwp_bargain_me.culture_percent_country(this)"
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_bargain_min
+		}
+		cwp_bargain_open = yes
+	}
+}
+
+# Test event cwp_bargain.90: the largest community that is no primary culture, whatever its share or homeland.
+cwp_bargain_force_open = {
+	save_scope_as = cwp_bargain_me
+	ordered_scope_culture = {
+		limit = { NOT = { is_primary_culture_of = scope:cwp_bargain_me } }
+		order_by = "scope:cwp_bargain_me.culture_percent_country(this)"
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_bargain_min
+	}
+	cwp_bargain_open = yes
+}
+
+# The only place the entry is added. Needs scope:cwp_bargain_min. The flag is set first: an entry added this tick is
+# not yet visible to has_journal_entry.
+cwp_bargain_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_bargain_compact }
+			NOT = { has_variable = cwp_bargain_opened }
+			exists = scope:cwp_bargain_min
+		}
+		set_variable = cwp_bargain_opened
+		set_variable = { name = cwp_bargain_culture value = scope:cwp_bargain_min }
+		set_variable = { name = cwp_bargain_floor value = cwp_bargain_floor_now }
+		set_variable = { name = cwp_bargain_gdp value = gdp }
+		set_variable = { name = cwp_bargain_passes value = 0 }
+		set_variable = { name = cwp_bargain_test value = 0 }
+		set_variable = { name = cwp_bargain_months value = 0 }
+		set_variable = { name = cwp_bargain_quota_months value = 0 }
+		set_variable = { name = cwp_bargain_equal_months value = 0 }
+		set_variable = { name = cwp_bargain_thin_months value = 0 }
+		set_variable = { name = cwp_bargain_full_months value = 0 }
+		add_journal_entry = { type = je_cwp_bargain_compact }
+		debug_log = "cwp_bargain opened [THIS.GetCountry.GetNameNoFormatting] with [SCOPE.sCulture('cwp_bargain_min').GetNameNoFormatting]"
+		trigger_event = { id = cwp_bargain.1 popup = yes }
+	}
+}
+
+# ---- The quota policy: a standing stance (docs/agents/je-design-patterns.md). Money price: cwp_bargain_quota_cost.
+cwp_bargain_quota_start = {
+	custom_tooltip = cwp_cost_m_standing_tt
+	add_modifier = { name = cwp_bargain_quota }
+	ig:ig_industrialists ?= {
+		add_modifier = { name = cwp_bargain_quota_firms }
+	}
+	custom_tooltip = cwp_bargain_quota_je_tt
+	hidden_effect = {
+		set_variable = cwp_stance_bargain_quota
+		cwp_stance_renew_cost = { COST = cwp_bargain_quota_cost TIER = cwp_cost_m }
+		cwp_bargain_firms_update = yes
+	}
+}
+
+cwp_bargain_quota_end = {
+	if = {
+		limit = { has_variable = cwp_stance_bargain_quota }
+		if = {
+			limit = { has_modifier = cwp_bargain_quota }
+			remove_modifier = cwp_bargain_quota
+		}
+		cwp_stance_close = { X = bargain_quota COST = cwp_bargain_quota_cost }
+	}
+	cwp_bargain_firms_update = yes
+}
+
+# Keeps exactly one of the two penalties on the Industrialists while the quota runs, none when it does not.
+cwp_bargain_firms_update = {
+	if = {
+		limit = {
+			has_variable = cwp_stance_bargain_quota
+			has_modifier = cwp_bargain_zero_sum
+		}
+		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_modifier = cwp_bargain_quota_firms }
+				remove_modifier = cwp_bargain_quota_firms
+			}
+			if = {
+				limit = { NOT = { has_modifier = cwp_bargain_quota_firms_lean } }
+				add_modifier = { name = cwp_bargain_quota_firms_lean }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_stance_bargain_quota }
+		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_modifier = cwp_bargain_quota_firms_lean }
+				remove_modifier = cwp_bargain_quota_firms_lean
+			}
+			if = {
+				limit = { NOT = { has_modifier = cwp_bargain_quota_firms } }
+				add_modifier = { name = cwp_bargain_quota_firms }
+			}
+		}
+	}
+	else = {
+		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_modifier = cwp_bargain_quota_firms }
+				remove_modifier = cwp_bargain_quota_firms
+			}
+			if = {
+				limit = { has_modifier = cwp_bargain_quota_firms_lean }
+				remove_modifier = cwp_bargain_quota_firms_lean
+			}
+		}
+	}
+}
+
+# ---- Monthly, from the entry's pulse
+cwp_bargain_pulse = {
+	change_variable = { name = cwp_bargain_months add = 1 }
+	change_variable = { name = cwp_bargain_test add = 1 }
+	# The quota: its price at today's revenue; it ends in default.
+	if = {
+		limit = { has_variable = cwp_stance_bargain_quota }
+		if = {
+			limit = { in_default = yes }
+			cwp_bargain_quota_end = yes
+		}
+		else = {
+			change_variable = { name = cwp_bargain_quota_months add = 1 }
+			cwp_stance_renew_cost = { COST = cwp_bargain_quota_cost TIER = cwp_cost_m }
+		}
+	}
+	if = {
+		limit = { var:cwp_bargain_test >= 60 }
+		cwp_bargain_growth_test = yes
+	}
+	cwp_bargain_firms_update = yes
+	cwp_bargain_movements_update = yes
+	cwp_bargain_clauses_update = yes
+	# Months of equal citizenship: the multicultural law without a quota.
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_multicultural
+			NOT = { has_variable = cwp_stance_bargain_quota }
+		}
+		change_variable = { name = cwp_bargain_equal_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_bargain_equal_months value = 0 }
+	}
+	# At most one event a month.
+	if = {
+		limit = {
+			var:cwp_bargain_quota_months >= 240
+			has_variable = cwp_stance_bargain_quota
+			NOT = { has_variable = cwp_bargain_asked_quota }
+		}
+		set_variable = cwp_bargain_asked_quota
+		trigger_event = { id = cwp_bargain.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			var:cwp_bargain_months >= 36
+			cwp_bargain_exclusion_in_force = yes
+			NOT = { has_variable = cwp_bargain_asked_language }
+		}
+		set_variable = cwp_bargain_asked_language
+		trigger_event = { id = cwp_bargain.4 popup = yes }
+	}
+	else_if = {
+		limit = { cwp_bargain_riot_risk = yes }
+		random = {
+			chance = 5
+			trigger_event = { id = cwp_bargain.2 popup = yes }
+		}
+	}
+}
+
+# Every five years: did the economy grow by a fifth?
+cwp_bargain_growth_test = {
+	set_variable = { name = cwp_bargain_growth value = cwp_bargain_growth_now }
+	set_variable = { name = cwp_bargain_gdp value = gdp }
+	set_variable = { name = cwp_bargain_test value = 0 }
+	if = {
+		limit = { has_modifier = cwp_bargain_zero_sum }
+		remove_modifier = cwp_bargain_zero_sum
+	}
+	ig:ig_industrialists ?= {
+		if = {
+			limit = { has_modifier = cwp_bargain_cake }
+			remove_modifier = cwp_bargain_cake
+		}
+	}
+	if = {
+		limit = { var:cwp_bargain_growth >= 20 }
+		change_variable = { name = cwp_bargain_passes add = 1 }
+		ig:ig_industrialists ?= {
+			add_modifier = { name = cwp_bargain_cake months = 60 }
+		}
+		# One acceptance modifier at a time: a second one on the same culture is not known to stack.
+		if = {
+			limit = { NOT = { has_variable = cwp_bargain_accept } }
+			set_variable = { name = cwp_bargain_accept months = 59 }
+			var:cwp_bargain_culture ?= { save_scope_as = cwp_bargain_min }
+			add_culture_acceptance_modifier = {
+				culture = scope:cwp_bargain_min
+				multiplier = 5
+				months = 59
+			}
+		}
+		debug_log = "cwp_bargain growth test passed [THIS.GetCountry.GetNameNoFormatting]"
+	}
+	else = {
+		set_variable = { name = cwp_bargain_passes value = 0 }
+		add_modifier = { name = cwp_bargain_zero_sum months = 60 }
+		debug_log = "cwp_bargain growth test failed [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# The second community's movements are angrier in lean years.
+cwp_bargain_movements_update = {
+	if = {
+		limit = { has_modifier = cwp_bargain_zero_sum }
+		var:cwp_bargain_culture ?= { save_scope_as = cwp_bargain_min }
+		every_political_movement = {
+			limit = {
+				culture ?= scope:cwp_bargain_min
+				NOT = { has_modifier = cwp_bargain_movement }
+			}
+			add_modifier = { name = cwp_bargain_movement }
+		}
+	}
+	else = { cwp_bargain_movements_clear = yes }
+}
+
+cwp_bargain_movements_clear = {
+	every_political_movement = {
+		limit = { has_modifier = cwp_bargain_movement }
+		remove_modifier = cwp_bargain_movement
+	}
+}
+
+# The alliance bonus follows the three clauses; resentment follows two years with fewer than two.
+cwp_bargain_clauses_update = {
+	if = {
+		limit = { cwp_bargain_all_clauses = yes }
+		change_variable = { name = cwp_bargain_full_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_bargain_full_months value = 0 }
+	}
+	if = {
+		limit = {
+			cwp_bargain_all_clauses = yes
+			NOT = { has_modifier = cwp_bargain_alliance }
+		}
+		add_modifier = { name = cwp_bargain_alliance }
+	}
+	else_if = {
+		limit = {
+			cwp_bargain_all_clauses = no
+			has_modifier = cwp_bargain_alliance
+		}
+		remove_modifier = cwp_bargain_alliance
+	}
+	if = {
+		limit = { cwp_bargain_two_clauses = yes }
+		set_variable = { name = cwp_bargain_thin_months value = 0 }
+		if = {
+			limit = { has_modifier = cwp_bargain_resentment }
+			remove_modifier = cwp_bargain_resentment
+		}
+	}
+	else = {
+		change_variable = { name = cwp_bargain_thin_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_bargain_thin_months >= 24
+				NOT = { has_modifier = cwp_bargain_resentment }
+			}
+			add_modifier = { name = cwp_bargain_resentment }
+		}
+	}
+}
+
+# Radicals among the primary cultures (cwp_bargain.1 a). Root = the country.
+cwp_bargain_primary_radicals = {
+	every_primary_culture = {
+		save_scope_as = cwp_bargain_pr
+		root = {
+			add_radicals = {
+				value = small_radicals
+				culture = scope:cwp_bargain_pr
+			}
+		}
+	}
+}
+
+# Every ending. The timed effects the player chose (council, flight, acceptance) run out by themselves.
+cwp_bargain_cleanup = {
+	cwp_bargain_quota_end = yes
+	cwp_bargain_movements_clear = yes
+	if = {
+		limit = { has_modifier = cwp_bargain_alliance }
+		remove_modifier = cwp_bargain_alliance
+	}
+	if = {
+		limit = { has_modifier = cwp_bargain_resentment }
+		remove_modifier = cwp_bargain_resentment
+	}
+	if = {
+		limit = { has_modifier = cwp_bargain_exclusion }
+		remove_modifier = cwp_bargain_exclusion
+	}
+	if = {
+		limit = { has_modifier = cwp_bargain_zero_sum }
+		remove_modifier = cwp_bargain_zero_sum
+	}
+	ig:ig_industrialists ?= {
+		if = {
+			limit = { has_modifier = cwp_bargain_cake }
+			remove_modifier = cwp_bargain_cake
+		}
+	}
+	remove_variable = cwp_bargain_culture
+	remove_variable = cwp_bargain_floor
+	remove_variable = cwp_bargain_gdp
+	remove_variable = cwp_bargain_growth
+	remove_variable = cwp_bargain_passes
+	remove_variable = cwp_bargain_test
+	remove_variable = cwp_bargain_months
+	remove_variable = cwp_bargain_quota_months
+	remove_variable = cwp_bargain_equal_months
+	remove_variable = cwp_bargain_thin_months
+	remove_variable = cwp_bargain_full_months
+	remove_variable = cwp_bargain_voted
+	remove_variable = cwp_bargain_riot
+	remove_variable = cwp_bargain_riot_8
+	remove_variable = cwp_bargain_accept
+	remove_variable = cwp_bargain_asked_quota
+	remove_variable = cwp_bargain_asked_language
+	remove_variable = cwp_bargain_extended
+}

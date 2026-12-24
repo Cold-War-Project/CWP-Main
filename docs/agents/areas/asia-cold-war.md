@@ -24,7 +24,9 @@ On `feat/asia-generalize` all of it was **deleted** and replaced by nine world-w
 - `common/scripted_effects/cwp_asia_tmpl_effects.txt`: `cwp_asia_tmpl_flavor_effect` sets or removes `cwp_tmpl_<code>_flavor_asia` by tag. Text only: no mechanic reads these variables.
 - `common/on_actions/cwp_asia_on_actions.txt`: runs that effect at game start and monthly (monthly, so a new country such as Pakistan has its switch before the yearly template openers run).
 - `common/customizable_localization/cwp_asia_tmpl.txt`: per-country selectors `cwp_asia_<code>_<field>`, each ending in the generic fallback. Names of institutions and policies are gated so they only show when true (Article 352 from 26 January 1950; the Income Doubling Plan from 27 December 1960; Guided Democracy only when Indonesia is not a parliamentary republic; Two Chinas only while the ROC holds Formosa and no mainland ground; Kashmir and East Bengal only when the JE's target is that state; the Sino-Soviet text only against the Soviet Union).
-- `localization/english/cwp/asia/cwp_asia_tmpl_l_english.yml`.
+- `localization/english/cwp/asia/cwp_asia_tmpl_l_english.yml`, and `cwp_asia_tmpl_voices_l_english.yml` for Indonesia, Malaya, Singapore, the Philippines and Thailand ([cwp_own_voices.md](cwp_own_voices.md)).
+
+Entries of their own for Southeast Asia, open to any country that fits: [cwp_bargain.md](cwp_bargain.md) (two communities, Malaya), [cwp_city.md](cwp_city.md) (Singapore), [cwp_reg.md](cwp_reg.md) (Indonesia's outer regions), [cwp_vote.md](cwp_vote.md) (disputed elections, the Philippines).
 
 ## Reviews
 

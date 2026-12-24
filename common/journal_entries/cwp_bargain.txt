@@ -1,0 +1,287 @@
+﻿# Cold War Project: the communal bargain. Two communities share a new state and neither can govern alone: citizenship,
+# the countryside's share and the towns' share hold the alliance together, and every five years the growth of GDP
+# decides whether the quota is paid from a growing economy. Pattern 2 (competing checklists) with live ticks.
+# Nothing here reads or says how rich a people is. No tag, culture key or date.
+# Opened only by cwp_bargain_open (common/scripted_effects/cwp_bargain_effects.txt).
+# Area page: docs/agents/areas/cwp_bargain.md.
+
+je_cwp_bargain_compact = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_bargain_citizenship_tick
+	scripted_button = cwp_bargain_country_tick
+	scripted_button = cwp_bargain_towns_tick
+	scripted_button = cwp_bargain_quota_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_bargain_compact_status_council
+				trigger = { has_modifier = cwp_bargain_council }
+			}
+			triggered_desc = {
+				desc = je_cwp_bargain_compact_status_tested
+				trigger = { has_variable = cwp_bargain_growth }
+			}
+			desc = je_cwp_bargain_compact_status_first
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_bargain_pulse = yes }
+	}
+
+	# Secession, civil war, or a third of the community gone.
+	outcome = {
+		header = je_cwp_bargain_compact_broken_header
+		effect_header = je_cwp_bargain_compact_broken_effect_header
+		conclusion_desc = je_cwp_bargain_compact_broken_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_bargain_war_tt
+					cwp_tmpl_in_civil_war = yes
+				}
+				custom_tooltip = {
+					text = cwp_bargain_secession_tt
+					has_any_secessionists_broken_out = yes
+				}
+				custom_tooltip = {
+					text = cwp_bargain_share_tt
+					cwp_bargain_share_lost = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = broken }
+			add_modifier = {
+				name = cwp_bargain_lost
+				years = 10
+			}
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# One citizenship and no quota, for ten years.
+	outcome = {
+		header = je_cwp_bargain_compact_equal_citizens_header
+		effect_header = je_cwp_bargain_compact_equal_citizens_effect_header
+		conclusion_desc = je_cwp_bargain_compact_equal_citizens_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_bargain_multicultural_tt
+				has_law_or_variant = law_type:law_multicultural
+			}
+			custom_tooltip = {
+				text = cwp_bargain_quota_off_tt
+				NOT = { has_variable = cwp_stance_bargain_quota }
+			}
+			custom_tooltip = {
+				text = cwp_bargain_equal_tt
+				has_variable = cwp_bargain_equal_months
+				var:cwp_bargain_equal_months >= 120
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = equal_citizens }
+			add_modifier = {
+				name = cwp_bargain_kept
+				years = 10
+			}
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# The quota was paid from growth.
+	outcome = {
+		header = je_cwp_bargain_compact_growth_and_quota_header
+		effect_header = je_cwp_bargain_compact_growth_and_quota_effect_header
+		conclusion_desc = je_cwp_bargain_compact_growth_and_quota_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_bargain_quota_on_tt
+				has_variable = cwp_stance_bargain_quota
+			}
+			custom_tooltip = {
+				text = cwp_bargain_quota_15_tt
+				has_variable = cwp_bargain_quota_months
+				var:cwp_bargain_quota_months >= 180
+			}
+			custom_tooltip = {
+				text = cwp_bargain_passes_tt
+				has_variable = cwp_bargain_passes
+				var:cwp_bargain_passes >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = growth_and_quota }
+			add_modifier = {
+				name = cwp_bargain_kept
+				years = 10
+			}
+			custom_tooltip = cwp_bargain_quota_ends_tt
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# The alliance holds: fifteen years with all three clauses (the last five without a break), or twenty-five with two of them and no quota.
+	outcome = {
+		header = je_cwp_bargain_compact_bargain_holds_header
+		effect_header = je_cwp_bargain_compact_bargain_holds_effect_header
+		conclusion_desc = je_cwp_bargain_compact_bargain_holds_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_bargain_no_riot_tt
+				NOT = { has_variable = cwp_bargain_riot_8 }
+			}
+			OR = {
+				AND = {
+					custom_tooltip = {
+						text = cwp_bargain_15_tt
+						has_variable = cwp_bargain_months
+						var:cwp_bargain_months >= 180
+					}
+					custom_tooltip = {
+						text = cwp_bargain_clause_citizenship_tt
+						cwp_bargain_clause_citizenship = yes
+					}
+					custom_tooltip = {
+						text = cwp_bargain_clause_country_tt
+						cwp_bargain_clause_country = yes
+					}
+					custom_tooltip = {
+						text = cwp_bargain_clause_towns_tt
+						cwp_bargain_clause_towns = yes
+					}
+					custom_tooltip = {
+						text = cwp_bargain_full_tt
+						has_variable = cwp_bargain_full_months
+						var:cwp_bargain_full_months >= 60
+					}
+				}
+				AND = {
+					custom_tooltip = {
+						text = cwp_bargain_25_tt
+						has_variable = cwp_bargain_months
+						var:cwp_bargain_months >= 300
+					}
+					custom_tooltip = {
+						text = cwp_bargain_two_tt
+						cwp_bargain_two_clauses = yes
+					}
+					custom_tooltip = {
+						text = cwp_bargain_quota_off_tt
+						NOT = { has_variable = cwp_stance_bargain_quota }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = bargain_holds }
+			add_modifier = {
+				name = cwp_bargain_kept
+				years = 10
+			}
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# The quota has become permanent.
+	outcome = {
+		header = je_cwp_bargain_compact_quotas_stay_header
+		effect_header = je_cwp_bargain_compact_quotas_stay_effect_header
+		conclusion_desc = je_cwp_bargain_compact_quotas_stay_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_bargain_quota_on_tt
+				has_variable = cwp_stance_bargain_quota
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_bargain_extended_tt
+					has_variable = cwp_bargain_extended
+				}
+				custom_tooltip = {
+					text = cwp_bargain_25_tt
+					has_variable = cwp_bargain_months
+					var:cwp_bargain_months >= 300
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = quotas_stay }
+			add_modifier = {
+				name = cwp_bargain_quota_habit
+				years = 10
+			}
+			ig:ig_industrialists ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 10
+				}
+			}
+			custom_tooltip = cwp_bargain_quota_permanent_tt
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# One side has governed without the other for two years.
+	outcome = {
+		header = je_cwp_bargain_compact_majority_rule_header
+		effect_header = je_cwp_bargain_compact_majority_rule_effect_header
+		conclusion_desc = je_cwp_bargain_compact_majority_rule_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_bargain_20_tt
+				has_variable = cwp_bargain_months
+				var:cwp_bargain_months >= 240
+			}
+			custom_tooltip = {
+				text = cwp_bargain_not_two_tt
+				has_variable = cwp_bargain_thin_months
+				var:cwp_bargain_thin_months >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = majority_rule }
+			add_modifier = {
+				name = cwp_bargain_lost
+				years = 10
+			}
+			hidden_effect = { cwp_bargain_cleanup = yes }
+		}
+	}
+
+	# Independence is lost, a communist state replaces the parties, or the second community is a founding people now.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				var:cwp_bargain_culture ?= { is_primary_culture_of = root }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = bargain_compact END = void }
+			cwp_bargain_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

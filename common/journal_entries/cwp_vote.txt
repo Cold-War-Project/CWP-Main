@@ -1,0 +1,138 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). The government lost the vote and will not
+# say so. Pattern: three supports and a clock, no bar and no button: the player keeps the general, the pulpit (or the
+# press) and the friend abroad through ordinary politics until cwp_vote.4 on day 45. Added only by cwp_vote_open. The
+# events set the result; the first ending that is true wins. "conceded" is recorded in cwp_vote.1.
+
+je_cwp_vote_count = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_vote_count_status_streets
+				trigger = { has_variable = cwp_vote_in_streets }
+			}
+			desc = je_cwp_vote_count_status_count
+		}
+	}
+
+	outcome = {
+		header = je_cwp_vote_count_people_power_header
+		effect_header = je_cwp_vote_count_people_power_effect_header
+		conclusion_desc = je_cwp_vote_count_people_power_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_vote_to_people_tt
+				has_variable = cwp_vote_to_people
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = vote_count END = people_power }
+			if = {
+				limit = { cwp_vote_monarchy = yes }
+				custom_tooltip = cwp_vote_topple_monarchy_tt
+			}
+			else = {
+				custom_tooltip = cwp_vote_topple_tt
+			}
+			add_modifier = {
+				name = cwp_vote_people_power
+				years = 5
+			}
+			hidden_effect = { cwp_vote_topple = yes }
+			hidden_effect = { cwp_vote_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_vote_count_power_shared_header
+		effect_header = je_cwp_vote_count_power_shared_effect_header
+		conclusion_desc = je_cwp_vote_count_power_shared_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_vote_to_shared_tt
+				OR = {
+					has_variable = cwp_vote_to_shared
+					cwp_vote_winner_in_government = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = vote_count END = power_shared }
+			add_modifier = {
+				name = cwp_vote_shared_cabinet
+				years = 5
+			}
+			hidden_effect = { cwp_vote_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_vote_count_rerun_header
+		effect_header = je_cwp_vote_count_rerun_effect_header
+		conclusion_desc = je_cwp_vote_count_rerun_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_vote_to_rerun_tt
+				has_variable = cwp_vote_to_rerun
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = vote_count END = rerun }
+			custom_tooltip = cwp_vote_rerun_result_tt
+			hidden_effect = { cwp_vote_second_chance = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_vote_count_order_restored_header
+		effect_header = je_cwp_vote_count_order_restored_effect_header
+		conclusion_desc = je_cwp_vote_count_order_restored_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_vote_to_order_tt
+				has_variable = cwp_vote_to_order
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = vote_count END = order_restored }
+			add_radicals = { value = large_radicals }
+			add_modifier = {
+				name = cwp_vote_square_cleared
+				years = 5
+			}
+			hidden_effect = { cwp_vote_cleanup = yes }
+		}
+	}
+
+	# A coup, a civil war or the loss of our independence overtakes the count; or nothing has ended it in 180 days.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = {
+				is_subject = yes
+				has_variable = cwp_vote_couped
+				NOT = { has_variable = cwp_vote_clock }
+				cwp_tmpl_in_civil_war = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = vote_count END = void }
+			cwp_vote_cleanup = yes
+		}
+	}
+
+	progressbar = no
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,55 @@
+﻿# Cold War Project: The Democratic Road to Socialism (docs/agents/areas/cwp_road.md). Chained into code on_actions.
+# Root = country everywhere.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_road_yearly }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_road_vote_monthly }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_road_election_end }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_road_on_coup }
+}
+
+cwp_road_yearly = {
+	trigger = { is_subject = no }
+	effect = {
+		cwp_road_heal = yes
+		cwp_road_try_open = yes
+	}
+}
+
+# Clout may follow the vote at once or over the next months, so every reading runs through a six-month window.
+cwp_road_election_end = {
+	trigger = { is_subject = no }
+	effect = {
+		set_variable = { name = cwp_road_vote_window months = 6 }
+		if = {
+			limit = { has_variable = cwp_road_opened }
+			set_variable = cwp_road_voted
+			set_variable = { name = cwp_road_vote_year months = 12 }
+			set_variable = { name = cwp_road_out_months value = 0 } # only months after the vote count as voted out
+		}
+		cwp_road_try_open = yes
+	}
+}
+
+cwp_road_vote_monthly = {
+	trigger = { has_variable = cwp_road_vote_window }
+	effect = { cwp_road_try_open = yes }
+}
+
+cwp_road_on_coup = {
+	effect = {
+		if = {
+			limit = { has_journal_entry = je_cwp_road_socialism }
+			set_variable = cwp_road_couped
+		}
+	}
+}

@@ -1,0 +1,223 @@
+﻿# Cold War Project: The Outer Regions (je_cwp_reg_council, docs/agents/areas/cwp_reg.md).
+
+# ---- Building scope ----
+cwp_reg_is_export_building = {
+	OR = {
+		is_building_group = bg_plantations
+		is_building_group = bg_mining
+		is_building_group = bg_logging
+		is_building_group = bg_fossil_fuels
+	}
+}
+
+cwp_reg_is_office = {
+	OR = {
+		is_building_type = building_government_administration
+		is_building_type = building_university
+	}
+}
+
+cwp_reg_is_public_work = {
+	OR = {
+		is_building_type = building_port
+		is_building_type = building_railway
+		is_building_type = building_airport
+		is_building_type = building_government_administration
+		is_building_type = building_university
+	}
+}
+
+# ---- State scope ----
+
+# A culture has its homeland both here and in the capital state.
+cwp_reg_shares_capital_homeland = {
+	save_temporary_scope_as = cwp_reg_tmp_state
+	owner.capital ?= {
+		save_temporary_scope_as = cwp_reg_tmp_capital
+		any_scope_culture = {
+			has_homeland = scope:cwp_reg_tmp_capital
+			has_homeland = scope:cwp_reg_tmp_state
+		}
+	}
+}
+
+# An incorporated state away from the capital that lives from exports.
+cwp_reg_is_outer_state = {
+	is_incorporated = yes
+	is_capital = no
+	NOT = {
+		any_neighbouring_state = {
+			is_capital = yes
+			owner ?= prev.owner
+		}
+	}
+	cwp_reg_export_levels >= 3
+}
+
+# An outer state that lags behind the capital in at least two of three ways.
+cwp_reg_is_neglected = {
+	calc_true_if = {
+		amount >= 2
+		cwp_reg_sol_gap > 0
+		relative_infrastructure < 1
+		cwp_reg_office_gap > 0
+	}
+}
+
+# The state that can lead the councils.
+cwp_reg_can_lead = {
+	cwp_reg_is_outer_state = yes
+	cwp_reg_export_levels >= 5
+	cwp_reg_is_neglected = yes
+}
+
+# ---- Character scope ----
+cwp_reg_can_command = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_ruler_of_own_country = no
+	is_busy = no
+	has_role_of_type = general
+}
+
+# ---- Country scope ----
+
+# Another entry owns the question: a separatist movement, the national question or a civil war.
+cwp_reg_yields = {
+	OR = {
+		has_variable = cwp_tmpl_sr_opened
+		has_variable = cwp_frag_opened
+		has_journal_entry = je_cwp_tmpl_secessionist_region
+		has_journal_entry = je_cwp_frag_integration
+		has_journal_entry = je_cwp_frag_nations
+		has_any_secessionists_broken_out = yes
+		cwp_tmpl_in_civil_war = yes
+	}
+}
+
+# Conditions of the opening, cheapest first.
+cwp_reg_candidate = {
+	cwp_latam_is_eligible_country = yes
+	NOT = { has_variable = cwp_reg_opened }
+	NOT = { has_variable = cwp_reg_cd }
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	country_rank < rank_value:great_power
+	num_incorporated_states >= 4
+	government_legitimacy < 60
+	is_at_war = no
+	army_size >= 10
+	NOT = { cwp_cw_is_communist_state = yes }
+	# Long-established electoral democracies settle such quarrels in parliament.
+	NOT = { cwp_coup_established_democracy = yes }
+	NOT = { is_involved_in_journal_entry = je_cwp_indonesian_revolution }
+	cwp_reg_yields = no
+	any_scope_general = { cwp_reg_can_command = yes }
+	any_scope_state = { cwp_reg_can_lead = yes }
+	cwp_reg_outer_share >= 15
+	cwp_tmpl_ai_cap = { JE = je_cwp_reg_council N = 3 }
+}
+
+# The commander still leads the councils.
+cwp_reg_commander_in_post = {
+	var:cwp_reg_commander ?= {
+		cwp_reg_is_our_commander = yes
+	}
+}
+
+# Character scope, root = our country.
+cwp_reg_is_our_commander = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_ruler_of_own_country = no
+	has_role_of_type = general
+	owner ?= root
+}
+
+# The regions have a voice in the capital: their interest group governs with us, or civil servants are elected. Each
+# branch is complete, because a trigger_if must not stand directly inside an OR: wrap this trigger in an AND there.
+cwp_reg_has_voice = {
+	trigger_if = {
+		limit = {
+			ig:ig_landowners ?= { has_variable = cwp_reg_backer }
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_reg_voice_landowners_tt
+				ig:ig_landowners ?= { is_in_government = yes }
+			}
+			custom_tooltip = {
+				text = cwp_reg_voice_elected_tt
+				has_law_or_variant = law_type:law_elected_bureaucrats
+			}
+		}
+	}
+	trigger_else_if = {
+		limit = {
+			ig:ig_industrialists ?= { has_variable = cwp_reg_backer }
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_reg_voice_industrialists_tt
+				ig:ig_industrialists ?= { is_in_government = yes }
+			}
+			custom_tooltip = {
+				text = cwp_reg_voice_elected_tt
+				has_law_or_variant = law_type:law_elected_bureaucrats
+			}
+		}
+	}
+	trigger_else = {
+		OR = {
+			custom_tooltip = {
+				text = cwp_reg_voice_petty_bourgeoisie_tt
+				ig:ig_petty_bourgeoisie ?= { is_in_government = yes }
+			}
+			custom_tooltip = {
+				text = cwp_reg_voice_elected_tt
+				has_law_or_variant = law_type:law_elected_bureaucrats
+			}
+		}
+	}
+}
+
+# The councils are ready to demand a new cabinet.
+cwp_reg_ultimatum_due = {
+	government_legitimacy < 50
+	cwp_reg_commander_in_post = yes
+	NOR = {
+		has_variable = cwp_reg_obeyed
+		has_variable = cwp_reg_order_sent
+		has_variable = cwp_reg_exp
+		has_variable = cwp_reg_rival
+		has_variable = cwp_reg_cabinet
+		has_variable = cwp_reg_ult_cd
+		has_variable = cwp_stance_reg_share
+	}
+	OR = {
+		has_variable = cwp_reg_dismissed
+		AND = {
+			has_variable = cwp_reg_months
+			var:cwp_reg_months >= 12
+		}
+	}
+}
+
+# The commander can lead a coup plot in the coup system.
+cwp_reg_can_march = {
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	is_at_war = no
+	ig:ig_armed_forces ?= { ig_approval < 0 }
+	cwp_reg_commander_in_post = yes
+}
+
+# Scope: a Cold War camp leader; root = the country with the councils.
+cwp_reg_would_arm = {
+	is_country_alive = yes
+	NOT = { this = root }
+	relations:root <= relations_threshold:poor
+	NOT = { has_war_with = root }
+}

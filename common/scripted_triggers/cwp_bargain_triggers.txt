@@ -1,0 +1,143 @@
+﻿# Cold War Project: the communal bargain (je_cwp_bargain_compact). Country scope unless noted.
+# No tag, culture key or date: the rule reads shares, homelands and laws. Nothing here reads the wealth of a people.
+# Area page: docs/agents/areas/cwp_bargain.md.
+
+# Culture scope; needs scope:cwp_bargain_me (the country). A second community: 10 to 40% of the people, no primary
+# culture, no homeland in any of our states (a rooted minority belongs to the partition and secession entries), and not
+# the people of the former ruling power.
+cwp_bargain_is_second_community = {
+	NOT = { is_primary_culture_of = scope:cwp_bargain_me }
+	save_temporary_scope_as = cwp_bargain_tc
+	scope:cwp_bargain_me = {
+		culture_percent_country = {
+			target = scope:cwp_bargain_tc
+			value >= 0.10
+		}
+		# More than that is the majority, not the second community (Singapore's Hokkien speakers).
+		NOT = {
+			culture_percent_country = {
+				target = scope:cwp_bargain_tc
+				value >= 0.40
+			}
+		}
+		NOT = {
+			any_scope_state = {
+				state_region = { is_homeland = scope:cwp_bargain_tc }
+			}
+		}
+		NOT = { var:cwp_former_sovereign ?= { country_has_primary_culture = scope:cwp_bargain_tc } }
+		NOT = { var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = scope:cwp_bargain_tc } }
+	}
+}
+
+# Opening rule, checked yearly. Cheapest tests first.
+cwp_bargain_candidate = {
+	NOT = { has_variable = cwp_bargain_opened }
+	# A city-state has no countryside to bargain with.
+	NOT = { has_variable = cwp_city_opened }
+	OR = {
+		has_variable = cwp_former_colony
+		has_variable = cwp_coup_new_state
+	}
+	cwp_latam_is_eligible_country = yes
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	NOT = { cwp_cw_is_communist_state = yes }
+	cwp_mr_is_minority_rule = no
+	has_any_secessionists_broken_out = no
+	cwp_tmpl_in_civil_war = no
+	NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+	NOT = { has_journal_entry = je_cwp_mena_confessional }
+	NOT = { has_journal_entry = je_cwp_partition }
+	primary_cultures_percent_country = {
+		target_country = this
+		value >= 0.35
+	}
+	primary_cultures_percent_country = {
+		target_country = this
+		value <= 0.75
+	}
+	save_temporary_scope_as = cwp_bargain_me
+	any_scope_culture = { cwp_bargain_is_second_community = yes }
+}
+
+# ---- The three clauses
+
+# Citizenship: the citizenship law admits people of other cultures.
+cwp_bargain_clause_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_cultural_exclusion
+		has_law_or_variant = law_type:law_multicultural
+	}
+}
+
+# The countryside's share: its interest group governs, or the quota policy is in force.
+cwp_bargain_clause_country = {
+	OR = {
+		ig:ig_rural_folk ?= { is_in_government = yes }
+		has_variable = cwp_stance_bargain_quota
+	}
+}
+
+# The towns' share: shopkeepers or business governs.
+cwp_bargain_clause_towns = {
+	OR = {
+		ig:ig_petty_bourgeoisie ?= { is_in_government = yes }
+		ig:ig_industrialists ?= { is_in_government = yes }
+	}
+}
+
+cwp_bargain_all_clauses = {
+	cwp_bargain_clause_citizenship = yes
+	cwp_bargain_clause_country = yes
+	cwp_bargain_clause_towns = yes
+}
+
+cwp_bargain_two_clauses = {
+	OR = {
+		AND = {
+			cwp_bargain_clause_citizenship = yes
+			cwp_bargain_clause_country = yes
+		}
+		AND = {
+			cwp_bargain_clause_citizenship = yes
+			cwp_bargain_clause_towns = yes
+		}
+		AND = {
+			cwp_bargain_clause_country = yes
+			cwp_bargain_clause_towns = yes
+		}
+	}
+}
+
+# The minority's share of the people is a third or more below its share when the bargain was struck.
+cwp_bargain_share_lost = {
+	has_variable = cwp_bargain_culture
+	has_variable = cwp_bargain_floor
+	NOT = {
+		culture_percent_country = {
+			target = var:cwp_bargain_culture
+			value >= var:cwp_bargain_floor
+		}
+	}
+}
+
+# Riots can break out: tension in the capital, an election fought over a broken bargain, or lean years.
+cwp_bargain_riot_risk = {
+	NOT = { has_variable = cwp_bargain_riot }
+	OR = {
+		capital ?= { turmoil >= 0.15 }
+		AND = {
+			has_variable = cwp_bargain_voted
+			cwp_bargain_two_clauses = no
+		}
+		has_modifier = cwp_bargain_zero_sum
+	}
+}
+
+# The exclusive language policy (cwp_bargain.1 c) is in force.
+cwp_bargain_exclusion_in_force = {
+	has_modifier = cwp_bargain_exclusion
+}

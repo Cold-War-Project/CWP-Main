@@ -1,0 +1,198 @@
+﻿# Cold War Project: The Outer Regions (je_cwp_reg_council, docs/agents/areas/cwp_reg.md). One standing policy, one
+# order and one expedition.
+
+# A fixed share of the export revenue for the regions. Standing policy; the councils stop selling on their own account.
+cwp_reg_share_button = {
+	name = "cwp_reg_share_button"
+	desc = "cwp_reg_share_button_desc"
+
+	visible = { always = yes }
+
+	selected = { has_variable = cwp_stance_reg_share }
+
+	possible = {
+		OR = {
+			custom_tooltip = {
+				text = cwp_reg_share_in_force_tt
+				has_variable = cwp_stance_reg_share
+			}
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_reg_no_exp_tt
+					NOT = { has_variable = cwp_reg_exp }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_reg_share_lockout }
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_reg_share }
+			custom_tooltip = cwp_stance_end_tt
+			custom_tooltip = cwp_reg_share_end_tt
+			hidden_effect = {
+				cwp_reg_share_stance_end = yes
+				set_variable = { name = cwp_reg_share_months value = 0 }
+				cwp_reg_sync_states = yes
+			}
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_reg_share_benefit_tt
+			custom_tooltip = cwp_reg_share_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_reg_share
+				set_variable = { name = cwp_reg_share_months value = 0 }
+				cwp_stance_renew_cost = { COST = cwp_reg_share_cost TIER = cwp_cost_m }
+				cwp_reg_sync_states = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_reg_refused
+					government_legitimacy < 35
+				}
+			}
+			add = 4
+		}
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = {
+				has_variable = cwp_reg_obeyed
+				NOT = { has_variable = cwp_stance_reg_share }
+			}
+			value = 0
+		}
+		if = {
+			limit = { has_variable = cwp_stance_reg_share }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
+	}
+}
+
+# The transfer order: once per commander. The roll is in the hidden event cwp_reg.10, two weeks later.
+cwp_reg_transfer_button = {
+	name = "cwp_reg_transfer_button"
+	desc = "cwp_reg_transfer_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_reg_three_months_tt
+			has_variable = cwp_reg_months
+			var:cwp_reg_months >= 3
+		}
+		custom_tooltip = {
+			text = cwp_reg_in_post_tt
+			cwp_reg_commander_in_post = yes
+		}
+		custom_tooltip = {
+			text = cwp_reg_not_ordered_tt
+			NOT = { has_variable = cwp_reg_ordered }
+		}
+		custom_tooltip = {
+			text = cwp_reg_no_exp_tt
+			NOT = { has_variable = cwp_reg_exp }
+		}
+	}
+
+	effect = {
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_reg_transfer_chance_tt
+		custom_tooltip = cwp_reg_transfer_je_tt
+		hidden_effect = {
+			set_variable = cwp_reg_ordered
+			set_variable = { name = cwp_reg_order_sent days = 45 }
+			trigger_event = { id = cwp_reg.10 days = 14 }
+		}
+	}
+
+	ai_chance = {
+		value = 8
+		if = {
+			limit = { cwp_reg_obey_chance >= 50 }
+			add = 7
+		}
+		if = {
+			limit = { has_variable = cwp_stance_reg_share }
+			value = 0
+		}
+	}
+}
+
+# The marines: once per entry, after the commander has refused an order or the councils have named a rival cabinet.
+cwp_reg_expedition_button = {
+	name = "cwp_reg_expedition_button"
+	desc = "cwp_reg_expedition_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		OR = {
+			custom_tooltip = {
+				text = cwp_reg_refused_tt
+				has_variable = cwp_reg_refused
+			}
+			custom_tooltip = {
+				text = cwp_reg_rival_tt
+				has_variable = cwp_reg_rival
+			}
+		}
+		custom_tooltip = {
+			text = cwp_reg_exp_unused_tt
+			NOT = { has_variable = cwp_reg_exp_used }
+		}
+		army_size >= 10
+		is_at_war = no
+		in_default = no
+		government_legitimacy >= 25
+	}
+
+	effect = {
+		custom_tooltip = cwp_reg_exp_cost_tt
+		custom_tooltip = cwp_reg_exp_damage_tt
+		custom_tooltip = cwp_reg_exp_length_tt
+		custom_tooltip = cwp_reg_exp_recall_tt
+		hidden_effect = {
+			cwp_reg_exp_start = yes
+			every_scope_state = {
+				limit = { has_variable = cwp_reg_council }
+				add_devastation = 10
+				add_radicals_in_state = { value = 0.10 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_reg_rival }
+			add = 10
+		}
+		if = {
+			limit = { has_variable = cwp_stance_reg_share }
+			value = 0
+		}
+	}
+}

@@ -1,0 +1,503 @@
+﻿namespace = cwp_tj
+
+# Cold War Project: Truth and Justice (cwp_tj_). .1 the decision, .2 the officers revolt against the trials, .3 the
+# commission's report, .4 the petition against the amnesty, .6 the referendum's result, .5 the case reopened years after
+# the entry, .90 a hidden test event for the console. See docs/agents/areas/cwp_tj.md.
+
+# The generals are out of office and still in command. Fired by cwp_tj_open.
+cwp_tj.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.1.t
+	desc = cwp_tj.1.d
+	flavor = cwp_tj.1.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		cwp_tj_save_example = yes
+	}
+
+	# Try the commanders. Needs courts that can do it.
+	option = {
+		name = cwp_tj.1.a
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tj_has_courts_tt
+				cwp_tj_has_courts = yes
+			}
+		}
+		show_as_unavailable = { always = yes }
+		custom_tooltip = cwp_tj_trials_road_tt
+		if = {
+			limit = { exists = scope:cwp_tj_example }
+			custom_tooltip = cwp_tj_trials_precedent_tt
+		}
+		else = {
+			custom_tooltip = cwp_tj_trials_anger_tt
+		}
+		add_modifier = {
+			name = cwp_tj_commanders_tried
+			years = 5
+		}
+		hidden_effect = { cwp_tj_start_trials = yes }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_variable = recently_lost_war }
+				add = 20
+			}
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_clout < 0.05 } }
+				add = 15
+			}
+			modifier = {
+				trigger = { exists = scope:cwp_tj_example }
+				add = 10
+			}
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_powerful = yes } }
+				add = -5
+			}
+		}
+	}
+
+	# A commission of inquiry.
+	option = {
+		name = cwp_tj.1.b
+		default_option = yes
+		custom_tooltip = cwp_tj_commission_road_tt
+		add_modifier = {
+			name = cwp_tj_hearings
+			months = 24
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		hidden_effect = { cwp_tj_set_road = { ROAD = commission } }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { exists = scope:cwp_tj_example }
+				add = 10
+			}
+		}
+	}
+
+	# An amnesty.
+	option = {
+		name = cwp_tj.1.c
+		custom_tooltip = cwp_tj_amnesty_road_tt
+		add_modifier = {
+			name = cwp_tj_amnesty_law
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		cwp_tj_radicalize = { IG = ig_intelligentsia SIZE = small_radicals }
+		hidden_effect = { cwp_tj_set_road = { ROAD = amnesty } }
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_powerful = yes } }
+				add = 10
+			}
+		}
+	}
+
+	# Leave it to the military courts: no price today, neglect later.
+	option = {
+		name = cwp_tj.1.e
+		custom_tooltip = cwp_tj_courts_road_tt
+		hidden_effect = { cwp_tj_set_road = { ROAD = courts } }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Officers refuse the summons and occupy a barracks. Fired by cwp_tj_monthly, once, between months 18 and 40.
+cwp_tj.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tj.2.d_leader
+				trigger = { exists = scope:cwp_tj_rebel }
+			}
+			desc = cwp_tj.2.d
+		}
+	}
+	flavor = cwp_tj.2.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tj_road_trials
+	}
+
+	immediate = {
+		set_variable = cwp_tj_revolted
+		ordered_scope_character = {
+			limit = { cwp_coup_is_plotter_candidate = yes }
+			order_by = commander_coup_strength
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_tj_rebel
+		}
+	}
+
+	# Stand firm. An army this angry, with an officer strong enough to lead it, plots for real (the worldwide coup
+	# system decides); otherwise the revolt collapses.
+	option = {
+		name = cwp_tj.2.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_tj_stood_firm
+			years = 5
+		}
+		if = {
+			limit = { cwp_tj_revolt_is_real = yes }
+			custom_tooltip = cwp_tj_revolt_plot_tt
+			hidden_effect = {
+				create_coup_from_character = { CHARACTER = scope:cwp_tj_rebel }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_tj_revolt_collapses_tt
+			ig:ig_armed_forces ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 2
+				}
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	# Due obedience: only those who gave the orders stay in the dock.
+	option = {
+		name = cwp_tj.2.b
+		custom_tooltip = cwp_tj_halt_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_tj_opened }
+				set_variable = cwp_tj_halted
+				set_variable = { name = cwp_tj_months value = 0 }
+				cwp_tj_drop_trial_anger = yes
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+}
+
+# The commission's report. Fired by cwp_tj_monthly, once, in month 18 of the commission.
+cwp_tj.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.3.t
+	desc = cwp_tj.3.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tj_road_commission
+	}
+
+	immediate = {
+		set_variable = cwp_tj_reported
+	}
+
+	option = {
+		name = cwp_tj.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_tj_names_printed
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_tj_officers_named
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_tj_named_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_tj_opened }
+				set_variable = cwp_tj_published
+				set_variable = cwp_tj_named
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tj.3.b
+		add_modifier = {
+			name = cwp_tj_names_withheld
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_tj_unnamed_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_tj_opened }
+				set_variable = cwp_tj_published
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The petition for a referendum on the amnesty. Fired by cwp_tj_monthly, once, after four years of amnesty.
+cwp_tj.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.4.t
+	desc = cwp_tj.4.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tj_road_amnesty
+	}
+
+	immediate = {
+		set_variable = cwp_tj_petitioned
+	}
+
+	option = {
+		name = cwp_tj.4.a
+		default_option = yes
+		custom_tooltip = cwp_tj_referendum_tt
+		custom_tooltip = cwp_tj_referendum_chance_tt
+		hidden_effect = {
+			trigger_event = { id = cwp_tj.6 days = 60 popup = yes }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tj.4.b
+		add_modifier = {
+			name = cwp_tj_petition_refused
+			years = 5
+		}
+		cwp_tj_radicalize = { IG = ig_trade_unions SIZE = medium_radicals }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The referendum's result. Drawn here, by the clout of the groups on each side on the day of the vote.
+cwp_tj.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tj.6.d_upheld
+				trigger = { has_variable = cwp_tj_upheld }
+			}
+			desc = cwp_tj.6.d_repealed
+		}
+	}
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tj_road_amnesty
+	}
+
+	immediate = {
+		cwp_tj_save_example = yes
+		random_list = {
+			1 = {
+				modifier = {
+					add = { value = cwp_tj_uphold_weight }
+				}
+				set_variable = cwp_tj_upheld
+			}
+			1 = {
+				modifier = {
+					add = { value = cwp_tj_repeal_weight }
+				}
+				debug_log = "cwp_tj amnesty repealed by referendum [THIS.GetCountry.GetNameNoFormatting]"
+			}
+		}
+	}
+
+	option = {
+		name = cwp_tj.6.a
+		default_option = yes
+		trigger = { has_variable = cwp_tj_upheld }
+		custom_tooltip = cwp_tj_upheld_tt
+		cwp_tj_drop_amnesty_penalty = yes
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_tj.6.b
+		default_option = yes
+		trigger = { NOT = { has_variable = cwp_tj_upheld } }
+		custom_tooltip = cwp_tj_trials_road_tt
+		if = {
+			limit = { exists = scope:cwp_tj_example }
+			custom_tooltip = cwp_tj_trials_precedent_tt
+		}
+		else = {
+			custom_tooltip = cwp_tj_trials_anger_tt
+		}
+		cwp_tj_drop_amnesty_penalty = yes
+		add_modifier = {
+			name = cwp_tj_commanders_tried
+			years = 5
+		}
+		hidden_effect = { cwp_tj_start_trials = yes }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Fifteen years or more after an amnesty or an unfinished trial. Fired by cwp_tj_try_reopen, once per open question.
+cwp_tj.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tj.5.t
+	desc = cwp_tj.5.d
+	flavor = cwp_tj.5.f
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		remove_variable = cwp_tj_unpaid
+	}
+
+	option = {
+		name = cwp_tj.5.a
+		default_option = yes
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 10
+			}
+		}
+		add_modifier = {
+			name = cwp_tj_case_reopened
+			years = 10
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_tj.5.b
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Console test: "event cwp_tj.90 URU" opens the entry for that country with five years of military rule behind it,
+# whatever its laws, and skips the AI cap and the cooldown.
+cwp_tj.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_tj_regime_years value = 5 }
+		cwp_tj_open = yes
+	}
+}

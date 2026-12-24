@@ -1,0 +1,92 @@
+﻿# Cold War Project: hooks of The Revolution in Power (je_cwp_rvp_revolution, docs/agents/areas/cwp_rvp.md).
+# Chained into the code on_actions, so no shared on_action file changes. How the entry learns that a rising won:
+# every revolutionary country carries cwp_rvp_rising (set when the revolt starts, and monthly as a net); the winner of a
+# civil war that still carries it is the rebel side. A government that crushed a revolt never does.
+
+on_revolution_start = {
+	on_actions = { cwp_rvp_revolution_start }
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_rvp_mark_risings }
+}
+
+on_civil_war_won = {
+	on_actions = { cwp_rvp_civil_war_won }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_rvp_monthly_country }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_rvp_election_end }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_rvp_on_coup }
+}
+
+# Root = the country that faces the revolt, scope:target = the uprising country.
+cwp_rvp_revolution_start = {
+	effect = {
+		cwp_rvp_note_rising = yes
+	}
+}
+
+# No root.
+cwp_rvp_mark_risings = {
+	effect = {
+		every_country = {
+			limit = {
+				is_revolutionary = yes
+				NOT = { has_variable = cwp_rvp_rising }
+			}
+			set_variable = cwp_rvp_rising
+		}
+	}
+}
+
+# Root = the winner.
+cwp_rvp_civil_war_won = {
+	effect = {
+		cwp_rvp_note_victory = yes
+	}
+}
+
+# Root = country. The patron watch runs beside the entry and for 15 years after a consolidated revolution.
+cwp_rvp_monthly_country = {
+	trigger = {
+		OR = {
+			has_variable = cwp_rvp_patron_watch
+			has_variable = cwp_rvp_patron_months
+			has_variable = cwp_rvp_had_patron
+		}
+	}
+	effect = {
+		cwp_rvp_patron_pulse = yes
+	}
+}
+
+# Root = country whose election campaign has just ended.
+cwp_rvp_election_end = {
+	trigger = { has_journal_entry = je_cwp_rvp_revolution }
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_rvp_voted }
+				cwp_rvp_free_franchise = yes
+			}
+			set_variable = cwp_rvp_voted
+			set_variable = { name = cwp_rvp_vote_settling months = 6 }
+		}
+	}
+}
+
+# Root = the couped country.
+cwp_rvp_on_coup = {
+	trigger = { has_journal_entry = je_cwp_rvp_revolution }
+	effect = {
+		set_variable = cwp_rvp_couped
+	}
+}

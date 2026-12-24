@@ -1,0 +1,248 @@
+﻿# Cold War Project: The Democratic Road to Socialism (docs/agents/areas/cwp_road.md). A socialist government elected
+# without a majority. Pattern: competing checklists, no bar and no button: the law panel, the cabinet and the next
+# election are the player's tools. Opened by cwp_road_open only. The first ending that is true wins, in this order.
+
+je_cwp_road_socialism = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	on_monthly_pulse = {
+		effect = { cwp_road_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_road_socialism_status_out
+				trigger = { cwp_road_left_holds = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_road_socialism_status_strike
+				trigger = { has_modifier = cwp_road_strike }
+			}
+			triggered_desc = {
+				desc = je_cwp_road_socialism_status_boom
+				trigger = { has_modifier = cwp_road_boom }
+			}
+			triggered_desc = {
+				desc = je_cwp_road_socialism_status_queues
+				trigger = { has_modifier = cwp_road_queues }
+			}
+			triggered_desc = {
+				desc = je_cwp_road_socialism_status_idle
+				trigger = {
+					NOT = { has_variable = cwp_road_pace }
+					cwp_road_planks < 4
+				}
+			}
+			desc = je_cwp_road_socialism_status_planks
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_overthrown_header
+		effect_header = je_cwp_road_socialism_overthrown_effect_header
+		conclusion_desc = je_cwp_road_socialism_overthrown_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_road_couped_tt
+					has_variable = cwp_road_couped
+				}
+				AND = {
+					custom_tooltip = {
+						text = cwp_road_no_vote_tt
+						cwp_road_no_free_vote = yes
+					}
+					custom_tooltip = {
+						text = cwp_road_left_expelled_tt
+						cwp_road_left_in_government = no
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = overthrown }
+			custom_tooltip = cwp_road_overthrown_result_tt
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_rupture_header
+		effect_header = je_cwp_road_socialism_rupture_effect_header
+		conclusion_desc = je_cwp_road_socialism_rupture_desc
+		color = "red_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_road_communist_state_tt
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = rupture }
+			custom_tooltip = cwp_road_rupture_result_tt
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_voted_out_header
+		effect_header = je_cwp_road_socialism_voted_out_effect_header
+		conclusion_desc = je_cwp_road_socialism_voted_out_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_road_turned_out_tt
+				has_variable = cwp_road_turned_out
+			}
+			custom_tooltip = {
+				text = cwp_road_out_three_tt
+				has_variable = cwp_road_out_months
+				var:cwp_road_out_months >= 3
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = voted_out }
+			add_modifier = {
+				name = cwp_road_peaceful_change
+				years = 5
+			}
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_program_carried_header
+		effect_header = je_cwp_road_socialism_program_carried_effect_header
+		conclusion_desc = je_cwp_road_socialism_program_carried_desc
+		color = "gold_positive"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_road_three_planks_tt
+					cwp_road_three_new_planks = yes
+				}
+				AND = {
+					custom_tooltip = {
+						text = cwp_road_plank_land_tt
+						cwp_road_plank_land = yes
+					}
+					custom_tooltip = {
+						text = cwp_road_plank_mines_tt
+						cwp_road_plank_mines = yes
+					}
+					custom_tooltip = {
+						text = cwp_road_plank_health_tt
+						cwp_road_plank_health = yes
+					}
+					custom_tooltip = {
+						text = cwp_road_plank_factories_tt
+						cwp_road_plank_factories = yes
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_road_voted_tt
+				has_variable = cwp_road_voted
+				NOT = { has_variable = cwp_road_vote_window }
+			}
+			custom_tooltip = {
+				text = cwp_road_leads_tt
+				cwp_road_left_leads = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = program_carried }
+			add_modifier = {
+				name = cwp_road_program
+				years = 10
+			}
+			hidden_effect = { # its living-standard gain is part of the ten-year modifier
+				if = {
+					limit = { has_modifier = cwp_road_gains }
+					remove_modifier = cwp_road_gains
+				}
+			}
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_historic_compromise_header
+		effect_header = je_cwp_road_socialism_historic_compromise_effect_header
+		conclusion_desc = je_cwp_road_socialism_historic_compromise_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_road_together_tt
+				has_variable = cwp_road_compromise_months
+				var:cwp_road_compromise_months >= 24
+			}
+			custom_tooltip = {
+				text = cwp_road_one_plank_tt
+				cwp_road_new_planks >= 1
+			}
+			government_legitimacy >= 50
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = historic_compromise }
+			add_modifier = {
+				name = cwp_road_compromise
+				years = 5
+			}
+			random_interest_group = {
+				limit = { has_variable = cwp_road_centre }
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 5
+				}
+			}
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_road_socialism_stalled_header
+		effect_header = je_cwp_road_socialism_stalled_effect_header
+		conclusion_desc = je_cwp_road_socialism_stalled_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_road_twelve_years_tt
+				has_variable = cwp_road_months
+				var:cwp_road_months >= 144
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = stalled }
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 5
+				}
+			}
+			hidden_effect = { cwp_road_cleanup = yes }
+		}
+	}
+
+	# We lost our independence: the entry closes quietly.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = { is_subject = yes }
+		effect = {
+			cwp_record_ending = { JE = road_socialism END = void }
+			cwp_road_cleanup = yes
+		}
+	}
+
+	progressbar = no
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

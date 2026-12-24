@@ -1,0 +1,233 @@
+﻿# Cold War Project: The Democratic Road to Socialism (docs/agents/areas/cwp_road.md). Country scope unless noted.
+# No tag, region or date anywhere: any country that elects a socialist government without a majority qualifies.
+
+# Character scope: a leader whose program is socialism (ideology_socialist is an interest-group ideology, so no
+# character can hold it).
+cwp_road_socialist_leader = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_democratic_socialist
+		has_ideology = ideology:ideology_cwp_market_socialist
+		cwp_road_marxist_leader = yes
+	}
+}
+
+# Character scope: a communist or a Marxist-Leninist.
+cwp_road_marxist_leader = {
+	OR = {
+		has_ideology = ideology:ideology_communist
+		has_ideology = ideology:ideology_cwp_marxist_leninist
+	}
+}
+
+# A broad franchise, and no monarch who governs. Read from the laws: cwp_coup_electoral_democracy would shut out a
+# country for 20 years after a coup, however free its elections are again.
+cwp_road_free_vote = {
+	OR = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		has_law_or_variant = law_type:law_census_voting
+	}
+	cwp_coup_executive_monarchy = no
+}
+
+# A socialist leads the government: the head of the strongest governing group, or a ruler from a governing group.
+cwp_road_socialists_govern = {
+	OR = {
+		any_interest_group = {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+			leader ?= { cwp_road_socialist_leader = yes }
+		}
+		ruler ?= {
+			cwp_road_socialist_leader = yes
+			interest_group ?= { is_in_government = yes }
+		}
+	}
+}
+
+# Interest group scope: one of the groups a minority government of the left can bargain with.
+cwp_road_centre_candidate = {
+	is_in_government = no
+	is_marginal = no
+	is_insurrectionary = no
+	OR = {
+		is_interest_group_type = ig_intelligentsia
+		is_interest_group_type = ig_petty_bourgeoisie
+		is_interest_group_type = ig_rural_folk
+		is_interest_group_type = ig_devout
+	}
+}
+
+# The opening rule, cheap tests first.
+cwp_road_can_open = {
+	cwp_latam_is_eligible_country = yes
+	NOT = { has_variable = cwp_road_opened }
+	NOT = { has_variable = cwp_road_cd }
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	cwp_road_free_vote = yes
+	cwp_coup_established_democracy = no
+	cwp_cw_is_communist_state = no
+	NOT = { has_journal_entry = je_cwp_eur_cold_war_election }
+	NOT = { has_journal_entry = je_cwp_latam_populism }
+	NOT = { has_journal_entry = je_cwp_peoples_democracy }
+	cwp_road_socialists_govern = yes
+	any_interest_group = { cwp_road_centre_candidate = yes }
+	cwp_road_gov_clout < 0.5
+	cwp_road_planks <= 2 # a country that has carried out most of the program already has no road left to travel
+	cwp_tmpl_in_civil_war = no
+}
+
+# ---- The four reforms
+cwp_road_plank_land = {
+	cwp_latam_has_land_reform_law = yes
+}
+
+cwp_road_plank_mines = {
+	OR = {
+		has_variable = cwp_latam_expropriated
+		has_variable = cwp_road_seized # seized while the entry ran, even if the owners were paid afterward
+		has_law_or_variant = law_type:law_cooperative_ownership
+		has_law_or_variant = law_type:law_factory_councils
+	}
+}
+
+cwp_road_plank_health = {
+	OR = {
+		has_law_or_variant = law_type:law_public_health_insurance
+		has_law_or_variant = law_type:law_old_age_pension
+	}
+}
+
+# Factory councils replace the right to associate in the same law group, so they must not undo this reform.
+cwp_road_plank_factories = {
+	OR = {
+		has_variable = cwp_road_councils
+		AND = {
+			has_law_or_variant = law_type:law_worker_protections
+			OR = {
+				has_law_or_variant = law_type:law_right_to_associate
+				has_law_or_variant = law_type:law_factory_councils
+			}
+		}
+	}
+}
+
+# Three reforms more than at the start, whatever the number then.
+cwp_road_three_new_planks = {
+	has_variable = cwp_road_start
+	cwp_road_new_planks >= 3
+}
+
+# ---- While the entry runs. cwp_road_left marks the group that led the government when it opened.
+cwp_road_left_leads = {
+	OR = {
+		any_interest_group = {
+			has_variable = cwp_road_left
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+		ruler ?= {
+			interest_group ?= {
+				has_variable = cwp_road_left
+				is_in_government = yes
+			}
+		}
+	}
+}
+
+cwp_road_left_in_government = {
+	any_interest_group = {
+		has_variable = cwp_road_left
+		is_in_government = yes
+	}
+}
+
+cwp_road_centre_in_government = {
+	any_interest_group = {
+		has_variable = cwp_road_centre
+		is_in_government = yes
+	}
+}
+
+# The left still holds office: it leads, or it shares the cabinet with the center, whichever of them is stronger.
+cwp_road_left_holds = {
+	OR = {
+		cwp_road_left_leads = yes
+		AND = {
+			cwp_road_left_in_government = yes
+			cwp_road_centre_in_government = yes
+		}
+	}
+}
+
+# Citizens cannot vote the government out: no franchise, or one legal party (whose state still holds elections).
+cwp_road_no_free_vote = {
+	OR = {
+		country_has_voting_franchise = no
+		has_law_or_variant = law_type:law_single_party_state
+	}
+}
+
+# The left group's leader is a communist (AI weight in cwp_road.1).
+cwp_road_left_is_marxist = {
+	any_interest_group = {
+		has_variable = cwp_road_left
+		leader ?= { cwp_road_marxist_leader = yes }
+	}
+}
+
+# Business or the shopkeepers are ready to stop work against us.
+cwp_road_owners_hostile = {
+	OR = {
+		ig:ig_industrialists ?= {
+			is_marginal = no
+			ig_approval <= -5
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			is_marginal = no
+			ig_approval <= -5
+		}
+	}
+}
+
+# Political movement scope: a movement that carries the government's own supporters.
+cwp_road_left_movement = {
+	OR = {
+		cwp_cw_is_communist_movement = yes
+		is_political_movement_type = movement_socialist
+		is_political_movement_type = movement_cwp_democratic_socialist
+	}
+}
+
+# ---- AI. ROOT = AI country, scope:law = the law being scored. Called from cwp_je_ai_wants_law
+# (cwp_je_ai_law_triggers.txt). Land first, while the great estates stand; after two years the rest no longer waits.
+# A command economy is never on the list: under a Marxist-Leninist ruler it ends the democratic road.
+cwp_road_ai_wants_law = {
+	has_journal_entry = je_cwp_road_socialism
+	cwp_road_left_leads = yes
+	OR = {
+		AND = {
+			cwp_latam_has_estate_law = yes
+			scope:law.type ?= law_type:law_peasant_proprietorship
+		}
+		AND = {
+			OR = {
+				cwp_latam_has_estate_law = no
+				AND = {
+					has_variable = cwp_road_months
+					var:cwp_road_months >= 24
+				}
+			}
+			OR = {
+				scope:law.type ?= law_type:law_worker_protections
+				AND = {
+					scope:law.type ?= law_type:law_right_to_associate
+					NOT = { has_law_or_variant = law_type:law_factory_councils }
+				}
+				scope:law.type ?= law_type:law_public_health_insurance
+			}
+		}
+	}
+}

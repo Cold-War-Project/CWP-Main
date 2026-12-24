@@ -1,0 +1,76 @@
+﻿# Cold War Project: triggers of the new capital (docs/agents/areas/cwp_cap.md).
+
+# State scope: the site that goes with the owner's present capital. set_capital takes only a literal state-region key,
+# so the cases are listed one by one, here and in the inauguration button.
+cwp_cap_is_site = {
+	OR = {
+		AND = {
+			state_region = s:STATE_GOIAS
+			owner = { capital ?= { state_region = s:STATE_RIO_DE_JANEIRO } }
+		}
+		AND = {
+			state_region = s:STATE_RIO_NEGRO
+			owner = { capital ?= { state_region = s:STATE_BUENOS_AIRES } }
+		}
+		AND = {
+			state_region = s:STATE_MANDALAY
+			owner = { capital ?= { state_region = s:STATE_PEGU } }
+		}
+		AND = {
+			state_region = s:STATE_EAST_BORNEO
+			owner = { capital ?= { state_region = s:STATE_WEST_JAVA } }
+		}
+	}
+}
+
+# Country scope from here on; root is the same country everywhere these are called (entry, buttons, pulse, status).
+cwp_cap_has_site = {
+	any_scope_state = { cwp_cap_is_site = yes }
+}
+
+# We still own the site.
+cwp_cap_site_held = {
+	has_variable = cwp_cap_site
+	var:cwp_cap_site ?= { owner = root }
+}
+
+# The three parts of the city. The goals are the levels the site had when work began plus the levels to add
+# (cwp_cap_set_goals), because some sites start with railways or offices.
+cwp_cap_offices_done = {
+	has_variable = cwp_cap_offices_goal
+	var:cwp_cap_site ?= {
+		any_scope_building = {
+			is_building_type = building_government_administration
+			level >= root.var:cwp_cap_offices_goal
+		}
+	}
+}
+
+cwp_cap_link_done = {
+	has_variable = cwp_cap_rail_goal
+	has_variable = cwp_cap_airport_goal
+	var:cwp_cap_site ?= {
+		any_scope_building = {
+			OR = {
+				AND = {
+					is_building_type = building_railway
+					level >= root.var:cwp_cap_rail_goal
+				}
+				AND = {
+					is_building_type = building_airport
+					level >= root.var:cwp_cap_airport_goal
+				}
+			}
+		}
+	}
+}
+
+cwp_cap_builders_done = {
+	has_variable = cwp_cap_builders_goal
+	var:cwp_cap_site ?= {
+		any_scope_building = {
+			is_building_type = building_construction_sector
+			level >= root.var:cwp_cap_builders_goal
+		}
+	}
+}

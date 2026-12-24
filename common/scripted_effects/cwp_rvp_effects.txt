@@ -1,0 +1,416 @@
+﻿# Cold War Project: The Revolution in Power (je_cwp_rvp_revolution). See docs/agents/areas/cwp_rvp.md.
+# Country scope throughout. Called from cwp_rvp_on_actions.txt, the entry's monthly pulse and the events.
+
+# ---- Who won
+
+# Root = the country that faces the revolt, scope:target = the uprising country (on_revolution_start).
+cwp_rvp_note_rising = {
+	scope:target ?= {
+		save_scope_as = cwp_rvp_rebels
+		set_variable = cwp_rvp_rising
+	}
+	if = {
+		limit = { exists = scope:cwp_rvp_rebels }
+		# A revolt against a revolution in power: the ledger learns it from the rebels if they win, because the entry
+		# may vanish with the old government.
+		if = {
+			limit = { has_journal_entry = je_cwp_rvp_revolution }
+			scope:cwp_rvp_rebels = { set_variable = cwp_rvp_against }
+		}
+		# Rebels in a country that a revolution supports: if they win, they are the country it supported.
+		every_country = {
+			limit = {
+				has_variable = cwp_rvp_target
+				var:cwp_rvp_target ?= root
+			}
+			set_variable = { name = cwp_rvp_target_rebels value = scope:cwp_rvp_rebels }
+		}
+	}
+}
+
+# Root = the winner of a civil war (on_civil_war_won).
+cwp_rvp_note_victory = {
+	if = {
+		limit = { has_variable = cwp_rvp_against }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_rvp_revolution } }
+			cwp_record_ending_global = { JE = rvp_revolution END = overthrown }
+		}
+		remove_variable = cwp_rvp_against
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_rvp_target_rebels
+			var:cwp_rvp_target_rebels ?= root
+		}
+		remove_variable = cwp_rvp_target_rebels
+		remove_variable = cwp_rvp_target
+		set_variable = { name = cwp_rvp_target value = root months = 24 }
+	}
+	if = {
+		limit = { has_variable = cwp_rvp_rising }
+		trigger_event = { id = cwp_rvp.91 days = 5 }
+	}
+}
+
+# ---- Opening and closing
+
+# A revolution has taken power. Other content may call this in country scope (a government that fell without a war).
+cwp_rvp_try_open = {
+	if = {
+		limit = { cwp_rvp_can_open = yes }
+		cwp_rvp_open = yes
+	}
+}
+
+# The only place the entry is added. Guarded by the entry and by a flag set first, because an entry added this tick is
+# not yet visible to has_journal_entry.
+cwp_rvp_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_rvp_revolution }
+			NOT = { has_variable = cwp_rvp_opened }
+		}
+		set_variable = cwp_rvp_opened
+		set_variable = { name = cwp_rvp_sol value = average_sol }
+		set_variable = { name = cwp_rvp_young years = 5 }
+		set_variable = { name = cwp_rvp_generation years = 15 }
+		remove_variable = cwp_rvp_patron_done
+		cwp_rvp_forget_patron = yes
+		set_variable = cwp_rvp_patron_watch
+		add_journal_entry = { type = je_cwp_rvp_revolution }
+		debug_log = "cwp_rvp opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_rvp.1 popup = yes }
+	}
+}
+
+cwp_rvp_cleanup = {
+	# This case is closed: rebels who are still fighting us must not record a second ending if they win.
+	save_scope_as = cwp_rvp_closing
+	every_country = {
+		limit = {
+			has_variable = cwp_rvp_against
+			civil_war_origin_country ?= scope:cwp_rvp_closing
+		}
+		remove_variable = cwp_rvp_against
+	}
+	# A major power of the Eastern camp keeps the pacts it could have signed without the revolution's marker.
+	if = {
+		limit = {
+			has_variable = cwp_rvp_export
+			NOT = { cwp_rvp_pact_by_right = yes }
+		}
+		cwp_rvp_end_pacts = yes
+	}
+	cwp_rvp_end_broadcast = yes
+	if = {
+		limit = { has_modifier = cwp_rvp_disillusion }
+		remove_modifier = cwp_rvp_disillusion
+	}
+	# The patron's record goes with the next monthly pulse, unless cwp_rvp_keep_watching_patron renews the watch.
+	remove_variable = cwp_rvp_patron_watch
+	remove_variable = cwp_rvp_opened
+	remove_variable = cwp_rvp_testing
+	remove_variable = cwp_rvp_sol
+	remove_variable = cwp_rvp_young
+	remove_variable = cwp_rvp_generation
+	remove_variable = cwp_rvp_export
+	remove_variable = cwp_rvp_export_young
+	remove_variable = cwp_rvp_export_long
+	remove_variable = cwp_rvp_comandante_done
+	remove_variable = cwp_rvp_mountains_done
+	remove_variable = cwp_rvp_ballot
+	remove_variable = cwp_rvp_ballot_clock
+	remove_variable = cwp_rvp_ballot_done
+	remove_variable = cwp_rvp_constituent_due
+	remove_variable = cwp_rvp_lever
+	remove_variable = cwp_rvp_voted
+	remove_variable = cwp_rvp_vote_settling
+	remove_variable = cwp_rvp_couped
+	remove_variable = cwp_rvp_out_months
+	set_variable = { name = cwp_rvp_cd years = 20 }
+}
+
+# ---- Monthly, from the entry's pulse
+
+cwp_rvp_monthly = {
+	# Months without revolutionaries in the lead and without an election to explain it (cwp_rvp_regime_fell).
+	if = {
+		limit = {
+			cwp_rvp_is_radical = no
+			cwp_rvp_elected = no
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rvp_out_months } }
+			set_variable = { name = cwp_rvp_out_months value = 0 }
+		}
+		change_variable = { name = cwp_rvp_out_months add = 1 }
+	}
+	else = {
+		remove_variable = cwp_rvp_out_months
+	}
+	# The revolution abroad: follow our own pacts, or look for a country our radio can reach.
+	if = {
+		limit = { has_variable = cwp_rvp_export }
+		if = {
+			limit = { cwp_rvp_pact_available = yes }
+			cwp_rvp_follow_pacts = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_rvp_radio_chosen }
+				cwp_rvp_has_radio_candidate = yes
+			}
+			trigger_event = { id = cwp_rvp.6 popup = yes }
+		}
+	}
+	# The promised constituent elections speed each vote on universal suffrage, once per vote.
+	if = {
+		limit = {
+			has_variable = cwp_rvp_constituent_due
+			is_enacting_law = law_type:law_universal_suffrage
+			NOT = { has_variable = cwp_rvp_lever }
+		}
+		add_enactment_modifier = { name = cwp_rvp_constituent }
+		set_variable = cwp_rvp_lever
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_rvp_lever
+			NOT = { is_enacting_law = law_type:law_universal_suffrage }
+		}
+		remove_variable = cwp_rvp_lever
+	}
+	# Neglect: five years on, fewer than two promises kept.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rvp_young }
+			cwp_rvp_kept < 2
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_rvp_disillusion } }
+			add_modifier = { name = cwp_rvp_disillusion }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_rvp_disillusion }
+		remove_modifier = cwp_rvp_disillusion
+	}
+	# At most one of the later events a month. Each re-checks its own trigger and fires once.
+	if = {
+		limit = {
+			has_variable = cwp_rvp_ballot
+			NOT = { has_variable = cwp_rvp_ballot_clock }
+			NOT = { has_variable = cwp_rvp_ballot_done }
+			NOT = { has_variable = cwp_rvp_voted }
+		}
+		trigger_event = { id = cwp_rvp.4 popup = yes }
+	}
+	else_if = {
+		limit = {
+			cwp_rvp_target_quiet = yes
+			NOT = { has_variable = cwp_rvp_mountains_done }
+		}
+		trigger_event = { id = cwp_rvp.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_rvp_export
+			NOT = { has_variable = cwp_rvp_export_long }
+			NOT = { has_variable = cwp_rvp_mountains_done }
+		}
+		trigger_event = { id = cwp_rvp.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_rvp_export
+			NOT = { has_variable = cwp_rvp_export_young }
+			NOT = { has_variable = cwp_rvp_comandante_done }
+			cwp_rvp_target_stands = yes
+		}
+		trigger_event = { id = cwp_rvp.2 popup = yes }
+	}
+}
+
+# ---- The revolution abroad
+
+cwp_rvp_start_export = {
+	set_variable = cwp_rvp_export
+	set_variable = { name = cwp_rvp_export_young months = 12 }
+	set_variable = { name = cwp_rvp_export_long months = 60 }
+}
+
+# S1 in: remember one country we give fraternal support. The memory outlives the pact, which ends by itself when the
+# country turns communist. A second pact is not followed while the first holds.
+cwp_rvp_follow_pacts = {
+	save_scope_as = cwp_rvp_self
+	if = {
+		limit = {
+			has_variable = cwp_rvp_target
+			any_scope_diplomatic_pact = {
+				is_diplomatic_action_type = cwp_cw_fraternal_support
+				first_country = scope:cwp_rvp_self
+				second_country = scope:cwp_rvp_self.var:cwp_rvp_target
+			}
+		}
+		var:cwp_rvp_target = { save_scope_as = cwp_rvp_there }
+		remove_variable = cwp_rvp_target
+		set_variable = { name = cwp_rvp_target value = scope:cwp_rvp_there months = 12 }
+	}
+	else_if = {
+		limit = {
+			any_scope_diplomatic_pact = {
+				is_diplomatic_action_type = cwp_cw_fraternal_support
+				first_country = scope:cwp_rvp_self
+			}
+		}
+		random_scope_diplomatic_pact = {
+			limit = {
+				is_diplomatic_action_type = cwp_cw_fraternal_support
+				first_country = scope:cwp_rvp_self
+			}
+			second_country = { save_scope_as = cwp_rvp_there }
+		}
+		remove_variable = cwp_rvp_target
+		remove_variable = cwp_rvp_target_rebels
+		remove_variable = cwp_rvp_volunteers
+		set_variable = { name = cwp_rvp_target value = scope:cwp_rvp_there months = 12 }
+		set_variable = { name = cwp_rvp_target_new months = 12 }
+	}
+}
+
+# S1 out: our radio reaches $AT$ for three years; the memory lasts a year longer.
+cwp_rvp_broadcast_to = {
+	remove_variable = cwp_rvp_radio_chosen
+	remove_variable = cwp_rvp_target
+	remove_variable = cwp_rvp_target_rebels
+	set_variable = { name = cwp_rvp_radio_chosen months = 48 }
+	set_variable = { name = cwp_rvp_target value = $AT$ months = 48 }
+	set_variable = { name = cwp_rvp_target_new months = 12 }
+	$AT$ = {
+		add_modifier = { name = cwp_rvp_radio months = 36 }
+	}
+}
+
+# Our radio, our volunteers and our memory of the country end.
+cwp_rvp_end_broadcast = {
+	if = {
+		limit = { has_variable = cwp_rvp_target }
+		var:cwp_rvp_target ?= {
+			if = {
+				limit = { has_modifier = cwp_rvp_radio }
+				remove_modifier = cwp_rvp_radio
+			}
+			every_political_movement = {
+				limit = { has_modifier = cwp_rvp_foco }
+				remove_modifier = cwp_rvp_foco
+			}
+		}
+	}
+	remove_variable = cwp_rvp_target
+	remove_variable = cwp_rvp_target_new
+	remove_variable = cwp_rvp_target_rebels
+	remove_variable = cwp_rvp_radio_chosen
+	remove_variable = cwp_rvp_volunteers
+}
+
+# The general leaves for the war abroad (cwp_rvp.2). scope:cwp_rvp_there = the country we support.
+cwp_rvp_send_volunteers = {
+	set_variable = { name = cwp_rvp_volunteers months = 36 }
+	scope:cwp_rvp_there = {
+		every_political_movement = {
+			limit = { cwp_cw_is_communist_movement = yes }
+			add_modifier = { name = cwp_rvp_foco months = 36 }
+		}
+	}
+}
+
+# Ends every fraternal support pact we give.
+cwp_rvp_end_pacts = {
+	save_scope_as = cwp_rvp_self
+	every_country = {
+		limit = {
+			any_scope_diplomatic_pact = {
+				is_diplomatic_action_type = cwp_cw_fraternal_support
+				first_country = scope:cwp_rvp_self
+				second_country = prev
+			}
+		}
+		save_scope_as = cwp_rvp_supported
+		scope:cwp_rvp_self = {
+			remove_diplomatic_pact = {
+				country = scope:cwp_rvp_supported
+				type = cwp_cw_fraternal_support
+			}
+		}
+	}
+}
+
+# ---- The patron
+
+cwp_rvp_forget_patron = {
+	remove_variable = cwp_rvp_patron
+	remove_variable = cwp_rvp_patron_months
+	remove_variable = cwp_rvp_had_patron
+	remove_variable = cwp_rvp_alone_months
+}
+
+# Monthly (cwp_rvp_monthly_country): two years under a great power's protection or aid, then a year without any,
+# and cwp_rvp.5 fires.
+cwp_rvp_patron_pulse = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_rvp_patron_watch }
+				cwp_rvp_is_radical = no
+				country_rank >= rank_value:great_power
+			}
+		}
+		cwp_rvp_forget_patron = yes
+	}
+	else_if = {
+		limit = { cwp_rvp_has_patron = yes }
+		save_scope_as = cwp_rvp_self
+		random_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				cwp_rvp_backs_us = yes
+			}
+			save_scope_as = cwp_rvp_patron_now
+		}
+		set_variable = { name = cwp_rvp_patron value = scope:cwp_rvp_patron_now }
+		remove_variable = cwp_rvp_alone_months
+		if = {
+			limit = { NOT = { has_variable = cwp_rvp_patron_months } }
+			set_variable = { name = cwp_rvp_patron_months value = 0 }
+		}
+		change_variable = { name = cwp_rvp_patron_months add = 1 }
+		if = {
+			limit = { var:cwp_rvp_patron_months >= 24 }
+			set_variable = cwp_rvp_had_patron
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rvp_had_patron }
+		if = {
+			limit = { NOT = { has_variable = cwp_rvp_alone_months } }
+			set_variable = { name = cwp_rvp_alone_months value = 0 }
+		}
+		change_variable = { name = cwp_rvp_alone_months add = 1 }
+		if = {
+			limit = { var:cwp_rvp_alone_months >= 12 }
+			trigger_event = { id = cwp_rvp.5 popup = yes }
+		}
+	}
+	else = {
+		cwp_rvp_forget_patron = yes
+	}
+}
+
+# A consolidated revolution can still lose its patron in the next 15 years. Called after the cleanup.
+cwp_rvp_keep_watching_patron = {
+	if = {
+		limit = { NOT = { has_variable = cwp_rvp_patron_done } }
+		set_variable = { name = cwp_rvp_patron_watch years = 15 }
+	}
+}

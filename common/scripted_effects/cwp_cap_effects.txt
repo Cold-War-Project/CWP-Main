@@ -1,0 +1,175 @@
+﻿# Cold War Project: the new capital (docs/agents/areas/cwp_cap.md). Country scope unless noted.
+
+# The only place je_cwp_cap_capital is added: from the decision and from the test event cwp_cap.90.
+cwp_cap_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_cap_capital }
+			NOT = { has_variable = cwp_cap_opened }
+			cwp_cap_has_site = yes
+		}
+		set_variable = cwp_cap_opened
+		random_scope_state = {
+			limit = { cwp_cap_is_site = yes }
+			save_scope_as = cwp_cap_new_site
+		}
+		set_variable = { name = cwp_cap_site value = scope:cwp_cap_new_site }
+		if = {
+			limit = { exists = ruler }
+			set_variable = { name = cwp_cap_founder value = ruler }
+		}
+		cwp_cap_set_goals = yes
+		set_variable = { name = cwp_cap_clock months = 144 }
+		scope:cwp_cap_new_site = { add_modifier = { name = cwp_cap_works } }
+		cwp_stance_renew_cost = { COST = cwp_cap_cost TIER = cwp_cost_m }
+		debug_log = "cwp_cap opened [THIS.GetCountry.GetNameNoFormatting]"
+		add_journal_entry = { type = je_cwp_cap_capital }
+	}
+}
+
+# Goals = what must be added, plus the levels the site has today.
+cwp_cap_set_goals = {
+	set_variable = { name = cwp_cap_offices_goal value = 5 }
+	set_variable = { name = cwp_cap_rail_goal value = 5 }
+	set_variable = { name = cwp_cap_airport_goal value = 1 }
+	set_variable = { name = cwp_cap_builders_goal value = 5 }
+	var:cwp_cap_site = {
+		cwp_cap_add_present_levels = { BUILDING = building_government_administration GOAL = cwp_cap_offices_goal }
+		cwp_cap_add_present_levels = { BUILDING = building_railway GOAL = cwp_cap_rail_goal }
+		cwp_cap_add_present_levels = { BUILDING = building_airport GOAL = cwp_cap_airport_goal }
+		cwp_cap_add_present_levels = { BUILDING = building_construction_sector GOAL = cwp_cap_builders_goal }
+	}
+}
+
+# State scope.
+cwp_cap_add_present_levels = {
+	every_scope_building = {
+		limit = { is_building_type = $BUILDING$ }
+		owner = { change_variable = { name = $GOAL$ add = prev.level } }
+	}
+}
+
+# Monthly, from the entry's pulse.
+cwp_cap_monthly = {
+	# The bill, unless the central bank is printing the money or the capital has been inaugurated.
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_cap_printing
+				has_variable = cwp_cap_inaugurated
+				has_variable = cwp_cap_stopped
+			}
+		}
+		cwp_cap_end_cost = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_cap_slowed }
+		cwp_stance_renew_cost = { COST = cwp_cap_cost TIER = cwp_cost_s }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_cap_cost TIER = cwp_cost_m }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_cap_inaugurated }
+			NOT = { has_variable = cwp_cap_stopped }
+		}
+		# Someone else rules: the successor decides about the founder's city, once.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_cap_successor }
+				has_variable = cwp_cap_founder
+				exists = ruler
+				NOT = { var:cwp_cap_founder ?= { is_ruler_of_own_country = yes } }
+			}
+			set_variable = cwp_cap_successor
+			trigger_event = { id = cwp_cap.1 popup = yes }
+		}
+		# The debt climbs: once.
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_cap_debt_seen }
+				scaled_debt >= 0.4
+			}
+			set_variable = cwp_cap_debt_seen
+			trigger_event = { id = cwp_cap.2 popup = yes }
+		}
+		cwp_cap_ai_build = yes
+	}
+}
+
+# The AI has no reason of its own to build offices in the site state, so a government that founded a capital orders
+# the missing parts there, one level of each at a time, through its ordinary construction queue at the full price.
+cwp_cap_ai_build = {
+	if = {
+		limit = {
+			is_player = no
+			in_default = no
+			scaled_debt < 0.6
+			NOT = { has_variable = cwp_cap_ai_order }
+			cwp_cap_site_held = yes
+		}
+		set_variable = { name = cwp_cap_ai_order months = 4 }
+		if = {
+			limit = { cwp_cap_offices_done = no }
+			var:cwp_cap_site = { cwp_cap_order_level = { BUILDING = building_government_administration } }
+		}
+		if = {
+			limit = { cwp_cap_link_done = no }
+			var:cwp_cap_site = { cwp_cap_order_level = { BUILDING = building_railway } }
+		}
+		if = {
+			limit = { cwp_cap_builders_done = no }
+			var:cwp_cap_site = { cwp_cap_order_level = { BUILDING = building_construction_sector } }
+		}
+	}
+}
+
+# State scope.
+cwp_cap_order_level = {
+	if = {
+		limit = {
+			can_construct_building = $BUILDING$
+			NOT = {
+				any_scope_building = {
+					is_building_type = $BUILDING$
+					is_under_construction = yes
+				}
+			}
+		}
+		start_building_construction = $BUILDING$
+	}
+}
+
+cwp_cap_end_cost = {
+	if = {
+		limit = { has_modifier = cwp_cap_cost }
+		remove_modifier = cwp_cap_cost
+	}
+}
+
+# Every outcome. The site and the goals stay: the concluded entry's text still reads them, and nothing can reopen it.
+cwp_cap_cleanup = {
+	cwp_cap_end_cost = yes
+	var:cwp_cap_site ?= {
+		if = {
+			limit = { has_modifier = cwp_cap_works }
+			remove_modifier = cwp_cap_works
+		}
+		if = {
+			limit = { has_modifier = cwp_cap_slow_works }
+			remove_modifier = cwp_cap_slow_works
+		}
+	}
+	remove_variable = cwp_cap_founder
+	remove_variable = cwp_cap_successor
+	remove_variable = cwp_cap_clock
+	remove_variable = cwp_cap_debt_seen
+	remove_variable = cwp_cap_printing
+	remove_variable = cwp_cap_slowed
+	remove_variable = cwp_cap_ai_order
+	remove_variable = cwp_cap_inaugurated
+	remove_variable = cwp_cap_stopped
+	remove_variable = cwp_cap_opened
+	set_variable = cwp_cap_done
+}

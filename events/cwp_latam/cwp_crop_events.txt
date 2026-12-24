@@ -1,0 +1,505 @@
+﻿namespace = cwp_crop
+
+# Cold War Project: The Illicit Crop (je_cwp_crop_state). docs/agents/areas/cwp_crop.md. People are named by role only.
+# .1 the opening, .2 the buyer decides, .3 the extradition treaty, .4 the crop arrives from next door (also an
+# opening), .5 a judge is murdered, .6 what the buyer answered (player only), .90 and .92 console tests.
+
+# The harvest that pays. Fired by cwp_crop_open.
+cwp_crop.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_crop.1.d_andes
+				trigger = { var:cwp_crop_state ?= { cwp_crop_site_andes = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_crop.1.d_mexico
+				trigger = { var:cwp_crop_state ?= { cwp_crop_site_mexico = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_crop.1.d_triangle
+				trigger = { var:cwp_crop_state ?= { cwp_crop_site_triangle = yes } }
+			}
+			desc = cwp_crop.1.d_crescent
+		}
+	}
+
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = { has_variable = cwp_crop_opened }
+
+	# Send the soldiers. The buttons work while this event waits, so a policy may already be in force.
+	option = {
+		name = cwp_crop.1.a
+		trigger = {
+			is_at_war = no
+			has_variable = cwp_crop_opened
+			cwp_crop_no_policy = yes
+		}
+		cwp_crop_eradicate_start = yes
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_latam_military_regime = yes }
+				add = 20
+			}
+		}
+	}
+
+	# Build a road.
+	option = {
+		name = cwp_crop.1.b
+		trigger = {
+			in_default = no
+			has_variable = cwp_crop_opened
+			cwp_crop_no_policy = yes
+		}
+		cwp_crop_substitute_start = yes
+		ai_chance = {
+			base = 15
+		}
+	}
+
+	# They have nothing else to sell.
+	option = {
+		name = cwp_crop.1.c
+		default_option = yes
+		if = {
+			limit = { cwp_crop_no_policy = yes }
+			custom_tooltip = cwp_crop_tolerate_tt
+			custom_tooltip = cwp_crop_year_rule_tt
+		}
+		else = { custom_tooltip = cwp_crop_policy_stays_tt }
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The buyer decides. Root = the richest great power that buys; scope:cwp_crop_grower = the country that grows.
+cwp_crop.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.2.t
+	desc = cwp_crop.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_crop_grower ?= { has_journal_entry = je_cwp_crop_state }
+	}
+
+	# Helicopters for the grower's army.
+	option = {
+		name = cwp_crop.2.a
+		custom_tooltip = cwp_cost_s_36m_tt
+		change_relations = {
+			country = scope:cwp_crop_grower
+			value = 10
+		}
+		scope:cwp_crop_grower = {
+			ig:ig_armed_forces ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					months = 36
+				}
+			}
+			add_modifier = {
+				name = cwp_crop_buyer_army
+				months = 36
+			}
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_crop_aid_cost
+				months = 36
+				multiplier = cwp_cost_s
+			}
+			scope:cwp_crop_grower = { cwp_crop_buyer_answered = yes }
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Roads for the growers.
+	option = {
+		name = cwp_crop.2.b
+		custom_tooltip = cwp_cost_s_36m_tt
+		change_relations = {
+			country = scope:cwp_crop_grower
+			value = 20
+		}
+		custom_tooltip = cwp_crop_buyer_roads_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_crop_aid_cost
+				months = 36
+				multiplier = cwp_cost_s
+			}
+			scope:cwp_crop_grower = {
+				set_variable = { name = cwp_crop_buyer_roads months = 36 }
+				cwp_crop_buyer_answered = yes
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Treat the users at home.
+	option = {
+		name = cwp_crop.2.c
+		default_option = yes
+		custom_tooltip = cwp_cost_s_60m_tt
+		add_modifier = {
+			name = cwp_crop_treatment
+			months = 60
+		}
+		custom_tooltip = cwp_crop_quiet_market_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_crop_clinic_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+			set_global_variable = { name = cwp_crop_quiet_market months = 120 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The extradition treaty. From the entry's monthly pulse, once per entry.
+cwp_crop.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.3.t
+	desc = cwp_crop.3.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_crop_state
+		has_variable = cwp_crop_stage
+		var:cwp_crop_stage >= 2
+		NOT = { has_variable = cwp_crop_extradition }
+		country_has_voting_franchise = yes
+		any_country = {
+			NOT = { this = root }
+			cwp_crop_is_buyer = yes
+		}
+	}
+
+	immediate = {
+		set_variable = cwp_crop_extradition
+		ordered_country = {
+			limit = {
+				NOT = { this = root }
+				cwp_crop_is_buyer = yes
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_crop_buyer
+		}
+	}
+
+	# Sign it.
+	option = {
+		name = cwp_crop.3.a
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_crop_buyer
+			value = 20
+		}
+		custom_tooltip = cwp_crop_stage_down_tt
+		add_modifier = {
+			name = cwp_crop_bombs_country
+			months = 12
+		}
+		capital ?= {
+			add_modifier = {
+				name = cwp_crop_bombs
+				months = 12
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_crop_stage }
+				cwp_crop_stage_down = yes
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Our own courts will judge them.
+	option = {
+		name = cwp_crop.3.b
+		change_relations = {
+			country = scope:cwp_crop_buyer
+			value = -10
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_independent_judiciary
+					has_law_or_variant = law_type:law_judicial_interference
+				}
+			}
+			custom_tooltip = cwp_crop_courts_able_tt
+		}
+		else = {
+			custom_tooltip = cwp_crop_courts_unable_tt
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_crop_stage }
+					cwp_crop_add_weak_year = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The balloon effect: the crop driven out of scope:cwp_crop_from arrives here. Fired by cwp_crop_open in place of .1.
+cwp_crop.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.4.t
+	desc = cwp_crop.4.d
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_crop_opened
+		exists = scope:cwp_crop_from
+		exists = scope:cwp_crop_from_state
+	}
+
+	# Ask them for joint patrols.
+	option = {
+		name = cwp_crop.4.a
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_crop_from
+			value = 20
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_crop_patrols_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_crop_opened }
+				set_variable = cwp_crop_patrols
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# Protest to their ambassador.
+	option = {
+		name = cwp_crop.4.b
+		change_relations = {
+			country = scope:cwp_crop_from
+			value = -20
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Say nothing.
+	option = {
+		name = cwp_crop.4.c
+		if = {
+			limit = { cwp_crop_no_policy = yes }
+			custom_tooltip = cwp_crop_tolerate_tt
+			custom_tooltip = cwp_crop_year_rule_tt
+		}
+		else = { custom_tooltip = cwp_crop_policy_stays_tt }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_crop_ai_choose = yes }
+	}
+}
+
+# A judge is murdered. From the entry's monthly pulse at stage 3, at most once in three years.
+cwp_crop.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.5.t
+	desc = cwp_crop.5.d
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	cooldown = { days = 1095 }
+
+	trigger = {
+		has_journal_entry = je_cwp_crop_state
+		has_variable = cwp_crop_stage
+		var:cwp_crop_stage >= 3
+	}
+
+	# A state funeral and special courts.
+	option = {
+		name = cwp_crop.5.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_crop_special_courts
+			months = 24
+		}
+		custom_tooltip = cwp_crop_strong_year_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_crop_stage }
+				cwp_crop_add_strong_year = yes
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Transfer the case to the capital.
+	option = {
+		name = cwp_crop.5.b
+		add_modifier = {
+			name = cwp_crop_case_transferred
+			months = 24
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# What the buyer answered. The money is already on its way (.2), so there is one option. Players only.
+cwp_crop.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crop.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_crop.6.d_army
+				trigger = { has_modifier = cwp_crop_buyer_army }
+			}
+			desc = cwp_crop.6.d_roads
+		}
+	}
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_crop_state
+		exists = scope:cwp_crop_giver
+		OR = {
+			has_modifier = cwp_crop_buyer_army
+			has_variable = cwp_crop_buyer_roads
+		}
+	}
+
+	option = {
+		name = cwp_crop.6.a
+		default_option = yes
+		if = {
+			limit = { has_modifier = cwp_crop_buyer_army }
+			custom_tooltip = cwp_crop_got_army_tt
+		}
+		else = { custom_tooltip = cwp_crop_got_roads_tt }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Console test: opens the entry in one of our site states, whatever the conditions. event cwp_crop.90 CLM
+cwp_crop.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		random_scope_state = {
+			limit = { cwp_crop_site_state = yes }
+			save_scope_as = cwp_crop_site
+		}
+		if = {
+			limit = { exists = scope:cwp_crop_site }
+			cwp_crop_open = { EVENT = cwp_crop.1 }
+		}
+	}
+}
+
+# Console test: three weak years at once, so the stage rises. event cwp_crop.92 CLM
+cwp_crop.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_crop_stage }
+
+	immediate = {
+		set_variable = { name = cwp_crop_weak value = 2 }
+		cwp_crop_add_weak_year = yes
+		if = {
+			limit = { has_variable = cwp_crop_buyer_wait }
+			remove_variable = cwp_crop_buyer_wait
+		}
+	}
+}

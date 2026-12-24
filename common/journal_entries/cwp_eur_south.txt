@@ -18,37 +18,58 @@ je_cwp_eur_transition = {
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = {
-		OR = {
+		# A regime born of a coup outside Western Europe (cwp_apt_triggers.txt) reads its own line.
+		trigger_if = {
+			limit = { cwp_apt_regime = yes }
 			custom_tooltip = {
-				text = cwp_eur_tr_regime_law_tt
-				cwp_eur_tr_regime_law = yes
-			}
-			custom_tooltip = {
-				text = cwp_eur_tr_communism_fell_tt
-				cwp_tr_post_communist = yes
+				text = cwp_apt_regime_tt
+				cwp_apt_regime = yes
 			}
 		}
-		custom_tooltip = {
-			text = cwp_eur_tr_eligible_tt
-			cwp_eur_tr_eligible = yes
+		trigger_else = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_eur_tr_regime_law_tt
+					cwp_eur_tr_regime_law = yes
+				}
+				custom_tooltip = {
+					text = cwp_eur_tr_communism_fell_tt
+					cwp_tr_post_communist = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_tr_eligible_tt
+				cwp_eur_tr_eligible = yes
+			}
 		}
 	}
 
 	possible = {
-		OR = {
+		# A regime born of a coup outside Western Europe (cwp_apt_triggers.txt) reads its own line; the revolutionary
+		# process cannot open there, so it is not a condition.
+		trigger_if = {
+			limit = { cwp_apt_regime = yes }
 			custom_tooltip = {
-				text = cwp_eur_tr_regime_law_tt
-				cwp_eur_tr_regime_law = yes
-			}
-			custom_tooltip = {
-				text = cwp_eur_tr_communism_fell_tt
-				cwp_tr_post_communist = yes
+				text = cwp_apt_regime_tt
+				cwp_apt_regime = yes
 			}
 		}
-		custom_tooltip = {
-			text = cwp_eur_tr_not_prec_tt
-			cwp_eur_prec_opening = no
-			NOT = { has_journal_entry = je_cwp_eur_prec }
+		trigger_else = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_eur_tr_regime_law_tt
+					cwp_eur_tr_regime_law = yes
+				}
+				custom_tooltip = {
+					text = cwp_eur_tr_communism_fell_tt
+					cwp_tr_post_communist = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_tr_not_prec_tt
+				cwp_eur_prec_opening = no
+				NOT = { has_journal_entry = je_cwp_eur_prec }
+			}
 		}
 		# cwp_eur_tr_opening carries one tooltip line per opening.
 		cwp_eur_tr_opening = yes
@@ -72,8 +93,75 @@ je_cwp_eur_transition = {
 		}
 	}
 
+	# A regime born of a coup outside Western Europe gets events that fit it (common/scripted_effects/cwp_apt_effects.txt).
+	immediate = {
+		cwp_apt_enter = yes
+	}
+
 	status_desc = {
 		first_valid = {
+			# After a coup, outside Western Europe (cwp_apt_case).
+			triggered_desc = {
+				desc = cwp_apt_status_limited
+				trigger = { cwp_apt_limited_vote = yes }
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_constitution
+				trigger = {
+					cwp_apt_case = yes
+					has_variable = cwp_eur_tr_constitutional
+				}
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_police
+				trigger = {
+					cwp_apt_case = yes
+					has_law = law_type:law_universal_suffrage
+					cwp_eur_tr_constitution_settled = yes
+					has_variable = cwp_eur_tr_elections
+					has_law = law_type:law_secret_police
+				}
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_election
+				trigger = {
+					cwp_apt_case = yes
+					has_law = law_type:law_universal_suffrage
+					NOT = { has_variable = cwp_eur_tr_elections }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_reform
+				trigger = {
+					cwp_apt_case = yes
+					has_variable = cwp_eur_reform_launched
+				}
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_defeat
+				trigger = {
+					cwp_apt_case = yes
+					cwp_apt_lost_war = yes
+				}
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_worn
+				trigger = {
+					cwp_apt_case = yes
+					cwp_apt_worn_out = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_regime
+				trigger = {
+					cwp_apt_case = yes
+					cwp_eur_founder_gone = yes
+				}
+			}
+			triggered_desc = {
+				desc = cwp_apt_status_regime
+				trigger = { cwp_apt_case = yes }
+			}
 			triggered_desc = {
 				desc = je_cwp_eur_transition_status_constitution
 				trigger = { has_variable = cwp_eur_tr_constitutional }
@@ -118,6 +206,8 @@ je_cwp_eur_transition = {
 			cwp_eur_tr.1
 			cwp_eur_tr.2
 			cwp_eur_tr.3
+			cwp_apt.1
+			cwp_apt.2
 		}
 	}
 
@@ -125,18 +215,27 @@ je_cwp_eur_transition = {
 	outcome = {
 		header = je_cwp_eur_transition_consolidation_header
 		effect_header = je_cwp_eur_transition_consolidation_effect_header
-		conclusion_desc = je_cwp_eur_transition_consolidation_desc
+		conclusion_desc = cwp_apt_consolidation_desc # the selector cwp_tr_consolidation_desc, fallback je_cwp_eur_transition_consolidation_desc
 		color = "gold_positive"
 		flags = { historical }
 		trigger = {
 			has_law = law_type:law_universal_suffrage
-			custom_tooltip = {
-				text = cwp_eur_tr_parliamentary_tt
-				OR = {
-					has_law = law_type:law_parliamentary_republic
-					AND = {
-						has_law = law_type:law_monarchy
-						cwp_crown_amendment = yes
+			trigger_if = {
+				limit = { cwp_apt_case = yes }
+				custom_tooltip = {
+					text = cwp_apt_constitution_tt
+					cwp_eur_tr_constitution_settled = yes
+				}
+			}
+			trigger_else = {
+				custom_tooltip = {
+					text = cwp_eur_tr_parliamentary_tt
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						AND = {
+							has_law = law_type:law_monarchy
+							cwp_crown_amendment = yes
+						}
 					}
 				}
 			}
@@ -156,11 +255,18 @@ je_cwp_eur_transition = {
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = eur_transition END = consolidation }
+			if = {
+				limit = { cwp_apt_case = yes }
+				cwp_record_ending = { JE = apt_transition END = consolidation }
+			}
+			else = {
+				cwp_record_ending = { JE = eur_transition END = consolidation }
+			}
 			add_modifier = {
 				name = cwp_eur_transition_consensus
 				years = 5
 			}
+			cwp_apt_end_junta = yes
 			hidden_effect = {
 				cwp_eur_tr_end_regime = yes
 				cwp_eur_tr_cleanup = yes
@@ -196,7 +302,13 @@ je_cwp_eur_transition = {
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = eur_transition END = bunker }
+			if = {
+				limit = { cwp_apt_case = yes }
+				cwp_record_ending = { JE = apt_transition END = bunker }
+			}
+			else = {
+				cwp_record_ending = { JE = eur_transition END = bunker }
+			}
 			add_modifier = {
 				name = cwp_eur_bunker
 				years = 5
@@ -219,14 +331,30 @@ je_cwp_eur_transition = {
 				text = cwp_eur_tr_no_reform_tt
 				NOT = { has_variable = cwp_eur_reform_launched }
 			}
-			custom_tooltip = {
-				text = cwp_eur_tr_parliamentary_tt
-				cwp_eur_tr_constitution_settled = yes
+			trigger_if = {
+				limit = { cwp_apt_case = yes }
+				custom_tooltip = {
+					text = cwp_apt_constitution_tt
+					cwp_eur_tr_constitution_settled = yes
+				}
+			}
+			trigger_else = {
+				custom_tooltip = {
+					text = cwp_eur_tr_parliamentary_tt
+					cwp_eur_tr_constitution_settled = yes
+				}
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = eur_transition END = rupture }
+			if = {
+				limit = { cwp_apt_case = yes }
+				cwp_record_ending = { JE = apt_transition END = rupture }
+			}
+			else = {
+				cwp_record_ending = { JE = eur_transition END = rupture }
+			}
 			custom_tooltip = je_cwp_eur_transition_rupture_tt
+			cwp_apt_end_junta = yes
 			hidden_effect = {
 				cwp_eur_tr_end_regime = yes
 				cwp_eur_tr_cleanup = yes
@@ -241,25 +369,55 @@ je_cwp_eur_transition = {
 	outcome = {
 		header = je_cwp_eur_transition_stalled_header
 		effect_header = je_cwp_eur_transition_stalled_effect_header
-		conclusion_desc = je_cwp_eur_transition_stalled_desc
+		conclusion_desc = cwp_apt_stalled_desc # the selector cwp_tr_stalled_desc, fallback je_cwp_eur_transition_stalled_desc
 		color = "blue_negative"
 		trigger = {
-			custom_tooltip = {
-				text = cwp_eur_tr_stalled_clock_tt
-				OR = {
-					has_variable = cwp_eur_reform_launched
-					has_variable = cwp_eur_tr_constitutional
+			# A regime born of a coup that lets only part of the people vote has a clock of its own (cwp_apt_track).
+			trigger_if = {
+				limit = {
+					has_variable = cwp_apt_limited
+					cwp_apt_limited_vote = yes
 				}
-				NOT = { has_variable = cwp_eur_tr_clock }
+				custom_tooltip = {
+					text = cwp_apt_limited_clock_tt
+					NOT = { has_variable = cwp_apt_limited_clock }
+				}
+			}
+			trigger_else = {
+				custom_tooltip = {
+					text = cwp_eur_tr_stalled_clock_tt
+					OR = {
+						has_variable = cwp_eur_reform_launched
+						has_variable = cwp_eur_tr_constitutional
+					}
+					NOT = { has_variable = cwp_eur_tr_clock }
+				}
+				cwp_eur_tr_constitution_settled = no
 			}
 			NOT = { is_enacting_law = law_type:law_universal_suffrage }
 			NOT = { is_enacting_law = law_type:law_monarchy }
 			NOT = { is_enacting_law = law_type:law_parliamentary_republic }
-			cwp_eur_tr_constitution_settled = no
+			trigger_if = {
+				limit = { cwp_apt_case = yes }
+				NOT = { is_enacting_law = law_type:law_presidential_republic }
+			}
 		}
 		effect = {
-			cwp_record_ending = { JE = eur_transition END = stalled }
+			if = {
+				limit = { cwp_apt_case = yes }
+				cwp_record_ending = { JE = apt_transition END = stalled }
+			}
+			else = {
+				cwp_record_ending = { JE = eur_transition END = stalled }
+			}
 			hidden_effect = {
+				if = {
+					limit = {
+						has_variable = cwp_apt_limited
+						cwp_apt_limited_vote = yes
+					}
+					set_variable = cwp_apt_stalled_limited
+				}
 				cwp_eur_tr_cleanup = yes
 				set_variable = { name = cwp_eur_tr_stalled months = 60 }
 			}
@@ -280,7 +438,13 @@ je_cwp_eur_transition = {
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = eur_transition END = void }
+			if = {
+				limit = { cwp_apt_case = yes }
+				cwp_record_ending = { JE = apt_transition END = void }
+			}
+			else = {
+				cwp_record_ending = { JE = eur_transition END = void }
+			}
 			cwp_eur_tr_cleanup = yes
 		}
 	}

@@ -1,0 +1,353 @@
+﻿# Cold War Project: Reform or Revolution (je_cwp_rfr_example). Country scope. See docs/agents/areas/cwp_rfr.md.
+# Variables on the country:
+#   cwp_rfr_opened          the entry is open (set first, cleared by the cleanup)
+#   cwp_rfr_example         the country whose revolution our peasants hear about
+#   cwp_rfr_start           reforms in place at the opening; cwp_rfr_last_ticks: at the last monthly count
+#   cwp_rfr_reform / _pacify  the road the government chose
+#   cwp_rfr_patience        timer: while it runs, an unanswered or stalled government is not yet punished
+#   cwp_rfr_first_year, cwp_rfr_pacify_year, cwp_rfr_pacify_clock, cwp_rfr_long   timers
+#   cwp_rfr_lever_*         this enactment already has its bonus
+#   cwp_rfr_ev2 / 3 / 4     that event has fired
+#   cwp_rfr_couped          a coup succeeded on the reform road
+#   cwp_rfr_test            opened by the test event: no example is needed
+#   cwp_rfr_cd              cooldown of 15 years
+# On the Western leader: cwp_rfr_aid_asked, 3 years.
+
+# ---- Opening
+
+cwp_rfr_yearly = {
+	# The entry vanished without an ending (a revolution's winner does not inherit it): tidy up.
+	if = {
+		limit = {
+			has_variable = cwp_rfr_opened
+			NOT = { has_journal_entry = je_cwp_rfr_example }
+		}
+		cwp_rfr_cleanup = yes
+	}
+	if = {
+		limit = { cwp_rfr_can_open = yes }
+		random = {
+			chance = 35
+			cwp_rfr_open = yes
+		}
+	}
+}
+
+# The only place the entry is added.
+cwp_rfr_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_rfr_example }
+			NOT = { has_variable = cwp_rfr_opened }
+		}
+		set_variable = cwp_rfr_opened
+		save_scope_as = cwp_rfr_me
+		random_country = {
+			limit = { cwp_rfr_is_fresh_example = yes }
+			save_scope_as = cwp_rfr_found
+		}
+		if = {
+			limit = { exists = scope:cwp_rfr_found }
+			set_variable = { name = cwp_rfr_example value = scope:cwp_rfr_found }
+		}
+		set_variable = { name = cwp_rfr_start value = cwp_rfr_ticks }
+		set_variable = { name = cwp_rfr_last_ticks value = cwp_rfr_ticks }
+		set_variable = { name = cwp_rfr_patience months = 24 }
+		set_variable = { name = cwp_rfr_first_year months = 12 }
+		set_variable = { name = cwp_rfr_long years = 12 }
+		add_journal_entry = { type = je_cwp_rfr_example }
+		debug_log = "cwp_rfr opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_rfr.1 popup = yes }
+	}
+}
+
+# ---- The two roads. The caller checks that no road is taken.
+
+cwp_rfr_start_reform = {
+	custom_tooltip = cwp_rfr_reform_road_tt
+	custom_tooltip = cwp_rfr_reform_stall_tt
+	add_modifier = { name = cwp_rfr_reform_drive }
+	ig:ig_landowners ?= {
+		add_modifier = { name = cwp_choice_grievance years = 5 }
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+	}
+	hidden_effect = {
+		set_variable = cwp_rfr_reform
+		remove_variable = cwp_rfr_patience
+		set_variable = { name = cwp_rfr_patience months = 48 }
+		cwp_rfr_refresh_movements = yes
+	}
+}
+
+cwp_rfr_start_pacify = {
+	custom_tooltip = cwp_rfr_pacify_road_tt
+	add_modifier = { name = cwp_rfr_counterinsurgency }
+	hidden_effect = {
+		set_variable = cwp_rfr_pacify
+		set_variable = { name = cwp_rfr_pacify_clock months = 36 }
+		set_variable = { name = cwp_rfr_pacify_year months = 12 }
+		cwp_rfr_refresh_movements = yes
+	}
+}
+
+# The government's first answer: the opening event or the two late buttons. Does nothing if a road is already taken
+# (the button was pressed while the event was still open).
+cwp_rfr_answer_reform = {
+	if = {
+		limit = {
+			has_variable = cwp_rfr_opened
+			cwp_rfr_no_road = yes
+		}
+		cwp_rfr_start_reform = yes
+	}
+}
+
+cwp_rfr_answer_pacify = {
+	if = {
+		limit = {
+			has_variable = cwp_rfr_opened
+			cwp_rfr_no_road = yes
+		}
+		cwp_rfr_start_pacify = yes
+	}
+}
+
+cwp_rfr_end_reform = {
+	if = {
+		limit = { has_variable = cwp_rfr_reform }
+		remove_variable = cwp_rfr_reform
+	}
+	if = {
+		limit = { has_modifier = cwp_rfr_reform_drive }
+		remove_modifier = cwp_rfr_reform_drive
+	}
+}
+
+cwp_rfr_end_pacify = {
+	if = {
+		limit = { has_variable = cwp_rfr_pacify }
+		remove_variable = cwp_rfr_pacify
+	}
+	if = {
+		limit = { has_modifier = cwp_rfr_counterinsurgency }
+		remove_modifier = cwp_rfr_counterinsurgency
+	}
+	every_scope_state = {
+		limit = { has_modifier = cwp_rfr_villages }
+		remove_modifier = cwp_rfr_villages
+	}
+}
+
+# ---- Monthly, from the entry's pulse
+
+cwp_rfr_monthly = {
+	cwp_rfr_count_reforms = yes
+	cwp_rfr_watch_bills = yes
+	cwp_rfr_refresh_movements = yes
+	cwp_rfr_later_events = yes
+}
+
+# A new reform buys the government more time; a repealed one only lowers the count.
+cwp_rfr_count_reforms = {
+	if = {
+		limit = {
+			has_variable = cwp_rfr_last_ticks
+			var:cwp_rfr_last_ticks < cwp_rfr_ticks
+		}
+		set_variable = { name = cwp_rfr_last_ticks value = cwp_rfr_ticks }
+		remove_variable = cwp_rfr_patience
+		if = {
+			limit = { has_variable = cwp_rfr_reform }
+			set_variable = { name = cwp_rfr_patience months = 48 }
+		}
+		else = {
+			set_variable = { name = cwp_rfr_patience months = 24 }
+		}
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_rfr_last_ticks
+			var:cwp_rfr_last_ticks > cwp_rfr_ticks
+		}
+		set_variable = { name = cwp_rfr_last_ticks value = cwp_rfr_ticks }
+	}
+}
+
+# The law panel is the player's action; the entry only speeds the vote, once per enactment. The lever variable stays
+# while the vote runs and is cleared when it ends, so a retried vote gets the bonus again. Land reform is left to
+# je_cwp_latam_agrarian_reform while that entry is open.
+cwp_rfr_watch_bills = {
+	if = {
+		limit = { cwp_latam_enacting_land_reform = yes }
+		if = {
+			limit = {
+				has_variable = cwp_rfr_reform
+				NOT = { has_variable = cwp_rfr_lever_land }
+				NOT = { has_journal_entry = je_cwp_latam_agrarian_reform }
+			}
+			set_variable = cwp_rfr_lever_land
+			add_enactment_modifier = { name = cwp_rfr_reform_bill }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rfr_lever_land }
+		remove_variable = cwp_rfr_lever_land
+	}
+	if = {
+		limit = { is_enacting_law = law_type:law_universal_suffrage }
+		if = {
+			limit = {
+				has_variable = cwp_rfr_reform
+				NOT = { has_variable = cwp_rfr_lever_suffrage }
+			}
+			set_variable = cwp_rfr_lever_suffrage
+			add_enactment_modifier = { name = cwp_rfr_reform_bill }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rfr_lever_suffrage }
+		remove_variable = cwp_rfr_lever_suffrage
+	}
+	if = {
+		limit = { cwp_rfr_enacting_labor_law = yes }
+		if = {
+			limit = {
+				has_variable = cwp_rfr_reform
+				NOT = { has_variable = cwp_rfr_lever_labor }
+			}
+			set_variable = cwp_rfr_lever_labor
+			add_enactment_modifier = { name = cwp_rfr_reform_bill }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rfr_lever_labor }
+		remove_variable = cwp_rfr_lever_labor
+	}
+	if = {
+		limit = { is_enacting_law = law_type:law_public_schools }
+		if = {
+			limit = {
+				has_variable = cwp_rfr_reform
+				NOT = { has_variable = cwp_rfr_lever_schools }
+			}
+			set_variable = cwp_rfr_lever_schools
+			add_enactment_modifier = { name = cwp_rfr_reform_bill }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rfr_lever_schools }
+		remove_variable = cwp_rfr_lever_schools
+	}
+}
+
+# Puts $MOD$ (no duration) on every communist movement that does not carry it yet.
+cwp_rfr_movements_add = {
+	every_political_movement = {
+		limit = {
+			cwp_cw_is_communist_movement = yes
+			NOT = { has_modifier = $MOD$ }
+		}
+		add_modifier = { name = $MOD$ }
+	}
+}
+
+cwp_rfr_movements_remove = {
+	every_political_movement = {
+		limit = { has_modifier = $MOD$ }
+		remove_modifier = $MOD$
+	}
+}
+
+# Recruits on the pacification road, the unanswered example under neglect. Reaches movements that form later.
+cwp_rfr_refresh_movements = {
+	if = {
+		limit = { has_variable = cwp_rfr_pacify }
+		cwp_rfr_movements_add = { MOD = cwp_rfr_recruits }
+	}
+	else = {
+		cwp_rfr_movements_remove = { MOD = cwp_rfr_recruits }
+	}
+	if = {
+		limit = { cwp_rfr_neglected = yes }
+		cwp_rfr_movements_add = { MOD = cwp_rfr_unanswered }
+	}
+	else = {
+		cwp_rfr_movements_remove = { MOD = cwp_rfr_unanswered }
+	}
+}
+
+cwp_rfr_later_events = {
+	# The Officers Object
+	if = {
+		limit = {
+			has_variable = cwp_rfr_reform
+			NOT = { has_variable = cwp_rfr_ev2 }
+			cwp_latam_enacting_land_reform = yes
+			ig:ig_armed_forces ?= { ig_approval <= 0 }
+		}
+		set_variable = cwp_rfr_ev2
+		trigger_event = { id = cwp_rfr.2 popup = yes }
+	}
+	# Aid for Reform, answered by the Western leader. If it was asked by another country in the last three years, we wait.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rfr_ev3 }
+			NOT = { has_variable = cwp_rfr_first_year }
+			NOT = { cwp_cw_in_east = yes }
+			NOT = { cwp_cw_is_west_leader = yes }
+			global_var:cwp_cw_west_leader ?= {
+				NOT = { has_variable = cwp_rfr_aid_asked }
+			}
+		}
+		set_variable = cwp_rfr_ev3
+		save_scope_as = cwp_rfr_recipient
+		global_var:cwp_cw_west_leader ?= {
+			set_variable = { name = cwp_rfr_aid_asked years = 3 }
+			trigger_event = { id = cwp_rfr.3 popup = yes }
+		}
+	}
+	# Fortified Villages
+	if = {
+		limit = {
+			has_variable = cwp_rfr_pacify
+			NOT = { has_variable = cwp_rfr_ev4 }
+			NOT = { has_variable = cwp_rfr_pacify_year }
+			any_scope_state = { turmoil >= 0.1 }
+		}
+		set_variable = cwp_rfr_ev4
+		trigger_event = { id = cwp_rfr.4 popup = yes }
+	}
+}
+
+# ---- Cleanup, from every outcome. Timed results of the player's choices (approval, aid, advisers) run on.
+
+cwp_rfr_cleanup = {
+	cwp_rfr_end_reform = yes
+	cwp_rfr_end_pacify = yes
+	cwp_rfr_movements_remove = { MOD = cwp_rfr_recruits }
+	cwp_rfr_movements_remove = { MOD = cwp_rfr_unanswered }
+	remove_variable = cwp_rfr_opened
+	remove_variable = cwp_rfr_example
+	remove_variable = cwp_rfr_start
+	remove_variable = cwp_rfr_last_ticks
+	remove_variable = cwp_rfr_patience
+	remove_variable = cwp_rfr_first_year
+	remove_variable = cwp_rfr_pacify_year
+	remove_variable = cwp_rfr_pacify_clock
+	remove_variable = cwp_rfr_long
+	remove_variable = cwp_rfr_lever_land
+	remove_variable = cwp_rfr_lever_suffrage
+	remove_variable = cwp_rfr_lever_labor
+	remove_variable = cwp_rfr_lever_schools
+	remove_variable = cwp_rfr_ev2
+	remove_variable = cwp_rfr_ev3
+	remove_variable = cwp_rfr_ev4
+	remove_variable = cwp_rfr_couped
+	remove_variable = cwp_rfr_test
+	set_variable = { name = cwp_rfr_cd years = 15 }
+}
