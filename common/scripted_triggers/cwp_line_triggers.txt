@@ -1,0 +1,238 @@
+﻿# Cold War Project: the leadership struggle (cwp_line). Design, public interface and test list: docs/agents/areas/mass-campaign.md.
+
+########## Country scope: public ##########
+
+# The party's leaders are deciding whether to keep the ruler (je_cwp_line_struggle).
+cwp_line_struggle_running = {
+	has_variable = cwp_line_active
+}
+
+# The party is deciding whether to keep its leader, in the leadership struggle or in a leadership coup
+# (je_cwp_party_coup; cwp_party_coup_rolling lasts until its last event is answered). One such question at a time: each of
+# the two, a military plot, the coup risk entry, a self-coup, a purge and a mass campaign wait for it.
+cwp_line_leadership_contested = {
+	OR = {
+		has_variable = cwp_line_active
+		has_variable = cwp_party_coup_rolling
+		has_journal_entry = je_cwp_party_coup
+	}
+}
+
+# The ruler has given up the government and stays as a figurehead, for eight years at most. Such a ruler cannot order a purge or a mass campaign.
+cwp_line_leader_sidelined = {
+	has_variable = cwp_line_sidelined
+	exists = ruler
+	exists = var:cwp_line_ruler
+	ruler = { this = owner.var:cwp_line_ruler }
+}
+
+# The ruler has called on the youth against the party's own offices.
+cwp_line_youth_running = {
+	has_variable = cwp_line_active
+	has_variable = cwp_line_youth_months
+}
+
+# How the last struggle ended (kept until the next one). The person now ruling is always `ruler`.
+cwp_line_ruler_prevailed = {
+	has_variable = cwp_line_last_result
+	var:cwp_line_last_result = 1
+}
+
+cwp_line_rival_prevailed = {
+	has_variable = cwp_line_last_result
+	var:cwp_line_last_result = 2
+}
+
+# The ruler and the rival govern together after a split that ended in a compromise (eight years).
+cwp_line_collective_leadership = {
+	has_modifier = cwp_line_collective
+}
+
+########## Country scope: internal ##########
+
+# THE gate: every way of opening a struggle goes through this trigger (cwp_line_open and cwp_line_come_back test it
+# themselves). A party state whose leaders could remove the ruler: no monarchy, no civil war, no other open leadership
+# question. Another feature that must keep the struggle shut adds its one line here.
+cwp_line_can_open = {
+	cwp_ebloc_is_party_state = yes
+	country_has_monarchy_law = no
+	exists = ruler
+	has_revolution = no
+	NOT = { cwp_in_unresolved_civil_war = yes }
+	cwp_line_leadership_contested = no
+	NOT = { has_variable = cwp_self_coup_rolling } # its last event is open
+	cwp_purge_running = no
+	NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	NOT = { has_journal_entry = je_cwp_ebloc_perestroika }
+	NOT = { has_journal_entry = je_cwp_self_coup }
+	cwp_coup_is_under_way = no
+	# Eight years between struggles; a sidelined ruler can fight back after two.
+	trigger_if = {
+		limit = { cwp_line_leader_sidelined = yes }
+		NOT = { has_variable = cwp_line_sidelined_wait }
+	}
+	trigger_else = {
+		NOT = { has_variable = cwp_line_recent }
+	}
+	any_interest_group = { cwp_line_can_challenge = yes }
+}
+
+# The ruler under whom the policy failed is still in office; a successor is not blamed for it.
+cwp_line_blamed_rules = {
+	exists = ruler
+	exists = var:cwp_line_blamed
+	ruler = { this = owner.var:cwp_line_blamed }
+}
+
+# A mass campaign of this ruler brought famine (the variable holds the ruler who ordered it).
+cwp_line_famine_remembered = {
+	exists = ruler
+	exists = var:cwp_line_famine
+	ruler = { this = owner.var:cwp_line_famine }
+}
+
+# The rival is still there and still speaks for a group.
+cwp_line_rival_stands = {
+	exists = var:cwp_line_rival
+	var:cwp_line_rival ?= {
+		cwp_purge_in_reach = yes
+		is_interest_group_leader = yes
+		is_ruler_of_own_country = no
+	}
+}
+
+cwp_line_overtaken_now = {
+	OR = {
+		has_variable = cwp_line_overtaken
+		NOT = { cwp_ebloc_is_party_state = yes }
+		NOT = { exists = ruler }
+		NOT = { exists = var:cwp_line_ruler }
+		AND = {
+			exists = ruler
+			exists = var:cwp_line_ruler
+			ruler = { NOT = { this = owner.var:cwp_line_ruler } }
+		}
+	}
+}
+
+# A sidelined ruler can turn to the youth: the gate, and what the appeal itself needs.
+cwp_line_can_come_back = {
+	cwp_line_leader_sidelined = yes
+	cwp_line_can_open = yes
+	cwp_cw_is_communist_state = yes
+	is_at_war = no
+	literacy_rate >= 0.2
+}
+
+########## Country scope: the party splits ##########
+
+# Neither camp has a majority and both are strong: standings within 10 of each other, and each leader's own group with
+# at least 15% clout.
+cwp_line_party_splits = {
+	cwp_line_rival_stands = yes
+	cwp_line_lead < 10
+	cwp_line_lead > -10
+	ruler ?= {
+		interest_group ?= { ig_clout >= 0.15 }
+	}
+	var:cwp_line_rival ?= {
+		interest_group ?= {
+			ig_clout >= 0.15
+			NOT = { this = owner.ruler.interest_group }
+		}
+	}
+}
+
+# Which movement the losers can keep alive: read from the rival's ideology, unless the laws already satisfy the movement
+# (it would disband at once; the same laws as in each movement's disband_trigger).
+cwp_line_losers_maoist = {
+	scope:cwp_line_rival ?= { has_ideology = ideology:ideology_cwp_maoist }
+	pop_type_percent_country = { target = pop_type:peasants value > 0.20 }
+	NOT = {
+		AND = {
+			has_law_or_variant = law_type:law_council_republic
+			has_law_or_variant = law_type:law_single_party_state
+			has_law_or_variant = law_type:law_command_economy
+			has_law_or_variant = law_type:law_collectivized_agriculture
+		}
+	}
+}
+
+cwp_line_losers_orthodox = {
+	scope:cwp_line_rival ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_communist
+		}
+	}
+	NOT = {
+		AND = {
+			has_law_or_variant = law_type:law_council_republic
+			has_law_or_variant = law_type:law_single_party_state
+			has_law_or_variant = law_type:law_command_economy
+			OR = {
+				has_law_or_variant = law_type:law_corporatized_unions
+				has_law_or_variant = law_type:law_factory_councils
+			}
+		}
+	}
+}
+
+cwp_line_losers_reform = {
+	cwp_cw_is_communist_state = yes
+	has_technology_researched = electronic_data_processing
+	NOT = {
+		AND = {
+			has_law_or_variant = law_type:law_cooperative_ownership
+			has_law_or_variant = law_type:law_protected_speech
+			has_law_or_variant = law_type:law_universal_suffrage
+		}
+	}
+}
+
+# A communist great power whose ruler holds the losers' doctrine, against ours, could take their side.
+cwp_line_patron_may_break = {
+	cwp_tmpl_cs_candidate = yes
+	any_country = { cwp_line_sides_with_losers = yes }
+}
+
+# Country scope (the great power); root = our country.
+cwp_line_sides_with_losers = {
+	cwp_tmpl_cs_partner = yes
+	cwp_tmpl_cs_doctrine_differs = { OTHER = root }
+	OR = {
+		AND = {
+			ruler ?= { has_ideology = ideology:ideology_cwp_maoist }
+			scope:cwp_line_rival ?= { has_ideology = ideology:ideology_cwp_maoist }
+		}
+		AND = {
+			ruler ?= { has_ideology = ideology:ideology_cwp_marxist_leninist }
+			scope:cwp_line_rival ?= { has_ideology = ideology:ideology_cwp_marxist_leninist }
+		}
+	}
+}
+
+########## Country scope: a conspirator the purge let go (cwp_purge.4) ##########
+
+# scope:cwp_purge_target can challenge the ruler in the leadership.
+cwp_line_spared_challenges = {
+	cwp_line_can_open = yes
+	scope:cwp_purge_target ?= {
+		is_interest_group_leader = yes
+		interest_group ?= { cwp_line_can_challenge = yes }
+	}
+}
+
+########## Interest group scope ##########
+
+# Its leader sits in the government and could take the ruler's place.
+cwp_line_can_challenge = {
+	is_in_government = yes
+	is_marginal = no
+	is_insurrectionary = no
+	leader ?= {
+		cwp_purge_in_reach = yes
+		is_ruler_of_own_country = no
+	}
+}

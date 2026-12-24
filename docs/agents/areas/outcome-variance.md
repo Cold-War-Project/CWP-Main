@@ -32,6 +32,10 @@ The German chapters after the occupation are one entry since 24 December 2026: `
 
 **A new mainline journal entry, or a new ending, adds a `cwp_record_ending` call and a row in `outcome-targets.tsv` in the same branch.**
 
+## Quarrel with the neighbours (`nbr_quarrel`, `nbr_settlement`)
+
+Not mainline: a repeatable entry on both sides of a quarrel. `cwp_nbr_finish` records one ending for the pair with the global form, so there is no country variable. A quarrel that ends `settled` or `arbitrated` starts a settlement, which records its own ending (`nbr_settlement`) up to 10 years later. Shares are of concluded quarrels, pooled across runs, and a first guess until observer runs count them ([neighbour-quarrel.md](neighbour-quarrel.md)).
+
 ## Measuring
 
 `tools/aar` (branch `tools/aar-ending-counts`) reads the counters into `facts.json`, keeps `~/forge/runs/aar/ending-counts.csv` across runs, and writes digest section 11 with each ending's running share flagged `low` / `high` beyond 1.64 standard errors of its range. No dedicated calibration batches (Jack, 19 Dec): ordinary AAR and backfill runs accumulate, and owners dial levers in by eye. An ending outside its range is a tuning bug: move levers, AI weights and thresholds, never force a result.
@@ -56,3 +60,5 @@ The German chapters after the occupation are one entry since 24 December 2026: `
 - `ir_relations` can record several endings per country, because it reopens after 60 months when the settlement breaks.
 - `womens_rights` can record several endings per country, because it can reopen 120 months after an ending, for a ripe question or for a repeal campaign.
 - `government_dismissed` is an event (`cwp_pm.1`), not a journal entry, and can recur after 20 years; the US entries can reopen after 240 months, so one country can record several endings.
+## Drought (`drought`, 24 Dec 2026)
+`je_cwp_drought` (disaster-relief.md) records `avoided`, `relieved`, `unrelieved`, `denied` or `void`; a country can have several in a run (8 years apart), so shares are of concluded cases. The ranges are the feature's proposal. Neglect always ends in `unrelieved` (24 Dec 2026: `avoided` down to 15-35%, since 4 preparations with lead times are needed). Levers: preparations needed, lead times, warning months, AI weights of `cwp_dis.10`, `cwp_dis.11` and the buttons.

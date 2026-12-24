@@ -1,0 +1,83 @@
+﻿# Cold War Project: the party purge (cwp_purge). docs/agents/areas/mass-campaign.md.
+
+# Ends the purge. The tally stays for five years.
+cwp_purge_end_button = {
+	name = "cwp_purge_end_button"
+	desc = "cwp_purge_end_button_desc"
+
+	visible = { cwp_purge_running = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_purge_not_turning_tt
+			NOT = { has_variable = cwp_purge_turning }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_purge_end_button_tt
+		hidden_effect = { cwp_purge_stop = yes }
+	}
+
+	# AI: stops when the purge has done its work, begins to hit the harmless (a broad one goes on), has run for two years, or the state has
+	# worse problems.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					var:cwp_purge_real >= 2
+					AND = {
+						var:cwp_purge_harmless >= 2
+						NOT = { has_variable = cwp_purge_broad }
+					}
+					var:cwp_purge_months >= 24
+					is_at_war = yes
+					in_default = yes
+				}
+			}
+			add = 100
+		}
+	}
+}
+
+# The course is a standing choice: a broad purge while selected, a narrow one otherwise.
+cwp_purge_widen_button = {
+	name = "cwp_purge_widen_button"
+	desc = "cwp_purge_widen_button_desc"
+
+	visible = { cwp_purge_running = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_purge_not_turning_tt
+			NOT = { has_variable = cwp_purge_turning }
+		}
+	}
+
+	selected = { has_variable = cwp_purge_broad }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_purge_broad }
+			custom_tooltip = cwp_purge_narrow_tt
+			show_as_tooltip = { add_modifier = { name = cwp_purge_course_narrow } }
+			hidden_effect = {
+				remove_variable = cwp_purge_broad
+				cwp_purge_refresh_course = yes
+			}
+		}
+		else = {
+			custom_tooltip = cwp_purge_broad_tt
+			show_as_tooltip = { add_modifier = { name = cwp_purge_course_broad } }
+			hidden_effect = {
+				set_variable = cwp_purge_broad
+				cwp_purge_refresh_course = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+	}
+}

@@ -41,10 +41,11 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/je-neglect.md` | Any journal entry: what it costs to ignore it, the shared `cwp_neglect` effect, and which entries cost nothing on purpose |
 | `areas/interest-rates.md` | Anything that changes the interest on government debt: how the rate adds up, the rule that keeps it above zero, rates by rank and decade |
 | `areas/africa-after-independence.md` | Border claims, breakaway regions, one-party states, the OAU and resource states after decolonization (`cwp_afr_`) |
+| `areas/decade-chronicle.md` | The decade page for players (`cwp_chron_`): causes, past pages, how another feature reports a story, debug events |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/south-asia.md` | South Asia after independence (`cwp_sa_`): princely states, language states, minorities, succession, army, the majority province, buffer states, river waters |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
-| `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`, events only): trigger, event chain, frequency estimate, debug events |
+| `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`; settlers, exiles, smuggling): trigger, opening events, settlement, journal entry on both sides, endings, frequency estimate, debug events |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/southern-dictatorships.md` | Spain, Portugal and other lone dictatorships (`cwp_eur_iso_`, `cwp_eur_suc_`): why a cabinet change no longer replaces the dictator, the isolation entry, the succession entry and how it feeds the transition to democracy |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
@@ -104,6 +105,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/deals.md` | Patronage deals (corruption as a political choice): buying a vote, veto, exposure, trial, leaks, 1946 deals, AI limits, test list |
 | `areas/nationalization.md` | Nationalization disputes worldwide: when foreign owners meet a demand, the answers on both sides, endings, hooks for coups and canal or oil crises |
 | `areas/opening-briefing.md` | The briefing popup (once per player country, opens again from a button), and the rules for help entries, one file pair per feature, with links from `help-links.tsv` |
+| `areas/army-weight.md` | How strong the Armed Forces are in politics: the +800 / +30 base, the negative terms on laws and institutions, the rule that they never add up to the base, the calculator, the amendment Subordination of the Military |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
@@ -120,6 +122,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/foreign-debt.md` | Loans between governments: treaty article, debt slots, stopping payment, AI offers (`cwp_fd_`) |
 | `areas/mass-campaign.md` | The mass campaign (`cwp_camp_`): who can launch it, the monthly mechanics, the death arithmetic, endings and the in-game test list |
 | `areas/kin-return.md` | Ethnic kin return home (`cwp_rf_kin_`): the one-time repatriation decision and its slow monthly flow |
+| `areas/mass-campaign.md` | The mass campaign (`cwp_camp_`): who can launch it, the monthly mechanics, the death arithmetic, endings and the in-game test list; the party purge (`cwp_purge_`) and the leadership struggle (`cwp_line_`) |
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 | `areas/helsinki.md` | The Helsinki conference (`je_cwp_eur_csce`): the bargain over the text, what other content reads, targets, the page inside the entry |
@@ -137,6 +140,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/capital-crisis.md` | Crisis in the capital of a one-party state (`cwp_cm_`) |
 | `areas/party-factions.md` | Factions of a dominant party (`cwp_pf_`) |
 | `areas/party-merger.md` | Merger of conservative parties and the dominant-party count (`cwp_rmg_`, `cwp_dp_count_*`) |
+| `areas/games.md` | The Games (`cwp_games_`): the four-year cycle of bids, host, protest, boycott and medal table, the records, the sports programme and the stories, numbers to tune, what a launch must check |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 

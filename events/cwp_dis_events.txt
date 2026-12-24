@@ -136,7 +136,15 @@ cwp_dis.2 = {
 	placement = root
 
 	title = cwp_dis.2.t
-	desc = cwp_dis.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.2.d_drought
+				trigger = { scope:cwp_dis_victim ?= { has_journal_entry = je_cwp_drought } }
+			}
+			desc = cwp_dis.2.d
+		}
+	}
 
 	duration = 3
 
@@ -150,7 +158,13 @@ cwp_dis.2 = {
 
 	option = {
 		name = cwp_dis.2.a
-		custom_tooltip = cwp_dis.2.a_tt
+		if = {
+			limit = { scope:cwp_dis_victim ?= { has_journal_entry = je_cwp_drought } }
+			custom_tooltip = cwp_dis.2.a_drought_tt
+		}
+		else = {
+			custom_tooltip = cwp_dis.2.a_tt
+		}
 		custom_tooltip = cwp_cost_s_12m_tt
 		hidden_effect = {
 			if = {
@@ -258,31 +272,7 @@ cwp_dis.3 = {
 	immediate = {
 		save_scope_as = cwp_dis_victim
 		var:cwp_dis_state ?= { save_scope_as = cwp_dis_state }
-		# An offer lapses if the donor is gone, at war with us or now our subject.
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_w
-				NOT = { var:cwp_dis_offer_w ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_w
-		}
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_e
-				NOT = { var:cwp_dis_offer_e ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_e
-		}
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_n
-				NOT = { var:cwp_dis_offer_n ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_n
-		}
-		var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
-		var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
-		var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
+		cwp_dis_check_offers = yes
 	}
 
 	option = {
@@ -507,7 +497,13 @@ cwp_dis.5 = {
 				trigger_event = { id = cwp_dis.2 popup = yes }
 			}
 		}
-		trigger_event = { id = cwp_dis.3 days = 60 popup = yes }
+		if = {
+			limit = { has_journal_entry = je_cwp_drought }
+			trigger_event = { id = cwp_dis.12 days = 60 popup = yes }
+		}
+		else = {
+			trigger_event = { id = cwp_dis.3 days = 60 popup = yes }
+		}
 	}
 }
 
@@ -546,6 +542,675 @@ cwp_dis.6 = {
 				cwp_dis_close_graft = yes
 			}
 		}
+	}
+}
+
+# ---- drought and famine (je_cwp_drought) ----------------
+
+# The warning season opens.
+cwp_dis.10 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.10.d_press
+				trigger = { cwp_dis_press_free = yes }
+			}
+			triggered_desc = {
+				desc = cwp_dis.10.d_silenced
+				trigger = { cwp_dis_press_silenced = yes }
+			}
+			desc = cwp_dis.10.d_officials
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "asia_dead_cattle_poor_harvest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = { has_journal_entry = je_cwp_drought }
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# Buy grain early.
+	option = {
+		name = cwp_dis.10.a
+		trigger = {
+			NOT = { has_variable = cwp_dis_dr_reserve_used }
+			cwp_dis_dr_can_buy_grain = yes
+		}
+		cwp_dis_dr_buy_grain = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { cwp_dis_dr_grain_cheap = no }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Relief works, wells and pasture for the herds.
+	option = {
+		name = cwp_dis.10.b
+		trigger = { in_default = no }
+		cwp_dis_dr_open_works = yes
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Keep exporting.
+	option = {
+		name = cwp_dis.10.c
+		cwp_dis_dr_export_grain = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_dis_press_silenced = yes }
+				add = 5
+			}
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				factor = 0.3
+			}
+		}
+	}
+
+	# Wait. The buttons stay open, the months run.
+	option = {
+		name = cwp_dis.10.e
+		default_option = yes
+		custom_tooltip = cwp_dis.10.e_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				factor = 0.3
+			}
+		}
+	}
+}
+
+# The lean season: hunger or famine.
+cwp_dis.11 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.11.t_famine
+				trigger = {
+					has_variable = cwp_dis_dr_base
+					var:cwp_dis_dr_base >= 3
+				}
+			}
+			desc = cwp_dis.11.t_hunger
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.11.d_export
+				trigger = { has_variable = cwp_dis_dr_export }
+			}
+			desc = cwp_dis.11.d
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_drought
+		cwp_dis_dr_hungry = yes
+		# Relief already on its way may be enough: then there is nothing to decide.
+		cwp_dis_dr_forecast > cwp_dis_dr_toll_share
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# Free kitchens.
+	option = {
+		name = cwp_dis.11.a
+		trigger = {
+			in_default = no
+			NOT = { has_variable = cwp_dis_dr_kitchens }
+			cwp_dis_dr_kitchens_help = yes
+		}
+		default_option = yes
+		cwp_dis_dr_open_kitchens = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.25
+			}
+		}
+	}
+
+	# Relief works, if none are open.
+	option = {
+		name = cwp_dis.11.b
+		trigger = {
+			in_default = no
+			NOT = { has_variable = cwp_dis_dr_works }
+			cwp_dis_dr_works_help = yes
+		}
+		cwp_dis_dr_open_works = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Appeal abroad.
+	option = {
+		name = cwp_dis.11.c
+		trigger = {
+			cwp_dis_dr_can_appeal = yes
+			NOT = { has_law_or_variant = law_type:law_isolationism }
+			NOT = { has_variable = cwp_dis_dr_export }
+			cwp_dis_dr_appeal_helps = yes
+		}
+		cwp_dis_dr_appeal = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 5
+			}
+		}
+	}
+
+	# Deny it, where the press is silenced.
+	option = {
+		name = cwp_dis.11.deny
+		trigger = {
+			cwp_dis_press_silenced = yes
+			NOT = { has_variable = cwp_dis_dr_admitted }
+			# Whoever asked abroad has admitted the shortage.
+			NOT = { has_variable = cwp_dis_dr_appealed }
+		}
+		cwp_dis_dr_deny = yes
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+				add = 8
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 5
+			}
+		}
+	}
+
+	# Leave it to charity, where it cannot be denied. A free press makes the government pay for it.
+	option = {
+		name = cwp_dis.11.e
+		default_option = yes
+		trigger = {
+			OR = {
+				cwp_dis_press_silenced = no
+				in_default = yes
+				has_variable = cwp_dis_dr_admitted
+				has_variable = cwp_dis_dr_appealed
+			}
+		}
+		if = {
+			limit = {
+				cwp_dis_press_free = yes
+				cwp_dis_dr_forecast >= 1
+			}
+			add_modifier = { name = cwp_dis_dr_press_campaign months = 12 }
+		}
+		custom_tooltip = cwp_dis.11.e_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				factor = 0.3
+			}
+		}
+	}
+}
+
+# The answer to an appeal for grain. ROOT = the country with the drought.
+cwp_dis.12 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.12.d_both
+				trigger = {
+					has_variable = cwp_dis_offer_w
+					has_variable = cwp_dis_offer_e
+				}
+			}
+			triggered_desc = {
+				desc = cwp_dis.12.d_one
+				trigger = {
+					OR = {
+						has_variable = cwp_dis_offer_w
+						has_variable = cwp_dis_offer_e
+						has_variable = cwp_dis_offer_n
+					}
+				}
+			}
+			desc = cwp_dis.12.d_none
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_variable = cwp_dis_waiting
+		has_journal_entry = je_cwp_drought
+	}
+
+	immediate = {
+		save_scope_as = cwp_dis_victim
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+		cwp_dis_check_offers = yes
+	}
+
+	option = {
+		name = cwp_dis.12.a
+		trigger = {
+			has_variable = cwp_dis_offer_w
+			cwp_dis_dr_aid_helps = yes
+		}
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_w }
+		if = {
+			limit = { exists = scope:cwp_dis_donor_e }
+			change_relations = { country = scope:cwp_dis_donor_e value = -10 }
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.b
+		trigger = {
+			has_variable = cwp_dis_offer_e
+			cwp_dis_dr_aid_helps = yes
+		}
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_e }
+		if = {
+			limit = { exists = scope:cwp_dis_donor_w }
+			change_relations = { country = scope:cwp_dis_donor_w value = -10 }
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.c
+		trigger = {
+			has_variable = cwp_dis_offer_n
+			cwp_dis_dr_aid_helps = yes
+		}
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_n }
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 30 }
+	}
+
+	# Both camps want the credit, and the country belongs to neither: it owes neither of them, but ships the grain itself.
+	option = {
+		name = cwp_dis.12.d
+		trigger = {
+			has_variable = cwp_dis_offer_w
+			has_variable = cwp_dis_offer_e
+			cwp_dis_dr_aid_helps = yes
+			NOR = {
+				has_variable = cwp_cw_west
+				has_variable = cwp_cw_east
+			}
+		}
+		custom_tooltip = cwp_dis.12.d_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_share_cost months = 12 multiplier = cwp_cost_s }
+		}
+		scope:cwp_dis_donor_w ?= {
+			change_relations = { country = root value = 10 }
+			cwp_dis_donor_cost = yes
+		}
+		scope:cwp_dis_donor_e ?= {
+			change_relations = { country = root value = 10 }
+			cwp_dis_donor_cost = yes
+		}
+		cwp_dis_dr_aid_arrives = yes
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.3
+			}
+		}
+	}
+
+	# Buy it instead.
+	option = {
+		name = cwp_dis.12.f
+		trigger = {
+			NOT = { has_variable = cwp_dis_dr_grain }
+			NOT = { has_variable = cwp_dis_dr_reserve_used }
+			cwp_dis_dr_can_buy_grain = yes
+			cwp_dis_dr_grain_helps = yes
+		}
+		cwp_dis_dr_buy_grain = yes
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.g
+		default_option = yes
+		custom_tooltip = cwp_dis.12.g_tt
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 2 }
+	}
+}
+
+# The hidden famine comes out.
+cwp_dis.13 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.13.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.13.d_new_ruler
+				trigger = { cwp_dis_dr_new_ruler = yes }
+			}
+			desc = cwp_dis.13.d
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "ep1_printing_press" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_variable = cwp_dis_dr_secret
+		var:cwp_dis_dr_state ?= { owner = root }
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+		hidden_effect = {
+			cwp_chron_report = { KEY = famine_exposed WHO = this RANK = 2 }
+			cwp_chron_report_own = { KEY = famine_exposed WHO = this RANK = 2 }
+		}
+	}
+
+	# Publish everything.
+	option = {
+		name = cwp_dis.13.a
+		default_option = yes
+		add_modifier = { name = cwp_dis_dr_report_published months = 24 }
+		scope:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
+		cwp_dis_dr_commission = yes
+		hidden_effect = {
+			# For the text of cwp_dis.15, which comes in 90 days.
+			set_variable = { name = cwp_dis_dr_owned_up days = 200 }
+			cwp_dis_dr_forget_secret = yes
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 25
+			}
+		}
+	}
+
+	# Blame the officials: the strongest group in government pays.
+	option = {
+		name = cwp_dis.13.b
+		trigger = {
+			any_interest_group = { is_in_government = yes }
+		}
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			add_modifier = { name = cwp_dis_prosecuted years = 3 }
+		}
+		scope:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 10 }
+	}
+
+	# Blame the ruler who denied it.
+	option = {
+		name = cwp_dis.13.c
+		trigger = { cwp_dis_dr_new_ruler = yes }
+		add_modifier = { name = cwp_dis_dr_predecessor_blamed months = 24 }
+		every_political_movement = {
+			add_modifier = { name = cwp_dis_scandal years = 2 }
+		}
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 20 }
+	}
+
+	# Suppress the report, where that is still possible.
+	option = {
+		name = cwp_dis.13.d_suppress
+		trigger = { cwp_dis_press_silenced = yes }
+		scope:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.2 } }
+		every_political_movement = {
+			add_modifier = { name = cwp_dis_scandal years = 2 }
+		}
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 10 }
+	}
+}
+
+# Yearly, four times at most: does the hidden famine come out? A state lost since then takes the secret with it.
+cwp_dis.14 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { has_variable = cwp_dis_dr_secret }
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { var:cwp_dis_dr_state ?= { owner = root } }
+			}
+			cwp_dis_dr_forget_secret = yes
+		}
+		else = {
+			change_variable = { name = cwp_dis_dr_secret add = 1 }
+			random = {
+				chance = cwp_dis_dr_exposure
+				set_variable = { name = cwp_dis_dr_secret value = 9 years = 1 }
+				trigger_event = { id = cwp_dis.13 popup = yes }
+			}
+			if = {
+				limit = { var:cwp_dis_dr_secret < 4 }
+				trigger_event = { id = cwp_dis.14 days = 365 }
+			}
+			else_if = {
+				limit = { var:cwp_dis_dr_secret = 4 }
+				# It stays hidden; the survivors know.
+				var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
+				cwp_dis_dr_forget_secret = yes
+			}
+		}
+	}
+}
+
+# The commission reports: earned by a drought without famine, a famine relieved, or a hidden one owned up to.
+cwp_dis.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dis.15.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.15.d_owned_up
+				trigger = { has_variable = cwp_dis_dr_owned_up }
+			}
+			desc = cwp_dis.15.d
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		exists = var:cwp_dis_dr_state
+		cwp_dis_dr_commission_open = yes
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# A famine code: permanent.
+	option = {
+		name = cwp_dis.15.a
+		trigger = { NOT = { has_modifier = cwp_dis_famine_code } }
+		add_modifier = { name = cwp_dis_famine_code }
+		custom_tooltip = cwp_dis.15.a_tt
+		ai_chance = { base = 25 }
+	}
+
+	# A grain reserve: spent on the next drought.
+	option = {
+		name = cwp_dis.15.b
+		trigger = {
+			NOT = { has_variable = cwp_dis_grain_reserve }
+			in_default = no
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_dr_reserve_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = {
+			text = cwp_dis.15.b_tt
+			set_variable = cwp_dis_grain_reserve
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0
+			}
+		}
+	}
+
+	# Take the credit and send the relief staff home.
+	option = {
+		name = cwp_dis.15.c
+		default_option = yes
+		trigger = { NOT = { has_variable = cwp_dis_dr_owned_up } }
+		add_modifier = { name = cwp_dis_dr_credit months = 36 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 15
+			}
+		}
+	}
+
+	# After a famine that was hidden there is no credit to take.
+	option = {
+		name = cwp_dis.15.e
+		default_option = yes
+		trigger = { has_variable = cwp_dis_dr_owned_up }
+		custom_tooltip = cwp_dis.15.e_tt
+		ai_chance = { base = 3 }
 	}
 }
 
@@ -608,5 +1273,90 @@ cwp_dis.93 = {
 
 	immediate = {
 		trigger_event = { id = cwp_dis.4 popup = yes }
+	}
+}
+
+# A severe drought in the state with the most peasants, through the real hook; skips the random gate.
+cwp_dis.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		remove_variable = cwp_dis_dr_cooldown
+		set_variable = { name = cwp_dis_debug days = 30 }
+		ordered_scope_state = {
+			limit = { state_population >= 500000 }
+			order_by = cwp_dis_dr_peasants
+			position = 0
+			check_range_bounds = no
+			state_region = {
+				remove_variable = cwp_dis_story
+				start_harvest_condition_with_params = { type = drought intensity = 5.5 duration = 500 }
+			}
+		}
+	}
+}
+
+# Opens the drought journal entry directly on that state (no harvest condition needed).
+cwp_dis.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_drought } }
+
+	immediate = {
+		ordered_scope_state = {
+			order_by = cwp_dis_dr_peasants
+			position = 0
+			check_range_bounds = no
+			save_scope_as = state
+		}
+		if = {
+			limit = { exists = scope:state }
+			cwp_dis_dr_start = { NEED = 4 }
+		}
+	}
+}
+
+# Runs the season to its last month, arrivals and deaths included; it ends at the next monthly update.
+cwp_dis.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_journal_entry = je_cwp_drought
+		has_variable = cwp_dis_dr_months
+	}
+
+	immediate = {
+		while = {
+			limit = { var:cwp_dis_dr_months > 1 }
+			cwp_dis_dr_month = yes
+		}
+	}
+}
+
+# Brings a hidden famine out now (after a denied famine has ended).
+cwp_dis.97 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_dis.13 popup = yes }
+	}
+}
+
+# The commission reports now (after a drought that was avoided, relieved or owned up to).
+cwp_dis.98 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_dis.15 popup = yes }
 	}
 }

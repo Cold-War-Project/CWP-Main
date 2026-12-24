@@ -8,6 +8,7 @@ cwp_camp_start = {
 	set_variable = { name = cwp_camp_hunger value = 0 }
 	set_variable = { name = cwp_camp_stage value = 1 }
 	set_variable = { name = cwp_camp_official value = 105 }
+	ruler ?= { owner = { set_variable = { name = cwp_camp_ruler value = prev } } }
 	cwp_camp_check_farms = yes
 	set_variable = { name = cwp_camp_real value = cwp_camp_real_value }
 	cwp_camp_refresh = yes
@@ -278,6 +279,18 @@ cwp_camp_end = {
 	cwp_record_ending = { JE = mass_campaign END = $END$ }
 	hidden_effect = {
 		set_variable = { name = cwp_camp_ending value = $NUM$ }
+		# People died: the party's other leaders may move against the ruler who ordered the campaign, not against a
+		# successor (cwp_line, tested three months later).
+		if = {
+			limit = {
+				has_variable = cwp_camp_had_deaths
+				exists = ruler
+				exists = var:cwp_camp_ruler
+				ruler = { this = owner.var:cwp_camp_ruler }
+			}
+			set_variable = { name = cwp_line_famine value = var:cwp_camp_ruler years = 6 }
+			cwp_line_note_failure = yes
+		}
 		cwp_camp_cleanup = yes
 		trigger_event = { id = cwp_camp.8 popup = yes }
 	}
@@ -321,6 +334,7 @@ cwp_camp_cleanup = {
 	remove_variable = cwp_camp_famine_reported
 	remove_variable = cwp_camp_stopped
 	remove_variable = cwp_camp_overtaken
+	remove_variable = cwp_camp_ruler
 	set_variable = cwp_camp_done
 	set_variable = { name = cwp_camp_recent months = 24 }
 }

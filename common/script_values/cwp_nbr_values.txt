@@ -2,6 +2,14 @@
 
 # Percent chance that an eligible country raises its hand in the yearly roll. At most one quarrel opens a year.
 cwp_nbr_roll_chance = 30
+# Percent chance that a year with willing countries sees a quarrel at all: holds the world to about 4 to 6 a decade.
+cwp_nbr_year_chance = 65
+# How far above its base price a good must be on one side for smuggling to become a quarrel (0.20 = 20%); on the other
+# side it is at or below its base price.
+cwp_nbr_price_gap = 0.20
+# A movement strong and radical enough that its exiles matter: support, and activism.
+cwp_nbr_exile_support = 0.10
+cwp_nbr_exile_radicalism = 0.50
 cwp_nbr_unemployment_hot = 0.10
 # Free arable land that counts as a market of free land in the host's state (settler variant).
 cwp_nbr_free_land_min = 20
@@ -39,4 +47,222 @@ cwp_nbr_crowding_limit = {
 cwp_nbr_compensation_sum = {
 	value = cwp_cost_m
 	max = scope:cwp_nbr_n.cwp_cost_m
+}
+
+# Country scope (either side of a running quarrel): the same sum, read from var:cwp_nbr_other for texts.
+cwp_nbr_claim_sum = {
+	value = cwp_cost_m
+	if = {
+		limit = { var:cwp_nbr_other ?= { is_country_alive = yes } }
+		max = var:cwp_nbr_other.cwp_cost_m
+	}
+}
+# ---- the journal entry ----
+# Months each step of a quarrel lasts before it gets worse by itself.
+cwp_nbr_stage_months = 12
+# The same for a step that one side brought on itself, by closing the frontier or by moving troops.
+cwp_nbr_pressed_months = 9
+
+# Country scope (one side of a quarrel or a settlement): the other side's army for each unit of ours. 2 = twice as strong.
+cwp_nbr_army_ratio = {
+	value = 1
+	if = {
+		limit = { var:cwp_nbr_other ?= { is_country_alive = yes } }
+		value = var:cwp_nbr_other.army_power_projection
+		divide = {
+			value = army_power_projection
+			min = 1
+		}
+	}
+}
+
+# ---- the settlement ----
+# Months the terms of a settlement bind both sides; the modifiers cwp_nbr_p* run as long.
+cwp_nbr_pact_months = 120
+
+# Country scope (the side that is asked): how it takes an offer. It accepts at 0 or more (cwp_nbr_accept_1 to _3 below).
+# The terms event shows the number and each part that is not zero, so every new factor needs its line in cwp_nbr_predict.
+
+# Armies.
+cwp_nbr_acc_army = {
+	value = 0
+	if = {
+		limit = { cwp_nbr_army_ratio >= 2 }
+		add = 25
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio >= 1.25 }
+		add = 10
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio <= 0.5 }
+		add = -25
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio <= 0.8 }
+		add = -10
+	}
+}
+
+# Relations between the two sides.
+cwp_nbr_relations = {
+	value = 0
+	save_temporary_scope_as = cwp_nbr_rel_me
+	if = {
+		limit = { var:cwp_nbr_other ?= { is_country_alive = yes } }
+		var:cwp_nbr_other = { add = "relations(scope:cwp_nbr_rel_me)" }
+	}
+}
+
+# One point for 5 points of relations, between -20 and +10; then the same after the two pressure buttons (-15 and -20).
+cwp_nbr_acc_relations = {
+	value = cwp_nbr_relations
+	divide = 5
+	round = yes
+	min = -20
+	max = 10
+}
+cwp_nbr_acc_relations_shut = {
+	value = cwp_nbr_relations
+	add = -15
+	divide = 5
+	round = yes
+	min = -20
+	max = 10
+}
+cwp_nbr_acc_relations_troops = {
+	value = cwp_nbr_relations
+	add = -20
+	divide = 5
+	round = yes
+	min = -20
+	max = 10
+}
+
+# How far the quarrel has gone: at first neither government is in a hurry.
+cwp_nbr_acc_step = {
+	value = 0
+	if = {
+		limit = { var:cwp_nbr_stage ?= 1 }
+		add = -15
+	}
+	else_if = {
+		limit = { var:cwp_nbr_stage ?= 3 }
+		add = 15
+	}
+}
+
+# Country scope (the side that presses): what its troops on the border are worth. A much smaller army impresses less.
+cwp_nbr_troops_worth = {
+	value = 15
+	if = {
+		limit = { cwp_nbr_army_ratio > 1.25 }
+		value = 5
+	}
+}
+
+# The other side has closed the frontier, or moved troops to it.
+cwp_nbr_acc_pressure = {
+	value = 0
+	if = {
+		limit = { var:cwp_nbr_other ?= { has_variable = cwp_nbr_shut } }
+		add = 10
+	}
+	if = {
+		limit = { var:cwp_nbr_other ?= { has_variable = cwp_nbr_troops } }
+		add = var:cwp_nbr_other.cwp_nbr_troops_worth
+	}
+}
+
+# Debt, crossings that the other side opened to local people, and a public roused on either side.
+cwp_nbr_acc_rest = {
+	value = 0
+	if = {
+		limit = { scaled_debt > 0.75 }
+		add = 10
+	}
+	if = {
+		limit = { var:cwp_nbr_other ?= { has_modifier = cwp_nbr_stage_crossings } }
+		add = 10
+	}
+	if = {
+		limit = { var:cwp_nbr_other ?= { has_modifier = cwp_nbr_national_outcry } }
+		add = 10
+	}
+	if = {
+		limit = { has_modifier = cwp_nbr_national_outcry }
+		add = -10
+	}
+}
+
+cwp_nbr_accept_common = {
+	value = cwp_nbr_acc_army
+	add = cwp_nbr_acc_relations
+	add = cwp_nbr_acc_step
+	add = cwp_nbr_acc_pressure
+	add = cwp_nbr_acc_rest
+}
+
+# Terms 1 favor the side with the complaint (it has cwp_nbr_host), 2 are shared, 3 favor the accused side. In favor +45,
+# against -35: a side offered all it wants accepts even when it is far stronger, unless relations are very bad.
+cwp_nbr_acc_terms_1 = {
+	value = -35
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		value = 45
+	}
+}
+cwp_nbr_acc_terms_2 = -5
+cwp_nbr_acc_terms_3 = {
+	value = 45
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		value = -35
+	}
+}
+cwp_nbr_accept_1 = {
+	value = cwp_nbr_accept_common
+	add = cwp_nbr_acc_terms_1
+}
+cwp_nbr_accept_2 = {
+	value = cwp_nbr_accept_common
+	add = cwp_nbr_acc_terms_2
+}
+cwp_nbr_accept_3 = {
+	value = cwp_nbr_accept_common
+	add = cwp_nbr_acc_terms_3
+}
+
+# Country scope (the side that presses): how much each pressure button changes the other side's answer, everything
+# counted: the step itself (15 each time), the pressure, the relations it costs, and local crossings that close again.
+cwp_nbr_shut_gain = {
+	value = 25
+	add = cwp_nbr_acc_relations_shut
+	subtract = cwp_nbr_acc_relations
+}
+cwp_nbr_troops_gain = {
+	value = 15
+	add = cwp_nbr_troops_worth
+	add = cwp_nbr_acc_relations_troops
+	subtract = cwp_nbr_acc_relations
+	if = {
+		limit = { has_modifier = cwp_nbr_stage_crossings }
+		add = -10
+	}
+}
+# The other side's answer to shared terms, today and after each button.
+cwp_nbr_shared_now = {
+	value = 0
+	if = {
+		limit = { var:cwp_nbr_other ?= { is_country_alive = yes } }
+		add = var:cwp_nbr_other.cwp_nbr_accept_2
+	}
+}
+cwp_nbr_shared_shut = {
+	value = cwp_nbr_shared_now
+	add = cwp_nbr_shut_gain
+}
+cwp_nbr_shared_troops = {
+	value = cwp_nbr_shared_now
+	add = cwp_nbr_troops_gain
 }

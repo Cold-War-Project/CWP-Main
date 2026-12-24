@@ -1,0 +1,225 @@
+﻿# Cold War Project: drought and famine (je_cwp_drought). See docs/agents/areas/disaster-relief.md.
+
+# State: enough poor farmers for a failed harvest to starve people.
+cwp_dis_dr_exposed = {
+	state_population >= 500000
+	pop_type_percent_state = {
+		target = pop_type:peasants
+		value >= 0.3
+	}
+}
+
+# Country: newspapers report a failed harvest and voters read them. Right of Assembly protects the press only where the
+# government is elected; most unelected governments of 1946 have it too, and are neither free nor silenced here.
+cwp_dis_press_free = {
+	OR = {
+		has_law_or_variant = law_type:law_protected_speech
+		AND = {
+			has_law_or_variant = law_type:law_right_of_assembly
+			cwp_country_is_established_democracy = yes
+		}
+	}
+}
+
+# Country: the government can keep a famine out of the newspapers.
+cwp_dis_press_silenced = {
+	OR = {
+		has_law_or_variant = law_type:law_outlawed_dissent
+		has_law_or_variant = law_type:law_censorship
+	}
+}
+
+# --- The preparations. Country, during the journal entry. ---
+
+# Grain that has arrived (0 months to go, or -1).
+cwp_dis_dr_has_grain = {
+	OR = {
+		has_variable = cwp_dis_dr_reserve_used
+		AND = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain <= 0
+		}
+		AND = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid <= 0
+		}
+	}
+}
+
+cwp_dis_dr_has_works = {
+	has_variable = cwp_dis_dr_works
+	var:cwp_dis_dr_works <= 0
+}
+
+cwp_dis_dr_has_decree = {
+	var:cwp_dis_dr_state ?= { has_decree = decree_emergency_relief }
+}
+
+cwp_dis_dr_has_roads = {
+	var:cwp_dis_dr_state ?= { market_access >= 0.75 }
+}
+
+# A commercial crop farm that has left simple farming behind.
+cwp_dis_dr_has_farms = {
+	var:cwp_dis_dr_state ?= {
+		any_scope_building = {
+			is_farm_building = yes
+			NOT = { is_building_type = building_livestock_ranch }
+			occupancy >= 0.5
+			NOR = {
+				has_active_production_method = pm_simple_farming_building_rye_farm
+				has_active_production_method = pm_simple_farming_building_wheat_farm
+				has_active_production_method = pm_simple_farming_building_rice_farm
+				has_active_production_method = pm_simple_farming_building_maize_farm
+				has_active_production_method = pm_simple_farming_building_millet_farm
+			}
+		}
+	}
+}
+
+# The famine code and its relief administration (cwp_dis.15).
+cwp_dis_dr_has_code = {
+	has_modifier = cwp_dis_famine_code
+}
+
+# N = how many preparations must hold. The list the player sees in the journal entry.
+cwp_dis_dr_at_least = {
+	calc_true_if = {
+		amount >= $N$
+		custom_tooltip = {
+			text = cwp_dis_dr_has_grain_tt
+			cwp_dis_dr_has_grain = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_works_tt
+			cwp_dis_dr_has_works = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_decree_tt
+			cwp_dis_dr_has_decree = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_roads_tt
+			cwp_dis_dr_has_roads = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_farms_tt
+			cwp_dis_dr_has_farms = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_code_tt
+			cwp_dis_dr_has_code = yes
+		}
+	}
+}
+
+# Four in a drought, five in a severe one, one more if grain was exported.
+cwp_dis_dr_prepared = {
+	trigger_if = {
+		limit = { var:cwp_dis_dr_need <= 4 }
+		cwp_dis_dr_at_least = { N = 4 }
+	}
+	trigger_else_if = {
+		limit = { var:cwp_dis_dr_need = 5 }
+		cwp_dis_dr_at_least = { N = 5 }
+	}
+	trigger_else = {
+		cwp_dis_dr_at_least = { N = 6 }
+	}
+}
+
+# Country: the lean season has begun and people are short of food.
+cwp_dis_dr_hungry = {
+	has_variable = cwp_dis_dr_base
+}
+
+# Country, for the AI: nothing more needs to be done in this season.
+cwp_dis_dr_enough_done = {
+	OR = {
+		AND = {
+			cwp_dis_dr_hungry = no
+			cwp_dis_dr_missing <= 0
+		}
+		AND = {
+			cwp_dis_dr_hungry = yes
+			cwp_dis_dr_forecast < 1
+		}
+	}
+}
+
+# Country: grain costs cwp_cost_m now and cwp_cost_l later.
+cwp_dis_dr_grain_cheap = {
+	cwp_dis_dr_hungry = no
+	var:cwp_dis_dr_months >= 6
+}
+
+# Country, in the lean season: this relief would arrive in time to save someone. Nobody pays for what saves nobody.
+cwp_dis_dr_works_help = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_works < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_grain_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_grain < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_aid_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_aid < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_kitchens_help = {
+	cwp_dis_dr_hungry = yes
+	cwp_dis_dr_forecast_kitchens < cwp_dis_dr_forecast
+}
+
+# The answer takes two months and the ships two more.
+cwp_dis_dr_appeal_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		AND = {
+			var:cwp_dis_dr_months >= 4
+			cwp_dis_dr_forecast > cwp_dis_dr_toll_share
+		}
+	}
+}
+
+# Country: a famine was hidden and the ruler of that time is gone.
+# A variable that held a ruler who has died may read as unset, so an unset one counts as gone.
+cwp_dis_dr_new_ruler = {
+	has_variable = cwp_dis_dr_secret
+	OR = {
+		NOT = { has_variable = cwp_dis_dr_secret_ruler }
+		NOT = { ruler ?= var:cwp_dis_dr_secret_ruler }
+	}
+}
+
+# Country: could still ask other governments for grain. Whoever denies the famine cannot.
+cwp_dis_dr_can_appeal = {
+	NOT = { has_variable = cwp_dis_dr_appealed }
+	NOT = { has_variable = cwp_dis_dr_denied }
+}
+
+# Country: can import grain at all. Grain sold under contract cannot be bought at the same time.
+cwp_dis_dr_can_buy_grain = {
+	in_default = no
+	NOT = { has_variable = cwp_dis_dr_export }
+	market ?= {
+		mg:grain ?= { market_goods_has_goods_shortage = no }
+	}
+}
+
+# Country: a commission still has something to propose.
+cwp_dis_dr_commission_open = {
+	OR = {
+		NOT = { has_modifier = cwp_dis_famine_code }
+		NOT = { has_variable = cwp_dis_grain_reserve }
+	}
+}

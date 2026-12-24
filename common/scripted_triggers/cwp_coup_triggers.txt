@@ -7,13 +7,13 @@ cwp_coup_player_allowed = {
 	always = yes
 }
 
-# A sovereign country that runs its own politics and is not a communist state (communist states are excluded by rule).
+# A sovereign country that runs its own politics. Communist states are not excluded: party control of the army
+# (cwp_coup_party_control) damps the pressure instead.
 cwp_coup_country_eligible = {
 	is_subject = no
 	NOT = { cwp_at_occupied = yes }    # four armies garrison Austria, and it has none
 	is_revolutionary = no
 	NOT = { is_country_type = decentralized }
-	NOT = { cwp_cw_is_communist_state = yes }
 	OR = {
 		is_player = no
 		cwp_coup_player_allowed = yes
@@ -25,6 +25,9 @@ cwp_coup_country_eligible = {
 cwp_coup_is_under_way = {
 	OR = {
 		has_journal_entry = je_cwp_coup
+		has_journal_entry = je_cwp_constitutional_crisis # no officers' plot beside it
+		has_variable = cwp_crisis_pending # its first event is open
+		has_variable = cwp_crisis_rolling # its settlement is open
 		AND = {
 			has_variable = coup_event_active
 			any_scope_character = {
@@ -108,6 +111,10 @@ cwp_coup_is_plotter_candidate = {
 						}
 					}
 					owner ?= { cwp_coup_ambitious_army = yes }
+				}
+				AND = { # Channel 3: a rival of the officers in power
+					loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+					owner ?= { cwp_coup_divided_army = yes }
 				}
 			}
 		}
@@ -302,27 +309,77 @@ cwp_coup_ambitious_army = {
 	NOT = { cwp_coup_consolidated_democracy = yes }
 }
 
-# A plot can start on its own (the pulse tiers and cwp_coup.10; ip4_coup.1 forwards). Cheapest conditions first. A domestic
-# plot needs a grievance channel (disaffected or ambitious army); the pressure score sets the rate. No new plot while the
-# caretaker promise of a past coup runs.
-cwp_coup_can_start_plot = {
+# Channel 3: an officer took power by coup in the last ten years and his government is discredited, so rival officers can
+# turn on it (counter-coups: Syria 1949, Iraq 1963, Nigeria 1966).
+cwp_coup_divided_army = {
+	has_variable = cwp_coup_trap
+	cwp_coup_army_rules = yes
+	cwp_coup_army_has_weight = yes
+	cwp_coup_regime_discredited = yes
+}
+
+# At least one of the three channels is open: some officers have a reason to plot.
+cwp_coup_channel_open = {
+	OR = {
+		cwp_coup_army_disaffected = yes
+		cwp_coup_ambitious_army = yes
+		cwp_coup_divided_army = yes
+	}
+}
+
+# A communist party-state: by law, not only by the ruler's ideology.
+cwp_coup_communist_party_state = {
+	cwp_is_party_state = yes
+	cwp_cw_is_communist_state = yes
+}
+
+# A mature party-state whose party controls the army: not a new state, with a political police (or a funded interior
+# ministry) and a civil service of its own.
+cwp_coup_party_control = {
+	cwp_coup_communist_party_state = yes
+	NOT = { has_variable = cwp_coup_new_state }
+	OR = {
+		has_law_or_variant = law_type:law_secret_police
+		institution_investment_level = {
+			institution = institution_home_affairs
+			value >= 3
+		}
+	}
+	institution_investment_level = {
+		institution = institution_administration
+		value >= 2
+	}
+}
+
+# The cheap gate of the monthly pulse: a plot could form here if the officers wanted one, and some have a reason to.
+# Cheapest conditions first. No new plot while the caretaker promise of a past coup runs. A party-state on a reform
+# course (je_cwp_ebloc_perestroika) has its own plot, the hardliners' putsch, which a home-grown one would shut out. No
+# military plot either while the party itself decides about its leader (cwp_line_leadership_contested).
+cwp_coup_risk_gate = {
 	is_at_war = no
 	NOT = { has_variable = cwp_coup_caretaker }
+	NOT = { has_variable = cwp_self_coup_rolling } # its last event is open
+	NOT = { has_journal_entry = je_cwp_ebloc_perestroika }
+	cwp_line_leadership_contested = no
 	cwp_coup_country_eligible = yes
 	cwp_coup_is_under_way = no
 	cwp_coup_on_cooldown = no
 	has_free_government_reform = no
-	OR = {
-		cwp_coup_army_disaffected = yes
-		cwp_coup_ambitious_army = yes
-	}
+	cwp_coup_channel_open = yes
+}
+
+# A plot can start on its own (the monthly pulse and cwp_coup.10; ip4_coup.1 forwards). A domestic plot needs an open
+# channel; the pressure score sets the rate.
+cwp_coup_can_start_plot = {
+	cwp_coup_risk_gate = yes
 	cwp_coup_pressure >= 3 # After the cheap gate: the pressure iterates movements and civil wars
 	cwp_coup_has_plotter = yes
 }
 
 # Target scope: a foreign power can back a plot here (Sponsor a Coup, JE7's covert action). ROOT is the sponsor (the
 # actor of the diplomatic action, the owner of the button): the officer must fit its politics (cwp_coup_fits_sponsor).
-# Shown to the player line by line, so the failing condition can be seen.
+# Shown to the player line by line, so the failing condition can be seen. Foreign money lowers the grievance a plot
+# needs from 3 to 2; it does not replace it.
 cwp_coup_can_be_sponsored = {
 	is_at_war = no
 	is_subject = no
@@ -332,6 +389,8 @@ cwp_coup_can_be_sponsored = {
 		cwp_coup_country_eligible = yes
 		cwp_coup_is_under_way = no
 		NOT = { has_variable = cwp_coup_cooldown }
+		cwp_line_leadership_contested = no
+		cwp_coup_pressure >= 2
 	}
 	custom_tooltip = {
 		text = cwp_coup_target_open_tt
@@ -398,5 +457,20 @@ cwp_coup_announcement_picture_fits = {
 			is_in_geographic_region = geographic_region_latin_america
 			is_in_geographic_region = geographic_region_europe
 		}
+	}
+}
+
+# The plot is far along: from the third beat on, beats move the bars by half as much again (cwp_coup_move_bar).
+cwp_coup_plot_is_late = {
+	has_variable = cwp_coup_beat_count
+	var:cwp_coup_beat_count >= 3
+}
+
+# The plotter is stronger than the country's coup resistance: the weekly drift of the plot bar (cwp_coup_bars.txt) and
+# the beats (cwp_coup_draw_beat) favor the officers, otherwise the government.
+cwp_coup_plotter_stronger = {
+	any_scope_character = {
+		has_variable = golpista_var
+		commander_coup_strength >= owner.country_coup_resistance
 	}
 }

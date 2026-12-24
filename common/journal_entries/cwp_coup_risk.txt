@@ -1,0 +1,235 @@
+﻿# Cold War Project: the coup risk before a plot. Condition lists only, no buttons, no bars: the player removes the causes
+# in the simulation. Opened and updated by cwp_coup_risk_update (common/scripted_effects/cwp_coup_risk_effects.txt), for
+# players only; AI countries carry the same variables without the entry. It ends when a plot opens (je_cwp_coup), when no
+# cause has held for six months, or, with a reward, when the army is under civilian control.
+# Pattern 2, competing checklists (je-design-patterns.md). See docs/agents/areas/coups.md.
+je_cwp_coup_risk = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup_risk_status_war
+				trigger = { is_at_war = yes }
+			}
+			triggered_desc = {
+				desc = cwp_coup_risk_status_crisis
+				trigger = {
+					OR = {
+						has_journal_entry = je_cwp_constitutional_crisis
+						has_variable = cwp_crisis_pending
+						has_variable = cwp_crisis_rolling
+					}
+				}
+			}
+			triggered_desc = { # The warning (cwp_coup.10) is open: the tier is 0 until it is answered
+				desc = cwp_coup_risk_status_reports
+				trigger = { has_variable = coup_event_active }
+			}
+			triggered_desc = {
+				desc = cwp_coup_risk_status_receding
+				trigger = { cwp_coup_channel_open = no }
+			}
+			triggered_desc = {
+				desc = cwp_coup_risk_status_imminent
+				trigger = {
+					has_variable = cwp_coup_risk
+					var:cwp_coup_risk >= 3
+				}
+			}
+			triggered_desc = {
+				desc = cwp_coup_risk_status_high_warned
+				trigger = {
+					has_variable = cwp_coup_risk
+					var:cwp_coup_risk >= 2
+					has_variable = cwp_coup_warned
+				}
+			}
+			triggered_desc = {
+				desc = cwp_coup_risk_status_high
+				trigger = {
+					has_variable = cwp_coup_risk
+					var:cwp_coup_risk >= 2
+				}
+			}
+			desc = cwp_coup_risk_status_elevated
+		}
+	}
+
+	# The counter-terms: the army is brought under civilian control.
+	outcome = {
+		header = cwp_coup_risk_control_header
+		effect_header = cwp_coup_risk_control_effect_header
+		conclusion_desc = cwp_coup_risk_control_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_coup_risk_no_cause_tt
+				cwp_coup_channel_open = no
+			}
+			government_legitimacy >= 60
+			custom_tooltip = {
+				text = cwp_coup_risk_army_content_tt
+				ig:ig_armed_forces ?= { ig_approval >= 0 }
+			}
+			custom_tooltip = {
+				text = cwp_coup_risk_civilian_ruler_tt
+				cwp_coup_army_rules = no
+			}
+			custom_tooltip = {
+				text = cwp_coup_has_security_service_tt
+				cwp_coup_has_security_service = yes
+			}
+			institution_investment_level = {
+				institution = institution_administration
+				value >= 3
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = coup_risk END = civilian_control }
+			add_modifier = {
+				name = cwp_coup_civilian_control
+				years = 10
+			}
+			custom_tooltip = cwp_coup_risk_control_pressure_tt
+			hidden_effect = { cwp_coup_risk_clear = yes }
+		}
+	}
+
+	# The causes are gone, or the officers have been bought off.
+	outcome = {
+		header = cwp_coup_risk_passed_header
+		effect_header = cwp_coup_risk_passed_effect_header
+		conclusion_desc = cwp_coup_risk_passed_desc
+		color = "gold_positive"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_coup_risk_held_back_tt
+					cwp_coup_on_cooldown = yes
+				}
+				AND = {
+					custom_tooltip = {
+						text = cwp_coup_risk_calm_tt
+						has_variable = cwp_coup_calm_months
+						var:cwp_coup_calm_months >= 6
+					}
+					custom_tooltip = {
+						text = cwp_coup_risk_no_grievance_tt
+						cwp_coup_army_disaffected = no
+					}
+					OR = {
+						AND = {
+							government_legitimacy >= 40
+							custom_tooltip = {
+								text = cwp_coup_risk_solvent_tt
+								in_default = no
+								scaled_debt < 0.75
+							}
+							custom_tooltip = {
+								text = cwp_coup_risk_no_defeat_tt
+								NOT = { has_variable = recently_lost_war }
+							}
+							custom_tooltip = {
+								text = cwp_coup_risk_few_radicals_tt
+								radical_fraction = { value < 0.15 }
+							}
+						}
+						custom_tooltip = {
+							text = cwp_coup_risk_weak_army_tt
+							cwp_coup_army_has_weight = no
+						}
+						custom_tooltip = {
+							text = cwp_coup_risk_consolidated_tt
+							cwp_coup_consolidated_democracy = yes
+						}
+						custom_tooltip = {
+							text = cwp_coup_risk_settled_junta_tt
+							cwp_coup_army_rules = yes
+							NOT = { has_variable = cwp_coup_trap }
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = coup_risk END = passed }
+			custom_tooltip = cwp_coup_risk_passed_result_tt
+			hidden_effect = { cwp_coup_risk_clear = yes }
+		}
+	}
+
+	# A plot opens (cwp_coup_risk_roll, or a foreign sponsor).
+	outcome = {
+		header = cwp_coup_risk_plot_header
+		effect_header = cwp_coup_risk_plot_effect_header
+		conclusion_desc = cwp_coup_risk_plot_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_coup_risk_pressure_3_tt
+				OR = {
+					has_journal_entry = je_cwp_coup
+					AND = {
+						has_variable = cwp_coup_risk
+						var:cwp_coup_risk >= 2
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coup_risk_leader_tt
+				OR = {
+					has_journal_entry = je_cwp_coup
+					cwp_coup_has_plotter = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coup_risk_warned_tt
+				OR = {
+					has_journal_entry = je_cwp_coup
+					has_variable = cwp_coup_warned
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coup_risk_roll_tt
+				has_journal_entry = je_cwp_coup
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = coup_risk END = plot }
+			custom_tooltip = cwp_coup_risk_plot_result_tt
+			hidden_effect = { cwp_coup_risk_clear = yes }
+		}
+	}
+
+	# The country no longer runs its own politics (a subject, a revolution), or a reform course has opened: the plot to
+	# fear is then the hardliners' (je_cwp_ebloc_perestroika). Or the party itself decides about its leader; the entry can
+	# open again afterwards.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				cwp_coup_country_eligible = no
+				has_journal_entry = je_cwp_ebloc_perestroika
+				cwp_line_leadership_contested = yes
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_coup_risk_clear = yes }
+		}
+	}
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}

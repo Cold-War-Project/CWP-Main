@@ -3,6 +3,8 @@
 
 namespace = cwp_chron
 
+# The page numbered var:cwp_chron_v_page. Always open it through cwp_chron_open_last, _earlier or _later, which fill the
+# cwp_chron_v_* variables that the text reads.
 cwp_chron.1 = {
 	type = country_event
 	placement = root
@@ -17,41 +19,94 @@ cwp_chron.1 = {
 
 	duration = 6
 
+	trigger = { has_variable = cwp_chron_v_page }
+
 	option = {
 		name = cwp_chron.1.a
 		default_option = yes
 		ai_chance = { base = 1 }
 	}
+
+	option = {
+		name = cwp_chron.1.b
+		trigger = { var:cwp_chron_v_page > global_var:cwp_chron_first }
+		hidden_effect = { cwp_chron_open_earlier = yes }
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = cwp_chron.1.c
+		trigger = { var:cwp_chron_v_page < global_var:cwp_chron_last }
+		hidden_effect = { cwp_chron_open_later = yes }
+		ai_chance = { base = 0 }
+	}
 }
 
-# Debug only (console: event cwp_chron.2). Fills the page with sample data and shows it. Use in a throwaway
-# game: it overwrites the stored page data.
+# Debug only (console: event cwp_chron.2). Files two pages of invented facts, for the 1940s and the 1950s, and opens the
+# second. Use in a throwaway game: it overwrites those pages.
 cwp_chron.2 = {
 	type = country_event
 	hidden = yes
 	orphan = yes
 
 	immediate = {
-		cwp_chron_clear_stories = yes
-		set_global_variable = { name = cwp_chron_decade value = 2 }
-		set_global_variable = { name = cwp_chron_stories value = 3 }
-		set_global_variable = cwp_chron_show_cold_war__east_win
-		set_global_variable = cwp_chron_show_chinese_civil_war__standoff
-		set_global_variable = cwp_chron_show_portuguese_africa__provinces_lost
-		remove_global_variable = cwp_chron_top_same
-		c:USA ?= { set_global_variable = { name = cwp_chron_top value = this } }
-		c:GBR ?= { set_global_variable = { name = cwp_chron_prev value = this } }
-		set_global_variable = { name = cwp_chron_moved_count value = 7 }
-		set_global_variable = { name = cwp_chron_new_count value = 12 }
-		c:FRA ?= {
-			set_global_variable = { name = cwp_chron_moved_1 value = this }
-			set_global_variable = { name = cwp_chron_new_1 value = this }
+		cwp_chron_debug_pages = yes
+		cwp_chron_open_last = yes
+	}
+}
+
+# Debug only (console: event cwp_chron.90). Writes the next page now, from what has really happened in this game, and
+# opens it. The page that was due at the end of the decade does not come any more.
+cwp_chron.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_chron_find_players = yes
+		if = {
+			limit = { NOT = { has_global_variable = cwp_chron_init } }
+			cwp_chron_initialise = yes
 		}
-		c:ITA ?= {
-			set_global_variable = { name = cwp_chron_moved_2 value = this }
-			set_global_variable = { name = cwp_chron_new_2 value = this }
-		}
-		set_variable = { name = cwp_chron_sol_change value = 2 }
-		trigger_event = { id = cwp_chron.1 popup = yes }
+		cwp_chron_force_decade = yes
+		cwp_chron_watch_facts = yes
+		cwp_chron_snapshot = yes
+		cwp_chron_watch_champions = yes
+		cwp_chron_compile = yes
+		cwp_chron_snapshot = yes
+		cwp_chron_brief_rebels = yes
+		cwp_chron_open_last = yes
+	}
+}
+
+# Debug only (console: event cwp_chron.91). Shows the two sentences of the story of the century that a last page can use
+# (docs/agents/areas/decade-chronicle.md, "Interface").
+cwp_chron.91 = {
+	type = country_event
+	placement = root
+	orphan = yes
+
+	title = cwp_chron.91.t
+	desc = cwp_chron.91.d
+	flavor = cwp_chron.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = { has_global_variable = cwp_chron_last }
+
+	immediate = {
+		set_variable = { name = cwp_chron_v_page value = global_var:cwp_chron_last }
+		cwp_chron_load = yes
+		cwp_chron_count_century = yes
+	}
+
+	option = {
+		name = cwp_chron.1.a
+		default_option = yes
+		ai_chance = { base = 1 }
 	}
 }

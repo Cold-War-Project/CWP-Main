@@ -1,0 +1,85 @@
+﻿# Cold War Project: the border trade treaty that settles a quarrel over smuggling (docs/agents/areas/neighbour-quarrel.md).
+# Trade privileges like trade_privilege, but it uses no influence, needs no technology, and only the two countries of
+# such a settlement can have it. Two articles, one each way; cwp_nbr_treaty_end ends the treaty with the settlement.
+cwp_border_trade = {
+	kind = directed
+	cost = 0
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 20
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/trade_agreement_treaties.dds"
+
+	flags = {
+		is_trade_privilege
+		friendly
+	}
+
+	maintenance_paid_by = target_country
+	usage_limit = once_per_side
+
+	visible = {
+		has_variable = cwp_nbr_pact
+		var:cwp_nbr_kind ?= 4
+		var:cwp_nbr_term ?= 2
+		is_junior_in_customs_union = no
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_border_trade_pact_tt
+			var:cwp_nbr_pact ?= scope:other_country
+		}
+		country_has_isolationism = no
+		scope:other_country = { country_has_isolationism = no }
+	}
+
+	can_ratify = {
+		scope:source_country = { is_junior_in_customs_union = no }
+		scope:target_country = { is_junior_in_customs_union = no }
+
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = { is_renegotiation = no }
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_border_trade
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	on_entry_into_force = {}
+	on_withdrawal = {}
+	on_break = {}
+
+	# The AI never proposes it, and is content with it while the settlement lasts.
+	ai = {
+		treaty_categories = {
+			trade
+		}
+
+		evaluation_chance = {
+			value = 0
+		}
+
+		article_ai_usage = {
+			none
+		}
+
+		inherent_accept_score = {
+			value = 25
+		}
+	}
+}

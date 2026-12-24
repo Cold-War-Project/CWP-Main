@@ -1,0 +1,803 @@
+﻿# Cold War Project: how a quarrel is settled for good (docs/agents/areas/neighbour-quarrel.md).
+#
+# VARIABLES (both sides, after a settlement): cwp_nbr_pact (the partner), cwp_nbr_term (1-3), cwp_nbr_strain (until the
+# midterm test), cwp_nbr_warned (5 months, asked to stop a breach), cwp_nbr_kept_word (24 months, it stopped one). Host only: cwp_nbr_pact_left (months to run; the host's monthly tick keeps it for both). Home country
+# only: cwp_nbr_pact_home. Kept for good: the list cwp_nbr_kept_with. State: cwp_nbr_agreed_flow (12 months).
+# A country has at most one settlement and no new quarrel while it runs.
+#
+# INTERFACE for other features: trigger has_variable = cwp_nbr_pact (value: the partner country); effect
+# cwp_nbr_pact_break_by_me = yes on the country that breaks its settlement.
+
+# ---- terms: each puts its modifier on the side in scope. Read by the option tooltips and by the journal entry ----
+
+# The side with the complaint gets its way: guarantees for the settlers, the exiles sent away, customs patrols.
+cwp_nbr_term_1 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_x1_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_x1_host months = cwp_nbr_pact_months }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_g1_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_g1_host months = cwp_nbr_pact_months }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_p1_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_p1_host months = cwp_nbr_pact_months }
+		}
+	}
+}
+
+# Shared: border crossings and work permits, mutual non-interference, a border trade agreement.
+cwp_nbr_term_2 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		add_modifier = { name = cwp_nbr_x2_both months = cwp_nbr_pact_months }
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		add_modifier = { name = cwp_nbr_g2_both months = cwp_nbr_pact_months }
+	}
+	else = {
+		add_modifier = { name = cwp_nbr_p2_both months = cwp_nbr_pact_months }
+	}
+}
+
+# The accused side gets its way: a population agreement, an amnesty for the exiles, frontier trade made legal.
+cwp_nbr_term_3 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_x3_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_x3_host months = cwp_nbr_pact_months }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_g3_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_g3_host months = cwp_nbr_pact_months }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_nbr_host }
+			add_modifier = { name = cwp_nbr_p3_home months = cwp_nbr_pact_months }
+		}
+		else = {
+			add_modifier = { name = cwp_nbr_p3_host months = cwp_nbr_pact_months }
+		}
+	}
+}
+
+# Country scope: the terms agreed (outcome of the journal entry).
+cwp_nbr_term_mine = {
+	if = {
+		limit = { var:cwp_nbr_term ?= 1 }
+		cwp_nbr_term_1 = yes
+	}
+	else_if = {
+		limit = { var:cwp_nbr_term ?= 2 }
+		cwp_nbr_term_2 = yes
+	}
+	else_if = {
+		limit = { var:cwp_nbr_term ?= 3 }
+		cwp_nbr_term_3 = yes
+	}
+	else = {
+		custom_tooltip = cwp_nbr_terms_open_tt
+	}
+}
+
+cwp_nbr_terms_clear = {
+	cwp_nbr_rm_mod = { M = cwp_nbr_p1_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_p1_home }
+	cwp_nbr_rm_mod = { M = cwp_nbr_p2_both }
+	cwp_nbr_rm_mod = { M = cwp_nbr_p3_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_p3_home }
+	cwp_nbr_rm_mod = { M = cwp_nbr_x1_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_x1_home }
+	cwp_nbr_rm_mod = { M = cwp_nbr_x2_both }
+	cwp_nbr_rm_mod = { M = cwp_nbr_x3_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_x3_home }
+	cwp_nbr_rm_mod = { M = cwp_nbr_g1_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_g1_home }
+	cwp_nbr_rm_mod = { M = cwp_nbr_g2_both }
+	cwp_nbr_rm_mod = { M = cwp_nbr_g3_host }
+	cwp_nbr_rm_mod = { M = cwp_nbr_g3_home }
+}
+
+# Tooltip only, country scope (an option of the terms, reply and award events): what terms T do to both sides. Reads
+# scope:cwp_nbr_o and scope:cwp_nbr_sum.
+cwp_nbr_show_terms = {
+	custom_tooltip = cwp_nbr_terms_head_tt
+	show_as_tooltip = {
+		cwp_nbr_term_$T$ = yes
+		scope:cwp_nbr_o = { cwp_nbr_term_$T$ = yes }
+	}
+	cwp_nbr_show_extra_$T$ = yes
+	cwp_nbr_show_ends_$T$ = yes
+	cwp_nbr_show_ends = yes
+}
+
+# Tooltip only, reads h and n: what stops when terms 1, 2 or 3 are signed (cwp_nbr_settle_ends does it).
+cwp_nbr_show_ends_1 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { cwp_nbr_expels_n = yes } }
+		custom_tooltip = cwp_nbr_ends_expulsion_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_land_cleared } }
+		custom_tooltip = cwp_nbr_ends_land_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_asylum } }
+		custom_tooltip = cwp_nbr_ends_asylum_tt
+	}
+}
+
+cwp_nbr_show_ends_2 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { cwp_nbr_expels_n = yes } }
+		custom_tooltip = cwp_nbr_ends_expulsion_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_n = { has_modifier = cwp_nbr_customs_drive } }
+		custom_tooltip = cwp_nbr_ends_customs_tt
+	}
+}
+
+cwp_nbr_show_ends_3 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_asylum } }
+		custom_tooltip = cwp_nbr_ends_asylum_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_n = { has_modifier = cwp_nbr_customs_drive } }
+		custom_tooltip = cwp_nbr_ends_customs_tt
+	}
+}
+
+cwp_nbr_show_ends = {
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_exile_funds } }
+		custom_tooltip = cwp_nbr_ends_funds_tt
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:cwp_nbr_h = { has_modifier = cwp_nbr_national_outcry }
+				scope:cwp_nbr_n = { has_modifier = cwp_nbr_national_outcry }
+			}
+		}
+		custom_tooltip = cwp_nbr_ends_outcry_tt
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:cwp_nbr_h = { cwp_nbr_embargoes = { WHO = scope:cwp_nbr_n } }
+				scope:cwp_nbr_n = { cwp_nbr_embargoes = { WHO = scope:cwp_nbr_h } }
+			}
+		}
+		custom_tooltip = cwp_nbr_ends_embargo_tt
+	}
+}
+
+cwp_nbr_show_extra_1 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		custom_tooltip = cwp_nbr_extra_leave_tt
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		custom_tooltip = cwp_nbr_extra_patrol_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_extra_pay_tt
+		if = {
+			limit = { scope:cwp_nbr_h = { has_variable = cwp_nbr_culture } }
+			custom_tooltip = cwp_nbr_extra_acceptance_tt
+		}
+	}
+}
+
+cwp_nbr_show_extra_2 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		custom_tooltip = cwp_nbr_extra_treaty_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_extra_shared_tt
+	}
+}
+
+cwp_nbr_show_extra_3 = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		custom_tooltip = cwp_nbr_extra_return_tt
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		custom_tooltip = cwp_nbr_extra_shared_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_extra_resettle_tt
+		if = {
+			limit = { scope:cwp_nbr_h = { has_variable = cwp_nbr_culture } }
+			custom_tooltip = cwp_nbr_extra_flow_tt
+		}
+	}
+}
+
+# Tooltip only: what the other government will say to terms T. An AI answers by cwp_nbr_accept_T, so this is exact on
+# the day it is read.
+cwp_nbr_predict = {
+	if = {
+		limit = { scope:cwp_nbr_o = { is_player = yes } }
+		custom_tooltip = cwp_nbr_predict_player_tt
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_o = { cwp_nbr_accept_$T$ >= 0 } }
+		custom_tooltip = cwp_nbr_predict_yes_$T$_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_predict_no_$T$_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { is_player = no } }
+		custom_tooltip = cwp_nbr_why_terms_$T$_tt
+		cwp_nbr_predict_why = yes
+	}
+}
+
+# Tooltip only: the other parts of cwp_nbr_accept_common, one line for each that counts.
+cwp_nbr_predict_why = {
+	if = {
+		limit = { scope:cwp_nbr_o = { cwp_nbr_acc_army != 0 } }
+		custom_tooltip = cwp_nbr_why_army_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { cwp_nbr_acc_relations != 0 } }
+		custom_tooltip = cwp_nbr_why_relations_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { cwp_nbr_acc_step != 0 } }
+		custom_tooltip = cwp_nbr_why_step_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { cwp_nbr_acc_pressure != 0 } }
+		custom_tooltip = cwp_nbr_why_pressure_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { scaled_debt > 0.75 } }
+		custom_tooltip = cwp_nbr_why_debt_tt
+	}
+	if = {
+		limit = { has_modifier = cwp_nbr_stage_crossings }
+		custom_tooltip = cwp_nbr_why_crossings_tt
+	}
+	if = {
+		limit = { has_modifier = cwp_nbr_national_outcry }
+		custom_tooltip = cwp_nbr_why_our_outcry_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_o = { has_modifier = cwp_nbr_national_outcry } }
+		custom_tooltip = cwp_nbr_why_their_outcry_tt
+	}
+}
+
+# Country scope (an event of either side): the scopes and the compensation the terms name.
+cwp_nbr_load_terms = {
+	cwp_nbr_load = yes
+	scope:cwp_nbr_h ?= {
+		save_scope_value_as = { name = cwp_nbr_sum value = cwp_nbr_compensation_sum }
+	}
+}
+
+# ---- talks ----
+
+# Country scope (the side that offers; var:cwp_nbr_offer is set): the other side answers in cwp_nbr.21.
+cwp_nbr_offer_run = {
+	cwp_nbr_load = yes
+	if = {
+		limit = {
+			cwp_nbr_je_live = yes
+			NOT = { has_variable = cwp_nbr_offered }
+		}
+		set_variable = cwp_nbr_offered
+		cwp_nbr_pending_start = yes
+		scope:cwp_nbr_o = {
+			set_variable = { name = cwp_nbr_offer value = root.var:cwp_nbr_offer }
+			trigger_event = { id = cwp_nbr.21 days = 10 popup = yes }
+		}
+	}
+}
+
+# Country scope (the side that says no to an offer).
+cwp_nbr_refuse_offer_run = {
+	cwp_nbr_load = yes
+	cwp_nbr_pending_end = { N = 2 }
+	set_variable = { name = cwp_nbr_note value = 3 months = 2 }
+}
+
+# Country scope (either side; var:cwp_nbr_offer = the terms both accept). E, END as in cwp_nbr_finish.
+cwp_nbr_settle_run = {
+	cwp_nbr_load_terms = yes
+	if = {
+		limit = {
+			cwp_nbr_je_live = yes
+			has_variable = cwp_nbr_offer
+		}
+		scope:cwp_nbr_h = { set_variable = { name = cwp_nbr_term value = root.var:cwp_nbr_offer } }
+		scope:cwp_nbr_n = { set_variable = { name = cwp_nbr_term value = root.var:cwp_nbr_offer } }
+		scope:cwp_nbr_h = {
+			change_relations = { country = scope:cwp_nbr_n value = 30 }
+			cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_n }
+		}
+		scope:cwp_nbr_n = { cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_h } }
+		cwp_nbr_settle_ends = yes
+		cwp_nbr_settle_extras = yes
+		cwp_nbr_pact_start = yes
+		if = {
+			limit = {
+				scope:cwp_nbr_h = {
+					var:cwp_nbr_kind ?= 4
+					var:cwp_nbr_term ?= 2
+				}
+			}
+			cwp_nbr_trade_treaty = yes
+		}
+		if = { # A story for the decade chronicle: people had been shot at the border
+			limit = { scope:cwp_nbr_h = { var:cwp_nbr_stage ?= 3 } }
+			scope:cwp_nbr_h = {
+				if = {
+					limit = {
+						OR = {
+							country_rank >= rank_value:major_power
+							scope:cwp_nbr_n = { country_rank >= rank_value:major_power }
+						}
+					}
+					cwp_chron_report = { KEY = border_settlement WHO = this RANK = 1 }
+				}
+				cwp_chron_report_own = { KEY = border_settlement WHO = scope:cwp_nbr_n RANK = 1 }
+			}
+			scope:cwp_nbr_n = {
+				cwp_chron_report_own = { KEY = border_settlement WHO = scope:cwp_nbr_h RANK = 1 }
+			}
+		}
+		cwp_nbr_finish = { E = $E$ END = $END$ }
+	}
+}
+
+cwp_nbr_lift_embargo = {
+	if = {
+		limit = {
+			cwp_nbr_embargoes = { WHO = $ON$ }
+		}
+		remove_diplomatic_pact = {
+			country = $ON$
+			type = embargo
+		}
+	}
+}
+
+# Reads h and n: what either side did in the quarrel stops (cwp_nbr_show_ends says it in the options).
+cwp_nbr_settle_ends = {
+	if = {
+		limit = {
+			scope:cwp_nbr_h = {
+				OR = {
+					var:cwp_nbr_kind ?= 1
+					var:cwp_nbr_kind ?= 2
+				}
+				NOT = { var:cwp_nbr_term ?= 3 }
+			}
+		}
+		scope:cwp_nbr_h = {
+			every_scope_state = {
+				limit = { cwp_nbr_flow_to_n = yes }
+				cwp_mig_flow_stop = yes
+			}
+			if = {
+				limit = { var:cwp_nbr_term ?= 1 }
+				cwp_nbr_rm_mod = { M = cwp_nbr_land_cleared }
+			}
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 4 } }
+		if = {
+			limit = { scope:cwp_nbr_h = { NOT = { var:cwp_nbr_term ?= 1 } } }
+			scope:cwp_nbr_n = { cwp_nbr_rm_mod = { M = cwp_nbr_customs_drive } }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 3 } }
+		cwp_nbr_exile_help_end = yes
+		if = {
+			limit = { scope:cwp_nbr_h = { NOT = { var:cwp_nbr_term ?= 2 } } }
+			scope:cwp_nbr_h = { cwp_nbr_rm_mod = { M = cwp_nbr_asylum } }
+		}
+	}
+	scope:cwp_nbr_h = { cwp_nbr_rm_mod = { M = cwp_nbr_national_outcry } }
+	scope:cwp_nbr_n = { cwp_nbr_rm_mod = { M = cwp_nbr_national_outcry } }
+}
+
+# Reads h, n, s, cu and scope:cwp_nbr_sum: what the terms do once, beside the modifiers.
+cwp_nbr_settle_extras = {
+	if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 3 } }
+		if = {
+			limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 1 } }
+			scope:cwp_nbr_h = { cwp_nbr_exiles_leave = yes }
+		}
+		else_if = {
+			limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 3 } }
+			scope:cwp_nbr_h = { cwp_nbr_exiles_return = yes }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 4 } }
+		if = {
+			limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 1 } }
+			scope:cwp_nbr_h = {
+				add_modifier = {
+					name = cwp_nbr_patrol_cost
+					months = 24
+					multiplier = cwp_cost_s
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 1 } }
+		scope:cwp_nbr_h = {
+			add_modifier = {
+				name = cwp_nbr_compensation_paid
+				months = 24
+				multiplier = scope:cwp_nbr_sum
+			}
+		}
+		scope:cwp_nbr_n = {
+			add_modifier = {
+				name = cwp_nbr_compensation_received
+				months = 24
+				multiplier = scope:cwp_nbr_sum
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_nbr_s
+				exists = scope:cwp_nbr_cu
+			}
+			scope:cwp_nbr_s = { add_acceptance = { culture = scope:cwp_nbr_cu value = 10 } }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 3 } }
+		scope:cwp_nbr_n = {
+			add_modifier = {
+				name = cwp_nbr_resettlement_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		cwp_nbr_flow_run = yes
+	}
+}
+
+# ---- the settlement runs ----
+
+# Reads h and n.
+cwp_nbr_pact_start = {
+	scope:cwp_nbr_h = {
+		cwp_nbr_rm = { V = cwp_nbr_pact_home }
+		set_variable = { name = cwp_nbr_pact value = scope:cwp_nbr_n }
+		set_variable = { name = cwp_nbr_pact_left value = cwp_nbr_pact_months }
+	}
+	scope:cwp_nbr_n = {
+		cwp_nbr_rm = { V = cwp_nbr_pact_left }
+		set_variable = cwp_nbr_pact_home
+		set_variable = { name = cwp_nbr_pact value = scope:cwp_nbr_h }
+	}
+	# Expulsions already under way are part of what was settled.
+	scope:cwp_nbr_h = {
+		every_scope_state = {
+			limit = { var:cwp_mig_kind ?= 4 }
+			set_variable = { name = cwp_nbr_agreed_flow months = 12 }
+		}
+	}
+	scope:cwp_nbr_n = {
+		every_scope_state = {
+			limit = { var:cwp_mig_kind ?= 4 }
+			set_variable = { name = cwp_nbr_agreed_flow months = 12 }
+		}
+	}
+	# The midterm test falls on the side that gave more; under shared terms on either.
+	if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 1 } }
+		scope:cwp_nbr_h = { cwp_nbr_strain_plan = yes }
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_term ?= 3 } }
+		scope:cwp_nbr_n = { cwp_nbr_strain_plan = yes }
+	}
+	else = {
+		random_list = {
+			1 = { scope:cwp_nbr_h = { cwp_nbr_strain_plan = yes } }
+			1 = { scope:cwp_nbr_n = { cwp_nbr_strain_plan = yes } }
+		}
+	}
+}
+
+cwp_nbr_strain_plan = {
+	set_variable = cwp_nbr_strain
+	trigger_event = { id = cwp_nbr.30 months = 48 popup = yes }
+}
+
+# Country scope: ends the settlement on this side without a word on whose fault it is.
+cwp_nbr_pact_clear = {
+	cwp_nbr_terms_clear = yes
+	clear_saved_scope = cwp_nbr_tw
+	var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_tw }
+	# Before the treaty ends: leaving it breaks a settlement that still stands (cwp_nbr_treaty_left).
+	cwp_nbr_rm = { V = cwp_nbr_pact }
+	cwp_nbr_treaty_end = yes
+	cwp_nbr_rm = { V = cwp_nbr_pact_left }
+	cwp_nbr_rm = { V = cwp_nbr_pact_home }
+	cwp_nbr_rm = { V = cwp_nbr_strain }
+	cwp_nbr_rm = { V = cwp_nbr_warned }
+	cwp_nbr_rm = { V = cwp_nbr_kept_word }
+}
+
+# Country scope: as above, and the government hears of it (cwp_nbr.37).
+cwp_nbr_pact_lapse = {
+	cwp_nbr_pact_clear = yes
+	trigger_event = { id = cwp_nbr.37 days = 2 popup = yes }
+}
+
+# Country scope (the breaker). It hears what it cost (cwp_nbr.36), unless it chose to in an event. The partner gets
+# cwp_nbr.32, unless the two are at war.
+cwp_nbr_pact_break_by_me = {
+	if = {
+		limit = { has_variable = cwp_nbr_pact }
+		save_scope_as = cwp_nbr_bk
+		clear_saved_scope = cwp_nbr_wr
+		var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_wr }
+		cwp_record_ending_global = { JE = nbr_settlement END = broken }
+		cwp_nbr_pact_clear = yes
+		add_modifier = {
+			name = cwp_nbr_broke_word
+			months = 60
+		}
+		change_infamy = 5
+		if = {
+			limit = { NOT = { has_variable = cwp_nbr_chose_break } }
+			trigger_event = { id = cwp_nbr.36 days = 1 popup = yes }
+		}
+		if = {
+			limit = { exists = scope:cwp_nbr_wr }
+			change_relations = { country = scope:cwp_nbr_wr value = -40 }
+			scope:cwp_nbr_wr = {
+				# Read before the side is cleared: it decides who is host if the quarrel is taken up again.
+				if = {
+					limit = { has_variable = cwp_nbr_pact_home }
+					set_variable = { name = cwp_nbr_was_home months = 6 }
+				}
+				cwp_nbr_pact_clear = yes
+				if = {
+					limit = { NOT = { has_war_with = scope:cwp_nbr_bk } }
+					trigger_event = { id = cwp_nbr.32 days = 3 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# Country scope (the wronged side): the quarrel opens again with the frontier closed.
+cwp_nbr_reopen_run = {
+	clear_saved_scope = cwp_nbr_h
+	clear_saved_scope = cwp_nbr_n
+	if = {
+		limit = { has_variable = cwp_nbr_was_home }
+		save_scope_as = cwp_nbr_n
+		var:cwp_nbr_other ?= { save_scope_as = cwp_nbr_h }
+	}
+	else = {
+		save_scope_as = cwp_nbr_h
+		var:cwp_nbr_other ?= { save_scope_as = cwp_nbr_n }
+	}
+	cwp_nbr_rm = { V = cwp_nbr_was_home }
+	cwp_nbr_je_open = { STAGE = 2 }
+}
+
+# Country scope (the side with an embargo on its partner, or an expulsion toward it). The government is asked once to stop
+# (cwp_nbr.35); a second breach within 2 years breaks the settlement at once.
+cwp_nbr_breach_run = {
+	if = {
+		limit = { has_variable = cwp_nbr_kept_word }
+		cwp_nbr_pact_break_by_me = yes
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_nbr_warned } }
+		set_variable = { name = cwp_nbr_warned months = 5 }
+		trigger_event = { id = cwp_nbr.35 days = 1 popup = yes }
+	}
+}
+
+# Country scope (the same side; hidden follow-up of cwp_nbr.35): the embargo or the expulsion ends.
+cwp_nbr_breach_end = {
+	cwp_nbr_rm = { V = cwp_nbr_warned }
+	set_variable = { name = cwp_nbr_kept_word months = 24 }
+	clear_saved_scope = cwp_nbr_n
+	var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_n }
+	if = {
+		limit = { exists = scope:cwp_nbr_n }
+		cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_n }
+		every_scope_state = {
+			limit = {
+				cwp_nbr_flow_to_n = yes
+				NOT = { has_variable = cwp_nbr_agreed_flow }
+			}
+			cwp_mig_flow_stop = yes
+		}
+	}
+}
+
+# Country scope (the breaker, by its own choice in cwp_nbr.30 or cwp_nbr.35: no separate notice).
+cwp_nbr_pact_break_chosen = {
+	set_variable = cwp_nbr_chose_break
+	cwp_nbr_pact_break_by_me = yes
+	cwp_nbr_rm = { V = cwp_nbr_chose_break }
+}
+
+# Country scope (the host), monthly.
+cwp_nbr_pact_tick = {
+	save_scope_as = cwp_nbr_h
+	clear_saved_scope = cwp_nbr_n
+	var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_n }
+	if = {
+		limit = {
+			OR = {
+				is_subject = yes
+				NOT = {
+					var:cwp_nbr_pact ?= {
+						is_country_alive = yes
+						is_subject = no
+						has_variable = cwp_nbr_pact
+					}
+				}
+			}
+		}
+		cwp_record_ending_global = { JE = nbr_settlement END = void }
+		cwp_nbr_pact_lapse = yes
+		scope:cwp_nbr_n ?= {
+			if = {
+				limit = { has_variable = cwp_nbr_pact }
+				cwp_nbr_pact_lapse = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { has_war_with = scope:cwp_nbr_n }
+		if = {
+			limit = { cwp_nbr_attacks_partner = yes }
+			cwp_nbr_pact_break_by_me = yes
+		}
+		else_if = {
+			limit = { scope:cwp_nbr_n = { cwp_nbr_attacks_partner = yes } }
+			scope:cwp_nbr_n = { cwp_nbr_pact_break_by_me = yes }
+		}
+		# Drawn in on opposite sides of somebody else's war.
+		else = {
+			cwp_record_ending_global = { JE = nbr_settlement END = void }
+			cwp_nbr_pact_lapse = yes
+			scope:cwp_nbr_n = { cwp_nbr_pact_lapse = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_nbr_in_breach = yes
+				scope:cwp_nbr_n = { cwp_nbr_in_breach = yes }
+			}
+		}
+		if = {
+			limit = { cwp_nbr_in_breach = yes }
+			cwp_nbr_breach_run = yes
+		}
+		else = {
+			scope:cwp_nbr_n = { cwp_nbr_breach_run = yes }
+		}
+	}
+	else = {
+		if = {
+			limit = { "relations(scope:cwp_nbr_n)" < 20 }
+			change_relations = { country = scope:cwp_nbr_n value = 3 }
+		}
+		change_variable = { name = cwp_nbr_pact_left add = -1 }
+		if = {
+			limit = { var:cwp_nbr_pact_left <= 0 }
+			cwp_record_ending_global = { JE = nbr_settlement END = kept }
+			cwp_nbr_pact_kept_side = { WITH = scope:cwp_nbr_n }
+			scope:cwp_nbr_n = { cwp_nbr_pact_kept_side = { WITH = scope:cwp_nbr_h } }
+		}
+	}
+}
+
+cwp_nbr_pact_kept_side = {
+	cwp_nbr_pact_clear = yes
+	if = {
+		limit = {
+			NOT = {
+				is_target_in_variable_list = {
+					name = cwp_nbr_kept_with
+					target = $WITH$
+				}
+			}
+		}
+		add_to_variable_list = {
+			name = cwp_nbr_kept_with
+			target = $WITH$
+		}
+	}
+	trigger_event = { id = cwp_nbr.31 days = 5 popup = yes }
+}
+
+# Monthly, no scope. A home country whose host is gone clears its own side.
+cwp_nbr_pact_sweep = {
+	every_country = {
+		limit = { has_variable = cwp_nbr_pact }
+		save_scope_as = cwp_nbr_pact_me
+		# A government that came to power by revolution inherits the variables, but the partner signed with the old one. The
+		# partner records the ending.
+		if = {
+			limit = {
+				var:cwp_nbr_pact ?= {
+					is_country_alive = yes
+					NOT = { var:cwp_nbr_pact ?= scope:cwp_nbr_pact_me }
+				}
+			}
+			cwp_nbr_pact_lapse = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_nbr_pact_left }
+			cwp_nbr_pact_tick = yes
+		}
+		else_if = {
+			limit = {
+				# The host's tick may have cleared this side a moment ago.
+				has_variable = cwp_nbr_pact
+				NOT = {
+					var:cwp_nbr_pact ?= {
+						is_country_alive = yes
+						has_variable = cwp_nbr_pact
+					}
+				}
+			}
+			cwp_record_ending_global = { JE = nbr_settlement END = void }
+			cwp_nbr_pact_lapse = yes
+		}
+	}
+}

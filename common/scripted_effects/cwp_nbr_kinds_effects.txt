@@ -1,0 +1,236 @@
+﻿# Cold War Project: quarrels over exiles (cwp_nbr_kind 3) and smuggling (kind 4); docs/agents/areas/neighbour-quarrel.md.
+# scope:cwp_nbr_h is the accused side (shelters the exiles, sells the goods), scope:cwp_nbr_n the side that complains.
+#
+# VARIABLES. Host: cwp_nbr_exile (character, the named exile, if any). Both: cwp_nbr_good (1-7: clothes, consumer_electronics, coffee, tobacco, liquor, refined_fuel, sugar).
+# Home country: cwp_nbr_complaint_cd (60 months).
+
+# Reads h and n. K: the kind. The same bookkeeping as cwp_nbr_start.
+cwp_nbr_start_other = {
+	scope:cwp_nbr_h = {
+		cwp_nbr_rm = { V = cwp_nbr_culture }
+		cwp_nbr_rm = { V = cwp_nbr_settlers }
+		cwp_nbr_rm = { V = cwp_nbr_state }
+		cwp_nbr_rm = { V = cwp_nbr_host }
+		cwp_nbr_rm = { V = cwp_nbr_exile }
+		cwp_nbr_rm = { V = cwp_nbr_good }
+		set_variable = { name = cwp_nbr_home value = scope:cwp_nbr_n }
+		set_variable = { name = cwp_nbr_kind value = $K$ }
+		set_variable = { name = cwp_nbr_quarrel months = 36 }
+		set_variable = { name = cwp_nbr_cd months = 180 }
+	}
+	scope:cwp_nbr_n = {
+		cwp_nbr_rm = { V = cwp_nbr_home }
+		cwp_nbr_rm = { V = cwp_nbr_good }
+		set_variable = { name = cwp_nbr_host value = scope:cwp_nbr_h months = 36 }
+		set_variable = { name = cwp_nbr_kind value = $K$ }
+		set_variable = { name = cwp_nbr_quarrel months = 36 }
+		set_variable = { name = cwp_nbr_complaint_cd months = 60 }
+	}
+}
+
+# Country scope (the host); reads h and n. The most popular exile is the one the neighbour names.
+cwp_nbr_start_exiles = {
+	cwp_nbr_start_other = { K = 3 }
+	scope:cwp_nbr_n = { save_scope_as = cwp_nbr_self }
+	scope:cwp_nbr_h = {
+		ordered_scope_character = {
+			limit = { cwp_nbr_is_exile_from_self = yes }
+			order_by = popularity
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_nbr_x
+			scope:cwp_nbr_h = { set_variable = { name = cwp_nbr_exile value = scope:cwp_nbr_x } }
+		}
+		trigger_event = { id = cwp_nbr.40 popup = yes }
+	}
+}
+
+# Reads h and n. One of the goods with a price gap.
+cwp_nbr_start_smuggling = {
+	cwp_nbr_start_other = { K = 4 }
+	scope:cwp_nbr_n = {
+		random_list = {
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = clothes } }
+				set_variable = { name = cwp_nbr_good value = 1 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = consumer_electronics } }
+				set_variable = { name = cwp_nbr_good value = 2 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = coffee } }
+				set_variable = { name = cwp_nbr_good value = 3 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = tobacco } }
+				set_variable = { name = cwp_nbr_good value = 4 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = liquor } }
+				set_variable = { name = cwp_nbr_good value = 5 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = refined_fuel } }
+				set_variable = { name = cwp_nbr_good value = 6 }
+			}
+			2 = {
+				trigger = { cwp_nbr_gap_in = { G = sugar } }
+				set_variable = { name = cwp_nbr_good value = 7 }
+			}
+		}
+		# The debug command may find no gap at all.
+		if = {
+			limit = { NOT = { has_variable = cwp_nbr_good } }
+			set_variable = { name = cwp_nbr_good value = 4 }
+		}
+		trigger_event = { id = cwp_nbr.50 popup = yes }
+	}
+	scope:cwp_nbr_h = { set_variable = { name = cwp_nbr_good value = scope:cwp_nbr_n.var:cwp_nbr_good } }
+}
+
+# Country scope (the host): saves scope:cwp_nbr_x, the named exile, while that person is here.
+cwp_nbr_load_exile = {
+	clear_saved_scope = cwp_nbr_x
+	save_temporary_scope_as = cwp_nbr_here
+	var:cwp_nbr_exile ?= {
+		if = {
+			limit = {
+				is_character_alive = yes
+				owner ?= scope:cwp_nbr_here
+			}
+			save_scope_as = cwp_nbr_x
+		}
+	}
+}
+
+# Country scope (the host), reads n: every agitator from the home country leaves, or (cwp_nbr_exiles_return) goes home.
+cwp_nbr_exiles_leave = {
+	scope:cwp_nbr_n = { save_scope_as = cwp_nbr_self }
+	every_scope_character = {
+		limit = { cwp_nbr_is_exile_from_self = yes }
+		exile_character_with_role_cleanup = yes
+		# Exiled from here, but still at home over there.
+		set_home_country = scope:cwp_nbr_self
+	}
+}
+
+cwp_nbr_exiles_return = {
+	scope:cwp_nbr_n = { save_scope_as = cwp_nbr_self }
+	every_scope_character = {
+		limit = { cwp_nbr_is_exile_from_self = yes }
+		transfer_character = scope:cwp_nbr_self
+	}
+}
+
+# Country scope (the host; hidden follow-up of cwp_nbr.40): the exiles go, and with them the quarrel.
+cwp_nbr_exiles_expel_run = {
+	cwp_nbr_load_host = yes
+	if = {
+		limit = { exists = scope:cwp_nbr_n }
+		cwp_nbr_exiles_leave = yes
+	}
+	cwp_nbr_end_from_host = yes
+}
+
+# Country scope (either side; hidden follow-up of cwp_nbr.40 and .50): the journal entry opens at its first step.
+cwp_nbr_open_1_run = {
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		cwp_nbr_load_home = yes
+	}
+	else = {
+		cwp_nbr_load_host = yes
+	}
+	cwp_nbr_je_open = { STAGE = 1 }
+}
+
+# Reads h and n, after cwp_nbr_pact_start (the article asks for the settlement): a real treaty beside the border trade
+# terms, unless one side is isolationist or the junior member of a customs union.
+cwp_nbr_trade_treaty = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = scope:cwp_nbr_h
+				second_country = scope:cwp_nbr_n
+				is_draft = no
+				binding_period = { years = 10 }
+				articles_to_create = {
+					{
+						article = cwp_border_trade
+						source_country = scope:cwp_nbr_h
+						target_country = scope:cwp_nbr_n
+					}
+					{
+						article = cwp_border_trade
+						source_country = scope:cwp_nbr_n
+						target_country = scope:cwp_nbr_h
+					}
+				}
+			}
+		}
+		create_treaty = {
+			name = treaty_name_cwp_nbr_border_trade
+			first_country = scope:cwp_nbr_h
+			second_country = scope:cwp_nbr_n
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = cwp_border_trade
+					source_country = scope:cwp_nbr_h
+					target_country = scope:cwp_nbr_n
+				}
+				{
+					article = cwp_border_trade
+					source_country = scope:cwp_nbr_n
+					target_country = scope:cwp_nbr_h
+				}
+			}
+		}
+	}
+}
+
+# Country scope (either side); reads scope:cwp_nbr_tw, the partner of the settlement that is over. The treaty is left alone
+# while its own withdrawal is what broke the settlement.
+cwp_nbr_treaty_end = {
+	save_scope_as = cwp_nbr_tm
+	if = {
+		limit = {
+			exists = scope:cwp_nbr_tw
+			NOT = { has_variable = cwp_nbr_left_treaty }
+			scope:cwp_nbr_tw = { NOT = { has_variable = cwp_nbr_left_treaty } }
+		}
+		every_scope_treaty = {
+			limit = {
+				binds = scope:cwp_nbr_tw
+				any_scope_article = { has_type = cwp_border_trade }
+			}
+			withdraw = { country = scope:cwp_nbr_tm }
+		}
+	}
+}
+
+# ---- debug: TAG is the accused side, any neighbour complains ----
+cwp_nbr_debug_open_other = {
+	save_scope_as = cwp_nbr_h
+	clear_saved_scope = cwp_nbr_n
+	random_country = {
+		limit = {
+			cwp_nbr_home_basic = yes
+			$FIRST$ = yes
+		}
+		save_scope_as = cwp_nbr_n
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_nbr_n } }
+		random_country = {
+			limit = { cwp_nbr_home_basic = yes }
+			save_scope_as = cwp_nbr_n
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_nbr_n }
+		$START$ = yes
+	}
+}

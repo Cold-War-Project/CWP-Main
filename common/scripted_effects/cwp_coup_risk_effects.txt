@@ -1,0 +1,218 @@
+﻿# Cold War Project: the coup risk before a plot (je_cwp_coup_risk). Country scope. See docs/agents/areas/coups.md.
+
+# Monthly (cwp_coup_risk_pulse): the pressure is read once and kept in cwp_coup_pressure_now; the tier is cwp_coup_risk
+# (3 imminent at pressure 6, 2 high at 3, 1 elevated at 2, 0 only while the journal entry waits to close). AI countries
+# never get the journal entry and lose both variables when the risk passes.
+cwp_coup_risk_update = {
+	if = {
+		limit = { cwp_coup_risk_gate = yes }
+		set_variable = { name = cwp_coup_pressure_now value = cwp_coup_pressure }
+		if = {
+			limit = { var:cwp_coup_pressure_now >= 6 }
+			set_variable = { name = cwp_coup_risk value = 3 }
+		}
+		else_if = {
+			limit = { var:cwp_coup_pressure_now >= 3 }
+			set_variable = { name = cwp_coup_risk value = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_coup_pressure_now >= 2 }
+			set_variable = { name = cwp_coup_risk value = 1 }
+		}
+		else_if = {
+			limit = { has_journal_entry = je_cwp_coup_risk }
+			set_variable = { name = cwp_coup_risk value = 0 }
+		}
+		else = { cwp_coup_risk_clear = yes }
+	}
+	else_if = { # Held back (war, a recent plot), or the causes are gone: the entry stays until it closes itself
+		limit = { has_journal_entry = je_cwp_coup_risk }
+		set_variable = { name = cwp_coup_pressure_now value = cwp_coup_pressure }
+		set_variable = { name = cwp_coup_risk value = 0 }
+	}
+	else = { cwp_coup_risk_clear = yes }
+	# The player's journal entry
+	if = {
+		limit = { has_journal_entry = je_cwp_coup_risk }
+		if = { # A plot or coup under way keeps its own kind
+			limit = {
+				cwp_coup_is_under_way = no
+				NOT = { has_variable = cwp_coup_resolved }
+			}
+			cwp_coup_set_variant = { WHO = cwp_coup_is_plotter_candidate }
+		}
+		if = { # Months in a row without a cause; the entry closes at 6
+			limit = { cwp_coup_channel_open = yes }
+			set_variable = { name = cwp_coup_calm_months value = 0 }
+		}
+		else = {
+			change_variable = { name = cwp_coup_calm_months add = 1 }
+		}
+	}
+	else_if = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_coup_risk
+			cwp_coup_risk_gate = yes
+		}
+		cwp_coup_set_variant = { WHO = cwp_coup_is_plotter_candidate }
+		set_variable = { name = cwp_coup_calm_months value = 0 }
+		add_journal_entry = { type = je_cwp_coup_risk }
+	}
+	cwp_coup_risk_roll = yes
+}
+
+cwp_coup_risk_clear = {
+	if = {
+		limit = { has_variable = cwp_coup_risk }
+		remove_variable = cwp_coup_risk
+	}
+	if = {
+		limit = { has_variable = cwp_coup_pressure_now }
+		remove_variable = cwp_coup_pressure_now
+	}
+	if = {
+		limit = { has_variable = cwp_coup_calm_months }
+		remove_variable = cwp_coup_calm_months
+	}
+	if = { # The preview of the kind of coup goes with the risk; a plot or a coup just resolved keeps its own
+		limit = {
+			cwp_coup_is_under_way = no
+			NOT = { has_variable = cwp_coup_resolved }
+		}
+		cwp_coup_forget_variant = yes
+	}
+}
+
+cwp_coup_forget_variant = {
+	if = {
+		limit = { has_variable = cwp_coup_variant }
+		remove_variable = cwp_coup_variant
+	}
+	if = {
+		limit = { has_variable = cwp_coup_restoration }
+		remove_variable = cwp_coup_restoration
+	}
+}
+
+# At high risk or above, with an officer able to lead: first the warning (cwp_coup.10; 25% a month, 50% at imminent risk),
+# then, once the government has ignored it, the plot (25%, 40%). A player always sees the journal entry for a month first.
+cwp_coup_risk_roll = {
+	if = {
+		limit = {
+			has_variable = cwp_coup_risk
+			var:cwp_coup_risk >= 2
+			OR = {
+				is_player = no
+				je:je_cwp_coup_risk ?= { journal_entry_age >= 25 }
+			}
+			cwp_coup_has_plotter = yes
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_warned } }
+			if = {
+				limit = { var:cwp_coup_risk >= 3 }
+				random = {
+					chance = 50
+					trigger_event = { id = cwp_coup.10 popup = yes }
+				}
+			}
+			else = {
+				random = {
+					chance = 25
+					trigger_event = { id = cwp_coup.10 popup = yes }
+				}
+			}
+		}
+		else_if = {
+			limit = { var:cwp_coup_risk >= 3 }
+			random = {
+				chance = 40
+				cwp_coup_open_domestic_plot = yes
+			}
+		}
+		else = {
+			random = {
+				chance = 25
+				cwp_coup_open_domestic_plot = yes
+			}
+		}
+	}
+}
+
+# The government lets the officers go on (cwp_coup.10 c, or b with a second raise). The plot, when it opens, picks its
+# leader again: he may have been retired or won over by then. If a foreign operation joined while the warning was open
+# (coup_sponsor), the plot opens at once under the officer already marked, so that the operation has a plot to work on.
+cwp_coup_ignore_warning = {
+	if = {
+		limit = {
+			has_variable = coup_sponsor
+			exists = scope:golpista_general
+		}
+		cwp_coup_open_plot = { CHARACTER = scope:golpista_general }
+		if = {
+			limit = { has_variable = cwp_coup_warned }
+			remove_variable = cwp_coup_warned
+		}
+	}
+	else = {
+		set_variable = { name = cwp_coup_warned years = 2 }
+		cwp_coup_unmark_plotter = yes
+	}
+}
+
+# Monthly (cwp_coup_sponsor_pulse): a sponsor whose plot vanished without an ending (a cancelled cwp_coup.10, a plotter
+# who died before the entry opened) is reported to the hook and forgotten.
+cwp_coup_drop_orphaned_sponsor = {
+	trigger_event = { on_action = cwp_coup_on_uncovered }
+	remove_variable = coup_sponsor
+}
+
+# A home-grown plot opens as je_cwp_coup.
+cwp_coup_open_domestic_plot = {
+	cwp_coup_begin_plot = yes
+	if = {
+		limit = { any_scope_character = { has_variable = golpista_var } }
+		if = {
+			limit = { has_variable = cwp_coup_warned }
+			remove_variable = cwp_coup_warned
+		}
+		cwp_coup_set_variant = { WHO = cwp_coup_is_marked_plotter }
+		add_journal_entry = { type = je_cwp_coup }
+		revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+	}
+	if = {
+		limit = { has_variable = coup_event_active }
+		remove_variable = coup_event_active
+	}
+}
+
+# Which kind of coup threatens, or is being plotted: cwp_coup_variant. 1 palace coup, 2 foreign-backed, 3 counter-coup,
+# 6 revolutionary officers. $WHO$ is the character trigger of the officers looked at: every candidate
+# (cwp_coup_is_plotter_candidate) or the marked plotter (cwp_coup_is_marked_plotter).
+cwp_coup_set_variant = {
+	# A counter-coup either restores the old order, if a group it overthrew still has weight, or is a quarrel among officers
+	if = {
+		limit = { cwp_coup_old_order_waits = yes }
+		set_variable = cwp_coup_restoration
+	}
+	else_if = {
+		limit = { has_variable = cwp_coup_restoration }
+		remove_variable = cwp_coup_restoration
+	}
+	if = {
+		limit = { cwp_coup_foreign_backing_known = yes } # A backer nobody suspects does not show in the title
+		set_variable = { name = cwp_coup_variant value = 2 }
+	}
+	else_if = {
+		limit = { cwp_coup_variant_counter = yes }
+		set_variable = { name = cwp_coup_variant value = 3 }
+	}
+	else_if = {
+		limit = { cwp_coup_variant_revolution = { WHO = $WHO$ } }
+		set_variable = { name = cwp_coup_variant value = 6 }
+	}
+	else = {
+		set_variable = { name = cwp_coup_variant value = 1 }
+	}
+}

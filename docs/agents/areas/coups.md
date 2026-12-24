@@ -4,40 +4,203 @@ Prefix `cwp_coup_`. Built 2 December 2026 on vanilla's revived coup pipeline (br
 
 Outcomes come from game values only: the plotter's `commander_coup_strength` against the country's `country_coup_resistance` (bars and roll), the officers' grievance (`cwp_coup_pressure`), the evidence the government's services gather, and the choices of the government, the new rulers, the sponsor and the camp leaders. Nothing is gated by date, tag or region.
 
-## The design: two bars and five levers
+## Home coups (task 17, 24 Dec 2026, branch feat/coup-variants, not run in game)
+
+Jack's rulings of 19 and 21 Dec 2026 on the judged redesign: the cause is visible before a coup and the consequence after it. Where older sections below disagree, this one wins.
+
+### Coup risk before a plot
+
+`cwp_coup_risk_update` (`common/scripted_effects/cwp_coup_risk_effects.txt`) runs monthly from `cwp_coup_risk_pulse`. It reads `cwp_coup_pressure` once (after the cheap gate `cwp_coup_risk_gate`) and stores `cwp_coup_pressure_now` and the tier `cwp_coup_risk`: 1 elevated (pressure 2), 2 high (3), 3 imminent (6). Every country carries the variables; only a player gets `je_cwp_coup_risk`: the kind of coup in the title (`cwp_coup_variant`), the tier in the status line, no buttons, and three condition lists.
+
+- **The danger passes:** no channel has been open for 6 months in a row (`cwp_coup_calm_months`), or concessions or a recent plot hold the officers back.
+- **Civilian control** (the reward): no cause, legitimacy 60, army approval 0, a civilian ruler, a security service, administration 3. Gives `cwp_coup_civilian_control` for 10 years: coup resistance +2, legitimacy +5, pressure -1.
+- **A plot forms:** pressure 3, an officer able to lead, a warning ignored, and the monthly roll.
+
+The coup pressure in the text has a tooltip with one line per term (`cwp_coup_term_*`, `common/customizable_localization/cwp_coup_risk_custom_loc.txt`). **Change it together with `cwp_coup_pressure`.**
+
+`cwp_coup.10` is now the warning, not the plot. Cabinet seats or a first raise end the danger for a year, as before. Otherwise `cwp_coup_warned` (2 years) lets the monthly roll open the plot (`cwp_coup_open_domestic_plot`), which picks its leader again. A second raise still slows that plot by 0.5 a week. A player sees the risk entry for a month before any warning.
+
+**Reform courses.** While `je_cwp_ebloc_perestroika` is open, `cwp_coup_risk_gate` is shut and the risk entry closes: the plot there is the hardliners' putsch, which an ordinary plot would otherwise displace (under way, then on cooldown).
+
+**One question about the leader at a time.** While the party decides about its leader (`cwp_line_leadership_contested`: the leadership struggle `je_cwp_line_struggle` or the leadership coup `je_cwp_party_coup`, its last event included), `cwp_coup_risk_gate`, `cwp_coup_can_be_sponsored` and `cwp_self_coup_possible` are shut, the hardliners' putsch waits and the risk entry closes; it can open again afterwards. In turn neither of the two opens during a plot, a self-coup, a purge, a succession struggle (`je_cwp_ebloc_succession`) or a reform course. A plot that another module still opens by script ends the struggle as overtaken, the leadership coup as void, and a vote of the Politburo answered after somebody else took over seats nobody.
+
+**A foreign operation that lands on an open warning** (the country counts as under way, so `coup_sponsor` is set and nothing opens): letting the officers go on, or a second raise, opens the plot at once under the marked officer (`cwp_coup_ignore_warning`). Seats or a first raise end the operation together with the warning, and the hook `cwp_coup_on_uncovered` reports it. `cwp_coup_sponsor_pulse` (monthly, only countries carrying `coup_sponsor`) fires the same hook and removes the variable when its plot vanished without an ending.
+
+**Channel 3, divided officers** (`cwp_coup_divided_army`): a coup in the last ten years, an officer still rules, an army with weight, a discredited government. Rival officers below neutral loyalty can plot. Before this, a junta could fall only through channel 1.
+
+**Communist states** are no longer excluded. A communist party-state never counts the left term. It takes -1, or -5 when the party controls the army (`cwp_coup_party_control`: not a new state, secret police or home affairs 3, administration 2).
+
+**A covert backer** does not show in the title: kind 2 needs `cwp_coup_foreign_backing_known` or the announcement `cwp_coup.11`; a palace coup turns into kind 2 when the backer is suspected.
+
+**Foreign sponsors** need pressure 2 (`cwp_coup_can_be_sponsored`), not 3; at 0 or 1 nobody can be bought (Jack, Q1).
+
+### Variants
+
+`cwp_coup_variant` is set when a plot opens (`cwp_coup_set_variant`; the risk entry previews it monthly). First match wins. It picks the journal entry's title, its last sentence, the two bar labels (`common/customizable_localization/cwp_coup_plot_custom_loc.txt`) and the event after a success (`cwp_coup_new_rulers_decide`). `cwp_coup_clear_vars` removes it. A takeover that comes neither from the roll nor while `je_cwp_coup` runs (a foreign landing that calls `cwp_coup_succeed`) forgets the risk entry's preview first, so it always leads to `cwp_coup.1` and records the old order.
+
+| Value | Kind | Opens when | After a success |
+|---|---|---|---|
+| 8 | hardliners' putsch | the Eastern Bloc entry opens it (`cwp_ebloc_putsch_var`); text only | `cwp_coup.1` |
+| 2 | foreign-backed | `cwp_coup.11` announced it, or the backing is suspected | `cwp_coup.1`, then `cwp_coup.6`: the patron's camp, an own course, or the other camp. Relations, obligation and leverage only; no bloc is forced |
+| 3 | counter-coup | a coup within ten years and officers still rule, or the groups they removed have 10% clout outside the government (`cwp_coup_old_order_waits`). The evidence bar starts at 25 | restoration (`cwp_coup_restoration`): `cwp_coup_order.1`; rival officers: `cwp_coup_order.2` |
+| 6 | officers' revolution | `cwp_coup_variant_revolution` | `cwp_coup_order.3`: the form of state always changes, with land reform, state industry or positive neutralism; in a party-state the party's monopoly ends or the officers take the party over |
+| 4 | constitutional crisis | its own entry, not a plot: see "Constitutional crisis"; the value is not used in `cwp_coup_variant` | `cwp_crisis.4` or `.5` |
+| 1 | palace coup | otherwise | `cwp_coup.1`; in a party-state option f keeps the party |
+
+**The old order.** `cwp_coup_record_old_order` stores six law types in variables (`cwp_coup_old_governance`, `_power`, `_speech`, `_security`, `_economy`, `_land`; 20 years) and marks the groups in government with `cwp_coup_old_order`, before the takeover. A counter-coup does not overwrite the record. `cwp_coup_order.1` restores the constitution (four laws), everything, or only the ministers. A restored monarchy brings the exiled monarch home through the crown system. A realm of the shared crown returns to it (`cwp_coup_old_shared_crown`), if the crown country is still a monarchy.
+
+**Autocracy and a parliamentary republic exclude each other** (`disallowing_laws`). Script never activates one next to the other: `cwp_coup_activate_autocracy` moves a parliamentary republic to a presidential one first, and the restorations order the two laws accordingly. Use the helper for any new regime that brings autocracy.
+
+**The new order.** Each choice leaves one named five-year modifier (`cwp_coup_strongman` to `cwp_coup_changed_sides` in `cwp_coup_modifiers.txt`). AI countries get a matching strategy (`cwp_coup_ai_course`); whether the engine keeps a scripted strategy for long is not verified.
+
+**Test events:** `event cwp_coup_order.91` restoration, `.92` rival officers, `.93` revolution, `.94` palace coup, `.95` backed by the leader of the Western camp. Each makes the leader of the Armed Forces win at once; the new rulers' event comes the next day.
+
+### Leadership coup in a party-state
+
+`je_cwp_party_coup` "Conspiracy in the Politburo" (kind 5; `je_cwp_line_struggle` is "The Leadership Struggle"; files `cwp_party_coup_*`). For communist party-states only (`cwp_coup_communist_party_state`), at peace, with no other plot, purge or self-coup, no `je_cwp_ebloc_perestroika` (the hardliners' putsch stays there), no `je_cwp_ebloc_succession`, and none for eight years after a leadership struggle (`cwp_line_recent`). It has its own motive, `cwp_party_coup_pressure`, because party control takes 5 off `cwp_coup_pressure`: a leader in office for less than 3 years +2, unpopular +1/+2, legitimacy below 50 +1, a discredited government +1, Armed Forces or Bureaucrats below 0 approval +1 each, a revered leader -2. From 3 points a conspiracy forms with a chance of 3% a month, from 5 with 6%.
+
+Two bars and no buttons. Six beats (`cwp_party_coup.11`-`.16`) move them like the beats of a military plot. The rival is the leader of the strongest other group in the government. At 100 the Politburo votes (`.1`): the leader accepts, appeals to the Central Committee, or calls in the security troops (the army decides). When the security bar fills, the group is exposed (`.2`). A leader who falls is replaced by the rival; no law changes. If the leader dies, retires or is replaced first, or the rival becomes ruler by another road, the entry closes as void: the marker of the leader (`cwp_party_coup_leader`) stands still while it runs. A month later the new leadership chooses its course (`.3`): condemn, purge or silence. If the leader or the rival is gone when the vote is answered, nobody is seated, the ending is void and `.3` does not come.
+
+**Succession entry.** `je_cwp_ebloc_succession` tells a natural death or an ordinary departure, not a coup. It and the leadership coup never run together, and a leader removed by the vote settles the question: `cwp_party_coup_leader_falls` sets `cwp_ebloc_succession_cooldown_var` (15 years) and `cwp_ebloc_succession_settled_var`, as the leadership struggle does. So no secret speech follows a leadership coup; condemning the predecessor is `.3` a. A leader who dies while the conspiracy runs ends it as void, and the succession entry can open.
+
+**Test event:** `event cwp_party_coup.90` opens the entry.
+
+### Self-coup
+
+`je_cwp_self_coup` "State of Emergency" (kind 7; files `cwp_self_coup_*`). A player starts it with the decision `cwp_self_coup_decision` "Suspend the Constitution"; an AI ruler from the yearly `cwp_self_coup_ai_pulse` (12% a year, only with a motive: an authoritarian ruler, or an officer in office at legitimacy below 30).
+
+Shown in a sovereign republic with an elected parliament that is not a long-established democracy. Possible at peace, with no plot under way, Armed Forces approval 5 or more, a crisis to invoke (legitimacy below 50, radicals 10%, default, a lost war or a communist insurgency), and no self-coup in ten years. A one-party state without a franchise has no parliament to suspend, so it does not qualify; a communist state with elections does.
+
+Two bars, no buttons, seven beats (`cwp_self_coup.11`-`.17`). Emergency Powers at 100: a new constitution (`.1`: personal rule, a party of the state, or guided democracy). The old order is recorded and the coup trap opens, so a counter-coup can restore it; the distribution of power is the one from before the emergency (`cwp_self_coup_old_power`), because abolishing elections can win it. For 120 days after the entry closes (`cwp_self_coup_rolling`, its last event can stay open) no plot, constitutional crisis, leadership coup or leadership struggle opens. Constitutional Resistance at 100 (`.2`): the ruler resigns, repeals the decrees, or sends in the army (40%, or 54% with a very loyal army; else the ruler falls). A simulation with even choices gives about 60% powers, 40% resistance, after about 13 months (elections left out: a lost one moves some runs from powers to resistance).
+
+**No free exit.** Elections still take place, and the entry says so. Another ruler in office, by election or a new government, is a visible ending ("The ruler leaves office"): `constitution_held` and `cwp_self_coup_humiliated` (legitimacy -15) for 5 years, as for repealing the decrees. A law that abolishes elections under the same ruler counts as powers won, with the coup trap. Void is only a military coup in the meantime (`cwp_self_coup_overthrown`, set by `cwp_coup_succeed`), no ruler at all, or a new ruler without elections. If every group of weight governs, a fallen ruler is replaced by the leader of the strongest group that is neither the ruler's nor the Armed Forces.
+
+**Test event:** `event cwp_self_coup.90` starts it whatever the conditions.
+
+### Constitutional crisis
+
+`je_cwp_constitutional_crisis` (kind 4; files `cwp_crisis_*`, events `cwp_crisis.*`): a head of state tries to dismiss the head of government (Pakistan 1953, Iran 1953, Greece 1965). It is not a military plot: no plotter, no `je_cwp_coup`, no bars, no buttons.
+
+**Who.** Two people of different interest groups, the head of government in the cabinet for a party (`cwp_crisis_find_actors`). `cwp_crisis_form` 1: a monarch or governor-general who reigns while the prime minister holds the ruler slot. 2: a monarch who governs, against the leader of the strongest other party in the cabinet. 3: a president, against the leader of the strongest cabinet party, if it has more clout than the president's own group; the texts call this person that and claim no parliamentary majority. The head of government is never an Armed Forces man: a general would return as the new premier. Parliamentary republics are out (the ceremonial president has no character), as are long-established democracies, Japan's symbol emperor and party-states.
+
+**When.** Yearly, cheap gate first (`cwp_crisis_can_open`): peace, legitimacy below 50, elections, no other coup entry, no institutional or royal question open. Then a roll of 8%, and only then the search for the two people. The army must not approve of the government (approval below 5), and something must be at stake: a nationalization program, a bill the head of state's group opposes and the head of government's does not, a foreign camp leader owning 10% of the economy against a nationalist or socialist head of government, or disaffected officers outside the cabinet. Not again for 10 years (5 after a withdrawn decree).
+
+**Three acts.** `.1` choose a side or have the decree withdrawn; the side decides every later option. If one of the two has left office before the answer, no crisis begins. `.2` (55 days) the dismissal is obeyed or defied, at the chance shown. Two of `.11`-`.15`, 85 days apart. `.3` the last act. `.4` or `.5` the settlement. Five supporters (decree, army, street, parties, business) stand at -1 (head of state), 0 or 1. Their base is read live from approval, popularity and the coalition; events move them by steps, and `cwp_crisis_push` cuts the stored steps to the limit, so a step always starts from the standing shown. **All five** on one side end the crisis at once, but only after a street event has been answered and before the last act (`cwp_crisis_can_end_early`). Otherwise the last act rolls at 50% plus 4 points per step of the balance. Foreign money (`coup_sponsor`) counts two steps against the head of government. Tanks or a referendum add 8 points if the army or the street is with you, and take 8 if not.
+
+**Endings.** Each hard ending has one winner's modifier (5 years) if the player backed the winner; a player who backed the loser gets `cwp_crisis_defeat` instead (legitimacy -10, authority -10%, coup resistance -1). The mild ending is open only to the winner's backer.
+
+| Winner | Option | What the winner's backer gets | Price |
+|---|---|---|---|
+| Head of state | personal rule (a crown loses the Constitutional Monarchy amendment, others get oligarchy) | authority +25%, law success +10% | legitimacy -5, coup resistance -1, counts as a coup (trap 10 years) |
+| | a general runs the cabinet | authority +15%, a content army | the same, no law bonus |
+| | elections, interim cabinet (3 years) | authority +10% | legitimacy -5, the loser's group resents it, a sponsor gets nothing |
+| Head of government | powers cut: abdication (reigning monarch), new governor-general, crown without powers (ruling monarch), ceremonial presidency | legitimacy +10, law success +5% | authority -10%, coup resistance -1, army and head of state's group resent it |
+| | republic, or in a republic the winner becomes president | legitimacy +5, law success +15% | prestige -5%, coup resistance -2, the same two groups |
+| | reconciliation (3 years) | legitimacy +5, coup resistance +1 | authority -5%, the winner's own group resents it |
+
+*Compromise:* neutral cabinet and elections, open at a balance of -2 to 2 or with a mediator; legitimacy +5, law success -20%, authority -5% for 2 years. *One leaves office:* legitimacy -10 for 3 years, so reshuffling the prime minister away is no free exit. The two that count as a coup record the old order, raise `cwp_coup_count` and fire `cwp_coup_on_succeeded` with or without a sponsor; they do not call `cwp_coup_wave_check`. `cwp_coup_old_crown_amendment` marks a crown that lost its amendment, not its law: `cwp_coup_restore_constitution` then restores the amendment, and `cwp_crisis.8` seats a prime minister.
+
+**Foreign money.** The country whose companies are nationalized, or a camp leader owning 10%, gets `cwp_crisis.20`: finance, mediate or stay out. The entry counts as `cwp_coup_is_under_way`, so a plot cannot open beside it and an operation that lands now joins it through `coup_sponsor`. The hooks `cwp_coup_on_succeeded`, `_failed` and `_uncovered` fire for a crisis with a sponsor. Each sponsor is settled once: `cwp_crisis_settle_coup` (`_succeeded`, reward and terms), `cwp_crisis_sponsor_loses` (`_failed`, exposed) or `cwp_crisis_sponsor_leaves` (`_uncovered`: embassy closed, compromise, elections, withdrawn decree). `cwp_coup_is_under_way` also covers the open first event (`cwp_crisis_pending`) and the open settlement (`cwp_crisis_rolling`), 100 days each, so the monthly sponsor pulse cannot take the sponsor away early. Anything that polls `je_cwp_coup` to follow its operation should accept `je_cwp_constitutional_crisis` too, and must reach the bars with `je:je_cwp_coup ?=`.
+
+**Odds for good play** (exact solution of the real beats and steps, supporters' base held still, best option each time): neutral start 68% for the head of state, 66% for the head of government; average over 36 starts 70% and 66%; with foreign money 75% and 60%.
+
+**Expected AI endings** (Monte Carlo of the real AI weights; the starting positions, 25% foreign money and 3% lost office per step are guesses): head of state 47%, head of government 35%, compromise 12%, one leaves office 6%, 5.6 popups. The AI has the decree withdrawn in about one case in eight. About 20 of the 1946 countries can qualify by constitution, plus later kingdoms, realms and presidential republics; how many crises a run has is not measured (guess: 5-6 by 1991).
+
+**Knobs:** the 8% in `cwp_crisis_pulse`, legitimacy 50, the 4 points per step and the 8 of the last act (`cwp_crisis_values.txt`; both are written out in the tooltips), the steps in the events.
+
+**Test events:** `event cwp_crisis.90` opens a crisis if the country has two such people, `.91` lets the leader of the Western camp pay, `.92` brings the next step with the next month.
+
+**Check in game:** Iran 1946 with `.90`: names, titles and the quarrel in the text; the two condition lists; the status line on one line. Personal rule in Iran makes the Shah the ruler; the ceremonial settlement in Egypt or Iraq makes the prime minister the ruler (`cwp_crisis.8`, three days later) and leaves the monarch on the throne; after personal rule in Iran, a restoring counter-coup makes a prime minister the ruler again; the republic settlement seats the prime minister and exiles the monarch. `set_character_as_ruler` in a parliamentary crown keeps its choice after a cabinet change. No modifier stays after the end.
+
+**Not built:** Parliamentary republics, a crisis with a constitutional court, regional text.
+
+### Coup wave
+
+`cwp_coup_wave_check` runs only when a coup succeeds. It marks the country (`cwp_coup_wave_mark` 2 years, `cwp_coup_wave_past` 12 years) and looks at each area it lies in (Africa, Middle East, Latin America, Asia: `cwp_coup_wave_triggers.txt`). A wave starts when **four countries** of the area had a coup in the last two years **and that is three times the area's own rate** of the ten years before (recent >= 0.6 x older countries). Then every independent country of the area carries `cwp_coup_wave` for 3 years: +1 in `cwp_coup_pressure`, except in consolidated democracies. **It cannot feed itself:** coups during a wave do not renew it, they count as ordinary from then on (which raises the bar), and the area has no other wave for 12 years from its start (`cwp_coup_wave_pause_<area>`, global).
+
+A player there gets `je_cwp_coup_wave` with one event (`cwp_coup_wave.1`) and, if no coup comes, legitimacy and prestige for 5 years. A country whose own coup is part of the wave gets no entry. Not counted: palace coups that another module runs without `cwp_coup_succeed`. **Test event:** `event cwp_coup_wave.90`.
+
+Simulated at the target rates of 1960-79 (coups a year: Africa 2-3, Latin America 1.25, Asia 0.8, Middle East 0.6; a third of the countries has 60% of the coups; the wave raises the rate by 35%, a guess):
+
+| Area | Share of time in a wave | Waves in 40 years |
+|---|---|---|
+| Africa | 11-12% | 1.4-1.6 |
+| Latin America | 17% | 2.2 |
+| Asia | 14% | 1.8 |
+| Middle East | 9% | 1.2 |
+
+Without the comparison to the usual rate (and a pause of nine years) the shares are 10-34%; the first version (three in four years, renewed by each coup) was permanent. The number of waves with and without the added pressure is the same, so nothing feeds back. Knobs: the count (5 instead of 4 brings Asia and the Middle East to 3-8%), the factor 0.6, the pause.
+
+### Foreign operations: open points with the espionage branch
+
+Every name in the seam holds. Three things belong to that branch and are only noted here:
+
+- **Head start.** The preparations now start at 30, not 10. Espionage adds 5-90 on top (at its next monthly pulse, not a day after the opening), so a head start of 70 means a strike within a week. Simulated strikes by head start (suspicion as evidence 20): 5: 49%, 15: 57%, 30: 68%, 45: 81%, 60: 92%. Cap it at 45, or subtract 20.
+- **The pressure floor.** `cwp_spy_can_coup` and `cwp_spy_launch_coup` should test `cwp_coup_can_be_sponsored` (or at least `cwp_coup_pressure >= 2` and no `cwp_coup_cooldown`): money lowers the grievance a plot needs, it does not replace it.
+- **Joining a warning** that the government then buys off ends the operation at once: `cwp_coup_on_uncovered` fires with `coup_sponsor` still set, so the two months' wait is not needed.
+
+### Frequency
+
+Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
+
+| Pressure | Before | Now |
+|---|---|---|
+| 3-5 | 0.151 | 0.158 |
+| 6+ | 0.215 | 0.214 |
+
+Channel 3 adds perhaps 5 to 10 qualifying countries in 1960-79, about 1 more plot a year worldwide (a guess, not measured). Runs so far undershoot the target of 4-7 successes a year, so the direction is right. Knobs: the four chances in `cwp_coup_risk_roll`.
+
+**How plots end.** A Monte Carlo of the real pool, sizes and AI weights (20,000 plots; assumed: 50% of plotters stronger than the resistance, 70% of countries with a security service, the AI rotates the commands once in 80% of plots and arrests at evidence 75; without the "loyal again" term, which adds collapses):
+
+| Ending | Simulated | Plotter stronger / weaker | Target range (`outcome-targets.tsv`) |
+|---|---|---|---|
+| Officers strike | 43% (won perhaps 21-24%) | 73% / 13% | won 20-30, lost 15-25 |
+| Uncovered | 22% | 17% / 27% | 15-25 |
+| Collapsed | 31% | 8% / 52% | 20-30 |
+| Timeout (3 years) | 5% | 2% / 8% | 5-15 |
+
+- Length 17.5 months, 4.6 beats. With the warning before and the ending after it, a plot costs a player 6 to 7 popups (it was about 13).
+- A security service: uncovered 30% instead of 5%, strike 41% instead of 48%. Suspected or not, a sponsor: strike 53%. Evidence 25 at the start (counter-coup): strike 35%, uncovered 36%.
+- A player who always picks the option best for the bars: strike 32% against a stronger plotter, 4% against a weaker one.
+- **The unknown is the share of stronger plotters.** A candidate needs 0.9 times the resistance, so it may well be above half: at 70% the strike share is 55% and the rest 19 / 22 / 4. Read it from a run before tuning. Resistance added after the opening (Rotate the Commands +1, a patron's guarantee +2, legitimacy) turns the drift around.
+- Yearly rate: an uncovered, collapsed or timed-out plot holds the officers back for 1 year, not 2, because a plot lasts longer than the old 8 months. The simulation of the table above with these endings gives 0.17 plots a year per qualifying country in the base tier and 0.22 in the high tier (0.16 and 0.21 with the 19 months and 47% strikes assumed before).
+
+## The design: two bars, beats and two levers
 
 `je_cwp_coup` "Military Conspiracy" (`common/journal_entries/cwp_coup.txt`) is pattern 12 with two sides ([je-design-patterns.md](../je-design-patterns.md)): a race between two hidden continuous quantities, modelled on vanilla `je_ip4_coup` with the Ryukyu rivalry's cross-bar read.
 
-- **`cwp_coup_plot_bar` "Coup Preparations"** (`default_bad`, start 10, weekly): vanilla's drift (plotter strength minus coup resistance, minus loyalty/10 for an appeased plotter) plus the grievance `(cwp_coup_pressure - 3) x 0.25`, foreign money +1 (labelled "unexplained funds" until the government suspects foreign backing, `cwp_coup_foreign_backing_known`), civilian conspirators (Industrialists or Landowners at -5 approval or worse, out of government) +0.5, the officers' pay raise -1 (-0.5 for a second one), foreign backing withdrawn -3.
-- **`cwp_coup_evidence_bar` "Evidence Against the Plotters"** (`default_green`, start 0, weekly): informers +1; interior ministry +0.5 at investment 2 and again at 4; secret police +1, paramilitary security (`law_national_guard`) +0.5, outlawed dissent +1; an investigation +3; an informant +1; foreign money +1 ("unexplained payments to officers" until suspected); the plot past 60 +1; conspirators in government (the Armed Forces governing) -1.
-- **Outcomes**, in order (a tie goes to the officers): plot 100 with the plotter still here (a `golpista_var` character not in exile): the officers move (`cwp_coup_strike_now`; a plotter who died or left that week makes it a collapse instead); evidence 100: the plot is uncovered (`cwp_coup.12`, where a public trial proves a sponsor); plot 0 or plotter gone: the plot collapses (`cwp_coup.12` if the plotter is still here); timeout 730 days: as a collapse; hidden: the plot already resolved elsewhere (`cwp_coup_resolved` / `cwp_coup_rolling`, see `cwp_coup_plot_live`), or the plotting group is gone or secessionist.
-- **Buttons** (`common/scripted_buttons/cwp_coup_buttons.txt`, prices per je-design-patterns.md): *Order an Investigation* (needs secret police, paramilitary security or a funded interior ministry; bureaucracy -5% for 6 months, coup resistance +0.5, evidence +3 a week); *Rotate the Commands* (the plotter holds a command, 180-day cooldown; authority -5% for 12 months, coup resistance +1, Armed Forces grievance, plot -15); *Raise the Officers' Pay* (not in default, Armed Forces approval below 5; 5% weekly expense for 12 months; first raise in five years: approval +2, plot -1 a week; second: half; no third, see "Paying off the officers"); *Arrest the Ringleaders* (evidence 50 or more; authority -10% for 12 months; evidence 90: arrested, 70: 75/25, else 50/50, a plot at 80 or more moves one tier down; failure means the officers strike at once with vanilla's `modifier_preempetive_coup`); *Appeal to Our Patron* (members of a camp other than its leader, relations with the leader at least cordial; influence -5% for 12 months, `cwp_coup_patron_appeal`, a diplomatic appeal; opens `cwp_coup.19`, whose guarantee is the benefit). The sixth lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him strike at once (`character_execute_immediate_coup`).
+- **`cwp_coup_plot_bar`** (`default_bad`, start 30): a small drift of +0.5 a week, **+0.3 more when the plotter is stronger than our coup resistance, 0.3 less when not** (`cwp_coup_plotter_stronger`: this is what "The odds favor ..." in the entry stands for); foreign money +0.25 (labelled "unexplained funds" until the government suspects foreign backing, `cwp_coup_foreign_backing_known`), a second raise at the warning -0.25, foreign backing withdrawn -1.5, a plotter who is loyal again -1.5. The label follows the kind of coup (`cwp_coup_plot_side`).
+- **`cwp_coup_evidence_bar`** (`default_green`, start 0; 25 a day later for a counter-coup): +0.25 a week, +0.25 with a security service, foreign money +0.1. Label: `cwp_coup_gov_side`.
+- **Beats** (24 Dec 2026, `cwp_coup_draw_beat`, `common/scripted_effects/cwp_coup_beat_effects.txt`): each month with no beat in the last 115 days, 85% draw one of 20 (`cwp_coup.14`-`.17`, `cwp_coup_beat.1`-`.16`), none twice in a plot. Each has two or three options that move the bars by 4 to 24; from the third beat on (`cwp_coup_plot_is_late`) by half as much again, with its own tooltip (`LATE_KEY`, `LATE_VALUE` of `cwp_coup_move_bar`). The plotter's strength against our coup resistance, pressure 6, a discredited government, a security service, the loyalty board and an informant change the weights; the journal entry lists what holds now (`cwp_coup_tilt_*`: change together). Beats 14 and 15 are for counter-coups only, 16 for the officers' revolution. The old buttons live on here: the loyalty board (.2), the officers' pay (.5, `cwp_coup_pay_officers`, so the two-raise rule holds) and the appeal to the patron (.4, which fires `cwp_coup.19`). AI countries pick by `ai_chance`, unseen.
+- **Outcomes**, in order (a tie goes to the officers): plot 100 with the plotter still here (a `golpista_var` character not in exile): the officers move (`cwp_coup_strike_now`; a plotter who died or left that week makes it a collapse instead); evidence 100: the plot is uncovered (`cwp_coup.12`, where a public trial proves a sponsor); plot 5 or lower or plotter gone: the plot collapses (`cwp_coup.12` if the plotter is still here); timeout 1095 days: as a collapse; hidden: the plot already resolved elsewhere (`cwp_coup_resolved` / `cwp_coup_rolling`, see `cwp_coup_plot_live`), or the plotting group is gone or secessionist.
+- **Buttons** (`common/scripted_buttons/cwp_coup_buttons.txt`): *Rotate the Commands* (the plotter holds a command, once per plot; authority -5% for 12 months, coup resistance +1, Armed Forces grievance, plot -18); *Arrest the Ringleaders* (evidence 50 or more; authority -10% for 12 months; evidence 90: arrested, 70: 75/25, else 50/50, a plot at 80 or more moves one tier down; failure means the officers strike at once with vanilla's `modifier_preempetive_coup`; the AI waits for 75). The third lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him strike at once (`character_execute_immediate_coup`).
 - **Two-tier exposure.** *Suspected* (`cwp_coup_suspect_sponsor`): relations with the sponsor -20, status line "foreign backing suspected"; no infamy, does not use up the one-time proof. *Proven* (`cwp_coup_expose_sponsor`): `cwp_coup.4` to the sponsor (deny: infamy by rank, x1.5 after false assurances; acknowledge: prestige malus, the pact broken), the target gets `cwp_coup_backlash_west` (communist appeal +15%) or `_east` (-15%) for 5 years, `cwp_coup_exposed_by` (10 years), vanilla's `catalyst_orchestrate_coup_failed`, and the hook `cwp_coup_on_exposed`. Tiers: coup crushed with evidence 50+ when the officers moved: proven, else suspected; public trial in `.12` after the plot was uncovered or with evidence 50+: proven, else suspected; denounce in `.11`, the rival's tip-off, tracing the money in `.15`, a sponsor breaking the pact at evidence 75+: suspected.
-- **The superpowers in someone else's coup.** Monthly, a 10% chance that the other camp's leader learns of a sponsored plot (`cwp_coup.18`: warn the government, evidence +25, or stay silent). A government in a camp can appeal to its leader (`cwp_coup.19`): an uninvolved leader guarantees (target coup resistance +2 for 2 years, the patron pays influence -5% for 2 years) or declines; a leader who is secretly the sponsor calls the operation off (pact broken, `coup_sponsor` removed: the plot loses the sponsor terms, +1 plot, +1 evidence, +2 pressure, and takes the withdrawal term, plot -3 a week for a year, so -4 a week net; the former sponsor can no longer be proven), declines, or gives false assurances (coup resistance -1 for 6 months, `cwp_coup_lied`; the modifier shows the same name as the honest guarantee, "Foreign Guarantee", so the target cannot tell from the name alone).
+- **The superpowers in someone else's coup.** Monthly, a 10% chance that the other camp's leader learns of a sponsored plot (`cwp_coup.18`: warn the government, evidence +25, or stay silent). A government in a camp can appeal to its leader (`cwp_coup.19`): an uninvolved leader guarantees (target coup resistance +2 for 2 years, the patron pays influence -5% for 2 years) or declines; a leader who is secretly the sponsor calls the operation off (pact broken, `coup_sponsor` removed: the plot loses the sponsor terms and takes the withdrawal term, -1.5 a week for a year; the former sponsor can no longer be proven), declines, or gives false assurances (coup resistance -1 for 6 months, `cwp_coup_lied`; the modifier shows the same name as the honest guarantee, "Foreign Guarantee", so the target cannot tell from the name alone).
 - **After a success.** The new rulers choose caretaker, junta or strongman (`cwp_coup.1`). A caretaker promise brings `cwp_coup.5` three years later if the Armed Forces still govern without a strongman: hand power back (election; without a franchise the Armed Forces leave the government to civilians and, in a republic, a civilian leader replaces the general as head of state; legitimacy +10 for 2 years) or postpone (legitimacy -10 for 5 years, pressure +1). A sponsor present at the coup presents its terms ten days after (`cwp_coup.6`): honour the bargain (obligation, relations +40, `cwp_coup_client_of`) or keep it at arm's length. The coup trap: `cwp_coup_trap` (10 years) adds pressure +1 (Londregan and Poole 1990).
 
 ## Flow
 
 ```
 on_monthly_pulse_country
-  -> cwp_coup_pulse_base / cwp_coup_pulse_high (cwp_coup_on_actions.txt; gate + pressure tier; weighted roll)
-       -> cwp_coup.10 reports of a plot [flavor 1]: officers into the cabinet | raise pay (a second raise -> je_cwp_coup) | watch them -> je_cwp_coup
+  -> cwp_coup_risk_pulse -> cwp_coup_risk_update (tier; je_cwp_coup_risk for a player) -> cwp_coup_risk_roll
+       -> cwp_coup.10 reports of a plot [flavor 1]: officers into the cabinet | raise pay | (second raise, or watch them) -> cwp_coup_warned
+       -> next months: cwp_coup_open_domestic_plot -> je_cwp_coup
      (ip4_coup.1 is a hidden forwarder to cwp_coup.10)
 Officers' coup or landing of a foreign service (cwp_spy_coup_effects.txt)
   -> var:coup_sponsor on the target -> cwp_coup_begin_sponsored_plot -> create_coup_event_from_character
        -> cwp_coup_open_sponsored_plot -> cwp_coup.11 foreign-backed plot: stand firm -> JE | denounce -> JE + suspicion
 Europe cwp_eur_tr.3, Portugal decision, Eastern Bloc putsch
   -> create_coup_from_character -> cwp_coup_open_plot -> je_cwp_coup
-je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-off cwp_coup.18; patron cwp_coup.19)
+je_cwp_coup (two bars, two buttons; beats cwp_coup.14-.17 and cwp_coup_beat.1-.16, rival tip-off cwp_coup.18; patron cwp_coup.19)
   plot 100 / failed arrest / exile-retire-accident -> cwp_coup_strike_now -> cwp_coup.13 the officers move [flavor 2]
        loyal garrisons | workers' militias -> cwp_coup.2 (hidden roll, 7 days) | step down
-            -> cwp_coup_succeed -> cwp_coup.1 new rulers [flavor 4] (-> cwp_coup.5 after 3 years; sponsor: cwp_coup.6)
+            -> cwp_coup_succeed -> cwp_coup.1 or cwp_coup_order.1-.3 new rulers [flavor 4] (-> cwp_coup.5 after 3 years; sponsor: cwp_coup.6)
             -> cwp_coup_fail    -> cwp_coup.3 crushed    [flavor 5] (+ sponsor proven or suspected; proven: cwp_coup.4)
   evidence 100 / arrest succeeds -> cwp_coup.12 uncovered: retire quietly | public trial (exposure) | security services
-  plot 0 / plotter gone / timeout -> cwp_coup.12 (if the plotter is here) or close
+  plot 5 or lower / plotter gone / timeout -> cwp_coup.12 (if the plotter is here) or close
 ```
 
-- **Plot start (rework 10 Dec 2026, Free Officers pattern).** `cwp_coup_can_start_plot`: at peace, no caretaker promise running, eligible (`cwp_coup_country_eligible`: not a subject, not revolutionary, not decentralized, not a communist state, player switch), no plot under way, no cooldown, no free government reform, **a grievance channel**, pressure 3 or more (tested after the cheap gate; the pulse checks the gate before the tier), and a plotter candidate. `cwp_coup.10` and `ip4_coup.1` re-check it. Either channel opens the gate:
+- **Plot start (rework 10 Dec 2026, Free Officers pattern).** `cwp_coup_can_start_plot`: at peace, no caretaker promise running, eligible (`cwp_coup_country_eligible`: not a subject, not revolutionary, not decentralized, player switch), no plot under way, no cooldown, no free government reform, **a grievance channel**, pressure 3 or more (tested after the cheap gate; the pulse checks the gate before the tier), and a plotter candidate. `cwp_coup.10` and `ip4_coup.1` re-check it. Either channel opens the gate:
   - **Channel 1, disaffected army** (`cwp_coup_army_disaffected`): Armed Forces approval -5 or lower, or insurrectionary.
   - **Channel 2, ambitious army against a discredited government** (`cwp_coup_ambitious_army`): an army with weight (`cwp_coup_army_has_weight`: Armed Forces clout 5% or more, 2% or more where the regime is unelected (`cwp_coup_regime_unelected`) or an executive monarchy, 1% with a coup record, or powerful; was 10%, changed 19 Dec 2026); the ruler is not an Armed Forces man (`cwp_coup_army_rules = no`); the government is discredited (`cwp_coup_regime_discredited`: legitimacy below 40, `recently_lost_war`, default or a foreign debt crisis, `scaled_debt >= 0.75`, or `radical_fraction >= 0.15`); not a consolidated democracy. It works whether or not the army sits in the government (the run's Egypt: a governing army never turned on an unpopular monarchy). No falling-standard-of-living term: the engine has no cheap country-scope trigger for it (`standard_of_living` is pop scope, `average_sol_for_*` reads a level, not a trend).
   - **Democracy damping (graded).** An electoral democracy (`cwp_coup_electoral_democracy`: universal suffrage or census voting, and no successful coup in 20 years, `cwp_coup_past_coup` set by `cwp_coup_succeed`) takes pressure -1 at legitimacy 40-49, -2 at 50-59 and -3 at 60 or more. Only the top band (legitimacy 60+) and the long-established democracies (next item), together `cwp_coup_consolidated_democracy`, are shut out of Channel 2. A coalition democracy at 55 with the left in power, a 10%-clout army and 75% debt scores 2 + 1 + 1 - 2 = 2 and does not plot.
@@ -55,7 +218,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Discredit | default or a foreign debt crisis (`cwp_in_debt_crisis`), else debt at 75% of the ceiling | +2, else +1 |
 | Discredit | a lost war (`recently_lost_war`, 5 years) | +2 |
 | Discredit | radicals 15% of the population or more | +1 |
-| Other | the left in power (does not open Channel 2; not in a long-established democracy) | +2 |
+| Other | the left in power (does not open Channel 2; not in a long-established democracy, not in a communist party-state) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
 | Other | the patron left within 3 years (`cwp_px_patron_left`, [proxy-wars.md](proxy-wars.md)) | +1 |
 | Grievance | paid off twice, and the second raise has run out (`cwp_coup_raise_2`, until 5 years after that raise) | +1 |
@@ -64,6 +227,9 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Other | a communist insurgency, else any other revolt or secession brewing (a civil war already fought puts the country at war, which shuts the gate; the term then only feeds plots already running) | +1 |
 | Other | a new state (`cwp_coup_new_state`, 10 years after independence) | +1 |
 | Other | the army already rules (`cwp_coup_army_rules`: counter-coups) | +1 |
+| Other | a coup wave in the region (`cwp_coup_wave`), not in a consolidated democracy | +1 |
+| Damping | communist party-state: the party controls the army / not yet | -5 / -1 |
+| Damping | `cwp_coup_civilian_control` (the Coup Risk entry's reward) | -1 |
 | Damping | electoral democracy (broad franchise, no executive monarch, no coup in 20 years) at legitimacy 40-49 / 50-59 / 60+; long-established democracy at any legitimacy | -1 / -2 / -3; -3 |
 
   Approval -5 alone (+2) plus any one aggravating term reaches 3. Channel 2 needs clout (+1), one discredit term and one more point (a monarchy or unelected ruler, a powerful army, a second discredit term), so a strong army facing a discredited king after a lost war scores 4. A military government in a new state needs only one grievance or discredit point more (Syria 1949). Jack's rule (19 Dec 2026): terms may be added only where conditions historically led to coups; the overall rate is tuned with the pulse weights. The other half of that rule (no stricter requirement may lower coup odds anywhere) was withdrawn by Jack later the same day: where coups did not occur, conditions should discourage them.
@@ -75,6 +241,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 ## Coups from abroad
 
 Since 24 Dec 2026 a foreign power overthrows a government through an operation of its intelligence service ([intelligence.md](intelligence.md)). The diplomatic action "Sponsor a Coup" (`cwp_coup_covert_backing`) is retired: `potential` is `always = no`, and the key and its text stay because cleanup effects and events name the pact.
+**No DLC gate.** Built from the former `orchestrate_coup` body: `potential` a weaker, non-communist target; `possible` the target is open (`cwp_coup_can_be_sponsored`: at peace, no caretaker promise running, eligible, no plot or cooldown, a fitting officer), no other sponsor, not the leader of our camp, not at war, diplomatically relevant. Influence only: pact `cost = 100`; while it runs the target has `country_coup_resistance_mult` -0.25. Breaking it (manually or automatically) during a plot sets `cwp_coup_backing_withdrawn` (plot -1.5 a week, one year), at evidence 75+ suspicion, and then removes `coup_sponsor` from the target (the sponsor can no longer be proven). Text the target can read never names the sponsor. AI: camp leaders evaluate at 0.05, camp majors at 0.02; the West against left-led governments, the East against Western-aligned governments not led by the left, or anyone against an ideological opposite; +30 when the target's pressure is 6+; never a friendly (cordial) member of its own camp; **a Western sponsor never a Western-aligned (`cwp_cw_in_west`) government unless the left governs it, an Eastern sponsor never a country of the Eastern camp** (10 Dec 2026, after the run's British-backed coup in a Western-core Cuba); never its own client (`cwp_coup_client_of`) or a government that proved its last plot (`cwp_coup_exposed_by`); one sponsorship per 4 years (`cwp_coup_ai_sponsor_cd`), 6 after a proven exposure; `max_influence_spending_fraction = 0.15`. No `texture` line: the lens icon is looked up by key (`gfx/interface/icons/lens_toolbar_icons/cwp_coup_covert_backing.dds`, a byte copy of the base game's `orchestrate_coup.dds`, placeholder).
 
 - **Officers' coup:** needs a disloyal officer (`cwp_coup_is_sponsored_candidate`), a pressure of 2 or more or a plot already under way (`cwp_spy_army_listens`, when preparation begins and at launch; a home-grown plot needs 3), weapons and officers of our own. At launch it sets `coup_sponsor` and `cwp_spy_coup_by` on the target and calls `cwp_coup_begin_sponsored_plot`. From then on this system decides it. The stores give the plot bar a head start of at most 45 and the target's suspicion becomes evidence. After four months the sponsor may recall it, let it run or commit openly.
 - **Landing:** if it wins, the exiles' leader takes over through `cwp_coup_succeed`.
@@ -108,6 +275,8 @@ JE7 (`je_cwp_latam_intervention`) has no covert action button since 2026-12-18: 
 | Variables (country) | `cwp_coup_raise_1` / `cwp_coup_raise_2` (5 years from the last raise), `cwp_coup_cabinet_offer` (5 years), `cwp_coup_pay_slow` (weekly plot term of a raise in the running plot, -1 or -0.5; cleared with the plot), `cwp_coup_recent` (2 years after a success), `cwp_coup_caretaker` (3 years after the caretaker promise), `cwp_coup_trap` (10 years after a success; removed when power is handed back), `cwp_coup_client_of` (10 years, the sponsor whose terms the new rulers accepted), `cwp_coup_exposed_by` (10 years, the proven sponsor), `cwp_coup_cooldown`, `coup_sponsor` (vanilla's; 3-year backstop), `cwp_coup_rolling` (14 days, roll pending), `cwp_coup_plotter` / `cwp_coup_leader` (30 days), `cwp_coup_past_coup` (20 years after a success; bars the consolidated-democracy damping) |
 | Effects | `cwp_coup_begin_sponsored_plot` (set `coup_sponsor` on the target first, `years = 4`), `cwp_coup_succeed`, `cwp_coup_fail`, `cwp_coup_save_scopes`, `cwp_coup_clear_vars`, `cwp_coup_defuse = { YEARS = n }`, `cwp_coup_expose_sponsor` (proof), `cwp_coup_save_cold_war_reason`; new `cwp_coup_suspect_sponsor`, `cwp_coup_open_plot = { CHARACTER }`, `cwp_coup_open_sponsored_plot = { CHARACTER }`, `cwp_coup_strike_now`, `cwp_coup_close_plot`, `cwp_coup_clear_plot_vars`, `cwp_coup_end_quietly`, `cwp_coup_arrest_succeeds/_fails`; vanilla `create_coup_from_character = { CHARACTER = scope:x }` (does nothing while `cwp_coup_is_under_way`; callers should still check `cwp_coup_is_under_way = no` and usually `cwp_coup_on_cooldown = no`) and `create_coup_event_from_character` |
 | Variables (country) | `cwp_coup_recent` (2 years after a success), `cwp_coup_caretaker` (3 years after the caretaker promise), `cwp_coup_trap` (10 years after a success; removed when power is handed back), `cwp_coup_client_of` (10 years, the sponsor whose terms the new rulers accepted), `cwp_coup_exposed_by` (10 years, the proven sponsor), `cwp_coup_cooldown`, `coup_sponsor` (vanilla's; 3-year backstop, 4 years when a foreign service sets it), `cwp_coup_rolling` (14 days, roll pending), `cwp_coup_plotter` / `cwp_coup_leader` (30 days), `cwp_coup_past_coup` (20 years after a success; bars the consolidated-democracy damping) |
+| on_actions (hooks) | `cwp_coup_on_plot_started`, `cwp_coup_on_succeeded`, `cwp_coup_on_failed`, `cwp_coup_on_uncovered` (24 Dec 2026: the plot ended without a coup attempt; `coup_sponsor` is still set; also when a warning that a foreign operation had joined is bought off or lapses), `cwp_coup_on_exposed` (root = the country). Every plot fires exactly one of `_succeeded`, `_failed` and `_uncovered` |
+| Variables (country) | `cwp_coup_raise_1` / `cwp_coup_raise_2` (5 years from the last raise), `cwp_coup_cabinet_offer` (5 years), `cwp_coup_pay_slow` (weekly plot term of a second raise at the warning, -0.25; cleared with the plot), `cwp_coup_recent` (2 years after a success), `cwp_coup_caretaker` (3 years after the caretaker promise), `cwp_coup_trap` (10 years after a success; removed when power is handed back), `cwp_coup_client_of` (10 years, the sponsor whose terms the new rulers accepted), `cwp_coup_exposed_by` (10 years, the proven sponsor), `cwp_coup_cooldown`, `coup_sponsor` (vanilla's; 3-year backstop, renewed to 4 years when `je_cwp_coup` opens, since a plot can last 3), `cwp_coup_rolling` (14 days, roll pending), `cwp_coup_plotter` / `cwp_coup_leader` (30 days), `cwp_coup_past_coup` (20 years after a success; bars the consolidated-democracy damping) |
 | Modifiers | `cwp_coup_patron_guarantee` (readable: a camp leader stands behind the government), `cwp_coup_patron_appeal` (the appellant's price) |
 | Script values | `cwp_coup_pressure`, `cwp_coup_bar_grievance`, `cwp_coup_plotter_rank` (character), `cwp_coup_strength_ratio` (0.9), `cwp_coup_sponsored_ratio` (0.75), `cwp_coup_infamy_<5/7/10/15>` |
 | Coup reasons (JE text) | vanilla 1-7 where they apply, else 10 economic crisis, 11 defeat in war, 12 the left in government, 13 a government without authority, 14 the army's grievances (`cwp_coup_reason_<n>`, through `get_coup_je_text`) |
@@ -150,11 +319,11 @@ Successful coups per year, from Powell & Thyne-type counts. Untested; tune from 
 | Worldwide, 1960-79 | 4-7 |
 | Latin America, 1960s | 1-2 |
 | Africa, 1965-80 | 2-4 |
-| Communist states | about 0 (excluded by rule) |
+| Communist states | about 0 where the party controls the army; a few in new or weak party-states |
 | Stable Western democracies | about 0 (low pressure, long-established democracies protected at any legitimacy) |
 | After 1990 | 1-3 (falls only through game state) |
 
-Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. Rates: plot +1 to +4 a week, evidence +2 to +4 (+3 more under investigation); a strong plotter in a weak state strikes in about 6 months, a police state uncovers a weak plot in about 8.
+Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. How plots end now: "How plots end" above.
 
 ### Run evidence (observer run 1946-1991.3 on CWP2 b66e35e3d, old coup system, same gate, pressure and plotter logic)
 
@@ -166,6 +335,8 @@ Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. Ra
 - Not ours, reported to owners: `cwp_country_has_communist_leadership` (ruler ideology alone makes a communist state, which flips the camp and makes the country coup-proof; `cwp_amendment_triggers.txt`); the Eastern Bloc perestroika putsch fires in democracies whose ruler is Marxist-Leninist (11 of 36 successes; `cwp_ebloc.txt` ~825-865); vanilla power-bloc membership survives a regime change.
 
 ### Frequency arithmetic (10 Dec 2026)
+
+(The roll itself changed on 24 Dec 2026: see "Home coups", Frequency.)
 
 Weights: base tier (pressure 3-5) `100 = 0` / `15 = cwp_coup.10`, 13.0% a month (r = 1.57 a year, taken as 12 x the monthly chance; the hazard is slightly higher); high tier (6+) `100 = 0` / `30 = cwp_coup.10`, 23.1% a month (r = 2.77). Assumptions, not measured (legitimacy is not in the save): an angry army reaches pressure 3 with probability p_P = 0.7, a plotter passes the strength test with p_S = 0.5, a journal entry succeeds 0.30-0.37 of the time (the run's 0.37 less the evidence bar).
 
@@ -186,8 +357,8 @@ Expected: about 3-4 times the run's regular coups, close to but still under the 
 
 ## Knobs, in order
 
-1. The two pulse weights (`common/on_actions/cwp_coup_on_actions.txt`); the cooldowns (L above) and `cwp_coup.10`'s AI weights.
-2. The evidence base (+1) and the police terms (`cwp_coup_bars.txt`).
+1. The four chances in `cwp_coup_risk_roll` (`common/scripted_effects/cwp_coup_risk_effects.txt`); the cooldowns (L above) and `cwp_coup.10`'s AI weights.
+2. The drifts, their tilt (+0.3 / -0.3, security service +0.25) and the plot bar's start (`cwp_coup_bars.txt`), in steps of 0.1; the pause between beats (115 days); the beats' weights and sizes (`cwp_coup_beat_effects.txt`, `cwp_coup_beat_events.txt`).
 3. `cwp_coup_strength_ratio` (and `cwp_coup_sponsored_ratio`); the tier thresholds 3 and 6; the Channel 2 clout floors (0.05, and 0.02 under an unelected regime) and the democracy damping bands (-1/-2/-3).
 4. The arrest tiers (`cwp_coup_btn_arrest`).
 5. The plot bar's sponsor term; the pact's `second_modifier` (-0.25).
@@ -261,7 +432,7 @@ The worldwide coup system (`cwp_coup.*`; owner: the coup system, `docs/agents/ar
 6. **In the selector, touch only your own block.** Regions are listed in the order they land; the generic fallback stays last. Do not edit another region's block, the suffix entries or the generic keys (`localization/english/cwp/coup/cwp_coup_l_english.yml`); ask the coup system's owner.
 7. **Hooks for game logic (not text):** the system fires the on_actions `cwp_coup_on_plot_started` (a plot journal entry opens; root = the country, `scope:golpista_general` saved), `cwp_coup_on_succeeded` (after a successful coup), `cwp_coup_on_failed` (after a crushed coup) and `cwp_coup_on_exposed` (a foreign sponsor is proven; root = the target, `var:cwp_coup_exposed_by` = the sponsor). Append to them from your own on_action file: `cwp_coup_on_succeeded = { on_actions = { cwp_<region>_on_coup_succeeded } }`. Never add an `effect` or `trigger` block to them. Readable state: `cwp_coup_recent` (2 years after a success), `cwp_coup_caretaker` (3 years after the new rulers promised civilian rule), `cwp_coup_trap` (10 years after a success), `cwp_coup_client_of` (the new rulers accepted their sponsor's price), `cwp_coup_is_under_way = yes` and `cwp_coup_has_plotter = yes` (triggers). To start a plot, fire `cwp_coup.10` (it re-checks `cwp_coup_can_start_plot`; `ip4_coup.1` still forwards). For a foreign-backed plot, set `coup_sponsor` on the target to the sponsor country, then call `cwp_coup_begin_sponsored_plot = yes` in the target's scope. For a plot led by a given character, call `create_coup_from_character = { CHARACTER = scope:x }`.
 
-**No grind buttons (2026-12-18).** *Order an Investigation* is a standing stance (`cwp_stance_coup_investigate`): the modifier has no duration, it lapses when the security service is gone (`cwp_coup_has_security_service`) and every outcome of the JE clears it (`cwp_coup_investigate_stance_clear`, without the 12-month lockout, since the next plot is a new occurrence); the evidence term still reads `cwp_coup_investigation`. *Rotate the Commands* is once per plot (`cwp_coup_rotate_done` on the JE, replacing the 180-day cooldown variable). *Raise the Officers' Pay* is once per plot too (`cwp_coup_pay_done` on the JE; still needs Armed Forces approval below 5).
+**No grind buttons (2026-12-18).** (Replaced on 24 Dec 2026 by the beat `cwp_coup_beat.2`.) *Order an Investigation* was a standing stance (`cwp_stance_coup_investigate`): the modifier has no duration, it lapses when the security service is gone (`cwp_coup_has_security_service`) and every outcome of the JE clears it (`cwp_coup_investigate_stance_clear`, without the 12-month lockout, since the next plot is a new occurrence); the evidence term still reads `cwp_coup_investigation`. *Rotate the Commands* is once per plot (`cwp_coup_rotate_done` on the JE, replacing the 180-day cooldown variable). *Raise the Officers' Pay* is once per plot too (`cwp_coup_pay_done` on the JE; still needs Armed Forces approval below 5).
 
 **Plot beats (2026-12-21).** `cwp_coup.14`, `.15` and `.16` carry `cooldown = { days = normal_modifier_time }` (5 years), so a long plot does not repeat a popup.
 
@@ -269,11 +440,11 @@ The worldwide coup system (`cwp_coup.*`; owner: the coup system, `docs/agents/ar
 
 Jack, 24 Dec 2026: coups were too easy to avoid by constantly paying off the officers. *Raise military pay* in `cwp_coup.10` always ended the plot and bought a year without a new one, at 5% of revenue for two years, without limit. Now (`cwp_coup_pay_officers`, shared by the event and the journal entry's button):
 
-| Raise within five years of the last | `cwp_coup.10` b (24 months) | *Raise the Officers' Pay* (12 months) |
+| Raise within five years of the last | `cwp_coup.10` b (24 months) | `cwp_coup_beat.5` (12 months) |
 |---|---|---|
-| First | as before: approval +2, plot ends, 1 year without a new one | as before: approval +2, plot -1 a week |
-| Second | approval +1, the plot opens `je_cwp_coup` at -0.5 a week, with option c's `coup_resisted` | approval +1, plot -0.5 a week |
-| Third | not offered; option c says why | greyed out, with the reason |
+| First | as before: approval +2, plot ends, 1 year without a new one | approval +2, plot -20 at once (-30 late in the plot) |
+| Second | approval +1, the plot can open `je_cwp_coup` at -0.25 a week, with option c's `coup_resisted` | approval +1, plot -10 at once (-15 late) |
+| Third | not offered; option c says why | not offered |
 
 - After a second raise runs out, `cwp_coup_pressure` takes +1 until five years after that raise: the officers have come to expect the money.
 - *Give the officers seats in the cabinet* also ends a plot only once in five years (`cwp_coup_cabinet_offer`), or giving and taking back seats would replace the pay loop.

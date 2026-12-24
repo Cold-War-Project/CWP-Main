@@ -1,0 +1,74 @@
+﻿# Cold War Project: the party purge (cwp_purge). Chained into code on_actions. Root = country.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_purge_yearly }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_purge_revolution_start }
+}
+
+# Hook for other modules: a purge has ended (root = the country; cwp_purge_last_real and cwp_purge_last_harmless are set).
+# Append with on_actions = { ... } from your own file; never add an effect or trigger block here.
+cwp_purge_on_ended = {
+}
+
+cwp_purge_yearly = {
+	effect = {
+		# Orphans: a purge left without its journal entry (after a civil war).
+		if = {
+			limit = {
+				NOT = { has_journal_entry = je_cwp_purge }
+				has_variable = cwp_purge_active
+			}
+			cwp_purge_remove_tally = yes
+			cwp_purge_cleanup = yes
+		}
+		# The AI orders a purge only when someone really threatens the ruler: 2% a year, 6% under a vanguardist or
+		# Maoist ruler. Its course is chosen in cwp_purge.1.
+		else_if = {
+			limit = {
+				is_ai = yes
+				cwp_ebloc_is_party_state = yes
+				in_default = no
+				cwp_purge_eligible = yes
+				cwp_purge_threats >= 1
+				NOT = { has_journal_entry = je_cwp_ebloc_succession }
+			}
+			if = {
+				limit = {
+					ruler ?= {
+						OR = {
+							has_ideology = ideology:ideology_vanguardist
+							has_ideology = ideology:ideology_cwp_maoist
+						}
+					}
+				}
+				random = {
+					chance = 6
+					trigger_event = { id = cwp_purge.1 popup = yes }
+				}
+			}
+			else = {
+				random = {
+					chance = 2
+					trigger_event = { id = cwp_purge.1 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# Root = the country, scope:target = the revolutionary country. The revolutionaries do not carry on the purge.
+cwp_purge_revolution_start = {
+	effect = {
+		if = {
+			limit = { has_variable = cwp_purge_active }
+			set_variable = cwp_purge_overtaken
+			scope:target ?= {
+				cwp_purge_remove_tally = yes
+				cwp_purge_cleanup = yes
+			}
+		}
+	}
+}

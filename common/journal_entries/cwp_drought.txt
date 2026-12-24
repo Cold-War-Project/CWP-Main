@@ -1,0 +1,205 @@
+﻿# Cold War Project: drought and famine. See docs/agents/areas/disaster-relief.md.
+# A checklist with a deadline: the preparations that hold when the warning season ends decide whether people starve;
+# then the relief decides how many. No bar.
+
+je_cwp_drought = {
+	group = je_group_crises
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	activation_description = { always = yes }
+
+	# Opened only by script, so no is_shown_when_inactive or possible.
+
+	scripted_button = cwp_dis_buy_grain_button
+	scripted_button = cwp_dis_open_works_button
+	scripted_button = cwp_dis_open_kitchens_button
+	scripted_button = cwp_dis_appeal_button
+	scripted_button = cwp_dis_stop_exports_button
+	scripted_button = cwp_dis_admit_button
+
+	on_monthly_pulse = {
+		effect = { cwp_dis_dr_month = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_drought_status_denied
+				trigger = { has_variable = cwp_dis_dr_denied }
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_famine
+				trigger = {
+					cwp_dis_dr_hungry = yes
+					var:cwp_dis_dr_base >= 3
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_hunger
+				trigger = { cwp_dis_dr_hungry = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning_both
+				trigger = {
+					cwp_dis_dr_grain_due < 99
+					has_variable = cwp_dis_dr_works
+					var:cwp_dis_dr_works > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning_grain
+				trigger = { cwp_dis_dr_grain_due < 99 }
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning_works
+				trigger = {
+					has_variable = cwp_dis_dr_works
+					var:cwp_dis_dr_works > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning
+			}
+		}
+	}
+
+	# The state is lost, or the country no longer answers for its own relief.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dis_dr_invalid_tt
+				OR = {
+					NOT = { cwp_dis_country_ok = yes }
+					NOT = { var:cwp_dis_dr_state ?= { owner = root } }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = drought END = void }
+			cwp_dis_dr_stop_paying = yes
+			cwp_dis_dr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_drought_avoided_header
+		effect_header = je_cwp_drought_avoided_effect_header
+		conclusion_desc = je_cwp_drought_avoided_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dis_dr_season_tt
+				var:cwp_dis_dr_phase = 1
+				var:cwp_dis_dr_months <= 0
+			}
+			cwp_dis_dr_prepared = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = drought END = avoided }
+			if = {
+				limit = { has_variable = cwp_dis_dr_severe }
+				add_modifier = { name = cwp_dis_dr_avoided_severe months = 36 }
+				var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.1 } }
+			}
+			else = {
+				add_modifier = { name = cwp_dis_dr_avoided months = 24 }
+				var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
+			}
+			cwp_dis_dr_commission = yes
+			cwp_dis_dr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_drought_relieved_header
+		effect_header = je_cwp_drought_relieved_effect_header
+		conclusion_desc = je_cwp_drought_relieved_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dis_dr_lean_over_tt
+				var:cwp_dis_dr_phase = 2
+				var:cwp_dis_dr_months <= 0
+			}
+			custom_tooltip = {
+				text = cwp_dis_dr_not_denied_tt
+				NOT = { has_variable = cwp_dis_dr_denied }
+			}
+			custom_tooltip = {
+				text = cwp_dis_dr_few_deaths_tt
+				cwp_dis_dr_hungry = yes
+				cwp_dis_dr_toll_share < 1
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = drought END = relieved }
+			add_modifier = { name = cwp_dis_dr_relieved months = 24 }
+			cwp_dis_dr_commission = yes
+			cwp_dis_dr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_drought_unrelieved_header
+		effect_header = je_cwp_drought_unrelieved_effect_header
+		conclusion_desc = je_cwp_drought_unrelieved_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dis_dr_lean_over_tt
+				var:cwp_dis_dr_phase = 2
+				var:cwp_dis_dr_months <= 0
+			}
+			custom_tooltip = {
+				text = cwp_dis_dr_not_denied_tt
+				NOT = { has_variable = cwp_dis_dr_denied }
+			}
+			custom_tooltip = {
+				text = cwp_dis_dr_unrelieved_tt
+				cwp_dis_dr_toll_share >= 1
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = drought END = unrelieved }
+			add_modifier = { name = cwp_dis_dr_unrelieved months = 60 }
+			var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.15 } }
+			every_political_movement = {
+				add_modifier = { name = cwp_dis_scandal years = 2 }
+			}
+			cwp_dis_dr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_drought_denied_header
+		effect_header = je_cwp_drought_denied_effect_header
+		conclusion_desc = je_cwp_drought_denied_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_dis_dr_lean_over_tt
+				var:cwp_dis_dr_phase = 2
+				var:cwp_dis_dr_months <= 0
+			}
+			custom_tooltip = {
+				text = cwp_dis_dr_denying_tt
+				has_variable = cwp_dis_dr_denied
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = drought END = denied }
+			hidden_effect = { cwp_chron_report_own = { KEY = famine_denied WHO = this RANK = 1 } }
+			custom_tooltip = cwp_dis_dr_deny_scandal_tt
+			cwp_dis_dr_keep_secret = yes
+			cwp_dis_dr_close = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

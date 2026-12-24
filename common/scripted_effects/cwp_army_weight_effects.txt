@@ -1,0 +1,49 @@
+﻿# Cold War Project: the army's political weight (docs/agents/areas/army-weight.md).
+
+# Country scope. Officers have taken power: their subordination ends, and for five years officers count for more. The
+# country is told in a notification, because the coup system fires this hook inside a hidden effect.
+cwp_army_weight_on_coup = {
+	if = {
+		limit = {
+			active_law:lawgroup_army_model ?= { has_amendment = amendment_type:cwp_amendment_civilian_control }
+		}
+		active_law:lawgroup_army_model = {
+			every_scope_amendment = {
+				limit = { type = amendment_type:cwp_amendment_civilian_control }
+				remove_amendment = yes
+			}
+		}
+		post_notification = cwp_army_weight_coup_repeal
+	}
+	else = {
+		post_notification = cwp_army_weight_coup
+	}
+	if = {
+		limit = { has_modifier = cwp_army_weight_post_coup }
+		remove_modifier = cwp_army_weight_post_coup
+	}
+	add_modifier = {
+		name = cwp_army_weight_post_coup
+		years = 5
+	}
+}
+
+# Global scope, once at the start, after the other 1946 amendments (cwp_amendments_1946.txt). Holders by condition: the
+# long-established democracies, and a party-state whose party has a strong home affairs apparatus over the army.
+cwp_army_weight_start_1946 = {
+	every_country = {
+		limit = {
+			cwp_coup_established_democracy = yes
+			cwp_army_weight_can_hold_civilian_control = yes
+		}
+		cwp_add_start_amendment = { AMENDMENT = cwp_amendment_civilian_control LAWGROUP = lawgroup_army_model IG = ig_intelligentsia }
+	}
+	every_country = {
+		limit = {
+			cwp_country_has_communist_leadership = yes
+			institution_investment_level = { institution = institution_home_affairs value >= 4 }
+			cwp_army_weight_can_hold_civilian_control = yes
+		}
+		cwp_add_start_amendment = { AMENDMENT = cwp_amendment_civilian_control LAWGROUP = lawgroup_army_model IG = ig_bureaucrats }
+	}
+}

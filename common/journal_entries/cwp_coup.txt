@@ -16,11 +16,8 @@ je_cwp_coup = {
 	scripted_progress_bar = cwp_coup_plot_bar
 	scripted_progress_bar = cwp_coup_evidence_bar
 
-	scripted_button = cwp_coup_btn_investigate
 	scripted_button = cwp_coup_btn_rotate
-	scripted_button = cwp_coup_btn_pay
 	scripted_button = cwp_coup_btn_arrest
-	scripted_button = cwp_coup_btn_patron
 
 	immediate = {
 		random_interest_group = {
@@ -53,6 +50,8 @@ je_cwp_coup = {
 			limit = {
 				exists = var:coup_sponsor
 			}
+			# Its 3-year backstop started before the plot; a plot can run 3 years, and its last event still reads it
+			set_variable = { name = coup_sponsor value = var:coup_sponsor years = 4 }
 			var:coup_sponsor = {
 				save_scope_as = coup_lobby_country
 				ROOT = {
@@ -60,20 +59,16 @@ je_cwp_coup = {
 				}
 			}
 		}
+		cwp_coup_clear_beats = yes
+		set_variable = { name = cwp_coup_beat_pause days = 25 } # The first beat comes in the second month
 		change_global_variable = { name = num_coups add = 1 }
 		trigger_event = { on_action = cwp_coup_on_plot_started }
+		trigger_event = { id = cwp_coup_order.5 days = 1 } # Counter-coup: the junta's head start
 	}
 
 	on_monthly_pulse = {
 		effect = {
-			# Standing stance: the loyalty investigation lapses when the security service is gone
-			if = {
-				limit = {
-					has_variable = cwp_stance_coup_investigate
-					NOT = { cwp_coup_has_security_service = yes }
-				}
-				cwp_coup_investigate_stance_end = yes
-			}
+			cwp_coup_draw_beat = yes
 			# A rival camp's service learns of a foreign-backed plot and may warn the government (cwp_coup.18). Once per plot.
 			if = {
 				limit = {
@@ -108,13 +103,6 @@ je_cwp_coup = {
 				}
 			}
 		}
-		random_events = {
-			60 = 0
-			10 = cwp_coup.14
-			10 = cwp_coup.15
-			10 = cwp_coup.16
-			10 = cwp_coup.17
-		}
 	}
 
 	status_desc = {
@@ -135,7 +123,7 @@ je_cwp_coup = {
 		}
 	}
 
-	timeout = 730
+	timeout = 1095
 
 	# The officers move. A tie goes to the officers.
 	outcome = {
@@ -158,7 +146,6 @@ je_cwp_coup = {
 			}
 		}
 		effect = {
-			cwp_coup_investigate_stance_clear = yes
 			custom_tooltip = cwp_coup_strike_result_tt
 			hidden_effect = { cwp_coup_strike_now = yes }
 			show_as_tooltip = {
@@ -182,7 +169,6 @@ je_cwp_coup = {
 			}
 		}
 		effect = {
-			cwp_coup_investigate_stance_clear = yes
 			cwp_record_ending = { JE = coup END = uncovered }
 			custom_tooltip = cwp_coup_uncovered_result_tt
 			hidden_effect = {
@@ -204,7 +190,8 @@ je_cwp_coup = {
 			OR = {
 				custom_tooltip = {
 					text = cwp_coup_plot_empty_tt
-					scope:journal_entry = { "scripted_bar_progress(cwp_coup_plot_bar)" <= 0 }
+					# Not 0: the drift lifts the bar off 0 again before the entry checks its outcomes
+					scope:journal_entry = { "scripted_bar_progress(cwp_coup_plot_bar)" <= 5 }
 				}
 				custom_tooltip = {
 					text = cwp_coup_plotter_gone_tt
@@ -221,7 +208,6 @@ je_cwp_coup = {
 			}
 		}
 		effect = {
-			cwp_coup_investigate_stance_clear = yes
 			cwp_record_ending = { JE = coup END = collapsed }
 			custom_tooltip = cwp_coup_collapse_result_tt
 			hidden_effect = {
@@ -236,7 +222,6 @@ je_cwp_coup = {
 		flags = { timeout }
 		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
 		effect = {
-			cwp_coup_investigate_stance_clear = yes
 			cwp_record_ending = { JE = coup END = timeout }
 			custom_tooltip = cwp_coup_collapse_result_tt
 			hidden_effect = {
@@ -265,7 +250,6 @@ je_cwp_coup = {
 			}
 		}
 		effect = {
-			cwp_coup_investigate_stance_clear = yes
 			if = {
 				limit = {
 					NOR = {
@@ -277,6 +261,7 @@ je_cwp_coup = {
 			}
 			if = {
 				limit = { cwp_coup_plot_live = yes }
+				trigger_event = { on_action = cwp_coup_on_uncovered }
 				cwp_coup_close_plot = yes
 			}
 		}

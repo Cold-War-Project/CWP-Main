@@ -1,0 +1,178 @@
+﻿# Cold War Project: the party purge (cwp_purge). docs/agents/areas/mass-campaign.md.
+
+# Character scope: the order in which the security organs present their files, by power.
+cwp_purge_threat_value = {
+	value = 0
+	if = {
+		limit = { cwp_purge_ground_plot = yes }
+		add = 100
+	}
+	if = {
+		limit = { cwp_purge_is_officer = yes }
+		add = 10
+	}
+	if = {
+		limit = { is_interest_group_leader = yes }
+		add = cwp_purge_clout_pct
+	}
+	if = {
+		limit = { popularity > 0 }
+		add = {
+			value = popularity
+			divide = 5
+		}
+	}
+}
+
+# Character scope: the clout of the character's interest group in percent (event text).
+cwp_purge_clout_pct = {
+	value = 0
+	if = {
+		limit = { exists = interest_group }
+		value = interest_group.ig_clout
+		multiply = 100
+	}
+}
+
+# Character scope: for the event text.
+cwp_purge_approval_shown = {
+	value = 0
+	if = {
+		limit = { exists = interest_group }
+		value = interest_group.ig_approval
+	}
+}
+
+cwp_purge_popularity_shown = {
+	value = popularity
+}
+
+cwp_purge_loyalty_shown = {
+	value = loyalty
+}
+
+# Character scope: the chance in percent that this person really conspires. The event text quotes it.
+cwp_purge_guilt_chance = {
+	value = 5
+	if = {
+		limit = { cwp_purge_ground_plot = yes }
+		value = 100
+	}
+	else_if = {
+		limit = { cwp_purge_is_threat = yes }
+		value = 60
+	}
+	else_if = {
+		limit = { cwp_purge_has_motive = yes }
+		value = 20
+	}
+}
+
+# Country scope: how good the security organs are. The first is the share of real conspirators they find, the second the
+# share of innocent people they accuse all the same. A secret police misses little and invents a lot.
+cwp_purge_home_affairs_level = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_national_guard
+				has_law_or_variant = law_type:law_domestic_intelligence_agency
+				has_law_or_variant = law_type:law_secret_police
+			}
+		}
+		add = "institution_investment_level(institution_home_affairs)"
+	}
+	max = 5
+}
+
+cwp_purge_find_chance = {
+	value = 55
+	if = {
+		limit = { has_law_or_variant = law_type:law_national_guard }
+		value = 60
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_domestic_intelligence_agency }
+		value = 75
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		value = 85
+	}
+	add = {
+		value = cwp_purge_home_affairs_level
+		multiply = 3
+	}
+	max = 95
+}
+
+cwp_purge_invent_chance = {
+	value = 40
+	if = {
+		limit = { has_law_or_variant = law_type:law_national_guard }
+		value = 35
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_domestic_intelligence_agency }
+		value = 20
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		value = 40
+	}
+	subtract = {
+		value = cwp_purge_home_affairs_level
+		multiply = 3
+	}
+	min = 5
+}
+
+# Country scope: people the investigators could accuse, and the real opponents among them.
+cwp_purge_files = {
+	value = 0
+	every_scope_character = {
+		limit = { cwp_purge_can_be_accused = yes }
+		add = 1
+	}
+}
+
+cwp_purge_threats = {
+	value = 0
+	every_scope_character = {
+		limit = {
+			cwp_purge_can_be_accused = yes
+			cwp_purge_is_threat = yes
+		}
+		add = 1
+	}
+}
+
+# Country scope: months until the next file is ready.
+cwp_purge_pace = {
+	value = 4
+	if = {
+		limit = { has_variable = cwp_purge_broad }
+		value = 2
+	}
+}
+
+# Country scope: how often each tally modifier counts. The caps keep a purge from paying, or costing, without end.
+cwp_purge_consolidation_steps = {
+	value = var:cwp_purge_gain
+	max = 3
+}
+
+cwp_purge_fear_steps = {
+	value = var:cwp_purge_fear
+	max = 5
+}
+
+cwp_purge_administrators_steps = {
+	value = var:cwp_purge_administrators_out
+	max = 4
+}
+
+cwp_purge_officers_steps = {
+	value = var:cwp_purge_officers_out
+	max = 3
+}

@@ -1,0 +1,287 @@
+﻿# Cold War Project: the self-coup (je_cwp_self_coup). Country scope. See docs/agents/areas/coups.md, "Self-coup".
+
+cwp_self_coup_start = {
+	ruler ?= {
+		root = { set_variable = { name = cwp_self_coup_ruler value = prev } }
+	}
+	# The order before the emergency: a law that abolishes elections can win it (cwp_self_coup_no_vote_tt)
+	set_variable = { name = cwp_self_coup_old_power value = active_law:lawgroup_distribution_of_power.type }
+	add_modifier = { name = cwp_self_coup_emergency }
+	add_journal_entry = { type = je_cwp_self_coup }
+	hidden_effect = { set_variable = { name = cwp_self_coup_cooldown years = 10 } }
+}
+
+# Move a bar and say so. $BAR$ powers or resistance, $KEY$ up_12 or down_12 (tooltip key), $VALUE$ 12 or -12.
+cwp_self_coup_move_bar = {
+	custom_tooltip = {
+		text = cwp_self_coup_$BAR$_$KEY$_tt
+		je:je_cwp_self_coup ?= {
+			add_progress = { value = $VALUE$ name = cwp_self_coup_$BAR$_bar }
+		}
+	}
+}
+
+# The constitution is suspended for good. The coup system remembers it like a coup: the old order is recorded for a
+# counter-coup, the coup trap opens, and the country no longer counts as a democracy without a coup.
+cwp_self_coup_wins = {
+	cwp_record_ending = { JE = self_coup END = powers_won }
+	hidden_effect = {
+		cwp_coup_record_old_order = yes
+		if = {
+			limit = { has_variable = cwp_self_coup_old_power }
+			set_variable = { name = cwp_coup_old_power value = var:cwp_self_coup_old_power years = 20 }
+		}
+		set_variable = { name = cwp_coup_trap years = 10 }
+		set_variable = { name = cwp_coup_past_coup years = 20 }
+		set_variable = { name = cwp_coup_cooldown years = 3 }
+		set_variable = { name = cwp_self_coup_rolling days = 120 } # The event can stay open for three months
+		trigger_event = { id = cwp_self_coup.1 days = 1 popup = yes }
+	}
+}
+
+# Only the ruler's own group and the Armed Forces stay in government.
+cwp_self_coup_narrow_government = {
+	if = {
+		limit = {
+			any_interest_group = {
+				is_in_government = yes
+				OR = {
+					is_interest_group_type = ig_armed_forces
+					root.ruler ?= { interest_group ?= prev }
+				}
+			}
+		}
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+				NOT = { root.ruler ?= { interest_group ?= prev } }
+			}
+			remove_ruling_interest_group = yes
+		}
+	}
+}
+
+# The strongest group of the opposition joins the government.
+cwp_self_coup_opposition_enters = {
+	ordered_interest_group = {
+		limit = {
+			is_in_government = no
+			is_marginal = no
+			is_insurrectionary = no
+			NOT = { is_interest_group_type = ig_armed_forces }
+		}
+		order_by = ig_clout
+		position = 0
+		check_range_bounds = no
+		add_ruling_interest_group = yes
+		save_scope_as = cwp_self_coup_opposition
+	}
+}
+
+# The ruler goes into exile; the opposition's leader takes the office. If every group of weight governs, the leader of the
+# strongest of them that is neither the ruler's nor the Armed Forces does.
+cwp_self_coup_ruler_falls = {
+	custom_tooltip = cwp_self_coup_ruler_falls_tt
+	hidden_effect = {
+		ruler ?= { save_scope_as = cwp_self_coup_fallen }
+		cwp_self_coup_opposition_enters = yes
+		if = {
+			limit = {
+				NOT = { scope:cwp_self_coup_opposition.leader ?= { is_character_alive = yes } }
+			}
+			ordered_interest_group = {
+				limit = {
+					NOT = { is_interest_group_type = ig_armed_forces }
+					NOT = { root.ruler ?= { interest_group ?= prev } }
+					leader ?= { is_character_alive = yes }
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_self_coup_opposition
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_self_coup_opposition
+				scope:cwp_self_coup_opposition.leader ?= { is_character_alive = yes }
+			}
+			scope:cwp_self_coup_opposition.leader = { set_character_as_ruler = yes }
+			if = {
+				limit = {
+					scope:cwp_self_coup_fallen ?= {
+						is_character_alive = yes
+						is_ruler_of_own_country = no
+						is_in_exile_pool = no
+					}
+				}
+				scope:cwp_self_coup_fallen = { exile_character_with_role_cleanup = yes }
+			}
+		}
+	}
+}
+
+cwp_self_coup_army_obeys = {
+	add_modifier = {
+		name = cwp_self_coup_bloodshed
+		years = 5
+	}
+	add_radicals = { value = 0.1 }
+	cwp_self_coup_wins = yes
+}
+
+cwp_self_coup_army_refuses = {
+	cwp_record_ending = { JE = self_coup END = constitution_held }
+	cwp_self_coup_ruler_falls = yes
+	add_modifier = {
+		name = cwp_self_coup_defended
+		years = 5
+	}
+	ig:ig_armed_forces ?= {
+		add_modifier = {
+			name = cwp_choice_grievance
+			years = 5
+		}
+	}
+}
+
+# Monthly: one beat at most every two months, none twice.
+cwp_self_coup_draw_beat = {
+	if = {
+		limit = {
+			cwp_self_coup_live = yes
+			NOT = { has_variable = cwp_self_coup_beat_pause }
+		}
+		random = {
+			chance = 85
+			set_variable = { name = cwp_self_coup_beat_pause days = 55 }
+			random_list = {
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_deputies }
+					}
+					set_variable = { name = cwp_self_coup_beat_deputies days = 1000 }
+					trigger_event = { id = cwp_self_coup.11 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_press }
+					}
+					modifier = {
+						if = {
+							limit = { has_law_or_variant = law_type:law_protected_speech }
+							add = 5
+						}
+					}
+					set_variable = { name = cwp_self_coup_beat_press days = 1000 }
+					trigger_event = { id = cwp_self_coup.12 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_strike }
+						ig:ig_trade_unions ?= { is_marginal = no }
+					}
+					modifier = {
+						if = {
+							limit = { ig:ig_trade_unions ?= { is_powerful = yes } }
+							add = 10
+						}
+					}
+					set_variable = { name = cwp_self_coup_beat_strike days = 1000 }
+					trigger_event = { id = cwp_self_coup.13 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_court }
+					}
+					set_variable = { name = cwp_self_coup_beat_court days = 1000 }
+					trigger_event = { id = cwp_self_coup.14 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_generals }
+					}
+					modifier = {
+						if = {
+							limit = { NOT = { ig:ig_armed_forces ?= { ig_approval >= 5 } } }
+							add = 6
+						}
+					}
+					set_variable = { name = cwp_self_coup_beat_generals days = 1000 }
+					trigger_event = { id = cwp_self_coup.15 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_loans }
+						cwp_cw_in_west = yes
+						cwp_cw_is_west_leader = no
+						global_var:cwp_cw_west_leader ?= { is_country_alive = yes }
+					}
+					set_variable = { name = cwp_self_coup_beat_loans days = 1000 }
+					trigger_event = { id = cwp_self_coup.16 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_self_coup_beat_plebiscite }
+					}
+					set_variable = { name = cwp_self_coup_beat_plebiscite days = 1000 }
+					trigger_event = { id = cwp_self_coup.17 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# The emergency is over; every ending calls this. cwp_self_coup_rolling expires by itself, because the army's victory in
+# cwp_self_coup.2 c still leads to cwp_self_coup.1.
+cwp_self_coup_close = {
+	if = {
+		limit = { has_variable = cwp_self_coup_overthrown }
+		remove_variable = cwp_self_coup_overthrown
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_ruler }
+		remove_variable = cwp_self_coup_ruler
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_old_power }
+		remove_variable = cwp_self_coup_old_power
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_pause }
+		remove_variable = cwp_self_coup_beat_pause
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_deputies }
+		remove_variable = cwp_self_coup_beat_deputies
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_press }
+		remove_variable = cwp_self_coup_beat_press
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_strike }
+		remove_variable = cwp_self_coup_beat_strike
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_court }
+		remove_variable = cwp_self_coup_beat_court
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_generals }
+		remove_variable = cwp_self_coup_beat_generals
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_loans }
+		remove_variable = cwp_self_coup_beat_loans
+	}
+	if = {
+		limit = { has_variable = cwp_self_coup_beat_plebiscite }
+		remove_variable = cwp_self_coup_beat_plebiscite
+	}
+	if = {
+		limit = { has_modifier = cwp_self_coup_emergency }
+		remove_modifier = cwp_self_coup_emergency
+	}
+}

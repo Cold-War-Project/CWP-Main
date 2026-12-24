@@ -1,0 +1,66 @@
+﻿# Cold War Project: the self-coup (cwp_self_coup_decision, je_cwp_self_coup). Country scope.
+
+# A republic with an elected parliament that is not a long-established democracy.
+cwp_self_coup_visible = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	country_has_voting_franchise = yes
+	cwp_coup_established_democracy = no
+	NOT = { has_law = law_type:law_monarchy }
+	exists = ruler
+	NOT = { has_journal_entry = je_cwp_self_coup }
+}
+
+# A crisis that serves as the reason.
+cwp_self_coup_has_pretext = {
+	OR = {
+		government_legitimacy < 50
+		radical_fraction = { value >= 0.1 }
+		has_variable = recently_lost_war
+		in_default = yes
+		cwp_cw_communist_revolution_under_way = yes
+	}
+}
+
+# The army will carry it out.
+cwp_self_coup_army_loyal = {
+	ig:ig_armed_forces ?= {
+		ig_approval >= 5
+		is_insurrectionary = no
+	}
+}
+
+cwp_self_coup_possible = {
+	is_at_war = no
+	cwp_coup_is_under_way = no
+	cwp_line_leadership_contested = no
+	NOT = { has_variable = cwp_self_coup_cooldown }
+	cwp_self_coup_army_loyal = yes
+	cwp_self_coup_has_pretext = yes
+}
+
+# An AI ruler wants it: an authoritarian by conviction, or a ruler hemmed in by an opposition stronger than the government.
+cwp_self_coup_ai_motive = {
+	OR = {
+		ruler ?= {
+			OR = {
+				has_ideology = ideology:ideology_authoritarian
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_integralist
+				has_ideology = ideology:ideology_corporatist_leader
+				has_ideology = ideology:ideology_jingoist_leader
+			}
+		}
+		AND = {
+			government_legitimacy < 30
+			ruler ?= {
+				interest_group ?= { is_interest_group_type = ig_armed_forces }
+			}
+		}
+	}
+}
+
+cwp_self_coup_live = {
+	NOT = { has_variable = cwp_self_coup_rolling }
+}

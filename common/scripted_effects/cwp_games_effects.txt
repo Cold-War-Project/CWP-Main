@@ -43,6 +43,12 @@ cwp_games_yearly_step = {
 			}
 		}
 	}
+	# Every year a state sports programme runs makes it stronger, up to ten
+	every_country = {
+		limit = { has_variable = cwp_stance_games_sport }
+		cwp_games_count = { VAR = cwp_games_sport_age BY = 1 }
+		clamp_variable = { name = cwp_games_sport_age min = 0 max = 10 }
+	}
 	if = {
 		limit = { cwp_games_years_left <= 0 }
 		cwp_games_open = yes
@@ -54,6 +60,7 @@ cwp_games_yearly_step = {
 			global_var:cwp_games_host ?= {
 				cwp_games_pre_games = yes
 			}
+			cwp_games_doctors = yes
 		}
 	}
 }
@@ -399,6 +406,8 @@ cwp_games_open = {
 			set_variable = { name = cwp_games_opening months = 6 }
 			set_variable = { name = cwp_games_hosted years = 20 }
 			set_variable = cwp_games_has_hosted
+			cwp_games_count = { VAR = cwp_games_times_hosted BY = 1 }
+			cwp_games_stamp = { VAR = cwp_games_hosted_in }
 			set_global_variable = { name = cwp_games_prev_host value = this }
 		}
 		cwp_games_medals = yes
@@ -407,60 +416,173 @@ cwp_games_open = {
 	every_country = {
 		remove_variable = cwp_games_declined
 		remove_variable = cwp_games_boycott
+		remove_variable = cwp_games_stories
 	}
 	cwp_games_call_bids = yes
 }
 
-# No scope: score every participant once, rank them, award the medals, report to players.
+# No scope: score every participant once, share out the medals, rank the countries by them, report to players.
+#   cwp_games_g / _s / _b / _t   a country's gold, silver, bronze and all medals at the last Games it took part in
+#   cwp_games_place              its place in that medal table; cwp_games_last_place the place four years before
+#   cwp_games_events             gold medals awarded at these Games (as many silver and bronze)
 cwp_games_medals = {
-	remove_global_variable = cwp_games_p1
-	remove_global_variable = cwp_games_p2
-	remove_global_variable = cwp_games_p3
-	remove_global_variable = cwp_games_p4
-	remove_global_variable = cwp_games_p5
+	set_global_variable = { name = cwp_games_events value = cwp_games_events_value }
+	set_global_variable = { name = cwp_games_n value = 0 }
 	every_country = {
+		remove_variable = cwp_games_last_place
+		if = {
+			limit = {
+				has_variable = cwp_games_place
+				has_variable = cwp_games_t
+				var:cwp_games_t > 0
+			}
+			set_variable = { name = cwp_games_last_place value = var:cwp_games_place }
+		}
 		remove_variable = cwp_games_score
 		remove_variable = cwp_games_place
+		remove_variable = cwp_games_g
+		remove_variable = cwp_games_s
+		remove_variable = cwp_games_b
+		remove_variable = cwp_games_t
 	}
 	every_country = {
 		limit = { cwp_games_participant = yes }
 		remove_variable = cwp_games_outside
 		set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 20 } } }
 		set_variable = { name = cwp_games_score value = cwp_games_medal_score }
+		change_global_variable = { name = cwp_games_n add = 1 }
 	}
+	cwp_games_share_out = { M = g }
+	cwp_games_share_out = { M = s }
+	cwp_games_share_out = { M = b }
+	cwp_games_drug_tests = yes
+	every_country = {
+		limit = { has_variable = cwp_games_score }
+		set_variable = { name = cwp_games_t value = var:cwp_games_g }
+		change_variable = { name = cwp_games_t add = var:cwp_games_s }
+		change_variable = { name = cwp_games_t add = var:cwp_games_b }
+	}
+	cwp_games_rank = yes
+	cwp_games_record = yes
+	cwp_games_rival_award = yes
+	cwp_games_first_medals = yes
+	cwp_games_report = yes
+	cwp_games_defection = yes
+	cwp_games_upsets = yes
+}
+
+# No scope: hand out cwp_games_events medals of one colour (M = g, s or b). Every participant gets the whole medals its share
+# comes to; the ones left over go one each to the countries closest to another medal, with luck. The counts add up exactly.
+cwp_games_share_out = {
+	set_global_variable = { name = cwp_games_sum value = 0 }
+	set_global_variable = { name = cwp_games_left value = global_var:cwp_games_events }
+	every_country = {
+		limit = { has_variable = cwp_games_score }
+		set_variable = { name = cwp_games_luck value = { integer_range = { min = 75 max = 125 } } }
+		set_variable = { name = cwp_games_weight value = cwp_games_weight_value }
+		change_global_variable = { name = cwp_games_sum add = var:cwp_games_weight }
+	}
+	if = {
+		limit = { global_var:cwp_games_sum > 0 }
+		every_country = {
+			limit = { has_variable = cwp_games_score }
+			set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 100 } } }
+			set_variable = { name = cwp_games_part value = cwp_games_part_value }
+			set_variable = { name = cwp_games_$M$ value = cwp_games_whole_value }
+			set_variable = { name = cwp_games_near value = cwp_games_near_value }
+			change_global_variable = { name = cwp_games_left subtract = var:cwp_games_$M$ }
+		}
+		ordered_country = {
+			limit = { has_variable = cwp_games_score }
+			order_by = var:cwp_games_near
+			max = 500
+			check_range_bounds = no
+			if = {
+				limit = { global_var:cwp_games_left >= 1 }
+				change_variable = { name = cwp_games_$M$ add = 1 }
+				change_global_variable = { name = cwp_games_left subtract = 1 }
+			}
+		}
+	}
+	else = {
+		every_country = {
+			limit = { has_variable = cwp_games_score }
+			set_variable = { name = cwp_games_$M$ value = 0 }
+		}
+	}
+	every_country = {
+		remove_variable = cwp_games_weight
+		remove_variable = cwp_games_near
+		remove_variable = cwp_games_part
+	}
+	remove_global_variable = cwp_games_sum
+	remove_global_variable = cwp_games_left
+}
+
+# No scope: place every participant by gold, then silver, then bronze; award the first three; fill the table's five rows.
+cwp_games_rank = {
+	cwp_games_clear_row = { N = 1 }
+	cwp_games_clear_row = { N = 2 }
+	cwp_games_clear_row = { N = 3 }
+	cwp_games_clear_row = { N = 4 }
+	cwp_games_clear_row = { N = 5 }
 	set_global_variable = { name = cwp_games_pos value = 0 }
 	ordered_country = {
 		limit = { has_variable = cwp_games_score }
-		order_by = var:cwp_games_score
+		order_by = cwp_games_rank_value
 		max = 500
 		check_range_bounds = no
 		change_global_variable = { name = cwp_games_pos add = 1 }
 		set_variable = { name = cwp_games_place value = global_var:cwp_games_pos }
 		if = {
 			limit = { var:cwp_games_place = 1 }
-			set_global_variable = { name = cwp_games_p1 value = this }
+			cwp_games_fill_row = { N = 1 }
 			cwp_games_award = { MEDAL = cwp_games_gold }
 		}
 		else_if = {
 			limit = { var:cwp_games_place = 2 }
-			set_global_variable = { name = cwp_games_p2 value = this }
+			cwp_games_fill_row = { N = 2 }
 			cwp_games_award = { MEDAL = cwp_games_silver }
 		}
 		else_if = {
 			limit = { var:cwp_games_place = 3 }
-			set_global_variable = { name = cwp_games_p3 value = this }
+			cwp_games_fill_row = { N = 3 }
 			cwp_games_award = { MEDAL = cwp_games_bronze }
 		}
 		else_if = {
 			limit = { var:cwp_games_place = 4 }
-			set_global_variable = { name = cwp_games_p4 value = this }
+			cwp_games_fill_row = { N = 4 }
 		}
 		else_if = {
 			limit = { var:cwp_games_place = 5 }
-			set_global_variable = { name = cwp_games_p5 value = this }
+			cwp_games_fill_row = { N = 5 }
+		}
+		else_if = {
+			limit = { var:cwp_games_place = 10 }
+			set_global_variable = { name = cwp_games_p10_score value = var:cwp_games_score }
 		}
 	}
 	remove_global_variable = cwp_games_pos
+}
+
+# Country scope: row N of the medal table. The numbers are kept with the row, so the text stays right whatever happens later.
+cwp_games_fill_row = {
+	set_global_variable = { name = cwp_games_p$N$ value = this }
+	set_global_variable = { name = cwp_games_p$N$_g value = var:cwp_games_g }
+	set_global_variable = { name = cwp_games_p$N$_s value = var:cwp_games_s }
+	set_global_variable = { name = cwp_games_p$N$_b value = var:cwp_games_b }
+	set_global_variable = { name = cwp_games_p$N$_score value = var:cwp_games_score }
+}
+
+cwp_games_clear_row = {
+	remove_global_variable = cwp_games_p$N$
+	remove_global_variable = cwp_games_p$N$_g
+	remove_global_variable = cwp_games_p$N$_s
+	remove_global_variable = cwp_games_p$N$_b
+}
+
+# No scope: the camp leader that placed above its rival.
+cwp_games_rival_award = {
 	global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_games_west }
 	global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_games_east }
 	if = {
@@ -478,8 +600,12 @@ cwp_games_medals = {
 			scope:cwp_games_east = { cwp_games_award = { MEDAL = cwp_games_beat_rival } }
 		}
 	}
+}
+
+# No scope: the medal table for the players it concerns, a toast for the others.
+cwp_games_report = {
 	if = {
-		limit = { has_global_variable = cwp_games_p5 }
+		limit = { cwp_games_table_known = yes }
 		every_country = {
 			limit = {
 				is_ai = no
@@ -526,4 +652,465 @@ cwp_games_sport_renew = {
 
 cwp_games_sport_end = {
 	cwp_stance_close = { X = games_sport COST = cwp_games_sport_cost }
+	remove_variable = cwp_games_sport_age
+	remove_variable = cwp_games_doctors_asked
+	remove_variable = cwp_games_clean
+	cwp_games_drugs_stop = yes
+}
+
+# Country scope: the drugs end. The athletes who are ill cost authority for two more years.
+cwp_games_drugs_stop = {
+	remove_variable = cwp_games_doping
+	remove_variable = cwp_games_denied
+	if = {
+		limit = {
+			has_modifier = cwp_games_sick_athletes
+			has_variable = cwp_games_doped
+		}
+		remove_modifier = cwp_games_sick_athletes
+		add_modifier = { name = cwp_games_sick_athletes months = 24 multiplier = var:cwp_games_doped }
+	}
+	remove_variable = cwp_games_doped
+}
+
+# ---- Drugs. A government with a sports programme is asked once whether its doctors may give athletes drugs (cwp_games_doping).
+# Once the Olympic committee tests athletes (cwp_games_tests), a country that does so can be caught at every Games, more easily
+# each time (cwp_games_doped counts the Games, cwp_games_test_risk is the chance), and more of its athletes fall ill.
+# A government that refuses keeps a clean name while the programme runs (cwp_games_clean).
+
+# No scope, the year before the Games: the question, once for each programme of two years or more.
+cwp_games_doctors = {
+	every_country = {
+		limit = {
+			has_variable = cwp_stance_games_sport
+			has_variable = cwp_games_sport_age
+			var:cwp_games_sport_age >= 2
+			NOT = { has_variable = cwp_games_doctors_asked }
+			cwp_games_participant = yes
+			cwp_games_room = yes
+		}
+		random = {
+			chance = 50
+			cwp_games_ask_doctors = yes
+		}
+	}
+}
+
+# Country scope.
+cwp_games_ask_doctors = {
+	set_variable = cwp_games_doctors_asked
+	cwp_games_note_story = yes
+	trigger_event = { id = cwp_games.40 popup = yes }
+}
+
+# Country scope: a player gets at most two stories for each Games (cwp_games_room).
+cwp_games_note_story = {
+	if = {
+		limit = { is_ai = no }
+		cwp_games_count = { VAR = cwp_games_stories BY = 1 }
+	}
+}
+
+# No scope, after the medals are shared out and before the countries are ranked: at most one country is caught, the one with the
+# most gold. It loses half its gold medals, rounded up; they go one each to the countries with the most silver.
+cwp_games_drug_tests = {
+	remove_global_variable = cwp_games_caught
+	remove_global_variable = cwp_games_stripped
+	remove_global_variable = cwp_games_tests_new
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_games_tests }
+			global_var:cwp_games_host ?= { has_technology_researched = valium }
+		}
+		set_global_variable = cwp_games_tests
+	}
+	# The first Games with tests, whoever asked for them
+	if = {
+		limit = {
+			has_global_variable = cwp_games_tests
+			NOT = { has_global_variable = cwp_games_tests_begun }
+		}
+		set_global_variable = cwp_games_tests_begun
+		set_global_variable = cwp_games_tests_new
+	}
+	if = {
+		limit = { has_global_variable = cwp_games_tests }
+		every_country = {
+			limit = {
+				has_variable = cwp_games_score
+				has_variable = cwp_games_doping
+				var:cwp_games_g >= 1
+				cwp_games_room = yes
+			}
+			random = {
+				chance = cwp_games_test_risk
+				set_variable = cwp_games_positive
+			}
+		}
+		ordered_country = {
+			limit = { has_variable = cwp_games_positive }
+			order_by = var:cwp_games_g
+			position = 0
+			check_range_bounds = no
+			cwp_games_strip = yes
+		}
+		every_country = {
+			remove_variable = cwp_games_positive
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_games_score
+			has_variable = cwp_games_doping
+		}
+		cwp_games_sicken = yes
+	}
+}
+
+# Country scope, after Games at which the country used drugs: more athletes are ill, and keeping it quiet costs more authority.
+cwp_games_sicken = {
+	cwp_games_count = { VAR = cwp_games_doped BY = 1 }
+	clamp_variable = { name = cwp_games_doped min = 0 max = 4 }
+	if = {
+		limit = { has_modifier = cwp_games_sick_athletes }
+		remove_modifier = cwp_games_sick_athletes
+	}
+	add_modifier = { name = cwp_games_sick_athletes multiplier = var:cwp_games_doped }
+}
+
+# Country scope: the country that is caught.
+cwp_games_strip = {
+	set_global_variable = { name = cwp_games_caught value = this }
+	set_global_variable = { name = cwp_games_stripped value = cwp_games_strip_value }
+	change_variable = { name = cwp_games_g subtract = global_var:cwp_games_stripped }
+	set_global_variable = { name = cwp_games_left value = global_var:cwp_games_stripped }
+	ordered_country = {
+		limit = {
+			has_variable = cwp_games_score
+			NOT = { global_var:cwp_games_caught ?= this }
+		}
+		order_by = var:cwp_games_s
+		max = 500
+		check_range_bounds = no
+		if = {
+			limit = { global_var:cwp_games_left >= 1 }
+			change_variable = { name = cwp_games_g add = 1 }
+			change_global_variable = { name = cwp_games_left subtract = 1 }
+		}
+	}
+	remove_global_variable = cwp_games_left
+	set_variable = { name = cwp_games_tainted years = 8 }
+	# Until the government has answered, the drugs can't be stopped by decision
+	set_variable = { name = cwp_games_case months = 4 }
+	every_country = {
+		limit = {
+			has_variable = cwp_games_clean
+			has_variable = cwp_games_score
+		}
+		cwp_games_award = { MEDAL = cwp_games_clean_team }
+	}
+	cwp_games_note_story = yes
+	cwp_chron_report = { KEY = doping WHO = this RANK = 1 }
+	cwp_chron_report_own = { KEY = doping WHO = this RANK = 1 }
+	trigger_event = { id = cwp_games.41 days = 10 popup = yes }
+}
+
+# ---- Records. Kept on the country (cwp_games_all_g gold, _all_t all medals, _teams Games attended, _best best place with a
+# medal, _best_in its year, _times_hosted, _hosted_in) and in globals: cwp_games_e1 (the last Games) to _e8, each with _host,
+# _win, _g (the winner's gold medals) and its year; cwp_games_a1 to _a5, the all-time table. A year is stored in two halves
+# (_cc 19, _yy 48), because a number may be shown with a thousands separator.
+
+# No scope, after cwp_games_rank.
+cwp_games_record = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_games_since_cc } }
+		set_global_variable = { name = cwp_games_since_cc value = cwp_games_cc_value }
+		set_global_variable = { name = cwp_games_since_yy value = cwp_games_yy_value }
+	}
+	every_country = {
+		limit = { has_variable = cwp_games_score }
+		cwp_games_count = { VAR = cwp_games_teams BY = 1 }
+		cwp_games_count = { VAR = cwp_games_all_g BY = var:cwp_games_g }
+		cwp_games_count = { VAR = cwp_games_all_t BY = var:cwp_games_t }
+		remove_variable = cwp_games_new_best
+		if = {
+			limit = {
+				var:cwp_games_t > 0
+				NOT = { has_variable = cwp_games_best }
+			}
+			set_variable = { name = cwp_games_best value = var:cwp_games_place }
+			cwp_games_stamp = { VAR = cwp_games_best_in }
+		}
+		else_if = {
+			limit = {
+				var:cwp_games_t > 0
+				var:cwp_games_place < var:cwp_games_best
+			}
+			set_variable = { name = cwp_games_best value = var:cwp_games_place }
+			cwp_games_stamp = { VAR = cwp_games_best_in }
+			set_variable = cwp_games_new_best
+			# The first three have their own award
+			if = {
+				limit = { var:cwp_games_place > 3 }
+				cwp_games_award = { MEDAL = cwp_games_best_result }
+			}
+		}
+	}
+	cwp_games_shift = { FROM = 7 TO = 8 }
+	cwp_games_shift = { FROM = 6 TO = 7 }
+	cwp_games_shift = { FROM = 5 TO = 6 }
+	cwp_games_shift = { FROM = 4 TO = 5 }
+	cwp_games_shift = { FROM = 3 TO = 4 }
+	cwp_games_shift = { FROM = 2 TO = 3 }
+	cwp_games_shift = { FROM = 1 TO = 2 }
+	set_global_variable = { name = cwp_games_e1_cc value = cwp_games_cc_value }
+	set_global_variable = { name = cwp_games_e1_yy value = cwp_games_yy_value }
+	global_var:cwp_games_prev_host ?= {
+		set_global_variable = { name = cwp_games_e1_host value = this }
+	}
+	global_var:cwp_games_p1 ?= {
+		set_global_variable = { name = cwp_games_e1_win value = this }
+		set_global_variable = { name = cwp_games_e1_g value = var:cwp_games_g }
+	}
+	cwp_games_all_time = yes
+}
+
+# No scope: the five countries with the most gold medals since the records began, among those still on the map.
+cwp_games_all_time = {
+	set_global_variable = { name = cwp_games_pos value = 0 }
+	ordered_country = {
+		# A revolutionary side carries a copy of the old government's record; the nation is listed once
+		limit = {
+			has_variable = cwp_games_all_g
+			is_revolutionary = no
+		}
+		order_by = cwp_games_all_time_value
+		max = 5
+		check_range_bounds = no
+		change_global_variable = { name = cwp_games_pos add = 1 }
+		if = {
+			limit = { global_var:cwp_games_pos = 1 }
+			cwp_games_fill_all_time = { N = 1 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 2 }
+			cwp_games_fill_all_time = { N = 2 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 3 }
+			cwp_games_fill_all_time = { N = 3 }
+		}
+		else_if = {
+			limit = { global_var:cwp_games_pos = 4 }
+			cwp_games_fill_all_time = { N = 4 }
+		}
+		else = {
+			cwp_games_fill_all_time = { N = 5 }
+		}
+	}
+	remove_global_variable = cwp_games_pos
+}
+
+cwp_games_fill_all_time = {
+	set_global_variable = { name = cwp_games_a$N$ value = this }
+	set_global_variable = { name = cwp_games_a$N$_g value = var:cwp_games_all_g }
+	set_global_variable = { name = cwp_games_a$N$_t value = var:cwp_games_all_t }
+}
+
+# Country scope: add BY to a running count, from 0.
+cwp_games_count = {
+	if = {
+		limit = { NOT = { has_variable = $VAR$ } }
+		set_variable = { name = $VAR$ value = 0 }
+	}
+	change_variable = { name = $VAR$ add = $BY$ }
+}
+
+# Country scope: note this year.
+cwp_games_stamp = {
+	set_variable = { name = $VAR$_cc value = cwp_games_cc_value }
+	set_variable = { name = $VAR$_yy value = cwp_games_yy_value }
+}
+
+# No scope: move one line of the list of earlier Games down.
+cwp_games_shift = {
+	if = {
+		limit = { cwp_games_line_known = { N = $FROM$ } }
+		set_global_variable = { name = cwp_games_e$TO$_cc value = global_var:cwp_games_e$FROM$_cc }
+		set_global_variable = { name = cwp_games_e$TO$_yy value = global_var:cwp_games_e$FROM$_yy }
+		set_global_variable = { name = cwp_games_e$TO$_host value = global_var:cwp_games_e$FROM$_host }
+		set_global_variable = { name = cwp_games_e$TO$_win value = global_var:cwp_games_e$FROM$_win }
+		set_global_variable = { name = cwp_games_e$TO$_g value = global_var:cwp_games_e$FROM$_g }
+	}
+}
+
+# Country scope (a revolutionary country, or the winner of a revolution): it is the same nation under a new government, so it
+# takes over the record of scope:cwp_games_old, the country it rose against.
+cwp_games_take_record = {
+	cwp_games_take = { VAR = cwp_games_all_g }
+	cwp_games_take = { VAR = cwp_games_all_t }
+	cwp_games_take = { VAR = cwp_games_teams }
+	cwp_games_take = { VAR = cwp_games_best }
+	cwp_games_take = { VAR = cwp_games_best_in_cc }
+	cwp_games_take = { VAR = cwp_games_best_in_yy }
+	cwp_games_take = { VAR = cwp_games_has_hosted }
+	cwp_games_take = { VAR = cwp_games_times_hosted }
+	cwp_games_take = { VAR = cwp_games_hosted_in_cc }
+	cwp_games_take = { VAR = cwp_games_hosted_in_yy }
+	cwp_games_take = { VAR = cwp_games_outside }
+	cwp_games_take = { VAR = cwp_games_centre }
+	cwp_games_take = { VAR = cwp_games_free_medal }
+	# Its last result, for the next medal table
+	cwp_games_take = { VAR = cwp_games_place }
+	cwp_games_take = { VAR = cwp_games_g }
+	cwp_games_take = { VAR = cwp_games_s }
+	cwp_games_take = { VAR = cwp_games_b }
+	cwp_games_take = { VAR = cwp_games_t }
+}
+
+cwp_games_take = {
+	if = {
+		limit = { scope:cwp_games_old = { has_variable = $VAR$ } }
+		set_variable = { name = $VAR$ value = scope:cwp_games_old.var:$VAR$ }
+	}
+}
+
+# Country scope (the winner of a revolution): the lists name the new government's country in place of the old one.
+cwp_games_repoint_all = {
+	cwp_games_repoint = { VAR = cwp_games_prev_host }
+	cwp_games_repoint_line = { N = 1 }
+	cwp_games_repoint_line = { N = 2 }
+	cwp_games_repoint_line = { N = 3 }
+	cwp_games_repoint_line = { N = 4 }
+	cwp_games_repoint_line = { N = 5 }
+	cwp_games_repoint_line = { N = 6 }
+	cwp_games_repoint_line = { N = 7 }
+	cwp_games_repoint_line = { N = 8 }
+	cwp_games_repoint = { VAR = cwp_games_caught }
+	cwp_games_repoint = { VAR = cwp_games_p1 }
+	cwp_games_repoint = { VAR = cwp_games_p2 }
+	cwp_games_repoint = { VAR = cwp_games_p3 }
+	cwp_games_repoint = { VAR = cwp_games_p4 }
+	cwp_games_repoint = { VAR = cwp_games_p5 }
+	cwp_games_repoint = { VAR = cwp_games_a1 }
+	cwp_games_repoint = { VAR = cwp_games_a2 }
+	cwp_games_repoint = { VAR = cwp_games_a3 }
+	cwp_games_repoint = { VAR = cwp_games_a4 }
+	cwp_games_repoint = { VAR = cwp_games_a5 }
+}
+
+cwp_games_repoint_line = {
+	cwp_games_repoint = { VAR = cwp_games_e$N$_host }
+	cwp_games_repoint = { VAR = cwp_games_e$N$_win }
+}
+
+cwp_games_repoint = {
+	if = {
+		limit = { global_var:$VAR$ ?= var:cwp_games_origin }
+		set_global_variable = { name = $VAR$ value = this }
+	}
+}
+
+# ---- Stories from the medal table.
+
+# No scope: a former colony that wins its first medals since independence. Players choose what to make of it.
+cwp_games_first_medals = {
+	remove_global_variable = cwp_games_newcomer
+	every_country = {
+		limit = {
+			has_variable = cwp_former_colony
+			NOT = { has_variable = cwp_games_free_medal }
+			has_variable = cwp_games_t
+			var:cwp_games_t > 0
+			is_subject = no
+		}
+		set_variable = cwp_games_free_medal
+		set_variable = cwp_games_newcomer_now
+		if = {
+			limit = { is_ai = yes }
+			cwp_games_award = { MEDAL = cwp_games_first_medal }
+		}
+		else_if = {
+			limit = { cwp_games_room = yes }
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.34 days = 10 popup = yes }
+		}
+	}
+	# The report names the best placed of them
+	ordered_country = {
+		limit = { has_variable = cwp_games_newcomer_now }
+		order_by = cwp_games_rank_value
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_games_newcomer value = this }
+	}
+	every_country = {
+		remove_variable = cwp_games_newcomer_now
+	}
+}
+
+# No scope: at Games held by one camp, an athlete of the other camp may ask for asylum. It takes a medal winner from a country
+# with a lower standard of living than the host's and no established democracy. 35% of the Games that have such a team.
+cwp_games_defection = {
+	global_var:cwp_games_prev_host ?= {
+		if = {
+			limit = {
+				cwp_games_room = yes
+				is_subject = no
+				OR = {
+					cwp_cw_in_west = yes
+					cwp_cw_in_east = yes
+				}
+			}
+			save_scope_as = cwp_games_refuge
+			random = {
+				chance = 35
+				random_country = {
+					limit = { cwp_games_can_lose_athlete = yes }
+					save_scope_as = cwp_games_home
+					cwp_games_note_story = yes
+					scope:cwp_games_refuge = {
+						cwp_games_note_story = yes
+						trigger_event = { id = cwp_games.30 days = 14 popup = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# No scope: a player's team that passes a rival it trailed at the last Games, or is passed by one. The weaker side by rank, or
+# an equal, has to win.
+cwp_games_upsets = {
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_games_place
+			has_variable = cwp_games_last_place
+			cwp_games_room = yes
+		}
+		save_scope_as = cwp_games_us
+		if = {
+			limit = {
+				any_country = { cwp_games_beaten_by = { WINNER = scope:cwp_games_us } }
+			}
+			random_country = {
+				limit = { cwp_games_beaten_by = { WINNER = scope:cwp_games_us } }
+				save_scope_as = cwp_games_rival
+			}
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.35 days = 20 popup = yes }
+		}
+		else_if = {
+			limit = {
+				any_country = { cwp_games_beat = { LOSER = scope:cwp_games_us } }
+			}
+			random_country = {
+				limit = { cwp_games_beat = { LOSER = scope:cwp_games_us } }
+				save_scope_as = cwp_games_rival
+			}
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.36 days = 20 popup = yes }
+		}
+	}
 }

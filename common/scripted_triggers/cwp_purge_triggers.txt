@@ -1,0 +1,257 @@
+﻿# Cold War Project: the party purge (cwp_purge). Design, public interface and test list: docs/agents/areas/mass-campaign.md.
+
+########## Country scope: public ##########
+
+# A purge is running (je_cwp_purge). Other features may test this.
+cwp_purge_running = {
+	has_variable = cwp_purge_active
+	NOT = { has_variable = cwp_purge_over }
+}
+
+# The running purge takes in people the investigators have nothing on.
+cwp_purge_is_broad = {
+	has_variable = cwp_purge_active
+	has_variable = cwp_purge_broad
+}
+
+# The ruler of a party state may order a purge now. Keep the decision's `possible` list in step.
+cwp_purge_eligible = {
+	cwp_ebloc_is_party_state = yes
+	NOT = { has_variable = cwp_purge_active }
+	NOT = { has_variable = cwp_purge_recent }
+	cwp_line_leader_sidelined = no
+	cwp_line_leadership_contested = no
+	exists = ruler
+	is_at_war = no
+	has_revolution = no
+	NOT = { cwp_in_unresolved_civil_war = yes }
+	any_scope_character = { cwp_purge_can_be_accused = yes }
+}
+
+########## Country scope: internal ##########
+
+# The purge ends with the ruler who ordered it, or with the party state.
+cwp_purge_overtaken_now = {
+	OR = {
+		has_variable = cwp_purge_overtaken
+		NOT = { cwp_ebloc_is_party_state = yes }
+		NOT = { exists = ruler }
+		NOT = { exists = var:cwp_purge_ruler }
+		AND = {
+			exists = ruler
+			exists = var:cwp_purge_ruler
+			ruler = { NOT = { this = owner.var:cwp_purge_ruler } }
+		}
+	}
+}
+
+# The purge turns on its makers: fear reaches five, or two officers were removed while the army is furious.
+cwp_purge_turns = {
+	OR = {
+		var:cwp_purge_fear >= 5
+		AND = {
+			var:cwp_purge_officers_out >= 2
+			ig:ig_armed_forces ?= { ig_approval <= -10 }
+		}
+	}
+}
+
+# Two real conspirators are gone, or no real opponent is left to accuse.
+cwp_purge_opposition_broken = {
+	OR = {
+		var:cwp_purge_real >= 2
+		AND = {
+			is_at_war = no
+			NOT = {
+				any_scope_character = {
+					cwp_purge_can_be_accused = yes
+					cwp_purge_is_threat = yes
+				}
+			}
+		}
+	}
+}
+
+# An officer is ready to act against the government through the coup system (its public API; also for communist states,
+# which never start a plot by themselves).
+cwp_purge_officers_can_plot = {
+	cwp_purge_coup_system_open = yes
+	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
+}
+
+cwp_purge_coup_system_open = {
+	is_subject = no
+	is_at_war = no
+	OR = {
+		is_player = no
+		cwp_coup_player_allowed = yes
+	}
+	NOT = { has_variable = cwp_coup_caretaker }
+	cwp_line_leadership_contested = no
+	cwp_coup_is_under_way = no
+	cwp_coup_on_cooldown = no
+}
+
+# The case before the leadership is still open (a popup can be answered late).
+cwp_purge_case_open = {
+	cwp_purge_running = yes
+	scope:cwp_purge_target ?= {
+		cwp_purge_in_reach = yes
+		is_ruler_of_own_country = no
+		owner ?= { this = root }
+		cwp_purge_not_at_the_front = yes
+	}
+}
+
+########## Character scope ##########
+
+# Not a commander in wartime.
+cwp_purge_not_at_the_front = {
+	OR = {
+		cwp_purge_is_officer = no
+		owner ?= { is_at_war = no }
+	}
+}
+
+cwp_purge_is_officer = {
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+	}
+}
+
+cwp_purge_in_reach = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_in_void = no
+	is_immortal = no
+}
+
+# The security organs can open a file: a commander (in peacetime, at most three in one purge), the leader of an interest
+# group with political weight (each group once per purge), or an agitator. Never the ruler or the heir, and nobody twice
+# within ten years.
+cwp_purge_can_be_accused = {
+	cwp_purge_in_reach = yes
+	is_busy = no
+	is_ruler_of_own_country = no
+	is_heir_of_own_country = no
+	NOT = { has_variable = cwp_purge_heard }
+	trigger_if = {
+		limit = { is_interest_group_leader = yes }
+		interest_group ?= { NOT = { has_variable = cwp_purge_group_heard } }
+	}
+	trigger_if = {
+		limit = { cwp_purge_is_officer = yes }
+		owner ?= { cwp_purge_officers_reachable = yes }
+	}
+	trigger_else = {
+		OR = {
+			has_role_of_type = agitator
+			AND = {
+				is_interest_group_leader = yes
+				interest_group ?= { is_marginal = no }
+			}
+		}
+	}
+}
+
+# Country scope: no commander is accused in wartime, and at most three in one purge.
+cwp_purge_officers_reachable = {
+	is_at_war = no
+	trigger_if = {
+		limit = { has_variable = cwp_purge_officers_heard }
+		var:cwp_purge_officers_heard < 3
+	}
+}
+
+# Leads a plot in the coup system.
+cwp_purge_ground_plot = {
+	has_variable = golpista_var
+}
+
+# A disloyal commander (loyalty below 0) whose group disapproves of the government, or one who loathes the regime itself.
+# Loyalty is group approval x5 plus up to 50 either way for the commander's ideology.
+cwp_purge_ground_officer = {
+	cwp_purge_is_officer = yes
+	loyalty < 0
+	OR = {
+		loyalty <= -25
+		interest_group ?= { ig_approval <= -5 }
+	}
+}
+
+# Leads a strong group that disapproves of the government.
+cwp_purge_ground_opposition = {
+	is_interest_group_leader = yes
+	interest_group ?= {
+		ig_clout >= 0.15
+		ig_approval <= -5
+	}
+}
+
+# An agitator with a large following, from a group that disapproves of the government.
+cwp_purge_ground_agitator = {
+	has_role_of_type = agitator
+	popularity >= 30
+	interest_group ?= { ig_approval <= -5 }
+}
+
+# Real opposition: has the power and the anger to act against the ruler. The leadership can see this much; whether the
+# person really conspires is another matter (cwp_purge_open_file).
+cwp_purge_is_threat = {
+	OR = {
+		cwp_purge_ground_plot = yes
+		cwp_purge_ground_officer = yes
+		cwp_purge_ground_opposition = yes
+		cwp_purge_ground_agitator = yes
+	}
+}
+
+# Weaker grounds: something to be angry about, or the means to act on it, but not both.
+cwp_purge_has_motive = {
+	OR = {
+		AND = {
+			cwp_purge_is_officer = yes
+			loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+		}
+		interest_group ?= { ig_approval < 0 }
+	}
+}
+
+# Public. Was conspiring, and a purge let the person go: leads the next plot, movement or leadership struggle.
+cwp_purge_spared_conspirator = {
+	has_variable = cwp_purge_spared_threat
+	cwp_purge_in_reach = yes
+	is_ruler_of_own_country = no
+}
+
+# scope:cwp_purge_target can turn to the coup system (cwp_purge.4).
+cwp_purge_spared_plots = {
+	cwp_purge_coup_system_open = yes
+	scope:cwp_purge_target ?= { cwp_coup_is_plotter_candidate = yes }
+}
+
+########## Country scope: public, the last purge ##########
+
+# A purge ended in the last three years.
+cwp_purge_ended_recently = {
+	has_variable = cwp_purge_last_real
+}
+
+# ... and the present ruler ordered it.
+cwp_purge_last_by_ruler = {
+	exists = ruler
+	exists = var:cwp_purge_last_ruler
+	ruler = { this = owner.var:cwp_purge_last_ruler }
+}
+
+# ... and it turned on its makers, or left fear at three or more.
+cwp_purge_left_fear = {
+	OR = {
+		has_variable = cwp_purge_last_turned
+		AND = {
+			has_variable = cwp_purge_last_fear
+			var:cwp_purge_last_fear >= 3
+		}
+	}
+}
