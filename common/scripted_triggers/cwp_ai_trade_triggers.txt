@@ -1,0 +1,124 @@
+﻿# Cold War Project: the AI's tariffs and export support (docs/agents/areas/economy-overhaul-development.md, section A). Country scope.
+
+# The owner of a market sets its tariffs. A subject or bloc member inside another country's market does not.
+cwp_ai_trade_sets_tariffs = {
+	save_temporary_scope_as = cwp_ai_trade_self
+	market.owner ?= { this = scope:cwp_ai_trade_self }
+	cwp_trade_law_has_ceiling = yes
+}
+
+# Neither a planned economy nor a laissez-faire one steers its factories by tariff, and a customs union sets tariffs jointly.
+cwp_ai_trade_may_steer = {
+	NOR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_laissez_faire
+	}
+	cwp_trade_in_customs_union = no
+}
+
+# Below 60 points of cut, "maximum" still means more than 20%.
+cwp_ai_trade_may_protect = {
+	cwp_ai_trade_may_steer = yes
+	cwp_trade_ceiling_cut_value < 60
+	cwp_ai_trade_protection_worn_out = no
+}
+
+cwp_ai_trade_may_subsidize = {
+	cwp_ai_trade_may_steer = yes
+	institution_investment_level = { institution = institution_schools value >= 2 }
+	in_default = no
+	scaled_debt < 0.75
+}
+
+cwp_ai_trade_protection_worn_out = {
+	OR = {
+		AND = {
+			has_variable = cwp_ai_trade_protected_years
+			var:cwp_ai_trade_protected_years >= cwp_ai_trade_protection_limit
+		}
+		AND = {
+			has_variable = cwp_dev_isi_years
+			var:cwp_dev_isi_years >= cwp_ai_trade_protection_limit
+		}
+	}
+}
+
+# The two below read the local variables of cwp_dev_strategy_update.
+cwp_ai_trade_wants_protection = {
+	cwp_ai_trade_may_protect = yes
+	gdp_per_capita_ranking > 15
+	local_var:cwp_dev_exports > 0
+	local_var:cwp_dev_manufactures <= { value = local_var:cwp_dev_exports multiply = 0.3 }
+	cwp_ai_trade_protection_score >= 25
+}
+
+# Schooled, solvent and already selling manufactures. After protection has worn out, half the share of exports is enough.
+cwp_ai_trade_wants_exports = {
+	cwp_ai_trade_may_subsidize = yes
+	gdp_per_capita_ranking > 15
+	literacy_rate >= 0.5
+	scaled_debt < 0.5
+	local_var:cwp_dev_exports > 0
+	local_var:cwp_dev_manufactures >= {
+		value = local_var:cwp_dev_exports
+		multiply = {
+			value = 0.3
+			if = {
+				limit = { cwp_ai_trade_protection_worn_out = yes }
+				subtract = 0.15
+			}
+		}
+	}
+	# Estate owners alone will not pay for factories.
+	OR = {
+		NOT = { ig:ig_landowners ?= { is_in_government = yes } }
+		ig:ig_industrialists ?= { is_in_government = yes }
+		ig:ig_trade_unions ?= { is_in_government = yes }
+	}
+}
+
+cwp_ai_trade_food_dear = {
+	OR = {
+		has_famine = yes
+		market ?= { mg:grain ?= { market_goods_pricier > 0.25 } }
+	}
+}
+
+# The treaty article $ARTICLE$ (no_tariffs or no_subventions) binds this country on $GOOD$.
+cwp_ai_trade_promised = {
+	save_temporary_scope_as = cwp_ai_trade_self
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = $ARTICLE$
+			source_country = scope:cwp_ai_trade_self
+			input_goods = g:$GOOD$
+		}
+	}
+}
+
+# The tariff setting $SIDE$ (import or export) of a good; every state of a country has the same one.
+cwp_ai_trade_level_is = {
+	capital ?= { sg:$GOOD$ ?= { $SIDE$_tariff_level = $LEVEL$ } }
+}
+
+cwp_ai_trade_import_is_taxed = {
+	OR = {
+		cwp_ai_trade_level_is = { SIDE = import GOOD = $GOOD$ LEVEL = low_tariffs }
+		cwp_ai_trade_level_is = { SIDE = import GOOD = $GOOD$ LEVEL = high_tariffs }
+		cwp_ai_trade_level_is = { SIDE = import GOOD = $GOOD$ LEVEL = max_tariffs }
+	}
+}
+
+# Made at home, at least $SHARE$ of what is imported, and not sold abroad on balance.
+cwp_ai_trade_can_shelter = {
+	any_scope_state = {
+		sg:$GOOD$ ?= { state_goods_production > 0 }
+	}
+	market ?= {
+		mg:$GOOD$ ?= {
+			market_goods_production >= { value = market_goods_imports multiply = $SHARE$ }
+			cwp_dev_net_exports <= 0
+		}
+	}
+	NOT = { cwp_ai_trade_promised = { ARTICLE = no_tariffs GOOD = $GOOD$ } }
+}

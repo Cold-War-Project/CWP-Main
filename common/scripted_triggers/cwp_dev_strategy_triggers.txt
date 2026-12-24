@@ -21,34 +21,45 @@ cwp_dev_subsidizes_exports_of = {
 	}
 }
 
-# An import tariff of 20% or more on a good that is made here and also imported. "High" is half of the ceiling and "maximum" all of it; the
-# ceiling is 80 points less what tariff rounds and customs unions took off (cwp_trade_ceiling_cut_value).
+# An import tariff above 20% on a good that is made here and not sold abroad on balance. "Low", "high" and "maximum" are a quarter, half and
+# all of the ceiling, which is 80 points less what tariff rounds and customs unions took off (cwp_trade_ceiling_cut_value). Imports are not
+# asked for: a tariff that works ends them.
 cwp_dev_protects = {
 	cwp_trade_law_has_ceiling = yes
 	OR = {
 		AND = {
-			cwp_trade_ceiling_cut_value <= 40
+			cwp_trade_ceiling_cut_value < 40
 			capital ?= { sg:$GOOD$ ?= { import_tariff_level = high_tariffs } }
 		}
 		AND = {
-			cwp_trade_ceiling_cut_value <= 60
+			cwp_trade_ceiling_cut_value < 60
 			capital ?= { sg:$GOOD$ ?= { import_tariff_level = max_tariffs } }
 		}
 	}
 	any_scope_state = {
 		sg:$GOOD$ ?= { state_goods_production > 0 }
 	}
-	market ?= { mg:$GOOD$ ?= { market_goods_imports > 0 } }
+	market ?= { mg:$GOOD$ ?= { cwp_dev_net_exports <= 0 } }
 }
 
-# The three below read the local variables of cwp_dev_strategy_update.
+# The three below read the local variables of cwp_dev_strategy_update. Each lets go later than it takes hold, so that a country at the edge
+# does not change its strategy every year.
 cwp_dev_is_export_led = {
 	is_junior_in_customs_union = no
 	NOT = { has_law_or_variant = law_type:law_isolationism }
 	institution_investment_level = { institution = institution_schools value >= 2 }
 	local_var:cwp_dev_subsidized >= 3
 	local_var:cwp_dev_exports > 0
-	local_var:cwp_dev_manufactures >= { value = local_var:cwp_dev_exports multiply = 0.3 }
+	local_var:cwp_dev_manufactures >= {
+		value = local_var:cwp_dev_exports
+		multiply = {
+			value = 0.3
+			if = {
+				limit = { var:cwp_dev_strategy ?= flag:export_led }
+				subtract = 0.05
+			}
+		}
+	}
 	# Subventions on goods hardly anybody buys abroad are not a strategy.
 	local_var:cwp_dev_subsidized_value >= { value = local_var:cwp_dev_manufactures multiply = 0.3 }
 }
@@ -57,7 +68,16 @@ cwp_dev_is_import_substituting = {
 	is_junior_in_customs_union = no
 	local_var:cwp_dev_protected >= 3
 	local_var:cwp_dev_exports > 0
-	local_var:cwp_dev_manufactures <= { value = local_var:cwp_dev_exports multiply = 0.3 }
+	local_var:cwp_dev_manufactures <= {
+		value = local_var:cwp_dev_exports
+		multiply = {
+			value = 0.3
+			if = {
+				limit = { var:cwp_dev_strategy ?= flag:import_substitution }
+				add = 0.1
+			}
+		}
+	}
 }
 
 # One raw good is half of the exports (45% to stay so), and the exports are 5% of GDP. Exports are weekly, GDP is yearly.

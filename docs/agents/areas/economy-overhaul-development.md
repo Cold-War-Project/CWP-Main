@@ -8,14 +8,15 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 
 | Strategy | Conditions | Effect |
 |---|---|---|
-| **Export-led industrialization** | export subvention on 3 or more manufactures that are exported; those goods at least 30% of manufactured exports; Schools at level 2; no Isolationism; manufactures at least 30% of exports | factory throughput +5%, technology spread +10% |
-| **Import substitution** | import tariff of 20% or more on 3 or more manufactures that are both made at home and imported; some exports; manufactures at most 30% of exports | factory throughput +10% for 10 years, then one point less a year, down to -5% |
+| **Export-led industrialization** | export subvention on 3 or more manufactures that are exported; those goods at least 30% of manufactured exports; Schools at level 2; no Isolationism; manufactures at least 30% of exports (25% to stay so) | factory throughput +5%, technology spread +10% |
+| **Import substitution** | import tariff above 20% on 3 or more manufactures that are made at home and not sold abroad on balance; some exports; manufactures at most 30% of exports (40% to stay so) | factory throughput +10% for 10 years, then one point less a year, down to -5% |
 | **Primary-commodity dependence** | one raw good is 50% of exports (45% to stay so); exports at least 5% of GDP | a label with the name of the good, no effect |
 
 - **No restart.** `cwp_dev_isi_years` counts the years of import substitution and is never reset. Years without it do not count.
-- **"20% or more"** follows from the tariff ceiling: "high" counts while agreements have taken at most 40 points off it, "maximum" up to 60 points (`cwp_trade_ceiling_cut_value`). A country that signs six rounds therefore leaves import substitution at "high".
+- **"Above 20%"** follows from the tariff ceiling (80%). "Low" is a quarter of it, exactly 20%, and does not count. "High" counts while agreements have taken less than 40 points off, "maximum" while less than 60 (`cwp_trade_ceiling_cut_value`). A country that signs five rounds therefore leaves import substitution at "high".
+- **Imports are not required.** The first version counted only goods that are still imported, so a tariff that worked ended its own strategy.
 - **The 30% test on import substitution** is not in the draft. Without it the USA could take +10% factory output for three tariffs. With it the strategy belongs to countries that export raw goods, which is what it was.
-- **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced.
+- **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced and not exported on balance.
 
 **What script can read** (all documented in the reference; the first two have no use in vanilla script):
 
@@ -30,15 +31,36 @@ The market owner sets the tariffs of the whole market, so only market owners can
 
 **Where a player learns of it:** a notification when the reading changes, the modifier texts, and one paragraph in the Tariffs and Subventions concepts.
 
-**The AI rarely qualifies.** It leaves tariffs on "none" or "low" and does not use export subventions. Needed in the AI's tariff choice, not built:
+### How the AI chooses tariffs and export support
 
-- "high" import tariffs on 3 to 5 manufactures it makes, for a country under Protectionism or Mercantilism with raw exports, `cwp_dev_isi_years` under 12 and a ceiling cut of at most 40;
-- "low" export subventions on 3 manufactures it exports, for a solvent country with Schools at level 2, manufactures at 30% of exports, or after 12 years of import substitution;
-- back to "low" after 12 years of import substitution.
+**What the game's own AI does.** No define, strategy weight or document describes it, so this is read from the saves (goods stance and tariff level of every good in 139 countries, 1950 and 1958):
 
-`common/ai_strategies` has no weight for tariff levels in use here; the effects `set_import_tariff_level` and `set_export_tariff_level` in a yearly AI pulse would do it.
+| Stance of the AI's strategy (`goods_stances`) | Imports | Exports |
+|---|---|---|
+| wants_high_supply | none or low subvention | low tariff; high if the country has little of a capped resource left |
+| wants_export | low tariff | low subvention while the good is not sold abroad, low tariff or none once it is |
+| neutral | low tariff | low tariff |
 
-**Files:** `cwp_dev_strategy_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers, messages), `localization/english/cwp/economy/cwp_dev_strategy_l_english.yml`, `localization/english/replace/interface/cwp_dev_concepts_l_english.yml`.
+- It moves one step at a time, looks again about once a week, and **puts a level back** when the stance that called for it is gone: of 73 subventions on goods whose stance turned neutral between the two saves, 71 were gone in the second.
+- It never sets an import tariff above "low". Under Free Trade and Isolationism it changes nothing.
+- So no country could reach import substitution, and none was export-led: of 250 export subventions in 1950, 2 were on a good that the country exported (1980: 3 of 295).
+
+**How ours lives with it.** `cwp_ai_trade_*` chooses a plan once a year and sets only the goods of that plan, a few materials and, in a famine, food. All other goods stay with the game's AI. Because that AI will put a "high" tariff back to "low", a monthly pulse sets again what has slipped. How long a level survives is unknown; `TARIFF_LEVEL_COOLDOWN_MONTHS` (3) suggests most of the year.
+
+| Choice | Who | What it sets | How long |
+|---|---|---|---|
+| **Protect** | market owner under Protectionism or Mercantilism, outside the 15 richest per head, manufactures at most 30% of exports, score of 25 | "high" (or "maximum") import tariff on up to 5 manufactures: consumer goods it makes for at least a quarter of its imports, then factory materials it makes twice as much of as it imports | at least 8 years; ends after 12 years of protection, 18 with industrialists or unions in government |
+| **Export** | same laws and rank, Schools at level 2, literacy 50%, debt under half of the limit, manufactures 30% of exports (15% once protection is worn out), estate owners not governing alone | "low" export subvention on its 5 largest manufactured exports | at least 8 years; ends at debt of 75% of the limit or among the 10 richest |
+| **Export duty** | debt of 40% of the limit, one raw good is half of exports | "high" export tariff on it, never on grain, meat or fruit | 5 years, or until debt is under 20% |
+| **Food relief** | famine, or grain 25% above base at home | no import tariff and no export subvention on grain, meat, fruit and groceries | 2 years after the last bad month |
+
+- **The score for protection** (`cwp_ai_trade_protection_score`): Protectionism 20, Mercantilism 10; people over 5, 20 or 50 million 10, 20, 30; main export at least 25% under base price 10; industrialists or unions in government 10 each; petty bourgeoisie, intelligentsia, armed forces 5 each; landowners or rural folk -10 each. Large countries can therefore try import substitution and small ones rarely, and a land reform or a new cabinet changes the answer. No tag is read.
+- **Both plans let foreign tools, engines, chemicals, steel and electronics in free** while more is imported than made at home, unless the export duty runs.
+- **No flipping:** 8 years a plan, 3 years between plans, and protection never starts again once worn out.
+- **Promises:** nothing is set on a good that a *No Tariffs* or *No Subventions* article covers. Tariff rounds lower the ceiling; at a cut of 60 points protection ends. Members of a customs union, Command Economy and Laissez-Faire have no plan.
+- **Left alone on purpose:** `common/ai_strategies`. A `wants_export` stance on manufactures would not do: the subvention goes as soon as the good sells, and the stance also steers what the AI builds.
+
+**Files:** `cwp_dev_strategy_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers, messages), the AI's choice in `cwp_ai_trade_*` (on_actions, scripted_effects, scripted_triggers, script_values); `localization/english/cwp/economy/cwp_dev_strategy_l_english.yml`, `localization/english/replace/interface/cwp_dev_concepts_l_english.yml`.
 
 **Pass:** dependence named in 20 to 45 countries at any date to 1990 (22 to 40 of the larger exporters were in the test saves); no country changes its reading more than 5 times in 20 years.
 
@@ -49,6 +71,7 @@ The market owner sets the tariffs of the whole market, so only market owners can
 3. A satellite in the Soviet market and a colony in the British one get no strategy but may be dependent.
 4. The two concept texts, the three notifications and the empty dependence modifier look right (screenshots).
 5. No slower yearly tick: 56 goods a country, and one pass over its states for each exported good in a shared market.
+6. The AI's choice, observer run to 1950: no error naming `cwp_ai_trade_`. A save holds `cwp_ai_trade_plan` for 10 to 25 countries, Brazil or India usually among those that protect, and in several monthly saves their goods stand at `high_tariffs`. If they mostly stand at `low_tariffs`, the game's AI wins between our pulses and the reading will flicker.
 
 ## B. The payoff of land reform
 
