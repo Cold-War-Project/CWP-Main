@@ -1,0 +1,278 @@
+﻿# Cold War Project: what a successful coup changes, and how a counter-coup changes it back. Country scope.
+# The old order is kept as law types in variables (cwp_coup_old_<governance|power|speech|security|economy|land>, 20
+# years; vanilla does the same in events/peoples_springtime.txt) and as the variable cwp_coup_old_order on the interest groups
+# that sat in the overthrown government. See docs/agents/areas/coups.md, "Variants".
+
+# Before the takeover (cwp_coup_succeed). A counter-coup keeps the first record: the order it restores is the one before
+# the first coup, not the junta's.
+cwp_coup_record_old_order = {
+	cwp_coup_forget_old_order = yes
+	set_variable = {
+		name = cwp_coup_old_governance
+		value = active_law:lawgroup_governance_principles.type
+		years = 20
+	}
+	set_variable = {
+		name = cwp_coup_old_power
+		value = active_law:lawgroup_distribution_of_power.type
+		years = 20
+	}
+	set_variable = {
+		name = cwp_coup_old_speech
+		value = active_law:lawgroup_free_speech.type
+		years = 20
+	}
+	set_variable = {
+		name = cwp_coup_old_security
+		value = active_law:lawgroup_internal_security.type
+		years = 20
+	}
+	set_variable = {
+		name = cwp_coup_old_economy
+		value = active_law:lawgroup_economic_system.type
+		years = 20
+	}
+	set_variable = {
+		name = cwp_coup_old_land
+		value = active_law:lawgroup_land_reform.type
+		years = 20
+	}
+	every_interest_group = {
+		limit = { is_in_government = yes }
+		set_variable = { name = cwp_coup_old_order years = 20 }
+	}
+}
+
+cwp_coup_forget_old_order = {
+	if = {
+		limit = { has_variable = cwp_coup_old_governance }
+		remove_variable = cwp_coup_old_governance
+	}
+	if = {
+		limit = { has_variable = cwp_coup_old_power }
+		remove_variable = cwp_coup_old_power
+	}
+	if = {
+		limit = { has_variable = cwp_coup_old_speech }
+		remove_variable = cwp_coup_old_speech
+	}
+	if = {
+		limit = { has_variable = cwp_coup_old_security }
+		remove_variable = cwp_coup_old_security
+	}
+	if = {
+		limit = { has_variable = cwp_coup_old_economy }
+		remove_variable = cwp_coup_old_economy
+	}
+	if = {
+		limit = { has_variable = cwp_coup_old_land }
+		remove_variable = cwp_coup_old_land
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_coup_old_order }
+		remove_variable = cwp_coup_old_order
+	}
+}
+
+# Bring one recorded law back. $LAW$ is governance, power, speech, security, economy or land. Restoring a monarchy brings
+# the exiled monarch home (cwp_crown_change_to_monarch_rule, cwp_crown_ensure_monarch).
+cwp_coup_restore_law = {
+	if = {
+		limit = {
+			has_variable = cwp_coup_old_$LAW$
+			NOT = { has_law = var:cwp_coup_old_$LAW$ }
+		}
+		activate_law = var:cwp_coup_old_$LAW$
+	}
+}
+
+# The constitution of the old order: form of state, distribution of power, free speech, internal security.
+cwp_coup_restore_constitution = {
+	cwp_coup_restore_law = { LAW = governance }
+	cwp_coup_restore_law = { LAW = power }
+	cwp_coup_restore_law = { LAW = speech }
+	cwp_coup_restore_law = { LAW = security }
+}
+
+# The groups that governed before the first coup return to office; the Armed Forces leave it unless they governed then.
+cwp_coup_restore_ministers = {
+	every_interest_group = {
+		limit = {
+			has_variable = cwp_coup_old_order
+			is_in_government = no
+			is_marginal = no
+			is_insurrectionary = no
+		}
+		add_ruling_interest_group = yes
+	}
+	if = {
+		limit = {
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				NOT = { has_variable = cwp_coup_old_order }
+			}
+			any_interest_group = {
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+			}
+		}
+		ig:ig_armed_forces = { remove_ruling_interest_group = yes }
+	}
+}
+
+# In a republic the officer hands the state to the strongest group of the old order. A restored monarch rules by law.
+cwp_coup_restore_civilian_ruler = {
+	if = {
+		limit = {
+			NOT = { has_law = law_type:law_monarchy }
+			any_interest_group = {
+				has_variable = cwp_coup_old_order
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+				leader ?= { is_character_alive = yes }
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				has_variable = cwp_coup_old_order
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+				leader ?= { is_character_alive = yes }
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			leader ?= { set_character_as_ruler = yes }
+		}
+	}
+}
+
+# The plotters abolish the crown: the monarch and the royal family go into exile, and the pretender is remembered.
+cwp_coup_abolish_monarchy = {
+	cwp_crown_save_monarch_scope = { NAME = cwp_coup_old_monarch }
+	activate_law = law_type:law_presidential_republic
+	cwp_coup_seat_leader = yes
+	cwp_crown_depose = yes # the royal family goes into exile and the pretender is remembered (cwp_crown_effects.txt)
+	if = {
+		limit = {
+			exists = scope:cwp_coup_old_monarch
+			scope:cwp_coup_old_monarch = {
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+			}
+		}
+		# cwp_crown_depose remembers the pretender only when the monarch has left the throne by then; do the same here
+		set_variable = { name = cwp_crown_pretender_var value = scope:cwp_coup_old_monarch }
+		scope:cwp_coup_old_monarch = { exile_character = yes }
+	}
+}
+
+# The officer who led the coup (scope:cwp_coup_leader) becomes head of state.
+cwp_coup_seat_leader = {
+	if = {
+		limit = {
+			NOT = { has_law = law_type:law_monarchy }
+			exists = scope:cwp_coup_leader
+			scope:cwp_coup_leader = {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				owner ?= root
+			}
+		}
+		scope:cwp_coup_leader = { set_character_as_ruler = yes }
+	}
+}
+
+# Revolutionary officers end the old form of state: the crown goes, or an oligarchic or colonial constitution.
+cwp_coup_revolutionary_regime = {
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			cwp_crown_is_dominion_realm = no
+		}
+		cwp_coup_abolish_monarchy = yes
+	}
+	else = {
+		if = {
+			limit = {
+				NOR = {
+					has_law_or_variant = law_type:law_presidential_republic
+					has_law_or_variant = law_type:law_council_republic
+				}
+			}
+			activate_law = law_type:law_presidential_republic
+		}
+		cwp_coup_seat_leader = yes
+	}
+	if = {
+		limit = { NOT = { has_law = law_type:law_autocracy } }
+		activate_law = law_type:law_autocracy
+	}
+}
+
+# The new rulers decide how to govern: the event fits the kind of coup (cwp_coup_variant).
+cwp_coup_new_rulers_decide = {
+	if = {
+		limit = {
+			has_variable = cwp_coup_variant
+			var:cwp_coup_variant = 3
+			has_variable = cwp_coup_restoration
+		}
+		trigger_event = { id = cwp_coup_order.1 days = 1 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_coup_variant
+			var:cwp_coup_variant = 3
+		}
+		trigger_event = { id = cwp_coup_order.2 days = 1 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_coup_variant
+			var:cwp_coup_variant = 6
+		}
+		trigger_event = { id = cwp_coup_order.3 days = 1 popup = yes }
+	}
+	else = {
+		trigger_event = { id = cwp_coup.1 days = 1 popup = yes }
+	}
+}
+
+# An AI country follows the course the new rulers chose. Players set their own.
+cwp_coup_ai_course = {
+	if = {
+		limit = { is_player = no }
+		hidden_effect = { set_strategy = $STRATEGY$ }
+	}
+}
+
+# The end of a party's monopoly of power: a republic with free elections, speech and assembly.
+cwp_coup_restore_civil_rights = {
+	if = {
+		limit = {
+			NOR = {
+				has_law_or_variant = law_type:law_presidential_republic
+				has_law_or_variant = law_type:law_parliamentary_republic
+			}
+		}
+		activate_law = law_type:law_parliamentary_republic
+	}
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:law_universal_suffrage } }
+		activate_law = law_type:law_universal_suffrage
+	}
+	if = {
+		limit = {
+			NOR = {
+				has_law_or_variant = law_type:law_right_of_assembly
+				has_law_or_variant = law_type:law_protected_speech
+			}
+		}
+		activate_law = law_type:law_right_of_assembly
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		activate_law = law_type:law_no_home_affairs
+	}
+}

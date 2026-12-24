@@ -26,6 +26,24 @@ The coup pressure in the text has a tooltip with one line per term (`cwp_coup_te
 
 **Foreign sponsors** need pressure 2 (`cwp_coup_can_be_sponsored`), not 3; at 0 or 1 nobody can be bought (Jack, Q1).
 
+### Variants
+
+`cwp_coup_variant` is set when a plot opens (`cwp_coup_set_variant`; the risk entry previews it monthly). First match wins. It picks the journal entry's title, its last sentence, the two bar labels (`common/customizable_localization/cwp_coup_plot_custom_loc.txt`) and the event after a success (`cwp_coup_new_rulers_decide`). `cwp_coup_clear_vars` removes it.
+
+| Value | Kind | Opens when | After a success |
+|---|---|---|---|
+| 8 | hardliners' putsch | the Eastern Bloc entry opens it (`cwp_ebloc_putsch_var`); text only | `cwp_coup.1` |
+| 2 | foreign-backed | `coup_sponsor` is set | `cwp_coup.1`, then `cwp_coup.6`: the patron's camp, an own course, or the other camp. Relations, obligation and leverage only; no bloc is forced |
+| 3 | counter-coup | a coup within ten years and officers still rule, or the groups they removed have 10% clout outside the government (`cwp_coup_old_order_waits`). The evidence bar starts at 25 | restoration (`cwp_coup_restoration`): `cwp_coup_order.1`; rival officers: `cwp_coup_order.2` |
+| 6 | officers' revolution | `cwp_coup_variant_revolution` | `cwp_coup_order.3`: the form of state always changes, with land reform, state industry or positive neutralism; in a party-state the party's monopoly ends or the officers take the party over |
+| 1 | palace coup | otherwise | `cwp_coup.1`; in a party-state option f keeps the party |
+
+**The old order.** `cwp_coup_record_old_order` stores six law types in variables (`cwp_coup_old_governance`, `_power`, `_speech`, `_security`, `_economy`, `_land`; 20 years) and marks the groups in government with `cwp_coup_old_order`, before the takeover. A counter-coup does not overwrite the record. `cwp_coup_order.1` restores the constitution (four laws), everything, or only the ministers. A restored monarchy brings the exiled monarch home through the crown system.
+
+**The new order.** Each choice leaves one named five-year modifier (`cwp_coup_strongman` to `cwp_coup_changed_sides` in `cwp_coup_modifiers.txt`). AI countries get a matching strategy (`cwp_coup_ai_course`); whether the engine keeps a scripted strategy for long is not verified.
+
+**Test events:** `event cwp_coup_order.91` restoration, `.92` rival officers, `.93` revolution, `.94` palace coup, `.95` backed by the leader of the Western camp. Each makes the leader of the Armed Forces win at once; the new rulers' event comes the next day.
+
 ### Frequency
 
 Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:

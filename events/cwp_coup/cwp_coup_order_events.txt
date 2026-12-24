@@ -1,0 +1,584 @@
+﻿namespace = cwp_coup_order
+
+# Cold War Project: the new rulers after a counter-coup or an officers' revolution (cwp_coup_new_rulers_decide; other coups
+# fire cwp_coup.1). .1 the old order is restored, .2 rival officers push the first junta aside, .3 revolutionary officers
+# end the old regime, .5 the government's head start against a counter-coup. Effects:
+# common/scripted_effects/cwp_coup_order_effects.txt. Test events (console only): .91 restoration, .92 rival officers,
+# .93 revolution, .94 palace coup, .95 sponsored by the leader of the Western camp: each makes the officers win tomorrow.
+
+# Counter-coup, restoration.
+cwp_coup_order.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup_order.1.t
+	desc = cwp_coup_order.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { exists = var:cwp_coup_leader }
+			var:cwp_coup_leader ?= { save_scope_as = cwp_coup_leader }
+		}
+		ordered_interest_group = {
+			limit = { has_variable = cwp_coup_old_order }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_coup_old_group
+		}
+	}
+
+	# The old constitution and the old ministers.
+	option = {
+		name = cwp_coup_order.1.a
+		default_option = yes
+		cwp_coup_restore_constitution = yes
+		cwp_coup_restore_ministers = yes
+		cwp_coup_restore_civilian_ruler = yes
+		add_modifier = {
+			name = cwp_coup_restored_constitution
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_conservative_agenda }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# The old economic order as well: estates and firms go back to their former owners.
+	option = {
+		name = cwp_coup_order.1.b
+		trigger = {
+			OR = {
+				AND = {
+					has_variable = cwp_coup_old_economy
+					NOT = { has_law = var:cwp_coup_old_economy }
+				}
+				AND = {
+					has_variable = cwp_coup_old_land
+					NOT = { has_law = var:cwp_coup_old_land }
+				}
+			}
+		}
+		cwp_coup_restore_constitution = yes
+		cwp_coup_restore_law = { LAW = economy }
+		cwp_coup_restore_law = { LAW = land }
+		cwp_coup_restore_ministers = yes
+		cwp_coup_restore_civilian_ruler = yes
+		add_modifier = {
+			name = cwp_coup_full_restoration
+			years = 5
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_reactionary_agenda }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { scope:cwp_coup_old_group ?= { OR = { is_interest_group_type = ig_landowners is_interest_group_type = ig_industrialists } } }
+				add = 3
+			}
+		}
+	}
+
+	# The old ministers under the new laws; the officer stays head of state.
+	option = {
+		name = cwp_coup_order.1.c
+		cwp_coup_restore_ministers = yes
+		add_modifier = {
+			name = cwp_coup_national_reconciliation
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		scope:cwp_coup_old_group ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_coup_clear_vars = yes cwp_coup_forget_old_order = yes }
+	}
+}
+
+# Counter-coup, rival officers.
+cwp_coup_order.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup_order.2.t
+	desc = cwp_coup_order.2.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { exists = var:cwp_coup_leader }
+			var:cwp_coup_leader ?= { save_scope_as = cwp_coup_leader }
+		}
+		if = {
+			limit = { var:cwp_coup_fallen_ruler ?= { is_character_alive = yes } }
+			var:cwp_coup_fallen_ruler = { save_scope_as = cwp_coup_fallen }
+		}
+	}
+
+	# The men of the first junta go.
+	option = {
+		name = cwp_coup_order.2.a
+		default_option = yes
+		cwp_coup_seat_leader = yes
+		if = {
+			limit = {
+				exists = scope:cwp_coup_fallen
+				scope:cwp_coup_fallen = {
+					is_character_alive = yes
+					is_ruler_of_own_country = no
+					is_in_exile_pool = no
+					owner ?= root
+				}
+			}
+			scope:cwp_coup_fallen = { exile_character_with_role_cleanup = yes }
+		}
+		add_modifier = {
+			name = cwp_coup_corrective_movement
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_autocratic_agenda }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# A wider base: the strongest group outside the government joins it.
+	option = {
+		name = cwp_coup_order.2.b
+		cwp_coup_seat_leader = yes
+		ordered_interest_group = {
+			limit = {
+				NOT = { is_interest_group_type = ig_armed_forces }
+				is_in_government = no
+				is_marginal = no
+				is_insurrectionary = no
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			add_ruling_interest_group = yes
+		}
+		add_modifier = {
+			name = cwp_coup_broadened_junta
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_juntaist_agenda }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Back to the barracks: civilians govern, and the coup trap closes.
+	option = {
+		name = cwp_coup_order.2.c
+		cwp_military_returns_power = yes
+		add_modifier = {
+			name = cwp_coup_caretaker_handover
+			years = 5
+		}
+		custom_tooltip = cwp_coup_trap_ends_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_coup_trap }
+				remove_variable = cwp_coup_trap
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				add = 1
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_coup_clear_vars = yes }
+	}
+}
+
+# Officers' revolution. The regional title and text of cwp_coup.1 (flavor 4).
+cwp_coup_order.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.1.t
+	desc = cwp_coup.1.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { exists = var:cwp_coup_leader }
+			var:cwp_coup_leader ?= { save_scope_as = cwp_coup_leader }
+		}
+	}
+
+	# Land reform: the estates go to those who work them.
+	option = {
+		name = cwp_coup_order.3.a
+		trigger = {
+			cwp_coup_communist_party_state = no
+			NOR = {
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law = law_type:law_collectivized_agriculture
+			}
+		}
+		cwp_coup_revolutionary_regime = yes
+		if = {
+			limit = { country_is_colonial_or_company = yes }
+			activate_law = law_type:law_homesteading
+		}
+		else = {
+			activate_law = law_type:law_peasant_proprietorship
+		}
+		add_modifier = {
+			name = cwp_coup_revolutionary_command
+			years = 5
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_nationalist_agenda }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_tenant_farmers }
+				add = 2
+			}
+		}
+	}
+
+	# The state takes charge of the economy: wholly under a socialist officer, otherwise by intervention.
+	option = {
+		name = cwp_coup_order.3.b
+		trigger = {
+			cwp_coup_communist_party_state = no
+			NOR = {
+				has_law = law_type:law_command_economy
+				has_law = law_type:law_cooperative_ownership
+			}
+			OR = {
+				NOT = { has_law = law_type:law_interventionism }
+				scope:cwp_coup_leader ?= { has_socialist_ideology = yes }
+			}
+		}
+		cwp_coup_revolutionary_regime = yes
+		if = {
+			limit = { scope:cwp_coup_leader ?= { has_socialist_ideology = yes } }
+			activate_law = law_type:law_command_economy
+		}
+		else = {
+			activate_law = law_type:law_interventionism
+		}
+		add_modifier = {
+			name = cwp_coup_revolutionary_command
+			years = 5
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_socialist_agenda }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:cwp_coup_leader ?= { has_socialist_ideology = yes } }
+				add = 4
+			}
+		}
+	}
+
+	# Positive neutralism: distance from both camps, no reform at home yet.
+	option = {
+		name = cwp_coup_order.3.c
+		default_option = yes
+		trigger = {
+			cwp_coup_communist_party_state = no
+		}
+		cwp_coup_revolutionary_regime = yes
+		if = {
+			limit = {
+				global_var:cwp_cw_west_leader ?= {
+					is_country_alive = yes
+					NOT = { this = root }
+				}
+			}
+			change_relations = {
+				country = global_var:cwp_cw_west_leader
+				value = -20
+			}
+		}
+		if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= {
+					is_country_alive = yes
+					NOT = { this = root }
+				}
+			}
+			change_relations = {
+				country = global_var:cwp_cw_east_leader
+				value = -20
+			}
+		}
+		add_modifier = {
+			name = cwp_coup_neutralist_revolution
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_anti_imperialism }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# The party's monopoly of power ends (Romania 1989).
+	option = {
+		name = cwp_coup_order.3.d
+		trigger = {
+			cwp_coup_communist_party_state = yes
+		}
+		cwp_coup_restore_civil_rights = yes
+		add_modifier = {
+			name = cwp_coup_national_salvation
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_liberal_agenda }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# The party stays, under the officers.
+	option = {
+		name = cwp_coup_order.3.e
+		trigger = {
+			cwp_coup_communist_party_state = yes
+		}
+		cwp_coup_seat_leader = yes
+		custom_tooltip = cwp_coup_party_kept_tt
+		add_modifier = {
+			name = cwp_coup_party_in_uniform
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_reformist_communist }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_coup_clear_vars = yes }
+	}
+}
+
+# Hidden, a day after a counter-coup plot opens: a junta that took power by coup expects one (evidence bar 25).
+cwp_coup_order.5 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_variable = cwp_coup_variant
+				var:cwp_coup_variant = 3
+			}
+			je:je_cwp_coup ?= {
+				add_progress = { value = 25 name = cwp_coup_evidence_bar }
+			}
+		}
+	}
+}
+
+# ---- Test events (console only)
+cwp_coup_order.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_coup_trap years = 10 }
+		if = { # Record what is here now as the old order, then change it
+			limit = { NOT = { has_variable = cwp_coup_old_governance } }
+			cwp_coup_record_old_order = yes
+			activate_law = law_type:law_autocracy
+		}
+		set_variable = cwp_coup_restoration
+		set_variable = { name = cwp_coup_variant value = 3 }
+		ig:ig_armed_forces.leader ?= { set_variable = golpista_var }
+		cwp_coup_succeed = yes
+	}
+}
+
+cwp_coup_order.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_coup_trap years = 10 }
+		set_variable = { name = cwp_coup_variant value = 3 }
+		ig:ig_armed_forces.leader ?= { set_variable = golpista_var }
+		cwp_coup_succeed = yes
+	}
+}
+
+cwp_coup_order.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_coup_variant value = 6 }
+		ig:ig_armed_forces.leader ?= { set_variable = golpista_var }
+		cwp_coup_succeed = yes
+	}
+}
+
+cwp_coup_order.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_coup_variant value = 1 }
+		ig:ig_armed_forces.leader ?= { set_variable = golpista_var }
+		cwp_coup_succeed = yes
+	}
+}
+
+cwp_coup_order.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				exists = global_var:cwp_cw_west_leader
+				NOT = { global_var:cwp_cw_west_leader ?= this }
+			}
+			set_variable = { name = coup_sponsor value = global_var:cwp_cw_west_leader years = 3 }
+		}
+		set_variable = { name = cwp_coup_variant value = 2 }
+		ig:ig_armed_forces.leader ?= { set_variable = golpista_var }
+		cwp_coup_succeed = yes
+	}
+}

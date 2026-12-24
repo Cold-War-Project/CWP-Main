@@ -34,7 +34,13 @@ cwp_coup_risk_update = {
 	# The player's journal entry
 	if = {
 		limit = { has_journal_entry = je_cwp_coup_risk }
-		cwp_coup_set_variant = { WHO = cwp_coup_is_plotter_candidate }
+		if = { # A plot or coup under way keeps its own kind
+			limit = {
+				cwp_coup_is_under_way = no
+				NOT = { has_variable = cwp_coup_resolved }
+			}
+			cwp_coup_set_variant = { WHO = cwp_coup_is_plotter_candidate }
+		}
 		if = { # Months in a row without a cause; the entry closes at 6
 			limit = { cwp_coup_channel_open = yes }
 			set_variable = { name = cwp_coup_calm_months value = 0 }
@@ -146,6 +152,15 @@ cwp_coup_open_domestic_plot = {
 # 6 revolutionary officers. $WHO$ is the character trigger of the officers looked at: every candidate
 # (cwp_coup_is_plotter_candidate) or the marked plotter (cwp_coup_is_marked_plotter).
 cwp_coup_set_variant = {
+	# A counter-coup either restores the old order, if a group it overthrew still has weight, or is a quarrel among officers
+	if = {
+		limit = { cwp_coup_old_order_waits = yes }
+		set_variable = cwp_coup_restoration
+	}
+	else_if = {
+		limit = { has_variable = cwp_coup_restoration }
+		remove_variable = cwp_coup_restoration
+	}
 	if = {
 		limit = { has_variable = coup_sponsor }
 		set_variable = { name = cwp_coup_variant value = 2 }

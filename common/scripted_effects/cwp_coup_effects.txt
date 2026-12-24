@@ -301,6 +301,21 @@ cwp_coup_succeed = {
 	cwp_record_ending = { JE = coup END = strike_won }
 	cwp_coup_save_scopes = yes
 	custom_tooltip = pronunciamento_victory_tt
+	hidden_effect = {
+		if = { # A counter-coup keeps the record of the order before the first coup
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_coup_variant }
+					NOT = { var:cwp_coup_variant = 3 }
+				}
+			}
+			cwp_coup_record_old_order = yes
+		}
+		if = {
+			limit = { exists = ruler }
+			set_variable = { name = cwp_coup_fallen_ruler value = ruler days = 60 }
+		}
+	}
 	if = {
 		limit = {
 			has_law = law_type:law_monarchy
@@ -396,7 +411,7 @@ cwp_coup_succeed = {
 		cwp_coup_clear_plot_vars = yes
 		revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
 		trigger_event = { on_action = cwp_coup_on_succeeded }
-		trigger_event = { id = cwp_coup.1 days = 1 popup = yes }
+		cwp_coup_new_rulers_decide = yes
 	}
 }
 
@@ -625,6 +640,11 @@ cwp_coup_open_plot = {
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 	}
+	if = { # The Eastern Bloc's hardliners (cwp_ebloc.txt)
+		limit = { has_variable = cwp_ebloc_putsch_var }
+		set_variable = { name = cwp_coup_variant value = 8 }
+	}
+	else = { cwp_coup_set_variant = { WHO = cwp_coup_is_marked_plotter } }
 	add_journal_entry = { type = je_cwp_coup }
 }
 
@@ -664,6 +684,7 @@ cwp_coup_open_sponsored_plot = {
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 	}
+	cwp_coup_set_variant = { WHO = cwp_coup_is_marked_plotter }
 	set_variable = { name = coup_event_active days = 90 }
 	trigger_event = { id = cwp_coup.11 popup = yes }
 }
@@ -811,6 +832,14 @@ cwp_coup_investigate_stance_clear = {
 
 # Clear the system's own plot variables (vanilla's are cleared by ip4_coup_cleanup_effects).
 cwp_coup_clear_vars = {
+	if = {
+		limit = { has_variable = cwp_coup_variant }
+		remove_variable = cwp_coup_variant
+	}
+	if = {
+		limit = { has_variable = cwp_coup_restoration }
+		remove_variable = cwp_coup_restoration
+	}
 	if = {
 		limit = { has_variable = coup_sponsor }
 		remove_variable = coup_sponsor
