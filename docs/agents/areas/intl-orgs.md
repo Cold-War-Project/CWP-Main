@@ -99,6 +99,23 @@ Not yet: an intervention event when a member leaves the Warsaw Pact; France's 19
 
 Each organization's founding has its own shape (Jack's team, 2026-11-18: not every JE should be bar management): the UN exists from the start and works through votes; NATO's conference is a checklist with a Western Union fallback; the Warsaw Pact is proclaimed by its leading member; the IMF's loans become a country programme judged on the borrower's own accounts.
 
+### Attacks between members (2026-12-24)
+
+Jack asked whether attacking a fellow NATO member has consequences. It had none beyond the game's ordinary costs of war, and any war with a member on the other side switched Article 5 off for the victim. The Article 5 button also joined every war of the victim, including wars it had started, and a revolt or a mere diplomatic play could count as an attack.
+
+| Part | What |
+|---|---|
+| Warning | `cwp_nato_on_play_started` (chained to `on_diplomatic_play_started`): a member that opens a diplomatic play against another member, or another member's subject, gets `cwp_intl_org_nato.6`: withdraw (ends the play, a two-year truce, prestige -5% for a year) or stand by the demands. The AI usually withdraws, less often against a rival or a country it dislikes. |
+| Expulsion | `cwp_io_expel_breachers`, monthly from `je_cwp_nato` and `je_cwp_wp`, before Article 5 is read: the attacker, and any independent member that chose its side, loses membership, cannot apply for ten years, gains 10 infamy and carries `cwp_io_breach_modifier` (prestige and influence -10%, ten years). |
+| Article 5 | The expelled attacker is a non-member, so the victim can invoke Article 5 in the same pulse. The JE still handles one victim at a time, 180 days each; members not heard in the past year come first, so a second victim may wait. `cwp_nato_article5_triggers.txt`, shared with hotfix 0.3.1, decides which wars count and limits each call to one war; this branch adds that a war older than the membership does not count. AI members close to the attacker rarely join. |
+| Other members | `cwp_intl_org_nato.7`: condemn the attack, or keep ties with the attacker at the victim's expense. The victim gets `cwp_intl_org_nato.10`. |
+| Bystanders | `cwp_nato_bystander_check`, monthly: an independent member that could honor Article 5 for the ally invoking it and stays out for five months gets `cwp_nato_unmet_obligation` (prestige -10%, two years) and relations -20 with that ally. Joining, the end of the attack or a different call resets the count; a truce with an attacker excuses it, and it is charged at most once in two years. From the thread on ignored journal entries. |
+| Warsaw Pact | The same expulsion, except for wars that a bloc leader of the eastern camp inside the Pact starts or backs, for it and the allies that march with it (Hungary 1956, Czechoslovakia 1968). Members' relations with the attacker fall by 20. No warning event, only the entry's text. The Pact still has no mutual defense button. |
+
+Not a breach: revolutions, secessions, wars of independence, autonomy and annexation plays, plays between overlord and subject, leaving a power bloc, and `dp_contain_threat` (which does not invoke Article 5 either). Nor is a war older than either side's membership: `cwp_io_note_prior_wars` lists a new member's enemies in `cwp_io_prior_enemies_<org>` until they make peace, and in an older save all wars then running. The list is read on the first monthly pulse after joining, so a war that breaks out in those few weeks also counts as old. A member may still withdraw during the diplomatic play and then attack: it avoids the penalties, waits five years to reapply, and faces Article 5. A subject dragged in by its overlord keeps its membership. A war on a member's subject country expels the attacker but does not invoke Article 5; nor does a war for its unincorporated overseas land only. Design liberty: the real treaty has no expulsion clause.
+
+To check in a launch: (1) error.log at load; (2) as a NATO member, start a play on another member: event 6 appears, withdrawing ends the play; (3) let it reach war: within a month the attacker is out, events 7 and 8 fire, the status line shows Article 5; (4) the button joins the victim's side of that war only, and the call ends within a month of the peace; (5) a colonial revolt invokes nothing. (6) a member that stays out for five months is charged once, a member that joined is not; (7) check that `any_scope_initiator_ally` still lists backers once the war runs, by joining a member's attack on another. Screens: events 6 to 10, the NATO entry's text and button tooltip.
+
 ## The IMF (third slice, branch `feat/intl-orgs-imf`, stacked on `feat/intl-orgs-nato`)
 
 | JE | What |
