@@ -217,6 +217,60 @@ cwp_fx_can_reform = {
 	cwp_fx_policy_free = yes	# tight for at least six months
 }
 
+# ---- Banks --------------------------------------------------------------------------------------------------
+
+cwp_fx_has_liberalized_banks = {
+	has_law_or_variant = law_type:law_cwp_liberalized_banking
+}
+
+# January. Half a year of tight money that has not been counted for the banks before.
+cwp_fx_tight_calms_banks = {
+	var:cwp_fx_m_tight >= 6
+	NOT = { has_variable = cwp_fx_tight_banked }
+}
+
+cwp_fx_in_banking_crisis = {
+	has_variable = cwp_fx_bank_crisis
+}
+
+# January. A default at home that has not been counted yet.
+cwp_fx_new_default = {
+	in_default = yes
+	NOT = { has_variable = cwp_fx_default_seen }
+}
+
+# January. What can bring down banks that have lent too much.
+cwp_fx_bank_shock = {
+	OR = {
+		cwp_fx_new_default = yes
+		var:cwp_fx_m_tight >= 9
+		has_global_variable = cwp_fx_world_panic
+	}
+}
+
+cwp_fx_bank_crisis_due = {
+	NOT = { has_variable = cwp_fx_bank_crisis }
+	NOT = { has_law_or_variant = law_type:law_cwp_state_banking }
+	OR = {
+		cwp_fx_new_default = yes
+		AND = {
+			cwp_fx_has_liberalized_banks = yes
+			OR = {
+				var:cwp_fx_fragility >= 5
+				AND = {
+					var:cwp_fx_fragility >= 3
+					cwp_fx_bank_shock = yes
+				}
+			}
+		}
+	}
+}
+
+cwp_fx_can_rescue = {
+	has_variable = cwp_fx_bank_crisis
+	in_default = no
+}
+
 # ---- The tab ------------------------------------------------------------------------------------------------
 
 # The country uses the money of $TAG$: its own, or its overlord's inside that country's market.

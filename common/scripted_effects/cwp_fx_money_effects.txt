@@ -11,12 +11,22 @@
 #   cwp_fx_freeze    months left of a price freeze; cwp_fx_freeze_broken (flag): printed or borrowed in its last six;
 #                    cwp_fx_freeze_used (timed, ten years): nobody believes in a second one so soon
 #   cwp_fx_locked (flag)   uses its overlord's money
+#   cwp_fx_fragility (0-5), cwp_fx_bank_crisis (flag), cwp_fx_calm_years: cwp_fx_bank_effects.txt
 # The causes of inflation are read from the counters wherever they are needed (cwp_fx_values.txt), so the tab
 # and the January count use the same numbers.
 
 # Country scope, not decentralized. State at the start of the game, and of a country that appears later. War
 # damage and heavy debt start a country at moderate inflation, both together or a civil war at high.
 cwp_fx_start_money = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_fx_inf }
+				NOT = { has_global_variable = cwp_fx_settled }
+			}
+		}
+		cwp_fx_assign_banking_by_rule = yes
+	}
 	if = {
 		limit = { NOT = { has_variable = cwp_fx_inf } }
 		set_variable = { name = cwp_fx_inf value = 0 }
@@ -27,6 +37,8 @@ cwp_fx_start_money = {
 		set_variable = { name = cwp_fx_m_tight value = 0 }
 		set_variable = { name = cwp_fx_m_easy value = 0 }
 		set_variable = { name = cwp_fx_m_print value = 0 }
+		set_variable = { name = cwp_fx_fragility value = 0 }
+		set_variable = { name = cwp_fx_calm_years value = 0 }
 	}
 	if = {	# read again a month later, when the start's debts and civil wars exist
 		limit = { NOT = { has_global_variable = cwp_fx_settled } }
@@ -47,6 +59,14 @@ cwp_fx_reset_year = {
 			}
 		}
 		set_variable = { name = cwp_fx_m_tight value = 0 }
+	}
+	if = {	# these months have already calmed the banks: the rest of the count only matters for prices
+		limit = { var:cwp_fx_m_tight >= 6 }
+		set_variable = cwp_fx_tight_banked
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_tight_banked }
+		remove_variable = cwp_fx_tight_banked
 	}
 	if = {
 		limit = { var:cwp_fx_m_easy >= 6 }
@@ -253,6 +273,7 @@ cwp_fx_yearly_pulse = {
 		}
 		cwp_fx_prices_year = yes
 	}
+	cwp_fx_banks_world_year = yes
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_reset_year = yes	# before the AI chooses: it looks at the policy of the year that ended
@@ -370,6 +391,24 @@ cwp_fx_ai_year = {
 				}
 			}
 		}
+		else_if = {	# lean against a credit boom in time, about one government in three
+			limit = {
+				var:cwp_fx_fragility >= 3
+				NOT = { has_variable = cwp_fx_bank_crisis }
+			}
+			random_list = {
+				35 = { cwp_fx_set_policy = { POLICY = 1 } }
+				65 = { cwp_fx_set_policy = { POLICY = 0 } }
+			}
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_fx_bank_crisis
+				cwp_fx_law_allows_easy = yes
+				var:cwp_fx_inf = 0
+			}
+			cwp_fx_set_policy = { POLICY = -1 }
+		}
 		else = {
 			random_list = {	# a lingering moderate inflation is fought now and then
 				30 = {
@@ -454,6 +493,16 @@ cwp_fx_ai_month = {
 		}
 		cwp_fx_set_policy = { POLICY = 0 }
 	}
+	if = {
+		limit = {
+			cwp_fx_can_rescue = yes
+			taking_loans = no
+		}
+		random = {
+			chance = 10
+			cwp_fx_do_rescue = yes
+		}
+	}
 }
 
 # ---- Modifiers ----------------------------------------------------------------------------------------------
@@ -507,5 +556,6 @@ cwp_fx_sync = {
 		cwp_fx_hold = { MOD = cwp_fx_policy_easy WHEN = cwp_fx_policy_is_easy }
 		cwp_fx_hold = { MOD = cwp_fx_price_freeze WHEN = cwp_fx_freeze_on }
 		cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
+		cwp_fx_hold = { MOD = cwp_fx_banking_crisis WHEN = cwp_fx_in_banking_crisis }
 	}
 }

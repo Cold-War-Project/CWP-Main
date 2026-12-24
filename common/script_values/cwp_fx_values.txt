@@ -234,6 +234,48 @@ cwp_fx_eaten_value = {
 	}
 }
 
+# ---- Banks --------------------------------------------------------------------------------------------------
+
+# January, liberalized banks: loans that go bad when something shakes them. Quiet years alone stop at 4.
+cwp_fx_next_fragility = {
+	value = var:cwp_fx_fragility
+	if = {
+		limit = { var:cwp_fx_m_easy >= 6 }
+		add = 1
+		if = {
+			limit = { has_variable = cwp_fx_bailed }
+			add = 1
+		}
+	}
+	else_if = {
+		limit = { var:cwp_fx_m_tight >= 9 }	# too much of it breaks weak banks (cwp_fx_bank_shock)
+		add = 0
+	}
+	else_if = {
+		limit = { cwp_fx_tight_calms_banks = yes }
+		add = -1
+	}
+	else_if = {
+		limit = { var:cwp_fx_calm_years >= 5 }
+		if = {
+			limit = { var:cwp_fx_fragility < 4 }
+			add = 1
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_bailed
+				var:cwp_fx_fragility < 4
+			}
+			add = 1
+		}
+	}
+	else = {
+		add = -1
+	}
+	min = 0
+	max = 5
+}
+
 # ---- AI law weights -----------------------------------------------------------------------------------------
 
 # Who may want a parity: nobody in default, in revolution or in hyperinflation; within ten years of giving one up
