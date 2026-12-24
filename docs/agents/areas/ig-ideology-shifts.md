@@ -162,7 +162,7 @@ Not applied, with reasons:
 
 - `REPLACE:je_social_revolution` failure no longer strips `ideology_socialist` from every IG (nor adds isolationist to the army). The dead same-name copy in `common/journal_entries/00_communism.txt` (overridden by the REPLACE) still strips `ideology_internationalist`.
 - Chicken-and-egg loop: the apparatus's communist-leader gate required the command economy that the nomenklatura pushes for; it now reads `cwp_ideo_is_communist_party_state` (council republic, or single party under a communist ruler; never the plan). `.7` and `.8` (the runtime path, by choice) never required the plan and now also require a communist party-state, so a planned Ba'athist or Kemalist one-party state gets neither. The start-state rule S3 keeps the plan as a condition (1946 and countries created in game), so it never forces the shift without a choice on an unplanned party-state.
-- `.7` (party army) required `has_socialist_ideology` on the ruler. The live version of that trigger is the REPLACE in `zz_vanilla_scripted_triggers.txt` (communist, vanguardist, anarchist, nihilist, utopian), which misses the mod's Marxist-Leninist and Maoist rulers, so `.7` could not fire for Stalin-model rulers; the unreplaced copy in `00_scripted_triggers.txt` would instead count Ba'athists. It now reads `cwp_ideo_has_communist_ruler`.
+- `.7` (party army) required `has_socialist_ideology` on the ruler. The live version of that trigger was then a REPLACE in `zz_vanilla_scripted_triggers.txt` without the mod's Marxist-Leninist and Maoist rulers, so `.7` could not fire for Stalin-model rulers; the full list (live since 24 Dec 2026, see "Ideology families") counts Ba'athists. It now reads `cwp_ideo_has_communist_ruler`.
 - `ideology_socialist` gets mod text in `localization/english/replace/cwp_ig_ideologies_vanilla_l_english.yml` (vanilla's key exists in `laws_l_english.yml`; the override gives it the mod's law names).
 
 ## Polish and run-audit fixes (`fix/ig-ideology-polish`, 2026-12-10)
@@ -236,3 +236,12 @@ Rule: **an undefined ideology counts as absent.** A swap to it is dropped, so th
 ## Later
 
 Pop-weight changes (decision 13) belong to the IG-attraction work. P3 items stay parked.
+
+## Ideology families (24 Dec 2026)
+
+`has_socialist_ideology`, `has_progressive_ideology`, `has_conservative_ideology` and `has_monarchist_ideology` are defined in `common/scripted_triggers/00_scripted_triggers.txt` with the mod's leader ideologies, and `docs/ideologies/validate.py` checks them against the tooltips (`cwp_ideology_families_l_english.yml`). Until now a generated `REPLACE:` of each in `zz_vanilla_scripted_triggers.txt` was the live copy, with the vanilla ideologies only (and `ideology_vanguardist` as a stand-in for vanilla's state socialist in the progressive list and in `ig_is_liberal`), so Marxist-Leninist, Maoist, Christian Democratic, democratic socialist and other Cold War leaders belonged to no family. Those four REPLACE entries are gone.
+
+- **Do not REPLACE a trigger in a `zz_vanilla_` file that `00_scripted_triggers.txt` (a same-name overwrite) already defines**: the later copy wins and the edit in `00_` is dead. The same holds for `common/political_movements/`.
+- Uses where the whole family is too wide have their own trigger in `cwp_ideology_triggers.txt`: `cwp_has_communist_ideology` (council republic, communist revolt names and clothes, the election event "False Democracy", the single-party events about communists, the majority movement's penalty, the hardline communist strategy), `cwp_has_early_socialist_ideology` (the two republic laws, next to `cwp_ai_approves_*`), `cwp_ai_wants_crown_restored` (the monarchy law).
+- The reformist communist strategy takes the socialist family without Marxist-Leninists and Maoists; the conservative one takes the progressive family and vanguardists, without neocommunists.
+- Still open: `has_reactionary_ideology` is live from `zz_vanilla_scripted_triggers.txt`, which adds the royalist to the list in `00_`; the tooltip does not name the royalist.
