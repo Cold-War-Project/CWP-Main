@@ -688,6 +688,7 @@ cwp_chron_snapshot = {
 			set_variable = { name = cwp_chron_pop value = total_population }
 			set_variable = { name = cwp_chron_gpc value = cwp_chron_output_per_head }
 			set_variable = { name = cwp_chron_jobless value = cwp_chron_jobless_share }
+			set_variable = { name = cwp_chron_place value = gdp_ranking }
 		}
 	}
 	if = {
@@ -1114,10 +1115,220 @@ cwp_chron_write_home = {
 	}
 }
 
+# Country scope (a player), parameter CODE. Sets the country's own story unless one is set already: call the weightiest first.
+cwp_chron_own_story = {
+	if = {
+		limit = { NOT = { has_variable = cwp_chron_o_story } }
+		set_variable = { name = cwp_chron_o_story value = $CODE$ }
+	}
+}
+
+# Country scope (a player). Its biggest story of the decade. Codes: 1 independence by war, 2 independence, 3 revolution,
+# 4 communist revolution, 5 coup, 6 civil war survived, 7 war lost, 8 war won, 9 one won and one lost, 10 default,
+# 11 joined the West, 12 became communist, 13 left the West, 14 ended communist rule, 15 economy climbed, 16 economy
+# slipped, 17 economy grew, 18 economy shrank, 20 a story from another feature.
+cwp_chron_write_own_story = {
+	if = {
+		limit = {
+			has_variable = cwp_chron_new
+			is_subject = no
+		}
+		if = {
+			limit = { var:cwp_chron_lord ?= { is_country_alive = yes } }
+			set_variable = { name = cwp_chron_o_who value = var:cwp_chron_lord }
+		}
+		if = {
+			limit = { var:cwp_chron_how ?= 2 }
+			cwp_chron_own_story = { CODE = 1 }
+		}
+		cwp_chron_own_story = { CODE = 2 }
+	}
+	if = {
+		limit = { var:cwp_chron_d_revolution ?= 2 }
+		cwp_chron_own_story = { CODE = 4 }
+	}
+	if = {
+		limit = { has_variable = cwp_chron_d_revolution }
+		cwp_chron_own_story = { CODE = 3 }
+	}
+	if = {
+		limit = { has_variable = cwp_chron_d_coup }
+		cwp_chron_own_story = { CODE = 5 }
+	}
+	if = {
+		limit = { has_variable = cwp_chron_d_crushed }
+		cwp_chron_own_story = { CODE = 6 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_chron_o_story }
+			var:cwp_chron_d_lost_to ?= { is_country_alive = yes }
+		}
+		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_lost_to }
+		if = {
+			limit = {
+				var:cwp_chron_d_beat ?= { is_country_alive = yes }
+				NOT = { var:cwp_chron_d_beat = var:cwp_chron_d_lost_to }
+			}
+			set_variable = { name = cwp_chron_o_whom value = var:cwp_chron_d_beat }
+			cwp_chron_own_story = { CODE = 9 }
+		}
+		cwp_chron_own_story = { CODE = 7 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_chron_o_story }
+			var:cwp_chron_d_beat ?= { is_country_alive = yes }
+		}
+		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_beat }
+		cwp_chron_own_story = { CODE = 8 }
+	}
+	if = {
+		limit = { has_variable = cwp_chron_d_default }
+		cwp_chron_own_story = { CODE = 10 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_chron_o_story }
+			has_variable = cwp_chron_moved
+		}
+		if = {
+			limit = { has_variable = cwp_chron_side_why }
+			set_variable = { name = cwp_chron_o_why value = var:cwp_chron_side_why }
+		}
+		if = {
+			limit = { has_variable = cwp_cw_east }
+			cwp_chron_own_story = { CODE = 12 }
+		}
+		if = {
+			limit = { var:cwp_chron_camp = 2 }
+			cwp_chron_own_story = { CODE = 14 }
+		}
+		if = {
+			limit = { has_variable = cwp_cw_west }
+			cwp_chron_own_story = { CODE = 11 }
+		}
+		cwp_chron_own_story = { CODE = 13 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_chron_o_story }
+			has_variable = cwp_chron_growth
+		}
+		if = {
+			limit = { var:cwp_chron_growth >= 0 }
+			set_variable = { name = cwp_chron_o_num value = var:cwp_chron_growth }
+		}
+		else = {
+			set_variable = {
+				name = cwp_chron_o_num
+				value = {
+					value = 0
+					subtract = var:cwp_chron_growth
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = cwp_chron_place
+				var:cwp_chron_growth > 0
+				var:cwp_chron_place >= {
+					value = gdp_ranking
+					add = 3
+				}
+			}
+			set_variable = { name = cwp_chron_o_from value = var:cwp_chron_place }
+			set_variable = { name = cwp_chron_o_to value = gdp_ranking }
+			cwp_chron_own_story = { CODE = 15 }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_chron_place
+				var:cwp_chron_place <= {
+					value = gdp_ranking
+					subtract = 3
+				}
+			}
+			set_variable = { name = cwp_chron_o_from value = var:cwp_chron_place }
+			set_variable = { name = cwp_chron_o_to value = gdp_ranking }
+			cwp_chron_own_story = { CODE = 16 }
+		}
+		if = {
+			limit = { var:cwp_chron_growth > 0 }
+			cwp_chron_own_story = { CODE = 17 }
+		}
+		if = {
+			limit = { var:cwp_chron_growth < 0 }
+			cwp_chron_own_story = { CODE = 18 }
+		}
+	}
+}
+
+# Country scope (a player), parameters REGION and CODE. The largest economy among the independent countries whose
+# capital is on the continent.
+cwp_chron_check_continent = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_chron_o_record }
+			capital ?= { is_in_geographic_region = geographic_region:$REGION$ }
+			NOT = { global_var:cwp_chron_w_top ?= this }
+		}
+		save_temporary_scope_as = cwp_chron_me
+		if = {
+			limit = {
+				NOT = {
+					any_country = {
+						NOT = { this = scope:cwp_chron_me }
+						NOT = { is_country_type = decentralized }
+						is_subject = no
+						is_revolutionary = no
+						capital ?= { is_in_geographic_region = geographic_region:$REGION$ }
+						gdp > scope:cwp_chron_me.gdp
+					}
+				}
+			}
+			set_variable = { name = cwp_chron_o_record value = $CODE$ }
+		}
+	}
+}
+
+# Country scope (a player). A record worth pointing out: 1 the highest standard of living in the world, 2 to 6 the
+# largest economy of a continent. cwp_chron_o_still: it held the same record on its last page.
+cwp_chron_write_record = {
+	if = {
+		limit = {
+			is_subject = no
+			sol_ranking = 1
+		}
+		set_variable = { name = cwp_chron_o_record value = 1 }
+	}
+	if = {
+		limit = { is_subject = no }
+		cwp_chron_check_continent = { REGION = geographic_region_africa CODE = 2 }
+		cwp_chron_check_continent = { REGION = geographic_region_asia CODE = 3 }
+		cwp_chron_check_continent = { REGION = geographic_region_europe CODE = 4 }
+		cwp_chron_check_continent = { REGION = geographic_region_americas CODE = 5 }
+		cwp_chron_check_continent = { REGION = geographic_region_oceania CODE = 6 }
+	}
+	if = {
+		limit = { has_variable = cwp_chron_o_record }
+		if = {
+			limit = { var:cwp_chron_last_record ?= var:cwp_chron_o_record }
+			set_variable = { name = cwp_chron_o_still value = 1 }
+		}
+		set_variable = { name = cwp_chron_last_record value = var:cwp_chron_o_record }
+	}
+	else = {
+		remove_variable = cwp_chron_last_record
+	}
+}
+
 # Country scope (a player).
 cwp_chron_write_own = {
 	cwp_chron_clear_own = yes
 	cwp_chron_write_home = yes
+	cwp_chron_write_own_story = yes
+	cwp_chron_write_record = yes
 }
 
 # No scope. Writes the page of global cwp_chron_decade, keeps it, and starts the next decade.
@@ -1159,6 +1370,9 @@ cwp_chron_compile = {
 		remove_variable = cwp_chron_d_default
 		remove_variable = cwp_chron_d_lost_to
 		remove_variable = cwp_chron_d_famine
+		remove_variable = cwp_chron_place
+		remove_variable = cwp_chron_d_coup
+		remove_variable = cwp_chron_d_beat
 	}
 }
 
@@ -1194,6 +1408,15 @@ cwp_chron_clear_own = {
 	remove_variable = cwp_chron_o_home
 	remove_variable = cwp_chron_o_homewhy
 	remove_variable = cwp_chron_o_homen
+	remove_variable = cwp_chron_o_story
+	remove_variable = cwp_chron_o_who
+	remove_variable = cwp_chron_o_whom
+	remove_variable = cwp_chron_o_why
+	remove_variable = cwp_chron_o_num
+	remove_variable = cwp_chron_o_from
+	remove_variable = cwp_chron_o_to
+	remove_variable = cwp_chron_o_record
+	remove_variable = cwp_chron_o_still
 }
 
 # No scope. Files one field of the page just written under number $N$.
@@ -1242,6 +1465,15 @@ cwp_chron_file_page_as = {
 		cwp_chron_file_own_field = { N = $N$ F = home }
 		cwp_chron_file_own_field = { N = $N$ F = homewhy }
 		cwp_chron_file_own_field = { N = $N$ F = homen }
+		cwp_chron_file_own_field = { N = $N$ F = story }
+		cwp_chron_file_own_field = { N = $N$ F = who }
+		cwp_chron_file_own_field = { N = $N$ F = whom }
+		cwp_chron_file_own_field = { N = $N$ F = why }
+		cwp_chron_file_own_field = { N = $N$ F = num }
+		cwp_chron_file_own_field = { N = $N$ F = from }
+		cwp_chron_file_own_field = { N = $N$ F = to }
+		cwp_chron_file_own_field = { N = $N$ F = record }
+		cwp_chron_file_own_field = { N = $N$ F = still }
 	}
 }
 
@@ -1267,6 +1499,14 @@ cwp_chron_load_own_value = {
 	remove_variable = cwp_chron_v_own_$F$
 	if = {
 		limit = { has_variable = cwp_chron_o$N$_$F$ }
+		set_variable = { name = cwp_chron_v_own_$F$ value = var:cwp_chron_o$N$_$F$ }
+	}
+}
+
+cwp_chron_load_own_country = {
+	remove_variable = cwp_chron_v_own_$F$
+	if = {
+		limit = { var:cwp_chron_o$N$_$F$ ?= { is_country_alive = yes } }
 		set_variable = { name = cwp_chron_v_own_$F$ value = var:cwp_chron_o$N$_$F$ }
 	}
 }
@@ -1297,6 +1537,15 @@ cwp_chron_load_page = {
 	cwp_chron_load_own_value = { N = $N$ F = home }
 	cwp_chron_load_own_value = { N = $N$ F = homewhy }
 	cwp_chron_load_own_value = { N = $N$ F = homen }
+	cwp_chron_load_own_value = { N = $N$ F = story }
+	cwp_chron_load_own_country = { N = $N$ F = who }
+	cwp_chron_load_own_country = { N = $N$ F = whom }
+	cwp_chron_load_own_value = { N = $N$ F = why }
+	cwp_chron_load_own_value = { N = $N$ F = num }
+	cwp_chron_load_own_value = { N = $N$ F = from }
+	cwp_chron_load_own_value = { N = $N$ F = to }
+	cwp_chron_load_own_value = { N = $N$ F = record }
+	cwp_chron_load_own_value = { N = $N$ F = still }
 }
 
 # No scope. Files the page just written under its number, and every player's own lines with it.
@@ -1483,6 +1732,15 @@ cwp_chron_hand_over_page = {
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_home }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_homewhy }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_homen }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_story }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_who }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_whom }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_why }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_num }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_from }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_to }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_record }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_still }
 }
 
 # ---- Debug (events cwp_chron.2 and cwp_chron.90) --------------------------------------------------------------------
@@ -1561,6 +1819,9 @@ cwp_chron_debug_pages = {
 	set_global_variable = { name = cwp_chron_show_german_question__two_states value = 1 }
 	set_global_variable = { name = cwp_chron_why_german_question value = 1 }
 	set_variable = { name = cwp_chron_o_home value = 3 }
+	set_variable = { name = cwp_chron_o_story value = 17 }
+	set_variable = { name = cwp_chron_o_num value = 41 }
+	set_variable = { name = cwp_chron_o_record value = 1 }
 	cwp_chron_file_page_as = { N = 1 }
 
 	cwp_chron_clear_page = yes
@@ -1596,6 +1857,13 @@ cwp_chron_debug_pages = {
 	set_global_variable = { name = cwp_chron_why_india value = 1 }
 	set_variable = { name = cwp_chron_o_home value = 2 }
 	set_variable = { name = cwp_chron_o_homewhy value = 4 }
+	set_variable = { name = cwp_chron_o_story value = 7 }
+	if = {
+		limit = { exists = c:FRA }
+		set_variable = { name = cwp_chron_o_who value = c:FRA }
+	}
+	set_variable = { name = cwp_chron_o_record value = 1 }
+	set_variable = { name = cwp_chron_o_still value = 1 }
 	cwp_chron_file_page_as = { N = 2 }
 	set_global_variable = { name = cwp_chron_first value = 1 }
 	set_global_variable = { name = cwp_chron_last value = 2 }

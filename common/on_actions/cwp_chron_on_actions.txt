@@ -35,6 +35,10 @@ on_country_released_as_independent = {
 	on_actions = { cwp_chron_on_released }
 }
 
+on_won_war = {
+	on_actions = { cwp_chron_on_won_war }
+}
+
 on_lost_war = {
 	on_actions = { cwp_chron_on_lost_war }
 }
@@ -127,6 +131,10 @@ cwp_chron_on_revolution_start = {
 			cwp_chron_hand_over = { VAR = cwp_chron_d_default }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_lost_to }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_famine }
+			cwp_chron_hand_over = { VAR = cwp_chron_place }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_coup }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_beat }
+			cwp_chron_hand_over = { VAR = cwp_chron_last_record }
 			set_variable = cwp_chron_rebel
 			set_variable = { name = cwp_chron_origin value = root }
 		}
@@ -203,6 +211,34 @@ cwp_chron_on_released = {
 	}
 }
 
+# Root = a country on the winning side, scope:enemy_country = the leader of the other side. Only wars that enforced a
+# war goal of its own, not civil wars; of several, the one against the largest economy is kept.
+cwp_chron_on_won_war = {
+	trigger = {
+		exists = scope:benefitted_from_wargoal
+		scope:enemy_country ?= { is_country_alive = yes }
+		is_revolutionary = no
+		is_secessionist = no
+		scope:diplomatic_play ?= {
+			NOT = { is_diplomatic_play_type = dp_revolution }
+			NOT = { is_diplomatic_play_type = dp_secession }
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				NOT = {
+					var:cwp_chron_d_beat ?= {
+						is_country_alive = yes
+						gdp >= scope:enemy_country.gdp
+					}
+				}
+			}
+			set_variable = { name = cwp_chron_d_beat value = scope:enemy_country }
+		}
+	}
+}
+
 # Root = a country on the losing side, scope:enemy_country = the leader of the other side. Only wars in which a war goal
 # was enforced against it, not civil wars; of several, the one against the largest economy is kept.
 cwp_chron_on_lost_war = {
@@ -250,5 +286,6 @@ cwp_chron_on_election = {
 cwp_chron_on_coup = {
 	effect = {
 		set_variable = { name = cwp_chron_ev_coup months = 12 value = yes }
+		set_variable = cwp_chron_d_coup
 	}
 }

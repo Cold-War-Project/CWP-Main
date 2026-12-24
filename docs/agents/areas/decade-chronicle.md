@@ -28,7 +28,7 @@ A country that is no longer on the map is not loaded, and the text falls back to
 1. Largest economy, and if it changed, why. The two camp leaders, only on a page with fewer than two stories.
 2. How many independent countries changed camp since the start of the decade (net), naming up to two by GDP with the cause (one on a full page); new independent states, up to two names, how many by war, and who had ruled most of them (left out on a page with two or three stories).
 3. Up to three stories that ended since the last page, some with a cause.
-4. Flavor text, the player's own country: whether its people live better or worse, and why.
+4. Flavor text, the player's own country: its biggest story of the decade, a record it holds, and whether its people live better or worse, and why.
 
 Length, from the loc with one-word country names: median 76 words, 99% of random combinations under 107, longest found 122. **Not seen on screen.**
 
@@ -47,6 +47,10 @@ Rule: a cause is a recorded game fact. If none is known, the page says nothing. 
 
 Camp changes are noticed monthly (`cwp_chron_watch_camps`), so the cause is what happened just before. Coups come from the coup system's `cwp_coup_on_succeeded` hook only. Lost and won wars count only if a war goal was enforced, and never civil wars.
 
+## The player's own story
+
+One story, the first that applies (codes in `cwp_chron_write_own_story`): independence, revolution, coup, civil war survived, war lost or won, default, change of camp, three or more places up or down in GDP, plain growth. Records: the highest standard of living in the world, else the largest economy of its continent (by capital, among independent countries; not said of the world's largest economy). A record held on two pages in a row is worded "still", and left out on a full page.
+
 ## Stories
 
 No edit to the outcome ledger. One shared edit: the Round Table outcome of `je_cwp_indonesian_revolution` (`common/journal_entries/cwp_decolonization.txt`) recorded no ending, so it now calls `cwp_record_ending_global_first` for `independence`. Entries recorded with `cwp_record_ending_global_first` (Indonesia, Indochina, Algeria) keep only the first conclusion of a run, so a later ending of a reopened entry is never reported. An ending is "new" when `cwp_end_<JE>__<END>` exists and `cwp_chron_told_<JE>__<END>` does not. At each page all new endings are marked told, so a story left off a full page does not return. A story that ends, reopens and ends the same way again (unions aside, most entries end once) is told only once.
@@ -64,6 +68,7 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 | Growth or fall of output per head named as a cause | +10%, -5% | `cwp_chron_write_home` |
 | Unemployment named as a cause | half as much again (or a third less), and at least 0.03 | `cwp_chron_write_home` |
 | How long a coup, revolution, defeat or election counts as a cause | 12, 12, 12, 6 months | on_actions |
+| Places in the GDP ranking worth a sentence | 3 | `cwp_chron_write_own_story` |
 
 ## Game launch check
 
@@ -76,3 +81,4 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 ## Not built
 
 Endings of the case-by-case entries (`unit` = `cases`); die Wende. Causes for every ending (the rest explain themselves or have no recorded fact). A union of states counts as whatever its country object was before.
+"First in space": no such record exists on this branch.
