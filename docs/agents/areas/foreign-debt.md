@@ -95,7 +95,7 @@ welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Isr
 - **Settlement** (`cwp_foreign_debt.10`, `cwp_fd_settle_home_debt`), once in ten years, offered after the plan or the Fund's
   programme, never to a great power: home debt falls to 15% of the limit, by four times what the country paid off itself since the
   start (`cwp_fd_debt_start`, lowered by every loan from abroad and by a debt takeover; the garrison subsidy counts as income) and by 30% of the limit at most. The government can refuse, and
-  then borrows 20% cheaper for five years. The price of accepting, for ten years: welfare -60%, investment pool -20%, interest +25%,
+  then borrows 20% cheaper for five years, during which it cannot start a new plan. The price of accepting, for ten years: welfare -60%, investment pool -20%, interest +25%,
   legitimacy -5; with the Fund welfare -50%, pool -10%, legitimacy -5. Welfare has to stay low, because at full welfare Israel would
   be back at 40% within a year. `add_treasury` pays it: money and home debt are never both above zero in the saves.
 - **Nothing stacks:** the Fund's welfare cut (`cwp_imf_welfare_cut_modifier`) steps aside for a bankruptcy or a settlement; a
