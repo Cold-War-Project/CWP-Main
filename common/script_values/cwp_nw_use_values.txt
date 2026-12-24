@@ -73,42 +73,70 @@ cwp_nw_limited_size = {
 	min = 1
 }
 
-# What gets through. Defenses matter only against small arsenals.
-cwp_nw_arriving = {
-	value = var:cwp_nw_launched
-	if = {
-		limit = {
-			cwp_nw_has_missiles = no
-			cwp_nw_has_submarines = no
-			scope:cwp_nw_vic ?= { has_technology_researched = integrated_air_defense }
-		}
-		divide = 2
-	}
+# ---- What gets through. var:cwp_nw_launched is shared among the arms by cwp_nw_draw_arms (cwp_nw_shot_s, _m, _b).
+
+# Missiles stopped by scope:cwp_nw_vic. Hypersonic missiles pass the first kind of defense.
+cwp_nw_interceptors = {
+	value = 0
 	if = {
 		limit = {
 			scope:cwp_nw_vic ?= { has_technology_researched = glide_phase_interception }
 		}
-		subtract = 60
+		add = 60
 	}
 	else_if = {
 		limit = {
 			NOT = { has_technology_researched = hypersonic_missiles }
 			scope:cwp_nw_vic ?= { has_technology_researched = ballistic_missile_defense }
 		}
-		subtract = 20
+		add = 20
 	}
+}
+# Missiles that get through as a share of the whole order, and the bombers' part of it.
+cwp_nw_missile_part = {
+	value = var:cwp_nw_shot_s
+	add = var:cwp_nw_shot_m
+	subtract = cwp_nw_interceptors
 	min = 0
+	divide = {
+		value = var:cwp_nw_launched
+		min = 1
+	}
+}
+cwp_nw_bomber_part = {
+	value = var:cwp_nw_shot_b
+	divide = {
+		value = var:cwp_nw_launched
+		min = 1
+	}
+}
+# State scope: the share of the weapons sent here that arrive.
+cwp_nw_through = {
+	value = cwp_nw_bombers_through
+	multiply = scope:cwp_nw_att.var:cwp_nw_part_b
+	add = scope:cwp_nw_att.var:cwp_nw_part_m
+}
+
+# State scope: of var:cwp_nw_n, the whole weapons that arrive for certain, and the chance of one more.
+cwp_nw_whole_weapons = {
+	value = var:cwp_nw_n
+	floor = yes
+}
+cwp_nw_one_more_percent = {
+	value = var:cwp_nw_n
+	subtract = cwp_nw_whole_weapons
+	multiply = 100
 	round = yes
 }
 
 # Weapons of a general strike that fall on cities: the first hundred and 7% of the rest.
 cwp_nw_city_weapons = {
-	value = cwp_nw_arriving
+	value = var:cwp_nw_launched
 	subtract = 100
 	min = 0
 	multiply = 0.07
 	add = {
-		value = cwp_nw_arriving
+		value = var:cwp_nw_launched
 		max = 100
 	}
 }

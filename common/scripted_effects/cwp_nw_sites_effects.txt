@@ -2,7 +2,7 @@
 # "Buildings"). Country variables: cwp_nw_output (warheads a month the plants can make), cwp_nw_places_s / _m / _b (places
 # on submarines, in missile fields, on bombers), cwp_nw_load_s / _m / _b (warheads on them), cwp_nw_sites (the first sites
 # exist), cwp_nw_sites_new (a year of grace: until the first sites are staffed every warhead counts as loaded).
-# State variables: cwp_nw_places_here (bombers and missiles in this state), cwp_nw_site_hit (destroyed, two years).
+# State variables: cwp_nw_places_here (bombers and missiles in this state), cwp_nw_bombers_here (it has a manned base), cwp_nw_site_hit (destroyed, two years).
 
 # Country scope, monthly, before growth.
 cwp_nw_count_sites = {
@@ -13,6 +13,7 @@ cwp_nw_count_sites = {
 	every_scope_state = {
 		limit = { has_variable = cwp_nw_places_here }
 		remove_variable = cwp_nw_places_here
+		remove_variable = cwp_nw_bombers_here
 	}
 	save_temporary_scope_as = cwp_nw_counted
 	every_scope_building = {
@@ -34,6 +35,13 @@ cwp_nw_count_sites = {
 		}
 		else = {
 			set_variable = { name = cwp_nw_yield value = cwp_nw_site_places }
+			if = {
+				limit = {
+					is_building_type = building_cwp_nw_air_base
+					var:cwp_nw_yield > 0
+				}
+				state = { set_variable = cwp_nw_bombers_here }
+			}
 			if = {
 				limit = { is_building_type = building_cwp_nw_air_base }
 				owner = { change_variable = { name = cwp_nw_places_b add = prev.var:cwp_nw_yield } }
@@ -325,6 +333,7 @@ cwp_nw_close_sites = {
 	remove_variable = cwp_nw_load_s
 	remove_variable = cwp_nw_load_m
 	remove_variable = cwp_nw_load_b
+	cwp_nw_forget_coverage = yes
 }
 cwp_nw_remove_site = {
 	every_scope_state = {

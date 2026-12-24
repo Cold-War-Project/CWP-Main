@@ -1,0 +1,73 @@
+﻿# Cold War Project: which parts of the world strategic bombers reach (docs/agents/areas/nuclear-forces.md, "Coverage").
+# Country variables: cwp_nw_range (km), cwp_nw_r_<region> (0 to 1, one for each strategic region on land; 1 = in range,
+# 0.5 = up to a quarter beyond, or in range only from the airfields of a bloc partner).
+
+# Country scope = a nuclear power, monthly, after its warheads are loaded; needs cwp_nw_bombers_here on the base states.
+cwp_nw_measure_coverage = {
+	cwp_nw_uncover_all = yes
+	set_variable = { name = cwp_nw_range value = cwp_nw_bomber_range }
+	if = {
+		limit = { cwp_nw_flies = yes }
+		save_temporary_scope_as = cwp_nw_flier
+		# Our own bases. While the first one is still hiring, the capital.
+		if = {
+			limit = {
+				any_scope_state = { has_variable = cwp_nw_bombers_here }
+			}
+			every_scope_state = {
+				limit = { has_variable = cwp_nw_bombers_here }
+				cwp_nw_stage_here = { FULL = 1 HALF = 0.5 }
+			}
+		}
+		else = {
+			capital = { cwp_nw_stage_here = { FULL = 1 HALF = 0.5 } }
+		}
+		# Subjects and countries that host our weapons open their airfields; bloc partners let us land and refuel
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_nw_flier }
+				exists = capital
+				OR = {
+					var:cwp_nw_host ?= scope:cwp_nw_flier
+					is_subject_of = scope:cwp_nw_flier
+				}
+			}
+			capital = { cwp_nw_stage_here = { FULL = 1 HALF = 0.5 } }
+		}
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_nw_flier }
+				exists = capital
+				is_in_same_power_bloc = scope:cwp_nw_flier
+				is_subject = no
+				NOT = { var:cwp_nw_host ?= scope:cwp_nw_flier }
+			}
+			capital = { cwp_nw_stage_here = { FULL = 0.5 HALF = 0.25 } }
+		}
+	}
+	remove_variable = cwp_nw_range
+}
+
+# State scope: bombers of scope:cwp_nw_flier start from here.
+cwp_nw_stage_here = {
+	region = { save_temporary_scope_as = cwp_nw_from }
+	scope:cwp_nw_flier = { cwp_nw_cover_from = { FULL = $FULL$ HALF = $HALF$ } }
+}
+
+# Country scope: one region, never less than another base already gives.
+cwp_nw_cover = {
+	if = {
+		limit = {
+			var:cwp_nw_range >= $KM$
+			var:cwp_nw_r_$REGION$ < $FULL$
+		}
+		set_variable = { name = cwp_nw_r_$REGION$ value = $FULL$ }
+	}
+	else_if = {
+		limit = {
+			var:cwp_nw_range >= $NEAR$
+			var:cwp_nw_r_$REGION$ < $HALF$
+		}
+		set_variable = { name = cwp_nw_r_$REGION$ value = $HALF$ }
+	}
+}

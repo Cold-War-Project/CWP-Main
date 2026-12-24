@@ -46,7 +46,7 @@ Watch in an observer run: variables `cwp_nuc_ai_decided`, `cwp_nuc_programme_var
 - Exempt (`cwp_nw_deterrence_exempt`): the halves of a divided nation (the shared template, and by name Korea, China and Vietnam, whose own entries do not use it), and rebels against their government. Without this the American guarantee would switch off the Korean War.
 - Nothing may depend on Cold War camp leaders alone: `cwp_cw_*_leader` freeze when `je_cwp_cold_war` closes. Use `cwp_nw_rival`.
 - An AI government in default leaves superiority at once (`cwp_nw_ai_retrench`) and takes it up again only when its debt is under three quarters of its limit.
-- Aircraft reach is read from neighbors, subjects, bloc partners and hosts (`cwp_nw_can_reach`), not from `military_reach`, which measures an army's route.
+- Aircraft reach is the bomber coverage below (`cwp_nw_can_reach`), not `military_reach`, which measures an army's route.
 - Old saves: a nuclear power without `cwp_nw_warheads` gets a stock from `cwp_nw_setup` on the first pulse.
 - Technology `intercontinental_missiles` (era 3) is shared with the space design.
 
@@ -67,6 +67,16 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 - The AI orders sites itself every three months (`cwp_nw_ai_order_sites`): `ai_value` is 0 so that nothing else does.
 - The buildings close with the arsenal (`cwp_nw_clear`), and `cwp_nw_dismantle_lost_sites` removes captured ones.
 - Expected from a paper simulation of the script's numbers (history in brackets): United States 235 in 1950 (299), 1,900 in 1955 (2,400), 9,700 in 1960 (18,600), 31,900 in 1970 (26,000); Soviet Union 230 in 1955 (200), 1,350 in 1960 (1,600), 12,800 in 1970 (11,600). Survivors pass 200, the third level, in 1965 and 1967.
+
+## Coverage
+
+- `tools/nuclear/coverage.py` measures the distances between the 36 strategic regions on land (`region_distances.tsv`) and writes two generated files. Run it with `--measure` after a change of state or strategic regions, and with `--check` to see whether the files are current.
+- Range: 3,000 km, 5,000 with `heavy_jet_engines`, 7,000 with `cargo_jets` (tankers), 10,000 with `cruise_missiles`. A region in range counts 1, one up to a quarter beyond 0.5.
+- Bombers start from states with a manned Strategic Air Base and from the capitals of subjects and hosts (`cwp_nw_host`); from the capitals of bloc partners they count half. So stationing weapons in an ally's country, or a partner leaving the bloc, moves the edge of the map.
+- Each nuclear power carries `cwp_nw_r_<region>` (0 to 1), counted monthly by `cwp_nw_measure_coverage`. Read a state's value with `cwp_nw_reach_here` (state scope, `scope:cwp_nw_att` = the bombers' owner).
+- What arrives: missiles and submarines always, less the interceptors; bombers by coverage and air defense (`cwp_nw_air_defense`: 10, 30 or 50% shot down, half as many against stealth aircraft and cruise missiles). Heavy jets under superiority reach everywhere, a quarter of them at least.
+- `cwp_nw_can_reach`: missiles, submarines, heavy jets under superiority, neighbors, or bombers that cover the target's capital by half or more.
+- An order takes warheads from submarines first, then missiles, then bombers (`cwp_nw_draw_arms`).
 
 ## Agreements
 

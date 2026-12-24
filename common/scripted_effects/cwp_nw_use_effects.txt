@@ -79,11 +79,8 @@ cwp_nw_use_weekly = {
 cwp_nw_strike_state = {
 	cwp_nw_begin_strike = { KIND = $KIND$ SIZE = $SIZE$ }
 	scope:cwp_nw_state = {
-		if = {
-			limit = { scope:cwp_nw_att = { var:cwp_nw_hits > 0 } }
-			set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_hits }
-			cwp_nw_hit_state = yes
-		}
+		set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_launched }
+		cwp_nw_arrive_here = yes
 	}
 	cwp_nw_finish_strike = yes
 }
@@ -96,6 +93,12 @@ cwp_nw_strike_general = {
 		every_scope_state = {
 			set_variable = { name = cwp_nw_n value = state_population }
 			change_variable = { name = cwp_nw_n divide = scope:cwp_nw_vic.var:cwp_nw_people }
+			change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+			# Everything that arrives here, for the arsenal on the ground and the soot
+			set_variable = { name = cwp_nw_arrived value = var:cwp_nw_n }
+			change_variable = { name = cwp_nw_arrived multiply = scope:cwp_nw_att.var:cwp_nw_launched }
+			scope:cwp_nw_att = { change_variable = { name = cwp_nw_hits add = prev.var:cwp_nw_arrived } }
+			remove_variable = cwp_nw_arrived
 			change_variable = { name = cwp_nw_n multiply = scope:cwp_nw_att.var:cwp_nw_city }
 			if = {
 				limit = { var:cwp_nw_n >= 0.02 }
@@ -117,7 +120,8 @@ cwp_nw_begin_strike = {
 		set_variable = { name = cwp_nw_launched value = cwp_nw_loaded }
 	}
 	cwp_nw_draw_arms = yes
-	set_variable = { name = cwp_nw_hits value = cwp_nw_arriving }
+	cwp_nw_spend_arms = yes
+	set_variable = { name = cwp_nw_hits value = 0 }
 	change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_launched }
 	set_variable = { name = cwp_nw_strike_cd days = 30 }
 	# Rounds of the exchange: the answer to a strike is one more than the strike, a fresh order starts again at one
@@ -151,25 +155,53 @@ cwp_nw_begin_strike = {
 	}
 }
 
-# Country scope: the order is shared among the three arms by the warheads each has loaded. cwp_nw_shot_s / _m / _b.
+# State scope: var:cwp_nw_n weapons are on their way here. Whole weapons arrive; the rest is a matter of luck.
+cwp_nw_arrive_here = {
+	change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+	set_variable = { name = cwp_nw_whole value = cwp_nw_whole_weapons }
+	random = {
+		chance = cwp_nw_one_more_percent
+		change_variable = { name = cwp_nw_whole add = 1 }
+	}
+	set_variable = { name = cwp_nw_n value = var:cwp_nw_whole }
+	remove_variable = cwp_nw_whole
+	scope:cwp_nw_att = { change_variable = { name = cwp_nw_hits add = prev.var:cwp_nw_n } }
+	if = {
+		limit = { var:cwp_nw_n > 0 }
+		cwp_nw_hit_state = yes
+	}
+	else = { remove_variable = cwp_nw_n }
+}
+
+# Country scope: which arms carry the var:cwp_nw_launched weapons of an order against scope:cwp_nw_vic. Submarines first,
+# then missiles, then bombers. Sets cwp_nw_shot_s / _m / _b and what gets through.
 cwp_nw_draw_arms = {
 	set_variable = { name = cwp_nw_draw value = var:cwp_nw_launched }
-	if = {
-		limit = { cwp_nw_loaded > 0 }
-		change_variable = { name = cwp_nw_draw divide = cwp_nw_loaded }
-	}
 	cwp_nw_draw_arm = { ARM = s }
 	cwp_nw_draw_arm = { ARM = m }
-	cwp_nw_draw_arm = { ARM = b }
+	set_variable = { name = cwp_nw_shot_b value = var:cwp_nw_draw }
 	remove_variable = cwp_nw_draw
+	set_variable = { name = cwp_nw_part_m value = cwp_nw_missile_part }
+	set_variable = { name = cwp_nw_part_b value = cwp_nw_bomber_part }
 }
 cwp_nw_draw_arm = {
 	set_variable = { name = cwp_nw_shot_$ARM$ value = 0 }
 	if = {
 		limit = { has_variable = cwp_nw_load_$ARM$ }
 		set_variable = { name = cwp_nw_shot_$ARM$ value = var:cwp_nw_load_$ARM$ }
-		change_variable = { name = cwp_nw_shot_$ARM$ multiply = var:cwp_nw_draw }
-		change_variable = { name = cwp_nw_load_$ARM$ subtract = var:cwp_nw_shot_$ARM$ }
+		if = {
+			limit = { var:cwp_nw_shot_$ARM$ > var:cwp_nw_draw }
+			set_variable = { name = cwp_nw_shot_$ARM$ value = var:cwp_nw_draw }
+		}
+		change_variable = { name = cwp_nw_draw subtract = var:cwp_nw_shot_$ARM$ }
+	}
+}
+cwp_nw_spend_arms = {
+	if = {
+		limit = { has_variable = cwp_nw_load_s }
+		change_variable = { name = cwp_nw_load_s subtract = var:cwp_nw_shot_s }
+		change_variable = { name = cwp_nw_load_m subtract = var:cwp_nw_shot_m }
+		change_variable = { name = cwp_nw_load_b subtract = var:cwp_nw_shot_b }
 	}
 }
 
@@ -568,9 +600,10 @@ cwp_nw_thermonuclear_monthly = {
 cwp_nw_expect = {
 	root = {
 		set_variable = { name = cwp_nw_launched value = $NUMBER$ }
-		set_variable = { name = cwp_nw_hits value = cwp_nw_arriving }
+		cwp_nw_draw_arms = yes
 	}
-	set_variable = { name = cwp_nw_n value = root.var:cwp_nw_hits }
+	set_variable = { name = cwp_nw_n value = root.var:cwp_nw_launched }
+	change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
 	root = { set_variable = { name = cwp_nw_expect_$NAME$ value = prev.cwp_nw_hit_dead } }
 	remove_variable = cwp_nw_n
 }
@@ -578,6 +611,7 @@ cwp_nw_expect = {
 # Country scope = root: expected dead of a general strike on scope:cwp_nw_vic.
 cwp_nw_expect_general_strike = {
 	set_variable = { name = cwp_nw_launched value = cwp_nw_general_size }
+	cwp_nw_draw_arms = yes
 	set_variable = { name = cwp_nw_city value = cwp_nw_city_weapons }
 	set_variable = { name = cwp_nw_expect_general value = 0 }
 	scope:cwp_nw_vic = {
@@ -585,6 +619,7 @@ cwp_nw_expect_general_strike = {
 		every_scope_state = {
 			set_variable = { name = cwp_nw_n value = state_population }
 			change_variable = { name = cwp_nw_n divide = scope:cwp_nw_vic.var:cwp_nw_people }
+			change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
 			change_variable = { name = cwp_nw_n multiply = root.var:cwp_nw_city }
 			root = { change_variable = { name = cwp_nw_expect_general add = prev.cwp_nw_hit_dead } }
 			remove_variable = cwp_nw_n
