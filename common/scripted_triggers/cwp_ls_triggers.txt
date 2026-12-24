@@ -1,0 +1,315 @@
+﻿# Cold War Project: founder and succession (cwp_ls_). docs/agents/areas/founder-succession.md. Country scope unless noted.
+# No tag and no date: every opening and exit is a rule any fitting country can meet.
+
+# ---- Regimes ----
+# A single-party state or a council republic, of any colour. Communist wording tests cwp_cw_is_communist_state instead.
+cwp_ls_regime_red = {
+	cwp_ebloc_is_party_state = yes
+}
+
+# Any other republic without a vote
+cwp_ls_regime_other = {
+	cwp_ebloc_is_party_state = no
+	cwp_cw_is_communist_state = no
+	country_has_voting_franchise = no
+	NOT = { has_law_or_variant = law_type:law_monarchy }
+}
+
+# Condition of the monthly count that leads to "overthrown"
+cwp_ls_regime_gone = {
+	cwp_ls_regime_red = no
+	cwp_ls_regime_other = no
+}
+
+# At war with an uprising of its own, or a side of the scripted Chinese civil war. Helping a side in somebody else's
+# revolution does not count, and neither does a war against a secession.
+cwp_ls_own_civil_war = {
+	OR = {
+		AND = {
+			is_at_war = yes
+			any_country = {
+				is_revolutionary = yes
+				civil_war_origin_country ?= prev
+				has_war_with = prev
+			}
+		}
+		AND = {
+			has_global_variable = cwp_ccw_active
+			cwp_ccw_is_belligerent = yes
+		}
+	}
+}
+
+# The opening text says that the war is over, so no war may be running
+cwp_ls_candidate = {
+	NOT = { has_variable = cwp_afr_op_opened }
+	NOT = { has_variable = cwp_ls_opened }
+	NOT = { has_variable = cwp_sm_opened }
+	NOT = { has_variable = cwp_cm_opened }
+	NOT = { has_variable = cwp_ls_done }
+	OR = {
+		has_variable = cwp_armed_resistance_base
+		has_variable = cwp_ls_fought
+	}
+	is_subject = no
+	is_at_war = no
+	exists = ruler
+	NOT = { has_journal_entry = je_cwp_ls_line_struggle }
+	NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	OR = {
+		AND = {
+			cwp_ls_regime_red = yes
+			has_variable = cwp_armed_resistance_base
+			total_population >= 5000000
+		}
+		AND = {
+			has_variable = cwp_ls_fought
+			total_population >= 25000000
+			OR = {
+				cwp_ls_regime_red = yes
+				cwp_ls_regime_other = yes
+			}
+		}
+	}
+	cwp_tmpl_in_civil_war = no
+}
+
+# ---- The founder ----
+cwp_ls_founder_lives = {
+	NOT = { has_variable = cwp_ls_founder_gone }
+	var:cwp_ls_founder ?= {
+		is_character_alive = yes
+		is_in_exile_pool = no
+	}
+}
+
+cwp_ls_founder_rules = {
+	cwp_ls_founder_lives = yes
+	var:cwp_ls_founder ?= { is_ruler_of_own_country = yes }
+}
+
+cwp_ls_founder_old = {
+	cwp_ls_founder_lives = yes
+	var:cwp_ls_founder ?= { age >= cwp_ls_founder_age }
+}
+
+# ---- The successor ----
+cwp_ls_heir_stands = {
+	var:cwp_ls_heir ?= {
+		is_character_alive = yes
+		is_in_exile_pool = no
+	}
+}
+
+cwp_ls_heir_is = {
+	cwp_ls_heir_stands = yes
+	has_variable = cwp_ls_heir_kind
+	var:cwp_ls_heir_kind = flag:$KIND$
+}
+
+cwp_ls_heir_rules = {
+	cwp_ls_heir_stands = yes
+	var:cwp_ls_heir ?= { is_ruler_of_own_country = yes }
+}
+
+# Too weak to last
+cwp_ls_heir_weak = {
+	OR = {
+		var:cwp_ls_heir ?= { interest_group ?= { ig_clout < cwp_ls_heir_clout_weak } }
+		ig:ig_armed_forces ?= { ig_approval < 0 }
+	}
+}
+
+cwp_ls_heir_holds = {
+	cwp_ls_heir_stands = yes
+	cwp_ls_heir_weak = no
+}
+
+# What the founder has noticed: 1. the successor's base is feared
+cwp_ls_tick_base = {
+	cwp_ls_heir_stands = yes
+	OR = {
+		AND = {
+			cwp_ls_heir_is = { KIND = loyalist }
+			var:cwp_ls_heir ?= { is_interest_group_leader = yes }
+		}
+		AND = {
+			NOT = { cwp_ls_heir_is = { KIND = loyalist } }
+			var:cwp_ls_heir ?= {
+				interest_group ?= {
+					OR = {
+						ig_clout >= cwp_ls_heir_clout_feared
+						AND = {
+							is_in_government = yes
+							is_strongest_ig_in_government = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# 2. the founder's line is being reversed
+cwp_ls_tick_line = {
+	has_variable = cwp_ls_line_broken
+}
+
+# 3. the successor is better liked; always while the founder has withdrawn
+cwp_ls_tick_liked = {
+	cwp_ls_heir_stands = yes
+	OR = {
+		cwp_sit_c_in = { SIT = ls CH = second_line }
+		cwp_ls_heir_popularity > cwp_ls_founder_popularity
+	}
+}
+
+# The army stands by the successor against the founder
+cwp_ls_army_backs_heir = {
+	ig:ig_armed_forces ?= {
+		ig_approval >= 5
+		NOT = { has_variable = cwp_ls_founder_ig }
+	}
+}
+
+# Somebody could take the chair from the founder
+cwp_ls_has_successor = {
+	save_temporary_scope_as = cwp_ls_t
+	OR = {
+		cwp_ls_heir_stands = yes
+		any_interest_group = {
+			is_in_government = yes
+			is_insurrectionary = no
+			leader ?= {
+				is_character_alive = yes
+				NOT = { scope:cwp_ls_t.var:cwp_ls_founder ?= this }
+			}
+		}
+	}
+}
+
+# Character scope, scope:cwp_ls_t = the country: an old comrade who could write the letter
+cwp_ls_is_comrade = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_ruler_of_own_country = no
+	OR = {
+		has_role = character_role_politician
+		has_role = character_role_general
+	}
+	interest_group ?= { NOT = { has_variable = cwp_ls_founder_ig } }
+	NOT = { scope:cwp_ls_t.var:cwp_ls_founder ?= this }
+	NOT = { scope:cwp_ls_t.var:cwp_ls_heir ?= this }
+}
+
+cwp_ls_comrade_exists = {
+	save_temporary_scope_as = cwp_ls_t
+	any_scope_character = { cwp_ls_is_comrade = yes }
+}
+
+# ---- Setback, campaign ----
+cwp_ls_setback_now = {
+	OR = {
+		in_default = yes
+		has_variable = recently_lost_war
+		average_sol < cwp_ls_sol_floor
+		# The government has just called off a mass campaign, or one that caused hunger has ended
+		has_modifier = cwp_camp_errors
+		AND = {
+			has_variable = cwp_camp_recent
+			has_variable = cwp_camp_had_deaths
+		}
+	}
+}
+
+# Each group is proposed as a target once under one founder. Interest group scope:
+cwp_ls_campaign_fresh = {
+	NOT = { has_variable = cwp_ls_founder_ig }
+	NOT = { has_variable = cwp_ls_campaigned }
+}
+cwp_ls_target_landowners = { ig:ig_landowners ?= { ig_clout >= 0.15 cwp_ls_campaign_fresh = yes } }
+cwp_ls_target_industrialists = { ig:ig_industrialists ?= { ig_clout >= 0.10 cwp_ls_campaign_fresh = yes } }
+cwp_ls_target_intelligentsia = { ig:ig_intelligentsia ?= { ig_approval < 0 cwp_ls_campaign_fresh = yes } }
+cwp_ls_target_bureaucrats = { ig:ig_bureaucrats ?= { ig_clout >= 0.20 cwp_ls_campaign_fresh = yes } }
+
+cwp_ls_campaign_target_exists = {
+	OR = {
+		cwp_ls_target_landowners = yes
+		cwp_ls_target_industrialists = yes
+		cwp_ls_target_intelligentsia = yes
+		cwp_ls_target_bureaucrats = yes
+	}
+}
+
+# ---- The plenum ----
+# Character scope: ideologies of the founder's true believers
+cwp_ls_radical_ideology = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_maoist
+		has_ideology = ideology:ideology_vanguardist
+		has_ideology = ideology:ideology_integralist
+		has_ideology = ideology:ideology_fascist
+		has_ideology = ideology:ideology_ethno_nationalist
+	}
+}
+
+# Another country with one of our primary cultures produces at least twice as much per head
+cwp_ls_richer_kin = {
+	save_temporary_scope_as = cwp_ls_t
+	any_country = {
+		NOT = { this = scope:cwp_ls_t }
+		country_gdp_per_capita >= { value = scope:cwp_ls_t.country_gdp_per_capita multiply = 2 }
+		any_primary_culture = {
+			scope:cwp_ls_t = { country_has_primary_culture = prev }
+		}
+	}
+}
+
+# Country scope, scope:cwp_ls_home = the country whose founder is gone: the other half of the same people. It shares a
+# primary culture and holds part of that culture's homeland, so an emigrant city such as Singapore does not count.
+cwp_ls_is_other_half = {
+	NOT = { this = scope:cwp_ls_home }
+	is_subject = no
+	is_revolutionary = no
+	save_temporary_scope_as = cwp_ls_o
+	any_primary_culture = {
+		save_temporary_scope_as = cwp_ls_shared
+		scope:cwp_ls_home = { country_has_primary_culture = scope:cwp_ls_shared }
+		scope:cwp_ls_o = {
+			any_scope_state = { state_region = { is_homeland = scope:cwp_ls_shared } }
+		}
+	}
+}
+
+cwp_ls_offer_reformers = { cwp_ls_score_reformers >= cwp_ls_offer_floor }
+cwp_ls_offer_planners = { cwp_ls_score_planners >= cwp_ls_offer_floor }
+cwp_ls_offer_radicals = { cwp_ls_score_radicals >= cwp_ls_offer_floor }
+cwp_ls_offer_generals = {
+	OR = {
+		has_variable = cwp_ls_nobody
+		ig:ig_armed_forces ?= {
+			is_powerful = yes
+			ig_approval < 0
+		}
+		AND = {
+			cwp_ls_heir_is = { KIND = marshal }
+			cwp_ls_heir_holds = yes
+		}
+	}
+}
+
+# ---- Endings: the line was chosen two years ago and the regime still stands ----
+cwp_ls_line_settled = {
+	has_variable = cwp_ls_line
+	var:cwp_ls_line = flag:$LINE$
+	NOT = { has_variable = cwp_ls_line_wait }
+}
+
+cwp_ls_fallen = {
+	cwp_sit_c_held = { KEY = ls_hold_b MONTHS = 2 }
+}
+
+cwp_ls_plenum_open = {
+	cwp_sit_c_in = { SIT = ls CH = after }
+	NOT = { has_variable = cwp_ls_line }
+}

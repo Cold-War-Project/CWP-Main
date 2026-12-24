@@ -1,0 +1,357 @@
+﻿# Cold War Project: Strongman (cwp_sm_), growth without elections. Country scope throughout.
+# Journal entry: common/journal_entries/cwp_sm.txt. Area doc: docs/agents/areas/strongman.md.
+# The status tooltips print these values, so the numbers the player reads are the numbers the script tests.
+
+############ Knobs ############
+
+# TUNE: share of the population in the new occupations at which people ask for elections, at least
+cwp_sm_need_floor = { value = 10 }
+# TUNE: ... and at least this much above the share at the opening
+cwp_sm_need_rise = { value = 8 }
+# TUNE: a shock brings the demand forward from this share of the bar
+cwp_sm_shock_fill = { value = 60 }
+# TUNE: growth of GDP per head since the count began (at most ten years ago), and literacy, at which the entry can open
+cwp_sm_open_growth = { value = 1.20 }
+cwp_sm_open_literacy = { value = 0.15 }
+# TUNE: from this population on an AI country does not wait for one of the eight places
+cwp_sm_big_country = { value = 8000000 }
+
+############ The bar ############
+
+# Percent of the population in the occupations that growth makes. Loops over all pops: call it once a year.
+cwp_sm_social_now = {
+	value = 0
+	if = {
+		limit = { total_population > 0 }
+		every_scope_state = {
+			every_scope_pop = {
+				limit = {
+					OR = {
+						is_pop_type = academics
+						is_pop_type = clerks
+						is_pop_type = engineers
+						is_pop_type = machinists
+						is_pop_type = shopkeepers
+					}
+				}
+				add = total_size
+			}
+		}
+		divide = total_population
+		multiply = 100
+	}
+}
+
+# The need fixed at the opening, a whole number so that the lines of the tooltip add up
+cwp_sm_need_start = {
+	value = var:cwp_sm_social
+	add = cwp_sm_need_rise
+	round = yes
+	min = cwp_sm_need_floor
+	max = 60
+}
+
+cwp_sm_need_shots = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_shots }
+		add = var:cwp_sm_shots
+		multiply = -3
+	}
+}
+
+cwp_sm_need_literacy = {
+	value = 0
+	if = {
+		limit = { literacy_rate >= 0.8 }
+		value = -2
+	}
+}
+
+cwp_sm_need_neighbor = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_neighbor_votes }
+		value = -2
+	}
+}
+
+cwp_sm_need_health = {
+	value = 0
+	if = {
+		limit = { has_law = law_type:law_public_health_insurance }
+		value = 3
+	}
+}
+
+cwp_sm_need_events = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_need_adj }
+		value = var:cwp_sm_need_adj
+	}
+}
+
+# Percent of the population that fills the bar
+cwp_sm_need = {
+	value = cwp_sm_need_floor
+	if = {
+		limit = { has_variable = cwp_sm_need_base }
+		value = var:cwp_sm_need_base
+	}
+	add = cwp_sm_need_shots
+	add = cwp_sm_need_literacy
+	add = cwp_sm_need_neighbor
+	add = cwp_sm_need_health
+	add = cwp_sm_need_events
+	min = 8
+	max = 60
+}
+
+# How far the share is above the need, in points; 0 below it
+cwp_sm_over = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_social }
+		add = var:cwp_sm_social
+		subtract = cwp_sm_need
+	}
+	min = 0
+}
+
+# The native bar: 0 to 100
+cwp_sm_fill = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_social }
+		value = var:cwp_sm_social
+		divide = cwp_sm_need
+		multiply = 100
+	}
+	floor = yes
+	min = 0
+	max = 100
+}
+
+############ The crowd: nine signs, one point each ############
+
+cwp_sm_approval_intelligentsia = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_intelligentsia }
+		value = ig:ig_intelligentsia.ig_approval
+	}
+}
+
+cwp_sm_approval_unions = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_trade_unions }
+		value = ig:ig_trade_unions.ig_approval
+	}
+}
+
+cwp_sm_approval_petty = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_petty_bourgeoisie }
+		value = ig:ig_petty_bourgeoisie.ig_approval
+	}
+}
+
+cwp_sm_approval_army = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_armed_forces }
+		value = ig:ig_armed_forces.ig_approval
+	}
+}
+
+cwp_sm_radicals_percent = {
+	value = radical_fraction
+	multiply = 100
+}
+
+cwp_sm_sign_bar = {
+	value = 0
+	if = {
+		limit = { cwp_sm_fill >= 100 }
+		value = 1
+	}
+}
+
+cwp_sm_sign_over = {
+	value = 0
+	if = {
+		limit = { cwp_sm_over >= 4 }
+		value = 1
+	}
+}
+
+cwp_sm_sign_intelligentsia = {
+	value = 0
+	if = {
+		limit = { ig:ig_intelligentsia ?= { ig_approval < 5 } }
+		value = 1
+	}
+}
+
+cwp_sm_sign_unions = {
+	value = 0
+	if = {
+		limit = { ig:ig_trade_unions ?= { ig_approval < 0 } }
+		value = 1
+	}
+}
+
+cwp_sm_sign_petty = {
+	value = 0
+	if = {
+		limit = { ig:ig_petty_bourgeoisie ?= { ig_approval < 5 } }
+		value = 1
+	}
+}
+
+cwp_sm_sign_movement = {
+	value = 0
+	if = {
+		limit = {
+			any_political_movement = {
+				cwp_cw_is_communist_movement = no
+				political_movement_radicalism >= 0.30
+			}
+		}
+		value = 1
+	}
+}
+
+cwp_sm_sign_radicals = {
+	value = 0
+	if = {
+		limit = { cwp_sm_radicals_percent >= 8 }
+		value = 1
+	}
+}
+
+cwp_sm_sign_spark = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_spark }
+		value = 1
+	}
+}
+
+cwp_sm_sign_unanswered = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_sm_unanswered
+			var:cwp_sm_unanswered >= 12
+		}
+		value = 1
+	}
+}
+
+cwp_sm_crowd = {
+	value = cwp_sm_sign_bar
+	add = cwp_sm_sign_over
+	add = cwp_sm_sign_intelligentsia
+	add = cwp_sm_sign_unions
+	add = cwp_sm_sign_petty
+	add = cwp_sm_sign_movement
+	add = cwp_sm_sign_radicals
+	add = cwp_sm_sign_spark
+	add = cwp_sm_sign_unanswered
+}
+
+############ Will the army obey? 0 or more: it obeys. No roll. ############
+
+cwp_sm_army_base = { value = 5 }	# TUNE
+
+cwp_sm_army_approval = {
+	value = cwp_sm_approval_army
+	round = yes
+}
+
+cwp_sm_army_governs = {
+	value = 0
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		value = 10
+	}
+}
+
+cwp_sm_army_shots = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_shots }
+		add = var:cwp_sm_shots
+		multiply = -12
+	}
+}
+
+# One point for each full 4 points of the bar above the need
+cwp_sm_army_people = {
+	value = cwp_sm_over
+	divide = 4
+	floor = yes
+	multiply = -1
+}
+
+cwp_sm_army_patron = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_warned }
+		value = -5
+	}
+}
+
+cwp_sm_army_emergency = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_er_opened
+			NOT = { has_variable = cwp_tmpl_er_lifted }
+		}
+		value = 5
+	}
+}
+
+# TUNE: soldiers believed the promise too
+cwp_sm_army_broken = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sm_broken }
+		add = var:cwp_sm_broken
+		multiply = -8
+	}
+}
+
+cwp_sm_army = {
+	value = cwp_sm_army_approval
+	add = cwp_sm_army_base
+	add = cwp_sm_army_governs
+	add = cwp_sm_army_shots
+	add = cwp_sm_army_people
+	add = cwp_sm_army_patron
+	add = cwp_sm_army_emergency
+	add = cwp_sm_army_broken
+}
+
+############ The calendar ############
+
+cwp_sm_steps = {
+	value = 0
+	if = {
+		limit = { cwp_sm_step_franchise = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_sm_step_dissent = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_sm_step_army = yes }
+		add = 1
+	}
+}

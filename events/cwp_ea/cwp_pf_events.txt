@@ -1,0 +1,476 @@
+﻿# Cold War Project: events of the party factions (je_cwp_pf_factions, docs/agents/areas/party-factions.md). Root = the owner.
+# All are fired by common/scripted_effects/cwp_pf_effects.txt; .90 to .99 are console events.
+
+namespace = cwp_pf
+
+# The party presidency: at the opening, every three years, and when the leader is gone
+cwp_pf.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.1.t
+	desc = cwp_pf.1.d
+
+	event_image = { video = "ep2_important_japanese_men_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pf_opened
+		NOT = { has_variable = cwp_pf_split }
+		var:cwp_pf_a ?= { cwp_pf_boss_ok = yes }
+		OR = {
+			var:cwp_pf_b ?= { cwp_pf_can_stand = yes }
+			var:cwp_pf_c ?= { cwp_pf_can_stand = yes }
+		}
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			save_scope_as = cwp_pf_party
+		}
+		var:cwp_pf_a ?= { save_scope_as = cwp_pf_man_a }
+		var:cwp_pf_b ?= { save_scope_as = cwp_pf_man_b }
+		var:cwp_pf_c ?= { save_scope_as = cwp_pf_man_c }
+	}
+
+	option = {
+		name = cwp_pf.1.a
+		default_option = yes
+		custom_tooltip = cwp_pf_vote_a_tt
+		hidden_effect = { cwp_pf_vote_keep = yes }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					cwp_pf_pop_a >= cwp_pf_pop_b
+					cwp_pf_pop_a >= cwp_pf_pop_c
+				}
+				add = 35
+			}
+		}
+	}
+
+	option = {
+		name = cwp_pf.1.b
+		trigger = { var:cwp_pf_b ?= { cwp_pf_can_stand = yes } }
+		custom_tooltip = cwp_pf_vote_b_tt
+		hidden_effect = { cwp_pf_vote_change = { S = b } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					cwp_pf_pop_b > cwp_pf_pop_a
+					cwp_pf_pop_b >= cwp_pf_pop_c
+				}
+				add = 35
+			}
+			# The one passed over most often, unless also the most popular
+			modifier = {
+				trigger = {
+					cwp_pf_n_b_now >= 1
+					cwp_pf_n_b_now >= cwp_pf_n_c_now
+					NOT = {
+						AND = {
+							cwp_pf_pop_b > cwp_pf_pop_a
+							cwp_pf_pop_b >= cwp_pf_pop_c
+						}
+					}
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_pf.1.c
+		trigger = { var:cwp_pf_c ?= { cwp_pf_can_stand = yes } }
+		custom_tooltip = cwp_pf_vote_c_tt
+		hidden_effect = { cwp_pf_vote_change = { S = c } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					cwp_pf_pop_c > cwp_pf_pop_a
+					cwp_pf_pop_c > cwp_pf_pop_b
+				}
+				add = 35
+			}
+			modifier = {
+				trigger = {
+					cwp_pf_n_c_now >= 1
+					cwp_pf_n_c_now > cwp_pf_n_b_now
+					NOT = {
+						AND = {
+							cwp_pf_pop_c > cwp_pf_pop_a
+							cwp_pf_pop_c > cwp_pf_pop_b
+						}
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# The scandal: cash from a contractor
+cwp_pf.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.2.t
+	desc = cwp_pf.2.d
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pf_opened
+		has_variable = cwp_pf_scandal
+		var:cwp_pf_a ?= { cwp_pf_boss_ok = yes }
+	}
+
+	immediate = {
+		var:cwp_pf_a ?= { save_scope_as = cwp_pf_man_a }
+	}
+
+	option = {
+		name = cwp_pf.2.a
+		trigger = {
+			OR = {
+				var:cwp_pf_b ?= { cwp_pf_can_stand = yes }
+				var:cwp_pf_c ?= { cwp_pf_can_stand = yes }
+			}
+		}
+		custom_tooltip = cwp_pf_resign_tt
+		add_modifier = { name = cwp_pf_leader_resigned months = 24 multiplier = cwp_pf_resign_size }
+		hidden_effect = { cwp_pf_leader_resigns = yes }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_pf.2.b
+		default_option = yes
+		custom_tooltip = cwp_pf_deny_tt
+		add_modifier = { name = cwp_pf_leader_denied months = 36 multiplier = cwp_pf_denial_size }
+		hidden_effect = { cwp_pf_leader_denies = yes }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_pf.2.c
+		trigger = { NOT = { has_variable = cwp_pf_reformed } }
+		custom_tooltip = cwp_pf_reform_tt
+		add_modifier = { name = cwp_pf_law_reformed months = 60 }
+		every_interest_group = {
+			limit = { is_in_government = yes }
+			add_modifier = { name = cwp_pf_ig_down_3 months = 60 }
+		}
+		hidden_effect = { cwp_pf_reform_law = yes }
+		ai_chance = {
+			base = 10	# TUNE: 20 in the plan; a hand simulation then gave twice the target share of "reformed"
+		}
+	}
+}
+
+# The motion of no confidence
+cwp_pf.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.3.t
+	desc = cwp_pf.3.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pf_opened
+		NOT = { has_variable = cwp_pf_split }
+		cwp_pf_rebel_ready = { N = 1 }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			save_scope_as = cwp_pf_party
+		}
+		var:cwp_pf_a ?= { save_scope_as = cwp_pf_man_a }
+		var:cwp_pf_rebel ?= { save_scope_as = cwp_pf_man_rebel }
+		cwp_pf_save_target = yes
+	}
+
+	option = {
+		name = cwp_pf.3.a
+		default_option = yes
+		custom_tooltip = cwp_pf_offer_tt
+		scope:cwp_pf_party ?= { add_modifier = { name = cwp_pf_ig_down_4 months = 36 } }
+		hidden_effect = { cwp_pf_rebel_leads = yes }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_pf.3.b
+		custom_tooltip = cwp_pf_split_tt
+		add_modifier = { name = cwp_pf_party_broken months = 12 }
+		hidden_effect = { cwp_pf_split_party = yes }
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# A year or more after option b of the scandal, once the boss has lost the post: the boss still picks the leaders
+cwp_pf.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.4.t
+	desc = cwp_pf.4.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pf_opened
+		NOT = { has_variable = cwp_pf_split }
+		var:cwp_pf_shadow ?= { cwp_pf_boss_ok = yes }
+		NOT = { var:cwp_pf_a ?= var:cwp_pf_shadow }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			save_scope_as = cwp_pf_party
+		}
+		var:cwp_pf_shadow ?= { save_scope_as = cwp_pf_man_shadow }
+	}
+
+	option = {
+		name = cwp_pf.4.a
+		custom_tooltip = cwp_pf_break_tt
+		scope:cwp_pf_party ?= { add_modifier = { name = cwp_pf_ig_down_3 months = 24 } }
+		hidden_effect = { cwp_pf_break_shadow = yes }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_pf.4.b
+		default_option = yes
+		custom_tooltip = cwp_pf_use_tt
+		add_modifier = { name = cwp_pf_shadow_used months = 36 }
+		hidden_effect = { cwp_pf_use_shadow = yes }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Every five years: steal their program
+cwp_pf.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.5.t
+	desc = cwp_pf.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pf_opened
+		any_interest_group = { cwp_pf_is_rival_program = yes }
+	}
+
+	immediate = {
+		ordered_interest_group = {
+			limit = { cwp_pf_is_rival_program = yes }
+			order_by = ig_clout
+			save_scope_as = cwp_pf_opposition
+		}
+	}
+
+	option = {
+		name = cwp_pf.5.a
+		default_option = yes
+		scope:cwp_pf_opposition ?= { add_modifier = { name = cwp_pf_ig_program_stolen months = 60 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_pf_ig_up_2 months = 60 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_pf_ig_down_3 months = 60 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_pf.5.b
+		scope:cwp_pf_opposition ?= { add_modifier = { name = cwp_pf_ig_program_heard months = 36 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# A month after the split was lost (four months after the vote): an old enemy offers a coalition
+cwp_pf.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pf.6.t
+	desc = cwp_pf.6.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		is_subject = no
+		country_has_voting_franchise = yes
+		any_interest_group = {
+			has_variable = cwp_pf_ex_lead
+			is_in_government = no
+			is_insurrectionary = no
+		}
+		any_interest_group = {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_ex_lead }
+			save_scope_as = cwp_pf_party
+		}
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+			save_scope_as = cwp_pf_victors
+		}
+	}
+
+	option = {
+		name = cwp_pf.6.a
+		default_option = yes
+		scope:cwp_pf_party ?= {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+			add_modifier = { name = cwp_pf_ig_down_3 months = 36 }
+		}
+		scope:cwp_pf_victors ?= { add_modifier = { name = cwp_pf_ig_down_3 months = 36 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_pf.6.b
+		scope:cwp_pf_party ?= { add_modifier = { name = cwp_pf_ig_rebuilt months = 36 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# ---- Console events ----
+# Opens the entry whatever the conditions
+cwp_pf.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pf_open = yes
+	}
+}
+
+# Marks the country as a dominant-party state and opens the entry by its ordinary conditions
+cwp_pf.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		add_modifier = { name = cwp_tmpl_dp_entrenched months = 120 }
+		if = {
+			limit = { cwp_pf_candidate = yes }
+			cwp_pf_open = yes
+		}
+	}
+}
+
+# Every condition of the split (fire .90 some days before; then the motion comes with 8% a month, or fire cwp_pf.3)
+cwp_pf.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pf_open = yes
+		if = {
+			limit = { has_variable = cwp_pf_b }
+			set_variable = { name = cwp_pf_n_b value = 3 }
+		}
+		set_variable = { name = cwp_pf_envelopes value = 3 }
+		set_variable = { name = cwp_pf_scandal value = 3 months = 36 }
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			add_modifier = { name = cwp_pf_ig_down_4 months = 36 }
+			add_modifier = { name = cwp_pf_ig_down_3 months = 36 }
+		}
+		cwp_pf_refresh = yes
+	}
+}
+
+# A scandal with four envelopes
+cwp_pf.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pf_open = yes
+		set_variable = { name = cwp_pf_envelopes value = 4 }
+		set_variable = { name = cwp_pf_scandal value = 4 months = 36 }
+		trigger_event = { id = cwp_pf.2 popup = yes }
+	}
+}
+
+# Writes the numbers to debug.log
+cwp_pf.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pf_debug_write = yes
+	}
+}

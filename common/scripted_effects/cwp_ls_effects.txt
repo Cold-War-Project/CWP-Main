@@ -1,0 +1,1085 @@
+﻿# Cold War Project: founder and succession (cwp_ls_). docs/agents/areas/founder-succession.md. Country scope unless noted.
+# Chapters (SIT = ls): command, second_line, turmoil, after.
+
+# ---- Opening ----
+# Yearly. A country that fights its own civil war carries cwp_ls_fought until ten years after it.
+cwp_ls_yearly_effect = {
+	# A victorious uprising inherits the variables but not the entry: the founder's regime was overthrown in arms. The new
+	# rulers came to power by war themselves, so they can have a founder of their own.
+	if = {
+		limit = {
+			has_variable = cwp_ls_opened
+			NOT = { has_journal_entry = je_cwp_ls_line_struggle }
+			NOT = { has_variable = cwp_ls_first_year }
+		}
+		cwp_record_ending = { JE = ls_line_struggle END = overthrown }
+		cwp_ls_cleanup = yes
+		set_variable = { name = cwp_ls_fought years = 10 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_opened }
+			NOT = { has_variable = cwp_ls_done }
+			total_population >= 5000000
+			cwp_ls_own_civil_war = yes
+		}
+		set_variable = { name = cwp_ls_fought years = 10 }
+	}
+	if = {
+		limit = {
+			cwp_ls_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_ls_line_struggle N = 5 }
+		}
+		cwp_ls_open = yes
+	}
+}
+
+# The only place the entry is added. The flag is set first, because an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_ls_open = {
+	if = {
+		limit = {
+			exists = ruler
+			NOT = { has_journal_entry = je_cwp_ls_line_struggle }
+			NOT = { has_variable = cwp_ls_opened }
+		}
+		set_variable = cwp_ls_opened
+		set_variable = { name = cwp_ls_first_year months = 12 }
+		ruler = { root = { set_variable = { name = cwp_ls_founder value = prev } } }
+		ruler = { cwp_ls_keep_in_politics = yes }
+		ruler.interest_group ?= { set_variable = cwp_ls_founder_ig }
+		set_variable = { name = cwp_ls_heir_no value = 0 }
+		set_variable = { name = cwp_ls_falls value = 0 }
+		set_variable = { name = cwp_ls_sol0 value = average_sol }
+		set_variable = { name = cwp_ls_sol_1 value = average_sol }
+		set_variable = { name = cwp_ls_sol_2 value = average_sol }
+		set_variable = { name = cwp_ls_sol_3 value = average_sol }
+		set_variable = { name = cwp_ls_sol_4 value = average_sol }
+		set_variable = { name = cwp_ls_sol_5 value = average_sol }
+		set_variable = { name = cwp_ls_sol_wait months = 12 }
+		set_variable = { name = cwp_ls_name_wait months = 12 }
+		set_variable = { name = cwp_ls_strike_wait months = 12 }
+		set_variable = { name = cwp_ls_setback_wait months = 12 }
+		set_variable = { name = cwp_ls_camp_wait months = 18 }
+		cwp_sit_c_chapter_set = { SIT = ls CH = command PHASE = none }
+		cwp_ls_hold_ebloc = yes
+		add_journal_entry = { type = je_cwp_ls_line_struggle }
+		debug_log = "cwp_ls opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_ls.1 popup = yes }
+	}
+}
+
+# The bloc's own succession entry opens by itself while this variable is missing, so it is kept present
+cwp_ls_hold_ebloc = {
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var months = 3 }
+	}
+}
+
+# At an ending by a line, in a communist state: the bloc entry reads this succession as its own
+cwp_ls_write_succession = {
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+		set_variable = cwp_ebloc_succession_settled_var
+		remove_variable = cwp_ebloc_leader_left_var
+		if = {
+			limit = { var:cwp_ls_line ?= flag:reformers }
+			set_variable = { name = cwp_ebloc_reform_line_var years = 15 }
+		}
+		if = {
+			limit = { var:cwp_ls_line ?= flag:radicals }
+			set_variable = { name = cwp_ebloc_hard_line_var years = 15 }
+		}
+	}
+}
+
+# For events: scope:cwp_ls_f the founder, scope:cwp_ls_h the successor
+cwp_ls_save_scopes = {
+	var:cwp_ls_founder ?= { save_scope_as = cwp_ls_f }
+	if = {
+		limit = { cwp_ls_heir_stands = yes }
+		var:cwp_ls_heir = { save_scope_as = cwp_ls_h }
+	}
+}
+
+# ---- Who sits in the chair ----
+# Character scope. A ruler from the 1946 roster has no role but the chair, and the engine may put another man in it at any
+# reshuffle. This role has no career length, so it keeps him in the country without retiring him after some years.
+cwp_ls_keep_in_politics = {
+	if = {
+		limit = { NOT = { has_role = character_role_notable } }
+		add_character_role = character_role_notable
+	}
+}
+
+# Character scope. At the end the role goes from a man who has another place in politics.
+cwp_ls_let_go = {
+	if = {
+		limit = {
+			is_character_alive = yes
+			has_role = character_role_notable
+			OR = {
+				is_ruler_of_own_country = yes
+				has_role = character_role_politician
+				has_role = character_role_general
+			}
+		}
+		remove_character_role = character_role_notable
+	}
+}
+
+# Character scope
+cwp_ls_take_chair = {
+	if = {
+		limit = {
+			is_character_alive = yes
+			is_ruler_of_own_country = no
+		}
+		set_character_as_ruler = yes
+		cwp_handover_fit_ruler_to_transfer = yes
+	}
+}
+
+cwp_ls_seat_founder = {
+	if = {
+		limit = {
+			cwp_ls_founder_lives = yes
+			cwp_ls_founder_rules = no
+		}
+		var:cwp_ls_founder = { cwp_ls_take_chair = yes }
+	}
+	set_variable = { name = cwp_ls_chair_guard months = 2 }
+}
+
+# The leader of the strongest governing group, the founder excepted, as scope:cwp_ls_best
+cwp_ls_pick_best = {
+	save_temporary_scope_as = cwp_ls_t
+	ordered_interest_group = {
+		limit = {
+			is_in_government = yes
+			is_insurrectionary = no
+			leader ?= {
+				is_character_alive = yes
+				NOT = { scope:cwp_ls_t.var:cwp_ls_founder ?= this }
+			}
+		}
+		order_by = ig_clout
+		position = 0
+		check_range_bounds = no
+		leader = { save_scope_as = cwp_ls_best }
+	}
+}
+
+# The successor rules if he stands, otherwise the best governing leader
+cwp_ls_seat_successor = {
+	if = {
+		limit = { cwp_ls_heir_stands = yes }
+		var:cwp_ls_heir = { cwp_ls_take_chair = yes }
+	}
+	else = {
+		cwp_ls_pick_best = yes
+		if = {
+			limit = { exists = scope:cwp_ls_best }
+			scope:cwp_ls_best = { cwp_ls_take_chair = yes }
+		}
+	}
+}
+
+# ---- The successor ----
+cwp_ls_heir_unmark = {
+	if = {
+		limit = { has_modifier = cwp_ls_heir_administrator }
+		remove_modifier = cwp_ls_heir_administrator
+	}
+	if = {
+		limit = { has_modifier = cwp_ls_heir_loyalist }
+		remove_modifier = cwp_ls_heir_loyalist
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_ls_heir_marshal }
+		remove_modifier = cwp_ls_heir_marshal
+	}
+}
+
+# KIND = administrator, marshal or loyalist; scope:cwp_ls_new_heir = the character
+cwp_ls_set_heir = {
+	cwp_ls_heir_unmark = yes
+	set_variable = { name = cwp_ls_heir value = scope:cwp_ls_new_heir }
+	set_variable = { name = cwp_ls_heir_kind value = flag:$KIND$ }
+	change_variable = { name = cwp_ls_heir_no add = 1 }
+	remove_variable = cwp_ls_nobody
+	scope:cwp_ls_new_heir = { cwp_ls_keep_in_politics = yes }
+	scope:cwp_ls_new_heir.interest_group ?= {
+		if = {
+			limit = { is_in_government = no }
+			add_ruling_interest_group = yes
+		}
+	}
+	if = {
+		limit = { var:cwp_ls_heir_kind = flag:administrator }
+		add_modifier = { name = cwp_ls_heir_administrator }
+	}
+	else_if = {
+		limit = { var:cwp_ls_heir_kind = flag:loyalist }
+		add_modifier = { name = cwp_ls_heir_loyalist }
+	}
+	else = {
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_ls_heir_marshal } }
+	}
+	# A new group in the government can make the engine choose a new ruler: the founder keeps the chair in "command"
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ls CH = command } }
+		set_variable = { name = cwp_ls_chair_guard months = 2 }
+	}
+	debug_log = "cwp_ls successor named [THIS.GetCountry.GetNameNoFormatting]"
+}
+
+# scope:cwp_ls_new_heir becomes the successor, in the part his group gives him
+cwp_ls_set_heir_by_group = {
+	if = {
+		limit = { scope:cwp_ls_new_heir.interest_group ?= { has_variable = cwp_ls_founder_ig } }
+		cwp_ls_set_heir = { KIND = loyalist }
+	}
+	else_if = {
+		limit = { scope:cwp_ls_new_heir.interest_group ?= { is_interest_group_type = ig_armed_forces } }
+		cwp_ls_set_heir = { KIND = marshal }
+	}
+	else = {
+		cwp_ls_set_heir = { KIND = administrator }
+	}
+}
+
+# Nobody left in the founder's group: a man of his household is brought in
+cwp_ls_create_loyalist = {
+	random_interest_group = {
+		limit = { has_variable = cwp_ls_founder_ig }
+		save_scope_as = cwp_ls_group
+	}
+	random_primary_culture = { save_scope_as = cwp_ls_culture }
+	if = {
+		limit = { exists = scope:cwp_ls_group }
+		create_character = {
+			age = 45
+			culture = scope:cwp_ls_culture
+			interest_group = scope:cwp_ls_group
+			on_created = {
+				if = {
+					limit = { NOT = { has_role = character_role_politician } }
+					add_character_role = character_role_politician
+				}
+				save_scope_as = cwp_ls_new_heir
+				owner ?= {
+					cwp_ls_set_heir = { KIND = loyalist }
+					# Created after cwp_ls_withdraw has run, so the withdrawal is finished here
+					if = {
+						limit = {
+							cwp_sit_c_in = { SIT = ls CH = second_line }
+							cwp_ls_founder_rules = yes
+						}
+						cwp_ls_seat_successor = yes
+						cwp_ls_guard_successor = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+# The place is empty again; a new man can be named after six months
+cwp_ls_clear_heir = {
+	cwp_ls_heir_unmark = yes
+	remove_variable = cwp_ls_heir
+	remove_variable = cwp_ls_heir_kind
+	set_variable = { name = cwp_ls_name_wait months = 6 }
+}
+
+# The successor falls by the founder's hand. HOW = retire or exile. The founder takes the chair back if he had left it.
+# From the second fall on, or when the founder had withdrawn, he turns to the young next (cwp_ls_call_due).
+cwp_ls_heir_falls = {
+	change_variable = { name = cwp_ls_falls add = 1 }
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_turmoil_cd }
+			NOT = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+			OR = {
+				var:cwp_ls_falls >= 2
+				cwp_sit_c_in = { SIT = ls CH = second_line }
+			}
+		}
+		set_variable = cwp_ls_call_due
+	}
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ls CH = second_line } }
+		cwp_ls_to_command = yes
+	}
+	else = {
+		cwp_ls_seat_founder = yes
+	}
+	if = {
+		limit = { cwp_ls_heir_stands = yes }
+		var:cwp_ls_heir = { cwp_ls_$HOW$_character = yes }
+	}
+	cwp_ls_clear_heir = yes
+}
+
+# Character scope
+cwp_ls_retire_character = {
+	retire_character = { hidden = yes value = yes }
+}
+cwp_ls_exile_character = {
+	exile_character_with_role_cleanup = yes
+}
+
+# ---- Chapters ----
+cwp_ls_leave_chapter = {
+	if = {
+		limit = { has_modifier = cwp_ls_second_line }
+		remove_modifier = cwp_ls_second_line
+	}
+	if = {
+		limit = { has_modifier = cwp_ls_turmoil }
+		remove_modifier = cwp_ls_turmoil
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_ls_turmoil_teachers }
+		remove_modifier = cwp_ls_turmoil_teachers
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_ls_turmoil_officials }
+		remove_modifier = cwp_ls_turmoil_officials
+	}
+	if = {
+		limit = { has_modifier = cwp_ls_undecided }
+		remove_modifier = cwp_ls_undecided
+	}
+	remove_variable = cwp_ls_villages_order
+	remove_variable = cwp_ls_villages_wait
+	remove_variable = cwp_ls_army_wait
+	remove_variable = cwp_ls_army_was_in
+}
+
+cwp_ls_to_command = {
+	cwp_ls_leave_chapter = yes
+	cwp_sit_c_chapter_set = { SIT = ls CH = command PHASE = none }
+	cwp_ls_seat_founder = yes
+}
+
+cwp_ls_to_second_line = {
+	cwp_ls_leave_chapter = yes
+	cwp_sit_c_chapter_set = { SIT = ls CH = second_line PHASE = none }
+	remove_variable = cwp_ls_chair_guard
+	add_modifier = { name = cwp_ls_second_line }
+}
+
+# The founder gives up the chair and lives. Without a named successor the best governing leader becomes one, and without
+# such a leader a new man of the founder's group.
+cwp_ls_withdraw = {
+	var:cwp_ls_founder ?= { cwp_ls_keep_in_politics = yes }
+	if = {
+		limit = { cwp_ls_heir_stands = no }
+		cwp_ls_pick_best = yes
+		if = {
+			limit = { exists = scope:cwp_ls_best }
+			scope:cwp_ls_best = { save_scope_as = cwp_ls_new_heir }
+			cwp_ls_set_heir_by_group = yes
+		}
+		else = {
+			cwp_ls_create_loyalist = yes
+		}
+	}
+	cwp_ls_to_second_line = yes
+	cwp_ls_seat_successor = yes
+	cwp_ls_guard_successor = yes
+}
+
+# For two months after our own effects seated the successor, the monthly pulse puts him back if a reshuffle removed him
+cwp_ls_guard_successor = {
+	if = {
+		limit = { cwp_ls_heir_stands = yes }
+		set_variable = { name = cwp_ls_chair_guard months = 2 }
+	}
+}
+
+cwp_ls_to_turmoil = {
+	cwp_ls_leave_chapter = yes
+	cwp_sit_c_chapter_set = { SIT = ls CH = turmoil PHASE = none }
+	cwp_ls_seat_founder = yes
+	remove_variable = cwp_ls_call_due
+	remove_variable = cwp_ls_humbled
+	set_variable = cwp_ls_had_turmoil
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		set_variable = cwp_ls_army_was_in
+	}
+	add_modifier = { name = cwp_ls_turmoil }
+	ig:ig_intelligentsia ?= { add_modifier = { name = cwp_ls_turmoil_teachers } }
+	ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ls_turmoil_officials } }
+	debug_log = "cwp_ls turmoil [THIS.GetCountry.GetNameNoFormatting]"
+}
+
+# The turmoil ends under the living founder. He does not call on the young again for ten years.
+cwp_ls_end_turmoil = {
+	set_variable = { name = cwp_ls_turmoil_cd months = 120 }
+	cwp_ls_to_command = yes
+}
+
+cwp_ls_to_after = {
+	cwp_ls_sync_no_heir_off = yes
+	cwp_ls_leave_chapter = yes
+	set_variable = cwp_ls_founder_gone
+	remove_variable = cwp_ls_call_due
+	remove_variable = cwp_ls_humbled
+	remove_variable = cwp_ls_conf_pending
+	remove_variable = cwp_ls_chair_guard
+	cwp_sit_c_chapter_set = { SIT = ls CH = after PHASE = none }
+	set_variable = { name = cwp_ls_plenum_wait months = 18 }
+	add_modifier = { name = cwp_ls_undecided }
+	debug_log = "cwp_ls founder gone [THIS.GetCountry.GetNameNoFormatting]"
+}
+
+# He died (cwp_ls_founder_died, set by the on_action), or something outside this entry removed or exiled him
+cwp_ls_founder_dies = {
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+		set_variable = cwp_ls_turmoil_at_death
+	}
+	cwp_ls_to_after = yes
+	save_scope_as = cwp_ls_home
+	trigger_event = { id = cwp_ls.10 popup = yes }
+	ordered_country = {
+		limit = { cwp_ls_is_other_half = yes }
+		order_by = total_population
+		position = 0
+		check_range_bounds = no
+		trigger_event = { id = cwp_ls.12 days = 10 popup = yes }
+	}
+}
+
+# Our own effects retire him: the successor (or the best governing leader) already has the chair
+cwp_ls_founder_retires = {
+	cwp_ls_seat_successor = yes
+	var:cwp_ls_founder ?= { cwp_ls_retire_character = yes }
+	cwp_ls_to_after = yes
+	cwp_ls_guard_successor = yes
+}
+
+# ---- Neglect: an old founder without a successor ----
+cwp_ls_sync_no_heir_off = {
+	if = {
+		limit = { has_modifier = cwp_ls_no_heir_70 }
+		remove_modifier = cwp_ls_no_heir_70
+	}
+	if = {
+		limit = { has_modifier = cwp_ls_no_heir_75 }
+		remove_modifier = cwp_ls_no_heir_75
+	}
+}
+
+cwp_ls_sync_no_heir = {
+	if = {
+		limit = {
+			cwp_ls_heir_stands = no
+			var:cwp_ls_founder ?= { age >= 75 }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_ls_no_heir_75 } }
+			cwp_ls_sync_no_heir_off = yes
+			add_modifier = { name = cwp_ls_no_heir_75 }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_ls_heir_stands = no
+			var:cwp_ls_founder ?= { age >= 70 }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_ls_no_heir_70 } }
+			cwp_ls_sync_no_heir_off = yes
+			add_modifier = { name = cwp_ls_no_heir_70 }
+		}
+	}
+	else = {
+		cwp_ls_sync_no_heir_off = yes
+	}
+}
+
+# ---- The monthly pulse of the entry ----
+cwp_ls_monthly = {
+	cwp_ls_hold_ebloc = yes
+	cwp_sit_c_month_tick = { SIT = ls }
+	cwp_sit_c_hold_tick = { KEY = ls_hold_b COND = cwp_ls_regime_gone }
+	if = {
+		limit = { NOT = { has_variable = cwp_ls_line } } # once a line is chosen the entry only waits for its two years
+		if = {
+			limit = { cwp_sit_c_in = { SIT = ls CH = after } }
+			cwp_ls_monthly_after = yes
+		}
+		else_if = {
+			limit = { cwp_ls_founder_lives = no }
+			cwp_ls_founder_dies = yes
+		}
+		else = {
+			cwp_ls_monthly_living = yes
+		}
+	}
+	# The man the plenum chose keeps the chair through the reshuffle that follows it
+	else_if = {
+		limit = {
+			has_variable = cwp_ls_chair_guard
+			var:cwp_ls_line_man ?= {
+				is_character_alive = yes
+				is_in_exile_pool = no
+				is_ruler_of_own_country = no
+			}
+		}
+		var:cwp_ls_line_man = { cwp_ls_take_chair = yes }
+	}
+}
+
+cwp_ls_monthly_living = {
+	# The successor died or left the country without the founder's doing
+	if = {
+		limit = {
+			has_variable = cwp_ls_heir_kind
+			cwp_ls_heir_stands = no
+		}
+		cwp_ls_clear_heir = yes
+	}
+	# The chair: the engine may have put somebody else in it
+	if = {
+		limit = {
+			cwp_ls_founder_rules = no
+			NOT = { cwp_sit_c_in = { SIT = ls CH = second_line } }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_ls_chair_guard
+					cwp_sit_c_in = { SIT = ls CH = turmoil }
+				}
+			}
+			cwp_ls_seat_founder = yes
+		}
+		else = {
+			cwp_ls_to_second_line = yes
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ls CH = second_line }
+			has_variable = cwp_ls_chair_guard
+			cwp_ls_heir_stands = yes
+			cwp_ls_heir_rules = no
+		}
+		cwp_ls_seat_successor = yes
+	}
+	else_if = {
+		limit = {
+			cwp_ls_founder_rules = yes
+			cwp_sit_c_in = { SIT = ls CH = second_line }
+			cwp_sit_c_months = { SIT = ls MONTHS = 2 }
+		}
+		cwp_ls_to_command = yes
+	}
+	cwp_ls_track_line = yes
+	cwp_ls_track_sol = yes
+	cwp_ls_track_setback = yes
+	cwp_ls_sync_no_heir = yes
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ls CH = turmoil } }
+		cwp_ls_monthly_turmoil = yes
+	}
+	else = {
+		cwp_ls_monthly_events = yes
+	}
+}
+
+# A communist founder's line: the plan and the collective farm. Others: cwp_ls_law_activated (common/on_actions/cwp_ls_on_actions.txt).
+cwp_ls_track_line = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		set_variable = cwp_ls_had_plan
+		set_variable = cwp_ls_ever_plan
+	}
+	else_if = {
+		limit = { has_variable = cwp_ls_had_plan }
+		remove_variable = cwp_ls_had_plan
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = { name = cwp_ls_line_broken months = 60 }
+		}
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_collectivized_agriculture }
+		set_variable = cwp_ls_had_farms
+	}
+	else_if = {
+		limit = { has_variable = cwp_ls_had_farms }
+		remove_variable = cwp_ls_had_farms
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = { name = cwp_ls_line_broken months = 60 }
+		}
+	}
+}
+
+# Two years, but never shortens a mark that is already there
+cwp_ls_break_line_two_years = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ls_line_broken } }
+		set_variable = { name = cwp_ls_line_broken months = 24 }
+	}
+}
+
+cwp_ls_track_sol = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ls_sol_wait } }
+		set_variable = { name = cwp_ls_sol_wait months = 12 }
+		set_variable = { name = cwp_ls_sol_5 value = var:cwp_ls_sol_4 }
+		set_variable = { name = cwp_ls_sol_4 value = var:cwp_ls_sol_3 }
+		set_variable = { name = cwp_ls_sol_3 value = var:cwp_ls_sol_2 }
+		set_variable = { name = cwp_ls_sol_2 value = var:cwp_ls_sol_1 }
+		set_variable = { name = cwp_ls_sol_1 value = average_sol }
+	}
+}
+
+cwp_ls_track_setback = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_setback_wait }
+			cwp_ls_setback_now = yes
+		}
+		# A lost war is remembered for 60 months and a high standard of living for five readings: one blow counts once
+		set_variable = { name = cwp_ls_setback_wait months = 61 }
+		set_variable = { name = cwp_ls_setback_recent years = 10 }
+		if = {
+			limit = { cwp_sit_c_in = { SIT = ls CH = command } }
+			set_variable = cwp_ls_letter_due
+			set_variable = cwp_ls_conf_pending
+			set_variable = { name = cwp_ls_conf_wait months = 6 }
+		}
+		debug_log = "cwp_ls setback [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# Chapters command and second_line: at most one event a month, the gravest first
+cwp_ls_monthly_events = {
+	# Once a year he looks at his successor. One mark or none: nothing happens.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_strike_wait }
+			cwp_ls_strike_chance > 0
+		}
+		set_variable = { name = cwp_ls_strike_wait months = 12 }
+		random = {
+			chance = cwp_ls_strike_chance
+			set_variable = cwp_ls_strike_due
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_ls_strike_due }
+		remove_variable = cwp_ls_strike_due
+		trigger_event = { id = cwp_ls.6 popup = yes }
+	}
+	# He calls on the young: after the second fall, after a year in the second line, or two years after a conference that
+	# criticized him and left him in the chair
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_turmoil_cd }
+			NOT = { has_variable = cwp_ls_ask_wait }
+			OR = {
+				has_variable = cwp_ls_call_due
+				AND = {
+					cwp_sit_c_in = { SIT = ls CH = command }
+					has_variable = cwp_ls_humbled
+					NOT = { has_variable = cwp_ls_humbled_wait }
+				}
+				AND = {
+					cwp_sit_c_in = { SIT = ls CH = second_line }
+					cwp_sit_c_months = { SIT = ls MONTHS = 12 }
+				}
+			}
+		}
+		set_variable = { name = cwp_ls_ask_wait months = 24 }
+		trigger_event = { id = cwp_ls.7 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_ls_conf_pending
+			NOT = { has_variable = cwp_ls_conf_wait }
+		}
+		remove_variable = cwp_ls_conf_pending
+		if = {
+			limit = { cwp_sit_c_in = { SIT = ls CH = command } }
+			trigger_event = { id = cwp_ls.5 popup = yes }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ls_letter_due }
+		remove_variable = cwp_ls_letter_due
+		if = {
+			limit = {
+				cwp_sit_c_in = { SIT = ls CH = command }
+				cwp_ls_comrade_exists = yes
+			}
+			trigger_event = { id = cwp_ls.4 popup = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_name_wait }
+			cwp_ls_heir_stands = no
+			OR = {
+				has_variable = cwp_ls_setback_recent
+				cwp_ls_founder_old = yes
+			}
+		}
+		set_variable = { name = cwp_ls_name_wait months = 60 }
+		trigger_event = { id = cwp_ls.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_camp_wait }
+			cwp_sit_c_in = { SIT = ls CH = command }
+			cwp_ls_campaign_target_exists = yes
+		}
+		set_variable = { name = cwp_ls_camp_wait months = 36 }
+		trigger_event = { id = cwp_ls.2 popup = yes }
+	}
+}
+
+cwp_ls_monthly_turmoil = {
+	# The young have been ordered to the villages: a year later it is over
+	if = {
+		limit = { has_variable = cwp_ls_villages_order }
+		if = {
+			limit = { NOT = { has_variable = cwp_ls_villages_wait } }
+			cwp_ls_end_turmoil = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_sit_c_months = { SIT = ls MONTHS = 36 } }
+		add_radicals = { value = 0.03 }
+		cwp_ls_end_turmoil = yes
+	}
+	# The army is asked after a year, and at once when it enters the government
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_army_wait }
+			OR = {
+				cwp_sit_c_months = { SIT = ls MONTHS = 12 }
+				AND = {
+					NOT = { has_variable = cwp_ls_army_was_in }
+					ig:ig_armed_forces ?= { is_in_government = yes }
+				}
+			}
+		}
+		set_variable = { name = cwp_ls_army_wait months = 12 }
+		trigger_event = { id = cwp_ls.9 popup = yes }
+	}
+	# An AI does not sit in the turmoil: from the twelfth month its army enters the government at 10% a month
+	else_if = {
+		limit = {
+			is_player = no
+			cwp_sit_c_months = { SIT = ls MONTHS = 12 }
+			ig:ig_armed_forces ?= { is_in_government = no }
+		}
+		random = {
+			chance = 10
+			ig:ig_armed_forces = { add_ruling_interest_group = yes }
+			remove_variable = cwp_ls_army_wait
+			remove_variable = cwp_ls_army_was_in
+		}
+	}
+}
+
+cwp_ls_monthly_after = {
+	if = {
+		limit = {
+			has_variable = cwp_ls_heir_kind
+			cwp_ls_heir_stands = no
+		}
+		cwp_ls_clear_heir = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_ls_chair_guard
+			cwp_ls_heir_stands = yes
+			cwp_ls_heir_rules = no
+		}
+		cwp_ls_seat_successor = yes
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ls_plenum_wait }
+			NOT = { has_variable = cwp_ls_plenum_called }
+		}
+		set_variable = cwp_ls_plenum_called
+		set_variable = { name = cwp_ls_plenum_grace months = 3 }
+		cwp_ls_draw_line = yes
+		trigger_event = { id = cwp_ls.11 popup = yes }
+	}
+	# Nobody answered for three months: the draw stands
+	else_if = {
+		limit = {
+			has_variable = cwp_ls_plenum_called
+			NOT = { has_variable = cwp_ls_plenum_grace }
+		}
+		cwp_ls_choose_drawn_line = yes
+	}
+}
+
+# ---- The plenum ----
+# Which line the AI takes: a draw between the lines on offer, weights in cwp_ls_values.txt, the generals 25
+cwp_ls_draw_line = {
+	random_list = {
+		1 = {
+			trigger = { cwp_ls_offer_reformers = yes }
+			modifier = { add = { value = cwp_ls_weight_reformers } }
+			set_variable = { name = cwp_ls_pick value = flag:reformers }
+		}
+		1 = {
+			trigger = { cwp_ls_offer_planners = yes }
+			modifier = { add = { value = cwp_ls_weight_planners } }
+			set_variable = { name = cwp_ls_pick value = flag:planners }
+		}
+		1 = {
+			trigger = { cwp_ls_offer_radicals = yes }
+			modifier = { add = { value = cwp_ls_weight_radicals } }
+			set_variable = { name = cwp_ls_pick value = flag:radicals }
+		}
+		25 = {
+			trigger = { cwp_ls_offer_generals = yes }
+			set_variable = { name = cwp_ls_pick value = flag:generals }
+		}
+	}
+}
+
+cwp_ls_choose_drawn_line = {
+	if = {
+		limit = { var:cwp_ls_pick ?= flag:planners }
+		cwp_ls_choose_planners = yes
+	}
+	else_if = {
+		limit = { var:cwp_ls_pick ?= flag:radicals }
+		cwp_ls_choose_radicals = yes
+	}
+	else_if = {
+		limit = { var:cwp_ls_pick ?= flag:generals }
+		cwp_ls_choose_generals = yes
+	}
+	else = {
+		cwp_ls_choose_reformers = yes
+	}
+}
+
+cwp_ls_choose_reformers = {
+	if = {
+		limit = {
+			cwp_ls_heir_holds = yes
+			var:cwp_ls_heir ?= { cwp_ebloc_reform_ideology = yes }
+		}
+		cwp_ls_seat_heir_of_line = yes
+	}
+	else_if = {
+		limit = { ig:ig_industrialists ?= { ig_clout > cwp_ls_intelligentsia_clout } }
+		ig:ig_industrialists = { save_scope_as = cwp_ls_line_group }
+		cwp_ls_seat_from_group = yes
+	}
+	else = {
+		ig:ig_intelligentsia ?= { save_scope_as = cwp_ls_line_group }
+		cwp_ls_seat_from_group = yes
+	}
+	cwp_ls_set_line = { LINE = reformers }
+}
+
+cwp_ls_choose_planners = {
+	if = {
+		limit = {
+			cwp_ls_heir_holds = yes
+			cwp_ls_heir_is = { KIND = administrator }
+		}
+		cwp_ls_seat_heir_of_line = yes
+	}
+	else = {
+		ig:ig_bureaucrats ?= { save_scope_as = cwp_ls_line_group }
+		cwp_ls_seat_from_group = yes
+	}
+	cwp_ls_set_line = { LINE = planners }
+}
+
+cwp_ls_choose_radicals = {
+	if = {
+		limit = {
+			cwp_ls_heir_holds = yes
+			cwp_ls_heir_is = { KIND = loyalist }
+		}
+		cwp_ls_seat_heir_of_line = yes
+	}
+	else = {
+		random_interest_group = {
+			limit = { has_variable = cwp_ls_founder_ig }
+			save_scope_as = cwp_ls_line_group
+		}
+		cwp_ls_seat_from_group = yes
+	}
+	cwp_ls_set_line = { LINE = radicals }
+}
+
+cwp_ls_choose_generals = {
+	if = {
+		limit = {
+			cwp_ls_heir_holds = yes
+			cwp_ls_heir_is = { KIND = marshal }
+		}
+		cwp_ls_seat_heir_of_line = yes
+	}
+	else = {
+		ig:ig_armed_forces ?= { save_scope_as = cwp_ls_line_group }
+		cwp_ls_seat_from_group = yes
+	}
+	cwp_ls_set_line = { LINE = generals }
+}
+
+cwp_ls_seat_heir_of_line = {
+	var:cwp_ls_heir = {
+		interest_group ?= { save_scope_as = cwp_ls_line_group }
+		save_scope_as = cwp_ls_line_chief
+		cwp_ls_take_chair = yes
+	}
+	cwp_ls_line_group_governs = yes
+}
+
+# scope:cwp_ls_line_group: its leader takes the chair; a group without a leader gets a new man
+cwp_ls_seat_from_group = {
+	if = {
+		limit = {
+			exists = scope:cwp_ls_line_group
+			# A ruler who already belongs to the group stays
+			NOT = { ruler ?= { interest_group ?= scope:cwp_ls_line_group } }
+		}
+		if = {
+			limit = { scope:cwp_ls_line_group = { leader ?= { is_character_alive = yes } } }
+			scope:cwp_ls_line_group.leader = {
+				save_scope_as = cwp_ls_line_chief
+				cwp_ls_take_chair = yes
+			}
+		}
+		else = {
+			random_primary_culture = { save_scope_as = cwp_ls_culture }
+			create_character = {
+				ruler = yes
+				age = 58
+				culture = scope:cwp_ls_culture
+				interest_group = scope:cwp_ls_line_group
+				on_created = {
+					save_scope_as = cwp_ls_line_chief
+					cwp_handover_fit_ruler_to_transfer = yes
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { exists = scope:cwp_ls_line_group }
+		ruler = { save_scope_as = cwp_ls_line_chief }
+	}
+	cwp_ls_line_group_governs = yes
+}
+
+cwp_ls_line_group_governs = {
+	scope:cwp_ls_line_group ?= {
+		if = {
+			limit = {
+				is_in_government = no
+				is_insurrectionary = no
+			}
+			add_ruling_interest_group = yes
+		}
+	}
+}
+
+# The line is this variable, not the man in the chair
+cwp_ls_set_line = {
+	set_variable = { name = cwp_ls_line value = flag:$LINE$ }
+	set_variable = { name = cwp_ls_line_wait months = 24 }
+	remove_variable = cwp_ls_pick
+	if = {
+		limit = { exists = scope:cwp_ls_line_chief }
+		set_variable = { name = cwp_ls_line_man value = scope:cwp_ls_line_chief }
+		set_variable = { name = cwp_ls_chair_guard months = 2 }
+	}
+	if = {
+		limit = { has_modifier = cwp_ls_undecided }
+		remove_modifier = cwp_ls_undecided
+	}
+	debug_log = "cwp_ls line $LINE$ [THIS.GetCountry.GetNameNoFormatting]"
+}
+
+# ---- End ----
+cwp_ls_cleanup = {
+	cwp_ls_leave_chapter = yes
+	cwp_ls_heir_unmark = yes
+	cwp_ls_sync_no_heir_off = yes
+	every_interest_group = {
+		limit = { has_variable = cwp_ls_founder_ig }
+		remove_variable = cwp_ls_founder_ig
+	}
+	var:cwp_ls_founder ?= { cwp_ls_let_go = yes }
+	var:cwp_ls_heir ?= { cwp_ls_let_go = yes }
+	every_interest_group = {
+		limit = { has_variable = cwp_ls_campaigned }
+		remove_variable = cwp_ls_campaigned
+	}
+	remove_variable = cwp_ls_opened
+	remove_variable = cwp_ls_fought
+	remove_variable = cwp_ls_first_year
+	remove_variable = cwp_ls_founder
+	remove_variable = cwp_ls_founder_gone
+	remove_variable = cwp_ls_founder_died
+	remove_variable = cwp_ls_heir
+	remove_variable = cwp_ls_heir_kind
+	remove_variable = cwp_ls_heir_no
+	remove_variable = cwp_ls_falls
+	remove_variable = cwp_ls_nobody
+	remove_variable = cwp_ls_warned
+	remove_variable = cwp_ls_sol0
+	remove_variable = cwp_ls_sol_1
+	remove_variable = cwp_ls_sol_2
+	remove_variable = cwp_ls_sol_3
+	remove_variable = cwp_ls_sol_4
+	remove_variable = cwp_ls_sol_5
+	remove_variable = cwp_ls_sol_wait
+	remove_variable = cwp_ls_name_wait
+	remove_variable = cwp_ls_strike_wait
+	remove_variable = cwp_ls_strike_due
+	remove_variable = cwp_ls_setback_wait
+	remove_variable = cwp_ls_setback_recent
+	remove_variable = cwp_ls_letter_due
+	remove_variable = cwp_ls_conf_pending
+	remove_variable = cwp_ls_conf_wait
+	remove_variable = cwp_ls_camp_wait
+	remove_variable = cwp_ls_call_due
+	remove_variable = cwp_ls_ask_wait
+	remove_variable = cwp_ls_humbled
+	remove_variable = cwp_ls_humbled_wait
+	remove_variable = cwp_ls_chair_guard
+	remove_variable = cwp_ls_line_broken
+	remove_variable = cwp_ls_had_plan
+	remove_variable = cwp_ls_ever_plan
+	remove_variable = cwp_ls_had_farms
+	remove_variable = cwp_ls_had_turmoil
+	remove_variable = cwp_ls_turmoil_cd
+	remove_variable = cwp_ls_turmoil_at_death
+	remove_variable = cwp_ls_told_country
+	remove_variable = cwp_ls_circle_arrested
+	remove_variable = cwp_ls_plenum_wait
+	remove_variable = cwp_ls_plenum_called
+	remove_variable = cwp_ls_plenum_grace
+	remove_variable = cwp_ls_pick
+	remove_variable = cwp_ls_line
+	remove_variable = cwp_ls_line_wait
+	remove_variable = cwp_ls_line_man
+	cwp_sit_c_clear = { SIT = ls }
+}

@@ -1,0 +1,376 @@
+﻿# Cold War Project: trade quarrel (cwp_tq_). An export power and the big ally that defends it and buys its goods.
+# Opened by script only (cwp_tq_open), for any two countries that fit. Every ending is read from trade, treaties and
+# laws. Area doc: docs/agents/areas/trade-friction.md. Order of the outcomes matters: the first true one ends the entry.
+
+# ---- The exporter ----
+je_cwp_tq_exporter = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	group = je_group_cwp_cold_war
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_tq_lobby_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_complaint
+				trigger = { cwp_sit_c_in = { SIT = tq CH = complaint } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_talks
+				trigger = { cwp_sit_c_in = { SIT = tq CH = talks } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_restraint
+				trigger = { cwp_sit_c_in = { SIT = tq CH = restraint } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_duties
+				trigger = { cwp_sit_c_in = { SIT = tq CH = duties } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_accord
+				trigger = { cwp_sit_c_in = { SIT = tq CH = accord } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_exporter_status_quiet
+				trigger = { cwp_sit_c_in = { SIT = tq CH = quiet } }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_tq_month = yes
+		}
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			cwp_tq_year = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			cwp_tq_is_void = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = void }
+			hidden_effect = { cwp_tq_cleanup = yes }
+		}
+	}
+
+	# The tie that made it a quarrel among friends is gone
+	outcome = {
+		header = je_cwp_tq_exporter_rupture_header
+		effect_header = je_cwp_tq_exporter_rupture_effect_header
+		conclusion_desc = je_cwp_tq_exporter_rupture_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_rupture_tt
+				OR = {
+					cwp_sit_c_held = { KEY = tq_untied MONTHS = 2 }
+					cwp_sit_c_held = { KEY = tq_cold MONTHS = 12 }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = rupture }
+			add_modifier = { name = cwp_tq_end_rupture months = 120 }
+			if = {
+				limit = { cwp_tq_restraint_lapses = yes }
+				custom_tooltip = cwp_tq_restraint_lapses_tt
+			}
+			var:cwp_tq_patron ?= {
+				add_modifier = { name = cwp_tq_end_ally_lost months = 60 }
+			}
+			hidden_effect = {
+				var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+				cwp_tq_cleanup = yes
+				scope:cwp_tq_p ?= { set_variable = cwp_tq_rupture }
+			}
+		}
+	}
+
+	# The pupil has grown as large as the teacher
+	outcome = {
+		header = je_cwp_tq_exporter_overtaken_header
+		effect_header = je_cwp_tq_exporter_overtaken_effect_header
+		conclusion_desc = je_cwp_tq_exporter_overtaken_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_overtaken_tt
+				cwp_sit_c_held = { KEY = tq_peer MONTHS = 12 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = overtaken }
+			add_modifier = { name = cwp_tq_end_overtaken months = 120 }
+			if = {
+				limit = { cwp_tq_restraint_lapses = yes }
+				custom_tooltip = cwp_tq_restraint_lapses_tt
+			}
+			hidden_effect = {
+				cwp_tq_cleanup = yes
+			}
+		}
+	}
+
+	# Factories on the other side of the tariff wall
+	outcome = {
+		header = je_cwp_tq_exporter_transplants_header
+		effect_header = je_cwp_tq_exporter_transplants_effect_header
+		conclusion_desc = je_cwp_tq_exporter_transplants_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_plants_2_tt
+				has_variable = cwp_tq_plants
+				var:cwp_tq_plants >= 2
+			}
+			custom_tooltip = {
+				text = cwp_tq_quiet_tt
+				cwp_sit_c_in = { SIT = tq CH = quiet }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = transplants }
+			add_modifier = { name = cwp_tq_end_transplants months = 120 }
+			if = {
+				limit = { cwp_tq_restraint_lapses = yes }
+				custom_tooltip = cwp_tq_restraint_lapses_tt
+			}
+			change_relations = { country = var:cwp_tq_patron value = 20 }
+			hidden_effect = {
+				cwp_tq_cleanup = yes
+			}
+		}
+	}
+
+	# The quarrel was settled by a currency accord, or by opening the home market
+	outcome = {
+		header = je_cwp_tq_exporter_accord_header
+		effect_header = je_cwp_tq_exporter_accord_effect_header
+		conclusion_desc = je_cwp_tq_exporter_accord_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_accord_or_open_tt
+				OR = {
+					AND = {
+						has_variable = cwp_tq_accord_signed
+						cwp_sit_c_in = { SIT = tq CH = quiet }
+						cwp_sit_c_months = { SIT = tq MONTHS = 12 }
+					}
+					AND = {
+						has_variable = cwp_tq_talks
+						has_law_or_variant = law_type:law_free_trade
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = accord }
+			add_modifier = { name = cwp_tq_end_accord months = 120 }
+			if = {
+				limit = { cwp_tq_restraint_lapses = yes }
+				custom_tooltip = cwp_tq_restraint_lapses_tt
+			}
+			hidden_effect = {
+				cwp_tq_cleanup = yes
+			}
+		}
+	}
+
+	# Round by round, good by good
+	outcome = {
+		header = je_cwp_tq_exporter_managed_header
+		effect_header = je_cwp_tq_exporter_managed_effect_header
+		conclusion_desc = je_cwp_tq_exporter_managed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_rounds_1_tt
+				has_variable = cwp_tq_rounds
+				var:cwp_tq_rounds >= 1
+			}
+			custom_tooltip = {
+				text = cwp_tq_dealt_tt
+				has_variable = cwp_tq_dealt
+			}
+			custom_tooltip = {
+				text = cwp_tq_plants_under_2_tt
+				has_variable = cwp_tq_plants
+				var:cwp_tq_plants < 2
+			}
+			custom_tooltip = {
+				text = cwp_tq_no_accord_tt
+				NOT = { has_variable = cwp_tq_accord_signed }
+			}
+			custom_tooltip = {
+				text = cwp_tq_quiet_36_tt
+				cwp_sit_c_in = { SIT = tq CH = quiet }
+				cwp_sit_c_months = { SIT = tq MONTHS = 36 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = managed }
+			add_modifier = { name = cwp_tq_end_managed months = 120 }
+			hidden_effect = {
+				cwp_tq_cleanup = yes
+			}
+		}
+	}
+
+	# The complaints died down by themselves: no deal, no reward
+	outcome = {
+		header = je_cwp_tq_exporter_faded_header
+		effect_header = je_cwp_tq_exporter_faded_effect_header
+		conclusion_desc = je_cwp_tq_exporter_faded_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_rounds_1_tt
+				has_variable = cwp_tq_rounds
+				var:cwp_tq_rounds >= 1
+			}
+			custom_tooltip = {
+				text = cwp_tq_not_dealt_tt
+				NOT = { has_variable = cwp_tq_dealt }
+			}
+			custom_tooltip = {
+				text = cwp_tq_quiet_36_tt
+				cwp_sit_c_in = { SIT = tq CH = quiet }
+				cwp_sit_c_months = { SIT = tq MONTHS = 36 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_exporter END = faded }
+			custom_tooltip = cwp_tq_no_effect_tt
+			hidden_effect = {
+				cwp_tq_cleanup = yes
+			}
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}
+
+# ---- The patron: one entry for up to two exporters ----
+je_cwp_tq_patron = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	group = je_group_cwp_cold_war
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_tq_adjust_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tq_patron_status_two
+				trigger = { has_variable = cwp_tq_e2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_tq_patron_status_one
+				trigger = { has_variable = cwp_tq_e1 }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_tq_p_month = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_patron END = void }
+			hidden_effect = { cwp_tq_p_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tq_patron_ally_lost_header
+		effect_header = je_cwp_tq_patron_ally_lost_effect_header
+		conclusion_desc = je_cwp_tq_patron_ally_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_p_none_left_tt
+				NOT = { has_variable = cwp_tq_e1 }
+				NOT = { has_variable = cwp_tq_e2 }
+			}
+			custom_tooltip = {
+				text = cwp_tq_p_ruptured_tt
+				has_variable = cwp_tq_rupture
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_patron END = ally_lost }
+			custom_tooltip = cwp_tq_ally_lost_effect_tt
+			hidden_effect = {
+				cwp_tq_p_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tq_patron_settled_header
+		effect_header = je_cwp_tq_patron_settled_effect_header
+		conclusion_desc = je_cwp_tq_patron_settled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tq_p_none_left_tt
+				NOT = { has_variable = cwp_tq_e1 }
+				NOT = { has_variable = cwp_tq_e2 }
+			}
+			custom_tooltip = {
+				text = cwp_tq_p_no_rupture_tt
+				NOT = { has_variable = cwp_tq_rupture }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tq_patron END = settled }
+			custom_tooltip = cwp_tq_no_effect_tt
+			hidden_effect = {
+				cwp_tq_p_cleanup = yes
+			}
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

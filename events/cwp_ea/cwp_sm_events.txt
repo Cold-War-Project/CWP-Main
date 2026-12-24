@@ -1,0 +1,1082 @@
+﻿# Cold War Project: Strongman (cwp_sm_). Growth makes the people who will ask the ruler to leave.
+# Journal entry: common/journal_entries/cwp_sm.txt. Effects: common/scripted_effects/cwp_sm_effects.txt.
+
+namespace = cwp_sm
+
+# Growth and no ballot: the bargain
+cwp_sm.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.1.t
+	desc = cwp_sm.1.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	option = {
+		name = cwp_sm.1.a
+		default_option = yes
+		add_modifier = { name = cwp_sm_bargain_exports months = 120 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_sm_ig_down_3 months = 120 } }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sm.1.b
+		add_modifier = { name = cwp_sm_bargain_schools months = 120 }
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 120 } }
+		custom_tooltip = cwp_sm_schools_tt
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sm.1.c
+		add_modifier = { name = cwp_sm_bargain_plan months = 120 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_up_3 months = 120 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_sm_cost_plan months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					in_default = yes
+				}
+				factor = 0
+			}
+		}
+	}
+}
+
+# A plebiscite on the ruler, once in the entry
+cwp_sm.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.2.t
+	desc = cwp_sm.2.d
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = order }
+		NOT = { has_variable = cwp_sm_plebiscite }
+	}
+
+	immediate = {
+		set_variable = cwp_sm_plebiscite
+	}
+
+	option = {
+		name = cwp_sm.2.a
+		default_option = yes
+		add_modifier = { name = cwp_sm_honest_count months = 24 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sm.2.b
+		add_modifier = { name = cwp_sm_triumph months = 24 }
+		cwp_sm_light_spark = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# A student has died in police custody
+cwp_sm.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.3.t
+	desc = cwp_sm.3.d
+
+	event_image = { video = "votp_prison" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = order }
+		cwp_sm_has_political_police = yes
+	}
+
+	immediate = {
+		set_variable = { name = cwp_sm_custody_cd months = 60 }
+	}
+
+	option = {
+		name = cwp_sm.3.a
+		default_option = yes
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_sm_ig_down_4 months = 36 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 24 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sm.3.b
+		custom_tooltip = cwp_sm_autopsy_tt
+		hidden_effect = {
+			random = {
+				chance = 40
+				trigger_event = { id = cwp_sm.20 days = 200 }
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# An opposition leader draws crowds
+cwp_sm.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.4.t
+	desc = cwp_sm.4.d
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	left_icon = scope:cwp_sm_opp
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = order }
+		any_interest_group = { cwp_sm_is_opposition = yes }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_sm_rally_cd months = 36 }
+		ordered_interest_group = {
+			limit = { cwp_sm_is_opposition = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sm_opp_ig
+			ordered_scope_character = {
+				limit = { cwp_sm_can_be_opposition_leader = yes }
+				order_by = popularity
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_sm_opp
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.4.a
+		default_option = yes
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_up_3 months = 36 } }
+		custom_tooltip = {
+			text = cwp_sm_need_change_m1_tt
+			change_variable = { name = cwp_sm_need_adj add = -1 }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sm.4.b
+		custom_tooltip = {
+			text = cwp_sm_jail_tt
+			scope:cwp_sm_opp ?= {
+				set_variable = cwp_sm_jailed
+				if = {
+					limit = { is_interest_group_leader = yes }
+					remove_as_interest_group_leader = yes
+				}
+			}
+		}
+		scope:cwp_sm_opp_ig ?= { add_modifier = { name = cwp_sm_ig_down_3 months = 60 } }
+		cwp_sm_light_spark = yes
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sm.4.c
+		scope:cwp_sm_opp_ig ?= { cwp_sm_ig_joins = yes }
+		every_interest_group = {
+			limit = { has_variable = cwp_sm_regime }
+			add_modifier = { name = cwp_sm_ig_down_3 months = 36 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# They ask: the petition, on entering the chapter
+cwp_sm.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.5.d_broken
+				trigger = {
+					has_variable = cwp_sm_promise_broken
+				}
+			}
+			desc = cwp_sm.5.d
+		}
+	}
+
+	event_image = { video = "ip4_university_lecture" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = demand }
+	}
+
+	option = {
+		name = cwp_sm.5.a
+		cwp_sm_to_opening = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 1
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 2
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 3
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.5.b
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sm_commission_tt
+			set_variable = { name = cwp_sm_commission months = 12 }
+			cwp_sm_answered = yes
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sm.5.c
+		cwp_sm_light_spark = yes
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_down_4 months = 60 } }
+		add_modifier = { name = cwp_sm_arrests months = 24 }
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# The square. The army's answer is printed line by line; there is no roll
+cwp_sm.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.6.d_again
+				trigger = {
+					has_variable = cwp_sm_city
+				}
+			}
+			desc = cwp_sm.6.d
+		}
+	}
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = demand }
+	}
+
+	option = {
+		name = cwp_sm.6.a
+		default_option = yes
+		hidden_effect = { set_variable = { name = cwp_sm_square_answered months = 24 } }
+		cwp_sm_to_opening = yes
+		every_interest_group = {
+			limit = { has_variable = cwp_sm_regime }
+			add_modifier = { name = cwp_sm_ig_campaign }
+		}
+		custom_tooltip = cwp_sm_until_vote_tt
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 1
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 2
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 3
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						has_variable = cwp_sm_regime
+						ig_clout >= 0.25
+					}
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_warned
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.6.b
+		trigger = {
+			cwp_sm_army_obeys = yes
+		}
+		custom_tooltip = cwp_sm_army_obeys_tt
+		hidden_effect = { set_variable = { name = cwp_sm_square_answered months = 24 } }
+		cwp_sm_shoot = yes
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 1
+				}
+				add = -35
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_sm_shots
+					var:cwp_sm_shots >= 2
+				}
+				factor = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.6.c
+		trigger = {
+			cwp_sm_army_obeys = no
+		}
+		custom_tooltip = cwp_sm_army_refuses_tt
+		hidden_effect = {
+			set_variable = { name = cwp_sm_square_answered months = 24 }
+			remove_variable = cwp_sm_promise_broken
+			trigger_event = { id = cwp_sm.9 popup = yes }
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_sm.6.e
+		trigger = {
+			NOT = { has_variable = cwp_sm_dismissed }
+		}
+		custom_tooltip = {
+			text = cwp_sm_dismiss_tt
+			set_variable = cwp_sm_dismissed
+			remove_variable = cwp_sm_spark
+			set_variable = { name = cwp_sit_sm_hold_a value = 0 }
+			cwp_sm_answered = yes
+		}
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_sm_ig_down_3 months = 24 } }
+		custom_tooltip = {
+			text = cwp_sm_need_change_m2_tt
+			change_variable = { name = cwp_sm_need_adj add = -2 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The anniversary of the first shooting
+cwp_sm.7 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.7.t
+	desc = cwp_sm.7.d
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		has_variable = cwp_sm_city
+		var:cwp_sm_city ?= { owner ?= ROOT }
+	}
+
+	option = {
+		name = cwp_sm.7.a
+		default_option = yes
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 24 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_down_2 months = 24 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sm.7.b
+		cwp_sm_light_spark = yes
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# To the patron: an ally is about to shoot. ROOT = the patron, scope:cwp_sm_client = the strongman's country
+cwp_sm.8 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.8.t
+	desc = cwp_sm.8.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_sm_client ?= {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_sm_strongman
+		}
+	}
+
+	option = {
+		name = cwp_sm.8.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sm_counsel_tt
+			scope:cwp_sm_client ?= { set_variable = { name = cwp_sm_warned months = 24 } }
+		}
+		change_relations = { country = scope:cwp_sm_client value = -10 }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sm.8.b
+		change_relations = { country = scope:cwp_sm_client value = 10 }
+		custom_tooltip = {
+			text = cwp_sm_back_tt
+			scope:cwp_sm_client ?= { set_variable = { name = cwp_sm_backed months = 24 } }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sm.8.c
+		change_relations = { country = scope:cwp_sm_client value = -5 }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# The officers refuse and ask the ruler to go: after an order to shoot (cwp_sm.6 c), or after a second broken promise
+cwp_sm.9 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.9.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.9.d_broken
+				trigger = {
+					has_variable = cwp_sm_promise_broken
+				}
+			}
+			desc = cwp_sm.9.d
+		}
+	}
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = demand }
+	}
+
+	option = {
+		name = cwp_sm.9.a
+		default_option = yes
+		cwp_president_leaves_office = yes
+		hidden_effect = {
+			ruler ?= { cwp_handover_fit_ruler_to_transfer = yes }
+		}
+		cwp_sm_to_opening = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_up_3 months = 24 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sm.9.b
+		if = {
+			limit = { cwp_sm_plot_possible = yes }
+			custom_tooltip = {
+				text = cwp_sm_plot_tt
+				cwp_coup_open_plot = { CHARACTER = ig:ig_armed_forces.leader }
+			}
+		}
+		else = {
+			add_modifier = { name = cwp_sm_officers_defy months = 24 }
+			cwp_sm_to_opening = yes
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sm.9.c
+		trigger = {
+			any_interest_group = { cwp_sm_can_take_over = yes }
+		}
+		custom_tooltip = {
+			text = cwp_sm_flee_tt
+			cwp_sm_flee = yes
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Two services, one dinner: the warning
+cwp_sm.10 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.10.d_named
+				trigger = {
+					var:cwp_sm_chief_a ?= { is_character_alive = yes }
+					var:cwp_sm_chief_b ?= { is_character_alive = yes }
+				}
+			}
+			desc = cwp_sm.10.d
+		}
+	}
+
+	event_image = { video = "ep2_important_japanese_men_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sm_dinner = yes
+	}
+
+	option = {
+		name = cwp_sm.10.a
+		custom_tooltip = {
+			text = cwp_sm_swap_tt
+			set_variable = { name = cwp_sm_dinner_off months = 60 }
+			cwp_sm_swap_chiefs = yes
+		}
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_sm_ig_down_3 months = 36 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sm.10.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sm_cost_guard months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = {
+			text = cwp_sm_guard_tt
+			set_variable = { name = cwp_sm_dinner_off months = 24 }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					in_default = yes
+				}
+				factor = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.10.c
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sm_finish_dinner_tt
+			set_variable = cwp_sm_dinner_on
+			set_variable = { name = cwp_sm_dinner_wait months = 6 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The ruler is dead and nobody voted for the next
+cwp_sm.11 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.11.t
+	desc = cwp_sm.11.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	option = {
+		name = cwp_sm.11.a
+		trigger = {
+			ig:ig_armed_forces ?= { exists = leader }
+			NOT = { cwp_sit_c_in = { SIT = sm CH = opening } }
+		}
+		custom_tooltip = {
+			text = cwp_sm_general_tt
+			cwp_sm_general_takes_charge = yes
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sm.11.b
+		default_option = yes
+		if = {
+			limit = { NOT = { cwp_sit_c_in = { SIT = sm CH = opening } } }
+			cwp_sm_to_opening = yes
+		}
+		add_modifier = { name = cwp_sm_successor months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The amnesty, when the franchise is law. Only groups outside the government and other than the regime's own count
+cwp_sm.12 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.12.d_named
+				trigger = {
+					exists = scope:cwp_sm_leader_a
+					exists = scope:cwp_sm_leader_b
+				}
+			}
+			desc = cwp_sm.12.d
+		}
+	}
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+		cwp_sit_c_in = { SIT = sm CH = opening }
+	}
+
+	immediate = {
+		ig:ig_intelligentsia ?= {
+			if = {
+				limit = { cwp_sm_is_barred_group = yes }
+				save_scope_as = cwp_sm_barred_a
+				leader ?= { save_scope_as = cwp_sm_leader_a }
+			}
+		}
+		ig:ig_trade_unions ?= {
+			if = {
+				limit = { cwp_sm_is_barred_group = yes }
+				save_scope_as = cwp_sm_barred_b
+				leader ?= { save_scope_as = cwp_sm_leader_b }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sm.12.a
+		default_option = yes
+		if = {
+			limit = {
+				exists = scope:cwp_sm_barred_a
+				exists = scope:cwp_sm_barred_b
+			}
+			scope:cwp_sm_barred_a = { add_modifier = { name = cwp_sm_ig_split } }
+			scope:cwp_sm_barred_b = { add_modifier = { name = cwp_sm_ig_split } }
+			custom_tooltip = cwp_sm_split_tt
+		}
+		hidden_effect = { cwp_sm_free_prisoners = yes }
+		add_modifier = { name = cwp_sm_amnesty months = 60 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sm.12.b
+		trigger = {
+			OR = {
+				exists = scope:cwp_sm_barred_a
+				exists = scope:cwp_sm_barred_b
+			}
+		}
+		scope:cwp_sm_barred_a ?= { add_modifier = { name = cwp_sm_ig_campaign } }
+		scope:cwp_sm_barred_b ?= { add_modifier = { name = cwp_sm_ig_campaign } }
+		custom_tooltip = cwp_sm_until_vote_tt
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sm.12.c
+		every_interest_group = {
+			limit = { has_variable = cwp_sm_regime }
+			add_modifier = { name = cwp_sm_ig_machine }
+		}
+		custom_tooltip = cwp_sm_until_vote_tt
+		custom_tooltip = {
+			text = cwp_sm_nobody_tt
+			set_variable = cwp_sm_amnesty_none
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The trial of the generals, from the yearly tracker (the entry has ended)
+cwp_sm.13 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sm.13.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sm.13.d_city
+				trigger = {
+					has_variable = cwp_sm_city
+				}
+			}
+			desc = cwp_sm.13.d
+		}
+	}
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_modifier = cwp_sm_blood
+		cwp_sm_closed = no
+	}
+
+	option = {
+		name = cwp_sm.13.a
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_down_6 months = 60 } }
+		add_modifier = { name = cwp_sm_trial months = 60 }
+		if = {
+			limit = { has_modifier = cwp_sm_blood }
+			remove_modifier = cwp_sm_blood
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sm.13.b
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sm_truth_tt
+			cwp_sm_halve_blood = yes
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_down_2 months = 36 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sm.13.c
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_down_3 months = 120 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 60 } }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# Hidden: the autopsy that was held back comes out (cwp_sm.3 b)
+cwp_sm.20 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_sm_spark months = 24 }
+	}
+}
+
+############ Console ############
+
+# Opens the entry whatever the conditions (a monarchy, a communist state or a subject closes it again at once)
+cwp_sm.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_sm_open = yes
+	}
+}
+
+# Chapter demand with at least 4 signs: a full bar well over the need, a spark, a year without an answer. Skips the wait
+cwp_sm.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_sm_need_adj value = -50 }
+		set_variable = { name = cwp_sm_social value = 20 }
+		cwp_sm_to_demand = yes
+		set_variable = { name = cwp_sm_spark months = 24 }
+		set_variable = { name = cwp_sm_unanswered value = 12 }
+		set_variable = { name = cwp_sit_sm_hold_a value = 1 }
+	}
+}
+
+# One shooting, in the state with most turmoil
+cwp_sm.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		cwp_sm_shoot = yes
+	}
+}
+
+# Chapter opening with the franchise and the right to assemble
+cwp_sm.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		activate_law = law_type:law_universal_suffrage
+		activate_law = law_type:law_right_of_assembly
+		if = {
+			limit = { NOT = { cwp_sit_c_in = { SIT = sm CH = opening } } }
+			cwp_sm_to_opening = yes
+		}
+	}
+}
+
+# The dinner's conditions; the warning comes with the next month
+cwp_sm.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_sm_square_answered months = 24 }
+		set_variable = { name = cwp_sm_ruler_years value = 10 }
+		remove_variable = cwp_sm_dinner_cd
+		remove_variable = cwp_sm_dinner_off
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_sm_ig_down_6 months = 12 multiplier = 5 } }
+	}
+}
+
+# Writes all numbers to the debug log
+cwp_sm.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_variable = cwp_sm_opened
+		NOT = { has_variable = cwp_sm_end }
+	}
+
+	immediate = {
+		debug_log = "cwp_sm [ROOT.GetCountry.GetNameNoFormatting]"
+		debug_log = "cwp_sm_fill [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_fill')|2]"
+		debug_log = "cwp_sm_need [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need')|2]"
+		debug_log = "cwp_sm_need_shots [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need_shots')|2]"
+		debug_log = "cwp_sm_need_literacy [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need_literacy')|2]"
+		debug_log = "cwp_sm_need_neighbor [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need_neighbor')|2]"
+		debug_log = "cwp_sm_need_health [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need_health')|2]"
+		debug_log = "cwp_sm_need_events [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_need_events')|2]"
+		debug_log = "cwp_sm_crowd [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_crowd')|2]"
+		debug_log = "cwp_sm_army [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army')|2]"
+		debug_log = "cwp_sm_army_approval [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_approval')|2]"
+		debug_log = "cwp_sm_army_governs [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_governs')|2]"
+		debug_log = "cwp_sm_army_shots [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_shots')|2]"
+		debug_log = "cwp_sm_army_people [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_people')|2]"
+		debug_log = "cwp_sm_army_patron [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_patron')|2]"
+		debug_log = "cwp_sm_army_emergency [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_emergency')|2]"
+		debug_log = "cwp_sm_army_broken [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_army_broken')|2]"
+		debug_log = "cwp_sm_steps [ROOT.GetCountry.MakeScope.ScriptValue('cwp_sm_steps')|2]"
+		debug_log = "cwp_sm_social [ROOT.GetCountry.MakeScope.Var('cwp_sm_social').GetValue|2]"
+		debug_log = "cwp_sm_growth [ROOT.GetCountry.MakeScope.Var('cwp_sm_growth').GetValue|2]"
+		debug_log = "cwp_sm_shots [ROOT.GetCountry.MakeScope.Var('cwp_sm_shots').GetValue|2]"
+		debug_log = "cwp_sm_ruler_years [ROOT.GetCountry.MakeScope.Var('cwp_sm_ruler_years').GetValue|2]"
+		debug_log = "cwp_sm_unanswered [ROOT.GetCountry.MakeScope.Var('cwp_sm_unanswered').GetValue|2]"
+		debug_log = "cwp_sm_open_years [ROOT.GetCountry.MakeScope.Var('cwp_sm_open_years').GetValue|2]"
+		debug_log = "cwp_sm_calm [ROOT.GetCountry.MakeScope.Var('cwp_sm_calm').GetValue|2]"
+	}
+}

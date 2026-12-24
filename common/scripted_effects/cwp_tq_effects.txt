@@ -1,0 +1,1443 @@
+﻿# Cold War Project: trade quarrel (cwp_tq_). Area doc: docs/agents/areas/trade-friction.md.
+# All state of a pair sits on the exporter; the patron only knows his exporters (cwp_tq_e1, cwp_tq_e2).
+# Scope of every effect = the exporter, unless it says otherwise. Saved scopes: cwp_tq_x = exporter, cwp_tq_p = patron.
+# Chapters (variable cwp_sit_tq_ch): complaint, talks, restraint, duties, accord, quiet.
+
+############ Opening ############
+
+# Yearly, root = a country whose exports are large in one good. A good must flood in two yearly checks running.
+cwp_tq_try_open = {
+	cwp_tq_find_patron = yes
+	if = {
+		limit = { has_variable = cwp_tq_patron }
+		cwp_tq_pick_good = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_tq_next } }
+		remove_variable = cwp_tq_seen
+		remove_variable = cwp_tq_patron
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_tq_seen
+			cwp_tmpl_ai_cap = { JE = je_cwp_tq_exporter N = 4 }
+		}
+		cwp_tq_open = yes
+	}
+	else = {
+		set_variable = { name = cwp_tq_seen months = 18 }
+		remove_variable = cwp_tq_patron
+		remove_variable = cwp_tq_next
+	}
+}
+
+# The largest economy that defends us or leads our bloc, with a market of its own; writes cwp_tq_patron
+cwp_tq_find_patron = {
+	save_scope_as = cwp_tq_x
+	remove_variable = cwp_tq_patron
+	remove_variable = cwp_tq_next
+	ordered_country = {
+		limit = {
+			gdp >= {
+				value = scope:cwp_tq_x.gdp
+				multiply = cwp_tq_k_gdp_ratio
+			}
+			NOT = { this = scope:cwp_tq_x }
+			is_subject = no
+			NOT = { has_variable = cwp_tq_e2 }
+			# The texts speak of mill owners, a commission and legislators
+			cwp_cw_is_communist_state = no
+			OR = {
+				AND = {
+					is_power_bloc_leader = yes
+					is_in_same_power_bloc = scope:cwp_tq_x
+				}
+				any_scope_treaty = {
+					binds = scope:cwp_tq_x
+					any_scope_article = {
+						OR = {
+							has_type = defensive_pact
+							has_type = alliance
+						}
+					}
+				}
+			}
+			NOT = { market_capital.market ?= scope:cwp_tq_x.market_capital.market }
+			NOT = { has_war_with = scope:cwp_tq_x }
+			save_temporary_scope_as = cwp_tq_cand
+			market ?= { owner ?= scope:cwp_tq_cand }
+		}
+		order_by = gdp
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_tq_p
+		scope:cwp_tq_x = {
+			set_variable = { name = cwp_tq_patron value = scope:cwp_tq_p }
+		}
+	}
+}
+
+# The first good on the ladder that floods the patron's market and is not made there by us already; writes cwp_tq_next
+cwp_tq_pick_good = {
+	remove_variable = cwp_tq_next
+	if = {
+		limit = {
+			cwp_tq_floods = { G = clothes B = building_textile_manufactories }
+			cwp_tq_no_plant_yet = { B = building_textile_manufactories }
+		}
+		set_variable = { name = cwp_tq_next value = flag:clothes }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = steel B = building_steelworks }
+			cwp_tq_no_plant_yet = { B = building_steelworks }
+		}
+		set_variable = { name = cwp_tq_next value = flag:steel }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = tools B = building_tool_manufactories }
+			cwp_tq_no_plant_yet = { B = building_tool_manufactories }
+		}
+		set_variable = { name = cwp_tq_next value = flag:tools }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = clippers B = building_shipyard }
+			cwp_tq_no_plant_yet = { B = building_shipyard }
+		}
+		set_variable = { name = cwp_tq_next value = flag:clippers }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = electronics B = building_electronic_components_manufactories }
+			cwp_tq_no_plant_yet = { B = building_electronic_components_manufactories }
+		}
+		set_variable = { name = cwp_tq_next value = flag:electronics }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = consumer_electronics B = building_consumer_electronics_manufactories }
+			cwp_tq_no_plant_yet = { B = building_consumer_electronics_manufactories }
+		}
+		set_variable = { name = cwp_tq_next value = flag:consumer_electronics }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = automobiles B = building_automobile_manufactories }
+			cwp_tq_no_plant_yet = { B = building_automobile_manufactories }
+		}
+		set_variable = { name = cwp_tq_next value = flag:automobiles }
+	}
+	else_if = {
+		limit = {
+			cwp_tq_floods = { G = semiconductors B = building_semiconductor_fabs }
+			cwp_tq_no_plant_yet = { B = building_semiconductor_fabs }
+		}
+		set_variable = { name = cwp_tq_next value = flag:semiconductors }
+	}
+}
+
+# The only place the exporter's entry is added. Needs cwp_tq_patron and cwp_tq_next. The flag is set first and cleared
+# only by the cleanup, because an entry added this tick is not yet visible to has_journal_entry.
+cwp_tq_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tq_exporter }
+			NOT = { has_variable = cwp_tq_opened }
+			has_variable = cwp_tq_patron
+			has_variable = cwp_tq_next
+		}
+		set_variable = cwp_tq_opened
+		remove_variable = cwp_tq_seen
+		set_variable = { name = cwp_tq_good value = var:cwp_tq_next }
+		remove_variable = cwp_tq_next
+		set_variable = { name = cwp_tq_rung value = 1 }
+		set_variable = { name = cwp_tq_rounds value = 0 }
+		set_variable = { name = cwp_tq_plants value = 0 }
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+		set_variable = { name = cwp_tq_pc value = scope:cwp_tq_p.country_gdp_per_capita }
+		# Read by the status tooltip before the first monthly count
+		set_variable = { name = cwp_sit_tq_muted value = 0 }
+		set_variable = { name = cwp_sit_tq_untied value = 0 }
+		set_variable = { name = cwp_sit_tq_cold value = 0 }
+		set_variable = { name = cwp_sit_tq_peer value = 0 }
+		set_variable = { name = cwp_sit_tq_neglect value = 0 }
+		cwp_sit_c_chapter_set = { SIT = tq CH = complaint PHASE = none }
+		cwp_tq_refresh = yes
+		add_journal_entry = { type = je_cwp_tq_exporter }
+		debug_log = "cwp_tq opened [THIS.GetCountry.GetNameNoFormatting] with [THIS.GetCountry.MakeScope.Var('cwp_tq_patron').GetCountry.GetNameNoFormatting]"
+		scope:cwp_tq_p = {
+			cwp_tq_p_open = yes
+			trigger_event = { id = cwp_tq.1 popup = yes }
+		}
+	}
+}
+
+# Scope = the patron, scope:cwp_tq_x = the exporter
+cwp_tq_p_open = {
+	if = {
+		limit = { NOT = { has_variable = cwp_tq_e1 } }
+		set_variable = { name = cwp_tq_e1 value = scope:cwp_tq_x }
+	}
+	else = {
+		set_variable = { name = cwp_tq_e2 value = scope:cwp_tq_x }
+	}
+	remove_variable = cwp_tq_rupture
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tq_patron }
+			NOT = { has_variable = cwp_tq_p_opened }
+		}
+		set_variable = cwp_tq_p_opened
+		# The yearly heal of the patron may run later in this same tick, before the entry can be seen
+		set_variable = { name = cwp_tq_p_new months = 2 }
+		add_journal_entry = { type = je_cwp_tq_patron }
+	}
+}
+
+# Yearly, any country: a flag left behind by an entry that vanished with a civil war or a change of country
+cwp_tq_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_tq_opened
+			NOT = { has_journal_entry = je_cwp_tq_exporter }
+		}
+		cwp_tq_cleanup = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tq_p_opened
+			NOT = { has_variable = cwp_tq_p_new }
+			NOT = { has_journal_entry = je_cwp_tq_patron }
+		}
+		cwp_tq_p_cleanup = yes
+	}
+}
+
+############ Reading the two economies ############
+
+# Root = the exporter (journal entry pulse, opening, his own debug events). Needs scopes cwp_tq_x and cwp_tq_p.
+cwp_tq_refresh = {
+	if = {
+		limit = { var:cwp_tq_good ?= flag:clothes }
+		cwp_tq_read_good = { G = clothes B = building_textile_manufactories }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:steel }
+		cwp_tq_read_good = { G = steel B = building_steelworks }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:tools }
+		cwp_tq_read_good = { G = tools B = building_tool_manufactories }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:clippers }
+		cwp_tq_read_good = { G = clippers B = building_shipyard }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:electronics }
+		cwp_tq_read_good = { G = electronics B = building_electronic_components_manufactories }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+		cwp_tq_read_good = { G = consumer_electronics B = building_consumer_electronics_manufactories }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:automobiles }
+		cwp_tq_read_good = { G = automobiles B = building_automobile_manufactories }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:semiconductors }
+		cwp_tq_read_good = { G = semiconductors B = building_semiconductor_fabs }
+	}
+	if = {
+		limit = {
+			scope:cwp_tq_p = {
+				OR = {
+					ig:ig_industrialists ?= { ig_approval < 0 }
+					ig:ig_trade_unions ?= { ig_approval < 0 }
+				}
+			}
+		}
+		set_variable = cwp_tq_f_angry
+	}
+	else = {
+		remove_variable = cwp_tq_f_angry
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_protectionism
+				has_law_or_variant = law_type:law_mercantilism
+				has_law_or_variant = law_type:law_isolationism
+			}
+		}
+		set_variable = cwp_tq_f_closed
+	}
+	else = {
+		remove_variable = cwp_tq_f_closed
+	}
+	if = {
+		limit = {
+			scope:cwp_tq_p = {
+				any_scope_treaty = {
+					binds = scope:cwp_tq_x
+					any_scope_article = {
+						OR = {
+							has_type = defensive_pact
+							has_type = alliance
+						}
+					}
+				}
+			}
+		}
+		set_variable = cwp_tq_f_pact
+	}
+	else = {
+		remove_variable = cwp_tq_f_pact
+	}
+	if = {
+		limit = {
+			is_in_same_power_bloc = scope:cwp_tq_p
+		}
+		set_variable = cwp_tq_f_bloc
+	}
+	else = {
+		remove_variable = cwp_tq_f_bloc
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tq_f_pact
+			scope:cwp_tq_p = { cwp_tq_cold_war_on = yes }
+		}
+		set_variable = cwp_tq_f_line
+	}
+	else = {
+		remove_variable = cwp_tq_f_line
+	}
+	if = {
+		limit = {
+			scope:cwp_tq_p = { relations:root < -50 }
+		}
+		set_variable = cwp_tq_f_cold
+	}
+	else = {
+		remove_variable = cwp_tq_f_cold
+	}
+	if = {
+		limit = {
+			gdp >= {
+				value = scope:cwp_tq_p.gdp
+				multiply = 0.8
+			}
+		}
+		set_variable = cwp_tq_f_peer
+	}
+	else = {
+		remove_variable = cwp_tq_f_peer
+	}
+	# Read by the patron's entry, his button and his events. Nothing is in dispute in quiet and accord.
+	if = {
+		limit = {
+			OR = {
+				cwp_sit_c_in = { SIT = tq CH = quiet }
+				cwp_sit_c_in = { SIT = tq CH = accord }
+			}
+		}
+		set_variable = { name = cwp_tq_loud value = 0 }
+	}
+	else = {
+		set_variable = { name = cwp_tq_loud value = cwp_tq_loudness }
+	}
+}
+
+# One good: does it flood, how deep, do we own a plant on the other side, is our export tariff still up
+cwp_tq_read_good = {
+	if = {
+		limit = {
+			cwp_tq_floods = { G = $G$ B = $B$ }
+		}
+		set_variable = cwp_tq_f_flood
+	}
+	else = {
+		remove_variable = cwp_tq_f_flood
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tq_f_flood
+			scope:cwp_tq_p.market_capital.market ?= {
+				mg:$G$ ?= {
+					market_goods_imports >= {
+						value = market_goods_production
+						multiply = cwp_tq_k_deep
+					}
+				}
+			}
+		}
+		set_variable = cwp_tq_f_deep
+	}
+	else = {
+		remove_variable = cwp_tq_f_deep
+	}
+	if = {
+		limit = {
+			scope:cwp_tq_p = {
+				any_scope_building = {
+					is_building_type = $B$
+					levels_owned_by_country = {
+						target = scope:cwp_tq_x
+						value >= 5
+					}
+				}
+			}
+		}
+		set_variable = cwp_tq_f_plant
+	}
+	else = {
+		remove_variable = cwp_tq_f_plant
+	}
+	if = {
+		limit = {
+			capital ?= {
+				sg:$G$ ?= {
+					NOR = {
+						export_tariff_level = high_tariffs
+						export_tariff_level = max_tariffs
+					}
+				}
+			}
+		}
+		set_variable = cwp_tq_f_lifted
+	}
+	else = {
+		remove_variable = cwp_tq_f_lifted
+	}
+}
+
+# Yearly: did the patron's output per head fall in the last twelve months?
+cwp_tq_year = {
+	if = {
+		limit = {
+			var:cwp_tq_patron ?= { is_country_alive = yes }
+			has_variable = cwp_tq_pc
+		}
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron = { save_scope_as = cwp_tq_p }
+		if = {
+			limit = { scope:cwp_tq_p = { country_gdp_per_capita < scope:cwp_tq_x.var:cwp_tq_pc } }
+			set_variable = cwp_tq_f_slump
+		}
+		else = {
+			remove_variable = cwp_tq_f_slump
+		}
+		set_variable = { name = cwp_tq_pc value = scope:cwp_tq_p.country_gdp_per_capita }
+	}
+}
+
+############ The month (root = the exporter) ############
+
+cwp_tq_month = {
+	if = {
+		limit = { cwp_tq_is_void = no }
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron = { save_scope_as = cwp_tq_p }
+		cwp_tq_refresh = yes
+		cwp_sit_c_month_tick = { SIT = tq }
+		cwp_sit_stance_pulse = { X = tq_lobby MOD = cwp_tq_lobby COST = cwp_tq_cost_lobby TIER = cwp_cost_s }
+		if = {
+			limit = {
+				is_player = no
+				has_variable = cwp_stance_tq_lobby
+				OR = {
+					scaled_debt > 0.75
+					cwp_sit_c_in = { SIT = tq CH = quiet }
+				}
+			}
+			cwp_sit_stance_stop = { X = tq_lobby MOD = cwp_tq_lobby COST = cwp_tq_cost_lobby }
+		}
+		cwp_sit_c_hold_tick = { KEY = tq_untied COND = cwp_tq_is_untied }
+		cwp_sit_c_hold_tick = { KEY = tq_cold COND = cwp_tq_is_cold }
+		cwp_sit_c_hold_tick = { KEY = tq_peer COND = cwp_tq_is_peer }
+		cwp_sit_c_hold_tick = { KEY = tq_neglect COND = cwp_tq_is_neglected }
+		if = {
+			limit = { cwp_sit_c_held = { KEY = tq_neglect MONTHS = 12 } }
+			cwp_tq_neglect_renew = yes
+		}
+		cwp_tq_watch_bill = yes
+		cwp_tq_watch_promise = yes
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_tq_e9_seen }
+				var:cwp_tq_rung >= 2
+				has_variable = cwp_tq_f_line
+				any_scope_building = {
+					is_building_type = building_tool_manufactories
+					level >= 3
+				}
+			}
+			random = {
+				chance = 2
+				set_variable = cwp_tq_e9_seen
+				trigger_event = { id = cwp_tq.9 popup = yes }
+			}
+		}
+		if = {
+			limit = { cwp_sit_c_in = { SIT = tq CH = complaint } }
+			cwp_tq_month_complaint = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = tq CH = talks } }
+			cwp_tq_month_talks = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = tq CH = restraint } }
+			cwp_tq_month_restraint = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = tq CH = duties } }
+			cwp_tq_month_duties = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = tq CH = accord } }
+			cwp_tq_month_accord = yes
+		}
+		else = {
+			cwp_tq_month_quiet = yes
+		}
+	}
+}
+
+cwp_tq_month_complaint = {
+	# With decay: one month on the other side of the threshold takes a month off and does not start the count again
+	cwp_sit_c_hold_tick_decay = { KEY = tq_hold_a COND = cwp_tq_wants_talks }
+	cwp_sit_c_hold_tick = { KEY = tq_hold_b COND = cwp_tq_is_dry }
+	cwp_sit_c_hold_tick_decay = { KEY = tq_muted COND = cwp_tq_is_muted }
+	if = {
+		limit = { has_variable = cwp_tq_f_plant }
+		cwp_tq_plant_opened = yes
+	}
+	# The good no longer floods, or the other side has lived with it for five years
+	else_if = {
+		limit = {
+			OR = {
+				cwp_sit_c_held = { KEY = tq_hold_b MONTHS = 12 }
+				cwp_sit_c_held = { KEY = tq_muted MONTHS = 60 }
+			}
+		}
+		cwp_tq_settle_round = yes
+	}
+	else_if = {
+		limit = { cwp_sit_c_held = { KEY = tq_hold_a MONTHS = 6 } }
+		cwp_sit_c_chapter_set = { SIT = tq CH = talks PHASE = none }
+		if = {
+			limit = {
+				var:cwp_tq_rung >= 4
+				NOT = { has_variable = cwp_tq_e6_seen }
+			}
+			set_variable = cwp_tq_e6_seen
+			scope:cwp_tq_p = { trigger_event = { id = cwp_tq.6 popup = yes } }
+		}
+		else = {
+			scope:cwp_tq_p = { trigger_event = { id = cwp_tq.2 popup = yes } }
+		}
+	}
+}
+
+# The events answer themselves in time; this only catches a chain that broke
+cwp_tq_month_talks = {
+	if = {
+		limit = { cwp_sit_c_months = { SIT = tq MONTHS = 8 } }
+		if = {
+			limit = { has_variable = cwp_tq_asked }
+			cwp_tq_refuse = yes
+		}
+		else = {
+			cwp_tq_to_complaint = yes
+		}
+	}
+}
+
+cwp_tq_month_restraint = {
+	if = {
+		limit = { has_variable = cwp_tq_f_plant }
+		set_variable = cwp_tq_early
+		cwp_tq_ask_tariff = yes
+		cwp_tq_plant_opened = yes
+	}
+	# Four years are over. Loud enough: they ask for more. If not, nobody asks for a renewal.
+	else_if = {
+		limit = { NOT = { has_variable = cwp_tq_ver } }
+		remove_variable = cwp_tq_early
+		cwp_tq_ask_tariff = yes
+		set_variable = cwp_tq_dealt
+		if = {
+			limit = {
+				has_variable = cwp_tq_f_flood
+				cwp_tq_loudness >= cwp_tq_k_loud
+			}
+			cwp_tq_add_rung = yes
+			# They may raise the currency again; without this the same restraint could be renewed for ever
+			remove_variable = cwp_tq_e6_seen
+			cwp_tq_to_complaint = yes
+		}
+		else = {
+			cwp_tq_settle_round = yes
+		}
+	}
+	else = {
+		cwp_tq_watch_tariff = yes
+		if = {
+			limit = {
+				cwp_sit_c_in = { SIT = tq CH = restraint }
+				cwp_sit_c_months = { SIT = tq MONTHS = 3 }
+				NOT = { has_variable = cwp_tq_e4_seen }
+			}
+			set_variable = cwp_tq_e4_seen
+			trigger_event = { id = cwp_tq.4 popup = yes }
+		}
+	}
+}
+
+# The restraint is over and a player still has the export tariff: he decides. cwp_tq_early = before the four years were up.
+cwp_tq_ask_tariff = {
+	if = {
+		limit = {
+			is_player = yes
+			NOT = { has_variable = cwp_tq_licence }
+			NOT = { has_variable = cwp_tq_f_lifted }
+		}
+		# Cleared by the answer; the cleanup reads it if the entry ends before he has answered
+		set_variable = cwp_tq_tariff_left
+		trigger_event = { id = cwp_tq.12 popup = yes }
+	}
+}
+
+cwp_tq_month_duties = {
+	cwp_sit_c_hold_tick = { KEY = tq_hold_b COND = cwp_tq_is_dry }
+	if = {
+		limit = { has_variable = cwp_tq_f_plant }
+		cwp_tq_plant_opened = yes
+	}
+	else_if = {
+		limit = { cwp_sit_c_held = { KEY = tq_hold_b MONTHS = 12 } }
+		cwp_tq_settle_round = yes
+	}
+	else_if = {
+		limit = { cwp_sit_c_months = { SIT = tq MONTHS = 24 } }
+		cwp_tq_add_rung = yes
+		cwp_tq_to_complaint = yes
+	}
+	else_if = {
+		limit = {
+			cwp_sit_c_months = { SIT = tq MONTHS = 12 }
+			var:cwp_tq_rung >= 4
+			NOT = { has_variable = cwp_tq_e6_seen }
+		}
+		set_variable = cwp_tq_e6_seen
+		scope:cwp_tq_p = { trigger_event = { id = cwp_tq.6 popup = yes } }
+	}
+}
+
+cwp_tq_month_accord = {
+	if = {
+		limit = { has_variable = cwp_tq_f_plant }
+		cwp_tq_plant_opened = yes
+	}
+	else_if = {
+		limit = { cwp_sit_c_months = { SIT = tq MONTHS = 36 } }
+		set_variable = cwp_tq_dealt
+		cwp_tq_settle_round = yes
+	}
+	else_if = {
+		limit = {
+			cwp_sit_c_months = { SIT = tq MONTHS = 6 }
+			NOT = { has_variable = cwp_tq_e8_seen }
+		}
+		set_variable = cwp_tq_e8_seen
+		trigger_event = { id = cwp_tq.8 popup = yes }
+	}
+}
+
+# Another good floods for six months running: the next round
+cwp_tq_month_quiet = {
+	cwp_tq_pick_good = yes
+	cwp_sit_c_hold_tick = { KEY = tq_hold_a COND = cwp_tq_has_next }
+	if = {
+		limit = { cwp_sit_c_held = { KEY = tq_hold_a MONTHS = 6 } }
+		set_variable = { name = cwp_tq_good value = var:cwp_tq_next }
+		remove_variable = cwp_tq_next
+		cwp_tq_to_complaint = yes
+		cwp_tq_refresh = yes
+	}
+}
+
+############ Moves between chapters ############
+
+cwp_tq_to_complaint = {
+	cwp_tq_restraint_end = yes
+	cwp_tq_duties_end = yes
+	remove_variable = cwp_tq_asked
+	set_variable = { name = cwp_sit_tq_muted value = 0 }
+	cwp_sit_c_chapter_set = { SIT = tq CH = complaint PHASE = none }
+}
+
+# The request has gone to the exporter: his answer is awaited
+cwp_tq_ask = {
+	cwp_tq_restraint_end = yes
+	cwp_tq_duties_end = yes
+	set_variable = cwp_tq_asked
+	cwp_sit_c_chapter_set = { SIT = tq CH = talks PHASE = none }
+}
+
+cwp_tq_add_rung = {
+	if = {
+		limit = { var:cwp_tq_rung < 5 }
+		change_variable = { name = cwp_tq_rung add = 1 }
+	}
+}
+
+cwp_tq_refuse = {
+	cwp_tq_add_rung = yes
+	cwp_tq_to_complaint = yes
+}
+
+# A round is over: this good is not disputed again for ten years. cwp_tq_dealt is set by the callers where a deal did it
+# (a restraint kept for four years, a plant, structural talks, an accord); it tells managed from faded.
+cwp_tq_settle_round = {
+	cwp_tq_restraint_end = yes
+	cwp_tq_duties_end = yes
+	change_variable = { name = cwp_tq_rounds add = 1 }
+	if = {
+		limit = { var:cwp_tq_good ?= flag:clothes }
+		set_variable = { name = cwp_tq_done_clothes years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:steel }
+		set_variable = { name = cwp_tq_done_steel years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:tools }
+		set_variable = { name = cwp_tq_done_tools years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:clippers }
+		set_variable = { name = cwp_tq_done_clippers years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:electronics }
+		set_variable = { name = cwp_tq_done_electronics years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+		set_variable = { name = cwp_tq_done_consumer_electronics years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:automobiles }
+		set_variable = { name = cwp_tq_done_automobiles years = 10 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:semiconductors }
+		set_variable = { name = cwp_tq_done_semiconductors years = 10 }
+	}
+	remove_variable = cwp_tq_f_flood
+	remove_variable = cwp_tq_f_deep
+	remove_variable = cwp_tq_f_plant
+	remove_variable = cwp_tq_asked
+	remove_variable = cwp_tq_ease
+	remove_variable = cwp_tq_promise
+	remove_variable = cwp_tq_promise_wait
+	remove_variable = cwp_tq_e6_seen
+	remove_variable = cwp_sit_tq_muted
+	set_variable = { name = cwp_tq_loud value = 0 }
+	cwp_sit_c_chapter_set = { SIT = tq CH = quiet PHASE = none }
+}
+
+cwp_tq_plant_opened = {
+	change_variable = { name = cwp_tq_plants add = 1 }
+	set_variable = cwp_tq_dealt
+	cwp_tq_settle_round = yes
+	scope:cwp_tq_p = { trigger_event = { id = cwp_tq.10 popup = yes } }
+}
+
+############ Restraint and duties ############
+
+# Four years of restraint, by our own export tariff or, where the law allows none, by export licenses
+cwp_tq_restraint_start = {
+	cwp_tq_duties_end = yes
+	remove_variable = cwp_tq_asked
+	remove_variable = cwp_tq_tariff_left
+	remove_variable = cwp_tq_e5_seen
+	remove_variable = cwp_tq_word
+	remove_variable = cwp_tq_word_wait
+	set_variable = { name = cwp_tq_ver months = 48 }
+	if = {
+		limit = { var:cwp_tq_rung < 2 }
+		set_variable = { name = cwp_tq_rung value = 2 }
+	}
+	cwp_sit_c_chapter_set = { SIT = tq CH = restraint PHASE = none }
+	if = {
+		limit = { cwp_tq_can_tariff = yes }
+		cwp_tq_tariff_up = yes
+	}
+	else = {
+		cwp_tq_licence_on = yes
+	}
+	cwp_tq_push_next = yes
+}
+
+cwp_tq_tariff_up = {
+	if = {
+		limit = { var:cwp_tq_good ?= flag:clothes }
+		set_export_tariff_level = { goods = g:clothes level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:steel }
+		set_export_tariff_level = { goods = g:steel level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:tools }
+		set_export_tariff_level = { goods = g:tools level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:clippers }
+		set_export_tariff_level = { goods = g:clippers level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:electronics }
+		set_export_tariff_level = { goods = g:electronics level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+		set_export_tariff_level = { goods = g:consumer_electronics level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:automobiles }
+		set_export_tariff_level = { goods = g:automobiles level = high_tariffs }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:semiconductors }
+		set_export_tariff_level = { goods = g:semiconductors level = high_tariffs }
+	}
+}
+
+cwp_tq_tariff_off = {
+	if = {
+		limit = { var:cwp_tq_good ?= flag:clothes }
+		set_export_tariff_level = { goods = g:clothes level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:steel }
+		set_export_tariff_level = { goods = g:steel level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:tools }
+		set_export_tariff_level = { goods = g:tools level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:clippers }
+		set_export_tariff_level = { goods = g:clippers level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:electronics }
+		set_export_tariff_level = { goods = g:electronics level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+		set_export_tariff_level = { goods = g:consumer_electronics level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:automobiles }
+		set_export_tariff_level = { goods = g:automobiles level = no_tariffs_or_subventions }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:semiconductors }
+		set_export_tariff_level = { goods = g:semiconductors level = no_tariffs_or_subventions }
+	}
+}
+
+cwp_tq_licence_on = {
+	set_variable = cwp_tq_licence
+	if = {
+		limit = { NOT = { has_modifier = cwp_tq_restraint } }
+		add_modifier = { name = cwp_tq_restraint }
+	}
+}
+
+# The balloon: capital held back in one industry goes into the next one up the ladder
+cwp_tq_push_next = {
+	cwp_tq_push_clear = yes
+	if = {
+		limit = { var:cwp_tq_good ?= flag:clothes }
+		add_modifier = { name = cwp_tq_push_steel months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:steel }
+		add_modifier = { name = cwp_tq_push_tools months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:tools }
+		add_modifier = { name = cwp_tq_push_clippers months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:clippers }
+		add_modifier = { name = cwp_tq_push_electronics months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:electronics }
+		add_modifier = { name = cwp_tq_push_consumer_electronics months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+		add_modifier = { name = cwp_tq_push_automobiles months = 48 }
+	}
+	else_if = {
+		limit = { var:cwp_tq_good ?= flag:automobiles }
+		add_modifier = { name = cwp_tq_push_semiconductors months = 48 }
+	}
+}
+
+cwp_tq_push_clear = {
+	if = {
+		limit = { has_modifier = cwp_tq_push_steel }
+		remove_modifier = cwp_tq_push_steel
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_tools }
+		remove_modifier = cwp_tq_push_tools
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_clippers }
+		remove_modifier = cwp_tq_push_clippers
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_electronics }
+		remove_modifier = cwp_tq_push_electronics
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_consumer_electronics }
+		remove_modifier = cwp_tq_push_consumer_electronics
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_automobiles }
+		remove_modifier = cwp_tq_push_automobiles
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_push_semiconductors }
+		remove_modifier = cwp_tq_push_semiconductors
+	}
+}
+
+# Safe to call when no restraint is in force. A player's tariff is left to him (event cwp_tq.12 asks).
+cwp_tq_restraint_end = {
+	if = {
+		limit = { cwp_sit_c_in = { SIT = tq CH = restraint } }
+		if = {
+			limit = {
+				is_player = no
+				NOT = { has_variable = cwp_tq_licence }
+			}
+			cwp_tq_tariff_off = yes
+		}
+		cwp_tq_push_clear = yes
+	}
+	if = {
+		limit = { has_modifier = cwp_tq_restraint }
+		remove_modifier = cwp_tq_restraint
+	}
+	remove_variable = cwp_tq_licence
+	remove_variable = cwp_tq_ver
+	remove_variable = cwp_tq_word
+	remove_variable = cwp_tq_word_wait
+}
+
+# Monthly while the restraint runs: is the export tariff still there?
+cwp_tq_watch_tariff = {
+	# The law no longer allows a tariff, or the engine did not take it in the first month: licenses do the work
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_tq_licence }
+			OR = {
+				cwp_tq_can_tariff = no
+				AND = {
+					has_variable = cwp_tq_f_lifted
+					NOT = { cwp_sit_c_months = { SIT = tq MONTHS = 2 } }
+				}
+			}
+		}
+		cwp_tq_licence_on = yes
+	}
+	cwp_sit_c_hold_tick = { KEY = tq_hold_a COND = cwp_tq_is_lifted }
+	if = {
+		limit = {
+			is_player = no
+			cwp_tq_is_lifted = yes
+		}
+		if = {
+			limit = { cwp_sit_c_held = { KEY = tq_hold_a MONTHS = 3 } }
+			cwp_tq_licence_on = yes
+		}
+		else = {
+			cwp_tq_tariff_up = yes
+		}
+	}
+	else_if = {
+		limit = {
+			is_player = yes
+			cwp_sit_c_held = { KEY = tq_hold_a MONTHS = 2 }
+			NOT = { has_variable = cwp_tq_e5_seen }
+		}
+		set_variable = cwp_tq_e5_seen
+		scope:cwp_tq_p = { trigger_event = { id = cwp_tq.5 popup = yes } }
+	}
+	# The quiet word: three months to put the tariff back
+	else_if = {
+		limit = {
+			has_variable = cwp_tq_word
+			NOT = { has_variable = cwp_tq_word_wait }
+		}
+		remove_variable = cwp_tq_word
+		if = {
+			limit = { cwp_tq_is_lifted = yes }
+			change_relations = { country = scope:cwp_tq_p value = -15 }
+			cwp_tq_break_agreement = yes
+		}
+		# The tariff is back: the customs service watches again
+		else = {
+			remove_variable = cwp_tq_e5_seen
+		}
+	}
+}
+
+# An agreement was broken and everybody knows it
+cwp_tq_break_agreement = {
+	set_variable = { name = cwp_tq_breach months = 36 }
+	cwp_tq_add_rung = yes
+	cwp_tq_to_complaint = yes
+}
+
+# The patron's import tariff, or an import surcharge if his trade law allows no tariff or the tariff is High already.
+# Needs scope:cwp_tq_p.
+cwp_tq_duties_start = {
+	remove_variable = cwp_tq_asked
+	if = {
+		limit = { var:cwp_tq_rung < 3 }
+		set_variable = { name = cwp_tq_rung value = 3 }
+	}
+	cwp_sit_c_chapter_set = { SIT = tq CH = duties PHASE = none }
+	if = {
+		limit = { scope:cwp_tq_p = { cwp_tq_can_tariff = yes } }
+		if = {
+			limit = { var:cwp_tq_good ?= flag:clothes }
+			cwp_tq_duty_good = { G = clothes }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:steel }
+			cwp_tq_duty_good = { G = steel }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:tools }
+			cwp_tq_duty_good = { G = tools }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:clippers }
+			cwp_tq_duty_good = { G = clippers }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:electronics }
+			cwp_tq_duty_good = { G = electronics }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+			cwp_tq_duty_good = { G = consumer_electronics }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:automobiles }
+			cwp_tq_duty_good = { G = automobiles }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:semiconductors }
+			cwp_tq_duty_good = { G = semiconductors }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_tq_duty_tariff }
+			NOT = { has_modifier = cwp_tq_surcharge }
+		}
+		add_modifier = { name = cwp_tq_surcharge }
+	}
+}
+
+# One good: raise the tariff if it is not High already; cwp_tq_duty_tariff remembers the level to go back to
+cwp_tq_duty_good = {
+	if = {
+		limit = {
+			scope:cwp_tq_p = {
+				NOT = {
+					capital ?= {
+						sg:$G$ ?= {
+							OR = {
+								import_tariff_level = high_tariffs
+								import_tariff_level = max_tariffs
+							}
+						}
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				scope:cwp_tq_p = {
+					capital ?= {
+						sg:$G$ ?= { import_tariff_level = low_tariffs }
+					}
+				}
+			}
+			set_variable = { name = cwp_tq_duty_tariff value = flag:low }
+		}
+		else = {
+			set_variable = { name = cwp_tq_duty_tariff value = flag:none }
+		}
+		scope:cwp_tq_p = { set_import_tariff_level = { goods = g:$G$ level = high_tariffs } }
+	}
+}
+
+# Safe to call when there are none. A player who is the patron lowers his tariff himself.
+cwp_tq_duties_end = {
+	if = {
+		limit = {
+			has_variable = cwp_tq_duty_tariff
+			var:cwp_tq_patron ?= { is_player = no }
+		}
+		if = {
+			limit = { var:cwp_tq_good ?= flag:clothes }
+			cwp_tq_duty_lift = { G = clothes }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:steel }
+			cwp_tq_duty_lift = { G = steel }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:tools }
+			cwp_tq_duty_lift = { G = tools }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:clippers }
+			cwp_tq_duty_lift = { G = clippers }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:electronics }
+			cwp_tq_duty_lift = { G = electronics }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:consumer_electronics }
+			cwp_tq_duty_lift = { G = consumer_electronics }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:automobiles }
+			cwp_tq_duty_lift = { G = automobiles }
+		}
+		else_if = {
+			limit = { var:cwp_tq_good ?= flag:semiconductors }
+			cwp_tq_duty_lift = { G = semiconductors }
+		}
+	}
+	remove_variable = cwp_tq_duty_tariff
+	if = {
+		limit = { has_modifier = cwp_tq_surcharge }
+		remove_modifier = cwp_tq_surcharge
+	}
+}
+
+cwp_tq_duty_lift = {
+	if = {
+		limit = { var:cwp_tq_duty_tariff = flag:low }
+		var:cwp_tq_patron ?= { set_import_tariff_level = { goods = g:$G$ level = low_tariffs } }
+	}
+	else = {
+		var:cwp_tq_patron ?= { set_import_tariff_level = { goods = g:$G$ level = no_tariffs_or_subventions } }
+	}
+}
+
+############ Accord, structural talks, promises, neglect ############
+
+cwp_tq_sign_accord = {
+	remove_variable = cwp_tq_asked
+	cwp_tq_restraint_end = yes
+	cwp_tq_duties_end = yes
+	set_variable = cwp_tq_accord_signed
+	remove_variable = cwp_tq_e8_seen
+	set_variable = { name = cwp_tq_loud value = 0 }
+	cwp_sit_c_chapter_set = { SIT = tq CH = accord PHASE = none }
+}
+
+cwp_tq_open_talks = {
+	set_variable = cwp_tq_talks
+	set_variable = cwp_tq_dealt
+	cwp_tq_settle_round = yes
+}
+
+# Structural talks: one bill on free trade gets help
+cwp_tq_watch_bill = {
+	if = {
+		limit = {
+			has_variable = cwp_tq_talks
+			NOT = { has_variable = cwp_tq_bill_used }
+			is_enacting_law = law_type:law_free_trade
+		}
+		set_variable = cwp_tq_bill_used
+		add_enactment_modifier = { name = cwp_tq_opening_bill }
+	}
+}
+
+# Three years to build the promised plants. A settled round removes the promise.
+cwp_tq_watch_promise = {
+	if = {
+		limit = {
+			has_variable = cwp_tq_promise
+			NOT = { has_variable = cwp_tq_promise_wait }
+			NOT = { has_variable = cwp_tq_f_plant }
+		}
+		remove_variable = cwp_tq_promise
+		set_variable = { name = cwp_tq_breach months = 36 }
+		cwp_tq_add_rung = yes
+	}
+}
+
+# The patron pays only for a complaint that has been open for 12 months itself: with duties he had answered it
+cwp_tq_neglect_renew = {
+	if = {
+		limit = { has_modifier = cwp_tq_neglect_x }
+		remove_modifier = cwp_tq_neglect_x
+	}
+	add_modifier = { name = cwp_tq_neglect_x months = 2 }
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = tq CH = complaint }
+			cwp_sit_c_months = { SIT = tq MONTHS = 12 }
+		}
+		scope:cwp_tq_p = {
+			if = {
+				limit = { has_modifier = cwp_tq_neglect_p }
+				remove_modifier = cwp_tq_neglect_p
+			}
+			add_modifier = { name = cwp_tq_neglect_p months = 2 }
+		}
+	}
+}
+
+############ The end ############
+
+# Every outcome of the exporter's entry. The settled goods keep their ten years.
+cwp_tq_cleanup = {
+	save_scope_as = cwp_tq_x
+	var:cwp_tq_patron ?= {
+		if = {
+			limit = { var:cwp_tq_e1 ?= scope:cwp_tq_x }
+			remove_variable = cwp_tq_e1
+		}
+		if = {
+			limit = { var:cwp_tq_e2 ?= scope:cwp_tq_x }
+			remove_variable = cwp_tq_e2
+		}
+		# An older rupture with another exporter; the rupture outcome sets it again after this cleanup
+		remove_variable = cwp_tq_rupture
+		cwp_tq_p_close_ranks = yes
+	}
+	# A restraint cut short by the end of the entry: nobody can ask the player any more, so his tariff goes too
+	if = {
+		limit = {
+			is_player = yes
+			OR = {
+				has_variable = cwp_tq_tariff_left
+				AND = {
+					cwp_sit_c_in = { SIT = tq CH = restraint }
+					NOT = { has_variable = cwp_tq_licence }
+					NOT = { has_variable = cwp_tq_f_lifted }
+				}
+			}
+		}
+		cwp_tq_tariff_off = yes
+	}
+	cwp_tq_restraint_end = yes
+	cwp_tq_duties_end = yes
+	cwp_tq_push_clear = yes
+	cwp_sit_stance_stop = { X = tq_lobby MOD = cwp_tq_lobby COST = cwp_tq_cost_lobby }
+	if = {
+		limit = { has_modifier = cwp_tq_neglect_x }
+		remove_modifier = cwp_tq_neglect_x
+	}
+	cwp_sit_c_clear = { SIT = tq }
+	remove_variable = cwp_sit_tq_untied
+	remove_variable = cwp_sit_tq_cold
+	remove_variable = cwp_sit_tq_peer
+	remove_variable = cwp_sit_tq_neglect
+	remove_variable = cwp_sit_tq_muted
+	remove_variable = cwp_tq_opened
+	remove_variable = cwp_tq_debug
+	remove_variable = cwp_tq_patron
+	remove_variable = cwp_tq_good
+	remove_variable = cwp_tq_next
+	remove_variable = cwp_tq_rung
+	remove_variable = cwp_tq_rounds
+	remove_variable = cwp_tq_plants
+	remove_variable = cwp_tq_dealt
+	remove_variable = cwp_tq_tariff_left
+	remove_variable = cwp_tq_early
+	remove_variable = cwp_tq_ver
+	remove_variable = cwp_tq_licence
+	remove_variable = cwp_tq_duty_tariff
+	remove_variable = cwp_tq_breach
+	remove_variable = cwp_tq_ease
+	remove_variable = cwp_tq_promise
+	remove_variable = cwp_tq_promise_wait
+	remove_variable = cwp_tq_talks
+	remove_variable = cwp_tq_accord_signed
+	remove_variable = cwp_tq_asked
+	remove_variable = cwp_tq_word
+	remove_variable = cwp_tq_word_wait
+	remove_variable = cwp_tq_bill_used
+	remove_variable = cwp_tq_pc
+	remove_variable = cwp_tq_seen
+	remove_variable = cwp_tq_e4_seen
+	remove_variable = cwp_tq_e5_seen
+	remove_variable = cwp_tq_e6_seen
+	remove_variable = cwp_tq_e8_seen
+	remove_variable = cwp_tq_e9_seen
+	remove_variable = cwp_tq_f_flood
+	remove_variable = cwp_tq_f_deep
+	remove_variable = cwp_tq_f_plant
+	remove_variable = cwp_tq_f_lifted
+	remove_variable = cwp_tq_f_angry
+	remove_variable = cwp_tq_f_closed
+	remove_variable = cwp_tq_f_slump
+	remove_variable = cwp_tq_f_pact
+	remove_variable = cwp_tq_f_bloc
+	remove_variable = cwp_tq_f_line
+	remove_variable = cwp_tq_f_cold
+	remove_variable = cwp_tq_f_peer
+	remove_variable = cwp_tq_loud
+	set_variable = { name = cwp_tq_done years = 10 }
+}
+
+# Scope = the patron: a single exporter always sits in cwp_tq_e1, so that cwp_tq_e2 means "no room for a third"
+cwp_tq_p_close_ranks = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_tq_e1 }
+			has_variable = cwp_tq_e2
+		}
+		set_variable = { name = cwp_tq_e1 value = var:cwp_tq_e2 }
+		remove_variable = cwp_tq_e2
+	}
+}
+
+# Root = the patron, monthly
+cwp_tq_p_month = {
+	if = {
+		limit = {
+			has_variable = cwp_tq_e1
+			NOT = { cwp_tq_p_exporter_stands = { E = e1 } }
+		}
+		remove_variable = cwp_tq_e1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tq_e2
+			NOT = { cwp_tq_p_exporter_stands = { E = e2 } }
+		}
+		remove_variable = cwp_tq_e2
+	}
+	cwp_tq_p_close_ranks = yes
+	cwp_sit_stance_pulse = { X = tq_adjust MOD = cwp_tq_adjust COST = cwp_tq_cost_adjust TIER = cwp_cost_m }
+	if = {
+		limit = {
+			is_player = no
+			has_variable = cwp_stance_tq_adjust
+			scaled_debt > 0.75
+		}
+		cwp_sit_stance_stop = { X = tq_adjust MOD = cwp_tq_adjust COST = cwp_tq_cost_adjust }
+	}
+}
+
+cwp_tq_p_cleanup = {
+	cwp_sit_stance_stop = { X = tq_adjust MOD = cwp_tq_adjust COST = cwp_tq_cost_adjust }
+	if = {
+		limit = { has_modifier = cwp_tq_neglect_p }
+		remove_modifier = cwp_tq_neglect_p
+	}
+	remove_variable = cwp_tq_e1
+	remove_variable = cwp_tq_e2
+	remove_variable = cwp_tq_rupture
+	remove_variable = cwp_tq_p_opened
+	remove_variable = cwp_tq_p_new
+}
+
+############ Debug (events cwp_tq.90 onwards) ############
+
+# Opens the entry whatever the conditions: the real partner if there is one, else the largest other economy
+cwp_tq_debug_open = {
+	if = {
+		limit = { NOT = { has_variable = cwp_tq_opened } }
+		cwp_tq_find_patron = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_tq_patron } }
+			set_variable = cwp_tq_debug
+			ordered_country = {
+				limit = {
+					NOT = { this = scope:cwp_tq_x }
+					is_subject = no
+					NOT = { has_variable = cwp_tq_e2 }
+					NOT = { market_capital.market ?= scope:cwp_tq_x.market_capital.market }
+					NOT = { has_war_with = scope:cwp_tq_x }
+				}
+				order_by = gdp
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_tq_p
+				scope:cwp_tq_x = {
+					set_variable = { name = cwp_tq_patron value = scope:cwp_tq_p }
+				}
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_tq_patron }
+			cwp_tq_pick_good = yes
+			if = {
+				limit = { NOT = { has_variable = cwp_tq_next } }
+				set_variable = { name = cwp_tq_next value = flag:electronics }
+			}
+			cwp_tq_open = yes
+		}
+	}
+	save_scope_as = cwp_tq_x
+	var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+}
+
+cwp_tq_debug_report = {
+	debug_log = "cwp_tq debug: [THIS.GetCountry.GetNameNoFormatting] loudness [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_loudness')|0]"
+	if = {
+		limit = { has_variable = cwp_tq_opened }
+		debug_log = "cwp_tq debug: rung [THIS.GetCountry.MakeScope.Var('cwp_tq_rung').GetValue|0], rounds [THIS.GetCountry.MakeScope.Var('cwp_tq_rounds').GetValue|0], plants [THIS.GetCountry.MakeScope.Var('cwp_tq_plants').GetValue|0], months [THIS.GetCountry.MakeScope.Var('cwp_sit_tq_months').GetValue|0]"
+	}
+	debug_log = "cwp_tq debug: clothes share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_clothes')|1]%"
+	debug_log = "cwp_tq debug: steel share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_steel')|1]%"
+	debug_log = "cwp_tq debug: tools share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_tools')|1]%"
+	debug_log = "cwp_tq debug: clippers share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_clippers')|1]%"
+	debug_log = "cwp_tq debug: electronics share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_electronics')|1]%"
+	debug_log = "cwp_tq debug: consumer_electronics share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_consumer_electronics')|1]%"
+	debug_log = "cwp_tq debug: automobiles share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_automobiles')|1]%"
+	debug_log = "cwp_tq debug: semiconductors share of world exports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_share_semiconductors')|1]%"
+	var:cwp_tq_patron ?= {
+		debug_log = "cwp_tq debug: patron clothes imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_clothes')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_clothes')|0]"
+		debug_log = "cwp_tq debug: patron steel imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_steel')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_steel')|0]"
+		debug_log = "cwp_tq debug: patron tools imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_tools')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_tools')|0]"
+		debug_log = "cwp_tq debug: patron clippers imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_clippers')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_clippers')|0]"
+		debug_log = "cwp_tq debug: patron electronics imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_electronics')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_electronics')|0]"
+		debug_log = "cwp_tq debug: patron consumer_electronics imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_consumer_electronics')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_consumer_electronics')|0]"
+		debug_log = "cwp_tq debug: patron automobiles imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_automobiles')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_automobiles')|0]"
+		debug_log = "cwp_tq debug: patron semiconductors imports [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_imports_semiconductors')|0], output [THIS.GetCountry.MakeScope.ScriptValue('cwp_tq_dbg_output_semiconductors')|0]"
+	}
+}

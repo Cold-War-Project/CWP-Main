@@ -1,0 +1,280 @@
+﻿# Cold War Project: Strongman (cwp_sm_). A ruler without elections whose growth creates the people who will ask for them.
+# One country, three chapters (docs/agents/areas/chapter-tools.md, SIT = sm): order, demand, opening.
+# Opened by cwp_sm_open only (yearly, or console event cwp_sm.90). Area doc: docs/agents/areas/strongman.md.
+je_cwp_sm_strongman = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_sm_call_election_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sm_strongman_status_general
+				trigger = {
+					has_variable = cwp_sm_general_on
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sm_strongman_status_opening
+				trigger = {
+					cwp_sit_c_in = { SIT = sm CH = opening }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sm_strongman_status_demand
+				trigger = {
+					cwp_sit_c_in = { SIT = sm CH = demand }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sm_strongman_status_order
+				trigger = {
+					has_variable = cwp_sm_growth
+				}
+			}
+			desc = je_cwp_sm_strongman_status_new
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sm_monthly = yes
+		}
+	}
+
+	# The engine freezes the goal at activation as current_value + goal_add_value. Both read the same variable, so the goal
+	# is always 100 and the bar is the share of the need reached, with the need free to move.
+	current_value = {
+		value = root.var:cwp_sm_bar
+	}
+
+	goal_add_value = {
+		value = 100
+		subtract = root.var:cwp_sm_bar
+	}
+
+	progressbar = yes
+
+	# The ruler flees, or a revolution wins (recorded on the winner: cwp_sm_civil_war_won)
+	outcome = {
+		header = je_cwp_sm_strongman_fell_header
+		effect_header = je_cwp_sm_strongman_fell_effect_header
+		conclusion_desc = je_cwp_sm_strongman_fell_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sm_fell_tt
+				var:cwp_sm_end ?= flag:fell
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = fell }
+			add_modifier = { name = cwp_sm_end_fell months = 60 }
+			hidden_effect = { set_variable = cwp_sm_done }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# Officers take power. The entry may open again: the yearly tracker starts from nothing and needs four years
+	outcome = {
+		header = je_cwp_sm_strongman_taken_over_header
+		effect_header = je_cwp_sm_strongman_taken_over_effect_header
+		conclusion_desc = je_cwp_sm_strongman_taken_over_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sm_taken_over_tt
+				OR = {
+					var:cwp_sm_end ?= flag:taken_over
+					AND = {
+						has_variable = cwp_sm_general_on
+						NOT = { has_variable = cwp_sm_general }
+						cwp_sm_general_rules = yes
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = taken_over }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 120 } }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# Western Europe's transition to democracy takes the story over
+	outcome = {
+		header = je_cwp_sm_strongman_handed_on_header
+		effect_header = je_cwp_sm_strongman_handed_on_effect_header
+		conclusion_desc = je_cwp_sm_strongman_handed_on_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { NOT = { has_variable = cwp_sm_end } }
+			custom_tooltip = {
+				text = cwp_sm_handed_on_tt
+				has_journal_entry = je_cwp_eur_transition
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = handed_on }
+			hidden_effect = { set_variable = cwp_sm_done }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# The regime's own group wins the founding election. Read three months after the vote (cwp_sm_election_held)
+	outcome = {
+		header = je_cwp_sm_strongman_ruling_party_wins_header
+		effect_header = je_cwp_sm_strongman_ruling_party_wins_effect_header
+		conclusion_desc = je_cwp_sm_strongman_ruling_party_wins_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { NOT = { has_variable = cwp_sm_end } }
+			custom_tooltip = {
+				text = cwp_sm_voted_tt
+				cwp_sit_c_in = { SIT = sm CH = opening }
+				has_variable = cwp_sm_voted
+				NOT = { has_variable = cwp_sm_count }
+			}
+			custom_tooltip = {
+				text = cwp_sm_regime_leads_tt
+				cwp_sm_regime_leads = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = ruling_party_wins }
+			add_modifier = { name = cwp_sm_end_ruling_party months = 120 }
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_up_2 months = 120 } }
+			if = {
+				limit = { has_variable = cwp_sm_amnesty_none }
+				add_modifier = { name = cwp_sm_no_amnesty_win months = 60 }
+			}
+			hidden_effect = {
+				set_variable = cwp_sm_done
+				cwp_sm_plan_trial = yes
+			}
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# The opposition wins it
+	outcome = {
+		header = je_cwp_sm_strongman_opposition_wins_header
+		effect_header = je_cwp_sm_strongman_opposition_wins_effect_header
+		conclusion_desc = je_cwp_sm_strongman_opposition_wins_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { NOT = { has_variable = cwp_sm_end } }
+			custom_tooltip = {
+				text = cwp_sm_voted_tt
+				cwp_sit_c_in = { SIT = sm CH = opening }
+				has_variable = cwp_sm_voted
+				NOT = { has_variable = cwp_sm_count }
+			}
+			custom_tooltip = {
+				text = cwp_sm_regime_out_tt
+				cwp_sm_regime_leads = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = opposition_wins }
+			add_modifier = { name = cwp_sm_end_opposition months = 120 }
+			hidden_effect = {
+				set_variable = cwp_sm_done
+				cwp_sm_plan_trial = yes
+			}
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# Prosperous and never opened
+	outcome = {
+		header = je_cwp_sm_strongman_never_opened_header
+		effect_header = je_cwp_sm_strongman_never_opened_effect_header
+		conclusion_desc = je_cwp_sm_strongman_never_opened_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { NOT = { has_variable = cwp_sm_end } }
+			custom_tooltip = {
+				text = cwp_sm_never_years_tt
+				has_variable = cwp_sm_open_years
+				var:cwp_sm_open_years >= 15
+			}
+			custom_tooltip = {
+				text = cwp_sm_never_shot_tt
+				NOT = { has_variable = cwp_sm_shot_here }
+			}
+			custom_tooltip = {
+				text = cwp_sm_never_calm_tt
+				cwp_sit_c_in = { SIT = sm CH = order }
+				has_variable = cwp_sm_calm
+				var:cwp_sm_calm >= 10
+			}
+			custom_tooltip = {
+				text = cwp_sm_never_social_tt
+				has_variable = cwp_sm_social
+				var:cwp_sm_social >= 15
+			}
+			legitimacy >= 60
+			custom_tooltip = {
+				text = cwp_sm_never_radicals_tt
+				cwp_sm_radicals_percent < 5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = never_opened }
+			add_modifier = { name = cwp_sm_end_never months = 120 }
+			hidden_effect = { set_variable = cwp_sm_done }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# The growth is gone. The entry may open again after ten years
+	outcome = {
+		header = je_cwp_sm_strongman_ran_dry_header
+		effect_header = je_cwp_sm_strongman_ran_dry_effect_header
+		conclusion_desc = je_cwp_sm_strongman_ran_dry_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = {
+				NOT = { has_variable = cwp_sm_end }
+				cwp_sit_c_in = { SIT = sm CH = order }
+				NOT = { has_variable = cwp_sm_general_on }
+			}
+			custom_tooltip = {
+				text = cwp_sm_dry_tt
+				cwp_sit_c_held = { KEY = sm_dry MONTHS = 24 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = ran_dry }
+			hidden_effect = { set_variable = { name = cwp_sm_cooldown years = 10 } }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	# A monarchy, a theocracy, a communist state or a subject: not this story
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			cwp_sm_frame = no
+		}
+		effect = {
+			cwp_record_ending = { JE = sm_strongman END = void }
+			hidden_effect = { cwp_sm_cleanup = yes }
+		}
+	}
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

@@ -1,0 +1,133 @@
+﻿# Cold War Project: merger of the conservative parties (cwp_rmg_). Country scope.
+# A merged group carries the variable cwp_rmg_joined; the join weight in common/parties/conservative_party.txt reads it, so
+# the engine keeps the group in the party when it sorts the parties again.
+
+# ---- Yearly ----
+cwp_rmg_yearly_effect = {
+	if = {
+		limit = { has_variable = cwp_rmg_merged }
+		cwp_rmg_upkeep = yes
+	}
+	else_if = {
+		limit = { cwp_rmg_candidate = yes }
+		random = {
+			chance = cwp_rmg_talks_chance
+			cwp_rmg_begin_talks = yes
+		}
+	}
+}
+
+cwp_rmg_begin_talks = {
+	set_variable = { name = cwp_rmg_talks months = cwp_rmg_talks_months }
+	debug_log = "cwp_rmg talks [THIS.GetCountry.GetNameNoFormatting]"
+	trigger_event = { id = cwp_rmg.1 popup = yes }
+}
+
+# ---- The merger ----
+cwp_rmg_merge = {
+	if = {
+		limit = { exists = py:conservative_party }
+		py:conservative_party = { save_scope_as = cwp_rmg_party }
+		set_variable = cwp_rmg_merged
+		every_interest_group = {
+			limit = { cwp_rmg_can_join = yes }
+			set_variable = cwp_rmg_joined
+			save_scope_as = cwp_rmg_ig
+			if = {
+				limit = { NOT = { is_member_of_party = scope:cwp_rmg_party } }
+				if = {
+					limit = { exists = party }
+					party = { remove_ig_from_party = scope:cwp_rmg_ig }
+				}
+				scope:cwp_rmg_party = { add_ig_to_party = scope:cwp_rmg_ig }
+			}
+		}
+		# If one of its groups leads the government, the new party governs alone
+		if = {
+			limit = {
+				any_interest_group = {
+					has_variable = cwp_rmg_joined
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+			scope:cwp_rmg_party = { set_ruling_party = yes }
+		}
+		debug_log = "cwp_rmg merged [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# ---- After the merger ----
+cwp_rmg_upkeep = {
+	# A group whose new leader is of the far left or far right is no longer held in the party
+	every_interest_group = {
+		limit = {
+			has_variable = cwp_rmg_joined
+			cwp_rmg_leader_bars = yes
+		}
+		remove_variable = cwp_rmg_joined
+	}
+	if = {
+		limit = {
+			OR = {
+				cwp_country_is_established_democracy = no
+				NOT = { any_interest_group = { count >= 2 has_variable = cwp_rmg_joined } }
+			}
+		}
+		cwp_rmg_dissolve = yes
+	}
+	else = {
+		cwp_rmg_pick_senior = yes
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_rmg_talks }
+				any_interest_group = { cwp_rmg_wants_out = yes }
+			}
+			random = {
+				chance = 25
+				set_variable = { name = cwp_rmg_talks months = cwp_rmg_talks_months }
+				trigger_event = { id = cwp_rmg.2 popup = yes }
+			}
+		}
+	}
+}
+
+# Saves the strongest merged group as scope:cwp_rmg_senior
+cwp_rmg_pick_senior = {
+	ordered_interest_group = {
+		limit = { has_variable = cwp_rmg_joined }
+		order_by = ig_clout
+		save_scope_as = cwp_rmg_senior
+	}
+}
+
+# scope:cwp_rmg_leaver leaves the party and stays out for eight years
+cwp_rmg_walk_out = {
+	scope:cwp_rmg_leaver ?= {
+		remove_variable = cwp_rmg_joined
+		set_variable = { name = cwp_rmg_walked_out years = 8 }
+		if = {
+			limit = { exists = party }
+			party = { remove_ig_from_party = scope:cwp_rmg_leaver }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { any_interest_group = { count >= 2 has_variable = cwp_rmg_joined } }
+		}
+		cwp_rmg_dissolve = yes
+	}
+}
+
+cwp_rmg_dissolve = {
+	remove_variable = cwp_rmg_merged
+	if = {
+		limit = { has_modifier = cwp_rmg_new_party }
+		remove_modifier = cwp_rmg_new_party
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_rmg_joined }
+		remove_variable = cwp_rmg_joined
+	}
+	set_variable = { name = cwp_rmg_talks months = cwp_rmg_talks_months }
+}
