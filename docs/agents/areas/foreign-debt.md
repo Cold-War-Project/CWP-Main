@@ -115,5 +115,5 @@ welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Isr
 7. A civil war and an annexation of a lender or borrower leave no broken slot.
 8. The saves of small states: the decision is taken, `je_cwp_fd_stabilization` shows its counts, home debt drops to 15% of the limit
    at the end, and the AI builds again. Nejd goes through the Fund, Israel through the plan.
-9. Whether `state_welfare_payments_mult` stops at -100%: vanilla's `declared_bankruptcy` is -1 for ten years, decaying, and the
-   Fund's -0.5 can come on top. The plan is closed while that modifier lasts.
+9. Whether `state_welfare_payments_mult` stops at -100%: a settlement (-0.6, -0.5) and a bankruptcy (-1, decaying) can still meet.
+   The Fund's cut (`cwp_imf_welfare_cut_modifier`) steps aside for both, and the plan is closed while a bankruptcy lasts.

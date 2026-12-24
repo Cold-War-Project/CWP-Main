@@ -418,6 +418,7 @@ cwp_fd_slot_month = {
 # This month's part of slot N reaches the borrower.
 cwp_fd_take_pay_out = {
 	add_treasury = var:cwp_fd_flow
+	cwp_fd_not_paid_off = { SUM = var:cwp_fd_flow }
 }
 
 # A month's interest is added to the balance of slot N.
@@ -1378,6 +1379,7 @@ cwp_fd_fund_start = {
 }
 cwp_fd_fund_pay_part = {
 	add_treasury = var:cwp_fd_fund_size
+	cwp_fd_not_paid_off = { SUM = var:cwp_fd_fund_size }
 	change_variable = { name = cwp_fd_fund_b add = var:cwp_fd_fund_size }
 	change_variable = { name = cwp_fd_fund_parts subtract = 1 }
 	if = {
@@ -1395,9 +1397,32 @@ cwp_fd_fund_stop_parts = {
 	}
 }
 
+# The programme halves welfare payments, unless a bankruptcy or an earlier settlement already cuts them: together they
+# would pass -100%.
+cwp_fd_fund_welfare = {
+	if = {
+		limit = {
+			OR = {
+				has_modifier = declared_bankruptcy
+				has_modifier = cwp_fd_home_settlement
+				has_modifier = cwp_fd_home_settlement_fund
+			}
+		}
+		if = {
+			limit = { has_modifier = cwp_imf_welfare_cut_modifier }
+			remove_modifier = cwp_imf_welfare_cut_modifier
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_modifier = cwp_imf_welfare_cut_modifier } }
+		add_modifier = { name = cwp_imf_welfare_cut_modifier }
+	}
+}
+
 # Monthly pulse of the programme: every six months a review. More than two months of borrowing at home, or a default,
 # withholds the part; a second miss in a row suspends the programme (an ending of its journal entry).
 cwp_fd_fund_review = {
+	cwp_fd_fund_welfare = yes
 	if = {
 		limit = { has_variable = cwp_fd_fund_parts }
 		change_variable = { name = cwp_fd_fund_clock add = 1 }
@@ -1431,6 +1456,10 @@ cwp_fd_fund_review = {
 # Every ending of the programme: no more parts.
 cwp_fd_fund_end = {
 	cwp_fd_fund_stop_parts = yes
+	if = {
+		limit = { has_modifier = cwp_imf_welfare_cut_modifier }
+		remove_modifier = cwp_imf_welfare_cut_modifier
+	}
 	if = {
 		limit = { has_variable = cwp_fd_debt_start }
 		remove_variable = cwp_fd_debt_start
@@ -1560,6 +1589,7 @@ cwp_fd_at_once_slot = {
 	set_variable = { name = cwp_fd_new value = cwp_fd_twentieth_of_gdp }
 	cwp_fd_fill_slot = { N = $N$ KIND = 2 RATE = cwp_fd_bank_rate MONTHS = 96 }
 	add_treasury = var:cwp_fd_new
+	cwp_fd_not_paid_off = { SUM = var:cwp_fd_new }
 	set_variable = { name = cwp_fd_b$N$ value = var:cwp_fd_new }
 	set_variable = { name = cwp_fd_t$N$ value = 0 }
 	save_scope_value_as = { name = cwp_fd_flow_v value = var:cwp_fd_new }
@@ -1638,10 +1668,23 @@ cwp_fd_sign_bank_loan = {
 
 # Opens the stabilization plan: 24 months, counted by cwp_fd_plan_month.
 cwp_fd_plan_start = {
+	# A country still waiting for the Fund's vote gives up its place
+	if = {
+		limit = { has_variable = cwp_io_applicant_imf_loan }
+		remove_variable = cwp_io_applicant_imf_loan
+	}
 	set_variable = { name = cwp_fd_plan_months value = 0 }
 	set_variable = { name = cwp_fd_plan_borrowed value = 0 }
 	set_variable = { name = cwp_fd_debt_start value = principal }
 	add_journal_entry = { type = je_cwp_fd_stabilization }
+}
+
+# Money from abroad is not debt we have paid off ourselves: the mark the settlement measures from falls with it.
+cwp_fd_not_paid_off = {
+	if = {
+		limit = { has_variable = cwp_fd_debt_start }
+		change_variable = { name = cwp_fd_debt_start subtract = $SUM$ }
+	}
 }
 
 cwp_fd_plan_month = {
