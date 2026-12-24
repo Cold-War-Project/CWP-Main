@@ -24,9 +24,9 @@ Built 2026-12-23 for the next patch; launched once in the combined build (1946 t
 
 None of this appeared, and the saves show why:
 
-- **Guerrilla Warfare:** the only backed rising in 1958 was in Liberia (Soviet arms). Neither side had a single battalion, so the army test (0 below 80% of 0) failed. The same is true of Laos. Such wars stand still for years, whatever this modifier does. `cwp_guerrilla_war` (Indochina) was there in 1950.
-- **Road-bound Army:** no AI army had 25% armor in 1950, and one of 191 in 1958. The AI armies of the USA and the USSR were 3% to 11% armor overall. In practice this is a price for players who send tanks.
-- **The draft:** only ten countries had mass conscription, mostly in the Eastern bloc, and none was in a war of its own choosing in either save. The United States starts with a professional army but has 312 conscript battalions to call up, so conscripts beside a professional army now count.
+- **Guerrilla Warfare:** the only backed rising in 1958 was in Liberia (Soviet arms). Neither side had a single battalion, so the army test (0 below 80% of 0) failed. The same is true of Laos. Such wars stand still for years, whatever this modifier does. The larger `cwp_guerrilla_war` was there in 1950, on Indonesia.
+- **Road-bound Army:** no AI army had 25% armor in 1950, and one of 191 (of four battalions or more) in 1958. The AI armies of the USA and the USSR were 3% to 11% armor overall. In practice this is a price for players who send tanks.
+- **The draft:** only nine countries in 1950 and ten in 1958 had mass conscription, mostly in the Eastern bloc, and none was in a war of its own choosing in either save. The United States starts with a professional army but has 312 conscript battalions to call up, so conscripts beside a professional army now count. That alone would not have fired it in this run: in January 1950 the United States was at war in Korea, but had raised none of them and had no dead.
 
 ## Test in game
 
