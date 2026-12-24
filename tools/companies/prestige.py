@@ -5,6 +5,7 @@ every company type whose core makes the base good. Rules: docs/agents/areas/comp
 """
 import collections
 import glob
+import os
 import re
 
 TABLE = "tools/companies/prestige.tsv"
@@ -106,7 +107,7 @@ def files(rows, factors, companies):
 
 def attach(text, rows, base):
     """List the goods in the company types of one file. Drops what an earlier run listed first, so it can be rerun."""
-    mine = {r["key"] for r in rows}
+    mine = {r["key"] for r in rows} | {k for k, _ in entries(read(GOODS) if os.path.exists(GOODS) else "")}
 
     def one(match):
         key, body = match.group(1), match.group(2)
