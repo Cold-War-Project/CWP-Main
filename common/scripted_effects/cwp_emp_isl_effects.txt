@@ -220,6 +220,10 @@ cwp_emp_isl_hold_vote = {
 			modifier = { add = cwp_emp_isl_w_stay }
 			set_variable = { name = cwp_emp_isl_result value = 4 }
 		}
+		0 = {
+			modifier = { add = cwp_emp_isl_w_join }
+			set_variable = { name = cwp_emp_isl_result value = 5 }
+		}
 	}
 	cwp_emp_isl_apply_result = yes
 }
@@ -233,6 +237,7 @@ cwp_emp_isl_prepare = {
 		remove_variable = cwp_emp_isl_has_tag
 	}
 	cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
+	cwp_emp_isl_find_neighbor = yes
 }
 
 cwp_emp_isl_find_people = {
@@ -272,6 +277,10 @@ cwp_emp_isl_apply_result = {
 	else_if = {
 		limit = { local_var:cwp_emp_isl_choice = 3 }
 		cwp_emp_isl_become_province = yes
+	}
+	else_if = {
+		limit = { local_var:cwp_emp_isl_choice = 5 }
+		cwp_emp_isl_join_neighbor = yes
 	}
 	else = { cwp_emp_isl_stay = yes }
 }
@@ -461,6 +470,62 @@ cwp_emp_isl_keep_status = {
 	add_acceptance = {
 		target = scope:cwp_emp_isl_people
 		value = 10
+	}
+}
+
+# State scope, after cwp_emp_isl_find_people: scope:cwp_emp_isl_neighbor = the independent country that owns all the rest
+# of the state region and governs as its own the largest people here, which is at home in the region (Goa and India).
+cwp_emp_isl_find_neighbor = {
+	clear_saved_scope = cwp_emp_isl_neighbor
+	if = {
+		limit = {
+			state_region = {
+				is_homeland = scope:cwp_emp_isl_people
+				any_scope_state = {
+					owner ?= {
+						is_subject = no
+						NOT = { this = scope:cwp_emp_isl_owner }
+						NOT = { has_war_with = scope:cwp_emp_isl_owner }
+						country_has_primary_culture = scope:cwp_emp_isl_people
+					}
+				}
+				NOT = {
+					any_scope_state = {
+						owner ?= {
+							NOT = { this = scope:cwp_emp_isl_owner }
+							OR = {
+								is_subject = yes
+								has_war_with = scope:cwp_emp_isl_owner
+								NOT = { country_has_primary_culture = scope:cwp_emp_isl_people }
+							}
+						}
+					}
+				}
+			}
+		}
+		state_region = {
+			random_scope_state = {
+				limit = { owner ?= { NOT = { this = scope:cwp_emp_isl_owner } } }
+				owner = { save_scope_as = cwp_emp_isl_neighbor }
+			}
+		}
+	}
+}
+
+# The state may merge into the neighbor's own part of the region, so nothing reads it afterwards.
+cwp_emp_isl_join_neighbor = {
+	cwp_record_ending_global = { JE = emp_dependency END = joined }
+	set_state_owner = scope:cwp_emp_isl_neighbor
+	scope:cwp_emp_isl_neighbor = {
+		change_relations = {
+			country = scope:cwp_emp_isl_owner
+			value = 30
+		}
+		cwp_emp_isl_notify_country = { KIND = joined }
+		if = {
+			limit = { is_player = yes }
+			trigger_event = { id = cwp_emp_isl.2 popup = yes }
+		}
 	}
 }
 
