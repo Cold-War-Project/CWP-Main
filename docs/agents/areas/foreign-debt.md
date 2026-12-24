@@ -93,12 +93,12 @@ welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Isr
   `je_cwp_fd_stabilization`. 24 months of cuts (welfare -75%, public wages -10%, legitimacy -10); more than six months of new
   loans, or a default, ends it with nothing and no second try for three years. Subjects can use it too.
 - **Settlement** (`cwp_fd_settle_home_debt`), once in ten years, for the plan or the Fund, never for a great power: home debt falls
-  to 15% of the limit, by three times what the country paid off itself since the start (`cwp_fd_debt_start`) and by 30% of the
+  to 15% of the limit, by four times what the country paid off itself since the start (`cwp_fd_debt_start`) and by 30% of the
   limit at most. A country that owes no less than at the start gets nothing. The price, for ten years: investment pool -10%, welfare
   -60% (-50% with the Fund). It has to last, because full welfare would put Israel back at 40% within a year. `add_treasury` pays
   it: money and home debt are never both above zero in the saves.
 - On paper (February 1958 figures, taxes and GDP unchanged): Nejd ends two Fund years at about 39% of its limit and settles to about
-  16%; Israel reaches 16 to 18% by its cuts alone and then roughly balances.
+  15%; Israel reaches 16 to 18% by its cuts alone and then roughly balances.
 - AI lenders ignore the borrowing record of a country under a plan or programme and choose it five times as often. A stuck AI is
   offered money, not a project.
 - Not solved: a country whose income cannot cover interest and basic government (Iceland and Laos in that save) still ends in
