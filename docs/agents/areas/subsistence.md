@@ -52,7 +52,7 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
 
 | File | What |
 |---|---|
-| `common/on_actions/cwp_subsistence_on_actions.txt` | Chained into `on_monthly_pulse_country` (before 1947.1.1) and `on_half_yearly_pulse_country` (from 1947.1.1); runs for every country |
+| `common/on_actions/cwp_subsistence_on_actions.txt` | Chained into `on_game_started` (peasants' start wealth, `cwp_subsistence_start_wealth`), `on_monthly_pulse_country` (before 1947.1.1) and `on_half_yearly_pulse_country` (from 1947.1.1); runs for every country |
 | `common/scripted_effects/cwp_subsistence_effects.txt` | `cwp_subsistence_ceiling_country` (one pass over the country's pops, the gap, the steps), `cwp_subsistence_ceiling_target` (the step model), `cwp_subsistence_ceiling_apply` (state: steps and modifier) |
 | `common/scripted_triggers/cwp_subsistence_triggers.txt` | `cwp_subsistence_wage_job_building`, `cwp_subsistence_wage_pop` (W_low), `cwp_subsistence_peasant_pop` (P) |
 | `common/script_values/cwp_subsistence_values.txt` | Margin, deadband, step, level ratio, settle gate, guard, minimum wage workforce, run limits, pop weights |
@@ -101,13 +101,13 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   not at all in others (India, Yugoslavia, Indonesia), against 2.7 levels at equilibrium. A controller that re-reads that lagging gap every month winds up
   to the guard. So after every change the controller stores P (`cwp_subs_p_cut`) and the move the model predicts,
   d = -(s' - s) x 0.5246 / (1 - 0.025 (s' + s)) levels (`cwp_subs_d`; the midpoint form of
-  ln((1 - 0.05 s) / (1 - 0.05 s')) / ln 1.10, within 2%), and makes no further change until P has moved at least
+  ln((1 - 0.05 s) / (1 - 0.05 s')) / ln 1.10, within 2% for changes of 4 steps), and makes no further change until P has moved at least
   half of d and is moving less than 0.25 levels a run (`cwp_subsistence_settle_levels`) in that direction: "P has
   stopped falling" (coordinator) after it has started. A first version that only asked "stopped falling" let
   Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
-  not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 in 1946, 1 from 1947: half a year is
+  not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 until July 1947, then 1: half a year is
   longer than the lag), so a wrong model still converges. While P still moves in that direction the gate stays shut for up to
-  `cwp_subsistence_settle_moving_timeout` runs (12 in 1946, 1 from 1947): wealth moves a level a month at most, and in the
+  `cwp_subsistence_settle_moving_timeout` runs (12 until July 1947, then 1; start countries count from -2): wealth moves a level a month at most, and in the
   start test of 1b5f2689d the four-month limit let nearly every poor country cut 3-4 steps too deep. `cwp_subs_p_prev` holds P at the last run.
   Only moves in the same direction as the pending change wait (review of fix-pop, F2): a release while a cut is
   unanswered (or a cut while a release is) goes through at once, because the pending change can only widen that
@@ -120,6 +120,7 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
 - **Rate:** at most 4 steps a month tightening until 1947.1.1 (no country loses more than 20% of subsistence income
   in a month), releasing at once in 1946; from 1947 at most 2 steps a half-year either way. Steps stay in 0..14
   (the famine guard: at most -70% of the land law's income).
+- **New countries** start with the highest step of the states they receive, not from 0.
 - **Apply:** every state of the country with subsistence buildings (or a step left from a former owner) gets the
   country's steps (`cwp_subs_step`, `cwp_subsistence_ceiling` x steps); a conquered or released state takes its new owner's steps at the
   owner's next run.

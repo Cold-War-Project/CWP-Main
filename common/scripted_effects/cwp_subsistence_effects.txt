@@ -17,7 +17,7 @@
 # stronger real response than the model's could cycle there by a step.
 # Settle gate: after a change, no further change in the same direction until P has answered it: moved at least half the wealth the model
 # predicts for the change (cwp_subs_d) and stopped moving (less than cwp_subsistence_settle_levels since the last
-# run), or cwp_subsistence_settle_timeout runs have passed. A move the other way (a release while a cut is
+# run), or cwp_subsistence_settle_timeout runs (cwp_subsistence_settle_moving_timeout while it is still moving) have passed. A move the other way (a release while a cut is
 # unanswered, or a cut while a release is) does not wait: the pending change can only widen that gap. Pop wealth answers a cut with a delay of a month or more
 # and then a lag of 2-3 months (startup checks), longer than the 1946 monthly run.
 #
@@ -113,7 +113,16 @@ cwp_subsistence_ceiling_country = {
 	}
 	if = {
 		limit = { NOT = { has_variable = cwp_subs_steps } }
-		set_variable = { name = cwp_subs_steps value = 0 }
+		set_local_variable = { name = cwp_subs_inherited value = 0 }
+		# A new country goes on with the ceiling its states had under their former owner.
+		every_scope_state = {
+			limit = { has_variable = cwp_subs_step }
+			if = {
+				limit = { var:cwp_subs_step > local_var:cwp_subs_inherited }
+				set_local_variable = { name = cwp_subs_inherited value = var:cwp_subs_step }
+			}
+		}
+		set_variable = { name = cwp_subs_steps value = local_var:cwp_subs_inherited }
 	}
 	set_local_variable = { name = cwp_subs_s value = var:cwp_subs_steps }
 	if = {
@@ -381,23 +390,16 @@ cwp_subsistence_ceiling_apply = {
 
 # Country scope, 1946 history only (common/history/global/cwp_subsistence_start_1946.txt): start with the ceiling where
 # the monthly runs of 1946 would take it. The engine computes the wealth of setup before these steps count, so
-# cwp_subsistence_start_wealth lowers peasants' wealth to match. The settle gate is armed (cwp_subs_d) with two runs to
-# spare (cwp_subs_wait): wages need until the summer to settle, and a cut against their first level would be too deep.
+# cwp_subsistence_start_wealth lowers peasants' wealth to match. The settle gate is armed (cwp_subs_d) and its counter
+# starts at -2, so the first further cut can come at the sixth monthly run: wages need until the summer to settle, and a cut against their first level would be too deep.
 cwp_subsistence_start_steps = {
 	set_variable = { name = cwp_subs_steps value = $STEPS$ }
 	set_variable = { name = cwp_subs_wait value = -2 }
 	set_variable = {
 		name = cwp_subs_d
 		value = {
-			value = $STEPS$
+			value = $LEVELS$
 			multiply = -1
-			multiply = cwp_subsistence_levels_per_step
-			divide = {
-				value = $STEPS$
-				multiply = cwp_subsistence_step
-				divide = -2
-				add = 1
-			}
 		}
 	}
 	set_local_variable = { name = cwp_subs_new_step value = $STEPS$ }
@@ -406,8 +408,8 @@ cwp_subsistence_start_steps = {
 	}
 }
 
-# No root, once at game start (cwp_subsistence_on_actions.txt): setup is done, so pop wealth is the income of a world
-# without the start ceilings. Peasants of a country with start steps move down by what the steps cost (cwp_subs_d) at once,
+# No root, once at game start (cwp_subsistence_on_actions.txt). Assumes setup has computed pop wealth by then, without the
+# start ceilings: in the test save of 1 January 1946 the terms computed here already read real SoL, and wealth was uncut. Peasants of a country with start steps move down by what the steps cost (cwp_subs_d) at once,
 # not by a level a month with radicals for every step. Every other pop keeps its wealth; it is set again so that war
 # damage and rationing, which setup leaves out of living standards, do not count as a fall in the first month.
 cwp_subsistence_start_wealth = {

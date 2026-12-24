@@ -1,7 +1,7 @@
 # Standard of living
 
 Jack, 24 Dec 2026: players report that SoL is too high at the start and all game long; make it dynamic and match history.
-Branch `claude/project-thread-jm00q8`. **Not launched yet.** Everything marked "calculated" comes from moving the pops of
+Branch `claude/project-thread-jm00q8`. **One start test (1b5f2689d); the corrections after it are not launched yet.** Everything marked "calculated" comes from moving the pops of
 real saves to the new rules offline, not from a run.
 
 ## What was wrong (measured in 0.3.0 saves)
@@ -50,7 +50,7 @@ opened after four months and the monthly rule cut 3-4 more steps on a fall that 
 0.7% to 3.8%, against 0.7% in 0.3.0. So now:
 
 - `cwp_subsistence_start_wealth` (on_game_started) lowers peasants' wealth by what their steps cost, once, without radicals;
-- the gate waits as long as wealth is still moving (up to 12 months in 1946), and the first cut cannot come before July;
+- the gate waits as long as wealth is still moving (at most 12 runs until July 1947), and the first cut cannot come before July;
 - the steps were recomputed from that test (most countries within one step of before).
 
 Average SoL on 1 January 1946 in 0.3.0, on 1 July in the first start test (pops' own SoL, peasants still falling), and what
