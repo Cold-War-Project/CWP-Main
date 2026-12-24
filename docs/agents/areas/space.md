@@ -74,7 +74,7 @@ Spends 0.2 to 4.5% of the economy (`cwp_sp_ai_share`) and orders a works or pad 
 
 ## For other systems
 
-Triggers `cwp_space_has_reconnaissance`, `cwp_space_has_navigation`, `cwp_space_has_satellites`; from piece 2 `cwp_sp_has_warning`, from 5 `cwp_sp_guards_earth`, from 6 `cwp_sp_sees_tests`, `cwp_sp_has_shield`, `cwp_sp_has_bombardment`, `cwp_sp_has_interceptors` and the value `cwp_sp_shield_percent`. **Nothing on this branch makes nuclear strikes read them**; the card texts promise no numbers until something does.
+Triggers `cwp_space_has_reconnaissance`, `cwp_space_has_navigation`, `cwp_space_has_satellites`; from piece 2 `cwp_sp_has_warning`, from 5 `cwp_sp_guards_earth`, from 6 `cwp_sp_sees_tests`, `cwp_sp_has_shield`, `cwp_sp_has_bombardment`, `cwp_sp_has_interceptors` and the value `cwp_sp_shield_percent`. Nuclear strikes read the warning and the shield (`nuclear-forces.md`).
 
 Reactor accidents: replace `cwp_space_land_clean` and `cwp_space_land_dead` in `cwp_space_triggers.txt` as their comment says.
 
