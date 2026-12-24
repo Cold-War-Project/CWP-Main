@@ -1,0 +1,676 @@
+﻿# Cold War Project: tactical air power (docs/agents/areas/air-power.md).
+# Once a month every land front is counted: the aircraft in the armies there, the runways and interceptors of the air bases
+# in reach, and the ground air defense. Air defense can only deny the air; only aircraft win it. The result goes on the
+# generals of the front as a modifier for two months, and on one state of the front for the screen.
+#
+# Local variables of one front, with S = a (the attackers of the war) or d (its defenders):
+# cwp_air_n_S battalions, _up_S aircraft points of the armies, _need_S air battalions, _rw_S runways in reach,
+# _wg_S points that need no runway (interceptors, drones, carriers), _ad_S air defense, _sup_S technologies that suppress the
+# enemy's air defense (0 to 3), _air_S points that really fly, _gr_S air defense after suppression, _opp_S what the other
+# side has to beat, _lv_S 0 to 2, _deny_S 1 if this side denies.
+
+# No scope
+cwp_air_world_update = {
+	cwp_air_list_bases = yes
+	every_country = {
+		limit = { is_player = yes }
+		if = {
+			limit = { has_variable_list = cwp_air_sectors }
+			clear_variable_list = cwp_air_sectors
+		}
+		cwp_air_map_update = yes
+	}
+	# Every war once, from its attacking leader
+	every_country = {
+		limit = { is_at_war = yes }
+		save_scope_as = cwp_air_leader
+		every_scope_war = {
+			limit = { attacker_warleader ?= scope:cwp_air_leader }
+			save_scope_as = cwp_air_war
+			set_local_variable = { name = cwp_air_coasts value = 0 }
+			every_scope_front = {
+				limit = { any_scope_state = { is_coastal = yes } }
+				change_local_variable = { name = cwp_air_coasts add = 1 }
+			}
+			every_scope_front = { cwp_air_front_update = yes }
+		}
+	}
+}
+
+# No scope: the air bases of the world with their numbers of this month
+cwp_air_list_bases = {
+	clear_global_variable_list = cwp_air_bases
+	every_state = {
+		limit = { has_building = building_cwp_air_base }
+		set_variable = { name = cwp_air_rw value = modifier:state_cwp_air_runways_add }
+		set_variable = { name = cwp_air_wg value = modifier:state_cwp_air_wings_add }
+		set_variable = { name = cwp_air_ad value = modifier:state_cwp_air_defense_add }
+		if = {
+			limit = { has_modifier = cwp_air_runways_cratered }
+			change_variable = { name = cwp_air_rw multiply = 0.5 }
+			change_variable = { name = cwp_air_wg multiply = 0.5 }
+		}
+		if = {
+			limit = { var:cwp_air_wg > 0 }
+			owner ?= { set_variable = { name = cwp_air_flies months = 2 } }
+		}
+		add_to_global_variable_list = { name = cwp_air_bases target = this }
+	}
+}
+
+# Front scope, needs scope:cwp_air_war
+cwp_air_front_update = {
+	save_scope_as = cwp_air_front
+	cwp_air_reset_side = { S = a }
+	cwp_air_reset_side = { S = d }
+	clear_global_variable_list = cwp_air_near
+	clear_global_variable_list = cwp_air_home
+	clear_global_variable_list = cwp_air_owners
+
+	every_scope_state = {
+		region = {
+			save_scope_as = cwp_air_region
+			if = {
+				limit = {
+					NOT = { is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_region } }
+				}
+				add_to_global_variable_list = { name = cwp_air_home target = scope:cwp_air_region }
+				cwp_air_list_near = { LIST = cwp_air_near }
+			}
+		}
+	}
+
+	every_military_formation = {
+		limit = { is_army = yes }
+		owner = { save_scope_as = cwp_air_owner }
+		if = {
+			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
+			if = {
+				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_owner } }
+				cwp_air_count_army = { S = d }
+			}
+			else = { cwp_air_count_army = { S = a } }
+		}
+	}
+
+	every_in_global_list = {
+		variable = cwp_air_bases
+		cwp_air_count_base = yes
+	}
+
+	if = {
+		limit = { any_scope_state = { is_coastal = yes } }
+		cwp_air_count_carriers = yes
+	}
+
+	# No aircraft on either side: nothing to win or to deny
+	if = {
+		limit = {
+			any_scope_state = { always = yes }
+			OR = {
+				local_var:cwp_air_up_a > 0
+				local_var:cwp_air_up_d > 0
+				local_var:cwp_air_wg_a > 0
+				local_var:cwp_air_wg_d > 0
+			}
+		}
+		# The state of the front that carries the numbers for the screen, and last month's result
+		ordered_scope_state = {
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_air_sector
+		}
+		cwp_air_solve = yes
+		cwp_air_apply = yes
+		cwp_air_crater_runways = yes
+		cwp_air_store_sector = yes
+	}
+	else = {
+		every_military_formation = {
+			limit = { is_army = yes }
+			every_scope_general = { cwp_air_clear_general = yes }
+		}
+	}
+}
+
+cwp_air_reset_side = {
+	set_local_variable = { name = cwp_air_n_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_up_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_need_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_rw_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_wg_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_ad_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_sup_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_lv_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_deny_$S$ value = 0 }
+}
+
+# Military formation scope, needs scope:cwp_air_owner. S = side
+cwp_air_count_army = {
+	change_local_variable = { name = cwp_air_n_$S$ add = num_units }
+	if = {
+		limit = {
+			NOT = { is_target_in_global_variable_list = { name = cwp_air_owners target = scope:cwp_air_owner } }
+		}
+		add_to_global_variable_list = { name = cwp_air_owners target = scope:cwp_air_owner }
+	}
+	if = {
+		limit = { cwp_air_army_has_aircraft = yes }
+		every_combat_unit = {
+			if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_wartime_aircraft }
+				change_local_variable = { name = cwp_air_up_$S$ add = 1 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+			else_if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_tactical_bombers }
+				change_local_variable = { name = cwp_air_up_$S$ add = 1.5 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+			else_if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_air_superiority_fighters }
+				change_local_variable = { name = cwp_air_up_$S$ add = 3 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+			else_if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_fighter_bombers }
+				change_local_variable = { name = cwp_air_up_$S$ add = 4 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+			else_if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_stealth_aircraft }
+				change_local_variable = { name = cwp_air_up_$S$ add = 8 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+			else_if = {
+				limit = { has_unit_type = unit_type:combat_unit_type_crewed_uncrewed_wing }
+				change_local_variable = { name = cwp_air_up_$S$ add = 11 }
+				change_local_variable = { name = cwp_air_need_$S$ add = 1 }
+			}
+		}
+		scope:cwp_air_owner = { cwp_air_count_suppression = { S = $S$ } }
+	}
+	# Air defense that marches with the army
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_cwp_sam_belt }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.1 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_manpad_deployment }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.03 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_theater_missile_defense }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.2 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_counter_drone_screen }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.2 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_layered_missile_defense }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.3 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_directed_energy_air_defense }
+		change_local_variable = { name = cwp_air_ad_$S$ add = { value = num_units multiply = 0.35 } }
+	}
+	# Drones need no runway
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_armed_drone_support }
+		change_local_variable = { name = cwp_air_wg_$S$ add = { value = num_units multiply = 0.05 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_loitering_munitions }
+		change_local_variable = { name = cwp_air_wg_$S$ add = { value = num_units multiply = 0.1 } }
+	}
+	if = {
+		limit = { has_mobilization_option = mobilization_option:mobilization_option_drone_swarms }
+		change_local_variable = { name = cwp_air_wg_$S$ add = { value = num_units multiply = 0.2 } }
+	}
+}
+
+# Country scope: the side has the suppression of its best member
+cwp_air_count_suppression = {
+	if = {
+		limit = { cwp_air_suppression_level > local_var:cwp_air_sup_$S$ }
+		set_local_variable = { name = cwp_air_sup_$S$ value = cwp_air_suppression_level }
+	}
+}
+
+# State scope: one air base, if it reaches the front. A base works for the war side of its owner, else of its owner's
+# overlord; a rented one (basing rights) lends only its runways, because the host is not at war.
+cwp_air_count_base = {
+	region = { save_scope_as = cwp_air_region }
+	if = {
+		limit = { has_variable = cwp_air_side }
+		remove_variable = cwp_air_side
+	}
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_air_near target = scope:cwp_air_region } }
+		save_scope_as = cwp_air_base
+		owner = { save_scope_as = cwp_air_owner }
+		if = {
+			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
+			cwp_air_count_base_for = { USER = scope:cwp_air_owner }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_air_owner = {
+					is_subject = yes
+					overlord = { save_temporary_scope_as = cwp_air_lord }
+				}
+				scope:cwp_air_war = { is_war_participant = scope:cwp_air_lord }
+			}
+			scope:cwp_air_owner.overlord = { save_scope_as = cwp_air_user }
+			cwp_air_count_base_for = { USER = scope:cwp_air_user }
+		}
+		else_if = {
+			# common/scripted_triggers/cwp_basing_triggers.txt
+			limit = {
+				has_variable = cwp_basing_power
+				var:cwp_basing_power ?= { save_temporary_scope_as = cwp_air_tenant }
+				scope:cwp_air_war = { is_war_participant = scope:cwp_air_tenant }
+			}
+			var:cwp_basing_power = { save_scope_as = cwp_air_user }
+			if = {
+				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_user } }
+				change_local_variable = { name = cwp_air_rw_d add = scope:cwp_air_base.var:cwp_air_rw }
+			}
+			else = {
+				change_local_variable = { name = cwp_air_rw_a add = scope:cwp_air_base.var:cwp_air_rw }
+			}
+		}
+	}
+}
+
+# State scope
+cwp_air_count_base_for = {
+	if = {
+		limit = { scope:cwp_air_war = { is_on_defending_side = $USER$ } }
+		set_variable = { name = cwp_air_side value = 2 }
+		cwp_air_add_base = { S = d }
+	}
+	else = {
+		set_variable = { name = cwp_air_side value = 1 }
+		cwp_air_add_base = { S = a }
+	}
+}
+
+# State scope. Missiles do not travel: they count only in the front's own regions
+cwp_air_add_base = {
+	change_local_variable = { name = cwp_air_rw_$S$ add = var:cwp_air_rw }
+	change_local_variable = { name = cwp_air_wg_$S$ add = var:cwp_air_wg }
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_region } }
+		change_local_variable = { name = cwp_air_ad_$S$ add = var:cwp_air_ad }
+	}
+	if = {
+		limit = { var:cwp_air_wg > 0 }
+		scope:cwp_air_owner = { cwp_air_count_suppression = { S = $S$ } }
+	}
+}
+
+# Front scope: a carrier is the runway nobody has to rent. Its points are shared among the coastal fronts of the war
+cwp_air_count_carriers = {
+	every_in_global_list = {
+		variable = cwp_air_owners
+		limit = { cwp_air_deck_points > 0 }
+		save_scope_as = cwp_air_owner
+		set_local_variable = {
+			name = cwp_air_deck
+			value = {
+				value = cwp_air_deck_points
+				divide = { value = local_var:cwp_air_coasts min = 1 }
+			}
+		}
+		if = {
+			limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_owner } }
+			change_local_variable = { name = cwp_air_wg_d add = local_var:cwp_air_deck }
+		}
+		else = {
+			change_local_variable = { name = cwp_air_wg_a add = local_var:cwp_air_deck }
+		}
+	}
+}
+
+# Front scope: who holds the air
+cwp_air_solve = {
+	cwp_air_solve_flying = { S = a }
+	cwp_air_solve_flying = { S = d }
+	cwp_air_solve_ground = { S = a E = d }
+	cwp_air_solve_ground = { S = d E = a }
+	cwp_air_solve_level = { S = a E = d HELD = 1 }
+	cwp_air_solve_level = { S = d E = a HELD = -1 }
+	cwp_air_solve_denial = { S = a E = d }
+	cwp_air_solve_denial = { S = d E = a }
+}
+
+# Aircraft without a runway in reach fly from far away: down to a quarter of their strength
+cwp_air_solve_flying = {
+	set_local_variable = {
+		name = cwp_air_air_$S$
+		value = {
+			value = local_var:cwp_air_up_$S$
+			if = {
+				limit = { local_var:cwp_air_need_$S$ > local_var:cwp_air_rw_$S$ }
+				multiply = {
+					value = local_var:cwp_air_rw_$S$
+					divide = local_var:cwp_air_need_$S$
+					min = 0.25
+				}
+			}
+			add = local_var:cwp_air_wg_$S$
+		}
+	}
+}
+
+# Radar jamming, networked strikes and stealth each take 30% off the air defense that is left
+cwp_air_solve_ground = {
+	set_local_variable = {
+		name = cwp_air_gr_$S$
+		value = {
+			value = local_var:cwp_air_ad_$S$
+			if = {
+				limit = { local_var:cwp_air_sup_$E$ >= 1 }
+				multiply = 0.7
+			}
+			if = {
+				limit = { local_var:cwp_air_sup_$E$ >= 2 }
+				multiply = 0.7
+			}
+			if = {
+				limit = { local_var:cwp_air_sup_$E$ >= 3 }
+				multiply = 0.7
+			}
+		}
+	}
+	# What the other side's aircraft have to beat
+	set_local_variable = {
+		name = cwp_air_opp_$E$
+		value = {
+			value = local_var:cwp_air_air_$S$
+			add = local_var:cwp_air_gr_$S$
+			min = 1
+		}
+	}
+}
+
+# Supremacy at 4 to 1, superiority at 2 to 1, with enough aircraft for the size of the enemy army. A side that held the air
+# last month keeps it down to 85% of the line. HELD: the sign of this side in cwp_air_s_level
+cwp_air_solve_level = {
+	set_local_variable = { name = cwp_air_line value = 1 }
+	set_local_variable = { name = cwp_air_line_top value = 1 }
+	if = {
+		limit = {
+			scope:cwp_air_sector ?= {
+				has_variable = cwp_air_s_level
+				has_variable = cwp_air_s_a_leader
+				var:cwp_air_s_a_leader ?= scope:cwp_air_leader
+				cwp_air_held_level = { HELD = $HELD$ }
+			}
+		}
+		set_local_variable = { name = cwp_air_line value = 0.85 }
+		if = {
+			limit = { scope:cwp_air_sector = { cwp_air_held_top_level = { HELD = $HELD$ } } }
+			set_local_variable = { name = cwp_air_line_top value = 0.85 }
+		}
+	}
+	if = {
+		limit = {
+			local_var:cwp_air_air_$S$ >= 3
+			local_var:cwp_air_air_$S$ >= { value = local_var:cwp_air_opp_$S$ multiply = 4 multiply = local_var:cwp_air_line_top }
+			local_var:cwp_air_air_$S$ >= { value = local_var:cwp_air_n_$E$ multiply = 0.2 multiply = local_var:cwp_air_line_top }
+		}
+		set_local_variable = { name = cwp_air_lv_$S$ value = 2 }
+	}
+	else_if = {
+		limit = {
+			local_var:cwp_air_air_$S$ >= 2
+			local_var:cwp_air_air_$S$ >= { value = local_var:cwp_air_opp_$S$ multiply = 2 multiply = local_var:cwp_air_line }
+			local_var:cwp_air_air_$S$ >= { value = local_var:cwp_air_n_$E$ multiply = 0.1 multiply = local_var:cwp_air_line }
+		}
+		set_local_variable = { name = cwp_air_lv_$S$ value = 1 }
+	}
+}
+
+# The enemy has the aircraft for superiority and does not get it because of our air defense
+cwp_air_solve_denial = {
+	if = {
+		limit = {
+			local_var:cwp_air_lv_$E$ = 0
+			local_var:cwp_air_gr_$S$ > 0
+			local_var:cwp_air_air_$E$ >= 2
+			local_var:cwp_air_air_$E$ >= { value = local_var:cwp_air_air_$S$ min = 1 multiply = 2 }
+			local_var:cwp_air_air_$E$ >= { value = local_var:cwp_air_n_$S$ multiply = 0.1 }
+		}
+		set_local_variable = { name = cwp_air_deny_$S$ value = 1 }
+	}
+}
+
+# Front scope
+cwp_air_apply = {
+	set_local_variable = { name = cwp_air_scale value = cwp_air_effect_scale }
+	if = {
+		limit = { scope:cwp_air_war = { cwp_air_war_is_softened = yes } }
+		change_local_variable = { name = cwp_air_scale multiply = 0.5 }
+	}
+	set_local_variable = { name = cwp_air_scale_top value = local_var:cwp_air_scale }
+	change_local_variable = { name = cwp_air_scale_top multiply = 1.5 }
+	every_military_formation = {
+		limit = { is_army = yes }
+		owner = { save_scope_as = cwp_air_owner }
+		if = {
+			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
+			if = {
+				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_owner } }
+				every_scope_general = { cwp_air_mark_general = { S = d E = a } }
+			}
+			else = {
+				every_scope_general = { cwp_air_mark_general = { S = a E = d } }
+			}
+		}
+	}
+}
+
+# Character scope
+cwp_air_mark_general = {
+	cwp_air_clear_general = yes
+	if = {
+		limit = { local_var:cwp_air_lv_$S$ = 2 }
+		add_modifier = { name = cwp_air_supremacy months = 2 multiplier = local_var:cwp_air_scale }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_lv_$S$ = 1 }
+		add_modifier = { name = cwp_air_superiority months = 2 multiplier = local_var:cwp_air_scale }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_lv_$E$ = 2 }
+		add_modifier = { name = cwp_air_enemy_control months = 2 multiplier = local_var:cwp_air_scale_top }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_lv_$E$ = 1 }
+		add_modifier = { name = cwp_air_enemy_control months = 2 multiplier = local_var:cwp_air_scale }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_deny_$S$ = 1 }
+		add_modifier = { name = cwp_air_denial months = 2 multiplier = local_var:cwp_air_scale }
+	}
+}
+
+cwp_air_clear_general = {
+	if = {
+		limit = { has_modifier = cwp_air_supremacy }
+		remove_modifier = cwp_air_supremacy
+	}
+	if = {
+		limit = { has_modifier = cwp_air_superiority }
+		remove_modifier = cwp_air_superiority
+	}
+	if = {
+		limit = { has_modifier = cwp_air_enemy_control }
+		remove_modifier = cwp_air_enemy_control
+	}
+	if = {
+		limit = { has_modifier = cwp_air_denial }
+		remove_modifier = cwp_air_denial
+	}
+}
+
+# Whoever holds the air early in a war, or holds all of it, catches aircraft on the ground (June 1967). Shelters and dispersed
+# fields are the answer.
+cwp_air_crater_runways = {
+	cwp_air_crater_side = { S = a VICTIM = 2 }
+	cwp_air_crater_side = { S = d VICTIM = 1 }
+}
+
+cwp_air_crater_side = {
+	if = {
+		limit = {
+			cwp_air_effect_scale > 0
+			OR = {
+				local_var:cwp_air_lv_$S$ = 2
+				AND = {
+					local_var:cwp_air_lv_$S$ = 1
+					scope:cwp_air_war = { war_duration_months < 3 }
+				}
+			}
+		}
+		every_in_global_list = {
+			variable = cwp_air_bases
+			limit = {
+				has_variable = cwp_air_side
+				var:cwp_air_side = $VICTIM$
+				cwp_air_field_is_soft = yes
+				region = { save_temporary_scope_as = cwp_air_crater_region }
+				is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_crater_region }
+			}
+			if = {
+				limit = { has_modifier = cwp_air_runways_cratered }
+				remove_modifier = cwp_air_runways_cratered
+			}
+			add_modifier = { name = cwp_air_runways_cratered months = 2 }
+		}
+	}
+}
+
+# Front scope, needs scope:cwp_air_sector: numbers for the screen, on one state of the front, and what the AI learns
+cwp_air_store_sector = {
+	scope:cwp_air_sector ?= {
+		set_variable = { name = cwp_air_s_a_leader value = scope:cwp_air_leader months = 2 }
+		scope:cwp_air_war = {
+			defender_warleader ?= {
+				save_scope_as = cwp_air_defender
+				scope:cwp_air_sector = {
+					set_variable = { name = cwp_air_s_d_leader value = scope:cwp_air_defender months = 2 }
+				}
+			}
+		}
+		cwp_air_store_side = { S = a }
+		cwp_air_store_side = { S = d }
+		# 2 and 1: the attackers hold the air; -1 and -2: the defenders; 0: contested
+		set_variable = {
+			name = cwp_air_s_level
+			value = { value = local_var:cwp_air_lv_a subtract = local_var:cwp_air_lv_d }
+			months = 2
+		}
+		# 1: the attackers deny, 2: the defenders, 0: nobody
+		set_variable = {
+			name = cwp_air_s_deny
+			value = {
+				value = 0
+				if = {
+					limit = { local_var:cwp_air_deny_a = 1 }
+					add = 1
+				}
+				else_if = {
+					limit = { local_var:cwp_air_deny_d = 1 }
+					add = 2
+				}
+			}
+			months = 2
+		}
+		# 0 to 1: the attackers' share of everything that flies or shoots at what flies
+		set_variable = {
+			name = cwp_air_s_bar
+			value = {
+				value = local_var:cwp_air_air_a
+				add = local_var:cwp_air_gr_a
+				divide = {
+					value = local_var:cwp_air_air_a
+					add = local_var:cwp_air_gr_a
+					add = local_var:cwp_air_air_d
+					add = local_var:cwp_air_gr_d
+					min = 1
+				}
+			}
+			months = 2
+		}
+	}
+	scope:cwp_air_war = {
+		every_war_participant = {
+			limit = { is_player = yes }
+			add_to_variable_list = { name = cwp_air_sectors target = scope:cwp_air_sector }
+		}
+	}
+	# A power whose aircraft find no runway looks for a base (read by the basing rights, cwp_basing_is_needed_in)
+	every_in_global_list = {
+		variable = cwp_air_owners
+		limit = {
+			is_player = no
+			country_rank >= rank_value:major_power
+			save_temporary_scope_as = cwp_air_seeker
+			trigger_if = {
+				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_seeker } }
+				local_var:cwp_air_need_d > local_var:cwp_air_rw_d
+			}
+			trigger_else = { local_var:cwp_air_need_a > local_var:cwp_air_rw_a }
+		}
+		set_variable = { name = cwp_air_wants_base value = scope:cwp_air_sector.region months = 12 }
+	}
+}
+
+cwp_air_store_side = {
+	set_variable = { name = cwp_air_s_$S$_air value = local_var:cwp_air_air_$S$ months = 2 }
+	set_variable = { name = cwp_air_s_$S$_need value = local_var:cwp_air_need_$S$ months = 2 }
+	set_variable = { name = cwp_air_s_$S$_rw value = local_var:cwp_air_rw_$S$ months = 2 }
+	set_variable = { name = cwp_air_s_$S$_ad value = local_var:cwp_air_gr_$S$ months = 2 }
+}
+
+# Player country scope, every month, in peace too: the regions our air bases reach, and those a rival's or an enemy's reach
+cwp_air_map_update = {
+	save_scope_as = cwp_air_viewer
+	clear_global_variable_list = cwp_air_map_ours
+	clear_global_variable_list = cwp_air_map_theirs
+	every_in_global_list = {
+		variable = cwp_air_bases
+		save_scope_as = cwp_air_base
+		if = {
+			limit = { cwp_air_base_serves_viewer = yes }
+			region = { cwp_air_list_near = { LIST = cwp_air_map_ours } }
+		}
+		else_if = {
+			limit = { cwp_air_base_threatens_viewer = yes }
+			region = { cwp_air_list_near = { LIST = cwp_air_map_theirs } }
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_air_reached }
+		clear_variable_list = cwp_air_reached
+	}
+	if = {
+		limit = { has_variable_list = cwp_air_threatened }
+		clear_variable_list = cwp_air_threatened
+	}
+	every_in_global_list = {
+		variable = cwp_air_map_ours
+		save_scope_as = cwp_air_region
+		scope:cwp_air_viewer = { add_to_variable_list = { name = cwp_air_reached target = scope:cwp_air_region } }
+	}
+	every_in_global_list = {
+		variable = cwp_air_map_theirs
+		save_scope_as = cwp_air_region
+		scope:cwp_air_viewer = { add_to_variable_list = { name = cwp_air_threatened target = scope:cwp_air_region } }
+	}
+}

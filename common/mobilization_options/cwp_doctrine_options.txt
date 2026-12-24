@@ -3,7 +3,8 @@
 # its organization, so a doctrine is a choice for a war and not for a battle.
 # How the AI picks an option: ai_weight times the ai_value of the option's unit modifiers (common/modifier_type_definitions
 # in vanilla) against 20 times the price of its upkeep. An option whose modifiers add up to zero or less is never picked,
-# whatever its weight, and weight 1 is only enough for a cheap one.
+# whatever its weight, and weight 1 is only enough for a cheap one. In the observer saves the AI widely used options
+# whose value, times the weight, was at least 1.1 times the cost at base prices. The weights here aim at 2 or more.
 
 # Soviet deep operations, and AirLand Battle in the West: armor breaks through on open ground
 mobilization_option_cwp_deep_operations = {
@@ -79,11 +80,24 @@ mobilization_option_cwp_deep_operations = {
 	unit_modifier = {
 		unit_offense_flat_mult = 0.15
 		unit_defense_elevated_mult = -0.1
+		unit_morale_damage_mult = 0.05
 		unit_supply_consumption_mult = 0.25
 	}
 
+	# For the attacker, against a regular enemy. Only the morale damage has an ai_value (250), hence the high weight:
+	# 250 x 24 = 6,000 against a cost of 2,000
 	ai_weight = {
 		value = 0
+
+		if = {
+			limit = {
+				scope:military_formation.owner = {
+					cwp_irr_fights_irregular = no
+					any_scope_war = { NOT = { is_on_defending_side = PREV } }
+				}
+			}
+			add = 24
+		}
 	}
 
 	group = cwp_doctrine
@@ -139,23 +153,40 @@ mobilization_option_cwp_territorial_defense = {
 		unit_offense_mult = -0.15
 	}
 
-	# Only a militia country that is being attacked by foreigners: on an attacking army this doctrine does harm, and in a
-	# war between two governments of one nation (China, Korea) both sides must be able to win. Guerrillas have their own
-	# defense bonus
+	# A militia country that is being attacked by foreigners, or a conscript army whose invader is far stronger (twice
+	# our army to take it up, larger than ours to keep it): on an attacking army this doctrine does harm, and in a war
+	# between two governments of one nation (China, Korea) both sides must be able to win. Colonies and backed rebels
+	# have their own defense bonus. 500 x 8 = 4,000 against a cost of 1,200
 	ai_weight = {
 		value = 0
 
 		if = {
 			limit = {
 				scope:military_formation.owner = {
-					has_law_or_variant = law_type:law_national_militia
 					any_scope_war = { is_on_defending_side = PREV }
-					cwp_irr_is_irregular = no
-					NOT = {
-						any_enemy_in_war = {
-							any_primary_culture = { is_primary_culture_of = scope:military_formation.owner }
+					OR = {
+						has_law_or_variant = law_type:law_national_militia
+						AND = {
+							has_law_or_variant = law_type:law_mass_conscription
+							OR = {
+								cwp_doctrine_enemy_is_far_stronger = yes
+								AND = {
+									scope:military_formation = { has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense }
+									cwp_doctrine_enemy_is_stronger = yes
+								}
+							}
 						}
 					}
+					# Partisan War already gives 15% defense: no army takes the doctrine on top, but one that has it keeps it
+					OR = {
+						NOT = { has_modifier = cwp_irr_partisan_war }
+						scope:military_formation = { has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense }
+					}
+					NOR = {
+						has_modifier = cwp_guerrilla_war
+						has_modifier = cwp_irregular_war
+					}
+					cwp_irr_fights_own_nation = no
 				}
 			}
 			add = 8
@@ -236,20 +267,27 @@ mobilization_option_cwp_clear_and_hold = {
 		unit_offense_mult = -0.1
 	}
 
-	# Only an armored army on a front against guerrillas: there the doctrine ends Road-bound Army (cwp_irr_effects.txt).
-	# It asks about the army and not about that modifier, or the AI would switch back and forth
+	# On a front against guerrillas: every army against partisans. Against backed rebels and colonies only an armored army,
+	# because there the doctrine ends Road-bound Army (cwp_irr_effects.txt); more defense for the government would push
+	# those wars to a stalemate. It asks about the army and not about that modifier, or the AI would switch back and forth.
+	# 500 x 8 = 4,000 against a cost of 1,200
 	ai_weight = {
 		value = 0
 
 		if = {
 			limit = {
-				scope:military_formation = { cwp_irr_army_is_armored = yes }
 				scope:military_formation.owner = {
 					cwp_irr_fights_irregular = yes
 					any_scope_war = {
 						any_war_participant = {
-							cwp_irr_is_irregular = yes
 							has_war_with = scope:military_formation.owner
+							OR = {
+								has_modifier = cwp_irr_partisan_war
+								AND = {
+									cwp_irr_is_irregular = yes
+									scope:military_formation = { cwp_irr_army_is_armored = yes }
+								}
+							}
 						}
 						any_scope_front = {
 							any_military_formation = { this = scope:military_formation }
@@ -306,6 +344,15 @@ mobilization_option_cwp_sam_belt = {
 			limit = {
 				scope:military_formation.owner = {
 					any_enemy_in_war = { cwp_doctrine_has_air_force = yes }
+				}
+			}
+			add = 12
+		}
+		# The enemy already controls the air over this army
+		if = {
+			limit = {
+				scope:military_formation = {
+					any_scope_general = { has_modifier = cwp_air_enemy_control }
 				}
 			}
 			add = 12

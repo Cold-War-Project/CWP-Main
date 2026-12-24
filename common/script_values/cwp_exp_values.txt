@@ -1,0 +1,171 @@
+﻿# Cold War Project: expeditionary forces and volunteers (docs/agents/areas/expeditionary-forces.md).
+
+# The dial for the AI. 0 = the AI never sends an expedition or volunteers, 1 = normal, 2 = twice as often, and also into
+# the wars whose endings other journal entries are tuned for (cwp_exp_war_is_tuned). Players are not affected.
+cwp_exp_ai_dial = 1
+
+# Battalions a country needs before it can send soldiers abroad.
+cwp_exp_min_army = 10
+# The AI needs a larger army.
+cwp_exp_min_army_ai = 30
+
+# Share of the client under enemy occupation up to which the front counts as held, and the months it must hold.
+cwp_exp_front_line = 0.02
+cwp_exp_front_months = 6
+
+# Root = the sender. Our dead in the war at which the expedition becomes an issue: 0.005% and 0.05% of the population, at
+# least 1,000. They lie between the lines of the draft (0.002%, 0.02% and 0.2%, cwp_draft_values.txt), so the two events
+# do not come together. United States 1965 (194 million): 9,700 and 97,000.
+cwp_exp_dead_line_1 = {
+	value = root.total_population
+	multiply = 0.00005
+	min = 1000
+}
+cwp_exp_dead_line_2 = {
+	value = root.total_population
+	multiply = 0.0005
+	min = 1000
+}
+
+# Root = the sender, saved scope cwp_exp_war: the lines passed, two for the dead and two for the length of the expedition.
+cwp_exp_lines_passed = {
+	value = 0
+	if = {
+		limit = {
+			scope:cwp_exp_war = { num_country_dead = { target = root value >= cwp_exp_dead_line_1 } }
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			scope:cwp_exp_war = { num_country_dead = { target = root value >= cwp_exp_dead_line_2 } }
+		}
+		add = 1
+	}
+	if = {
+		limit = { root.var:cwp_exp_months >= 24 }
+		add = 1
+	}
+	if = {
+		limit = { root.var:cwp_exp_months >= 60 }
+		add = 1
+	}
+}
+
+# Root = the sender, saved scope cwp_exp_war: our dead, to the nearest hundred.
+cwp_exp_dead_rounded = {
+	value = "scope:cwp_exp_war.num_country_dead(root)"
+	divide = 100
+	round = yes
+	multiply = 100
+}
+
+# Root = the sender: what leaving too early costs. 1 under limited aims, 2 under wide ones, half after a handover.
+cwp_exp_stake = {
+	value = 1
+	if = {
+		limit = { root.var:cwp_exp_aims >= 2 }
+		value = 2
+	}
+	if = {
+		limit = { has_variable = cwp_exp_handing_over }
+		divide = 2
+	}
+}
+
+# Root = the sender: how far the client relies on our army. 1, 2 after two years, 3 after four.
+cwp_exp_dependence = {
+	value = 1
+	if = {
+		limit = { root.var:cwp_exp_months >= 24 }
+		add = 1
+	}
+	if = {
+		limit = { root.var:cwp_exp_months >= 48 }
+		add = 1
+	}
+}
+
+# Sender scope, saved scope cwp_exp_ally: our army against the client's, 0.5 to 2 in steps of a quarter.
+cwp_exp_volunteer_weight = {
+	value = army_size
+	divide = {
+		value = scope:cwp_exp_ally.army_size_including_raised_conscripts
+		min = 1
+	}
+	min = 0.5
+	max = 2
+	multiply = 4
+	round = yes
+	divide = 4
+}
+
+# Country scope, saved scopes cwp_exp_foe, cwp_exp_ally, cwp_exp_sender: who answers an expedition first.
+cwp_exp_answer_weight = {
+	value = army_size
+	max = 200
+	if = {
+		limit = { is_adjacent_to_country = scope:cwp_exp_foe }
+		add = 300
+	}
+	if = {
+		limit = {
+			OR = {
+				cwp_cw_is_east_leader = yes
+				cwp_cw_is_west_leader = yes
+			}
+		}
+		add = 200
+	}
+}
+
+# Root = an AI: how often it looks at the two diplomatic actions.
+cwp_exp_ai_evaluation = {
+	value = 0.005
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		value = 0.05
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		value = 0.02
+	}
+	multiply = cwp_exp_ai_dial
+}
+
+# Root = an AI client, scope:target = the country that offers soldiers.
+cwp_exp_ai_accept = {
+	value = 0
+	if = {
+		limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target } }
+		add = 20
+	}
+	if = {
+		limit = { cwp_ai_other_cold_war_camp = { TARGET = scope:target } }
+		add = -100
+	}
+	if = {
+		limit = { scope:target = { relations:root >= relations_threshold:cordial } }
+		add = 10
+	}
+	if = {
+		limit = { enemy_occupation >= 0.05 }
+		add = 30
+	}
+	if = {
+		limit = {
+			any_scope_war = { has_war_support = { target = root value < 40 } }
+		}
+		add = 20
+	}
+	# A great power doesn't ask others to fight for it.
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = -40
+	}
+	# It has left us before.
+	if = {
+		limit = { var:cwp_exp_let_down_by ?= scope:target }
+		add = -60
+	}
+}

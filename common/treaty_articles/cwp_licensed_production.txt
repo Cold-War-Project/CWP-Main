@@ -1,0 +1,220 @@
+﻿# Cold War Project: licensed production of arms (docs/agents/areas/bases-and-licenses.md). The licensor is the source and
+# pays the influence. The fee is the game's own money transfer in the same treaty.
+cwp_licensed_production = {
+	kind = directed
+	cost = 15
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/acquire_monopoly_for_company_treaties.dds"
+
+	flags = {
+		can_be_renegotiated
+		giftable
+		friendly
+	}
+
+	usage_limit = once_per_side_with_same_inputs
+
+	maintenance_paid_by = source_country
+
+	required_inputs = {
+		goods
+	}
+
+	unlocked_by_technologies = { international_relations_theory }
+
+	# root = the licensor
+	visible = {
+		is_revolutionary = no
+	}
+
+	possible = {
+		scope:other_country = { is_revolutionary = no }
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = cwp_license_not_at_war_tt
+				scope:source_country = { NOT = { has_war_with = scope:target_country } }
+			}
+		}
+	}
+
+	can_ratify = {
+		# One licensor for a weapon
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:target_country = {
+					any_scope_treaty = {
+						hidden_trigger = {
+							OR = {
+								scope:treaty = { is_renegotiation = no }
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_licensed_production
+							target_country = scope:target_country
+							input_goods = root.input_goods
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# root = the licensor. Both need the plant, and the licensor must have something to teach.
+	goods_valid_trigger = {
+		save_temporary_scope_as = cwp_license_teacher
+		scope:input = { cwp_license_is_arms_good = yes }
+		cwp_license_has_plant_for = { GOOD = scope:input }
+		scope:other_country = {
+			cwp_license_has_plant_for = { GOOD = scope:input }
+			cwp_license_can_learn = { GOOD = scope:input }
+		}
+	}
+
+	on_entry_into_force = {
+		hidden_effect = {
+			scope:article_options.source_country = { save_scope_as = cwp_license_licensor }
+			scope:article_options.input_goods = { save_scope_as = cwp_license_good }
+			scope:article_options.target_country = { cwp_license_open = yes }
+		}
+	}
+
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			military
+		}
+
+		article_ai_usage = {
+			offer
+			request
+		}
+
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					in_default = no
+					OR = {
+						has_building = building_aircraft_manufactories
+						has_building = building_munitions_plants
+						has_building = building_tank_factory
+						has_building = building_small_arms_manufactories
+					}
+				}
+				add = 0.05
+			}
+		}
+
+		# The seller offers to its own camp and to friends; the buyer asks when it learns something
+		proposal_weight = {
+			value = 1
+			if = {
+				limit = {
+					exists = scope:source_country
+					exists = scope:target_country
+				}
+				if = {
+					limit = {
+						OR = {
+							cwp_arms_opposite_camps = { A = scope:source_country B = scope:target_country }
+							scope:source_country = { scope:target_country.relations:this < relations_threshold:amicable }
+						}
+					}
+					value = 0
+				}
+			}
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			scope:source_country = { save_temporary_scope_as = cwp_license_teacher }
+
+			if = {
+				# The licensor
+				limit = { scope:source_country ?= this }
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -25
+				}
+				add = {
+					desc = "CWP_ACCEPTANCE_LICENSE_RELATIONS"
+					value = "relations(scope:target_country)"
+					divide = 5
+				}
+				if = {
+					limit = { cwp_arms_same_camp = { A = scope:source_country B = scope:target_country } }
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_SAME_CAMP"
+						value = 15
+					}
+				}
+				else_if = {
+					limit = { cwp_arms_opposite_camps = { A = scope:source_country B = scope:target_country } }
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_OPPOSITE_CAMPS"
+						value = -1000
+					}
+				}
+				if = {
+					limit = { any_rival_country = { this = scope:target_country } }
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_RIVAL"
+						value = -1000
+					}
+				}
+				if = {
+					limit = { scope:target_country = { has_modifier = cwp_license_exports } }
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_COPIES"
+						value = -40
+					}
+				}
+			}
+			else = {
+				# The licensee
+				if = {
+					limit = {
+						exists = scope:article.input_goods
+						cwp_license_has_plant_for = { GOOD = scope:article.input_goods }
+						cwp_license_can_learn = { GOOD = scope:article.input_goods }
+					}
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_LEARN"
+						value = 35
+					}
+				}
+				else = {
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_NOTHING_LEFT"
+						value = -20
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							cwp_arms_is_supplied = yes
+							cwp_arms_is_reliant = yes
+						}
+						cwp_license_softens_cut = no
+					}
+					add = {
+						desc = "CWP_ACCEPTANCE_LICENSE_RELIANT"
+						value = 15
+					}
+				}
+			}
+		}
+	}
+}

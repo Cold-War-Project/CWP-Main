@@ -1,0 +1,365 @@
+﻿# Cold War Project: bases abroad (docs/agents/areas/bases-and-licenses.md). Variables: see
+# common/scripted_triggers/cwp_basing_triggers.txt.
+
+# State scope, needs scope:cwp_basing_user. The treaty enters into force. Safe to run twice.
+cwp_basing_open = {
+	save_scope_as = cwp_basing_site
+	if = {
+		limit = { NOT = { cwp_basing_has_rights_in_state = { USER = scope:cwp_basing_user } } }
+		set_variable = { name = cwp_basing_power value = scope:cwp_basing_user }
+		set_variable = { name = cwp_basing_grievance value = 0 }
+	}
+	set_variable = { name = cwp_basing_host value = owner }
+	if = {
+		limit = { NOT = { has_modifier = cwp_foreign_base } }
+		add_modifier = { name = cwp_foreign_base }
+	}
+	scope:cwp_basing_user = {
+		if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_basing_states target = scope:cwp_basing_site } }
+			}
+			add_to_variable_list = { name = cwp_basing_states target = scope:cwp_basing_site }
+		}
+	}
+}
+
+# State scope: nothing is left of the base, and its rent stops.
+cwp_basing_close = {
+	save_scope_as = cwp_basing_site
+	clear_saved_scope = cwp_basing_landlord
+	if = {
+		limit = { exists = var:cwp_basing_host }
+		var:cwp_basing_host = { save_scope_as = cwp_basing_landlord }
+	}
+	if = {
+		limit = { exists = var:cwp_basing_power }
+		var:cwp_basing_power = {
+			save_scope_as = cwp_basing_user
+			if = {
+				limit = { has_variable_list = cwp_basing_states }
+				remove_list_variable = { name = cwp_basing_states target = scope:cwp_basing_site }
+			}
+		}
+	}
+	remove_variable = cwp_basing_power
+	remove_variable = cwp_basing_host
+	remove_variable = cwp_basing_grievance
+	if = {
+		limit = { has_variable = cwp_basing_rent_due }
+		remove_variable = cwp_basing_rent_due
+		scope:cwp_basing_user ?= { cwp_basing_refresh_rent = yes }
+		scope:cwp_basing_landlord ?= { cwp_basing_refresh_rent = yes }
+	}
+	if = {
+		limit = { has_variable = cwp_basing_held }
+		remove_variable = cwp_basing_held
+	}
+	if = {
+		limit = { has_variable = cwp_basing_leaving }
+		remove_variable = cwp_basing_leaving
+	}
+	if = {
+		limit = { has_modifier = cwp_foreign_base }
+		remove_modifier = cwp_foreign_base
+	}
+	if = {
+		limit = { has_modifier = cwp_basing_protests }
+		remove_modifier = cwp_basing_protests
+	}
+}
+
+# State scope: the power is made to go. No AI asks the host for a base again for five years.
+cwp_basing_lose = {
+	cwp_basing_close = yes
+	scope:cwp_basing_landlord ?= {
+		set_variable = { name = cwp_basing_refused months = 60 }
+	}
+	scope:cwp_basing_user ?= {
+		if = {
+			limit = { has_modifier = cwp_basing_ordered_out }
+			remove_modifier = cwp_basing_ordered_out
+		}
+		add_modifier = { name = cwp_basing_ordered_out months = 12 }
+		post_notification = cwp_basing_lost
+	}
+}
+
+# State scope: end the treaty that grants this base. BY, a saved country scope, withdraws from it. Every
+# base that the treaty names is closed first, so on_withdrawal finds nothing to do and counts no second base as lost.
+cwp_basing_end_treaty = {
+	save_scope_as = cwp_basing_site
+	save_scope_as = cwp_basing_ended_site
+	clear_saved_scope = cwp_basing_treaty
+	scope:cwp_basing_user ?= {
+		random_scope_treaty = {
+			limit = {
+				any_scope_article = {
+					has_type = cwp_basing_rights
+					input_state ?= scope:cwp_basing_site
+				}
+			}
+			save_scope_as = cwp_basing_treaty
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_basing_treaty
+			exists = $BY$
+		}
+		scope:cwp_basing_treaty = {
+			every_scope_article = {
+				limit = {
+					has_type = cwp_basing_rights
+					input_state ?= { has_variable = cwp_basing_power }
+				}
+				input_state = { cwp_basing_close = yes }
+			}
+			withdraw = { country = $BY$ }
+		}
+		# cwp_basing_close has moved the saved state on to the last base
+		scope:cwp_basing_ended_site = { save_scope_as = cwp_basing_site }
+	}
+}
+
+# No scope, needs scope:cwp_basing_user, scope:cwp_basing_landlord and scope:cwp_basing_site. RENT is a saved scope value. The
+# rent is not a money_transfer article: that would cost the host 25 influence, times 1.5 to 2.5 by the rank of the power.
+cwp_basing_sign = {
+	create_treaty = {
+		first_country = scope:cwp_basing_user
+		second_country = scope:cwp_basing_landlord
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = cwp_basing_rights
+				source_country = scope:cwp_basing_landlord
+				target_country = scope:cwp_basing_user
+				inputs = {
+					{ state = scope:cwp_basing_site }
+				}
+			}
+		}
+	}
+}
+
+# No scope, same needs: RENT, a saved scope value, is added to the weekly rent of this base.
+cwp_basing_add_rent = {
+	scope:cwp_basing_site = {
+		if = {
+			limit = { has_variable = cwp_basing_rent_due }
+			change_variable = { name = cwp_basing_rent_due add = $RENT$ }
+		}
+		else = {
+			set_variable = { name = cwp_basing_rent_due value = $RENT$ }
+		}
+	}
+	scope:cwp_basing_user ?= { cwp_basing_refresh_rent = yes }
+	scope:cwp_basing_landlord ?= { cwp_basing_refresh_rent = yes }
+}
+
+# Country scope: the rents we pay and the rents we get for the bases that stand, as one modifier each.
+cwp_basing_refresh_rent = {
+	save_scope_as = cwp_basing_accountant
+	if = {
+		limit = { has_modifier = cwp_basing_rent_paid }
+		remove_modifier = cwp_basing_rent_paid
+	}
+	if = {
+		limit = { has_modifier = cwp_basing_rent_received }
+		remove_modifier = cwp_basing_rent_received
+	}
+	set_local_variable = { name = cwp_basing_rent_sum value = 0 }
+	if = {
+		limit = { has_variable_list = cwp_basing_states }
+		every_in_list = {
+			variable = cwp_basing_states
+			limit = { has_variable = cwp_basing_rent_due }
+			save_scope_as = cwp_basing_rented
+			scope:cwp_basing_accountant = {
+				change_local_variable = { name = cwp_basing_rent_sum add = scope:cwp_basing_rented.var:cwp_basing_rent_due }
+			}
+		}
+	}
+	save_scope_value_as = { name = cwp_basing_rent_total value = local_var:cwp_basing_rent_sum }
+	if = {
+		limit = { scope:cwp_basing_rent_total > 0 }
+		add_modifier = { name = cwp_basing_rent_paid multiplier = scope:cwp_basing_rent_total }
+	}
+	if = {
+		limit = { cwp_basing_rent_income > 0 }
+		add_modifier = { name = cwp_basing_rent_received multiplier = cwp_basing_rent_income }
+	}
+}
+
+# Country scope (power), monthly, only while it has bases or has just lost one.
+cwp_basing_monthly_update = {
+	save_scope_as = cwp_basing_user
+	if = {
+		limit = { has_variable_list = cwp_basing_states }
+		# 1. Treaties that ended without telling us (a broken requirement, a dissolved treaty, a renegotiation)
+		every_in_list = {
+			variable = cwp_basing_states
+			limit = { cwp_basing_treaty_stands = no }
+			add_to_list = cwp_basing_gone
+		}
+		every_in_list = {
+			list = cwp_basing_gone
+			if = {
+				limit = { cwp_basing_end_was_forced = yes }
+				cwp_basing_lose = yes
+			}
+			else = {
+				cwp_basing_close = yes
+			}
+		}
+		# 2. The bases that stand
+		every_in_list = {
+			variable = cwp_basing_states
+			limit = {
+				cwp_basing_treaty_stands = yes
+				exists = var:cwp_basing_host
+			}
+			var:cwp_basing_host = { save_scope_as = cwp_basing_landlord }
+			cwp_basing_update_site = yes
+			scope:cwp_basing_landlord = { cwp_basing_refresh_rent = yes }
+		}
+		# 3. The agreed date of a withdrawal has come
+		every_in_list = {
+			variable = cwp_basing_states
+			limit = {
+				has_variable = cwp_basing_leaving
+				NOT = { has_variable = cwp_basing_leaving_term }
+			}
+			add_to_list = cwp_basing_due
+		}
+		every_in_list = {
+			list = cwp_basing_due
+			# Not if the treaty of another base has already closed this one
+			limit = { has_variable = cwp_basing_power }
+			cwp_basing_close = yes
+			cwp_basing_end_treaty = { BY = scope:cwp_basing_user }
+			scope:cwp_basing_user = { post_notification = cwp_basing_handed_over }
+			scope:cwp_basing_landlord ?= {
+				set_variable = { name = cwp_basing_refused months = 60 }
+				post_notification = cwp_basing_answer_gone
+			}
+		}
+		cwp_basing_refresh_rent = yes
+	}
+}
+
+# State scope, needs scope:cwp_basing_user and scope:cwp_basing_landlord.
+cwp_basing_update_site = {
+	save_scope_as = cwp_basing_site
+	if = {
+		limit = { NOT = { has_variable = cwp_basing_leaving } }
+		change_variable = { name = cwp_basing_grievance add = cwp_basing_grievance_change }
+		clamp_variable = { name = cwp_basing_grievance min = 0 max = 100 }
+		if = {
+			limit = {
+				var:cwp_basing_grievance >= 50
+				NOT = { has_modifier = cwp_basing_protests }
+			}
+			add_modifier = { name = cwp_basing_protests }
+			scope:cwp_basing_user = { post_notification = cwp_basing_protest_notice }
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_protest_notice_host }
+		}
+		else_if = {
+			limit = {
+				var:cwp_basing_grievance < 40
+				has_modifier = cwp_basing_protests
+			}
+			remove_modifier = cwp_basing_protests
+		}
+		if = {
+			limit = {
+				var:cwp_basing_grievance >= 100
+				# One base question at a time in a country. The others wait at 100
+				scope:cwp_basing_landlord = { NOT = { has_variable = cwp_basing_question_open } }
+			}
+			# Whatever the answer, the question does not come back next month
+			set_variable = { name = cwp_basing_grievance value = 50 }
+			scope:cwp_basing_landlord = {
+				# Long enough for the two events and the week between them
+				set_variable = { name = cwp_basing_question_open months = 7 }
+				trigger_event = { id = cwp_basing.3 popup = yes }
+			}
+		}
+	}
+}
+
+# Country scope (root, an AI power), yearly. Asks one country for one base, where it would face an enemy or a rival.
+# The host answers in cwp_basing.1. A player asks through the treaty screen instead.
+cwp_basing_ai_seek = {
+	save_scope_as = cwp_basing_user
+	clear_saved_scope = cwp_basing_landlord
+	clear_saved_scope = cwp_basing_site
+	ordered_country = {
+		limit = {
+			cwp_basing_can_be_asked = yes
+			any_scope_state = {
+				NOT = { has_variable = cwp_basing_power }
+				save_temporary_scope_as = cwp_basing_candidate
+				scope:cwp_basing_user = { cwp_basing_is_needed_in = { SITE = scope:cwp_basing_candidate } }
+			}
+			# One base in a country is enough for an AI
+			NOT = {
+				any_scope_state = { cwp_basing_has_rights_in_state = { USER = scope:cwp_basing_user } }
+			}
+		}
+		order_by = relations:root
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_basing_landlord
+	}
+	if = {
+		limit = { exists = scope:cwp_basing_landlord }
+		scope:cwp_basing_landlord = {
+			ordered_scope_state = {
+				limit = {
+					NOT = { has_variable = cwp_basing_power }
+					save_temporary_scope_as = cwp_basing_candidate
+					scope:cwp_basing_user = { cwp_basing_is_needed_in = { SITE = scope:cwp_basing_candidate } }
+				}
+				order_by = infrastructure
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_basing_site
+			}
+			save_scope_value_as = { name = cwp_basing_rent value = cwp_basing_rent_offer }
+		}
+		if = {
+			limit = { exists = scope:cwp_basing_site }
+			scope:cwp_basing_landlord = {
+				# Not asked again for five years, by anybody, unless it says yes
+				set_variable = { name = cwp_basing_refused months = 60 }
+				trigger_event = { id = cwp_basing.1 popup = yes }
+			}
+		}
+	}
+}
+
+# Once, at the start: the bases of common/history/treaties/cwp_basing_rights.txt.
+cwp_basing_read_history = {
+	every_country = {
+		limit = {
+			country_rank >= rank_value:major_power
+			any_scope_treaty = {
+				any_scope_article = { has_type = cwp_basing_rights }
+			}
+		}
+		save_scope_as = cwp_basing_reader
+		every_scope_treaty = {
+			every_scope_article = {
+				limit = {
+					has_type = cwp_basing_rights
+					target_country = scope:cwp_basing_reader
+					exists = input_state
+				}
+				target_country = { save_scope_as = cwp_basing_user }
+				input_state = { cwp_basing_open = yes }
+			}
+		}
+	}
+}

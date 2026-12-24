@@ -1,11 +1,50 @@
 ﻿# Cold War Project: irregular war (docs/agents/areas/irregular-war-and-draft.md).
 
-# Country scope: this country fights as guerrillas. Two modifiers, because the decolonization pulse removes
-# cwp_guerrilla_war every month from everyone who is not fighting an overlord.
+# Country scope: this country fights as guerrillas. Three modifiers: cwp_guerrilla_war for colonies against their
+# overlord (the decolonization pulse removes it every month from everyone else), cwp_irregular_war for backed rebels,
+# cwp_irr_partisan_war for a country that an invader has beaten in the field.
 cwp_irr_is_irregular = {
 	OR = {
 		has_modifier = cwp_guerrilla_war
 		has_modifier = cwp_irregular_war
+		has_modifier = cwp_irr_partisan_war
+	}
+}
+
+# Country scope: a war between two governments of one nation (China, Korea), rebels included.
+cwp_irr_fights_own_nation = {
+	save_temporary_scope_as = cwp_irr_asking_country
+	any_enemy_in_war = {
+		any_primary_culture = { is_primary_culture_of = scope:cwp_irr_asking_country }
+	}
+}
+
+# ROOT = the invaded country, scope = an enemy: a foreign country of at least its rank with an army twice as large.
+cwp_irr_is_stronger_invader_of_root = {
+	has_war_with = root
+	country_rank >= root.country_rank
+	army_size_including_raised_conscripts >= cwp_irr_invader_line_begin
+}
+
+# ROOT = an independent country at war. A beaten but unconquered country goes over to partisan war: an invader of the
+# kind above holds a fifth of it. Rebels, colonies and wars within one nation have their own rules.
+cwp_irr_may_begin_partisan_war = {
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_modifier = cwp_guerrilla_war }
+	enemy_occupation >= 0.2
+	cwp_irr_fights_own_nation = no
+	any_enemy_in_war = { cwp_irr_is_stronger_invader_of_root = yes }
+}
+# It goes on while the invader still holds ground and has the larger army.
+cwp_irr_keeps_partisan_war = {
+	is_subject = no
+	enemy_occupation >= 0.05
+	cwp_irr_fights_own_nation = no
+	any_enemy_in_war = {
+		has_war_with = root
+		army_size_including_raised_conscripts > cwp_irr_invader_line_end
 	}
 }
 
@@ -46,7 +85,8 @@ cwp_irr_army_is_armored = {
 }
 
 # Saved scopes cwp_cl_rebels and cwp_cl_gov: a power stands behind the rebels. Either a camp leader does (the tests of
-# cwp_client_triggers.txt), or somebody has armed them through one of the proxy war decisions in the last two years.
+# cwp_client_triggers.txt), or somebody has armed them through one of the proxy war decisions in the last two years, or
+# a foreign country fights beside them in this war.
 cwp_irr_rebels_are_backed = {
 	OR = {
 		global_var:cwp_cw_east_leader ?= { cwp_cl_east_backs_rebels = yes }
@@ -55,6 +95,15 @@ cwp_irr_rebels_are_backed = {
 			OR = {
 				has_variable = cwp_proxy_rebel_aid_east
 				has_variable = cwp_proxy_rebel_aid_west
+			}
+		}
+		scope:cwp_cl_rebels = {
+			any_scope_war = {
+				is_war_participant = scope:cwp_cl_gov
+				any_war_participant = {
+					NOT = { this = scope:cwp_cl_rebels }
+					has_war_with = scope:cwp_cl_gov
+				}
 			}
 		}
 	}

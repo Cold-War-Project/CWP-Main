@@ -1,0 +1,195 @@
+﻿# Cold War Project: soldiers for somebody else's war (docs/agents/areas/expeditionary-forces.md). One act each, not a
+# pact: the journal entries je_cwp_expeditionary_force and je_cwp_foreign_volunteers carry what follows.
+
+# An expeditionary force: we join the client's war on its side. No war goal is aimed at us, and we can leave again.
+cwp_exp_send_force = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+	texture = "gfx/interface/icons/diplomatic_action_icons/enforce_military_access.dds"
+
+	selectable = {
+		cwp_exp_is_free_country = yes
+	}
+
+	potential = {
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+			is_at_war = yes
+		}
+		NOT = { has_war_with = scope:target_country }
+		NOT = { is_in_war_together = scope:target_country }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_open_war_tt
+			scope:target_country = {
+				cwp_exp_has_open_war = { SENDER = root }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_exp_not_committed_tt
+			cwp_exp_is_committed = no
+		}
+		custom_tooltip = {
+			text = cwp_exp_not_returned_tt
+			NOT = { has_variable = cwp_exp_returned }
+		}
+		custom_tooltip = {
+			text = cwp_exp_army_tt
+			army_size >= cwp_exp_min_army
+		}
+		in_default = no
+		custom_tooltip = {
+			text = cwp_exp_has_interest_tt
+			cwp_exp_has_interest = { CLIENT = scope:target_country }
+		}
+		OR = {
+			scope:target_country.relations:root >= relations_threshold:cordial
+			custom_tooltip = {
+				text = cwp_exp_same_camp_tt
+				cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+			}
+		}
+	}
+
+	accept_effect = {
+		custom_tooltip = {
+			text = cwp_exp_send_force_effect_tt
+			cwp_exp_open_force = { CLIENT = scope:target_country }
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = cwp_exp_ai_evaluation
+		}
+		propose_score = {
+			value = 20
+			if = {
+				limit = {
+					scope:target = { enemy_occupation >= 0.2 }
+				}
+				add = 20
+			}
+			# A movement is helped less often than a government.
+			if = {
+				limit = {
+					scope:target = {
+						OR = {
+							is_revolutionary = yes
+							is_secessionist = yes
+						}
+					}
+				}
+				multiply = 0.3
+			}
+		}
+		will_propose = {
+			cwp_exp_ai_wants_to_help = { CLIENT = scope:target }
+			has_military_reach = {
+				target = scope:target
+				min_reach = 0.25
+			}
+			# Not into a war where a nuclear power or a camp leader fights on the other side, unless the war is at our border.
+			OR = {
+				is_adjacent_to_country = scope:target
+				NOT = { cwp_exp_ai_faces_rival = { CLIENT = scope:target } }
+			}
+		}
+		accept_score = {
+			value = cwp_exp_ai_accept
+		}
+	}
+}
+
+# Volunteers: the deniable form, for a country that borders the war. It joins no war; its soldiers strengthen the client's army.
+cwp_exp_send_volunteers = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+	texture = "gfx/interface/icons/diplomatic_action_icons/exempt_from_service.dds"
+
+	selectable = {
+		cwp_exp_is_free_country = yes
+	}
+
+	potential = {
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+			is_at_war = yes
+		}
+		NOT = { has_war_with = scope:target_country }
+		NOT = { is_in_war_together = scope:target_country }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_open_war_tt
+			scope:target_country = {
+				cwp_exp_has_open_war = { SENDER = root }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_exp_not_committed_tt
+			cwp_exp_is_committed = no
+		}
+		custom_tooltip = {
+			text = cwp_exp_not_returned_tt
+			NOT = { has_variable = cwp_exp_returned }
+		}
+		custom_tooltip = {
+			text = cwp_exp_army_tt
+			army_size >= cwp_exp_min_army
+		}
+		in_default = no
+		custom_tooltip = {
+			text = cwp_exp_borders_war_tt
+			cwp_exp_borders_war = { CLIENT = scope:target_country }
+		}
+		custom_tooltip = {
+			text = cwp_exp_one_volunteer_army_tt
+			scope:target_country = {
+				NOT = { has_modifier = cwp_exp_volunteers_here }
+			}
+		}
+		OR = {
+			scope:target_country.relations:root >= relations_threshold:cordial
+			custom_tooltip = {
+				text = cwp_exp_same_camp_tt
+				cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+			}
+		}
+	}
+
+	accept_effect = {
+		custom_tooltip = {
+			text = cwp_exp_send_volunteers_effect_tt
+			cwp_exp_open_volunteers = { CLIENT = scope:target_country }
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = cwp_exp_ai_evaluation
+		}
+		propose_score = {
+			value = 10
+			if = {
+				limit = { cwp_exp_ai_faces_rival = { CLIENT = scope:target } }
+				add = 40
+			}
+		}
+		will_propose = {
+			cwp_exp_ai_wants_to_help = { CLIENT = scope:target }
+			# Volunteers are for a neighbor of the war, above all where open entry would mean war with a rival power.
+			cwp_exp_borders_war = { CLIENT = scope:target }
+		}
+		accept_score = {
+			value = cwp_exp_ai_accept
+		}
+	}
+}

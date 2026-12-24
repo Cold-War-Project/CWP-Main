@@ -1,0 +1,161 @@
+﻿# Cold War Project: tactical air power (docs/agents/areas/air-power.md).
+# The AI: builds air bases and chooses their methods. Its armies and their aircraft are left as they are.
+
+# Country scope, yearly, at war monthly
+cwp_air_ai_plan = {
+	if = {
+		limit = {
+			in_default = no
+			scaled_debt < 0.5
+			construction_queue_num_queued_government_levels < 25
+			cwp_air_own_levels < cwp_air_wanted_levels
+			NOT = {
+				any_scope_state = {
+					any_scope_building = {
+						is_building_type = building_cwp_air_base
+						is_under_construction = yes
+					}
+				}
+			}
+			any_scope_state = { cwp_air_ai_site = yes }
+		}
+		ordered_scope_state = {
+			limit = { cwp_air_ai_site = yes }
+			order_by = cwp_air_site_value
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_cwp_air_base
+		}
+	}
+	if = {
+		limit = {
+			in_default = no
+			any_scope_state = { has_building = building_cwp_air_base }
+		}
+		cwp_air_ai_methods = yes
+	}
+}
+
+# The best methods it knows and can supply, as the engine's own AI would choose them (ai_value of the methods). What differs
+# is what they do: air defense covers only the front's own regions, so it serves whoever is attacked.
+cwp_air_ai_methods = {
+	if = {
+		limit = { has_technology_researched = network_centric_warfare }
+		cwp_air_set_method = { PM = pm_cwp_air_field_dispersed }
+	}
+	else_if = {
+		limit = { has_technology_researched = integrated_air_defense }
+		cwp_air_set_method = { PM = pm_cwp_air_field_hardened }
+	}
+	else_if = {
+		limit = { has_technology_researched = jet_engine }
+		cwp_air_set_method = { PM = pm_cwp_air_field_runway }
+	}
+	cwp_air_ai_wings = yes
+	cwp_air_ai_defense = yes
+}
+
+cwp_air_ai_wings = {
+	if = {
+		limit = {
+			has_technology_researched = collaborative_combat_aircraft
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_uncrewed }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = stealth_aircraft
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_stealth }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = multi_role_jets
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_multirole }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = guided_missiles
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_missile }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = jet_engine
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_jet }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = military_aviation
+			market ?= { mg:military_aircraft ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_wings_propeller }
+	}
+}
+
+cwp_air_ai_defense = {
+	if = {
+		limit = {
+			has_technology_researched = directed_energy_weapons
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_defense_directed }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = ballistic_missile_defense
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_defense_layered }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = integrated_air_defense
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_defense_integrated }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = guided_missiles
+			market ?= { mg:missiles ?= { has_potential_supply = yes } }
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_defense_missiles }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = industrial_warfare
+		}
+		cwp_air_set_method = { PM = pm_cwp_air_defense_guns }
+	}
+}
+
+# Country scope: only where it is not in use yet
+cwp_air_set_method = {
+	if = {
+		limit = {
+			any_scope_state = {
+				has_building = building_cwp_air_base
+				NOT = {
+					is_production_method_active = {
+						building_type = building_cwp_air_base
+						production_method = $PM$
+					}
+				}
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_air_base
+			production_method = $PM$
+		}
+	}
+}

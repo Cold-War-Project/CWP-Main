@@ -1,0 +1,260 @@
+﻿# Cold War Project: expeditionary forces and volunteers (docs/agents/areas/expeditionary-forces.md). Root = the sender.
+
+# The aims are met: the front has held and the client's army can stand alone. No price.
+cwp_exp_home_button = {
+	name = "cwp_exp_home_button"
+	desc = "cwp_exp_home_button_desc"
+
+	visible = {
+		has_variable = cwp_exp_aims
+		var:cwp_exp_aims = 1
+		NOT = { has_variable = cwp_exp_result }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_held_tt
+			var:cwp_exp_held >= cwp_exp_front_months
+		}
+		custom_tooltip = {
+			text = cwp_exp_client_army_tt
+			var:cwp_exp_client ?= {
+				army_size_including_raised_conscripts >= root.var:cwp_exp_foe.army_size_including_raised_conscripts
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_exp_home_button_je_tt
+			cwp_exp_leave_war = yes
+			set_variable = { name = cwp_exp_result value = 1 }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# From restoring the front to defeating the enemy. Once per expedition.
+cwp_exp_widen_button = {
+	name = "cwp_exp_widen_button"
+	desc = "cwp_exp_widen_button_desc"
+
+	visible = {
+		has_variable = cwp_exp_aims
+		var:cwp_exp_aims = 1
+		NOT = { has_variable = cwp_exp_result }
+		NOT = { has_variable = cwp_exp_handing_over }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_front_holds_tt
+			cwp_exp_front_holds = yes
+		}
+		custom_tooltip = {
+			text = cwp_exp_arrived_tt
+			var:cwp_exp_months >= 3
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { has_modifier = cwp_exp_limited_war }
+			remove_modifier = cwp_exp_limited_war
+		}
+		add_modifier = { name = cwp_exp_wide_war }
+		custom_tooltip = {
+			text = cwp_exp_widen_button_je_tt
+			set_variable = { name = cwp_exp_aims value = 2 }
+		}
+		hidden_effect = {
+			var:cwp_exp_client ?= { save_scope_as = cwp_exp_ally }
+			var:cwp_exp_foe ?= { save_scope_as = cwp_exp_foe }
+			save_scope_as = cwp_exp_sender
+			if = {
+				limit = {
+					exists = scope:cwp_exp_ally
+					exists = scope:cwp_exp_foe
+				}
+				cwp_exp_ask_rival = yes
+			}
+		}
+	}
+
+	# Rarely, and only against a far weaker enemy that no nuclear neighbor stands behind.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				var:cwp_exp_foe ?= {
+					root.army_size > {
+						value = army_size_including_raised_conscripts
+						multiply = 4
+					}
+					NOT = {
+						any_country = {
+							cwp_is_nuclear_power = yes
+							NOT = { this = root }
+							is_adjacent_to_country = root.var:cwp_exp_foe
+						}
+					}
+				}
+			}
+			add = 2
+		}
+	}
+}
+
+# Opens the event in which the government decides how to leave, or to stay.
+cwp_exp_withdraw_button = {
+	name = "cwp_exp_withdraw_button"
+	desc = "cwp_exp_withdraw_button_desc"
+
+	visible = {
+		has_variable = cwp_exp_client
+		NOT = { has_variable = cwp_exp_result }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_arrived_tt
+			var:cwp_exp_months >= 3
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_exp_withdraw_button_je_tt
+			trigger_event = { id = cwp_exp.3 popup = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_exp_handing_over }
+				var:cwp_exp_war ?= {
+					has_war_support = { target = root value < 25 }
+				}
+			}
+			add = 40
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_exp_handing_over }
+				var:cwp_exp_months >= 36
+				var:cwp_exp_war ?= {
+					has_war_support = { target = root value < 45 }
+				}
+			}
+			add = 20
+		}
+		if = {
+			limit = { scaled_debt > 0.6 }
+			add = 30
+		}
+		if = {
+			limit = { in_default = yes }
+			add = 60
+		}
+	}
+}
+
+# Volunteers become an expeditionary force.
+cwp_exp_open_war_button = {
+	name = "cwp_exp_open_war_button"
+	desc = "cwp_exp_open_war_button_desc"
+
+	visible = {
+		has_variable = cwp_exp_client
+		NOT = { has_variable = cwp_exp_v_result }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_open_war_tt
+			var:cwp_exp_client ?= {
+				cwp_exp_has_open_war = { SENDER = root }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_exp_army_tt
+			army_size >= cwp_exp_min_army
+		}
+		in_default = no
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_exp_open_war_button_je_tt
+			var:cwp_exp_client = { save_scope_as = cwp_exp_going_open }
+			cwp_exp_close_volunteers = { RESULT = 4 }
+			cwp_exp_open_force = { CLIENT = scope:cwp_exp_going_open }
+		}
+	}
+
+	# Only to save a client that is being overrun, and not against a rival power.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				var:cwp_exp_client ?= { enemy_occupation >= 0.3 }
+				scaled_debt <= 0.3
+				army_size >= cwp_exp_min_army_ai
+				cwp_exp_ai_faces_rival = { CLIENT = var:cwp_exp_client }
+			}
+			add = 1
+		}
+		else_if = {
+			limit = {
+				var:cwp_exp_client ?= { enemy_occupation >= 0.3 }
+				scaled_debt <= 0.3
+				army_size >= cwp_exp_min_army_ai
+			}
+			add = 10
+		}
+	}
+}
+
+cwp_exp_recall_button = {
+	name = "cwp_exp_recall_button"
+	desc = "cwp_exp_recall_button_desc"
+
+	visible = {
+		has_variable = cwp_exp_client
+		NOT = { has_variable = cwp_exp_v_result }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_exp_arrived_tt
+			var:cwp_exp_months >= 3
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_exp_recall_button_je_tt
+			cwp_exp_close_volunteers = { RESULT = 3 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { scaled_debt > 0.6 }
+			add = 40
+		}
+		if = {
+			limit = {
+				var:cwp_exp_months >= 36
+				var:cwp_exp_client ?= { enemy_occupation <= cwp_exp_front_line }
+			}
+			add = 10
+		}
+	}
+}

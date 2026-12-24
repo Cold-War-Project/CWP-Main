@@ -1,0 +1,132 @@
+﻿# Cold War Project: AI armies keep up with their time (docs/agents/areas/military.md). ROOT = the country, once a year.
+# The AI should raise armor, artillery and aircraft by the shares of combat_unit_group_weights. In the observer saves of
+# 1948 to 1991 it raised none. This is the safety net: one arm a year, the first below its floor, and only while the AI
+# wants more battalions anyway. The new battalions bring their barracks levels, and those count toward that wish.
+
+cwp_army_modernize = {
+	if = {
+		limit = {
+			has_technology_researched = armored_warfare
+			cwp_army_armor_battalions < cwp_army_armor_floor
+		}
+		cwp_army_raise_armor = yes
+	}
+	else_if = {
+		limit = { cwp_army_artillery_battalions < cwp_army_artillery_floor }
+		cwp_army_raise_artillery = yes
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = military_aviation
+			cwp_army_aircraft_battalions < cwp_army_aircraft_floor
+		}
+		cwp_army_raise_aircraft = yes
+	}
+}
+
+# The newest type the country knows.
+cwp_army_raise_armor = {
+	if = {
+		limit = { has_technology_researched = active_protection_systems }
+		cwp_army_raise = { TYPE = combat_unit_type_networked_armored_brigade }
+	}
+	else_if = {
+		limit = { has_technology_researched = depleted_uranium_rounds }
+		cwp_army_raise = { TYPE = combat_unit_type_heavy_armored_brigade }
+	}
+	else_if = {
+		limit = { has_technology_researched = main_battle_tanks }
+		cwp_army_raise = { TYPE = combat_unit_type_mbt_brigade }
+	}
+	else_if = {
+		limit = { has_technology_researched = armored_warfare }
+		cwp_army_raise = { TYPE = combat_unit_type_mechanized_brigade }
+	}
+}
+cwp_army_raise_artillery = {
+	if = {
+		limit = { has_technology_researched = hypersonic_missiles }
+		cwp_army_raise = { TYPE = combat_unit_type_long_range_strike_battery }
+	}
+	else_if = {
+		limit = { has_technology_researched = tactical_ballistic_weapons }
+		cwp_army_raise = { TYPE = combat_unit_type_tbm_launchers }
+	}
+	else_if = {
+		limit = { has_technology_researched = airmobile_warfare }
+		cwp_army_raise = { TYPE = combat_unit_type_airmobile_howitzers }
+	}
+	else_if = {
+		limit = { has_technology_researched = rocketry }
+		cwp_army_raise = { TYPE = combat_unit_type_rocket_artillery }
+	}
+	else_if = {
+		limit = { has_technology_researched = industrial_warfare }
+		cwp_army_raise = { TYPE = combat_unit_type_wartime_artillery }
+	}
+}
+cwp_army_raise_aircraft = {
+	if = {
+		limit = { has_technology_researched = collaborative_combat_aircraft }
+		cwp_army_raise = { TYPE = combat_unit_type_crewed_uncrewed_wing }
+	}
+	else_if = {
+		limit = { has_technology_researched = stealth_aircraft }
+		cwp_army_raise = { TYPE = combat_unit_type_stealth_aircraft }
+	}
+	else_if = {
+		limit = { has_technology_researched = multi_role_jets }
+		cwp_army_raise = { TYPE = combat_unit_type_fighter_bombers }
+	}
+	else_if = {
+		limit = { has_technology_researched = heavy_jet_engines }
+		cwp_army_raise = { TYPE = combat_unit_type_tactical_bombers }
+	}
+	else_if = {
+		limit = { has_technology_researched = jet_engine }
+		cwp_army_raise = { TYPE = combat_unit_type_air_superiority_fighters }
+	}
+	else_if = {
+		limit = { has_technology_researched = military_aviation }
+		cwp_army_raise = { TYPE = combat_unit_type_wartime_aircraft }
+	}
+}
+
+# TYPE = a combat unit type. 2, 5 or 10 battalions a year by army size: 1 to 3% of an army of 150 or more, up to 10% of
+# the smallest. They go to the most populous incorporated state whose barracks can still grow, else to the capital.
+cwp_army_raise = {
+	capital = { save_scope_as = cwp_army_state }
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			has_building = building_barrack
+			can_construct_building = building_barrack
+		}
+		order_by = state_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_army_state
+	}
+	if = {
+		limit = { army_size >= 400 }
+		cwp_army_raise_count = { TYPE = $TYPE$ COUNT = 10 }
+	}
+	else_if = {
+		limit = { army_size >= 150 }
+		cwp_army_raise_count = { TYPE = $TYPE$ COUNT = 5 }
+	}
+	else = {
+		cwp_army_raise_count = { TYPE = $TYPE$ COUNT = 2 }
+	}
+}
+cwp_army_raise_count = {
+	create_military_formation = {
+		type = army
+		hq_region = scope:cwp_army_state.region
+		combat_unit = {
+			type = unit_type:$TYPE$
+			state_region = scope:cwp_army_state.state_region
+			count = $COUNT$
+		}
+	}
+}

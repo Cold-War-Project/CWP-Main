@@ -1,0 +1,462 @@
+﻿namespace = cwp_basing
+
+# Bases abroad (docs/agents/areas/bases-and-licenses.md). scope:cwp_basing_user = the power, scope:cwp_basing_landlord = the
+# host, scope:cwp_basing_site = the state.
+
+# Root = host. A great power asks for a base and offers a rent.
+cwp_basing.1 = {
+	type = country_event
+	placement = scope:cwp_basing_site
+
+	title = cwp_basing.1.t
+	desc = cwp_basing.1.d
+	flavor = cwp_basing.1.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_basing_user
+		scope:cwp_basing_site ?= {
+			owner = root
+			NOT = { has_variable = cwp_basing_power }
+		}
+		NOT = { has_war_with = scope:cwp_basing_user }
+	}
+
+	immediate = {
+		save_scope_value_as = {
+			name = cwp_basing_rent_high
+			value = {
+				value = scope:cwp_basing_rent
+				multiply = 2
+			}
+		}
+	}
+
+	# Agree
+	option = {
+		name = cwp_basing.1.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_basing.1.a.tt
+			remove_variable = cwp_basing_refused
+			cwp_basing_sign = yes
+			cwp_basing_add_rent = { RENT = scope:cwp_basing_rent }
+			scope:cwp_basing_user = { post_notification = cwp_basing_agreed }
+		}
+		change_relations = { country = scope:cwp_basing_user value = 10 }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { cwp_basing_host_is_threatened = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_arms_same_camp = { A = root B = scope:cwp_basing_user } }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_basing_government_turned = yes }
+				factor = 0
+			}
+		}
+	}
+
+	# Ask for twice the rent
+	option = {
+		name = cwp_basing.1.b
+		custom_tooltip = {
+			text = cwp_basing.1.b.tt
+			scope:cwp_basing_user = {
+				trigger_event = { id = cwp_basing.2 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_basing_user.relations:this >= relations_threshold:cordial }
+				add = 5
+			}
+			modifier = {
+				trigger = { cwp_basing_government_turned = yes }
+				factor = 0
+			}
+		}
+	}
+
+	# Refuse
+	option = {
+		name = cwp_basing.1.c
+		custom_tooltip = {
+			text = cwp_basing.1.c.tt
+			scope:cwp_basing_user = { post_notification = cwp_basing_refused_notice }
+		}
+		change_relations = { country = scope:cwp_basing_user value = -10 }
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { cwp_basing_government_turned = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_basing_user_fights_our_friend = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# Root = power. The host wants twice the rent.
+cwp_basing.2 = {
+	type = country_event
+	placement = scope:cwp_basing_site
+
+	title = cwp_basing.2.t
+	desc = cwp_basing.2.d
+	flavor = cwp_basing.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_basing_landlord
+		scope:cwp_basing_site ?= {
+			owner = scope:cwp_basing_landlord
+			NOT = { has_variable = cwp_basing_power }
+		}
+		NOT = { has_war_with = scope:cwp_basing_landlord }
+	}
+
+	option = {
+		name = cwp_basing.2.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_basing.2.a.tt
+			scope:cwp_basing_landlord = { remove_variable = cwp_basing_refused }
+			cwp_basing_sign = yes
+			cwp_basing_add_rent = { RENT = scope:cwp_basing_rent_high }
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_paid }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -8
+			}
+		}
+	}
+
+	option = {
+		name = cwp_basing.2.b
+		custom_tooltip = {
+			text = cwp_basing.2.b.tt
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_no }
+		}
+		change_relations = { country = scope:cwp_basing_landlord value = -5 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { is_at_war = no }
+				add = 3
+			}
+		}
+	}
+}
+
+# Root = host. The grievance has reached 100: the base question is before the government.
+cwp_basing.3 = {
+	type = country_event
+	placement = scope:cwp_basing_site
+
+	title = cwp_basing.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_basing.3.d_camp
+				trigger = { cwp_arms_opposite_camps = { A = root B = scope:cwp_basing_user } }
+			}
+			triggered_desc = {
+				desc = cwp_basing.3.d_war
+				trigger = { cwp_basing_user_fights_our_friend = yes }
+			}
+			triggered_desc = {
+				desc = cwp_basing.3.d_government
+				trigger = { cwp_basing_government_turned = yes }
+			}
+			desc = cwp_basing.3.d
+		}
+	}
+	flavor = cwp_basing.3.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_basing_user ?= { is_revolutionary = no }
+		scope:cwp_basing_site ?= {
+			owner = root
+			cwp_basing_has_rights_in_state = { USER = scope:cwp_basing_user }
+		}
+	}
+
+	immediate = {
+		save_scope_value_as = { name = cwp_basing_rent value = cwp_basing_rent_raise }
+	}
+
+	# A higher rent
+	option = {
+		name = cwp_basing.3.a
+		trigger = { scope:cwp_basing_rent > 0 }
+		custom_tooltip = {
+			text = cwp_basing.3.a.tt
+			scope:cwp_basing_user = {
+				trigger_event = { id = cwp_basing.4 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_arms_opposite_camps = { A = root B = scope:cwp_basing_user } }
+				factor = 0
+			}
+		}
+	}
+
+	# Order them out
+	option = {
+		name = cwp_basing.3.b
+		custom_tooltip = {
+			text = cwp_basing.3.b.tt
+			scope:cwp_basing_user = {
+				trigger_event = { id = cwp_basing.5 days = 7 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_basing_user value = -30 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_basing_government_turned = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_basing_user_fights_our_friend = yes }
+				add = 5
+			}
+			modifier = {
+				trigger = { cwp_arms_opposite_camps = { A = root B = scope:cwp_basing_user } }
+				add = 20
+			}
+			modifier = {
+				trigger = { scope:cwp_basing_site = { has_variable = cwp_basing_held } }
+				add = 5
+			}
+		}
+	}
+
+	# Let the base stand
+	option = {
+		name = cwp_basing.3.c
+		default_option = yes
+		scope:cwp_basing_site = {
+			custom_tooltip = {
+				text = cwp_basing.3.c.tt
+				set_variable = { name = cwp_basing_grievance value = 20 }
+			}
+			add_radicals_in_state = { value = 0.05 }
+		}
+		change_relations = { country = scope:cwp_basing_user value = 15 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_basing_host_is_threatened = yes }
+				add = 8
+			}
+			modifier = {
+				trigger = { cwp_basing_government_turned = yes }
+				factor = 0
+			}
+		}
+	}
+}
+
+# Root = power. More rent for a base that stands.
+cwp_basing.4 = {
+	type = country_event
+	placement = scope:cwp_basing_site
+
+	title = cwp_basing.4.t
+	desc = cwp_basing.4.d
+	flavor = cwp_basing.4.f
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_basing_landlord
+		scope:cwp_basing_site ?= {
+			owner = scope:cwp_basing_landlord
+			cwp_basing_has_rights_in_state = { USER = root }
+		}
+	}
+
+	option = {
+		name = cwp_basing.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_basing.4.a.tt
+			cwp_basing_add_rent = { RENT = scope:cwp_basing_rent }
+			scope:cwp_basing_site = {
+				set_variable = { name = cwp_basing_grievance value = 0 }
+			}
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_paid }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -7
+			}
+		}
+	}
+
+	option = {
+		name = cwp_basing.4.b
+		custom_tooltip = {
+			text = cwp_basing.4.b.tt
+			scope:cwp_basing_site = {
+				set_variable = { name = cwp_basing_grievance value = 50 }
+			}
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_no }
+		}
+		change_relations = { country = scope:cwp_basing_landlord value = -15 }
+		ai_chance = { base = 3 }
+	}
+
+	option = {
+		name = cwp_basing.4.c
+		custom_tooltip = {
+			text = cwp_basing.4.c.tt
+			scope:cwp_basing_site = {
+				cwp_basing_close = yes
+				cwp_basing_end_treaty = { BY = scope:cwp_basing_user }
+			}
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_gone }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_basing_is_needed_in = { SITE = scope:cwp_basing_site } }
+				factor = 0
+			}
+		}
+	}
+}
+
+# Root = power. The host orders us to leave.
+cwp_basing.5 = {
+	type = country_event
+	placement = scope:cwp_basing_site
+
+	title = cwp_basing.5.t
+	desc = cwp_basing.5.d
+	flavor = cwp_basing.5.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_basing_landlord
+		scope:cwp_basing_site ?= {
+			owner = scope:cwp_basing_landlord
+			cwp_basing_has_rights_in_state = { USER = root }
+		}
+	}
+
+	# What an agreed date costs: today's offer, on top of the rent
+	immediate = {
+		scope:cwp_basing_landlord = {
+			save_scope_value_as = { name = cwp_basing_rent value = cwp_basing_rent_offer }
+		}
+	}
+
+	# Leave now
+	option = {
+		name = cwp_basing.5.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_basing.5.a.tt
+			scope:cwp_basing_site = {
+				cwp_basing_close = yes
+				cwp_basing_end_treaty = { BY = scope:cwp_basing_landlord }
+			}
+			scope:cwp_basing_landlord = {
+				set_variable = { name = cwp_basing_refused months = 60 }
+				post_notification = cwp_basing_answer_gone
+			}
+		}
+		add_modifier = { name = cwp_basing_ordered_out months = 12 }
+		change_relations = { country = scope:cwp_basing_landlord value = 15 }
+		ai_chance = { base = 6 }
+	}
+
+	# An agreed date
+	option = {
+		name = cwp_basing.5.b
+		trigger = {
+			NOT = { cwp_arms_opposite_camps = { A = root B = scope:cwp_basing_landlord } }
+			scope:cwp_basing_landlord = { cwp_basing_user_fights_our_friend = no }
+		}
+		custom_tooltip = {
+			text = cwp_basing.5.b.tt
+			scope:cwp_basing_site = {
+				set_variable = cwp_basing_leaving
+				set_variable = { name = cwp_basing_leaving_term months = 20 }
+			}
+			cwp_basing_add_rent = { RENT = scope:cwp_basing_rent }
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_date }
+		}
+		ai_chance = { base = 8 }
+	}
+
+	# Stay against the will of the host
+	option = {
+		name = cwp_basing.5.c
+		custom_tooltip = {
+			text = cwp_basing.5.c.tt
+			scope:cwp_basing_site = { set_variable = cwp_basing_held }
+			scope:cwp_basing_landlord = { post_notification = cwp_basing_answer_stays }
+		}
+		change_infamy = 10
+		change_relations = { country = scope:cwp_basing_landlord value = -40 }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					infamy < 25
+					cwp_basing_is_needed_in = { SITE = scope:cwp_basing_site }
+					army_power_projection > {
+						value = scope:cwp_basing_landlord.army_power_projection
+						multiply = 5
+					}
+				}
+				add = 3
+			}
+		}
+	}
+}

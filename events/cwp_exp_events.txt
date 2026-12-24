@@ -1,0 +1,429 @@
+﻿namespace = cwp_exp
+
+# Cold War Project: expeditionary forces (docs/agents/areas/expeditionary-forces.md).
+# .1 the sender declares its aims, .2 its dead or the length of the war pass a line, .3 how to leave, .4 the client is left
+# alone, .5 a friend of the enemy answers, .90 (hidden) the second way out of the war.
+
+cwp_exp.1 = {
+	type = country_event
+	placement = scope:cwp_exp_ally
+
+	title = cwp_exp.1.t
+	desc = cwp_exp.1.d
+	flavor = cwp_exp.1.f
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_expeditionary_force
+		exists = var:cwp_exp_client
+		exists = var:cwp_exp_foe
+	}
+
+	immediate = {
+		var:cwp_exp_client = { save_scope_as = cwp_exp_ally }
+		var:cwp_exp_foe = { save_scope_as = cwp_exp_foe }
+	}
+
+	# Restore the front and no more
+	option = {
+		name = cwp_exp.1.a
+		default_option = yes
+		custom_tooltip = cwp_exp.1.a.tt
+		add_modifier = { name = cwp_exp_limited_war }
+		ai_chance = { base = 90 }
+	}
+
+	# Defeat the enemy
+	option = {
+		name = cwp_exp.1.b
+		custom_tooltip = {
+			text = cwp_exp.1.b.tt
+			set_variable = { name = cwp_exp_aims value = 2 }
+		}
+		add_modifier = { name = cwp_exp_wide_war }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					root.army_size > {
+						value = scope:cwp_exp_foe.army_size_including_raised_conscripts
+						multiply = 4
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+cwp_exp.2 = {
+	type = country_event
+	placement = scope:cwp_exp_ally
+
+	title = cwp_exp.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { var:cwp_exp_dead >= 100 }
+				desc = cwp_exp.2.d
+			}
+			desc = cwp_exp.2.d_no_dead
+		}
+	}
+	flavor = cwp_exp.2.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_expeditionary_force
+		NOT = { has_variable = cwp_exp_result }
+		has_variable = cwp_exp_dead
+		cwp_exp_fights_beside_client = yes
+	}
+
+	immediate = {
+		var:cwp_exp_client = { save_scope_as = cwp_exp_ally }
+		var:cwp_exp_war = { save_scope_as = cwp_exp_war }
+	}
+
+	# Send more troops
+	option = {
+		name = cwp_exp.2.a
+		scope:cwp_exp_war ?= {
+			add_war_war_support = { target = root value = 5 }
+		}
+		if = {
+			limit = { has_modifier = cwp_exp_reinforcements }
+			remove_modifier = cwp_exp_reinforcements
+		}
+		add_modifier = { name = cwp_exp_reinforcements months = 12 }
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_exp_reinforcements_cost }
+				remove_modifier = cwp_exp_reinforcements_cost
+			}
+			add_modifier = {
+				name = cwp_exp_reinforcements_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scaled_debt > 0.4 }
+				add = -20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_exp_war ?= { has_war_support = { target = root value < 40 } }
+				}
+				add = -10
+			}
+		}
+	}
+
+	# Hold the line
+	option = {
+		name = cwp_exp.2.b
+		default_option = yes
+		scope:cwp_exp_war ?= {
+			add_war_war_support = { target = root value = -5 }
+		}
+		ai_chance = { base = 25 }
+	}
+
+	# Hand the war over
+	option = {
+		name = cwp_exp.2.c
+		custom_tooltip = cwp_exp_handover_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = { cwp_exp_start_handover = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { var:cwp_exp_months >= 24 }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_exp_war ?= { has_war_support = { target = root value < 45 } }
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+cwp_exp.3 = {
+	type = country_event
+	placement = scope:cwp_exp_ally
+
+	title = cwp_exp.3.t
+	desc = cwp_exp.3.d
+	flavor = cwp_exp.3.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_expeditionary_force
+		NOT = { has_variable = cwp_exp_result }
+		cwp_exp_fights_beside_client = yes
+	}
+
+	immediate = {
+		var:cwp_exp_client = { save_scope_as = cwp_exp_ally }
+	}
+
+	# Out at once
+	option = {
+		name = cwp_exp.3.a
+		custom_tooltip = {
+			text = cwp_exp.3.a.tt
+			# A handover that is broken off counts as leaving at once.
+			cwp_exp_stop_handover = yes
+			cwp_exp_leave_war = yes
+			set_variable = { name = cwp_exp_result value = 4 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { in_default = yes }
+				add = 60
+			}
+			modifier = {
+				trigger = {
+					var:cwp_exp_war ?= { has_war_support = { target = root value < 15 } }
+				}
+				add = 40
+			}
+		}
+	}
+
+	# Out in a year
+	option = {
+		name = cwp_exp.3.b
+		trigger = { NOT = { has_variable = cwp_exp_handing_over } }
+		custom_tooltip = cwp_exp_handover_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = { cwp_exp_start_handover = yes }
+		ai_chance = { base = 30 }
+	}
+
+	# Stay
+	option = {
+		name = cwp_exp.3.c
+		default_option = yes
+		custom_tooltip = cwp_exp.3.c.tt
+		ai_chance = { base = 1 }
+	}
+}
+
+# Root = the client. scope:cwp_exp_sender has gone home without a handover.
+cwp_exp.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_exp.4.t
+	desc = cwp_exp.4.d
+	flavor = cwp_exp.4.f
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		is_at_war = yes
+		exists = scope:cwp_exp_sender
+		exists = scope:cwp_exp_war
+		scope:cwp_exp_war ?= { is_war_participant = root }
+	}
+
+	# Fight on alone
+	option = {
+		name = cwp_exp.4.a
+		default_option = yes
+		add_modifier = { name = cwp_exp_alone_mobilized months = 24 }
+		ai_chance = { base = 30 }
+	}
+
+	# Seek terms
+	option = {
+		name = cwp_exp.4.b
+		scope:cwp_exp_war ?= {
+			add_war_war_support = { target = root value = -20 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { enemy_occupation >= 0.3 }
+				add = 40
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_exp_war ?= { has_war_support = { target = root value < 25 } }
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# Root = a friend of the enemy. scope:cwp_exp_sender fights beside scope:cwp_exp_ally against scope:cwp_exp_foe.
+cwp_exp.5 = {
+	type = country_event
+	placement = scope:cwp_exp_foe
+
+	title = cwp_exp.5.t
+	desc = cwp_exp.5.d
+	flavor = cwp_exp.5.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_exp_sender
+		exists = scope:cwp_exp_ally
+		exists = scope:cwp_exp_foe
+		scope:cwp_exp_foe = {
+			is_country_alive = yes
+			has_war_with = scope:cwp_exp_sender
+		}
+		cwp_exp_would_answer = yes
+	}
+
+	# Volunteers
+	option = {
+		name = cwp_exp.5.a
+		trigger = {
+			cwp_exp_is_able = yes
+			cwp_exp_borders_war = { CLIENT = scope:cwp_exp_foe }
+			scope:cwp_exp_foe = {
+				NOT = { has_modifier = cwp_exp_volunteers_here }
+				cwp_exp_has_open_war = { SENDER = root }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_exp.5.a.tt
+			cwp_exp_open_volunteers = { CLIENT = scope:cwp_exp_foe }
+		}
+		ai_chance = {
+			base = 20
+			# A war at the border, and the enemy wants all of it: the reason China gave in October 1950.
+			modifier = {
+				trigger = {
+					is_adjacent_to_country = scope:cwp_exp_foe
+					scope:cwp_exp_sender = {
+						has_variable = cwp_exp_aims
+						var:cwp_exp_aims >= 2
+					}
+				}
+				add = 60
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.3 }
+				add = -20
+			}
+			# The dial of the AI, and the wars it keeps out of
+			modifier = {
+				trigger = {
+					OR = {
+						is_at_war = yes
+						cwp_ai_motive_pacifist = yes
+						cwp_exp_ai_dial <= 0
+						NOT = { cwp_exp_ai_may_enter_war_of = { CLIENT = scope:cwp_exp_foe } }
+					}
+				}
+				factor = 0
+			}
+		}
+	}
+
+	# Arms
+	option = {
+		name = cwp_exp.5.b
+		default_option = yes
+		scope:cwp_exp_foe = {
+			if = {
+				limit = { has_modifier = cwp_exp_foreign_arms }
+				remove_modifier = cwp_exp_foreign_arms
+			}
+			add_modifier = { name = cwp_exp_foreign_arms months = 24 }
+			change_relations = { country = root value = 20 }
+		}
+		change_relations = { country = scope:cwp_exp_sender value = -20 }
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_exp_foreign_arms_cost }
+				remove_modifier = cwp_exp_foreign_arms_cost
+			}
+			add_modifier = {
+				name = cwp_exp_foreign_arms_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_cw_is_east_leader = yes
+						cwp_cw_is_west_leader = yes
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -20
+			}
+		}
+	}
+
+	# A protest and nothing more
+	option = {
+		name = cwp_exp.5.c
+		change_relations = { country = scope:cwp_exp_sender value = -15 }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Root = a former sender, two days after leaving. Only if leave_plays_supporting did not take it out of the war.
+cwp_exp.90 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = scope:cwp_exp_ally
+		is_in_war_together = scope:cwp_exp_ally
+		scope:cwp_exp_war ?= { is_war_participant = root }
+	}
+
+	immediate = {
+		scope:cwp_exp_war.diplomatic_play = {
+			remove_initiator_backers = { root }
+			remove_target_backers = { root }
+		}
+	}
+}

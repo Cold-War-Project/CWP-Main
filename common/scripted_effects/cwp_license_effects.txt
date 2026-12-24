@@ -1,0 +1,213 @@
+﻿# Cold War Project: licensed production of arms (docs/agents/areas/bases-and-licenses.md). Variables: see
+# common/scripted_triggers/cwp_license_triggers.txt.
+
+# Country scope (licensee), needs scope:cwp_license_licensor and scope:cwp_license_good. The treaty enters into force.
+cwp_license_open = {
+	set_variable = cwp_license_active
+	if = {
+		limit = { scope:cwp_license_good = g:military_aircraft }
+		set_variable = { name = cwp_license_by_military_aircraft value = scope:cwp_license_licensor }
+		if = {
+			limit = { NOT = { has_variable = cwp_license_months_military_aircraft } }
+			set_variable = { name = cwp_license_months_military_aircraft value = 0 }
+		}
+	}
+	if = {
+		limit = { scope:cwp_license_good = g:missiles }
+		set_variable = { name = cwp_license_by_missiles value = scope:cwp_license_licensor }
+		if = {
+			limit = { NOT = { has_variable = cwp_license_months_missiles } }
+			set_variable = { name = cwp_license_months_missiles value = 0 }
+		}
+	}
+	if = {
+		limit = { scope:cwp_license_good = g:tanks }
+		set_variable = { name = cwp_license_by_tanks value = scope:cwp_license_licensor }
+		if = {
+			limit = { NOT = { has_variable = cwp_license_months_tanks } }
+			set_variable = { name = cwp_license_months_tanks value = 0 }
+		}
+	}
+	if = {
+		limit = { scope:cwp_license_good = g:small_arms }
+		set_variable = { name = cwp_license_by_small_arms value = scope:cwp_license_licensor }
+		if = {
+			limit = { NOT = { has_variable = cwp_license_months_small_arms } }
+			set_variable = { name = cwp_license_months_small_arms value = 0 }
+		}
+	}
+}
+
+# Country scope (licensee), monthly, only while it has a license.
+cwp_license_update = {
+	save_scope_as = cwp_license_licensee
+	cwp_license_update_line = { GOOD = military_aircraft PLANT = building_aircraft_manufactories }
+	cwp_license_update_line = { GOOD = missiles PLANT = building_munitions_plants }
+	cwp_license_update_line = { GOOD = tanks PLANT = building_tank_factory }
+	cwp_license_update_line = { GOOD = small_arms PLANT = building_small_arms_manufactories }
+	if = {
+		limit = {
+			NOR = {
+				has_variable = cwp_license_by_military_aircraft
+				has_variable = cwp_license_by_missiles
+				has_variable = cwp_license_by_tanks
+				has_variable = cwp_license_by_small_arms
+			}
+		}
+		remove_variable = cwp_license_active
+	}
+}
+
+cwp_license_update_line = {
+	if = {
+		limit = { has_variable = cwp_license_by_$GOOD$ }
+		if = {
+			limit = {
+				exists = var:cwp_license_by_$GOOD$
+				cwp_license_in_force = { GOOD = $GOOD$ }
+			}
+			# Without a plant nothing is built, and nothing is learned
+			if = {
+				limit = { has_building = $PLANT$ }
+				var:cwp_license_by_$GOOD$ = { save_scope_as = cwp_license_licensor }
+				g:$GOOD$ = { save_scope_as = cwp_license_good }
+				change_variable = { name = cwp_license_months_$GOOD$ add = 1 }
+				cwp_license_learn_$GOOD$ = yes
+				if = {
+					limit = {
+						var:cwp_license_months_$GOOD$ >= 60
+						NOT = { has_variable = cwp_license_known_$GOOD$ }
+					}
+					set_variable = cwp_license_known_$GOOD$
+					trigger_event = { id = cwp_license.1 popup = yes }
+				}
+			}
+		}
+		else = {
+			remove_variable = cwp_license_by_$GOOD$
+			remove_variable = cwp_license_months_$GOOD$
+		}
+	}
+}
+
+# The weapon lines, oldest first: the technologies that unlock the better production methods of each plant. The first one
+# that we can research and that the licensor has gets 1.5% of its cost, or 0.75% while it is the licensor's newest.
+# With the local variable cwp_license_alone (event cwp_license.1) the licensor does not matter.
+cwp_license_learn_military_aircraft = {
+	if = {
+		limit = { has_local_variable = cwp_license_done }
+		remove_local_variable = cwp_license_done
+	}
+	cwp_license_learn_step = { TECH = jet_engine NEXT = heavy_jet_engines FULL = 112 HALF = 56 }
+	cwp_license_learn_step = { TECH = heavy_jet_engines NEXT = multi_role_jets FULL = 150 HALF = 75 }
+	cwp_license_learn_step = { TECH = multi_role_jets NEXT = stealth_aircraft FULL = 225 HALF = 112 }
+	cwp_license_learn_step = { TECH = stealth_aircraft NEXT = fifth_generation_fighters FULL = 330 HALF = 165 }
+	cwp_license_learn_step = { TECH = fifth_generation_fighters NEXT = sixth_generation_fighters FULL = 412 HALF = 206 }
+	cwp_license_learn_step = { TECH = sixth_generation_fighters NEXT = sixth_generation_fighters FULL = 488 HALF = 488 }
+}
+
+cwp_license_learn_missiles = {
+	if = {
+		limit = { has_local_variable = cwp_license_done }
+		remove_local_variable = cwp_license_done
+	}
+	cwp_license_learn_step = { TECH = guided_missiles NEXT = integrated_air_defense FULL = 150 HALF = 75 }
+	cwp_license_learn_step = { TECH = integrated_air_defense NEXT = electronic_command_and_control FULL = 180 HALF = 90 }
+	cwp_license_learn_step = { TECH = electronic_command_and_control NEXT = thermal_guidance FULL = 225 HALF = 112 }
+	cwp_license_learn_step = { TECH = thermal_guidance NEXT = satellite_navigation FULL = 278 HALF = 139 }
+	cwp_license_learn_step = { TECH = satellite_navigation NEXT = hypersonic_missiles FULL = 330 HALF = 165 }
+	cwp_license_learn_step = { TECH = hypersonic_missiles NEXT = hypersonic_missiles FULL = 255 HALF = 255 }
+}
+
+cwp_license_learn_tanks = {
+	if = {
+		limit = { has_local_variable = cwp_license_done }
+		remove_local_variable = cwp_license_done
+	}
+	cwp_license_learn_step = { TECH = armored_warfare NEXT = main_battle_tanks FULL = 112 HALF = 56 }
+	cwp_license_learn_step = { TECH = main_battle_tanks NEXT = thermal_guidance FULL = 150 HALF = 75 }
+	cwp_license_learn_step = { TECH = thermal_guidance NEXT = depleted_uranium_rounds FULL = 278 HALF = 139 }
+	cwp_license_learn_step = { TECH = depleted_uranium_rounds NEXT = satellite_navigation FULL = 278 HALF = 139 }
+	cwp_license_learn_step = { TECH = satellite_navigation NEXT = active_protection_systems FULL = 330 HALF = 165 }
+	cwp_license_learn_step = { TECH = active_protection_systems NEXT = active_protection_systems FULL = 206 HALF = 206 }
+}
+
+cwp_license_learn_small_arms = {
+	if = {
+		limit = { has_local_variable = cwp_license_done }
+		remove_local_variable = cwp_license_done
+	}
+	cwp_license_learn_step = { TECH = squad_specialist_weapons NEXT = assault_rifle FULL = 112 HALF = 56 }
+	cwp_license_learn_step = { TECH = assault_rifle NEXT = airmobile_warfare FULL = 150 HALF = 75 }
+	cwp_license_learn_step = { TECH = airmobile_warfare NEXT = carbine_assault_rifles FULL = 180 HALF = 90 }
+	cwp_license_learn_step = { TECH = carbine_assault_rifles NEXT = carbine_assault_rifles FULL = 165 HALF = 165 }
+}
+
+cwp_license_learn_step = {
+	if = {
+		limit = {
+			NOT = { has_local_variable = cwp_license_done }
+			NOT = { has_technology_researched = $TECH$ }
+			can_research = $TECH$
+			OR = {
+				has_local_variable = cwp_license_alone
+				scope:cwp_license_licensor = { has_technology_researched = $TECH$ }
+			}
+		}
+		set_local_variable = { name = cwp_license_done value = yes }
+		if = {
+			limit = {
+				OR = {
+					has_local_variable = cwp_license_alone
+					scope:cwp_license_licensor = { has_technology_researched = $NEXT$ }
+				}
+			}
+			add_technology_progress = { progress = $FULL$ technology = $TECH$ }
+		}
+		else = {
+			add_technology_progress = { progress = $HALF$ technology = $TECH$ }
+		}
+	}
+}
+
+# Country scope (licensee), needs scope:cwp_license_good: twenty months' worth of learning at once, without the licensor.
+cwp_license_design_successor = {
+	set_local_variable = { name = cwp_license_alone value = yes }
+	while = {
+		count = 20
+		if = {
+			limit = { scope:cwp_license_good = g:military_aircraft }
+			cwp_license_learn_military_aircraft = yes
+		}
+		if = {
+			limit = { scope:cwp_license_good = g:missiles }
+			cwp_license_learn_missiles = yes
+		}
+		if = {
+			limit = { scope:cwp_license_good = g:tanks }
+			cwp_license_learn_tanks = yes
+		}
+		if = {
+			limit = { scope:cwp_license_good = g:small_arms }
+			cwp_license_learn_small_arms = yes
+		}
+	}
+	remove_local_variable = cwp_license_alone
+}
+
+# No scope, needs scope:cwp_license_licensee, scope:cwp_license_licensor and scope:cwp_license_good. BY, a saved country
+# scope, ends the license. The monthly pulse clears the variables.
+cwp_license_end = {
+	scope:cwp_license_licensee = {
+		random_scope_treaty = {
+			limit = {
+				any_scope_article = {
+					has_type = cwp_licensed_production
+					target_country = scope:cwp_license_licensee
+					input_goods = scope:cwp_license_good
+				}
+			}
+			withdraw = { country = $BY$ }
+		}
+	}
+}

@@ -29,6 +29,45 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
   coastal bases; rules in `docs/agents/areas/start-situation.md` ("Fleets").
 - `common/naval_battle_conditions/00_naval_battle_conditions.txt` is a same-name overwrite: its fixed_range intensities were replaced by their midpoints.
 
+## AI armies stay up to date (24 December 2026, not launched)
+
+**What the saves show** (observer saves of 1948, 1950, 1956, 1958, 1970, 1980 and 1991, two builds; battalions in barracks):
+
+| | 1956 | 1970 | 1980 | 1991 |
+|---|---|---|---|---|
+| USA: all / armor / artillery / aircraft | 668 / 29 / 22 / 7 | 961 / 29 / 22 / 7 | 1,238 / 29 / 22 / 7 | 1,558 / 29 / 22 / 7 |
+| USSR | 679 / 111 / 84 / 28 | 1,098 / 111 / 84 / 28 | 1,465 / 111 / 84 / 28 | 2,173 / 111 / 84 / 28 |
+| West Germany | 165 / 0 / 0 / 0 | 295 / 0 / 0 / 0 | 578 / 0 / 0 / 0 | 578 / 0 / 0 / 0 |
+
+- **Mix.** The AI never raised one battalion that was not infantry. Armor, artillery and aircraft are those of the 1946 history. Neither technology nor money explains it: West Germany had both. The likely cause: `combat_unit_group_weights` still gave the three old ship groups weights (escort ships 100, as much as infantry). They have no battalions since ships became their own database, so the group furthest below its share was always one that cannot be raised, and the AI fell back on the default group. The engine's choice is not documented, so this is a deduction. Vanilla has no such groups. The weights and the groups are gone.
+- **Safety net** (`cwp_army_*`, own commit): once a year an AI great or major power at peace, with 20 battalions or more and fewer than it wants, raises one arm that is below its floor (armor 7%, artillery 10%, aircraft 2%; the weights aim at 12%, 17% and 3% in 1946): 2, 5 or 10 battalions of its newest type, by army size. They go to the most populous incorporated state whose barracks can still grow, and to the capital only if there is none. The battalions are free to raise, but cost upkeep and count toward `wanted_army_size_script_value`. If the weights work, it hardly ever acts.
+- **Upgrades of unit types.** The engine does this: a formation holds a list of types to upgrade (`regular_unit_types_to_upgrade` in a save), and up to 10% of it changes a week. It works: 4,653 infantry battalions had become air mobile by 1980. No script effect starts an upgrade. Two gaps in our `upgrades` lists are closed: rocket artillery could not become ballistic missile launchers, and no aircraft could become stealth aircraft, though the AI had both as its default (111 rocket battalions stood still from 1970 to 1991).
+- **Not repaired: formations the engine passes over.** 30% of the larger formations in 1970 and 9% in 1991 were still mostly 1946 infantry in countries with airmobile warfare (seven of the USA's, some 300 battalions, the same ones for 20 years). They stand at home at full supply; neither place, age nor supply explains it.
+- **Training methods.** The AI moves barracks to NCO Instruction. It hardly ever takes the last one, Combat Schooling (7 of 623 barracks in 1991, though 80 countries had the technology). It gives 22 training against 19; left alone.
+- **Mobilization options.** Weight 1 was too low for First Aid, Field Hospitals, Cyber and Electronic Warfare, Space ISR, AI Battle Management and Protected Mobility: value over cost was 0.2 to 0.7, and the AI takes an option from about 1.1 ([arms-and-doctrine.md](arms-and-doctrine.md)). Now 1.25 to 1.6. First Aid counts only until `utility_helicopters`, because it excludes Field Hospitals. Theater and Layered Missile Defense, Loitering Munitions, Drone Swarms and Armed Drone Support stood at 0.42 to 0.62 and are now at 1.4, the two missile defenses only at war with a country that has an air force (`cwp_doctrine_has_air_force`, as the SAM Belt). Still never taken: the two reconnaissance options whose modifiers have no `ai_value`.
+- **Ships.** No ship type had `is_obsolete`, so the AI spread new ships evenly over all types it knew: the USA had 63 destroyers of 1946 in 1991 and went from 4 to 9 battleships. Twelve types now have it: the gun ships at the first missile ship of their kind, and very obsolete, which lets the AI scrap down to half the wanted number, at `cruise_missiles` (corvettes at `network_centric_warfare`). The missile generation becomes obsolete with the modern one. Battle line weight is 0 between `guided_missiles` and `network_centric_warfare`.
+
+**Target shares.** What the weights aim at (great or major power, professional army; with mass conscription armor is about 3 points higher):
+
+| Technology | Armor | Artillery | Aircraft | Infantry |
+|---|---|---|---|---|
+| 1946 to 1950s | 12% | 17% | 3% | 68% |
+| Main battle tanks, heavy jets | 17% | 16% | 5% | 62% |
+| Composite armor, stealth | 19% | 15% | 7% | 59% |
+
+History to compare with: about a quarter of the Soviet Army's 210 divisions in the mid-1980s were tank divisions and the rest motor rifle ([Soviet Army](https://en.wikipedia.org/wiki/Soviet_Army)); the US Army has 16 armored brigade combat teams of 59, each with one artillery battalion beside three maneuver battalions and a cavalry squadron, so artillery is about a fifth of its combat battalions ([CRS IF10571](https://www.everycrsreport.com/reports/IF10571.html)). The aircraft share has no direct counterpart, because air forces are not counted in battalions; it is set by supply. Rich smaller countries get about 7% armor, minor powers 3 to 4%.
+
+**Cost.** Upkeep at base prices: infantry 510 a week, towed artillery 510, rocket artillery 1,020, main battle tank 1,610, tactical bombers 1,680, stealth aircraft 3,810. At the 1950s shares a battalion costs about 800 on average, 60% more than infantry alone. For the USA of 1958, 195 new battalions of the scarce arms instead of infantry cost about 175,000 a week more, under 1% of GDP. The USSR starts near its share, so its bill stops falling instead of rising. A country in default wants infantry only. Aircraft: 3% of about 2,500 battalions is 30 wings more than today, some 180 military aircraft a week, nearly as much as the 1946 plants make (199), so watch that price. The old weights would have asked for 30% artillery and 16% aircraft had they worked.
+
+| # | Test | If it fails |
+|---|---|---|
+| A1 | Observer save of 1956: do the USA, West Germany and the USSR have more armor and artillery battalions than in 1946? Compare the row above. | The weights do nothing: the safety net should still show 7%, 10% and 2% |
+| A2 | Do the safety net's battalions arrive with barracks, and does the AI merge the small formations? | Remove `cwp_army_on_actions.txt` |
+| A3 | Military share of GDP in 1956: at most a point above the values under "Measured" | Lower armor 18 and 10 |
+| A4 | Price of artillery, tanks and military aircraft in the US and Soviet markets, 1950 and 1956 | Lower that arm's weight |
+| A5 | Fleets: old types shrink from about 1970, and total ships do not collapse | Drop the `is_very_obsolete` lines |
+| A6 | Do Korea, China, Indochina and Algeria stay inside their target shares? | Lower armor for major powers |
+
 ## Measured (econ_bench observer runs, 1946-58)
 
 - Military share of GDP (run cdd41d8c2, 1946-58): USSR 10-13%, UK 6-11%, France 5-11%, Italy 4-5%, USA 4-5% to 1950, then 3-3.7%. US barracks grow 219 -> 316 from 1952, but slower than its GDP. With the GDP ceiling last, 1-4 countries overspend (SRI, MYM, ADE, PPN), against 17-31 before the microstate fix.
@@ -36,7 +75,7 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 ## Open
 
 - The USA's AI builds barracks slowly (about 15 levels a year from 1952), well below its target, so its share of GDP falls as GDP doubles. Historical 1951-55 spending of 10-14% came from the Korean War, which the x1.5 at-war multiplier only covers if the USA is actually at war. Options: a larger US start army (history thread), or faster AI military construction.
-- Artillery and aircraft units only appear with new barracks levels, except in the 1946 history: the start-situation slice S4 gives every tier 1-3 army typed artillery (and tier 1-2 armor and aircraft) through `common/history/military_formations/cwp_1946_armies_*.txt` (`docs/agents/areas/start-situation.md`, "Armies").
+- Artillery and aircraft units come from the 1946 history, and with new barracks levels only if the weights below work: the start-situation slice S4 gives every tier 1-3 army typed artillery (and tier 1-2 armor and aircraft) through `common/history/military_formations/cwp_1946_armies_*.txt` (`docs/agents/areas/start-situation.md`, "Armies").
 - The start-force floor's flat estimate (1,500 a week per battalion) is above 30% of income at start for 22 countries whose measured army cost passes S4's cap (cheap tier-0.6 infantry armies: HND, YUG, PER, EGY...), so the floor lapses for them from day one. An estimate from the unit mix and cost tier would keep it.
 - Protectors paying for their protectorates' defence (the Gulf states, Djibouti, Greenland) has been proposed by the AI thread.
 - STATE_PANAMA's city and port hubs must stay swapped against vanilla (see `.claude/rules/map.md`).

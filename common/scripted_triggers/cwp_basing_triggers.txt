@@ -1,0 +1,165 @@
+﻿# Cold War Project: bases abroad (docs/agents/areas/bases-and-licenses.md). Treaty article cwp_basing_rights.
+# On the state: cwp_basing_power (the power that uses the base), cwp_basing_host (its landlord when the base was opened),
+# cwp_basing_grievance (0 to 100), cwp_basing_rent_due (weekly rent agreed in our events). On the host: cwp_basing_refused (no AI
+# asks for a base), cwp_basing_question_open (cwp_basing.3 is being settled). On the power: variable list cwp_basing_states.
+
+# State scope. USER, a country scope, has the right to use bases in this state: the treaty is in force. Cheap on
+# purpose, because the air power and nuclear systems ask it often: the variable is set when the treaty starts, removed
+# when it ends and compared with the treaties once a month.
+cwp_basing_has_rights_in_state = {
+	has_variable = cwp_basing_power
+	var:cwp_basing_power ?= $USER$
+}
+
+# State scope: the treaty behind the base is still in force.
+cwp_basing_treaty_stands = {
+	has_variable = cwp_basing_power
+	exists = var:cwp_basing_power
+	save_temporary_scope_as = cwp_basing_checked
+	var:cwp_basing_power = {
+		any_scope_treaty = {
+			any_scope_article = {
+				has_type = cwp_basing_rights
+				input_state ?= scope:cwp_basing_checked
+			}
+		}
+	}
+}
+
+# State scope: the base ended because of what the host did or what happened to it, not by agreement.
+cwp_basing_end_was_forced = {
+	save_temporary_scope_as = cwp_basing_ended
+	OR = {
+		NOT = { exists = var:cwp_basing_host }
+		NOT = { owner ?= var:cwp_basing_host }
+		owner = { has_war_with = scope:cwp_basing_ended.var:cwp_basing_power }
+	}
+}
+
+# Country scope (host), needs scope:cwp_basing_user. The leader wants foreign soldiers out, unless they come from a country
+# of the same camp.
+cwp_basing_government_turned = {
+	save_temporary_scope_as = cwp_basing_judged
+	NOT = { cwp_arms_same_camp = { A = scope:cwp_basing_judged B = scope:cwp_basing_user } }
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_jingoist_leader
+			has_ideology = ideology:ideology_ethno_nationalist
+			has_ideology = ideology:ideology_sovereignist_leader
+			has_ideology = ideology:ideology_cwp_baathist
+			has_ideology = ideology:ideology_cwp_arab_socialist
+			has_ideology = ideology:ideology_cwp_african_socialist
+			has_ideology = ideology:ideology_cwp_pan_africanist
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_cwp_maoist
+		}
+	}
+}
+
+# Country scope (host), needs scope:cwp_basing_user: at war, or facing a rival with a stronger army.
+cwp_basing_host_is_threatened = {
+	save_temporary_scope_as = cwp_basing_threatened
+	OR = {
+		is_at_war = yes
+		any_rival_country = {
+			NOT = { this = scope:cwp_basing_user }
+			army_power_projection > scope:cwp_basing_threatened.army_power_projection
+		}
+		any_rivaling_country = {
+			NOT = { this = scope:cwp_basing_user }
+			army_power_projection > scope:cwp_basing_threatened.army_power_projection
+		}
+	}
+}
+
+# Country scope (host), needs scope:cwp_basing_user: the power fights a country that is our friend.
+cwp_basing_user_fights_our_friend = {
+	save_temporary_scope_as = cwp_basing_friend
+	scope:cwp_basing_user = {
+		is_at_war = yes
+		any_enemy_in_war = {
+			is_revolutionary = no
+			NOT = { this = scope:cwp_basing_friend }
+			scope:cwp_basing_friend.relations:this >= relations_threshold:cordial
+		}
+	}
+}
+
+# Country scope (host), needs scope:cwp_basing_user and scope:cwp_basing_site: the power pays rent for this base, or money
+# under any treaty.
+cwp_basing_rent_is_paid = {
+	save_temporary_scope_as = cwp_basing_paid
+	OR = {
+		scope:cwp_basing_site ?= { has_variable = cwp_basing_rent_due }
+		any_scope_treaty = {
+			binds = scope:cwp_basing_user
+			any_scope_article = {
+				has_type = money_transfer
+				source_country = scope:cwp_basing_user
+				target_country = scope:cwp_basing_paid
+			}
+		}
+	}
+}
+
+# Country scope (power): a base in SITE, a saved state scope, would face an enemy or a rival, or our air force has no
+# runway within reach of that region (cwp_air_wants_base, set by the air power system and holding a strategic region).
+cwp_basing_is_needed_in = {
+	OR = {
+		AND = {
+			has_variable = cwp_air_wants_base
+			var:cwp_air_wants_base ?= $SITE$.region
+		}
+		any_enemy_in_war = {
+			is_revolutionary = no
+			has_strategic_adjacency = $SITE$
+		}
+		any_rival_country = {
+			country_rank >= rank_value:major_power
+			has_strategic_adjacency = $SITE$
+		}
+	}
+}
+
+# Country scope (power): big enough to keep troops abroad, and at most four bases, a camp leader ten.
+cwp_basing_ai_wants_more = {
+	is_ai = yes
+	is_subject = no
+	in_default = no
+	influence >= 50
+	country_rank >= rank_value:great_power
+	trigger_if = {
+		limit = { has_variable_list = cwp_basing_states }
+		trigger_if = {
+			limit = {
+				OR = {
+					cwp_cw_is_west_leader = yes
+					cwp_cw_is_east_leader = yes
+				}
+			}
+			NOT = { variable_list_size = { name = cwp_basing_states target >= 10 } }
+		}
+		trigger_else = {
+			NOT = { variable_list_size = { name = cwp_basing_states target >= 4 } }
+		}
+	}
+}
+
+# Country scope (possible host), needs scope:cwp_basing_user: worth asking.
+cwp_basing_can_be_asked = {
+	save_temporary_scope_as = cwp_basing_asked
+	NOT = { this = scope:cwp_basing_user }
+	NOT = { is_country_type = decentralized }
+	is_subject = no
+	is_revolutionary = no
+	country_rank < rank_value:great_power
+	NOR = {
+		has_variable = cwp_basing_refused
+		has_war_with = scope:cwp_basing_user
+		cwp_arms_opposite_camps = { A = scope:cwp_basing_asked B = scope:cwp_basing_user }
+	}
+	scope:cwp_basing_user.relations:this > relations_threshold:poor
+	cwp_basing_num_hosted < 4
+}
