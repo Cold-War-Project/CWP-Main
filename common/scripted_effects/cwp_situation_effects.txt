@@ -1,0 +1,268 @@
+﻿# Cold War Project: shared library of the chapter-graph situations. Contract: docs/agents/areas/situations.md.
+# One contextless journal entry per situation; chapters are states inside it, because the engine does not open a
+# contextless journal entry a second time after it has concluded (probe P1, December 2026).
+
+# ---- Global store ----
+
+# A timed happening: something the player or the AI did that an exit condition reads for MONTHS months
+cwp_sit_happen = {
+	set_global_variable = { name = cwp_sit_hap_$KEY$ months = $MONTHS$ }
+}
+
+# Monthly: count the months in a row that the scripted trigger $COND$ (global scope) holds; one miss starts again
+cwp_sit_hold_tick = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_sit_$KEY$ } }
+		set_global_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+	if = {
+		limit = { $COND$ = yes }
+		change_global_variable = { name = cwp_sit_$KEY$ add = 1 }
+	}
+	else = {
+		set_global_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+}
+
+# The same, but a miss takes one month off instead of starting again
+cwp_sit_hold_tick_decay = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_sit_$KEY$ } }
+		set_global_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+	if = {
+		limit = { $COND$ = yes }
+		change_global_variable = { name = cwp_sit_$KEY$ add = 1 }
+	}
+	else_if = {
+		limit = { global_var:cwp_sit_$KEY$ > 0 }
+		change_global_variable = { name = cwp_sit_$KEY$ subtract = 1 }
+	}
+}
+
+# Move the situation's pointer: new chapter and phase, months in the chapter back to 0, the exit counters cleared.
+# The situation's own effect cwp_sit_<sit>_to_<chapter> calls this first and then fires the change events.
+cwp_sit_chapter_set = {
+	set_global_variable = { name = cwp_sit_$SIT$_ch value = flag:$CH$ }
+	set_global_variable = { name = cwp_sit_$SIT$_months value = 0 }
+	if = {
+		limit = { NOT = { has_global_variable = cwp_sit_$SIT$_visits_$CH$ } }
+		set_global_variable = { name = cwp_sit_$SIT$_visits_$CH$ value = 0 }
+	}
+	change_global_variable = { name = cwp_sit_$SIT$_visits_$CH$ add = 1 }
+	cwp_sit_phase_set = { SIT = $SIT$ PHASE = $PHASE$ }
+}
+
+# Change phase inside a chapter: the exit counters are cleared, nothing else
+cwp_sit_phase_set = {
+	set_global_variable = { name = cwp_sit_$SIT$_phase value = flag:$PHASE$ }
+	set_global_variable = { name = cwp_sit_$SIT$_hold_a value = 0 }
+	set_global_variable = { name = cwp_sit_$SIT$_hold_b value = 0 }
+}
+
+cwp_sit_month_tick = {
+	change_global_variable = { name = cwp_sit_$SIT$_months add = 1 }
+}
+
+# ---- Country store: the same contract for a journal entry that belongs to one country (scope = that country) ----
+
+cwp_sit_c_happen = {
+	set_variable = { name = cwp_sit_hap_$KEY$ months = $MONTHS$ }
+}
+
+cwp_sit_c_hold_tick = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sit_$KEY$ } }
+		set_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+	if = {
+		limit = { $COND$ = yes }
+		change_variable = { name = cwp_sit_$KEY$ add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+}
+
+cwp_sit_c_hold_tick_decay = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sit_$KEY$ } }
+		set_variable = { name = cwp_sit_$KEY$ value = 0 }
+	}
+	if = {
+		limit = { $COND$ = yes }
+		change_variable = { name = cwp_sit_$KEY$ add = 1 }
+	}
+	else_if = {
+		limit = { var:cwp_sit_$KEY$ > 0 }
+		change_variable = { name = cwp_sit_$KEY$ subtract = 1 }
+	}
+}
+
+cwp_sit_c_phase_set = {
+	set_variable = { name = cwp_sit_$SIT$_phase value = flag:$PHASE$ }
+	set_variable = { name = cwp_sit_$SIT$_hold_a value = 0 }
+	set_variable = { name = cwp_sit_$SIT$_hold_b value = 0 }
+}
+
+# ---- Wars between the two halves ----
+
+# Global scope. $A$ opens a war on $B$ fought state by state: the first goal is $B$'s most populous $CULTURE$ homeland
+# state, cwp_sit_add_state_goals adds the rest for both sides.
+cwp_sit_open_war = {
+	$B$ = {
+		ordered_scope_state = {
+			limit = { state_region = { is_homeland = $CULTURE$ } }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sit_first_target
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_sit_first_target }
+		$A$ = {
+			create_diplomatic_play = {
+				name = $NAME$
+				target_state = scope:cwp_sit_first_target
+				war = yes
+				type = dp_cwp_sit_state_war
+			}
+		}
+	}
+	cwp_sit_add_state_goals = { A = $A$ B = $B$ CULTURE = $CULTURE$ }
+	cwp_sit_add_state_goals = { A = $B$ B = $A$ CULTURE = $CULTURE$ }
+}
+
+# Global scope. While $A$ and $B$ lead the two sides of a war, $A$ gets a goal on each $CULTURE$ homeland state of $B$
+# that nothing in the war claims yet. Runs monthly, so a war opened through the ordinary diplomatic play counts too.
+cwp_sit_add_state_goals = {
+	if = {
+		limit = { cwp_sit_pair_play_exists = { A = $A$ B = $B$ } }
+		random_diplomatic_play = {
+			limit = { cwp_sit_is_pair_play = { A = $A$ B = $B$ } }
+			save_scope_as = cwp_sit_play
+		}
+		$B$ = {
+			every_scope_state = {
+				limit = {
+					state_region = { is_homeland = $CULTURE$ }
+					NOT = { is_target_of_wargoal = $A$ }
+				}
+				save_scope_as = cwp_sit_goal_state
+				scope:cwp_sit_play = {
+					add_war_goal = {
+						holder = $A$
+						type = cwp_ccw_liberation
+						target_state = scope:cwp_sit_goal_state
+					}
+				}
+			}
+		}
+	}
+}
+
+# Global scope. $JOINER$ enters the running war between $SIDE$ and $ENEMY$ on $SIDE$'s side
+cwp_sit_join_side = {
+	$SIDE$ = {
+		random_scope_war = {
+			limit = { is_war_participant = $ENEMY$ }
+			join_war = { target = $JOINER$ side = $SIDE$ }
+		}
+	}
+}
+
+# Global scope. An armistice both sides signed: each state goes to the half whose side holds it, the war ends, and a
+# truce of $MONTHS$ months follows.
+cwp_sit_armistice = {
+	$A$ = {
+		every_scope_state = {
+			limit = {
+				exists = controller
+				controller = { has_war_with = $A$ }
+			}
+			add_to_temporary_list = cwp_sit_to_b
+		}
+	}
+	$B$ = {
+		every_scope_state = {
+			limit = {
+				exists = controller
+				controller = { has_war_with = $B$ }
+			}
+			add_to_temporary_list = cwp_sit_to_a
+		}
+	}
+	every_in_list = {
+		list = cwp_sit_to_b
+		set_state_owner = $B$
+	}
+	every_in_list = {
+		list = cwp_sit_to_a
+		set_state_owner = $A$
+	}
+	every_diplomatic_play = {
+		limit = { cwp_sit_is_pair_play = { A = $A$ B = $B$ } }
+		end_play = yes
+	}
+	if = {
+		limit = {
+			exists = $A$
+			exists = $B$
+		}
+		$A$ = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = $B$ }
+				state_region = { add_claim = $B$ }
+			}
+			create_bidirectional_truce = { country = $B$ months = $MONTHS$ }
+		}
+		$B$ = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = $A$ }
+				state_region = { add_claim = $A$ }
+			}
+		}
+	}
+}
+
+# ---- Standing stances of a situation's buttons (docs/agents/je-design-patterns.md, no grind buttons). Country scope. ----
+# $X$ = the stance's key, $MOD$ = its modifier on the country itself, $COST$ = its money modifier, $TIER$ = cwp_cost_s/m/l.
+
+cwp_sit_stance_start = {
+	set_variable = cwp_stance_$X$
+	cwp_stance_renew_cost = { COST = $COST$ TIER = $TIER$ }
+	if = {
+		limit = { NOT = { has_modifier = $MOD$ } }
+		add_modifier = { name = $MOD$ }
+	}
+}
+
+cwp_sit_stance_stop = {
+	if = {
+		limit = { has_variable = cwp_stance_$X$ }
+		if = {
+			limit = { has_modifier = $MOD$ }
+			remove_modifier = $MOD$
+		}
+		cwp_stance_close = { X = $X$ COST = $COST$ }
+	}
+}
+
+# Monthly: pay again, or end in default. The benefit is put back if a timed copy from an event has run out.
+cwp_sit_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_$X$ }
+		if = {
+			limit = { in_default = yes }
+			cwp_sit_stance_stop = { X = $X$ MOD = $MOD$ COST = $COST$ }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = $COST$ TIER = $TIER$ }
+			if = {
+				limit = { NOT = { has_modifier = $MOD$ } }
+				add_modifier = { name = $MOD$ }
+			}
+		}
+	}
+}
