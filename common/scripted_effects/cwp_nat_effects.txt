@@ -198,7 +198,8 @@ cwp_nat_seize = {
 
 # The game's nationalization on special terms for a year. POLICY = purchase or decree. The cost modifier for owners
 # outside our power bloc leaves domestic owners at the full price; where the investor sits in our own bloc it does
-# nothing, so that case takes the general one. An AI host acts through cwp_nat_ai_carry_out instead.
+# nothing, so that case takes the general one. The multiplier is the price that other reductions leave, so the sum
+# doesn't pass -100% and "85% less" is true of today's price. An AI host acts through cwp_nat_ai_carry_out instead.
 cwp_nat_add_terms = {
 	if = {
 		limit = {
@@ -209,7 +210,12 @@ cwp_nat_add_terms = {
 			text = cwp_nat_$POLICY$_terms_bloc_tt
 			if = {
 				limit = { is_player = yes }
-				add_modifier = { name = cwp_nat_$POLICY$_terms_bloc months = 12 }
+				add_modifier = {
+					name = cwp_nat_$POLICY$_terms_bloc
+					months = 12
+					multiplier = cwp_nat_price_left_bloc
+				}
+				add_modifier = { name = cwp_nat_terms_radicals months = 12 }
 			}
 		}
 	}
@@ -218,7 +224,12 @@ cwp_nat_add_terms = {
 			text = cwp_nat_$POLICY$_terms_tt
 			if = {
 				limit = { is_player = yes }
-				add_modifier = { name = cwp_nat_$POLICY$_terms months = 12 }
+				add_modifier = {
+					name = cwp_nat_$POLICY$_terms
+					months = 12
+					multiplier = cwp_nat_price_left
+				}
+				add_modifier = { name = cwp_nat_terms_radicals months = 12 }
 			}
 		}
 	}
@@ -259,6 +270,7 @@ cwp_nat_sync_surcharge = {
 # First the holdings change hands at once through the game's own Force Nationalization demand. If that isn't possible or
 # leaves too much, the engine's AI is made to want them.
 cwp_nat_ai_carry_out = {
+	cwp_nat_end_leftover_play = yes
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_nat_transfer_tried }
@@ -269,17 +281,24 @@ cwp_nat_ai_carry_out = {
 	else_if = {
 		limit = { NOT = { has_modifier = cwp_nat_ai_terms } }
 		cwp_nat_mark_states = yes
-		add_modifier = { name = cwp_nat_ai_terms months = 24 }
+		add_modifier = {
+			name = cwp_nat_ai_terms
+			months = 24
+			multiplier = cwp_nat_ai_terms_size
+		}
 		cwp_nat_sync_surcharge = yes
 	}
 }
 
 # No effect moves building levels between owners, but a Force Nationalization demand does: the host opens the play and
-# it is resolved in the host's favor in the same moment. The dispute already has its own price, so the infamy and the
-# truce are taken back.
+# it is resolved in the host's favor in the same moment. The dispute already has its own price, so the truce and both
+# sides' change of infamy (the target of an enforced demand loses some) are taken back. cwp_nat_can_transfer rules out an
+# older truce. Relations keep the fall that the demand causes, as after any nationalization.
 cwp_nat_transfer_holdings = {
 	set_variable = cwp_nat_transfer_tried
+	set_variable = cwp_nat_play_opened
 	set_local_variable = { name = cwp_nat_infamy_before value = infamy }
+	set_local_variable = { name = cwp_nat_investor_infamy_before value = scope:cwp_nat_investor.infamy }
 	create_diplomatic_play = {
 		name = cwp_nat_transfer_play
 		type = dp_force_nationalization
@@ -300,9 +319,44 @@ cwp_nat_transfer_holdings = {
 			subtract = infamy
 		}
 	}
+	scope:cwp_nat_investor = {
+		if = {
+			limit = { infamy < local_var:cwp_nat_investor_infamy_before }
+			change_infamy = {
+				value = local_var:cwp_nat_investor_infamy_before
+				subtract = infamy
+			}
+		}
+	}
 	if = {
 		limit = { has_truce_with = scope:cwp_nat_investor }
 		end_truce = scope:cwp_nat_investor
+	}
+}
+
+# Host scope, a month after the demand or when the dispute ends: a play that was not resolved must not grow into a war.
+# Runs once per demand, so a play that the host opens later on its own is left alone. The scopes have names of their own,
+# because cwp_nat_open calls this with the next investor already saved.
+cwp_nat_end_leftover_play = {
+	if = {
+		limit = { has_variable = cwp_nat_play_opened }
+		remove_variable = cwp_nat_play_opened
+		if = {
+			limit = {
+				has_variable = cwp_nat_investor
+				exists = var:cwp_nat_investor
+			}
+			save_scope_as = cwp_nat_play_host
+			var:cwp_nat_investor = { save_scope_as = cwp_nat_play_investor }
+			every_diplomatic_play = {
+				limit = {
+					is_diplomatic_play_type = dp_force_nationalization
+					initiator_is = scope:cwp_nat_play_host
+					target_is = scope:cwp_nat_play_investor
+				}
+				end_play = yes
+			}
+		}
 	}
 }
 
@@ -520,6 +574,7 @@ cwp_nat_cleanup = {
 # Host scope: everything a dispute leaves behind, except the claims. The investor and the sector stay, because texts
 # still read them; the next dispute overwrites both.
 cwp_nat_reset = {
+	cwp_nat_end_leftover_play = yes
 	every_scope_state = {
 		limit = { has_variable = cwp_nat_marked }
 		remove_variable = cwp_nat_marked
@@ -532,6 +587,7 @@ cwp_nat_reset = {
 	cwp_nat_remove_terms = { TERMS = cwp_nat_purchase_terms_bloc }
 	cwp_nat_remove_terms = { TERMS = cwp_nat_decree_terms }
 	cwp_nat_remove_terms = { TERMS = cwp_nat_decree_terms_bloc }
+	cwp_nat_remove_terms = { TERMS = cwp_nat_terms_radicals }
 	cwp_nat_remove_terms = { TERMS = cwp_nat_ai_terms }
 	cwp_nat_remove_terms = { TERMS = cwp_nat_surcharge_waived }
 	cwp_nat_remove_mark = { MARK = cwp_nat_policy }

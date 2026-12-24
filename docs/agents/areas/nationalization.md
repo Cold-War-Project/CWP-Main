@@ -30,9 +30,9 @@ Also `reversed` (a coup), `lapsed` (five years) and `void`. After a credit freez
 
 A player nationalizes with the game's own building action, and the entry counts levels. The count covers what the investor's companies and citizens hold: not what a foreign state owns, nor a building type under a monopoly. Half is the goal because a company keeps its last levels.
 
-**The AI host** (`cwp_nat_ai_carry_out`, monthly). No effect moves levels between owners, but the Force Nationalization war goal does. So the host opens `dp_force_nationalization` against the investor and `resolve_play_for` settles it at once in the host's favor; the infamy and the truce are taken back. If that isn't possible (an alliance, a war, another play) or leaves too much, the states get `recently_liberated_state`, because the define `NATIONALIZATION_DESIRE_FROM_RECENTLY_LIBERATED` makes the AI nationalize foreign property there.
+**The AI host** (`cwp_nat_ai_carry_out`, monthly). No effect moves levels between owners, but the Force Nationalization war goal does. So the host opens `dp_force_nationalization` against the investor and `resolve_play_for` settles it at once in the host's favor. The truce and both sides' change of infamy are taken back; the fall in relations (with the investor, and with countries that have an interest there) stays, as after any nationalization. A play that was not resolved is ended a month later or when the dispute ends (`cwp_nat_end_leftover_play`). A script skips the play's `possible` block, so `cwp_nat_can_transfer` repeats it, except the blocker for cordial relations: a dispute can break out between friends. If the transfer isn't possible (an alliance, a common power bloc, a subject, a truce, a war, another play) or leaves too much, the states get `recently_liberated_state`, because the define `NATIONALIZATION_DESIRE_FROM_RECENTLY_LIBERATED` makes the AI nationalize foreign property there.
 
-**Terms and laws.** `country_nationalization_cost_non_members_mult` ("buildings owned by a country outside of your power bloc") leaves domestic owners at the full price. An investor in the host's own bloc needs `building_nationalization_cost_mult`, which covers every owner. Traditionalism adds 100% to the price; `cwp_nat_surcharge_waived` takes exactly that back while the terms run and goes when the law goes (`on_law_activated`). Other laws and amendments only lower the price.
+**Terms and laws.** `country_nationalization_cost_non_members_mult` ("buildings owned by a country outside of your power bloc") leaves domestic owners at the full price. An investor in the host's own bloc needs `building_nationalization_cost_mult`, which covers every owner. Traditionalism adds 100% to the price; `cwp_nat_surcharge_waived` takes exactly that back while the terms run and goes when the law goes (`on_law_activated`). Other laws, amendments and principles only lower the price; the terms are multiplied by what those leave (`cwp_nat_price_left`, `cwp_nat_price_left_bloc`), so the sum stops at -100% and "85% less" is true of today's price. That is why the smaller number of radicals sits in a modifier of its own.
 
 **No quick resale.** Privatization (except by companies) is suspended while the entry runs and for the five years of Economic Sovereignty. The AI's `nationalization_desire` is 0.3 higher in that time: enough to keep consumer goods, too little to touch domestic arms firms or railways.
 
@@ -56,6 +56,8 @@ The levy is booked in `cwp_concession_monthly_payments` (`cwp_nat_pay_levies`): 
 
 ## Known limits
 
+- The terms are sized once: a law, amendment or principle that changes later in the 12 months can still move the sum. The bloc terms are sized for the investor; for owners outside the bloc a non-member reduction comes on top. In the fallback, laws that already cut more than 25% pass -100% together with the liberated state's -75%, as they do in vanilla. `cwp_nat_ai_terms` does nothing for an investor in the host's own bloc, so there the AI pays a quarter of the price.
+- That a country can read `modifier:building_nationalization_cost_mult` rests on vanilla reading a `state_` modifier the same way (`movement_values.txt`), not on a test.
 - The cheap terms cover all foreign holdings, not only the investor's. In the fallback the AI takes every foreign holding in a marked state, and such a state shows the game's name "Recently Liberated".
 - The modifier texts, not a test, say that the non-member price leaves out domestic owners.
 - An outcome has no visibility trigger, so the three endings that an event option decides on the spot are hidden outcomes; four endings and the timeout stay visible.
@@ -64,7 +66,7 @@ The levy is booked in `cwp_concession_monthly_payments` (`cwp_nat_pay_levies`): 
 ## Launch checks
 
 1. No new error.log lines naming `cwp_nat`.
-2. An AI host really takes the holdings a month after the answer, through the resolved play: no crash, no lasting play, infamy, truce or fall in relations, and no confusing popup for a player investor. If neither way works, the disputes end `lapsed`.
+2. An AI host really takes the holdings a month after the answer, through the resolved play: no crash, no new truce, no change of infamy on either side, and no confusing popup for a player investor. A month after the takeover no diplomatic play is left between host and investor. If neither way works, the disputes end `lapsed`.
 3. A decree costs nothing for foreign holdings under Traditionalism (Persia) and any other law, never pays money back (command economy, Foreign Investment II), and domestic owners cost the full price.
 4. Ending the investment treaty unblocks nationalization the same day; the equal split appears after `cwp_nat.11` a.
 5. Levy: the host's treasury rises monthly, and the investor's "Concession Payments" rises by the same weekly sum.
