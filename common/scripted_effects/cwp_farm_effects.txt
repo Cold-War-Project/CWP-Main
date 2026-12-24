@@ -2,6 +2,7 @@
 #   country var  cwp_farm_years		years under Collectivized Agriculture; 10 for a country that starts with it
 #   country var  cwp_farm_owners	timed; farmers owned their land up to now
 #   country var  cwp_farm_contracted	timed; households farmed the collective land under contract up to now
+#   country var  cwp_farm_first_harvests_had	the one-off gain from contracting has been had
 #   country var  cwp_farm_drive		timed; a forced drive is under way
 #   country var  cwp_farm_drive_shock	the food shock that drive set, taken back when it ends
 
@@ -18,13 +19,6 @@ cwp_farm_record = {
 
 cwp_farm_yearly_effect = {
 	cwp_farm_record = yes
-	if = {
-		limit = {
-			has_variable = cwp_farm_drive_shock
-			NOT = { has_variable = cwp_farm_drive }
-		}
-		cwp_farm_end_shock = yes
-	}
 	if = {
 		limit = { cwp_farm_collectivized = yes }
 		if = {
@@ -80,6 +74,10 @@ cwp_farm_leave = {
 		remove_modifier = cwp_farm_gradual_drive
 	}
 	if = {
+		limit = { has_modifier = cwp_farm_first_harvests }
+		remove_modifier = cwp_farm_first_harvests
+	}
+	if = {
 		limit = { has_variable = cwp_farm_drive_shock }
 		cwp_farm_end_shock = yes
 	}
@@ -114,8 +112,8 @@ cwp_farm_organize_building = {
 	}
 }
 
-# AI, once a year: a solvent country turns the farms of one state with idle land into state farms; a country in debt turns
-# one state back.
+# AI, once a year: a solvent country turns the farms of one state with idle land into state farms if its surplus is more than
+# twice what that costs. A country in default, or in deficit with debt over a quarter of its ceiling, turns one state back.
 cwp_farm_ai_state_farms = {
 	if = {
 		limit = {
@@ -124,10 +122,15 @@ cwp_farm_ai_state_farms = {
 			scaled_debt < 0.1
 			net_total_income > cwp_cost_s
 		}
+		set_local_variable = {
+			name = cwp_farm_affordable
+			value = { value = net_total_income divide = 2 }
+		}
 		random_scope_state = {
 			limit = {
 				cwp_farm_land_idle = yes
 				cwp_farm_has_state_farms = no
+				cwp_farm_state_farm_cost_value < local_var:cwp_farm_affordable
 			}
 			cwp_farm_organize = { PM = pm_cwp_state_farm }
 		}
@@ -136,7 +139,10 @@ cwp_farm_ai_state_farms = {
 		limit = {
 			OR = {
 				in_default = yes
-				scaled_debt > 0.75
+				AND = {
+					net_total_income < 0
+					scaled_debt > 0.25
+				}
 			}
 		}
 		random_scope_state = {
