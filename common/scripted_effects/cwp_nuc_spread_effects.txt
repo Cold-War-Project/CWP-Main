@@ -1,0 +1,163 @@
+﻿# Cold War Project: who builds the bomb (docs/agents/areas/nuclear-forces.md, "Who builds the bomb"). Called once a month
+# from cwp_nw_world_monthly.
+
+# No scope.
+cwp_nuc_spread_monthly = {
+	# Remember wars with a neighbor or a nuclear power for fifteen years: a shooting war is what makes a rivalry a real
+	# threat. Rebellions do not count.
+	every_country = {
+		limit = {
+			is_at_war = yes
+			is_revolutionary = no
+			NOT = { is_country_type = decentralized }
+		}
+		save_temporary_scope_as = cwp_nuc_fighter
+		if = {
+			limit = {
+				any_country = {
+					is_revolutionary = no
+					is_secessionist = no
+					has_war_with = scope:cwp_nuc_fighter
+					is_adjacent_to_country = scope:cwp_nuc_fighter
+				}
+			}
+			set_variable = { name = cwp_nuc_fought_neighbor years = 15 }
+		}
+		if = {
+			limit = {
+				any_country = {
+					cwp_is_nuclear_power = yes
+					has_war_with = scope:cwp_nuc_fighter
+				}
+			}
+			set_variable = { name = cwp_nuc_fought_nuclear years = 15 }
+		}
+	}
+	# A treaty that forbids the weapon ends a program under way
+	every_country = {
+		limit = {
+			has_variable = cwp_nuc_programme_var
+			NOT = { cwp_is_nuclear_power = yes }
+			cwp_nuc_barred_by_treaty = yes
+		}
+		set_variable = cwp_nuc_abandoned_var
+	}
+	# Every government that has a program or could want one, once a year
+	every_country = {
+		limit = {
+			NOT = { cwp_is_nuclear_power = yes }
+			NOT = { has_variable = cwp_nuc_reviewed }
+			OR = {
+				has_variable = cwp_nuc_programme_var
+				AND = {
+					is_ai = yes
+					NOT = { has_variable = cwp_nuc_ai_decided }
+					NOT = { has_variable = cwp_nuc_talked_out_of_it }
+					cwp_nuc_can_start_programme = yes
+					OR = {
+						cwp_nuc_has_security_motive = yes
+						cwp_nuc_has_existential_route = yes
+					}
+				}
+			}
+		}
+		set_variable = { name = cwp_nuc_reviewed months = 12 }
+		if = {
+			limit = { has_variable = cwp_nuc_programme_var }
+			cwp_nuc_review_programme = yes
+		}
+		# The engine rounds a fractional chance down, so odds under 10% a year are rolled in two steps
+		else_if = {
+			limit = { cwp_nuc_ai_odds >= 100 }
+			random = {
+				chance = cwp_nuc_ai_odds_percent
+				set_variable = { name = cwp_nuc_ai_decided years = 3 }
+			}
+		}
+		else = {
+			random = {
+				chance = 10
+				random = {
+					chance = cwp_nuc_ai_odds
+					set_variable = { name = cwp_nuc_ai_decided years = 3 }
+				}
+			}
+		}
+	}
+}
+
+# Country scope, once a year while a program runs.
+cwp_nuc_review_programme = {
+	# An AI program without a laboratory founds one after three years (Mianyang, Dimona); a player builds it.
+	if = {
+		limit = {
+			is_ai = yes
+			cwp_nuc_has_laboratory = no
+			je:je_cwp_nuclear_programme ?= { journal_entry_age >= 1095 }
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				NOT = { any_scope_building = { is_building_type = building_university } }
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			create_building = {
+				building = building_university
+				level = 4
+				reserves = 1
+			}
+		}
+	}
+	# Second thoughts: no threat left, someone else's protection, a promise, or no money
+	random = {
+		chance = {
+			value = 0
+			if = {
+				limit = { is_ai = yes }
+				add = cwp_nuc_ai_abandon_chance
+			}
+		}
+		set_variable = cwp_nuc_abandoned_var
+		set_variable = { name = cwp_nuc_talked_out_of_it years = 10 }
+	}
+	# A friendly nuclear power finds the program out and wants it stopped, once in each program (Seoul 1975, Taipei 1977).
+	# Giants and bloc leaders do not take such orders.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_nuc_abandoned_var }
+			NOT = { has_variable = cwp_nuc_pressed }
+			is_power_bloc_leader = no
+			total_population < 200000000
+			je:je_cwp_nuclear_programme ?= {
+				"scripted_bar_progress(cwp_nuc_fissile_bar)" >= 25
+			}
+		}
+		save_temporary_scope_as = cwp_nuc_pressed_country
+		random = {
+			chance = 40
+			ordered_country = {
+				limit = {
+					NOT = { this = scope:cwp_nuc_pressed_country }
+					cwp_nw_has_arsenal = yes
+					has_variable = cwp_nw_tier
+					var:cwp_nw_tier >= 2
+					NOT = { cwp_nw_hostile_to = { TARGET = scope:cwp_nuc_pressed_country } }
+					OR = {
+						cwp_nw_shelters = { TARGET = scope:cwp_nuc_pressed_country }
+						"relations(scope:cwp_nuc_pressed_country)" >= relations_threshold:cordial
+					}
+				}
+				order_by = var:cwp_nw_warheads
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_nuc_presser
+				scope:cwp_nuc_pressed_country = {
+					set_variable = cwp_nuc_pressed
+					trigger_event = { id = cwp_nuc.5 popup = yes }
+				}
+			}
+		}
+	}
+}
