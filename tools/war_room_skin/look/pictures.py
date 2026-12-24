@@ -664,7 +664,7 @@ def lobby_anti(w, h, name):
 JE = JOURNAL + "je_group_illu_"
 
 
-@tex(JOURNAL + "game_obj_illu_economic_dominance.dds")
+@tex(JOURNAL + "game_obj_illu_economic_dominance.dds", both=True)
 def western_bloc(w, h, name):
     return atlantic(w, h, WEST, BLUE)
 
@@ -684,7 +684,7 @@ def belt(w, h, lat=52, wide=262):
     return ends(lit(t, t.at(goals), 4.0, EAST, 1.0, 0.35))
 
 
-@tex(JE + "great_game.dds")
+@tex(JE + "great_game.dds", both=True)
 def cold_war(w, h, name):
     return belt(w, h)
 
@@ -695,7 +695,7 @@ SOUTH = [(-17.4, 14.7), (-7.6, 33.6), (3, 36.8), (10.2, 36.8), (13.2, 32.9), CAI
          (-66.9, 10.5), (-74.1, 4.6), (-79.5, 9), HAVANA, (-13.7, 9.5), (45.3, 2), (112.7, -7.3)]
 
 
-@tex(JE + "international_situations.dds")
+@tex(JE + "international_situations.dds", both=True)
 def international(w, h, name):
     """The countries that became states after 1945, from Africa to the Indies."""
     t = Slice(w, h, 47, 15, 168, borders=0.20)
@@ -704,7 +704,7 @@ def international(w, h, name):
     return ends(t)
 
 
-@tex(JOURNAL + "game_obj_illu_egalitarian_society.dds")
+@tex(JOURNAL + "game_obj_illu_egalitarian_society.dds", both=True)
 def non_aligned(w, h, name):
     """Belgrade, Cairo, Accra, Delhi, Jakarta: the road that belongs to neither camp."""
     t = Slice(w, h, 52, 18, 134, borders=0.18)
@@ -714,7 +714,7 @@ def non_aligned(w, h, name):
     return ends(lit(t, t.at(five), 5.5, AMBER, 1.0, 0.35, 15))
 
 
-@tex(JE + "socialism.dds", JOURNAL + "game_obj_illu_hegemony.dds")
+@tex(JE + "socialism.dds", JOURNAL + "game_obj_illu_hegemony.dds", both=True)
 def eastern_bloc(w, h, name):
     """Everything is wired to Moscow."""
     t = Slice(w, h, 72, 49, 132, borders=0.13)
@@ -724,7 +724,7 @@ def eastern_bloc(w, h, name):
     return ends(lit(t, t.at([MOSCOW]), 7.0, EAST, 1.0, 0.45, 18))
 
 
-@tex(JE + "foreign_affairs.dds")
+@tex(JE + "foreign_affairs.dds", both=True)
 def foreign_affairs(w, h, name):
     """Lines between the capitals of the world."""
     t = Slice(w, h, 18, 41, 224)
@@ -736,7 +736,7 @@ def foreign_affairs(w, h, name):
     return ends(lit(t, t.at(towns), 4.2))
 
 
-@tex(JE + "crises.dds")
+@tex(JE + "crises.dds", both=True)
 def crises(w, h, name):
     """The quarantine of October 1962: a pulse on the map, a line of ships, and those that sail towards it."""
     t = Slice(w, h, -68.2, 22.4, 58, borders=0.15)
@@ -753,7 +753,7 @@ def crises(w, h, name):
     return ends(t)
 
 
-@tex(JE + "technology.dds")
+@tex(JE + "technology.dds", both=True)
 def technology(w, h, name):
     """The tracks of a satellite, orbit after orbit a little further west."""
     t = Slice(w, h, 10, 18, 300, shore=0.36)
@@ -772,7 +772,7 @@ def technology(w, h, name):
     return ends(t)
 
 
-@tex(JE + "internal_affairs.dds")
+@tex(JE + "internal_affairs.dds", both=True)
 def internal_affairs(w, h, name):
     """A capital by night: streets, avenues, a river with its bridges."""
     t = Tex(w, h, "#0A0A0A")
@@ -807,7 +807,7 @@ def internal_affairs(w, h, name):
     return ends(t.over(CORE, glow * 0.80))
 
 
-@tex(JE + "expeditions.dds")
+@tex(JE + "expeditions.dds", both=True)
 def expeditions(w, h, name):
     """Contour lines of a mountain range and the way of a climb from camp to camp."""
     t = Tex(w, h, "#0B0B0B")
@@ -824,7 +824,7 @@ def expeditions(w, h, name):
     return ends(lit(t, [(800, 84)], 6.0))
 
 
-@tex(JE + "historical_content.dds")
+@tex(JE + "historical_content.dds", both=True)
 def europe(w, h, name):
     """Europe with its borders and capitals."""
     t = Slice(w, h, 15, 49.4, 54, borders=0.34)
@@ -834,7 +834,7 @@ def europe(w, h, name):
     return ends(t)
 
 
-@tex(JE + "objectives.dds")
+@tex(JE + "objectives.dds", both=True)
 def objectives(w, h, name):
     """Three marks on the map, one for each camp."""
     t = Slice(w, h, 16, 43, 270)
@@ -854,7 +854,7 @@ CAPITALS = [OTTAWA, MADRID, PEKING, (-99.1, 19.4), (-77, -12), (-70.7, -33.4), (
             (118.8, 32.1), (127, 37.6), (149.1, -35.3), (174.8, -41.3), (47.5, -18.9), (-90.5, 14.6), (-69.9, 18.5), (-78.5, -0.2)]
 
 
-@tex(JOURNAL + "top_illu_journal_entries.dds", JE + "tutorial.dds")
+@tex(JOURNAL + "top_illu_journal_entries.dds", JE + "tutorial.dds", both=True)
 def the_world(w, h, name):
     """The board as it hangs on the wall, with a lamp for every capital. Most journal entries show this one."""
     t = Slice(w, h, 12, 26, 300, borders=0.12)
@@ -894,7 +894,7 @@ LANDS = {
 }
 
 
-@tex(*(JE + f"{k}.dds" for names in LANDS for k in names))
+@tex(*(JE + f"{k}.dds" for names in LANDS for k in names), both=True)
 def land(w, h, name):
     key = name[len(JE):-4]
     lon, lat, wide, borders, towns, lines = next(v for names, v in LANDS.items() if key in names)
@@ -970,25 +970,6 @@ def naval_combat(w, h, name):
             else:
                 ship(t, [(tuple(p), a, 24)], color, size=9)
     return ends(t)
-
-
-@tex(*(f"icons/acceptance_icons/bg_illu_acceptance_t{i}.dds" for i in range(1, 6)))
-def acceptance(w, h, name):
-    """A crowd from above, one lamp a head. From tier to tier the group in the middle gets more light,
-    and the fence round it falls."""
-    tier = int(name[-5])
-    t = Tex(w, h)
-    x, y = np.meshgrid(np.arange(20, w, 27.0), np.arange(16, h, 24.0))
-    r = np.random.default_rng(9)
-    p = np.stack([(x + (np.arange(len(y)) % 2)[:, None] * 13.5).ravel(), y.ravel()], 1) + r.normal(0, 2.6, (x.size, 2))
-    d = np.hypot((p[:, 0] - w / 2) / 1.5, p[:, 1] - h / 2)
-    them, gap = d < 150, tier < 5
-    lit(t, p[(d > 172) if gap else ~them], 4.0, LINE, 0.22, 0.0)
-    lit(t, p[them], 4.0, AMBER if tier < 5 else LINE, (0.08, 0.13, 0.19, 0.25, 0.22)[tier - 1], 0.0)
-    fence = np.abs(np.hypot((t.x - w / 2) / 1.5, t.y - h / 2) - 161)
-    turn = np.degrees(np.arctan2(t.y - h / 2, (t.x - w / 2) / 1.5)) % 12
-    t.over(RED, clip((1.6, 1.4, 1.2, 1.0, 0)[tier - 1] - fence) * (turn < (12, 8, 4, 2, 0)[tier - 1]) * 0.42)
-    return t.cut(smooth(0, 110, t.y) * smooth(h, h - 110, t.y) * smooth(0, 60, t.x) * smooth(w, w - 60, t.x))
 
 
 @tex("illustrations/military_panel/army_illu.dds", "illustrations/military_panel/marine_illu.dds")

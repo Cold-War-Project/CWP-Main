@@ -116,7 +116,7 @@ def round_seat(t, r=61):
     return ring(t, d + 2, 4, 0.80, 0.26)
 
 
-@tex(MARK + "battle_icon.dds", MARK + "naval_battle_icon.dds", size=(140, 140))
+@tex(MARK + "battle_icon.dds", MARK + "naval_battle_icon.dds", size=(140, 140), both=True)
 def battle_icon(w, h, name):
     """Two attacks meet, on land; a ship under fire, at sea."""
     t = round_seat(Tex(w, h, ss=3))

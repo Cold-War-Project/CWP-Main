@@ -11,6 +11,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, a file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included, wherever a `.gui` file names it | delete both and the first theme in the theme file |
+| Pictures of both looks | 39 files below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. A theme can't swap them | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, four shaders in `gfx/FX/` | delete them and the other themes in the theme file |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
 

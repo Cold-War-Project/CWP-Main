@@ -511,10 +511,10 @@ def signing_line(t):
     return t.over(BLACK, clip(1.6 - np.abs(t.y - 100)) * smooth(6, 16, t.x) * smooth(t.w - 6, t.w - 16, t.x) * 0.65)
 
 
-@tex(*(SEALS + k + ".dds" for k in STAMPS), *(TREATY + f"diplomatic_treaties_seal_and_signature_{k}.dds" for k in (1, 2)))
+@tex(*(SEALS + k + ".dds" for k in STAMPS), both=True)
 def signed(w, h, name):
     """An inked stamp and a signature on a line. Shown at two fifths of its size."""
-    key = name[len(SEALS):-4] if name.startswith(SEALS) else {"1": "default", "2": "french"}[name[-5]]
+    key = name[len(SEALS):-4]
     ink, what, turn, hand, seed = STAMPS[key]
     t = signing_line(Tex(w, h, ss=2))
     field = Pen(t.x, t.y)
@@ -637,14 +637,12 @@ def stencil(t, d, ink=BLACK):
     return t.over(ink, cov(t, d))
 
 
-@tex(*(DISPATCH + f"proposal_{k}.dds" for k in ("default", "diplomatic_demand", "sway", "sway_reverse")))
+@tex(*(DISPATCH + f"proposal_{k}.dds" for k in ("diplomatic_demand", "sway", "sway_reverse")), both=True)
 def proposal(w, h, name):
     """What the letter is about, printed on it."""
     t = Tex(w, h, ss=2)
     p = Pen(t.x, t.y)
     flat = lambda n, q: join(*[d for _, d in v]) if isinstance(v := SIGNS[n](q), list) else v
-    if name.endswith("default.dds"):
-        return stencil(t, flat("paper", p.at(50, 50, 0.86)) * 0.86)
     if name.endswith("demand.dds"):
         return stencil(t, flat("fist", p.at(50, 50, 0.84)) * 0.84, RED_INK)
     stencil(t, flat("rifles", p.at(50, 31, 0.60)) * 0.60)

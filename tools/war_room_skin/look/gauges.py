@@ -8,14 +8,12 @@ along its edge.
 import numpy as np
 from scipy import ndimage
 
-import dds
 import signs
 from base import (AMBER, BAIZE, CONCRETE, CORE, GREEN, LAMP, PITCH, RED_LAMP, SIGN, STEEL, WEST, cones, cov, dither,
                   evenly, facing_up, halo, lamps, line, nothing, ring, seat, table)
 from build import tex
 from frames import Title, fastener
-from paint import (Tex, box, circle, clip, cut_box, ellipse, fbm, glow, grey, noise, polygon, polyline, rgb, round_box, segment,
-                   smooth, strip)
+from paint import (Tex, box, circle, clip, cut_box, ellipse, fbm, glow, grey, polygon, polyline, round_box, segment, smooth, strip)
 
 PLAY = "diplomatic_plays/escalation_"
 FLAG = "flag/"
@@ -189,12 +187,6 @@ def flag_overlay(w, h, name):
     y = (np.arange(h)[:, None] + 0.5) / h * np.ones((1, w))
     x = np.abs((np.arange(w) + 0.5) / w * 2 - 1)
     return grey(0.99 - 0.17 * y ** 1.3 - 0.05 * x ** 4)
-
-
-@tex(FLAG + "flag_overlay_text.dds")
-def flag_overlay_text(w, h, name):
-    y = (np.arange(h)[:, None] + 0.5) / h * np.ones((1, w))
-    return grey(np.zeros((h, w)), 0.02 + 0.16 * y ** 1.3)
 
 
 # --- levels -----------------------------------------------------------------------------------------------------------
@@ -510,49 +502,11 @@ def chart_ground(w, h, name):
     return grey(0.80 - 0.17 * y)
 
 
-# --- walls behind characters ------------------------------------------------------------------------------------------
-# A photograph with the lens open: the person is sharp, the room behind is not. The game crops the picture
-# to its middle, so everything that matters lies between y = 260 and 950. 1080 x 1200.
-ROLE = "character_panel/backgrounds/"
-
-
+# --- a map on a wall, out of focus -----------------------------------------------------------------------------------
 def blurred(t, radius):
     """The picture out of focus. Colour and alpha are premultiplied, so this is a plain blur."""
     t.c = ndimage.gaussian_filter(t.c, (radius, radius, 0), mode="nearest")
     t.a = ndimage.gaussian_filter(t.a, radius, mode="nearest")
-    return t
-
-
-def bokeh(t, x, y, r, color=CORE, power=0.8):
-    """A lamp out of focus: an even disc with a thin bright rim."""
-    d = circle(t.x, t.y, x, y, r)
-    m = cov(t, d / 3)
-    t.over(LAMP if color == CORE else color, 0.22 * power * glow(d, r * 1.3))
-    return t.over(color, m * power * (0.72 + 0.28 * np.exp(-np.square((d + r * 0.14) / (r * 0.16)))))
-
-
-def ring_above(t, cx, cy, rx, ry, n=30, r=13):
-    """The ring of lamps under the ceiling, seen from the table: the far lamps small and high."""
-    for a in np.arange(n) / n * 2 * np.pi + 0.08:
-        near = (1 - np.cos(a)) / 2
-        bokeh(t, cx + rx * np.sin(a) * (0.86 + 0.14 * near), cy - ry * np.cos(a), r * (0.62 + 0.62 * near), CORE,
-              0.62 + 0.30 * near)
-
-
-def room(w, h, x=540, y=600, light=0.20, lean=True):
-    """Dark concrete, walls that lean in from both sides, a pool of light from above."""
-    t = Tex(w, h, "#101111")
-    grain = fbm(w, h, 260, 5) - 0.5
-    t.over(CONCRETE, clip(smooth(0, 700, t.y) * 0.9 + grain * 0.5))
-    t.over(LAMP, light * np.exp(-np.square((t.x - x) / 430) - np.square((t.y - y) / 400)))
-    if lean:
-        for s in (0, 1):
-            u = w - t.x if s else t.x
-            for foot, top, lit in ((70, 300, 0.18), (-60, 175, 0.13)):
-                d = (u - (top + (foot - top) * t.y / h)) * 0.98
-                t.over("#070808", 0.42 * cov(t, d / 6))
-                t.over(STEEL, line(t, d, 5) * lit * smooth(h, 200, t.y))
-    t.over("#000000", 0.55 * smooth(900, h, t.y))
     return t
 
 
@@ -567,156 +521,6 @@ def big_board(t, x0, y0, wide, tall, power=1.0, place=(14, 33, 268), towns=4e6):
     whole = np.zeros((t.h, t.w, 3), np.float32)
     whole[y0:y0 + tall, x0:x0 + wide] = p[..., :3] * power
     return t.over(whole, cov(t, d))
-
-
-def board_behind(t, x0, y0, x1, y1, color=LAMP, power=0.34):
-    """A lit screen on the wall with the lines of latitude and longitude of a world map."""
-    d = box(t.x, t.y, x0, y0, x1, y1)
-    t.over("#050606", cov(t, d - 6))
-    t.over(color, cov(t, d) * 0.055)
-    cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 - 14, (y1 - y0) / 2 - 14
-    e = np.hypot((t.x - cx) / rx, (t.y - cy) / ry)
-    net = np.full(t.x.shape, 1e9, np.float32)
-    for k in (0, 0.33, 0.66, 1.0):
-        net = np.minimum(net, np.abs(np.hypot((t.x - cx) / max(k, 1e-3), (t.y - cy) * rx / ry) - rx) * max(k, 0.02))
-    for k in (-0.66, -0.33, 0, 0.33, 0.66):
-        net = np.minimum(net, np.abs(t.y - cy - k * ry))
-    t.over(color, line(t, net, 4) * power * (e < 1.01) * cov(t, d))
-    return t.over(STEEL, line(t, d, 5) * 0.34)
-
-
-def table_edge(t, y=1010):
-    """The near side of the green table."""
-    d = (t.y - y - np.square((t.x - 540) / 540) * 46) * 0.96
-    t.over("#050505", cov(t, -d - 6))
-    t.over(BAIZE, cov(t, -d) * 0.95)
-    t.over(LAMP, cov(t, -d) * 0.10 * np.exp(-np.square((t.x - 540) / 300) - np.square(d / 90)))
-    return t.over(STEEL, line(t, d + 4, 7) * 0.45)
-
-
-def wall_parliament(w, h):
-    """The rows of an assembly, one small lamp to every seat."""
-    t = room(w, h, y=520, lean=False)
-    rows = [(430 + i * 62, 560 + i * 105, 5.5 + i * 1.7) for i in range(6)]
-    for i, (y, reach, r) in enumerate(rows):
-        d = np.abs(np.hypot((t.x - 540) / reach, (t.y - y + 190) / 190) - 1) * 190
-        below = t.y > y - 190
-        t.over("#060707", line(t, d - 10, 26) * 0.6 * below)
-        t.over(STEEL, line(t, d, 4) * 0.20 * below)
-        for a in np.radians(np.arange(-78, 79, 156 / (15 + i))):
-            bokeh(t, 540 + reach * np.sin(a), y - 190 + 190 * np.cos(a), r, "#F3E2BE", 0.52)
-    return blurred(t, 5)
-
-
-def wall_sea(w, h):
-    t = room(w, h, light=0.12)
-    board_behind(t, 130, 330, 950, 830, GREEN)
-    sonar(t)
-    ring_above(t, 540, 245, 470, 58, 32, 13)
-    return blurred(t, 6)
-
-
-def wall_front(w, h):
-    """A ruler who leads the army: the map of a campaign."""
-    t = room(w, h, light=0.12)
-    big_board(t, 130, 330, 820, 500, 1.0, (18, 50, 44), 1.5e6)
-    fronts(t)
-    ring_above(t, 540, 245, 470, 58, 32, 13)
-    return blurred(t, 3.5)
-
-
-def fronts(t):
-    """Two armies face each other across the middle of Europe."""
-    line_ = polyline(t.x, t.y, [(408, 470), (414, 520), (428, 572), (462, 616), (462, 706)])
-    t.over(AMBER, line(t, line_, 9) * 0.60)
-    for x, y, way, color in ((250, 520, 1, WEST), (262, 625, 1, WEST),
-                             (640, 505, -1, RED_LAMP), (668, 610, -1, RED_LAMP)):
-        u = (t.x - x) * way
-        d = polygon(u, t.y, [(0, y - 11), (92, y - 15), (92, y - 32), (142, y), (92, y + 32), (92, y + 15),
-                             (0, y + 11)])
-        t.over(color, cov(t, d) * 0.46)
-
-
-def sonar(t):
-    """Range rings and the sweep of the beam."""
-    x, y = 300, 590
-    r = np.hypot(t.x - x, t.y - y)
-    inside = cov(t, box(t.x, t.y, 130, 330, 950, 830))
-    for k in (90, 180, 270, 360, 450, 540):
-        t.over(GREEN, line(t, r - k, 4) * 0.34 * inside)
-    a = (np.degrees(np.arctan2(t.x - x, y - t.y)) - 62) % 360
-    t.over(GREEN, inside * 0.34 * np.exp(-(360 - a) / 26))
-    for px, py in ((470, 470), (640, 520), (760, 690), (250, 440)):
-        bokeh(t, px, py, 10, GREEN, 0.75)
-
-
-def skyline(w, h):
-    """The corner office at night: the lit windows of other towers."""
-    t = room(w, h, light=0.10, lean=False)
-    glass = box(t.x, t.y, 40, 250, 1040, 1010)
-    t.over("#0B1014", cov(t, glass))
-    lights = np.random.default_rng(7)
-    for x0, top, wide, step in ((60, 480, 170, 34), (250, 330, 150, 30), (420, 560, 190, 38), (640, 380, 160, 32),
-                                (820, 520, 200, 40)):
-        t.over("#050708", cov(t, box(t.x, t.y, x0, top, x0 + wide, 1010)))
-        for y in np.arange(top + 22, 1000, step * 1.15):
-            for x in np.arange(x0 + step * 0.6, x0 + wide - 4, step):
-                on = lights.random()
-                if on > 0.42:
-                    d = box(t.x, t.y, x - step * 0.26, y - step * 0.32, x + step * 0.26, y + step * 0.32)
-                    t.over("#F2DCB0" if on > 0.6 else "#BFD0D8", cov(t, d / 2) * (0.25 + 0.5 * lights.random()))
-    for x in (40, 373, 707, 1040):
-        t.over("#060606", line(t, t.x - x, 26))
-        t.over(STEEL, line(t, t.x - x - 13, 3) * 0.30)
-    t.over("#060606", cov(t, -glass) * 0.75)
-    t.over(LAMP, 0.10 * np.exp(-np.square((t.x - 540) / 360) - np.square((t.y - 420) / 300)))
-    return blurred(t, 7)
-
-
-def street(w, h):
-    """A wall in a street at night: torn bills in the light of one lamp."""
-    t = Tex(w, h, "#0C0D0D")
-    bricks = np.minimum((t.y % 46), ((t.x + 45 * ((t.y // 46) % 2)) % 90))
-    t.over("#26251F", 0.8 * smooth(1, 6, bricks) * (0.75 + 0.6 * (fbm(w, h, 120, 9) - 0.5)))
-    tear = (noise(w, h, 24, 4) - 0.5) * 26
-    for x, y, bw, bh, tone in ((120, 420, 190, 260, 0.44), (322, 446, 170, 240, 0.34), (770, 400, 200, 280, 0.42),
-                               (690, 700, 180, 220, 0.30), (140, 700, 180, 230, 0.32)):
-        d = box(t.x, t.y, x, y, x + bw, y + bh) + tear
-        t.over("#000000", 0.4 * glow(d, 9))
-        t.over("#CFC8B6", cov(t, d / 2) * tone)
-        t.over("#0B0B0A", cov(t, np.maximum(d + 26, np.abs(t.y - y - bh * 0.34) - bh * 0.10) / 2) * 0.55)
-        t.over("#7A1F18", cov(t, np.maximum(d + 26, np.abs(t.y - y - bh * 0.72) - bh * 0.13) / 2) * 0.55)
-    fall_off = np.exp(-np.square((t.x - 370) / (210 + 0.45 * clip(t.y - 260, 0, 9999)))) * smooth(230, 420, t.y)
-    t.shade(0.16 + 1.05 * fall_off * smooth(1200, 700, t.y))
-    bokeh(t, 370, 292, 36, CORE, 0.9)
-    return blurred(t, 6)
-
-
-WALLS = {
-    "politician": wall_parliament, "agitator": street, "executive": skyline, "magnate": skyline,
-    "admiral": wall_sea, "rulergeneral": wall_front,
-}
-
-
-# What the board behind a head of state shows: longitude and latitude of its middle, degrees across.
-BOARDS = {
-    "ruler": (14, 33, 268), "ruler_russia": (74, 50, 170),
-    "ruler_japan_post_meiji": (152, 26, 170), "ruler_japan_pre_meiji": (152, 26, 170),
-}
-
-
-def wall_ruler(w, h, place):
-    """The head of the table, under the ring."""
-    t = room(w, h, y=560, light=0.24)
-    big_board(t, 180, 444, 720, 330, 1.05, place)
-    ring_above(t, 540, 330, 480, 84, 34, 15)
-    return table_edge(blurred(t, 3.5), 1000)
-
-
-@tex(*(ROLE + f"char_role_{k}.dds" for k in (*WALLS, *BOARDS)))
-def wall(w, h, name):
-    k = name.split("char_role_")[1][:-4]
-    return dither(wall_ruler(w, h, BOARDS[k]) if k in BOARDS else WALLS[k](w, h), 3)
 
 
 # --- pages of the tutorial --------------------------------------------------------------------------------------------
@@ -1070,229 +874,7 @@ def stacked_barchart_small_item(w, h, name):
     return grey(np.where((x < 1) | (x > w - 2), v * 0.62, v))
 
 
-# --- places at night --------------------------------------------------------------------------------------------------
-# Grounds of building and company windows, under text at the left: black, with one lit place at the right.
-WIDE, TALL, GROUND, AT = 1028, 496, 424, 735
-
-
-def shape_of(t, name, x, y, size):
-    """Silhouette of a sign, size in pixels, standing with its foot on y."""
-    k = size / 100
-    return signs.SIGNS[name](signs.Pen((t.x - x) / k + 50, (t.y - y) / k + 92)) * k
-
-
-def dark(t, d, edge=0.42):
-    """Something black in front of the light, with a thin lit upper edge."""
-    t.over("#070808", cov(t, d))
-    return t.over(LAMP, line(t, d + 1.2, 2.4) * edge * smooth(0.45, 1, facing_up(d)))
-
-
-def windows(t, x0, y0, x1, y1, nx, ny, seed=1, color="#F4DDB0", all_on=False):
-    on = np.random.default_rng(seed).random((ny, nx))
-    dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
-    for j in range(ny):
-        for i in range(nx):
-            power = 0.80 if all_on else max(on[j, i] - 0.35, 0) * 1.2
-            x, y = x0 + i * dx, y0 + j * dy
-            t.over(color, cov(t, box(t.x, t.y, x + dx * 0.18, y + dy * 0.2, x + dx * 0.82, y + dy * 0.8)) * power)
-
-
-def boxes(t, *b):
-    d = box(t.x, t.y, *b[0])
-    for c in b[1:]:
-        d = np.minimum(d, box(t.x, t.y, *c))
-    return d
-
-
-def lines_of(t, width, *pts):
-    d = np.full(t.x.shape, 1e9, np.float32)
-    for x0, y0, x1, y1 in pts:
-        d = np.minimum(d, segment(t.x, t.y, x0, y0, x1, y1))
-    return d - width / 2
-
-
-def smelter(t):
-    dark(t, boxes(t, (560, 130, 584, 430), (612, 170, 634, 430), (905, 110, 932, 430), (956, 160, 978, 430)))
-    dark(t, polygon(t.x, t.y, [(690, 430), (704, 260), (722, 210), (722, 150), (776, 150), (776, 210), (796, 260),
-                               (812, 430)]))
-    dark(t, lines_of(t, 12, (722, 170, 640, 300), (640, 300, 640, 430), (776, 165, 880, 300), (880, 300, 880, 430)))
-    dark(t, boxes(t, (500, 330, 700, 430), (806, 300, 1028, 430)))
-    windows(t, 512, 350, 690, 380, 9, 1, all_on=True, color="#FFB866")
-    bokeh(t, 750, 412, 16, "#FFC27A", 0.9)
-    t.over("#FF9A3C", 0.55 * np.exp(-np.square((t.x - 750) / 60) - np.square((t.y - 420) / 22)))
-
-
-def workshop(t):
-    teeth = [(470, 430), (470, 300)]
-    for i in range(6):
-        teeth += [(470 + i * 88, 246), (558 + i * 88, 300)]
-    dark(t, polygon(t.x, t.y, teeth + [(998, 430)]))
-    windows(t, 484, 322, 988, 372, 14, 1, 3, all_on=True)
-    dark(t, boxes(t, (905, 140, 928, 260)))
-
-
-def pit(t):
-    dark(t, lines_of(t, 9, (690, 430, 736, 170), (782, 430, 736, 170), (708, 330, 764, 330), (722, 250, 750, 250),
-                     (736, 176, 900, 420), (700, 380, 774, 380)))
-    dark(t, np.minimum(np.abs(circle(t.x, t.y, 722, 162, 26)) - 3, np.abs(circle(t.x, t.y, 756, 162, 26)) - 3))
-    dark(t, np.minimum(boxes(t, (850, 350, 985, 430)), polygon(t.x, t.y, [(470, 430), (580, 300), (690, 430)])))
-    windows(t, 862, 370, 976, 398, 5, 1, all_on=True)
-
-
-def docks(t):
-    hull = polygon(t.x, t.y, [(520, 300), (840, 318), (812, 430), (566, 430)])
-    dark(t, np.minimum(hull, boxes(t, (690, 236, 806, 320), (716, 200, 780, 240), (742, 160, 760, 204))))
-    windows(t, 700, 250, 796, 286, 7, 2, 4)
-    dark(t, lines_of(t, 8, (884, 430, 884, 120), (964, 430, 964, 120), (560, 140, 1010, 140), (924, 60, 640, 138),
-                     (924, 60, 1000, 138), (884, 140, 924, 60), (964, 140, 924, 60), (884, 300, 964, 300)))
-    dark(t, lines_of(t, 2.4, (640, 140, 640, 250)))
-    dark(t, boxes(t, (612, 250, 668, 276)))
-
-
-def line_at_night(t):
-    for x0, x1 in ((470, 716), (640, 730), (850, 752), (1040, 766)):
-        t.over(STEEL, line(t, segment(t.x, t.y, x0, 496, x1, 300), 5) * 0.62)
-    dark(t, lines_of(t, 7, (560, 430, 560, 120), (560, 130, 660, 130), (930, 430, 930, 120), (930, 130, 830, 130)))
-    t.over(STEEL, line(t, segment(t.x, t.y, 440, 152, 1028, 152), 2) * 0.4)
-    engine = round_box(t.x, t.y, 672, 196, 812, 398, 22)
-    dark(t, engine, 0.7)
-    t.over("#9FB4BC", cov(t, round_box(t.x, t.y, 690, 220, 794, 274, 8)) * 0.35)
-    for x in (700, 784):
-        bokeh(t, x, 340, 11, CORE, 1.0)
-    for y, c in ((214, RED_LAMP), (244, GREEN)):
-        bokeh(t, 936, y, 7, c, 0.8)
-
-
-def palm(t, x, y, r):
-    """Leaves that rise, bend and hang, with ragged lower edges. The crown is at x, y."""
-    d = polyline(t.x, t.y, [(x, y), (x - 2, y + 90), (x - 10, 432)]) - 4
-    part = np.s_[max(int(y - 1.3 * r), 0):int(y + 1.5 * r), int(x - 1.5 * r):int(x + 1.5 * r)]
-    s = np.linspace(0, 1, 15)
-    for i, a in enumerate(np.radians((-170, -146, -121, -99, -72, -46, -20, 6, 176))):
-        long = r * (1.10 + 0.14 * np.sin(i * 2.4))
-        u, v = x + long * s * np.cos(a), y + long * (s * np.sin(a) + 0.70 * s * s)
-        hang = v + r * 0.30 * np.sin(np.pi * s) ** 0.8 * (0.5 + 0.5 * (np.arange(15) % 2))
-        leaf = polygon(t.x[part], t.y[part], [*zip(u, v), *zip(u[::-1], hang[::-1])])
-        d[part] = np.minimum(d[part], leaf)
-    return dark(t, d, 0.3)
-
-
-def estate(t):
-    for x, y, r in ((560, 222, 74), (668, 176, 86), (930, 196, 82), (840, 262, 58)):
-        palm(t, x, y, r)
-    dark(t, polygon(t.x, t.y, [(700, 430), (700, 350), (770, 312), (840, 350), (840, 430)]))
-    windows(t, 712, 362, 830, 392, 5, 1, all_on=True)
-
-
-def farm(t):
-    for i in range(-9, 10):
-        t.over(STEEL, line(t, segment(t.x, t.y, 735 + i * 130, 496, 735 + i * 26, 424), 3) * 0.24)
-    silo = np.minimum(boxes(t, (840, 210, 892, 430), (904, 180, 962, 430)),
-                      np.minimum(circle(t.x, t.y, 866, 212, 26), circle(t.x, t.y, 933, 184, 29)))
-    dark(t, silo)
-    dark(t, polygon(t.x, t.y, [(560, 430), (560, 330), (592, 288), (672, 262), (752, 288), (784, 330), (784, 430)]))
-    windows(t, 640, 330, 704, 366, 2, 1, all_on=True)
-    bokeh(t, 812, 300, 9, CORE, 0.9)
-
-
-def square(t):
-    for x, lean in ((520, 0.42), (960, -0.44)):
-        u = (t.x - x) - lean * (430 - t.y)
-        t.over(LAMP, 0.20 * np.exp(-np.square(u / (8 + 0.10 * (430 - t.y)))) * cov(t, t.y - 430) * smooth(20, 200, t.y))
-    dark(t, polygon(t.x, t.y, [(706, 430), (712, 330), (718, 96), (735, 60), (752, 96), (758, 330), (764, 430)]), 0.8)
-    dark(t, boxes(t, (640, 396, 830, 430), (672, 366, 798, 400)))
-    dark(t, np.minimum(*(shape_of(t, "people", x, 452, 120) for x in (560, 900))), 0.3)
-
-
-def parade(t):
-    for x in (470, 1000):
-        dark(t, lines_of(t, 7, (x, 430, x, 110)))
-        dark(t, boxes(t, (x - 30, 100, x + 30, 122)))
-        for i in (-20, 0, 20):
-            bokeh(t, x + i, 111, 8, CORE, 0.9)
-    d = np.full(t.x.shape, 1e9, np.float32)
-    for x in (560, 740, 920):
-        d = np.minimum(d, shape_of(t, "tank", x, 436, 190))
-    dark(t, d, 0.75)
-
-
-PLACES = {
-    "heavy": (smelter, "#E0651E"), "light": (workshop, LAMP), "mining": (pit, "#D9A25A"), "harbour": (docks, "#8FB6C8"),
-    "railways": (line_at_night, LAMP), "plantation": (estate, "#C98F4A"), "farming": (farm, "#D8B27A"),
-    "monuments": (square, LAMP), "military": (parade, LAMP),
-}
-
-
-def night(kind):
-    """The place in front of the haze that its own lamps light."""
-    fn, color = PLACES[kind]
-    t = Tex(WIDE, TALL, "#0C0D0D")
-    haze = 0.75 + 1.0 * (fbm(WIDE, TALL, 170, 11, stretch=(1.6, 0.8)) - 0.5)
-    t.over(color, 0.46 * haze * np.exp(-np.square((t.x - AT) / 250) - np.square((t.y - 390) / 170)))
-    t.over("#050606", cov(t, GROUND - t.y))
-    t.over(color, 0.16 * np.exp(-np.square((t.x - AT) / 210) - np.square((t.y - GROUND) / 30)) * cov(t, GROUND - t.y))
-    fn(t)
-    return blurred(t, 0.8).out()[..., :3]
-
-
-COMPANY = "icons/company_icons/company_backgrounds/comp_illu_"
-FOR_COMPANY = {
-    "manufacturing_heavy": "heavy", "manufacturing_light": "light", "mining": "mining", "harbor_shipbuilding": "harbour",
-    "railways": "railways", "plantation": "plantation", "farm_corn": "farming", "farm_wheat": "farming",
-}
-
-
-@tex(*(COMPANY + f"{k}.dds" for k in FOR_COMPANY))
-def company_ground(w, h, name):
-    p = night(FOR_COMPANY[name.split("comp_illu_")[1][:-4]])[:h, :w]
-    x = (np.arange(w) + 0.5) / w
-    seen = smooth(0.25, 0.62, x)[None, :, None]
-    p = p * (0.25 + 0.75 * seen) + rgb("#101110") * 0.75 * (1 - seen)
-    return dither(np.concatenate([p, np.ones(p.shape[:2] + (1,))], -1).astype(np.float32), 5)
-
-
-@tex(*(f"icons/building_icons/backgrounds/building_panel_bg_{k}.dds" for k in (
-    "light_industry", "heavy_industry", "monuments", "farming", "military", "railways", "harbour")), size=(652, 256))
-def building_ground(w, h, name):
-    """The same places; the left side is clear."""
-    kind = name.split("panel_bg_")[1][:-4].replace("_industry", "")
-    p = night(kind)[48:48 + round(WIDE * h / w)]
-    x = np.broadcast_to((np.arange(WIDE) + 0.5) / WIDE, p.shape[:2])
-    p = np.concatenate([p, smooth(0.30, 0.62, x)[..., None] * 0.92], -1).astype(np.float32)
-    return dds.resize(p, w, h)
-
-
-LIBERTY = "icons/diplomatic_action_icons/diplomatic_action_backgrounds/subject_liberty_"
-
-
-@tex(*(LIBERTY + f"{k}.dds" for k in ("low", "moderate", "high")))
-def liberty_ground(w, h, name):
-    """The capital of a subject: calm, restless, in flames."""
-    level = ("low", "moderate", "high").index(name.split("liberty_")[1][:-4])
-    color = (LAMP, AMBER, "#E8431F")[level]
-    t = Tex(w, h, "#101211")
-    haze = 0.8 + 1.4 * (fbm(w, h, 120, 21 + level, stretch=(1.8, 0.8)) - 0.5) * (0.4 + 0.6 * level)
-    glow = np.exp(-np.square((t.x - 820) / 230) - np.square((t.y - 200) / 130))
-    t.over(color, (0.20, 0.30, 0.46)[level] * haze * glow)
-    towers = boxes(t, (480, 215, 550, h), (560, 190, 620, h), (630, 160, 680, h), (980, 170, 1040, h),
-                   (1050, 200, 1100, h))
-    dark(t, towers, 0.3)
-    dark(t, shape_of(t, "capitol", 830, 262, 210), 0.6)
-    if level:
-        smoke = smooth(0.45, 0.8, fbm(w, h, 90, 33)) * smooth(420, 700, t.x) * smooth(260, 60, t.y)
-        t.over("#050505", (0.10, 0.34)[level - 1] * smoke)
-    if level == 2:
-        for x, y in ((590, 186), (655, 156), (1010, 168), (760, 200)):
-            bokeh(t, x, y, 9, "#FFB057", 0.8)
-    else:
-        for i, x in enumerate((575, 598, 645, 664, 998, 1020, 1070)):
-            y = 226 + (i * 17) % 22
-            t.over("#F4DDB0", cov(t, box(t.x, t.y, x, y, x + 8, y + 10)) * (0.6 - 0.2 * level))
-    t.over("#050606", cov(t, 258 - t.y))
-    t.shade(0.35 + 0.65 * smooth(300, 640, t.x))
-    return dither(blurred(t, 0.8), 6)
-
-
+# --- inventions and blocs --------------------------------------------------------------------------------------------
 @tex("icons/invention_icons/bg_tech_society.dds", size=(1000, 413))
 def tech_ground(w, h, name):
     """Behind a new invention, under the beams that turn round it: orbits round its sign, out of focus.
@@ -1315,7 +897,7 @@ def bloc_emblem(w, h, name):
 
 
 # --- the room itself --------------------------------------------------------------------------------------------------
-@tex("power_blocs/backgrounds/pb_background_generic.dds", size=(1020, 500))
+@tex("power_blocs/backgrounds/pb_background_generic.dds", size=(1020, 500), both=True)
 def council(w, h, name):
     """Behind the leaders of a bloc: the war room. The wall between the lamps and the map stays plain,
     there the texts stand."""

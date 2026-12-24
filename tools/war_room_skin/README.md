@@ -1,6 +1,6 @@
 # War room skin: the painters
 
-These scripts draw every picture of the war room look: the interface skin (`gfx/skins/cwp_war_room/`) and the Big Board map (`cwp_board*` in `gfx/map/textures/` and `gfx/models/papermap/`). Nothing in them comes from the game's own art. What the look is, how it is switched and what to do after a game patch: [`docs/agents/areas/war-room-look.md`](../../docs/agents/areas/war-room-look.md).
+These scripts draw every picture of the war room look: the interface skin (`gfx/skins/cwp_war_room/`), some pictures that both looks share (below `gfx/interface/`), and the Big Board map (`cwp_board*` in `gfx/map/textures/` and `gfx/models/papermap/`). Nothing in them comes from the game's own art. What the look is, how it is switched and what to do after a game patch: [`docs/agents/areas/war-room-look.md`](../../docs/agents/areas/war-room-look.md).
 
 ## Setup
 
@@ -44,10 +44,10 @@ The currency desk (`cwp_currency_desk/`) has a painter of its own, `tools/curren
 ## A new picture
 
 1. **A sign** (icon): add a row to the table in `signs/` that covers its folder: path without `.dds`, width, height, percent of the frame, sign. `factory + arrow!green@tr*50` is a factory with a small green arrow at the top right. The top of `look/signs.py` explains the writing. A new word is a function marked `@sign` that returns a distance.
-2. **Anything else:** a function marked `@tex("path/below/gfx/interface.dds")`. A picture of the game takes its size from `vanilla_sizes.tsv`; for others give `size=(w, h)`.
+2. **Anything else:** a function marked `@tex("path/below/gfx/interface.dds")`. A picture of the game takes its size from `vanilla_sizes.tsv`; for others give `size=(w, h)`. With `both=True` it replaces the game's picture in both looks.
 3. **A picture that another tool of the mod draws**, like the currency desk: let that tool write a second version with the same name into the skin.
 
-The game swaps a picture only where a `.gui` file names it in plain text. `build.py` looks that up in `named_by.tsv` and leaves everything else out of the skin; with `--out` it paints all of it. After a game patch, or when a new window names a picture for the first time, write the table anew and run `build.py`: `python3 places.py --game <game folder>`. `python3 places.py --check` lists files of the skin that no theme can swap.
+The game swaps a picture only where a `.gui` file names it in plain text. `build.py` looks that up in `named_by.tsv` and leaves everything else out of the skin. What a database names can only be replaced in both looks (`both=True`, written below `gfx/interface/`): the maps above journal entries, the room behind a bloc, the seal and the letter signs of diplomacy, the two battle markers. With `--out` it paints everything. After a game patch, or when a new window names a picture for the first time, write the table anew and run `build.py`: `python3 places.py --game <game folder>`. `python3 places.py --check` lists files of the skin that no theme can swap.
 
 Rules that `build.py` and `dds.py` follow by themselves: from 8,192 pixels on a picture is stored as BC7, whose sides must divide by 4, so they are rounded up. Pictures that the game reads frame by frame or shows pixel for pixel keep their exact size and are listed in `EXACT`. A name painted twice stops the build.
 

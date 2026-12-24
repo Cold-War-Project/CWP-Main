@@ -3,13 +3,12 @@ import functools
 
 import numpy as np
 
-from base import AMBER, CORE, GREEN, LAMP, RED_LAMP, STEEL, WEST, cov, dither, line, ring
+from base import AMBER, GREEN, LAMP, RED_LAMP, WEST, ring
 from build import tex
-from gauges import ROLE, blurred, bokeh, room
-from paint import Tex, box, circle, clip, ellipse, fbm, polygon, polyline, rgb, smooth
+from paint import Tex, circle, clip, rgb
 from signs import (Pen, SIGNS, boot, burst, carve, escort, fire, glyph, handshake, heart, join, less, meet, mind,
                    missile, over, padlock, person, protester, register, running, shapes, shield, sign, skull, star,
-                   submarine, tick)
+                   tick)
 
 
 # --- rank and skill ----------------------------------------------------------------------------------
@@ -658,75 +657,6 @@ def cigarette_smoke(p):
     cigarette = less(join(p.rect(0, 72, 84, 90, 1), p.rect(89, 72, 98, 90, 1)), p.rect(22, 60, 27, 100))
     path = [(90 - 13 * np.sin(i * 2.1 * np.pi) - 14 * i, 60 - 58 * i) for i in np.linspace(0, 1, 25)]
     return join(cigarette, p.line(*path, w=8.5))
-
-
-# --- behind a portrait ------------------------------------------------------------------------------------
-def staff_board(t):
-    """A map of the ground with its contour lines, the front and the units on both sides of it."""
-    x0, y0, x1, y1 = 130, 330, 950, 830
-    d = box(t.x, t.y, x0, y0, x1, y1)
-    t.over("#000000", 0.7 * np.exp(-np.square(np.maximum(d, 0) / 14)))
-    t.over("#0C0E0D", cov(t, d))
-    land = fbm(t.w, t.h, 330, 21, 3) * 15
-    slope = np.hypot(*np.gradient(land)) + 1e-4
-    for step, wide, power in ((1, 1.8, 0.30), (5, 3.4, 0.34)):
-        t.over(LAMP, line(t, np.abs((land / step + 0.5) % 1 - 0.5) * step / slope, wide) * power * cov(t, d))
-    front = polyline(t.x, t.y, [(560, 330), (520, 420), (548, 500), (470, 590), (505, 690), (452, 760), (470, 830)])
-    t.over(AMBER, line(t, front, 9) * 0.62)
-    # The figure hides the middle: beside its head only the left edge of the board and the front are in sight.
-    units = {WEST: ((200, 408, 0), (350, 486, 1), (200, 546, 0), (322, 690, 0)),
-             RED_LAMP: ((690, 400, 0), (846, 470, 1), (668, 610, 1), (838, 700, 0))}
-    for color, x, y, tank in ((c, *unit) for c, side in units.items() for unit in side):
-        u, v = np.abs(t.x - x), np.abs(t.y - y)
-        frame = np.maximum(u - 52, v - 33)
-        mark = np.abs(ellipse(u, v, 0, 0, 34, 17)) if tank else np.maximum(np.abs(u * 33 - v * 52) / 61.6, frame)
-        t.over("#070808", cov(t, frame) * 0.8)
-        t.over(color, np.maximum(line(t, frame, 7), line(t, mark, 6)) * 0.80)
-    return t.over(STEEL, line(t, d - 5, 5) * 0.42)
-
-
-def wall_staff(w, h):
-    """Staff of an army in the field: a board, and lamps that hang from the ceiling."""
-    t = staff_board(room(w, h, light=0.14))
-    for x in (265, 540, 815):
-        cone = np.exp(-np.square((t.x - x) / (60 + 0.42 * np.maximum(t.y - 250, 0))))
-        t.over(LAMP, 0.16 * cone * smooth(236, 300, t.y) * smooth(1000, 420, t.y))
-        t.over("#050606", cov(t, polygon(t.x, t.y, [(x - 3, -5), (x + 3, -5), (x + 3, 190), (x - 3, 190)])))
-        t.over("#3A3B38", cov(t, polygon(t.x, t.y, [(x - 26, 190), (x + 26, 190), (x + 84, 246), (x - 84, 246)])))
-        t.over(CORE, cov(t, ellipse(t.x, t.y, x, 249, 62, 13)))
-        glow = np.exp(-np.square(np.maximum(ellipse(t.x, t.y, x, 252, 62, 13), 0) / 34))
-        t.over(LAMP, 0.35 * glow * smooth(244, 276, t.y))
-    return blurred(t, 3.5)
-
-
-def wall_deep(w, h):
-    """The window of a submarine, far below the light."""
-    t = room(w, h, light=0.08, lean=False)
-    d = circle(t.x, t.y, 540, 590, 330)
-    down = clip((t.y - 260) / 660)
-    t.over("#000000", 0.6 * np.exp(-np.square(np.maximum(d, 0) / 60)))
-    t.over("#2A2C2B", cov(t, d - 62))
-    ring(t, d - 60, 6, 0.75, 0.15)
-    for a in np.arange(16) * np.pi / 8 + np.pi / 16:
-        t.over("#0B0C0C", cov(t, circle(t.x, t.y, 540 + 362 * np.sin(a), 590 - 362 * np.cos(a), 13)))
-        t.over(STEEL, cov(t, circle(t.x, t.y, 540 + 362 * np.sin(a), 587 - 362 * np.cos(a), 9)) * 0.55)
-    day = ((1 - down) ** 1.6)[..., None]
-    t.over(rgb("#2F7F92") * day + rgb("#04090C") * (1 - day), cov(t, d))
-    for x, lean, wide in ((380, 0.34, 34), (520, 0.10, 52), (690, -0.22, 40)):
-        ray = np.exp(-np.square((t.x - x + lean * (t.y - 260)) / (wide + 0.10 * (t.y - 260))))
-        t.over("#9FE0EA", 0.15 * ray * (1 - down) ** 1.3 * cov(t, d))
-    boat = submarine(Pen(t.x, t.y).at(430, 700, 2.3)) * 2.3
-    t.over("#03080A", cov(t, np.maximum(boat, d)) * 0.62)
-    for x, y, r in ((690, 760, 12), (712, 690, 9), (680, 620, 14), (704, 540, 8), (690, 470, 10), (300, 520, 7),
-                    (318, 460, 9)):
-        bokeh(t, x, y, r, "#A9DCE2", 0.42)
-    t.over("#000000", line(t, d, 12) * 0.8)
-    return blurred(t, 4)
-
-
-@tex(ROLE + "char_role_general.dds", ROLE + "char_role_admiral_nemo.dds")
-def wall(w, h, name):
-    return dither(wall_staff(w, h) if "general" in name else wall_deep(w, h), 3)
 
 
 register("people.tsv")

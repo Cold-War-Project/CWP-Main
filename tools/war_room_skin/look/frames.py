@@ -914,14 +914,6 @@ def tooltip_lock_timer(w, h, name):
     return strip(out)
 
 
-@tex("tooltip/tooltip_divider_start.dds", "tooltip/tooltip_divider_mid.dds", "tooltip/tooltip_divider_end.dds")
-def tooltip_divider(w, h, name):
-    """Three pieces that stand in a line of text."""
-    t = Tex(w, h)
-    fade = smooth(0, w, t.x) if "start" in name else smooth(w, 0, t.x) if "end" in name else 1.0
-    return t.over(STEEL, line(t, t.y - 9, 2) * 0.62 * fade)
-
-
 @tex("tooltip/tooltip_bg_texture.dds")
 def tooltip_bg_texture(w, h, name):
     """Laid over coloured fields: only grain."""

@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TABLE = os.path.join(HERE, "named_by.tsv")
 SKIN = os.path.join(ROOT, "gfx", "skins", "cwp_war_room")
+PLAIN = os.path.join(ROOT, "gfx", "interface")
 PICTURE = re.compile(r"gfx/interface/+([^\"'\s\[\]]+?\.(?:dds|png))")
 # Folders whose pictures the game picks by itself, from the key of the thing
 BY_CODE = ("icons/ai_attitude_icons/", "icons/infamy_icons/", "icons/relations_icons/", "icons/lens_toolbar_icons/lens_tabs/")
