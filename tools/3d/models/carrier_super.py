@@ -157,7 +157,7 @@ def gallery(p, s, path):
         (ia, oa, ta, _), (ib, ob, tb, _) = at(*a), at(*b)
         mirrored(p, s, [ia, ib, ob, oa], "house_plain")
         mirrored(p, s, [oa, ob, tb, ta], "house")
-    for q, way in ((path[0], -s), (path[-1], s)):
+    for q, way in ((path[0], s), (path[-1], -s)):
         ring = [(s * x, y, z) for x, y, z in at(*q)][::way]
         p.face(ring, [p.sheet.uv("house_plain", abs(x) * 0.25, (LOW - z) / 0.6) for x, y, z in ring][::1])
 
@@ -447,9 +447,9 @@ def tube_body(p, at, rings, strip, sides=6, tail=None, belly=0.5):
             j = (k + 1) % sides
             t0, t1 = (0.45 - belly * math.sin(turn[q]) for q in (k, j))
             if i == 0:
-                p.face([at(0, rings[0][0], rings[0][3]), b[j], b[k]], [uv(strip, 0, (t0 + t1) / 2), uv(strip, 0.06, t1), uv(strip, 0.06, t0)])
+                p.face([at(0, rings[0][0], rings[0][3]), b[k], b[j]], [uv(strip, 0, (t0 + t1) / 2), uv(strip, 0.06, t0), uv(strip, 0.06, t1)])
             else:
-                p.face([a[k], a[j], b[j], b[k]], [uv(strip, 0.06 * i, t0), uv(strip, 0.06 * i, t1), uv(strip, 0.06 * i + 0.06, t1), uv(strip, 0.06 * i + 0.06, t0)])
+                p.face([a[j], a[k], b[k], b[j]], [uv(strip, 0.06 * i, t1), uv(strip, 0.06 * i, t0), uv(strip, 0.06 * i + 0.06, t0), uv(strip, 0.06 * i + 0.06, t1)])
     if tail:
         p.face(hoops[-1][::-1], [uv(tail, 0.01 * k, 0.5) for k in range(sides)])
 

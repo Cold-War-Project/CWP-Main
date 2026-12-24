@@ -219,7 +219,7 @@ def gear(p):
         for y, z in ((-2.66, 0.062), (-2.90, 0.062)):
             for size, out, strip in ((1, 0.005, "dark"), (0.78, 0.009, "sub")):
                 ring = [on_side(y - 0.085 * size * math.cos(t), z + 0.040 * size * math.sin(t), out) for t in np.arange(8) * math.pi / 4]
-                p.face([(s * q[0], *q[1:]) for q in ring[::s]], [p.sheet.uv(strip, q[1] * 0.2, 0.5 + q[2]) for q in ring[::s]])
+                p.face([(s * q[0], *q[1:]) for q in ring[::-s]], [p.sheet.uv(strip, q[1] * 0.2, 0.5 + q[2]) for q in ring[::-s]])
         for y in (1.50, 1.66):
             x = on_side(y, 0.05)[0]
             drum(p, (s * (x - 0.05), y, 0.060), (s * (x + 0.016), y + 0.015, 0.048), 0.021, "steel")

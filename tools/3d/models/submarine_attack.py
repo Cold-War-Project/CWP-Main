@@ -286,7 +286,7 @@ def gear(p):
         for y, z in ((-2.60, 0.098), (-2.74, 0.085)):  # shutters of the upper torpedo tubes
             for size, out, strip in ((1, 0.002, "dark"), (0.82, 0.004, "sub")):
                 ring = [on_side(y - 0.055 * size * math.cos(t), z + 0.026 * size * math.sin(t), out) for t in np.arange(8) * math.pi / 4]
-                p.face([(s * q[0], *q[1:]) for q in ring[::s]], [p.sheet.uv(strip, q[1] * 0.2, 0.6 + q[2]) for q in ring[::s]])
+                p.face([(s * q[0], *q[1:]) for q in ring[::-s]], [p.sheet.uv(strip, q[1] * 0.2, 0.6 + q[2]) for q in ring[::-s]])
     # Fairing of the towed array, from behind the sail to the starboard stern plane
     ys = (0.20, 0.32, 0.90, 1.30, 1.66, 2.00, 2.30, 2.50)
     path = [np.array(on_side(y, AXIS + radius(y) * 0.80, out)) * (-1, 1, 1) for y, out in zip(ys, (-0.02, 0.006) + (0.008,) * 6)]

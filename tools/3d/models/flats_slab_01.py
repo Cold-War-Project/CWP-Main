@@ -328,7 +328,7 @@ def section(p, lod, n, x0, y0, storeys, first, fronts):
     if n == 2:
         upright(p, d, a, top - STOREY, top, "gable", 2 / 3, 1 / 3)
     if lod < 2:
-        for u, v, high in (((b, (x1, y0 + 0.020), top),), ((c, (x1, y1 - 0.020), top), ((x0, y1 - 0.020), d, top)), (((x0, y0 + 0.020), a, top - STOREY),))[n]:
+        for u, v, high in (((b, (x1, y0 + 0.020), top),), (((x1, y1 - 0.020), c, top), (d, (x0, y1 - 0.020), top)), (((x0, y0 + 0.020), a, top - STOREY),))[n]:
             tall(p, u, v, foot, high, "edge", 0.8)
     lip = 0.008 if lod < 2 else 0
     parapet(p, x0 - lip * (n == 0), y0 - lip, x1 + lip * (n == 2), y1 + lip, top, lod=min(lod, 1), skip={0: "r", 1: "l"}.get(n, "") if lod == 2 else "")

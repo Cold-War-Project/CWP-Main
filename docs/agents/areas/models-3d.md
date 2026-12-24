@@ -10,7 +10,8 @@ New Cold War models for the map and the 3D views, made with Blender and the scri
 | Share | Railings, boats, radars, cranes, trees and the like are in `fittings.py`, `light_fittings.py`, `carrier_fittings.py` (warships), `cargo_fittings.py` (merchant ships) and `town_fittings.py` (offices). Models also import pieces from each other, so rebuild the whole family after changing one |
 | Export | `pdxblender.export_mesh` (static meshes with levels of detail and locators; no skeletons or animation yet) |
 | Textures | `dds.save`: DXT1 diffuse, DXT5 normal and properties. The channel layout is at the top of `dds.py`, read from vanilla's `pdxmesh.shader` |
-| Look | `tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [views]` renders one exported model close up, with a warship's mounts in place; `preview.py` renders a folder from four sides. A see-through part means a wrong winding |
+| Look | `tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [views]` renders one exported model close up, with a warship's mounts in place; `preview.py` renders a folder from four sides. Both show the backs of faces, which the game does not draw: add `backs` as the last argument to see them in magenta |
+| Check for holes | `tools/3d/holes.py -- FOLDER` lists models whose faces are seen from behind (inside out, or an open shell), with the places. Run it after every change; under 1 % spread thinly over rails and wires is normal, many hits in one place are not |
 | Check | `python tools/3d/pdxdata.py roundtrip <folder>`; then a game launch: error.log, and a screenshot of the model |
 
 We wrote the exporter ourselves, so no add-on is needed. `pdxdata.py` reads and re-writes 919 vanilla `.mesh` and `.anim` files (1.15.3, `infrastructure`, `military` and `buildings`) byte for byte.
@@ -23,12 +24,12 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 
 | Models | Triangles |
 |---|---|
-| Carriers, battleship, battlecruiser | 9000 / 3000 / 700 |
+| Carriers, battleship, battlecruiser | 9000 / 3000 / 710 |
 | Cruisers, arsenal, landing and replenishment ship | 7000 / 2400 / 600 |
 | Destroyers, frigates, merchant ships | 5500 / 1900 / 500 to 600 |
 | Corvettes; submarines | 3500 / 1200 / 350; 2500 / 900 / 300 |
 | Gun and missile mounts | 350, turrets 700 (one level) |
-| Ports; factories, offices, city centres, airport | 5000 / 1800 / 600; 4500 / 1600 / 500 |
+| Ports, airport; factories, offices, city centres | 5000 / 1800 / 600; 4500 / 1600 / 500 |
 | Flats, houses, old-town blocks | 1600 / 600 / 200 |
 | Locomotives and airliners; coaches, lorries; cars | 3000 / 1200 / 450; 2200 / 900 / 300; 1500 / 500 / 200 |
 

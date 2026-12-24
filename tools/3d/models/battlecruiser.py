@@ -38,7 +38,7 @@ def build(sheet, level):
         if level == 2:
             storey(p, roof, f, l1, lip=0)
             continue
-        ring = [(-x, y) for y, x in walls] + [(x, y) for y, x in walls[::-1]]
+        ring = [(x, y) for y, x in walls] + [(-x, y) for y, x in walls[::-1]]
         loft(p, [(*q, f - 0.01) for q in ring], [(*q, l1 - 0.02) for q in ring], "house")
         slab(p, roof, l1 - 0.022, l1, "deck", "steel")
         if near:
@@ -214,7 +214,7 @@ def tower_bridge(p, level, n, l1, l2, lip):
         for a, b, strip in ((0, 0.52, "house_plain"), (0.52, 0.68, "bridge"), (0.68, 0.88, "house_plain")):
             loft(p, [(*q, l2 + a) for q in ring], [(*q, l2 + b) for q in ring], strip)
         slab_top(p, ring, top + 0.08, "dark")
-        p.box(-0.56, -1.95, 0.56, -1.40, l2 + 0.30, l2 + 0.46, "house_plain", "dark")
+        p.box(-0.56, -1.95, 0.56, -1.42, l2 + 0.30, l2 + 0.46, "house_plain", "dark")
         return big_director(p, level, 0, -1.62, top + 0.06, 0.95)
     for a, b, strip, dense in ((0, 0.20, "house", 1), (0.20, 0.34, "bridge", 1.7), (0.34, 0.54, "house_plain", 1), (0.54, 0.68, "bridge", 1.7), (0.68, 0.80, "house_plain", 1)):
         loft(p, [(*q, l2 + a) for q in ring], [(*q, l2 + b) for q in ring], strip, dense=dense)
@@ -398,7 +398,7 @@ def side_turret(p, level, x, y, z, turn):
     half = [(0.055, -0.155), (0.105, -0.115), (0.125, -0.03), (0.125, 0.07), (0.075, 0.145)]
     if level:
         half = half[::2]
-    ring = [(-u, v) for u, v in half] + half[::-1]
+    ring = half + [(-u, v) for u, v in half[::-1]]
     roof = [(u * 0.84, v * 0.78 + 0.018, 0.185 - 0.020 * (v < -0.1)) for u, v in ring]
     p.cylinder(0, 0, -0.01, 0.03, 0.130, 0.130, (8, 6)[level], "steel", 0.3)
     loft(p, [(*q, 0.025) for q in ring], [(*q, 0.115) for q in ring], "gun", (1, 0.4))

@@ -498,7 +498,6 @@ def transit_shed(p, level, x0, y0, x1, y1, high=0.125, rise=0.055, wall="shed", 
             for s in (-1, 1):
                 a, b, w = m + s * (m - x0) * 0.24, m + s * (m - x0) * 0.72, 0.034
                 ring = [(b, y - s * w, slope(b) + 0.010), (b, y + s * w, slope(b) + 0.010), (a, y + s * w, slope(a) - 0.0005), (a, y - s * w, slope(a) - 0.0005)]
-                ring = ring if s > 0 else [ring[1], ring[0], ring[3], ring[2]]
                 p.panel(ring, "glass")
                 for i in (0, 1, 3):
                     c, d = ring[i], ring[(i + 1) % 4]
@@ -635,7 +634,7 @@ def shaped_hull(p, level, long, wide, high, strip, deck, stations, sheer=0.03, b
                 marks = [uv(strip, -q[0] * scale, t) for q, t in zip(ring, (t1, t1, t0, t0))]
                 p.face(points if s > 0 else points[::-1], marks if s > 0 else marks[::-1])
         flat = level == 2 or i < raised[0] or i >= raised[1]
-        sink, inset = (0.001, 0.0) if flat else (bulwark, 0.004)
+        sink, inset = (0.001, 0.0) if flat else (bulwark, 0.010)
         (ya, wa, za), (yb, wb, zb) = a[0], b[0]
         ia, ib = max(wa - inset, 0.001), max(wb - inset, 0.001)
         p.panel([(ib, yb, zb - sink), (ia, ya, za - sink), (-ia, ya, za - sink), (-ib, yb, zb - sink)], deck, i * 0.17)

@@ -55,7 +55,7 @@ def build(sheet, level):
         for s in (-1, 1):
             line(p, (s * 0.42, -4.85), (s * 0.42, -7.20), TOP + 0.009, 0.075, "steel")  # catapults
             line(p, (s * 0.42, -4.87), (s * 0.42, -7.18), TOP + 0.018, 0.018, "dark")
-        for y in (1.70, 2.02):
+        for y in (1.94, 2.20):
             barrier(p, y, 0.74, TOP)
     if mid:
         for s in (-1, 1):

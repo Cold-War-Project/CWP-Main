@@ -88,7 +88,9 @@ def catwalk(p, level, side, y0, y1, x, z, wide=0.095, step=0.30):
     far = x + wide
     mirrored(p, side, [(x, y0, z), (far, y0, z), (far, y1, z), (x, y1, z)], "nonskid")
     if level:
-        return mirrored(p, side, [(far, y0, z - 0.03), (far, y1, z - 0.03), (far, y1, z + 0.06), (far, y0, z + 0.06)], "house_plain")
+        if level == 2:
+            return mirrored(p, side, [(far, y0, z - 0.03), (far, y1, z - 0.03), (far, y1, z + 0.06), (far, y0, z + 0.06)], "house_plain")
+        return thin(p, [(side * far, y0, z - 0.03), (side * far, y1, z - 0.03), (side * far, y1, z + 0.06), (side * far, y0, z + 0.06)], "house_plain")
     mirrored(p, side, [(x - 0.06, y0, z - 0.05), (x - 0.06, y1, z - 0.05), (far, y1, z - 0.02), (far, y0, z - 0.02)], "dark")
     mirrored(p, side, [(far, y0, z - 0.02), (far, y1, z - 0.02), (far, y1, z), (far, y0, z)], "steel")
     if y1 - y0 < 0.9:
@@ -166,7 +168,7 @@ def piston_plane(p, level, x, y, z, turn, size=0.60, folded=False, heavy=False, 
         for i, (a, b) in enumerate(zip(rings, rings[1:])):
             for k in range(n):
                 j, rows = (k + 1) % n, [0.45 - 0.5 * math.sin(q * math.pi / 3) for q in (k, k + 1)]
-                p.face([a[k], b[k], b[j], a[j]][::-1], [uv(strip, 0.10 + 0.05 * v, t) for v, t in ((i, rows[0]), (i + 1, rows[0]), (i + 1, rows[1]), (i, rows[1]))][::-1])
+                p.face([a[k], b[k], b[j], a[j]], [uv(strip, 0.10 + 0.05 * v, t) for v, t in ((i, rows[0]), (i + 1, rows[0]), (i + 1, rows[1]), (i, rows[1]))])
         p.face(rings[0], [uv("dark", 0.01 * k, 0.5) for k in range(n)])
         v0, v1 = (-0.18, 0.16) if heavy else (-0.14, 0.09)
         foot = [at(-0.040, v0 - 0.05, 0.075), at(0.040, v0 - 0.05, 0.075), at(0.034, v1 + 0.06, 0.050), at(-0.034, v1 + 0.06, 0.050)]

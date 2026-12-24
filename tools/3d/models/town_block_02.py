@@ -82,8 +82,8 @@ class Quarter(Block):
                 if L == 0:  # coping
                     for u, v, y, w in ((q, m, z, ridge), (m, p, ridge, z)):
                         r, s = (tuple(i + n for i, n in zip(o, x)) for o, x in ((u, self.inward(p, q)), (v, self.inward(p, q))))
-                        self.quad([(*u, y), (*v, w), (*v, w + 0.012), (*u, y + 0.012)], "concrete", 0.1)
-                        self.quad([(*u, y + 0.012), (*v, w + 0.012), (*s, w), (*r, y)], "concrete", 0.1, 0.2)
+                        self.quad([(*v, w), (*u, y), (*u, y + 0.012), (*v, w + 0.012)], "concrete", 0.1)
+                        self.quad([(*v, w + 0.012), (*u, y + 0.012), (*r, y), (*s, w)], "concrete", 0.1, 0.2)
             else:
                 self.plain([(*p, low), (*q, low), (*q, z), (*m, ridge), (*p, z)])
 
@@ -126,8 +126,8 @@ class Quarter(Block):
             up, x, y = 0.014, *(along(r, s, h) for h in (0, 0.5))
             self.plain([(*a, eaves), (*b, eaves), (*b, eaves + up), (*m, ridge + up), (*a, eaves + up)])
             for p, q, t, u, v, w in ((m, a, x, y, ridge, eaves), (b, m, y, s, eaves, ridge)):
-                self.quad([(*p, v + up), (*q, w + up), (*t, w + up), (*u, v + up)], "concrete", 0.1)
-                self.quad([(*u, v + up), (*t, w + up), (*t, w - 0.004), (*u, v - 0.004)], "concrete", 0.1)
+                self.quad([(*q, w + up), (*p, v + up), (*u, v + up), (*t, w + up)], "concrete", 0.1)
+                self.quad([(*t, w + up), (*u, v + up), (*u, v - 0.004), (*t, w - 0.004)], "concrete", 0.1)
         self.picture(along(a, b, 0.30), along(a, b, 0.70), eaves + 0.006, eaves + 0.062, "mansard", *WINDOW)
 
     def shed(self, a, b, deep, low, high, roof="lead", rows=False, strip="brick"):

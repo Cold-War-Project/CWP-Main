@@ -415,7 +415,7 @@ def after_house(p, level, g):
             p.panel([(0.50, y1 - 0.020, a), (0.035, y1 - 0.020, a), (0.035, y1 - 0.020, b), (0.50, y1 - 0.020, b)], "composite")
         x0, x1, back = -0.50, -0.035, 3.12
         p.panel([(x1, back, g), (x0, back, g), (x0, back, lintel), (x1, back, lintel)], "house_plain")
-        p.panel([(x0, y1, g + 0.004), (x0, back, g + 0.004), (x1, back, g + 0.004), (x1, y1, g + 0.004)][::-1], "nonskid")
+        p.panel([(x0, y1, g + 0.004), (x0, back, g + 0.004), (x1, back, g + 0.004), (x1, y1, g + 0.004)], "nonskid")
         p.panel([(x0, back, g), (x0, y1, g), (x0, y1, lintel), (x0, back, lintel)], "house_plain")
         p.panel([(x1, y1, g), (x1, back, g), (x1, back, lintel), (x1, y1, lintel)], "house_plain")
         p.panel([(x0, back, lintel), (x0, y1, lintel), (x1, y1, lintel), (x1, back, lintel)], "dark")

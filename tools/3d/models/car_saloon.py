@@ -182,7 +182,7 @@ def build(colour):
             face = [(-way * x, y, z, t) for x, z, t in ring] + [(way * x, y, z, t) for x, z, t in ring[-2::-1]]
             p.face([q[:3] for q in face], [uv(name, 0.04 + 0.1 * q[0], q[3] * 0.6 + 0.25) for q in face])
         # underside with the wheel wells
-        edge = [row for n, row in enumerate(body) if n in (0, len(body) - 1) or max(body[n - 1][1][0][1], row[1][0][1], body[n + 1][1][0][1]) > foot]
+        edge = [row for n, row in enumerate(body) if n in (0, len(body) - 1) or level < 2 and abs(row[0]) < 0.2 or max(body[n - 1][1][0][1], row[1][0][1], body[n + 1][1][0][1]) > foot]
         for (ya, a), (yb, b) in zip(edge, edge[1:]):
             both(p, [(a[0][0], ya, a[0][1]), (INNER, ya, a[0][1]), (INNER, yb, b[0][1]), (b[0][0], yb, b[0][1])],
                  [uv("dark", ya, 0.2), uv("dark", ya, 0.8), uv("dark", yb, 0.8), uv("dark", yb, 0.2)])

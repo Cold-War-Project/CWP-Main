@@ -154,7 +154,7 @@ def open_hatch(p, s, x, y, hole):
     # Lid, hinged outboard and leaning a little outwards
     c, u, v = np.array((x + s * 0.112, y, z + 0.120)), np.array((0, 1.0, 0)), np.array((s * 0.26, 0, 0.966))
     out = np.array((s * 0.966, 0, -0.26))
-    turn = [2 * math.pi * k / n for k in range(n)][::s]
+    turn = [2 * math.pi * k / n for k in range(n)][::-s]
     lid = lambda r, d: [tuple(c + (u * math.cos(t) + v * math.sin(t)) * r + out * d) for t in turn]
     inner, outer = lid(0.078, -0.012), lid(0.074, 0.016)
     loft(p, outer, inner, "white", (0.2, 0.8))

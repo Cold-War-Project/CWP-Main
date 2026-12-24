@@ -86,6 +86,8 @@ class Block(City):
             return
         wide = 0.016 / deep * sign
         into = ((b[1] - a[1]) * -wide, (b[0] - a[0]) * wide)  # along the house, away from the neighbour
+        self.face([(q[0] - into[0] / 4, q[1] - into[1] / 4, z) for q, z in ((between(a, b, f), z) for f, z in ring[::-1])],  # its back, where it stands above the roof
+                  [self.sheet.uv("concrete", f * deep * 0.6 + 0.1, 0.95 - 1.5 * max(z, 0)) for f, z in ring[::-1]])
         for (f, low), (g, high) in zip(top, top[1:]):
             p, q = between(a, b, f), between(a, b, g)
             r, s = [(x + into[0], y + into[1]) for x, y in (p, q)]

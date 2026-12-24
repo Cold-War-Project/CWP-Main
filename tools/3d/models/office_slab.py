@@ -294,7 +294,7 @@ def pavilion(p):
             for g, h in ((c, y0), (y1, d)):
                 p.quad([(u, g, e - t), (u, h, e - t), (v, h, f - t), (v, g, f - t)], "concrete", 0.05, 0.3)
     for k in range(n):  # glass in the gables of the folds
-        u, m, v, e, f = xs[2 * k], xs[2 * k + 1], xs[2 * k + 2], zs[0] - 0.013, zs[1] - 0.013
+        u, m, v, e, f = xs[2 * k], xs[2 * k + 1], xs[2 * k + 2], zs[0] - 0.013 * (L < 2), zs[1] - 0.013
         for y, tri in ((y0, [(u, e), (v, e), (m, f)]), (y1, [(v, e), (u, e), (m, f)])):
             p.face([(x, y, z) for x, z in tri], [p.sheet.uv("glass", s, t) for s, t in ((0.01, 0.75), (0.075, 0.75), (0.04, 0.15))])
     for x, turn in ((a, -1), (b, 1)):  # eaves of the outer folds

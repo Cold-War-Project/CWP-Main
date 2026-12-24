@@ -1,10 +1,11 @@
 """Render a built model as one picture with several views, for a look while working on it.
 
-    blender --background --factory-startup --python tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [VIEWS]
+    blender --background --factory-startup --python tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [VIEWS] [backs]
 
 FOLDER holds NAME.mesh, NAME.asset and the textures. VIEWS is a list of x,y,z[,zoom[,shift[,height]]] directions
 separated by semicolons, seen from outside; zoom 3 shows a third of the model, shift (-0.5 to 0.5) moves
 along it, -0.5 being the bow or front; height 0 aims at the foot, 1 at the top of the masts. Warships stand on the sea with their guns in place.
+"backs" paints the back of every face magenta: the game does not draw backs, so magenta there means a hole.
 """
 import math
 import re
@@ -37,6 +38,18 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     paint = {}
+    backs = "backs" in args[5:]
+
+    def show_backs(mat):
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+        mix, side, pink = nodes.new("ShaderNodeMixShader"), nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeEmission")
+        pink.inputs[0].default_value, pink.inputs[1].default_value = (1, 0, 1, 1), 3
+        links.new(side.outputs["Backfacing"], mix.inputs[0])
+        links.new(out.inputs[0].links[0].from_socket, mix.inputs[1])
+        links.new(pink.outputs[0], mix.inputs[2])
+        links.new(mix.outputs[0], out.inputs[0])
+        return mat
 
     def load(where, title, lod):
         text = (where / (title + ".asset")).read_text(encoding="utf-8")
@@ -44,6 +57,8 @@ def main():
         if names[0] not in paint:
             files = [names[0], names[0].split("_diffuse")[0] + "_normal", names[0].split("_diffuse")[0] + "_properties"]
             paint[names[0]] = preview.material(*[str(where / (f + ".dds")) for f in files])
+            if backs:
+                show_backs(paint[names[0]])
         kept = []
         for obj in pdxblender.import_mesh(str(where / (title + ".mesh"))):
             if obj["lod"] != lod or "decalShape" in obj.name:

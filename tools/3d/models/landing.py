@@ -380,7 +380,7 @@ def tandem(p, level, x, y, z, turn, size, folded=False):
     if level:
         for v, h in ((-0.33, 0.285), (0.38, 0.40)) if not folded else ():
             for s in (-1, 1):
-                p.panel([(s * 0.30 * k, (v - 0.25) * k, h * k), (s * 0.33 * k, (v - 0.21) * k, h * k), (-s * 0.30 * k, (v + 0.25) * k, h * k), (-s * 0.33 * k, (v + 0.21) * k, h * k)], "dark")
+                p.panel([(s * 0.30 * k, (v - 0.25) * k, h * k), (s * 0.33 * k, (v - 0.21) * k, h * k), (-s * 0.30 * k, (v + 0.25) * k, h * k), (-s * 0.33 * k, (v + 0.21) * k, h * k)][::s], "dark")
         return p.at()
     p.box(-0.022 * k, -0.375 * k, 0.022 * k, -0.325 * k, 0, 0.065 * k, "dark")
     for v, h, way, first in ((-0.33, 0.262, 1, 0.35), (0.385, 0.375, -1, 0.95)):

@@ -62,7 +62,7 @@ def fairing(level):
             points = [spot(fore, q), spot(fore, p), spot(aft, p), spot(aft, q)]
             rear = (fore[0] + aft[0]) / 2 > 0
             uv = [hull_place((y - START) / LENGTH, 0.02 + 0.44 * (z + 0.152) / 0.155, rear) for _, y, z in points]
-            b.face(points, uv)
+            b.face(points[::-1], uv[::-1])
     return b.finish("fairing%d" % level, closed=False)
 
 
@@ -127,7 +127,7 @@ def canoe(b, side, out):
         for k in range(3 + (i > 0)):  # closed on top where it clears the wing
             points = [fore[k], fore[(k + 1) % 4], aft[(k + 1) % 4], aft[k]]
             points = [p for j, p in enumerate(points) if p not in points[:j]]
-            b.face(points, [place(R_PYLON, 0.8, 0.2 + 0.2 * k)] * len(points))
+            b.face(points[::-1], [place(R_PYLON, 0.8, 0.2 + 0.2 * k)] * len(points))
 
 
 def spindle(b, centre, wide, long, name, high=None):

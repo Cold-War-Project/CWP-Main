@@ -580,7 +580,7 @@ def line(p, a, b, z, width, strip="white", dash=0.0):
 
 def blade(p, points, strip):
     """Thin flat part with both faces."""
-    n = np.cross(np.subtract(points[1], points[0]), np.subtract(points[2], points[0]))
+    n = sum(np.cross(np.subtract(a, points[0]), np.subtract(b, points[0])) for a, b in zip(points[1:], points[2:]))  # holds for hollow outlines too
     n = n / np.linalg.norm(n) * 0.004
     quad = list(points) + [points[-1]] * (4 - len(points))
     for s in (1, -1):

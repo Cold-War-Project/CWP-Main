@@ -115,7 +115,7 @@ def whaler_hull(p, level):
         """Where the deck meets the plating, LIP below the edge."""
         (x, y, z), (v, w, h) = rib[-1], rib[-2]
         k = LIP / (z - h)
-        return (max(x + (v - x) * k - 0.006, 0.004), y + (w - y) * k, z - LIP)
+        return (max(x + (v - x) * k - 0.024, 0.004), y + (w - y) * k, z - LIP)
     for fore in (False, True):
         table = FORE if fore else AFT
         table = table if level < 2 else (table[0], table[3], table[4]) if fore else (table[0], table[2], table[3])

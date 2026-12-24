@@ -134,7 +134,7 @@ def shell(p, level):
     if level < 2:
         hoops = [[(r * math.cos(a), v, r * math.sin(a) - 0.075) for a in (math.pi * k / 4 for k in range(8))] for v, r in ((-7.10, 0.115), (-7.52, 0.105), (-7.66, 0.055))]
         for a, b in zip(hoops, hoops[1:]):
-            loft(p, b, a, "antifoul")
+            loft(p, a, b, "antifoul")
         p.face(hoops[-1], [uv("antifoul", 0.01 * k, 0.5) for k in range(8)])
 
 
@@ -208,7 +208,7 @@ def gallery(p, s, path):
         (ia, oa, ta, _), (ib, ob, tb, _) = at(*a), at(*b)
         mirrored(p, s, [ia, ib, ob, oa], "house_plain")
         mirrored(p, s, [oa, ob, tb, ta], "house_plain")
-    for q, way in ((path[0], -s), (path[-1], s)):
+    for q, way in ((path[0], s), (path[-1], -s)):
         ring = [(s * x, y, z) for x, y, z in at(*q)][::way]
         p.face(ring, [p.sheet.uv("house_plain", abs(x) * 0.25, (LOW - z) / 0.6) for x, y, z in ring])
 
@@ -499,10 +499,10 @@ def stealth_jet(p, level, x, y, z, turn, folded=False, size=0.80, strip="composi
         for k in range(sides):
             j = (k + 1) % 6
             if i == 0:
-                p.face([tip, ring[j], ring[k]], [uv(strip, 0, 0.5), uv(strip, 0.03, marks[j]), uv(strip, 0.03, marks[k])])
+                p.face([tip, ring[k], ring[j]], [uv(strip, 0, 0.5), uv(strip, 0.03, marks[k]), uv(strip, 0.03, marks[j])])
             else:
                 a = hoops[i - 1]
-                p.face([a[k], a[j], ring[j], ring[k]], [uv(strip, 0.05 * i, marks[k]), uv(strip, 0.05 * i, marks[j]), uv(strip, 0.05 * i + 0.05, marks[j]), uv(strip, 0.05 * i + 0.05, marks[k])])
+                p.face([a[j], a[k], ring[k], ring[j]], [uv(strip, 0.05 * i, marks[j]), uv(strip, 0.05 * i, marks[k]), uv(strip, 0.05 * i + 0.05, marks[k]), uv(strip, 0.05 * i + 0.05, marks[j])])
     if level == 2:
         w = 0.21 if folded else 0.36
         p.panel([at(-w, 0.05, 0.150), at(w, 0.05, 0.150), at(w, 0.24, 0.150), at(-w, 0.24, 0.150)], strip)

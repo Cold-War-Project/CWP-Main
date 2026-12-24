@@ -87,18 +87,18 @@ def ground(p):
     """Paving, lawns, drive and yard in one layer."""
     L = p.level
     xs = [-0.81, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 0.81]
-    ys = [-0.81, -0.75, -0.5, -0.42, -0.25, 0.0, 0.25, 0.5, 0.75, 0.81]
+    ys = [-0.81, -0.75, -0.5, -0.42, -0.25, 0.0, 0.28, 0.5, 0.75, 0.81]
     for j, (c, d) in enumerate(zip(ys, ys[1:])):
         for a, b in zip(xs, xs[1:]):
             inside = -0.75 <= a and b <= 0.75
-            if inside and -0.25 <= c < 0.25:
+            if inside and -0.25 <= c < 0.28:
                 continue  # below the building
             strip, rows = "paving", (0.0, 1.0)
             if inside and c == -0.75 and not -0.25 <= a < 0.25:
                 strip, rows = "grass", (0.04, 0.46)
             elif c == -0.5:
                 strip, rows = "asphalt", (0.5, 1.0)
-            elif a >= 0.25 and c in (0.25, 0.5):
+            elif a >= 0.25 and c in (0.28, 0.5):
                 strip, rows = "asphalt", (0.52, 0.72)
             p.flat(a, c, b, d, 0.012, strip, (b - a) * 0.625, a * 0.625 + (j * 0.375 if strip == "paving" else 0), rows)
     for line in ([(x, ys[0]) for x in xs], [(xs[-1], y) for y in ys], [(x, ys[-1]) for x in xs[::-1]], [(xs[0], y) for y in ys[::-1]]):

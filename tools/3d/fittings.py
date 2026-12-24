@@ -149,7 +149,7 @@ def shield(p, ring, z, high=0.09, gaps=(), strip="house_plain", thick=0.016):
 
 def thin(p, quad, strip):
     """Both faces of a strip too thin to show a gap between them."""
-    n = np.cross(np.subtract(quad[1], quad[0]), np.subtract(quad[3], quad[0]))
+    n = np.cross(np.subtract(quad[2], quad[0]), np.subtract(quad[3], quad[1]))
     n = n / np.linalg.norm(n) * 0.0012
     p.panel([tuple(np.add(q, n)) for q in quad], strip)
     p.panel([tuple(np.subtract(quad[i], n)) for i in (1, 0, 3, 2)], strip)

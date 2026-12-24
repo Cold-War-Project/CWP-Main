@@ -149,7 +149,7 @@ def well_hull(p, level):
                 floor = float(side(y, (WELL - BOOT) / (z - BOOT))[0])
                 ends.append(((x, y, z), (x - 0.02, y, z), (min(floor, x) - 0.022, y, WELL)))
             else:
-                ends.append(((x, y, z), (max(x - 0.03, 0.004), y, z - SUNK * min(1, (y - STEM) / 0.7))))
+                ends.append(((x, y, z), (max(x - 0.055, 0.004), y, z - SUNK * min(1, (y - STEM) / 0.7))))
         both([ends[0][0], ends[1][0], ends[1][1], ends[0][1]], "steel")
         if len(ends[0]) > 2:
             both([ends[1][2], ends[0][2], ends[0][1], ends[1][1]], "house_plain")

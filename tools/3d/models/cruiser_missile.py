@@ -215,7 +215,7 @@ def bedstead(p, level, x, y, z, wide, high, turn=0):
     p.at(x, y, z, turn)
     foot = 0.06
     p.box(-wide / 2, -0.075, wide / 2, -0.045, foot, foot + high, "radar", "steel")
-    p.panel([(wide / 2, -0.044, foot), (-wide / 2, -0.044, foot), (-wide / 2, -0.044, foot + high), (wide / 2, -0.044, foot + high)], "lattice")
+    p.panel([(wide / 2, -0.038, foot), (-wide / 2, -0.038, foot), (-wide / 2, -0.038, foot + high), (wide / 2, -0.038, foot + high)], "lattice")
     p.bar((0, 0, -0.01), (0, 0, foot + high * 0.55), 0.085, "house_plain", width_b=0.06, caps=True)
     if level == 0:
         p.panel([(-wide / 2, -0.075, foot), (-wide / 2, -0.045, foot), (wide / 2, -0.045, foot), (wide / 2, -0.075, foot)], "dark")
