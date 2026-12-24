@@ -206,6 +206,21 @@ def check_build_tabs():
             report(path, line, f"{name} is buildable but its potential has 'always = no'; set buildable = no to hide it")
 
 
+def check_je_outcomes(path, text):
+    """The engine takes at most one invalid and one timeout outcome per journal entry (error.log: "has multiple invalid
+    outcomes, only one is allowed"), and an invalid outcome must also be hidden (vanilla journal_entries.md)."""
+    clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+    for name, start, end in _top_blocks(clean):
+        flags = [m.split() for m in re.findall(r'\bflags\s*=\s*\{([^{}]*)\}', clean[start:end])]
+        line = clean.count('\n', 0, start) + 1
+        for flag in ('invalid_outcome', 'timeout'):
+            n = sum(flag in f for f in flags)
+            if n > 1:
+                report(path, line, f"journal entry '{name}' has {n} {flag} outcomes (the engine takes one: join them)")
+        if any('invalid_outcome' in f and 'hidden' not in f for f in flags):
+            report(path, line, f"journal entry '{name}' has an invalid_outcome that is not hidden")
+
+
 _SCRIPTS = {}
 
 
@@ -439,6 +454,7 @@ def main():
                 script_seen = script_seen or r.startswith(('common/', 'events/'))
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
+                    check_je_outcomes(path, text)
                 if os.path.dirname(r).startswith('common/modifier_type_definitions'):
                     check_modifier_colors(path, text)
                 if os.path.dirname(r).startswith('common/scripted_buttons'):
