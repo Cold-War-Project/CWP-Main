@@ -208,22 +208,44 @@ cwp_rf_kin_quarter = {
 	}
 }
 
-# State scope abroad. R: the share of the kin there that leaves this month (a literal).
+# State scope abroad. R: the share of the kin there that leaves this quarter (a literal). At least 50 people of a group
+# move; if all groups are too small for the share, one whole group goes.
 cwp_rf_kin_ship = {
-	every_scope_pop = {
+	if = {
 		limit = {
-			culture = { this = scope:cwp_rf_kin_cu }
-			total_size >= $MIN$	# so that at least 50 people move
-			NOR = {
-				is_pop_type = slaves
-				is_pop_type = soldiers
-				is_pop_type = officers
+			any_scope_pop = {
+				cwp_rf_kin_leaves = yes
+				total_size >= $MIN$
 			}
 		}
-		move_partial_pop = {
-			state = scope:cwp_rf_kin_dst
-			population_ratio = $R$
+		every_scope_pop = {
+			limit = {
+				cwp_rf_kin_leaves = yes
+				total_size >= $MIN$
+			}
+			move_partial_pop = {
+				state = scope:cwp_rf_kin_dst
+				population_ratio = $R$
+			}
 		}
+	}
+	else = {
+		save_scope_value_as = {
+			name = cwp_rf_kin_want_v
+			value = {
+				value = cwp_rf_kin_here
+				multiply = $R$
+			}
+		}
+		random_scope_pop = {
+			limit = {
+				cwp_rf_kin_leaves = yes
+				total_size >= 50
+				total_size <= scope:cwp_rf_kin_want_v
+			}
+			move_pop = scope:cwp_rf_kin_dst
+		}
+		clear_saved_scope = cwp_rf_kin_want_v
 	}
 }
 

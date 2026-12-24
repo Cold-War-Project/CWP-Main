@@ -24,6 +24,6 @@ Cost: the culture is read last, after living standard and borders, so only for s
 
 1. `event cwp_rf_kin.90 GRE` (and AOZ or the West German state, HUN, TUR): the debug log names the countries where kin live, and the decision opens.
 2. The decision's tooltip, cost and modifier; the cost renews every three months and pauses when borders close.
-3. After a year of the policy the kin in the first source state have fallen by some percent and the homeland state has them. `event cwp_rf_kin.91 TAG` marks TAG's states as busy with war refugees: for two months nobody moves from or to them.
+3. After a year of the policy the kin in the first source state have fallen by some percent and the homeland state has them. `event cwp_rf_kin.91 TAG` marks TAG's states as busy with war refugees: for four months, so for one quarterly step, nobody moves from or to them.
 4. `country_average_cultural_acceptance` on a 0-100 scale with a culture saved in a trigger.
 5. Observer run: how many AIs take it, and whether countries that share cultures (Arab, Latin American, African neighbours) empty each other's border minorities. If so, raise the 20,000 floor or add a share of the state.

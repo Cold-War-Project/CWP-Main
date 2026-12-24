@@ -26,7 +26,7 @@ So flight from fighting over a border was missing. This system moves people only
 
 **Destination.** Only over a land border of the home state itself: a neighbouring state of another country (or the part of the same state region that another country holds) that the home country borders on land, with open borders, not at war with the home country, under 35% devastation. A host whose remaining room (below) is at least 5% of the home state's people goes before any other. Among those the highest score wins: average living standard, +1 per million people of the host (20 at most), +10 if the culture already lives there (5%). Without the size a rich microstate won, filled up at once and left the big neighbour empty. A state without such a neighbour sends nobody abroad: as in most wars, its people flee inside the country, which the engine's own migration covers. Refugees over sea are not modelled.
 
-**Room.** A host takes refugees up to 2% of its own population, and at most 1.5% of it in a quarter, over all home states together. Beyond that people stay: a home state keeps one host, because its record (`cwp_rf_n`, `_d`, `_h`) says where the people are and so where the way home starts. Only while fewer than 1,000 of its people are counted there, and another host would take them, does the record end and the state choose again. Different home states of one country can have different hosts. No pair with ISR or PAL while `global_var:cwp_mig_exc_palestine` is not 1; the pair is tested at the start, on every quarter's flight and on every return, so a home state that changes owner is covered.
+**Room.** A host takes refugees up to 2% of its own population, and at most 1.5% of it in a quarter, over all home states together. Beyond that people stay: a home state keeps one host, because its record (`cwp_rf_n`, `_d`, `_h`) says where the people are and so where the way home starts. Only while fewer than 1,000 of its people are counted there, and nobody can follow, does the record end and the state choose again: at once if another host would take them, otherwise after half a year. Different home states of one country can have different hosts. No pair with ISR or PAL while `global_var:cwp_mig_exc_palestine` is not 1; the pair is tested at the start, on every quarter's flight and on every return, so a home state that changes owner is covered.
 
 **Decision** (`cwp_rf.1`, once per case, at 0.5% of the people or 50,000, whichever is less):
 
@@ -47,6 +47,8 @@ Ten years after the first flight, with camps and refugees left (at home there ma
 **Why an own loop, not `cwp_mig_flow_start`.** Its flows have a fixed length and one direction, keep no count, fire the events about expulsion, and share one cap of 30 states that a world war would fill at once.
 
 ## Arithmetic against history
+
+Rates per month, for reading; the script moves three times as many every third month.
 
 | Case | Real | Rule |
 |---|---|---|

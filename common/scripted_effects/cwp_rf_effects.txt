@@ -20,10 +20,23 @@
 #        state stayed for good.
 # Any country: cwp_rf_war it is at war, and the damage from before that war is noted.
 # Global: cwp_rf_homes the list of home states with refugees; cwp_rf_active their number, recounted quarterly;
-#        cwp_rf_rest (80 days) the pause between two quarterly steps.
+#        cwp_rf_rest (80 days) the pause between two quarterly steps; cwp_rf_noted the damage of the start is noted.
 
-# No scope, monthly: only looks for countries whose war has begun or ended.
+# No scope, monthly: only looks for countries whose war has begun or ended, and at the pay for the camps.
 cwp_rf_monthly = {
+	# Once a campaign: the damage of 1939-45, also in states that change hands later.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_rf_noted } }
+		set_global_variable = cwp_rf_noted
+		every_state = {
+			limit = { devastation >= 0.01 }
+			set_variable = { name = cwp_rf_old_d value = devastation }
+		}
+	}
+	every_country = {
+		limit = { var:cwp_rf_policy ?= 1 }
+		cwp_rf_camps_pay = yes
+	}
 	every_country = {
 		limit = {
 			has_variable = cwp_rf_war
@@ -69,7 +82,7 @@ cwp_rf_quarter = {
 		}
 		# The records that ended leave the list.
 		while = {
-			count = 40
+			count = 80
 			clear_saved_scope = cwp_rf_done
 			random_in_global_list = {
 				variable = cwp_rf_homes
@@ -208,8 +221,11 @@ cwp_rf_start = {
 		set_variable = { name = cwp_rf_d value = scope:cwp_rf_dst }
 		set_variable = { name = cwp_rf_h value = scope:cwp_rf_dst.owner }
 		set_variable = { name = cwp_rf_cu value = scope:cwp_rf_cu_s }
-		add_to_global_variable_list = { name = cwp_rf_homes target = this }
 		cwp_rf_state_step = yes
+		if = {
+			limit = { has_variable = cwp_rf_n }
+			add_to_global_variable_list = { name = cwp_rf_homes target = this }
+		}
 	}
 	else = {
 		set_variable = { name = cwp_rf_no_host value = 1 days = 170 }
@@ -256,6 +272,7 @@ cwp_rf_state_step = {
 			limit = {
 				cwp_rf_unsafe = yes
 				NOT = { has_variable = cwp_mig_flow }
+				scope:cwp_rf_dst = { NOT = { has_variable = cwp_mig_flow } }
 				scope:cwp_rf_hst = { cwp_rf_takes_more = yes }
 				var:cwp_rf_n < cwp_rf_most_leave
 			}
@@ -279,15 +296,13 @@ cwp_rf_state_step = {
 						cwp_rf_unsafe = no
 						var:cwp_rf_n < 1000
 					}
-					# The host takes nobody more, hardly anybody got in, and another host would take them: the record ends,
-					# and cwp_rf_start chooses again. With 1,000 people or more abroad it cannot: the record holds one host,
+					# Hardly anybody got in and nobody can follow: the record ends and frees its place, and cwp_rf_start
+					# chooses again, at once if another host would take them. With 1,000 people or more abroad it cannot: the record holds one host,
 					# and the way home starts there.
 					AND = {
 						cwp_rf_unsafe = yes
 						var:cwp_rf_n < 1000
 						scope:cwp_rf_moved_v <= 0
-						scope:cwp_rf_hst = { cwp_rf_takes_more = no }
-						cwp_rf_other_host = yes
 					}
 					# They have stayed: citizenship for the people of the camps, ten years without camps, or twenty
 					# years in them.
@@ -306,6 +321,15 @@ cwp_rf_state_step = {
 			else_if = {
 				limit = { cwp_rf_unsafe = no }
 				scope:cwp_rf_hst = { set_variable = cwp_rf_back }
+			}
+			else_if = {
+				limit = {
+					OR = {
+						scope:cwp_rf_hst = { cwp_rf_takes_more = yes }
+						cwp_rf_other_host = no
+					}
+				}
+				set_variable = { name = cwp_rf_no_host value = 1 days = 170 }
 			}
 			cwp_rf_state_clear = yes
 		}
@@ -657,25 +681,31 @@ cwp_rf_ship_back = {
 			population_ratio = $R$
 		}
 	}
-	# All their groups are too small for that share: one whole group goes.
-	if = {
-		limit = { scope:cwp_rf_moved_v = 0 }
-		random_scope_pop = {
-			limit = {
-				cwp_rf_flees = yes
-				total_size >= 50
-				total_size <= scope:cwp_rf_want_v
-			}
-			save_scope_value_as = {
-				name = cwp_rf_moved_v
-				value = {
-					value = total_size
-					multiply = -1
+	# Many groups are too small for that share, or the share is more than half: whole groups go until 70% of the number is
+	# reached, at most five.
+	while = {
+		count = 5
+		if = {
+			limit = { cwp_rf_still_short > 0 }
+			save_scope_value_as = { name = cwp_rf_left_v value = cwp_rf_left_to_move }
+			random_scope_pop = {
+				limit = {
+					cwp_rf_flees = yes
+					total_size >= 50
+					total_size <= scope:cwp_rf_left_v
 				}
+				save_scope_value_as = {
+					name = cwp_rf_moved_v
+					value = {
+						value = scope:cwp_rf_moved_v
+						subtract = total_size
+					}
+				}
+				move_pop = scope:cwp_rf_s
 			}
-			move_pop = scope:cwp_rf_s
 		}
 	}
+	clear_saved_scope = cwp_rf_left_v
 }
 
 # ---- the host ----------------------------------------------------------------------------------------------------
@@ -705,14 +735,7 @@ cwp_rf_host_step = {
 		}
 		if = {
 			limit = { var:cwp_rf_policy ?= 1 }
-			if = {
-				limit = { in_default = no }
-				add_modifier = {
-					name = cwp_rf_camps_cost
-					months = 4
-					multiplier = cwp_cost_s
-				}
-			}
+			cwp_rf_camps_pay = yes
 			if = {
 				limit = {
 					has_variable = cwp_rf_old
@@ -722,6 +745,29 @@ cwp_rf_host_step = {
 				set_variable = cwp_rf_old_asked
 				trigger_event = { id = cwp_rf.2 popup = yes }
 			}
+		}
+	}
+}
+
+# Country scope with camps, monthly and when the government chooses them: the cost pauses while it is in default. Every
+# quarter cwp_rf_host_step takes it off first, so that it follows the revenue.
+cwp_rf_camps_pay = {
+	if = {
+		limit = {
+			in_default = yes
+			has_modifier = cwp_rf_camps_cost
+		}
+		remove_modifier = cwp_rf_camps_cost
+	}
+	else_if = {
+		limit = {
+			in_default = no
+			NOT = { has_modifier = cwp_rf_camps_cost }
+		}
+		add_modifier = {
+			name = cwp_rf_camps_cost
+			months = 4
+			multiplier = cwp_cost_s
 		}
 	}
 }

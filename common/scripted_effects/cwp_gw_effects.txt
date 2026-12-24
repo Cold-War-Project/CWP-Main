@@ -18,8 +18,8 @@
 #         cwp_gw_peak        highest share of GDP from remittances (percent)
 # State:  cwp_rf_busy        read only: war refugees leave or reach this state (cwp_rf_effects.txt). It is skipped, so that
 #                            nobody is moved twice. Without war refugees in the build it is never set and nothing changes
-#         cwp_gw_hub         guests arrived here, until the host closes its list; more than four only when the four
-#                            have no open jobs
+#         cwp_gw_hub         the host whose guests arrived here, until it closes its list; more than four only when the
+#                            four have no open jobs, and never more than eight
 # Global: cwp_gw_scan        12 months: the last search of all countries for hosts
 #         cwp_gw_rest        80 days: the pause between two quarterly steps
 
@@ -263,6 +263,25 @@ cwp_gw_pair_step = {
 			cwp_gw_send_back = yes
 		}
 	}
+	# The next sender finds fewer open jobs and less room.
+	save_scope_value_as = {
+		name = cwp_gw_total_v
+		value = {
+			value = scope:cwp_gw_total_v
+			add = scope:cwp_gw_moved_v
+		}
+	}
+	if = {
+		limit = { scope:cwp_gw_moved_v > 0 }
+		save_scope_value_as = {
+			name = cwp_gw_vac_v
+			value = {
+				value = scope:cwp_gw_vac_v
+				subtract = scope:cwp_gw_moved_v
+				min = 0
+			}
+		}
+	}
 	# New count. An ended agreement with fewer than 10,000 guests: they stay for good.
 	set_variable = {
 		name = cwp_gw_net
@@ -343,17 +362,18 @@ cwp_gw_send_out = {
 	}
 	scope:cwp_gw_h = {
 		# Guests of all senders gather in four states while those have open jobs, so that their peoples do not spread over
-		# the whole host. When the four are full, another state joins.
+		# the whole host. When the four are full, another state joins, up to eight.
 		if = {
 			limit = {
 				any_scope_state = {
 					count >= 4
-					has_variable = cwp_gw_hub
+					var:cwp_gw_hub ?= scope:cwp_gw_h
 				}
 			}
 			ordered_scope_state = {
 				limit = {
-					has_variable = cwp_gw_hub
+					var:cwp_gw_hub ?= scope:cwp_gw_h
+					NOT = { has_variable = cwp_mig_flow }
 					available_jobs >= 1000
 				}
 				order_by = cwp_gw_jobs_here
@@ -363,8 +383,28 @@ cwp_gw_send_out = {
 			}
 		}
 		if = {
+			limit = {
+				NOT = { exists = scope:cwp_gw_to }
+				any_scope_state = {
+					count >= 8
+					var:cwp_gw_hub ?= scope:cwp_gw_h
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					var:cwp_gw_hub ?= scope:cwp_gw_h
+					NOT = { has_variable = cwp_mig_flow }
+				}
+				order_by = cwp_gw_jobs_here
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_gw_to
+			}
+		}
+		else_if = {
 			limit = { NOT = { exists = scope:cwp_gw_to } }
 			ordered_scope_state = {
+				limit = { NOT = { has_variable = cwp_mig_flow } }
 				order_by = cwp_gw_jobs_here
 				position = 0
 				check_range_bounds = no
@@ -478,7 +518,7 @@ cwp_gw_send_out = {
 	}
 	if = {
 		limit = { scope:cwp_gw_moved_v > 0 }
-		scope:cwp_gw_to = { set_variable = cwp_gw_hub }
+		scope:cwp_gw_to = { set_variable = { name = cwp_gw_hub value = scope:cwp_gw_h } }
 	}
 	clear_saved_scope = cwp_gw_from
 	clear_saved_scope = cwp_gw_to
@@ -541,7 +581,7 @@ cwp_gw_send_back = {
 	scope:cwp_gw_h = {
 		ordered_scope_state = {
 			limit = {
-				has_variable = cwp_gw_hub
+				var:cwp_gw_hub ?= scope:cwp_gw_h
 				NOT = { has_variable = cwp_mig_flow }
 				NOT = { has_variable = cwp_rf_busy }
 			}
@@ -581,7 +621,15 @@ cwp_gw_send_back = {
 				limit = {
 					scope:cwp_gw_pool_v < 50
 					scope:cwp_gw_h = {
-						NOT = { any_scope_state = { has_variable = cwp_rf_busy } }
+						NOT = {
+						any_scope_state = {
+							var:cwp_gw_hub ?= scope:cwp_gw_h
+							OR = {
+								has_variable = cwp_rf_busy
+								has_variable = cwp_mig_flow
+							}
+						}
+					}
 					}
 				}
 				save_scope_value_as = {
@@ -695,6 +743,17 @@ cwp_gw_send_back = {
 			}
 		}
 	}
+	# The host has lost every state that took guests: count them down.
+	else_if = {
+		limit = {
+			scope:cwp_gw_h = {
+				NOT = {
+					any_scope_state = { var:cwp_gw_hub ?= scope:cwp_gw_h }
+				}
+			}
+		}
+		save_scope_value_as = { name = cwp_gw_moved_v value = var:cwp_gw_net }
+	}
 	clear_saved_scope = cwp_gw_from
 	clear_saved_scope = cwp_gw_to
 }
@@ -726,25 +785,31 @@ cwp_gw_ship_back = {
 			population_ratio = $R$
 		}
 	}
-	# All their groups are too small for that share: one whole group goes.
-	if = {
-		limit = { scope:cwp_gw_moved_v = 0 }
-		random_scope_pop = {
-			limit = {
-				cwp_gw_is_community = yes
-				total_size >= 50
-				total_size <= scope:cwp_gw_want_v
-			}
-			save_scope_value_as = {
-				name = cwp_gw_moved_v
-				value = {
-					value = total_size
-					multiply = -1
+	# Many groups are too small for that share, or the share is more than half: whole groups go until 70% of the number is
+	# reached, at most five.
+	while = {
+		count = 5
+		if = {
+			limit = { cwp_gw_still_short > 0 }
+			save_scope_value_as = { name = cwp_gw_left_v value = cwp_gw_left_to_move }
+			random_scope_pop = {
+				limit = {
+					cwp_gw_is_community = yes
+					total_size >= 50
+					total_size <= scope:cwp_gw_left_v
 				}
+				save_scope_value_as = {
+					name = cwp_gw_moved_v
+					value = {
+						value = scope:cwp_gw_moved_v
+						subtract = total_size
+					}
+				}
+				move_pop = scope:cwp_gw_to
 			}
-			move_pop = scope:cwp_gw_to
 		}
 	}
+	clear_saved_scope = cwp_gw_left_v
 }
 
 # ---- the recruitment stop ----------------------------------------------------------------------------------------
