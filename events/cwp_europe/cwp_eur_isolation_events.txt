@@ -1,0 +1,111 @@
+﻿# Cold War Project: events of je_cwp_eur_isolation (common/journal_entries/cwp_eur_isolation.txt).
+
+namespace = cwp_eur_iso
+
+# A second door is open: the regime must decide who runs the economy. Fired by the entry's monthly pulse, once.
+cwp_eur_iso.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_iso.1.t
+	desc = cwp_eur_iso.1.d
+	flavor = cwp_eur_iso.1.f
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_eur_iso_asked }
+		cwp_eur_iso_doors_open >= 2
+	}
+
+	immediate = {
+		set_variable = cwp_eur_iso_asked
+	}
+
+	option = {
+		name = cwp_eur_iso.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_eur_iso_experts
+			years = 5
+		}
+		custom_tooltip = cwp_eur_iso_experts_law_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					OR = {
+						is_enacting_law = law_type:law_free_trade
+						is_enacting_law = law_type:law_mercantilism
+					}
+				}
+				add_enactment_modifier = { name = cwp_eur_iso_trade_law }
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = {
+					OR = {
+						scaled_debt >= 0.3
+						in_default = yes
+					}
+				}
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_iso.1.b
+		add_modifier = {
+			name = cwp_eur_iso_old_guard
+			years = 5
+		}
+		custom_tooltip = {
+			text = cwp_eur_iso_guard_tt
+			set_variable = cwp_eur_iso_guard
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { ruler ?= { has_ideology = ideology:ideology_fascist } }
+				add = 20
+			}
+		}
+	}
+}
+
+# Test shortcuts, fired only from the console, in a country with the entry open (Spain from the start).
+# .90 opens the United Nations and the camp door: the next monthly pulse fires cwp_eur_iso.1.
+cwp_eur_iso.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_io_add_member = { ORG = un }
+		if = {
+			limit = { exists = global_var:cwp_cw_west_leader }
+			set_relations = {
+				tcountry = global_var:cwp_cw_west_leader
+				value = 60
+			}
+		}
+	}
+}
+
+# .91 opens the credit door and sets the count to eleven months: the next monthly pulse ends the entry (opened).
+cwp_eur_iso.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_io_add_member = { ORG = imf }
+		set_variable = { name = cwp_eur_iso_months value = 11 }
+	}
+}

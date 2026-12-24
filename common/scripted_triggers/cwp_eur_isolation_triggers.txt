@@ -1,0 +1,67 @@
+﻿# Cold War Project: triggers of je_cwp_eur_isolation (docs/agents/areas/southern-dictatorships.md). Country scope.
+
+# A corporate state, or personal rule under the man who founded it.
+cwp_eur_iso_regime = {
+	OR = {
+		has_law = law_type:law_corporate_state
+		AND = {
+			has_law = law_type:law_autocracy
+			cwp_eur_founder_present = yes
+		}
+	}
+}
+
+# Free elections, or neither of the regime's laws. Personal rule after its founder's death is still the regime.
+cwp_eur_iso_regime_gone = {
+	OR = {
+		has_law = law_type:law_universal_suffrage
+		NOR = {
+			has_law = law_type:law_corporate_state
+			has_law = law_type:law_autocracy
+		}
+	}
+}
+
+# Europe, or anywhere else an economy big enough to miss its foreign trade (cwp_ideo_ba_eligible: a sovereign minor
+# power or better with 5 million GDP and a civil service that counts).
+cwp_eur_iso_region = {
+	OR = {
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+		cwp_ideo_ba_eligible = yes
+	}
+}
+
+# The four doors. cwp_eur_iso_doors_open (script value) counts them.
+cwp_eur_iso_door_un = {
+	cwp_io_is_member = { ORG = un }
+}
+
+cwp_eur_iso_door_camp = {
+	save_temporary_scope_as = cwp_eur_iso_country_tmp
+	OR = {
+		cwp_io_is_member = { ORG = nato }
+		global_var:cwp_cw_west_leader ?= { "relations(scope:cwp_eur_iso_country_tmp)" >= 50 }
+		global_var:cwp_cw_east_leader ?= { "relations(scope:cwp_eur_iso_country_tmp)" >= 50 }
+	}
+}
+
+cwp_eur_iso_door_credit = {
+	OR = {
+		cwp_io_is_member = { ORG = imf }
+		cwp_io_is_member = { ORG = oeec }
+	}
+}
+
+# The old guard (cwp_eur_iso.1) keeps this door shut whatever the law says.
+cwp_eur_iso_door_trade = {
+	NOT = { has_law = law_type:law_protectionism }
+	NOT = { has_law = law_type:law_isolationism }
+	NOT = { has_variable = cwp_eur_iso_guard }
+}
+
+# The experts govern and the trade door is still shut: the AI weighs free trade (cwp_je_ai_wants_law).
+cwp_eur_iso_wants_free_trade = {
+	has_journal_entry = je_cwp_eur_isolation
+	has_modifier = cwp_eur_iso_experts
+	cwp_eur_iso_door_trade = no
+}
