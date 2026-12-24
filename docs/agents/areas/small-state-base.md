@@ -45,12 +45,13 @@ No military access treaties exist at the start, so these rest on membership of t
 
 ## Game launch checks
 
-1. New game as Iceland. Wait for the first yearly pulse, or set relations with the likely rival (France or Britain) to -50 (debug), and see the entry appear.
+1. New game as Iceland. Wait for the first yearly pulse, which picks the rival, then set relations with the likely rival (France or Britain) to -50 (debug), and see the entry appear.
 2. Journal panel: status line, button tooltip (value required, then one of two), the neutral reason text before activation, six outcome headers and tooltips, text of `_reason`.
 3. `event cwp_base.2` needs the saved scopes, so test through the button. Check all three answers, then `.3`, `.4`, `.5`, `.6`.
 4. Carry out: confirm Iceland leaves the bloc (or the tooltip says it cannot) and any access treaty ends with break penalties. Check `error.log` for `cwp_base`.
 5. Leave the entry alone: "Foreign Boats on Our Grounds" appears after a year and goes when the ultimatum is sent; after five years "Fishing Grounds Given Up" follows.
-6. Confirm the wharf modifiers change wharf throughput, including the state modifier on the rival's coasts.
+6. After an ending and its cooldown, confirm the entry can open again (not known for certain).
+7. Confirm the wharf modifiers change wharf throughput, including the state modifier on the rival's coasts.
 
 ## Not built
 
