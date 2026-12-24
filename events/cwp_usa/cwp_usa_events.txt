@@ -212,11 +212,25 @@ cwp_usa.3 = {
 
 ### Civil rights
 
-# A boycott of segregated buses. From je_cwp_usa_civil_rights immediate.
+# A boycott of segregated buses. When the Movement chapter of je_cwp_usa_civil_rights opens: at once if the movement
+# opened it, eight months later if a court ruling did (cwp_cr_effects.txt).
 cwp_usa.10 = {
 	type = country_event
 	placement = root
 	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_usa_civil_rights
+		cwp_sit_c_in = { SIT = cr CH = movement }
+		# Only in the first Movement chapter.
+		has_variable = cwp_sit_cr_visits_movement
+		var:cwp_sit_cr_visits_movement <= 1
+		cwp_cr_segregation_in_force = yes
+	}
+
+	immediate = {
+		cwp_cr_popup_seen = yes
+	}
 
 	title = cwp_usa.10.t
 	desc = cwp_usa.10.d
@@ -267,87 +281,15 @@ cwp_usa.10 = {
 		}
 		ai_chance = {
 			base = 1
-		}
-	}
-}
-
-# A governor blocks a court-ordered school integration. Random, from the JE pulse.
-cwp_usa.11 = {
-	type = country_event
-	placement = root
-	duration = 3
-
-	cooldown = { days = 730 }
-
-	title = cwp_usa.11.t
-	desc = cwp_usa.11.d
-	flavor = cwp_usa.11.f
-
-	event_image = {
-		video = "middleeast_courtroom_upheaval"
-	}
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_protest.dds"
-
-	trigger = {
-		has_journal_entry = je_cwp_usa_civil_rights
-		has_law_or_variant = law_type:law_independent_judiciary
-		OR = {
-			has_law_or_variant = law_type:law_racial_segregation
-			has_law_or_variant = law_type:law_national_supremacy
-		}
-		NOT = { has_variable = cwp_usa_cr_enforced_var }
-	}
-
-	option = {
-		name = cwp_usa.11.a
-		default_option = yes
-		if = {
-			limit = { has_journal_entry = je_cwp_usa_civil_rights }
-			custom_tooltip = {
-				text = cwp_usa.11.a_je_tt
-				set_variable = cwp_usa_cr_enforced_var
-			}
-		}
-		add_modifier = {
-			name = cwp_usa_authority_cost
-			months = 12
-		}
-		ig:ig_landowners ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
-			}
-		}
-		ai_chance = {
-			base = 1
 			modifier = {
-				trigger = { ig:ig_landowners ?= { is_in_government = yes } }
-				add = -0.5
+				trigger = { cwp_cr_reformers_govern = yes }
+				add = 1
 			}
-		}
-	}
-	option = {
-		name = cwp_usa.11.b
-		ig:ig_landowners ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 2
-			}
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
-			}
-		}
-		ai_chance = {
-			base = 1
 		}
 	}
 }
 
-# A mass march on the capital. Random, from the JE pulse.
+# A mass march on the capital. Random, from the JE pulse, in the Movement chapter.
 cwp_usa.12 = {
 	type = country_event
 	placement = root
@@ -376,11 +318,21 @@ cwp_usa.12 = {
 
 	trigger = {
 		has_journal_entry = je_cwp_usa_civil_rights
+		cwp_sit_c_in = { SIT = cr CH = movement }
+		cwp_cr_popup_ok = yes
+	}
+
+	immediate = {
+		cwp_cr_popup_seen = yes
 	}
 
 	option = {
 		name = cwp_usa.12.a
 		default_option = yes
+		if = {
+			limit = { cwp_cr_bill_under_way = yes }
+			add_enactment_modifier = { name = cwp_cr_march_momentum }
+		}
 		ig:ig_intelligentsia ?= {
 			add_modifier = {
 				name = cwp_choice_concession

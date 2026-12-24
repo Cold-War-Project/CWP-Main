@@ -1,0 +1,659 @@
+﻿# Cold War Project: civil rights (je_cwp_usa_civil_rights), effects. Country scope unless said.
+# docs/agents/areas/civil-rights.md. Chapters (cwp_sit_c_*, SIT = cr): jim_crow and movement.
+#   cwp_cr_state (on states)   1 defying, 2 under court order, 3 complied
+#   cwp_cr_by                  the country whose entry marked the state
+#   cwp_cr_share, _need        excluded share at the opening, months of support needed
+#   cwp_cr_months, _idle       months of support so far, months in a row without any
+#   cwp_cr_pace                months the last pulse added (0, 1 or 2)
+#   cwp_cr_backed              troops in the state, or a bargain with its governor (timed)
+#   cwp_cr_defying, _ordered, _complied (country)   counts, refreshed by cwp_cr_count
+#   cwp_cr_left, _stuck        not complied; defying or without support for 6 months
+#   cwp_cr_vote_locked         a filibuster deal keeps the vote restricted (timed, 60 months)
+
+# ---- Opening ----
+
+cwp_cr_open = {
+	set_variable = { name = cwp_cr_rulings value = 0 }
+	set_variable = { name = cwp_sit_cr_min value = 0 }
+	set_variable = { name = cwp_sit_cr_gone value = 0 }
+	# A state taken from a country with this entry, or an earlier government's, may carry old marks.
+	every_scope_state = {
+		limit = { has_variable = cwp_cr_state }
+		cwp_cr_state_clear = yes
+	}
+	every_scope_state = {
+		limit = { is_incorporated = yes }
+		set_variable = { name = cwp_cr_share value = cwp_cr_excluded_share }
+	}
+	# At most 12 states where the law shuts out 15% of the people or more, the highest share first.
+	ordered_scope_state = {
+		limit = {
+			has_variable = cwp_cr_share
+			var:cwp_cr_share >= 0.15
+		}
+		order_by = var:cwp_cr_share
+		min = 0
+		max = 12
+		check_range_bounds = no
+		cwp_cr_state_mark = yes
+	}
+	# A country without such a state: up to four at 5% or more.
+	if = {
+		limit = {
+			NOT = { any_scope_state = { has_variable = cwp_cr_state } }
+		}
+		ordered_scope_state = {
+			limit = {
+				has_variable = cwp_cr_share
+				var:cwp_cr_share >= 0.05
+			}
+			order_by = var:cwp_cr_share
+			min = 0
+			max = 4
+			check_range_bounds = no
+			cwp_cr_state_mark = yes
+		}
+	}
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_cr_share
+			NOT = { has_variable = cwp_cr_state }
+		}
+		remove_variable = cwp_cr_share
+	}
+	cwp_cr_count = yes
+	cwp_sit_c_chapter_set = { SIT = cr CH = jim_crow PHASE = none }
+}
+
+# State scope.
+cwp_cr_state_mark = {
+	set_variable = { name = cwp_cr_state value = 1 }
+	set_variable = { name = cwp_cr_by value = owner }
+	set_variable = { name = cwp_cr_need value = cwp_cr_months_needed }
+	set_variable = { name = cwp_cr_months value = 0 }
+	set_variable = { name = cwp_cr_idle value = 0 }
+	set_variable = { name = cwp_cr_pace value = 0 }
+}
+
+# State scope: nothing of the entry stays on the state.
+cwp_cr_state_clear = {
+	if = {
+		limit = { has_modifier = cwp_cr_massive_resistance }
+		remove_modifier = cwp_cr_massive_resistance
+	}
+	if = {
+		limit = { has_decree = decree_cwp_cr_court_orders }
+		remove_decree = decree_cwp_cr_court_orders
+	}
+	remove_variable = cwp_cr_state
+	cwp_cr_state_drop_var = { VAR = cwp_cr_by }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_share }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_need }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_months }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_idle }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_pace }
+	cwp_cr_state_drop_var = { VAR = cwp_cr_backed }
+}
+
+cwp_cr_state_drop_var = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+cwp_cr_count = {
+	set_variable = { name = cwp_cr_defying value = 0 }
+	set_variable = { name = cwp_cr_ordered value = 0 }
+	set_variable = { name = cwp_cr_complied value = 0 }
+	set_variable = { name = cwp_cr_left value = 0 }
+	set_variable = { name = cwp_cr_stuck value = 0 }
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 1 } }
+		owner = {
+			change_variable = { name = cwp_cr_defying add = 1 }
+			change_variable = { name = cwp_cr_left add = 1 }
+			change_variable = { name = cwp_cr_stuck add = 1 }
+		}
+	}
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 2 } }
+		owner = {
+			change_variable = { name = cwp_cr_ordered add = 1 }
+			change_variable = { name = cwp_cr_left add = 1 }
+		}
+	}
+	every_scope_state = {
+		limit = { cwp_cr_state_is_unsupported = yes }
+		owner = { change_variable = { name = cwp_cr_stuck add = 1 } }
+	}
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 3 } }
+		owner = { change_variable = { name = cwp_cr_complied add = 1 } }
+	}
+}
+
+# ---- States ----
+
+# State scope: under court order.
+cwp_cr_state_order = {
+	set_variable = { name = cwp_cr_state value = 2 }
+	set_variable = { name = cwp_cr_months value = 0 }
+	set_variable = { name = cwp_cr_idle value = 0 }
+	set_variable = { name = cwp_cr_pace value = 0 }
+	if = {
+		limit = { has_modifier = cwp_cr_massive_resistance }
+		remove_modifier = cwp_cr_massive_resistance
+	}
+}
+
+# State scope: back to defiance.
+cwp_cr_state_defy = {
+	set_variable = { name = cwp_cr_state value = 1 }
+	set_variable = { name = cwp_cr_months value = 0 }
+	set_variable = { name = cwp_cr_idle value = 0 }
+	set_variable = { name = cwp_cr_pace value = 0 }
+	cwp_cr_state_resist = yes
+}
+
+# State scope: massive resistance for two months, renewed by the pulse, so it never outlives the entry or follows a state
+# to another owner. Remove first: a bare re-add is not known to reset the timer.
+cwp_cr_state_resist = {
+	if = {
+		limit = { has_modifier = cwp_cr_massive_resistance }
+		remove_modifier = cwp_cr_massive_resistance
+	}
+	add_modifier = { name = cwp_cr_massive_resistance months = 2 }
+}
+
+# A later ruling confirms the earlier orders: every state already under order comes $N$ months closer.
+cwp_cr_confirm_orders = {
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 2 } }
+		change_variable = { name = cwp_cr_months add = $N$ }
+	}
+}
+
+cwp_cr_order_all = {
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 1 } }
+		cwp_cr_state_order = yes
+	}
+	cwp_cr_count = yes
+}
+
+# The milder half, rounded up. The number is spelled out for each count (at most 12 states are marked): no working
+# example of a computed "max" in an ordered list was found.
+cwp_cr_order_half = {
+	if = {
+		limit = { var:cwp_cr_defying <= 2 }
+		cwp_cr_order_mildest = { N = 1 }
+	}
+	else_if = {
+		limit = { var:cwp_cr_defying <= 4 }
+		cwp_cr_order_mildest = { N = 2 }
+	}
+	else_if = {
+		limit = { var:cwp_cr_defying <= 6 }
+		cwp_cr_order_mildest = { N = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_cr_defying <= 8 }
+		cwp_cr_order_mildest = { N = 4 }
+	}
+	else_if = {
+		limit = { var:cwp_cr_defying <= 10 }
+		cwp_cr_order_mildest = { N = 5 }
+	}
+	else = { cwp_cr_order_mildest = { N = 6 } }
+	cwp_cr_count = yes
+}
+
+cwp_cr_order_mildest = {
+	ordered_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 1 } }
+		order_by = cwp_cr_mildness
+		min = 0
+		max = $N$
+		check_range_bounds = no
+		cwp_cr_state_order = yes
+	}
+}
+
+# State scope, monthly, for a state under court order. scope:cwp_cr_nat = 1 if a support reaches every state. One month
+# for any support, two for two supports of which at least one is in the state itself (marshals, troops, a bargain).
+cwp_cr_state_tick = {
+	set_variable = { name = cwp_cr_pace value = scope:cwp_cr_nat }
+	if = {
+		limit = { has_decree = decree_cwp_cr_court_orders }
+		change_variable = { name = cwp_cr_pace add = 1 }
+	}
+	if = {
+		limit = { has_variable = cwp_cr_backed }
+		change_variable = { name = cwp_cr_pace add = 1 }
+	}
+	if = {
+		limit = { var:cwp_cr_pace > 2 }
+		set_variable = { name = cwp_cr_pace value = 2 }
+	}
+	if = {
+		limit = { var:cwp_cr_pace >= 1 }
+		set_variable = { name = cwp_cr_idle value = 0 }
+		change_variable = { name = cwp_cr_months add = var:cwp_cr_pace }
+		if = {
+			limit = { var:cwp_cr_months >= var:cwp_cr_need }
+			set_variable = { name = cwp_cr_state value = 3 }
+			save_scope_as = cwp_cr_news_state
+			owner = {
+				change_variable = { name = cwp_cr_news_complied add = 1 }
+				set_variable = { name = cwp_cr_news_state value = scope:cwp_cr_news_state }
+			}
+		}
+	}
+	else = {
+		change_variable = { name = cwp_cr_idle add = 1 }
+		if = {
+			limit = { var:cwp_cr_idle >= 24 }
+			cwp_cr_state_defy = yes
+			save_scope_as = cwp_cr_news_state
+			owner = {
+				change_variable = { name = cwp_cr_news_defied add = 1 }
+				set_variable = { name = cwp_cr_news_state value = scope:cwp_cr_news_state }
+			}
+		}
+	}
+}
+
+cwp_cr_states_monthly = {
+	set_variable = { name = cwp_cr_news_complied value = 0 }
+	set_variable = { name = cwp_cr_news_defied value = 0 }
+	# States marked by another country's entry (conquest, purchase, a civil war won by the other side).
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_cr_state
+			NOT = { var:cwp_cr_by ?= owner }
+		}
+		cwp_cr_state_clear = yes
+	}
+	# Once segregation is no longer law, the enforcement policy brings defying states back under order by itself.
+	if = {
+		limit = {
+			has_variable = cwp_stance_cr_enforce
+			cwp_cr_law_open = yes
+		}
+		cwp_cr_order_all = yes
+	}
+	save_scope_value_as = { name = cwp_cr_nat value = cwp_cr_national_support }
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 2 } }
+		cwp_cr_state_tick = yes
+	}
+	if = {
+		limit = { cwp_sit_c_in = { SIT = cr CH = movement } }
+		every_scope_state = {
+			limit = { cwp_cr_state_is = { VALUE = 1 } }
+			cwp_cr_state_resist = yes
+		}
+	}
+	cwp_cr_count = yes
+	cwp_cr_report_states = yes
+}
+
+cwp_cr_report_states = {
+	if = {
+		limit = { is_player = yes }
+		if = {
+			limit = { var:cwp_cr_news_complied = 1 }
+			post_notification = cwp_cr_state_complied
+		}
+		else_if = {
+			limit = { var:cwp_cr_news_complied > 1 }
+			post_notification = cwp_cr_states_complied
+		}
+		if = {
+			limit = { var:cwp_cr_news_defied = 1 }
+			post_notification = cwp_cr_state_defies
+		}
+		else_if = {
+			limit = { var:cwp_cr_news_defied > 1 }
+			post_notification = cwp_cr_states_defy
+		}
+	}
+}
+
+# ---- Chapters ----
+
+cwp_cr_to_movement = {
+	cwp_sit_c_chapter_set = { SIT = cr CH = movement PHASE = none }
+	every_scope_state = {
+		limit = { cwp_cr_state_is = { VALUE = 1 } }
+		cwp_cr_state_resist = yes
+	}
+	if = {
+		limit = { has_variable = cwp_cr_vacancy_seen }
+		remove_variable = cwp_cr_vacancy_seen
+	}
+}
+
+cwp_cr_to_jim_crow = {
+	cwp_sit_c_chapter_set = { SIT = cr CH = jim_crow PHASE = none }
+	every_scope_state = {
+		limit = { has_modifier = cwp_cr_massive_resistance }
+		remove_modifier = cwp_cr_massive_resistance
+	}
+	# Its button is shown in the Movement chapter only.
+	if = {
+		limit = { has_variable = cwp_stance_cr_registrars }
+		cwp_cr_registrars_end = yes
+		cwp_cr_tell = { MESSAGE = cwp_cr_registrars_over }
+	}
+	if = {
+		limit = { has_variable = cwp_cr_vacancy_seen }
+		remove_variable = cwp_cr_vacancy_seen
+	}
+}
+
+# ---- Courts and laws ----
+
+# From every option of cwp_cr.1: the first ruling marks the segregation law as unconstitutional and opens the Movement
+# chapter. The bus boycott follows eight months later, so the two popups keep their distance.
+cwp_cr_ruling_lands = {
+	# The monthly roll has counted this ruling already; an event fired from the console has not.
+	if = {
+		limit = { cwp_cr_has_ruling = no }
+		set_variable = { name = cwp_cr_rulings value = 1 }
+	}
+	if = {
+		limit = { cwp_cr_law_not_yet_struck = yes }
+		if = {
+			limit = { exists = ig:ig_intelligentsia }
+			ig:ig_intelligentsia = { save_scope_as = cwp_cr_sponsor }
+		}
+		else = {
+			random_interest_group = { save_scope_as = cwp_cr_sponsor }
+		}
+		active_law:lawgroup_citizenship ?= {
+			add_amendment = {
+				type = amendment_cwp_cr_unconstitutional
+				sponsor = scope:cwp_cr_sponsor
+			}
+		}
+	}
+	if = {
+		limit = { cwp_sit_c_in = { SIT = cr CH = jim_crow } }
+		cwp_cr_to_movement = yes
+		trigger_event = { id = cwp_usa.10 days = 240 popup = yes }
+	}
+}
+
+cwp_cr_on_law_passed = {
+	cwp_cr_order_all = yes
+	if = {
+		limit = { cwp_sit_c_in = { SIT = cr CH = jim_crow } }
+		cwp_cr_to_movement = yes
+	}
+}
+
+cwp_cr_remove_vote_amendment = {
+	active_law:lawgroup_distribution_of_power ?= {
+		every_scope_amendment = {
+			limit = { type = amendment_type:amendment_voter_suppression_policies }
+			remove_amendment = yes
+		}
+	}
+}
+
+# The price of a filibuster deal: the voter suppression amendment stays or returns, locked for 60 months.
+cwp_cr_lock_vote_amendment = {
+	cwp_cr_remove_vote_amendment = yes
+	if = {
+		limit = { exists = ig:ig_landowners }
+		ig:ig_landowners = { save_scope_as = cwp_cr_sponsor }
+	}
+	else = {
+		random_interest_group = { save_scope_as = cwp_cr_sponsor }
+	}
+	active_law:lawgroup_distribution_of_power ?= {
+		add_amendment = {
+			type = amendment_voter_suppression_policies
+			sponsor = scope:cwp_cr_sponsor
+			cooldown = 60
+		}
+	}
+	set_variable = { name = cwp_cr_vote_locked months = 60 }
+}
+
+cwp_cr_anger_movement = {
+	random_political_movement = {
+		limit = { is_political_movement_type = movement_cwp_civil_rights }
+		add_modifier = {
+			name = cwp_cr_movement_anger
+			months = 24
+		}
+	}
+}
+
+# The player hears nothing more about politics at home for six months.
+cwp_cr_popup_seen = {
+	if = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_dem_quiet months = 6 }
+	}
+}
+
+# ---- Policies ----
+
+cwp_cr_enforce_end = {
+	cwp_sit_stance_stop = { X = cr_enforce MOD = cwp_cr_enforcement COST = cwp_cr_enforcement_cost }
+}
+
+cwp_cr_registrars_end = {
+	cwp_sit_stance_stop = { X = cr_registrars MOD = cwp_cr_registrars COST = cwp_cr_registrars_cost }
+}
+
+cwp_cr_tell = {
+	if = {
+		limit = { is_player = yes }
+		post_notification = $MESSAGE$
+	}
+}
+
+cwp_cr_stances_monthly = {
+	# Nothing left to argue: the courts are not independent, or have given their three rulings.
+	if = {
+		limit = {
+			has_variable = cwp_stance_cr_plaintiffs
+			OR = {
+				NOT = { has_law_or_variant = law_type:law_independent_judiciary }
+				cwp_cr_rulings_left = no
+			}
+		}
+		cwp_stance_close = { X = cr_plaintiffs COST = cwp_cr_plaintiffs }
+		cwp_cr_tell = { MESSAGE = cwp_cr_plaintiffs_over }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_stance_cr_registrars
+			cwp_cr_registrars_may_work = no
+		}
+		cwp_cr_registrars_end = yes
+		cwp_cr_tell = { MESSAGE = cwp_cr_registrars_over }
+	}
+	# The prices follow the number of states under order.
+	if = {
+		limit = { has_variable = cwp_stance_cr_enforce }
+		cwp_stance_renew_cost = { COST = cwp_cr_enforcement_cost TIER = cwp_cr_order_steps }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_cr_registrars }
+		cwp_stance_renew_cost = { COST = cwp_cr_registrars_cost TIER = cwp_cr_order_steps }
+	}
+}
+
+# ---- The monthly pulse ----
+
+cwp_cr_monthly = {
+	# An entry opened before this version has no chapter yet.
+	if = {
+		limit = { NOT = { has_variable = cwp_sit_cr_ch } }
+		cwp_cr_open = yes
+	}
+	cwp_usa_cr_note_leader = yes
+	cwp_sit_c_month_tick = { SIT = cr }
+	cwp_cr_states_monthly = yes
+	cwp_cr_stances_monthly = yes
+	if = {
+		limit = {
+			has_variable = cwp_cr_filibuster
+			NOT = { cwp_cr_bill_under_way = yes }
+		}
+		remove_variable = cwp_cr_filibuster
+	}
+
+	cwp_sit_c_hold_tick = { KEY = cr_min COND = cwp_afr_ruling_cultures_are_minority }
+	cwp_sit_c_hold_tick = { KEY = cr_gone COND = cwp_cr_cond_replaced }
+	cwp_sit_c_hold_tick_decay = { KEY = cr_hold_b COND = cwp_cr_cond_paper }
+
+	if = {
+		limit = { cwp_sit_c_in = { SIT = cr CH = jim_crow } }
+		cwp_sit_c_hold_tick = { KEY = cr_hold_a COND = cwp_cr_cond_movement }
+		if = {
+			limit = { cwp_sit_c_held = { KEY = cr_hold_a MONTHS = 3 } }
+			cwp_cr_to_movement = yes
+			cwp_cr_popup_seen = yes
+			trigger_event = { id = cwp_usa.10 popup = yes }
+		}
+	}
+	else = {
+		cwp_sit_c_hold_tick_decay = { KEY = cr_hold_a COND = cwp_cr_cond_quiet }
+		if = {
+			limit = { cwp_sit_c_held = { KEY = cr_hold_a MONTHS = 24 } }
+			cwp_cr_to_jim_crow = yes
+		}
+	}
+
+	cwp_cr_roll_ruling = yes
+	cwp_cr_try_gate = yes
+	cwp_cr_roll_vacancy = yes
+}
+
+# Two rolls, 10% and then thousandths: cwp_cr_ruling_permille in all. The courts wait for no one: a ruling ignores the
+# player's six quiet months, but starts them again.
+cwp_cr_roll_ruling = {
+	if = {
+		limit = { cwp_cr_court_has_a_case = yes }
+		random = {
+			chance = 10
+			random = {
+				chance = cwp_cr_ruling_permille
+				change_variable = { name = cwp_cr_rulings add = 1 }
+				set_variable = { name = cwp_cr_ruling_wait months = 24 }
+				cwp_cr_popup_seen = yes
+				trigger_event = { id = cwp_cr.1 popup = yes }
+			}
+		}
+	}
+}
+
+cwp_cr_try_gate = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = cr CH = movement }
+			NOT = { has_variable = cwp_cr_gate_used }
+			any_scope_state = { cwp_cr_state_is_unsupported = yes }
+			cwp_cr_popup_ok = yes
+		}
+		set_variable = cwp_cr_gate_used
+		cwp_cr_popup_seen = yes
+		trigger_event = { id = cwp_cr.2 popup = yes }
+	}
+}
+
+cwp_cr_roll_vacancy = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_independent_judiciary
+			cwp_cr_rulings_left = yes
+			NOT = { has_variable = cwp_cr_vacancy_seen }
+			cwp_cr_popup_ok = yes
+		}
+		random = {
+			chance = 1
+			set_variable = cwp_cr_vacancy_seen
+			cwp_cr_popup_seen = yes
+			trigger_event = { id = cwp_cr.3 popup = yes }
+		}
+	}
+}
+
+# ---- The end ----
+
+# First cwp_record_ending, then this: nothing of the entry stays behind but its reward.
+cwp_cr_cleanup = {
+	set_variable = cwp_usa_cr_done_var
+	if = {
+		limit = { has_variable = cwp_stance_cr_plaintiffs }
+		cwp_stance_close = { X = cr_plaintiffs COST = cwp_cr_plaintiffs }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_cr_enforce }
+		cwp_cr_enforce_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_cr_registrars }
+		cwp_cr_registrars_end = yes
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_cr_state }
+		cwp_cr_state_clear = yes
+	}
+	remove_variable = cwp_cr_defying
+	remove_variable = cwp_cr_ordered
+	remove_variable = cwp_cr_complied
+	remove_variable = cwp_cr_left
+	remove_variable = cwp_cr_stuck
+	remove_variable = cwp_cr_rulings
+	if = {
+		limit = { has_variable = cwp_cr_news_complied }
+		remove_variable = cwp_cr_news_complied
+	}
+	if = {
+		limit = { has_variable = cwp_cr_news_defied }
+		remove_variable = cwp_cr_news_defied
+	}
+	if = {
+		limit = { has_variable = cwp_cr_news_state }
+		remove_variable = cwp_cr_news_state
+	}
+	if = {
+		limit = { has_variable = cwp_cr_ruling_wait }
+		remove_variable = cwp_cr_ruling_wait
+	}
+	if = {
+		limit = { has_variable = cwp_cr_criticized }
+		remove_variable = cwp_cr_criticized
+	}
+	if = {
+		limit = { has_variable = cwp_cr_court }
+		remove_variable = cwp_cr_court
+	}
+	if = {
+		limit = { has_variable = cwp_cr_vacancy_seen }
+		remove_variable = cwp_cr_vacancy_seen
+	}
+	if = {
+		limit = { has_variable = cwp_cr_gate_used }
+		remove_variable = cwp_cr_gate_used
+	}
+	if = {
+		limit = { has_variable = cwp_cr_filibuster }
+		remove_variable = cwp_cr_filibuster
+	}
+	if = {
+		limit = { has_variable = cwp_cr_vote_locked }
+		remove_variable = cwp_cr_vote_locked
+	}
+	remove_variable = cwp_sit_cr_min
+	remove_variable = cwp_sit_cr_gone
+	cwp_sit_c_clear = { SIT = cr }
+}

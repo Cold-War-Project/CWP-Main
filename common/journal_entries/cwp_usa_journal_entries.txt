@@ -2,7 +2,8 @@
 # Every entry opens from game state for any country that meets it; tags appear only in loc lookups.
 # Endings read laws, interest groups, characters, legitimacy, movements and the economy; buttons are levers, never gates.
 #   je_cwp_usa_mccarthyism    the Red Scare's accuser as its demagogue (character-bound, pattern 7): his popularity feeds its fear bar
-#   je_cwp_usa_civil_rights   a civil rights movement against legal segregation in a country with a free vote (competing checklists)
+#   je_cwp_usa_civil_rights   legal segregation in a country with a free vote, in two chapters, with the states on the map
+#                             (three locks; script in the cwp_cr_ files, docs/agents/areas/civil-rights.md)
 #   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar on living standards plus a checklist)
 #   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (pressure with a cost), added by cwp_usa.40
 #   je_cwp_usa_stagflation    inflation with unemployment during an oil shock (pressure with a cost, competing exits)
@@ -187,7 +188,8 @@ je_cwp_usa_mccarthyism = {
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
 
-### A civil rights movement against legal segregation, in a country with a free vote
+### Legal segregation in a country with a free vote. Two chapters (cwp_sit_c_*, SIT = cr): Jim Crow and the Movement.
+# Pattern: three locks (law, vote, states) and the map; the twist is that the courts rule without being asked.
 je_cwp_usa_civil_rights = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 	group = je_group_internal_affairs
@@ -196,13 +198,19 @@ je_cwp_usa_civil_rights = {
 
 	is_shown_when_inactive = {
 		NOT = { has_variable = cwp_usa_cr_done_var }
+		is_subject = no
 		country_has_voting_franchise = yes
 		# Legal segregation only. National supremacy is the ordinary 1946 law of a nation-state where one nation
-		# dominates (laws-as-practised audit, start-audit-2/laws.md); it is not a statutory colour bar.
+		# dominates (laws-as-practised audit, start-audit-2/laws.md); it is not a statutory color bar.
 		has_law_or_variant = law_type:law_racial_segregation
 		# The same law where the favored cultures are under half the population is minority rule
-		# (je_cwp_afr_minority_rule); here they are the majority.
+		# (je_cwp_afr_minority_rule); here they are the majority, and the law shuts out at least 5%.
+		NOT = { has_journal_entry = je_cwp_afr_minority_rule }
 		NOT = { cwp_afr_ruling_cultures_are_minority = yes }
+		primary_cultures_percent_country = {
+			target_country = this
+			value <= 0.95
+		}
 	}
 
 	possible = {
@@ -210,31 +218,32 @@ je_cwp_usa_civil_rights = {
 			text = cwp_usa_cr_open_society_tt
 			cwp_rs_is_open_society = yes
 		}
-		hidden_trigger = { NOT = { has_variable = cwp_usa_cr_done_var } }
-		custom_tooltip = {
-			text = cwp_usa_cr_movement_tt
-			any_political_movement = {
-				is_political_movement_type = movement_cwp_civil_rights
-				political_movement_support >= 0.05
-			}
+		hidden_trigger = {
+			NOT = { has_variable = cwp_usa_cr_done_var }
+			is_subject = no
+			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+			NOT = { cwp_afr_ruling_cultures_are_minority = yes }
 		}
 	}
 
+	# No popup: the entry opens on the law, long before the movement.
 	immediate = {
-		cwp_usa_cr_note_leader = yes
-		trigger_event = { id = cwp_usa.10 popup = yes }
+		hidden_effect = {
+			cwp_usa_cr_note_leader = yes
+			cwp_cr_open = yes
+		}
 	}
 
-	scripted_button = cwp_usa_cr_enforce_button
-	scripted_button = cwp_usa_cr_registrars_button
+	scripted_button = cwp_cr_plaintiffs_button
+	scripted_button = cwp_cr_enforce_button
+	scripted_button = cwp_cr_registrars_button
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_usa_cr_note_leader = yes
+			cwp_cr_monthly = yes
 		}
 		random_events = {
 			100 = 0
-			10 = cwp_usa.11
 			8 = cwp_usa.12
 		}
 	}
@@ -242,21 +251,123 @@ je_cwp_usa_civil_rights = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_usa_civil_rights_status_enforced
-				trigger = { has_variable = cwp_usa_cr_enforced_var }
+				desc = je_cwp_usa_civil_rights_status_replaced
+				trigger = { cwp_cr_cond_replaced = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_paper
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					cwp_cr_law_open = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_resistance
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					has_variable = cwp_cr_defying
+					var:cwp_cr_defying >= 1
+					OR = {
+						cwp_cr_has_ruling = yes
+						cwp_cr_defenders_govern = yes
+					}
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_orders
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					has_variable = cwp_cr_ordered
+					var:cwp_cr_ordered >= 1
+				}
 			}
 			triggered_desc = {
 				desc = je_cwp_usa_civil_rights_status_leader
 				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
 					exists = var:cwp_usa_cr_leader
 					var:cwp_usa_cr_leader ?= { is_character_alive = yes }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_movement
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
 				}
 			}
 			desc = je_cwp_usa_civil_rights_status_default
 		}
 	}
 
-	# Legal segregation is gone, every adult votes and the courts are independent.
+	# The segregating states: red while they segregate or defy the courts, yellow under court order, green once they comply.
+	map_color = {
+		if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_partial_yellow"
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 3 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_completed_green"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= {
+					has_journal_entry = je_cwp_usa_civil_rights
+					cwp_sit_c_in = { SIT = cr CH = movement }
+				}
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_defying
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_segregated
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+				has_variable = cwp_cr_idle
+				var:cwp_cr_idle >= 1
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_ordered_idle
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_ordered
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 3 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_complied
+		}
+	}
+
+	# Equal citizenship: the law, the vote and the states, under independent courts.
 	outcome = {
 		header = je_cwp_usa_civil_rights_reconstruction_header
 		effect_header = je_cwp_usa_civil_rights_reconstruction_effect_header
@@ -269,11 +380,19 @@ je_cwp_usa_civil_rights = {
 				has_law_or_variant = law_type:law_multicultural
 			}
 			has_law_or_variant = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_cr_vote_unsuppressed_tt
+				NOT = { cwp_cr_vote_is_suppressed = yes }
+			}
+			custom_tooltip = {
+				text = cwp_cr_states_open_tt
+				cwp_cr_states_open = yes
+			}
 			has_law_or_variant = law_type:law_independent_judiciary
 		}
 		effect = {
 			cwp_record_ending = { JE = usa_civil_rights END = civil_rights_act }
-			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			hidden_effect = { cwp_cr_cleanup = yes }
 			add_modifier = {
 				name = cwp_usa_cr_civil_rights_act
 				years = 10
@@ -299,34 +418,45 @@ je_cwp_usa_civil_rights = {
 		}
 	}
 
-	# Exclusion hardens into an ethnostate, or segregation is held by governing landowners against a strong movement.
+	# Equal on paper: the law has changed, but the vote, the states or the courts have been stuck for three years
+	# (cwp_cr_cond_paper: a government at work on all of them never gets here).
+	outcome = {
+		header = je_cwp_usa_civil_rights_paper_header
+		effect_header = je_cwp_usa_civil_rights_paper_effect_header
+		conclusion_desc = je_cwp_usa_civil_rights_paper_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_cultural_exclusion
+				has_law_or_variant = law_type:law_multicultural
+			}
+			custom_tooltip = {
+				text = cwp_cr_paper_held_tt
+				cwp_sit_c_held = { KEY = cr_hold_b MONTHS = 36 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = equal_on_paper }
+			hidden_effect = { cwp_cr_cleanup = yes }
+			add_modifier = {
+				name = cwp_cr_formal_equality
+				years = 10
+			}
+		}
+	}
+
+	# Exclusion hardens into an ethnostate. Massive resistance is a status of the Movement chapter, not an ending.
 	outcome = {
 		header = je_cwp_usa_civil_rights_resistance_header
 		effect_header = je_cwp_usa_civil_rights_resistance_effect_header
 		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
 		color = "blue_negative"
 		trigger = {
-			OR = {
-				has_law_or_variant = law_type:law_ethnostate
-				AND = {
-					has_law_or_variant = law_type:law_racial_segregation
-					ig:ig_landowners ?= {
-						is_powerful = yes
-						is_in_government = yes
-					}
-					custom_tooltip = {
-						text = cwp_usa_cr_movement_strong_tt
-						any_political_movement = {
-							is_political_movement_type = movement_cwp_civil_rights
-							political_movement_support >= 0.25
-						}
-					}
-				}
-			}
+			has_law_or_variant = law_type:law_ethnostate
 		}
 		effect = {
-			cwp_record_ending = { JE = usa_civil_rights END = massive_resistance }
-			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			cwp_record_ending = { JE = usa_civil_rights END = caste_order }
+			hidden_effect = { cwp_cr_cleanup = yes }
 			add_modifier = {
 				name = cwp_usa_cr_long_hot_summer
 				years = 5
@@ -340,36 +470,21 @@ je_cwp_usa_civil_rights = {
 		}
 	}
 
-	# Segregation was repealed without full legal equality and the movement has faded: nothing left to track.
+	# The entry no longer applies: no free vote, ruling cultures under half the population for six months (minority rule
+	# may open), or another citizenship law without equality for a year.
 	outcome = {
 		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_usa_civil_rights_reconstruction_desc
+		conclusion_desc = je_cwp_usa_civil_rights_void_desc
 		trigger = {
-			NOT = { has_law_or_variant = law_type:law_racial_segregation }
-			NOT = { has_law_or_variant = law_type:law_ethnostate }
-			NOT = {
-				any_political_movement = {
-					is_political_movement_type = movement_cwp_civil_rights
-					political_movement_support >= 0.05
-				}
+			OR = {
+				country_has_voting_franchise = no
+				cwp_sit_c_held = { KEY = cr_min MONTHS = 6 }
+				cwp_sit_c_held = { KEY = cr_gone MONTHS = 12 }
 			}
 		}
 		effect = {
 			cwp_record_ending = { JE = usa_civil_rights END = void }
-			set_variable = cwp_usa_cr_done_var
-		}
-	}
-
-	# The free vote is gone: the minority-rule content covers such countries.
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
-		trigger = {
-			country_has_voting_franchise = no
-		}
-		effect = {
-			cwp_record_ending = { JE = usa_civil_rights END = void }
-			set_variable = cwp_usa_cr_done_var
+			hidden_effect = { cwp_cr_cleanup = yes }
 		}
 	}
 

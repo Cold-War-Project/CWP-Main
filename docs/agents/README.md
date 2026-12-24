@@ -49,6 +49,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 | `areas/election-promises.md` | Election promises (`cwp_ep_`): the order of a term, the ten promises and their measures, verdicts, lapses, what a launch must check |
 | `areas/industrial-relations.md` | Industrial relations (`cwp_ir_`): wage rounds and the two hands, strikes, the three-day week, the social contract, endings |
+| `areas/civil-rights.md` | Civil rights as chapters (`cwp_cr_`): the marked states, the courts, the legislature, three locks, endings |
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.

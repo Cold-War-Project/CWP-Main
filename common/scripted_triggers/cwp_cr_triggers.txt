@@ -1,0 +1,225 @@
+﻿# Cold War Project: civil rights (je_cwp_usa_civil_rights), triggers. Country scope unless said.
+# No tags, cultures or dates. docs/agents/areas/civil-rights.md.
+
+# The movement has at least $VALUE$ support (0 to 1).
+cwp_cr_support_ge = {
+	any_political_movement = {
+		is_political_movement_type = movement_cwp_civil_rights
+		political_movement_support >= $VALUE$
+	}
+}
+
+cwp_cr_segregation_in_force = {
+	has_law_or_variant = law_type:law_racial_segregation
+}
+
+# ---- The locks on equal citizenship ----
+
+# The Law: segregation has given way to a citizenship law that shuts no one out by race.
+cwp_cr_law_open = {
+	OR = {
+		has_law_or_variant = law_type:law_cultural_exclusion
+		has_law_or_variant = law_type:law_multicultural
+	}
+}
+
+cwp_cr_vote_is_suppressed = {
+	active_law:lawgroup_distribution_of_power ?= {
+		has_amendment = amendment_type:amendment_voter_suppression_policies
+	}
+}
+
+# The Vote: universal suffrage without the voter suppression amendment.
+cwp_cr_vote_open = {
+	has_law_or_variant = law_type:law_universal_suffrage
+	NOT = { cwp_cr_vote_is_suppressed = yes }
+}
+
+# The States: at most two marked states have not complied, defying or under order. A civil war that takes states out of the
+# country does not open this lock.
+cwp_cr_states_open = {
+	has_variable = cwp_cr_left
+	var:cwp_cr_left <= 2
+	NOT = { cwp_proxy_in_civil_war = yes }
+}
+
+# ---- Who governs ----
+
+cwp_cr_reformers_govern = {
+	OR = {
+		ig:ig_intelligentsia ?= { is_in_government = yes }
+		ig:ig_trade_unions ?= { is_in_government = yes }
+	}
+}
+
+cwp_cr_defenders_govern = {
+	ig:ig_landowners ?= { is_in_government = yes }
+}
+
+# Schools count as a support only where the government would use them: level 3, reformers in government and the
+# defenders of segregation out of it. (Schools alone would always count in a rich country.)
+cwp_cr_reform_schools = {
+	institution_investment_level = {
+		institution = institution_schools
+		value >= 3
+	}
+	cwp_cr_reformers_govern = yes
+	NOT = { cwp_cr_defenders_govern = yes }
+}
+
+# ---- Courts ----
+
+cwp_cr_court_is = {
+	has_variable = cwp_cr_court
+	var:cwp_cr_court = flag:$COURT$
+}
+
+cwp_cr_has_ruling = {
+	has_variable = cwp_cr_rulings
+	var:cwp_cr_rulings >= 1
+}
+
+cwp_cr_rulings_left = {
+	OR = {
+		NOT = { has_variable = cwp_cr_rulings }
+		var:cwp_cr_rulings < 3
+	}
+}
+
+# A ruling would change something: it strikes down the law for the first time, orders a defying state, or confirms the
+# orders against a state that has not complied.
+cwp_cr_court_has_a_case = {
+	has_law_or_variant = law_type:law_independent_judiciary
+	cwp_cr_rulings_left = yes
+	NOT = { has_variable = cwp_cr_ruling_wait }
+	OR = {
+		cwp_cr_law_not_yet_struck = yes
+		AND = {
+			has_variable = cwp_cr_left
+			var:cwp_cr_left >= 1
+		}
+	}
+}
+
+# Segregation is law and no ruling has marked it as unconstitutional.
+cwp_cr_law_not_yet_struck = {
+	cwp_cr_segregation_in_force = yes
+	active_law:lawgroup_citizenship ?= {
+		NOT = { has_amendment = amendment_type:amendment_cwp_cr_unconstitutional }
+	}
+}
+
+# A second or third ruling, with orders to confirm.
+cwp_cr_ruling_confirms = {
+	has_variable = cwp_cr_rulings
+	var:cwp_cr_rulings >= 2
+	has_variable = cwp_cr_ordered
+	var:cwp_cr_ordered >= 1
+}
+
+cwp_cr_any_defying = {
+	has_variable = cwp_cr_defying
+	var:cwp_cr_defying >= 1
+}
+
+# National registrars have a legal basis: the ruling on the vote (the third), or a law that ended segregation.
+cwp_cr_registrars_basis = {
+	OR = {
+		AND = {
+			has_variable = cwp_cr_rulings
+			var:cwp_cr_rulings >= 3
+		}
+		cwp_cr_law_open = yes
+	}
+}
+
+cwp_cr_registrars_may_work = {
+	has_law_or_variant = law_type:law_universal_suffrage
+	cwp_cr_registrars_basis = yes
+	NOT = { has_variable = cwp_cr_vote_locked }
+}
+
+# There is something to enforce: a ruling, or a law that ended segregation.
+cwp_cr_something_to_enforce = {
+	OR = {
+		cwp_cr_has_ruling = yes
+		cwp_cr_law_open = yes
+	}
+}
+
+# ---- Bills ----
+
+# A bill that would end segregation is before the legislature.
+cwp_cr_bill_under_way = {
+	cwp_cr_segregation_in_force = yes
+	OR = {
+		is_enacting_law = law_type:law_cultural_exclusion
+		is_enacting_law = law_type:law_multicultural
+	}
+}
+
+# ---- States (state scope) ----
+
+# 1 defying, 2 under court order, 3 complied
+cwp_cr_state_is = {
+	has_variable = cwp_cr_state
+	var:cwp_cr_state = $VALUE$
+}
+
+# Under court order, without support for six months or more.
+cwp_cr_state_is_unsupported = {
+	cwp_cr_state_is = { VALUE = 2 }
+	has_variable = cwp_cr_idle
+	var:cwp_cr_idle >= 6
+}
+
+# ---- Months counted by cwp_sit_c_hold_tick and _decay ----
+
+cwp_cr_cond_movement = {
+	cwp_cr_support_ge = { VALUE = 0.05 }
+}
+
+# The movement has faded, no one enforces anything and no state is under a court order.
+cwp_cr_cond_quiet = {
+	cwp_cr_segregation_in_force = yes
+	NOT = { cwp_cr_support_ge = { VALUE = 0.03 } }
+	NOT = { has_variable = cwp_stance_cr_enforce }
+	cwp_sit_c_months = { SIT = cr MONTHS = 60 }
+	OR = {
+		NOT = { has_variable = cwp_cr_ordered }
+		var:cwp_cr_ordered = 0
+	}
+}
+
+# A month toward "equal on paper": the law has changed, and something else is stuck: the vote is restricted, the courts are
+# not independent, or more than two states defy them or have had no support for six months. A country that is working on
+# every lock never loses to the clock, and none runs while a filibuster deal keeps the vote restricted.
+cwp_cr_cond_paper = {
+	cwp_cr_law_open = yes
+	NOT = { has_variable = cwp_cr_vote_locked }
+	OR = {
+		cwp_cr_vote_open = no
+		NOT = { has_law_or_variant = law_type:law_independent_judiciary }
+		AND = {
+			has_variable = cwp_cr_stuck
+			var:cwp_cr_stuck > 2
+		}
+	}
+}
+
+# Neither segregation nor an ethnostate, and no equal citizenship either: another law took their place.
+cwp_cr_cond_replaced = {
+	NOT = { cwp_cr_segregation_in_force = yes }
+	NOT = { has_law_or_variant = law_type:law_ethnostate }
+	NOT = { cwp_cr_law_open = yes }
+}
+
+# ---- Popups ----
+
+# Optional popups about politics at home keep a distance of six months for the player (shared variable cwp_dem_quiet).
+cwp_cr_popup_ok = {
+	OR = {
+		is_player = no
+		NOT = { has_variable = cwp_dem_quiet }
+	}
+}

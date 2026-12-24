@@ -27,6 +27,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 | Encourage Agricultural / Manufacturing / Resource Industry | Industrial | 100 | none (agri: ranching line dropped, bg_ranching is a child of bg_agriculture) |
 | Special Economic Zone (`decree_cwp_special_economic_zone`) | Industrial | 100 | tax -10% |
 | Defense Production Priority (`decree_cwp_defense_production`) | Industrial | 100 | none |
+| Court Order Enforcement (`decree_cwp_cr_court_orders`, [civil-rights.md](civil-rights.md)) | Order (not exclusive) | 75 | none; only in states under court order |
 | State of Emergency (`decree_violent_suppression`) | Order | 100 | turmoil mortality; barred under `law_protected_speech` |
 | Hearts and Minds (`decree_cwp_hearts_and_minds`) | Order | 100 | tax -5% |
 | Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%) |
