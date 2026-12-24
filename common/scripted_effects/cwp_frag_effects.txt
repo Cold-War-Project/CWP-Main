@@ -34,6 +34,10 @@
 #   cwp_frag_collapsed            flag: the collapse has run and created at least one successor (Balkanization ending)
 #   cwp_frag_successors           variable list of countries: successors created by the last collapse
 #   cwp_frag_pre_pop              value, temporary: total population before the collapse (pocket size floor)
+#   cwp_frag_leaving              variable list of cultures, temporary: the peoples a collapse or a forecast splits off
+#   cwp_frag_forecasting          flag, temporary: cwp_frag_split_states marks states instead of creating countries
+#   cwp_frag_fc_seeds             variable list of states, monthly: the capital state of each country that would leave
+#   cwp_frag_fc_ready             flag: the forecast has run in this entry
 #   cwp_frag_successor            country, on a successor: the country it broke away from
 #   cwp_frag_breakup_of           country, timed, on a neighbor: the rump of cwp_frag.5
 #   cwp_frag_freed_by             country, timed, on a former subject freed by a collapse (not asked in cwp_frag.5)
@@ -64,7 +68,9 @@
 #   once the state has another owner), cwp_frag_reached (flood fill; kept until the next measurement, read by
 #   cwp_frag_is_nation),
 #   cwp_frag_core_state, cwp_frag_pocket, cwp_frag_done_state, cwp_frag_mixed (culture: a mixed state's people),
-#   cwp_frag_mixed_tried (temporary, collapse). Country flag cwp_frag_mixed_only (temporary, collapse step 4b).
+#   cwp_frag_mixed_tried (temporary, collapse), cwp_frag_fc (state: the capital state of the country it would leave
+#   with), and on that capital cwp_frag_fc_people (culture), _count, _pop, _s1.._s5 (other states), _more (states
+#   beyond those). Country flag cwp_frag_mixed_only (temporary, collapse step 4b).
 # Globals: cwp_frag_collapses (count), cwp_frag_collapse_list (rumps), for observer dumps.
 # Read only (owned elsewhere): cwp_former_colony (decolonization), recently_lost_war (on_lost_war),
 #   cwp_tmpl_er_active, cwp_tmpl_sr_opened, cwp_tmpl_sr_state (templates), cwp_coup_recent (coups),
@@ -523,6 +529,7 @@ cwp_frag_open = {
 		if = {
 			limit = { has_variable = cwp_frag_state_1 }
 			set_variable = { name = cwp_frag_just_opened days = 30 }
+			cwp_frag_forecast = yes
 			set_variable = { name = cwp_frag_breakdown_months value = 0 }
 			set_variable = { name = cwp_frag_calm_months value = 0 }
 			set_variable = { name = cwp_frag_signals value = 0 }
@@ -858,6 +865,8 @@ cwp_frag_monthly = {
 	else = {
 		set_variable = { name = cwp_frag_calm_months value = 0 }
 	}
+	# Who would leave now (text and map)
+	cwp_frag_forecast = yes
 	# A region in revolt (shows the stage checkbox)
 	if = {
 		limit = { any_scope_state = { is_in_revolt = yes } }
@@ -983,6 +992,7 @@ cwp_frag_cleanup = {
 		remove_variable = cwp_frag_bloc
 		remove_variable = cwp_frag_sov_state
 	}
+	cwp_frag_forecast_clear = yes
 	set_variable = { name = cwp_frag_cooldown years = 20 }
 }
 
@@ -1034,131 +1044,12 @@ cwp_frag_collapse_effect = {
 		limit = { exists = scope:cwp_frag_core_culture }
 		# 1. Subjects with a capital outside the core's homeland go free, as in vanilla's collapse.
 		every_direct_subject = {
-			limit = {
-				capital ?= {
-					state_region = {
-						NOT = { is_homeland = scope:cwp_frag_core_culture }
-					}
-				}
-			}
+			limit = { cwp_frag_freed_subject = yes }
 			set_variable = { name = cwp_frag_freed_by value = root days = 60 }
 			make_independent = yes
 		}
-		# 2. The core: the capital, the core culture's homeland states (third-party kind only: an imperial nation's
-		# homeland covers its conquests), and states where it is the largest culture, except mixed states (imperial
-		# kind, Jack 13 Dec 2026): the core is the largest group but under half, and another people with a homeland
-		# here holds 25% or more. A mixed state records that people (the largest such) in cwp_frag_mixed and goes
-		# with its successor (step 3, cwp_frag_pocket_state) or becomes its own country (step 4b).
-		every_scope_state = {
-			save_temporary_scope_as = cwp_frag_cs
-			if = {
-				limit = {
-					OR = {
-						is_capital = yes
-						AND = {
-							root = { cwp_frag_is_imperial = no }
-							state_region = { is_homeland = scope:cwp_frag_core_culture }
-						}
-					}
-				}
-				set_variable = cwp_frag_core_state
-			}
-			else = {
-				cwp_frag_largest_culture = { ANY_CULTURE = yes ANY_HOMELAND = yes }
-				if = {
-					limit = { root = { var:cwp_frag_lg ?= scope:cwp_frag_core_culture } }
-					root = { remove_variable = cwp_frag_lg }
-					if = {
-						limit = {
-							root = { cwp_frag_is_imperial = yes }
-							culture_percent_state = {
-								target = scope:cwp_frag_core_culture
-								value < 0.5
-							}
-						}
-						cwp_frag_largest_other_people = yes
-						if = {
-							limit = {
-								root = {
-									has_variable = cwp_frag_lg
-									# Not a people the nation rules keep with us: a primary culture leaves only as a
-									# recorded nation (a reformed state's nations are primary).
-									var:cwp_frag_lg ?= {
-										OR = {
-											NOT = { is_primary_culture_of = root }
-											cwp_frag_in_nations = yes
-										}
-									}
-								}
-								culture_percent_state = {
-									target = root.var:cwp_frag_lg
-									value >= 0.25
-								}
-							}
-							set_variable = { name = cwp_frag_mixed value = root.var:cwp_frag_lg }
-						}
-						root = { remove_variable = cwp_frag_lg }
-					}
-					if = {
-						limit = { NOT = { has_variable = cwp_frag_mixed } }
-						set_variable = cwp_frag_core_state
-					}
-				}
-				root = { remove_variable = cwp_frag_lg }
-			}
-		}
-		# 3 and 4. Successors, one breakaway culture at a time (a bloc, or a recorded nation that still holds a
-		# republic). A culture whose secession the engine is already fighting out is skipped: that war decides it.
-		every_scope_culture = {
-			limit = {
-				cwp_frag_breakaway_culture = yes
-				NOT = { cwp_frag_engine_deciding = yes }
-			}
-			save_temporary_scope_as = cwp_frag_x
-			if = {
-				limit = { has_global_variable = cwp_frag_debug }
-				debug_log = "cwp_frag collapse: bloc culture"
-				debug_log_scopes = no
-			}
-			root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
-		}
-		# 4b. Mixed states that no successor of their people took become countries of that people. Only mixed states
-		# of that people join (cwp_frag_mixed_only, read by cwp_frag_pocket_state), contiguous ones together; the
-		# size floor applies; a people whose secession the engine is fighting out is skipped, as in step 3. Each
-		# state is tried once; one that makes no country stays with us (core state), so no other successor takes it.
-		set_variable = cwp_frag_mixed_only
-		while = {
-			limit = {
-				any_scope_state = { cwp_frag_mixed_untried = yes }
-			}
-			ordered_scope_state = {
-				limit = { cwp_frag_mixed_untried = yes }
-				order_by = state_population
-				position = 0
-				check_range_bounds = no
-				save_temporary_scope_as = cwp_frag_ms
-				if = {
-					limit = { has_global_variable = cwp_frag_debug }
-					debug_log = "cwp_frag collapse: mixed state, trying a country of its people"
-				}
-				var:cwp_frag_mixed = {
-					save_temporary_scope_as = cwp_frag_x
-					root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
-				}
-				# Marked after the try, so the state can seed its own pocket; a tried state joins no later pocket.
-				scope:cwp_frag_ms = { set_variable = cwp_frag_mixed_tried }
-			}
-		}
-		remove_variable = cwp_frag_mixed_only
-		every_scope_state = {
-			limit = {
-				has_variable = cwp_frag_mixed
-				NOT = { has_variable = cwp_frag_done_state }
-			}
-			set_variable = cwp_frag_core_state
-		}
-		# 5. Leftovers next to a successor whose culture holds 20% or more go to it; the rest stay with the rump.
-		cwp_frag_hand_leftovers = yes
+		# 2 to 5. Who leaves with which states (cwp_frag_split_states, shared with the forecast).
+		cwp_frag_split_states = { RECOGNIZED = $RECOGNIZED$ }
 		# Unrecognized successors: the rump claims every state they hold, leftovers included (as
 		# cwp_recognition_mark_unrecognized does for the seed pocket).
 		every_in_list = {
@@ -1177,11 +1068,13 @@ cwp_frag_collapse_effect = {
 					OR = {
 						has_variable = cwp_frag_bloc
 						has_variable = cwp_frag_sov_state
+						has_variable = cwp_frag_fc
 						has_modifier = cwp_frag_war_of_laws
 					}
 				}
 				remove_variable = cwp_frag_bloc
 				remove_variable = cwp_frag_sov_state
+				remove_variable = cwp_frag_fc
 				if = {
 					limit = { has_modifier = cwp_frag_war_of_laws }
 					remove_modifier = cwp_frag_war_of_laws
@@ -1244,7 +1137,141 @@ cwp_frag_collapse_effect = {
 		debug_log_scopes = no
 	}
 	remove_variable = cwp_frag_pre_pop
-	# Cleanup of the temporary state variables
+	cwp_frag_split_cleanup = yes
+}
+
+# Root = C; needs scope:cwp_frag_core_culture and var:cwp_frag_pre_pop. Steps 2 to 5 of the break-up: which peoples
+# leave with which states. The collapse runs it for real; cwp_frag_forecast runs the same steps with the flag
+# cwp_frag_forecasting set, which marks the states instead of creating countries, so the list a player reads is the
+# list a collapse would follow.
+cwp_frag_split_states = {
+	# 2. The core: the capital, the core culture's homeland states (third-party kind only: an imperial nation's
+	# homeland covers its conquests), and states where it is the largest culture, except mixed states (imperial
+	# kind, Jack 13 Dec 2026): the core is the largest group but under half, and another people with a homeland
+	# here holds 25% or more. A mixed state records that people (the largest such) in cwp_frag_mixed and goes
+	# with its successor (step 3, cwp_frag_pocket_state) or becomes its own country (step 4b).
+	every_scope_state = {
+		save_temporary_scope_as = cwp_frag_cs
+		if = {
+			limit = {
+				OR = {
+					is_capital = yes
+					AND = {
+						root = { cwp_frag_is_imperial = no }
+						state_region = { is_homeland = scope:cwp_frag_core_culture }
+					}
+				}
+			}
+			set_variable = cwp_frag_core_state
+		}
+		else = {
+			cwp_frag_largest_culture = { ANY_CULTURE = yes ANY_HOMELAND = yes }
+			if = {
+				limit = { root = { var:cwp_frag_lg ?= scope:cwp_frag_core_culture } }
+				root = { remove_variable = cwp_frag_lg }
+				if = {
+					limit = {
+						root = { cwp_frag_is_imperial = yes }
+						culture_percent_state = {
+							target = scope:cwp_frag_core_culture
+							value < 0.5
+						}
+					}
+					cwp_frag_largest_other_people = yes
+					if = {
+						limit = {
+							root = {
+								has_variable = cwp_frag_lg
+								# Not a people the nation rules keep with us: a primary culture leaves only as a
+								# recorded nation (a reformed state's nations are primary).
+								var:cwp_frag_lg ?= {
+									OR = {
+										NOT = { is_primary_culture_of = root }
+										cwp_frag_in_nations = yes
+									}
+								}
+							}
+							culture_percent_state = {
+								target = root.var:cwp_frag_lg
+								value >= 0.25
+							}
+						}
+						set_variable = { name = cwp_frag_mixed value = root.var:cwp_frag_lg }
+					}
+					root = { remove_variable = cwp_frag_lg }
+				}
+				if = {
+					limit = { NOT = { has_variable = cwp_frag_mixed } }
+					set_variable = cwp_frag_core_state
+				}
+			}
+			root = { remove_variable = cwp_frag_lg }
+		}
+	}
+	# 3 and 4. Successors, one breakaway culture at a time (a bloc, or a recorded nation that still holds a
+	# republic). A culture whose secession the engine is already fighting out is skipped: that war decides it.
+	# The leaving peoples are listed before the first one leaves, so their shares are read from the whole country.
+	clear_variable_list = cwp_frag_leaving
+	every_scope_culture = {
+		limit = {
+			cwp_frag_breakaway_culture = yes
+			NOT = { cwp_frag_engine_deciding = yes }
+		}
+		save_temporary_scope_as = cwp_frag_lv
+		root = { add_to_variable_list = { name = cwp_frag_leaving target = scope:cwp_frag_lv } }
+	}
+	every_in_list = {
+		variable = cwp_frag_leaving
+		save_temporary_scope_as = cwp_frag_x
+		if = {
+			limit = { has_global_variable = cwp_frag_debug }
+			debug_log = "cwp_frag collapse: bloc culture"
+			debug_log_scopes = no
+		}
+		root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
+	}
+	# 4b. Mixed states that no successor of their people took become countries of that people. Only mixed states
+	# of that people join (cwp_frag_mixed_only, read by cwp_frag_pocket_state), contiguous ones together; the
+	# size floor applies; a people whose secession the engine is fighting out is skipped, as in step 3. Each
+	# state is tried once; one that makes no country stays with us (core state), so no other successor takes it.
+	set_variable = cwp_frag_mixed_only
+	while = {
+		limit = {
+			any_scope_state = { cwp_frag_mixed_untried = yes }
+		}
+		ordered_scope_state = {
+			limit = { cwp_frag_mixed_untried = yes }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_frag_ms
+			if = {
+				limit = { has_global_variable = cwp_frag_debug }
+				debug_log = "cwp_frag collapse: mixed state, trying a country of its people"
+			}
+			var:cwp_frag_mixed = {
+				save_temporary_scope_as = cwp_frag_x
+				root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
+			}
+			# Marked after the try, so the state can seed its own pocket; a tried state joins no later pocket.
+			scope:cwp_frag_ms = { set_variable = cwp_frag_mixed_tried }
+		}
+	}
+	remove_variable = cwp_frag_mixed_only
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_frag_mixed
+			NOT = { has_variable = cwp_frag_done_state }
+		}
+		set_variable = cwp_frag_core_state
+	}
+	# 5. Leftovers next to a successor whose culture holds 20% or more go to it; the rest stay with the rump.
+	cwp_frag_hand_leftovers = yes
+}
+
+# Root = C. Removes the temporary marks of cwp_frag_split_states.
+cwp_frag_split_cleanup = {
+	clear_variable_list = cwp_frag_leaving
 	every_state = {
 		limit = {
 			OR = {
@@ -1260,6 +1287,152 @@ cwp_frag_collapse_effect = {
 		remove_variable = cwp_frag_done_state
 		remove_variable = cwp_frag_mixed
 		remove_variable = cwp_frag_mixed_tried
+	}
+}
+
+# Root = C. Forecast: which countries would leave if the state broke up now. Creates nothing. Fills the list
+# cwp_frag_fc_seeds (the capital state of each country that would leave) and marks every leaving state with that
+# capital (cwp_frag_fc). Monthly while an entry is open, and just before cwp_frag.4 and .24 are shown. Read by
+# cwp_frag_list_leavers and by the entries' map colors.
+cwp_frag_forecast = {
+	cwp_frag_forecast_clear = yes
+	if = {
+		limit = { has_variable = cwp_frag_core }
+		var:cwp_frag_core = { save_temporary_scope_as = cwp_frag_core_culture }
+		set_variable = cwp_frag_forecasting
+		set_variable = { name = cwp_frag_pre_pop value = total_population }
+		cwp_frag_split_states = { RECOGNIZED = yes }
+		cwp_frag_split_cleanup = yes
+		remove_variable = cwp_frag_pre_pop
+		remove_variable = cwp_frag_forecasting
+		every_scope_state = {
+			limit = { has_variable = cwp_frag_fc }
+			save_temporary_scope_as = cwp_frag_fs
+			var:cwp_frag_fc = {
+				change_variable = { name = cwp_frag_fc_count add = 1 }
+				change_variable = { name = cwp_frag_fc_pop add = scope:cwp_frag_fs.state_population }
+				# The first five states besides the capital, for the text; the rest are counted.
+				if = {
+					limit = { NOT = { this = scope:cwp_frag_fs } }
+					if = {
+						limit = { NOT = { has_variable = cwp_frag_fc_s1 } }
+						set_variable = { name = cwp_frag_fc_s1 value = scope:cwp_frag_fs }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = cwp_frag_fc_s2 } }
+						set_variable = { name = cwp_frag_fc_s2 value = scope:cwp_frag_fs }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = cwp_frag_fc_s3 } }
+						set_variable = { name = cwp_frag_fc_s3 value = scope:cwp_frag_fs }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = cwp_frag_fc_s4 } }
+						set_variable = { name = cwp_frag_fc_s4 value = scope:cwp_frag_fs }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = cwp_frag_fc_s5 } }
+						set_variable = { name = cwp_frag_fc_s5 value = scope:cwp_frag_fs }
+					}
+					else = {
+						change_variable = { name = cwp_frag_fc_more add = 1 }
+					}
+				}
+			}
+		}
+		set_variable = cwp_frag_fc_ready
+	}
+}
+
+# Root = C. Removes the forecast.
+cwp_frag_forecast_clear = {
+	every_scope_state = {
+		limit = { has_variable = cwp_frag_fc }
+		remove_variable = cwp_frag_fc
+	}
+	every_in_list = {
+		variable = cwp_frag_fc_seeds
+		remove_variable = cwp_frag_fc_people
+		remove_variable = cwp_frag_fc_count
+		remove_variable = cwp_frag_fc_pop
+		remove_variable = cwp_frag_fc_more
+		remove_variable = cwp_frag_fc_s1
+		remove_variable = cwp_frag_fc_s2
+		remove_variable = cwp_frag_fc_s3
+		remove_variable = cwp_frag_fc_s4
+		remove_variable = cwp_frag_fc_s5
+	}
+	clear_variable_list = cwp_frag_fc_seeds
+	remove_variable = cwp_frag_fc_ready
+}
+
+# Root = C; needs scope:cwp_frag_seed and scope:cwp_frag_x, and the pocket marked (cwp_frag_pocket). The forecast's
+# stand-in for create_dynamic_country in cwp_frag_make_successor.
+cwp_frag_forecast_pocket = {
+	every_scope_state = {
+		limit = { has_variable = cwp_frag_pocket }
+		set_variable = { name = cwp_frag_fc value = scope:cwp_frag_seed }
+	}
+	scope:cwp_frag_seed = {
+		set_variable = { name = cwp_frag_fc_people value = scope:cwp_frag_x }
+		set_variable = { name = cwp_frag_fc_count value = 0 }
+		set_variable = { name = cwp_frag_fc_pop value = 0 }
+		set_variable = { name = cwp_frag_fc_more value = 0 }
+	}
+	add_to_variable_list = { name = cwp_frag_fc_seeds target = scope:cwp_frag_seed }
+}
+
+# Country scope: C. Text only: one line for each country that would leave (its people, states and population), then
+# one for each subject that would go free. The iterator form of vanilla's list tooltips
+# (common/scripted_guis/journal_entry_sguis.txt).
+cwp_frag_list_leavers = {
+	if = {
+		limit = { has_variable = cwp_frag_fc_ready }
+		if = {
+			limit = {
+				any_in_list = {
+					variable = cwp_frag_fc_seeds
+					has_variable = cwp_frag_fc_people
+				}
+			}
+			every_in_list = {
+				variable = cwp_frag_fc_seeds
+				if = {
+					limit = { NOT = { has_variable = cwp_frag_fc_s1 } }
+					custom_tooltip = cwp_frag_leaver_1_tt
+				}
+				else_if = {
+					limit = { NOT = { has_variable = cwp_frag_fc_s2 } }
+					custom_tooltip = cwp_frag_leaver_2_tt
+				}
+				else_if = {
+					limit = { NOT = { has_variable = cwp_frag_fc_s3 } }
+					custom_tooltip = cwp_frag_leaver_3_tt
+				}
+				else_if = {
+					limit = { NOT = { has_variable = cwp_frag_fc_s4 } }
+					custom_tooltip = cwp_frag_leaver_4_tt
+				}
+				else_if = {
+					limit = { NOT = { has_variable = cwp_frag_fc_s5 } }
+					custom_tooltip = cwp_frag_leaver_5_tt
+				}
+				else_if = {
+					limit = { var:cwp_frag_fc_more < 1 }
+					custom_tooltip = cwp_frag_leaver_6_tt
+				}
+				else = {
+					custom_tooltip = cwp_frag_leaver_more_tt
+				}
+			}
+		}
+		else = {
+			custom_tooltip = cwp_frag_leaver_none_tt
+		}
+		every_direct_subject = {
+			limit = { cwp_frag_freed_subject = yes }
+			custom_tooltip = cwp_frag_leaver_subject_tt
+		}
 	}
 }
 
@@ -1344,30 +1517,36 @@ cwp_frag_make_successor = {
 					limit = { has_global_variable = cwp_frag_debug }
 					debug_log = "cwp_frag collapse: pocket passes the size floor, creating"
 				}
-				create_dynamic_country = {
-					origin = root
-					culture = scope:cwp_frag_x
-					religion = scope:cwp_frag_x.religion
-					capital = scope:cwp_frag_seed
-					color = random
-					cede_state_trigger = {
-						has_variable = cwp_frag_pocket
-					}
-				}
-				# The new country is read as the seed's new owner (the RCW pattern), so a failed creation does nothing.
 				if = {
-					limit = {
-						scope:cwp_frag_seed ?= {
-							owner ?= { NOT = { this = root } }
+					limit = { has_variable = cwp_frag_forecasting }
+					cwp_frag_forecast_pocket = yes
+				}
+				else = {
+					create_dynamic_country = {
+						origin = root
+						culture = scope:cwp_frag_x
+						religion = scope:cwp_frag_x.religion
+						capital = scope:cwp_frag_seed
+						color = random
+						cede_state_trigger = {
+							has_variable = cwp_frag_pocket
 						}
 					}
-					scope:cwp_frag_seed.owner = {
-						cwp_frag_successor_setup = { RECOGNIZED = $RECOGNIZED$ }
+					# The new country is read as the seed's new owner (the RCW pattern), so a failed creation does nothing.
+					if = {
+						limit = {
+							scope:cwp_frag_seed ?= {
+								owner ?= { NOT = { this = root } }
+							}
+						}
+						scope:cwp_frag_seed.owner = {
+							cwp_frag_successor_setup = { RECOGNIZED = $RECOGNIZED$ }
+						}
 					}
-				}
-				else_if = {
-					limit = { has_global_variable = cwp_frag_debug }
-					debug_log = "cwp_frag collapse: create_dynamic_country made no country (seed still ours)"
+					else_if = {
+						limit = { has_global_variable = cwp_frag_debug }
+						debug_log = "cwp_frag collapse: create_dynamic_country made no country (seed still ours)"
+					}
 				}
 				every_state = {
 					limit = { has_variable = cwp_frag_pocket }
@@ -1403,15 +1582,25 @@ cwp_frag_hand_leftovers = {
 			limit = { cwp_frag_leftover_takeable = yes }
 			set_variable = cwp_frag_done_state
 			save_temporary_scope_as = cwp_frag_lo
-			random_neighbouring_state = {
-				limit = {
-					owner ?= { cwp_frag_takes_leftover = yes }
+			# The neighbor with the most people decides between several, so the forecast and the collapse agree.
+			ordered_neighbouring_state = {
+				limit = { cwp_frag_takes_neighbor = yes }
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				if = {
+					limit = { root = { has_variable = cwp_frag_forecasting } }
+					save_temporary_scope_as = cwp_frag_ln
+					scope:cwp_frag_lo = { set_variable = { name = cwp_frag_fc value = scope:cwp_frag_ln.var:cwp_frag_fc } }
 				}
-				owner = {
-					save_temporary_scope_as = cwp_frag_taker
-					scope:cwp_frag_lo = { set_state_owner = scope:cwp_frag_taker }
+				else = {
+					owner = {
+						save_temporary_scope_as = cwp_frag_taker
+						scope:cwp_frag_lo = { set_state_owner = scope:cwp_frag_taker }
+					}
 				}
 			}
+
 		}
 	}
 }
