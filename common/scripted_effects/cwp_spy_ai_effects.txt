@@ -15,6 +15,32 @@ cwp_spy_ai_month = {
 		chance = 10
 		cwp_spy_ai_rival_operation = yes
 	}
+	if = {
+		limit = {
+			OR = {
+				cwp_cw_in_west = yes
+				cwp_cw_in_east = yes
+			}
+			country_rank >= rank_value:major_power
+			scaled_debt < 0.5
+			infamy <= infamy_threshold:notorious
+			NOT = { has_variable = cwp_spy_ai_regime_cd }
+		}
+		random = {
+			chance = {
+				value = 2
+				if = {
+					limit = { country_rank >= rank_value:great_power }
+					add = 2
+				}
+				if = {
+					limit = { country_rank >= rank_value:superpower }
+					add = 8
+				}
+			}
+			cwp_spy_ai_regime_operation = yes
+		}
+	}
 }
 
 # A desk of its own: go when ready, go early when the net tightens, give up what has become hopeless.
@@ -116,6 +142,52 @@ cwp_spy_ai_missions = {
 			cwp_spy_open_party = yes
 		}
 	}
+	# A government that owes us its place is worth protecting
+	random_country = {
+		limit = { var:cwp_coup_client_of ?= root }
+		save_scope_as = cwp_spy_client
+	}
+	if = {
+		limit = { exists = scope:cwp_spy_client }
+		scope:cwp_spy_client = { save_scope_as = cwp_intel_rival }
+		if = {
+			limit = {
+				cwp_spy_can_counter = yes
+			}
+			cwp_spy_begin_counter = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_guard target = scope:cwp_intel_rival } }
+				cwp_spy_can_guard = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_guard = yes
+		}
+	}
+	# A station opened for one operation goes home when nothing is left for it to do
+	if = {
+		limit = { has_variable_list = cwp_spy_ai_far }
+		random_in_list = {
+			variable = cwp_spy_ai_far
+			save_scope_as = cwp_spy_far
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_spy_far
+				NOR = {
+					var:cwp_spy_ai_mark ?= scope:cwp_spy_far
+					var:cwp_spy_s1_target ?= scope:cwp_spy_far
+					var:cwp_spy_s2_target ?= scope:cwp_spy_far
+					var:cwp_spy_s3_target ?= scope:cwp_spy_far
+					any_rival_country = { this = scope:cwp_spy_far }
+				}
+			}
+			scope:cwp_spy_far = { save_scope_as = cwp_intel_rival }
+			remove_list_variable = { name = cwp_spy_ai_far target = scope:cwp_spy_far }
+			cwp_spy_close_all_there = yes
+		}
+	}
 }
 
 cwp_spy_ai_rival_operation = {
@@ -162,6 +234,119 @@ cwp_spy_ai_rival_operation = {
 			1 = {
 				trigger = { cwp_spy_can_kill = yes }
 				cwp_spy_begin_kill = yes
+			}
+		}
+	}
+}
+
+cwp_spy_ai_forget_mark = {
+	if = {
+		limit = { has_variable = cwp_spy_ai_mark }
+		remove_variable = cwp_spy_ai_mark
+	}
+}
+
+# One country whose government we would rather see gone. The station comes first; the operation follows when the same
+# country is still marked and a desk is open.
+cwp_spy_ai_regime_operation = {
+	if = {
+		limit = { exists = var:cwp_spy_ai_mark }
+		var:cwp_spy_ai_mark = { save_scope_as = cwp_intel_rival }
+	}
+	else = {
+		random_country = {
+			limit = {
+				country_rank < root.country_rank
+				is_subject = no
+				save_temporary_scope_as = cwp_intel_rival
+				root = { cwp_spy_ai_wants_gone = yes }
+			}
+			weight = {
+				base = 1
+				modifier = {
+					trigger = { country_rank >= rank_value:minor_power }
+					add = 1
+				}
+				modifier = {
+					trigger = { is_adjacent_to_country = root }
+					add = 2
+				}
+			}
+			save_scope_as = cwp_intel_rival
+			root = { set_variable = { name = cwp_spy_ai_mark value = scope:cwp_intel_rival years = 3 } }
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_intel_rival
+			cwp_spy_ai_wants_gone = yes
+		}
+		if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } }
+				cwp_spy_can_station = yes
+			}
+			cwp_spy_open_station = yes
+			add_to_variable_list = { name = cwp_spy_ai_far target = scope:cwp_intel_rival }
+		}
+		# Too few officers: the scientists come home first
+		else_if = {
+			limit = {
+				has_variable_list = cwp_spy_m_science
+				cwp_spy_free < {
+					value = scope:cwp_intel_rival.cwp_spy_size
+					multiply = 3
+				}
+			}
+			random_in_list = {
+				variable = cwp_spy_m_science
+				save_scope_as = cwp_spy_recalled
+			}
+			scope:cwp_intel_rival = { save_scope_as = cwp_spy_kept }
+			scope:cwp_spy_recalled ?= { save_scope_as = cwp_intel_rival }
+			cwp_spy_close_science = yes
+			scope:cwp_spy_kept = { save_scope_as = cwp_intel_rival }
+		}
+		# Nothing can be done there: look elsewhere next time
+		else_if = {
+			limit = {
+				cwp_spy_can_coup = no
+				cwp_spy_can_palace = no
+				cwp_spy_can_uprising = no
+				cwp_spy_can_landing = no
+			}
+			random = {
+				chance = 50
+				cwp_spy_ai_forget_mark = yes
+			}
+		}
+		else = {
+			random_list = {
+				60 = {
+					trigger = { cwp_spy_can_coup = yes }
+					cwp_spy_begin_coup = yes
+					set_variable = { name = cwp_spy_ai_regime_cd years = 3 }
+					cwp_spy_ai_forget_mark = yes
+				}
+				15 = {
+					trigger = { cwp_spy_can_palace = yes }
+					cwp_spy_begin_palace = yes
+					set_variable = { name = cwp_spy_ai_regime_cd years = 4 }
+					cwp_spy_ai_forget_mark = yes
+				}
+				10 = {
+					trigger = { cwp_spy_can_uprising = yes }
+					cwp_spy_begin_uprising = yes
+					set_variable = { name = cwp_spy_ai_regime_cd years = 4 }
+					cwp_spy_ai_forget_mark = yes
+				}
+				5 = {
+					trigger = { cwp_spy_can_landing = yes }
+					cwp_spy_begin_landing = yes
+					set_variable = { name = cwp_spy_ai_regime_cd years = 5 }
+					cwp_spy_ai_forget_mark = yes
+				}
+				10 = { }
 			}
 		}
 	}

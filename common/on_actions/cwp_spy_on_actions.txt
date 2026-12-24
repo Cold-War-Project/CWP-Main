@@ -48,6 +48,8 @@ cwp_spy_year_pulse = {
 				in_default = no
 				scaled_debt < 0.4
 			}
+			has_variable = cwp_spy_has_file
+			has_variable = cwp_spy_own_file
 		}
 	}
 	effect = {
@@ -60,5 +62,64 @@ cwp_spy_year_pulse = {
 			}
 			cwp_spy_ai_build = yes
 		}
+		# A government that is on bad terms with the sponsor of an earlier one opens the archives: 20% a year
+		if = {
+			limit = { has_variable_list = cwp_spy_file }
+			random_in_list = {
+				variable = cwp_spy_file
+				limit = {
+					is_country_alive = yes
+					relations:root <= relations_threshold:poor
+				}
+				save_scope_as = cwp_intel_sponsor
+			}
+			if = {
+				limit = { exists = scope:cwp_intel_sponsor }
+				random = {
+					chance = 20
+					trigger_event = { id = cwp_spy.40 popup = yes }
+				}
+			}
+		}
+		# Where the press is free, an old operation comes out at home: 4% a year
+		if = {
+			limit = {
+				exists = var:cwp_spy_own_file
+				has_law_or_variant = law_type:law_protected_speech
+			}
+			random = {
+				chance = 4
+				var:cwp_spy_own_file = { save_scope_as = cwp_intel_rival }
+				remove_variable = cwp_spy_own_file
+				trigger_event = { id = cwp_spy.41 popup = yes }
+			}
+		}
+	}
+}
+
+# Hooks of the coup system (docs/agents/areas/coups.md, "Flavor contract", point 7). Root = the target.
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_spy_coup_won }
+}
+
+cwp_coup_on_failed = {
+	on_actions = { cwp_spy_coup_lost }
+}
+
+cwp_spy_coup_won = {
+	trigger = { exists = var:cwp_spy_coup_by }
+	effect = {
+		cwp_record_ending_global = { JE = foreign_coup END = won }
+		var:cwp_spy_coup_by = { save_scope_as = cwp_intel_sponsor }
+		cwp_spy_open_file = yes
+		cwp_spy_forget_coup = yes
+	}
+}
+
+cwp_spy_coup_lost = {
+	trigger = { has_variable = cwp_spy_coup_by }
+	effect = {
+		cwp_record_ending_global = { JE = foreign_coup END = lost }
+		cwp_spy_forget_coup = yes
 	}
 }
