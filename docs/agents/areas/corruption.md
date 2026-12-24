@@ -1,12 +1,12 @@
 # Corruption (`cwp_corruption`)
 
-Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit, followed by one commit of review fixes across all parts. Part 3 needs part 2; 4a and 4b need only part 1. To leave a part out, ask for a branch rebuilt without it rather than reverting by hand. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
+Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit, followed by one commit of review fixes across all parts. Part 3 needs part 2; 4a needs only part 1. Part 4b (military goods) now sits in the part 1 modifiers. To leave a part out, ask for a branch rebuilt without it rather than reverting by hand. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
 
 ## The rule
 
 Every country has `var:cwp_corruption`, 0 to 100. Once a year it moves by at most 2 toward the script value `cwp_corruption_target`. No tag, date or start value is set by hand: at the start the level equals the target.
 
-**The knob:** `cwp_corruption_strength` in `common/script_values/cwp_corruption_values.txt`. 1 = full, 0.5 = half the waste, 0 = the level is counted and shown, and everything that changes the game is off, including the commission, campaign, scandals and journal entry (`cwp_corruption_is_on`). Spoils of Office, ghost soldiers and the coup term are flat steps: they are on at any strength above 0.
+**The knob:** `cwp_corruption_strength` in `common/script_values/cwp_corruption_values.txt`. 1 = full, 0.5 = half, 0 = the level is counted and shown, and everything that changes the game is off, including the commission, campaign, scandals and journal entry (`cwp_corruption_is_on`). The coup term is a flat step: it is on at any strength above 0.
 
 ## Causes
 
@@ -24,12 +24,16 @@ A bureaucracy deficit is left out because the game already wastes taxes for it.
 
 ## Effects
 
+A country has exactly one corruption modifier at a time (Jack, 24 December 2026: modifiers applied together for the same time are one modifier). Its values are per point above 20, times the knob.
+
 | Level | Modifier | Effect at strength 1 |
 |---|---|---|
-| any | `cwp_corruption_low`, `_moderate` (above 20), `_high` (40), `_systemic` (60), `_kleptocracy` (80) | none, they name the band |
-| above 20 | `cwp_corruption_waste` | Tax Waste and government dividends waste +0.2% for each point above 20 |
-| 40 / 60 / 80 | `cwp_corruption_patronage` | approval of interest groups in government +1 / +2 / +3 |
-| 60 / 80 | `cwp_corruption_ghost_soldiers` | military goods cost +5% / +10% |
+| 0-20 | `cwp_corruption_low` | none, it names the band |
+| above 20 | `cwp_corruption_moderate` | Tax Waste and government dividends waste +0.2% a point |
+| 40 | `cwp_corruption_high` | the same, and approval of interest groups in government +0.05 a point (+1 at 40, +2 at 60, +3 at 80) |
+| 60 | `cwp_corruption_systemic` | the same, and military goods cost +0.125% a point (+5% at 60) |
+| 80 | `cwp_corruption_kleptocracy` | the same (+7.5% on military goods at 80) |
+| any above 20, strength 0 | `cwp_corruption_effects_off` | none |
 | 60 | term in `cwp_coup_pressure` | +1 |
 
 ## Actions
