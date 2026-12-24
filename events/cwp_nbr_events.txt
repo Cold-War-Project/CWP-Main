@@ -695,7 +695,7 @@ cwp_nbr.33 = {
 	type = country_event
 	hidden = yes
 	immediate = {
-		cwp_nbr_pact_break_by_me = yes
+		cwp_nbr_pact_break_chosen = yes
 	}
 }
 
@@ -1154,7 +1154,18 @@ cwp_nbr.30 = {
 	type = country_event
 	placement = root
 	title = cwp_nbr.30.t
-	desc = cwp_nbr.30.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.30.d_shared
+				trigger = { var:cwp_nbr_term ?= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.30.d
+				trigger = { always = yes }
+			}
+		}
+	}
 	event_image = { video = "africa_public_protest" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
@@ -1162,6 +1173,17 @@ cwp_nbr.30 = {
 	trigger = {
 		has_variable = cwp_nbr_strain
 		var:cwp_nbr_pact ?= { is_country_alive = yes }
+		# Not the event of an earlier, broken settlement: 4 years of this one are over.
+		OR = {
+			AND = {
+				has_variable = cwp_nbr_pact_left
+				var:cwp_nbr_pact_left <= 74
+			}
+			var:cwp_nbr_pact ?= {
+				has_variable = cwp_nbr_pact_left
+				var:cwp_nbr_pact_left <= 74
+			}
+		}
 	}
 	immediate = {
 		var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_o }
@@ -1305,6 +1327,127 @@ cwp_nbr.32 = {
 		ai_chance = {
 			base = 60
 		}
+	}
+}
+
+# ---- .35 our embargo or expulsion would break the settlement: stop, or let it break ----
+cwp_nbr.35 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.35.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.35.d_embargo
+				trigger = { cwp_nbr_embargoes_partner = yes }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.35.d_expulsion
+				trigger = { always = yes }
+			}
+		}
+	}
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		has_variable = cwp_nbr_pact
+		cwp_nbr_in_breach = yes
+	}
+	immediate = {
+		var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_o }
+	}
+	option = {
+		name = cwp_nbr.35.a
+		default_option = yes
+		custom_tooltip = cwp_nbr_breach_stop_tt
+		hidden_effect = { trigger_event = { id = cwp_nbr.38 } }
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_o)" >= relations_threshold:neutral }
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.35.b
+		custom_tooltip = cwp_nbr_break_tt
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_nbr_broke_word
+				months = 60
+			}
+			change_infamy = 5
+			change_relations = {
+				country = scope:cwp_nbr_o
+				value = -40
+			}
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.33 } }
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_o)" <= relations_threshold:poor }
+				add = 20
+			}
+		}
+	}
+}
+
+# ---- .36 an act of ours has broken the settlement: a war, leaving its treaty, or a second breach ----
+cwp_nbr.36 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.36.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.36.d_war
+				trigger = { var:cwp_nbr_other ?= { has_war_with = root } }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.36.d_treaty
+				trigger = { has_variable = cwp_nbr_left_treaty }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.36.d
+				trigger = { always = yes }
+			}
+		}
+	}
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+	trigger = { exists = var:cwp_nbr_other }
+	immediate = {
+		var:cwp_nbr_other ?= { save_scope_as = cwp_nbr_o }
+	}
+	option = {
+		name = cwp_nbr.36.a
+		default_option = yes
+		custom_tooltip = cwp_nbr_broke_paid_tt
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_nbr_broke_word
+				months = 60
+			}
+			change_infamy = 5
+			change_relations = {
+				country = scope:cwp_nbr_o
+				value = -40
+			}
+		}
+	}
+}
+
+cwp_nbr.38 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_breach_end = yes
 	}
 }
 
@@ -1591,6 +1734,13 @@ cwp_nbr.95 = {
 		if = {
 			limit = { has_variable = cwp_nbr_pact }
 			set_variable = cwp_nbr_strain
+			if = {
+				limit = { has_variable = cwp_nbr_pact_left }
+				set_variable = { name = cwp_nbr_pact_left value = 72 }
+			}
+			else = {
+				var:cwp_nbr_pact ?= { set_variable = { name = cwp_nbr_pact_left value = 72 } }
+			}
 			trigger_event = { id = cwp_nbr.30 popup = yes }
 		}
 	}

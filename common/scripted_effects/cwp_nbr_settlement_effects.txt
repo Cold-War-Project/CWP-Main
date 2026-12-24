@@ -1,7 +1,7 @@
 ﻿# Cold War Project: how a quarrel is settled for good (docs/agents/areas/neighbour-quarrel.md).
 #
 # VARIABLES (both sides, after a settlement): cwp_nbr_pact (the partner), cwp_nbr_term (1-3), cwp_nbr_strain (until the
-# midterm test). Host only: cwp_nbr_pact_left (months to run; the host's monthly tick keeps it for both). Home country
+# midterm test), cwp_nbr_warned (5 months, asked to stop a breach), cwp_nbr_kept_word (24 months, it stopped one). Host only: cwp_nbr_pact_left (months to run; the host's monthly tick keeps it for both). Home country
 # only: cwp_nbr_pact_home. Kept for good: the list cwp_nbr_kept_with. State: cwp_nbr_agreed_flow (12 months).
 # A country has at most one settlement and no new quarrel while it runs.
 #
@@ -105,6 +105,9 @@ cwp_nbr_term_mine = {
 		limit = { var:cwp_nbr_term ?= 3 }
 		cwp_nbr_term_3 = yes
 	}
+	else = {
+		custom_tooltip = cwp_nbr_terms_open_tt
+	}
 }
 
 cwp_nbr_terms_clear = {
@@ -134,6 +137,71 @@ cwp_nbr_show_terms = {
 		scope:cwp_nbr_o = { cwp_nbr_term_$T$ = yes }
 	}
 	cwp_nbr_show_extra_$T$ = yes
+	cwp_nbr_show_ends_$T$ = yes
+	cwp_nbr_show_ends = yes
+}
+
+# Tooltip only, reads h and n: what stops when terms 1, 2 or 3 are signed (cwp_nbr_settle_ends does it).
+cwp_nbr_show_ends_1 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { cwp_nbr_expels_n = yes } }
+		custom_tooltip = cwp_nbr_ends_expulsion_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_land_cleared } }
+		custom_tooltip = cwp_nbr_ends_land_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_asylum } }
+		custom_tooltip = cwp_nbr_ends_asylum_tt
+	}
+}
+
+cwp_nbr_show_ends_2 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { cwp_nbr_expels_n = yes } }
+		custom_tooltip = cwp_nbr_ends_expulsion_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_n = { has_modifier = cwp_nbr_customs_drive } }
+		custom_tooltip = cwp_nbr_ends_customs_tt
+	}
+}
+
+cwp_nbr_show_ends_3 = {
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_asylum } }
+		custom_tooltip = cwp_nbr_ends_asylum_tt
+	}
+	if = {
+		limit = { scope:cwp_nbr_n = { has_modifier = cwp_nbr_customs_drive } }
+		custom_tooltip = cwp_nbr_ends_customs_tt
+	}
+}
+
+cwp_nbr_show_ends = {
+	if = {
+		limit = { scope:cwp_nbr_h = { has_modifier = cwp_nbr_exile_funds } }
+		custom_tooltip = cwp_nbr_ends_funds_tt
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:cwp_nbr_h = { has_modifier = cwp_nbr_national_outcry }
+				scope:cwp_nbr_n = { has_modifier = cwp_nbr_national_outcry }
+			}
+		}
+		custom_tooltip = cwp_nbr_ends_outcry_tt
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:cwp_nbr_h = { cwp_nbr_embargoes = { WHO = scope:cwp_nbr_n } }
+				scope:cwp_nbr_n = { cwp_nbr_embargoes = { WHO = scope:cwp_nbr_h } }
+			}
+		}
+		custom_tooltip = cwp_nbr_ends_embargo_tt
+	}
 }
 
 cwp_nbr_show_extra_1 = {
@@ -288,6 +356,7 @@ cwp_nbr_settle_run = {
 			cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_n }
 		}
 		scope:cwp_nbr_n = { cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_h } }
+		cwp_nbr_settle_ends = yes
 		cwp_nbr_settle_extras = yes
 		cwp_nbr_pact_start = yes
 		cwp_nbr_finish = { E = $E$ END = $END$ }
@@ -297,17 +366,55 @@ cwp_nbr_settle_run = {
 cwp_nbr_lift_embargo = {
 	if = {
 		limit = {
-			has_diplomatic_pact = {
-				who = $ON$
-				type = embargo
-				is_initiator = yes
-			}
+			cwp_nbr_embargoes = { WHO = $ON$ }
 		}
 		remove_diplomatic_pact = {
 			country = $ON$
 			type = embargo
 		}
 	}
+}
+
+# Reads h and n: what either side did in the quarrel stops (cwp_nbr_show_ends says it in the options).
+cwp_nbr_settle_ends = {
+	if = {
+		limit = {
+			scope:cwp_nbr_h = {
+				OR = {
+					var:cwp_nbr_kind ?= 1
+					var:cwp_nbr_kind ?= 2
+				}
+				NOT = { var:cwp_nbr_term ?= 3 }
+			}
+		}
+		scope:cwp_nbr_h = {
+			every_scope_state = {
+				limit = { cwp_nbr_flow_to_n = yes }
+				cwp_mig_flow_stop = yes
+			}
+			if = {
+				limit = { var:cwp_nbr_term ?= 1 }
+				cwp_nbr_rm_mod = { M = cwp_nbr_land_cleared }
+			}
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 4 } }
+		if = {
+			limit = { scope:cwp_nbr_h = { NOT = { var:cwp_nbr_term ?= 1 } } }
+			scope:cwp_nbr_n = { cwp_nbr_rm_mod = { M = cwp_nbr_customs_drive } }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_nbr_h = { var:cwp_nbr_kind ?= 3 } }
+		cwp_nbr_exile_help_end = yes
+		if = {
+			limit = { scope:cwp_nbr_h = { NOT = { var:cwp_nbr_term ?= 2 } } }
+			scope:cwp_nbr_h = { cwp_nbr_rm_mod = { M = cwp_nbr_asylum } }
+		}
+	}
+	scope:cwp_nbr_h = { cwp_nbr_rm_mod = { M = cwp_nbr_national_outcry } }
+	scope:cwp_nbr_n = { cwp_nbr_rm_mod = { M = cwp_nbr_national_outcry } }
 }
 
 # Reads h, n, s, cu and scope:cwp_nbr_sum: what the terms do once, beside the modifiers.
@@ -433,6 +540,8 @@ cwp_nbr_pact_clear = {
 	cwp_nbr_rm = { V = cwp_nbr_pact_left }
 	cwp_nbr_rm = { V = cwp_nbr_pact_home }
 	cwp_nbr_rm = { V = cwp_nbr_strain }
+	cwp_nbr_rm = { V = cwp_nbr_warned }
+	cwp_nbr_rm = { V = cwp_nbr_kept_word }
 }
 
 # Country scope: as above, and the government hears of it (cwp_nbr.37).
@@ -441,7 +550,8 @@ cwp_nbr_pact_lapse = {
 	trigger_event = { id = cwp_nbr.37 days = 2 popup = yes }
 }
 
-# Country scope (the breaker). The partner gets cwp_nbr.32, unless the two are at war.
+# Country scope (the breaker). It hears what it cost (cwp_nbr.36), unless it chose to in an event. The partner gets
+# cwp_nbr.32, unless the two are at war.
 cwp_nbr_pact_break_by_me = {
 	if = {
 		limit = { has_variable = cwp_nbr_pact }
@@ -455,6 +565,10 @@ cwp_nbr_pact_break_by_me = {
 			months = 60
 		}
 		change_infamy = 5
+		if = {
+			limit = { NOT = { has_variable = cwp_nbr_chose_break } }
+			trigger_event = { id = cwp_nbr.36 days = 1 popup = yes }
+		}
 		if = {
 			limit = { exists = scope:cwp_nbr_wr }
 			change_relations = { country = scope:cwp_nbr_wr value = -40 }
@@ -489,6 +603,46 @@ cwp_nbr_reopen_run = {
 	}
 	cwp_nbr_rm = { V = cwp_nbr_was_home }
 	cwp_nbr_je_open = { STAGE = 2 }
+}
+
+# Country scope (the side with an embargo on its partner, or an expulsion toward it). The government is asked once to stop
+# (cwp_nbr.35); a second breach within 2 years breaks the settlement at once.
+cwp_nbr_breach_run = {
+	if = {
+		limit = { has_variable = cwp_nbr_kept_word }
+		cwp_nbr_pact_break_by_me = yes
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_nbr_warned } }
+		set_variable = { name = cwp_nbr_warned months = 5 }
+		trigger_event = { id = cwp_nbr.35 days = 1 popup = yes }
+	}
+}
+
+# Country scope (the same side; hidden follow-up of cwp_nbr.35): the embargo or the expulsion ends.
+cwp_nbr_breach_end = {
+	cwp_nbr_rm = { V = cwp_nbr_warned }
+	set_variable = { name = cwp_nbr_kept_word months = 24 }
+	clear_saved_scope = cwp_nbr_n
+	var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_n }
+	if = {
+		limit = { exists = scope:cwp_nbr_n }
+		cwp_nbr_lift_embargo = { ON = scope:cwp_nbr_n }
+		every_scope_state = {
+			limit = {
+				cwp_nbr_flow_to_n = yes
+				NOT = { has_variable = cwp_nbr_agreed_flow }
+			}
+			cwp_mig_flow_stop = yes
+		}
+	}
+}
+
+# Country scope (the breaker, by its own choice in cwp_nbr.30 or cwp_nbr.35: no separate notice).
+cwp_nbr_pact_break_chosen = {
+	set_variable = cwp_nbr_chose_break
+	cwp_nbr_pact_break_by_me = yes
+	cwp_nbr_rm = { V = cwp_nbr_chose_break }
 }
 
 # Country scope (the host), monthly.
@@ -538,22 +692,17 @@ cwp_nbr_pact_tick = {
 	else_if = {
 		limit = {
 			OR = {
-				cwp_nbr_embargoes_partner = yes
-				cwp_nbr_expels_partner = yes
+				cwp_nbr_in_breach = yes
+				scope:cwp_nbr_n = { cwp_nbr_in_breach = yes }
 			}
 		}
-		cwp_nbr_pact_break_by_me = yes
-	}
-	else_if = {
-		limit = {
-			scope:cwp_nbr_n = {
-				OR = {
-					cwp_nbr_embargoes_partner = yes
-					cwp_nbr_expels_partner = yes
-				}
-			}
+		if = {
+			limit = { cwp_nbr_in_breach = yes }
+			cwp_nbr_breach_run = yes
 		}
-		scope:cwp_nbr_n = { cwp_nbr_pact_break_by_me = yes }
+		else = {
+			scope:cwp_nbr_n = { cwp_nbr_breach_run = yes }
+		}
 	}
 	else = {
 		if = {
