@@ -47,6 +47,7 @@ The parts that all windows of the mod share, the places in the main interface th
 - `DataModelRepeatedItem(n)` is a list of n empty items: with it a widget draws a number as a row of pictures (`cwp_balance_board.gui`). `n` is an int32: `FixedPointToInt(...)`.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
+- Taken from vanilla files, not yet seen in one of our windows: stripes over a colored shape are a `modify_texture` with `spriteType = Corneredtiled` and `blend_mode = alphamultiply` (`power_bloc_panel.gui`); an icon inside `marker = {}` of a progress bar sits at the end of its filled part (`shared/progressbars.gui`); `FancyTooltip_Character` needs a `datacontext` that is a character, not a country; a state with `duration = 0` before the first real one keeps a widget dark until its turn (`cwp_ui_world_colors_on`).
 
 ## The window "Cold War"
 
