@@ -584,7 +584,7 @@ cwp_isr_setup_state = {
 # Country scope (Israel, just created; never an ISR that existed before). The laws on money, schools, religion and
 # unions of 1948. create_country gives a new tag default laws, among them theocracy, traditionalism, a state religion
 # and consumption taxes alone. On those Israel collected no income tax and could not pay down the debt of its first
-# war, so its AI had stopped public construction (save of January 1950, run 5a096d598). Sources: docs/agents/areas/israel.md.
+# two years, so its AI had stopped public construction (save of January 1950, run 5a096d598). Sources: docs/agents/areas/israel.md.
 cwp_isr_founding_laws = {
 	# Theocracy rules out freedom of conscience.
 	if = {
@@ -759,7 +759,7 @@ cwp_isr_pick_war_leader = {
 	}
 }
 
-# Root = an Arab state answering cwp_isr.5 a. The first to send its army opens the war (dp_conquer_state on the
+# Root = an Arab state answering cwp_isr.5 a. The first with troops to send its army opens the war (dp_return_state on the
 # coastal plain); the others join its war once it starts (cwp_isr_after_founding).
 cwp_isr_intervene = {
 	set_variable = cwp_isr_intervener
@@ -769,12 +769,18 @@ cwp_isr_intervene = {
 		limit = {
 			NOT = { any_country = { has_variable = cwp_isr_war_opener } }
 			exists = s:STATE_COASTAL_PLAIN.region_state:ISR
+			# An AI state without an army leaves the opening to one that has troops, and joins it.
+			OR = {
+				is_ai = no
+				army_power_projection >= 1
+			}
 		}
 		set_variable = cwp_isr_war_opener
 		set_global_variable = { name = cwp_isr_war_leader value = root }
 		create_diplomatic_play = {
 			name = cwp_isr_war_play
-			type = dp_conquer_state
+			# The state it claims (above): the base game allows conquer_state only where the attacker has no claim.
+			type = dp_return_state
 			war = yes
 			target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
 		}
@@ -844,7 +850,12 @@ cwp_isr_after_founding = {
 				remove_variable = cwp_isr_join_pending
 			}
 			else_if = {
-				limit = { has_global_variable = cwp_isr_war_seen }
+				limit = {
+					OR = {
+						has_global_variable = cwp_isr_war_seen
+						NOT = { has_variable = cwp_isr_intervener_fresh }
+					}
+				}
 				# The war is over or never came; nothing to join.
 				remove_variable = cwp_isr_join_pending
 			}
