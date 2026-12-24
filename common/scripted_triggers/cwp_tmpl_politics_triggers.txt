@@ -19,7 +19,7 @@ cwp_tmpl_boundary_block_er = {
 cwp_tmpl_er_candidate = {
 	# Not while this template is open or its opening is pending (cwp_tmpl_er_open sets the flag first).
 	NOT = { has_variable = cwp_tmpl_er_opened }
-	cwp_tmpl_free = yes
+	cwp_tmpl_free_or_populous = yes
 	exists = ruler
 	cwp_tmpl_boundary_block_er = no
 	NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
@@ -52,7 +52,7 @@ cwp_tmpl_er_govt_in_government = {
 }
 
 # ---- Dominant-party system (dp) ----
-# The same group has led the government after three elections in a row.
+# The same party or coalition has led the government after four elections in a row.
 cwp_tmpl_dp_candidate = {
 	# Not while this template is open or its opening is pending (cwp_tmpl_dp_open sets the flag first).
 	NOT = { has_variable = cwp_tmpl_dp_opened }
@@ -61,13 +61,17 @@ cwp_tmpl_dp_candidate = {
 	NOT = { has_law = law_type:law_single_party_state }
 	cwp_cw_is_communist_state = no
 	has_variable = cwp_tmpl_dp_terms
-	# Four elections in a row led by the same group, which still dominates: strong clout, and at most one powerful
+	# Four elections in a row led by the same party or coalition, whose leading group still dominates: strong clout, and at most one powerful
 	# group in opposition (observer run b66e35e3d opened it for 20 countries at three terms; tuned 10 Dec 2026).
 	var:cwp_tmpl_dp_terms >= 4
 	any_interest_group = {
 		has_variable = cwp_tmpl_dp_lead
 		is_in_government = yes
-		ig_clout >= 0.25
+		# Strong by itself, or the head of a broad party whose groups are strong together
+		OR = {
+			ig_clout >= 0.25
+			party ?= { party_total_clout >= 0.35 }
+		}
 	}
 	# At most one powerful group in opposition (Italy, Sweden and Japan each had one strong opposition bloc)
 	NOT = {

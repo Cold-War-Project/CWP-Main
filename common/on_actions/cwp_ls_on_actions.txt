@@ -1,0 +1,76 @@
+﻿# Cold War Project: founder and succession (cwp_ls_). docs/agents/areas/founder-succession.md.
+
+on_yearly_pulse_country = { on_actions = { cwp_ls_yearly } }
+on_civil_war_won = { on_actions = { cwp_ls_civil_war_won } }
+on_character_death = { on_actions = { cwp_ls_character_death } }
+on_law_activated = { on_actions = { cwp_ls_law_activated } }
+
+# Root = country. A country with cwp_ls_opened comes in too: the first step clears a flag whose entry is gone.
+cwp_ls_yearly = {
+	trigger = {
+		is_revolutionary = no
+		is_secessionist = no
+		OR = {
+			has_variable = cwp_ls_opened
+			AND = {
+				NOT = { has_variable = cwp_ls_done }
+				is_subject = no
+			}
+		}
+	}
+	effect = { cwp_ls_yearly_effect = yes }
+}
+
+# Root = the country that won a civil war: catches a war shorter than the time between two yearly checks
+cwp_ls_civil_war_won = {
+	trigger = {
+		NOT = { has_variable = cwp_ls_opened }
+		NOT = { has_variable = cwp_ls_done }
+		total_population >= 5000000
+	}
+	effect = { set_variable = { name = cwp_ls_fought years = 10 } }
+}
+
+# Root = the character. Tells a death from a removal, for the text of cwp_ls.10 and cwp_ls.12.
+cwp_ls_character_death = {
+	trigger = {
+		owner ?= {
+			has_variable = cwp_ls_opened
+			NOT = { has_variable = cwp_ls_founder_gone }
+			var:cwp_ls_founder ?= root
+		}
+	}
+	effect = {
+		owner = { set_variable = cwp_ls_founder_died }
+	}
+}
+
+# Root = the law. A founder who is no communist: another form of government or another land law reverses his line.
+cwp_ls_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_chiefdom
+			type = law_type:law_presidential_republic
+			type = law_type:law_parliamentary_republic
+			type = law_type:law_theocracy
+			type = law_type:law_council_republic
+			type = law_type:law_corporate_state
+			type = law_type:law_serfdom
+			type = law_type:law_manorialism
+			type = law_type:law_tenant_farmers
+			type = law_type:law_latifundias
+			type = law_type:law_expanded_latifundias
+			type = law_type:law_commercialized_agriculture
+			type = law_type:law_peasant_proprietorship
+			type = law_type:law_homesteading
+			type = law_type:law_collectivized_agriculture
+		}
+		owner ?= {
+			has_variable = cwp_ls_opened
+			cwp_cw_is_communist_state = no
+		}
+	}
+	effect = {
+		owner = { set_variable = { name = cwp_ls_line_broken months = 60 } }
+	}
+}

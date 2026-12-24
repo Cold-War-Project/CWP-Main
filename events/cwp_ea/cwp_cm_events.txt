@@ -1,0 +1,349 @@
+﻿# Cold War Project: crisis in the capital (cwp_cm_). docs/agents/areas/capital-crisis.md. Root = the country.
+# Options that move the story check the state again (cwp_cm_undecided), because a window can stay open.
+
+namespace = cwp_cm
+
+# Students bring a petition
+cwp_cm.1 = {
+	type = country_event
+	placement = ROOT.capital
+
+	title = cwp_cm.1.t
+	desc = cwp_cm.1.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_cm_undecided = yes
+	}
+
+	option = {
+		name = cwp_cm.1.a
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_cm_petition_received months = 12 } }
+		custom_tooltip = cwp_cm.1.a_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				set_variable = cwp_cm_received
+			}
+		}
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = cwp_cm.1.b
+		default_option = yes
+		custom_tooltip = cwp_cm_size_up_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_grow = yes
+			}
+		}
+		ai_chance = { base = 70 }
+	}
+}
+
+# What will the party newspaper call it?
+cwp_cm.2 = {
+	type = country_event
+	placement = ROOT.capital
+
+	title = cwp_cm.2.t
+	desc = cwp_cm.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_cm_undecided = yes
+	}
+
+	option = {
+		name = cwp_cm.2.a
+		default_option = yes
+		custom_tooltip = cwp_cm_size_up_tt
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_cm_editorial_firm months = 12 } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_grow = yes
+			}
+		}
+		ai_chance = { base = 65 }
+	}
+
+	option = {
+		name = cwp_cm.2.b
+		custom_tooltip = cwp_cm_size_down_tt
+		custom_tooltip = cwp_cm_split_tt
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_cm_editorial_mild months = 12 } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_shrink = yes
+				set_variable = cwp_cm_split
+			}
+		}
+		ai_chance = { base = 35 }
+	}
+}
+
+# A foreign guest, and the cameras with him: the largest economy with which relations are good
+cwp_cm.3 = {
+	type = country_event
+	placement = ROOT.capital
+
+	title = cwp_cm.3.t
+	desc = cwp_cm.3.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_cm_undecided = yes
+		any_country = {
+			NOT = { this = root }
+			relations:root > 0
+		}
+	}
+
+	immediate = {
+		ordered_country = {
+			limit = {
+				NOT = { this = root }
+				relations:root > 0
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_cm_guest
+		}
+	}
+
+	option = {
+		name = cwp_cm.3.a
+		default_option = yes
+		add_modifier = { name = cwp_cm_welcome_moved months = 12 }
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = cwp_cm.3.b
+		custom_tooltip = cwp_cm_size_up_tt
+		scope:cwp_cm_guest ?= { change_relations = { country = root value = 10 } }
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_grow = yes
+			}
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# The hunger strike
+cwp_cm.4 = {
+	type = country_event
+	placement = ROOT.capital
+
+	title = cwp_cm.4.t
+	desc = cwp_cm.4.d
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	left_icon = scope:cwp_cm_ruler
+
+	duration = 3
+
+	trigger = {
+		cwp_cm_undecided = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_cm_ruler }
+	}
+
+	option = {
+		name = cwp_cm.4.a
+		trigger = { cwp_cm_can_talk = yes }
+		show_as_unavailable = { cwp_cm_can_talk = no }
+		custom_tooltip = cwp_cm.4.a_tt
+		custom_tooltip = cwp_cm_size_down_tt
+		custom_tooltip = cwp_cm_split_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_shrink = yes
+				set_variable = cwp_cm_split
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { cwp_cm_ruler_reforms = yes }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cm.4.b
+		default_option = yes
+		add_modifier = { name = cwp_cm_martial_law months = 6 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_cm_martial_law_army months = 12 } }
+		ai_chance = { base = 65 }
+	}
+}
+
+# The decision
+cwp_cm.5 = {
+	type = country_event
+	placement = ROOT.capital
+
+	title = cwp_cm.5.t
+	desc = cwp_cm.5.d
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	left_icon = scope:cwp_cm_ruler
+
+	duration = 3
+
+	trigger = {
+		cwp_cm_undecided = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_cm_ruler }
+	}
+
+	option = {
+		name = cwp_cm.5.a
+		custom_tooltip = cwp_cm.5.a_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_give_order = yes
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { cwp_cm_army_refuses = yes }
+				factor = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cm.5.b
+		default_option = yes
+		if = {
+			limit = { cwp_cm_can_free_assembly = yes }
+			custom_tooltip = cwp_cm.5.b_bill_tt
+		}
+		else = {
+			custom_tooltip = cwp_cm.5.b_no_bill_tt
+		}
+		if = {
+			limit = {
+				cwp_cm_ruler_reforms = no
+				cwp_cm_undecided = yes
+			}
+			cwp_president_leaves_office = yes
+		}
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_launch_bill = yes
+				set_variable = { name = cwp_cm_end value = flag:talked_down }
+			}
+		}
+		ai_chance = { base = 15 }
+	}
+
+	option = {
+		name = cwp_cm.5.c
+		trigger = {
+			has_variable = cwp_cm_split
+			cwp_cm_free_vote = no
+		}
+		custom_tooltip = cwp_cm.5.c_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_cm_undecided = yes }
+				cwp_cm_promise_elections = yes
+			}
+		}
+		ai_chance = { base = 20 }
+	}
+}
+
+# ---- Debug: console only ----
+# Opens the entry whatever the conditions
+cwp_cm.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = { cwp_cm_open = yes }
+}
+
+# The decision, with the army's approval moved to 5, -3 and -8
+cwp_cm.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_cm_opened }
+	immediate = {
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_cm_debug_army months = 2 multiplier = { value = 5 subtract = ig_approval } } }
+		set_variable = { name = cwp_cm_months value = 6 }
+		trigger_event = { id = cwp_cm.5 days = 3 popup = yes }
+	}
+}
+
+cwp_cm.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_cm_opened }
+	immediate = {
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_cm_debug_army months = 2 multiplier = { value = -3 subtract = ig_approval } } }
+		set_variable = { name = cwp_cm_months value = 6 }
+		trigger_event = { id = cwp_cm.5 days = 3 popup = yes }
+	}
+}
+
+cwp_cm.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_cm_opened }
+	immediate = {
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_cm_debug_army months = 2 multiplier = { value = -8 subtract = ig_approval } } }
+		set_variable = { name = cwp_cm_months value = 6 }
+		trigger_event = { id = cwp_cm.5 days = 3 popup = yes }
+	}
+}
+
+cwp_cm.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		debug_log = "cwp_cm [THIS.GetCountry.GetNameNoFormatting]: size [THIS.GetCountry.MakeScope.ScriptValue('cwp_cm_size_value')|0], army approval [THIS.GetCountry.MakeScope.ScriptValue('cwp_cm_army_approval')|1]"
+		debug_log_scopes = yes
+	}
+}

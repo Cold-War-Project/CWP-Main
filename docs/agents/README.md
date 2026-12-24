@@ -118,6 +118,13 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/leader-standing.md` | Standing of the president or prime minister (`cwp_pm_`): the four rungs, what moves popularity, staking the mandate, the Dismissal, hooks for other entries |
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 | `areas/games.md` | The Games (`cwp_games_`): the four-year cycle of bids, host, protest, boycott and medal table, numbers to tune, what a launch must check |
+| `areas/trade-friction.md` | Export surpluses, voluntary restraint and currency accords (`cwp_tq_`) |
+| `areas/asset-bubble.md` | Asset bubble and the crash (`cwp_ab_`) |
+| `areas/strongman.md` | Strongmen, growth and elections (`cwp_sm_`) |
+| `areas/founder-succession.md` | The founder of a one-party state and the struggle to succeed (`cwp_ls_`) |
+| `areas/capital-crisis.md` | Crisis in the capital of a one-party state (`cwp_cm_`) |
+| `areas/party-factions.md` | Factions of a dominant party (`cwp_pf_`) |
+| `areas/party-merger.md` | Merger of conservative parties and the dominant-party count (`cwp_rmg_`, `cwp_dp_count_*`) |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 

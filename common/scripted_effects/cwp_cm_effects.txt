@@ -1,0 +1,212 @@
+﻿# Cold War Project: crisis in the capital (cwp_cm_). docs/agents/areas/capital-crisis.md. Country scope.
+
+# Yearly (cwp_cm_on_actions.txt)
+cwp_cm_yearly_effect = {
+	# A victorious uprising inherits the variables but not the entry
+	if = {
+		limit = {
+			has_variable = cwp_cm_opened
+			NOT = { has_journal_entry = je_cwp_cm_capital }
+			NOT = { has_variable = cwp_cm_min }
+		}
+		cwp_record_ending = { JE = cm_capital END = void }
+		cwp_cm_cleanup = yes
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_cm_opened }
+			NOT = { has_variable = cwp_cm_done }
+			is_subject = no
+			cwp_cm_regime = yes
+		}
+		cwp_cm_yearly_watch = yes
+	}
+}
+
+# A communist party-state without the entry
+cwp_cm_yearly_watch = {
+	if = {
+		limit = { cwp_cm_no_market = yes }
+		set_variable = cwp_cm_was_closed
+	}
+	# Has a reform-minded ruler gone since last year?
+	if = {
+		limit = {
+			has_variable = cwp_cm_reform_ruler
+			exists = ruler
+			NOT = { var:cwp_cm_reform_ruler ?= { is_ruler_of_own_country = yes } }
+		}
+		set_variable = { name = cwp_cm_reformer_gone months = 12 }
+		remove_variable = cwp_cm_reform_ruler
+	}
+	if = {
+		limit = { cwp_cm_ruler_reforms = yes }
+		ruler = { root = { set_variable = { name = cwp_cm_reform_ruler value = prev } } }
+	}
+	if = {
+		limit = {
+			cwp_cm_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_cm_capital N = 3 }
+		}
+		random = {
+			chance = cwp_cm_open_chance
+			cwp_cm_open = yes
+		}
+	}
+	set_variable = { name = cwp_cm_sol value = average_sol }
+}
+
+# The only place the entry is added; the flag is set first
+cwp_cm_open = {
+	if = {
+		limit = {
+			exists = ruler
+			NOT = { has_journal_entry = je_cwp_cm_capital }
+			NOT = { has_variable = cwp_cm_opened }
+		}
+		set_variable = cwp_cm_opened
+		set_variable = { name = cwp_cm_min months = 12 }
+		set_variable = { name = cwp_cm_months value = 1 }
+		set_variable = { name = cwp_cm_size value = 1 }
+		add_modifier = { name = cwp_cm_square }
+		add_journal_entry = { type = je_cwp_cm_capital }
+		debug_log = "cwp_cm opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_cm.1 popup = yes }
+	}
+}
+
+cwp_cm_grow = {
+	change_variable = { name = cwp_cm_size add = 1 }
+	clamp_variable = { name = cwp_cm_size min = 1 max = 5 }
+}
+
+cwp_cm_shrink = {
+	change_variable = { name = cwp_cm_size subtract = 1 }
+	clamp_variable = { name = cwp_cm_size min = 1 max = 5 }
+}
+
+cwp_cm_monthly = {
+	if = {
+		limit = { cwp_cm_undecided = yes }
+		change_variable = { name = cwp_cm_months add = 1 }
+		if = {
+			limit = { has_variable = cwp_cm_received }
+			remove_variable = cwp_cm_received
+		}
+		else = {
+			cwp_cm_grow = yes
+		}
+		if = {
+			limit = { var:cwp_cm_months = 2 }
+			trigger_event = { id = cwp_cm.2 popup = yes }
+		}
+		else_if = {
+			limit = { var:cwp_cm_months = 3 }
+			trigger_event = { id = cwp_cm.3 popup = yes }
+		}
+		else_if = {
+			limit = { var:cwp_cm_months = 5 }
+			trigger_event = { id = cwp_cm.4 popup = yes }
+		}
+		else_if = {
+			limit = { var:cwp_cm_months = 6 }
+			trigger_event = { id = cwp_cm.5 popup = yes }
+		}
+		# Nobody has decided by the ninth month
+		else_if = {
+			limit = { var:cwp_cm_months >= 9 }
+			if = {
+				limit = { cwp_cm_army_obeys = yes }
+				set_variable = { name = cwp_cm_end value = flag:cleared }
+			}
+			else = {
+				set_variable = { name = cwp_cm_end value = flag:talked_down }
+			}
+		}
+	}
+	# Elections were promised: kept at any time, or broken when the three years are over
+	else_if = {
+		limit = {
+			has_variable = cwp_cm_promise
+			NOT = { has_variable = cwp_cm_end }
+		}
+		if = {
+			limit = { cwp_cm_free_vote = yes }
+			set_variable = { name = cwp_cm_end value = flag:opened }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_cm_promise_time } }
+			set_variable = cwp_cm_broken
+			set_variable = { name = cwp_cm_end value = flag:talked_down }
+		}
+	}
+}
+
+# Elections are promised: the students go home, and the entry waits up to three years
+cwp_cm_promise_elections = {
+	set_variable = cwp_cm_promise
+	set_variable = { name = cwp_cm_promise_time months = 36 }
+	if = {
+		limit = { has_modifier = cwp_cm_square }
+		remove_modifier = cwp_cm_square
+	}
+}
+
+# The order is given. The odds stand in the option's tooltip.
+cwp_cm_give_order = {
+	if = {
+		limit = { cwp_cm_army_obeys = yes }
+		set_variable = { name = cwp_cm_end value = flag:cleared }
+	}
+	else_if = {
+		limit = { cwp_cm_army_refuses = yes }
+		set_variable = { name = cwp_cm_end value = flag:refused }
+	}
+	else = {
+		set_variable = { name = cwp_cm_end value = flag:refused }
+		random = {
+			chance = cwp_cm_waver_chance
+			set_variable = { name = cwp_cm_end value = flag:cleared }
+		}
+	}
+}
+
+# The bill on the right of assembly. Its one push is given when the enactment starts (cwp_cm_on_actions.txt).
+cwp_cm_launch_bill = {
+	if = {
+		limit = { cwp_cm_can_free_assembly = yes }
+		set_variable = { name = cwp_cm_bill months = 36 }
+		if = {
+			limit = {
+				enacting_any_law = no
+				any_law = {
+					law_is_available = yes
+					this.type = law_type:law_right_of_assembly
+				}
+			}
+			start_enactment = law_type:law_right_of_assembly
+		}
+	}
+}
+
+# cwp_cm_was_closed stays: it is a fact about the country, not about this crisis
+cwp_cm_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_cm_square }
+		remove_modifier = cwp_cm_square
+	}
+	remove_variable = cwp_cm_opened
+	remove_variable = cwp_cm_min
+	remove_variable = cwp_cm_months
+	remove_variable = cwp_cm_size
+	remove_variable = cwp_cm_split
+	remove_variable = cwp_cm_received
+	remove_variable = cwp_cm_promise
+	remove_variable = cwp_cm_promise_time
+	remove_variable = cwp_cm_broken
+	remove_variable = cwp_cm_end
+	remove_variable = cwp_cm_reformer_gone
+	remove_variable = cwp_cm_reform_ruler
+	remove_variable = cwp_cm_sol
+	set_variable = { name = cwp_cm_done years = 15 }
+}

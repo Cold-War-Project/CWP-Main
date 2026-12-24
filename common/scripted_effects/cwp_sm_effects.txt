@@ -1,0 +1,998 @@
+﻿# Cold War Project: Strongman (cwp_sm_). Country scope unless said.
+# Chapters (docs/agents/areas/chapter-tools.md, SIT = sm): order, demand, opening.
+
+############ Before the entry: yearly ############
+
+cwp_sm_yearly_effect = {
+	# An "opened" flag whose entry is gone without an ending
+	if = {
+		limit = {
+			has_variable = cwp_sm_opened
+			NOT = { has_journal_entry = je_cwp_sm_strongman }
+			NOT = { has_variable = cwp_sm_min }
+		}
+		cwp_sm_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sm_opened } }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sm_done }
+				cwp_sm_fits = yes
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_sm_years } }
+				set_variable = { name = cwp_sm_years value = 0 }
+				set_variable = { name = cwp_sm_base value = country_gdp_per_capita }
+			}
+			else = {
+				change_variable = { name = cwp_sm_years add = 1 }
+				# Output fell below the start of the count, or ten years passed without the growth: count again from here
+				if = {
+					limit = {
+						OR = {
+							country_gdp_per_capita < var:cwp_sm_base
+							AND = {
+								var:cwp_sm_years >= 10
+								cwp_sm_has_grown = no
+							}
+						}
+					}
+					set_variable = { name = cwp_sm_years value = 0 }
+					set_variable = { name = cwp_sm_base value = country_gdp_per_capita }
+				}
+			}
+			cwp_sm_track_ruler = yes
+			change_variable = { name = cwp_sm_ruler_years add = 1 }
+			if = {
+				limit = {
+					cwp_sm_candidate = yes
+					cwp_sm_has_place = yes
+				}
+				random = {
+					chance = 35
+					cwp_sm_open = yes
+				}
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_sm_years }
+			cwp_sm_drop_tracker = yes
+		}
+	}
+	# The trial of the generals, five years after an elected ending
+	if = {
+		limit = {
+			has_variable = cwp_sm_trial_due
+			NOT = { has_variable = cwp_sm_trial_wait }
+		}
+		if = {
+			limit = {
+				has_modifier = cwp_sm_blood
+				cwp_sm_closed = no
+				is_subject = no
+			}
+			trigger_event = { id = cwp_sm.13 popup = yes }
+		}
+		remove_variable = cwp_sm_trial_due
+	}
+}
+
+cwp_sm_drop_tracker = {
+	remove_variable = cwp_sm_years
+	remove_variable = cwp_sm_base
+	remove_variable = cwp_sm_ruler
+	remove_variable = cwp_sm_ruler_years
+}
+
+# Whose rule it is. A new ruler starts at 0 years. If the old one died or left public life, that is a shock (six months).
+cwp_sm_track_ruler = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sm_ruler_years } }
+		set_variable = { name = cwp_sm_ruler_years value = 0 }
+	}
+	if = {
+		limit = {
+			exists = ruler
+			NOT = { var:cwp_sm_ruler ?= ruler }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_sm_opened
+				has_variable = cwp_sm_ruler
+				NOT = { var:cwp_sm_ruler ?= { is_character_alive = yes } }
+			}
+			set_variable = { name = cwp_sm_ruler_gone months = 6 }
+		}
+		set_variable = { name = cwp_sm_ruler value = ruler }
+		set_variable = { name = cwp_sm_ruler_years value = 0 }
+	}
+}
+
+############ Opening ############
+
+# The only place the journal entry is added. The flag is set first: an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_sm_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_sm_strongman }
+			NOT = { has_variable = cwp_sm_opened }
+		}
+		set_variable = cwp_sm_opened
+		set_variable = { name = cwp_sm_min months = 12 }
+		cwp_sm_track_ruler = yes
+		cwp_sm_mark_regime = yes
+		set_variable = { name = cwp_sm_gdp0 value = country_gdp_per_capita }
+		set_variable = { name = cwp_sm_gdp_last value = country_gdp_per_capita }
+		set_variable = { name = cwp_sm_fall value = 0 }
+		set_variable = { name = cwp_sm_clock value = 0 }
+		set_variable = { name = cwp_sm_open_years value = 0 }
+		set_variable = { name = cwp_sm_calm value = 0 }
+		set_variable = { name = cwp_sm_unanswered value = 0 }
+		set_variable = { name = cwp_sm_need_adj value = 0 }
+		set_variable = { name = cwp_sm_broken value = 0 }
+		if = {
+			limit = { NOT = { has_variable = cwp_sm_shots } }
+			set_variable = { name = cwp_sm_shots value = 0 }
+		}
+		cwp_sm_refresh_people = yes
+		set_variable = { name = cwp_sm_need_base value = cwp_sm_need_start }
+		set_variable = { name = cwp_sm_bar value = cwp_sm_fill }
+		cwp_sm_find_patron = yes
+		cwp_sm_pick_chiefs = yes
+		cwp_sit_c_chapter_set = { SIT = sm CH = order PHASE = none }
+		add_journal_entry = { type = je_cwp_sm_strongman }
+		debug_log = "cwp_sm opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_sm.1 popup = yes }
+	}
+}
+
+cwp_sm_mark_regime = {
+	every_interest_group = {
+		limit = { has_variable = cwp_sm_regime }
+		remove_variable = cwp_sm_regime
+	}
+	if = {
+		limit = { any_interest_group = { is_in_government = yes } }
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			set_variable = cwp_sm_regime
+		}
+	}
+	else = {
+		ordered_interest_group = {
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			set_variable = cwp_sm_regime
+		}
+	}
+}
+
+# The chief of the intelligence service (a) and of the guard (b). create_character resolves after this effect, so a new
+# man is recorded in on_created.
+cwp_sm_pick_chiefs = {
+	if = {
+		limit = { NOT = { var:cwp_sm_chief_a ?= { is_character_alive = yes } } }
+		remove_variable = cwp_sm_chief_a
+		cwp_sm_pick_chief = { VAR = cwp_sm_chief_a IG = ig_bureaucrats }
+	}
+	if = {
+		limit = { NOT = { var:cwp_sm_chief_b ?= { is_character_alive = yes } } }
+		remove_variable = cwp_sm_chief_b
+		cwp_sm_pick_chief = { VAR = cwp_sm_chief_b IG = ig_armed_forces }
+	}
+}
+
+cwp_sm_pick_chief = {
+	save_scope_as = cwp_sm_me
+	if = {
+		limit = {
+			ig:$IG$ ?= { any_scope_character = { cwp_sm_can_be_chief = yes } }
+		}
+		ig:$IG$ = {
+			ordered_scope_character = {
+				limit = { cwp_sm_can_be_chief = yes }
+				order_by = popularity
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_sm_new_chief
+			}
+		}
+		set_variable = { name = $VAR$ value = scope:cwp_sm_new_chief }
+	}
+	else_if = {
+		limit = { exists = ig:$IG$ }
+		create_character = {
+			age = 48
+			interest_group = $IG$
+			on_created = {
+				if = {
+					limit = { NOT = { has_role = character_role_politician } }
+					add_character_role = character_role_politician
+				}
+				owner ?= { set_variable = { name = $VAR$ value = PREV } }
+			}
+		}
+	}
+}
+
+# The state that protects us. Losing it with no other in its place is a shock for a year.
+cwp_sm_find_patron = {
+	save_scope_as = cwp_sm_me
+	if = {
+		limit = {
+			NOT = { var:cwp_sm_patron ?= { cwp_sm_protects_me = yes } }
+		}
+		if = {
+			limit = { has_variable = cwp_sm_patron }
+			remove_variable = cwp_sm_patron
+			set_variable = { name = cwp_sm_pact_lost months = 12 }
+		}
+		random_country = {
+			limit = {
+				NOT = { this = scope:cwp_sm_me }
+				country_rank > scope:cwp_sm_me.country_rank
+				cwp_sm_protects_me = yes
+			}
+			save_scope_as = cwp_sm_new_patron
+		}
+		if = {
+			limit = { exists = scope:cwp_sm_new_patron }
+			set_variable = { name = cwp_sm_patron value = scope:cwp_sm_new_patron }
+			remove_variable = cwp_sm_pact_lost
+		}
+	}
+}
+
+# Once a year: the share of the new occupations, and whether kin next door vote
+cwp_sm_refresh_people = {
+	save_scope_as = cwp_sm_me
+	set_variable = { name = cwp_sm_social value = cwp_sm_social_now }
+	if = {
+		limit = {
+			any_country = {
+				NOT = { this = scope:cwp_sm_me }
+				any_primary_culture = { is_primary_culture_of = scope:cwp_sm_me }
+				is_adjacent_to_country = scope:cwp_sm_me
+				cwp_sm_closed = no
+			}
+		}
+		set_variable = cwp_sm_neighbor_votes
+	}
+	else = {
+		remove_variable = cwp_sm_neighbor_votes
+	}
+}
+
+############ Monthly, from the journal entry ############
+
+cwp_sm_monthly = {
+	if = {
+		limit = {
+			has_variable = cwp_sm_opened
+			NOT = { has_variable = cwp_sm_end }
+		}
+		cwp_sit_c_month_tick = { SIT = sm }
+		cwp_sm_track_ruler = yes
+		# The general of cwp_sm.11 a died or lost power before his 24 months were over
+		if = {
+			limit = {
+				has_variable = cwp_sm_general_on
+				cwp_sm_general_rules = no
+			}
+			cwp_sm_drop_general = yes
+		}
+		change_variable = { name = cwp_sm_clock add = 1 }
+		if = {
+			limit = { var:cwp_sm_clock >= 12 }
+			set_variable = { name = cwp_sm_clock value = 0 }
+			cwp_sm_year = yes
+		}
+		set_variable = { name = cwp_sm_bar value = cwp_sm_fill }
+		cwp_sit_c_hold_tick = { KEY = sm_dry COND = cwp_sm_below_start }
+		# Votes came by another road: the calendar begins with its first step done
+		if = {
+			limit = {
+				cwp_sm_closed = no
+				NOT = { cwp_sit_c_in = { SIT = sm CH = opening } }
+			}
+			cwp_sm_to_opening = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = sm CH = order } }
+			cwp_sm_month_order = yes
+		}
+		else_if = {
+			limit = { cwp_sit_c_in = { SIT = sm CH = demand } }
+			cwp_sm_month_demand = yes
+		}
+		else = {
+			cwp_sm_month_opening = yes
+		}
+		cwp_sm_month_anniversary = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_sm_end } }
+			cwp_sm_month_dinner = yes
+		}
+	}
+}
+
+# Counts from the first shooting itself, not from the entry's own year
+cwp_sm_month_anniversary = {
+	if = {
+		limit = { has_variable = cwp_sm_since_shot }
+		change_variable = { name = cwp_sm_since_shot add = 1 }
+		if = {
+			limit = { var:cwp_sm_since_shot >= 12 }
+			set_variable = { name = cwp_sm_since_shot value = 0 }
+			if = {
+				limit = {
+					cwp_sit_c_in = { SIT = sm CH = order }
+					has_variable = cwp_sm_city
+					NOT = { has_variable = cwp_sm_general_on }
+					NOT = { has_variable = cwp_sm_anniversary_cd }
+				}
+				random = {
+					chance = 25
+					set_variable = { name = cwp_sm_anniversary_cd months = 36 }
+					trigger_event = { id = cwp_sm.7 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# Every twelfth month of the entry
+cwp_sm_year = {
+	change_variable = { name = cwp_sm_open_years add = 1 }
+	change_variable = { name = cwp_sm_calm add = 1 }
+	change_variable = { name = cwp_sm_ruler_years add = 1 }
+	# Growth of GDP per head, in percent
+	set_variable = { name = cwp_sm_growth value = 0 }
+	if = {
+		limit = { var:cwp_sm_gdp_last > 0 }
+		set_variable = { name = cwp_sm_growth value = country_gdp_per_capita }
+		change_variable = { name = cwp_sm_growth divide = var:cwp_sm_gdp_last }
+		change_variable = { name = cwp_sm_growth subtract = 1 }
+		change_variable = { name = cwp_sm_growth multiply = 100 }
+	}
+	set_variable = { name = cwp_sm_gdp_last value = country_gdp_per_capita }
+	if = {
+		limit = { var:cwp_sm_growth < 0 }
+		change_variable = { name = cwp_sm_fall add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sm_fall value = 0 }
+	}
+	cwp_sm_refresh_people = yes
+	cwp_sm_find_patron = yes
+	cwp_sm_pick_chiefs = yes
+	cwp_sm_drop_performance = yes
+	if = {
+		limit = { NOT = { cwp_sit_c_in = { SIT = sm CH = opening } } }
+		if = {
+			limit = { var:cwp_sm_growth >= 6 }
+			add_modifier = { name = cwp_sm_perf_boom months = 14 }
+		}
+		else_if = {
+			limit = { var:cwp_sm_growth >= 3 }
+			add_modifier = { name = cwp_sm_perf_good months = 14 }
+		}
+		else_if = {
+			limit = { var:cwp_sm_growth < 0 }
+			add_modifier = { name = cwp_sm_perf_bad months = 14 }
+		}
+	}
+	# At most one small event a year, in quiet years. The anniversary keeps its own calendar
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = sm CH = order }
+			NOT = { has_variable = cwp_sm_general }
+		}
+		random_list = {
+			15 = {
+				trigger = { NOT = { has_variable = cwp_sm_plebiscite } }
+				trigger_event = { id = cwp_sm.2 days = 10 popup = yes }
+			}
+			15 = {
+				trigger = {
+					cwp_sm_has_political_police = yes
+					NOT = { has_variable = cwp_sm_custody_cd }
+				}
+				trigger_event = { id = cwp_sm.3 days = 10 popup = yes }
+			}
+			15 = {
+				trigger = {
+					NOT = { has_variable = cwp_sm_rally_cd }
+					any_interest_group = { cwp_sm_is_opposition = yes }
+				}
+				trigger_event = { id = cwp_sm.4 days = 10 popup = yes }
+			}
+			30 = { }
+		}
+	}
+}
+
+cwp_sm_drop_performance = {
+	if = {
+		limit = { has_modifier = cwp_sm_perf_boom }
+		remove_modifier = cwp_sm_perf_boom
+	}
+	if = {
+		limit = { has_modifier = cwp_sm_perf_good }
+		remove_modifier = cwp_sm_perf_good
+	}
+	if = {
+		limit = { has_modifier = cwp_sm_perf_bad }
+		remove_modifier = cwp_sm_perf_bad
+	}
+}
+
+cwp_sm_month_order = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sm_quiet }
+			NOT = { has_variable = cwp_sm_general_on }
+			OR = {
+				cwp_sm_fill >= 100
+				AND = {
+					cwp_sm_fill >= cwp_sm_shock_fill
+					cwp_sm_shock = yes
+				}
+			}
+		}
+		cwp_sm_to_demand = yes
+	}
+}
+
+cwp_sm_month_demand = {
+	change_variable = { name = cwp_sm_unanswered add = 1 }
+	cwp_sm_set_drift = yes
+	cwp_sit_c_hold_tick = { KEY = sm_hold_a COND = cwp_sm_crowd_high }
+	cwp_sit_c_hold_tick = { KEY = sm_hold_b COND = cwp_sm_crowd_low }
+	if = {
+		limit = { cwp_sit_c_held = { KEY = sm_hold_a MONTHS = 3 } }
+		set_variable = { name = cwp_sit_sm_hold_a value = 0 }
+		trigger_event = { id = cwp_sm.6 popup = yes }
+	}
+	else_if = {
+		limit = { cwp_sit_c_held = { KEY = sm_hold_b MONTHS = 12 } }
+		set_variable = { name = cwp_sm_quiet months = 36 }
+		cwp_sm_to_order = yes
+	}
+	# The patron hears of it two months before the square
+	else_if = {
+		limit = {
+			cwp_sit_c_held = { KEY = sm_hold_a MONTHS = 1 }
+			NOT = { has_variable = cwp_sm_patron_asked }
+			var:cwp_sm_patron ?= { is_country_alive = yes }
+		}
+		set_variable = { name = cwp_sm_patron_asked months = 24 }
+		save_scope_as = cwp_sm_client
+		var:cwp_sm_patron = {
+			trigger_event = { id = cwp_sm.8 popup = yes }
+		}
+	}
+}
+
+# Legitimacy -5 for each half-year without an answer, from the seventh month, at most four times
+cwp_sm_set_drift = {
+	if = {
+		limit = { has_modifier = cwp_sm_drift }
+		remove_modifier = cwp_sm_drift
+	}
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = sm CH = demand }
+			var:cwp_sm_unanswered >= 7
+		}
+		save_scope_value_as = {
+			name = cwp_sm_drift_size
+			value = {
+				value = var:cwp_sm_unanswered
+				subtract = 1
+				divide = 6
+				floor = yes
+				max = 4
+			}
+		}
+		add_modifier = { name = cwp_sm_drift multiplier = scope:cwp_sm_drift_size }
+	}
+}
+
+cwp_sm_month_opening = {
+	# The bill lever, once for each bill. The flag holds the step it was given for
+	if = {
+		limit = {
+			cwp_sm_bill_franchise = yes
+			NOT = { var:cwp_sm_lever ?= flag:franchise }
+		}
+		set_variable = { name = cwp_sm_lever value = flag:franchise }
+		add_enactment_modifier = { name = cwp_sm_bill }
+	}
+	else_if = {
+		limit = {
+			cwp_sm_bill_dissent = yes
+			NOT = { var:cwp_sm_lever ?= flag:dissent }
+		}
+		set_variable = { name = cwp_sm_lever value = flag:dissent }
+		add_enactment_modifier = { name = cwp_sm_bill }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_sm_lever
+			cwp_sm_bill_franchise = no
+			cwp_sm_bill_dissent = no
+		}
+		remove_variable = cwp_sm_lever
+	}
+	# The amnesty, when the franchise is law
+	if = {
+		limit = {
+			cwp_sm_step_franchise = yes
+			NOT = { has_variable = cwp_sm_amnesty_asked }
+		}
+		set_variable = cwp_sm_amnesty_asked
+		trigger_event = { id = cwp_sm.12 popup = yes }
+	}
+	# The AI keeps its calendar
+	if = {
+		limit = {
+			is_player = no
+			enacting_any_law = no
+			cwp_sit_c_months = { SIT = sm MONTHS = 6 }
+		}
+		if = {
+			limit = {
+				cwp_sm_step_franchise = no
+				any_law = {
+					law_is_available = yes
+					this.type = law_type:law_universal_suffrage
+				}
+			}
+			start_enactment = law_type:law_universal_suffrage
+		}
+		else_if = {
+			limit = {
+				cwp_sm_step_franchise = yes
+				cwp_sm_step_dissent = no
+				any_law = {
+					law_is_available = yes
+					this.type = law_type:law_right_of_assembly
+				}
+			}
+			start_enactment = law_type:law_right_of_assembly
+		}
+	}
+	# A promise not kept
+	if = {
+		limit = { has_modifier = cwp_sm_delay }
+		remove_modifier = cwp_sm_delay
+	}
+	if = {
+		limit = {
+			cwp_sm_step_franchise = no
+			cwp_sit_c_months = { SIT = sm MONTHS = 36 }
+		}
+		cwp_sm_break_promise = yes
+	}
+	else_if = {
+		limit = {
+			cwp_sm_step_franchise = no
+			cwp_sit_c_months = { SIT = sm MONTHS = 24 }
+		}
+		save_scope_value_as = {
+			name = cwp_sm_delay_size
+			value = {
+				value = var:cwp_sit_sm_months
+				subtract = 18
+				divide = 6
+				floor = yes
+			}
+		}
+		add_modifier = { name = cwp_sm_delay multiplier = scope:cwp_sm_delay_size }
+	}
+}
+
+# The first time they ask again (cwp_sm.5). From the second, an army that would not shoot sends its officers instead
+# (cwp_sm.9, in cwp_sm_to_demand), and at the third the regime falls: the circle has an end.
+cwp_sm_break_promise = {
+	set_variable = { name = cwp_sm_promise_broken months = 12 }
+	set_variable = { name = cwp_sm_spark months = 24 }
+	change_variable = { name = cwp_sm_need_adj add = -3 }
+	change_variable = { name = cwp_sm_broken add = 1 }
+	if = {
+		limit = {
+			var:cwp_sm_broken >= 3
+			cwp_sm_army_obeys = no
+			any_interest_group = { cwp_sm_can_take_over = yes }
+		}
+		cwp_sm_flee = yes
+	}
+	else = {
+		cwp_sm_to_demand = yes
+	}
+}
+
+# Always a warning first (cwp_sm.10). If the ruler finishes his dinner: after six months 3% a month while the conditions hold.
+cwp_sm_month_dinner = {
+	if = {
+		limit = { cwp_sm_dinner = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_sm_dinner_on } }
+			if = {
+				limit = { NOT = { has_variable = cwp_sm_dinner_cd } }
+				set_variable = { name = cwp_sm_dinner_cd months = 12 }
+				trigger_event = { id = cwp_sm.10 days = 5 popup = yes }
+			}
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_sm_dinner_wait } }
+			random = {
+				chance = 3
+				cwp_sm_assassinate = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_sm_dinner_on }
+		remove_variable = cwp_sm_dinner_on
+	}
+}
+
+cwp_sm_assassinate = {
+	remove_variable = cwp_sm_dinner_on
+	remove_variable = cwp_sm_dinner_wait
+	set_variable = { name = cwp_sm_dinner_off months = 60 }
+	var:cwp_sm_ruler = { save_scope_as = cwp_sm_victim }
+	# His death is told by the event, not counted as a second shock
+	remove_variable = cwp_sm_ruler
+	scope:cwp_sm_victim = { kill_character = yes }
+	trigger_event = { id = cwp_sm.11 days = 1 popup = yes }
+}
+
+############ Chapter changes ############
+
+cwp_sm_to_order = {
+	cwp_sm_drop_demand = yes
+	cwp_sit_c_chapter_set = { SIT = sm CH = order PHASE = none }
+}
+
+cwp_sm_to_demand = {
+	cwp_sm_drop_opening = yes
+	cwp_sit_c_chapter_set = { SIT = sm CH = demand PHASE = none }
+	set_variable = { name = cwp_sm_calm value = 0 }
+	set_variable = { name = cwp_sm_unanswered value = 0 }
+	if = {
+		limit = { NOT = { has_modifier = cwp_sm_demand_mod } }
+		add_modifier = { name = cwp_sm_demand_mod }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sm_promise_broken
+			var:cwp_sm_broken >= 2
+			cwp_sm_army_obeys = no
+		}
+		trigger_event = { id = cwp_sm.9 popup = yes }
+	}
+	else = {
+		trigger_event = { id = cwp_sm.5 popup = yes }
+	}
+}
+
+cwp_sm_to_opening = {
+	custom_tooltip = cwp_sm_to_opening_tt
+	hidden_effect = {
+		cwp_sm_drop_demand = yes
+		cwp_sm_drop_performance = yes
+		cwp_sm_drop_general = yes
+		cwp_sit_c_chapter_set = { SIT = sm CH = opening PHASE = none }
+	}
+}
+
+cwp_sm_drop_demand = {
+	if = {
+		limit = { has_modifier = cwp_sm_demand_mod }
+		remove_modifier = cwp_sm_demand_mod
+	}
+	if = {
+		limit = { has_modifier = cwp_sm_drift }
+		remove_modifier = cwp_sm_drift
+	}
+	remove_variable = cwp_sm_commission
+}
+
+# What lasts "until the vote"
+cwp_sm_drop_opening = {
+	if = {
+		limit = { has_modifier = cwp_sm_delay }
+		remove_modifier = cwp_sm_delay
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_sm_ig_campaign }
+		remove_modifier = cwp_sm_ig_campaign
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_sm_ig_machine }
+		remove_modifier = cwp_sm_ig_machine
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_sm_ig_split }
+		remove_modifier = cwp_sm_ig_split
+	}
+	remove_variable = cwp_sm_lever
+	remove_variable = cwp_sm_amnesty_asked
+	remove_variable = cwp_sm_amnesty_none
+	remove_variable = cwp_sm_called
+	remove_variable = cwp_sm_voted
+	remove_variable = cwp_sm_count
+}
+
+cwp_sm_drop_general = {
+	remove_variable = cwp_sm_general
+	remove_variable = cwp_sm_general_on
+	remove_variable = cwp_sm_general_man
+}
+
+############ Acts used by events ############
+
+# Any governing move that answers the petitioners starts the count again
+cwp_sm_answered = {
+	set_variable = { name = cwp_sm_unanswered value = 0 }
+	cwp_sm_set_drift = yes
+}
+
+cwp_sm_light_spark = {
+	custom_tooltip = {
+		text = cwp_sm_spark_tt
+		set_variable = { name = cwp_sm_spark months = 24 }
+	}
+}
+
+# The army fires. The first city is remembered for good.
+cwp_sm_shoot = {
+	custom_tooltip = cwp_sm_shoot_tt
+	hidden_effect = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sm_city } }
+			ordered_scope_state = {
+				limit = { is_incorporated = yes }
+				order_by = turmoil
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_sm_new_city
+			}
+			if = {
+				limit = { exists = scope:cwp_sm_new_city }
+				set_variable = { name = cwp_sm_city value = scope:cwp_sm_new_city }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_sm_shots } }
+			set_variable = { name = cwp_sm_shots value = 0 }
+		}
+		if = {
+			limit = { var:cwp_sm_shots >= 1 }
+			set_variable = { name = cwp_sm_quiet months = 24 }
+			every_political_movement = {
+				add_modifier = { name = cwp_sm_cowed months = 24 }
+			}
+		}
+		else = {
+			set_variable = { name = cwp_sm_quiet months = 60 }
+			set_variable = { name = cwp_sm_since_shot value = 0 }
+			every_political_movement = {
+				add_modifier = { name = cwp_sm_cowed months = 60 }
+			}
+		}
+		change_variable = { name = cwp_sm_shots add = 1 }
+		set_variable = cwp_sm_shot_here
+		if = {
+			limit = { has_modifier = cwp_sm_blood }
+			remove_modifier = cwp_sm_blood
+		}
+		save_scope_value_as = { name = cwp_sm_blood_size value = var:cwp_sm_shots }
+		add_modifier = { name = cwp_sm_blood multiplier = scope:cwp_sm_blood_size }
+		remove_variable = cwp_sm_spark
+	}
+	ig:ig_intelligentsia ?= { add_modifier = { name = cwp_sm_ig_down_4 months = 120 } }
+	if = {
+		limit = { var:cwp_sm_patron ?= { is_country_alive = yes } }
+		change_relations = { country = var:cwp_sm_patron value = -20 }
+		if = {
+			limit = { has_variable = cwp_sm_backed }
+			hidden_effect = {
+				var:cwp_sm_patron = {
+					add_modifier = { name = cwp_sm_patron_shame months = 24 }
+				}
+			}
+		}
+	}
+	hidden_effect = { cwp_sm_to_order = yes }
+}
+
+# Interest group scope: into the government
+cwp_sm_ig_joins = {
+	if = {
+		limit = { is_in_government = no }
+		add_ruling_interest_group = yes
+	}
+}
+
+############ Elections and power changes, from the on_actions ############
+
+# Three months for a new government to form, then the outcomes read who leads it and who is strongest
+cwp_sm_election_held = {
+	set_variable = cwp_sm_voted
+	set_variable = { name = cwp_sm_count months = 3 }
+}
+
+# After an elected ending: the dead are still there
+cwp_sm_plan_trial = {
+	if = {
+		limit = { has_modifier = cwp_sm_blood }
+		set_variable = cwp_sm_trial_due
+		set_variable = { name = cwp_sm_trial_wait years = 5 }
+	}
+}
+
+############ Cleanup ############
+
+# Every ending. Kept on purpose: shots, city, blood (later entries, later texts, the trial).
+cwp_sm_cleanup = {
+	cwp_sm_drop_demand = yes
+	cwp_sm_drop_opening = yes
+	cwp_sm_drop_performance = yes
+	cwp_sm_drop_general = yes
+	cwp_sm_drop_tracker = yes
+	cwp_sit_c_clear = { SIT = sm }
+	remove_variable = cwp_sit_sm_dry
+	every_interest_group = {
+		limit = { has_variable = cwp_sm_regime }
+		remove_variable = cwp_sm_regime
+	}
+	every_scope_character = {
+		limit = { has_variable = cwp_sm_jailed }
+		remove_variable = cwp_sm_jailed
+	}
+	every_scope_character = {
+		limit = { has_variable = cwp_sm_was_chief }
+		remove_variable = cwp_sm_was_chief
+	}
+	remove_variable = cwp_sm_opened
+	remove_variable = cwp_sm_min
+	remove_variable = cwp_sm_end
+	remove_variable = cwp_sm_gdp0
+	remove_variable = cwp_sm_gdp_last
+	remove_variable = cwp_sm_growth
+	remove_variable = cwp_sm_fall
+	remove_variable = cwp_sm_clock
+	remove_variable = cwp_sm_open_years
+	remove_variable = cwp_sm_calm
+	remove_variable = cwp_sm_unanswered
+	remove_variable = cwp_sm_need_adj
+	remove_variable = cwp_sm_need_base
+	remove_variable = cwp_sm_social
+	remove_variable = cwp_sm_neighbor_votes
+	remove_variable = cwp_sm_bar
+	remove_variable = cwp_sm_patron
+	remove_variable = cwp_sm_patron_asked
+	remove_variable = cwp_sm_warned
+	remove_variable = cwp_sm_backed
+	remove_variable = cwp_sm_pact_lost
+	remove_variable = cwp_sm_ruler_gone
+	remove_variable = cwp_sm_promise_broken
+	remove_variable = cwp_sm_quiet
+	remove_variable = cwp_sm_spark
+	remove_variable = cwp_sm_dismissed
+	remove_variable = cwp_sm_square_answered
+	remove_variable = cwp_sm_shot_here
+	remove_variable = cwp_sm_since_shot
+	remove_variable = cwp_sm_anniversary_cd
+	remove_variable = cwp_sm_broken
+	remove_variable = cwp_sm_plebiscite
+	remove_variable = cwp_sm_custody_cd
+	remove_variable = cwp_sm_rally_cd
+	remove_variable = cwp_sm_chief_a
+	remove_variable = cwp_sm_chief_b
+	remove_variable = cwp_sm_dinner_on
+	remove_variable = cwp_sm_dinner_wait
+	remove_variable = cwp_sm_dinner_cd
+	remove_variable = cwp_sm_dinner_off
+}
+
+############ Event helpers ############
+
+# cwp_sm.9 c, and the third broken promise: the ruler leaves the country and the strongest group outside the government
+# takes over
+cwp_sm_flee = {
+	ruler ?= { save_scope_as = cwp_sm_fled }
+	ordered_interest_group = {
+		limit = { cwp_sm_can_take_over = yes }
+		order_by = ig_clout
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_sm_new_ig
+	}
+	scope:cwp_sm_new_ig ?= {
+		cwp_sm_ig_joins = yes
+		leader ?= {
+			set_character_as_ruler = yes
+			cwp_handover_fit_ruler_to_transfer = yes
+		}
+	}
+	every_interest_group = {
+		limit = {
+			has_variable = cwp_sm_regime
+			is_in_government = yes
+			NOT = { this = scope:cwp_sm_new_ig }
+		}
+		remove_ruling_interest_group = yes
+	}
+	scope:cwp_sm_fled ?= {
+		if = {
+			limit = { is_ruler_of_own_country = no }
+			exile_character_with_role_cleanup = yes
+		}
+	}
+	set_variable = { name = cwp_sm_end value = flag:fell }
+}
+
+# cwp_sm.10 a: both chiefs go, and may not be picked again in this entry
+cwp_sm_swap_chiefs = {
+	var:cwp_sm_chief_a ?= { set_variable = cwp_sm_was_chief }
+	var:cwp_sm_chief_b ?= { set_variable = cwp_sm_was_chief }
+	remove_variable = cwp_sm_chief_a
+	remove_variable = cwp_sm_chief_b
+	cwp_sm_pick_chiefs = yes
+}
+
+# cwp_sm.11 a: the armed forces' leader rules. If he still does after 24 months the entry ends as taken_over.
+cwp_sm_general_takes_charge = {
+	ig:ig_armed_forces ?= {
+		cwp_sm_ig_joins = yes
+		leader ?= {
+			save_scope_as = cwp_sm_new_general
+			if = {
+				limit = { is_ruler_of_own_country = no }
+				set_character_as_ruler = yes
+				cwp_handover_fit_ruler_to_transfer = yes
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_sm_new_general }
+		set_variable = { name = cwp_sm_general_man value = scope:cwp_sm_new_general }
+	}
+	set_variable = cwp_sm_general_on
+	set_variable = { name = cwp_sm_general months = 24 }
+	cwp_sm_to_order = yes
+}
+
+cwp_sm_free_prisoners = {
+	every_scope_character = {
+		limit = { has_variable = cwp_sm_jailed }
+		remove_variable = cwp_sm_jailed
+	}
+}
+
+# cwp_sm.13 b
+cwp_sm_halve_blood = {
+	if = {
+		limit = { has_modifier = cwp_sm_blood }
+		remove_modifier = cwp_sm_blood
+	}
+	save_scope_value_as = {
+		name = cwp_sm_blood_half
+		value = {
+			value = var:cwp_sm_shots
+			divide = 2
+		}
+	}
+	add_modifier = { name = cwp_sm_blood multiplier = scope:cwp_sm_blood_half }
+}

@@ -1,0 +1,274 @@
+﻿# Cold War Project: Strongman (cwp_sm_). Country scope unless said. Knobs: common/script_values/cwp_sm_values.txt.
+
+# Nobody can vote the government out. The single-party law gives votes too, so it is named.
+cwp_sm_closed = {
+	OR = {
+		country_has_voting_franchise = no
+		has_law = law_type:law_single_party_state
+	}
+}
+
+# The kind of state the entry is about, whether or not it holds elections
+cwp_sm_frame = {
+	is_subject = no
+	NOT = { has_law_or_variant = law_type:law_monarchy }
+	NOT = { has_law_or_variant = law_type:law_theocracy }
+	cwp_cw_is_communist_state = no
+}
+
+cwp_sm_fits = {
+	is_subject = no
+	total_population >= 1000000
+	cwp_sm_closed = yes
+	cwp_sm_frame = yes
+}
+
+cwp_sm_candidate = {
+	NOT = { has_variable = cwp_sm_opened }
+	NOT = { has_variable = cwp_ls_opened }
+	NOT = { has_variable = cwp_cm_opened }
+	NOT = { has_variable = cwp_sm_done }
+	NOT = { has_variable = cwp_sm_cooldown }
+	has_variable = cwp_sm_years
+	var:cwp_sm_years >= 4
+	cwp_sm_fits = yes
+	exists = ruler
+	in_default = no
+	NOT = { has_journal_entry = je_cwp_eur_transition }
+	literacy_rate >= cwp_sm_open_literacy
+	cwp_sm_has_grown = yes
+	cwp_tmpl_in_civil_war = no
+}
+
+# Output per head has risen enough since the count began. The count starts again after ten years without it, so a slow
+# drift over decades is not growth
+cwp_sm_has_grown = {
+	has_variable = cwp_sm_base
+	country_gdp_per_capita >= {
+		value = var:cwp_sm_base
+		multiply = cwp_sm_open_growth
+	}
+}
+
+# AI places. Small states share eight; a country of cwp_sm_big_country people or more never waits for one
+cwp_sm_has_place = {
+	OR = {
+		is_player = yes
+		total_population >= cwp_sm_big_country
+		NOT = {
+			any_country = {
+				count >= 8
+				has_journal_entry = je_cwp_sm_strongman
+				is_player = no
+				total_population < cwp_sm_big_country
+			}
+		}
+	}
+}
+
+# A shock: any one brings the demand forward once the bar is at 60%
+cwp_sm_shock = {
+	OR = {
+		AND = {
+			has_variable = cwp_sm_fall
+			var:cwp_sm_fall >= 2
+		}
+		has_variable = recently_lost_war
+		in_default = yes
+		has_variable = cwp_ab_burst
+		has_variable = cwp_sm_pact_lost
+		has_variable = cwp_sm_ruler_gone
+	}
+}
+
+cwp_sm_crowd_high = {
+	NOT = { has_variable = cwp_sm_commission }
+	cwp_sm_crowd >= 4
+}
+
+cwp_sm_crowd_low = {
+	cwp_sm_crowd <= 2
+}
+
+cwp_sm_army_obeys = {
+	cwp_sm_army >= 0
+}
+
+# Counts only while nobody asks for elections and no general rules: in the other chapters a slump is a shock, not an end
+cwp_sm_below_start = {
+	cwp_sit_c_in = { SIT = sm CH = order }
+	NOT = { has_variable = cwp_sm_general_on }
+	has_variable = cwp_sm_gdp0
+	country_gdp_per_capita < var:cwp_sm_gdp0
+}
+
+# The interest group that led the government when the entry opened leads it now, and none outside has more clout. The
+# engine leaves the government as it was after a vote, so its composition alone says nothing about the votes
+cwp_sm_regime_leads = {
+	any_interest_group = {
+		has_variable = cwp_sm_regime
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+		save_temporary_scope_as = cwp_sm_lead
+		owner = {
+			NOT = {
+				any_interest_group = {
+					is_in_government = no
+					ig_clout > scope:cwp_sm_lead.ig_clout
+				}
+			}
+		}
+	}
+}
+
+# The general who took charge after the assassination is still the ruler
+cwp_sm_general_rules = {
+	var:cwp_sm_general_man ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = yes
+	}
+}
+
+# The dinner: a square answered or a recent shooting, ten years in office, a security service that resents the ruler
+cwp_sm_dinner = {
+	NOT = { has_variable = cwp_sm_dinner_off }
+	OR = {
+		has_variable = cwp_sm_square_answered
+		AND = {
+			has_variable = cwp_sm_shots
+			var:cwp_sm_shots >= 1
+			has_variable = cwp_sm_quiet
+		}
+	}
+	has_variable = cwp_sm_ruler_years
+	var:cwp_sm_ruler_years >= 10
+	var:cwp_sm_ruler ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = yes
+	}
+	OR = {
+		ig:ig_armed_forces ?= { ig_approval < 0 }
+		ig:ig_bureaucrats ?= { ig_approval < 0 }
+	}
+}
+
+############ The calendar ############
+
+cwp_sm_step_franchise = { cwp_sm_closed = no }
+
+cwp_sm_step_dissent = {
+	NOT = { has_law = law_type:law_outlawed_dissent }
+}
+
+cwp_sm_step_army = {
+	NOT = { ig:ig_armed_forces ?= { ig_approval < -5 } }
+}
+
+# A bill for the first or the second step is before the legislature
+cwp_sm_bill_franchise = {
+	cwp_sm_step_franchise = no
+	OR = {
+		is_enacting_law = law_type:law_universal_suffrage
+		is_enacting_law = law_type:law_census_voting
+		is_enacting_law = law_type:law_wealth_voting
+		is_enacting_law = law_type:law_landed_voting
+	}
+}
+
+cwp_sm_bill_dissent = {
+	cwp_sm_step_dissent = no
+	OR = {
+		is_enacting_law = law_type:law_right_of_assembly
+		is_enacting_law = law_type:law_protected_speech
+		is_enacting_law = law_type:law_censorship
+	}
+}
+
+############ The patron ############
+
+# Country scope, scope:cwp_sm_me saved: this country is bound to us by a defensive pact or alliance, or leads our power bloc
+cwp_sm_protects_me = {
+	is_country_alive = yes
+	OR = {
+		AND = {
+			is_power_bloc_leader = yes
+			is_in_same_power_bloc = scope:cwp_sm_me
+		}
+		cwp_ai_has_pact_with = { ALLY = scope:cwp_sm_me }
+	}
+}
+
+############ Characters and groups ############
+
+# Character scope, scope:cwp_sm_me saved: may be named as a security chief
+cwp_sm_can_be_chief = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	OR = {
+		has_role = character_role_politician
+		has_role = character_role_general
+	}
+	is_interest_group_leader = no
+	is_ruler_of_own_country = no
+	NOT = { has_variable = cwp_sm_was_chief }
+	NOT = { has_variable = cwp_sm_jailed }
+}
+
+# Interest group scope: outside the government, with a politician who can lead the opposition
+cwp_sm_is_opposition = {
+	is_in_government = no
+	is_marginal = no
+	is_insurrectionary = no
+	any_scope_character = { cwp_sm_can_be_opposition_leader = yes }
+}
+
+# Interest group scope: outside the government, with a leader who can rule when the regime falls
+cwp_sm_can_take_over = {
+	is_in_government = no
+	is_marginal = no
+	is_insurrectionary = no
+	leader ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = no
+		NOT = { has_variable = cwp_sm_jailed }
+	}
+}
+
+# Interest group scope: its leader may be meant by the amnesty (cwp_sm.12)
+cwp_sm_is_barred_group = {
+	is_in_government = no
+	NOT = { has_variable = cwp_sm_regime }
+	leader ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = no
+	}
+}
+
+# Character scope
+cwp_sm_can_be_opposition_leader = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	has_role = character_role_politician
+	is_ruler_of_own_country = no
+	NOT = { has_variable = cwp_sm_jailed }
+}
+
+# Country scope: the police can hold people without a judge looking
+cwp_sm_has_political_police = {
+	OR = {
+		has_law = law_type:law_secret_police
+		has_law = law_type:law_militarized_police
+	}
+}
+
+# cwp_sm.9 b: the army's leader can turn the refusal into a plot
+cwp_sm_plot_possible = {
+	cwp_coup_is_under_way = no
+	cwp_coup_country_eligible = yes
+	ig:ig_armed_forces ?= {
+		leader ?= {
+			is_character_alive = yes
+			is_ruler_of_own_country = no
+		}
+	}
+}

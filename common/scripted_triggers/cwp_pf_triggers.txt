@@ -1,0 +1,185 @@
+﻿# Cold War Project: factions of the ruling party (je_cwp_pf_factions, docs/agents/areas/party-factions.md).
+# Country scope unless noted. The leading group carries the variable cwp_pf_lead, a boss the variable cwp_pf_boss.
+
+cwp_pf_candidate = {
+	has_modifier = cwp_tmpl_dp_entrenched
+	NOT = { has_variable = cwp_pf_opened }
+	NOT = { has_variable = cwp_pf_done }
+	cwp_pf_story_void = no
+	any_interest_group = {
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+		# A crowned head who leads the group in person cannot be elected or passed over
+		NOT = { leader ?= { is_monarch = yes } }
+	}
+	# A cabinet of a weak group beside a stronger opposition is not a party that nobody can beat
+	cwp_pf_beaten = no
+}
+
+cwp_pf_story_void = {
+	OR = {
+		is_subject = yes
+		country_has_voting_franchise = no
+		has_law = law_type:law_single_party_state
+	}
+}
+
+# The party still leads the government
+cwp_pf_leads = {
+	any_interest_group = {
+		has_variable = cwp_pf_lead
+		is_in_government = yes
+	}
+	any_interest_group = {
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+		OR = {
+			has_variable = cwp_pf_lead
+			# A partner of the same party, or of the same camp in the same cabinet, is no lost election
+			party ?= {
+				any_member = { has_variable = cwp_pf_lead }
+			}
+			AND = {
+				party ?= { cwp_dp_count_is_right_party = yes }
+				owner = {
+					any_interest_group = {
+						has_variable = cwp_pf_lead
+						party ?= { cwp_dp_count_is_right_party = yes }
+					}
+				}
+			}
+			AND = {
+				party ?= { cwp_dp_count_is_left_party = yes }
+				owner = {
+					any_interest_group = {
+						has_variable = cwp_pf_lead
+						party ?= { cwp_dp_count_is_left_party = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Some group outside the government has overtaken the party by the margin cwp_pf_beaten_margin. Read as well as
+# cwp_pf_leads, because a government that is never reformed after a lost vote would still be led by the party.
+cwp_pf_beaten = {
+	save_temporary_scope_value_as = { name = cwp_pf_mark value = cwp_pf_beaten_at }
+	any_interest_group = {
+		is_in_government = no
+		ig_clout >= scope:cwp_pf_mark
+	}
+}
+
+# The result of an election: the party has won if this holds, and lost if it does not
+cwp_pf_holds = {
+	cwp_pf_leads = yes
+	cwp_pf_beaten = no
+}
+
+# ---- Characters ----
+# Character scope: alive, at home, in the leading group, a politician or its leader, and no monarch
+cwp_pf_boss_ok = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_in_void = no
+	is_monarch = no
+	interest_group ?= { has_variable = cwp_pf_lead }
+	OR = {
+		has_role = character_role_politician
+		is_interest_group_leader = yes
+	}
+}
+
+# Character scope: may be elected now (a leader who has just resigned may not)
+cwp_pf_can_stand = {
+	cwp_pf_boss_ok = yes
+	NOT = { has_variable = cwp_pf_resigned }
+}
+
+# Character scope: may fill an empty place among the three
+cwp_pf_can_join = {
+	NOT = { has_variable = cwp_pf_boss }
+	cwp_pf_boss_ok = yes
+}
+
+# Nobody among the three brings F (works, country or letters) yet
+cwp_pf_style_free = {
+	NOR = {
+		var:cwp_pf_a ?= {
+			has_variable = cwp_pf_style
+			var:cwp_pf_style = flag:$F$
+		}
+		var:cwp_pf_b ?= {
+			has_variable = cwp_pf_style
+			var:cwp_pf_style = flag:$F$
+		}
+		var:cwp_pf_c ?= {
+			has_variable = cwp_pf_style
+			var:cwp_pf_style = flag:$F$
+		}
+	}
+}
+
+# ---- The split ----
+cwp_pf_rebel_ready = {
+	has_variable = cwp_pf_rebel
+	has_variable = cwp_pf_rebel_n
+	var:cwp_pf_rebel_n >= $N$
+	var:cwp_pf_rebel ?= { cwp_pf_boss_ok = yes }
+}
+
+cwp_pf_lead_discontent = {
+	any_interest_group = {
+		has_variable = cwp_pf_lead
+		ig_approval < $BELOW$
+	}
+}
+
+# A scandal of the last three years in which money had been taken for two years or more
+cwp_pf_big_scandal = {
+	OR = {
+		AND = {
+			has_variable = cwp_pf_scandal
+			var:cwp_pf_scandal >= 2
+		}
+		has_variable = cwp_ab_burst
+	}
+}
+
+cwp_pf_split_ready = {
+	OR = {
+		AND = {
+			cwp_pf_rebel_ready = { N = 2 }
+			cwp_pf_big_scandal = yes
+			cwp_pf_lead_discontent = { BELOW = cwp_pf_split_approval }
+		}
+		AND = {
+			cwp_pf_rebel_ready = { N = 3 }
+			cwp_pf_lead_discontent = { BELOW = 0 }
+		}
+	}
+}
+
+# Interest-group scope: a group the rebels can join
+cwp_pf_is_refuge = {
+	is_in_government = no
+	is_insurrectionary = no
+	NOT = { is_interest_group_type = ig_armed_forces }
+	NOT = { has_variable = cwp_pf_lead }
+}
+
+# An opposition group strong enough to have a program worth stealing, and of a kind that promises pensions and clinics
+# (not the army, the landowners, the industrialists or the bureaucrats). Interest-group scope.
+cwp_pf_is_rival_program = {
+	OR = {
+		is_interest_group_type = ig_trade_unions
+		is_interest_group_type = ig_intelligentsia
+		is_interest_group_type = ig_rural_folk
+		is_interest_group_type = ig_petty_bourgeoisie
+		is_interest_group_type = ig_devout
+	}
+	is_in_government = no
+	is_insurrectionary = no
+	ig_clout >= cwp_pf_opposition_clout
+}

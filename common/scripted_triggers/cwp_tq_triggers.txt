@@ -1,0 +1,188 @@
+﻿# Cold War Project: trade quarrel (cwp_tq_). An export power sells into the market of the big ally that defends it.
+# Scope of every trigger = the exporting country, unless it says otherwise. Area doc: docs/agents/areas/trade-friction.md.
+# Anything that needs both countries is read once a month by cwp_tq_refresh into the variables cwp_tq_f_*, so that
+# tooltips, buttons and event options only test variables.
+
+# Cheap pre-check, before a partner is looked for: our market sells a large share of the world's exports of one good
+cwp_tq_exports_much = {
+	market_capital.market ?= {
+		OR = {
+			mg:clothes ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:steel ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:tools ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:clippers ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:electronics ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:consumer_electronics ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:automobiles ?= { market_goods_export_share >= cwp_tq_k_export_share }
+			mg:semiconductors ?= { market_goods_export_share >= cwp_tq_k_export_share }
+		}
+	}
+}
+
+# No plant of ours (building $B$, 5 levels) stands on the other side yet. Asked only before a round opens: a plant that was
+# there before the quarrel must not settle it. Needs scope:cwp_tq_x = this country.
+cwp_tq_no_plant_yet = {
+	NOT = {
+		var:cwp_tq_patron ?= {
+			any_scope_building = {
+				is_building_type = $B$
+				levels_owned_by_country = {
+					target = scope:cwp_tq_x
+					value >= 5
+				}
+			}
+		}
+	}
+}
+
+# Our exports of good $G$ (made in building $B$) flood the market of var:cwp_tq_patron, which has an industry of its own
+cwp_tq_floods = {
+	NOT = { has_variable = cwp_tq_done_$G$ }
+	market_capital.market ?= {
+		mg:$G$ ?= { market_goods_export_share >= cwp_tq_k_export_share }
+	}
+	any_scope_building = {
+		is_building_type = $B$
+		level >= 3
+	}
+	var:cwp_tq_patron ?= {
+		market_capital.market ?= {
+			mg:$G$ ?= {
+				market_goods_import_share >= cwp_tq_k_import_share
+				market_goods_imports >= {
+					value = market_goods_production
+					multiply = cwp_tq_k_penetration
+				}
+			}
+		}
+		any_scope_building = {
+			is_building_type = $B$
+			level >= 3
+		}
+	}
+}
+
+# Patron's scope: a great power of the other system stands against him. Link L11: when the Cold War branch is merged,
+# the body becomes NOT = { cwp_cw_has_ended = yes }.
+cwp_tq_cold_war_on = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = no
+			any_country = {
+				country_rank >= rank_value:great_power
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		AND = {
+			cwp_cw_is_communist_state = yes
+			any_country = {
+				country_rank >= rank_value:great_power
+				cwp_cw_is_communist_state = no
+			}
+		}
+	}
+}
+
+# The quarrel has lost its object. Root = the exporter (journal entry only)
+cwp_tq_is_void = {
+	OR = {
+		is_subject = yes
+		NOT = { has_variable = cwp_tq_patron }
+		NOT = { var:cwp_tq_patron ?= { is_country_alive = yes } }
+		var:cwp_tq_patron ?= {
+			OR = {
+				is_subject = yes
+				has_war_with = root
+				market_capital.market ?= root.market_capital.market
+			}
+		}
+	}
+}
+
+# ---- Conditions counted month by month (cwp_sit_c_hold_tick, COND) ----
+
+# complaint: loud enough for a demand, and nothing makes the other side wait
+cwp_tq_wants_talks = {
+	has_variable = cwp_tq_f_flood
+	cwp_tq_loudness >= cwp_tq_k_loud
+	NOT = { has_variable = cwp_tq_ease }
+	NOT = { has_variable = cwp_tq_promise }
+}
+
+# complaint: the good still floods, but the complaint stays below the level of a demand
+cwp_tq_is_muted = {
+	has_variable = cwp_tq_f_flood
+	cwp_tq_loudness < cwp_tq_k_loud
+}
+
+cwp_tq_is_dry = {
+	NOT = { has_variable = cwp_tq_f_flood }
+}
+
+cwp_tq_has_next = {
+	has_variable = cwp_tq_next
+}
+
+# restraint: the promised export tariff is gone
+cwp_tq_is_lifted = {
+	has_variable = cwp_tq_f_lifted
+	NOT = { has_variable = cwp_tq_licence }
+}
+
+# No defense treaty and no common bloc. The debug entry (event cwp_tq.90) ignores this.
+cwp_tq_is_untied = {
+	NOT = { has_variable = cwp_tq_f_pact }
+	NOT = { has_variable = cwp_tq_f_bloc }
+	NOT = { has_variable = cwp_tq_debug }
+}
+
+cwp_tq_is_cold = {
+	has_variable = cwp_tq_f_cold
+}
+
+cwp_tq_is_peer = {
+	has_variable = cwp_tq_f_peer
+}
+
+# The exporter pays in complaint and duties, the patron only in complaint (cwp_tq_neglect_renew)
+cwp_tq_is_neglected = {
+	cwp_tq_loudness >= cwp_tq_k_neglect
+	OR = {
+		cwp_sit_c_in = { SIT = tq CH = complaint }
+		cwp_sit_c_in = { SIT = tq CH = duties }
+	}
+}
+
+# Stage 5: the demand is for laws, not for a quota. Only once, and not to a country that already has free trade.
+cwp_tq_wants_laws = {
+	has_variable = cwp_tq_rung
+	var:cwp_tq_rung >= 5
+	NOT = { has_variable = cwp_tq_talks }
+	NOT = { has_law_or_variant = law_type:law_free_trade }
+}
+
+# Tooltip of the endings: a restraint still runs, or a player has not yet decided about its tariff
+cwp_tq_restraint_lapses = {
+	OR = {
+		cwp_sit_c_in = { SIT = tq CH = restraint }
+		has_variable = cwp_tq_tariff_left
+	}
+}
+
+# An export tariff is possible: free trade and isolation allow none
+cwp_tq_can_tariff = {
+	NOR = {
+		has_law_or_variant = law_type:law_free_trade
+		has_law_or_variant = law_type:law_isolationism
+	}
+}
+
+# Which of the two exporters a patron quarrels with is still quarrelling with him ($E$ = e1, e2). Root = the patron
+cwp_tq_p_exporter_stands = {
+	has_variable = cwp_tq_$E$
+	var:cwp_tq_$E$ ?= {
+		is_country_alive = yes
+		has_variable = cwp_tq_opened
+		var:cwp_tq_patron ?= root
+	}
+}

@@ -1,0 +1,810 @@
+﻿# Cold War Project: factions of the ruling party (je_cwp_pf_factions, docs/agents/areas/party-factions.md). Country scope.
+# Three bosses: cwp_pf_a is always the party's leader, cwp_pf_b and cwp_pf_c are the two others. How often each was passed
+# over is kept on the country (cwp_pf_n_a, _b, _c) and moves with the boss. S = b or c (or a) in the effects below.
+
+# ---- Opening ----
+cwp_pf_try_open = {
+	if = {
+		limit = {
+			cwp_pf_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_pf_factions N = 4 }
+		}
+		cwp_pf_open = yes
+	}
+}
+
+# The only place the entry is added. The flag comes first: an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_pf_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_pf_factions }
+			NOT = { has_variable = cwp_pf_opened }
+			any_interest_group = {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+		}
+		set_variable = cwp_pf_opened
+		set_variable = { name = cwp_pf_min months = 2 }
+		set_variable = { name = cwp_pf_quiet months = 4 }
+		set_variable = { name = cwp_pf_vote_wait months = 36 }
+		set_variable = { name = cwp_pf_program_wait months = 30 }
+		set_variable = { name = cwp_pf_envelopes value = 0 }
+		set_variable = { name = cwp_pf_months value = 0 }
+		set_variable = { name = cwp_pf_year value = 0 }
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+			set_variable = cwp_pf_lead
+			save_scope_as = cwp_pf_party_now
+		}
+		# For the texts: which group the party is
+		set_variable = { name = cwp_pf_party_ig value = scope:cwp_pf_party_now }
+		cwp_pf_sync = yes
+		add_journal_entry = { type = je_cwp_pf_factions }
+		debug_log = "cwp_pf opened [THIS.GetCountry.GetNameNoFormatting]"
+		# A few days later: a boss made by create_character exists only after this effect
+		trigger_event = { id = cwp_pf.1 days = 5 popup = yes }
+	}
+}
+
+# A flag left behind by an entry that vanished without an ending (a civil war won by the other side)
+cwp_pf_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			NOT = { has_variable = cwp_pf_min }
+			NOT = { has_journal_entry = je_cwp_pf_factions }
+		}
+		cwp_pf_cleanup = yes
+	}
+}
+
+# ---- The three places ----
+# The character has just been written to cwp_pf_$S$
+cwp_pf_enroll = {
+	set_variable = { name = cwp_pf_n_$S$ value = 0 }
+	if = {
+		limit = { cwp_pf_style_free = { F = works } }
+		var:cwp_pf_$S$ ?= { set_variable = { name = cwp_pf_style value = flag:works } }
+	}
+	else_if = {
+		limit = { cwp_pf_style_free = { F = country } }
+		var:cwp_pf_$S$ ?= { set_variable = { name = cwp_pf_style value = flag:country } }
+	}
+	else = {
+		var:cwp_pf_$S$ ?= { set_variable = { name = cwp_pf_style value = flag:letters } }
+	}
+	var:cwp_pf_$S$ ?= {
+		set_variable = cwp_pf_boss
+		# A politician's career lasts 5 to 10 years; a boss stays long enough to be passed over more than once
+		if = {
+			limit = { has_role = character_role_politician }
+			set_career_length = {
+				role = character_role_politician
+				years = 12
+			}
+		}
+	}
+}
+
+cwp_pf_drop = {
+	if = {
+		limit = { has_variable = cwp_pf_$S$ }
+		var:cwp_pf_$S$ ?= {
+			remove_variable = cwp_pf_boss
+			remove_variable = cwp_pf_style
+			remove_variable = cwp_pf_resigned
+		}
+		remove_variable = cwp_pf_$S$
+	}
+	remove_variable = cwp_pf_n_$S$
+}
+
+# An empty place goes to the most popular politician of the party, or to a new one
+cwp_pf_fill = {
+	if = {
+		limit = { NOT = { has_variable = cwp_pf_$S$ } }
+		if = {
+			limit = {
+				any_interest_group = {
+					has_variable = cwp_pf_lead
+					any_scope_character = { cwp_pf_can_join = yes }
+				}
+			}
+			random_interest_group = {
+				limit = { has_variable = cwp_pf_lead }
+				ordered_scope_character = {
+					limit = { cwp_pf_can_join = yes }
+					order_by = popularity
+					save_scope_as = cwp_pf_new_boss
+				}
+			}
+			set_variable = { name = cwp_pf_$S$ value = scope:cwp_pf_new_boss }
+			cwp_pf_enroll = { S = $S$ }
+		}
+		else = {
+			random_interest_group = {
+				limit = { has_variable = cwp_pf_lead }
+				save_scope_as = cwp_pf_party
+			}
+			create_character = {
+				age = 48
+				interest_group = scope:cwp_pf_party
+				on_created = {
+					if = {
+						limit = { NOT = { has_role = character_role_politician } }
+						add_character_role = character_role_politician
+					}
+					owner ?= {
+						if = {
+							limit = {
+								has_variable = cwp_pf_opened
+								NOT = { has_variable = cwp_pf_$S$ }
+							}
+							set_variable = { name = cwp_pf_$S$ value = PREV }
+							cwp_pf_enroll = { S = $S$ }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The boss of place S and the leader change places, with their counts. No vote is counted here.
+cwp_pf_swap = {
+	var:cwp_pf_$S$ ?= { save_scope_as = cwp_pf_rising }
+	set_variable = { name = cwp_pf_n_x value = var:cwp_pf_n_$S$ }
+	if = {
+		limit = { var:cwp_pf_a ?= { is_character_alive = yes } }
+		var:cwp_pf_a ?= { save_scope_as = cwp_pf_falling }
+		set_variable = { name = cwp_pf_$S$ value = scope:cwp_pf_falling }
+		set_variable = { name = cwp_pf_n_$S$ value = var:cwp_pf_n_a }
+		cwp_pf_keep_politician = { S = $S$ }
+	}
+	else = {
+		remove_variable = cwp_pf_$S$
+		remove_variable = cwp_pf_n_$S$
+	}
+	set_variable = { name = cwp_pf_a value = scope:cwp_pf_rising }
+	set_variable = { name = cwp_pf_n_a value = var:cwp_pf_n_x }
+	remove_variable = cwp_pf_n_x
+}
+
+# A leader who has lost the post stays in politics: without the role cwp_pf_boss_ok would drop the boss from the three
+cwp_pf_keep_politician = {
+	var:cwp_pf_$S$ ?= {
+		if = {
+			limit = {
+				is_interest_group_leader = no
+				is_monarch = no
+				NOT = { has_role = character_role_politician }
+			}
+			add_character_role = character_role_politician
+		}
+	}
+}
+
+# The boss of place S becomes the party's leader, and head of the government if the old leader was.
+cwp_pf_seat = {
+	if = {
+		limit = { var:cwp_pf_$S$ ?= { cwp_pf_boss_ok = yes } }
+		if = {
+			limit = {
+				var:cwp_pf_a ?= {
+					is_character_alive = yes
+					is_ruler_of_own_country = yes
+					is_monarch = no
+				}
+			}
+			set_variable = cwp_pf_ruled
+		}
+		cwp_pf_swap = { S = $S$ }
+		var:cwp_pf_a ?= {
+			if = {
+				limit = { is_interest_group_leader = no }
+				set_as_interest_group_leader = yes
+			}
+		}
+		cwp_pf_keep_politician = { S = $S$ }
+		if = {
+			limit = { has_variable = cwp_pf_ruled }
+			var:cwp_pf_a ?= {
+				if = {
+					limit = { is_ruler_of_own_country = no }
+					set_character_as_ruler = yes
+				}
+				cwp_handover_fit_ruler_to_transfer = yes
+			}
+			remove_variable = cwp_pf_ruled
+		}
+	}
+}
+
+# Follows the engine: a new leader of the group it chose itself, bosses who died or left, empty places. Monthly.
+cwp_pf_sync = {
+	# Who leads the group now (a monarch who leads it in person is left out: the last elected leader keeps place a)
+	if = {
+		limit = {
+			any_interest_group = {
+				has_variable = cwp_pf_lead
+				leader ?= {
+					is_character_alive = yes
+					is_monarch = no
+				}
+			}
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			leader = { save_scope_as = cwp_pf_leader_now }
+		}
+		if = {
+			limit = { NOT = { var:cwp_pf_a ?= scope:cwp_pf_leader_now } }
+			# The old leader is gone: the party votes
+			if = {
+				limit = {
+					has_variable = cwp_pf_a
+					NOT = { var:cwp_pf_a ?= { cwp_pf_boss_ok = yes } }
+				}
+				set_variable = cwp_pf_vote_due
+			}
+			if = {
+				limit = { var:cwp_pf_b ?= scope:cwp_pf_leader_now }
+				cwp_pf_swap = { S = b }
+			}
+			else_if = {
+				limit = { var:cwp_pf_c ?= scope:cwp_pf_leader_now }
+				cwp_pf_swap = { S = c }
+			}
+			else = {
+				cwp_pf_drop = { S = a }
+				set_variable = { name = cwp_pf_a value = scope:cwp_pf_leader_now }
+				cwp_pf_enroll = { S = a }
+			}
+			set_variable = { name = cwp_pf_n_a value = 0 }
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_pf_b
+			NOT = { var:cwp_pf_b ?= { cwp_pf_boss_ok = yes } }
+		}
+		cwp_pf_drop = { S = b }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_pf_c
+			NOT = { var:cwp_pf_c ?= { cwp_pf_boss_ok = yes } }
+		}
+		cwp_pf_drop = { S = c }
+	}
+	cwp_pf_fill = { S = b }
+	cwp_pf_fill = { S = c }
+	cwp_pf_refresh = yes
+}
+
+# What the leader brings, and who has been passed over most
+cwp_pf_refresh = {
+	cwp_pf_boon = { F = works }
+	cwp_pf_boon = { F = country }
+	cwp_pf_boon = { F = letters }
+	remove_variable = cwp_pf_rebel
+	remove_variable = cwp_pf_rebel_n
+	if = {
+		limit = {
+			has_variable = cwp_pf_b
+			cwp_pf_n_b_now >= 1
+			cwp_pf_n_b_now >= cwp_pf_n_c_now
+		}
+		set_variable = { name = cwp_pf_rebel value = var:cwp_pf_b }
+		set_variable = { name = cwp_pf_rebel_n value = var:cwp_pf_n_b }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_pf_c
+			cwp_pf_n_c_now >= 1
+		}
+		set_variable = { name = cwp_pf_rebel value = var:cwp_pf_c }
+		set_variable = { name = cwp_pf_rebel_n value = var:cwp_pf_n_c }
+	}
+}
+
+# F = works, country or letters: its modifier is in force while the leader brings it, and only then
+cwp_pf_boon = {
+	if = {
+		limit = {
+			var:cwp_pf_a ?= {
+				has_variable = cwp_pf_style
+				var:cwp_pf_style = flag:$F$
+			}
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_pf_boon_$F$ } }
+			add_modifier = { name = cwp_pf_boon_$F$ }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_pf_boon_$F$ }
+		remove_modifier = cwp_pf_boon_$F$
+	}
+}
+
+cwp_pf_boons_remove = {
+	if = {
+		limit = { has_modifier = cwp_pf_boon_works }
+		remove_modifier = cwp_pf_boon_works
+	}
+	if = {
+		limit = { has_modifier = cwp_pf_boon_country }
+		remove_modifier = cwp_pf_boon_country
+	}
+	if = {
+		limit = { has_modifier = cwp_pf_boon_letters }
+		remove_modifier = cwp_pf_boon_letters
+	}
+}
+
+# ---- The vote ----
+# The leader is already in place a: the leader's count goes to 0, each other boss who could stand has been passed over
+cwp_pf_count_vote = {
+	set_variable = { name = cwp_pf_n_a value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_pf_n_b
+			var:cwp_pf_b ?= { cwp_pf_can_stand = yes }
+		}
+		change_variable = { name = cwp_pf_n_b add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_pf_n_c
+			var:cwp_pf_c ?= { cwp_pf_can_stand = yes }
+		}
+		change_variable = { name = cwp_pf_n_c add = 1 }
+	}
+	remove_variable = cwp_pf_vote_due
+	set_variable = { name = cwp_pf_vote_wait months = 36 }
+	cwp_pf_refresh = yes
+}
+
+# An answer given after the entry has ended changes nothing
+cwp_pf_vote_keep = {
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		cwp_pf_count_vote = yes
+	}
+}
+
+cwp_pf_vote_change = {
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		cwp_pf_seat = { S = $S$ }
+		cwp_pf_count_vote = yes
+	}
+}
+
+# The most popular of the two others takes over
+cwp_pf_seat_rival = {
+	if = {
+		limit = {
+			var:cwp_pf_b ?= { cwp_pf_can_stand = yes }
+			cwp_pf_pop_b >= cwp_pf_pop_c
+		}
+		cwp_pf_seat = { S = b }
+	}
+	else_if = {
+		limit = { var:cwp_pf_c ?= { cwp_pf_can_stand = yes } }
+		cwp_pf_seat = { S = c }
+	}
+}
+
+# ---- Money and scandal ----
+cwp_pf_funds_stop = {
+	cwp_sit_stance_stop = { X = pf_funds MOD = cwp_pf_funds COST = cwp_pf_funds_cost }
+}
+
+cwp_pf_add_envelope = {
+	if = {
+		limit = { has_variable = cwp_pf_envelopes }
+		change_variable = { name = cwp_pf_envelopes add = 1 }
+		clamp_variable = { name = cwp_pf_envelopes min = 0 max = cwp_pf_envelopes_max }
+	}
+}
+
+# pf.2 a: the leader gives up the lead and may not stand in the vote that follows
+cwp_pf_leader_resigns = {
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		var:cwp_pf_a ?= { set_variable = { name = cwp_pf_resigned months = 24 } }
+		cwp_pf_seat_rival = yes
+		set_variable = { name = cwp_pf_envelopes value = 0 }
+		remove_variable = cwp_pf_vote_due
+		set_variable = { name = cwp_pf_vote_wait months = 36 }
+		set_variable = { name = cwp_pf_quiet months = 4 }
+		cwp_pf_refresh = yes
+		trigger_event = { id = cwp_pf.1 days = 10 popup = yes }
+	}
+}
+
+# pf.2 b: a year later at the earliest, and only once the post is lost, the leader who did not resign still decides
+# (pf.4, once)
+cwp_pf_leader_denies = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			has_variable = cwp_pf_a
+			NOT = { has_variable = cwp_pf_shadow_seen }
+		}
+		set_variable = { name = cwp_pf_shadow value = var:cwp_pf_a }
+		set_variable = { name = cwp_pf_shadow_wait months = 12 }
+	}
+}
+
+# pf.2 c
+cwp_pf_reform_law = {
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		cwp_pf_funds_stop = yes
+		set_variable = cwp_pf_reformed
+		set_variable = { name = cwp_pf_envelopes value = 0 }
+	}
+}
+
+# pf.4 a: the boss of the shadow retires; if the boss still led the party, a rival takes over first
+cwp_pf_break_shadow = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			var:cwp_pf_shadow ?= { is_character_alive = yes }
+		}
+		var:cwp_pf_shadow ?= { save_scope_as = cwp_pf_retiring }
+		if = {
+			limit = { var:cwp_pf_a ?= scope:cwp_pf_retiring }
+			cwp_pf_seat_rival = yes
+		}
+		if = {
+			limit = { var:cwp_pf_b ?= scope:cwp_pf_retiring }
+			cwp_pf_drop = { S = b }
+		}
+		else_if = {
+			limit = { var:cwp_pf_c ?= scope:cwp_pf_retiring }
+			cwp_pf_drop = { S = c }
+		}
+		scope:cwp_pf_retiring = { retire_character = yes }
+	}
+	remove_variable = cwp_pf_shadow
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		cwp_pf_refresh = yes
+	}
+}
+
+cwp_pf_use_shadow = {
+	remove_variable = cwp_pf_shadow
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		remove_variable = cwp_pf_vote_due
+		set_variable = { name = cwp_pf_vote_wait months = 36 }
+		cwp_pf_add_envelope = yes
+	}
+}
+
+# ---- The split ----
+# The group the rebels join: the strongest outside the government, the army excepted, and the trade unions only if there is
+# no other (a conservative boss does not lead the unions)
+cwp_pf_save_target = {
+	if = {
+		limit = {
+			any_interest_group = {
+				cwp_pf_is_refuge = yes
+				NOT = { is_interest_group_type = ig_trade_unions }
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				cwp_pf_is_refuge = yes
+				NOT = { is_interest_group_type = ig_trade_unions }
+			}
+			order_by = ig_clout
+			save_scope_as = cwp_pf_target
+		}
+	}
+	else_if = {
+		limit = {
+			any_interest_group = { cwp_pf_is_refuge = yes }
+		}
+		ordered_interest_group = {
+			limit = { cwp_pf_is_refuge = yes }
+			order_by = ig_clout
+			save_scope_as = cwp_pf_target
+		}
+	}
+	else_if = {
+		limit = { ig:ig_petty_bourgeoisie ?= { NOT = { has_variable = cwp_pf_lead } } }
+		ig:ig_petty_bourgeoisie = { save_scope_as = cwp_pf_target }
+	}
+	else = {
+		ig:ig_rural_folk ?= { save_scope_as = cwp_pf_target }
+	}
+}
+
+cwp_pf_rebel_leads = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			var:cwp_pf_rebel ?= { cwp_pf_boss_ok = yes }
+		}
+		var:cwp_pf_rebel ?= { save_scope_as = cwp_pf_wins }
+		if = {
+			limit = { var:cwp_pf_b ?= scope:cwp_pf_wins }
+			cwp_pf_vote_change = { S = b }
+		}
+		else_if = {
+			limit = { var:cwp_pf_c ?= scope:cwp_pf_wins }
+			cwp_pf_vote_change = { S = c }
+		}
+	}
+}
+
+# scope:cwp_pf_target has been saved by the event
+cwp_pf_split_party = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			NOT = { has_variable = cwp_pf_split }
+			exists = scope:cwp_pf_target
+			var:cwp_pf_rebel ?= { is_character_alive = yes }
+		}
+		set_variable = cwp_pf_split
+		var:cwp_pf_rebel ?= { save_scope_as = cwp_pf_walking_out }
+		if = {
+			limit = { var:cwp_pf_b ?= scope:cwp_pf_walking_out }
+			cwp_pf_drop = { S = b }
+		}
+		else_if = {
+			limit = { var:cwp_pf_c ?= scope:cwp_pf_walking_out }
+			cwp_pf_drop = { S = c }
+		}
+		cwp_pf_funds_stop = yes
+		scope:cwp_pf_walking_out = {
+			set_interest_group = scope:cwp_pf_target
+			set_as_interest_group_leader = yes
+		}
+		scope:cwp_pf_target = { add_modifier = { name = cwp_pf_ig_defectors months = 60 } }
+		random_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			add_modifier = { name = cwp_pf_ig_deserted months = 60 }
+		}
+		recalculate_pop_ig_support = yes
+		cwp_pf_refresh = yes
+		if = {
+			limit = { in_election_campaign = no }
+			call_election = { months = 3 }
+		}
+		debug_log = "cwp_pf split [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# ---- Monthly, from the entry's pulse ----
+cwp_pf_month = {
+	change_variable = { name = cwp_pf_months add = 1 }
+	# No new dominant-party entry while the party's story goes on
+	if = {
+		limit = { NOT = { has_variable = cwp_tmpl_dp_done } }
+		set_variable = { name = cwp_tmpl_dp_done months = 3 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_pf_split } }
+		cwp_sit_stance_pulse = { X = pf_funds MOD = cwp_pf_funds COST = cwp_pf_funds_cost TIER = cwp_cost_s }
+		cwp_pf_month_money = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_pf_quiet } }
+			cwp_pf_sync = yes
+			if = {
+				limit = { cwp_pf_leads = yes }
+				cwp_pf_month_events = yes
+			}
+		}
+	}
+}
+
+# Envelopes after every twelve months of funds; a scandal roll once a year
+cwp_pf_month_money = {
+	if = {
+		limit = { has_variable = cwp_stance_pf_funds }
+		if = {
+			limit = { NOT = { has_variable = cwp_pf_funds_months } }
+			set_variable = { name = cwp_pf_funds_months value = 0 }
+		}
+		change_variable = { name = cwp_pf_funds_months add = 1 }
+		if = {
+			limit = { var:cwp_pf_funds_months >= 12 }
+			set_variable = { name = cwp_pf_funds_months value = 0 }
+			cwp_pf_add_envelope = yes
+		}
+	}
+	change_variable = { name = cwp_pf_year add = 1 }
+	if = {
+		limit = { var:cwp_pf_year >= 12 }
+		set_variable = { name = cwp_pf_year value = 0 }
+		if = {
+			limit = { cwp_pf_leads = yes }
+			random = {
+				chance = cwp_pf_scandal_chance
+				set_variable = cwp_pf_scandal_due
+			}
+		}
+	}
+}
+
+# At most one event in four months: an event stays open for up to three, and while cwp_pf_quiet stands cwp_pf_sync does not
+# move the bosses between the places a, b and c that its options act on
+cwp_pf_month_events = {
+	if = {
+		limit = { has_variable = cwp_pf_scandal_due }
+		remove_variable = cwp_pf_scandal_due
+		set_variable = { name = cwp_pf_scandal value = cwp_pf_envelopes_now months = 36 }
+		set_variable = { name = cwp_pf_quiet months = 4 }
+		trigger_event = { id = cwp_pf.2 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_pf_shadow
+			NOT = { has_variable = cwp_pf_shadow_wait }
+			NOT = { var:cwp_pf_a ?= var:cwp_pf_shadow }
+		}
+		set_variable = cwp_pf_shadow_seen
+		if = {
+			limit = { var:cwp_pf_shadow ?= { cwp_pf_boss_ok = yes } }
+			set_variable = { name = cwp_pf_quiet months = 4 }
+			trigger_event = { id = cwp_pf.4 popup = yes }
+		}
+		else = {
+			remove_variable = cwp_pf_shadow
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_variable = cwp_pf_vote_due
+				NOT = { has_variable = cwp_pf_vote_wait }
+			}
+		}
+		remove_variable = cwp_pf_vote_due
+		set_variable = { name = cwp_pf_vote_wait months = 36 }
+		set_variable = { name = cwp_pf_quiet months = 4 }
+		trigger_event = { id = cwp_pf.1 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_pf_program_wait }
+			any_interest_group = { cwp_pf_is_rival_program = yes }
+		}
+		set_variable = { name = cwp_pf_program_wait months = 60 }
+		set_variable = { name = cwp_pf_quiet months = 4 }
+		trigger_event = { id = cwp_pf.5 popup = yes }
+	}
+	else_if = {
+		limit = {
+			cwp_pf_split_ready = yes
+			# Not while the result of an ordinary election is awaited
+			NOT = { has_variable = cwp_pf_settling }
+		}
+		random = {
+			chance = cwp_pf_split_chance
+			set_variable = { name = cwp_pf_quiet months = 4 }
+			trigger_event = { id = cwp_pf.3 popup = yes }
+		}
+	}
+}
+
+# ---- Elections ----
+# Root = the country whose campaign has ended. The endings read the result three months later, when a new
+# government has had time to form (cwp_pf_holds: a government that nobody reforms does not hide a lost vote).
+cwp_pf_election_end_effect = {
+	if = {
+		limit = {
+			has_variable = cwp_pf_opened
+			has_journal_entry = je_cwp_pf_factions
+		}
+		set_variable = { name = cwp_pf_settling months = 3 }
+		if = {
+			limit = { has_variable = cwp_pf_split }
+			set_variable = cwp_pf_split_voted
+		}
+		else = {
+			set_variable = { name = cwp_pf_voted months = 6 }
+			if = {
+				limit = { has_variable = cwp_pf_reformed }
+				set_variable = cwp_pf_reform_voted
+			}
+		}
+	}
+}
+
+# ---- The end ----
+# After a lost split: the old party is remembered for the coalition offer (cwp_pf.6)
+cwp_pf_remember_party = {
+	random_interest_group = {
+		limit = { has_variable = cwp_pf_lead }
+		set_variable = { name = cwp_pf_ex_lead months = 6 }
+	}
+	trigger_event = { id = cwp_pf.6 days = 30 popup = yes }
+}
+
+cwp_pf_cleanup = {
+	cwp_pf_funds_stop = yes
+	cwp_pf_boons_remove = yes
+	cwp_pf_drop = { S = a }
+	cwp_pf_drop = { S = b }
+	cwp_pf_drop = { S = c }
+	every_interest_group = {
+		limit = { has_variable = cwp_pf_lead }
+		remove_variable = cwp_pf_lead
+	}
+	remove_variable = cwp_pf_opened
+	remove_variable = cwp_pf_party_ig
+	remove_variable = cwp_pf_min
+	remove_variable = cwp_pf_quiet
+	remove_variable = cwp_pf_vote_wait
+	remove_variable = cwp_pf_vote_due
+	remove_variable = cwp_pf_program_wait
+	remove_variable = cwp_pf_envelopes
+	remove_variable = cwp_pf_funds_months
+	remove_variable = cwp_pf_months
+	remove_variable = cwp_pf_year
+	remove_variable = cwp_pf_n_x
+	remove_variable = cwp_pf_ruled
+	remove_variable = cwp_pf_rebel
+	remove_variable = cwp_pf_rebel_n
+	remove_variable = cwp_pf_scandal
+	remove_variable = cwp_pf_scandal_due
+	remove_variable = cwp_pf_shadow
+	remove_variable = cwp_pf_shadow_wait
+	remove_variable = cwp_pf_shadow_seen
+	remove_variable = cwp_pf_reformed
+	remove_variable = cwp_pf_reform_voted
+	remove_variable = cwp_pf_split
+	remove_variable = cwp_pf_split_voted
+	remove_variable = cwp_pf_voted
+	remove_variable = cwp_pf_settling
+	# As long as the modifier cwp_tmpl_dp_entrenched (120 months), or the group that beat the party would inherit the story
+	set_variable = { name = cwp_pf_done years = 10 }
+	# The dominant-party entry may open again in five years
+	remove_variable = cwp_tmpl_dp_done
+	set_variable = { name = cwp_tmpl_dp_done years = 5 }
+}
+
+# ---- Debug (cwp_pf.99) ----
+cwp_pf_debug_write = {
+	debug_log = "cwp_pf [THIS.GetCountry.GetNameNoFormatting]: months [THIS.GetCountry.MakeScope.Var('cwp_pf_months').GetValue|0], envelopes [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_envelopes_now')|0], scandal chance [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_scandal_chance')|0]%, passed over b [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_n_b_now')|0], c [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_n_c_now')|0], popularity a [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_pop_a')|0], b [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_pop_b')|0], c [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_pop_c')|0]"
+	if = {
+		limit = { has_variable = cwp_pf_a }
+		debug_log = "cwp_pf leader [THIS.GetCountry.MakeScope.Var('cwp_pf_a').GetCharacter.GetFullName]"
+	}
+	if = {
+		limit = { has_variable = cwp_pf_b }
+		debug_log = "cwp_pf boss b [THIS.GetCountry.MakeScope.Var('cwp_pf_b').GetCharacter.GetFullName]"
+	}
+	if = {
+		limit = { has_variable = cwp_pf_c }
+		debug_log = "cwp_pf boss c [THIS.GetCountry.MakeScope.Var('cwp_pf_c').GetCharacter.GetFullName]"
+	}
+	debug_log = "cwp_pf clout of the party [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_tt_clout_party')|1]%, strongest group outside [THIS.GetCountry.MakeScope.ScriptValue('cwp_pf_tt_clout_rival')|1]%"
+	if = {
+		limit = { cwp_pf_leads = yes }
+		debug_log = "cwp_pf the party leads the government"
+	}
+	if = {
+		limit = { cwp_pf_beaten = yes }
+		debug_log = "cwp_pf a group outside the government has overtaken the party"
+	}
+	if = {
+		limit = { cwp_pf_split_ready = yes }
+		debug_log = "cwp_pf the party can split"
+	}
+}

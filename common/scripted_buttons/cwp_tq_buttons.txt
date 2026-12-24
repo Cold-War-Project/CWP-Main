@@ -1,0 +1,111 @@
+﻿# Cold War Project: trade quarrel (cwp_tq_). Two standing stances: benefit and monthly price until they are ended.
+
+# Exporter: loudness -1 while it holds (cwp_tq_loudness reads the stance)
+cwp_tq_lobby_button = {
+	name = "cwp_tq_lobby_button"
+	desc = "cwp_tq_lobby_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_tq_lobby_lockout }
+		}
+		in_default = no
+	}
+
+	selected = { has_variable = cwp_stance_tq_lobby }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tq_lobby }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = {
+				cwp_sit_stance_stop = { X = tq_lobby MOD = cwp_tq_lobby COST = cwp_tq_cost_lobby }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			custom_tooltip = cwp_tq_lobby_button_tt
+			add_modifier = { name = cwp_tq_lobby }
+			hidden_effect = {
+				cwp_sit_stance_start = { X = tq_lobby MOD = cwp_tq_lobby COST = cwp_tq_cost_lobby TIER = cwp_cost_s }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tq_lobby }
+				scaled_debt < 0.5
+				# Never before the first answer, and never so early that lobbying alone keeps the demand away
+				has_variable = cwp_tq_rung
+				var:cwp_tq_rung >= 2
+				cwp_tq_loudness >= 3
+				NOT = { cwp_sit_c_in = { SIT = tq CH = quiet } }
+				NOT = { cwp_sit_c_in = { SIT = tq CH = accord } }
+			}
+			add = 10
+		}
+	}
+}
+
+# Patron: help for the workers and firms that lose out
+cwp_tq_adjust_button = {
+	name = "cwp_tq_adjust_button"
+	desc = "cwp_tq_adjust_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_tq_adjust_lockout }
+		}
+		in_default = no
+	}
+
+	selected = { has_variable = cwp_stance_tq_adjust }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tq_adjust }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = {
+				cwp_sit_stance_stop = { X = tq_adjust MOD = cwp_tq_adjust COST = cwp_tq_cost_adjust }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_tq_adjust_button_tt
+			add_modifier = { name = cwp_tq_adjust }
+			hidden_effect = {
+				cwp_sit_stance_start = { X = tq_adjust MOD = cwp_tq_adjust COST = cwp_tq_cost_adjust TIER = cwp_cost_m }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tq_adjust }
+				scaled_debt < 0.5
+				OR = {
+					var:cwp_tq_e1 ?= {
+						has_variable = cwp_tq_loud
+						var:cwp_tq_loud >= 3
+					}
+					var:cwp_tq_e2 ?= {
+						has_variable = cwp_tq_loud
+						var:cwp_tq_loud >= 3
+					}
+				}
+			}
+			add = 30
+		}
+	}
+}

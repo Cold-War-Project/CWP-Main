@@ -8,7 +8,7 @@ On `feat/asia-generalize` all of it was **deleted** and replaced by nine world-w
 
 | Old Asia JE | Now |
 |---|---|
-| The Emergency (India), Martial law (Philippines) | `er` emergency rule, Indian, Philippine and Ceylonese flavor |
+| The Emergency (India), Martial law (Philippines) | `er` emergency rule, Indian, Philippine and Ceylonese flavor. Since 24 December 2026 also Nationalist China (mainland and Formosa), South Korea and Japan (postwar and Meiji constitution), in `cwp_asia_er_east_l_english.yml` |
 | Income Doubling (Japan), Taiwan Miracle (ROC) | `ds` developmental state, flavor for India, Japan (Income Doubling Plan name from 27 December 1960 only), ROC, South Korea |
 | The 1955 System (Japan) | `dp` dominant-party system, Japanese and Indian flavor |
 | Guided Democracy (Indonesia) | `ac` army versus the communists, Indonesian flavor |
