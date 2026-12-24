@@ -14,18 +14,19 @@ Rebuilt 24 December 2026 from what the 2024 version could do, untested in game. 
 | Subscription | 0.25% of weekly revenue for each level, set again every quarter. Nothing in default. |
 | Reserves | A quarter of all quotas, less what is owed, asked for or promised. Counted monthly, never accumulated, so an annexed debtor's loan is simply gone. |
 | Draw | Half a quota, no vote, no program. Only with no other debt to the Fund. |
-| Stand-by | One quota, vote (`APP = imf_loan`), program. Needs default, debt at 50% of the limit, or bankruptcy within a year. |
+| Stand-by | One quota, vote (`APP = imf_loan`), program. Needs default, debt at 50% of the limit, or a deficit covered by loans and bankruptcy within a year. |
 | Larger stand-by | Up to two quotas owed. Adds austerity (welfare -25%, legitimacy -5). Half at once, half after a year, once the country is not in default and does not borrow at home. |
 | Terms | One ledger: a new loan gives the whole debt new terms. One year's grace, five years, 20% interest on top. GDP per capita under 10% of the World Bank's largest shareholder's: three years' grace, ten years, no interest. |
 | Payment | A weekly expense, never above 10% of revenue; the term grows instead. |
 | More time | Once per loan: 10% more owed, half the installment. |
 | Repaying early | One payment of what is owed; no further interest. A running program ends without a reward. |
+| Rest | No new loan of any size for two years after a program ends, however it ends, or after repaying early (`cwp_imf_rest`). Otherwise the AI went from program to program, and a draw repaid within its year of grace was free credit every year. |
 | Default | No payments. After three months `cwp_intl_org_imf.5`: a program and new terms (once), or arrears. Six months without either: arrears. |
-| Arrears | No votes, no loans, interest +10%, prestige -5%, until the country has paid for twelve months or repaid everything. |
+| Arrears | No votes (and no ballot waits for the member), no loans, interest +10%, prestige -5%, until the country has paid for twelve months or repaid everything. |
 | Bankruptcy | The debt to the Fund stays and its term begins again. |
 | Interest | Goes to members that owe nothing, by quota (`cwp_imf_return_modifier`). |
 
-`je_cwp_imf_admission` and `je_cwp_imf_loan` are for playing without the window: active while a player owes a vote or has an application open, one application at a time (`cwp_app_imf_next`, `cwp_app_imf_loan_next`).
+`je_cwp_imf_admission` and `je_cwp_imf_loan` are for playing without the window: active while a player can vote on an application or has its own open, one application at a time (`cwp_app_imf_next`, `cwp_app_imf_loan_next`).
 
 ## Arithmetic (on paper)
 
@@ -40,7 +41,7 @@ Quotas of the 1946 members come to about 35M, so the Fund can lend about 9M.
 
 ## AI
 
-Members vote in script: against applicants with poor relations; on loans also by friendship and by a suspended program. A major power with little debt wants a high quota, a command economy or a member of the Eastern camp a low one, everyone else the standard one. It draws at 25% debt if it runs a deficit or is poor, asks for a stand-by in difficulty, for the larger one at 75% debt with 40 legitimacy, and repays early with three times the debt in the treasury. The first levels are set before a player is assigned, so a player starts with what the AI would choose.
+Members vote in script: against applicants with poor relations; on loans also by friendship and by a suspended program. Nobody votes against without one of these reasons, and a member does not reconsider its vote. A major power with little debt wants a high quota, a command economy or a member of the Eastern camp a low one, everyone else the standard one. It draws at 25% debt if it runs a deficit or is poor, asks for a stand-by in difficulty, for the larger one at 75% debt with 40 legitimacy, and repays early with three times the debt in the treasury. The first levels are set before a player is assigned, so a player starts with what the AI would choose.
 
 ## Older saves
 

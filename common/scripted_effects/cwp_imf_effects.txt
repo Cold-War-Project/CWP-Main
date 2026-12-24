@@ -12,6 +12,7 @@
 #     (bankruptcy dealt with), cwp_imf_arrears, cwp_imf_kept_up (months paid while in arrears)
 #   country cwp_imf_programme_kind (2, 3) while je_cwp_imf_programme runs on a loan made since these rules;
 #     cwp_imf_tranche (second half still to come), cwp_imf_tranche_wait (timed)
+#   country cwp_imf_rest (timed, two years): a program ended or the debt was repaid at once, so no new loan
 #   global cwp_imf_quotas, cwp_imf_creditor_quotas, cwp_imf_credit (owed by all), cwp_imf_promised, cwp_imf_reserves
 #     (a quarter of the quotas less the last two), cwp_imf_interest (a week), cwp_imf_quarter (months),
 #     cwp_imf_new_votes (the votes of the old scheme are closed)
@@ -19,7 +20,7 @@
 
 # ---- Membership
 
-# Country scope (an AI member): vote on scope:cwp_app_applicant.
+# Country scope (an AI member): vote on scope:cwp_app_applicant. A vote against always has a reason.
 cwp_imf_vote_on_member = {
 	if = {
 		limit = { scope:cwp_app_applicant = { relations:prev <= relations_threshold:poor } }
@@ -31,8 +32,7 @@ cwp_imf_vote_on_member = {
 	else = {
 		random_list = {
 			80 = { cwp_app_cast = { APP = imf VOTE = yes } }
-			16 = { cwp_app_cast = { APP = imf VOTE = abstain } }
-			4 = { cwp_app_cast = { APP = imf VOTE = no } }
+			20 = { cwp_app_cast = { APP = imf VOTE = abstain } }
 		}
 	}
 }
@@ -270,7 +270,8 @@ cwp_imf_drop_request = {
 	}
 }
 
-# Country scope (an AI member): vote on the loan asked for by scope:cwp_app_applicant.
+# Country scope (an AI member): vote on the loan asked for by scope:cwp_app_applicant. A vote against always has a
+# reason.
 cwp_imf_vote_on_loan = {
 	if = {
 		limit = { scope:cwp_app_applicant = { relations:prev <= relations_threshold:poor } }
@@ -299,8 +300,7 @@ cwp_imf_vote_on_loan = {
 	else = {
 		random_list = {
 			75 = { cwp_app_cast = { APP = imf_loan VOTE = yes } }
-			15 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
-			10 = { cwp_app_cast = { APP = imf_loan VOTE = no } }
+			25 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
 		}
 	}
 }
@@ -444,6 +444,7 @@ cwp_imf_programme_month = {
 
 # Country scope: every ending of je_cwp_imf_programme.
 cwp_imf_programme_over = {
+	set_variable = { name = cwp_imf_rest years = 2 }
 	if = {
 		limit = { has_variable = cwp_imf_programme_kind }
 		remove_variable = cwp_imf_programme_kind
@@ -499,6 +500,7 @@ cwp_imf_repay_all = {
 			change_global_variable = { name = cwp_imf_reserves add = var:cwp_imf_owed }
 		}
 		cwp_imf_clear_debt = yes
+		set_variable = { name = cwp_imf_rest years = 2 }
 	}
 }
 

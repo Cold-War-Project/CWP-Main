@@ -1,6 +1,6 @@
 # Package deals on UN admissions, and bloc discipline (`cwp_pkg`)
 
-Built 24 December 2026 on the organization template ([intl-orgs.md](intl-orgs.md)), PROP `un_package`. **Untested in game.** It needs the hook lines below in shared files.
+Built 24 December 2026 on the organization template ([intl-orgs.md](intl-orgs.md)), PROP `un_package`. **Untested in game.** The hook lines below are in place in the shared files.
 
 From 1946 to 1955 the Soviet Union vetoed Western-leaning applicants and the Western majority kept out the Eastern ones. The package of December 1955 admitted sixteen states at once; the Republic of China vetoed Mongolia, and the Soviet Union then kept out Japan.
 
@@ -17,7 +17,7 @@ From 1946 to 1955 the Soviet Union vetoed Western-leaning applicants and the Wes
 | Adopted | Every applicant still listed joins the same day through `cwp_un_admit_applicant`; the sponsor gains +10 relations with each. |
 | Next one | Two years after a lost vote, one after a breakdown or an adoption. |
 
-**The AI strikes** for a reason the list shows: war, a former province it does not recognize, a claim on its land (85%); it holds China's seat and the applicant is cordial with, or in the bloc of, the other claimant (75%); hostile relations, only if its own side does not gain (50%). "Gains" means three new members, or as many as the other side. In return it strikes the applicant closest to the first striker, unless that would end the package.
+**The AI strikes** for a reason the list shows: war, a former province it does not recognize, a claim on its land (85%); it holds China's seat and the applicant is cordial with, or in the bloc of, the other claimant (75%); hostile relations, only if its own side does not gain (50%). If the strike would leave a side with fewer than two applicants, the last two chances fall to 15%. "Gains" means three new members, or as many as the other side. In return it strikes the applicant closest to the first striker, unless that would end the package.
 
 **The AI votes** on one reason (`cwp_pkg_weigh`, shown by `cwp_pkg_vote_reason`): sponsor, dispute with a listed applicant (a permanent member vetoes in 40%), more friends than opponents, its side gains, more opponents (permanent member vetoes in 25%), universal membership.
 
