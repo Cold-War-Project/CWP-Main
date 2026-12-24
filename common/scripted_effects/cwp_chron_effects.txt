@@ -707,6 +707,15 @@ cwp_chron_snapshot = {
 			is_revolutionary = no
 			is_secessionist = no
 		}
+		# A civil war that ended without a winner
+		if = {
+			limit = {
+				has_variable = cwp_chron_government
+				has_revolution = no
+				is_at_war = no
+			}
+			remove_variable = cwp_chron_government
+		}
 		if = {
 			limit = { is_subject = no }
 			if = {
@@ -1877,6 +1886,10 @@ cwp_chron_repoint = {
 		limit = { global_var:cwp_chron_why_who ?= var:cwp_chron_origin }
 		set_global_variable = { name = cwp_chron_why_who value = this }
 	}
+	if = {
+		limit = { global_var:cwp_chron_q_who ?= var:cwp_chron_origin }
+		set_global_variable = { name = cwp_chron_q_who value = this }
+	}
 	cwp_chron_repoint_page = { N = 1 }
 	cwp_chron_repoint_page = { N = 2 }
 	cwp_chron_repoint_page = { N = 3 }
@@ -1887,6 +1900,42 @@ cwp_chron_repoint = {
 	cwp_chron_repoint_page = { N = 8 }
 	cwp_chron_repoint_page = { N = 9 }
 	cwp_chron_repoint_page = { N = 10 }
+	# What other countries remember of it
+	save_temporary_scope_as = cwp_chron_winner
+	every_country = {
+		cwp_chron_repoint_var = { VAR = cwp_chron_lord }
+		cwp_chron_repoint_var = { VAR = cwp_chron_d_beat }
+		cwp_chron_repoint_var = { VAR = cwp_chron_d_lost_to }
+		cwp_chron_repoint_var = { VAR = cwp_chron_side_who }
+		cwp_chron_repoint_var = { VAR = cwp_chron_oq_who }
+	}
+	every_in_global_list = {
+		variable = cwp_chron_players
+		cwp_chron_repoint_own_page = { N = 1 }
+		cwp_chron_repoint_own_page = { N = 2 }
+		cwp_chron_repoint_own_page = { N = 3 }
+		cwp_chron_repoint_own_page = { N = 4 }
+		cwp_chron_repoint_own_page = { N = 5 }
+		cwp_chron_repoint_own_page = { N = 6 }
+		cwp_chron_repoint_own_page = { N = 7 }
+		cwp_chron_repoint_own_page = { N = 8 }
+		cwp_chron_repoint_own_page = { N = 9 }
+		cwp_chron_repoint_own_page = { N = 10 }
+	}
+}
+
+# Country scope, scope:cwp_chron_winner as above.
+cwp_chron_repoint_var = {
+	if = {
+		limit = { var:$VAR$ ?= scope:cwp_chron_winner.var:cwp_chron_origin }
+		set_variable = { name = $VAR$ value = scope:cwp_chron_winner }
+	}
+}
+
+cwp_chron_repoint_own_page = {
+	cwp_chron_repoint_var = { VAR = cwp_chron_o$N$_who }
+	cwp_chron_repoint_var = { VAR = cwp_chron_o$N$_whom }
+	cwp_chron_repoint_var = { VAR = cwp_chron_o$N$_whywho }
 }
 
 cwp_chron_repoint_page = {
@@ -1911,11 +1960,69 @@ cwp_chron_repoint_field = {
 	}
 }
 
-# Scope: the revolutionary country, root = the country it rises in. Copies one variable of the old country.
+# Scope: the revolutionary country, var:cwp_chron_origin = the country it rises in. Copies one variable of the old
+# country.
 cwp_chron_hand_over = {
 	if = {
-		limit = { root = { has_variable = $VAR$ } }
-		set_variable = { name = $VAR$ value = root.var:$VAR$ }
+		limit = { var:cwp_chron_origin ?= { has_variable = $VAR$ } }
+		set_variable = { name = $VAR$ value = var:cwp_chron_origin.var:$VAR$ }
+	}
+	else_if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+# Scope as above. What the old country knows of the decade so far.
+cwp_chron_hand_over_decade = {
+	cwp_chron_hand_over = { VAR = cwp_chron_sovereign }
+	cwp_chron_hand_over = { VAR = cwp_chron_new }
+	cwp_chron_hand_over = { VAR = cwp_chron_occupied }
+	cwp_chron_hand_over = { VAR = cwp_chron_restored }
+	cwp_chron_hand_over = { VAR = cwp_chron_camp }
+	cwp_chron_hand_over = { VAR = cwp_chron_side }
+	cwp_chron_hand_over = { VAR = cwp_chron_side_from }
+	cwp_chron_hand_over = { VAR = cwp_chron_side_who }
+	cwp_chron_hand_over = { VAR = cwp_chron_in_west_bloc }
+	cwp_chron_hand_over = { VAR = cwp_chron_near_west }
+	cwp_chron_hand_over = { VAR = cwp_chron_near_east }
+	cwp_chron_hand_over = { VAR = cwp_chron_sol }
+	cwp_chron_hand_over = { VAR = cwp_chron_gdp }
+	cwp_chron_hand_over = { VAR = cwp_chron_pop }
+	cwp_chron_hand_over = { VAR = cwp_chron_gpc }
+	cwp_chron_hand_over = { VAR = cwp_chron_jobless }
+	cwp_chron_hand_over = { VAR = cwp_chron_how }
+	cwp_chron_hand_over = { VAR = cwp_chron_lord }
+	cwp_chron_hand_over = { VAR = cwp_chron_side_why }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_default }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_lost }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_lost_to }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_famine }
+	cwp_chron_hand_over = { VAR = cwp_chron_place }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_coup }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_won }
+	cwp_chron_hand_over = { VAR = cwp_chron_d_beat }
+	cwp_chron_hand_over = { VAR = cwp_chron_last_record }
+	cwp_chron_hand_over = { VAR = cwp_chron_nuclear }
+	cwp_chron_hand_over = { VAR = cwp_chron_oq }
+	cwp_chron_hand_over = { VAR = cwp_chron_oq_who }
+	cwp_chron_hand_over = { VAR = cwp_chron_oq_rank }
+}
+
+# No scope, after a page is written. A page can fall into a civil war; the rebels may win it and be the country the
+# player goes on with, so they get the page and the new decade's starting figures as well.
+cwp_chron_brief_rebels = {
+	every_country = {
+		limit = {
+			has_variable = cwp_chron_rebel
+			is_revolutionary = yes
+			var:cwp_chron_origin ?= { is_country_alive = yes }
+		}
+		cwp_chron_hand_over_decade = yes
+		if = {
+			limit = { var:cwp_chron_origin ?= { is_player = yes } }
+			cwp_chron_hand_over_pages = yes
+		}
 	}
 }
 
