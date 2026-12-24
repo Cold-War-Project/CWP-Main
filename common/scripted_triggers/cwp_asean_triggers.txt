@@ -1,0 +1,175 @@
+﻿# Cold War Project: the Association of Southeast Asian Nations. Design: docs/agents/areas/asean.md.
+# State layout: common/scripted_effects/cwp_asean_effects.txt. The first block is the stable interface.
+
+# --- Stable interface -------------------------------------------------------------------------------------------------
+
+cwp_asean_is_founded = { has_global_variable = cwp_asean_founded }
+cwp_asean_is_member = { has_variable = cwp_io_member_asean }
+
+# Country scope, $TARGET$ = a country: both are members, so neither presses a claim on or interferes in the other.
+cwp_asean_shares_membership_with = {
+	has_variable = cwp_io_member_asean
+	$TARGET$ ?= { has_variable = cwp_io_member_asean }
+}
+
+# No scope: a position is in force. NAME = neutrality / neighbor / opening / free_trade
+cwp_asean_position_in_force = { has_global_variable = cwp_asean_position_$NAME$ }
+
+# --- Machinery --------------------------------------------------------------------------------------------------------
+
+# Country scope: an independent state of Southeast Asia.
+cwp_asean_eligible = {
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	capital ?= { is_in_geographic_region = geographic_region_south_east_asia }
+}
+
+# Country scope: a possible founder.
+cwp_asean_may_found = {
+	cwp_asean_eligible = yes
+	cwp_io_in_eastern_camp = no
+}
+
+# Country scope: at war or on poor terms with another possible founder.
+cwp_asean_has_quarrel = {
+	save_temporary_scope_as = cwp_asean_quarreler
+	any_country = {
+		cwp_asean_may_found = yes
+		NOT = { this = scope:cwp_asean_quarreler }
+		OR = {
+			has_war_with = scope:cwp_asean_quarreler
+			scope:cwp_asean_quarreler = { relations:prev <= relations_threshold:poor }
+		}
+	}
+}
+
+# Country scope: may a founding meeting in this country's capital (scope:cwp_asean_caller) include it?
+cwp_asean_is_founder_for_caller = {
+	cwp_asean_may_found = yes
+	NOT = { this = scope:cwp_asean_caller }
+	scope:cwp_asean_caller = { relations:prev > relations_threshold:poor }
+	cwp_asean_has_quarrel = no
+}
+
+# Country scope: no war and no poor relations with a member.
+cwp_asean_on_terms_with_members = {
+	save_temporary_scope_as = cwp_asean_candidate
+	NOT = {
+		any_country = {
+			has_variable = cwp_io_member_asean
+			OR = {
+				has_war_with = scope:cwp_asean_candidate
+				scope:cwp_asean_candidate = { relations:prev <= relations_threshold:poor }
+			}
+		}
+	}
+}
+
+# Country scope: a council republic of the region outside the association, at peace: a former enemy to open to.
+cwp_asean_is_former_enemy = {
+	cwp_asean_eligible = yes
+	NOT = { has_variable = cwp_io_member_asean }
+	has_law_or_variant = law_type:law_council_republic
+	is_at_war = no
+	NOT = { global_var:cwp_asean_occupier ?= this }
+}
+
+# Country scope: a neighbor outside the association that another country of the region has made its subject, or that
+# fights a war of conquest against it. Colonies that the Winds of Change entry tracks do not count.
+cwp_asean_is_occupied_neighbor = {
+	capital ?= { is_in_geographic_region = geographic_region_south_east_asia }
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_variable = cwp_io_member_asean }
+	NOT = { has_variable = cwp_colony }
+	OR = {
+		cwp_asean_is_client = yes
+		cwp_asean_is_invaded = yes
+	}
+}
+
+# Country scope
+cwp_asean_is_client = {
+	is_subject = yes
+	overlord ?= {
+		NOT = { has_variable = cwp_io_member_asean }
+		capital ?= { is_in_geographic_region = geographic_region_south_east_asia }
+	}
+}
+
+cwp_asean_is_invaded = {
+	is_at_war = yes
+	save_temporary_scope_as = cwp_asean_invaded
+	any_scope_war = { cwp_asean_war_is_invasion = yes }
+}
+
+# War scope, scope:cwp_asean_invaded = the country that may be the victim.
+cwp_asean_war_is_invasion = {
+	diplomatic_play ?= {
+		cwp_io_play_is_between_governments = yes
+		OR = {
+			is_diplomatic_play_type = dp_conquer_state
+			is_diplomatic_play_type = dp_annex_war
+			is_diplomatic_play_type = dp_regime_change
+			is_diplomatic_play_type = dp_make_protectorate
+		}
+		target ?= { this = scope:cwp_asean_invaded }
+		initiator ?= {
+			has_war_with = scope:cwp_asean_invaded
+			NOT = { has_variable = cwp_io_member_asean }
+		}
+	}
+}
+
+# No scope: the open question.
+cwp_asean_kind_is = { global_var:cwp_asean_kind ?= flag:$KIND$ }
+
+# Country scope: a member that agrees / does not agree with the proposed position.
+cwp_asean_agrees = { var:cwp_asean_view ?= flag:yes }
+cwp_asean_objects = { var:cwp_asean_view ?= flag:no }
+
+# Country scope: its bloc's leader has its capital outside Southeast Asia.
+cwp_asean_follows_outside_power = {
+	power_bloc ?= {
+		power_bloc_leader ?= {
+			NOT = { capital ?= { is_in_geographic_region = geographic_region_south_east_asia } }
+		}
+	}
+}
+
+# No scope: the leaders of the two Cold War camps are not on cold terms.
+cwp_asean_camps_relaxed = {
+	exists = global_var:cwp_cw_west_leader
+	exists = global_var:cwp_cw_east_leader
+	global_var:cwp_cw_west_leader ?= {
+		save_temporary_scope_as = cwp_asean_west_leader
+	}
+	global_var:cwp_cw_east_leader ?= {
+		scope:cwp_asean_west_leader = { relations:prev > relations_threshold:cold }
+	}
+}
+
+# Country scope: trade laws that a free trade area would undo.
+cwp_asean_protects_its_market = {
+	OR = {
+		has_law_or_variant = law_type:law_protectionism
+		has_law_or_variant = law_type:law_mercantilism
+		has_law_or_variant = law_type:law_isolationism
+	}
+}
+
+# No scope: the question has lost its object or its sponsor.
+cwp_asean_question_is_moot = {
+	OR = {
+		NOT = { global_var:cwp_asean_sponsor ?= { has_variable = cwp_io_member_asean } }
+		AND = {
+			cwp_asean_kind_is = { KIND = opening }
+			global_var:cwp_asean_former_enemies = 0
+		}
+		AND = {
+			cwp_asean_kind_is = { KIND = neighbor }
+			NOT = { exists = global_var:cwp_asean_victim }
+		}
+	}
+}
