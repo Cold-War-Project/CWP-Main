@@ -58,6 +58,7 @@ def point(write):
     rows = table()
     changed = 0
     seen = set()
+    defined = set()
     for f in sorted((ROOT / "common").rglob("*.txt")):
         old = f.read_bytes().decode("utf-8-sig")
         if not any(k in old for k in rows):
@@ -68,6 +69,7 @@ def point(write):
             m = re.match(r"(?:\w+:)?(\w+)\s*=\s*\{", line)
             if m:
                 key = m.group(1) if m.group(1) in rows else None
+                defined |= {key} - {None}
             m = re.match(r'((?:\t| {4})(?:icon|texture)\s*=\s*)"?[^"\s]+"?(.*)$', line, re.S)
             if m and key:
                 path = rows[key][0]
@@ -86,12 +88,16 @@ def point(write):
         if write and new != old:
             bom = b"\xef\xbb\xbf" if f.read_bytes().startswith(b"\xef\xbb\xbf") else b""
             f.write_bytes(bom + new.encode())
-    print(f"{changed} line(s) {'changed' if write else 'to change'}, {len(set(rows) - seen)} key(s) not in this tree")
+    print(f"{changed} line(s) {'changed' if write else 'to change'}, {len(set(rows) - defined)} key(s) not in this tree")
+    for key in sorted(defined - seen):
+        print(f"NO ICON LINE {key}: add one to its definition")
 
 
 if __name__ == "__main__":
     if "--draw" in sys.argv:
         args = sys.argv[sys.argv.index("--draw") + 1:]
+        if not args:
+            sys.exit("--draw needs the path of a game-icons checkout")
         draw(args[0], args[1:])
     else:
         point("--write" in sys.argv[1:])
