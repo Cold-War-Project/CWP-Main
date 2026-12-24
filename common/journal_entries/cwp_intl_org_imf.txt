@@ -191,10 +191,17 @@ je_cwp_imf_loan = {
 				limit = { cwp_io_proposal_passed = { PROP = imf_loan } }
 				global_var:cwp_imf_loan_target ?= {
 					remove_variable = cwp_io_applicant_imf_loan
-					cwp_fd_fund_start = yes
-					set_variable = { name = cwp_io_rejected_imf_loan years = 5 }
-					add_journal_entry = { type = je_cwp_imf_programme }
-					trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
+					# The loan lapses if the borrower has left the Fund or turned to its own plan since it asked
+					if = {
+						limit = {
+							cwp_io_is_member = { ORG = imf }
+							NOT = { has_journal_entry = je_cwp_fd_stabilization }
+						}
+						cwp_fd_fund_start = yes
+						set_variable = { name = cwp_io_rejected_imf_loan years = 5 }
+						add_journal_entry = { type = je_cwp_imf_programme }
+						trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
+					}
 				}
 				cwp_io_close_proposal = { PROP = imf_loan }
 			}
@@ -223,7 +230,7 @@ je_cwp_imf_loan = {
 
 # The borrower's side of a stand-by arrangement: a programme with conditions, not a bar.
 # Success after two years, out of default: the debt brought down, or all four parts paid. Home debt still at 20% of the
-# credit limit is then settled (cwp_fd_settle_home_debt).
+# credit limit can then be settled (cwp_fd_offer_settlement).
 # Failure: still in default after the grace year. Timeout: the arrangement simply expires.
 je_cwp_imf_programme = {
 	icon = "gfx/interface/icons/cwp_icons/imf.dds"
@@ -235,6 +242,8 @@ je_cwp_imf_programme = {
 	immediate = {
 		set_variable = { name = cwp_imf_programme_review days = 730 }
 		set_variable = { name = cwp_imf_programme_grace days = 365 }
+		cwp_fd_fund_welfare = yes
+		cwp_fd_drop_good_credit = yes
 	}
 
 	modifiers_while_active = {
@@ -291,12 +300,12 @@ je_cwp_imf_programme = {
 					country_rank < rank_value:great_power
 					cwp_fd_paid_down = yes
 					NOT = { has_variable = cwp_fd_settled }
+					NOT = { has_modifier = declared_bankruptcy }
 				}
 				custom_tooltip = {
-					text = cwp_fd_settle_tt
-					cwp_fd_settle_home_debt = { MODIFIER = cwp_fd_home_settlement_fund }
+					text = cwp_fd_offer_tt
+					cwp_fd_offer_settlement = { KIND = fund }
 				}
-				show_as_tooltip = { add_modifier = { name = cwp_fd_home_settlement_fund years = 10 } }
 			}
 			else = {
 				add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
