@@ -1,0 +1,769 @@
+﻿# Cold War Project: the constitutional crisis (je_cwp_constitutional_crisis). Country scope, root = the same country.
+# See docs/agents/areas/coups.md, "Constitutional crisis".
+
+# ---- How it starts
+
+# Once a year at most (cwp_crisis_pulse) and only where the gate is open: who are the two, and is anything at stake? A head
+# of state does not move while the officers approve of the government.
+cwp_crisis_try_open = {
+	cwp_crisis_find_actors = yes
+	if = {
+		limit = {
+			cwp_crisis_actors_fit = yes
+			cwp_crisis_army_base <= 0
+		}
+		cwp_crisis_find_stake = yes
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_stake }
+		cwp_crisis_begin = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_crisis_form }
+		remove_variable = cwp_crisis_form
+	}
+}
+
+# The scopes cwp_crisis_head_scope and cwp_crisis_gov_scope, and the form.
+cwp_crisis_find_actors = {
+	if = {
+		limit = { cwp_crisis_form_reigning = yes }
+		if = {
+			limit = {
+				cwp_crown_is_dominion_realm = yes
+				var:cwp_gg_var ?= { is_character_alive = yes }
+			}
+			var:cwp_gg_var = { save_scope_as = cwp_crisis_head_scope }
+		}
+		else_if = {
+			limit = {
+				cwp_crown_is_dominion_realm = no
+				var:cwp_monarch_var ?= {
+					is_character_alive = yes
+					is_in_exile_pool = no
+					is_adult = yes
+				}
+			}
+			var:cwp_monarch_var = { save_scope_as = cwp_crisis_head_scope }
+		}
+		ruler ?= { save_scope_as = cwp_crisis_gov_scope }
+		set_variable = { name = cwp_crisis_form value = 1 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_crisis_form_ruling = yes
+				cwp_crisis_form_president = yes
+			}
+			exists = ruler
+			exists = ruler.interest_group
+		}
+		ruler = { save_scope_as = cwp_crisis_head_scope }
+		if = {
+			limit = { cwp_crisis_form_ruling = yes }
+			set_variable = { name = cwp_crisis_form value = 2 }
+			ordered_interest_group = {
+				limit = { cwp_crisis_is_government_group = yes }
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				leader = { save_scope_as = cwp_crisis_gov_scope }
+			}
+		}
+		else = { # A president only faces a rival whose group is stronger than the president's own
+			set_variable = { name = cwp_crisis_form value = 3 }
+			ordered_interest_group = {
+				limit = {
+					cwp_crisis_is_government_group = yes
+					ig_clout > root.ruler.interest_group.ig_clout
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				leader = { save_scope_as = cwp_crisis_gov_scope }
+			}
+		}
+	}
+}
+
+cwp_crisis_find_stake = {
+	if = {
+		limit = { cwp_crisis_stake_nationalization = yes }
+		set_variable = { name = cwp_crisis_stake value = 2 }
+	}
+	else_if = {
+		limit = { cwp_crisis_stake_bill = yes }
+		set_variable = { name = cwp_crisis_stake value = 1 }
+		set_variable = { name = cwp_crisis_bill value = currently_enacting_law.type }
+	}
+	else_if = {
+		limit = { cwp_crisis_stake_companies = yes }
+		set_variable = { name = cwp_crisis_stake value = 3 }
+	}
+	else_if = {
+		limit = { cwp_crisis_stake_army = yes }
+		set_variable = { name = cwp_crisis_stake value = 4 }
+	}
+}
+
+cwp_crisis_begin = {
+	set_variable = { name = cwp_crisis_head value = scope:cwp_crisis_head_scope }
+	set_variable = { name = cwp_crisis_gov value = scope:cwp_crisis_gov_scope }
+	set_variable = { name = cwp_crisis_cooldown years = 10 }
+	trigger_event = { id = cwp_crisis.1 popup = yes }
+}
+
+# cwp_crisis.1 a and b. $SIDE$ 1 the head of state, 2 the head of government.
+cwp_crisis_open = {
+	custom_tooltip = cwp_crisis_open_tt
+	hidden_effect = {
+		set_variable = { name = cwp_crisis_side value = $SIDE$ }
+		set_variable = { name = cwp_crisis_act value = 1 }
+		set_variable = { name = cwp_crisis_wait days = 55 }
+		add_journal_entry = { type = je_cwp_constitutional_crisis }
+	}
+}
+
+cwp_crisis_save_scopes = {
+	var:cwp_crisis_head ?= { save_scope_as = cwp_crisis_head_scope }
+	var:cwp_crisis_gov ?= { save_scope_as = cwp_crisis_gov_scope }
+	scope:cwp_crisis_head_scope.interest_group ?= { save_scope_as = cwp_crisis_head_ig }
+	scope:cwp_crisis_gov_scope.interest_group ?= { save_scope_as = cwp_crisis_gov_ig }
+}
+
+# ---- The three acts
+
+# One step of the crisis, monthly while the entry is open: the dismissal, two events in the street, the last act.
+cwp_crisis_advance = {
+	if = {
+		limit = {
+			cwp_crisis_live = yes
+			NOT = { has_variable = cwp_crisis_wait }
+			NOT = { has_variable = cwp_crisis_result }
+		}
+		set_variable = { name = cwp_crisis_wait days = 85 }
+		if = {
+			limit = { var:cwp_crisis_act = 1 }
+			set_variable = { name = cwp_crisis_act value = 2 }
+			set_variable = { name = cwp_crisis_beats value = 0 }
+			# The head of government defies the dismissal with the chance the entry shows
+			random = {
+				chance = cwp_crisis_chance
+				set_variable = { name = cwp_crisis_defied days = 5 }
+			}
+			if = {
+				limit = { has_variable = cwp_crisis_defied }
+				set_variable = { name = cwp_crisis_decree value = 1 }
+			}
+			else = { set_variable = { name = cwp_crisis_decree value = -1 } }
+			trigger_event = { id = cwp_crisis.2 popup = yes }
+			cwp_crisis_invite_power = yes
+		}
+		else_if = {
+			limit = {
+				var:cwp_crisis_act = 2
+				has_variable = cwp_crisis_beats
+				var:cwp_crisis_beats < 2
+			}
+			change_variable = { name = cwp_crisis_beats add = 1 }
+			cwp_crisis_draw_beat = yes
+		}
+		else = {
+			set_variable = { name = cwp_crisis_act value = 3 }
+			trigger_event = { id = cwp_crisis.3 popup = yes }
+		}
+	}
+}
+
+# A power with a stake in the outcome hears of the crisis: the country whose companies are being nationalized, or a camp
+# leader that owns a tenth of the economy. A foreign operation already at work here keeps its place.
+cwp_crisis_invite_power = {
+	if = {
+		limit = { NOT = { has_variable = coup_sponsor } }
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_latam_nationalization
+				var:cwp_latam_nat_target ?= { is_country_alive = yes }
+			}
+			var:cwp_latam_nat_target = { save_scope_as = cwp_crisis_power }
+		}
+		else_if = {
+			limit = { global_var:cwp_cw_west_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } } }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_crisis_power }
+		}
+		else_if = {
+			limit = { global_var:cwp_cw_east_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } } }
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_crisis_power }
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_crisis_power
+				scope:cwp_crisis_power = { NOT = { has_war_with = root } }
+			}
+			scope:cwp_crisis_power = {
+				set_variable = { name = cwp_crisis_asked_by value = root days = 60 }
+				trigger_event = { id = cwp_crisis.20 days = 3 popup = yes }
+			}
+		}
+	}
+}
+
+# Act 2: two of five, never one twice. Those who have not chosen yet come first.
+cwp_crisis_draw_beat = {
+	random_list = {
+		10 = {
+			trigger = {
+				NOT = { has_variable = cwp_crisis_beat_crowd }
+			}
+			modifier = {
+				if = {
+					limit = { cwp_crisis_street = 0 }
+					add = 8
+				}
+			}
+			set_variable = { name = cwp_crisis_beat_crowd days = 1000 }
+			trigger_event = { id = cwp_crisis.11 popup = yes }
+		}
+		10 = {
+			trigger = {
+				NOT = { has_variable = cwp_crisis_beat_partner }
+				any_interest_group = { cwp_crisis_is_partner = yes }
+			}
+			modifier = {
+				if = {
+					limit = { cwp_crisis_parties = 0 }
+					add = 8
+				}
+			}
+			set_variable = { name = cwp_crisis_beat_partner days = 1000 }
+			trigger_event = { id = cwp_crisis.12 popup = yes }
+		}
+		10 = {
+			trigger = {
+				NOT = { has_variable = cwp_crisis_beat_merchants }
+				ig:ig_industrialists ?= { is_marginal = no }
+			}
+			modifier = {
+				if = {
+					limit = { cwp_crisis_business = 0 }
+					add = 8
+				}
+			}
+			set_variable = { name = cwp_crisis_beat_merchants days = 1000 }
+			trigger_event = { id = cwp_crisis.13 popup = yes }
+		}
+		10 = {
+			trigger = {
+				NOT = { has_variable = cwp_crisis_beat_officers }
+			}
+			modifier = {
+				if = {
+					limit = { cwp_crisis_army = 0 }
+					add = 8
+				}
+			}
+			set_variable = { name = cwp_crisis_beat_officers days = 1000 }
+			trigger_event = { id = cwp_crisis.14 popup = yes }
+		}
+		10 = {
+			trigger = {
+				NOT = { has_variable = cwp_crisis_beat_money }
+				cwp_crisis_has_foreign_money = yes
+			}
+			modifier = {
+				if = {
+					limit = { always = yes }
+					add = 30
+				}
+			}
+			set_variable = { name = cwp_crisis_beat_money days = 1000 }
+			trigger_event = { id = cwp_crisis.15 popup = yes }
+		}
+	}
+}
+
+# Someone moves toward one of the two. $PILLAR$ army, street, parties or business; $TO$ head or gov; $N$ 1 or 2 (tooltip);
+# $STEPS$ the same as a number: below 0 toward the head of state.
+cwp_crisis_push = {
+	custom_tooltip = {
+		text = cwp_crisis_push_$PILLAR$_$TO$_$N$_tt
+		if = {
+			limit = { NOT = { has_variable = cwp_crisis_push_$PILLAR$ } }
+			set_variable = { name = cwp_crisis_push_$PILLAR$ value = 0 }
+		}
+		change_variable = { name = cwp_crisis_push_$PILLAR$ add = $STEPS$ }
+	}
+}
+
+# Money for crowds, soldiers or shopkeepers: a small weekly cost for a year.
+cwp_crisis_pay = {
+	custom_tooltip = cwp_cost_s_12m_tt
+	hidden_effect = {
+		add_modifier = {
+			name = cwp_crisis_money
+			months = 12
+			multiplier = cwp_cost_s
+		}
+	}
+}
+
+# The coalition partner who is least content (scope:cwp_crisis_partner).
+cwp_crisis_save_partner = {
+	ordered_interest_group = {
+		limit = { cwp_crisis_is_partner = yes }
+		order_by = cwp_crisis_partner_rank
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_crisis_partner
+	}
+}
+
+# The last act. $CHANCE$ is the head of government's chance (a script value).
+cwp_crisis_decide = {
+	hidden_effect = {
+		if = {
+			limit = { cwp_crisis_live = yes }
+			random = {
+				chance = $CHANCE$
+				set_variable = { name = cwp_crisis_result value = 2 }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_crisis_result } }
+				set_variable = { name = cwp_crisis_result value = 1 }
+			}
+		}
+	}
+}
+
+# ---- The settlement
+
+# The defeated head of government's group leaves the cabinet. If nobody else sits in it, the strongest group outside does.
+cwp_crisis_change_cabinet = {
+	if = {
+		limit = {
+			NOT = {
+				any_interest_group = {
+					is_in_government = yes
+					NOT = { this = scope:cwp_crisis_gov_ig }
+				}
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				is_in_government = no
+				is_marginal = no
+				is_insurrectionary = no
+				NOT = { this = scope:cwp_crisis_gov_ig }
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			add_ruling_interest_group = yes
+		}
+	}
+	if = {
+		limit = {
+			scope:cwp_crisis_head_ig ?= {
+				is_in_government = no
+				is_marginal = no
+				is_insurrectionary = no
+			}
+		}
+		scope:cwp_crisis_head_ig = { add_ruling_interest_group = yes }
+	}
+	if = {
+		limit = {
+			scope:cwp_crisis_gov_ig ?= { is_in_government = yes }
+			any_interest_group = {
+				is_in_government = yes
+				NOT = { this = scope:cwp_crisis_gov_ig }
+			}
+		}
+		scope:cwp_crisis_gov_ig = { remove_ruling_interest_group = yes }
+	}
+}
+
+# Where the prime minister holds the ruler slot (form 1), a new one takes it: the leader of the strongest group left in the
+# cabinet.
+cwp_crisis_civilian_premier = {
+	if = {
+		limit = { cwp_crisis_is_form = { FORM = 1 } }
+		ordered_interest_group = {
+			limit = {
+				is_in_government = yes
+				NOT = { this = scope:cwp_crisis_gov_ig }
+				leader ?= { is_character_alive = yes }
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			leader = { set_character_as_ruler = yes }
+		}
+	}
+}
+
+# A general forms the cabinet.
+cwp_crisis_general_premier_enters = {
+	ig:ig_armed_forces ?= {
+		if = {
+			limit = {
+				is_in_government = no
+				is_insurrectionary = no
+			}
+			add_ruling_interest_group = yes
+		}
+		add_modifier = {
+			name = cwp_choice_concession
+			years = 5
+		}
+	}
+	if = {
+		limit = {
+			cwp_crisis_is_form = { FORM = 1 }
+			ig:ig_armed_forces ?= { leader ?= { is_character_alive = yes } }
+		}
+		ig:ig_armed_forces.leader = { set_character_as_ruler = yes }
+	}
+}
+
+# $WHO$ head or gov: exile, once somebody else holds the office.
+cwp_crisis_exile = {
+	if = {
+		limit = {
+			scope:cwp_crisis_$WHO$_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_crisis_$WHO$_scope = { exile_character_with_role_cleanup = yes }
+	}
+}
+
+# The victorious head of government takes the ruler slot where the constitution lets a head of government hold it.
+cwp_crisis_seat_gov = {
+	if = {
+		limit = {
+			NOT = { government_transfer_of_power = hereditary }
+			scope:cwp_crisis_gov_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_crisis_gov_scope = { set_character_as_ruler = yes }
+	}
+}
+
+# The government type is read again only when a law changes, so the monarchy law is set anew after its amendment came or
+# went (as cwp_handover_reform_government does).
+cwp_crisis_reread_monarchy = {
+	cwp_handover_save_citizenship = yes
+	deactivate_law = law_type:law_monarchy
+	activate_law = law_type:law_monarchy
+	cwp_handover_restore_citizenship = yes
+}
+
+# The head of state governs in person. A crown of the country's own loses the amendment that gave its powers to the prime
+# minister, and elections go on; a governor-general, a ruling monarch or a president governs without parliament.
+cwp_crisis_personal_rule = {
+	if = {
+		limit = {
+			cwp_crisis_is_form = { FORM = 1 }
+			cwp_crown_is_dominion_realm = no
+		}
+		custom_tooltip = cwp_crisis_personal_rule_crown_tt
+		hidden_effect = {
+			cwp_ideo_revoke_amendment = { LAWGROUP = lawgroup_governance_principles AMENDMENT = cwp_amendment_constitutional_monarchy }
+			if = {
+				limit = { has_variable = cwp_crown_start_var }
+				remove_variable = cwp_crown_start_var
+			}
+			cwp_crisis_reread_monarchy = yes
+		}
+	}
+	else = {
+		if = {
+			limit = { cwp_crisis_is_form = { FORM = 3 } }
+			hidden_effect = { set_variable = { name = keep_current_ruler_var days = 7 } }
+		}
+		activate_law = law_type:law_oligarchy
+	}
+}
+
+# The head of state keeps the title and loses the power. A ruling monarch becomes a constitutional one; a monarch who only
+# reigned abdicates for the heir; a governor-general is replaced; a republic becomes parliamentary.
+cwp_crisis_figurehead_head = {
+	if = {
+		limit = { cwp_crisis_is_form = { FORM = 2 } }
+		custom_tooltip = cwp_crisis_figurehead_ruling_tt
+		hidden_effect = {
+			set_variable = cwp_crown_start_var # Bridges until the amendment counts (cwp_country_has_parliamentary_crown)
+			cwp_crisis_reread_monarchy = yes
+			cwp_add_start_amendment = {
+				AMENDMENT = cwp_amendment_constitutional_monarchy
+				LAWGROUP = lawgroup_governance_principles
+				IG = ig_intelligentsia
+			}
+			set_variable = { name = cwp_crisis_premier value = scope:cwp_crisis_gov_scope days = 30 }
+			trigger_event = { id = cwp_crisis.8 days = 3 }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_crisis_is_form = { FORM = 1 }
+			cwp_crown_is_dominion_realm = yes
+		}
+		custom_tooltip = cwp_crisis_figurehead_dominion_tt
+		hidden_effect = { cwp_crown_appoint_gg = yes }
+	}
+	else_if = {
+		limit = { cwp_crisis_is_form = { FORM = 1 } }
+		custom_tooltip = cwp_crisis_figurehead_reigning_tt
+		hidden_effect = { cwp_crown_abdicate = yes }
+	}
+	else = {
+		cwp_crisis_seat_gov = yes
+		hidden_effect = { set_variable = { name = keep_current_ruler_var days = 7 } }
+		activate_law = law_type:law_parliamentary_republic
+	}
+}
+
+# The head of state goes for good: a republic with a parliamentary government, or, in a republic, a new president.
+cwp_crisis_end_of_office = {
+	if = {
+		limit = { cwp_crisis_is_form = { FORM = 3 } }
+		cwp_crisis_seat_gov = yes
+	}
+	else = {
+		hidden_effect = { set_variable = { name = keep_current_ruler_var days = 7 } } # The type change picks no ruler of its own
+		activate_law = law_type:law_parliamentary_republic
+		cwp_crisis_seat_gov_in_republic = yes
+		hidden_effect = {
+			cwp_crown_depose = yes
+			if = {
+				limit = { has_variable = cwp_shared_crown_var }
+				remove_variable = cwp_shared_crown_var
+			}
+			if = { # A monarch who governed was the ruler until now; remember the pretender as cwp_crown_depose does
+				limit = { cwp_crisis_is_form = { FORM = 2 } }
+				set_variable = { name = cwp_crown_pretender_var value = scope:cwp_crisis_head_scope }
+			}
+		}
+	}
+	cwp_crisis_exile = { WHO = head }
+}
+
+# As cwp_crisis_seat_gov, but the government type may still read hereditary on the day the law changes.
+cwp_crisis_seat_gov_in_republic = {
+	if = {
+		limit = {
+			scope:cwp_crisis_gov_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_crisis_gov_scope = { set_character_as_ruler = yes }
+	}
+}
+
+# The bill that began the quarrel is withdrawn.
+cwp_crisis_withdraw_bill = {
+	if = {
+		limit = {
+			exists = currently_enacting_law
+			exists = var:cwp_crisis_bill
+			is_enacting_law = var:cwp_crisis_bill
+		}
+		cancel_enactment = yes
+	}
+}
+
+# The government was overthrown (cwp_crisis.4 a and b): the coup system remembers it, and the old order can return by a
+# counter-coup. A nationalization program ends as after any coup.
+cwp_crisis_counts_as_coup = {
+	custom_tooltip = cwp_crisis_counts_as_coup_tt
+	hidden_effect = {
+		cwp_coup_record_old_order = yes
+		set_variable = { name = cwp_coup_trap years = 10 }
+		set_variable = { name = cwp_coup_past_coup years = 20 }
+		set_variable = { name = cwp_coup_cooldown years = 3 }
+		set_variable = { name = cwp_coup_recent years = 2 }
+	}
+}
+
+cwp_crisis_call_election = {
+	if = {
+		limit = {
+			country_has_voting_franchise = yes
+			in_election_campaign = no
+		}
+		call_election = { months = 6 }
+	}
+}
+
+# ---- Foreign money (var:coup_sponsor, the same variable and hooks as a sponsored coup)
+
+# The head of state won: the sponsor gets its reward and names its terms (cwp_coup.6).
+cwp_crisis_sponsor_wins = {
+	hidden_effect = {
+		if = {
+			limit = { cwp_crisis_has_foreign_money = yes }
+			var:coup_sponsor = {
+				add_modifier = {
+					name = cwp_coup_covert_success
+					months = 24
+				}
+			}
+			set_variable = { name = cwp_coup_sponsor_of_coup value = var:coup_sponsor days = 60 }
+			trigger_event = { id = cwp_coup.6 days = 11 popup = yes }
+			cwp_crisis_forget_sponsor = yes
+			trigger_event = { on_action = cwp_coup_on_succeeded }
+		}
+	}
+}
+
+# The head of government won: the payments are proven.
+cwp_crisis_sponsor_loses = {
+	if = {
+		limit = { cwp_crisis_has_foreign_money = yes }
+		cwp_coup_expose_sponsor = yes
+		hidden_effect = {
+			trigger_event = { on_action = cwp_coup_on_failed }
+			cwp_crisis_forget_sponsor = yes
+		}
+	}
+}
+
+# Nobody won, or the embassy was closed: the operation ends.
+cwp_crisis_sponsor_leaves = {
+	hidden_effect = {
+		if = {
+			limit = { has_variable = coup_sponsor }
+			trigger_event = { on_action = cwp_coup_on_uncovered }
+			cwp_crisis_forget_sponsor = yes
+		}
+	}
+}
+
+cwp_crisis_forget_sponsor = {
+	if = {
+		limit = { has_variable = coup_sponsor }
+		remove_variable = coup_sponsor
+	}
+	if = {
+		limit = { has_variable = cwp_coup_foreign_suspected }
+		remove_variable = cwp_coup_foreign_suspected
+	}
+	if = {
+		limit = { has_variable = cwp_coup_sponsor_exposed }
+		remove_variable = cwp_coup_sponsor_exposed
+	}
+}
+
+# ---- The end
+
+# Every ending calls this after its settlement. cwp_crisis_cooldown stays (10 years from the start).
+cwp_crisis_close = {
+	cwp_crisis_sponsor_leaves = yes
+	if = {
+		limit = { has_variable = cwp_crisis_form }
+		remove_variable = cwp_crisis_form
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_head }
+		remove_variable = cwp_crisis_head
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_gov }
+		remove_variable = cwp_crisis_gov
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_stake }
+		remove_variable = cwp_crisis_stake
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_bill }
+		remove_variable = cwp_crisis_bill
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_side }
+		remove_variable = cwp_crisis_side
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_act }
+		remove_variable = cwp_crisis_act
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_wait }
+		remove_variable = cwp_crisis_wait
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beats }
+		remove_variable = cwp_crisis_beats
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_defied }
+		remove_variable = cwp_crisis_defied
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_decree }
+		remove_variable = cwp_crisis_decree
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_result }
+		remove_variable = cwp_crisis_result
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_rolling }
+		remove_variable = cwp_crisis_rolling
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_mediation }
+		remove_variable = cwp_crisis_mediation
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_push_army }
+		remove_variable = cwp_crisis_push_army
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_push_street }
+		remove_variable = cwp_crisis_push_street
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_push_parties }
+		remove_variable = cwp_crisis_push_parties
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_push_business }
+		remove_variable = cwp_crisis_push_business
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_crowd }
+		remove_variable = cwp_crisis_beat_crowd
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_partner }
+		remove_variable = cwp_crisis_beat_partner
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_merchants }
+		remove_variable = cwp_crisis_beat_merchants
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_officers }
+		remove_variable = cwp_crisis_beat_officers
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_money }
+		remove_variable = cwp_crisis_beat_money
+	}
+	if = { # The officers do not start a plot the month after
+		limit = { NOT = { has_variable = cwp_coup_cooldown } }
+		set_variable = { name = cwp_coup_cooldown years = 1 }
+	}
+}

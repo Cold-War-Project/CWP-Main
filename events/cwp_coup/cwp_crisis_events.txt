@@ -1,0 +1,1086 @@
+﻿namespace = cwp_crisis
+
+# Cold War Project: the constitutional crisis (je_cwp_constitutional_crisis). .1 the decree is drawn up: choose a side,
+# .2 the dismissal, .11-.15 the street (two of five), .3 the last act, .4 the head of state prevails, .5 the head of
+# government prevails, .8 seats the prime minister of a new constitutional monarchy (hidden), .20 a foreign power is asked.
+# Test events (console only): .90 opens a crisis if the country has two such people, .91 the leader of the Western camp
+# pays for the head of state, .92 the next step comes with the next month. See docs/agents/areas/coups.md.
+
+# The head of state has signed a decree that dismisses the head of government.
+cwp_crisis.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.1.t
+	desc = cwp_crisis.1.d
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_crisis_head
+		exists = var:cwp_crisis_gov
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.1.a
+		default_option = yes
+		cwp_crisis_open = { SIDE = 1 }
+		custom_tooltip = cwp_crisis_side_head_tt
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_balance <= -1 }
+				add = 3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.1.b
+		cwp_crisis_open = { SIDE = 2 }
+		custom_tooltip = cwp_crisis_side_gov_tt
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_balance >= 1 }
+				add = 3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.1.c
+		cwp_crisis_withdraw_bill = yes
+		add_modifier = {
+			name = cwp_crisis_truce
+			years = 3
+		}
+		scope:cwp_crisis_gov_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		custom_tooltip = cwp_crisis_truce_tt
+		hidden_effect = {
+			cwp_crisis_close = yes
+			set_variable = { name = cwp_crisis_cooldown years = 5 }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Act 1: the decree is delivered. var:cwp_crisis_decree says whether it was obeyed.
+cwp_crisis.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_crisis.2.d_defied
+				trigger = { cwp_crisis_decree_value >= 1 }
+			}
+			desc = cwp_crisis.2.d_obeyed
+		}
+	}
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.2.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = head N = 2 STEPS = -2 }
+		cwp_crisis_push = { PILLAR = parties TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_street >= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.2.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = parties TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_parties >= 0 }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.2.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = gov N = 2 STEPS = 2 }
+		cwp_crisis_push = { PILLAR = army TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_street <= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.2.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = parties TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_parties <= 0 }
+				add = 1
+			}
+		}
+	}
+}
+
+# Act 2, the street: two crowds.
+cwp_crisis.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.11.t
+	desc = cwp_crisis.11.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.11.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = head N = 2 STEPS = -2 }
+		cwp_crisis_pay = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_street >= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.11.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = head N = 1 STEPS = -1 }
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_army >= 0 }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.11.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = gov N = 2 STEPS = 2 }
+		cwp_crisis_push = { PILLAR = business TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_street <= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.11.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = gov N = 1 STEPS = 1 }
+		cwp_crisis_push = { PILLAR = business TO = gov N = 1 STEPS = 1 }
+		cwp_crisis_push = { PILLAR = street TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_street >= 1 }
+				add = 2
+			}
+		}
+	}
+}
+
+# Act 2, the parties: a coalition partner hesitates.
+cwp_crisis.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.12.t
+	desc = cwp_crisis.12.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+		any_interest_group = { cwp_crisis_is_partner = yes }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+		cwp_crisis_save_partner = yes
+	}
+
+	option = {
+		name = cwp_crisis.12.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = parties TO = head N = 2 STEPS = -2 }
+		scope:cwp_crisis_head_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_parties >= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.12.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = parties TO = head N = 1 STEPS = -1 }
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_crisis.12.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = parties TO = gov N = 2 STEPS = 2 }
+		scope:cwp_crisis_partner ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		scope:cwp_crisis_gov_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_parties <= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.12.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Act 2, business: the shops of the capital are closed.
+cwp_crisis.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.13.t
+	desc = cwp_crisis.13.d
+
+	event_image = { video = "unspecific_vandalized_storefront" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.13.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = business TO = head N = 2 STEPS = -2 }
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_business >= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.13.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_street >= 0 }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.13.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = business TO = gov N = 2 STEPS = 2 }
+		cwp_crisis_pay = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_business <= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.13.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		cwp_crisis_push = { PILLAR = business TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_street <= 0 }
+				add = 1
+			}
+		}
+	}
+}
+
+# Act 2, the army: the chiefs of staff wait for an order.
+cwp_crisis.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.14.t
+	desc = cwp_crisis.14.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.14.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = head N = 2 STEPS = -2 }
+		cwp_crisis_push = { PILLAR = parties TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_army >= 0 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.14.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_crisis.14.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = gov N = 2 STEPS = 2 }
+		cwp_crisis_push = { PILLAR = parties TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_army <= 0 }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.14.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = gov N = 1 STEPS = 1 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		cwp_crisis_pay = yes
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Act 2, money from abroad (only with a foreign sponsor, var:coup_sponsor).
+cwp_crisis.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.15.t
+	desc = cwp_crisis.15.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+		cwp_crisis_has_foreign_money = yes
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.15.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = army TO = head N = 1 STEPS = -1 }
+		cwp_crisis_push = { PILLAR = street TO = head N = 1 STEPS = -1 }
+		cwp_crisis_push = { PILLAR = parties TO = gov N = 1 STEPS = 1 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_crisis.15.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_push = { PILLAR = business TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_crisis.15.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		cwp_crisis_push = { PILLAR = street TO = gov N = 1 STEPS = 1 }
+		cwp_coup_suspect_sponsor = yes
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_crisis.15.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		custom_tooltip = cwp_crisis_close_embassy_tt
+		hidden_effect = {
+			cwp_coup_suspect_sponsor = yes
+			cwp_crisis_sponsor_leaves = yes
+		}
+		cwp_crisis_push = { PILLAR = business TO = head N = 1 STEPS = -1 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Act 3. The tooltips show the chances (cwp_crisis_chance and its two variants).
+cwp_crisis.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.3.t
+	desc = cwp_crisis.3.d
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_live = yes
+		NOT = { has_variable = cwp_crisis_result }
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.3.a
+		default_option = yes
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		custom_tooltip = cwp_crisis_plain_head_tt
+		cwp_crisis_decide = { CHANCE = cwp_crisis_chance }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_crisis.3.b
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		custom_tooltip = cwp_crisis_tanks_tt
+		add_radicals = { value = 0.05 }
+		cwp_crisis_decide = { CHANCE = cwp_crisis_chance_tanks }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { cwp_crisis_army <= -1 }
+				add = 4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.3.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		custom_tooltip = cwp_crisis_plain_gov_tt
+		cwp_crisis_decide = { CHANCE = cwp_crisis_chance }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_crisis.3.e
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		custom_tooltip = cwp_crisis_referendum_tt
+		add_modifier = {
+			name = cwp_crisis_referendum
+			years = 3
+		}
+		cwp_crisis_decide = { CHANCE = cwp_crisis_chance_referendum }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { cwp_crisis_street >= 1 }
+				add = 4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.3.g
+		trigger = {
+			cwp_crisis_compromise_open = yes
+		}
+		custom_tooltip = cwp_crisis_compromise_option_tt
+		hidden_effect = {
+			if = {
+				limit = { cwp_crisis_live = yes }
+				set_variable = { name = cwp_crisis_result value = 3 }
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_crisis_balance = 0 }
+				add = 1
+			}
+		}
+	}
+}
+
+# The head of state prevails. The mild settlement is open only to a player who backed the winner.
+cwp_crisis.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.4.t
+	desc = cwp_crisis.4.d
+
+	event_image = { video = "votp_monarch_holding_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_crisis_rolling
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.4.a
+		default_option = yes
+		cwp_crisis_counts_as_coup = yes
+		cwp_crisis_change_cabinet = yes
+		cwp_crisis_civilian_premier = yes
+		cwp_crisis_personal_rule = yes
+		cwp_crisis_exile = { WHO = gov }
+		cwp_crisis_withdraw_bill = yes
+		add_modifier = {
+			name = cwp_crisis_personal_rule
+			years = 5
+		}
+		scope:cwp_crisis_gov_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_autocratic_agenda }
+		cwp_crisis_sponsor_wins = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_on_side = { SIDE = 1 } }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.4.b
+		cwp_crisis_counts_as_coup = yes
+		cwp_crisis_change_cabinet = yes
+		cwp_crisis_general_premier_enters = yes
+		cwp_crisis_exile = { WHO = gov }
+		cwp_crisis_withdraw_bill = yes
+		add_modifier = {
+			name = cwp_crisis_general_premier
+			years = 5
+		}
+		scope:cwp_crisis_gov_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_crisis_sponsor_wins = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_crisis_army <= -1 }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.4.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 1 }
+		}
+		cwp_crisis_change_cabinet = yes
+		cwp_crisis_civilian_premier = yes
+		cwp_crisis_withdraw_bill = yes
+		cwp_crisis_call_election = yes
+		add_modifier = {
+			name = cwp_crisis_interim_cabinet
+			years = 2
+		}
+		cwp_crisis_sponsor_wins = yes
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_crisis_close = yes }
+	}
+}
+
+# The head of government prevails. The same rule for the mild settlement.
+cwp_crisis.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.5.t
+	desc = cwp_crisis.5.d
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_crisis_rolling
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_crisis.5.a
+		default_option = yes
+		cwp_crisis_figurehead_head = yes
+		add_modifier = {
+			name = cwp_crisis_figurehead
+			years = 5
+		}
+		scope:cwp_crisis_head_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_crisis_sponsor_loses = yes
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	option = {
+		name = cwp_crisis.5.b
+		cwp_crisis_end_of_office = yes
+		add_modifier = {
+			name = cwp_crisis_new_republic
+			years = 5
+		}
+		scope:cwp_crisis_head_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_crisis_sponsor_loses = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { scope:cwp_crisis_gov_scope ?= { cwp_ai_approves_parliamentary_republic = yes } }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.5.c
+		trigger = {
+			cwp_crisis_on_side = { SIDE = 2 }
+		}
+		custom_tooltip = cwp_crisis_stays_tt
+		add_modifier = {
+			name = cwp_crisis_reconciliation
+			years = 5
+		}
+		scope:cwp_crisis_head_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		cwp_crisis_sponsor_loses = yes
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_crisis_close = yes }
+	}
+}
+
+# Root = a power with a stake (cwp_crisis_invite_power), scope:cwp_crisis_country = the country in crisis.
+cwp_crisis.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_crisis.20.t
+	desc = cwp_crisis.20.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_crisis_invitation_open = yes
+	}
+
+	immediate = {
+		var:cwp_crisis_asked_by = {
+			save_scope_as = cwp_crisis_country
+			var:cwp_crisis_head ?= { save_scope_as = cwp_crisis_head_scope }
+			var:cwp_crisis_gov ?= { save_scope_as = cwp_crisis_gov_scope }
+		}
+	}
+
+	option = {
+		name = cwp_crisis.20.a
+		default_option = yes
+		custom_tooltip = cwp_crisis_finance_tt
+		cwp_crisis_pay = yes
+		hidden_effect = {
+			scope:cwp_crisis_country = { set_variable = { name = coup_sponsor value = root years = 4 } }
+			if = {
+				limit = { is_ai = yes }
+				set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { has_variable = cwp_coup_ai_sponsor_cd }
+				add = -2
+			}
+			modifier = {
+				trigger = { scope:cwp_crisis_country = { has_journal_entry = je_cwp_latam_nationalization } }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_crisis.20.b
+		custom_tooltip = cwp_crisis_mediate_tt
+		add_modifier = {
+			name = cwp_crisis_mediator
+			years = 2
+		}
+		change_relations = {
+			country = scope:cwp_crisis_country
+			value = 15
+		}
+		hidden_effect = {
+			scope:cwp_crisis_country = { set_variable = cwp_crisis_mediation }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_crisis.20.c
+		custom_tooltip = cwp_crisis_stay_out_tt
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	after = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_crisis_asked_by }
+				remove_variable = cwp_crisis_asked_by
+			}
+		}
+	}
+}
+
+# Three days after a ruling monarch became a constitutional one: the prime minister who won holds the office.
+cwp_crisis.8 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = var:cwp_crisis_premier
+		government_transfer_of_power = parliamentary_elective
+	}
+
+	immediate = {
+		var:cwp_crisis_premier = { save_scope_as = cwp_crisis_gov_scope }
+		cwp_crisis_seat_gov = yes
+		remove_variable = cwp_crisis_premier
+	}
+}
+
+# ---- Test events (console only)
+
+# A crisis whatever the legitimacy, the stake and the officers think, if the country has the two people.
+cwp_crisis.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		NOT = { has_journal_entry = je_cwp_constitutional_crisis }
+	}
+
+	immediate = {
+		cwp_crisis_find_actors = yes
+		if = {
+			limit = { cwp_crisis_actors_fit = yes }
+			cwp_crisis_find_stake = yes
+			if = {
+				limit = { NOT = { has_variable = cwp_crisis_stake } }
+				set_variable = { name = cwp_crisis_stake value = 4 }
+			}
+			cwp_crisis_begin = yes
+		}
+	}
+}
+
+cwp_crisis.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		cwp_crisis_live = yes
+		global_var:cwp_cw_west_leader ?= { NOT = { this = root } }
+	}
+
+	immediate = {
+		set_variable = { name = coup_sponsor value = global_var:cwp_cw_west_leader years = 4 }
+	}
+}
+
+cwp_crisis.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_crisis_wait }
+
+	immediate = { remove_variable = cwp_crisis_wait }
+}

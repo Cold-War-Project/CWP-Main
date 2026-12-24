@@ -42,6 +42,7 @@ The coup pressure in the text has a tooltip with one line per term (`cwp_coup_te
 | 2 | foreign-backed | `cwp_coup.11` announced it, or the backing is suspected | `cwp_coup.1`, then `cwp_coup.6`: the patron's camp, an own course, or the other camp. Relations, obligation and leverage only; no bloc is forced |
 | 3 | counter-coup | a coup within ten years and officers still rule, or the groups they removed have 10% clout outside the government (`cwp_coup_old_order_waits`). The evidence bar starts at 25 | restoration (`cwp_coup_restoration`): `cwp_coup_order.1`; rival officers: `cwp_coup_order.2` |
 | 6 | officers' revolution | `cwp_coup_variant_revolution` | `cwp_coup_order.3`: the form of state always changes, with land reform, state industry or positive neutralism; in a party-state the party's monopoly ends or the officers take the party over |
+| 4 | constitutional crisis | its own entry, not a plot: see "Constitutional crisis"; the value is not used in `cwp_coup_variant` | `cwp_crisis.4` or `.5` |
 | 1 | palace coup | otherwise | `cwp_coup.1`; in a party-state option f keeps the party |
 
 **The old order.** `cwp_coup_record_old_order` stores six law types in variables (`cwp_coup_old_governance`, `_power`, `_speech`, `_security`, `_economy`, `_land`; 20 years) and marks the groups in government with `cwp_coup_old_order`, before the takeover. A counter-coup does not overwrite the record. `cwp_coup_order.1` restores the constitution (four laws), everything, or only the ministers. A restored monarchy brings the exiled monarch home through the crown system.
@@ -71,6 +72,30 @@ Two bars, no buttons, seven beats (`cwp_self_coup.11`-`.17`). Emergency Powers a
 **No free exit.** Elections still take place, and the entry says so. Another ruler in office, by election or a new government, is a visible ending ("The ruler leaves office"): `constitution_held` and `cwp_self_coup_humiliated` (legitimacy -15) for 5 years, as for repealing the decrees. A law that abolishes elections under the same ruler counts as powers won, with the coup trap. Void is only a military coup in the meantime (`cwp_self_coup_overthrown`, set by `cwp_coup_succeed`), no ruler at all, or a new ruler without elections. If every group of weight governs, a fallen ruler is replaced by the leader of the strongest group that is neither the ruler's nor the Armed Forces.
 
 **Test event:** `event cwp_self_coup.90` starts it whatever the conditions.
+
+### Constitutional crisis
+
+`je_cwp_constitutional_crisis` (kind 4; files `cwp_crisis_*`, events `cwp_crisis.*`): a head of state tries to dismiss an elected head of government (Pakistan 1953, Iran 1953, Greece 1965). It is not a military plot: no plotter, no `je_cwp_coup`, no bars, no buttons.
+
+**Who.** Two people of different interest groups, the head of government in the cabinet for a party (`cwp_crisis_find_actors`). `cwp_crisis_form` 1: a monarch or governor-general who reigns while the prime minister holds the ruler slot. 2: a monarch who governs, against the leader of the strongest other party in the cabinet. 3: a president, against the leader of a cabinet party with more clout than the president's own group. Parliamentary republics are out (the ceremonial president has no character), as are long-established democracies, Japan's symbol emperor and party-states.
+
+**When.** Yearly, cheap gate first (`cwp_crisis_can_open`): peace, legitimacy below 50, elections, no other coup entry, no institutional or royal question open. Then a roll of 8%, and only then the search for the two people. The army must not approve of the government (approval below 5), and something must be at stake: a nationalization program, a bill the head of state's group opposes and the head of government's does not, a foreign camp leader owning 10% of the economy against a nationalist or socialist head of government, or disaffected officers outside the cabinet. Not again for 10 years (5 after a withdrawn decree).
+
+**Three acts.** `.1` choose a side or have the decree withdrawn; the side decides every later option. `.2` (55 days) the dismissal is obeyed or defied, at the chance shown. Two of `.11`-`.15`, 85 days apart. `.3` the last act. `.4` or `.5` the settlement. Five supporters (decree, army, street, parties, business) stand at -1 (head of state), 0 or 1. Their base is read live from approval, popularity and the coalition; events move them by steps. Four of five end the crisis at once; otherwise the last act rolls at 50% plus 7 points per step of the balance (10-90). Foreign money (`coup_sponsor`) counts two steps against the head of government. Tanks or a referendum add 14 points if the army or the street is with you, and take 14 if not.
+
+**Endings.** *Head of state:* personal rule (a crown loses the Constitutional Monarchy amendment, others get oligarchy), a general as head of the cabinet, or, only if the player backed the winner, new elections. The first two count as a coup: old order recorded, trap 10 years, so a counter-coup can restore it; they do not call `cwp_coup_wave_check`. *Head of government:* the head of state keeps the title without powers, goes for good, or, only if the player backed the winner, is forgiven. *Compromise:* neutral cabinet and elections, open at a balance of -2 to 2 or with a mediator. *One leaves office:* legitimacy -10 for 3 years, so reshuffling the prime minister away is no free exit.
+
+**Foreign money.** The country whose companies are nationalized, or a camp leader owning 10%, gets `cwp_crisis.20`: finance, mediate or stay out. The entry counts as `cwp_coup_is_under_way`, so a plot cannot open beside it and an operation that lands now joins it through `coup_sponsor`. The hooks `cwp_coup_on_succeeded`, `_failed` and `_uncovered` fire for a crisis with a sponsor. Anything that polls `je_cwp_coup` to follow its operation should accept `je_cwp_constitutional_crisis` too.
+
+**Expected endings** (Monte Carlo of the real beats and AI weights; the base of the supporters is a guess): head of state 56-60%, head of government 26-29%, compromise 7-9%, one leaves office 6%, about 5 popups. The AI has the decree withdrawn in 14% of cases. About 20 of the 1946 countries can qualify by constitution, plus later kingdoms, realms and presidential republics; how many crises a run has is not measured (guess: 5-6 by 1991).
+
+**Knobs:** the 8% in `cwp_crisis_pulse`, legitimacy 50, the 7 points per step and the 14 of the last act (`cwp_crisis_values.txt`; both are written out in the tooltips), the steps in the events.
+
+**Test events:** `event cwp_crisis.90` opens a crisis if the country has two such people, `.91` lets the leader of the Western camp pay, `.92` brings the next step with the next month.
+
+**Check in game:** Iran 1946 with `.90`: names, titles and the quarrel in the text; the two condition lists; the status line on one line. Personal rule in Iran makes the Shah the ruler; the ceremonial settlement in Egypt or Iraq makes the prime minister the ruler (`cwp_crisis.8`, three days later) and leaves the monarch on the throne; the republic settlement seats the prime minister and exiles the monarch. `set_character_as_ruler` in a parliamentary crown keeps its choice after a cabinet change. No modifier stays after the end.
+
+**Not built:** Parliamentary republics, a crisis with a constitutional court, regional text.
 
 ### Coup wave
 

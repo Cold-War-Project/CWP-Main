@@ -1,0 +1,247 @@
+﻿# Cold War Project: the constitutional crisis (Pakistan 1953, Iran 1953, Greece 1965): a head of state tries to dismiss a head
+# of government who has an elected mandate. Three acts: the dismissal, the street, the last act. No bars and no buttons:
+# two lists of the same five supporters (pattern 2 of je-design-patterns.md), read from the game every day and moved by
+# five or six events. Four of five end the crisis at once; otherwise the last act is a roll at the chance in the status line.
+# Opened by cwp_crisis.1. See docs/agents/areas/coups.md, "Constitutional crisis".
+je_cwp_constitutional_crisis = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	immediate = {
+		cwp_crisis_save_scopes = yes
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_crisis_advance = yes }
+	}
+
+	modifiers_while_active = { cwp_crisis_divided_government }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_crisis_status_1
+				trigger = {
+					has_variable = cwp_crisis_act
+					var:cwp_crisis_act = 1
+				}
+			}
+			triggered_desc = {
+				desc = cwp_crisis_status_2
+				trigger = {
+					has_variable = cwp_crisis_act
+					var:cwp_crisis_act = 2
+				}
+			}
+			desc = cwp_crisis_status_3
+		}
+	}
+
+	timeout = 900
+
+	# The head of state prevails.
+	outcome = {
+		header = cwp_crisis_head_header
+		effect_header = cwp_crisis_head_effect_header
+		conclusion_desc = cwp_crisis_head_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = { cwp_crisis_live = yes }
+			OR = {
+				custom_tooltip = {
+					text = cwp_crisis_last_act_head_tt
+					cwp_crisis_result_is = { RESULT = 1 }
+				}
+				AND = {
+					hidden_trigger = { NOT = { has_variable = cwp_crisis_result } }
+					calc_true_if = {
+						amount >= 4
+						custom_tooltip = {
+							text = cwp_crisis_head_decree_tt
+							cwp_crisis_decree_value <= -1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_head_army_tt
+							cwp_crisis_army <= -1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_head_street_tt
+							cwp_crisis_street <= -1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_head_parties_tt
+							cwp_crisis_parties <= -1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_head_business_tt
+							cwp_crisis_business <= -1
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = head_of_state }
+			custom_tooltip = cwp_crisis_head_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_crisis_rolling days = 60 }
+				trigger_event = { id = cwp_crisis.4 popup = yes }
+			}
+		}
+	}
+
+	# The head of government prevails.
+	outcome = {
+		header = cwp_crisis_gov_header
+		effect_header = cwp_crisis_gov_effect_header
+		conclusion_desc = cwp_crisis_gov_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { cwp_crisis_live = yes }
+			OR = {
+				custom_tooltip = {
+					text = cwp_crisis_last_act_gov_tt
+					cwp_crisis_result_is = { RESULT = 2 }
+				}
+				AND = {
+					hidden_trigger = { NOT = { has_variable = cwp_crisis_result } }
+					calc_true_if = {
+						amount >= 4
+						custom_tooltip = {
+							text = cwp_crisis_gov_decree_tt
+							cwp_crisis_decree_value >= 1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_gov_army_tt
+							cwp_crisis_army >= 1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_gov_street_tt
+							cwp_crisis_street >= 1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_gov_parties_tt
+							cwp_crisis_parties >= 1
+						}
+						custom_tooltip = {
+							text = cwp_crisis_gov_business_tt
+							cwp_crisis_business >= 1
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = head_of_government }
+			custom_tooltip = cwp_crisis_gov_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_crisis_rolling days = 60 }
+				trigger_event = { id = cwp_crisis.5 popup = yes }
+			}
+		}
+	}
+
+	# A neutral cabinet and new elections.
+	outcome = {
+		header = cwp_crisis_compromise_header
+		effect_header = cwp_crisis_compromise_effect_header
+		conclusion_desc = cwp_crisis_compromise_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { cwp_crisis_live = yes }
+			custom_tooltip = {
+				text = cwp_crisis_compromise_tt
+				cwp_crisis_compromise_open = yes
+			}
+			custom_tooltip = {
+				text = cwp_crisis_compromise_agreed_tt
+				cwp_crisis_result_is = { RESULT = 3 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = compromise }
+			cwp_crisis_withdraw_bill = yes
+			cwp_crisis_call_election = yes
+			add_modifier = {
+				name = cwp_crisis_neutral_cabinet
+				years = 2
+			}
+			hidden_effect = { cwp_crisis_close = yes }
+		}
+	}
+
+	# An election, a new cabinet, a death: one of the two is gone before the last act. Reshuffling the head of government
+	# away is allowed, at this price.
+	outcome = {
+		header = cwp_crisis_left_header
+		effect_header = cwp_crisis_left_effect_header
+		conclusion_desc = cwp_crisis_left_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = {
+				cwp_crisis_live = yes
+				NOT = { has_variable = cwp_crisis_result }
+				NOT = { has_variable = cwp_coup_recent }
+			}
+			custom_tooltip = {
+				text = cwp_crisis_left_tt
+				OR = {
+					cwp_crisis_actors_in_office = no
+					country_has_voting_franchise = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = left_office }
+			add_modifier = {
+				name = cwp_crisis_unresolved
+				years = 3
+			}
+			hidden_effect = { cwp_crisis_close = yes }
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = timeout }
+			add_modifier = {
+				name = cwp_crisis_unresolved
+				years = 3
+			}
+			hidden_effect = { cwp_crisis_close = yes }
+		}
+	}
+
+	# A military takeover by another road.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = cwp_crisis_left_desc
+		trigger = {
+			hidden_trigger = {
+				cwp_crisis_live = yes
+				NOT = { has_variable = cwp_crisis_result }
+			}
+			has_variable = cwp_coup_recent
+		}
+		effect = {
+			cwp_record_ending = { JE = constitutional_crisis END = void }
+			cwp_crisis_close = yes
+		}
+	}
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}
