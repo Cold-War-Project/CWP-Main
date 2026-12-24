@@ -24,7 +24,7 @@ Checks
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
   8. Event weights: an event option's ai_chance (a mean-time-to-happen block: base, modifier, factor, add) that uses
      script value syntax (value, if, else_if, else, multiply ...), which drops the whole event, and a modifier inside
-     random_list that wraps its conditions in trigger = { }. ai_chance of scripted buttons and decisions is a script
+     random_list with a trigger outside if = { limit = { } }. ai_chance of scripted buttons and decisions is a script
      value and is not checked
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
@@ -300,12 +300,13 @@ def apply_grind_baseline(hits, full_run):
 
 
 MTTH_WRONG = {'value', 'if', 'else_if', 'else', 'multiply', 'divide', 'subtract', 'min', 'max', 'limit'}
+NOT_A_VALUE = re.compile(r'(trigger|exists|factor|always|AND|OR|NOT|NOR|NAND|(has|is|any|custom)_\w+)$')
 
 
 def check_event_weights(path, text, is_event):
     """ai_chance of event options takes base/modifier/factor/add only (check 8), and a modifier of a random_list entry
-    takes its conditions directly. The engine drops the rest of the event after the first, and the modifier after the
-    second."""
+    is a script value, one block with if = { limit = { } add = } inside, so trigger = { } or a bare trigger does not
+    work there. The engine can lose the rest of the event after the first, and logs "Unexpected token" for the second."""
     stack, prev, line, pos = [], [], 1, 0
     for m in re.finditer(r'#[^\n]*|"(?:[^"\\\n]|\\.)*"|[{}]|[<>!?]?=|[<>]|[^\s{}"#=<>!?]+', text):
         line += text.count('\n', pos, m.start())
@@ -325,8 +326,9 @@ def check_event_weights(path, text, is_event):
                 if is_event and stack and stack[-1] == 'ai_chance' and prev[-1] in MTTH_WRONG:
                     report(path, line, f"'{prev[-1]}' in an event option's ai_chance (takes base and modifier only; "
                                        "the engine can drop the event)")
-                elif prev[-1] == 'trigger' and stack[-1:] == ['modifier'] and stack[-3:-2] == ['random_list']:
-                    report(path, line, "'trigger' in a random_list modifier (put the conditions directly in it)")
+                elif NOT_A_VALUE.match(prev[-1]) and stack[-1:] == ['modifier'] and stack[-3:-2] == ['random_list']:
+                    report(path, line, f"'{prev[-1]}' in a random_list modifier (a script value: use "
+                                       "if = { limit = { } add = })")
             prev = (prev + [t])[-2:]
 
 
