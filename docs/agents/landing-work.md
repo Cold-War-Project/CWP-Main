@@ -19,7 +19,7 @@ git push -u origin <area>/<topic>
 
 1. Rebased on the latest `origin/next-patch`.
 2. `python3 .claude/tools/check_mod.py <every path you touched>` is clean.
-3. `python3 .claude/tools/check_bar_tooltips.py` passes (a choice that moves a journal entry's bar says by how much), and `python3 .claude/tools/check_loc.py` passes (every key has English text; the same check runs on every pull request), and every key you reference exists in the mod (grep).
+3. `python3 .claude/tools/check_bar_tooltips.py` passes (a choice that moves a journal entry's bar says by how much), `python3 .claude/tools/check_tooltip_voice.py` passes (tooltips in the active voice), and `python3 .claude/tools/check_loc.py` passes (every key has English text; the same check runs on every pull request), and every key you reference exists in the mod (grep).
 4. On Forge only (the staging session): a quick launch with `cwp-vic` if needed: main menu reached, no new lines in `cwp-vic errors`, canary clean ([forge-testing.md](forge-testing.md)).
 5. The crash-fix "do not undo" list in [rebuild-crash-fix.md](rebuild-crash-fix.md) checked.
 6. An independent subagent reviewed the branch and its findings are fixed or answered ([AGENTS.md](../../AGENTS.md), working rule 6). Say so in the queue note.
