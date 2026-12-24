@@ -148,6 +148,18 @@ je_cwp_nato = {
 			cwp_io_queue_admission = { ORG = nato PROP = nato_admission TARGET = cwp_nato_admission_target }
 			cwp_io_list_pending_if_open = { ORG = nato PROP = nato_admission }
 			# Article 5: a member that is the target of a war by a non-member asks the others for help.
+			# One call is one war; it ends with that war.
+			if = {
+				limit = {
+					exists = global_var:cwp_nato_article5_victim
+					NOT = { cwp_nato_call_stands = yes }
+				}
+				remove_global_variable = cwp_nato_article5_victim
+				if = {
+					limit = { has_global_variable = cwp_nato_article5_attacker }
+					remove_global_variable = cwp_nato_article5_attacker
+				}
+			}
 			if = {
 				limit = {
 					NOT = { exists = global_var:cwp_nato_article5_victim }
@@ -155,7 +167,7 @@ je_cwp_nato = {
 				}
 				random_country = {
 					limit = { cwp_nato_under_attack = yes }
-					set_global_variable = { name = cwp_nato_article5_victim value = this days = 180 }
+					cwp_nato_invoke_article5 = yes
 				}
 			}
 		}
@@ -171,7 +183,7 @@ je_cwp_nato = {
 		first_valid = {
 			triggered_desc = {
 				desc = je_cwp_nato_status_article5
-				trigger = { exists = global_var:cwp_nato_article5_victim }
+				trigger = { cwp_nato_call_stands = yes }
 			}
 			triggered_desc = {
 				desc = je_cwp_nato_status
