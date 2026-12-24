@@ -1,0 +1,192 @@
+﻿# Cold War Project: The Revolutionary Command Council. After a coup by officers with a program of their own, the entry follows
+# what becomes of the council: a party of the revolution, elections, a second coup, or the officers' own state of the masses.
+# Every road is a list of conditions on laws and politics; the one button formalizes a country that already qualifies.
+# Opened by cwp_rcc.10, 60 days after a coup (common/on_actions/cwp_rcc_on_actions.txt). Notes: docs/agents/areas/mena-content.md.
+
+je_cwp_rcc_council = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_rcc_proclaim_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rcc_council_status_plot
+				trigger = { cwp_coup_is_under_way = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_rcc_council_status_party
+				trigger = { has_law_or_variant = law_type:law_single_party_state }
+			}
+			triggered_desc = {
+				desc = je_cwp_rcc_council_status_elections
+				trigger = { country_has_voting_franchise = yes }
+			}
+			desc = je_cwp_rcc_council_status_decree
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			change_variable = { name = cwp_rcc_months add = 1 }
+		}
+	}
+
+	outcome = {
+		flags = { invalid_outcome hidden }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				has_law_or_variant = law_type:law_monarchy
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = void }
+			cwp_rcc_close = yes
+		}
+	}
+
+	# Libya's road: the council dissolves itself into the authority of the people, and the leader rules without an office.
+	outcome = {
+		header = je_cwp_rcc_council_masses_header
+		effect_header = je_cwp_rcc_council_masses_effect_header
+		conclusion_desc = je_cwp_rcc_council_masses_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rcc_masses_tt
+				cwp_rcc_has_masses = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = masses }
+			custom_tooltip = cwp_rcc_masses_effect_tt
+			hidden_effect = { cwp_rcc_close = yes }
+		}
+	}
+
+	# Egypt's and Iraq's road.
+	outcome = {
+		header = je_cwp_rcc_council_party_header
+		effect_header = je_cwp_rcc_council_party_effect_header
+		conclusion_desc = je_cwp_rcc_council_party_desc
+		color = "gold_positive"
+		trigger = {
+			has_law_or_variant = law_type:law_single_party_state
+			government_legitimacy >= 50
+			ig:ig_armed_forces ?= { is_in_government = yes }
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = party_state }
+			add_modifier = {
+				name = cwp_rcc_party_of_revolution
+				months = 60
+			}
+			hidden_effect = { cwp_rcc_close = yes }
+		}
+	}
+
+	# The officers go back to the barracks.
+	outcome = {
+		header = je_cwp_rcc_council_barracks_header
+		effect_header = je_cwp_rcc_council_barracks_effect_header
+		conclusion_desc = je_cwp_rcc_council_barracks_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rcc_franchise_tt
+				country_has_voting_franchise = yes
+			}
+			ig:ig_armed_forces ?= { is_in_government = no }
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = barracks }
+			custom_tooltip = cwp_rcc_trap_removed_tt
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_coup_trap }
+					remove_variable = cwp_coup_trap
+				}
+				cwp_rcc_close = yes
+			}
+		}
+	}
+
+	# Another faction of the army takes the council's place.
+	outcome = {
+		header = je_cwp_rcc_council_countercoup_header
+		effect_header = je_cwp_rcc_council_countercoup_effect_header
+		conclusion_desc = je_cwp_rcc_council_countercoup_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rcc_second_coup_tt
+				cwp_rcc_second_coup = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = counter_coup }
+			custom_tooltip = cwp_rcc_union_projects_end_tt
+			hidden_effect = { cwp_rcc_close = yes }
+		}
+	}
+
+	# The founder is gone and nobody's institutions replace the council.
+	outcome = {
+		header = je_cwp_rcc_council_founder_header
+		effect_header = je_cwp_rcc_council_founder_effect_header
+		conclusion_desc = je_cwp_rcc_council_founder_desc
+		color = "blue_negative"
+		trigger = {
+			country_has_voting_franchise = no
+			custom_tooltip = {
+				text = cwp_rcc_founder_gone_tt
+				cwp_rcc_founder_rules = no
+				cwp_rcc_second_coup = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = founder_gone }
+			add_modifier = {
+				name = cwp_rcc_no_institutions
+				months = 60
+			}
+			hidden_effect = { cwp_rcc_close = yes }
+		}
+	}
+
+	# Ten years by decree.
+	outcome = {
+		header = je_cwp_rcc_council_personal_header
+		effect_header = je_cwp_rcc_council_personal_effect_header
+		conclusion_desc = je_cwp_rcc_council_personal_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rcc_ten_years_tt
+				has_variable = cwp_rcc_months
+				var:cwp_rcc_months >= 120
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rcc_council END = personal_rule }
+			add_modifier = {
+				name = cwp_rcc_no_institutions
+				months = 60
+			}
+			hidden_effect = { cwp_rcc_close = yes }
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
