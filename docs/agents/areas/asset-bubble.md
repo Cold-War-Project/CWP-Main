@@ -17,7 +17,7 @@ Untested in game. A rich country with cheap money sees its land prices rise. The
 
 **A war does not burst the boom** (the first countries that qualify fight far away and often); default and a yearly fall of GDP by 5% do. The entry still opens only at peace.
 
-**Seams.** Link commits add `cwp_ab_easy_money` (read in `cwp_ab_cond_1` and as +15 in `cwp_ab_try_open`) and `cwp_ab_burst` (written in `cwp_ab_start_bust`). Neither exists in the base commit. ab.4 reads `cwp_tmpl_dp_opened`.
+**Seams.** Two link commits, each revertible alone: `cwp_ab_easy_money` (written by `cwp_tq.8`, read in `cwp_ab_cond_1`) and `cwp_ab_burst` (60 months, written in `cwp_ab_start_bust`, read by the strongman and the party factions). ab.4 reads `cwp_tmpl_dp_opened`.
 
 **Launch checks.** Status line and its table of five rows (bold row, ticks for the conditions); the modifier tooltips grow with the level and the bad loans; the odds in the tooltip of Raise the Discount Rate; ab.4 with two and with three options.
 
