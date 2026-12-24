@@ -18,7 +18,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 ## Agreements
 
 - Signing in `je_cwp_usa_arms_control` also writes a common ceiling (`cwp_nw_sign_ceiling`, called by `cwp_usa_arms_sign_pending`): SALT I 1.2 times the larger arsenal, SALT II 1.0, INF 0.8 and the weapons next to the other's core leave. It never raises an older ceiling.
-- `je_cwp_nw_reductions`: two arsenals above 1,000, relations neutral or better, both with `satellite_communication`; halves the larger arsenal, floor 1,500, once in eight years.
+- `je_cwp_nw_reductions`: two arsenals above 1,000, relations neutral or better, both with reconnaissance satellites (`cwp_space_has_reconnaissance`; without the space race, `satellite_communication`); halves the larger arsenal, floor 1,500, once in eight years.
 - A ceiling ends in war, or a year after notice (`cwp_nw_notice_button`; the collapse ending of the limitation entry counts as notice).
 
 ## Crises
