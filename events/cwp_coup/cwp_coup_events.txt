@@ -59,8 +59,10 @@ cwp_coup.1 = {
 		name = cwp_coup.1.b
 		trigger = {
 			NOT = { has_law = law_type:law_oligarchy }
+			cwp_coup_communist_party_state = no # The party stays: option f
 		}
 		activate_law = law_type:law_oligarchy
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_juntaist_agenda }
 		add_modifier = {
 			name = cwp_coup_military_junta
 			months = 60
@@ -81,20 +83,15 @@ cwp_coup.1 = {
 		name = cwp_coup.1.c
 		trigger = {
 			NOT = { has_law = law_type:law_autocracy }
+			cwp_coup_communist_party_state = no
 		}
-		activate_law = law_type:law_autocracy
-		if = {
-			limit = {
-				NOT = { has_law = law_type:law_monarchy }
-				exists = scope:cwp_coup_leader
-				scope:cwp_coup_leader = {
-					is_character_alive = yes
-					is_ruler_of_own_country = no
-					owner ?= root
-				}
-			}
-			scope:cwp_coup_leader = { set_character_as_ruler = yes }
+		cwp_coup_activate_autocracy = yes
+		cwp_coup_seat_leader = yes
+		add_modifier = {
+			name = cwp_coup_strongman
+			years = 5
 		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_autocratic_agenda }
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -112,6 +109,34 @@ cwp_coup.1 = {
 		}
 	}
 
+	# In a communist party-state the officers take over the party and leave its laws alone (Poland 1981).
+	option = {
+		name = cwp_coup.1.f
+		trigger = { cwp_coup_communist_party_state = yes }
+		cwp_coup_seat_leader = yes
+		custom_tooltip = cwp_coup_party_kept_tt
+		add_modifier = {
+			name = cwp_coup_party_in_uniform
+			years = 5
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_hardline_communist }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
 	# The officers' revolution: the plotters abolish the crown. Only where the monarch governs (a crown that merely
 	# reigns is not what the officers overthrow) and the crown is the country's own (not a shared realm).
 	option = {
@@ -123,32 +148,12 @@ cwp_coup.1 = {
 			exists = scope:cwp_coup_leader
 			scope:cwp_coup_leader = { is_character_alive = yes }
 		}
-		cwp_crown_save_monarch_scope = { NAME = cwp_coup_old_monarch }
-		activate_law = law_type:law_presidential_republic
-		if = {
-			limit = {
-				exists = scope:cwp_coup_leader
-				scope:cwp_coup_leader = {
-					is_character_alive = yes
-					is_ruler_of_own_country = no
-					owner ?= root
-				}
-			}
-			scope:cwp_coup_leader = { set_character_as_ruler = yes }
+		cwp_coup_abolish_monarchy = yes
+		add_modifier = {
+			name = cwp_coup_new_republic
+			years = 5
 		}
-		cwp_crown_depose = yes # the royal family goes into exile and the pretender is remembered (cwp_crown_effects.txt)
-		if = {
-			limit = {
-				exists = scope:cwp_coup_old_monarch
-				scope:cwp_coup_old_monarch = {
-					is_ruler_of_own_country = no
-					is_in_exile_pool = no
-				}
-			}
-			# cwp_crown_depose remembers the pretender only when the monarch has left the throne by then; do the same here
-			set_variable = { name = cwp_crown_pretender_var value = scope:cwp_coup_old_monarch }
-			scope:cwp_coup_old_monarch = { exile_character = yes }
-		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_nationalist_agenda }
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -233,6 +238,7 @@ cwp_coup.2 = {
 
 	immediate = {
 		cwp_coup_save_scopes = yes
+		set_variable = { name = cwp_coup_rolling days = 14 } # The choice in cwp_coup.13 can take longer than its marker
 		# Roll only for the real plotter (golpista_var, or the copy kept by cwp_coup.13), never for the fallback.
 		if = {
 			limit = {
@@ -269,9 +275,10 @@ cwp_coup.2 = {
 			}
 		}
 		else = {
-			# The plotter is gone: no coup. The marker closes the JE; the short cooldown holds back a new plot (cwp_coup_on_cooldown).
+			# The plotter is gone: no coup, so neither cwp_coup_on_succeeded nor _on_failed runs; the plot ended without one.
+			trigger_event = { on_action = cwp_coup_on_uncovered }
+			# The marker closes the JE; its cooldown of a year holds back a new plot (cwp_coup_on_cooldown).
 			cwp_coup_close_plot = yes
-			set_variable = { name = cwp_coup_cooldown years = 1 } # Overrides close_plot's 2 years
 			if = {
 				limit = { exists = scope:golpista_general }
 				revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
@@ -467,9 +474,11 @@ cwp_coup.4 = {
 	}
 }
 
-# Reports of a plot reach the government. Fired by the coup pulse (common/on_actions/cwp_coup_on_actions.txt), by the
-# forwarder ip4_coup.1, and by any module that wants to start a plot (it re-checks cwp_coup_can_start_plot). Flavor 1
-# (selector cwp_coup_flavor).
+# Reports of a plot reach the government: the warning before a plot. Fired by the monthly risk roll
+# (cwp_coup_risk_roll), by the forwarder ip4_coup.1, and by any module that wants to start a plot (it re-checks
+# cwp_coup_can_start_plot). Concessions end the danger for a year; otherwise the government is warned
+# (cwp_coup_warned, 2 years) and the risk roll opens the plot, usually within a few months. Flavor 1 (selector
+# cwp_coup_flavor).
 cwp_coup.10 = {
 	type = country_event
 	placement = root
@@ -508,6 +517,10 @@ cwp_coup.10 = {
 	}
 
 	immediate = {
+		if = { # A raise given in an earlier plot does not slow this one
+			limit = { has_variable = cwp_coup_pay_slow }
+			remove_variable = cwp_coup_pay_slow
+		}
 		cwp_coup_begin_plot = yes
 	}
 
@@ -516,6 +529,7 @@ cwp_coup.10 = {
 		name = cwp_coup_plot.a
 		trigger = {
 			ig:ig_armed_forces ?= { is_in_government = no }
+			NOT = { has_variable = cwp_coup_cabinet_offer } # Seats given and taken back do not buy the officers twice
 		}
 		ig:ig_armed_forces ?= { add_ruling_interest_group = yes }
 		ig:ig_trade_unions ?= {
@@ -524,6 +538,11 @@ cwp_coup.10 = {
 				years = 5
 			}
 		}
+		custom_tooltip = cwp_coup_payoff_ends_plot_tt
+		custom_tooltip = cwp_coup_cabinet_once_tt
+		hidden_effect = {
+			set_variable = { name = cwp_coup_cabinet_offer years = 5 }
+		}
 		cwp_coup_defuse = { YEARS = 1 }
 		ai_chance = {
 			base = 1
@@ -534,29 +553,38 @@ cwp_coup.10 = {
 		}
 	}
 
-	# Raise military pay.
+	# Raise military pay. The first raise ends the plot; a second within five years only slows it (cwp_coup_pay_officers).
 	option = {
 		name = cwp_coup_plot.b
 		trigger = {
 			in_default = no
+			NOT = { has_variable = cwp_coup_raise_2 }
 		}
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_coup_military_pay_cost
-				months = 24
-				multiplier = cwp_cost_m
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_raise_1 } }
+			custom_tooltip = cwp_coup_payoff_ends_plot_tt
+			cwp_coup_defuse = { YEARS = 1 }
+		}
+		else = {
+			custom_tooltip = cwp_coup_payoff_slows_plot_tt
+			hidden_effect = {
+				cwp_coup_ignore_warning = yes # First: opening a plot clears cwp_coup_pay_slow
+				set_variable = { name = cwp_coup_pay_slow value = -0.25 months = 24 }
 			}
-		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				months = 24
+			add_modifier = { # As in option c: the raise comes on top of the watch on the officers
+				name = coup_resisted
+				days = short_modifier_time
 			}
+			custom_tooltip = cwp_coup_plot_goes_ahead_tt
 		}
-		cwp_coup_defuse = { YEARS = 1 }
+		cwp_coup_pay_officers = { MONTHS = 24 }
+		cwp_coup_show_causes = yes
 		ai_chance = {
 			base = 1
+			modifier = { # A second raise is worth half
+				trigger = { has_variable = cwp_coup_raise_1 }
+				factor = 0.5
+			}
 			modifier = { # A government facing a strong, angry officer corps rarely manages to buy it off
 				trigger = { cwp_coup_pressure >= 6 }
 				factor = 0.5
@@ -564,16 +592,21 @@ cwp_coup.10 = {
 		}
 	}
 
-	# Have the security service watch the officers: the plot goes ahead as je_cwp_coup.
+	# Have the security service watch the officers: they go on, and a plot can open (cwp_coup_risk_roll).
 	option = {
 		name = cwp_coup_plot.c
 		default_option = yes
-		add_journal_entry = { type = je_cwp_coup }
+		hidden_effect = { cwp_coup_ignore_warning = yes }
 		add_modifier = {
 			name = coup_resisted
 			days = short_modifier_time
 		}
 		custom_tooltip = cwp_coup_plot_goes_ahead_tt
+		if = { # Why the pay raise is not offered
+			limit = { has_variable = cwp_coup_raise_2 }
+			custom_tooltip = cwp_coup_raise_refused_tt
+			cwp_coup_show_causes = yes
+		}
 		show_as_tooltip = {
 			custom_tooltip = if_coup_is_successful_tt
 			ip4_coup_victory_effect = yes
@@ -749,6 +782,11 @@ cwp_coup.12 = {
 			save_scope_as = capital_scope
 		}
 		ROOT = { save_scope_as = coup_country } # For the notification
+		if = { # From now on, not only once this event is answered: nobody can back a new plot in the meantime
+			limit = { NOT = { has_variable = cwp_coup_cooldown } }
+			set_variable = { name = cwp_coup_cooldown years = 1 }
+		}
+		trigger_event = { on_action = cwp_coup_on_uncovered } # Hook, once per plot; coup_sponsor is still set
 	}
 
 	# Retire the plotters quietly.
@@ -1098,10 +1136,10 @@ cwp_coup.13 = {
 		set_variable = { name = coup_event_active days = 90 }
 		# Cold War coup system: the roll is pending, and the plotter is kept for it in case the journal entry's cleanup
 		# removes golpista_var first.
-		set_variable = { name = cwp_coup_rolling days = 14 }
+		set_variable = { name = cwp_coup_rolling days = 120 } # The event can stay open for three months
 		if = {
 			limit = { exists = scope:golpista_general }
-			set_variable = { name = cwp_coup_plotter value = scope:golpista_general days = 30 }
+			set_variable = { name = cwp_coup_plotter value = scope:golpista_general days = 120 }
 		}
 	}
 
@@ -1183,7 +1221,7 @@ cwp_coup.13 = {
 	}
 }
 
-# ---- Plot beats: je_cwp_coup's monthly pulse. Generic text only.
+# ---- Plot beats, drawn by cwp_coup_draw_beat with those of cwp_coup_beat_events.txt. Generic text only.
 
 # A loyal officer reports on the conspiracy.
 cwp_coup.14 = {
@@ -1198,7 +1236,6 @@ cwp_coup.14 = {
 	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
 
 	duration = 3
-	cooldown = { days = normal_modifier_time }
 
 	trigger = {
 		has_journal_entry = je_cwp_coup
@@ -1213,12 +1250,7 @@ cwp_coup.14 = {
 	option = {
 		name = cwp_coup.14.a
 		default_option = yes
-		custom_tooltip = {
-			text = cwp_coup_ev_up_20_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 20 name = cwp_coup_evidence_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = evidence KEY = up_22 VALUE = 22 LATE_KEY = up_33 LATE_VALUE = 33 }
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -1233,15 +1265,10 @@ cwp_coup.14 = {
 	# Keep him in place and let him report every week.
 	option = {
 		name = cwp_coup.14.b
-		custom_tooltip = {
-			text = cwp_coup_ev_up_5_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 5 name = cwp_coup_evidence_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = evidence KEY = up_10 VALUE = 10 LATE_KEY = up_15 LATE_VALUE = 15 }
 		custom_tooltip = cwp_coup_informant_tt
 		hidden_effect = {
-			set_variable = { name = cwp_coup_informant months = 3 }
+			set_variable = { name = cwp_coup_informant years = 1 }
 		}
 		ai_chance = {
 			base = 1
@@ -1274,7 +1301,6 @@ cwp_coup.15 = {
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	duration = 3
-	cooldown = { days = normal_modifier_time }
 
 	trigger = {
 		has_journal_entry = je_cwp_coup
@@ -1290,12 +1316,7 @@ cwp_coup.15 = {
 	option = {
 		name = cwp_coup.15.a
 		default_option = yes
-		custom_tooltip = {
-			text = cwp_coup_ev_up_10_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 10 name = cwp_coup_evidence_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = evidence KEY = up_12 VALUE = 12 LATE_KEY = up_18 LATE_VALUE = 18 }
 		cwp_coup_suspect_sponsor = yes
 		ai_chance = {
 			base = 1
@@ -1305,12 +1326,7 @@ cwp_coup.15 = {
 	# Quietly warn the foreign embassies.
 	option = {
 		name = cwp_coup.15.b
-		custom_tooltip = {
-			text = cwp_coup_plot_down_10_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = -10 name = cwp_coup_plot_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = plot KEY = down_12 VALUE = -12 LATE_KEY = down_18 LATE_VALUE = -18 }
 		ai_chance = {
 			base = 1
 		}
@@ -1330,7 +1346,6 @@ cwp_coup.16 = {
 	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
 
 	duration = 3
-	cooldown = { days = normal_modifier_time }
 
 	trigger = {
 		has_journal_entry = je_cwp_coup
@@ -1370,12 +1385,7 @@ cwp_coup.16 = {
 				years = 1
 			}
 		}
-		custom_tooltip = {
-			text = cwp_coup_plot_down_10_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = -10 name = cwp_coup_plot_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = plot KEY = down_12 VALUE = -12 LATE_KEY = down_18 LATE_VALUE = -18 }
 		ai_chance = {
 			base = 1
 		}
@@ -1384,18 +1394,8 @@ cwp_coup.16 = {
 	# Denounce them in public.
 	option = {
 		name = cwp_coup.16.b
-		custom_tooltip = {
-			text = cwp_coup_ev_up_10_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 10 name = cwp_coup_evidence_bar }
-			}
-		}
-		custom_tooltip = {
-			text = cwp_coup_plot_up_5_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 5 name = cwp_coup_plot_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = evidence KEY = up_12 VALUE = 12 LATE_KEY = up_18 LATE_VALUE = 18 }
+		cwp_coup_move_bar = { BAR = plot KEY = up_6 VALUE = 6 LATE_KEY = up_9 LATE_VALUE = 9 }
 		scope:cwp_coup_civilian_ig ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -1422,7 +1422,6 @@ cwp_coup.17 = {
 
 	duration = 3
 
-	cooldown = { days = normal_modifier_time }
 
 	trigger = {
 		has_journal_entry = je_cwp_coup
@@ -1441,12 +1440,7 @@ cwp_coup.17 = {
 	option = {
 		name = cwp_coup.17.a
 		default_option = yes
-		custom_tooltip = {
-			text = cwp_coup_plot_down_10_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = -10 name = cwp_coup_plot_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = plot KEY = down_12 VALUE = -12 LATE_KEY = down_18 LATE_VALUE = -18 }
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -1461,12 +1455,7 @@ cwp_coup.17 = {
 	# Treat the movements as routine.
 	option = {
 		name = cwp_coup.17.b
-		custom_tooltip = {
-			text = cwp_coup_plot_up_5_tt
-			je:je_cwp_coup ?= {
-				add_progress = { value = 5 name = cwp_coup_plot_bar }
-			}
-		}
+		cwp_coup_move_bar = { BAR = plot KEY = up_18 VALUE = 18 LATE_KEY = up_27 LATE_VALUE = 27 }
 		ai_chance = {
 			base = 1
 		}
@@ -1576,7 +1565,7 @@ cwp_coup.18 = {
 	}
 }
 
-# A government facing a plot appeals to the leader of its camp (cwp_coup_btn_patron). Two option sets: one for a patron
+# A government facing a plot appeals to the leader of its camp (cwp_coup_beat.4). Two option sets: one for a patron
 # with no part in the plot, one for a patron who is secretly its sponsor.
 cwp_coup.19 = {
 	type = country_event
@@ -1846,6 +1835,20 @@ cwp_coup.6 = {
 
 	immediate = {
 		var:cwp_coup_sponsor_of_coup = { save_scope_as = cwp_coup_patron }
+		if = {
+			limit = {
+				scope:cwp_coup_patron = { cwp_cw_in_west = yes }
+				exists = global_var:cwp_cw_east_leader
+			}
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_coup_rival }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_coup_patron = { cwp_cw_in_east = yes }
+				exists = global_var:cwp_cw_west_leader
+			}
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_coup_rival }
+		}
 	}
 
 	# Honour the bargain.
@@ -1859,6 +1862,31 @@ cwp_coup.6 = {
 		change_relations = {
 			country = scope:cwp_coup_patron
 			value = 40
+		}
+		if = {
+			limit = { cwp_coup_has_rival_patron = yes }
+			change_relations = {
+				country = scope:cwp_coup_rival
+				value = -30
+			}
+		}
+		add_modifier = {
+			name = cwp_coup_client_government
+			years = 5
+		}
+		if = {
+			limit = {
+				is_player = no
+				scope:cwp_coup_patron = { cwp_cw_in_west = yes }
+			}
+			cwp_coup_ai_course = { STRATEGY = ai_strategy_anti_communist_agenda }
+		}
+		else_if = {
+			limit = {
+				is_player = no
+				scope:cwp_coup_patron = { cwp_cw_in_east = yes }
+			}
+			cwp_coup_ai_course = { STRATEGY = ai_strategy_international_socialism }
 		}
 		hidden_effect = {
 			set_variable = { name = cwp_coup_client_of value = scope:cwp_coup_patron years = 10 }
@@ -1876,14 +1904,40 @@ cwp_coup.6 = {
 			value = -20
 		}
 		add_modifier = {
-			name = cwp_choice_rally_effect
-			years = 2
+			name = cwp_coup_own_course
+			years = 5
 		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_anti_imperialism }
 		ai_chance = {
 			base = 1
 			modifier = {
 				trigger = { cwp_coup_left_in_power = yes }
 				add = 2
+			}
+		}
+	}
+
+	# Take the money and turn to the other camp.
+	option = {
+		name = cwp_coup.6.c
+		trigger = { cwp_coup_has_rival_patron = yes }
+		change_relations = {
+			country = scope:cwp_coup_patron
+			value = -60
+		}
+		change_relations = {
+			country = scope:cwp_coup_rival
+			value = 40
+		}
+		add_modifier = {
+			name = cwp_coup_changed_sides
+			years = 5
+		}
+		ai_chance = {
+			base = 0
+			modifier = { # Only where the new rulers already get on better with the other camp
+				trigger = { scope:cwp_coup_rival = { relations:root >= relations_threshold:cordial } }
+				add = 1
 			}
 		}
 	}
@@ -1894,6 +1948,29 @@ cwp_coup.6 = {
 				limit = { has_variable = cwp_coup_sponsor_of_coup }
 				remove_variable = cwp_coup_sponsor_of_coup
 			}
+		}
+	}
+}
+
+# ---- Test events (console only): event cwp_coup.90
+
+# The armed forces turn against the government: high coup risk from the next month on (je_cwp_coup_risk for a player).
+cwp_coup.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_coup_test_grievance
+				years = 5
+			}
+		}
+		set_variable = { name = recently_lost_war years = 2 }
+		if = {
+			limit = { has_variable = cwp_coup_cooldown }
+			remove_variable = cwp_coup_cooldown
 		}
 	}
 }

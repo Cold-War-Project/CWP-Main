@@ -1,0 +1,145 @@
+﻿# Cold War Project: a leadership coup inside a communist party-state (Beria 1953, the "Anti-Party Group" of 1957,
+# Khrushchev 1964, Zhivkov 1989). Two bars, no buttons; events every two to three months move them. Opened by
+# cwp_party_coup_update for players and AI alike. The leader can fall; the regime does not. The hardliners' putsch
+# against a reform course is je_cwp_ebloc_perestroika's. See docs/agents/areas/coups.md, "Leadership coup".
+je_cwp_party_coup = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_progress_bar = cwp_party_coup_plot_bar
+	scripted_progress_bar = cwp_party_coup_security_bar
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+		set_variable = { name = cwp_party_coup_beat_pause days = 25 }
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_party_coup_draw_beat = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_party_coup_status_apparatus
+				trigger = { cwp_party_coup_has_apparatus = yes }
+			}
+			desc = cwp_party_coup_status
+		}
+	}
+
+	timeout = 1095
+
+	outcome = {
+		header = cwp_party_coup_vote_header
+		effect_header = cwp_party_coup_vote_effect_header
+		conclusion_desc = cwp_party_coup_vote_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = { cwp_party_coup_live = yes }
+			custom_tooltip = {
+				text = cwp_party_coup_plot_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_party_coup_plot_bar)" >= 100 }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_party_coup_vote_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_party_coup_rolling days = 30 }
+				trigger_event = { id = cwp_party_coup.1 popup = yes }
+			}
+		}
+	}
+
+	outcome = {
+		header = cwp_party_coup_exposed_header
+		effect_header = cwp_party_coup_exposed_effect_header
+		conclusion_desc = cwp_party_coup_exposed_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { cwp_party_coup_live = yes }
+			custom_tooltip = {
+				text = cwp_party_coup_security_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_party_coup_security_bar)" >= 100 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = party_coup END = exposed }
+			custom_tooltip = cwp_party_coup_exposed_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_party_coup_rolling days = 30 }
+				trigger_event = { id = cwp_party_coup.2 popup = yes }
+			}
+		}
+	}
+
+	outcome = {
+		header = cwp_party_coup_faded_header
+		effect_header = cwp_party_coup_faded_effect_header
+		conclusion_desc = cwp_party_coup_faded_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { cwp_party_coup_live = yes }
+			custom_tooltip = {
+				text = cwp_party_coup_plot_empty_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_party_coup_plot_bar)" <= 0 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = party_coup END = faded }
+			add_modifier = {
+				name = cwp_party_coup_line
+				years = 5
+			}
+			hidden_effect = { cwp_party_coup_close = yes }
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			cwp_record_ending = { JE = party_coup END = timeout }
+			hidden_effect = { cwp_party_coup_close = yes }
+		}
+	}
+
+	# The leader or the rival is gone, or the party-state is.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = cwp_party_coup_faded_desc
+		trigger = {
+			hidden_trigger = { cwp_party_coup_live = yes }
+			OR = {
+				cwp_coup_communist_party_state = no
+				NOT = {
+					var:cwp_party_coup_rival ?= {
+						is_character_alive = yes
+						is_in_exile_pool = no
+						is_ruler_of_own_country = no # The rival took over by another road
+					}
+				}
+				NOT = { exists = ruler }
+				ruler ?= { NOT = { this = root.var:cwp_party_coup_leader } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = party_coup END = void }
+			cwp_party_coup_close = yes
+		}
+	}
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}

@@ -1,0 +1,312 @@
+﻿# Cold War Project: the leadership coup in a communist party-state (je_cwp_party_coup). Country scope.
+# See docs/agents/areas/coups.md, "Leadership coup".
+
+# Monthly, party-states only: note a change of leader, then roll for a conspiracy.
+cwp_party_coup_update = {
+	if = { # A new leader has not consolidated power for three years
+		limit = {
+			exists = ruler
+			exists = var:cwp_party_coup_leader
+			ruler = { NOT = { this = root.var:cwp_party_coup_leader } }
+		}
+		set_variable = { name = cwp_party_coup_new_leader years = 3 }
+	}
+	if = { # Not while a struggle runs: the entry compares the ruler with the leader it began against
+		limit = {
+			NOT = { has_journal_entry = je_cwp_party_coup }
+			exists = ruler
+		}
+		ruler = {
+			root = { set_variable = { name = cwp_party_coup_leader value = prev } }
+		}
+	}
+	if = {
+		limit = { cwp_party_coup_can_open = yes }
+		if = {
+			limit = { cwp_party_coup_pressure >= 5 }
+			random = {
+				chance = 6
+				cwp_party_coup_open = yes
+			}
+		}
+		else = {
+			random = {
+				chance = 3
+				cwp_party_coup_open = yes
+			}
+		}
+	}
+}
+
+# The rival: the leader of the strongest group in government after the ruler's.
+cwp_party_coup_open = {
+	ordered_scope_character = {
+		limit = { cwp_party_coup_is_rival = yes }
+		order_by = cwp_party_coup_rival_rank
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_party_coup_new_rival
+	}
+	if = {
+		limit = { exists = scope:cwp_party_coup_new_rival }
+		set_variable = { name = cwp_party_coup_rival value = scope:cwp_party_coup_new_rival }
+		ruler ?= {
+			root = { set_variable = { name = cwp_party_coup_leader value = prev } }
+		}
+		add_journal_entry = { type = je_cwp_party_coup }
+	}
+}
+
+cwp_party_coup_save_scopes = {
+	var:cwp_party_coup_leader ?= { save_scope_as = cwp_party_coup_leader_scope }
+	var:cwp_party_coup_rival ?= { save_scope_as = cwp_party_coup_rival_scope }
+}
+
+# Move a bar and say so. $BAR$ plot or security, $KEY$ up_12 or down_12 (tooltip key), $VALUE$ 12 or -12.
+cwp_party_coup_move_bar = {
+	custom_tooltip = {
+		text = cwp_party_coup_$BAR$_$KEY$_tt
+		je:je_cwp_party_coup ?= {
+			add_progress = { value = $VALUE$ name = cwp_party_coup_$BAR$_bar }
+		}
+	}
+}
+
+# The leader falls: the rival takes the office, the party and its laws stay. The new course follows in a month.
+cwp_party_coup_leader_falls = {
+	cwp_record_ending = { JE = party_coup END = leader_removed }
+	custom_tooltip = cwp_coup_party_kept_tt
+	if = {
+		limit = {
+			scope:cwp_party_coup_rival_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				owner ?= root
+			}
+		}
+		scope:cwp_party_coup_rival_scope = { set_character_as_ruler = yes }
+	}
+	hidden_effect = {
+		set_variable = { name = cwp_party_coup_cooldown years = 8 }
+		trigger_event = { id = cwp_party_coup.3 days = 30 popup = yes }
+	}
+}
+
+cwp_party_coup_leader_prevails = {
+	cwp_record_ending = { JE = party_coup END = leader_prevails }
+	cwp_party_coup_rival_out = yes
+}
+
+# The Central Committee backs the leader, or confirms the Politburo's vote.
+cwp_party_coup_appeal_won = {
+	cwp_party_coup_leader_prevails = yes
+	add_modifier = {
+		name = cwp_party_coup_line
+		years = 5
+	}
+}
+
+cwp_party_coup_appeal_lost = {
+	cwp_party_coup_leader_falls = yes
+	scope:cwp_party_coup_leader_scope ?= {
+		if = {
+			limit = { is_ruler_of_own_country = no }
+			retire_character = yes
+		}
+	}
+	add_modifier = {
+		name = cwp_party_coup_collective
+		years = 5
+	}
+	ig:ig_bureaucrats ?= {
+		add_modifier = {
+			name = cwp_choice_grievance
+			years = 2
+		}
+	}
+}
+
+# The security troops obey the leader, or the army stops them at the gates and the leader pays with his life.
+cwp_party_coup_troops_won = {
+	cwp_party_coup_leader_prevails = yes
+	add_modifier = {
+		name = cwp_party_coup_purge
+		years = 5
+	}
+}
+
+cwp_party_coup_troops_lost = {
+	cwp_party_coup_leader_falls = yes
+	scope:cwp_party_coup_leader_scope ?= {
+		if = {
+			limit = { is_ruler_of_own_country = no }
+			kill_character = yes
+		}
+	}
+	add_modifier = {
+		name = cwp_party_coup_bloodshed
+		years = 5
+	}
+	ig:ig_armed_forces ?= {
+		add_modifier = {
+			name = cwp_choice_concession
+			years = 5
+		}
+	}
+}
+
+cwp_party_coup_rival_out = {
+	if = {
+		limit = {
+			scope:cwp_party_coup_rival_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_party_coup_rival_scope = { exile_character_with_role_cleanup = yes }
+	}
+	hidden_effect = { set_variable = { name = cwp_party_coup_cooldown years = 6 } }
+}
+
+cwp_party_coup_rival_retires = {
+	if = {
+		limit = {
+			scope:cwp_party_coup_rival_scope ?= {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_party_coup_rival_scope = { retire_character = yes }
+	}
+	hidden_effect = { set_variable = { name = cwp_party_coup_cooldown years = 6 } }
+}
+
+# Monthly: one beat at most every two months, none twice.
+cwp_party_coup_draw_beat = {
+	if = {
+		limit = {
+			cwp_party_coup_live = yes
+			NOT = { has_variable = cwp_party_coup_beat_pause }
+		}
+		random = {
+			chance = 85
+			set_variable = { name = cwp_party_coup_beat_pause days = 55 }
+			random_list = {
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_marshals }
+					}
+					set_variable = { name = cwp_party_coup_beat_marshals days = 1000 }
+					trigger_event = { id = cwp_party_coup.11 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_dossiers }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_party_coup_has_apparatus = yes }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_party_coup_beat_dossiers days = 1000 }
+					trigger_event = { id = cwp_party_coup.12 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_absence }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_party_coup_pressure >= 5 }
+							add = 5
+						}
+					}
+					set_variable = { name = cwp_party_coup_beat_absence days = 1000 }
+					trigger_event = { id = cwp_party_coup.13 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_errors }
+					}
+					modifier = {
+						if = {
+							limit = { government_legitimacy < 50 }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_party_coup_beat_errors days = 1000 }
+					trigger_event = { id = cwp_party_coup.14 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_bargain }
+					}
+					set_variable = { name = cwp_party_coup_beat_bargain days = 1000 }
+					trigger_event = { id = cwp_party_coup.15 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_party_coup_beat_guards }
+					}
+					modifier = {
+						if = {
+							limit = { NOT = { ig:ig_armed_forces ?= { ig_approval >= 0 } } }
+							add = 5
+						}
+					}
+					set_variable = { name = cwp_party_coup_beat_guards days = 1000 }
+					trigger_event = { id = cwp_party_coup.16 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# The journal entry is over: forget the plot. The cooldown stays (3 years if nothing set a longer one).
+cwp_party_coup_close = {
+	if = {
+		limit = { has_variable = cwp_party_coup_rolling }
+		remove_variable = cwp_party_coup_rolling
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_rival }
+		remove_variable = cwp_party_coup_rival
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_pause }
+		remove_variable = cwp_party_coup_beat_pause
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_marshals }
+		remove_variable = cwp_party_coup_beat_marshals
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_dossiers }
+		remove_variable = cwp_party_coup_beat_dossiers
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_absence }
+		remove_variable = cwp_party_coup_beat_absence
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_errors }
+		remove_variable = cwp_party_coup_beat_errors
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_bargain }
+		remove_variable = cwp_party_coup_beat_bargain
+	}
+	if = {
+		limit = { has_variable = cwp_party_coup_beat_guards }
+		remove_variable = cwp_party_coup_beat_guards
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_party_coup_cooldown } }
+		set_variable = { name = cwp_party_coup_cooldown years = 3 }
+	}
+}

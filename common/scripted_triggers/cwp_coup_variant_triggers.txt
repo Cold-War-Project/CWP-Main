@@ -1,0 +1,93 @@
+﻿# Cold War Project: which kind of coup threatens a country (cwp_coup_set_variant). Every condition reads game state.
+# See docs/agents/areas/coups.md, "Variants".
+
+# Character scope: the officer who leads the plot now running.
+cwp_coup_is_marked_plotter = {
+	has_variable = golpista_var
+}
+
+# Character scope: an officer with a programme to change the regime, not only the government: republican, nationalist
+# or socialist (the Free Officers). A royalist is never one.
+cwp_coup_revolutionary_officer = {
+	cwp_ai_approves_monarchy = no
+	OR = {
+		has_ideology = ideology:ideology_republican_leader
+		has_ideology = ideology:ideology_radical
+		has_ideology = ideology:ideology_positivist
+		has_ideology = ideology:ideology_jingoist_leader
+		has_ideology = ideology:ideology_ethno_nationalist
+		has_ideology = ideology:ideology_sovereignist_leader
+		has_ideology = ideology:ideology_cwp_kemalist
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_gaullist
+		has_ideology = ideology:ideology_cwp_pan_africanist
+		has_socialist_ideology = yes
+		cwp_ai_approves_presidential_republic = yes
+		cwp_ai_approves_parliamentary_republic = yes
+	}
+}
+
+# Counter-coup: officers seized power within ten years, and they still rule or the men they overthrew are waiting.
+cwp_coup_variant_counter = {
+	has_variable = cwp_coup_trap
+	OR = {
+		cwp_coup_army_rules = yes
+		cwp_coup_old_order_waits = yes
+	}
+}
+
+# An interest group that a coup threw out of government (cwp_coup_record_old_order) is still out of it, with weight enough
+# to come back.
+cwp_coup_old_order_waits = {
+	has_variable = cwp_coup_trap
+	has_variable = cwp_coup_old_governance
+	any_interest_group = {
+		has_variable = cwp_coup_old_order
+		is_in_government = no
+		is_marginal = no
+		ig_clout >= 0.1
+	}
+}
+
+# Officers' revolution: a revolutionary officer against a monarch who governs or an oligarchy the army does not lead; or
+# any officer against a party-state that has lost its people (Romania 1989).
+cwp_coup_variant_revolution = {
+	OR = {
+		AND = {
+			OR = {
+				AND = {
+					cwp_coup_executive_monarchy = yes
+					cwp_crown_is_dominion_realm = no
+				}
+				AND = {
+					OR = {
+						has_law_or_variant = law_type:law_oligarchy
+						has_law_or_variant = law_type:law_landed_voting
+						has_law = law_type:law_colonial_administration
+					}
+					cwp_coup_army_rules = no
+				}
+			}
+			any_scope_character = {
+				$WHO$ = yes
+				cwp_coup_revolutionary_officer = yes
+			}
+		}
+		AND = {
+			cwp_coup_communist_party_state = yes
+			government_legitimacy < 25
+			radical_fraction = { value >= 0.2 }
+		}
+	}
+}
+
+# Event scope of cwp_coup.6 (country = the new regime): the leader of the camp opposed to the patron's is there to turn to.
+cwp_coup_has_rival_patron = {
+	exists = scope:cwp_coup_rival
+	scope:cwp_coup_rival = {
+		is_country_alive = yes
+		NOT = { this = root }
+		NOT = { this = scope:cwp_coup_patron }
+	}
+	NOT = { has_war_with = scope:cwp_coup_rival }
+}
