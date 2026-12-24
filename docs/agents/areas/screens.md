@@ -8,7 +8,7 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock beside the top bar, nuclear button) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and the Cold War window at startup |
 | `gui/cwp_ui_world_types.gui`, `gui/cwp_ui_world_camps.gui` | World map for windows, generated: `tools/world_board/README.md` |
@@ -30,7 +30,7 @@ The parts that all windows of the mod share, the places in the main interface th
 1. `cwp_ui_board` (wide, beside the sidebar) or `cwp_ui_panel` (as wide as the game's own panels). Fill the blocks: `board_visible` with `[GetVariableSystem.HasValue('cwp_window', 'x')]`, `board_title`, `board_icon`, `board_content`, and `board_opened` with an `on_finish = "[GetScriptedGui('x').Execute(...)]"` if script has to prepare something.
 2. Add `gui/<file>.gui = <name of the widget>` to a file in `gui/scripted_widgets/`.
 3. A place that opens it: define `cwp_ui_slot_<x>` from `cwp_ui_slot` in the window's own file. The first loaded definition of a type wins, so it replaces the empty one in `zz_cwp_ui_defaults.gui`, and without the file the place is empty.
-4. Draw it: `tools/gui_preview/README.md`. Free room at 1920 x 1080: x 56 to 1555, y 90 to 995.
+4. Draw it: `tools/gui_preview/README.md`. Free room at 1920 x 1080: x 56 to 1508, y 90 to 995 (right of it stand the construction box and the outliner).
 
 ## Engine facts (checked in the game or in the vanilla files)
 
@@ -38,13 +38,16 @@ The parts that all windows of the mod share, the places in the main interface th
 - `blockoverride` reaches blocks of nested types by name, also through several levels.
 - A panel of the game's own and a window of ours stand in the same room: `cwp_ui_rules` closes one when the other opens.
 - The country's right-click menu (`RightClickMenuManager.ShowForCountry`) opens over our window and leaves it open. The game's flags open the country panel instead, which closes ours. So a click on a flag in our windows opens the menu.
+- Layers (`layers.gui`): `layer_ingame_menu` lies UNDER the game's interface, so its "Paused" sign, construction box and messages cover a window there (seen in game). `cwp_ui_board` therefore uses `layer_ingame_menu_save`, which vanilla does not use: above the interface, below map lenses, events, menus and tooltips. It hides itself while the pause menu is open, because that one belongs to the interface.
+- Right of the game's top bar stand its "Current Situation" button and up to ten alerts and proposals (x 720 to 1420, y 0 to 66). Free places for a button of ours: below the date (x 1346 to 1478, y 78 to 152), left of the map lenses (x 616 to 740, y 1000 to 1080). A panel of the game's own reaches to x 615.
+- `GetPlayerJournalEntry` is only known to find entries that belong to a country. For entries without one (our world-wide ones), take `AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries` and compare `JournalEntry.GetType.GetKey`.
 - `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country, `.GetLargestStateInRegion` a state.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
 
 ## The window "Cold War"
 
-Opened by the clock to the right of the top bar. From left to right it is one picture: the Western camp in blue, the Eastern camp in red, the world between them.
+Opened by the clock below the date. From left to right it is one picture: the Western camp in blue, the Eastern camp in red, the world between them.
 
 | Part | Shows | Source |
 |---|---|---|
@@ -55,10 +58,10 @@ Opened by the clock to the right of the top bar. From left to right it is one pi
 | Rows | Our own country and four countries outside both camps, with the pull of each side. For the leader of a camp all five are such countries | `cwp_cwb_rows` on the player, `cwp_cwb_w`, `cwp_cwb_e` |
 | Pictures at the bottom | Open journal entries about the Cold War, decolonization and world crises; those with a possible action first, with name and lamp | the game's own list, by group |
 
-With the regional struggles (`cwp_th_*`) in the build it also has: dials for seven parts of the world, the policies of both superpowers (ours can be changed there), the doomsday clock for world tension, credibility under the faces, and a crisis in the tall row with its stakes. Without them these parts are not drawn, and the button in the top bar shows a globe instead of the clock.
+With the regional struggles (`cwp_th_*`) in the build it also has: dials for seven parts of the world, the policies of both superpowers (ours can be changed there), the doomsday clock for world tension, credibility under the faces, and a crisis in the tall row with its stakes. Without them these parts are not drawn, and the button below the date shows a globe instead of the clock.
 
 **Levers.** Which countries stand in the rows: `cwp_cwb_race` in `cwp_cwb_values.txt`. How bright land is lit, and when it counts as courted by both: `cwp_cwb_light_country`. Which entries count as files: the groups in the block "Open journal entries" of the `.gui` file (twice).
 
 **Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 6,000 statements a month by `running_cost.py`); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second.
 
-**Take it out.** Remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place in the top bar is then empty. The shared parts and the map stay for the other windows.
+**Take it out.** Remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
