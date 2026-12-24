@@ -74,3 +74,13 @@ Nothing here has run in the game yet.
   other entries here in turn.
 - If a run shows arrests but no war of secession, raise the pushes in `cwp_sa_mj_push_revolt` and `cwp_sa_mj_operation`.
 - Levers: `ai_chance` in events 4 to 6; India's entry into the war in event 7 depends on `army_power_projection`.
+
+## Between two powers (`je_cwp_sa_buffer`)
+
+- Opens (30% a year) for a country below major rank, in no power bloc, with literacy under 60%, that borders a major
+  power and a second higher-ranked country which are rivals (opposite camps, poor relations or war). A protectorate such
+  as Nepal counts; it cannot be "dominated" unless it was independent first. At most 6 AI countries.
+- Event 1 stance, 2 the power decides whether to pay for a road, 3 the small country answers, 4 a closed border,
+  5 kin across the frontier. Event 5 never adds a claim: a claim on Pakistan would open the divided-nation template,
+  because Afghanistan and Pakistan share the Pashtuns.
+- Levers: 120 months of good terms (in total), the 24-month gap between moves.

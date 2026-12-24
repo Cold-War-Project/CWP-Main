@@ -1,0 +1,93 @@
+﻿# Cold War Project: a country between two powers (je_cwp_sa_buffer). Nepal, Afghanistan, Burma or any other small country with rival powers on two borders.
+# docs/agents/areas/south-asia.md
+
+# Country scope; root = the small country. A neighbor strong enough to press it.
+cwp_sa_bf_is_power = {
+	NOT = { this = root }
+	is_adjacent_to_country = root
+	is_subject = no
+	country_rank >= rank_value:minor_power
+	country_rank > root.country_rank
+}
+
+# Country scope; $A$ and $B$ countries. They stand in opposite camps, claim each other's land, or are on bad terms.
+cwp_sa_bf_rivals = {
+	$A$ = {
+		OR = {
+			relations:$B$ <= relations_threshold:poor
+			has_war_with = $B$
+			AND = {
+				cwp_cw_in_west = yes
+				$B$ = { cwp_cw_in_east = yes }
+			}
+			AND = {
+				cwp_cw_in_east = yes
+				$B$ = { cwp_cw_in_west = yes }
+			}
+		}
+	}
+}
+
+# Country scope; root = the small country. This power has a rival that also borders us; one of the two is a major power.
+cwp_sa_bf_has_rival = {
+	cwp_sa_bf_is_power = yes
+	country_rank >= rank_value:major_power
+	save_temporary_scope_as = cwp_sa_bf_ta
+	any_country = {
+		NOT = { this = scope:cwp_sa_bf_ta }
+		cwp_sa_bf_is_power = yes
+		save_temporary_scope_as = cwp_sa_bf_tb
+		cwp_sa_bf_rivals = { A = scope:cwp_sa_bf_ta B = scope:cwp_sa_bf_tb }
+	}
+}
+
+# Country scope, checked yearly. A poor country below major rank that has joined no bloc; a protectorate counts, since
+# its overlord is then one of the two powers.
+cwp_sa_bf_candidate = {
+	country_rank < rank_value:major_power
+	cwp_cw_is_communist_state = no
+	literacy_rate < 0.6
+	is_at_war = no
+	OR = {
+		is_subject = no
+		is_subject_type = subject_type_protectorate
+	}
+	NOT = { has_variable = cwp_sa_bf_opened }
+	NOT = { has_variable = cwp_sa_bf_done }
+	trigger_if = {
+		limit = { is_subject = no }
+		is_in_power_bloc = no
+	}
+	any_country = { cwp_sa_bf_has_rival = yes }
+	cwp_tmpl_ai_cap = { JE = je_cwp_sa_buffer N = 6 }
+}
+
+# Country scope. Both powers of the entry still exist.
+cwp_sa_bf_both = {
+	exists = var:cwp_sa_bf_a
+	exists = var:cwp_sa_bf_b
+}
+
+# Country scope. Good terms with both.
+cwp_sa_bf_balanced = {
+	is_subject = no
+	"relations(var:cwp_sa_bf_a)" >= 0
+	"relations(var:cwp_sa_bf_b)" >= 0
+}
+
+# Country scope. We belong to the bloc of one of the two.
+cwp_sa_bf_joined = {
+	is_subject = no
+	OR = {
+		var:cwp_sa_bf_a ?= { is_in_same_power_bloc = root }
+		var:cwp_sa_bf_b ?= { is_in_same_power_bloc = root }
+	}
+}
+
+# State scope of a neighboring country, needs scope:cwp_sa_bf_cu (culture): our own people live there.
+cwp_sa_bf_kin_state = {
+	culture_percent_state = {
+		target = scope:cwp_sa_bf_cu
+		value >= 0.25
+	}
+}
