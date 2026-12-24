@@ -1,0 +1,33 @@
+﻿# Cold War Project: The New Left: how long a democracy has kept its Communists out of government (cwp_nl_excluded_years,
+# read by cwp_nl_can_open). Chained, so no shared file changes.
+on_yearly_pulse_country = {
+	on_actions = { cwp_nl_yearly_excluded }
+}
+
+# Root = country. Counts the years in which a communist movement had 10% support and no Communist-led group was in
+# government. A year with less support does not count and does not reset it. A Communist-led group in government, the end
+# of universal suffrage or an open protest wave starts the count again.
+cwp_nl_yearly_excluded = {
+	effect = {
+		if = {
+			limit = {
+				has_law = law_type:law_universal_suffrage
+				cwp_cw_is_communist_state = no
+				cwp_eur_ml_led_ig_in_government = no
+				NOT = { has_journal_entry = je_cwp_new_left }
+			}
+			if = {
+				limit = { cwp_cw_communist_movement_support = { VALUE = 0.10 } }
+				if = {
+					limit = { NOT = { has_variable = cwp_nl_excluded_years } }
+					set_variable = { name = cwp_nl_excluded_years value = 0 }
+				}
+				change_variable = { name = cwp_nl_excluded_years add = 1 }
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_nl_excluded_years }
+			remove_variable = cwp_nl_excluded_years
+		}
+	}
+}

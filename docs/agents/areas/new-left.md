@@ -21,7 +21,8 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
 - **Who (`cwp_nl_can_open`):** the country is not communist and not in the Eastern camp. It is developed (`cwp_nl_is_developed`: in the top 30 of the engine's `gdp_per_capita_ranking` and `literacy_rate >= 0.8`). It has universal suffrage, the right of assembly or protected speech, and the mass-culture tech gate (`cwp_eur_tech_mass_culture`, color television, kept in `cwp_eur_triggers.txt` so the tech audit has one place to rename it). It also needs a cause, any one of:
   - a left movement agitating (radicalism >= 0.25, support >= 0.05);
   - Trade Unions or Intelligentsia approval <= -5;
-  - an unpopular war (at war and war support below 20).
+  - an unpopular war (at war and war support below 20);
+  - Communists kept out of government: 15 years in which a communist movement had 10% support while no Communist-led group governed, and it has 10% now (`cwp_nl_excluded_years`, counted each year by `common/on_actions/cwp_new_left_on_actions.txt`; a Communist-led group in government, the end of universal suffrage or the open entry clears it). Meant for Italy and Greece, not Britain or France; the observer run at hand ends in 1958, so no run has shown it open yet.
   
   The JE has a 15-year cooldown after any ending (`cwp_nl_cd`). No date gates it.
 - **Why a ranking for "developed":** the ranking is relative, so it ignores the mod's price level and currency multiplier and keeps meaning the same thing from 1946 to 2046. A country enters or leaves the club as its economy moves. Literacy filters out rich countries without a mass student body. Oil microstates fail the suffrage and free-speech laws instead.
