@@ -113,11 +113,14 @@ je_cwp_un = {
 
 		cwp_io_count_members = { ORG = un }
 		cwp_io_sync_involved = { ORG = un JE = je_cwp_un }
+		cwp_un_number_permanent_members = yes
 	}
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_un_sync_china_seat = yes   # China's veto follows the seat (cwp_intl_org_effects.txt)
+			cwp_un_number_permanent_members = yes   # for the texts (cwp_io_join_effects.txt)
+			cwp_io_monthly_applications = { ORG = un }
 			cwp_io_count_members = { ORG = un }
 			cwp_io_sync_involved = { ORG = un JE = je_cwp_un }
 			# An applicant that ceased to exist mid-vote: drop the vote.
@@ -135,8 +138,17 @@ je_cwp_un = {
 					NOT = { has_global_variable = cwp_io_un_admission_cooldown }
 					any_country = { has_variable = cwp_io_applicant_un }
 				}
-				random_country = {
+				# The application that has waited longest comes next.
+				ordered_country = {
 					limit = { has_variable = cwp_io_applicant_un }
+					order_by = {
+						value = 0
+						if = {
+							limit = { has_variable = cwp_io_waited_un }
+							add = var:cwp_io_waited_un
+						}
+					}
+					position = 0
 					set_global_variable = { name = cwp_un_admission_target value = this }
 				}
 				cwp_io_open_proposal = { PROP = un_admission }
@@ -212,6 +224,9 @@ je_cwp_un_admission = {
 				global_var:cwp_un_admission_target ?= {
 					remove_variable = cwp_io_applicant_un
 					set_variable = { name = cwp_io_rejected_un years = 3 }
+					set_variable = { name = cwp_io_wait_un value = 36 }
+					set_variable = { name = cwp_io_last_yes_un value = global_var:cwp_io_un_admission_yes }
+					set_variable = { name = cwp_io_last_no_un value = global_var:cwp_io_un_admission_no }
 					if = {
 						limit = { has_variable = cwp_io_un_rejected_before }
 						set_variable = cwp_io_un_rejected_twice
@@ -223,7 +238,15 @@ je_cwp_un_admission = {
 		}
 	}
 
-	status_desc = je_cwp_un_admission_status
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_un_admission_status_vetoed
+				trigger = { global_var:cwp_io_un_admission_vetoed ?= 1 }
+			}
+			desc = je_cwp_un_admission_status
+		}
+	}
 
 	weight = 60
 	transferable = no

@@ -27,6 +27,17 @@ A **proposal** is its own contextless JE, active only while its vote is open (`p
 
 **UI**: the vanilla JE panel. Members appear in its involved-countries list; the tally is in the status line and the support bar. No vanilla GUI file is overwritten (crash-fix rule R9). A dedicated panel is a later, optional step.
 
+## Joining (24 December 2026, untested in game)
+
+Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, waiting and how many come first, being voted on, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
+
+- Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
+- The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) repeat `cwp_un_applicant_is_opposed` and `cwp_un_applicant_is_other_camp`, which the AI votes on. **Change both together.**
+- Two rules changed. A permanent member's AI no longer votes against an applicant without one of those reasons (it had a small chance to). The application that has waited longest is voted on next, instead of a random one.
+- A council republic sees the IMF decision with the condition it fails, instead of no decision.
+
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel.
+
 ## The United Nations (first slice)
 
 | JE | What |
