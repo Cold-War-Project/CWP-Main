@@ -1,0 +1,61 @@
+﻿# Cold War Project: irregular war (docs/agents/areas/irregular-war-and-draft.md).
+
+# Country scope: this country fights as guerrillas. Two modifiers, because the decolonization pulse removes
+# cwp_guerrilla_war every month from everyone who is not fighting an overlord.
+cwp_irr_is_irregular = {
+	OR = {
+		has_modifier = cwp_guerrilla_war
+		has_modifier = cwp_irregular_war
+	}
+}
+
+# Country scope: we are at war with such a country.
+cwp_irr_fights_irregular = {
+	is_at_war = yes
+	any_enemy_in_war = { cwp_irr_is_irregular = yes }
+}
+
+# War scope, ROOT = the country that asks.
+cwp_irr_war_has_irregular_enemy_of_root = {
+	any_war_participant = {
+		cwp_irr_is_irregular = yes
+		has_war_with = root
+	}
+}
+
+# Combat unit scope: the five armored types of common/combat_unit_types/00_land_combat_unit_types.txt.
+cwp_irr_is_armor = {
+	OR = {
+		has_unit_type = unit_type:combat_unit_type_armored_brigade
+		has_unit_type = unit_type:combat_unit_type_mechanized_brigade
+		has_unit_type = unit_type:combat_unit_type_mbt_brigade
+		has_unit_type = unit_type:combat_unit_type_heavy_armored_brigade
+		has_unit_type = unit_type:combat_unit_type_networked_armored_brigade
+	}
+}
+
+# Military formation scope: a quarter of the army or more is armor of one type (AI choice of Clear and Hold).
+cwp_irr_army_is_armored = {
+	OR = {
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_armored_brigade value >= 0.25 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_mechanized_brigade value >= 0.25 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_mbt_brigade value >= 0.25 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_heavy_armored_brigade value >= 0.25 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_networked_armored_brigade value >= 0.25 }
+	}
+}
+
+# Saved scopes cwp_cl_rebels and cwp_cl_gov: a power stands behind the rebels. Either a camp leader does (the tests of
+# cwp_client_triggers.txt), or somebody has armed them through one of the proxy war decisions in the last two years.
+cwp_irr_rebels_are_backed = {
+	OR = {
+		global_var:cwp_cw_east_leader ?= { cwp_cl_east_backs_rebels = yes }
+		global_var:cwp_cw_west_leader ?= { cwp_cl_west_backs_rebels = yes }
+		scope:cwp_cl_gov = {
+			OR = {
+				has_variable = cwp_proxy_rebel_aid_east
+				has_variable = cwp_proxy_rebel_aid_west
+			}
+		}
+	}
+}

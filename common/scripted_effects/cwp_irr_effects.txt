@@ -1,0 +1,76 @@
+﻿# Cold War Project: irregular war (docs/agents/areas/irregular-war-and-draft.md). ROOT = the country, monthly.
+# Both modifiers are timed and renewed by the pulse, so they lapse by themselves when their cause is gone.
+
+cwp_irr_update = {
+	cwp_irr_update_rebels = yes
+	cwp_irr_update_road_bound = yes
+}
+
+cwp_irr_update_rebels = {
+	if = {
+		limit = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			is_at_war = yes
+			exists = civil_war_origin_country
+			has_war_with = civil_war_origin_country
+			# Colonies fighting their overlord already have the larger version
+			NOT = { has_modifier = cwp_guerrilla_war }
+		}
+		save_scope_as = cwp_cl_rebels
+		civil_war_origin_country = { save_scope_as = cwp_cl_gov }
+		if = {
+			limit = {
+				has_modifier = cwp_irregular_war
+				army_size_including_raised_conscripts >= cwp_irr_army_line_end
+			}
+			remove_modifier = cwp_irregular_war
+			scope:cwp_cl_gov = { post_notification = cwp_irr_ended }
+		}
+		else_if = {
+			limit = {
+				cwp_irr_rebels_are_backed = yes
+				OR = {
+					has_modifier = cwp_irregular_war
+					army_size_including_raised_conscripts < cwp_irr_army_line_begin
+				}
+			}
+			if = {
+				limit = { has_modifier = cwp_irregular_war }
+				remove_modifier = cwp_irregular_war
+			}
+			else = {
+				scope:cwp_cl_gov = { post_notification = cwp_irr_began }
+			}
+			add_modifier = {
+				name = cwp_irregular_war
+				months = 3
+			}
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_irregular_war }
+		remove_modifier = cwp_irregular_war
+	}
+}
+
+cwp_irr_update_road_bound = {
+	if = {
+		limit = {
+			cwp_irr_fights_irregular = yes
+			cwp_irr_front_armor > 0
+			cwp_irr_front_armor >= cwp_irr_road_bound_line
+		}
+		if = {
+			limit = { has_modifier = cwp_war_road_bound }
+			remove_modifier = cwp_war_road_bound
+		}
+		else = { post_notification = cwp_irr_road_bound }
+		add_modifier = {
+			name = cwp_war_road_bound
+			months = 2
+		}
+	}
+}

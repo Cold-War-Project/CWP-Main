@@ -1,0 +1,312 @@
+﻿# Cold War Project: reliance on a foreign arms supplier (docs/agents/areas/arms-and-doctrine.md).
+# A supplier is the source of a military assistance article or of a voluntary, sizable transfer of weapons. There is no
+# sale article of our own: the game's treaties are read, never copied.
+
+# Country scope: two of the four kinds of arms plant.
+cwp_arms_has_two_plants = {
+	calc_true_if = {
+		amount >= 2
+		has_building = building_aircraft_manufactories
+		has_building = building_munitions_plants
+		has_building = building_small_arms_manufactories
+		has_building = building_tank_factory
+	}
+}
+
+# Country scope: an enemy that is a country, not a side in a civil war.
+cwp_arms_is_foreign_enemy = {
+	is_revolutionary = no
+	is_secessionist = no
+}
+
+# Treaty article scope, needs scope:cwp_arms_client. Weapons still arrive under this article, whatever they amount to.
+cwp_arms_is_arms_article = {
+	target_country = scope:cwp_arms_client
+	OR = {
+		has_type = military_assistance
+		AND = {
+			has_type = goods_transfer
+			OR = {
+				input_goods = g:small_arms
+				input_goods = g:artillery
+				input_goods = g:ammunition
+				input_goods = g:missiles
+				input_goods = g:military_aircraft
+				input_goods = g:tanks
+			}
+		}
+	}
+}
+
+# Treaty article scope, needs scope:cwp_arms_client. The article makes the client depend on it. It does not count when the supplier
+# is no higher in rank and the client makes such weapons itself (the United States buying Belgian rifles).
+cwp_arms_is_supply_article = {
+	OR = {
+		has_type = military_assistance
+		has_type = goods_transfer
+	}
+	target_country = scope:cwp_arms_client
+	trigger_if = {
+		limit = { has_type = military_assistance }
+		OR = {
+			source_country.country_rank > scope:cwp_arms_client.country_rank
+			scope:cwp_arms_client = { NOT = { cwp_arms_has_two_plants = yes } }
+		}
+	}
+	trigger_else = {
+		input_quantity >= scope:cwp_arms_client.cwp_arms_min_quantity
+		OR = {
+			AND = {
+				OR = {
+					input_goods = g:small_arms
+					input_goods = g:artillery
+				}
+				OR = {
+					source_country.country_rank > scope:cwp_arms_client.country_rank
+					scope:cwp_arms_client = { NOT = { has_building = building_small_arms_manufactories } }
+				}
+			}
+			AND = {
+				OR = {
+					input_goods = g:ammunition
+					input_goods = g:missiles
+				}
+				OR = {
+					source_country.country_rank > scope:cwp_arms_client.country_rank
+					scope:cwp_arms_client = { NOT = { has_building = building_munitions_plants } }
+				}
+			}
+			AND = {
+				input_goods = g:military_aircraft
+				OR = {
+					source_country.country_rank > scope:cwp_arms_client.country_rank
+					scope:cwp_arms_client = { NOT = { has_building = building_aircraft_manufactories } }
+				}
+			}
+			AND = {
+				input_goods = g:tanks
+				OR = {
+					source_country.country_rank > scope:cwp_arms_client.country_rank
+					scope:cwp_arms_client = { NOT = { has_building = building_tank_factory } }
+				}
+			}
+		}
+	}
+}
+
+# Country scope (= scope:cwp_arms_client): SUPPLIER, a saved scope, arms us under a treaty nobody forced on us.
+cwp_arms_supplied_by = {
+	any_scope_treaty = {
+		binds = $SUPPLIER$
+		is_enforced = no
+		any_scope_article = {
+			cwp_arms_is_supply_article = yes
+			source_country = $SUPPLIER$
+		}
+	}
+}
+
+# The same without the test for dependence: the supplier still delivers, but we may have outgrown it.
+cwp_arms_still_delivers = {
+	any_scope_treaty = {
+		binds = $SUPPLIER$
+		is_enforced = no
+		any_scope_article = {
+			cwp_arms_is_arms_article = yes
+			source_country = $SUPPLIER$
+		}
+	}
+}
+
+# Country scopes A and B stand in opposite camps.
+cwp_arms_opposite_camps = {
+	OR = {
+		AND = {
+			$A$ = { cwp_cw_in_west = yes }
+			$B$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			$A$ = { cwp_cw_in_east = yes }
+			$B$ = { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+cwp_arms_same_camp = {
+	OR = {
+		AND = {
+			$A$ = { cwp_cw_in_west = yes }
+			$B$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			$A$ = { cwp_cw_in_east = yes }
+			$B$ = { cwp_cw_in_east = yes }
+		}
+	}
+}
+
+# Country scope: a year or more with two suppliers from opposite camps.
+cwp_arms_has_two_camps = {
+	has_variable = cwp_arms_main
+	has_variable = cwp_arms_second
+	var:cwp_arms_main_months >= 12
+	var:cwp_arms_second_months >= 12
+	OR = {
+		AND = {
+			var:cwp_arms_main ?= { cwp_cw_in_west = yes }
+			var:cwp_arms_second ?= { cwp_cw_in_east = yes }
+		}
+		AND = {
+			var:cwp_arms_main ?= { cwp_cw_in_east = yes }
+			var:cwp_arms_second ?= { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+# Country scope (= scope:cwp_arms_client): the loss of the supplier in SLOT (main or second) costs nothing more, because
+# another supplier has taken its place, or because the loss of a bigger one is still being paid for.
+cwp_arms_loss_is_covered = {
+	OR = {
+		AND = {
+			has_modifier = cwp_arms_conversion
+			has_variable = cwp_arms_converted_to
+			NOT = { var:cwp_arms_converted_to ?= var:cwp_arms_$SLOT$ }
+		}
+		# It had stopped delivering and somebody replaced it since
+		AND = {
+			has_variable = cwp_arms_suspended
+			NOT = { has_modifier = cwp_spares_cut }
+		}
+		AND = {
+			has_modifier = cwp_spares_cut
+			NOT = { has_variable = cwp_arms_suspended }
+		}
+	}
+}
+
+# Country scope (= scope:cwp_arms_client): the second supplier's treaty is still in force this month.
+cwp_arms_second_still_supplies = {
+	any_scope_treaty = {
+		is_enforced = no
+		any_scope_article = {
+			cwp_arms_is_supply_article = yes
+			source_country = { scope:cwp_arms_client.var:cwp_arms_second ?= this }
+		}
+	}
+}
+
+# Country scope: the second supplier is big enough to equip the army.
+cwp_arms_second_can_take_over = {
+	has_variable = cwp_arms_second
+	var:cwp_arms_second ?= { country_rank >= rank_value:major_power }
+}
+
+cwp_arms_is_reliant = {
+	has_variable = cwp_arms_main
+	var:cwp_arms_main_months >= 60
+	NOT = { cwp_arms_has_two_camps = yes }
+}
+
+cwp_arms_is_supplied = {
+	has_variable = cwp_arms_main
+	var:cwp_arms_main_months >= 12
+	cwp_arms_is_reliant = no
+	cwp_arms_has_two_camps = no
+}
+
+# Supplier scope (event cwp_arms.1): the client attacked a friend or a member of our camp.
+cwp_arms_client_attacked_our_friend = {
+	scope:cwp_arms_client = {
+		any_scope_war = {
+			is_war_participant = scope:cwp_arms_enemy
+			NOT = { is_on_defending_side = scope:cwp_arms_client }
+		}
+	}
+	OR = {
+		scope:cwp_arms_enemy = { relations:root >= relations_threshold:cordial }
+		cwp_arms_same_camp = { A = root B = scope:cwp_arms_enemy }
+	}
+}
+
+# Supplier scope: we also arm the enemy.
+cwp_arms_supplies_enemy = {
+	scope:cwp_arms_enemy = {
+		has_variable = cwp_arms_main
+		var:cwp_arms_main ?= root
+		var:cwp_arms_main_months >= 12
+		NOT = { has_variable = cwp_arms_suspended }
+	}
+}
+
+# Donor scope, needs scope:target_country (treaty AI): the AI offers military assistance to its own camp, to a friend
+# outside the rival camp, or to a non-aligned country whose enemy the rival camp arms. Four pacts, a camp leader eight.
+cwp_arms_ai_would_offer = {
+	is_at_war = no
+	in_default = no
+	country_rank >= rank_value:major_power
+	trigger_if = {
+		limit = {
+			OR = {
+				cwp_cw_is_west_leader = yes
+				cwp_cw_is_east_leader = yes
+			}
+		}
+		cwp_arms_num_donated < 8
+	}
+	trigger_else = {
+		cwp_arms_num_donated < 4
+	}
+	NOT = { cwp_arms_opposite_camps = { A = root B = scope:target_country } }
+	OR = {
+		cwp_arms_same_camp = { A = root B = scope:target_country }
+		scope:target_country = { relations:root >= relations_threshold:cordial }
+		AND = {
+			scope:target_country = {
+				NOR = {
+					cwp_cw_in_west = yes
+					cwp_cw_in_east = yes
+				}
+			}
+			any_country = {
+				has_variable = cwp_arms_main
+				OR = {
+					has_war_with = scope:target_country
+					has_diplomatic_pact = { who = scope:target_country type = rivalry }
+				}
+				var:cwp_arms_main ?= {
+					OR = {
+						AND = {
+							cwp_cw_in_west = yes
+							root = { cwp_cw_in_east = yes }
+						}
+						AND = {
+							cwp_cw_in_east = yes
+							root = { cwp_cw_in_west = yes }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Donor scope, needs scope:target_country: the target lost a supplier from the rival camp and looks for another
+# (Egypt in the 1970s).
+cwp_arms_target_dropped_by_rival_camp = {
+	scope:target_country = {
+		has_modifier = cwp_spares_cut
+		has_variable = cwp_arms_former
+		var:cwp_arms_former ?= {
+			OR = {
+				AND = {
+					cwp_cw_in_west = yes
+					root = { cwp_cw_in_east = yes }
+				}
+				AND = {
+					cwp_cw_in_east = yes
+					root = { cwp_cw_in_west = yes }
+				}
+			}
+		}
+	}
+}

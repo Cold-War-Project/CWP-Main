@@ -1,0 +1,53 @@
+﻿# Cold War Project: international broadcasting (docs/agents/areas/broadcasting.md).
+
+# Monthly from the pact: root = sender, scope:target_country = the audience. The modifier is renewed for two months, so
+# it fades by itself when the pact ends. Two broadcasters do not add up.
+cwp_broadcast_reach = {
+	if = {
+		limit = { average_sol >= scope:target_country.average_sol }
+		scope:target_country = {
+			cwp_broadcast_clear = yes
+			if = {
+				limit = { radical_fraction = { value >= 0.1 } }
+				if = {
+					limit = { has_variable = cwp_broadcast_jam }
+					add_modifier = { name = cwp_broadcast_unrest_jammed months = 2 }
+				}
+				else = {
+					add_modifier = { name = cwp_broadcast_unrest months = 2 }
+				}
+			}
+			else = {
+				add_modifier = { name = cwp_broadcast_safety_valve months = 2 }
+			}
+			if = {
+				limit = { has_variable = cwp_broadcast_jam }
+				add_modifier = { name = cwp_broadcast_jamming months = 2 }
+			}
+			# The answer lapses when nobody has broadcast for a year
+			if = {
+				limit = { has_variable = cwp_broadcast_answered }
+				set_variable = { name = cwp_broadcast_answered months = 12 }
+			}
+			if = {
+				limit = { has_variable = cwp_broadcast_jam }
+				set_variable = { name = cwp_broadcast_jam months = 12 }
+			}
+		}
+	}
+}
+
+# Country scope: remove this month's modifiers before the new ones are added.
+cwp_broadcast_clear = {
+	cwp_broadcast_clear_one = { NAME = cwp_broadcast_unrest }
+	cwp_broadcast_clear_one = { NAME = cwp_broadcast_unrest_jammed }
+	cwp_broadcast_clear_one = { NAME = cwp_broadcast_safety_valve }
+	cwp_broadcast_clear_one = { NAME = cwp_broadcast_jamming }
+}
+
+cwp_broadcast_clear_one = {
+	if = {
+		limit = { has_modifier = $NAME$ }
+		remove_modifier = $NAME$
+	}
+}

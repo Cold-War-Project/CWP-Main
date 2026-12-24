@@ -1,0 +1,165 @@
+﻿# Cold War Project: the draft (docs/agents/areas/irregular-war-and-draft.md). ROOT = the country, monthly.
+# Variables on the country:
+#   cwp_draft_war           the war whose dead are being watched, one at a time
+#   cwp_draft_step          how many of the three lines its dead had passed at the last event
+#   cwp_draft_recent        six months between two events
+#   cwp_draft_promised_here the promise has been made in this war
+#   cwp_draft_promise       a promise of a volunteer army is open; it outlives the war
+#   cwp_draft_lever         the promise has already helped the law now being enacted
+#   cwp_draft_clock         the war is over and the 36 months of cwp_draft_deadline have begun
+
+cwp_draft_update = {
+	cwp_draft_forget_ended_war = yes
+	cwp_draft_follow_promise = yes
+	if = {
+		limit = { cwp_draft_country_counts = yes }
+		cwp_draft_watch_war = yes
+	}
+}
+
+cwp_draft_forget_ended_war = {
+	if = {
+		limit = {
+			has_variable = cwp_draft_war
+			NOT = {
+				any_scope_war = { root.var:cwp_draft_war ?= this }
+			}
+		}
+		remove_variable = cwp_draft_war
+		remove_variable = cwp_draft_step
+		if = {
+			limit = { has_variable = cwp_draft_dead }
+			remove_variable = cwp_draft_dead
+		}
+		if = {
+			limit = { has_variable = cwp_draft_promised_here }
+			remove_variable = cwp_draft_promised_here
+		}
+	}
+}
+
+cwp_draft_watch_war = {
+	# The war that has cost us most, once it has cost enough
+	if = {
+		limit = { NOT = { has_variable = cwp_draft_war } }
+		ordered_scope_war = {
+			limit = {
+				cwp_draft_war_was_chosen = yes
+				num_country_dead = { target = root value >= cwp_draft_line_1 }
+			}
+			order_by = "num_country_dead(root)"
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_draft_war
+			root = {
+				set_variable = { name = cwp_draft_war value = scope:cwp_draft_war }
+				set_variable = { name = cwp_draft_step value = 0 }
+				# Left over if the last war ended while the event was still open
+				if = {
+					limit = { has_variable = cwp_draft_promised_here }
+					remove_variable = cwp_draft_promised_here
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_draft_war
+			NOT = { has_variable = cwp_draft_recent }
+		}
+		var:cwp_draft_war = { save_scope_as = cwp_draft_war }
+		if = {
+			limit = { cwp_draft_lines_passed > var:cwp_draft_step }
+			set_variable = { name = cwp_draft_step value = cwp_draft_lines_passed }
+			set_variable = { name = cwp_draft_recent months = 6 }
+			set_variable = { name = cwp_draft_dead value = cwp_draft_dead_rounded }
+			scope:cwp_draft_war = {
+				if = {
+					limit = { attacker_warleader ?= { has_war_with = root } }
+					attacker_warleader = { save_scope_as = cwp_draft_enemy }
+				}
+				else_if = {
+					limit = { defender_warleader ?= { has_war_with = root } }
+					defender_warleader = { save_scope_as = cwp_draft_enemy }
+				}
+			}
+			trigger_event = { id = cwp_draft.1 }
+		}
+	}
+}
+
+# Event option: the government promises a volunteer army.
+cwp_draft_make_promise = {
+	set_variable = cwp_draft_promise
+	if = {
+		limit = { has_variable = cwp_draft_war }
+		set_variable = cwp_draft_promised_here
+	}
+	add_modifier = { name = cwp_draft_promise_made }
+}
+
+cwp_draft_follow_promise = {
+	if = {
+		limit = { has_variable = cwp_draft_promise }
+		if = {
+			# Kept, or the draft has ended in another way (a militia, or an army disbanded by the victors)
+			limit = { NOT = { has_law_or_variant = law_type:law_mass_conscription } }
+			cwp_draft_close_promise = yes
+		}
+		else = {
+			if = {
+				limit = {
+					is_enacting_law = law_type:law_professional_army
+					NOT = { has_variable = cwp_draft_lever }
+				}
+				add_enactment_modifier = { name = cwp_draft_promise_support }
+				set_variable = cwp_draft_lever
+			}
+			else_if = {
+				limit = {
+					has_variable = cwp_draft_lever
+					NOT = { is_enacting_law = law_type:law_professional_army }
+				}
+				remove_variable = cwp_draft_lever
+			}
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_draft_war }
+					NOT = { has_variable = cwp_draft_clock }
+				}
+				set_variable = cwp_draft_clock
+				set_variable = { name = cwp_draft_deadline months = 36 }
+			}
+			else_if = {
+				limit = {
+					has_variable = cwp_draft_clock
+					NOT = { has_variable = cwp_draft_deadline }
+					NOT = { is_enacting_law = law_type:law_professional_army }
+				}
+				cwp_draft_close_promise = yes
+				add_modifier = { name = cwp_draft_promise_broken months = 24 }
+				post_notification = cwp_draft_promise_broken_notice
+			}
+		}
+	}
+}
+
+cwp_draft_close_promise = {
+	remove_variable = cwp_draft_promise
+	if = {
+		limit = { has_variable = cwp_draft_clock }
+		remove_variable = cwp_draft_clock
+	}
+	if = {
+		limit = { has_variable = cwp_draft_deadline }
+		remove_variable = cwp_draft_deadline
+	}
+	if = {
+		limit = { has_modifier = cwp_draft_promise_made }
+		remove_modifier = cwp_draft_promise_made
+	}
+	if = {
+		limit = { has_variable = cwp_draft_lever }
+		remove_variable = cwp_draft_lever
+	}
+}

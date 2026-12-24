@@ -1,0 +1,105 @@
+﻿namespace = cwp_draft
+
+# Root = a country that sends conscripts (cwp_draft_sends_conscripts). Its dead in scope:cwp_draft_war, a war it chose,
+# have passed one of three lines (cwp_draft_values.txt). At most three times a war.
+cwp_draft.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_draft.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { exists = scope:cwp_draft_enemy }
+				desc = cwp_draft.1.d
+			}
+			triggered_desc = {
+				desc = cwp_draft.1.d_no_enemy
+			}
+		}
+	}
+	flavor = cwp_draft.1.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		is_at_war = yes
+		cwp_draft_sends_conscripts = yes
+		exists = scope:cwp_draft_war
+		has_variable = cwp_draft_dead
+	}
+
+	# Student deferments
+	option = {
+		name = cwp_draft.1.a
+		default_option = yes
+		scope:cwp_draft_war ?= {
+			add_war_war_support = { target = root value = -3 }
+		}
+		ig:ig_trade_unions ?= {
+			if = {
+				limit = { has_modifier = cwp_draft_deferments }
+				remove_modifier = cwp_draft_deferments
+			}
+			add_modifier = { name = cwp_draft_deferments months = 24 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	# Call up another class
+	option = {
+		name = cwp_draft.1.b
+		scope:cwp_draft_war ?= {
+			add_war_war_support = { target = root value = -6 }
+		}
+		if = {
+			limit = { has_modifier = cwp_draft_another_class }
+			remove_modifier = cwp_draft_another_class
+		}
+		add_modifier = { name = cwp_draft_another_class months = 24 }
+		ai_chance = { base = 1 }
+	}
+
+	# Promise an all-volunteer force
+	option = {
+		name = cwp_draft.1.c
+		trigger = {
+			has_law_or_variant = law_type:law_mass_conscription
+			NOT = { has_variable = cwp_draft_promise }
+			NOT = { has_variable = cwp_draft_promised_here }
+		}
+		scope:cwp_draft_war ?= {
+			add_war_war_support = { target = root value = 3 }
+		}
+		custom_tooltip = {
+			text = cwp_draft.1.c.tt
+			cwp_draft_make_promise = yes
+		}
+		ai_chance = {
+			base = 0
+			# Only a government whose strategy can take a step as regressive as this one (50 points, max_regressiveness in
+			# common/ai_strategies/03_political_strategies.txt): the others would break the promise every time
+			modifier = {
+				trigger = {
+					OR = {
+						has_strategy = ai_strategy_reactionary_agenda
+						has_strategy = ai_strategy_nationalist_agenda
+						has_strategy = ai_strategy_hardline_communist
+						has_strategy = ai_strategy_conservative_communist
+						has_strategy = ai_strategy_autocratic_agenda
+						has_strategy = ai_strategy_juntaist_agenda
+						has_strategy = ai_strategy_security_agenda
+					}
+					scope:cwp_draft_war ?= {
+						has_war_support = { target = root value < 40 }
+					}
+				}
+				add = 30
+			}
+		}
+	}
+}

@@ -1,0 +1,157 @@
+﻿namespace = cwp_arms
+
+# Root = supplier. scope:cwp_arms_client, which our weapons equip, has gone to war with scope:cwp_arms_enemy.
+cwp_arms.1 = {
+	type = country_event
+	placement = scope:cwp_arms_client
+
+	title = cwp_arms.1.t
+	desc = cwp_arms.1.d
+	flavor = cwp_arms.1.f
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_arms_client ?= {
+			is_at_war = yes
+			var:cwp_arms_main ?= root
+			NOT = { has_variable = cwp_arms_suspended }
+		}
+		exists = scope:cwp_arms_enemy
+	}
+
+	# Keep the shipments coming
+	option = {
+		name = cwp_arms.1.a
+		default_option = yes
+		change_relations = { country = scope:cwp_arms_enemy value = -20 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_arms_client_attacked_our_friend = yes }
+				add = -10
+			}
+		}
+	}
+
+	# Suspend deliveries
+	option = {
+		name = cwp_arms.1.b
+		custom_tooltip = {
+			text = cwp_arms.1.b.tt
+			save_scope_as = cwp_arms_supplier
+			scope:cwp_arms_client = { cwp_arms_suspend = yes }
+		}
+		change_relations = { country = scope:cwp_arms_client value = -30 }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { cwp_arms_client_attacked_our_friend = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Suspend to both sides
+	option = {
+		name = cwp_arms.1.c
+		trigger = { cwp_arms_supplies_enemy = yes }
+		# Before the suspension: cwp_arms_suspend saves scope:cwp_arms_client anew for each side
+		change_relations = { country = scope:cwp_arms_client value = -15 }
+		change_relations = { country = scope:cwp_arms_enemy value = -15 }
+		custom_tooltip = {
+			text = cwp_arms.1.c.tt
+			save_scope_as = cwp_arms_supplier
+			scope:cwp_arms_client = { cwp_arms_suspend = yes }
+			scope:cwp_arms_enemy = {
+				set_variable = cwp_arms_war_asked
+				cwp_arms_suspend = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					cwp_cw_in_west = no
+					cwp_cw_in_east = no
+				}
+				add = 10
+			}
+		}
+	}
+}
+
+# Root = client. The supplier holds back deliveries: it has already happened, so there is one option.
+cwp_arms.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_arms.2.t
+	desc = cwp_arms.2.d
+	flavor = cwp_arms.2.f
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = { exists = scope:cwp_arms_supplier }
+
+	option = {
+		name = cwp_arms.2.a
+		default_option = yes
+		custom_tooltip = cwp_arms.2.a.tt
+	}
+}
+
+# Root = supplier, a year after the suspension, if it still holds.
+cwp_arms.3 = {
+	type = country_event
+	placement = scope:cwp_arms_client
+
+	title = cwp_arms.3.t
+	desc = cwp_arms.3.d
+	flavor = cwp_arms.3.f
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_arms_client ?= {
+			is_at_war = yes
+			var:cwp_arms_suspended ?= root
+			# A question left over from an earlier suspension
+			NOT = { has_variable = cwp_arms_suspended_recent }
+		}
+	}
+
+	option = {
+		name = cwp_arms.3.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_arms.3.a.tt
+			scope:cwp_arms_client = {
+				if = {
+					limit = { var:cwp_arms_suspended ?= root }
+					cwp_arms_resume = yes
+				}
+			}
+		}
+		change_relations = { country = scope:cwp_arms_client value = 15 }
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = cwp_arms.3.b
+		custom_tooltip = cwp_arms.3.b.tt
+		ai_chance = { base = 5 }
+	}
+}

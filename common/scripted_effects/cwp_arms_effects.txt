@@ -1,0 +1,491 @@
+﻿# Cold War Project: reliance on a foreign arms supplier (docs/agents/areas/arms-and-doctrine.md).
+# Variables on the client: cwp_arms_main and cwp_arms_second (suppliers, the longest-serving first) with _months,
+# cwp_arms_suspended (the supplier that holds back deliveries), cwp_arms_former (the supplier behind the current cut),
+# cwp_arms_war_asked (the main supplier has been asked about this war).
+
+# Monthly, country scope (root).
+cwp_arms_update = {
+	save_scope_as = cwp_arms_client
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_arms_main
+				has_variable = cwp_arms_former
+				any_scope_treaty = {
+					is_enforced = no
+					any_scope_article = { cwp_arms_is_supply_article = yes }
+				}
+			}
+		}
+		cwp_arms_check_suspension = yes
+		cwp_arms_check_suppliers = yes
+		cwp_arms_find_suppliers = yes
+		cwp_arms_check_war = yes
+		cwp_arms_refresh_level = yes
+		# The cut has run its course
+		if = {
+			limit = {
+				has_variable = cwp_arms_former
+				NOR = {
+					has_modifier = cwp_spares_cut
+					has_variable = cwp_arms_suspended
+				}
+			}
+			remove_variable = cwp_arms_former
+		}
+	}
+}
+
+# A suspension ends with the war it was about, or with the supplier itself.
+cwp_arms_check_suspension = {
+	if = {
+		limit = {
+			has_variable = cwp_arms_suspended
+			OR = {
+				is_at_war = no
+				NOT = { exists = var:cwp_arms_suspended }
+			}
+		}
+		cwp_arms_resume = yes
+	}
+}
+
+# Client scope: deliveries start again.
+cwp_arms_resume = {
+	remove_variable = cwp_arms_suspended
+	if = {
+		limit = { has_modifier = cwp_spares_cut }
+		remove_modifier = cwp_spares_cut
+	}
+	if = {
+		limit = { has_variable = cwp_arms_former }
+		remove_variable = cwp_arms_former
+	}
+	post_notification = cwp_arms_resumed
+}
+
+# Count the months of both suppliers, and notice one that is gone.
+cwp_arms_check_suppliers = {
+	if = {
+		limit = {
+			has_variable = cwp_arms_main
+			exists = var:cwp_arms_main
+		}
+		var:cwp_arms_main = { save_scope_as = cwp_arms_supplier }
+		if = {
+			limit = { cwp_arms_supplied_by = { SUPPLIER = scope:cwp_arms_supplier } }
+			if = {
+				limit = { NOT = { has_variable = cwp_arms_suspended } }
+				change_variable = { name = cwp_arms_main_months add = 1 }
+			}
+		}
+		else_if = {
+			# We have outgrown the supplier: nothing to miss
+			limit = { cwp_arms_still_delivers = { SUPPLIER = scope:cwp_arms_supplier } }
+			cwp_arms_drop_main = yes
+		}
+		else = {
+			cwp_arms_lose_main = yes
+		}
+	}
+	else_if = {
+		# The supplier no longer exists as a country
+		limit = { has_variable = cwp_arms_main }
+		cwp_arms_lose_main = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_arms_second
+			exists = var:cwp_arms_second
+		}
+		var:cwp_arms_second = { save_scope_as = cwp_arms_supplier_2 }
+		if = {
+			limit = { cwp_arms_supplied_by = { SUPPLIER = scope:cwp_arms_supplier_2 } }
+			change_variable = { name = cwp_arms_second_months add = 1 }
+		}
+		else_if = {
+			limit = { cwp_arms_still_delivers = { SUPPLIER = scope:cwp_arms_supplier_2 } }
+			remove_variable = cwp_arms_second
+			remove_variable = cwp_arms_second_months
+			cwp_arms_restore_suspension = yes
+		}
+		else = {
+			cwp_arms_lose_second = yes
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_arms_second }
+		cwp_arms_lose_second = yes
+	}
+}
+
+# The main supplier is gone: a cut if it armed us for a year or more, then the second supplier takes its place.
+# No cut for a country that has outgrown its supplier (military assistance then ends by itself), nor for one that has
+# already changed over to another supplier.
+cwp_arms_lose_main = {
+	if = {
+		limit = {
+			var:cwp_arms_main_months >= 12
+			NOT = { cwp_arms_loss_is_covered = { SLOT = main } }
+			NOT = {
+				var:cwp_arms_main ?= {
+					OR = {
+						country_rank < scope:cwp_arms_client.country_rank
+						army_power_projection < scope:cwp_arms_client.army_power_projection
+					}
+				}
+			}
+		}
+		if = {
+			limit = { exists = var:cwp_arms_main }
+			set_variable = { name = cwp_arms_former value = var:cwp_arms_main }
+		}
+		if = {
+			# A second supplier of major power rank takes over at once
+			limit = {
+				cwp_arms_has_two_camps = no
+				cwp_arms_second_can_take_over = yes
+				cwp_arms_second_still_supplies = yes
+			}
+			var:cwp_arms_second = { save_scope_as = cwp_arms_new }
+			cwp_arms_convert = yes
+		}
+		else_if = {
+			limit = { cwp_arms_has_two_camps = yes }
+			cwp_arms_apply_cut = { STRENGTH = 0.5 MONTHS = 18 }
+		}
+		else_if = {
+			limit = { var:cwp_arms_main_months >= 60 }
+			cwp_arms_apply_cut = { STRENGTH = 1 MONTHS = 36 }
+		}
+		else = {
+			cwp_arms_apply_cut = { STRENGTH = 0.5 MONTHS = 36 }
+		}
+		if = {
+			limit = { has_modifier = cwp_spares_cut }
+			post_notification = cwp_arms_lost
+		}
+		if = {
+			limit = { has_variable = cwp_arms_suspended }
+			remove_variable = cwp_arms_suspended
+		}
+	}
+	cwp_arms_drop_main = yes
+}
+
+# The main supplier no longer matters: end its suspension, and the second supplier takes its place.
+cwp_arms_drop_main = {
+	if = {
+		limit = { has_variable = cwp_arms_suspended }
+		remove_variable = cwp_arms_suspended
+		if = {
+			limit = { has_modifier = cwp_spares_cut }
+			remove_modifier = cwp_spares_cut
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_arms_second
+			exists = var:cwp_arms_second
+		}
+		set_variable = { name = cwp_arms_main value = var:cwp_arms_second }
+		set_variable = { name = cwp_arms_main_months value = var:cwp_arms_second_months }
+		remove_variable = cwp_arms_second
+		remove_variable = cwp_arms_second_months
+	}
+	else = {
+		remove_variable = cwp_arms_main
+		remove_variable = cwp_arms_main_months
+	}
+}
+
+# The second supplier is gone: the smaller cut for half the time, if the two stood in opposite camps.
+cwp_arms_lose_second = {
+	if = {
+		limit = {
+			cwp_arms_has_two_camps = yes
+			NOT = { cwp_arms_loss_is_covered = { SLOT = second } }
+			NOT = { has_variable = cwp_arms_suspended }
+		}
+		set_variable = { name = cwp_arms_former value = var:cwp_arms_second }
+		cwp_arms_apply_cut = { STRENGTH = 0.5 MONTHS = 18 }
+		post_notification = cwp_arms_lost
+	}
+	remove_variable = cwp_arms_second
+	remove_variable = cwp_arms_second_months
+	cwp_arms_restore_suspension = yes
+}
+
+# The main supplier still holds back deliveries and the one that covered for it is gone: the open cut comes back.
+cwp_arms_restore_suspension = {
+	if = {
+		limit = { has_variable = cwp_arms_suspended }
+		if = {
+			limit = { has_modifier = cwp_arms_conversion }
+			remove_modifier = cwp_arms_conversion
+		}
+		set_variable = { name = cwp_arms_former value = var:cwp_arms_suspended }
+		if = {
+			limit = { cwp_arms_is_reliant = yes }
+			cwp_arms_apply_open_cut = { STRENGTH = 1 }
+		}
+		else = {
+			cwp_arms_apply_open_cut = { STRENGTH = 0.5 }
+		}
+	}
+}
+
+# Client scope. The effects that add the spare-parts penalty; content about a backer that leaves a civil war calls
+# them too, so that no country gets two such penalties. STRENGTH 1 reliant, 0.5 supplied.
+cwp_arms_apply_cut = {
+	cwp_arms_prepare_cut = { STRENGTH = $STRENGTH$ }
+	add_modifier = {
+		name = cwp_spares_cut
+		multiplier = var:cwp_arms_cut_strength
+		months = $MONTHS$
+	}
+}
+
+# The same without an end date: a suspension lasts until cwp_arms_resume.
+cwp_arms_apply_open_cut = {
+	cwp_arms_prepare_cut = { STRENGTH = $STRENGTH$ }
+	add_modifier = {
+		name = cwp_spares_cut
+		multiplier = var:cwp_arms_cut_strength
+	}
+}
+
+cwp_arms_prepare_cut = {
+	if = {
+		limit = { has_modifier = cwp_spares_cut }
+		remove_modifier = cwp_spares_cut
+	}
+	set_variable = { name = cwp_arms_cut_strength value = $STRENGTH$ }
+	change_variable = { name = cwp_arms_cut_strength multiply = cwp_arms_own_plants_factor }
+}
+
+# Fill the two places from the treaties in force, a great power first.
+cwp_arms_find_suppliers = {
+	# While we are short of spares, a small second supplier makes room for a bigger one
+	if = {
+		limit = {
+			has_modifier = cwp_spares_cut
+			has_variable = cwp_arms_second
+			cwp_arms_second_can_take_over = no
+			any_scope_treaty = {
+				is_enforced = no
+				any_scope_article = {
+					cwp_arms_is_supply_article = yes
+					source_country = {
+						country_rank >= rank_value:major_power
+						NOT = { scope:cwp_arms_client.var:cwp_arms_main ?= this }
+					}
+				}
+			}
+		}
+		remove_variable = cwp_arms_second
+		remove_variable = cwp_arms_second_months
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_arms_main } }
+		cwp_arms_pick_supplier = { SLOT = main }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_arms_main
+			NOT = { has_variable = cwp_arms_second }
+		}
+		cwp_arms_pick_supplier = { SLOT = second }
+	}
+}
+
+cwp_arms_pick_supplier = {
+	clear_saved_scope = cwp_arms_new
+	every_scope_treaty = {
+		limit = { is_enforced = no }
+		every_scope_article = {
+			limit = { cwp_arms_is_supply_article = yes }
+			source_country = {
+				if = {
+					limit = {
+						NOT = { scope:cwp_arms_client.var:cwp_arms_main ?= this }
+						trigger_if = {
+							limit = { exists = scope:cwp_arms_new }
+							country_rank > scope:cwp_arms_new.country_rank
+						}
+					}
+					save_scope_as = cwp_arms_new
+				}
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_arms_new }
+		set_variable = { name = cwp_arms_$SLOT$ value = scope:cwp_arms_new }
+		set_variable = { name = cwp_arms_$SLOT$_months value = 0 }
+		cwp_arms_new_supplier = yes
+	}
+}
+
+# Client scope, scope:cwp_arms_new has just signed: the old supplier is back, or a new one replaces it.
+cwp_arms_new_supplier = {
+	if = {
+		limit = { has_modifier = cwp_spares_cut }
+		if = {
+			limit = { var:cwp_arms_former ?= scope:cwp_arms_new }
+			remove_modifier = cwp_spares_cut
+			post_notification = cwp_arms_resumed
+		}
+		else_if = {
+			# A token deal with a small country does not replace an army's equipment
+			limit = { scope:cwp_arms_new = { country_rank >= rank_value:major_power } }
+			cwp_arms_convert = yes
+		}
+	}
+}
+
+# Client scope: scope:cwp_arms_new takes over the supply of the army.
+cwp_arms_convert = {
+	if = {
+		limit = { has_modifier = cwp_spares_cut }
+		remove_modifier = cwp_spares_cut
+	}
+	if = {
+		limit = { has_modifier = cwp_arms_conversion }
+		remove_modifier = cwp_arms_conversion
+	}
+	add_modifier = {
+		name = cwp_arms_conversion
+		months = 18
+	}
+	set_variable = { name = cwp_arms_converted_to value = scope:cwp_arms_new months = 18 }
+	post_notification = cwp_arms_replaced
+}
+
+# The client is at war: its main supplier decides once whether to keep shipping. Civil wars are left out.
+cwp_arms_check_war = {
+	if = {
+		limit = {
+			is_at_war = no
+			has_variable = cwp_arms_war_asked
+		}
+		remove_variable = cwp_arms_war_asked
+	}
+	else_if = {
+		limit = {
+			is_at_war = yes
+			is_revolutionary = no
+			NOR = {
+				has_variable = cwp_arms_war_asked
+				has_variable = cwp_arms_suspended
+				# Still paying for the loss of an earlier supplier
+				has_modifier = cwp_spares_cut
+			}
+			has_variable = cwp_arms_main
+			var:cwp_arms_main_months >= 12
+			var:cwp_arms_main ?= {
+				NOR = {
+					has_war_with = scope:cwp_arms_client
+					is_in_war_together = scope:cwp_arms_client
+				}
+			}
+			any_enemy_in_war = { cwp_arms_is_foreign_enemy = yes }
+		}
+		set_variable = cwp_arms_war_asked
+		var:cwp_arms_main = { save_scope_as = cwp_arms_supplier }
+		ordered_enemy_in_war = {
+			limit = { cwp_arms_is_foreign_enemy = yes }
+			order_by = army_power_projection
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_arms_enemy
+		}
+		# One question about this war, also when the supplier arms both sides
+		if = {
+			limit = {
+				scope:cwp_arms_enemy = {
+					has_variable = cwp_arms_main
+					var:cwp_arms_main ?= scope:cwp_arms_supplier
+				}
+			}
+			scope:cwp_arms_enemy = { set_variable = cwp_arms_war_asked }
+		}
+		scope:cwp_arms_supplier = {
+			trigger_event = { id = cwp_arms.1 popup = yes }
+		}
+	}
+}
+
+# Client scope, scope:cwp_arms_supplier holds back deliveries: a cut with no end date, a notice, and a question to the
+# supplier after a year.
+cwp_arms_suspend = {
+	if = {
+		# The treaty or the war may have ended while the supplier made up its mind
+		limit = {
+			is_at_war = yes
+			var:cwp_arms_main ?= scope:cwp_arms_supplier
+		}
+		set_variable = { name = cwp_arms_suspended value = scope:cwp_arms_supplier }
+		set_variable = { name = cwp_arms_former value = scope:cwp_arms_supplier }
+		set_variable = { name = cwp_arms_suspended_recent months = 11 }
+		if = {
+			limit = {
+				cwp_arms_is_reliant = yes
+				cwp_arms_second_can_take_over = no
+			}
+			cwp_arms_apply_open_cut = { STRENGTH = 1 }
+		}
+		else = {
+			cwp_arms_apply_open_cut = { STRENGTH = 0.5 }
+		}
+		save_scope_as = cwp_arms_client
+		trigger_event = { id = cwp_arms.2 popup = yes }
+		scope:cwp_arms_supplier = {
+			trigger_event = { id = cwp_arms.3 months = 12 popup = yes }
+		}
+	}
+}
+
+# Show the level the country stands at.
+cwp_arms_refresh_level = {
+	if = {
+		limit = { cwp_arms_is_reliant = yes }
+		if = {
+			limit = { NOT = { has_modifier = cwp_arms_reliant } }
+			add_modifier = { name = cwp_arms_reliant }
+			var:cwp_arms_main ?= { save_scope_as = cwp_arms_supplier }
+			post_notification = cwp_arms_reliant_notice
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_arms_reliant }
+		remove_modifier = cwp_arms_reliant
+	}
+	if = {
+		limit = { cwp_arms_is_supplied = yes }
+		if = {
+			limit = { NOT = { has_modifier = cwp_arms_supplied } }
+			add_modifier = { name = cwp_arms_supplied }
+			if = {
+				limit = { var:cwp_arms_main_months < 13 }
+				var:cwp_arms_main ?= { save_scope_as = cwp_arms_supplier }
+				post_notification = cwp_arms_supplied_notice
+			}
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_arms_supplied }
+		remove_modifier = cwp_arms_supplied
+	}
+	if = {
+		limit = { cwp_arms_has_two_camps = yes }
+		if = {
+			limit = { NOT = { has_modifier = cwp_arms_two_camps } }
+			add_modifier = { name = cwp_arms_two_camps }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_arms_two_camps }
+		remove_modifier = cwp_arms_two_camps
+	}
+}

@@ -1,0 +1,316 @@
+﻿# Cold War Project: one doctrine per army, and a belt of surface-to-air missiles (docs/agents/areas/arms-and-doctrine.md).
+# The three doctrines exclude each other, as the transport options do. Changing one while the army is mobilized halves
+# its organization, so a doctrine is a choice for a war and not for a battle.
+# How the AI picks an option: ai_weight times the ai_value of the option's unit modifiers (common/modifier_type_definitions
+# in vanilla) against 20 times the price of its upkeep. An option whose modifiers add up to zero or less is never picked,
+# whatever its weight, and weight 1 is only enough for a cheap one.
+
+# Soviet deep operations, and AirLand Battle in the West: armor breaks through on open ground
+mobilization_option_cwp_deep_operations = {
+	texture = "gfx/interface/icons/mobilization_options/motorized_reconaissance.dds"
+
+	unlocking_technologies = {
+		armored_warfare
+	}
+
+	possible = {
+		scope:military_formation = {
+			NOR = {
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_clear_and_hold
+			}
+			custom_tooltip = {
+				text = cwp_doctrine_deep_operations_army_tt
+				OR = {
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_armored_brigade
+						value >= 0.25
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_mechanized_brigade
+						value >= 0.25
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_mbt_brigade
+						value >= 0.25
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_heavy_armored_brigade
+						value >= 0.25
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_networked_armored_brigade
+						value >= 0.25
+					}
+				}
+			}
+		}
+		market ?= {
+			mg:refined_fuel ?= { has_potential_supply = yes }
+			mg:ammunition ?= { has_potential_supply = yes }
+		}
+	}
+
+	on_activate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	on_deactivate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	upkeep_modifier = {
+		goods_input_refined_fuel_add = 1
+		goods_input_ammunition_add = 1
+	}
+
+	unit_modifier = {
+		unit_offense_flat_mult = 0.15
+		unit_defense_elevated_mult = -0.1
+		unit_supply_consumption_mult = 0.25
+	}
+
+	ai_weight = {
+		value = 0
+	}
+
+	group = cwp_doctrine
+}
+
+# Swiss, Finnish and Yugoslav total defense: the whole country resists an invader
+mobilization_option_cwp_territorial_defense = {
+	texture = "gfx/interface/icons/mobilization_options/machinegunners.dds"
+
+	unlocking_laws = {
+		law_national_militia
+		law_mass_conscription
+	}
+
+	possible = {
+		scope:military_formation = {
+			NOR = {
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_deep_operations
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_clear_and_hold
+			}
+		}
+		market ?= {
+			mg:small_arms ?= { has_potential_supply = yes }
+		}
+	}
+
+	on_activate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	on_deactivate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	upkeep_modifier = {
+		goods_input_small_arms_add = 1
+	}
+
+	unit_modifier = {
+		unit_defense_mult = 0.20
+		unit_offense_mult = -0.15
+	}
+
+	# Only a militia country that is being attacked by foreigners: on an attacking army this doctrine does harm, and in a
+	# war between two governments of one nation (China, Korea) both sides must be able to win. Guerrillas have their own
+	# defense bonus
+	ai_weight = {
+		value = 0
+
+		if = {
+			limit = {
+				scope:military_formation.owner = {
+					has_law_or_variant = law_type:law_national_militia
+					any_scope_war = { is_on_defending_side = PREV }
+					cwp_irr_is_irregular = no
+					NOT = {
+						any_enemy_in_war = {
+							any_primary_culture = { is_primary_culture_of = scope:military_formation.owner }
+						}
+					}
+				}
+			}
+			add = 8
+		}
+	}
+
+	group = cwp_doctrine
+}
+
+# Counter-insurgency: infantry stays among the people instead of shelling the villages
+mobilization_option_cwp_clear_and_hold = {
+	texture = "gfx/interface/icons/mobilization_options/field_hospitals.dds"
+
+	unlocking_technologies = {
+		squad_specialist_weapons
+	}
+
+	possible = {
+		scope:military_formation = {
+			NOR = {
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_deep_operations
+				has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense
+			}
+			custom_tooltip = {
+				text = cwp_doctrine_clear_and_hold_army_tt
+				OR = {
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_infantry_brigade
+						value >= 0.5
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_air_mobile_brigade
+						value >= 0.5
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_tactical_brigade
+						value >= 0.5
+					}
+					formation_army_unit_type_fraction = {
+						target = unit_type:combat_unit_type_networked_brigade
+						value >= 0.5
+					}
+				}
+			}
+		}
+		market ?= {
+			mg:small_arms ?= { has_potential_supply = yes }
+		}
+	}
+
+	on_activate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	on_deactivate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_organization_when_you_adjust_equipment_tt
+			add_organization = {
+				value = organization
+				multiply = -0.5
+			}
+		}
+	}
+
+	upkeep_modifier = {
+		goods_input_small_arms_add = 1
+	}
+
+	unit_modifier = {
+		unit_defense_mult = 0.15
+		unit_devastation_mult = -0.5
+		unit_offense_mult = -0.1
+	}
+
+	# Only an armored army on a front against guerrillas: there the doctrine ends Road-bound Army (cwp_irr_effects.txt).
+	# It asks about the army and not about that modifier, or the AI would switch back and forth
+	ai_weight = {
+		value = 0
+
+		if = {
+			limit = {
+				scope:military_formation = { cwp_irr_army_is_armored = yes }
+				scope:military_formation.owner = {
+					cwp_irr_fights_irregular = yes
+					any_scope_war = {
+						any_war_participant = {
+							cwp_irr_is_irregular = yes
+							has_war_with = scope:military_formation.owner
+						}
+						any_scope_front = {
+							any_military_formation = { this = scope:military_formation }
+						}
+					}
+				}
+			}
+			add = 8
+		}
+	}
+
+	group = cwp_doctrine
+}
+
+# S-75 and Nike batteries behind the front (Vietnam 1965, the Suez Canal 1970)
+mobilization_option_cwp_sam_belt = {
+	texture = "gfx/interface/icons/mobilization_options/basic_supplies.dds"
+
+	unlocking_technologies = {
+		guided_missiles
+	}
+
+	possible = {
+		market ?= {
+			mg:missiles ?= { has_potential_supply = yes }
+		}
+	}
+
+	on_deactivate_while_mobilized = {
+		custom_tooltip = {
+			text = mobilization_option_it_hurts_morale_when_you_remove_supplies_while_in_combat_tt
+			every_combat_unit = {
+				add_morale = {
+					value = morale
+					multiply = -0.5
+				}
+			}
+		}
+	}
+
+	upkeep_modifier = {
+		goods_input_missiles_add = 1
+	}
+
+	unit_modifier = {
+		unit_defense_add = 10
+	}
+
+	# Missiles are dear: worth it only against an enemy who has aircraft
+	ai_weight = {
+		value = 0
+
+		if = {
+			limit = {
+				scope:military_formation.owner = {
+					any_enemy_in_war = { cwp_doctrine_has_air_force = yes }
+				}
+			}
+			add = 12
+		}
+	}
+
+	group = air_defense
+}
