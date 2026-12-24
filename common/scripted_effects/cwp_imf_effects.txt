@@ -1,0 +1,791 @@
+﻿# Cold War Project: the International Monetary Fund: votes, quotas, loans. Design: docs/agents/areas/imf.md.
+# The ballots themselves run in the shared engine (cwp_io_app_effects.txt), APP = imf and imf_loan, ORG = imf.
+#
+#   country cwp_io_member_imf, on every member:
+#     cwp_imf_quota_level (1-3), cwp_imf_quota_fixed (timed: no new change), cwp_imf_quota (money), cwp_imf_my_votes
+#     (percent), cwp_imf_dues (weekly subscription), cwp_imf_return (weekly income from interest)
+#   country cwp_io_applicant_imf_loan while the members vote: cwp_imf_request (money), cwp_imf_request_kind
+#     (2 stand-by, 3 larger stand-by)
+#   country cwp_imf_owed (principal), on every debtor, member or not:
+#     cwp_imf_part (weekly installment), cwp_imf_soft (concessional), cwp_imf_grace (timed), cwp_imf_weekly (what the
+#     service modifier takes now, interest included), cwp_imf_extended, cwp_imf_missed (months), cwp_imf_restarted
+#     (bankruptcy dealt with), cwp_imf_arrears, cwp_imf_kept_up (months paid while in arrears)
+#   country cwp_imf_programme_kind (2, 3) while je_cwp_imf_programme runs on a loan made since these rules;
+#     cwp_imf_tranche (second half still to come), cwp_imf_tranche_wait (timed)
+#   global cwp_imf_quotas, cwp_imf_creditor_quotas, cwp_imf_credit (owed by all), cwp_imf_promised, cwp_imf_reserves
+#     (a quarter of the quotas less the last two), cwp_imf_interest (a week), cwp_imf_quarter (months),
+#     cwp_imf_new_votes (the votes of the old scheme are closed)
+#   global list cwp_imf_borrowers, the largest debt first
+
+# ---- Membership
+
+# Country scope (an AI member): vote on scope:cwp_app_applicant.
+cwp_imf_vote_on_member = {
+	if = {
+		limit = { scope:cwp_app_applicant = { relations:prev <= relations_threshold:poor } }
+		random_list = {
+			85 = { cwp_app_cast = { APP = imf VOTE = no } }
+			15 = { cwp_app_cast = { APP = imf VOTE = abstain } }
+		}
+	}
+	else = {
+		random_list = {
+			80 = { cwp_app_cast = { APP = imf VOTE = yes } }
+			16 = { cwp_app_cast = { APP = imf VOTE = abstain } }
+			4 = { cwp_app_cast = { APP = imf VOTE = no } }
+		}
+	}
+}
+
+# Country scope (the applicant), the VETO argument of the ballot: nobody has a veto; note the largest vote against.
+cwp_imf_note_largest_no = {
+	save_scope_as = cwp_app_applicant
+	if = {
+		limit = { has_variable = cwp_imf_top_opponent }
+		remove_variable = cwp_imf_top_opponent
+	}
+	ordered_country = {
+		limit = {
+			has_variable = cwp_io_member_imf
+			cwp_app_voted = { APP = imf VOTE = no }
+		}
+		order_by = cwp_io_vote_weight_imf
+		position = 0
+		check_range_bounds = no
+		save_temporary_scope_as = cwp_imf_opponent
+		scope:cwp_app_applicant = {
+			set_variable = { name = cwp_imf_top_opponent value = scope:cwp_imf_opponent }
+		}
+	}
+}
+
+# Country scope (the applicant)
+cwp_imf_admit = {
+	cwp_io_add_member = { ORG = imf }
+	if = {
+		limit = { NOT = { is_involved_in_journal_entry = je_cwp_imf } }
+		je:je_cwp_imf ?= { add_involved_country = PREV }
+	}
+	cwp_imf_set_up_member = yes
+	trigger_event = { id = cwp_intl_org_imf.1 popup = yes }
+}
+
+cwp_imf_turn_down = {
+	set_variable = { name = cwp_imf_last_share value = var:cwp_app_imf_share }
+	remove_variable = cwp_io_applicant_imf
+	set_variable = { name = cwp_io_rejected_imf years = 1 }
+	set_variable = { name = cwp_io_wait_imf value = 12 }
+	trigger_event = { id = cwp_intl_org_imf.2 popup = yes }
+}
+
+# Country scope: put this country's applications before the members now, unless they are already. An application for
+# membership nobody opposes needs no vote: cwp_imf_weekly admits it.
+cwp_imf_open_own = {
+	if = {
+		limit = {
+			has_variable = cwp_io_applicant_imf
+			NOT = { has_variable = cwp_app_imf_open }
+			cwp_imf_is_opposed = yes
+		}
+		cwp_app_open = { APP = imf ORG = imf AI_VOTE = cwp_imf_vote_on_member VETO = cwp_imf_note_largest_no }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_io_applicant_imf_loan
+			NOT = { has_variable = cwp_app_imf_loan_open }
+		}
+		if = {
+			# A request made before the loans had sizes.
+			limit = { NOT = { has_variable = cwp_imf_request } }
+			set_variable = { name = cwp_imf_request value = cwp_imf_amount_standby }
+			set_variable = { name = cwp_imf_request_kind value = 2 }
+		}
+		cwp_app_open = { APP = imf_loan ORG = imf AI_VOTE = cwp_imf_vote_on_loan VETO = cwp_app_no_veto }
+	}
+}
+
+# No scope, weekly from je_cwp_imf.
+cwp_imf_weekly_votes = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_imf_new_votes } }
+		cwp_imf_close_old_votes = yes
+		cwp_imf_monthly_accounts = yes
+		set_global_variable = cwp_imf_new_votes
+	}
+	cwp_app_weekly = {
+		APP = imf ORG = imf AI_VOTE = cwp_imf_vote_on_member VETO = cwp_imf_note_largest_no
+		PASS = cwp_imf_admit FAIL = cwp_imf_turn_down
+	}
+	cwp_app_weekly = {
+		APP = imf_loan ORG = imf AI_VOTE = cwp_imf_vote_on_loan VETO = cwp_app_no_veto
+		PASS = cwp_imf_grant FAIL = cwp_imf_refuse
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_applicant_imf
+			NOT = { has_variable = cwp_app_imf_open }
+			cwp_imf_is_opposed = no
+		}
+		cwp_imf_admit = yes
+	}
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_io_applicant_imf
+				has_variable = cwp_io_applicant_imf_loan
+			}
+		}
+		cwp_imf_open_own = yes
+	}
+	cwp_imf_refresh_ballots = yes
+}
+
+# No scope, once: votes a save from 0.3.0 left open. The applicants stay applicants and get their own ballots.
+cwp_imf_close_old_votes = {
+	cwp_io_close_proposal = { PROP = imf_admission }
+	cwp_io_close_proposal = { PROP = imf_loan }
+	every_country = {
+		limit = { has_variable = cwp_io_expect_imf }
+		remove_variable = cwp_io_expect_imf
+	}
+	every_country = {
+		limit = { has_variable = cwp_io_place_imf }
+		remove_variable = cwp_io_place_imf
+	}
+	# The old waits after a loan (five years) and a refusal (two) are now a year or less.
+	every_country = {
+		limit = { has_variable = cwp_io_rejected_imf_loan }
+		remove_variable = cwp_io_rejected_imf_loan
+	}
+}
+
+# No scope, weekly and after a player votes (cwp_intl_org_un.21): what the two voting entries show.
+cwp_imf_refresh_ballots = {
+	cwp_app_refresh_entry = { APP = imf ORG = imf }
+	cwp_app_refresh_entry = { APP = imf_loan ORG = imf }
+}
+
+# ---- Quota
+
+# Country scope: a new member's level. The AI starts where it wants to be.
+cwp_imf_set_up_member = {
+	if = {
+		limit = { NOT = { has_variable = cwp_imf_quota_level } }
+		if = {
+			limit = { is_ai = yes }
+			set_variable = { name = cwp_imf_quota_level value = cwp_imf_wanted_level }
+		}
+		else = {
+			set_variable = { name = cwp_imf_quota_level value = 2 }
+		}
+	}
+	set_variable = { name = cwp_imf_quota value = cwp_imf_quota_now }
+	set_variable = { name = cwp_imf_return value = 0 } # until the next quarter
+	cwp_imf_set_dues = yes
+}
+
+# Country scope: the subscription, set again every quarter. A country in default pays nothing.
+cwp_imf_set_dues = {
+	if = {
+		limit = { has_modifier = cwp_imf_subscription_modifier }
+		remove_modifier = cwp_imf_subscription_modifier
+	}
+	if = {
+		limit = {
+			has_variable = cwp_io_member_imf
+			in_default = no
+		}
+		set_variable = { name = cwp_imf_dues value = cwp_imf_dues_now }
+		add_modifier = {
+			name = cwp_imf_subscription_modifier
+			multiplier = var:cwp_imf_dues
+		}
+	}
+	else = {
+		set_variable = { name = cwp_imf_dues value = 0 }
+	}
+}
+
+# Country scope: BY = 1 or -1. The level stays for two years.
+cwp_imf_change_quota = {
+	set_variable = {
+		name = cwp_imf_quota_level
+		value = {
+			value = cwp_imf_level
+			add = $BY$
+			min = 1
+			max = 3
+		}
+	}
+	set_variable = { name = cwp_imf_quota_fixed years = 2 }
+	set_variable = { name = cwp_imf_quota value = cwp_imf_quota_now }
+	cwp_imf_set_dues = yes
+}
+
+# Country scope: leaves the Fund, or has left it another way. Debts stay.
+cwp_imf_forget_member = {
+	if = {
+		limit = { has_modifier = cwp_imf_subscription_modifier }
+		remove_modifier = cwp_imf_subscription_modifier
+	}
+	if = {
+		limit = { has_modifier = cwp_imf_return_modifier }
+		remove_modifier = cwp_imf_return_modifier
+	}
+	if = {
+		limit = { has_variable = cwp_imf_quota_level }
+		remove_variable = cwp_imf_quota_level
+	}
+	if = {
+		limit = { has_variable = cwp_imf_quota }
+		remove_variable = cwp_imf_quota
+	}
+	if = {
+		limit = { has_variable = cwp_imf_my_votes }
+		remove_variable = cwp_imf_my_votes
+	}
+	if = {
+		limit = { has_variable = cwp_imf_dues }
+		remove_variable = cwp_imf_dues
+	}
+	if = {
+		limit = { has_variable = cwp_imf_return }
+		remove_variable = cwp_imf_return
+	}
+	cwp_imf_drop_request = yes
+}
+
+# ---- Loans
+
+# Country scope: take back what was asked for. The ballot closes at the next weekly pulse.
+cwp_imf_drop_request = {
+	if = {
+		limit = { has_variable = cwp_io_applicant_imf_loan }
+		remove_variable = cwp_io_applicant_imf_loan
+	}
+	if = {
+		limit = { has_variable = cwp_imf_request }
+		remove_variable = cwp_imf_request
+		remove_variable = cwp_imf_request_kind
+	}
+}
+
+# Country scope (an AI member): vote on the loan asked for by scope:cwp_app_applicant.
+cwp_imf_vote_on_loan = {
+	if = {
+		limit = { scope:cwp_app_applicant = { relations:prev <= relations_threshold:poor } }
+		random_list = {
+			85 = { cwp_app_cast = { APP = imf_loan VOTE = no } }
+			15 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
+		}
+	}
+	else_if = {
+		# A friend gets the money whatever its record.
+		limit = { scope:cwp_app_applicant = { relations:prev >= relations_threshold:cordial } }
+		random_list = {
+			90 = { cwp_app_cast = { APP = imf_loan VOTE = yes } }
+			10 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
+		}
+	}
+	else_if = {
+		# The last program was suspended.
+		limit = { scope:cwp_app_applicant = { has_modifier = cwp_imf_programme_suspended_modifier } }
+		random_list = {
+			45 = { cwp_app_cast = { APP = imf_loan VOTE = no } }
+			30 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
+			25 = { cwp_app_cast = { APP = imf_loan VOTE = yes } }
+		}
+	}
+	else = {
+		random_list = {
+			75 = { cwp_app_cast = { APP = imf_loan VOTE = yes } }
+			15 = { cwp_app_cast = { APP = imf_loan VOTE = abstain } }
+			10 = { cwp_app_cast = { APP = imf_loan VOTE = no } }
+		}
+	}
+}
+
+# Country scope: ask for a loan with a program. KIND = 2 / 3, AMOUNT = script value. The sum is set aside at once.
+cwp_imf_ask = {
+	set_variable = { name = cwp_imf_request value = $AMOUNT$ }
+	set_variable = { name = cwp_imf_request_kind value = $KIND$ }
+	set_variable = cwp_io_applicant_imf_loan
+	if = {
+		limit = { has_global_variable = cwp_imf_reserves }
+		change_global_variable = { name = cwp_imf_reserves subtract = $AMOUNT$ }
+	}
+	if = {
+		# The AI's request opens at the next weekly pulse.
+		limit = { is_ai = no }
+		trigger_event = { id = cwp_intl_org_imf.20 }
+	}
+}
+
+# Country scope: the Fund pays AMOUNT, and the whole debt gets new terms.
+cwp_imf_pay_out = {
+	add_treasury = $AMOUNT$
+	if = {
+		limit = { NOT = { has_variable = cwp_imf_owed } }
+		set_variable = { name = cwp_imf_owed value = 0 }
+	}
+	change_variable = { name = cwp_imf_owed add = $AMOUNT$ }
+	if = {
+		limit = { has_variable = cwp_imf_extended }
+		remove_variable = cwp_imf_extended
+	}
+	cwp_imf_set_terms = yes
+}
+
+# Country scope: five years after a year's grace; for a poor country ten years after three.
+cwp_imf_set_terms = {
+	if = {
+		limit = { cwp_imf_is_poor = yes }
+		set_variable = cwp_imf_soft
+		set_variable = {
+			name = cwp_imf_part
+			value = {
+				value = var:cwp_imf_owed
+				divide = 520
+			}
+		}
+		set_variable = { name = cwp_imf_grace years = 3 }
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_imf_soft }
+			remove_variable = cwp_imf_soft
+		}
+		set_variable = {
+			name = cwp_imf_part
+			value = {
+				value = var:cwp_imf_owed
+				divide = 260
+			}
+		}
+		set_variable = { name = cwp_imf_grace years = 1 }
+	}
+	cwp_imf_stop_service = yes
+}
+
+cwp_imf_stop_service = {
+	if = {
+		limit = { has_modifier = cwp_imf_service_modifier }
+		remove_modifier = cwp_imf_service_modifier
+	}
+	if = {
+		limit = { has_variable = cwp_imf_weekly }
+		remove_variable = cwp_imf_weekly
+	}
+}
+
+# Country scope: half a quota without a vote.
+cwp_imf_draw = {
+	set_local_variable = { name = cwp_imf_drawn value = cwp_imf_amount_small }
+	cwp_imf_pay_out = { AMOUNT = local_var:cwp_imf_drawn }
+	if = {
+		limit = { has_global_variable = cwp_imf_reserves }
+		change_global_variable = { name = cwp_imf_reserves subtract = local_var:cwp_imf_drawn }
+	}
+}
+
+# Country scope: the members agree to a loan.
+cwp_imf_grant = {
+	if = {
+		limit = {
+			has_variable = cwp_imf_request
+			has_variable = cwp_imf_request_kind
+			has_variable = cwp_io_member_imf
+		}
+		if = {
+			limit = { var:cwp_imf_request_kind = 3 }
+			set_variable = {
+				name = cwp_imf_tranche
+				value = {
+					value = var:cwp_imf_request
+					divide = 2
+					round = yes
+				}
+			}
+			set_variable = { name = cwp_imf_tranche_wait years = 1 }
+			cwp_imf_pay_out = { AMOUNT = var:cwp_imf_tranche }
+		}
+		else = {
+			cwp_imf_pay_out = { AMOUNT = var:cwp_imf_request }
+		}
+		set_variable = { name = cwp_imf_programme_kind value = var:cwp_imf_request_kind }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_imf_programme } }
+			add_journal_entry = { type = je_cwp_imf_programme }
+		}
+		trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
+	}
+	cwp_imf_drop_request = yes
+}
+
+cwp_imf_refuse = {
+	cwp_imf_drop_request = yes
+	set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
+	trigger_event = { id = cwp_intl_org_imf.4 popup = yes }
+}
+
+# Country scope, monthly from je_cwp_imf_programme: the second half of a larger stand-by, once the budget is in order.
+cwp_imf_programme_month = {
+	if = {
+		limit = {
+			has_variable = cwp_imf_tranche
+			NOT = { has_variable = cwp_imf_tranche_wait }
+			in_default = no
+			taking_loans = no
+		}
+		cwp_imf_pay_out = { AMOUNT = var:cwp_imf_tranche }
+		remove_variable = cwp_imf_tranche
+	}
+}
+
+# Country scope: every ending of je_cwp_imf_programme.
+cwp_imf_programme_over = {
+	if = {
+		limit = { has_variable = cwp_imf_programme_kind }
+		remove_variable = cwp_imf_programme_kind
+	}
+	if = {
+		limit = { has_variable = cwp_imf_tranche }
+		remove_variable = cwp_imf_tranche
+	}
+	if = {
+		limit = { has_variable = cwp_imf_tranche_wait }
+		remove_variable = cwp_imf_tranche_wait
+	}
+}
+
+# Country scope: nothing is owed any more.
+cwp_imf_clear_debt = {
+	cwp_imf_stop_service = yes
+	cwp_imf_end_arrears = yes
+	remove_variable = cwp_imf_owed
+	if = {
+		limit = { has_variable = cwp_imf_part }
+		remove_variable = cwp_imf_part
+	}
+	if = {
+		limit = { has_variable = cwp_imf_soft }
+		remove_variable = cwp_imf_soft
+	}
+	if = {
+		limit = { has_variable = cwp_imf_grace }
+		remove_variable = cwp_imf_grace
+	}
+	if = {
+		limit = { has_variable = cwp_imf_extended }
+		remove_variable = cwp_imf_extended
+	}
+	if = {
+		limit = { has_variable = cwp_imf_missed }
+		remove_variable = cwp_imf_missed
+	}
+	cwp_record_ending = { JE = imf_debt END = repaid }
+}
+
+# Country scope: pay the whole debt at once, without the interest still to come.
+cwp_imf_repay_all = {
+	if = {
+		limit = { has_variable = cwp_imf_owed }
+		add_treasury = {
+			value = var:cwp_imf_owed
+			multiply = -1
+		}
+		if = {
+			limit = { has_global_variable = cwp_imf_reserves }
+			change_global_variable = { name = cwp_imf_reserves add = var:cwp_imf_owed }
+		}
+		cwp_imf_clear_debt = yes
+	}
+}
+
+# Country scope: half the installment for twice as long, once for each loan.
+cwp_imf_halve_installment = {
+	set_variable = cwp_imf_extended
+	set_variable = {
+		name = cwp_imf_part
+		value = {
+			value = var:cwp_imf_part
+			divide = 2
+		}
+	}
+}
+
+cwp_imf_extend = {
+	if = {
+		limit = {
+			has_variable = cwp_imf_owed
+			has_variable = cwp_imf_part
+		}
+		change_variable = { name = cwp_imf_owed multiply = 1.1 }
+		change_variable = { name = cwp_imf_part multiply = 1.1 }
+		cwp_imf_halve_installment = yes
+		# The new installment applies at once.
+		if = {
+			limit = { has_variable = cwp_imf_weekly }
+			cwp_imf_set_service = yes
+		}
+	}
+}
+
+# Country scope (a country that has missed three payments): new terms in return for a program. No new money.
+cwp_imf_reschedule = {
+	if = {
+		limit = { has_variable = cwp_imf_part }
+		cwp_imf_halve_installment = yes
+		set_variable = { name = cwp_imf_grace years = 1 }
+		if = {
+			limit = { has_variable = cwp_imf_missed }
+			remove_variable = cwp_imf_missed
+		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_imf_programme } }
+			set_variable = { name = cwp_imf_programme_kind value = 2 }
+			add_journal_entry = { type = je_cwp_imf_programme }
+		}
+	}
+}
+
+cwp_imf_begin_arrears = {
+	if = {
+		limit = {
+			has_variable = cwp_imf_owed
+			NOT = { has_variable = cwp_imf_arrears }
+		}
+		set_variable = cwp_imf_arrears
+		add_modifier = { name = cwp_imf_arrears_modifier }
+		cwp_imf_drop_request = yes
+		cwp_record_ending = { JE = imf_debt END = arrears }
+	}
+}
+
+cwp_imf_end_arrears = {
+	if = {
+		limit = { has_variable = cwp_imf_arrears }
+		remove_variable = cwp_imf_arrears
+	}
+	if = {
+		limit = { has_modifier = cwp_imf_arrears_modifier }
+		remove_modifier = cwp_imf_arrears_modifier
+	}
+	if = {
+		limit = { has_variable = cwp_imf_kept_up }
+		remove_variable = cwp_imf_kept_up
+	}
+}
+
+# Country scope: this month's payment, as a weekly expense. The modifier is touched only when the sum changes.
+cwp_imf_set_service = {
+	set_local_variable = { name = cwp_imf_sum value = cwp_imf_payment }
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					has_modifier = cwp_imf_service_modifier
+					has_variable = cwp_imf_weekly
+					var:cwp_imf_weekly = local_var:cwp_imf_sum
+				}
+			}
+		}
+		cwp_imf_stop_service = yes
+		set_variable = { name = cwp_imf_weekly value = local_var:cwp_imf_sum }
+		add_modifier = {
+			name = cwp_imf_service_modifier
+			multiplier = var:cwp_imf_weekly
+		}
+	}
+}
+
+# Country scope, monthly, on every debtor.
+cwp_imf_debtor_month = {
+	# Last month's payments.
+	change_variable = { name = cwp_imf_owed subtract = cwp_imf_month_paid }
+	if = {
+		limit = {
+			has_variable = cwp_imf_restarted
+			NOT = { has_modifier = declared_bankruptcy }
+		}
+		remove_variable = cwp_imf_restarted
+	}
+	if = {
+		limit = { var:cwp_imf_owed < 1 }
+		cwp_imf_clear_debt = yes
+	}
+	else_if = {
+		# The Fund does not write its loans off with those of the banks: the term begins again.
+		limit = {
+			has_modifier = declared_bankruptcy
+			NOT = { has_variable = cwp_imf_restarted }
+		}
+		set_variable = cwp_imf_restarted
+		cwp_imf_set_terms = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_imf_grace }
+		cwp_imf_stop_service = yes
+	}
+	else_if = {
+		limit = { in_default = yes }
+		cwp_imf_stop_service = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_imf_missed } }
+			set_variable = { name = cwp_imf_missed value = 0 }
+		}
+		change_variable = { name = cwp_imf_missed add = 1 }
+		if = {
+			limit = { has_variable = cwp_imf_kept_up }
+			remove_variable = cwp_imf_kept_up
+		}
+		if = {
+			limit = {
+				var:cwp_imf_missed = 3
+				NOT = { has_variable = cwp_imf_arrears }
+			}
+			trigger_event = { id = cwp_intl_org_imf.5 popup = yes }
+		}
+		else_if = {
+			# No answer, or no second chance.
+			limit = { var:cwp_imf_missed >= 6 }
+			cwp_imf_begin_arrears = yes
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_imf_missed }
+			remove_variable = cwp_imf_missed
+		}
+		cwp_imf_set_service = yes
+		if = {
+			limit = { has_variable = cwp_imf_arrears }
+			if = {
+				limit = { NOT = { has_variable = cwp_imf_kept_up } }
+				set_variable = { name = cwp_imf_kept_up value = 0 }
+			}
+			change_variable = { name = cwp_imf_kept_up add = 1 }
+			if = {
+				limit = { var:cwp_imf_kept_up >= 12 }
+				cwp_imf_end_arrears = yes
+			}
+		}
+	}
+}
+
+# ---- The Fund's accounts, monthly from je_cwp_imf; no scope.
+cwp_imf_monthly_accounts = {
+	every_country = {
+		limit = { has_variable = cwp_imf_owed }
+		cwp_imf_debtor_month = yes
+	}
+	every_country = {
+		limit = {
+			has_modifier = cwp_imf_subscription_modifier
+			NOT = { has_variable = cwp_io_member_imf }
+		}
+		cwp_imf_forget_member = yes
+	}
+	# New members and an older save's: a level and a quota first, because the votes follow them.
+	every_country = {
+		limit = { has_variable = cwp_io_member_imf }
+		if = {
+			limit = { NOT = { has_variable = cwp_imf_quota_level } }
+			cwp_imf_set_up_member = yes
+		}
+		else = {
+			set_variable = { name = cwp_imf_quota value = cwp_imf_quota_now }
+		}
+	}
+	cwp_imf_number_largest_members = yes   # the five largest and all votes (cwp_io_join_effects.txt)
+	set_global_variable = { name = cwp_imf_quotas value = 0 }
+	set_global_variable = { name = cwp_imf_creditor_quotas value = 0 }
+	set_global_variable = { name = cwp_imf_credit value = 0 }
+	set_global_variable = { name = cwp_imf_promised value = 0 }
+	set_global_variable = { name = cwp_imf_interest value = 0 }
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_io_member_imf
+				has_variable = cwp_imf_owed
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_io_member_imf }
+			set_variable = { name = cwp_imf_my_votes value = cwp_imf_share_of_votes }
+			change_global_variable = { name = cwp_imf_quotas add = var:cwp_imf_quota }
+			if = {
+				limit = { NOT = { has_variable = cwp_imf_owed } }
+				change_global_variable = { name = cwp_imf_creditor_quotas add = var:cwp_imf_quota }
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_imf_owed }
+			change_global_variable = { name = cwp_imf_credit add = var:cwp_imf_owed }
+			change_global_variable = { name = cwp_imf_interest add = cwp_imf_interest_paid }
+		}
+		if = {
+			limit = { has_variable = cwp_imf_request }
+			change_global_variable = { name = cwp_imf_promised add = var:cwp_imf_request }
+		}
+		if = {
+			limit = { has_variable = cwp_imf_tranche }
+			change_global_variable = { name = cwp_imf_promised add = var:cwp_imf_tranche }
+		}
+	}
+	set_global_variable = {
+		name = cwp_imf_reserves
+		value = {
+			value = global_var:cwp_imf_quotas
+			divide = 4
+			subtract = global_var:cwp_imf_credit
+			subtract = global_var:cwp_imf_promised
+			round = yes
+			min = 0
+		}
+	}
+	# The list is rebuilt, so that a country that has ceased to exist drops out; its debt is lost to the Fund.
+	clear_global_variable_list = cwp_imf_borrowers
+	ordered_country = {
+		limit = { has_variable = cwp_imf_owed }
+		order_by = var:cwp_imf_owed
+		max = 50
+		check_range_bounds = no
+		add_to_global_variable_list = { name = cwp_imf_borrowers target = this }
+	}
+	# Subscriptions and returns follow revenue four times a year.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_imf_quarter } }
+		set_global_variable = { name = cwp_imf_quarter value = 0 }
+	}
+	change_global_variable = { name = cwp_imf_quarter add = -1 }
+	if = {
+		limit = { global_var:cwp_imf_quarter <= 0 }
+		set_global_variable = { name = cwp_imf_quarter value = 3 }
+		every_country = {
+			limit = { has_variable = cwp_io_member_imf }
+			cwp_imf_set_dues = yes
+			cwp_imf_set_return = yes
+		}
+	}
+}
+
+# Country scope (a member): its share of the interest, if it owes nothing itself.
+cwp_imf_set_return = {
+	if = {
+		limit = { has_modifier = cwp_imf_return_modifier }
+		remove_modifier = cwp_imf_return_modifier
+	}
+	set_variable = { name = cwp_imf_return value = 0 }
+	if = {
+		limit = { NOT = { has_variable = cwp_imf_owed } }
+		set_variable = { name = cwp_imf_return value = cwp_imf_return_now }
+		if = {
+			limit = { var:cwp_imf_return >= 1 }
+			add_modifier = {
+				name = cwp_imf_return_modifier
+				multiplier = var:cwp_imf_return
+			}
+		}
+	}
+}
