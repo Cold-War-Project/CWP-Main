@@ -17,6 +17,7 @@ import sys
 from tools.start_history.companies import load_factors
 
 TABLE = "tools/companies/firms.tsv"
+BADGES = "gfx/interface/icons/company_icons/cwp"
 VANILLA_ICONS = "tools/companies/vanilla_icons.json"   # company key -> vanilla icon path, for reused vanilla keys
 REGIONS = "tools/companies/strategic_regions.json"     # state region -> strategic region
 SHORT = {
@@ -123,7 +124,8 @@ def company(r, factors, icons, regions):
     b = lambda keys: [f"\t\tbuilding_{SHORT[k]}" for k in keys]
     hq = [f"cwp_company_hq_state = {{ STATE = {s} }}" for s in r["hq"]]
     n = levels(r["main"], factors)
-    icon = icons.get(r["key"]) or \
+    badge = f"{BADGES}/{r['key']}.dds"  # drawn by tools/icon_art/company_logos.py; a vanilla icon until the file is there
+    icon = badge if os.path.exists(badge) else icons.get(r["key"]) or \
         f"gfx/interface/icons/company_icons/{pick(ICON, r['core'][0], 'basic_home_goods')}.dds"
     single = len(r["core"]) == 1
     stat, value = STAT[r["stat"]]
