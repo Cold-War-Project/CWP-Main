@@ -1,0 +1,55 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The Demographic Dividend.
+
+# Country scope: a poor country of 5 million or more with many young people, most of them still on the land. cwp_sh_ag_growth
+# is the smoothed yearly growth of the population in percent and cwp_sh_age the age index (cwp_sh_slow_effects.txt).
+cwp_sh_dd_candidate = {
+	has_global_variable = cwp_sh_world_order_open
+	NOT = { has_variable = cwp_sh_dd_open }
+	NOT = { has_variable = cwp_sh_dd_done }
+	cwp_sh_pressures_on = yes
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	total_population >= 5000000
+	gdp_per_capita_ranking > 40
+	has_variable = cwp_stat_peasants_k
+	has_variable = cwp_sh_ag_growth
+	var:cwp_sh_ag_growth >= 1.6
+	has_variable = cwp_sh_age
+	var:cwp_sh_age < 20
+	pop_type_percent_country = { target = pop_type:peasants value > 0.30 }
+	cwp_sh_dd_other_strategy = no
+	OR = {
+		is_player = yes
+		NOT = { any_country = { count >= 8 has_variable = cwp_sh_dd_open } }
+	}
+}
+
+# Country scope: another entry already runs the country's development. The one place to add the keys of new ones.
+# The variables catch an entry added in this same tick, which has_journal_entry does not see yet.
+cwp_sh_dd_other_strategy = {
+	OR = {
+		has_journal_entry = je_cwp_sh_reform_opening
+		has_journal_entry = je_cwp_tmpl_developmental_state
+		has_journal_entry = je_cwp_sh_state_building
+		has_variable = cwp_sh_sb_open
+	}
+}
+
+# Country scope: a month in which the young could bring the government down.
+cwp_sh_dd_angry = {
+	radical_population_fraction >= 0.25
+	government_legitimacy < 40
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): nobody has left the land, there are no schools and no school law is
+# being enacted, and the state offers no public works.
+cwp_neglect_sh_dividend_when = {
+	has_variable = cwp_sh_dd_moved
+	var:cwp_sh_dd_moved < 1
+	has_law_or_variant = law_type:law_no_schools
+	NOT = { is_enacting_law = law_type:law_religious_schools }
+	NOT = { is_enacting_law = law_type:law_private_schools }
+	NOT = { is_enacting_law = law_type:law_public_schools }
+	NOT = { has_variable = cwp_stance_sh_dd_works }
+}
