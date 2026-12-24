@@ -33,8 +33,9 @@ Jack asked for UN accession and joining the IMF to be easier to follow. The two 
 
 - Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
 - The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) repeat `cwp_un_applicant_is_opposed` and `cwp_un_applicant_is_other_camp`, which the AI votes on. **Change both together.**
-- Two rules changed. A permanent member's AI no longer votes against an applicant without one of those reasons (it had a small chance to). The application that has waited longest is voted on next, instead of a random one.
-- A council republic sees the IMF decision with the condition it fails, instead of no decision.
+- Two rules changed. A permanent member's AI no longer votes against an applicant without one of those reasons (it had a small chance to). The application that has waited longest is voted on next, instead of a random one (UN and IMF only). In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
+- A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
+- The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
 
 Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel.
 

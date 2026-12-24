@@ -9,6 +9,7 @@
 #   cwp_io_waited_<org>       months an application has waited; the longest wait is voted on next
 #   cwp_io_ahead_<org>        players only: how many applications have waited at least as long
 #   cwp_un_vetoed_1 .. _5     the permanent members that vetoed the last application, by number as above
+#   cwp_un_vote_on_credentials   the last application was about who represents China: simple majority, no veto
 #   cwp_io_last_yes_un, cwp_io_last_no_un   the votes on the last application, kept for the event
 #   cwp_imf_vote_share        on the five largest members: percent of the votes
 #   cwp_imf_opposed_share     players outside the IMF: percent of the votes held by members with poor relations
@@ -38,6 +39,13 @@ cwp_io_monthly_applications = {
 		remove_variable = cwp_io_waited_$ORG$
 	}
 	every_country = {
+		limit = {
+			has_variable = cwp_io_ahead_$ORG$
+			NOT = { has_variable = cwp_io_applicant_$ORG$ }
+		}
+		remove_variable = cwp_io_ahead_$ORG$
+	}
+	every_country = {
 		limit = { has_variable = cwp_io_applicant_$ORG$ }
 		if = {
 			limit = { has_variable = cwp_io_waited_$ORG$ }
@@ -63,6 +71,38 @@ cwp_io_monthly_applications = {
 			}
 			scope:cwp_io_waiting_player = { change_variable = { name = cwp_io_ahead_$ORG$ add = 1 } }
 		}
+	}
+}
+
+# No scope, monthly: cwp_io_queue_admission, but the application that has waited longest comes next.
+cwp_io_queue_longest_waiting = {
+	if = {
+		limit = {
+			has_global_variable = cwp_io_$PROP$_open
+			NOT = { exists = global_var:$TARGET$ }
+		}
+		cwp_io_close_proposal = { PROP = $PROP$ }
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_io_$PROP$_open }
+			NOT = { has_global_variable = cwp_io_$PROP$_cooldown }
+			any_country = { has_variable = cwp_io_applicant_$ORG$ }
+		}
+		ordered_country = {
+			limit = { has_variable = cwp_io_applicant_$ORG$ }
+			order_by = {
+				value = 0
+				if = {
+					limit = { has_variable = cwp_io_waited_$ORG$ }
+					add = var:cwp_io_waited_$ORG$
+				}
+			}
+			position = 0
+			check_range_bounds = no
+			set_global_variable = { name = $TARGET$ value = this }
+		}
+		cwp_io_open_proposal = { PROP = $PROP$ }
 	}
 }
 
@@ -177,6 +217,17 @@ cwp_un_note_admission_vetoes = {
 		limit = { scope:cwp_un_noted_applicant ?= { has_variable = cwp_un_vetoed_5 } }
 		scope:cwp_un_noted_applicant = { remove_variable = cwp_un_vetoed_5 }
 	}
+	if = {
+		limit = {
+			exists = scope:cwp_un_noted_applicant
+			cwp_un_admission_is_credentials = yes
+		}
+		scope:cwp_un_noted_applicant = { set_variable = cwp_un_vote_on_credentials }
+	}
+	else_if = {
+		limit = { scope:cwp_un_noted_applicant ?= { has_variable = cwp_un_vote_on_credentials } }
+		scope:cwp_un_noted_applicant = { remove_variable = cwp_un_vote_on_credentials }
+	}
 }
 
 # No scope, monthly: the votes in the IMF, for the texts.
@@ -194,6 +245,7 @@ cwp_imf_number_largest_members = {
 		limit = { has_variable = cwp_io_member_imf }
 		order_by = cwp_io_vote_weight_imf
 		position = 0
+		check_range_bounds = no
 		set_global_variable = { name = cwp_imf_top_1 value = this }
 		set_variable = { name = cwp_imf_vote_share value = cwp_imf_share_of_votes }
 	}
@@ -205,6 +257,7 @@ cwp_imf_number_largest_members = {
 		limit = { has_variable = cwp_io_member_imf }
 		order_by = cwp_io_vote_weight_imf
 		position = 1
+		check_range_bounds = no
 		set_global_variable = { name = cwp_imf_top_2 value = this }
 		set_variable = { name = cwp_imf_vote_share value = cwp_imf_share_of_votes }
 	}
@@ -216,6 +269,7 @@ cwp_imf_number_largest_members = {
 		limit = { has_variable = cwp_io_member_imf }
 		order_by = cwp_io_vote_weight_imf
 		position = 2
+		check_range_bounds = no
 		set_global_variable = { name = cwp_imf_top_3 value = this }
 		set_variable = { name = cwp_imf_vote_share value = cwp_imf_share_of_votes }
 	}
@@ -227,6 +281,7 @@ cwp_imf_number_largest_members = {
 		limit = { has_variable = cwp_io_member_imf }
 		order_by = cwp_io_vote_weight_imf
 		position = 3
+		check_range_bounds = no
 		set_global_variable = { name = cwp_imf_top_4 value = this }
 		set_variable = { name = cwp_imf_vote_share value = cwp_imf_share_of_votes }
 	}
@@ -238,6 +293,7 @@ cwp_imf_number_largest_members = {
 		limit = { has_variable = cwp_io_member_imf }
 		order_by = cwp_io_vote_weight_imf
 		position = 4
+		check_range_bounds = no
 		set_global_variable = { name = cwp_imf_top_5 value = this }
 		set_variable = { name = cwp_imf_vote_share value = cwp_imf_share_of_votes }
 	}
@@ -267,6 +323,7 @@ cwp_imf_note_opponent = {
 		}
 		order_by = cwp_io_vote_weight_imf
 		position = 0
+		check_range_bounds = no
 		save_scope_as = cwp_imf_noted_opponent
 		scope:cwp_imf_noted_applicant ?= {
 			set_variable = { name = cwp_imf_top_opponent value = scope:cwp_imf_noted_opponent }
