@@ -1,0 +1,36 @@
+﻿# Cold War Project: end of empire, the colonies (cwp_emp_col_). Area note: docs/agents/areas/empire-col.md.
+# Temporary scope names used here (cwp_emp_col_t*) are private to this file.
+
+# Country scope: an independent neighbor of scope:cwp_emp_col_colony whose soil its nationalists can use: a former
+# colony, or a country on bad terms with scope:cwp_emp_col_metropole. A neighbor that restrains them does not count.
+cwp_emp_col_is_base_abroad = {
+	is_subject = no
+	NOT = { has_variable = cwp_emp_restrains }
+	NOT = { this = scope:cwp_emp_col_metropole }
+	OR = {
+		has_variable = cwp_former_colony
+		"relations(scope:cwp_emp_col_metropole)" < 0
+	}
+	is_adjacent_to_country = scope:cwp_emp_col_colony
+}
+
+# Country scope: a subject in revolt or close to it: at war with its overlord, or a colony at liberty desire 50 whose
+# nationalists have a base abroad (cwp_emp_bases, counted just before).
+cwp_emp_col_is_front = {
+	is_subject = yes
+	OR = {
+		cwp_emp_col_at_war_with_overlord = yes
+		AND = {
+			cwp_is_tracked_colony = yes
+			liberty_desire >= 50
+			has_variable = cwp_emp_bases
+			var:cwp_emp_bases >= 1
+		}
+	}
+}
+
+# Country scope: a subject.
+cwp_emp_col_at_war_with_overlord = {
+	save_temporary_scope_as = cwp_emp_col_tw
+	overlord ?= { has_war_with = scope:cwp_emp_col_tw }
+}

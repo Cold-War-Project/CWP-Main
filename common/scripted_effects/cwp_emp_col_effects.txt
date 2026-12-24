@@ -1,0 +1,86 @@
+﻿# Cold War Project: end of empire, the colonies (cwp_emp_col_). Area note: docs/agents/areas/empire-col.md.
+# Free neighbors and organized nationalism raise a colony's liberty desire; a colony that stays restless demands
+# independence; revolts wear out the colonial power's army and government.
+#
+# Variables on the colony:
+#   cwp_emp_bases              value, monthly: independent neighbors that shelter its nationalists
+#   cwp_emp_front              flag, monthly: at war with its overlord, or liberty desire 50+ with a base abroad
+# Variables on the colonial power:
+#   cwp_emp_fronts             value, monthly: direct subjects with cwp_emp_front
+#   cwp_emp_war_months         value: +1 a month with a front, -1 without one, never below 0
+
+### The monthly pulse
+
+# Root = the country (common/on_actions/cwp_emp_col_on_actions.txt).
+cwp_emp_col_monthly_pulse = {
+	if = {
+		limit = {
+			is_subject = yes
+			OR = {
+				cwp_is_tracked_colony = yes
+				is_subject_type = subject_type_dominion
+			}
+		}
+		save_scope_as = cwp_emp_col_colony
+		overlord = { save_scope_as = cwp_emp_col_metropole }
+		cwp_emp_col_count_bases = yes
+		cwp_emp_col_mark_front = yes
+	}
+	else = { cwp_emp_col_clear_colony = yes }
+	if = {
+		limit = { has_variable = cwp_colonial_power }
+		cwp_emp_col_gauge = yes
+	}
+}
+
+# Country scope: a country that is no longer a colony or a dominion keeps nothing of this system.
+cwp_emp_col_clear_colony = {
+	remove_variable = cwp_emp_bases
+	remove_variable = cwp_emp_front
+}
+
+### Colony side
+
+# Root and scope: the colony. Needs scope:cwp_emp_col_colony and scope:cwp_emp_col_metropole.
+cwp_emp_col_count_bases = {
+	set_variable = { name = cwp_emp_bases value = 0 }
+	if = {
+		limit = { cwp_is_tracked_colony = yes }
+		every_country = {
+			limit = { cwp_emp_col_is_base_abroad = yes }
+			scope:cwp_emp_col_colony = { change_variable = { name = cwp_emp_bases add = 1 } }
+		}
+	}
+}
+
+cwp_emp_col_mark_front = {
+	if = {
+		limit = { cwp_emp_col_is_front = yes }
+		set_variable = cwp_emp_front
+	}
+	else = { remove_variable = cwp_emp_front }
+}
+
+### Colonial power side
+
+# Root and scope: the colonial power. A subject's flag is at most a month old.
+cwp_emp_col_gauge = {
+	save_scope_as = cwp_emp_col_power
+	set_variable = { name = cwp_emp_fronts value = 0 }
+	every_direct_subject = {
+		limit = { has_variable = cwp_emp_front }
+		scope:cwp_emp_col_power = { change_variable = { name = cwp_emp_fronts add = 1 } }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_war_months } }
+		set_variable = { name = cwp_emp_war_months value = 0 }
+	}
+	if = {
+		limit = { var:cwp_emp_fronts > 0 }
+		change_variable = { name = cwp_emp_war_months add = 1 }
+	}
+	else_if = {
+		limit = { var:cwp_emp_war_months > 0 }
+		change_variable = { name = cwp_emp_war_months subtract = 1 }
+	}
+}
