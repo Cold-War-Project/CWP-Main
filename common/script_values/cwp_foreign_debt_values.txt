@@ -1,0 +1,592 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). Country scope unless said otherwise.
+# Three slots (1 to 3) on the borrower: cwp_fd_l lender, cwp_fd_k kind, cwp_fd_b balance owed, cwp_fd_t money still to
+# come, cwp_fd_d monthly pay-out, cwp_fd_m months of repayment left, cwp_fd_r yearly interest, cwp_fd_s payments
+# stopped (0/1), cwp_fd_u months unpaid. A slot is in use while cwp_fd_l exists.
+
+# Weeks in a month's payment: 12 / 52, turns a monthly sum into a weekly expense.
+cwp_fd_month_to_week = 0.2308
+
+# The month's payment on slot 1 once the whole loan is being repaid (principal in equal parts plus interest).
+cwp_fd_committed_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l1 }
+		add = {
+			value = var:cwp_fd_b1
+			add = var:cwp_fd_t1
+			divide = {
+				value = var:cwp_fd_m1
+				min = 1
+			}
+		}
+		add = {
+			value = var:cwp_fd_b1
+			add = var:cwp_fd_t1
+			multiply = var:cwp_fd_r1
+			divide = 12
+		}
+	}
+}
+
+# The month's payment due on slot 1 now: nothing while money still comes in or while payments are stopped.
+cwp_fd_due_1 = {
+	value = 0
+	if = {
+		limit = { cwp_fd_slot_repaying = { N = 1 } }
+		add = cwp_fd_committed_1
+		add = cwp_fd_principal_1
+	}
+}
+
+
+# The month's payment on slot 2 once the whole loan is being repaid (principal in equal parts plus interest).
+cwp_fd_committed_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l2 }
+		add = {
+			value = var:cwp_fd_b2
+			add = var:cwp_fd_t2
+			divide = {
+				value = var:cwp_fd_m2
+				min = 1
+			}
+		}
+		add = {
+			value = var:cwp_fd_b2
+			add = var:cwp_fd_t2
+			multiply = var:cwp_fd_r2
+			divide = 12
+		}
+	}
+}
+
+# The month's payment due on slot 2 now: nothing while money still comes in or while payments are stopped.
+cwp_fd_due_2 = {
+	value = 0
+	if = {
+		limit = { cwp_fd_slot_repaying = { N = 2 } }
+		add = cwp_fd_committed_2
+		add = cwp_fd_principal_2
+	}
+}
+
+
+# The month's payment on slot 3 once the whole loan is being repaid (principal in equal parts plus interest).
+cwp_fd_committed_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l3 }
+		add = {
+			value = var:cwp_fd_b3
+			add = var:cwp_fd_t3
+			divide = {
+				value = var:cwp_fd_m3
+				min = 1
+			}
+		}
+		add = {
+			value = var:cwp_fd_b3
+			add = var:cwp_fd_t3
+			multiply = var:cwp_fd_r3
+			divide = 12
+		}
+	}
+}
+
+# The month's payment due on slot 3 now: nothing while money still comes in or while payments are stopped.
+cwp_fd_due_3 = {
+	value = 0
+	if = {
+		limit = { cwp_fd_slot_repaying = { N = 3 } }
+		add = cwp_fd_committed_3
+		add = cwp_fd_principal_3
+	}
+}
+
+# This month's payment to the Fund: equal parts plus 3% a year, once its money has stopped coming and not in default.
+cwp_fd_fund_due = {
+	value = 0
+	if = {
+		limit = { cwp_fd_fund_repaying = yes }
+		add = {
+			value = var:cwp_fd_fund_b
+			divide = {
+				value = var:cwp_fd_fund_m
+				min = 1
+			}
+		}
+		add = {
+			value = var:cwp_fd_fund_b
+			multiply = 0.03
+			divide = 12
+		}
+	}
+}
+
+# This month's payments on all foreign debt.
+cwp_fd_due = {
+	value = cwp_fd_due_1
+	add = cwp_fd_due_2
+	add = cwp_fd_due_3
+	add = cwp_fd_fund_due
+}
+
+# Owed to governments and banks (not to the Fund), and the part of it whose lenders accept the terms on the table.
+cwp_fd_claims_total = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l1 }
+		add = var:cwp_fd_b1
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l2 }
+		add = var:cwp_fd_b2
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l3 }
+		add = var:cwp_fd_b3
+	}
+}
+cwp_fd_claims_agreed = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			has_variable = cwp_fd_v1
+			var:cwp_fd_v1 = 1
+		}
+		add = var:cwp_fd_b1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			has_variable = cwp_fd_v2
+			var:cwp_fd_v2 = 1
+		}
+		add = var:cwp_fd_b2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			has_variable = cwp_fd_v3
+			var:cwp_fd_v3 = 1
+		}
+		add = var:cwp_fd_b3
+	}
+}
+# In percent; two thirds bind everyone.
+cwp_fd_agreed_share = {
+	value = cwp_fd_claims_agreed
+	multiply = 100
+	divide = {
+		value = cwp_fd_claims_total
+		min = 1
+	}
+}
+
+# One of the four half-yearly parts of a stand-by arrangement.
+cwp_fd_fund_part = {
+	value = cwp_imf_standby_amount
+	divide = 4
+	round = yes
+}
+
+# The same as a weekly expense.
+cwp_fd_due_week = {
+	value = cwp_fd_due
+	multiply = cwp_fd_month_to_week
+}
+
+# Payments now, in percent of weekly revenue.
+cwp_fd_share = {
+	value = cwp_fd_due
+	# What a rationing country pays ahead of time is its own choice, not a strain
+	subtract = cwp_fd_principal_1
+	subtract = cwp_fd_principal_2
+	subtract = cwp_fd_principal_3
+	multiply = cwp_fd_month_to_week
+	multiply = 100
+	divide = {
+		value = cwp_fd_revenue_week
+		min = 1
+	}
+	max = 999
+}
+
+# What payments would be with every signed loan being repaid and nothing suspended, in percent of weekly revenue.
+cwp_fd_committed_share = {
+	value = cwp_fd_committed_1
+	add = cwp_fd_committed_2
+	add = cwp_fd_committed_3
+	multiply = cwp_fd_month_to_week
+	multiply = 100
+	divide = {
+		value = cwp_fd_revenue_week
+		min = 1
+	}
+	max = 999
+}
+
+# Owed abroad, counting money still to come.
+cwp_fd_owed = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l1 }
+		add = var:cwp_fd_b1
+		add = var:cwp_fd_t1
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l2 }
+		add = var:cwp_fd_b2
+		add = var:cwp_fd_t2
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l3 }
+		add = var:cwp_fd_b3
+		add = var:cwp_fd_t3
+	}
+}
+
+# The same in percent of yearly GDP.
+cwp_fd_owed_share = {
+	value = cwp_fd_owed
+	multiply = 100
+	divide = {
+		value = gdp
+		min = 1
+	}
+	max = 999
+}
+
+# Lender: what others owe us, in percent of our yearly GDP (cwp_fd_claims is rebuilt monthly from the borrowers).
+cwp_fd_claims_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_claims }
+		add = var:cwp_fd_claims
+		multiply = 100
+		divide = {
+			value = gdp
+			min = 1
+		}
+	}
+}
+
+# Largest loan in percent of the borrower's GDP. root = lender, scope:other_country = borrower (treaty quantity
+# scopes; the AI offer saves the same scope): 10, at most 2% of the lender's GDP, and at most 20% owed abroad.
+cwp_fd_loan_max = {
+	value = gdp
+	multiply = 2
+	divide = {
+		value = scope:other_country.gdp
+		min = 1
+	}
+	max = 10
+	max = {
+		value = 20
+		scope:other_country = { subtract = cwp_fd_running_owed_share }
+	}
+	floor = yes
+	min = 1
+}
+
+# Lender: the weekly expense of this month's pay-outs.
+cwp_fd_lent_week = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_out }
+		add = var:cwp_fd_out
+		multiply = cwp_fd_month_to_week
+	}
+}
+
+# ---- Project aid
+
+# The price of one level: 800 construction points at about 1,600 each (steel-framed construction at base prices).
+cwp_fd_level_cost = 1300000
+
+# Levels a project may have, root = lender, scope:other_country = borrower: up to five, within the same limits as a
+# loan (2% of the lender's GDP, 20% of the borrower's owed abroad). Below 1 the project is too large for one side.
+cwp_fd_levels_raw = {
+	value = gdp
+	multiply = 0.02
+	max = {
+		value = 20
+		scope:other_country = { subtract = cwp_fd_running_owed_share }
+		multiply = 0.01
+		multiply = scope:other_country.gdp
+	}
+	divide = cwp_fd_level_cost
+	max = 5
+	floor = yes
+}
+cwp_fd_levels_max = {
+	value = cwp_fd_levels_raw
+	min = 1
+}
+
+cwp_fd_tenth_of_revenue = {
+	value = cwp_fd_revenue_week
+	multiply = 0.1
+}
+
+# The month's part of the principal, paid a second time while a command economy rations its people to clear its debt.
+cwp_fd_principal_1 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 1 }
+			var:cwp_fd_m1 > 1
+		}
+		add = var:cwp_fd_b1
+		divide = {
+			value = var:cwp_fd_m1
+			min = 1
+		}
+	}
+}
+
+cwp_fd_principal_2 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 2 }
+			var:cwp_fd_m2 > 1
+		}
+		add = var:cwp_fd_b2
+		divide = {
+			value = var:cwp_fd_m2
+			min = 1
+		}
+	}
+}
+
+cwp_fd_principal_3 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 3 }
+			var:cwp_fd_m3 > 1
+		}
+		add = var:cwp_fd_b3
+		divide = {
+			value = var:cwp_fd_m3
+			min = 1
+		}
+	}
+}
+
+# ---- Foreign bank loans
+
+# Lender scope, scope:other_country = the borrower: percent of the borrower's GDP.
+cwp_fd_bank_loan_max = {
+	value = gdp
+	multiply = 2
+	divide = {
+		value = scope:other_country.gdp
+		min = 1
+	}
+	max = {
+		value = 20
+		scope:other_country = { subtract = cwp_fd_running_owed_share }
+	}
+	floor = yes
+	min = 1
+}
+
+# The floating rate of every foreign bank loan.
+cwp_fd_bank_rate = {
+	value = 0.06
+	if = {
+		limit = { cwp_fd_world_inflation = yes }
+		add = 0.03
+	}
+	if = {
+		limit = { cwp_fd_world_tight_money = yes }
+		add = 0.03
+	}
+}
+
+# Money the lender's banks sent abroad this month, in percent of what its investment pool takes in; at most half.
+cwp_fd_bank_out_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_bank_out }
+		add = var:cwp_fd_bank_out
+		multiply = cwp_fd_month_to_week
+		multiply = 100
+		divide = {
+			value = investment_pool_gross_income
+			min = 1
+		}
+	}
+	max = 50
+}
+
+# Unpaid bank claims in percent of the lender's GDP.
+cwp_fd_bad_loans_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_bad_loans }
+		add = var:cwp_fd_bad_loans
+		multiply = 100
+		divide = {
+			value = gdp
+			min = 1
+		}
+	}
+}
+
+# A twentieth of GDP, the size of the loan in cwp_ebloc.42.
+cwp_fd_twentieth_of_gdp = {
+	value = gdp
+	multiply = 0.05
+	round = yes
+}
+
+# Interest a year in percent, for the text of je_cwp_foreign_debt.
+cwp_fd_rate_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r1 }
+		add = var:cwp_fd_r1
+		multiply = 100
+	}
+}
+
+cwp_fd_rate_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r2 }
+		add = var:cwp_fd_r2
+		multiply = 100
+	}
+}
+
+cwp_fd_rate_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r3 }
+		add = var:cwp_fd_r3
+		multiply = 100
+	}
+}
+
+# ---- The limits on new borrowing leave out debt that is not being paid: another side may lend to a country that has stopped
+# paying the first (docs/agents/areas/foreign-debt.md). Payments and debt running now, in percent of revenue and GDP.
+cwp_fd_running_1 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			var:cwp_fd_s1 = 0
+		}
+		add = cwp_fd_committed_1
+	}
+}
+cwp_fd_running_2 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			var:cwp_fd_s2 = 0
+		}
+		add = cwp_fd_committed_2
+	}
+}
+cwp_fd_running_3 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			var:cwp_fd_s3 = 0
+		}
+		add = cwp_fd_committed_3
+	}
+}
+cwp_fd_running_share = {
+	value = cwp_fd_running_1
+	add = cwp_fd_running_2
+	add = cwp_fd_running_3
+	multiply = cwp_fd_month_to_week
+	multiply = 100
+	divide = {
+		value = cwp_fd_revenue_week
+		min = 1
+	}
+	max = 999
+}
+cwp_fd_running_owed_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			var:cwp_fd_s1 = 0
+		}
+		add = var:cwp_fd_b1
+		add = var:cwp_fd_t1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			var:cwp_fd_s2 = 0
+		}
+		add = var:cwp_fd_b2
+		add = var:cwp_fd_t2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			var:cwp_fd_s3 = 0
+		}
+		add = var:cwp_fd_b3
+		add = var:cwp_fd_t3
+	}
+	multiply = 100
+	divide = {
+		value = gdp
+		min = 1
+	}
+	max = 999
+}
+
+# Weekly revenue that foreign debt is measured against. Money paid straight into the treasury is not in
+# cwp_revenue_week (fixed_income): a feature that pays a state regularly that way, such as oil concessions, adds its
+# weekly income here and nowhere else.
+cwp_fd_revenue_week = {
+	value = cwp_revenue_week
+}
+
+# What the debt we have stopped paying would take, in percent of weekly revenue.
+cwp_fd_stopped_share = {
+	value = cwp_fd_committed_share
+	subtract = cwp_fd_running_share
+	min = 0
+}
+
+# What home lenders give up in a settlement (cwp_fd_settle_home_debt).
+cwp_fd_settlement_sum = {
+	value = principal
+	subtract = {
+		value = credit
+		multiply = 0.15
+	}
+	max = {
+		value = credit
+		multiply = 0.3
+	}
+	max = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_fd_debt_start }
+			add = var:cwp_fd_debt_start
+			subtract = principal
+			multiply = 4
+		}
+	}
+	min = 0
+}

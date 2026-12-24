@@ -129,7 +129,7 @@ These slips were found while compiling this guide; there may be others.
 | `trigger_event` | docs omit `popup = yes` and `on_action = <name>`, both used by vanilla [GAME] |
 | `add_journal_entry` | docs omit `objective_subgoal = …` [GAME] |
 | `add_modifier` | docs give no parameters at all: `name`, `days`/`weeks`/`months`/`years`, `multiplier`, `is_decaying` [GAME] |
-| `create_treaty` vs `can_create_treaty` | input keys differ (`goods`/`building_type`/`law_type` vs `good`/`building`/`law` marked TODO) and the example article differs (`goods_transfer` vs `resource_transfer`). Prefer `create_treaty`'s wording and confirm in vanilla |
+| `create_treaty` vs `can_create_treaty` | input keys differ (`goods`/`building_type`/`law_type` vs `good`/`building`/`law` marked TODO) and the example article differs (`goods_transfer` vs `resource_transfer`). The game (1.15.3 error.log) rejects `goods` in `can_create_treaty` ("Unexpected token: goods"), so write `good` there, as the docs say (not yet seen working), and `goods` in `create_treaty`; it accepts `building_type` and `state` in both |
 | `create_power_bloc` | `map_color` and `founding_date` run together on one line; they are separate parameters |
 | `add_progress`, `set_bar_progress` | `{value = -5name = example…}`: two parameters, `value` and `name` |
 | `end_truce` | stray closing brace in the example |

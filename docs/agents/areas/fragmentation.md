@@ -31,7 +31,7 @@ Other threads' files edited: only the union-crisis retirement (see "Two entries"
 - **Bloc culture** (`cwp_frag_is_bloc`): not the core, 5% or more of the country, and 50% or more of a non-capital state of its own homeland that the country owns and that is large enough (`cwp_frag_sizable_state`, see "Treaty ports and tiny states"), and not a regional people of the core nation (`cwp_frag_not_core_region`, below). Primary status is ignored.
 - **Multicultural:** two bloc cultures, or one at 20% or more.
 - **Detached region** (signal S8): a yearly flood fill from the capital over owned land neighbors; a bloc state never reached that borders a foreign-owned state by land. Islands do not count (no foreign land neighbor).
-- **Opening** (`cwp_frag_candidate`, yearly): independent (any multinational state, not only former colonies: Jack 12 Dec 2026), above decentralized rank, three or more states (communist or not, since 12 Dec), not measured imperial (`cwp_frag_kind` 2), no `je_cwp_partition`, not involved in `je_cwp_chinese_civil_war`, not involved in the India, Indonesia, Indochina, Belgian Congo or Katanga JEs, no 20/30-year cooldown, multicultural, and a crisis: legitimacy under 40 plus one of turmoil 15%+, a cultural-minority movement at 15%, a growing secession, a war lost in five years, default, or a civil war. AI cap: 6 open worldwide (players uncapped). `cwp_frag_open` also needs a bloc region it can record (`cwp_frag_state_1`); otherwise it undoes the opened flag and the map marks and does not open.
+- **Opening** (`cwp_frag_candidate`, yearly): independent (any multinational state, not only former colonies: Jack 12 Dec 2026), above decentralized rank, three or more states (communist or not, since 12 Dec), not measured imperial (`cwp_frag_kind` 2), no `je_cwp_partition`, not involved in `je_cwp_chinese_civil_war`, not involved in the India, Indonesia, Indochina, Belgian Congo or Katanga JEs, no 20/30-year cooldown, multicultural, and a crisis: legitimacy under 40 plus one of turmoil 15%+, a cultural-minority movement at 15%, a growing secession, a war lost in five years, default or a foreign debt crisis, or a civil war. AI cap: 6 open worldwide (players uncapped). `cwp_frag_open` also needs a bloc region it can record (`cwp_frag_state_1`); otherwise it undoes the opened flag and the map marks and does not open.
 - **Self-heal** (yearly): `cwp_frag_opened` without the journal entry runs `cwp_frag_cleanup` (20-year cooldown); never in the 30 days after opening (`cwp_frag_just_opened`).
 
 Eligible once independent (planners' 1946 parses, not re-run here): India, Pakistan (detached Bengal), Nigeria, Congo, French Equatorial Africa, Angola, Burma, Indonesia, Mozambique, Malaya. Ceylon and Cyprus fail the non-capital homeland test.
@@ -47,7 +47,7 @@ Pattern: competing checklists (2) plus territory (8), no bar; modelled on vanill
 | S3 | A secession is fought | `has_any_secessionists_broken_out`, or a secessionist country from us at war with us | loss of control |
 | S4 | Territory lost | `enemy_occupation >= 0.25`, or the capital's controller is another country | loss of control |
 | S5 | War lost | `recently_lost_war` (1825 days) | sign of failure |
-| S6 | Default | `in_default` | sign of failure |
+| S6 | Default, at home or abroad | `cwp_in_debt_crisis` | sign of failure |
 | S7 | Revolution or army revolt | `has_revolution`, or the armed forces insurrectionary | loss of control |
 | S8 | A region beyond foreign territory | `cwp_frag_detached` | sign of failure |
 
@@ -310,7 +310,7 @@ Rule (`common/political_movements/zz_vanilla_cultural_political_movements.txt`, 
 - the culture's fervor is 15 or more (the armed-struggle level of [fervor-1946.md](fervor-1946.md): Kurds, Ukrainians, Baltics, Uighurs qualify from the start);
 - the movement's radicalism is 0.6 or more and its support 0.2 or more;
 - a kin backer holds a `support_separatism` pact against the owner;
-- the owner is weak: in default, legitimacy under 30, or under enemy occupation.
+- the owner is weak: in default or a foreign debt crisis, legitimacy under 30, or under enemy occupation.
 
 Start data (b): the six cultures (`kongo`, `afro_antillean`, `caribeno`, `georgian`, `melanesian`, `zulu`) have no seed in `cwp_culture_fervor.txt`, so they start at the baseline 5 as the fervor rule requires; nothing contradicts the rule, and no homeland, pop or acceptance value was changed. They reached the movement threshold (fervor 10) by engine drift, and, with the old rule, secession had no further test.
 

@@ -18,6 +18,7 @@ cwp_latam_debt_austerity_button = {
 			text = cwp_latam_debt_half_ceiling_tt
 			OR = {
 				in_default = yes
+				cwp_fd_crisis_due = yes
 				AND = {
 					scaled_debt >= 0.6
 					taking_loans = yes
@@ -41,6 +42,18 @@ cwp_latam_debt_austerity_button = {
 		}
 		custom_tooltip = cwp_save_m_24m_tt
 		ig:ig_trade_unions ?= { add_modifier = { name = cwp_latam_austerity_resented months = 24 } }
+		# A planned economy has no wage freeze to impose: it rations, and pays its foreign debt off twice as fast.
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_command_economy
+				cwp_fd_has_creditors = yes
+			}
+			add_modifier = { name = cwp_fd_rationing months = 24 }
+			custom_tooltip = {
+				text = cwp_fd_rationing_je_tt
+				set_variable = { name = cwp_fd_rationing_on months = 24 }
+			}
+		}
 		custom_tooltip = {
 			text = cwp_latam_debt_austerity_button_je_tt
 			set_variable = cwp_latam_debt_program
@@ -92,51 +105,43 @@ cwp_latam_debt_shock_button = {
 	}
 }
 
+# The same act as stopping payments on je_cwp_foreign_debt (cwp_fd_stop_east, cwp_fd_stop_other), for all lenders at once.
 cwp_latam_debt_moratorium_button = {
 	name = "cwp_latam_debt_moratorium_button"
 	desc = "cwp_latam_debt_moratorium_button_desc"
 
 	visible = {
-		scope:journal_entry ?= { NOT = { has_variable = cwp_latam_moratorium_used } }
+		OR = {
+			cwp_fd_owes_east = yes
+			cwp_fd_owes_other = yes
+		}
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_latam_debt_three_quarters_tt
-			scaled_debt >= 0.75
-		}
-		custom_tooltip = {
 			text = cwp_latam_debt_no_imf_tt
 			NOT = { has_journal_entry = je_cwp_imf_programme }
+		}
+		custom_tooltip = {
+			text = cwp_fd_can_stop_tt
+			cwp_fd_can_stop_paying = yes
 		}
 	}
 
 	effect = {
-		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_latam_moratorium_used } }
-		add_modifier = { name = cwp_latam_moratorium months = 120 }
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_latam_moratorium_savings
-				months = 24
-				multiplier = cwp_cost_m
-			}
+		custom_tooltip = {
+			text = cwp_latam_debt_moratorium_button_je_tt
+			cwp_fd_stop_east = yes
+			cwp_fd_stop_other = yes
 		}
-		custom_tooltip = cwp_save_m_24m_tt
-		every_country = {
-			limit = {
-				country_rank >= rank_value:major_power
-				cwp_latam_holds_stake = { VALUE = 0.05 }
-			}
-			change_relations = { country = root value = -20 }
-		}
-		custom_tooltip = cwp_latam_debt_moratorium_button_je_tt
+		show_as_tooltip = { add_modifier = cwp_fd_suspended }
 	}
 
 	ai_chance = {
-		value = 5
+		value = 0
 		if = {
-			limit = { in_default = yes }
-			add = 10
+			limit = { cwp_fd_share >= 20 }
+			add = 5
 		}
 	}
 }

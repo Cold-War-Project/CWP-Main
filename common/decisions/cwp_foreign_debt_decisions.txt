@@ -1,0 +1,78 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). The stabilization plan, for a country caught in home
+# debt that the Fund does not help.
+
+cwp_fd_stabilization_decision = {
+	is_shown = {
+		NOT = { is_country_type = decentralized }
+		country_rank < rank_value:great_power
+		cwp_fd_is_stuck = yes
+		cwp_fd_is_stabilizing = no
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_fd_not_default_tt
+			in_default = no
+		}
+		# The penalties of a bankruptcy already cut welfare to nothing
+		custom_tooltip = {
+			text = cwp_fd_no_bankruptcy_tt
+			NOT = { has_modifier = declared_bankruptcy }
+		}
+		custom_tooltip = {
+			text = cwp_fd_at_peace_tt
+			is_at_war = no
+		}
+		custom_tooltip = {
+			text = cwp_fd_no_fund_tt
+			# Leaving the Fund does not stop a vote on our request, and the loan would come on top of the plan
+			NOT = {
+				AND = {
+					has_variable = cwp_io_applicant_imf_loan
+					global_var:cwp_imf_loan_target ?= this
+				}
+			}
+			OR = {
+				NOT = { cwp_io_is_member = { ORG = imf } }
+				has_variable = cwp_io_rejected_imf_loan
+				# Waiting in the Fund's queue, which takes one country at a time
+				AND = {
+					has_variable = cwp_io_applicant_imf_loan
+					NOT = { global_var:cwp_imf_loan_target ?= this }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_fd_not_planned_tt
+			NOT = { has_variable = cwp_fd_settled }
+			NOT = { has_modifier = cwp_fd_home_settlement }
+			NOT = { has_modifier = cwp_fd_home_settlement_fund }
+			NOT = { has_variable = cwp_fd_plan_failed }
+			# Refused a settlement: a new plan at once would undo the reward and cut welfare again
+			NOT = { has_modifier = cwp_fd_paid_in_full }
+		}
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = cwp_fd_plan_start_tt
+			cwp_fd_plan_start = yes
+		}
+		show_as_tooltip = { add_modifier = cwp_fd_stabilization_plan }
+	}
+
+	# Cuts in welfare and wages on top of unrest could bring the government down: the AI waits for calm
+	ai_chance = {
+		value = 100
+		if = {
+			limit = {
+				OR = {
+					has_revolution = yes
+					country_turmoil >= 0.1
+					government_legitimacy < 35
+				}
+			}
+			value = 0
+		}
+	}
+}

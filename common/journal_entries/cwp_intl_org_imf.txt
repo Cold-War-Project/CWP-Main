@@ -166,7 +166,23 @@ je_cwp_imf_loan = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf_loan }
-			cwp_io_advance_proposal = { ORG = imf PROP = imf_loan VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
+			# Granted in the third month unless one of the five largest members votes against it; an objection leaves it to
+			# the full weighted vote after six (docs/agents/areas/foreign-debt.md).
+			if = {
+				limit = {
+					global_var:cwp_io_imf_loan_months >= 2
+					NOT = {
+						any_country = {
+							cwp_io_voted = { PROP = imf_loan VOTE = no }
+							cwp_fd_is_large_fund_member = yes
+						}
+					}
+				}
+				set_global_variable = { name = cwp_io_imf_loan_result value = flag:passed }
+			}
+			else = {
+				cwp_io_advance_proposal = { ORG = imf PROP = imf_loan VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
+			}
 			scope:journal_entry = {
 				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_imf_loan_share }
 				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_imf_loan_months }
@@ -175,10 +191,17 @@ je_cwp_imf_loan = {
 				limit = { cwp_io_proposal_passed = { PROP = imf_loan } }
 				global_var:cwp_imf_loan_target ?= {
 					remove_variable = cwp_io_applicant_imf_loan
-					add_treasury = cwp_imf_standby_amount
-					set_variable = { name = cwp_io_rejected_imf_loan years = 5 }
-					add_journal_entry = { type = je_cwp_imf_programme }
-					trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
+					# The loan lapses if the borrower has left the Fund or turned to its own plan since it asked
+					if = {
+						limit = {
+							cwp_io_is_member = { ORG = imf }
+							NOT = { has_journal_entry = je_cwp_fd_stabilization }
+						}
+						cwp_fd_fund_start = yes
+						set_variable = { name = cwp_io_rejected_imf_loan years = 5 }
+						add_journal_entry = { type = je_cwp_imf_programme }
+						trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
+					}
 				}
 				cwp_io_close_proposal = { PROP = imf_loan }
 			}
@@ -187,6 +210,11 @@ je_cwp_imf_loan = {
 				global_var:cwp_imf_loan_target ?= {
 					remove_variable = cwp_io_applicant_imf_loan
 					set_variable = { name = cwp_io_rejected_imf_loan years = 2 }
+					if = {
+						# A foreign debt crisis cannot wait two years for the next request
+						limit = { cwp_fd_crisis_due = yes }
+						set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
+					}
 					trigger_event = { id = cwp_intl_org_imf.4 popup = yes }
 				}
 			}
@@ -201,7 +229,8 @@ je_cwp_imf_loan = {
 }
 
 # The borrower's side of a stand-by arrangement: a programme with conditions, not a bar.
-# Success: out of default and debt brought down after the first review (two years).
+# Success after two years, out of default: the debt brought down, or all four parts paid. Home debt still at 20% of the
+# credit limit can then be settled (cwp_fd_offer_settlement).
 # Failure: still in default after the grace year. Timeout: the arrangement simply expires.
 je_cwp_imf_programme = {
 	icon = "gfx/interface/icons/cwp_icons/imf.dds"
@@ -213,15 +242,33 @@ je_cwp_imf_programme = {
 	immediate = {
 		set_variable = { name = cwp_imf_programme_review days = 730 }
 		set_variable = { name = cwp_imf_programme_grace days = 365 }
-		# A new programme replaces the credit won by the last one: the two interest cuts never stack.
-		if = {
-			limit = { has_modifier = cwp_imf_credit_restored_modifier }
-			remove_modifier = cwp_imf_credit_restored_modifier
-		}
+		cwp_fd_fund_welfare = yes
+		cwp_fd_drop_good_credit = yes
 	}
 
 	modifiers_while_active = {
 		cwp_imf_conditionality_modifier
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_fd_fund_review = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_imf_programme_status_missed
+				trigger = {
+					has_variable = cwp_fd_fund_missed
+					var:cwp_fd_fund_missed >= 1
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_imf_programme_status_parts
+				trigger = { has_variable = cwp_fd_fund_parts }
+			}
+			desc = je_cwp_imf_programme_status_paid
+		}
 	}
 
 	outcome = {
@@ -235,10 +282,35 @@ je_cwp_imf_programme = {
 				NOT = { has_variable = cwp_imf_programme_review }
 			}
 			in_default = no
-			scaled_debt < 0.25
+			custom_tooltip = {
+				text = cwp_imf_programme_restored_tt
+				OR = {
+					scaled_debt < 0.25
+					AND = {
+						NOT = { has_variable = cwp_fd_fund_parts }
+						cwp_fd_paid_down = yes
+					}
+				}
+			}
 		}
 		effect = {
-			add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
+			if = {
+				limit = {
+					scaled_debt >= 0.2
+					country_rank < rank_value:great_power
+					cwp_fd_paid_down = yes
+					NOT = { has_variable = cwp_fd_settled }
+					NOT = { has_modifier = declared_bankruptcy }
+				}
+				custom_tooltip = {
+					text = cwp_fd_offer_tt
+					cwp_fd_offer_settlement = { KIND = fund }
+				}
+			}
+			else = {
+				add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
+			}
+			hidden_effect = { cwp_fd_fund_end = yes }
 		}
 	}
 
@@ -248,14 +320,24 @@ je_cwp_imf_programme = {
 		conclusion_desc = je_cwp_imf_programme_failed_desc
 		color = "blue_negative"
 		trigger = {
-			custom_tooltip = {
-				text = cwp_imf_programme_grace_tt
-				NOT = { has_variable = cwp_imf_programme_grace }
+			OR = {
+				AND = {
+					custom_tooltip = {
+						text = cwp_imf_programme_grace_tt
+						NOT = { has_variable = cwp_imf_programme_grace }
+					}
+					in_default = yes
+				}
+				custom_tooltip = {
+					text = cwp_imf_programme_missed_tt
+					has_variable = cwp_fd_fund_missed
+					var:cwp_fd_fund_missed >= 2
+				}
 			}
-			in_default = yes
 		}
 		effect = {
 			add_modifier = { name = cwp_imf_programme_suspended_modifier years = 5 }
+			hidden_effect = { cwp_fd_fund_end = yes }
 		}
 	}
 
@@ -266,6 +348,7 @@ je_cwp_imf_programme = {
 		flags = { timeout }
 		effect = {
 			custom_tooltip = cwp_imf_programme_expired_tt
+			hidden_effect = { cwp_fd_fund_end = yes }
 		}
 	}
 

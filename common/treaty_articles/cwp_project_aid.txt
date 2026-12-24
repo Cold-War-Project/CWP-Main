@@ -1,0 +1,274 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). 
+# The source pays for up to five levels of one building in a state of the target, one every six months, on a loan. The
+# article only signs the project: the monthly pass books and builds it (cwp_foreign_debt_effects.txt, "Project aid").
+cwp_project_aid = {
+	kind = directed
+	cost = 50
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 50
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/bankroll_treaties.dds"
+
+	flags = {
+		giftable
+		friendly
+		# After the binding period an AI lender leaves the treaty and gets its influence back; the debt stays.
+		is_one_time
+	}
+
+	maintenance_paid_by = source_country
+	usage_limit = once_per_treaty
+
+	required_inputs = {
+		quantity
+		state
+		building_type
+	}
+
+	visible = {
+		NOT = { is_country_type = decentralized }
+	}
+
+	# root = the lender
+	possible = {
+		cwp_fd_can_lend = yes
+		custom_tooltip = {
+			text = cwp_fd_project_size_tt
+			cwp_fd_levels_raw >= 1
+		}
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = "MONEY_TRANSFER_INPUT_QUANTITY_INVALID"
+				scope:article ?= {
+					exists = input_quantity
+					input_quantity > 0
+				}
+			}
+		}
+	}
+
+	# Checked again when a treaty that already holds the loan is renegotiated; that loan is on the books by then.
+	can_ratify = {
+		custom_tooltip = {
+			text = cwp_fd_project_site_tt
+			trigger_if = {
+				limit = {
+					exists = scope:article.input_state
+					exists = scope:article.input_building_type
+				}
+				scope:article.input_building_type = { save_temporary_scope_as = cwp_fd_type_check }
+				scope:article.input_state = { cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type_check } }
+			}
+		}
+		trigger_if = {
+			limit = {
+				scope:treaty ?= { is_renegotiation = yes }
+				scope:target_country = { cwp_fd_loan_treaty_with = { LENDER = scope:source_country } }
+			}
+			always = yes
+		}
+		trigger_else = {
+			scope:target_country = {
+				cwp_fd_can_borrow_from = { LENDER = scope:source_country }
+				custom_tooltip = {
+					text = cwp_fd_one_loan_treaty_tt
+					NOT = { cwp_fd_loan_treaty_with = { LENDER = scope:source_country } }
+				}
+			}
+		}
+	}
+
+	state_valid_trigger = {
+		scope:input = {
+			owner = scope:other_country
+			is_incorporated = yes
+		}
+	}
+
+	building_type_valid_trigger = {
+		scope:input = { cwp_fd_is_project_type = yes }
+	}
+
+	quantity_min_value = {
+		value = 1
+	}
+
+	quantity_max_value = {
+		value = cwp_fd_levels_max
+	}
+
+	on_entry_into_force = {}
+
+	# A lender that leaves while money is still to come cuts the borrower off.
+	on_withdrawal = {
+		scope:withdrawing_country = { cwp_fd_forget_treaty = { WITH = scope:non_withdrawing_country } }
+		scope:non_withdrawing_country = { cwp_fd_forget_treaty = { WITH = scope:withdrawing_country } }
+		if = {
+			limit = {
+				scope:non_withdrawing_country = { cwp_fd_pay_out_from = { LENDER = scope:withdrawing_country } }
+			}
+			scope:withdrawing_country = {
+				change_relations = { country = scope:non_withdrawing_country value = -20 }
+			}
+		}
+	}
+
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			economy
+		}
+
+		# Never proposed by the engine's treaty AI (three inputs to choose): cwp_fd_offer_project signs these.
+		article_ai_usage = {
+			none
+		}
+
+		evaluation_chance = {
+			value = 0
+		}
+
+		quantity_input_value = {
+			value = cwp_fd_levels_max
+			max = 3
+		}
+
+		proposal_weight = {
+			value = 1
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The borrower
+			if = {
+				limit = { scope:target_country ?= this }
+				if = {
+					limit = { exists = scope:article.input_quantity }
+					add = {
+						desc = "CWP_FD_ACCEPT_PROJECT"
+						value = scope:article.input_quantity
+						multiply = 5
+					}
+				}
+				add = {
+					desc = "CWP_FD_ACCEPT_PAYMENTS"
+					value = cwp_fd_running_share
+					multiply = -1
+				}
+				if = {
+					limit = { cwp_fd_has_unfinished_project = yes }
+					add = {
+						desc = "CWP_FD_ACCEPT_UNFINISHED"
+						value = 20
+					}
+				}
+				if = {
+					limit = { cwp_fd_ai_would_borrow = no }
+					add = {
+						desc = "CWP_FD_ACCEPT_UNSOUND"
+						value = -1000
+					}
+				}
+				if = {
+					limit = { cwp_ai_other_cold_war_camp = { TARGET = scope:source_country } }
+					add = {
+						desc = "CWP_FD_ACCEPT_OTHER_CAMP"
+						value = -50
+					}
+				}
+			}
+
+			# The lender
+			if = {
+				limit = { scope:source_country ?= this }
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -15
+				}
+				if = {
+					limit = { exists = scope:article.input_quantity }
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_INPUT_QUANTITY"
+						value = scope:article.input_quantity
+						multiply = cwp_fd_level_cost
+						multiply = 100
+						divide = {
+							value = gdp
+							min = 1
+						}
+						multiply = -15
+					}
+				}
+				if = {
+					limit = { scaled_debt >= 0.5 }
+					add = {
+						desc = "CWP_FD_ACCEPT_OWN_DEBT"
+						value = -100
+					}
+				}
+				scope:target_country = {
+					if = {
+						limit = { cwp_fd_running_share >= 5 }
+						subtract = {
+							desc = "CWP_FD_ACCEPT_RISK"
+							value = cwp_fd_running_share
+							multiply = 2
+						}
+					}
+					if = {
+						limit = {
+							OR = {
+								has_variable = cwp_fd_stopped_before
+								AND = {
+									has_variable = cwp_fd_recent_default
+									cwp_fd_is_stabilizing = no
+								}
+							}
+						}
+						subtract = {
+							desc = "CWP_FD_ACCEPT_STOPPED_BEFORE"
+							value = 20
+						}
+					}
+				}
+				if = {
+					limit = { cwp_ai_other_cold_war_camp = { TARGET = scope:target_country } }
+					add = {
+						desc = "CWP_FD_ACCEPT_OTHER_CAMP"
+						value = -100
+					}
+				}
+				else_if = {
+					limit = {
+						cwp_ai_motive_camp_leader = yes
+						scope:target_country = {
+							cwp_cw_in_west = no
+							cwp_cw_in_east = no
+						}
+					}
+					add = {
+						desc = "CWP_FD_ACCEPT_NEUTRAL"
+						value = 25
+					}
+				}
+				else_if = {
+					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+					add = {
+						desc = "CWP_FD_ACCEPT_SAME_CAMP"
+						value = 15
+					}
+				}
+			}
+		}
+	}
+}
