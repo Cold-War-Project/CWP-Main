@@ -34,6 +34,25 @@ timed.
 - The mod's monthly to yearly pulse scripts, switched off: 7.20 minutes for the same nine months, 2.3% under the 7.37 of the plain
   build and inside the reading error of about 2.5%. Mondays took 5.5 seconds on average, against 5.4. Pulse script of the hotfix is
   not the cause. Scripts the engine evaluates outside the pulses (AI weights, journal entries, `possible` blocks) were not switched off.
+- The hiring limit below: 6.93 minutes against 7.37, 6% faster, with 15% fewer live pops (122,200 against 143,200). Mondays were no
+  shorter (5.5 seconds). So 10,000 pops are worth about 0.25 minutes a year (0.15 to 0.4 with the reading error), a third of what the
+  30 runs suggest. Those runs differ in more than pops. Use 0.25 for estimates.
+
+## What fills the time (profile of the 2002 save, 24 Dec 2026)
+
+90 seconds of samples; the reports list only the larger functions, so shares are rough.
+
+- About 44% of the processor time is drawing (main thread, render thread, four render workers), 56% is simulation. The test machine
+  has 4 cores, so drawing and simulation compete.
+- The simulation thread ("Network/Session") is busy about 80% of the time while its helpers are busy 35 to 40%, so much of a tick
+  runs one step after another. It spends about 4% of its samples waiting for its helpers.
+- Of what the report shows of that thread, goods and markets take 18% and choosing what to build at least 13%.
+- **Investment decisions multiply with money.** The game makes one private investment decision per tick for every 500,000 of weekly
+  investment (`AUTONOMOUS_INVESTMENT_UPDATE_COUNT_DIVISOR`; vanilla warns that a low value costs performance), at least one per
+  country. Our budgets are about 100 times vanilla's. Worked out from the saves that is 138 a tick worldwide in 1947, 131 in 1962,
+  288 in 1991 and 476 in 2002. The construction queues each decision may look through grew from 680 entries (1947) to 4,850 (1991) and
+  6,770 (2002). A divisor of 10 million would bring 2002 back to about 140. To be timed.
+- Used trade capacity grew from 47,000 (1947) to 793,000 (2002). To be timed as well.
 
 ## What the pops are made of
 
@@ -105,4 +124,7 @@ We merge under 100 workers, climbing to 250 when the world has 100,000 pops, fro
 - `POP_DISSOLVE_MAX_TOTAL_SIZE` (vanilla 100 people) clearly works: the number of employed pops per size nearly doubles just above it.
   Don't raise it. It turns workers into dependents, so professions with about 100 jobs a level might never stay staffed.
 - `POPS_PER_PROFESSION_LOG_BASE` (vanilla 10) caps how many pops of a profession a building hires, and group sizes in the saves fit
-  that. Base 100 with `MIN_POPS_PER_PROFESSION` 2 would take 22 to 29% of employed pops on paper; it is being timed.
+  that. We use base 100 with `MIN_POPS_PER_PROFESSION` 2, so nearly all jobs in a building go to at most three different pops. After
+  thirteen months in the 2002 save, joblessness was 17.1% against 17.0% without the limit, and staffing was unchanged. Among groups
+  under 2% of their state it was 24.8% against 21.7%, and a few small peoples were hit harder (Sephardic Jews 29% against 20%). One
+  run each, so single peoples' numbers are uncertain.
