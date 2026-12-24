@@ -1,0 +1,559 @@
+﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md).
+# 1-3: the host. 10-12: the investors' government. Every event starts with scope:cwp_nat_host (the host) and
+# scope:cwp_nat_investor (the country whose investors own most there).
+namespace = cwp_nat
+
+# ---------------------------------------------------------------------------------------------------------------
+# The host: the demand reaches the government. Fired by je_cwp_nationalization when it opens.
+cwp_nat.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nat.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nat.1.d_latam
+				trigger = {
+					has_variable = cwp_nat_sector
+					cwp_latam_is_latin_american = yes
+					NOT = { c:MEX ?= this }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_nat.1.d_sector
+				trigger = { has_variable = cwp_nat_sector }
+			}
+			desc = cwp_nat.1.d
+		}
+	}
+	flavor = cwp_nat.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_nat_investor
+	}
+
+	immediate = {
+		cwp_nat_save_parties = yes
+	}
+
+	# Offer to buy them out.
+	option = {
+		name = cwp_nat.1.a
+		default_option = yes
+		trigger = {
+			in_default = no
+			cwp_nat_law_forbids = no
+		}
+		custom_tooltip = cwp_nat_offer_purchase_tt
+		hidden_effect = {
+			set_variable = cwp_nat_waiting
+			scope:cwp_nat_investor ?= {
+				trigger_event = { id = cwp_nat.10 days = 10 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { scaled_debt < 0.25 }
+				add = 15
+			}
+			modifier = {
+				trigger = { country_has_voting_franchise = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -20
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.3
+			}
+		}
+	}
+
+	# Take them over by decree.
+	option = {
+		name = cwp_nat.1.c
+		trigger = { cwp_nat_law_forbids = no }
+		cwp_nat_seize = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 50
+			}
+			modifier = {
+				trigger = { cwp_nat_ruler_wants_it = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_investor)" <= relations_threshold:poor }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				factor = 0.2
+			}
+		}
+	}
+
+	# The contracts stand.
+	option = {
+		name = cwp_nat.1.e
+		cwp_nat_defend_owners = yes
+		change_relations = { country = scope:cwp_nat_investor value = 20 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_nat_owners_lead_government = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				add = 15
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.1
+			}
+		}
+	}
+}
+
+# The host: the investors' government did not accept our offer.
+cwp_nat.2 = {
+	type = country_event
+	placement = root
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nat.2.t_price
+				trigger = { has_variable = cwp_nat_full_value }
+			}
+			desc = cwp_nat.2.t
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nat.2.d_price
+				trigger = { has_variable = cwp_nat_full_value }
+			}
+			desc = cwp_nat.2.d
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_nationalization
+		has_variable = cwp_nat_waiting
+		exists = var:cwp_nat_investor
+	}
+
+	immediate = {
+		cwp_nat_save_parties = yes
+	}
+
+	after = {
+		if = {
+			limit = { has_variable = cwp_nat_full_value }
+			remove_variable = cwp_nat_full_value
+		}
+	}
+
+	# Pay the full value.
+	option = {
+		name = cwp_nat.2.a
+		trigger = {
+			has_variable = cwp_nat_full_value
+			in_default = no
+		}
+		cwp_nat_buy_out = { BONDS = cwp_cost_l }
+		custom_tooltip = cwp_nat_cost_l_60m_tt
+		change_relations = { country = scope:cwp_nat_investor value = 10 }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -30
+			}
+		}
+	}
+
+	# Take the holdings over without their consent.
+	option = {
+		name = cwp_nat.2.b
+		cwp_nat_seize = yes
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_nat_ruler_wants_it = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				factor = 0.3
+			}
+		}
+	}
+
+	# Give way.
+	option = {
+		name = cwp_nat.2.c
+		default_option = yes
+		cwp_nat_defend_owners = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_nat_owners_lead_government = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = 10
+			}
+		}
+	}
+}
+
+# The host: the investors' government wants an international tribunal to set the compensation.
+cwp_nat.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nat.3.t
+	desc = cwp_nat.3.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_nat_claims_unsettled = yes
+		exists = var:cwp_nat_investor
+	}
+
+	immediate = {
+		cwp_nat_save_parties = yes
+	}
+
+	# Accept the tribunal and pay what it awards.
+	option = {
+		name = cwp_nat.3.a
+		default_option = yes
+		cwp_nat_settle_claims = { MONTHS = 60 BONDS = cwp_cost_m }
+		custom_tooltip = cwp_cost_m_60m_tt
+		change_relations = { country = scope:cwp_nat_investor value = 20 }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -20
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.4
+			}
+		}
+	}
+
+	# Our courts decide.
+	option = {
+		name = cwp_nat.3.b
+		add_modifier = { name = cwp_nat_credit_freeze months = 60 }
+		add_modifier = { name = cwp_choice_rally_effect years = 2 }
+		change_relations = { country = scope:cwp_nat_investor value = -20 }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_nat_ruler_wants_it = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# The investors' government: the host offers to buy.
+cwp_nat.10 = {
+	type = country_event
+	placement = scope:cwp_nat_host
+
+	title = cwp_nat.10.t
+	desc = cwp_nat.10.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		scope:cwp_nat_host = {
+			has_journal_entry = je_cwp_nationalization
+			has_variable = cwp_nat_waiting
+		}
+	}
+
+	immediate = {
+		scope:cwp_nat_host = { cwp_nat_save_parties = yes }
+	}
+
+	# Let the companies sell.
+	option = {
+		name = cwp_nat.10.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nat_sale_agreed_tt
+			scope:cwp_nat_host = {
+				cwp_nat_buy_out = { BONDS = cwp_cost_m }
+				post_notification = cwp_nat_offer_accepted
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = 20 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" >= relations_threshold:cordial }
+				add = 20
+			}
+			modifier = {
+				# Holding on may push the host toward the other camp.
+				trigger = {
+					cwp_latam_is_camp_leader = yes
+					scope:cwp_nat_host = {
+						NOT = { cwp_cw_in_west = yes }
+						NOT = { cwp_cw_in_east = yes }
+					}
+				}
+				add = 10
+			}
+		}
+	}
+
+	# Insist on the full value.
+	option = {
+		name = cwp_nat.10.b
+		custom_tooltip = {
+			text = cwp_nat_full_value_tt
+			scope:cwp_nat_host = {
+				set_variable = cwp_nat_full_value
+				trigger_event = { id = cwp_nat.2 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = -10 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 3 } }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# The contracts bind them.
+	option = {
+		name = cwp_nat.10.c
+		custom_tooltip = {
+			text = cwp_nat_refused_tt
+			scope:cwp_nat_host = {
+				trigger_event = { id = cwp_nat.2 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = -20 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					scope:cwp_nat_host = {
+						cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host }
+					}
+				}
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				add = 15
+			}
+			modifier = {
+				trigger = {
+					ig:ig_industrialists ?= {
+						is_in_government = yes
+						is_powerful = yes
+					}
+				}
+				add = 10
+			}
+		}
+	}
+}
+
+# The investors' government: the host has seized the holdings.
+cwp_nat.12 = {
+	type = country_event
+	placement = scope:cwp_nat_host
+
+	title = cwp_nat.12.t
+	desc = cwp_nat.12.d
+	flavor = cwp_nat.12.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		scope:cwp_nat_host = { cwp_nat_claims_unsettled = yes }
+	}
+
+	immediate = {
+		scope:cwp_nat_host = { cwp_nat_save_parties = yes }
+	}
+
+	# Take what their courts award.
+	option = {
+		name = cwp_nat.12.a
+		scope:cwp_nat_host = {
+			custom_tooltip = {
+				text = cwp_nat_claims_dropped_tt
+				cwp_nat_drop_claims = yes
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = 30 }
+		add_modifier = { name = cwp_nat_investments_lost months = 24 }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" >= relations_threshold:cordial }
+				add = 20
+			}
+			modifier = {
+				trigger = { NOT = { country_rank >= rank_value:major_power } }
+				add = 15
+			}
+		}
+	}
+
+	# Take the claims to an international tribunal.
+	option = {
+		name = cwp_nat.12.b
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nat_arbitration_tt
+			scope:cwp_nat_host = {
+				trigger_event = { id = cwp_nat.3 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_host value = -10 }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	# Cut off their credit.
+	option = {
+		name = cwp_nat.12.c
+		scope:cwp_nat_host = {
+			add_modifier = { name = cwp_nat_credit_freeze months = 60 }
+			hidden_effect = { post_notification = cwp_nat_pressure_applied }
+		}
+		change_relations = { country = scope:cwp_nat_host value = -30 }
+		add_modifier = { name = cwp_nat_pressure_diplomacy months = 24 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { country_rank >= rank_value:great_power }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				add = 15
+			}
+		}
+	}
+
+	# Boycott their exports. Only where buyers and engineers come from us: oil and ores.
+	option = {
+		name = cwp_nat.12.e
+		trigger = {
+			country_rank >= rank_value:major_power
+			scope:cwp_nat_host = {
+				has_variable = cwp_nat_sector
+				OR = {
+					var:cwp_nat_sector = flag:oil
+					var:cwp_nat_sector = flag:mines
+				}
+			}
+		}
+		scope:cwp_nat_host = {
+			add_modifier = { name = cwp_nat_boycott months = 36 }
+			hidden_effect = { post_notification = cwp_nat_pressure_applied }
+		}
+		change_relations = { country = scope:cwp_nat_host value = -40 }
+		add_modifier = { name = cwp_nat_pressure_diplomacy months = 36 }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				add = 15
+			}
+		}
+	}
+
+	# A camp leader opens its intervention file (je_cwp_latam_intervention): isolation, a sponsored coup, exiles.
+	option = {
+		name = cwp_nat.12.g
+		trigger = {
+			cwp_latam_is_camp_leader = yes
+			NOT = { has_journal_entry = je_cwp_latam_intervention }
+		}
+		add_journal_entry = {
+			type = je_cwp_latam_intervention
+			target = scope:cwp_nat_host
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					scope:cwp_nat_host = {
+						OR = {
+							cwp_cw_is_communist_state = yes
+							cwp_cw_communist_movement_support = { VALUE = 0.10 }
+						}
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}

@@ -1,0 +1,156 @@
+﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md). Country scope unless noted. Conditions only: no
+# tags, no dates.
+
+# ---- Who can have a dispute
+
+# Hook for other content that handles a country's dispute itself (a canal or oil crisis of its own): set the country
+# variable cwp_nat_exempt on the host and this system leaves it alone.
+cwp_nat_eligible = {
+	cwp_latam_is_eligible_country = yes
+	NOT = { has_variable = cwp_nat_exempt }
+	NOT = { has_variable = cwp_nat_cd }
+	NOT = { has_journal_entry = je_cwp_nationalization }
+}
+
+# Foreigners own at least $VALUE$ of the economy (cwp_foreign_owned_share, read once a year).
+cwp_nat_foreign_share = {
+	has_variable = cwp_foreign_owned_share
+	var:cwp_foreign_owned_share >= $VALUE$
+}
+
+# Deregulated corporate affairs forbid nationalization (country_disable_nationalization_bool).
+cwp_nat_law_forbids = {
+	has_law_or_variant = law_type:law_corporate_deregulation
+}
+
+# ---- Politics
+
+# The ruler comes from a current that wants industry in national hands: economic nationalists of the right and the
+# left, anticolonial leaders and communists.
+cwp_nat_ruler_wants_it = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_corporatist_leader
+			has_ideology = ideology:ideology_sovereignist_leader
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_social_democrat
+			has_ideology = ideology:ideology_cwp_gaullist
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_cwp_maoist
+			has_ideology = ideology:ideology_cwp_democratic_socialist
+			has_ideology = ideology:ideology_cwp_arab_socialist
+			has_ideology = ideology:ideology_cwp_african_socialist
+			has_ideology = ideology:ideology_cwp_baathist
+			has_ideology = ideology:ideology_cwp_kemalist
+			has_ideology = ideology:ideology_cwp_pan_africanist
+			has_ideology = ideology:ideology_cwp_liberation_theologist
+			has_ideology = ideology:ideology_cwp_agrarian_reformer
+		}
+	}
+}
+
+cwp_nat_unions_or_peasants_govern = {
+	OR = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_rural_folk ?= { is_in_government = yes }
+	}
+}
+
+cwp_nat_owners_lead_government = {
+	OR = {
+		ig:ig_industrialists ?= {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+		ig:ig_landowners ?= {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+	}
+}
+
+# A mass movement that asks for national control of the economy.
+cwp_nat_movement_wants_it = {
+	any_political_movement = {
+		OR = {
+			cwp_cw_is_communist_movement = yes
+			is_political_movement_type = movement_cwp_national_development
+			is_political_movement_type = movement_cwp_national_populist
+			is_political_movement_type = movement_cwp_democratic_socialist
+			is_political_movement_type = movement_socialist
+			is_political_movement_type = movement_labor
+		}
+		political_movement_support >= 0.10
+	}
+}
+
+# Somebody with power carries the demand.
+cwp_nat_politics_carry_it = {
+	OR = {
+		cwp_nat_unions_or_peasants_govern = yes
+		cwp_nat_ruler_wants_it = yes
+		cwp_nat_movement_wants_it = yes
+	}
+}
+
+# ---- Commanding sectors. Building scope.
+
+cwp_nat_sector_oil = { is_building_group = bg_fossil_fuels }
+cwp_nat_sector_mines = { is_building_group = bg_mining }
+cwp_nat_sector_plantations = { is_building_group = bg_plantations }
+cwp_nat_sector_transport = {
+	OR = {
+		is_building_type = building_railway
+		is_building_type = building_port
+		is_building_type = building_airport
+		is_building_group = bg_canals
+	}
+}
+cwp_nat_sector_power = { is_building_group = bg_power }
+cwp_nat_sector_telephones = { is_building_group = bg_telecommunications }
+
+# ---- The two sides
+
+# Host scope: $WHO$ (the investor) and the host are allies.
+cwp_nat_allied_with = {
+	any_scope_treaty = {
+		binds = $WHO$
+		any_scope_article = { has_type = alliance }
+	}
+}
+
+# Host scope: a treaty gives $WHO$ investment rights here, so the engine blocks nationalizing what its investors own.
+# $HOST$ = this country as a saved scope.
+cwp_nat_investor_has_rights = {
+	any_scope_treaty = {
+		binds = $WHO$
+		any_scope_article = {
+			OR = {
+				cwp_is_concession = yes
+				has_type = foreign_investment_rights
+			}
+			source_country = $HOST$
+		}
+	}
+}
+
+# ---- Hooks to read from other content
+
+# Host scope: foreign holdings have been seized and the owners' claims are unsettled. Stays for five years after the
+# journal entry ends without a settlement. The intervention file of a camp leader reads it (cwp_latam_int_threat).
+cwp_nat_claims_unsettled = { has_variable = cwp_latam_expropriated }
+
+# Host scope: a dispute with $WHO$ is running (for coups, covert pressure, wars).
+cwp_nat_dispute_with = {
+	has_journal_entry = je_cwp_nationalization
+	var:cwp_nat_investor ?= $WHO$
+}
+
+# Host scope: the investor's government is squeezing us.
+cwp_nat_under_pressure = {
+	OR = {
+		has_modifier = cwp_nat_credit_freeze
+		has_modifier = cwp_nat_boycott
+	}
+}
