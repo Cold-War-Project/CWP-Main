@@ -93,7 +93,7 @@ No new error.log lines, above all from `scope:area.type` and `scope:intensity` i
 - Take option c, then `event cwp_dis.93 TAG` for the scandal.
 - Appeal abroad: `.2` reaches camp leaders, `.3` arrives 60 days later with their names.
 - Count stories in an observer run over a decade.
-- `event cwp_dis.94 TAG` (severe drought through the hook, in the state with most peasants) or `.95` (journal entry directly); `.96` ends the present season at the next monthly update.
+- `event cwp_dis.94 TAG` (severe drought through the hook, in the state with most peasants) or `.95` (journal entry directly); `.96` runs the present season to its last month, arrivals and deaths included, and it ends at the next monthly update.
 - The Drought panel: status line, the ticked list of preparations in "Nobody starves", four buttons at most, no overflow: the longest status line is "Lean season in 5 months · 2 of 4 ready · grain in 4, works 3" (60 characters). State name in the text (`ROOT.Var(...).GetState.GetStateRegion.GetName`).
 - `event cwp_dis.95` in a country under censorship, `.96`, then deny; `.96` twice; `.97` for the scandal. After a good ending `.98` brings the commission; with the code, `cwp_dis.92` shows the cheaper relief. Appeal: `.12` arrives after 60 days, both buttons in a country of neither camp, an obligation in the diplomacy panel.
 - A pass: the state's population falls and "Drought deaths" rises by the same number. Unproven: `kill_population_percent_in_state` with `strata`.
