@@ -43,6 +43,26 @@ cwp_tmpl_bound_to = {
 	}
 }
 
+# Country scope: at war with a country that broke away from us by script (cwp_frag_successor = us) and that nobody made
+# us recognize. The engine does not count such a war as a secession, so has_any_secessionists_broken_out misses it.
+cwp_tmpl_fights_breakaway = {
+	is_at_war = yes
+	any_country = {
+		has_variable = cwp_frag_successor
+		has_variable = cwp_sov_unrecognized
+		var:cwp_frag_successor ?= prev
+		has_war_with = prev
+	}
+}
+
+# Country scope: a secession is being fought, the engine's own or a region that left by script.
+cwp_tmpl_secession_fought = {
+	OR = {
+		has_any_secessionists_broken_out = yes
+		cwp_tmpl_fights_breakaway = yes
+	}
+}
+
 # A revolution or secession has broken out and is being fought: a revolutionary or secessionist country
 # that split from this one is at war with it. Same body as the USA/Africa thread's cwp_proxy_in_civil_war
 # (boundaries section of the templates doc), or an unresolved scripted civil war (the Chinese civil war).
@@ -59,6 +79,8 @@ cwp_tmpl_in_civil_war = {
 				has_war_with = prev
 			}
 		}
+		# A region that left without consent (cwp_frag_make_successor) and that we are fighting
+		cwp_tmpl_fights_breakaway = yes
 		# Also a scripted civil war still unresolved, such as the 1946 Chinese one (cwp_movement_civil_war_triggers.txt)
 		cwp_in_unresolved_civil_war = yes
 	}

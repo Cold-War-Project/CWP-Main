@@ -24,6 +24,8 @@ Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/s
 
 **`dt` or `dn` (24 December 2026).** A claim between two countries that share a primary culture opens `dn`, except between two former colonies that share a people without being halves of one nation (`cwp_tmpl_colonial_border_pair`): a shared culture is also primary in a third sovereign state, or one side has a primary culture the other lacks. Those open `dt`. Nigeria and French West Africa, or a parent state and its breakaway region, move to `dt`, and so do Arab and Malay former colonies; Korea, Vietnam, Germany, China and Somalia with Somaliland stay in `dn`.
 
+**Wars with a region that left by script (24 December 2026).** A country made by `cwp_frag_make_successor` is not a secessionist for the engine. `sr` therefore reads `cwp_tmpl_secession_fought` (the engine's test, or a war with an unrecognized `cwp_frag_successor` of ours), and `cwp_tmpl_in_civil_war` counts that war too.
+
 ## Adding flavor for a region (the hook contract)
 
 Each template shows four flavored strings: the journal entry **title**, its **reason** text, and the **title and description of its opening event**. Every other string is generic and dynamic (country, ruler, interest group and law names come from scopes).
