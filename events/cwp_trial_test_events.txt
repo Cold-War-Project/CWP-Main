@@ -1,0 +1,239 @@
+﻿# Cold War Project: test events of the trial build only. Fired from the console, never by script; no feature branch has this
+# file. "event cwp_trial.1" fires one for the country you play. They set what each event asks for, so screens and texts can
+# be seen without playing to that date. Results on later content are not real: use a throwaway game.
+#   .1  space program with lift, for the orbits window       .2  the lead of the leading power     .3  reform and opening
+#   .4  the left behind, first wave                          .5  the left behind, second wave      .6  democratic backsliding
+#   .7  after the plan      .8  the ageing society      .9  a warming world      .10  the union's treaty and debts
+#   .11 power transition    .12 the pages on the world order    .13 choosing sides between the two powers (after .11)
+
+namespace = cwp_trial
+
+cwp_trial.1 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_technology_researched = rocketry } }
+			add_technology_researched = rocketry
+		}
+		if = {
+			limit = { NOT = { has_technology_researched = space_launch_vehicles } }
+			add_technology_researched = space_launch_vehicles
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_space_program } }
+			cwp_space_open_program = yes
+		}
+		set_variable = cwp_space_cap_orbit
+		cwp_orb_monthly = yes
+		# Until the next monthly count, which counts the launch complex itself
+		set_variable = { name = cwp_orb_lift value = 12 }
+		set_variable = { name = cwp_orb_free value = 12 }
+	}
+}
+
+cwp_trial.2 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = cwp_sh_lead_opened
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_lead_stance } }
+			set_variable = { name = cwp_sh_lead_stance value = 0 }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_lead_protected } }
+			set_variable = { name = cwp_sh_lead_protected value = 0 }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_lead_fatigue } }
+			set_variable = { name = cwp_sh_lead_fatigue value = 0 }
+		}
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				country_rank >= rank_value:major_power
+			}
+			root = { set_variable = { name = cwp_sh_lead_ally value = prev } }
+		}
+		trigger_event = { id = cwp_sh_lead.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_lead.2 days = 3 popup = yes }
+	}
+}
+
+cwp_trial.3 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_ro_opened } }
+			cwp_sh_ro_open = yes
+		}
+		trigger_event = { id = cwp_sh_ro.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_ro.2 days = 3 popup = yes }
+	}
+}
+
+cwp_trial.4 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = { name = cwp_sh_lb_wave value = 1 }
+		trigger_event = { id = cwp_sh_lb.1 days = 1 popup = yes }
+	}
+}
+
+cwp_trial.5 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = { name = cwp_sh_lb_wave value = 2 }
+		trigger_event = { id = cwp_sh_lb.2 days = 1 popup = yes }
+	}
+}
+
+cwp_trial.6 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		# The politician leads a group in government, so that the events in power open too
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				exists = leader
+			}
+			leader = { save_scope_as = cwp_trial_leader }
+		}
+		if = {
+			limit = { exists = scope:cwp_trial_leader }
+			set_variable = { name = cwp_sh_bs_leader value = scope:cwp_trial_leader }
+			trigger_event = { id = cwp_sh_bs.1 days = 1 popup = yes }
+			trigger_event = { id = cwp_sh_bs.2 days = 3 popup = yes }
+			trigger_event = { id = cwp_sh_bs.3 days = 5 popup = yes }
+			trigger_event = { id = cwp_sh_bs.4 days = 7 popup = yes }
+		}
+	}
+}
+
+cwp_trial.7 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_ap_months } }
+			set_variable = { name = cwp_sh_ap_months value = 0 }
+		}
+		trigger_event = { id = cwp_sh_ap.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_ap.2 days = 3 popup = yes }
+	}
+}
+
+cwp_trial.8 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_age } }
+			set_variable = { name = cwp_sh_age value = 30 }
+		}
+		trigger_event = { id = cwp_sh_ag.1 days = 1 popup = yes }
+	}
+}
+
+cwp_trial.9 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_cl_months } }
+			set_variable = { name = cwp_sh_cl_months value = 0 }
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sh_heat } }
+			set_global_variable = { name = cwp_sh_heat value = 1 }
+		}
+		trigger_event = { id = cwp_sh_cl.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_cl.2 days = 3 popup = yes }
+	}
+}
+
+cwp_trial.10 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = cwp_io_member_ec
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sh_eu_treaty } }
+			set_global_variable = { name = cwp_sh_eu_treaty value = 4 }
+		}
+		set_global_variable = { name = cwp_sh_eu_debtor value = this }
+		set_global_variable = { name = cwp_sh_eu_creditor value = this }
+		trigger_event = { id = cwp_sh_eu.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_eu.2 days = 3 popup = yes }
+		trigger_event = { id = cwp_sh_eu.3 days = 5 popup = yes }
+		trigger_event = { id = cwp_sh_eu.4 days = 7 popup = yes }
+		trigger_event = { id = cwp_sh_eu.5 days = 9 popup = yes }
+		trigger_event = { id = cwp_sh_eu.6 days = 11 popup = yes }
+	}
+}
+
+cwp_trial.11 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		# You lead; the strongest other country is the challenger. Play the challenger (console: tag) to read its event.
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sh_pt_open } }
+			set_global_variable = { name = cwp_sh_pole_1 value = this }
+			ordered_country = {
+				limit = { NOT = { this = root } }
+				order_by = gdp
+				position = 0
+				set_global_variable = { name = cwp_sh_pole_2 value = this }
+			}
+			cwp_sh_pt_open_effect = yes
+		}
+	}
+}
+
+cwp_trial.12 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sh_order } }
+			set_global_variable = { name = cwp_sh_order value = 2 }
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sh_mood } }
+			set_global_variable = { name = cwp_sh_mood value = 2 }
+		}
+		trigger_event = { id = cwp_sh_world.1 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_world.2 days = 3 popup = yes }
+		trigger_event = { id = cwp_sh_world.3 days = 5 popup = yes }
+		trigger_event = { id = cwp_sh_world.4 days = 7 popup = yes }
+	}
+}
+
+cwp_trial.13 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = { name = cwp_sh_pt_stance value = 5 }
+		trigger_event = { id = cwp_sh_pt.3 days = 1 popup = yes }
+		trigger_event = { id = cwp_sh_pt.4 days = 3 popup = yes }
+	}
+}

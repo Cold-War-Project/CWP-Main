@@ -181,11 +181,15 @@ def check_je_outcomes(path, text):
             report(path, line, f"journal entry '{name}' has an invalid_outcome that is not hidden")
 
 
-# the lens values vanilla 1.15.3 gives its buildable buildings
+# the lens values of vanilla 1.15.3's buildable buildings that a tab shows; "special" (monuments) has none, as the
+# launch of 24 December 2026 showed
 BUILD_LENSES = {'agriculture', 'development', 'fishing', 'forestry', 'heavy_industry', 'light_industry', 'mine',
-                'plantation', 'special'}
-# vanilla itself keeps the trade center on a lens without a tab
-NO_BUILD_TAB_OK = {'building_trade_center'}
+                'plantation'}
+# On a lens without a tab in vanilla too: the trade center, the power bloc statue, and canals and monuments that
+# already stand in 1946
+NO_BUILD_TAB_OK = {'building_trade_center', 'building_power_bloc_statue', 'building_panama_strait',
+                   'building_suez_strait', 'building_big_ben', 'building_eiffel_tower', 'building_mosque_of_djenne',
+                   'building_statue_of_liberty', 'building_cristo_redentor'}
 
 
 def check_build_tabs():

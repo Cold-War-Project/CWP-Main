@@ -59,7 +59,7 @@ A tree: each group may name a `parent_group`; unset properties are inherited. He
 - The mod has ~100 groups including Cold War branches (`bg_power` and its children, `bg_fossil_fuels`, `bg_electronics`, `bg_research_institutes`, `bg_wmd`, `bg_space`, `bg_service_sectors`...) and `bg_unwanted`.
 - A resource building group named in `map_data/state_regions` (`capped_resources`, `resource = { type = }`, `arable_resources`) must exist here with the right `capped_by_resources`/`discoverable_resource` flags.
 - A new group that script or modifiers address needs `building_group_<bg>_*` modifier types (see `modifiers.md`).
-- `lens` decides which build tab lists the building; a building may override its group's. Use only a value vanilla gives buildable buildings: `agriculture`, `development`, `fishing`, `forestry`, `heavy_industry`, `light_industry`, `mine`, `plantation`, `special`. Any other value (such as the old `military`, or `infrastructure`) leaves the building out of every tab without an error line. `check_mod.py` checks this.
+- `lens` decides which build tab lists the building; a building may override its group's. Use only a value vanilla gives buildable buildings: `agriculture`, `development`, `fishing`, `forestry`, `heavy_industry`, `light_industry`, `mine`, `plantation`. Any other value (`special`, the monuments' lens; the old `military`; `infrastructure`) leaves the building out of every tab without an error line. `check_mod.py` checks this.
 - Do not write a `should_auto_expand` trigger that can never be true; any content at all marks the building as potentially auto-expandable.
 
 ## Buildings (`common/buildings/*.txt`)
