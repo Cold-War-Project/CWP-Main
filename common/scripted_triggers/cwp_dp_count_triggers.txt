@@ -1,0 +1,60 @@
+﻿# Cold War Project: which parties are of the same camp, and when the dominant-party count goes on (cwp_dp_count_effects.txt).
+
+# ---- Party scope ----
+# The party of the trade unions counts as the left whatever slot it sits in.
+cwp_pm_is_left_party = {
+	party_has_members = yes
+	OR = {
+		is_party_type = communist_party
+		is_party_type = social_democrat_party
+		is_party_type = anarchist_party
+		any_member = { is_interest_group_type = ig_trade_unions }
+	}
+}
+
+cwp_pm_is_right_party = {
+	party_has_members = yes
+	OR = {
+		is_party_type = conservative_party
+		is_party_type = agrarian_party
+		is_party_type = liberal_party
+		is_party_type = religious_party
+		is_party_type = free_trade_party
+	}
+	NOT = {
+		any_member = { is_interest_group_type = ig_trade_unions }
+	}
+}
+
+# ---- Interest-group scope ----
+# The group that now leads the government carries on the government of the marked dominant group: they belong to one party,
+# or they still sit in one cabinet and their parties belong to the same camp.
+cwp_pm_carries_on = {
+	NOT = { has_variable = cwp_tmpl_dp_lead }
+	exists = party
+	OR = {
+		party = {
+			any_member = { has_variable = cwp_tmpl_dp_lead }
+		}
+		AND = {
+			party = { cwp_pm_is_right_party = yes }
+			owner = {
+				any_interest_group = {
+					has_variable = cwp_tmpl_dp_lead
+					is_in_government = yes
+					party ?= { cwp_pm_is_right_party = yes }
+				}
+			}
+		}
+		AND = {
+			party = { cwp_pm_is_left_party = yes }
+			owner = {
+				any_interest_group = {
+					has_variable = cwp_tmpl_dp_lead
+					is_in_government = yes
+					party ?= { cwp_pm_is_left_party = yes }
+				}
+			}
+		}
+	}
+}
