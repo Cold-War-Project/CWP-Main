@@ -2,7 +2,8 @@
 #
 # A strategy is a reading of tariffs, subventions, schools and exports that the country already has. Once a year it is
 # named, and one modifier follows.
-#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution, flag:oil_state, flag:planned or flag:dependence;
+#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution, flag:oil_state, flag:planned, flag:laissez_faire or
+#                                      flag:dependence;
 #                                      unset if none
 #   country var  cwp_dev_main_export   the raw good the country depends on; also set under another strategy
 #   country var  cwp_dev_isi_years	 years of import substitution so far; never reset
@@ -110,6 +111,10 @@ cwp_dev_strategy_update = {
 	else_if = {
 		limit = { cwp_dev_is_oil_state = yes }
 		cwp_dev_name_strategy = { STRATEGY = oil_state }
+	}
+	else_if = {
+		limit = { cwp_dev_is_laissez_faire = yes }
+		cwp_dev_name_strategy = { STRATEGY = laissez_faire }
 	}
 	else_if = {
 		limit = { has_variable = cwp_dev_main_export }
@@ -261,6 +266,7 @@ cwp_dev_apply_strategy = {
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_gain }
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_loss }
 	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state }
+	cwp_dev_remove = { MODIFIER = cwp_dev_laissez_faire }
 	cwp_dev_remove = { MODIFIER = cwp_dev_planned_heavy }
 	cwp_dev_remove = { MODIFIER = cwp_dev_planned_consumer }
 	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state_slump }
@@ -310,6 +316,10 @@ cwp_dev_apply_strategy = {
 		else = {
 			add_modifier = { name = cwp_dev_planned_heavy }
 		}
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:laissez_faire }
+		add_modifier = { name = cwp_dev_laissez_faire }
 	}
 	else_if = {
 		limit = { var:cwp_dev_strategy ?= flag:oil_state }
