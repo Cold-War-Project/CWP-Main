@@ -41,7 +41,7 @@ overtaken (checked first), called off (stage 1 or 2, or 48 months without hunger
 - Relief lasts 24 months; procurement returns when it ends.
 
 ## Unproven
-Whether building-group throughput reaches subsistence farms; how strongly grain prices react; engine starvation on top of the passes; whether peasants are over half in the likely countries (above all the PRC in the 1960s); whether the kill percentage counts dependents; which variables a civil war copies; AI rates and ending shares; that `ordered_country` accepts `cwp_camp_donor_warmth`; that the journal entry added by `add_journal_entry` works with `is_shown_when_inactive = { always = no }`.
+Whether building-group throughput reaches subsistence farms; how strongly grain prices react; engine starvation on top of the passes; whether peasants are over half in the likely countries (above all the PRC in the 1960s); whether the kill percentage counts dependents; which variables a civil war copies; AI rates and ending shares; that `ordered_country` accepts `cwp_camp_donor_warmth`.
 Not built: leadership takeover, party split, later purges, moving real grain between markets.
 
 ## In-game test list
