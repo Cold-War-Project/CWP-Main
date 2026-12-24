@@ -1,0 +1,163 @@
+﻿# Cold War Project: Safe Haven (je_cwp_ter_haven) and the hijackings before it.
+# Global variable: cwp_ter_cd (14 months between hijackings, 7 after a government gave in).
+# Variables on the haven: cwp_ter_victim (country), cwp_ter_guests (1 to 4 groups), cwp_ter_coups, cwp_ter_calm_months,
+# cwp_ter_accord (36 months), cwp_ter_expelled, cwp_ter_surrendered.
+
+# Root = the victim.
+cwp_ter_strike = {
+	set_global_variable = { name = cwp_ter_cd months = 14 }
+	save_scope_as = cwp_ter_victim
+	random_country = {
+		limit = { cwp_ter_can_host = yes }
+		weight = {
+			base = 10
+			modifier = {
+				trigger = { has_diplomatic_pact = { who = root type = rivalry } }
+				factor = 3
+			}
+			modifier = {
+				trigger = { cwp_rcc_has_masses = yes }
+				factor = 3
+			}
+		}
+		save_scope_as = cwp_ter_host
+	}
+	if = {
+		limit = { exists = scope:cwp_ter_host }
+		scope:cwp_ter_host = {
+			trigger_event = { id = cwp_ter.1 popup = yes }
+		}
+		trigger_event = { id = cwp_ter.2 days = 4 popup = yes }
+	}
+	else = {
+		trigger_event = { id = cwp_ter.2 popup = yes }
+	}
+}
+
+# Haven scope, scope:cwp_ter_victim: shelter opens the entry, or adds a group to the ones already here.
+cwp_ter_shelter = {
+	if = {
+		limit = { has_journal_entry = je_cwp_ter_haven }
+		cwp_ter_add_guests = yes
+	}
+	else = {
+		cwp_ter_clear_vars = yes
+		set_variable = { name = cwp_ter_victim value = scope:cwp_ter_victim }
+		set_variable = { name = cwp_ter_guests value = 1 }
+		set_variable = { name = cwp_ter_calm_months value = 0 }
+		if = {
+			limit = { has_variable = cwp_coup_count }
+			set_variable = { name = cwp_ter_coups value = var:cwp_coup_count }
+		}
+		else = {
+			set_variable = { name = cwp_ter_coups value = 0 }
+		}
+		add_journal_entry = {
+			type = je_cwp_ter_haven
+			target = scope:cwp_ter_victim
+		}
+		cwp_ter_refresh_burden = yes
+	}
+	save_scope_as = cwp_ter_haven_country
+	scope:cwp_ter_victim = {
+		set_variable = { name = cwp_ter_sheltered_by value = scope:cwp_ter_haven_country days = 30 }
+		trigger_event = { id = cwp_ter.3 days = 60 popup = yes }
+	}
+}
+
+cwp_ter_add_guests = {
+	if = {
+		limit = { var:cwp_ter_guests < 4 }
+		change_variable = { name = cwp_ter_guests add = 1 }
+		cwp_ter_refresh_burden = yes
+	}
+}
+
+cwp_ter_remove_guests = {
+	if = {
+		limit = { var:cwp_ter_guests > 1 }
+		change_variable = { name = cwp_ter_guests add = -1 }
+		cwp_ter_refresh_burden = yes
+	}
+}
+
+# The burden grows with every group.
+cwp_ter_refresh_burden = {
+	if = {
+		limit = { has_modifier = cwp_ter_guest_burden }
+		remove_modifier = cwp_ter_guest_burden
+	}
+	add_modifier = {
+		name = cwp_ter_guest_burden
+		multiplier = var:cwp_ter_guests
+	}
+}
+
+# Monthly: does the quarrel still exist, and do the guests rule the streets?
+cwp_ter_month = {
+	if = {
+		limit = {
+			var:cwp_ter_victim ?= {
+				is_country_alive = yes
+				cwp_ter_has_cause = yes
+			}
+		}
+		set_variable = { name = cwp_ter_calm_months value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_ter_calm_months add = 1 }
+	}
+	if = {
+		limit = {
+			var:cwp_ter_guests >= 3
+			NOT = { has_variable = cwp_ter_accord }
+			is_at_war = no
+		}
+		set_variable = { name = cwp_ter_accord months = 36 } # asked again in three years if the guests stay
+		trigger_event = { id = cwp_ter.4 popup = yes }
+	}
+}
+
+cwp_ter_close = {
+	if = {
+		limit = { has_modifier = cwp_ter_guest_burden }
+		remove_modifier = cwp_ter_guest_burden
+	}
+	if = {
+		limit = { has_modifier = cwp_ter_routes_closed }
+		remove_modifier = cwp_ter_routes_closed
+	}
+	if = {
+		limit = { has_modifier = cwp_ter_accord_signed }
+		remove_modifier = cwp_ter_accord_signed
+	}
+	cwp_ter_clear_vars = yes
+}
+
+cwp_ter_clear_vars = {
+	remove_variable = cwp_ter_victim
+	remove_variable = cwp_ter_guests
+	remove_variable = cwp_ter_coups
+	remove_variable = cwp_ter_calm_months
+	remove_variable = cwp_ter_accord
+	remove_variable = cwp_ter_expelled
+	remove_variable = cwp_ter_surrendered
+}
+
+# Root = the victim: soldiers storm the airplane. $WIN$ and $LOSE$ are the odds in percent.
+cwp_ter_storm = {
+	random_list = {
+		$WIN$ = {
+			add_modifier = {
+				name = cwp_ter_rescue_succeeded
+				months = 60
+			}
+		}
+		$LOSE$ = {
+			add_modifier = {
+				name = cwp_ter_rescue_failed
+				months = 24
+			}
+		}
+	}
+}

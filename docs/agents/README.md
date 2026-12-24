@@ -20,6 +20,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [rebuild-crash-fix.md](rebuild-crash-fix.md) | Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites): what the rebuild changed to stop the crash, and what must not be undone |
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
 | `areas/event-art.md` | Event pictures: the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
+| `areas/chapter-tools.md` | A long story told in chapters inside one journal entry (`cwp_sit_`): the shared effects and triggers, for a story of the whole world or of one country |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/situations.md` | Long conflicts with chapters (`cwp_sit_`): the core's contract, and Korea, China after the civil war and Vietnam after the French |
 | `areas/arms-and-doctrine.md` | What each army law costs, one doctrine per army, reliance on a foreign arms supplier and what happens when it stops |

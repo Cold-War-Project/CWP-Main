@@ -1,0 +1,326 @@
+﻿namespace = cwp_ter
+
+# Cold War Project: Safe Haven. A hijacking (cwp_ter_strike), the country where the airplane lands, the country it was taken from,
+# and the haven that the hijackers may find. Saved scopes: cwp_ter_victim, cwp_ter_host.
+
+# Root = the host: a hijacked airplane has landed.
+cwp_ter.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_ter.1.t
+	desc = cwp_ter.1.d
+
+	event_image = {
+		video = "unspecific_airplane"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	left_icon = scope:cwp_ter_victim
+
+	trigger = {
+		scope:cwp_ter_victim ?= { is_country_alive = yes }
+	}
+
+	# Shelter the hijackers
+	option = {
+		name = cwp_ter.1.a
+		custom_tooltip = cwp_ter_shelter_tt
+		hidden_effect = { cwp_ter_shelter = yes }
+		change_relations = { country = scope:cwp_ter_victim value = -40 }
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			months = 12
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { has_diplomatic_pact = { who = scope:cwp_ter_victim type = rivalry } }
+				add = 4
+			}
+			modifier = {
+				trigger = { # an elected government; a single party also gives votes
+					country_has_voting_franchise = yes
+					NOT = { has_law_or_variant = law_type:law_single_party_state }
+				}
+				factor = 0
+			}
+		}
+	}
+
+	# Refuel it and wave it off
+	option = {
+		name = cwp_ter.1.b
+		default_option = yes
+		change_relations = { country = scope:cwp_ter_victim value = -10 }
+		hidden_effect = {
+			scope:cwp_ter_victim = { set_variable = { name = cwp_ter_waved_off days = 30 } }
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Hold it and negotiate
+	option = {
+		name = cwp_ter.1.c
+		change_relations = { country = scope:cwp_ter_victim value = 20 }
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 4
+		}
+	}
+}
+
+# Root = the victim, once the airplane has landed.
+cwp_ter.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_ter.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ter.2.d_left
+				trigger = {
+					exists = scope:cwp_ter_host
+					has_variable = cwp_ter_waved_off
+				}
+			}
+			triggered_desc = {
+				desc = cwp_ter.2.d_abroad
+				trigger = { exists = scope:cwp_ter_host }
+			}
+			desc = cwp_ter.2.d_home
+		}
+	}
+
+	event_image = {
+		video = "unspecific_airplane"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		is_subject = no
+	}
+
+	# Exchange prisoners
+	option = {
+		name = cwp_ter.2.a
+		add_modifier = {
+			name = cwp_ter_gave_in
+			months = 24
+		}
+		custom_tooltip = cwp_ter_gave_in_tt
+		hidden_effect = { set_global_variable = { name = cwp_ter_cd months = 7 } }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Refuse
+	option = {
+		name = cwp_ter.2.b
+		default_option = yes
+		random_list = {
+			50 = { add_radicals = { value = 0.02 }
+			}
+			50 = { ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Storm the airplane
+	option = {
+		name = cwp_ter.2.c
+		trigger = {
+			exists = ig:ig_armed_forces
+			NOT = { has_variable = cwp_ter_waved_off }
+		}
+		if = {
+			limit = { has_technology_researched = airmobile_warfare }
+			cwp_ter_storm = { WIN = 65 LOSE = 35 }
+		}
+		else = {
+			cwp_ter_storm = { WIN = 40 LOSE = 60 }
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_ter_host
+				var:cwp_ter_sheltered_by ?= scope:cwp_ter_host
+			}
+			change_infamy = 5
+		}
+		if = {
+			limit = { exists = scope:cwp_ter_host }
+			change_relations = { country = scope:cwp_ter_host value = -20 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# Root = the victim, 60 days after a country gave the hijackers shelter.
+cwp_ter.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_ter.3.t
+	desc = cwp_ter.3.d
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	left_icon = scope:cwp_ter_host
+
+	trigger = {
+		scope:cwp_ter_host ?= {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_ter_haven
+		}
+	}
+
+	# Close the air routes
+	option = {
+		name = cwp_ter.3.a
+		default_option = yes
+		scope:cwp_ter_host = { add_modifier = {
+				name = cwp_ter_routes_closed
+			}
+		}
+		custom_tooltip = cwp_ter_while_haven_tt
+		add_modifier = {
+			name = cwp_ter_boycott_effort
+			months = 12
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# A punitive raid
+	option = {
+		name = cwp_ter.3.b
+		if = {
+			limit = { scope:cwp_ter_host = { var:cwp_ter_guests > 1 } }
+			custom_tooltip = cwp_ter_raid_tt
+			hidden_effect = { scope:cwp_ter_host = { cwp_ter_remove_guests = yes } }
+		}
+		else = { custom_tooltip = cwp_ter_raid_none_tt }
+		change_infamy = 5
+		change_relations = { country = scope:cwp_ter_host value = -30 }
+		scope:cwp_ter_host = { add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 12
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Ask for extradition
+	option = {
+		name = cwp_ter.3.c
+		trigger = {
+			# A haven that already shelters another country's enemies does not give all of them up for us.
+			scope:cwp_ter_host = { var:cwp_ter_victim ?= root }
+		}
+		if = {
+			limit = { scope:cwp_ter_host = { relations:root >= -60 } }
+			random_list = {
+				40 = {
+					custom_tooltip = cwp_ter_extradited_tt
+					hidden_effect = { scope:cwp_ter_host = { set_variable = cwp_ter_surrendered } }
+				}
+				60 = { custom_tooltip = cwp_ter_not_extradited_tt }
+			}
+		}
+		else = {
+			random_list = {
+				15 = {
+					custom_tooltip = cwp_ter_extradited_tt
+					hidden_effect = { scope:cwp_ter_host = { set_variable = cwp_ter_surrendered } }
+				}
+				85 = { custom_tooltip = cwp_ter_not_extradited_tt }
+			}
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+}
+
+# Root = the haven: three groups or more. Asked again after 36 months.
+cwp_ter.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_ter.4.t
+	desc = cwp_ter.4.d
+
+	event_image = {
+		video = "middleeast_battlefield_trenches"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_ter_haven
+		var:cwp_ter_victim ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_ter_victim ?= { save_scope_as = cwp_ter_victim }
+	}
+
+	# Drive them out
+	option = {
+		name = cwp_ter.4.a
+		capital = { add_devastation = 10 }
+		add_radicals = { value = 0.03 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		custom_tooltip = cwp_ter_drive_out_tt
+		hidden_effect = { set_variable = cwp_ter_expelled }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Sign an accord
+	option = {
+		name = cwp_ter.4.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_ter_accord_signed
+			months = 36
+		}
+		custom_tooltip = cwp_ter_accord_tt
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Hand over the wanted men
+	option = {
+		name = cwp_ter.4.c
+		change_relations = { country = scope:cwp_ter_victim value = 40 }
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		custom_tooltip = cwp_ter_hand_over_tt
+		hidden_effect = { set_variable = cwp_ter_surrendered }
+		ai_chance = {
+			base = 2
+		}
+	}
+}

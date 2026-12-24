@@ -3,13 +3,12 @@
 #   je_cwp_isr_mandate "The Palestine Question" (the holder of the coastal plain): pressure with a cost (pattern 9)
 #     plus missions and buttons (3) and map colouring (8); no bar. Opened by cwp_isr_open, closed by the founding of
 #     the Jewish state, the closure of the path, or a new holder.
-#   je_cwp_isr_ingathering "Ingathering of the Exiles" (Israel): a native bar on the Jewish population (pattern 11),
-#     goal twice the Jewish population at founding, no timeout; a Law of Return stage, the airlift, Exit Visas and Soviet
-#     Jewry buttons. The waves themselves come from the scheduler (cwp_isr_aliyah_monthly) and cwp_isr.40-.47.
-#   je_cwp_isr_absorption "Immigrant Absorption" (Israel, added by the first arrivals): pressure with a cost (pattern 9)
-#     from transit camps in arrival states, plus buttons (1 and 3); no bar. Re-added by a later wave.
+#   je_cwp_isr_ingathering "Ingathering of the Exiles" (Israel): one story in chapters on the shared chapter tools
+#     (docs/agents/areas/chapter-tools.md): the gates (waves, airlift, exit visas) and the camps (absorption, austerity),
+#     with a native bar on the Jewish population. Ends when the population has doubled and every newcomer is settled; a
+#     later wave that fills camps opens it again. The waves come from the scheduler (cwp_isr_aliyah_monthly).
 #   je_cwp_isr_security "Border Security" (Israel, from the founding): per-Arab-state tension on the map (8), raids and
-#     crises by event, two buttons and a stage; no bar. Israel declares no war: the AI thread owns Arab war weights.
+#     crises by event, two buttons and a stage; no bar. Chapters: armistice lines, war, talks. Israel declares no war: the AI thread owns Arab war weights.
 
 je_cwp_isr_mandate = {
 	icon = "gfx/interface/icons/event_icons/event_military.dds"
@@ -25,8 +24,13 @@ je_cwp_isr_mandate = {
 
 	# The running security bill while we rule the coast and have not announced the end of the Mandate:
 	# 2% of weekly revenue, 5% once the question has been open two years.
+	immediate = {
+		cwp_isr_pq_follow = yes
+	}
+
 	on_monthly_pulse = {
 		effect = {
+			cwp_isr_pq_follow = yes
 			cwp_isr_stance_pulse = yes
 			if = {
 				limit = {
@@ -79,10 +83,7 @@ je_cwp_isr_mandate = {
 			}
 			triggered_desc = {
 				desc = je_cwp_isr_mandate_status_un
-				trigger = {
-					has_global_variable = cwp_isr_referred
-					NOT = { has_global_variable = cwp_isr_reported }
-				}
+				trigger = { cwp_sit_c_in = { SIT = isr_pq CH = committee } }
 			}
 			desc = je_cwp_isr_mandate_status_underground
 		}
@@ -173,27 +174,78 @@ je_cwp_isr_ingathering = {
 
 	activation_description = { always = yes }
 
+	# The gates
 	scripted_button = cwp_isr_stage_return_button
 	scripted_button = cwp_isr_airlift_button
 	scripted_button = cwp_isr_visas_button
 	scripted_button = cwp_isr_soviet_button
+	# The camps
+	scripted_button = cwp_isr_stage_camps_button
+	scripted_button = cwp_isr_stage_tzena_button
+	scripted_button = cwp_isr_tzena_button
+	scripted_button = cwp_isr_reparations_button
+	scripted_button = cwp_isr_water_button
 
 	immediate = {
 		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+		cwp_isr_in_begin = yes
 	}
 
 	# The Jewish population (pops of Jewish religion), counted monthly by cwp_isr_aliyah_monthly and after each arrival.
 	current_value = {
 		value = root.var:cwp_isr_jewish_now
 	}
+	# Twice the Jewish population at the founding. When a later wave opens the entry again, only the settling is left.
 	goal_add_value = {
 		value = cwp_isr_jewish_pop
+		if = {
+			limit = { has_variable = cwp_isr_ingathered }
+			value = 1
+		}
 	}
 	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_isr_ingathering_status_camps
+				trigger = { cwp_isr_has_camps = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_ingathering_status_work
+				trigger = { cwp_sit_c_in = { SIT = isr_in CH = camps } }
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_ingathering_status_settling
+				trigger = { cwp_isr_in_goal_reached = yes }
+			}
+			desc = je_cwp_isr_ingathering_status_gates
+		}
+	}
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_isr_refresh_airlift = yes
+			cwp_isr_absorption_monthly = yes
+			cwp_isr_in_monthly = yes
+		}
+	}
+
+	# Transit camps in red, other arrival states in orange.
+	map_color = {
+		if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				cwp_isr_state_has_camp = yes
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				has_variable = cwp_isr_arrivals
+			}
+			value = "forest_of_bayonets_ember_orange"
 		}
 	}
 
@@ -203,12 +255,27 @@ je_cwp_isr_ingathering = {
 		conclusion_desc = je_cwp_isr_ingathering_done_desc
 		color = "gold_positive"
 		trigger = {
-			scope:journal_entry = { is_goal_complete = yes }
+			custom_tooltip = {
+				text = cwp_isr_in_goal_tt
+				cwp_isr_in_goal_reached = yes
+			}
+			custom_tooltip = {
+				text = cwp_isr_in_settled_tt
+				cwp_sit_c_held = { KEY = isr_in_hold_b MONTHS = 12 }
+			}
 		}
 		effect = {
-			add_modifier = {
-				name = cwp_isr_law_of_return
-				months = 60
+			if = { # a later wave ends without a second reward
+				limit = { NOT = { has_variable = cwp_isr_ingathered } }
+				cwp_record_ending = { JE = isr_ingathering END = gathered }
+				add_modifier = {
+					name = cwp_isr_law_of_return
+					months = 60
+				}
+			}
+			hidden_effect = {
+				set_variable = cwp_isr_ingathered
+				cwp_isr_in_close = yes
 			}
 		}
 	}
@@ -221,226 +288,18 @@ je_cwp_isr_ingathering = {
 			NOT = { cwp_isr_is_jewish_state = yes }
 		}
 		effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_isr_ingathered } } # one ending a run
+				cwp_record_ending = { JE = isr_ingathering END = void }
+			}
 			remove_variable = cwp_isr_airlift_from
+			cwp_isr_in_close = yes
 		}
 	}
 
 	transferable = no
 	can_deactivate = no
 	can_revolution_inherit = yes
-	weight = 90
-	should_be_pinned_by_default_uninvolved_or_context = yes
-}
-
-je_cwp_isr_absorption = {
-	icon = "gfx/interface/icons/event_icons/event_map.dds"
-	group = je_group_cwp_decolonization
-	context = country
-
-	activation_description = { always = yes }
-
-	scripted_button = cwp_isr_stage_camps_button
-	scripted_button = cwp_isr_stage_tzena_button
-	scripted_button = cwp_isr_tzena_button
-	scripted_button = cwp_isr_reparations_button
-	scripted_button = cwp_isr_water_button
-
-	# The entry stays at least a year, so the newcomers of the wave that opened it are counted.
-	immediate = {
-		set_variable = { name = cwp_isr_absorption_young months = 12 }
-	}
-
-	on_monthly_pulse = {
-		effect = {
-			cwp_isr_absorption_monthly = yes
-		}
-	}
-
-	status_desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = je_cwp_isr_absorption_status_camps
-				trigger = {
-					cwp_isr_has_camps = yes
-					has_variable = cwp_isr_camp_count
-					var:cwp_isr_camp_count >= 1
-				}
-			}
-			desc = je_cwp_isr_absorption_status_none
-		}
-	}
-
-	# Transit camps in red, other arrival states in orange.
-	map_color = {
-		if = {
-			limit = {
-				owner ?= { c:ISR ?= this }
-				cwp_isr_state_has_camp = yes
-			}
-			value = "forest_of_bayonets_fire_red"
-		}
-		else_if = {
-			limit = {
-				owner ?= { c:ISR ?= this }
-				has_variable = cwp_isr_arrivals
-			}
-			value = "forest_of_bayonets_ember_orange"
-		}
-	}
-
-	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
-		conclusion_desc = je_cwp_isr_absorption_done_desc
-		color = "gold_positive"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_isr_absorption_year_tt
-				NOT = { has_variable = cwp_isr_absorption_young }
-			}
-			custom_tooltip = {
-				text = cwp_isr_no_camps_tt
-				NOT = { cwp_isr_has_camps = yes }
-			}
-			custom_tooltip = {
-				text = cwp_isr_no_unemployment_tt
-				NOT = { any_scope_state = { state_unemployment_rate >= 0.1 } }
-			}
-			average_sol >= 10
-			custom_tooltip = {
-				text = cwp_isr_no_tzena_tt
-				NOT = { has_modifier = cwp_isr_tzena }
-			}
-		}
-		effect = {
-			add_modifier = {
-				name = cwp_isr_absorbed
-				months = 60
-			}
-			set_variable = cwp_isr_absorption_done
-		}
-	}
-
-	# We are no longer a Jewish state.
-	outcome = {
-		conclusion_desc = je_standard_failure_conclusion_desc
-		flags = { hidden invalid_outcome }
-		trigger = {
-			NOT = { cwp_isr_is_jewish_state = yes }
-		}
-	}
-
-	transferable = no
-	can_deactivate = no
-	can_revolution_inherit = yes
-	progressbar = no
-	weight = 90
-	should_be_pinned_by_default_uninvolved_or_context = yes
-}
-
-# A second Immigrant Absorption entry: a later wave after the first has concluded (same text as the first).
-je_cwp_isr_absorption_2 = {
-	icon = "gfx/interface/icons/event_icons/event_map.dds"
-	group = je_group_cwp_decolonization
-	context = country
-
-	activation_description = { always = yes }
-
-	scripted_button = cwp_isr_stage_camps_button
-	scripted_button = cwp_isr_stage_tzena_button
-	scripted_button = cwp_isr_tzena_button
-	scripted_button = cwp_isr_reparations_button
-	scripted_button = cwp_isr_water_button
-
-	# The entry stays at least a year, so the newcomers of the wave that opened it are counted.
-	immediate = {
-		set_variable = { name = cwp_isr_absorption_young months = 12 }
-	}
-
-	on_monthly_pulse = {
-		effect = {
-			cwp_isr_absorption_monthly = yes
-		}
-	}
-
-	status_desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = je_cwp_isr_absorption_status_camps
-				trigger = {
-					cwp_isr_has_camps = yes
-					has_variable = cwp_isr_camp_count
-					var:cwp_isr_camp_count >= 1
-				}
-			}
-			desc = je_cwp_isr_absorption_status_none
-		}
-	}
-
-	# Transit camps in red, other arrival states in orange.
-	map_color = {
-		if = {
-			limit = {
-				owner ?= { c:ISR ?= this }
-				cwp_isr_state_has_camp = yes
-			}
-			value = "forest_of_bayonets_fire_red"
-		}
-		else_if = {
-			limit = {
-				owner ?= { c:ISR ?= this }
-				has_variable = cwp_isr_arrivals
-			}
-			value = "forest_of_bayonets_ember_orange"
-		}
-	}
-
-	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
-		conclusion_desc = je_cwp_isr_absorption_done_desc
-		color = "gold_positive"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_isr_absorption_year_tt
-				NOT = { has_variable = cwp_isr_absorption_young }
-			}
-			custom_tooltip = {
-				text = cwp_isr_no_camps_tt
-				NOT = { cwp_isr_has_camps = yes }
-			}
-			custom_tooltip = {
-				text = cwp_isr_no_unemployment_tt
-				NOT = { any_scope_state = { state_unemployment_rate >= 0.1 } }
-			}
-			average_sol >= 10
-			custom_tooltip = {
-				text = cwp_isr_no_tzena_tt
-				NOT = { has_modifier = cwp_isr_tzena }
-			}
-		}
-		effect = {
-			add_modifier = {
-				name = cwp_isr_absorbed
-				months = 60
-			}
-			set_variable = cwp_isr_absorption_done_2
-		}
-	}
-
-	# We are no longer a Jewish state.
-	outcome = {
-		conclusion_desc = je_standard_failure_conclusion_desc
-		flags = { hidden invalid_outcome }
-		trigger = {
-			NOT = { cwp_isr_is_jewish_state = yes }
-		}
-	}
-
-	transferable = no
-	can_deactivate = no
-	can_revolution_inherit = yes
-	progressbar = no
 	weight = 90
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
@@ -455,8 +314,13 @@ je_cwp_isr_security = {
 	scripted_button = cwp_isr_stage_defence_button
 	scripted_button = cwp_isr_nahal_button
 
+	immediate = {
+		cwp_isr_bs_follow = yes
+	}
+
 	on_monthly_pulse = {
 		effect = {
+			cwp_isr_bs_follow = yes
 			cwp_isr_security_monthly = yes
 		}
 	}
@@ -466,6 +330,10 @@ je_cwp_isr_security = {
 			triggered_desc = {
 				desc = je_cwp_isr_security_status_war
 				trigger = { cwp_isr_at_war_with_arab = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_security_status_ceasefire
+				trigger = { cwp_sit_c_in = { SIT = isr_bs CH = war } }
 			}
 			triggered_desc = {
 				desc = je_cwp_isr_security_status_crisis
@@ -480,6 +348,10 @@ je_cwp_isr_security = {
 					has_global_variable = cwp_isr_border_tension
 					global_var:cwp_isr_border_tension >= 30
 				}
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_security_status_talks
+				trigger = { cwp_sit_c_in = { SIT = isr_bs CH = talks } }
 			}
 			desc = je_cwp_isr_security_status_quiet
 		}
@@ -520,13 +392,7 @@ je_cwp_isr_security = {
 			}
 			custom_tooltip = {
 				text = cwp_isr_neighbours_cordial_tt
-				NOT = {
-					any_country = {
-						cwp_isr_is_arab_state = yes
-						is_adjacent_to_country = root
-						"relations(c:ISR)" < relations_threshold:cordial
-					}
-				}
+				cwp_isr_neighbours_cordial = yes
 			}
 			custom_tooltip = {
 				text = cwp_isr_decade_of_peace_tt
@@ -545,9 +411,17 @@ je_cwp_isr_security = {
 			}
 		}
 		effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_isr_peace_recorded } }
+				cwp_record_ending = { JE = isr_security END = peace }
+			}
 			add_modifier = {
 				name = cwp_isr_peace
 				months = 60
+			}
+			hidden_effect = {
+				set_variable = cwp_isr_peace_recorded
+				cwp_sit_c_clear = { SIT = isr_bs }
 			}
 		}
 	}
@@ -558,6 +432,13 @@ je_cwp_isr_security = {
 		flags = { hidden invalid_outcome }
 		trigger = {
 			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+		effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_isr_peace_recorded } } # one ending a run
+				cwp_record_ending = { JE = isr_security END = void }
+			}
+			cwp_sit_c_clear = { SIT = isr_bs }
 		}
 	}
 

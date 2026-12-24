@@ -1,0 +1,93 @@
+﻿# Cold War Project: The Revolutionary Command Council (je_cwp_rcc_council). Country scope. No tag, no date.
+
+# The officers who took power have a program: the ruler's ideology, not his country, decides.
+cwp_rcc_can_open = {
+	is_subject = no
+	is_revolutionary = no
+	NOR = {
+		has_journal_entry = je_cwp_rcc_council
+		has_law_or_variant = law_type:law_monarchy
+		has_variable = cwp_coup_caretaker
+	}
+	cwp_coup_army_rules = yes
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_arab_socialist
+			has_ideology = ideology:ideology_cwp_baathist
+			has_ideology = ideology:ideology_cwp_pan_africanist
+			has_ideology = ideology:ideology_cwp_agrarian_reformer
+			has_ideology = ideology:ideology_jingoist_leader
+		}
+	}
+	cwp_cw_is_communist_state = no
+}
+
+# An elected assembly. A single party also gives votes to the country's people, but nobody else can stand.
+cwp_rcc_elected = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+}
+
+cwp_rcc_has_masses = {
+	active_law:lawgroup_distribution_of_power ?= {
+		has_amendment = amendment_type:cwp_amendment_peoples_authority
+	}
+}
+
+cwp_rcc_founder_rules = {
+	exists = ruler
+	var:cwp_rcc_leader ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = yes
+	}
+}
+
+cwp_rcc_second_coup = {
+	has_variable = cwp_coup_count
+	has_variable = cwp_rcc_coups
+	var:cwp_coup_count > var:cwp_rcc_coups
+}
+
+# Two countries that a union could join: a shared primary culture, or the same pan-national sphere.
+# $OTHER$ is a saved scope.
+cwp_rcc_same_nation_as = {
+	OR = {
+		any_primary_culture = { is_primary_culture_of = scope:$OTHER$ }
+		AND = {
+			cwp_union_sphere_culture_ARA = yes
+			scope:$OTHER$ = { cwp_union_sphere_culture_ARA = yes }
+		}
+		AND = {
+			cwp_union_sphere_culture_WAU = yes
+			scope:$OTHER$ = { cwp_union_sphere_culture_WAU = yes }
+		}
+		AND = {
+			cwp_union_sphere_culture_EAU = yes
+			scope:$OTHER$ = { cwp_union_sphere_culture_EAU = yes }
+		}
+	}
+}
+
+# A treaty with a defensive pact or an alliance binds this country and scope:$OTHER$.
+cwp_rcc_bound_to = {
+	any_scope_treaty = {
+		binds = scope:$OTHER$
+		any_scope_article = {
+			OR = {
+				has_type = defensive_pact
+				has_type = alliance
+			}
+		}
+	}
+}
+
+# The country can propose a union this year.
+cwp_rcc_seeks_union = {
+	is_subject = no
+	is_at_war = no
+	NOT = { has_variable = cwp_rcc_union_cd }
+	OR = {
+		has_journal_entry = je_cwp_rcc_council
+		cwp_rcc_has_masses = yes
+	}
+}

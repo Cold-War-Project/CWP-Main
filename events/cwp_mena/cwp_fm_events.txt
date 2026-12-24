@@ -1,0 +1,342 @@
+﻿namespace = cwp_fm
+
+# Cold War Project: The King's Dilemma (je_cwp_fm_kings_dilemma). Senders: common/scripted_effects/cwp_fm_effects.txt.
+
+# The reign: on whom does the monarch rely? Fired when the entry opens.
+cwp_fm.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_fm.1.t
+	desc = cwp_fm.1.d
+	flavor = cwp_fm.1.f
+
+	event_image = {
+		video = "votp_monarch_holding_court"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	left_icon = scope:cwp_fm_king
+
+	trigger = {
+		has_variable = cwp_fm_king
+	}
+
+	immediate = {
+		var:cwp_fm_king ?= { save_scope_as = cwp_fm_king }
+	}
+
+	# The officers
+	option = {
+		name = cwp_fm.1.a
+		add_modifier = {
+			name = cwp_fm_bargain_army
+		}
+		custom_tooltip = cwp_fm_reign_long_tt
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { OR = { has_variable = cwp_coup_trap has_variable = cwp_coup_tradition } }
+				add = 3
+			}
+		}
+	}
+
+	# The landowners and the clergy
+	option = {
+		name = cwp_fm.1.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_fm_bargain_notables
+		}
+		custom_tooltip = cwp_fm_reign_long_tt
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# The educated and the reformers
+	option = {
+		name = cwp_fm.1.c
+		add_modifier = {
+			name = cwp_fm_bargain_reform
+		}
+		custom_tooltip = cwp_fm_reign_long_tt
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { OR = { literacy_rate >= 0.4 has_journal_entry = je_cwp_mena_reform } }
+				add = 3
+			}
+		}
+	}
+}
+
+# A parliamentary crown with a discredited government: once a reign, from the entry's monthly pulse.
+cwp_fm.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_fm.2.t
+	desc = cwp_fm.2.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	left_icon = scope:cwp_fm_king
+	right_icon = scope:cwp_fm_premier
+
+	trigger = {
+		has_journal_entry = je_cwp_fm_kings_dilemma
+		cwp_country_has_parliamentary_crown = yes
+	}
+
+	immediate = {
+		var:cwp_fm_king ?= { save_scope_as = cwp_fm_king }
+		ruler ?= { save_scope_as = cwp_fm_premier }
+	}
+
+	# The monarch dismisses the prime minister and governs
+	option = {
+		name = cwp_fm.2.a
+		custom_tooltip = cwp_fm_monarch_governs_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_crown_start_var }
+				remove_variable = cwp_crown_start_var
+			}
+		}
+		cwp_ideo_revoke_amendment = {
+			LAWGROUP = lawgroup_governance_principles
+			AMENDMENT = cwp_amendment_constitutional_monarchy
+		}
+		add_modifier = {
+			name = cwp_fm_palace_coup
+			months = 60
+		}
+		add_radicals = { value = 0.05 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_approval < 0 } }
+				factor = 0
+			}
+		}
+	}
+
+	# The monarch keeps to the constitution
+	option = {
+		name = cwp_fm.2.b
+		default_option = yes
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# A monarchy nearby has fallen (cwp_fm_throne_falls). At most once in 24 months.
+cwp_fm.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_fm.3.t
+	desc = cwp_fm.3.d
+
+	event_image = {
+		video = "middleeast_middleclass_cafe"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_fm_kings_dilemma
+		scope:cwp_fm_fallen ?= { is_country_alive = yes }
+	}
+
+	# Pay the officers
+	option = {
+		name = cwp_fm.3.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0
+			}
+		}
+	}
+
+	# Watch the officers
+	option = {
+		name = cwp_fm.3.b
+		add_modifier = {
+			name = cwp_fm_barracks_watched
+			months = 24
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_coup_army_disaffected = yes }
+				factor = 0
+			}
+		}
+	}
+
+	# Recognize the republic
+	option = {
+		name = cwp_fm.3.c
+		change_relations = { country = scope:cwp_fm_fallen value = 20 }
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The deposed monarch, 15 days after the fall (cwp_fm_throne_falls).
+cwp_fm.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_fm.4.t
+	desc = cwp_fm.4.d
+	flavor = cwp_fm.4.f
+
+	event_image = {
+		video = "unspecific_steam_ship"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	left_icon = scope:cwp_fm_king
+
+	trigger = {
+		var:cwp_fm_deposed ?= { is_character_alive = yes }
+		NOT = { has_law_or_variant = law_type:law_monarchy }
+	}
+
+	immediate = {
+		var:cwp_fm_deposed ?= { save_scope_as = cwp_fm_king }
+	}
+
+	# Exile
+	option = {
+		name = cwp_fm.4.a
+		default_option = yes
+		custom_tooltip = cwp_fm_monarchs_relations_up_tt
+		hidden_effect = {
+			cwp_fm_monarchs_relations = { VALUE = 10 }
+			scope:cwp_fm_king = {
+				if = {
+					limit = { is_in_exile_pool = no }
+					exile_character = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Trial and execution
+	option = {
+		name = cwp_fm.4.b
+		custom_tooltip = cwp_fm_monarchs_relations_down_tt
+		hidden_effect = {
+			cwp_fm_monarchs_relations = { VALUE = -30 }
+			remove_variable = cwp_crown_pretender_var
+		}
+		scope:cwp_fm_king = { kill_character = yes }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		add_radicals = { value = 0.03 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_coup_army_rules = yes }
+				add = 3
+			}
+		}
+	}
+
+	# The estates of the crown
+	option = {
+		name = cwp_fm.4.c
+		trigger = {
+			cwp_mena_reform_land_done = no
+		}
+		cwp_ideo_start_enactment = { LAW = law_peasant_proprietorship }
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_fm_deposed }
+	}
+}
+
+# The royal family asks a discredited monarch to step down for the heir: once a reign, from the entry's monthly pulse.
+cwp_fm.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_fm.5.t
+	desc = cwp_fm.5.d
+
+	event_image = {
+		video = "middleeast_upperclass_party"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	left_icon = scope:cwp_fm_king
+	right_icon = scope:cwp_fm_heir
+
+	trigger = {
+		has_journal_entry = je_cwp_fm_kings_dilemma
+		cwp_coup_executive_monarchy = yes
+		has_gov_regency = no
+		exists = ruler
+		heir ?= { is_adult = yes }
+	}
+
+	immediate = {
+		var:cwp_fm_king ?= { save_scope_as = cwp_fm_king }
+		heir ?= { save_scope_as = cwp_fm_heir }
+	}
+
+	# The heir accedes
+	option = {
+		name = cwp_fm.5.a
+		cwp_fm_heir_accedes = yes
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# The monarch refuses
+	option = {
+		name = cwp_fm.5.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_fm_king_refused
+			months = 24
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+}

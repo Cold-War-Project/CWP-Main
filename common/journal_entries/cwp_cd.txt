@@ -1,0 +1,158 @@
+﻿# Cold War Project: The Concession Dispute. A canal or oil state has annulled a foreign concession (cwp_cd_annul_decision).
+# It must keep the canal or the wells running for a year while the holder answers with a conference, a boycott, a fleet or
+# the claimant's own officers. A coup or the loss of the canal reverses it. Notes: docs/agents/areas/mena-content.md.
+
+je_cwp_cd_dispute = {
+	group = je_group_foreign_affairs
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_cd_compensation_button
+
+	current_value = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_cd_months }
+			add = var:cwp_cd_months
+		}
+	}
+	goal_add_value = {
+		value = 12
+	}
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_war
+				trigger = { cwp_cd_holder_attacks = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_understaffed
+				trigger = { relative_bureaucracy < 0 }
+			}
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_stands_down
+				trigger = { cwp_cd_answer_is = { N = 5 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_force
+				trigger = { cwp_cd_answer_is = { N = 3 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_boycott
+				trigger = { cwp_cd_answer_is = { N = 2 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_cd_dispute_status_conference
+				trigger = { cwp_cd_answer_is = { N = 1 } }
+			}
+			desc = je_cwp_cd_dispute_status_demands
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_cd_month = yes
+		}
+	}
+
+	outcome = {
+		flags = { invalid_outcome hidden }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				NOT = { var:cwp_cd_holder ?= { is_country_alive = yes } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cd_dispute END = void }
+			cwp_cd_close = yes
+		}
+	}
+
+	# Abadan 1953: new rulers give the concession back, or the holder holds the canal's port.
+	outcome = {
+		header = je_cwp_cd_dispute_reversed_header
+		effect_header = je_cwp_cd_dispute_reversed_effect_header
+		conclusion_desc = je_cwp_cd_dispute_reversed_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_cd_coup_tt
+					cwp_cd_coup_since = yes
+				}
+				custom_tooltip = {
+					text = cwp_cd_lost_tt
+					has_variable = cwp_cd_lost
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cd_dispute END = reversed }
+			custom_tooltip = cwp_cd_revenue_ends_tt
+			hidden_effect = {
+				if = {
+					limit = { has_modifier = cwp_cd_revenue }
+					remove_modifier = cwp_cd_revenue
+				}
+				cwp_cd_close = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_cd_dispute_settlement_header
+		effect_header = je_cwp_cd_dispute_settlement_effect_header
+		conclusion_desc = je_cwp_cd_dispute_settlement_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cd_settled_tt
+				has_variable = cwp_cd_settled
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cd_dispute END = settlement }
+			change_relations = { country = var:cwp_cd_holder value = 40 }
+			hidden_effect = { cwp_cd_close = yes }
+		}
+	}
+
+	# Suez 1956-57.
+	outcome = {
+		header = je_cwp_cd_dispute_sovereignty_header
+		effect_header = je_cwp_cd_dispute_sovereignty_effect_header
+		conclusion_desc = je_cwp_cd_dispute_sovereignty_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cd_year_tt
+				has_variable = cwp_cd_months
+				var:cwp_cd_months >= 12
+			}
+			custom_tooltip = {
+				text = cwp_cd_no_attack_tt
+				cwp_cd_holder_attacks = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cd_dispute END = sovereignty }
+			add_modifier = {
+				name = cwp_cd_sovereignty
+				months = 120
+			}
+			hidden_effect = { cwp_cd_close = yes }
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,321 @@
+﻿namespace = cwp_cd
+
+# Cold War Project: The Concession Dispute (je_cwp_cd_dispute). Saved scopes: cwp_cd_claimant, cwp_cd_holder_scope,
+# cwp_cd_arbiter (the ally that can stop the holder).
+
+# Root = the holder, a week after the annulment.
+cwp_cd.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_cd.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_cd.1.d_canal
+				trigger = { scope:cwp_cd_claimant = { has_variable = cwp_cd_canal_state } }
+			}
+			desc = cwp_cd.1.d_oil
+		}
+	}
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	left_icon = scope:cwp_cd_claimant
+
+	trigger = {
+		scope:cwp_cd_claimant ?= {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_cd_dispute
+		}
+	}
+
+	# A conference of users
+	option = {
+		name = cwp_cd.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_cd_conference_effort
+			months = 12
+		}
+		custom_tooltip = cwp_cd_conference_tt
+		hidden_effect = { scope:cwp_cd_claimant = { set_variable = cwp_cd_conference } }
+		cwp_cd_set_answer = { N = 1 }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# A boycott of the oil
+	option = {
+		name = cwp_cd.1.b
+		trigger = {
+			NOT = { scope:cwp_cd_claimant = { has_variable = cwp_cd_canal_state } }
+		}
+		scope:cwp_cd_claimant = { add_modifier = {
+				name = cwp_cd_boycott
+				months = 24
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		cwp_cd_set_answer = { N = 2 }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Force: the arbiter is asked first
+	option = {
+		name = cwp_cd.1.c
+		trigger = {
+			scope:cwp_cd_claimant = { has_variable = cwp_cd_canal_state }
+			is_at_war = no
+			scope:cwp_cd_claimant = { army_power_projection < root.army_power_projection }
+			scope:cwp_cd_claimant.var:cwp_cd_canal_state ?= { is_potential_treaty_port = root }
+		}
+		custom_tooltip = cwp_cd_prepare_force_tt
+		hidden_effect = {
+			cwp_cd_find_arbiter = yes
+			if = {
+				limit = { exists = scope:cwp_cd_arbiter }
+				scope:cwp_cd_arbiter = {
+					trigger_event = { id = cwp_cd.2 days = 20 popup = yes }
+				}
+			}
+			else = { cwp_cd_start_play = yes }
+		}
+		cwp_cd_set_answer = { N = 3 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { OR = {
+						ig:ig_landowners ?= { is_in_government = yes }
+						ig:ig_armed_forces ?= { is_in_government = yes }
+					} }
+				add = 3
+			}
+		}
+	}
+
+	# The claimant's officers
+	option = {
+		name = cwp_cd.1.e
+		trigger = {
+			NOT = { scope:cwp_cd_claimant = { has_variable = cwp_cd_canal_state } }
+			scope:cwp_cd_claimant = { cwp_coup_can_be_sponsored = yes }
+		}
+		scope:cwp_cd_claimant = {
+			set_variable = { name = coup_sponsor value = root years = 3 }
+			cwp_coup_begin_sponsored_plot = yes
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_coup_exposure_risk_tt
+		cwp_cd_set_answer = { N = 4 }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Accept it
+	option = {
+		name = cwp_cd.1.f
+		add_modifier = {
+			name = cwp_cd_accepted
+			months = 60
+		}
+		cwp_cd_set_answer = { N = 5 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Root = the arbiter: an ally prepares to take the canal by force.
+cwp_cd.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_cd.2.t
+	desc = cwp_cd.2.d
+
+	event_image = {
+		video = "unspecific_steam_ship"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	left_icon = scope:cwp_cd_holder_scope
+	right_icon = scope:cwp_cd_claimant
+
+	trigger = {
+		scope:cwp_cd_claimant ?= {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_cd_dispute
+		}
+		scope:cwp_cd_holder_scope ?= { is_country_alive = yes }
+	}
+
+	# Warn the ally off
+	option = {
+		name = cwp_cd.2.a
+		default_option = yes
+		change_relations = { country = scope:cwp_cd_holder_scope value = -20 }
+		change_relations = { country = scope:cwp_cd_claimant value = 20 }
+		custom_tooltip = cwp_cd_warned_tt
+		hidden_effect = {
+			scope:cwp_cd_holder_scope = {
+				trigger_event = { id = cwp_cd.3 days = 5 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Back the ally
+	option = {
+		name = cwp_cd.2.b
+		change_relations = { country = scope:cwp_cd_holder_scope value = 20 }
+		change_relations = { country = scope:cwp_cd_claimant value = -30 }
+		scope:cwp_cd_holder_scope = { cwp_cd_start_play = yes }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Look away
+	option = {
+		name = cwp_cd.2.c
+		scope:cwp_cd_holder_scope = { cwp_cd_start_play = yes }
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# Root = the holder, warned off by its own ally.
+cwp_cd.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_cd.3.t
+	desc = cwp_cd.3.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	left_icon = scope:cwp_cd_arbiter
+
+	trigger = {
+		scope:cwp_cd_claimant ?= {
+			is_country_alive = yes
+			has_journal_entry = je_cwp_cd_dispute
+		}
+		scope:cwp_cd_arbiter ?= { is_country_alive = yes }
+	}
+
+	# Stand down
+	option = {
+		name = cwp_cd.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_cd_stood_down
+			months = 60
+		}
+		scope:cwp_cd_claimant = { add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 60
+			}
+		}
+		cwp_cd_set_answer = { N = 5 }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Go anyway
+	option = {
+		name = cwp_cd.3.b
+		add_modifier = {
+			name = cwp_cd_run_on_currency
+			months = 24
+		}
+		cwp_cd_start_play = yes
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Root = the claimant in the third month: the foreign staff has gone home.
+cwp_cd.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_cd.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_cd.4.d_canal
+				trigger = { has_variable = cwp_cd_canal_state }
+			}
+			desc = cwp_cd.4.d_oil
+		}
+	}
+
+	event_image = {
+		video = "middleeast_engineer_blueprint"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_cd_dispute
+		var:cwp_cd_holder ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_cd_holder ?= { save_scope_as = cwp_cd_holder_scope }
+		cwp_cd_save_other_camp = yes
+	}
+
+	# Train our own
+	option = {
+		name = cwp_cd.4.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_cd_training_pilots
+			months = 12
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Hire the other camp's
+	option = {
+		name = cwp_cd.4.b
+		trigger = {
+			exists = scope:cwp_cd_other_camp
+		}
+		change_relations = { country = scope:cwp_cd_other_camp value = 20 }
+		change_relations = { country = scope:cwp_cd_holder_scope value = -20 }
+		ai_chance = {
+			base = 4
+		}
+	}
+}

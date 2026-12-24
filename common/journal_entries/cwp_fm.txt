@@ -1,0 +1,173 @@
+﻿# Cold War Project: The King's Dilemma. One entry follows one reign of a monarchy whose monarch governs, or whose elected
+# government is failing. It adds no coup of its own: the coup system (cwp_coup_*), reform from above (je_cwp_mena_reform)
+# and the crown system (cwp_crown_*) do the work, and this entry shows them on one line and records how the reign ended.
+# Opened by cwp_fm_yearly (common/on_actions/cwp_fm_on_actions.txt). Notes: docs/agents/areas/mena-content.md.
+
+je_cwp_fm_kings_dilemma = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_fm_kings_dilemma_status_plot
+				trigger = { cwp_coup_is_under_way = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_fm_kings_dilemma_status_army
+				trigger = { cwp_coup_army_disaffected = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_fm_kings_dilemma_status_discredited
+				trigger = { cwp_coup_regime_discredited = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_fm_kings_dilemma_status_reform
+				trigger = { has_journal_entry = je_cwp_mena_reform }
+			}
+			desc = je_cwp_fm_kings_dilemma_status_secure
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_fm_watch_throne = yes
+			cwp_fm_count_parliament = yes
+			cwp_fm_palace_events = yes
+		}
+	}
+
+	# Not our story any more: a subject, or a realm of the shared crown. Closes without a word.
+	outcome = {
+		flags = { invalid_outcome hidden }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_crown_is_dominion_realm = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = void }
+			cwp_fm_close = yes
+		}
+	}
+
+	# The officers abolish the monarchy (cwp_coup.1, "The officers' revolution"). Tested before the other republic.
+	outcome = {
+		header = je_cwp_fm_kings_dilemma_officers_header
+		effect_header = je_cwp_fm_kings_dilemma_officers_effect_header
+		conclusion_desc = je_cwp_fm_kings_dilemma_officers_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fm_no_monarchy_tt
+				NOT = { has_law_or_variant = law_type:law_monarchy }
+			}
+			custom_tooltip = {
+				text = cwp_fm_coup_this_reign_tt
+				cwp_fm_coup_this_reign = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = officers_revolution }
+			cwp_fm_throne_falls = yes
+		}
+	}
+
+	# The monarchy ends in another way: a revolution, or a change of law.
+	outcome = {
+		header = je_cwp_fm_kings_dilemma_republic_header
+		effect_header = je_cwp_fm_kings_dilemma_republic_effect_header
+		conclusion_desc = je_cwp_fm_kings_dilemma_republic_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fm_no_monarchy_tt
+				NOT = { has_law_or_variant = law_type:law_monarchy }
+			}
+			custom_tooltip = {
+				text = cwp_fm_no_coup_this_reign_tt
+				cwp_fm_coup_this_reign = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = republic }
+			cwp_fm_throne_falls = yes
+		}
+	}
+
+	# The monarch dies on the throne and the heir accedes. The entry opens again for the new reign.
+	outcome = {
+		header = je_cwp_fm_kings_dilemma_dynasty_header
+		effect_header = je_cwp_fm_kings_dilemma_dynasty_effect_header
+		conclusion_desc = je_cwp_fm_kings_dilemma_dynasty_desc
+		color = "gold_positive"
+		trigger = {
+			has_law_or_variant = law_type:law_monarchy
+			custom_tooltip = {
+				text = cwp_fm_succession_tt
+				has_variable = cwp_fm_succession
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = dynasty_endures }
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 60
+			}
+			hidden_effect = { cwp_fm_close = yes }
+		}
+	}
+
+	# Parliament governs and is accepted.
+	outcome = {
+		header = je_cwp_fm_kings_dilemma_parliament_header
+		effect_header = je_cwp_fm_kings_dilemma_parliament_effect_header
+		conclusion_desc = je_cwp_fm_kings_dilemma_parliament_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fm_parliament_tt
+				has_variable = cwp_fm_parliament_months
+				var:cwp_fm_parliament_months >= 60
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = parliament_governs }
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 60
+			}
+			hidden_effect = { cwp_fm_close = yes }
+		}
+	}
+
+	# The monarch gives up the throne and lives; the dynasty stays.
+	outcome = {
+		header = je_cwp_fm_kings_dilemma_abdication_header
+		effect_header = je_cwp_fm_kings_dilemma_abdication_effect_header
+		conclusion_desc = je_cwp_fm_kings_dilemma_abdication_desc
+		color = "gold_positive"
+		trigger = {
+			has_law_or_variant = law_type:law_monarchy
+			custom_tooltip = {
+				text = cwp_fm_abdicated_tt
+				has_variable = cwp_fm_abdicated
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = fm_kings_dilemma END = abdication }
+			hidden_effect = { cwp_fm_close = yes }
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

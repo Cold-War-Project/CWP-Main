@@ -1,0 +1,260 @@
+﻿namespace = cwp_rcc
+
+# Cold War Project: The Revolutionary Command Council (je_cwp_rcc_council) and its proposals of union.
+
+# The program of the council. Fired when the entry opens.
+cwp_rcc.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rcc.1.t
+	desc = cwp_rcc.1.d
+
+	event_image = {
+		video = "unspecific_ruler_speaking_to_people"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	left_icon = scope:cwp_rcc_leader
+
+	trigger = {
+		cwp_coup_army_rules = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_rcc_leader }
+	}
+
+	# A party of the revolution
+	option = {
+		name = cwp_rcc.1.a
+		default_option = yes
+		cwp_ideo_start_enactment = { LAW = law_single_party_state }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Elections, and the officers return to the barracks
+	option = {
+		name = cwp_rcc.1.b
+		cwp_ideo_start_enactment = { LAW = law_census_voting }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# The council rules alone
+	option = {
+		name = cwp_rcc.1.c
+		cwp_ideo_start_enactment = { LAW = law_autocracy }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_variable = cwp_mena_oil_levels_var
+					var:cwp_mena_oil_levels_var >= 3 }
+				add = 4
+			}
+		}
+	}
+}
+
+# A union with a kindred country (cwp_rcc_union_pulse), at most every 5 years.
+cwp_rcc.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rcc.2.t
+	desc = cwp_rcc.2.d
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	left_icon = scope:cwp_rcc_leader
+	right_icon = scope:cwp_rcc_partner
+
+	trigger = {
+		scope:cwp_rcc_partner ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_rcc_leader }
+	}
+
+	# Propose the union
+	option = {
+		name = cwp_rcc.2.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_rcc_union_diplomacy
+			months = 12
+		}
+		custom_tooltip = cwp_rcc_proposal_tt
+		hidden_effect = {
+			scope:cwp_rcc_partner = {
+				trigger_event = { id = cwp_rcc.3 days = 10 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 6
+		}
+	}
+
+	# Wait
+	option = {
+		name = cwp_rcc.2.b
+		custom_tooltip = cwp_rcc_wait_tt
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# Root = the partner that a council asks to join it.
+cwp_rcc.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rcc.3.t
+	desc = cwp_rcc.3.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	left_icon = scope:cwp_rcc_proposer
+
+	trigger = {
+		scope:cwp_rcc_proposer ?= { is_country_alive = yes is_at_war = no }
+		is_at_war = no
+		is_subject = no
+	}
+
+	# Federate
+	option = {
+		name = cwp_rcc.3.a
+		cwp_rcc_federate = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_pannat_arab_in_power = yes }
+				add = 5
+			}
+		}
+	}
+
+	# Sign and change nothing
+	option = {
+		name = cwp_rcc.3.b
+		default_option = yes
+		change_relations = { country = scope:cwp_rcc_proposer value = 10 }
+		add_modifier = {
+			name = cwp_rcc_union_prestige
+			months = 24
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Refuse
+	option = {
+		name = cwp_rcc.3.c
+		change_relations = { country = scope:cwp_rcc_proposer value = -30 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_monarchy }
+				add = 5
+			}
+		}
+	}
+}
+
+# Twelve months into a federation: who leads it? Root = the proposer.
+cwp_rcc.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rcc.4.t
+	desc = cwp_rcc.4.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	left_icon = scope:cwp_rcc_leader
+	right_icon = scope:cwp_rcc_rival
+
+	trigger = {
+		var:cwp_rcc_union_partner ?= {
+			is_country_alive = yes
+			exists = ruler
+			cwp_rcc_bound_to = { OTHER = cwp_rcc_proposer }
+		}
+		exists = ruler
+	}
+
+	immediate = {
+		var:cwp_rcc_union_partner ?= {
+			save_scope_as = cwp_rcc_partner
+			ruler ?= { save_scope_as = cwp_rcc_rival }
+		}
+		ruler ?= { save_scope_as = cwp_rcc_leader }
+	}
+
+	# Rotate the presidency
+	option = {
+		name = cwp_rcc.4.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_rcc_two_capitals
+			months = 24
+		}
+		change_relations = { country = scope:cwp_rcc_partner value = 10 }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# One leader or no union
+	option = {
+		name = cwp_rcc.4.b
+		cwp_rcc_leave_union = yes
+		change_relations = { country = scope:cwp_rcc_partner value = -30 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_rcc_union_partner }
+	}
+}
+
+# Hidden: 60 days after a coup, does a council with a program govern?
+cwp_rcc.10 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		cwp_rcc_can_open = yes
+	}
+
+	immediate = {
+		cwp_rcc_open = yes
+	}
+}

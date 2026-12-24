@@ -1,0 +1,111 @@
+﻿# Cold War Project: Israel's three stories on the shared chapter tools (docs/agents/areas/chapter-tools.md). Country scope.
+#   isr_pq  The Palestine Question (the holder):   revolt, committee, withdrawal. Follows the globals of cwp_isr_effects.txt.
+#   isr_in  Ingathering of the Exiles (Israel):    gates, camps.
+#   isr_bs  Border Security (Israel):              lines, war, talks. Follows the wars and the relations.
+
+# The Palestine Question: the globals decide, the pointer follows (monthly, and at once when one of them changes).
+cwp_isr_pq_follow = {
+	if = {
+		limit = { has_global_variable = cwp_isr_withdrawn }
+		cwp_isr_chapter = { SIT = isr_pq CH = withdrawal }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_isr_referred
+			NOT = { has_global_variable = cwp_isr_reported }
+		}
+		cwp_isr_chapter = { SIT = isr_pq CH = committee }
+	}
+	else = {
+		cwp_isr_chapter = { SIT = isr_pq CH = revolt }
+	}
+}
+
+# Moves the pointer only when the chapter is a new one.
+cwp_isr_chapter = {
+	if = {
+		limit = { NOT = { cwp_sit_c_in = { SIT = $SIT$ CH = $CH$ } } }
+		cwp_sit_c_chapter_set = { SIT = $SIT$ CH = $CH$ PHASE = none }
+	}
+}
+
+# Ingathering: the entry opens at the gates.
+cwp_isr_in_begin = {
+	if = {
+		limit = { NOT = { has_variable = cwp_isr_ingathered } }
+		set_variable = {
+			name = cwp_isr_in_goal
+			value = {
+				value = cwp_isr_jewish_pop
+				multiply = 2
+			}
+		}
+	}
+	cwp_isr_chapter = { SIT = isr_in CH = gates }
+}
+
+cwp_isr_in_monthly = {
+	cwp_sit_c_month_tick = { SIT = isr_in }
+	if = {
+		limit = { cwp_sit_c_in = { SIT = isr_in CH = gates } }
+		if = {
+			limit = { cwp_isr_has_camps = yes }
+			cwp_isr_chapter = { SIT = isr_in CH = camps }
+		}
+		else = {
+			cwp_sit_c_hold_tick = { KEY = isr_in_hold_b COND = cwp_isr_in_settled }
+		}
+	}
+	else = {
+		cwp_sit_c_hold_tick = { KEY = isr_in_hold_a COND = cwp_isr_in_absorbed }
+		if = {
+			limit = { cwp_sit_c_held = { KEY = isr_in_hold_a MONTHS = 3 } }
+			cwp_isr_in_camps_empty = yes
+		}
+		# Five years in the camps, once a game: the newcomers march.
+		else_if = {
+			limit = {
+				cwp_sit_c_months = { SIT = isr_in MONTHS = 60 }
+				cwp_isr_has_camps = yes
+				NOT = { has_variable = cwp_isr_transit_towns_marched }
+			}
+			set_variable = cwp_isr_transit_towns_marched
+			trigger_event = { id = cwp_isr.54 popup = yes }
+		}
+	}
+}
+
+# From the camps back to the gates: everyone who came has a home and work.
+cwp_isr_in_camps_empty = {
+	cwp_isr_chapter = { SIT = isr_in CH = gates }
+	if = { # the event and its reward once a game; later the chapter only turns
+		limit = { NOT = { has_variable = cwp_isr_camps_emptied } }
+		set_variable = cwp_isr_camps_emptied
+		trigger_event = { id = cwp_isr.55 popup = yes }
+	}
+}
+
+cwp_isr_in_close = {
+	cwp_sit_c_clear = { SIT = isr_in }
+}
+
+# Border Security: war first, then the relations with the neighbours.
+cwp_isr_bs_follow = {
+	if = {
+		limit = {
+			OR = {
+				cwp_isr_at_war_with_arab = yes
+				has_global_variable = cwp_isr_war_active # until the armistice, three calm months after the fighting
+			}
+		}
+		cwp_isr_chapter = { SIT = isr_bs CH = war }
+	}
+	else_if = {
+		limit = { cwp_isr_neighbours_cordial = yes }
+		cwp_isr_chapter = { SIT = isr_bs CH = talks }
+	}
+	else = {
+		cwp_isr_chapter = { SIT = isr_bs CH = lines }
+	}
+	cwp_sit_c_month_tick = { SIT = isr_bs }
+}

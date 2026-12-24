@@ -155,6 +155,7 @@ cwp_isr_mandate_close = {
 	remove_global_variable = cwp_isr_case_active
 	remove_modifier = cwp_isr_security_cost
 	remove_variable = cwp_isr_cost_m
+	cwp_sit_c_clear = { SIT = isr_pq }
 }
 
 # Root = the holder. The White Paper as a standing stance: the migration limits sit on the seed owner with no duration,
@@ -400,6 +401,10 @@ cwp_isr_start_countdown = {
 	set_global_variable = { name = cwp_isr_countdown value = $COUNTDOWN$ }
 	global_var:cwp_isr_holder ?= {
 		remove_modifier = cwp_isr_security_cost
+		if = {
+			limit = { has_journal_entry = je_cwp_isr_mandate }
+			cwp_isr_pq_follow = yes
+		}
 	}
 }
 
@@ -911,6 +916,7 @@ cwp_isr_after_founding = {
 				cwp_isr_founding_arrivals = yes
 				cwp_isr_aliyah_monthly = yes
 				cwp_isr_national_values = yes
+				cwp_isr_late_wave = yes
 			}
 		}
 	}
@@ -1079,8 +1085,23 @@ cwp_isr_start_nation_building = {
 		add_journal_entry = { type = je_cwp_isr_ingathering }
 	}
 	if = {
-		limit = { NOT = { has_journal_entry = je_cwp_isr_security } }
+		limit = {
+			has_global_variable = cwp_isr_site_palestine # an Israel in Crimea or Guiana has no Arab neighbours
+			NOT = { has_journal_entry = je_cwp_isr_security }
+		}
 		add_journal_entry = { type = je_cwp_isr_security }
+	}
+}
+
+# Country scope (Israel), monthly. After the Ingathering has ended, a wave that fills transit camps opens it again.
+cwp_isr_late_wave = {
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
+		cwp_isr_absorption_monthly = yes
+		if = {
+			limit = { cwp_isr_has_camps = yes }
+			add_journal_entry = { type = je_cwp_isr_ingathering }
+		}
 	}
 }
 
@@ -1409,29 +1430,9 @@ cwp_isr_move_tier_half = {
 	}
 }
 
-# Country scope (Israel). After arrivals: the Jewish count and the Immigrant Absorption entry (re-added by a later
-# wave once concluded). Needs scope:cwp_isr_dest: without a destination nobody has arrived.
+# Country scope (Israel). After arrivals: the Jewish count.
 cwp_isr_note_arrival = {
 	set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
-	if = {
-		limit = {
-			exists = scope:cwp_isr_dest
-			cwp_isr_is_jewish_state = yes
-			NOT = { has_journal_entry = je_cwp_isr_absorption }
-			NOT = { has_journal_entry = je_cwp_isr_absorption_2 }
-		}
-		if = {
-			limit = { has_variable = cwp_isr_absorption_done }
-			# The first entry concluded: a later wave opens the second (once).
-			if = {
-				limit = { NOT = { has_variable = cwp_isr_absorption_done_2 } }
-				add_journal_entry = { type = je_cwp_isr_absorption_2 }
-			}
-		}
-		else = {
-			add_journal_entry = { type = je_cwp_isr_absorption }
-		}
-	}
 }
 
 # Country scope (Israel); scope:cwp_isr_dest saved. SIZE Ashkenazi displaced persons arrive (cwp_isr.30, .47).
@@ -1461,7 +1462,7 @@ cwp_isr_create_yemenites = {
 
 ## Absorption (2)
 
-# Country scope (Israel; the Immigrant Absorption entry's monthly pulse). Transit camps open in arrival states with 10%
+# Country scope (Israel; the monthly pulse of the Ingathering, or cwp_isr_late_wave). Transit camps open in arrival states with 10%
 # or more unemployment and close when it falls or relief comes; the development-town target for the button tooltip.
 cwp_isr_absorption_monthly = {
 	every_scope_state = {
@@ -1568,6 +1569,17 @@ cwp_isr_war_tracker = {
 				set_global_variable = { name = cwp_isr_arab_wars value = 0 }
 			}
 			change_global_variable = { name = cwp_isr_arab_wars add = 1 }
+			# A war after a peace opens Border Security again.
+			c:ISR = {
+				if = {
+					limit = {
+						cwp_isr_is_jewish_state = yes
+						has_global_variable = cwp_isr_site_palestine
+						NOT = { has_journal_entry = je_cwp_isr_security }
+					}
+					add_journal_entry = { type = je_cwp_isr_security }
+				}
+			}
 			remove_global_variable = cwp_isr_armistice_sent
 			every_country = {
 				limit = { has_variable = cwp_isr_last_belligerent }
@@ -1800,6 +1812,10 @@ cwp_isr_found_alt = {
 			}
 			set_global_variable = cwp_isr_alt_done
 			set_global_variable = cwp_isr_founded
+			if = {
+				limit = { has_global_variable = cwp_isr_site_palestine } # an earlier Israel on the coast
+				remove_global_variable = cwp_isr_site_palestine
+			}
 			set_global_variable = $SITE$
 			c:ISR = {
 				cwp_isr_start_nation_building = yes

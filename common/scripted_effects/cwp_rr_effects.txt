@@ -1,0 +1,210 @@
+﻿# Cold War Project: Religious Revival (je_cwp_rr_revival). Country scope.
+# Variables: cwp_rr_cleric (character), cwp_rr_place (1 pulpit, 2 prison, 3 abroad, 4 dead), cwp_rr_months_abroad,
+# cwp_rr_cabinet_months, cwp_rr_secular_months, cwp_rr_had_state_religion, cwp_rr_had_religious_schools, cwp_rr_round (the
+# funerals), and timed guards: cwp_rr_quiet, cwp_rr_rest, cwp_rr_morality, cwp_rr_plane, cwp_rr_cooldown.
+
+# The preacher exists already, or appears within the month; cwp_rr.10 then opens the entry.
+cwp_rr_prepare = {
+	cwp_ideo_spawn_agitator = { IG = ig_devout IDEOLOGY = ideology_theocrat }
+	trigger_event = { id = cwp_rr.10 days = 30 }
+}
+
+cwp_rr_open = {
+	random_scope_character = {
+		limit = { cwp_rr_is_preacher = yes }
+		save_scope_as = cwp_rr_cleric
+	}
+	if = {
+		limit = { exists = scope:cwp_rr_cleric }
+		cwp_rr_clear_vars = yes
+		set_variable = { name = cwp_rr_cleric value = scope:cwp_rr_cleric }
+		set_variable = { name = cwp_rr_cabinet_months value = 0 }
+		set_variable = { name = cwp_rr_secular_months value = 0 }
+		if = {
+			limit = { has_law_or_variant = law_type:law_state_religion }
+			set_variable = cwp_rr_had_state_religion
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_religious_schools }
+			set_variable = cwp_rr_had_religious_schools
+		}
+		cwp_rr_set_place = { N = 1 M = cwp_rr_pulpit }
+		set_variable = { name = cwp_rr_quiet days = 180 }
+		add_journal_entry = { type = je_cwp_rr_revival }
+		trigger_event = { id = cwp_rr.1 days = 3 popup = yes }
+	}
+}
+
+# The preacher is now at $N$, and the movement carries $M$ instead of any earlier modifier of this entry.
+cwp_rr_set_place = {
+	set_variable = { name = cwp_rr_place value = $N$ }
+	cwp_rr_clear_movement = yes
+	if = {
+		limit = { has_modifier = cwp_rr_cleric_jailed }
+		remove_modifier = cwp_rr_cleric_jailed
+	}
+	ordered_political_movement = {
+		limit = { cwp_rr_is_movement = yes }
+		order_by = political_movement_support
+		position = 0
+		check_range_bounds = no
+		add_modifier = { name = $M$ }
+	}
+}
+
+cwp_rr_clear_movement = {
+	every_political_movement = {
+		limit = { cwp_rr_is_movement = yes }
+		if = {
+			limit = { has_modifier = cwp_rr_pulpit }
+			remove_modifier = cwp_rr_pulpit
+		}
+		if = {
+			limit = { has_modifier = cwp_rr_prison }
+			remove_modifier = cwp_rr_prison
+		}
+		if = {
+			limit = { has_modifier = cwp_rr_abroad }
+			remove_modifier = cwp_rr_abroad
+		}
+		if = {
+			limit = { has_modifier = cwp_rr_tapes }
+			remove_modifier = cwp_rr_tapes
+		}
+	}
+}
+
+cwp_rr_month = {
+	cwp_rr_watch_cleric = yes
+	cwp_rr_count_months = yes
+	cwp_rr_pick_event = yes
+}
+
+# The preacher's death makes a martyr once; two years abroad bring the recorded sermons.
+cwp_rr_watch_cleric = {
+	if = {
+		limit = {
+			NOT = { cwp_rr_place_is = { N = 4 } }
+			NOT = { var:cwp_rr_cleric ?= { is_character_alive = yes } }
+		}
+		cwp_rr_set_place = { N = 4 M = cwp_rr_tapes }
+		add_radicals = { value = 0.03 }
+	}
+	# Exiled by the game's own interaction rather than by our event.
+	else_if = {
+		limit = {
+			NOT = { cwp_rr_place_is = { N = 3 } }
+			var:cwp_rr_cleric ?= { is_in_exile_pool = yes }
+		}
+		cwp_rr_set_place = { N = 3 M = cwp_rr_abroad }
+		set_variable = { name = cwp_rr_months_abroad value = 0 }
+	}
+	else_if = {
+		limit = { cwp_rr_place_is = { N = 3 } }
+		change_variable = { name = cwp_rr_months_abroad add = 1 }
+		if = {
+			limit = { var:cwp_rr_months_abroad = 24 }
+			cwp_rr_set_place = { N = 3 M = cwp_rr_tapes }
+		}
+	}
+}
+
+cwp_rr_count_months = {
+	if = {
+		limit = { ig:ig_devout ?= { is_in_government = yes } }
+		change_variable = { name = cwp_rr_cabinet_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_rr_cabinet_months value = 0 }
+	}
+	if = {
+		limit = {
+			NOT = { cwp_rr_support = { VALUE = 0.08 } }
+			ig:ig_devout ?= { is_in_government = no }
+		}
+		change_variable = { name = cwp_rr_secular_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_rr_secular_months value = 0 }
+	}
+}
+
+# One event at most, never within 180 days of another chain.
+cwp_rr_pick_event = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rr_quiet }
+			ig:ig_devout ?= { is_in_government = no }
+		}
+		if = {
+			limit = {
+				cwp_rr_place_is = { N = 3 }
+				NOT = { has_variable = cwp_rr_plane }
+				OR = {
+					government_legitimacy < 30
+					radical_fraction = { value >= 0.20 }
+				}
+			}
+			set_variable = { name = cwp_rr_plane months = 24 }
+			set_variable = { name = cwp_rr_quiet days = 180 }
+			trigger_event = { id = cwp_rr.4 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_rr_rest }
+				cwp_rr_streets_restless = yes
+			}
+			set_variable = { name = cwp_rr_rest years = 5 }
+			set_variable = { name = cwp_rr_quiet days = 180 }
+			set_variable = { name = cwp_rr_round value = 1 }
+			trigger_event = { id = cwp_rr.2 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_rr_morality }
+				cwp_rr_support = { VALUE = 0.15 }
+			}
+			set_variable = { name = cwp_rr_morality years = 5 }
+			set_variable = { name = cwp_rr_quiet days = 180 }
+			trigger_event = { id = cwp_rr.3 popup = yes }
+		}
+	}
+}
+
+# Another funeral in 40 days, three at most.
+cwp_rr_next_round = {
+	if = {
+		limit = { var:cwp_rr_round < 3 }
+		change_variable = { name = cwp_rr_round add = 1 }
+		trigger_event = { id = cwp_rr.2 days = 40 popup = yes }
+	}
+}
+
+cwp_rr_cleric_returns = {
+	save_scope_as = cwp_rr_home
+	var:cwp_rr_cleric ?= {
+		transfer_character = scope:cwp_rr_home
+		free_from_exile_effect = yes
+	}
+}
+
+cwp_rr_close = {
+	cwp_rr_clear_movement = yes
+	if = {
+		limit = { has_modifier = cwp_rr_cleric_jailed }
+		remove_modifier = cwp_rr_cleric_jailed
+	}
+	cwp_rr_clear_vars = yes
+	set_variable = { name = cwp_rr_cooldown years = 10 }
+}
+
+cwp_rr_clear_vars = {
+	remove_variable = cwp_rr_cleric
+	remove_variable = cwp_rr_place
+	remove_variable = cwp_rr_months_abroad
+	remove_variable = cwp_rr_cabinet_months
+	remove_variable = cwp_rr_secular_months
+	remove_variable = cwp_rr_had_state_religion
+	remove_variable = cwp_rr_had_religious_schools
+	remove_variable = cwp_rr_round
+}

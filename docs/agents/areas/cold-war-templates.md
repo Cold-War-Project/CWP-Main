@@ -76,8 +76,6 @@ The switch variables for regions that have not written flavor yet are declared i
 
 **`cwp_asia_sss_split` (global, read by the New Left's Eurocommunism):** set by the communist-schism template's split ending only when a major communist power breaks with the Eastern camp's leader (the Sino-Soviet kind of split), not by a split between smaller communist states (since 10 December 2026).
 
-**Notes for the MENA flavor owner (quality sweep, 10 December 2026; files not edited here):** `cwp_mena_tmpl_dt_region_reason` says "Our neighbor claims": the claimant need not border us; write "Another government claims" or name it. `cwp_mena_tmpl_na_arab_reason` and `cwp_mena_tmpl_na_region_reason` read `ROOT.Var('cwp_tmpl_na_leader')` directly and show a blank name once that leader has died; use `[ROOT.GetCountry.GetCustom('cwp_tmpl_na_leader_name')]`. The confessional JE's "neither a republic nor a monarchy" wording, and its hidden "lost independence" outcome borrowing an unrelated `conclusion_desc` (use `je_standard_failure_conclusion_desc`), are in MENA's own JE.
-
 
 ### Divided nation escalation and peaceful union (10 December 2026)
 

@@ -1,0 +1,358 @@
+﻿namespace = cwp_rr
+
+# Cold War Project: Religious Revival (je_cwp_rr_revival).
+
+# The sermon: where will the preacher be? Fired when the entry opens.
+cwp_rr.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rr.1.t
+	desc = cwp_rr.1.d
+
+	event_image = {
+		video = "votp_agitator_speaking"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	left_icon = scope:cwp_rr_cleric
+
+	trigger = {
+		has_journal_entry = je_cwp_rr_revival
+		var:cwp_rr_cleric ?= { is_character_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_rr_cleric ?= { save_scope_as = cwp_rr_cleric }
+	}
+
+	# Prison
+	option = {
+		name = cwp_rr.1.a
+		custom_tooltip = cwp_rr_to_prison_tt
+		hidden_effect = { cwp_rr_set_place = { N = 2 M = cwp_rr_prison } }
+		add_modifier = {
+			name = cwp_rr_cleric_jailed
+		}
+		custom_tooltip = cwp_rr_while_jailed_tt
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_secret_police }
+				add = 2
+			}
+		}
+	}
+
+	# Exile
+	option = {
+		name = cwp_rr.1.b
+		custom_tooltip = cwp_rr_to_exile_tt
+		hidden_effect = {
+			cwp_rr_set_place = { N = 3 M = cwp_rr_abroad }
+			set_variable = { name = cwp_rr_months_abroad value = 0 }
+		}
+		scope:cwp_rr_cleric = { exile_character = yes }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# The pulpit
+	option = {
+		name = cwp_rr.1.c
+		default_option = yes
+		custom_tooltip = cwp_rr_to_pulpit_tt
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# The funerals: each one mourns the dead of the last, 40 days later, three rounds at most.
+cwp_rr.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rr.2.t_fortieth
+				trigger = { country_is_islamic = yes }
+			}
+			desc = cwp_rr.2.t_funerals
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_rr.2.d_fortieth
+				trigger = { country_is_islamic = yes }
+			}
+			desc = cwp_rr.2.d_funerals
+		}
+	}
+
+	event_image = {
+		video = "africa_soldiers_breaking_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_rr_revival
+		has_variable = cwp_rr_round
+	}
+
+	# Fire
+	option = {
+		name = cwp_rr.2.a
+		if = {
+			limit = { var:cwp_rr_round >= 3 }
+			add_radicals = { value = 0.06 }
+		}
+		else_if = {
+			limit = { var:cwp_rr_round = 2 }
+			add_radicals = { value = 0.04 }
+		}
+		else = { add_radicals = { value = 0.02 }
+		}
+		if = {
+			limit = { var:cwp_rr_round >= 2 }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		}
+		if = {
+			limit = { var:cwp_rr_round < 3 }
+			custom_tooltip = cwp_rr_next_round_tt
+			hidden_effect = { cwp_rr_next_round = yes }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { var:cwp_rr_round = 2 }
+				add = -1
+			}
+			modifier = {
+				trigger = { var:cwp_rr_round >= 3 }
+				add = -2
+			}
+		}
+	}
+
+	# Let them mourn
+	option = {
+		name = cwp_rr.2.b
+		default_option = yes
+		add_radicals = { value = 0.01 }
+		if = {
+			limit = { var:cwp_rr_round < 3 }
+			random_list = {
+				50 = {
+					custom_tooltip = cwp_rr_mourning_ends_tt
+				}
+				50 = {
+					custom_tooltip = cwp_rr_next_round_tt
+					hidden_effect = { cwp_rr_next_round = yes }
+				}
+			}
+		}
+		else = { custom_tooltip = cwp_rr_mourning_ends_tt }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Dismiss the ministers responsible
+	option = {
+		name = cwp_rr.2.c
+		add_modifier = {
+			name = cwp_rr_ministers_dismissed
+			months = 24
+		}
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		custom_tooltip = cwp_rr_mourning_ends_tt
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { var:cwp_rr_round = 2 }
+				add = 1
+			}
+			modifier = {
+				trigger = { var:cwp_rr_round >= 3 }
+				add = 2
+			}
+		}
+	}
+}
+
+# The clergy put forward their program (movement support 15%, once in 5 years).
+cwp_rr.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rr.3.t
+	desc = cwp_rr.3.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_rr_revival
+		exists = ig:ig_devout
+	}
+
+	# The schools
+	option = {
+		name = cwp_rr.3.a
+		trigger = {
+			NOT = { has_law_or_variant = law_type:law_religious_schools }
+		}
+		cwp_ideo_start_enactment = { LAW = law_religious_schools }
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# The cabinet
+	option = {
+		name = cwp_rr.3.b
+		ig:ig_devout = { add_ruling_interest_group = yes }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Nothing
+	option = {
+		name = cwp_rr.3.c
+		default_option = yes
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		add_modifier = {
+			name = cwp_rr_state_stands_firm
+			months = 24
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# The exile announces a return (place 3, a weak government; once in 24 months).
+cwp_rr.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rr.4.t
+	desc = cwp_rr.4.d
+
+	event_image = {
+		video = "unspecific_airplane"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	left_icon = scope:cwp_rr_cleric
+
+	trigger = {
+		has_journal_entry = je_cwp_rr_revival
+		cwp_rr_place_is = { N = 3 }
+		var:cwp_rr_cleric ?= { is_character_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_rr_cleric ?= { save_scope_as = cwp_rr_cleric }
+	}
+
+	# Let it land
+	option = {
+		name = cwp_rr.4.a
+		custom_tooltip = cwp_rr_return_tt
+		hidden_effect = {
+			cwp_rr_cleric_returns = yes
+			cwp_rr_set_place = { N = 1 M = cwp_rr_pulpit }
+		}
+		add_loyalists = { value = 0.03 }
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	# Close the airport
+	option = {
+		name = cwp_rr.4.b
+		default_option = yes
+		add_radicals = { value = 0.05 }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# The government resigns
+	option = {
+		name = cwp_rr.4.c
+		trigger = {
+			exists = ig:ig_devout
+			radical_fraction = { value >= 0.25 }
+			ig:ig_armed_forces ?= { ig_approval < 0 }
+		}
+		custom_tooltip = cwp_rr_revolution_tt
+		hidden_effect = {
+			set_variable = { name = keep_current_ruler_var days = 7 } # the new government type must not seat someone else
+			if = {
+				limit = { has_law_or_variant = law_type:law_monarchy }
+				cwp_crown_save_monarch_scope = { NAME = cwp_rr_old_monarch }
+			}
+			cwp_rr_cleric_returns = yes
+		}
+		activate_law = law_type:law_theocracy
+		ig:ig_devout ?= { add_ruling_interest_group = yes }
+		scope:cwp_rr_cleric = { set_character_as_ruler = yes }
+		# After the cleric is seated, as in cwp_coup.1: a monarch who governed has left the throne by now.
+		hidden_effect = {
+			if = {
+				limit = { exists = scope:cwp_rr_old_monarch }
+				cwp_crown_depose = yes
+				if = {
+					limit = {
+						scope:cwp_rr_old_monarch = {
+							is_ruler_of_own_country = no
+							is_in_exile_pool = no
+						}
+					}
+					set_variable = { name = cwp_crown_pretender_var value = scope:cwp_rr_old_monarch }
+					scope:cwp_rr_old_monarch = { exile_character = yes }
+				}
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# Hidden: a month after the yearly check, the preacher is there and the entry opens.
+cwp_rr.10 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		is_subject = no
+		NOT = { has_journal_entry = je_cwp_rr_revival }
+		any_scope_character = { cwp_rr_is_preacher = yes }
+	}
+
+	immediate = {
+		cwp_rr_open = yes
+	}
+}

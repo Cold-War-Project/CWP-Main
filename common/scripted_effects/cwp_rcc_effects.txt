@@ -1,0 +1,90 @@
+﻿# Cold War Project: The Revolutionary Command Council (je_cwp_rcc_council). Country scope.
+# Variables: cwp_rcc_leader, cwp_rcc_coups (coup count at the opening), cwp_rcc_months, cwp_rcc_union_cd (5 years between
+# proposals), cwp_rcc_union_partner (the federation of cwp_rcc.3), cwp_rcc_masses (the button was pressed; stays).
+
+cwp_rcc_open = {
+	cwp_rcc_close = yes
+	set_variable = { name = cwp_rcc_leader value = ruler }
+	if = {
+		limit = { has_variable = cwp_coup_count }
+		set_variable = { name = cwp_rcc_coups value = var:cwp_coup_count }
+	}
+	else = {
+		set_variable = { name = cwp_rcc_coups value = 0 }
+	}
+	set_variable = { name = cwp_rcc_months value = 0 }
+	add_journal_entry = { type = je_cwp_rcc_council }
+	trigger_event = { id = cwp_rcc.1 popup = yes }
+}
+
+cwp_rcc_close = {
+	remove_variable = cwp_rcc_leader
+	remove_variable = cwp_rcc_coups
+	remove_variable = cwp_rcc_months
+}
+
+# Yearly, one chance in four: a proposal to a country of the same nation with which relations are good.
+cwp_rcc_union_pulse = {
+	save_scope_as = cwp_rcc_proposer
+	random_country = {
+		limit = {
+			NOT = { this = scope:cwp_rcc_proposer }
+			is_subject = no
+			is_revolutionary = no
+			is_at_war = no
+			NOT = { is_country_type = decentralized }
+			relations:root >= relations_threshold:cordial
+			cwp_rcc_same_nation_as = { OTHER = cwp_rcc_proposer }
+			NOT = { cwp_rcc_bound_to = { OTHER = cwp_rcc_proposer } }
+		}
+		save_scope_as = cwp_rcc_partner
+	}
+	if = {
+		limit = { exists = scope:cwp_rcc_partner }
+		set_variable = { name = cwp_rcc_union_cd years = 5 }
+		trigger_event = { id = cwp_rcc.2 popup = yes }
+	}
+}
+
+# Root = the partner, scope:cwp_rcc_proposer = the council. A federation on paper is a defensive pact in practice.
+cwp_rcc_federate = {
+	create_treaty = {
+		first_country = root
+		second_country = scope:cwp_rcc_proposer
+		is_draft = no
+		binding_period = { years = 5 }
+		articles_to_create = {
+			{ article = defensive_pact }
+		}
+	}
+	change_relations = { country = scope:cwp_rcc_proposer value = 30 }
+	if = {
+		limit = {
+			has_global_variable = cwp_union_awake_ARA
+			cwp_union_in_sphere = { U = ARA }
+			scope:cwp_rcc_proposer = { cwp_union_in_sphere = { U = ARA } }
+		}
+		custom_tooltip = cwp_rcc_union_stance_tt
+		hidden_effect = {
+			cwp_union_set_stance = { U = ARA STANCE = 1 }
+			scope:cwp_rcc_proposer = { cwp_union_set_stance = { U = ARA STANCE = 1 } }
+		}
+	}
+	hidden_effect = {
+		scope:cwp_rcc_proposer = {
+			set_variable = { name = cwp_rcc_union_partner value = root }
+			trigger_event = { id = cwp_rcc.4 months = 12 popup = yes }
+		}
+	}
+}
+
+# Root leaves the pact with scope:cwp_rcc_partner.
+cwp_rcc_leave_union = {
+	every_scope_treaty = {
+		limit = {
+			binds = scope:cwp_rcc_partner
+			any_scope_article = { has_type = defensive_pact }
+		}
+		withdraw = { country = root }
+	}
+}

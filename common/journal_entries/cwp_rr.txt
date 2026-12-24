@@ -1,0 +1,148 @@
+﻿# Cold War Project: Religious Revival. A secular modernizer's state faces a popular preacher. The question is where the
+# preacher is: in the pulpit, in prison or abroad, each with its own effect on the movement. Any faith, any country.
+# Opened by cwp_rr.10 after the yearly check (common/on_actions/cwp_rr_on_actions.txt). Notes: docs/agents/areas/mena-content.md.
+
+je_cwp_rr_revival = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rr_revival_status_cabinet
+				trigger = { ig:ig_devout ?= { is_in_government = yes } }
+			}
+			triggered_desc = {
+				desc = je_cwp_rr_revival_status_dead
+				trigger = { cwp_rr_place_is = { N = 4 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_rr_revival_status_tapes
+				trigger = {
+					cwp_rr_place_is = { N = 3 }
+					has_variable = cwp_rr_months_abroad
+					var:cwp_rr_months_abroad >= 24
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_rr_revival_status_abroad
+				trigger = { cwp_rr_place_is = { N = 3 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_rr_revival_status_prison
+				trigger = { cwp_rr_place_is = { N = 2 } }
+			}
+			desc = je_cwp_rr_revival_status_pulpit
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_rr_month = yes
+		}
+	}
+
+	outcome = {
+		flags = { invalid_outcome hidden }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = rr_revival END = void }
+			cwp_rr_close = yes
+		}
+	}
+
+	# Iran's road.
+	outcome = {
+		header = je_cwp_rr_revival_theocracy_header
+		effect_header = je_cwp_rr_revival_theocracy_effect_header
+		conclusion_desc = je_cwp_rr_revival_theocracy_desc
+		color = "blue_negative"
+		trigger = {
+			has_law_or_variant = law_type:law_theocracy
+		}
+		effect = {
+			cwp_record_ending = { JE = rr_revival END = theocracy }
+			custom_tooltip = cwp_rr_cabinet_effect_tt
+			hidden_effect = { cwp_rr_close = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rr_revival_cabinet_header
+		effect_header = je_cwp_rr_revival_cabinet_effect_header
+		conclusion_desc = je_cwp_rr_revival_cabinet_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rr_cabinet_tt
+				has_variable = cwp_rr_cabinet_months
+				var:cwp_rr_cabinet_months >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rr_revival END = clergy_in_government }
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 60
+			}
+			hidden_effect = { cwp_rr_close = yes }
+		}
+	}
+
+	# The state takes over part of the clergy's program and keeps the clergy out.
+	outcome = {
+		header = je_cwp_rr_revival_coopted_header
+		effect_header = je_cwp_rr_revival_coopted_effect_header
+		conclusion_desc = je_cwp_rr_revival_coopted_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rr_coopted_tt
+				cwp_rr_law_coopted = yes
+			}
+			ig:ig_devout ?= { is_in_government = no }
+		}
+		effect = {
+			cwp_record_ending = { JE = rr_revival END = coopted }
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				months = 60
+			}
+			hidden_effect = { cwp_rr_close = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rr_revival_secular_header
+		effect_header = je_cwp_rr_revival_secular_effect_header
+		conclusion_desc = je_cwp_rr_revival_secular_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rr_secular_tt
+				has_variable = cwp_rr_secular_months
+				var:cwp_rr_secular_months >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rr_revival END = secular_state }
+			add_modifier = {
+				name = cwp_rr_secular_order
+				months = 120
+			}
+			hidden_effect = { cwp_rr_close = yes }
+		}
+	}
+
+	weight = 80
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

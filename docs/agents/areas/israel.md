@@ -50,6 +50,25 @@ A university level is the scale of Syria and Greece (1 each).
 
 **To check in a run.** January 1950: about 1M to 1.2M people of Jewish religion, income tax above 0, a university on the coast. By about 1952 `construction_paused` gone. 1958: GDP well above the 0.9M of this run; how far is unknown. Israel still has no construction sector and only about 5 points of construction a week, and Lebanon, unpaused and with as little, went only from 0.98M to 1.33M between 1950 and 1958. If Israel stays near that, the next lever is trade and construction for small new countries in general, not Israel.
 
+## Chapters (24 Dec 2026)
+
+Israel's stories run on the shared chapter tools ([chapter-tools.md](chapter-tools.md)); the logic is in `cwp_isr_chapter_effects.txt` and `cwp_isr_chapter_triggers.txt`. Four entries became three, and a button is visible only in the chapter where it can be used.
+
+| Entry, `SIT` | Chapter | Moves on when |
+|---|---|---|
+| The Palestine Question, `isr_pq` | `revolt` | referred to the UN: `committee`; end of the Mandate announced: `withdrawal` |
+| | `committee` | the committee has reported: `revolt` or `withdrawal` |
+| | `withdrawal` | the Jewish state is proclaimed (ending) |
+| Ingathering of the Exiles, `isr_in` | `gates` | a transit camp stands: `camps`; doubled and settled for 12 months: ending `gathered` |
+| | `camps` | camps gone and newcomers at work for 3 months: `gates` |
+| Border Security, `isr_bs` | `lines` | a war: `war`; every neighboring Arab state cordial: `talks` |
+| | `war` | the armistice (three calm months): `lines` or `talks` |
+| | `talks` | a neighbor no longer cordial: `lines`; ten years after the last war: ending `peace` |
+
+Border Security now opens only for an Israel in Palestine, needs at least one Arab neighbor for its ending (without one the old test passed at once), and opens again at the next war after a peace. The pointers follow the globals and variables below; nothing else reads them.
+
+To check in game: the chapter changes in each status line; the entry's height with only the usable buttons; that the entry opens again after its ending.
+
 ## `je_cwp_isr_mandate` "The Palestine Question"
 
 Files: `common/journal_entries/cwp_isr.txt`, `scripted_buttons/cwp_isr_buttons.txt`, `scripted_effects/cwp_isr_effects.txt` (variable contract in its header), `scripted_triggers/cwp_isr_triggers.txt`, `static_modifiers/cwp_isr_modifiers.txt`, `script_values/cwp_isr_values.txt`, `on_actions/cwp_isr_on_actions.txt`, `events/cwp_mena/cwp_isr_events.txt` (namespace `cwp_isr`), `localization/english/cwp/mena/cwp_isr_l_english.yml`. Group `je_group_cwp_decolonization`. Pattern: pressure with a cost (9) plus buttons (3) and map colouring (8); no bar.
@@ -93,11 +112,11 @@ Three entries on Israel: Ingathering (aliyah), Immigrant Absorption, Border Secu
 
 ### `je_cwp_isr_ingathering` "Ingathering of the Exiles" (Israel)
 
-Native bar (pattern 11) on `var:cwp_isr_jewish_now` (`root.var:` form), goal twice the Jewish population at activation (`goal_add_value = cwp_isr_jewish_pop`); no timeout. Gold when doubled (legitimacy +5 for 60 m); hidden invalid if Israel stops being a Jewish state. Buttons: Law of Return (stage, unchanged); Airlift a Jewish Community (`cwp_cost_m` 24 m; once per source country, `cwp_isr_airlifted`, marked `cwp-grind-ok`; the first operation gives +10 relations USA (`cwp_isr_airlift_us_credited`); target the largest source not yet airlifted with `cwp_isr_wave_open`, refreshed monthly; `cwp_isr_airlift_source` and its USSR pick are gone); Pay for Exit Visas (target `cwp_isr_visa_from`, the largest source with a refusal; `cwp_cost_m` 12 m; +10 relations with it; `.40` again now with +50 AI and one tier up below target; once per government, `cwp_isr_visas_asked` on it, marked `cwp-grind-ok`; AI 30 x money); Campaign for Soviet Jewry (a communist state with 500k+ Jewish pops, at peace; influence -10% 24 m via `cwp_isr_soviet_campaign`; +10 USA; once per entry, `cwp_isr_soviet_campaigned` on the JE).
+Native bar (pattern 11) on `var:cwp_isr_jewish_now` (`root.var:` form), goal twice the Jewish population at activation (`goal_add_value = cwp_isr_jewish_pop`); no timeout. Two chapters, see [Chapters](#chapters-24-dec-2026); ends once doubled and settled for 12 months (legitimacy +5 for 60 m, the first time only); hidden invalid if Israel stops being a Jewish state. Buttons: Law of Return (stage, unchanged); Airlift a Jewish Community (`cwp_cost_m` 24 m; once per source country, `cwp_isr_airlifted`, marked `cwp-grind-ok`; the first operation gives +10 relations USA (`cwp_isr_airlift_us_credited`); target the largest source not yet airlifted with `cwp_isr_wave_open`, refreshed monthly; `cwp_isr_airlift_source` and its USSR pick are gone); Pay for Exit Visas (target `cwp_isr_visa_from`, the largest source with a refusal; `cwp_cost_m` 12 m; +10 relations with it; `.40` again now with +50 AI and one tier up below target; once per government, `cwp_isr_visas_asked` on it, marked `cwp-grind-ok`; AI 30 x money); Campaign for Soviet Jewry (a communist state with 500k+ Jewish pops, at peace; influence -10% 24 m via `cwp_isr_soviet_campaign`; +10 USA; once per entry, `cwp_isr_soviet_campaigned` on the JE).
 
-### `je_cwp_isr_absorption` "Immigrant Absorption" (Israel)
+### The camps (a chapter of `je_cwp_isr_ingathering`; until 24 Dec 2026 the entry Immigrant Absorption)
 
-Added by the first arrivals (`cwp_isr_note_arrival`: `.45`, `.30`, `.31`, `.47`), once it concludes (`cwp_isr_absorption_done`) a later wave adds `je_cwp_isr_absorption_2`, a copy with the same text and buttons (`cwp_isr_absorption_done_2` on its conclusion; no third). Pattern 9 (pressure with a cost) plus 1 and 3; no bar. Monthly (`cwp_isr_absorption_monthly`): an Israeli state with `cwp_isr_arrivals` and 10%+ unemployment and no relief decree (`decree_emergency_relief`, `decree_cwp_public_housing`) gets `cwp_isr_maabarot` (SoL -2, mortality +5%), or `cwp_isr_maabarot_housing` (SoL -1) while `cwp_isr_amidar` runs; removed when unemployment is under 10% or a relief decree is in force. First camps: `.50` The Transit Camps (a free; b permanent housing, `cwp_cost_m` 12 m, `cwp_isr_amidar` 12 m). Status: camps in N states / none. Map: camps red, other arrival states orange.
+Pattern 9 (pressure with a cost) plus 1 and 3. A later wave that fills transit camps opens the entry again (`cwp_isr_late_wave`). Monthly (`cwp_isr_absorption_monthly`): an Israeli state with `cwp_isr_arrivals` and 10%+ unemployment and no relief decree (`decree_emergency_relief`, `decree_cwp_public_housing`) gets `cwp_isr_maabarot` (SoL -2, mortality +5%), or `cwp_isr_maabarot_housing` (SoL -1) while `cwp_isr_amidar` runs; removed when unemployment is under 10% or a relief decree is in force. First camps: `.50` The Transit Camps (a free; b permanent housing, `cwp_cost_m` 12 m, `cwp_isr_amidar` 12 m). Status: camps in N states / none. Map: camps red, other arrival states orange.
 
 | Button | Possible (+cd) | Price | Benefit | JE line |
 |---|---|---|---|---|
@@ -107,7 +126,7 @@ Added by the first arrivals (`cwp_isr_note_arrival`: `.45`, `.30`, `.31`, `.47`)
 | Accept German Reparations | `c:GER` exists and is the FRG or not a subject, no war, relations neutral+; once, a refusal closes it (`cwp_isr_reparations_refused`) | legitimacy -5 24 m (`cwp_isr_herut_protest`) | `.51` to Germany: a sign (payer `cwp_cost_s` 60 m, +20 Israel and USA; Israel saves `cwp_cost_m` 60 m), b decline (-10); AI 60 (+20 cordial with the USA) / 40 | The German government is offered an agreement |
 | Build the National Water Carrier | holds the coastal plain, at peace, 1.5M+ people; once | `cwp_cost_m` 48 m | agriculture throughput +0.15, 240 m | Our neighbors will object (global `cwp_isr_water_dispute` 36 m) |
 
-Gold: a year since the entry opened (`cwp_isr_absorption_young`, deviation: stops it closing the month it opens), no camps, no state at 10%+ unemployment, `average_sol >= 10`, no austerity: legitimacy +5 60 m. Hidden invalid if not a Jewish state.
+Exit: no camps, no arrival state at 10%+ unemployment, `average_sol >= 10`, no austerity, three months in a row: back to the gates, the first time with `cwp_isr.55` (legitimacy +5 60 m). Five years in the chapter: the newcomers march (`cwp_isr.54`, once).
 
 **Folded vanilla actions (no JE button; 18 Dec rule).** Yearly (`cwp_isr_national_values`, from `cwp_isr_after_founding`, `cwp_isr_values_cd` 9-15 m staggered): in each Israeli state with `decree_promote_national_values`, 10% of Jewish pops of other cultures take Ashkenazi (European heritage group) or Sephardi culture (`change_pop_culture`, tooltip "Promoting national values teaches newcomers Hebrew"). Arrivals go to `cwp_isr_save_dest`: the most populous Israeli state with `decree_greener_grass_campaign`, else the capital, else the largest state a reactor accident has not closed (tooltip "Newcomers settle where we run a migration campaign"); transit camps are still cleared by `decree_emergency_relief` / `decree_cwp_public_housing`.
 
@@ -180,7 +199,7 @@ Nation-building hand checks: (1) `.93` then `.83 IRQ`: Iraq's Jewish pops fall a
 - The `.f` quotation from the White Paper of 1939 and the opening line of the Declaration of Establishment: checked from memory, not against a source text.
 - No Ashkenazi movement forms outside Palestine (no homeland elsewhere, under 10% of every country).
 - Nation-building: `move_partial_pop` with `population_ratio` (engine docs only, no use in the repo; hand check 1, fallback (a) written and commented in `cwp_isr_move_jews`).
-- Re-adding Immigrant Absorption: done with a copy `je_cwp_isr_absorption_2` (not re-adding the concluded entry); check it appears after the first concludes.
+- A country entry opened again after it has concluded (Ingathering, Border Security): the coup entry does this in every run, a contextless entry cannot (probe P1).
 - `current_value = { value = root.var:cwp_isr_jewish_now }` with `goal_add_value = { value = cwp_isr_jewish_pop }` (a script value evaluated once at activation); a JE `immediate` setting the variable before the bar is first read.
 - Data functions in `debug_log` strings (`[THIS.GetCountry.MakeScope.Var('...').GetValue|0]`, `GetGlobalVariable`).
 - `has_discrimination_trait_group = heritage_group_european` on a pop's culture (the Ulpan split; form from `00_political_movement_pop_support.txt`).
@@ -195,7 +214,6 @@ Nation-building hand checks: (1) `.93` then `.83 IRQ`: Iraq's Jewish pops fall a
 Nation-building (build spec of 18 Dec 2026):
 - `.45` a uses `cwp_isr_wave_cost`, not the airlift button's `cwp_isr_airlift_cost`, so a wave does not block the airlift button for a year. Two waves within 12 months refresh one cost modifier instead of stacking it.
 - `.30` and `.31` are scheduled only for the Palestine founding, not for alternative sites.
-- Immigrant Absorption's gold outcome also waits a year after the entry opens (`cwp_isr_absorption_young`), so it cannot close in the month it opens, before the newcomers are counted.
 - `.36` b's savings need `cwp_save_s_24m_tt`, a second new key in `cwp_event_choices_l_english.yml` beside `cwp_save_m_60m_tt`.
 - The reparations button's JE line names "the German government", not the country (no variable holds it). The Israeli savings line (`cwp_save_m_60m_tt`) is shown on the button, where the viewer is Israel, so the amount is Israel's.
 - Border Security's `_reason` does not mention armistice lines, which do not exist until the first war ends. Status lines still use "armistice lines" as the spec does; they read wrong before the first war.
