@@ -36,6 +36,7 @@ class Voice(unittest.TestCase):
 
     def test_vague(self):
         self.assertEqual(kinds('Strengthens our army'), ['VAGUE'])
+        self.assertEqual(kinds('Strengthens our army for #v 2#! years'), ['VAGUE'])
         self.assertEqual(kinds('Strengthens our army: offense #v +10%#!'), [])
         self.assertEqual(kinds('Strengthens our army', 'x_button_desc'), [])
 

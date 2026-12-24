@@ -8,7 +8,7 @@ Reads the mod's English text of every tooltip: keys used in custom_tooltip, tool
 descriptions, and keys that end in _tt, _tooltip or _tt_<something>. Vanilla's own tooltips are not checked. It flags
   PASSIVE  a form of "to be" or "get" with a past participle ("has been released"): name who does it
   UNTIL    "while in force" and the like: say what ends the effect ("until we end the policy or the war ends")
-  VAGUE    "strengthens", "weakens", "boosts"... in a text with no number
+  VAGUE    "strengthens", "weakens", "boosts"... in a text with no amount
 
 It guesses from the words, so it misses participles without "to be" ("Elections held") and passives of rare verbs. A
 wrong guess goes in .claude/tools/tooltip_voice_allow.txt, one "key  # reason" a line; a word that is an adjective
@@ -33,10 +33,11 @@ IRREGULAR = ('begun|bought|bound|broken|brought|built|burnt|caught|chosen|cut|do
 ADVERBS = r"(?:(?:not|no longer|also|only|still|already|now|never|both|all|fully|then|once|always|yet|again|\w+ly)\s+)*"
 PASSIVE = re.compile(r"\b(?:is|are|was|were|be|been|being|gets?|got|isn't|aren't|wasn't|weren't)\s+" + ADVERBS +
                      r'(\w+ed|' + IRREGULAR + r')\b', re.I)
-ADJECTIVES = {'outdated', 'devastated', 'embed', 'need', 'indeed', 'red', 'united', 'limited', 'left', 'unsettled'}
+ADJECTIVES = {'outdated', 'devastated', 'embed', 'need', 'indeed', 'red', 'united', 'unsettled'}
 UNTIL = re.compile(r'\b(?:while|as long as)\b[^.;:]{0,60}?\b(?:in force|active|in effect|under way)\b(?! of)|'
                    r'^While (?:in force|active|under way)', re.I)
-VAGUE = re.compile(r'\b(?:strengthen|weaken|boost|bolster|hamper|speed|slow|hurt|help)s?\b', re.I)
+VAGUE = re.compile(r'\b(?:strengthen|weaken|boost|bolster|hamper|speed|slow)s?\b', re.I)
+DURATION = re.compile(r'\d+ (?:to \d+ )?(?:year|month|week|day)s?')
 MARKUP = re.compile(r'\[[^\]]*\]|\$[^$]*\$|#!|#[A-Za-z_]+(?:;[^ ]*)?\s|@\w+!')
 
 
@@ -57,7 +58,7 @@ def judge(text, key=''):
     out = [('PASSIVE', m[0]) for m in PASSIVE.finditer(plain) if m[1].lower() not in ADJECTIVES]
     if not key.endswith('_desc'):       # a button's description tells the story; its _tt line has the numbers
         out += [('UNTIL', m[0]) for m in UNTIL.finditer(plain)]
-        if not re.search(r'\d', plain):
+        if not re.search(r'\d', DURATION.sub('', plain)):
             out += [('VAGUE', m[0]) for m in VAGUE.finditer(plain)]
     return out
 
