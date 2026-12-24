@@ -30,3 +30,13 @@ Nothing here has run in the game yet.
   national-language policy has a deadline after ten years (4).
 - Unrest counts only in refused provinces (turmoil 20% or more) or during a secession.
 - Levers: `ai_chance` in events 2 and 3, the 3-state goal in `cwp_sa_lg_states_done`, 24 months of unrest for conflict.
+
+## The minority question (`je_cwp_sa_minority`)
+
+- Opens (30% a year) for a former colony where a non-primary people with a homeland in the country is 5 to 30% of the
+  population: Ceylon's Tamils and the Shan in Burma, but also others. At most 8 AI countries.
+- Event 1 official language, 2 pact with the minority's party, 3 march against the pact, 4 riots, 5 armed youth.
+  A country that chose equality in event 1 meets no more of them.
+- "Near revolt" = at least 25% of the minority radical, or a secession; 24 such months in total end in insurgency,
+  which starts a national awakening, so the engine's own secession can follow (template `sr` then takes over).
+- Levers: the 25% threshold, `ai_chance` in events 1 to 3, 60 calm months.
