@@ -12,7 +12,7 @@ Only the victim and asked donors get popups. No tags or dates.
 
 A slow disaster. A drought of intensity 3.5 or more in a state with 500,000 people and 30% peasants opens the journal entry and `cwp_dis.10`: buy grain (`cwp_cost_m`, 12 months), relief works (`cwp_cost_s`, +10% infrastructure in the state for 2 years) or keep exporting (earns `cwp_cost_s`). The choices left out stay open as once-per-drought buttons.
 
-**Warning season** (9 months under Protected Speech, 7 Right of Assembly, 5 Censorship, 3 Outlawed Dissent), then a count of the preparations that hold: grain bought or given, relief works open, the Emergency Relief decree in the state, market access of 75%, a grain farm past simple farming, a famine code. Needed: 3, or 4 from intensity 5, one more while grain is exported.
+**Warning season** (9 months under Protected Speech, 7 Right of Assembly with elections, 6 without, 5 Censorship, 3 Outlawed Dissent), then a count of the preparations that hold: grain bought or given, relief works open, the Emergency Relief decree in the state, market access of 75%, a grain farm past simple farming, a famine code. Needed: 3, or 4 from intensity 5, one more while grain is exported.
 
 | Preparations missing | Result |
 |---|---|
@@ -29,7 +29,7 @@ A slow disaster. A drought of intensity 3.5 or more in a state with 500,000 peop
 
 Endings: `relieved` (some relief and under 1% dead: +3 legitimacy for 2 years, 5% loyalists), `unrelieved` (-10 legitimacy and -3 Rural Folk approval for 5 years, 15% radicals, movements more active). Exporting when hunger begins adds 10% radicals. `denied`: see below.
 
-**A test of the regime** (Sen: famines are rare where the press is free). Laws decide, not elections or tags: `cwp_dis_press_free`, `cwp_dis_press_silenced`.
+**A test of the regime** (Sen: famines are rare where the press is free). Laws decide, never tags. `cwp_dis_press_free`: Protected Speech, or Right of Assembly under an elected government (most autocracies of 1946 start with that law). `cwp_dis_press_silenced`: Censorship or Outlawed Dissent. The rest can neither deny a famine nor pays for ignoring one until the harvest.
 - Free press: a long warning; leaving the hungry to charity costs 5 legitimacy for a year; the AI weighs relief higher.
 - Silenced press: a short warning, and one more answer, denial: no new relief, severity +1, no unrest now. "Admit the famine" ends it (-5 legitimacy for a year) and asks `cwp_dis.11` again.
 - A famine denied until the harvest may come out in each of 4 years (`cwp_dis.14`): 15% under Outlawed Dissent, 25% Censorship, 60% free press, +20% under a new ruler. The scandal (`cwp_dis.13`): publish (-5 legitimacy, Intelligentsia +3 and Rural Folk +2 approval, 2 years), blame the officials (strongest ruling group -3 approval and -10% strength for 3 years), blame the last ruler (new ruler only: +5 legitimacy for 2 years, movements more active) or seize every copy (20% radicals, movements more active). Never out: 5% radicals.
