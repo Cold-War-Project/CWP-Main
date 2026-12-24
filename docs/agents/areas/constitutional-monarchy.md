@@ -18,7 +18,7 @@ A country is a **parliamentary crown** (`cwp_country_has_parliamentary_crown`, `
 | Governor rules (unchanged, dictatorial) | HND MYM SRI NAM NEW |
 | Monarch rules | EGY IRQ EOT MOR TUN (executive or limited types), all autocracies |
 
-Jack's calls with defaults (2026-11-20, open for his verdict): dominion governors-general move to the background; occupied JAP/ROM/BUL are PM-led; PER and MTB PM-led, EGY/IRQ monarch-led; the amendment's legitimacy bonus is vote-based; no politics-panel head-of-state portrait yet; "Prime Minister" for every PM type.
+Jack's calls with defaults (2026-11-20, open for his verdict): dominion governors-general move to the background; occupied JAP/ROM/BUL are PM-led; PER and MTB PM-led, EGY/IRQ monarch-led; the amendment's legitimacy bonus is vote-based; "Prime Minister" for every PM type.
 
 ## Objects
 
@@ -30,6 +30,14 @@ Jack's calls with defaults (2026-11-20, open for his verdict): dominion governor
 - **Events** `events/cwp_crown_events.txt`: `cwp_crown.1` accession, `cwp_crown.2` end of regency (player only, one option each: they formalise a fact).
 - **Roster**: codes `M`, `MH`, `RG`, `GG` in `tools/character_roster/gen.py`; tags in `tags.py` (`CROWN`, `DOMINION`). The 1946 ruling IG sets were chosen so the strongest ruling IG is led by the real Prime Minister. The sets and leaders were redone by the start-legitimacy audit ([start-governments.md](start-governments.md)): each government now holds at least half of the start clout, so Attlee leads Organized Labor (Bevin no longer leads an IG), Schermerhorn leads Labor, Dupong, Kristensen, Thors, Mackenzie King and Smuts lead Petty Bourgeoisie, and Shidehara leads Rural Folk. Since round 3 and 3b (placement on setup clout) Mackenzie King leads Trade Unions, Dupong Trade Unions, Smuts and Sofoulis Devout, Hakimi Devout; Kristensen leads Petty Bourgeoisie again. New characters: Baudouin (BEL), Crown Prince Paul (GRE), Todor Pavlov (BUL regency council).
 
+## The monarch's portrait on the politics screen
+
+In a parliamentary crown the monarch's portrait stands beside the Prime Minister's in the politics overview, at the bottom left where vanilla shows an heir, and on the character panel of any country's Prime Minister. It is read from `cwp_monarch_var`, so it follows accessions, abdications and the abolition of the crown; a monarch who rules (`gov_cwp_executive_monarchy`) is already the large portrait and is not shown twice. All 14 crowns with a background monarch in 1946 have it: BEL BUL DEN GBR GRE ITA JAP LUX NET NOR PER ROM SWE THA. An absent king (BEL and GRE in 1946) is shown, not his regent. Dominions show nothing: their `cwp_gg_var` is not read.
+
+How: `gui/00_cwp_head_of_state.gui` redefines the single vanilla type `heir_and_favorite_character_portraits` (35 lines in `gui/character_panel.gui`, used by `politics_panel_overview.gui` and `character_panel.gui`) with one added block. The first loaded definition of a gui type wins, hence the `00_` prefix, and neither vanilla file is copied. The condition is `cwp_crown_has_background_monarch_sgui` in `common/scripted_guis/cwp_crown_sguis.txt`. The small heir row in the reform-government window is a separate piece of vanilla code and is unchanged.
+
+Untested in game (23 Dec 2026). If the portrait does not appear at all, the type redefinition did not take: look for `heir_and_favorite_character_portraits` in `gui.log` and `error.log`. After a game update, see [vanilla-updates.md](vanilla-updates.md).
+
 ## Content that means "the monarch"
 
 Uses of `ruler`/`heir` that meant the monarch were changed: the institutional question (`cwp_iq_proclaim_republic`, the heir button, the monarch scope in the referendum events), Belgium's Royal Question (abdication now exiles Leopold, not the Prince Regent; the king's return ends the regency), portrait dress (`cwp_portrait_character_monarch` uses `cwp_crown_is_royal`), the ideology guards that stop a monarch advocating a republic, the Scandinavia dynamic name, the republic laws' AI weight (a socialist PM no longer counts as a republican ruler), and `resign_from_office` (a PM can resign). Before adding content about a monarch, use `cwp_crown_save_monarch_scope` or `cwp_crown_is_royal`.
@@ -39,7 +47,6 @@ Uses of `ruler`/`heir` that meant the monarch were changed: the institutional qu
 - Engine checks pending in the first test: start-up order of the bridge variable, the type flipping on an amendment change with no law change, who `parliamentary_elective` seats in coalitions (BEL ITA NET LUX ROM BUL), survival of characters that hold only an `other` role, `career_length` on an `other` role (the yearly pulse is the fallback).
 - Royal marriages (vanilla diplomatic action and `royal_wedding` events) still use `ruler`/`heir` under any monarchy law, so a PM could be married into a royal house; `can_resign_alert` still hides the resign alert under monarchy laws. Both are vanilla shared files, left for a follow-up.
 - Nepal's Rana regime (vanilla's Shogun pattern: hereditary Rana PM ruling, the King in the background) is a possible follow-up.
-- A head-of-state portrait in the politics panel would need an override of the vanilla `politics_panel_overview.gui`.
 - Decolonization: when a colony becomes a dominion that keeps the crown (India 1947, Pakistan, Ceylon), set `cwp_shared_crown_var` so it gets `gov_cwp_dominion` and a governor-general.
 
 ## Monarchy tradition (Jack, 2026-11-22)
