@@ -1,0 +1,158 @@
+﻿namespace = cwp_sh_dr
+
+# Cold War Project: 1991 to 2046 (docs/agents/areas/second-half.md). Debt relief.
+
+# Root = the debtor.
+cwp_sh_dr.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_dr.1.t
+	desc = cwp_sh_dr.1.d
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_latam_debt_crisis
+		any_country = { cwp_sh_dr_can_forgive = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_sh_dr_debtor
+		ordered_country = {
+			limit = { cwp_sh_dr_can_forgive = yes }
+			order_by = relations:root
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sh_dr_creditor
+		}
+	}
+
+	option = {
+		name = cwp_sh_dr.1.a
+		default_option = yes
+		custom_tooltip = cwp_sh_dr_ask_tt
+		hidden_effect = {
+			scope:cwp_sh_dr_creditor ?= {
+				trigger_event = { id = cwp_sh_dr.2 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sh_dr.1.b
+		add_modifier = { name = cwp_sh_dr_alone years = 2 }
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Root = the creditor.
+cwp_sh_dr.2 = {
+	type = country_event
+	placement = scope:cwp_sh_dr_debtor
+	duration = 3
+	title = cwp_sh_dr.2.t
+	desc = cwp_sh_dr.2.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		scope:cwp_sh_dr_debtor ?= { has_journal_entry = je_cwp_latam_debt_crisis }
+	}
+
+	option = {
+		name = cwp_sh_dr.2.a
+		trigger = {
+			scope:cwp_sh_dr_debtor ?= { scaled_debt >= 0.3 }
+			can_take_on_scaled_debt = {
+				who = scope:cwp_sh_dr_debtor
+				value = 0.3
+			}
+		}
+		take_on_scaled_debt = {
+			who = scope:cwp_sh_dr_debtor
+			value = 0.3
+		}
+		change_relations = { country = scope:cwp_sh_dr_debtor value = 30 }
+		hidden_effect = {
+			root = { save_scope_as = cwp_sh_dr_creditor }
+			scope:cwp_sh_dr_debtor = { trigger_event = { id = cwp_sh_dr.3 popup = yes } }
+		}
+		add_modifier = { name = cwp_sh_dr_forgave years = 5 }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_sh_dr_debtor ?= { relations:root >= relations_threshold:cordial } }
+				add = 35
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_dr.2.b
+		default_option = yes
+		custom_tooltip = cwp_sh_dr_refuse_tt
+		hidden_effect = {
+			root = { save_scope_as = cwp_sh_dr_creditor }
+			scope:cwp_sh_dr_debtor ?= { trigger_event = { id = cwp_sh_dr.4 popup = yes } }
+		}
+		ai_chance = {
+			base = 75
+			modifier = {
+				trigger = { scope:cwp_sh_dr_debtor ?= { relations:root >= relations_threshold:cordial } }
+				add = -35
+			}
+		}
+	}
+}
+
+# Root = the debtor. The creditor took over the debt.
+cwp_sh_dr.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_dr.3.t
+	desc = cwp_sh_dr.3.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		exists = scope:cwp_sh_dr_creditor
+	}
+
+	option = {
+		name = cwp_sh_dr.3.a
+		default_option = yes
+		add_modifier = { name = cwp_sh_dr_supervision years = 5 }
+	}
+}
+
+# Root = the debtor. The creditor refused.
+cwp_sh_dr.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_dr.4.t
+	desc = cwp_sh_dr.4.d
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		exists = scope:cwp_sh_dr_creditor
+	}
+
+	option = {
+		name = cwp_sh_dr.4.a
+		default_option = yes
+		custom_tooltip = cwp_sh_dr_refused_tt
+	}
+}

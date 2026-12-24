@@ -1,0 +1,163 @@
+﻿namespace = cwp_sh_td
+
+# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Technology denial and minerals.
+
+# To the chip leader. scope:cwp_sh_td_target = the country it may deny its technology.
+cwp_sh_td.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_td.1.t
+	desc = cwp_sh_td.1.d
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		exists = scope:cwp_sh_td_target
+	}
+
+	option = {
+		name = cwp_sh_td.1.a
+		default_option = yes
+		custom_tooltip = cwp_sh_td_fence_je_tt
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_modifier = cwp_sh_td_fence } }
+				add_modifier = { name = cwp_sh_td_fence }
+			}
+			scope:cwp_sh_td_target = { cwp_sh_td_open_entry = yes }
+		}
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sh_td.1.b
+		change_relations = { country = scope:cwp_sh_td_target value = 15 }
+		hidden_effect = {
+			scope:cwp_sh_td_target = {
+				if = {
+					limit = { has_variable = cwp_sh_td_pending }
+					remove_variable = cwp_sh_td_pending
+				}
+				set_variable = { name = cwp_sh_td_done years = 10 }
+			}
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# To the denied country.
+cwp_sh_td.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_td.2.t
+	desc = cwp_sh_td.2.d
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_variable = cwp_sh_td_open
+	}
+
+	option = {
+		name = cwp_sh_td.2.a
+		default_option = yes
+		custom_tooltip = cwp_sh_td_champions_je_tt
+		hidden_effect = { cwp_sh_td_take_way = { WAY = 1 } }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sh_td.2.b
+		custom_tooltip = cwp_sh_td_middlemen_je_tt
+		hidden_effect = { cwp_sh_td_take_way = { WAY = 2 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# To a mineral state, once.
+cwp_sh_td.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_td.5.t
+	desc = cwp_sh_td.5.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		has_global_variable = cwp_sh_pole_1
+		has_global_variable = cwp_sh_pole_2
+	}
+
+	# Of the first and second power, the one we like better and the other.
+	immediate = {
+		ordered_country = {
+			limit = {
+				OR = {
+					global_var:cwp_sh_pole_1 ?= this
+					global_var:cwp_sh_pole_2 ?= this
+				}
+			}
+			order_by = relations:root
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sh_td_friend
+		}
+		random_country = {
+			limit = {
+				OR = {
+					global_var:cwp_sh_pole_1 ?= this
+					global_var:cwp_sh_pole_2 ?= this
+				}
+				NOT = { this = scope:cwp_sh_td_friend }
+			}
+			save_scope_as = cwp_sh_td_other
+		}
+	}
+
+	option = {
+		name = cwp_sh_td.5.a
+		default_option = yes
+		add_modifier = { name = cwp_sh_td_open_mines years = 10 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sh_td.5.b
+		add_modifier = { name = cwp_sh_td_refineries years = 10 }
+		change_relations = { country = global_var:cwp_sh_pole_1 value = -15 }
+		change_relations = { country = global_var:cwp_sh_pole_2 value = -15 }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sh_td.5.c
+		trigger = {
+			exists = scope:cwp_sh_td_friend
+			exists = scope:cwp_sh_td_other
+		}
+		add_modifier = { name = cwp_sh_td_partner years = 10 }
+		change_relations = { country = scope:cwp_sh_td_friend value = 30 }
+		change_relations = { country = scope:cwp_sh_td_other value = -20 }
+		ai_chance = {
+			base = 25
+		}
+	}
+}

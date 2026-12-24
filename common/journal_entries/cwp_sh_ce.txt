@@ -1,0 +1,130 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Climate engineering.
+# Opened by cwp_sh_ce_decision, or passed on by a bankrupt sprayer in cwp_sh_ce.6. One country at a time. The trap: the
+# longer it flies, the more heat comes back when it stops.
+
+je_cwp_sh_climate_engineering = {
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_sh_ce_wind_down_button
+	scripted_button = cwp_sh_ce_stop_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_ce_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_ce_ai_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_climate_engineering_status_asking
+				trigger = { has_variable = cwp_sh_ce_offered }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_climate_engineering_status_winding
+				trigger = { has_variable = cwp_sh_ce_winding }
+			}
+			desc = je_cwp_sh_climate_engineering_status
+		}
+	}
+
+	# First: from the moment a partner takes over, the global state is no longer ours.
+	outcome = {
+		header = je_cwp_sh_climate_engineering_handed_over_header
+		effect_header = je_cwp_sh_climate_engineering_handed_over_effect_header
+		conclusion_desc = je_cwp_sh_climate_engineering_handed_over_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ce_handed_tt
+				has_variable = cwp_sh_ce_handed
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_climate_engineering END = handed_over }
+			custom_tooltip = cwp_sh_ce_handed_effect_tt
+			hidden_effect = { cwp_sh_ce_clean_country = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_climate_engineering_wound_down_header
+		effect_header = je_cwp_sh_climate_engineering_wound_down_effect_header
+		conclusion_desc = je_cwp_sh_climate_engineering_wound_down_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ce_wound_down_tt
+				has_variable = cwp_sh_ce_winding
+				has_global_variable = cwp_sh_ce_mask
+				global_var:cwp_sh_ce_mask < 0.04
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_climate_engineering END = wound_down }
+			add_modifier = { name = cwp_sh_ce_wound_down years = 15 }
+			hidden_effect = {
+				cwp_sh_ce_clean_world = yes
+				cwp_sh_ce_clean_country = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_climate_engineering_shock_header
+		effect_header = je_cwp_sh_climate_engineering_shock_effect_header
+		conclusion_desc = je_cwp_sh_climate_engineering_shock_desc
+		color = "blue_negative"
+		trigger = {
+			cwp_sh_ce_is_stopping = yes
+			custom_tooltip = {
+				text = cwp_sh_ce_mask_5_tt
+				NOT = { has_variable = cwp_sh_ce_handed }
+				has_global_variable = cwp_sh_ce_mask
+				global_var:cwp_sh_ce_mask >= 0.04
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_climate_engineering END = shock }
+			custom_tooltip = cwp_sh_ce_shock_effect_tt
+			add_modifier = { name = cwp_sh_ce_blamed years = 10 }
+			change_infamy = 10
+			hidden_effect = {
+				cwp_sh_ce_shock_world = yes
+				cwp_sh_ce_clean_country = yes
+			}
+		}
+	}
+
+	# Stopped before the first yearly count: nothing was hidden, so nothing comes back.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NOT = { has_variable = cwp_sh_ce_handed }
+			NOT = { has_variable = cwp_sh_ce_winding }
+			cwp_sh_ce_is_stopping = yes
+			OR = {
+				NOT = { has_global_variable = cwp_sh_ce_mask }
+				global_var:cwp_sh_ce_mask < 0.04
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_climate_engineering END = void }
+			hidden_effect = {
+				cwp_sh_ce_clean_world = yes
+				cwp_sh_ce_clean_country = yes
+			}
+		}
+	}
+
+	weight = 115
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

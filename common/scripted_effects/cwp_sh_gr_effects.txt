@@ -1,0 +1,188 @@
+﻿# Cold War Project: 1991 to 2046 (docs/agents/areas/second-half.md). The Green Movement. Country scope.
+#
+# VARIABLES
+#   cwp_sh_gr_open           the entry runs (counted for the cap); cwp_sh_gr_done  20 years after it ended
+#   cwp_sh_gr_seed           15 years, set by the New Left's environmental movement (cwp_nl.6)
+#   cwp_sh_gr_cause          1 the reactor, 2 the dam, 3 the smokestack; cwp_sh_gr_used_1..3  causes already used
+#   cwp_sh_gr_base           levels the movement holds us to (causes 1 and 2); raised when we build more
+#   cwp_sh_gr_clean          clean power in percent, cached yearly (cause 3)
+#   cwp_sh_gr_count          years the demand has counted
+#   cwp_sh_gr_months, cwp_sh_gr_office_months, cwp_sh_gr_clear_months
+#   cwp_sh_gr_ministry       founded; cwp_stance_sh_gr_clear  police clear the sites (_lockout 12 months)
+#   cwp_sh_gr_seen_site, _party, _quarrel   events .2 to .4 have fired in this entry
+
+cwp_sh_gr_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_gr_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_greens }
+		}
+		cwp_sh_gr_cleanup = yes
+		remove_variable = cwp_sh_gr_done
+	}
+	if = {
+		limit = { cwp_sh_gr_candidate = yes }
+		random = {
+			chance = 35
+			cwp_sh_gr_start = yes
+		}
+	}
+}
+
+cwp_sh_gr_start = {
+	set_variable = cwp_sh_gr_open
+	if = {
+		limit = { cwp_sh_gr_cause_reactor = yes }
+		set_variable = { name = cwp_sh_gr_cause value = 1 }
+		set_variable = cwp_sh_gr_used_1
+	}
+	else_if = {
+		limit = { cwp_sh_gr_cause_dam = yes }
+		set_variable = { name = cwp_sh_gr_cause value = 2 }
+		set_variable = cwp_sh_gr_used_2
+	}
+	else = {
+		set_variable = { name = cwp_sh_gr_cause value = 3 }
+		set_variable = cwp_sh_gr_used_3
+	}
+	set_variable = { name = cwp_sh_gr_base value = cwp_sh_gr_levels }
+	set_variable = { name = cwp_sh_gr_clean value = cwp_sh_clean_share }
+	set_variable = { name = cwp_sh_gr_count value = 0 }
+	set_variable = { name = cwp_sh_gr_months value = 0 }
+	set_variable = { name = cwp_sh_gr_office_months value = 0 }
+	set_variable = { name = cwp_sh_gr_clear_months value = 0 }
+	add_journal_entry = { type = je_cwp_sh_greens }
+	trigger_event = { id = cwp_sh_gr.1 popup = yes }
+}
+
+cwp_sh_gr_monthly = {
+	change_variable = { name = cwp_sh_gr_months add = 1 }
+	if = {
+		limit = { cwp_sh_gr_in_office = yes }
+		change_variable = { name = cwp_sh_gr_office_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_gr_office_months value = 0 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_stance_sh_gr_clear
+			cwp_sh_gr_has_police = no
+		}
+		cwp_sh_gr_end_clearing = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_stance_sh_gr_clear }
+		change_variable = { name = cwp_sh_gr_clear_months add = 1 }
+	}
+	cwp_neglect = { X = sh_greens GRACE = 24 }
+}
+
+# The first pulse can come soon after the opening: a year counts only from the sixth month on.
+cwp_sh_gr_yearly = {
+	if = {
+		limit = { var:cwp_sh_gr_months >= 6 }
+		if = {
+			limit = { var:cwp_sh_gr_cause ?= 3 }
+			set_variable = { name = cwp_sh_gr_clean value = cwp_sh_clean_share }
+			if = {
+				limit = { var:cwp_sh_gr_clean >= 50 }
+				change_variable = { name = cwp_sh_gr_count add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_sh_gr_count value = 0 }
+			}
+		}
+		else_if = {
+			limit = { cwp_sh_gr_built > 0 }
+			set_variable = { name = cwp_sh_gr_base value = cwp_sh_gr_levels }
+			set_variable = { name = cwp_sh_gr_count value = 0 }
+		}
+		else = {
+			change_variable = { name = cwp_sh_gr_count add = 1 }
+		}
+		cwp_sh_gr_roll_event = yes
+	}
+}
+
+# At most one event a year.
+cwp_sh_gr_roll_event = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_gr_seen_party }
+			var:cwp_sh_gr_months >= 30
+			cwp_sh_gr_can_found_party = yes
+		}
+		set_variable = cwp_sh_gr_seen_party
+		trigger_event = { id = cwp_sh_gr.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_gr_seen_quarrel }
+			cwp_sh_gr_new_technology = yes
+		}
+		set_variable = cwp_sh_gr_seen_quarrel
+		trigger_event = { id = cwp_sh_gr.4 popup = yes }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sh_gr_seen_site } }
+		random = {
+			chance = 25
+			set_variable = cwp_sh_gr_seen_site
+			trigger_event = { id = cwp_sh_gr.2 popup = yes }
+		}
+	}
+}
+
+# An event can be answered after the entry has ended.
+cwp_sh_gr_add_years = {
+	if = {
+		limit = { has_variable = cwp_sh_gr_count }
+		change_variable = { name = cwp_sh_gr_count add = $N$ }
+	}
+}
+cwp_sh_gr_reset_years = {
+	if = {
+		limit = { has_variable = cwp_sh_gr_count }
+		set_variable = { name = cwp_sh_gr_count value = 0 }
+	}
+}
+
+cwp_sh_gr_end_clearing = {
+	cwp_stance_close = { X = sh_gr_clear COST = cwp_sh_gr_clearing }
+	set_variable = { name = cwp_sh_gr_clear_months value = 0 }
+}
+
+cwp_sh_gr_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_sh_gr_clear }
+		cwp_sh_gr_end_clearing = yes
+	}
+	remove_variable = cwp_sh_gr_open
+	remove_variable = cwp_sh_gr_cause
+	remove_variable = cwp_sh_gr_base
+	remove_variable = cwp_sh_gr_clean
+	remove_variable = cwp_sh_gr_count
+	remove_variable = cwp_sh_gr_months
+	remove_variable = cwp_sh_gr_office_months
+	remove_variable = cwp_sh_gr_clear_months
+	if = {
+		limit = { has_variable = cwp_sh_gr_ministry }
+		remove_variable = cwp_sh_gr_ministry
+	}
+	if = {
+		limit = { has_variable = cwp_sh_gr_seen_site }
+		remove_variable = cwp_sh_gr_seen_site
+	}
+	if = {
+		limit = { has_variable = cwp_sh_gr_seen_party }
+		remove_variable = cwp_sh_gr_seen_party
+	}
+	if = {
+		limit = { has_variable = cwp_sh_gr_seen_quarrel }
+		remove_variable = cwp_sh_gr_seen_quarrel
+	}
+	set_variable = { name = cwp_sh_gr_done years = 20 }
+}

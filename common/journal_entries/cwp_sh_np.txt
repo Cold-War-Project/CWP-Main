@@ -1,0 +1,154 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The National Project.
+# Added when the country picks a project in cwp_sh_np.1: 1 the Sun in a Bottle (a fusion pilot, tested after eight years),
+# 2 the Sea Wall and 3 the Maglev Spine (building levels added since the start).
+
+je_cwp_sh_project = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_sh_np_stop_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_np_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_project_status_sun
+				trigger = { var:cwp_sh_np_kind ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_project_status_late
+				trigger = {
+					has_variable = cwp_sh_np_months
+					var:cwp_sh_np_months >= 96
+				}
+			}
+			desc = je_cwp_sh_project_status_levels
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_project_built_header
+		effect_header = je_cwp_sh_project_built_effect_header
+		conclusion_desc = je_cwp_sh_project_built_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_np_8_years_tt
+				has_variable = cwp_sh_np_months
+				var:cwp_sh_np_months >= 96
+			}
+			custom_tooltip = {
+				text = cwp_sh_np_need_full_tt
+				cwp_sh_np_work_full = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_np_not_scaled_tt
+				NOT = { has_variable = cwp_sh_np_scaled }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_project END = built }
+			if = {
+				limit = { var:cwp_sh_np_kind ?= 1 }
+				add_modifier = { name = cwp_sh_np_sun_built years = 20 }
+			}
+			else_if = {
+				limit = { var:cwp_sh_np_kind ?= 2 }
+				add_modifier = { name = cwp_sh_np_wall_built years = 20 }
+			}
+			else = {
+				add_modifier = { name = cwp_sh_np_maglev_built years = 20 }
+			}
+			hidden_effect = { cwp_sh_np_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_project_scaled_back_header
+		effect_header = je_cwp_sh_project_scaled_back_effect_header
+		conclusion_desc = je_cwp_sh_project_scaled_back_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_np_8_years_tt
+				has_variable = cwp_sh_np_months
+				var:cwp_sh_np_months >= 96
+			}
+			custom_tooltip = {
+				text = cwp_sh_np_need_half_tt
+				cwp_sh_np_work_half = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_np_less_tt
+				OR = {
+					has_variable = cwp_sh_np_scaled
+					var:cwp_sh_np_result ?= 2
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_project END = scaled_back }
+			if = {
+				limit = { var:cwp_sh_np_kind ?= 1 }
+				add_modifier = { name = cwp_sh_np_sun_half years = 20 }
+			}
+			else_if = {
+				limit = { var:cwp_sh_np_kind ?= 2 }
+				add_modifier = { name = cwp_sh_np_wall_half years = 20 }
+			}
+			else = {
+				add_modifier = { name = cwp_sh_np_maglev_half years = 20 }
+			}
+			hidden_effect = { cwp_sh_np_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_project_abandoned_header
+		effect_header = je_cwp_sh_project_abandoned_effect_header
+		conclusion_desc = je_cwp_sh_project_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				in_default = yes
+				custom_tooltip = {
+					text = cwp_sh_np_stopped_tt
+					has_variable = cwp_sh_np_result
+					var:cwp_sh_np_result >= 3
+				}
+				custom_tooltip = {
+					text = cwp_sh_np_10_years_tt
+					has_variable = cwp_sh_np_months
+					var:cwp_sh_np_months >= 120
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_project END = abandoned }
+			custom_tooltip = cwp_sh_np_nothing_tt
+			hidden_effect = { cwp_sh_np_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_project END = void }
+			hidden_effect = { cwp_sh_np_cleanup = yes }
+		}
+	}
+
+	weight = 85
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

@@ -4,7 +4,7 @@ Area: `common/technology` (eras, technologies), tech localization and icons, and
 
 ## The 1946-2046 tree (Jack, 2 Dec 2026: "build it, ship it")
 
-Twelve decade eras and 271 researchable techs (plus the engine dummies `nationalism` and `pan-nationalism` in `00_engine_compatibility.txt`). Design, dating evidence and the merge and re-point tables are in the tech-tree audit notes (v2); this section is what the repo holds.
+Twelve decade eras and 278 researchable techs (plus the engine dummies `nationalism` and `pan-nationalism` in `00_engine_compatibility.txt`). Design, dating evidence and the merge and re-point tables are in the tech-tree audit notes (v2); this section is what the repo holds.
 
 | era | decade | cost | techs (prod / mil / soc) |
 |---|---|---|---|
@@ -18,8 +18,8 @@ Twelve decade eras and 271 researchable techs (plus the engine dummies `national
 | 8 | 2000s | 25,000 | 18 (7 / 4 / 7) |
 | 9 | 2010s | 27,500 | 18 (7 / 4 / 7) |
 | 10 | 2020s | 34,000 | 16 (6 / 4 / 6) |
-| 11 | 2030s | 42,500 | 14 (7 / 3 / 4) |
-| 12 | 2040s | 65,000 | 6 (2 / 3 / 1) |
+| 11 | 2030s | 42,500 | 18 (9 / 3 / 6) |
+| 12 | 2040s | 65,000 | 9 (3 / 3 / 3) |
 
 Costs are sized so a research leader (about 28k tech points a year in 1946-90, half of it from spread) finishes each era near the end of its decade. Prerequisites follow vanilla: one or two, same category, same or previous era.
 
@@ -89,6 +89,33 @@ jobs over the 14 start levels). Untested in game.
 
 Interim modifiers kept: `fault_tolerant_quantum_computers` innovation +5%. The military techs' unit placeholders went with the tech-gates build ("Late military unlocks"). `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
 
+### Late rungs, second set (Dec 2026)
+
+12 production methods in their own file, `common/production_methods/cwp_late_tech_pms.txt`, and two decrees give the late technologies that only carried a modifier a use, and seven new technologies fill eras 11 and 12. Same rule as layer 1 (10-29% more value added a level at base prices, value added a worker rises, headcount flat or falling); each method is the last entry of its group. Untested in game.
+
+| era | tech | PM (building, group) | value added a level, previous rung to this | jobs |
+|---|---|---|---|---|
+| 8 | `hyperdense_urbanism` | `pm_transit_oriented_development` (urban center, amenities) | 213 to 259 (+22%) | 480 to 480 |
+| 9 | `stem_cell_therapy` | `pm_cell_therapies` (pharmaceuticals, delivery add-on, rule P1-2) | 770 to 1,280 | 145 to 110 |
+| 9 | `equity_crowdfunding` | `pm_online_investment_platforms` (banks) | 6,825 to 7,875 (+15%) | 5,000 to 4,750 |
+| 10 | `instant_digital_payments` | `pm_instant_payment_systems` (banks) | 7,875 to 9,250 (+17%) | 4,750 to 4,500 |
+| 10 | `mrna_therapeutics` | `pm_mrna_platforms` (pharmaceuticals, base) | 6,110 to 7,070 (+16%) | 3,000 to 3,000 |
+| 11 | `gene_therapies` | `pm_gene_therapies` (pharmaceuticals, base) | 7,070 to 8,300 (+17%) | 3,000 to 2,750 |
+| 12 | `precision_preventive_medicine` | `pm_precision_medicine` (pharmaceuticals, base) | 8,300 to 9,320 (+12%) | 2,750 to 2,500 |
+| 11 | `precision_fermentation` (new) | `pm_precision_fermentation` (food industry, base) | 4,400 to 5,100 (+16%) | 10,000 to 9,500 |
+| 12 | `fusion_power` (new) | `pm_fusion_power` (nuclear power plant, base) | 2,760 to 3,240 (+17%) | 2,000 to 1,750 |
+| 12 | `cognitive_automation` (new) | `pm_cognitive_automation` (service sectors, base) | 3,400 to 3,850 (+13%) | 7,000 to 6,000 |
+| 11 | `construction_robotics` (new) | `pm_construction_robotics` (construction sector, base; `ai_value = 10000`) | 15 to 20 points; goods a point 1,571 to 1,530 | 1,000 to 800 |
+| 11 | `algorithmic_administration` (new) | `pm_algorithmic_administration` (government administration, base; `ai_value = 20000`) | bureaucracy 750 to 900, tax capacity 400 to 475; goods 2,550 to 3,300 | 750 to 600 |
+
+- **Decrees** (`decrees.md`): `carbon_capture_and_storage` unlocks the Carbon Capture Program, `social_media` the Network Shutdown.
+- **No method:** `climate_engineering` (era 11, new; -5% impact of drought, heatwave and extreme winds, its decision comes with the late-game content) and `healthy_longevity` (era 12, new; mortality -3%, workforce ratio +2 points).
+- **Modifiers kept** on the technologies that now unlock a method or decree, except the +5% pharmaceutical throughput of `stem_cell_therapy`, a placeholder that `pm_cell_therapies` replaces.
+- **Urban center:** deposits stay at 10 a level, so bank funding does not move; the gain is 2 services a level.
+- **Fusion burns no uranium**, so where it spreads uranium demand from power plants ends; it buys 2 lithium a level instead.
+- **Technologies with a modifier only:** 20 of 278 (27 of 271 before). Counted as: named by no unlock list and no `has_technology_researched` outside `common/technology` and `common/history`. From era 6 on they are the research cap and spread technologies, `immunosuppressants`, `supernational_unions`, `sovereign_wealth_fund`, `reusable_launch_vehicles`, `climate_engineering` and `healthy_longevity`.
+- **Icons:** `precision_fermentation` and `climate_engineering` use `invention_placeholder.dds`; the other five new technologies use existing icon files that nothing else used. Most of the methods share the previous rung's icon.
+
 ### Civil nuclear power (Dec 2026)
 
 Branch `econ/civil-nuclear`. `bg_nuclear_power` had no `always_possible` and no state listed it, so no plant could be placed. The group now copies `bg_combustion_power` (`always_possible = yes`), and the plant drops its government-only block: who builds it follows the economic system law, as for every other power plant. Fuel comes through the market; there is no uranium-access gate, because the mines only grow once reactors buy.
@@ -121,6 +148,8 @@ Rules: each rung adds 10-29% value added per level, headcount stays flat or fall
 |---|---|---|---|
 | 10 | `reusable_launch_vehicles` | `pm_space_reusable_launcher` and `building_commercial_spaceport` ([space.md](space.md)) | none |
 | 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
+| 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
+`carbon_capture_and_storage` has no PM on purpose: real CCS does not pay without a carbon price, so the AI would never pick one. It unlocks a state decree instead and keeps its pollution health effect -5%.
 
 Military techs from the 2000s on now unlock unit types, mobilization options, ship-mod tiers or PMs (see "Late military unlocks" below); none keeps a +0.05 placeholder.
 
@@ -178,8 +207,10 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 ## Open items
 
 - Tech balance beyond the cap and spread line is untested in observer runs (paused). Watch: whether leaders finish eras on their decade, laggard lag, the 866 start step-downs (trade capacity, mine output, plantation labor), and whether the military +0.05 stack (eras 6-12: +0.30 offense, +0.40 defense at most) is too strong.
-- The reusable-launch and carbon-capture questions above, and late military unit types.
+- The reusable-launch question above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
 - Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (how: `tools/icon_art/README.md`; sources: `gfx/interface/icons/icon_sources.csv`).
 - AI research priorities (2026-12-23, [ai.md](ai.md) item 29) are untested in observer runs.
+- Icons: every tech has its own icon but `precision_fermentation` and `climate_engineering` (placeholder); the ones added in December 2026 are cut-outs of openly licensed photos (sources: `gfx/interface/icons/icon_sources.csv`).
+- AI weights are all `value = 1`.

@@ -555,3 +555,147 @@ decree_cwp_village_health_workers = {
 		}
 	}
 }
+
+# Development: carbon dioxide captured at plants and stored underground. The energy it takes costs output, most of all at the
+# fossil-fuel power plants. The state's own -80 must not push it under the stay value, so the band is 200 / 100.
+decree_cwp_carbon_capture = {
+	texture = "gfx/interface/icons/decree/decree_greener_grass_campaign.dds"
+
+	unlocking_technologies = {
+		carbon_capture_and_storage
+	}
+
+	state_trigger = {
+		OR = {
+			pollution_generation >= 200
+			AND = {
+				has_decree = decree_cwp_carbon_capture
+				pollution_generation >= 100
+			}
+		}
+	}
+
+	modifier = {
+		state_pollution_generation_add = -80
+		state_pollution_reduction_health_mult = -0.2
+		building_group_bg_manufacturing_throughput_add = -0.05
+		building_combustion_plant_throughput_add = -0.1
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = { pollution_generation >= 300 }
+			add = 15
+		}
+		if = {
+			limit = { pollution_generation >= 500 }
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_human_rights_agenda
+						has_strategy = ai_strategy_welfare_agenda
+						has_law_or_variant = law_type:law_regulatory_bodies
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		if = {
+			limit = { scope:country = { has_law_or_variant = law_type:law_command_economy } }
+			multiply = 0.3
+		}
+		# Clean Air Controls is cheaper and comes first.
+		if = {
+			limit = {
+				NOR = {
+					has_decree = decree_cwp_clean_air
+					has_decree = decree_cwp_carbon_capture
+				}
+			}
+			multiply = 0.5
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_carbon_capture } }
+			multiply = 0
+		}
+	}
+}
+
+# Order: the government blocks social networks and mobile data in one state. Open to a state that already censors speech, or
+# to any state in turmoil. Stands beside either Order decree: it dampens the effects of turmoil and does nothing about its causes.
+decree_cwp_network_shutdown = {
+	texture = "gfx/interface/icons/decree/decree_violent_suppression.dds"
+
+	unlocking_technologies = {
+		social_media
+	}
+
+	state_trigger = {
+		OR = {
+			owner = {
+				OR = {
+					has_law_or_variant = law_type:law_censorship
+					has_law_or_variant = law_type:law_outlawed_dissent
+				}
+			}
+			turmoil >= 0.25
+			AND = {
+				has_decree = decree_cwp_network_shutdown
+				turmoil >= 0.1
+			}
+		}
+	}
+
+	modifier = {
+		state_turmoil_effects_mult = -0.25
+		state_trade_capacity_mult = -0.25
+		building_service_sectors_throughput_add = -0.15
+	}
+
+	cost = 75
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = { turmoil >= 0.25 }
+			add = 15
+		}
+		if = {
+			limit = { turmoil >= 0.5 }
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_juntaist_agenda
+						has_strategy = ai_strategy_autocratic_agenda
+						has_strategy = ai_strategy_hardline_communist
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		if = {
+			limit = { scope:country = { has_strategy = ai_strategy_human_rights_agenda } }
+			multiply = 0.5
+		}
+		# Protected speech makes a shutdown a last resort.
+		if = {
+			limit = { scope:country = { has_law_or_variant = law_type:law_protected_speech } }
+			multiply = 0.25
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_network_shutdown } }
+			multiply = 0
+		}
+	}
+}

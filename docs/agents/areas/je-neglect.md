@@ -42,9 +42,14 @@ A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (i
 | `je_cwp_sh_backsliding` | the owner | `cwp_neglect_sh_backsliding_when` | 12 | legitimacy -2; the populist's interest group gains 10% strength and 5% attraction |
 | `je_cwp_sh_power_transition` | the leading power | `cwp_neglect_sh_power_transition_when` | 24 | influence -5%, and +5% for the challenger |
 | `je_cwp_sh_ageing` | the owner | `cwp_neglect_sh_ageing_when` | 24 | standard of living -0.25, legitimacy -1 |
+| `je_cwp_sh_greens` | the owner | `cwp_neglect_sh_greens_when` | 24 | turmoil effects +3% |
+| `je_cwp_sh_state_building` | the owner | `cwp_neglect_sh_state_building_when` | 24 | taxation capacity -3% |
+| `je_cwp_sh_ai` | the owner | `cwp_neglect_sh_ai_when` | 24 | legitimacy -2 |
+| `je_cwp_sh_dividend` | the owner | `cwp_neglect_sh_dividend_when` | 36 | radicals from movements +5% |
+| `je_cwp_sh_after_oil` | the owner | `cwp_neglect_sh_after_oil_when` | 36 | legitimacy -2 |
 | `je_cwp_sh_climate` | the owner | `cwp_neglect_sh_climate_when` | 24 | infrastructure -3%, legitimacy -1 |
 
-The four `je_cwp_sh_` entries keep their triggers, modifiers and texts in the `cwp_sh_` files ([second-half.md](second-half.md)).
+The `je_cwp_sh_` entries keep their triggers, modifiers and texts in the `cwp_sh_` files ([second-half.md](second-half.md)).
 
 While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty desire a month.
 
@@ -72,7 +77,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 
 - Informs or records: `cold_war`, `winds_of_change`, `afr_proxy_war`, the pan-national entries, `atomic_monopoly`, `tmpl_dominant_party`.
 - Membership and votes: IMF, NATO and Warsaw Pact founding and admission, UN and its resolutions, `eur_communities`, `eur_erp`.
-- Voluntary: `civil_nuclear_programme`, `bureaucratic_authoritarianism`, `mena_cartel`, `union_*`, `isr_ingathering`, the interstate highways, the `obj_*` objectives.
+- Voluntary: `sh_climate_engineering`, `civil_nuclear_programme`, `bureaucratic_authoritarianism`, `mena_cartel`, `union_*`, `isr_ingathering`, the interstate highways, the `obj_*` objectives.
 - Already costly when ignored: the remaining `je_cwp_*` entries (the wars, coups, secessions, `afr_minority_rule`, `belgian_congo`, `ebloc_bloc_crisis`, `imf_programme`, `new_left`, `usa_stagflation` and others).
 - Elsewhere: `je_cwp_nato` (staying out of an attacked ally's war: branch of the alliance breach rules, `docs/agents/areas/intl-orgs.md` there); `red_scare` and `usa_mccarthyism` (own branch, 24 December); `austrian_state_treaty` (replaced by the Austria redesign, which should add its own).
 

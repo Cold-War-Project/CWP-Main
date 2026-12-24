@@ -1,0 +1,121 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Middle power diplomacy.
+
+# Country scope: strong or rich, but neither of the two strongest powers. Cheap checks first.
+cwp_sh_mp_candidate = {
+	has_global_variable = cwp_sh_world_order_open
+	has_global_variable = cwp_sh_pole_1
+	NOT = { has_variable = cwp_sh_mp_open }
+	NOT = { has_variable = cwp_sh_mp_done }
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	OR = {
+		country_rank >= rank_value:great_power
+		AND = {
+			country_rank >= rank_value:minor_power
+			gdp_per_capita_ranking <= 35
+		}
+	}
+	NOT = { global_var:cwp_sh_pole_1 ?= this }
+	NOT = { global_var:cwp_sh_pole_2 ?= this }
+	is_at_war = no
+	OR = {
+		is_player = yes
+		NOT = { any_country = { count >= 8 has_variable = cwp_sh_mp_open } }
+	}
+}
+
+# Country scope: an alliance or defensive pact with one of the three strongest powers.
+cwp_sh_mp_pact_with_pole = {
+	OR = {
+		cwp_sh_mp_pact_with = { N = 1 }
+		cwp_sh_mp_pact_with = { N = 2 }
+		cwp_sh_mp_pact_with = { N = 3 }
+	}
+}
+
+# A treaty also binds the country itself, so a power is never its own ally.
+cwp_sh_mp_pact_with = {
+	has_global_variable = cwp_sh_pole_$N$
+	NOT = { global_var:cwp_sh_pole_$N$ ?= this }
+	cwp_ai_has_pact_with = { ALLY = global_var:cwp_sh_pole_$N$ }
+}
+
+# Root = the country with the entry.
+cwp_sh_mp_can_mediate = {
+	is_at_war = no
+	OR = {
+		cwp_sh_mp_quarrel = { A = 1 B = 2 }
+		cwp_sh_mp_quarrel = { A = 1 B = 3 }
+		cwp_sh_mp_quarrel = { A = 2 B = 3 }
+	}
+}
+
+# Root = the country with the entry: the two powers are rivals but not at war, and neither has poor relations with root.
+cwp_sh_mp_quarrel = {
+	has_global_variable = cwp_sh_pole_$A$
+	has_global_variable = cwp_sh_pole_$B$
+	OR = {
+		global_var:cwp_sh_pole_$A$ ?= { has_diplomatic_pact = { who = global_var:cwp_sh_pole_$B$ type = rivalry } }
+		global_var:cwp_sh_pole_$B$ ?= { has_diplomatic_pact = { who = global_var:cwp_sh_pole_$A$ type = rivalry } }
+	}
+	global_var:cwp_sh_pole_$A$ ?= {
+		NOT = { this = root }
+		is_country_alive = yes
+		NOT = { has_war_with = global_var:cwp_sh_pole_$B$ }
+		relations:root >= 0
+	}
+	global_var:cwp_sh_pole_$B$ ?= {
+		NOT = { this = root }
+		is_country_alive = yes
+		relations:root >= 0
+	}
+}
+
+# Country scope, root = the convener: bound to root by a treaty, of some weight, and neither of the two strongest powers.
+cwp_sh_mp_could_join_root = {
+	NOT = { this = root }
+	country_rank >= rank_value:minor_power
+	is_subject = no
+	is_revolutionary = no
+	NOT = { global_var:cwp_sh_pole_1 ?= this }
+	NOT = { global_var:cwp_sh_pole_2 ?= this }
+	NOT = { has_war_with = root }
+	any_scope_treaty = { binds = root }
+}
+
+# Root = the convener: at least three members do not dislike it.
+cwp_sh_mp_club_stands = {
+	has_variable_list = cwp_sh_mp_club
+	any_in_list = {
+		variable = cwp_sh_mp_club
+		count >= 3
+		is_country_alive = yes
+		relations:root >= 0
+	}
+}
+
+# Root = the convener: no conference yet, or the last one is two years old and its group has fallen apart.
+cwp_sh_mp_can_convene = {
+	OR = {
+		NOT = { has_variable = cwp_sh_mp_club_months }
+		AND = {
+			var:cwp_sh_mp_club_months >= 24
+			cwp_sh_mp_club_stands = no
+		}
+	}
+}
+
+# Country scope: the first two powers contest the first place, and this country stands outside. A country between the two
+# is asked by je_cwp_sh_power_transition itself.
+cwp_sh_mp_must_choose = {
+	NOT = { has_variable = cwp_sh_mp_asked }
+	has_global_variable = cwp_sh_pt_open
+	has_global_variable = cwp_sh_pt_leader
+	has_global_variable = cwp_sh_pt_challenger
+	global_var:cwp_sh_pt_leader ?= { is_country_alive = yes }
+	global_var:cwp_sh_pt_challenger ?= { is_country_alive = yes }
+	cwp_sh_pt_is_leader = no
+	cwp_sh_pt_is_challenger = no
+	cwp_sh_pt_in_between = no
+}

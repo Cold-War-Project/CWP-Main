@@ -1,0 +1,230 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The artificial intelligence race.
+#
+# VARIABLES
+#   global   cwp_sh_ai_path      1 plateau, 2 gradual, 3 concentrated, 4 transformative: drawn once, when a country first
+#                                has generative_ai
+#   global   cwp_sh_ai_unknown   6 years from the draw
+#   global   cwp_sh_ai_known     the path is known to all
+#   global   cwp_sh_ai_robots    a country has general_purpose_robots (cwp_sh_ai.5 was sent)
+#   country  cwp_sh_ai_open      the entry is open (counted for the cap); cwp_sh_ai_done  100 years after it ended
+#   country  cwp_sh_ai_policy    0 none, 1 race for the frontier, 2 rules first, 3 a watchful state
+#   country  cwp_sh_ai_months    months since the path became known
+#   country  cwp_sh_ai_lab       cwp_sh_ai.4 was sent
+
+# No scope, yearly.
+cwp_sh_ai_world_yearly = {
+	if = {
+		limit = {
+			cwp_sh_pressures_on = yes
+			NOT = { has_global_variable = cwp_sh_ai_path }
+			any_country = { has_technology_researched = generative_ai }
+		}
+		random_list = {
+			30 = { set_global_variable = { name = cwp_sh_ai_path value = 1 } }
+			40 = { set_global_variable = { name = cwp_sh_ai_path value = 2 } }
+			20 = { set_global_variable = { name = cwp_sh_ai_path value = 3 } }
+			10 = { set_global_variable = { name = cwp_sh_ai_path value = 4 } }
+		}
+		set_global_variable = { name = cwp_sh_ai_unknown years = 6 }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_sh_ai_path
+			NOT = { has_global_variable = cwp_sh_ai_known }
+			OR = {
+				NOT = { has_global_variable = cwp_sh_ai_unknown }
+				any_country = { has_technology_researched = autonomous_ai_agents }
+			}
+		}
+		cwp_sh_ai_reveal = yes
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_sh_ai_path
+			NOT = { has_global_variable = cwp_sh_ai_robots }
+			any_country = { has_technology_researched = general_purpose_robots }
+		}
+		set_global_variable = cwp_sh_ai_robots
+		every_country = {
+			limit = {
+				OR = {
+					has_variable = cwp_sh_ai_open
+					has_variable = cwp_sh_ai_done
+				}
+			}
+			trigger_event = { id = cwp_sh_ai.5 popup = yes }
+		}
+	}
+}
+
+cwp_sh_ai_reveal = {
+	set_global_variable = cwp_sh_ai_known
+	every_country = {
+		limit = { has_variable = cwp_sh_ai_open }
+		cwp_sh_ai_apply_path = yes
+		trigger_event = { id = cwp_sh_ai.2 popup = yes }
+	}
+	if = {
+		limit = { cwp_sh_ai_went_on = yes }
+		every_country = {
+			limit = { cwp_sh_ai_is_outsider = yes }
+			trigger_event = { id = cwp_sh_ai.3 popup = yes }
+		}
+	}
+}
+
+cwp_sh_ai_try_open = {
+	if = {
+		limit = { cwp_sh_ai_candidate = yes }
+		# The window between the draw and the answer is short: a player always gets the choice.
+		if = {
+			limit = { is_player = yes }
+			cwp_sh_ai_open_now = yes
+		}
+		else = {
+			random = {
+				chance = 35
+				cwp_sh_ai_open_now = yes
+			}
+		}
+	}
+}
+
+cwp_sh_ai_open_now = {
+	set_variable = cwp_sh_ai_open
+	set_variable = { name = cwp_sh_ai_policy value = 0 }
+	set_variable = { name = cwp_sh_ai_months value = 0 }
+	add_journal_entry = { type = je_cwp_sh_ai }
+	trigger_event = { id = cwp_sh_ai.1 popup = yes }
+}
+
+# POLICY = 1|2|3.
+cwp_sh_ai_take_policy = {
+	cwp_sh_ai_clear_policy = yes
+	set_variable = { name = cwp_sh_ai_policy value = $POLICY$ }
+	if = {
+		limit = { var:cwp_sh_ai_policy ?= 1 }
+		add_modifier = { name = cwp_sh_ai_race }
+		cwp_stance_renew_cost = { COST = cwp_sh_ai_race_cost TIER = cwp_cost_m }
+	}
+	else_if = {
+		limit = { var:cwp_sh_ai_policy ?= 2 }
+		add_modifier = { name = cwp_sh_ai_rules }
+	}
+	else = {
+		add_modifier = { name = cwp_sh_ai_watch }
+	}
+}
+
+cwp_sh_ai_clear_policy = {
+	if = {
+		limit = { has_modifier = cwp_sh_ai_race }
+		remove_modifier = cwp_sh_ai_race
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ai_race_cost }
+		remove_modifier = cwp_sh_ai_race_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ai_rules }
+		remove_modifier = cwp_sh_ai_rules
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ai_watch }
+		remove_modifier = cwp_sh_ai_watch
+	}
+	set_variable = { name = cwp_sh_ai_policy value = 0 }
+}
+
+# What the technology does to a holder's economy. A push by the mod.
+cwp_sh_ai_apply_path = {
+	if = {
+		limit = { global_var:cwp_sh_ai_path ?= 2 }
+		add_modifier = { name = cwp_sh_ai_gradual }
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_ai_path ?= 3 }
+		add_modifier = { name = cwp_sh_ai_concentrated }
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_ai_path ?= 4 }
+		add_modifier = { name = cwp_sh_ai_transformative }
+	}
+}
+
+# Tooltip only, for the options of cwp_sh_ai.2: the modifier the holder already has.
+cwp_sh_ai_show_path = {
+	if = {
+		limit = { global_var:cwp_sh_ai_path ?= 2 }
+		custom_tooltip = cwp_sh_ai_gradual_tt
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_ai_path ?= 3 }
+		custom_tooltip = cwp_sh_ai_concentrated_tt
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_ai_path ?= 4 }
+		custom_tooltip = cwp_sh_ai_transformative_tt
+	}
+	else = {
+		custom_tooltip = cwp_sh_ai_no_effect_tt
+	}
+}
+
+cwp_sh_ai_monthly = {
+	if = {
+		limit = {
+			var:cwp_sh_ai_policy ?= 1
+			in_default = yes
+		}
+		cwp_sh_ai_clear_policy = yes # The laboratories close when the money runs out
+	}
+	else_if = {
+		limit = { var:cwp_sh_ai_policy ?= 1 }
+		cwp_stance_renew_cost = { COST = cwp_sh_ai_race_cost TIER = cwp_cost_m }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_sh_ai_known
+			has_variable = cwp_sh_ai_months
+		}
+		change_variable = { name = cwp_sh_ai_months add = 1 }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_sh_ai_known
+			global_var:cwp_sh_ai_path ?= 4
+			var:cwp_sh_ai_policy ?= 1
+			NOT = { has_variable = cwp_sh_ai_lab }
+			has_variable = cwp_sh_ai_months
+			var:cwp_sh_ai_months >= 12
+		}
+		set_variable = cwp_sh_ai_lab
+		trigger_event = { id = cwp_sh_ai.4 popup = yes }
+	}
+	cwp_neglect = { X = sh_ai GRACE = 24 }
+}
+
+cwp_sh_ai_cleanup = {
+	cwp_sh_ai_clear_policy = yes
+	if = {
+		limit = { has_modifier = cwp_sh_ai_gradual }
+		remove_modifier = cwp_sh_ai_gradual
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ai_concentrated }
+		remove_modifier = cwp_sh_ai_concentrated
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ai_transformative }
+		remove_modifier = cwp_sh_ai_transformative
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ai_lab }
+		remove_variable = cwp_sh_ai_lab
+	}
+	remove_variable = cwp_sh_ai_open
+	remove_variable = cwp_sh_ai_policy
+	remove_variable = cwp_sh_ai_months
+	set_variable = { name = cwp_sh_ai_done years = 100 }
+}

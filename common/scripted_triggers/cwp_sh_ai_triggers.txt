@@ -1,0 +1,118 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The artificial intelligence race.
+
+# Country scope. The path of the technology is drawn, but nobody knows it yet.
+cwp_sh_ai_candidate = {
+	cwp_sh_pressures_on = yes
+	has_global_variable = cwp_sh_ai_path
+	NOT = { has_global_variable = cwp_sh_ai_known }
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_sh_ai_open }
+	NOT = { has_variable = cwp_sh_ai_done }
+	OR = {
+		has_technology_researched = generative_ai
+		has_technology_researched = ai_accelerators
+		has_technology_researched = ai_assisted_research
+	}
+	OR = {
+		country_rank >= rank_value:great_power
+		AND = {
+			country_rank >= rank_value:minor_power
+			gdp_per_capita_ranking <= 30
+		}
+	}
+	OR = {
+		is_player = yes
+		NOT = {
+			any_country = {
+				count >= 10
+				has_variable = cwp_sh_ai_open
+			}
+		}
+	}
+}
+
+# Country scope: a player, or a minor power or above, that never opened the entry.
+cwp_sh_ai_is_outsider = {
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	NOT = { has_variable = cwp_sh_ai_open }
+	NOT = { has_variable = cwp_sh_ai_done }
+	OR = {
+		is_player = yes
+		country_rank >= rank_value:minor_power
+	}
+}
+
+# One of the three weightiest countries on the World Order page.
+cwp_sh_ai_is_pole = {
+	OR = {
+		global_var:cwp_sh_pole_1 ?= this
+		global_var:cwp_sh_pole_2 ?= this
+		global_var:cwp_sh_pole_3 ?= this
+	}
+}
+
+cwp_sh_ai_can_watch = {
+	OR = {
+		has_law_or_variant = law_type:law_secret_police
+		has_law_or_variant = law_type:law_censorship
+		has_law_or_variant = law_type:law_outlawed_dissent
+	}
+}
+
+cwp_sh_ai_watch_laws = {
+	OR = {
+		has_law_or_variant = law_type:law_secret_police
+		has_law_or_variant = law_type:law_censorship
+		has_law_or_variant = law_type:law_outlawed_dissent
+	}
+}
+
+cwp_sh_ai_labor_law = {
+	OR = {
+		has_law_or_variant = law_type:law_worker_protections
+		has_law_or_variant = law_type:law_regulatory_bodies
+	}
+}
+
+# The world knows the path, and it is not the plateau.
+cwp_sh_ai_went_on = {
+	has_global_variable = cwp_sh_ai_known
+	NOT = { global_var:cwp_sh_ai_path ?= 1 }
+}
+
+# Where a few firms own the machines (path 3), only the rules make them share. True while the path is unknown, so the
+# condition does not give it away.
+cwp_sh_ai_firms_bound = {
+	OR = {
+		NOT = { has_global_variable = cwp_sh_ai_known }
+		NOT = { global_var:cwp_sh_ai_path ?= 3 }
+		var:cwp_sh_ai_policy ?= 2
+	}
+}
+
+cwp_sh_ai_is_watched = {
+	var:cwp_sh_ai_policy ?= 3
+	cwp_sh_ai_watch_laws = yes
+}
+
+cwp_sh_ai_is_shared = {
+	cwp_sh_ai_labor_law = yes
+	has_law_or_variant = law_type:law_graduated_taxation
+	cwp_sh_ai_firms_bound = yes
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): the gains are large or in few hands, and no labor law is in force or
+# on its way.
+cwp_neglect_sh_ai_when = {
+	has_global_variable = cwp_sh_ai_known
+	OR = {
+		global_var:cwp_sh_ai_path ?= 3
+		global_var:cwp_sh_ai_path ?= 4
+	}
+	cwp_sh_ai_labor_law = no
+	NOT = { is_enacting_law = law_type:law_worker_protections }
+	NOT = { is_enacting_law = law_type:law_regulatory_bodies }
+}

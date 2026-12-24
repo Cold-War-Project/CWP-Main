@@ -1,0 +1,168 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Middle power diplomacy.
+# The road is chosen once, in cwp_sh_mp.1. Two of the endings need the road that leads to them; the other two read the
+# treaty screen after 15 years.
+
+je_cwp_sh_middle_power = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_mp_try_open only.
+
+	scripted_button = cwp_sh_mp_conference_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_mp_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_mp_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_offer
+				trigger = { has_variable = cwp_sh_mp_pending }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_refused
+				trigger = { has_variable = cwp_sh_mp_refused }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_club
+				trigger = {
+					has_variable = cwp_sh_mp_club_months
+					cwp_sh_mp_club_stands = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_no_club
+				trigger = { has_variable = cwp_sh_mp_club_months }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_one
+				trigger = {
+					has_variable = cwp_sh_mp_count
+					var:cwp_sh_mp_count >= 1
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_middle_power_status_ally
+				trigger = { cwp_sh_mp_pact_with_pole = yes }
+			}
+			desc = je_cwp_sh_middle_power_status_alone
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_middle_power_broker_header
+		effect_header = je_cwp_sh_middle_power_broker_effect_header
+		conclusion_desc = je_cwp_sh_middle_power_broker_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_mp_two_mediations_tt
+				has_variable = cwp_sh_mp_count
+				var:cwp_sh_mp_count >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_middle_power END = broker }
+			add_modifier = { name = cwp_sh_mp_broker years = 15 }
+			hidden_effect = { cwp_sh_mp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_middle_power_third_voice_header
+		effect_header = je_cwp_sh_middle_power_third_voice_effect_header
+		conclusion_desc = je_cwp_sh_middle_power_third_voice_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_mp_club_60_tt
+				has_variable = cwp_sh_mp_club_months
+				var:cwp_sh_mp_club_months >= 60
+			}
+			custom_tooltip = {
+				text = cwp_sh_mp_club_stands_tt
+				cwp_sh_mp_club_stands = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_middle_power END = third_voice }
+			add_modifier = { name = cwp_sh_mp_third_voice years = 15 }
+			hidden_effect = { cwp_sh_mp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_middle_power_ally_header
+		effect_header = je_cwp_sh_middle_power_ally_effect_header
+		conclusion_desc = je_cwp_sh_middle_power_ally_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_mp_15_years_tt
+				has_variable = cwp_sh_mp_months
+				var:cwp_sh_mp_months >= 180
+			}
+			custom_tooltip = {
+				text = cwp_sh_mp_pact_tt
+				cwp_sh_mp_pact_with_pole = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_middle_power END = ally }
+			add_modifier = { name = cwp_sh_mp_ally years = 15 }
+			hidden_effect = { cwp_sh_mp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_middle_power_hedger_header
+		effect_header = je_cwp_sh_middle_power_hedger_effect_header
+		conclusion_desc = je_cwp_sh_middle_power_hedger_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_mp_15_years_tt
+				has_variable = cwp_sh_mp_months
+				var:cwp_sh_mp_months >= 180
+			}
+			custom_tooltip = {
+				text = cwp_sh_mp_no_pact_tt
+				cwp_sh_mp_pact_with_pole = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_middle_power END = hedger }
+			add_modifier = { name = cwp_sh_mp_hedger years = 15 }
+			hidden_effect = { cwp_sh_mp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		# One of the two strongest powers is no middle power.
+		trigger = {
+			OR = {
+				is_subject = yes
+				global_var:cwp_sh_pole_1 ?= this
+				global_var:cwp_sh_pole_2 ?= this
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_middle_power END = void }
+			hidden_effect = { cwp_sh_mp_cleanup = yes }
+		}
+	}
+
+	weight = 80
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

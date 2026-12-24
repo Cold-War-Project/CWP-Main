@@ -1,0 +1,209 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). State Building.
+#
+# VARIABLES (all on the country)
+#   cwp_sh_sb_open        the entry is running (counted for the cap of 5)
+#   cwp_sh_sb_done        12 years after it ended
+#   cwp_sh_sb_scar        8 years after we won a civil war
+#   cwp_sh_sb_road        who keeps the peace: 1 strongmen, 2 officials, 3 a protector
+#   cwp_sh_sb_asked       3 months: a great power is deciding whether to protect us
+#   cwp_sh_sb_protector   the great power that sent advisers
+#   cwp_sh_sb_calm        months of peace in a row, 60 at most;  cwp_sh_sb_unrest  months without peace in a row
+#   cwp_sh_sb_months      months since the entry began
+#   cwp_sh_sb_amnesty_used, cwp_sh_sb_garrison_seen, cwp_sh_sb_warlord_seen   once each
+#   cwp_stance_sh_sb_army (and _lockout)   we pay the army
+#   cwp_sh_haven          armed groups find refuge here: 12 months without peace. For the terrorism content; nothing reads it yet.
+
+# Root = country, yearly.
+cwp_sh_sb_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_sb_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_state_building }
+		}
+		cwp_sh_sb_cleanup = yes
+		remove_variable = cwp_sh_sb_done
+		set_variable = { name = cwp_sh_sb_scar years = 8 }
+	}
+	if = {
+		limit = { cwp_sh_sb_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sh_sb_open
+			set_variable = { name = cwp_sh_sb_calm value = 0 }
+			set_variable = { name = cwp_sh_sb_unrest value = 0 }
+			set_variable = { name = cwp_sh_sb_months value = 0 }
+			add_journal_entry = { type = je_cwp_sh_state_building }
+			trigger_event = { id = cwp_sh_sb.1 popup = yes }
+		}
+	}
+}
+
+# Country scope. MOD = the modifier that lasts while the entry runs. Nothing if the entry ended before an event was answered.
+cwp_sh_sb_take_road = {
+	if = {
+		limit = { has_variable = cwp_sh_sb_open }
+		cwp_sh_sb_leave_road = yes
+		set_variable = { name = cwp_sh_sb_road value = $ROAD$ }
+		add_modifier = { name = $MOD$ }
+	}
+}
+
+cwp_sh_sb_leave_road = {
+	if = {
+		limit = { has_variable = cwp_sh_sb_road }
+		remove_variable = cwp_sh_sb_road
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_asked }
+		remove_variable = cwp_sh_sb_asked
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_protector }
+		remove_variable = cwp_sh_sb_protector
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_sb_road_strongmen }
+		remove_modifier = cwp_sh_sb_road_strongmen
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_sb_road_officials }
+		remove_modifier = cwp_sh_sb_road_officials
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_sb_officials_cost }
+		remove_modifier = cwp_sh_sb_officials_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_sb_road_protector }
+		remove_modifier = cwp_sh_sb_road_protector
+	}
+}
+
+cwp_sh_sb_monthly = {
+	change_variable = { name = cwp_sh_sb_months add = 1 }
+	if = {
+		limit = { cwp_sh_sb_at_peace = yes }
+		if = {
+			limit = { var:cwp_sh_sb_calm < 60 }
+			change_variable = { name = cwp_sh_sb_calm add = 1 }
+		}
+		set_variable = { name = cwp_sh_sb_unrest value = 0 }
+		if = {
+			limit = {
+				has_variable = cwp_sh_haven
+				var:cwp_sh_sb_calm >= 12
+			}
+			remove_variable = cwp_sh_haven
+		}
+	}
+	else = {
+		set_variable = { name = cwp_sh_sb_calm value = 0 }
+		change_variable = { name = cwp_sh_sb_unrest add = 1 }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sh_haven }
+				var:cwp_sh_sb_unrest >= 12
+			}
+			set_variable = cwp_sh_haven
+		}
+	}
+	# The officials are paid every month. Without money they go home and the strongmen fill the gap.
+	if = {
+		limit = { var:cwp_sh_sb_road ?= 2 }
+		if = {
+			limit = { in_default = yes }
+			cwp_sh_sb_take_road = { ROAD = 1 MOD = cwp_sh_sb_road_strongmen }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_sh_sb_officials_cost TIER = cwp_cost_s }
+		}
+	}
+	# No protector: it never answered, or it no longer exists.
+	else_if = {
+		limit = {
+			var:cwp_sh_sb_road ?= 3
+			NOT = { has_variable = cwp_sh_sb_asked }
+			NOT = { var:cwp_sh_sb_protector ?= { is_country_alive = yes } }
+		}
+		cwp_sh_sb_take_road = { ROAD = 1 MOD = cwp_sh_sb_road_strongmen }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_sh_sb_army }
+		if = {
+			limit = { in_default = yes }
+			cwp_sh_sb_end_army = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_sh_sb_army_cost TIER = cwp_cost_s }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_sb_garrison_seen }
+			NOT = { has_variable = cwp_stance_sh_sb_army }
+			var:cwp_sh_sb_road ?= 2
+			var:cwp_sh_sb_calm >= 12
+		}
+		set_variable = cwp_sh_sb_garrison_seen
+		trigger_event = { id = cwp_sh_sb.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_sb_warlord_seen }
+			var:cwp_sh_sb_months >= 6
+			has_variable = cwp_sh_sb_road
+			NOT = { var:cwp_sh_sb_road = 1 }
+			country_turmoil >= 0.15
+		}
+		set_variable = cwp_sh_sb_warlord_seen
+		trigger_event = { id = cwp_sh_sb.4 popup = yes }
+	}
+	cwp_neglect = { X = sh_state_building GRACE = 24 }
+}
+
+cwp_sh_sb_end_army = {
+	if = {
+		limit = { has_modifier = cwp_sh_sb_army_paid }
+		remove_modifier = cwp_sh_sb_army_paid
+	}
+	cwp_stance_close = { X = sh_sb_army COST = cwp_sh_sb_army_cost }
+}
+
+# Every ending but the failed state.
+cwp_sh_sb_end_haven = {
+	if = {
+		limit = { has_variable = cwp_sh_haven }
+		remove_variable = cwp_sh_haven
+	}
+}
+
+cwp_sh_sb_cleanup = {
+	cwp_sh_sb_leave_road = yes
+	if = {
+		limit = { has_variable = cwp_stance_sh_sb_army }
+		cwp_sh_sb_end_army = yes
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_amnesty_used }
+		remove_variable = cwp_sh_sb_amnesty_used
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_garrison_seen }
+		remove_variable = cwp_sh_sb_garrison_seen
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_warlord_seen }
+		remove_variable = cwp_sh_sb_warlord_seen
+	}
+	if = {
+		limit = { has_variable = cwp_sh_sb_scar }
+		remove_variable = cwp_sh_sb_scar
+	}
+	remove_variable = cwp_sh_sb_calm
+	remove_variable = cwp_sh_sb_unrest
+	remove_variable = cwp_sh_sb_months
+	remove_variable = cwp_sh_sb_open
+	set_variable = { name = cwp_sh_sb_done years = 12 }
+}

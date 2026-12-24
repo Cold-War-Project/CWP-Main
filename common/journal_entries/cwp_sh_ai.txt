@@ -1,0 +1,178 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The artificial intelligence race.
+# The country chooses its policy in cwp_sh_ai.1, before anyone knows what the technology can do. No buttons: the ways out are
+# laws. The endings come 72 months after the reveal.
+
+je_cwp_sh_ai = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_ai_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_ai_status_unknown
+				trigger = { NOT = { has_global_variable = cwp_sh_ai_known } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_ai_status_plateau
+				trigger = { global_var:cwp_sh_ai_path ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_ai_status_gradual
+				trigger = { global_var:cwp_sh_ai_path ?= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_ai_status_concentrated
+				trigger = { global_var:cwp_sh_ai_path ?= 3 }
+			}
+			desc = je_cwp_sh_ai_status_transformative
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_ai_winter_header
+		effect_header = je_cwp_sh_ai_winter_effect_header
+		conclusion_desc = je_cwp_sh_ai_winter_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ai_months_tt
+				has_variable = cwp_sh_ai_months
+				var:cwp_sh_ai_months >= 72
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_plateau_tt
+				has_global_variable = cwp_sh_ai_known
+				global_var:cwp_sh_ai_path ?= 1
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_ai END = winter }
+			custom_tooltip = cwp_sh_ai_over_tt
+			hidden_effect = { cwp_sh_ai_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_ai_watched_header
+		effect_header = je_cwp_sh_ai_watched_effect_header
+		conclusion_desc = je_cwp_sh_ai_watched_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ai_months_tt
+				has_variable = cwp_sh_ai_months
+				var:cwp_sh_ai_months >= 72
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_no_plateau_tt
+				cwp_sh_ai_went_on = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_watched_policy_tt
+				var:cwp_sh_ai_policy ?= 3
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_watched_laws_tt
+				cwp_sh_ai_watch_laws = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_ai END = watched }
+			add_modifier = { name = cwp_sh_ai_watched_society years = 10 }
+			custom_tooltip = cwp_sh_ai_over_tt
+			hidden_effect = { cwp_sh_ai_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_ai_shared_header
+		effect_header = je_cwp_sh_ai_shared_effect_header
+		conclusion_desc = je_cwp_sh_ai_shared_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ai_months_tt
+				has_variable = cwp_sh_ai_months
+				var:cwp_sh_ai_months >= 72
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_no_plateau_tt
+				cwp_sh_ai_went_on = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_labor_tt
+				cwp_sh_ai_labor_law = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_tax_tt
+				has_law_or_variant = law_type:law_graduated_taxation
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_rules_tt
+				cwp_sh_ai_firms_bound = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_not_watched_tt
+				cwp_sh_ai_is_watched = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_ai END = shared }
+			add_modifier = { name = cwp_sh_ai_shared_gains years = 10 }
+			custom_tooltip = cwp_sh_ai_over_tt
+			hidden_effect = { cwp_sh_ai_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_ai_two_tier_header
+		effect_header = je_cwp_sh_ai_two_tier_effect_header
+		conclusion_desc = je_cwp_sh_ai_two_tier_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ai_months_tt
+				has_variable = cwp_sh_ai_months
+				var:cwp_sh_ai_months >= 72
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_no_plateau_tt
+				cwp_sh_ai_went_on = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_ai_no_other_tt
+				cwp_sh_ai_is_watched = no
+				cwp_sh_ai_is_shared = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_ai END = two_tier }
+			add_modifier = { name = cwp_sh_ai_two_tier years = 10 }
+			custom_tooltip = cwp_sh_ai_over_tt
+			hidden_effect = { cwp_sh_ai_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_ai END = void }
+			hidden_effect = { cwp_sh_ai_cleanup = yes }
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

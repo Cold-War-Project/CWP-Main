@@ -38,6 +38,8 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 | Land Settlement Scheme (`decree_greener_grass_campaign`) | Development | 100 | none; needs free arable land |
 | Science City (`decree_cwp_science_city`) | Development | 150 | tax -5%; one per country |
 | Clean Air Controls (`decree_cwp_clean_air`) | Development | 75 | output -5% (steel, chemicals, motors, combustion power) |
+| Carbon Capture Program (`decree_cwp_carbon_capture`) | Development | 100 | output -5% (manufacturing), -10% (combustion power); enters at pollution 200, stays to 100 |
+| Network Shutdown (`decree_cwp_network_shutdown`) | Order, but stackable | 75 | trade capacity -25%, services -15%; needs a censorship or outlawed-dissent law, or turmoil 0.25 (stays to 0.1) |
 | Nation-Building Campaign (`decree_promote_national_values`) | State and nation | 100 | vanilla radicalism effects |
 | Recruitment Drive (`decree_enlistment_efforts`) | State and nation | 100 | none |
 | Establish Missions | retired | | colonial missionary conversion; hidden stub (`always = no`), like the `_tsarpoints` twins |
@@ -75,13 +77,16 @@ country lacking the group (vanilla's gap).
 Only 11 decree icons exist (158 px medallions; one, Establish Missions, is retired), so 18 live decrees cannot all differ and
 no art was made. Pairs sharing one: Recruitment/Defense Production, Manufacturing/Special Economic Zone, Relief/Reconstruction/Village Health Workers,
 Infrastructure/Public Housing, Literacy/Science City, Land Settlement/Clean Air. Hearts and Minds takes the retired Missions icon.
+Only 11 decree icons exist (158 px medallions; one, Establish Missions, is retired), so 19 live decrees cannot all differ and
+no art was made. Pairs sharing one: Recruitment/Defense Production, Manufacturing/Special Economic Zone, Relief/Reconstruction,
+Infrastructure/Public Housing, Literacy/Science City, Land Settlement/Clean Air/Carbon Capture, State of Emergency/Network Shutdown. Hearts and Minds takes the retired Missions icon.
 
 ## Open
 
 - The state `devastation` trigger reads 0-1 (confirmed in game 4 Dec 2026 with a temporary probe: at the 1946 start no state has `devastation > 1`, some have `> 0.2`), while `add_devastation` and the GUI's points are 0-100.
 - bg_logging is also a child of bg_agriculture, so Encourage Agricultural and Encourage Resource both boost logging.
 
-- Thresholds to tune in an observer run: devastation 0.1/0.02, turmoil, pollution 100/50, free arable land 20/5,
+- Thresholds to tune in an observer run: devastation 0.1/0.02, turmoil, pollution 100/50 (carbon capture 200/100), free arable land 20/5,
   urban centre 5, university 3.
 - The AI overspends authority (USSR -1,190 free authority with 50 decrees in 1955); authority only works as the cost
   once that is fixed.

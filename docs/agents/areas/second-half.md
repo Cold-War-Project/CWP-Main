@@ -79,7 +79,39 @@ Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six ha
 - Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years with both a pension law and graduated taxation (no pensions used to count too, which rewarded doing nothing).
 - **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. The heat stays on a country after its entry ends. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
 - The accord is an event for all countries with the entry, proposed by a button once in ten years. When the UN voting design is built, move it there.
-- **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It names the order left behind and records the endings of entries still open. It decides nothing.
+- **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It tells the century from the recorded endings, names the order left behind, says what became of our own country and which goals it met, and records the endings of entries still open. It decides nothing.
+
+## What fills the decades: the entries of the second sprint
+
+One file code per entry (`cwp_sh_<code>*`), one commit or short run each, and each can be left out alone. All openers ask conditions, roll 35% a year, and cap the number of AI countries by counting a flag. Each yearly effect starts by clearing flags that a won revolution inherited without the entry.
+
+| Code | Entry | Opens for | How it is played |
+|---|---|---|---|
+| gl | Goals for the Century | players, by event or decision | choose up to three of eight goals; the last page says which were met |
+| gr | The Green Movement | a country with many reactors, dams or factories; the New Left's environmental ending helps | meet the demand, found a ministry, clear the camps, or let the Greens govern |
+| sb | State Building | a poor country after a civil war, a break-up, or in lasting turmoil | strongmen, own officials or a protector keep the peace |
+| dd | The Demographic Dividend | a young, still rural country | move people off the land within 20 years, or face an uprising |
+| ai | The Artificial Intelligence Race | great powers and rich countries | choose a policy before the path (plateau, gradual, concentrated, transformative) is known |
+| mp | Middle Power Diplomacy | strong or rich countries below the top two | mediate, found a group, or keep to an ally |
+| td | Technology Denial | a rival of the chip leader | national champions or third countries; minerals event for mining states |
+| ao | Life after Oil | states that live on oil | factories, or a fund paid into for 180 months |
+| np | The National Project | rich or great countries with little debt | fusion plant, sea wall or maglev |
+| ce | Climate Engineering | a major power with aircraft and `climate_engineering`, at 1.3 degrees | cools the planet alone; stopping at once causes a termination shock |
+| dr | debt relief (events only) | a debtor in `je_cwp_latam_debt_crisis` | one of the three poles takes over part of the debt |
+
+Facts that are not obvious from the files:
+
+- **Pushes by the mod**, not produced by the simulation: the four AI paths' throughput and innovation modifiers, the spread penalty of technology denial, and the farm losses of a termination shock.
+- **AI race:** the path is drawn once per world (`cwp_sh_ai_path`) and revealed later (`cwp_sh_ai_known`). Texts must not give it away before.
+- **Heat is conserved:** climate engineering takes 0.10 degrees a year out of `cwp_sh_heat` into `cwp_sh_ce_mask` (0.80 at most). Every way out puts it back: 0.10 a year in a wind-down, 0.25 a year through `cwp_sh_ce_shock` after a sudden stop. Never remove the mask without one of the two.
+- **AI countries and climate engineering:** the world draws one willing country a year at 5% from 1.6 degrees. A paper simulation with the technology about 2036 gives a start in 35 to 40% of runs.
+- **Hooks for others:** `cwp_sh_haven` (a country where armed groups find refuge) is written by State Building and read by nothing yet; it is meant for the terrorism content. `cwp_sh_dd_other_strategy` keeps the dividend away while a rival development entry runs.
+- **Last page:** it reads `cwp_record_ending` flags. The union it names is kept by `cwp_sh_page_keep_union` in `cwp_frag.txt`. A country's own sentences form one paragraph, opened only if `cwp_sh_page_has_own` holds: extend that trigger with every new line.
+- Fusion odds stand twice: in `cwp_sh_np_monthly` and, for the texts, in `cwp_sh_np_odds_*`.
+
+Console, in a late save: `effect cwp_sh_gl_start = yes`, `cwp_sh_gr_start`, `cwp_sh_sb_try_open` (first `set_variable = cwp_sh_sb_scar`), `cwp_sh_dd_yearly`, `cwp_sh_ai_world_yearly` then `cwp_sh_ai_try_open` and `cwp_sh_ai_reveal`, `cwp_sh_mp_try_open`, `cwp_sh_td_find_leader` then `cwp_sh_td_try_open`, `cwp_sh_ao_yearly`, `cwp_sh_np_start = { KIND = 1 }`, `cwp_sh_dr_try_offer`, `cwp_sh_ce_world_yearly`. Openers roll 35%, so repeat them.
+
+A launch must show: `order_by = relations:root` in `ordered_country` (sb, dr); `take_on_scaled_debt` outside a treaty (dr); `any_scope_treaty` inside a counted `any_country` (mp); `random` and `random_country` in an on_action without a scope (ai, ce); whether a won revolution inherits variables; that the conclusion texts still name the right project after cleanup (np).
 
 ## What ignoring an entry costs
 

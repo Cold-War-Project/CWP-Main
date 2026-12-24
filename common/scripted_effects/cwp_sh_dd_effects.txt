@@ -1,0 +1,111 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The Demographic Dividend.
+#
+# VARIABLES (all on the country)
+#   cwp_sh_dd_open       the entry is running (counted for the cap of 8)
+#   cwp_sh_dd_done       the entry has ended: it comes once
+#   cwp_sh_dd_base       peasants in percent of the population when it opened;  cwp_sh_dd_share  this year's
+#   cwp_sh_dd_moved      points moved off the land since then, whole and never below 0
+#   cwp_sh_dd_months     months since the opening, 240 at most
+#   cwp_sh_dd_anger      months in a row with 25% radicals and legitimacy under 40
+#   cwp_sh_dd_waiting    the graduates' event has come
+#   cwp_stance_sh_dd_works (and _lockout)   we pay for public works
+
+# Root = country, yearly. The peasant count and the reading are taken at the same point of every year, so growth of the
+# population between the two does not show up as people leaving the land.
+cwp_sh_dd_yearly = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_dd_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_dividend }
+		}
+		cwp_sh_dd_cleanup = yes
+		remove_variable = cwp_sh_dd_done
+	}
+	if = {
+		limit = { has_variable = cwp_sh_dd_open }
+		set_variable = { name = cwp_sh_dd_share value = cwp_sh_dd_share_now }
+		set_variable = { name = cwp_sh_dd_moved value = cwp_sh_dd_moved_now }
+	}
+	else_if = {
+		limit = { cwp_sh_dd_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sh_dd_open
+			set_variable = { name = cwp_sh_dd_base value = cwp_sh_dd_share_now }
+			set_variable = { name = cwp_sh_dd_share value = cwp_sh_dd_share_now }
+			set_variable = { name = cwp_sh_dd_moved value = 0 }
+			set_variable = { name = cwp_sh_dd_months value = 0 }
+			set_variable = { name = cwp_sh_dd_anger value = 0 }
+			add_journal_entry = { type = je_cwp_sh_dividend }
+			trigger_event = { id = cwp_sh_dd.1 popup = yes }
+		}
+	}
+}
+
+cwp_sh_dd_monthly = {
+	change_variable = { name = cwp_sh_dd_months add = 1 }
+	if = {
+		limit = { cwp_sh_dd_angry = yes }
+		change_variable = { name = cwp_sh_dd_anger add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_dd_anger value = 0 }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_sh_dd_works }
+		if = {
+			limit = { in_default = yes }
+			cwp_sh_dd_end_works = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_sh_dd_works_cost TIER = cwp_cost_m }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_dd_waiting }
+			var:cwp_sh_dd_months >= 84
+			var:cwp_sh_dd_moved < 4
+			literacy_rate >= 0.6
+		}
+		set_variable = cwp_sh_dd_waiting
+		trigger_event = { id = cwp_sh_dd.2 popup = yes }
+	}
+	cwp_neglect = { X = sh_dividend GRACE = 36 }
+}
+
+cwp_sh_dd_end_works = {
+	if = {
+		limit = { has_modifier = cwp_sh_dd_works }
+		remove_modifier = cwp_sh_dd_works
+	}
+	cwp_stance_close = { X = sh_dd_works COST = cwp_sh_dd_works_cost }
+}
+
+# The age index of The Ageing Society, which opens at 32.
+cwp_sh_dd_shift_age = {
+	if = {
+		limit = { has_variable = cwp_sh_age }
+		change_variable = { name = cwp_sh_age add = $BY$ }
+	}
+}
+
+cwp_sh_dd_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_sh_dd_works }
+		cwp_sh_dd_end_works = yes
+	}
+	if = {
+		limit = { has_variable = cwp_sh_dd_waiting }
+		remove_variable = cwp_sh_dd_waiting
+	}
+	remove_variable = cwp_sh_dd_base
+	remove_variable = cwp_sh_dd_share
+	remove_variable = cwp_sh_dd_moved
+	remove_variable = cwp_sh_dd_months
+	remove_variable = cwp_sh_dd_anger
+	remove_variable = cwp_sh_dd_open
+	set_variable = cwp_sh_dd_done
+}

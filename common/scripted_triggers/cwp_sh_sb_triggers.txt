@@ -1,0 +1,74 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). State Building.
+
+# Country scope: a poor country whose fighting is over and whose government does not reach far. Cheap checks first.
+cwp_sh_sb_candidate = {
+	has_global_variable = cwp_sh_world_order_open
+	NOT = { has_variable = cwp_sh_sb_open }
+	NOT = { has_variable = cwp_sh_sb_done }
+	cwp_sh_pressures_on = yes
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	country_rank < rank_value:major_power
+	gdp_per_capita_ranking > 50
+	OR = {
+		has_variable = cwp_sh_sb_scar
+		AND = {
+			government_legitimacy < 30
+			country_turmoil >= 0.15
+		}
+		AND = {
+			has_variable = cwp_frag_successor
+			government_legitimacy < 40
+		}
+	}
+	NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
+	NOT = { has_journal_entry = je_cwp_frag_nations }
+	NOT = { has_journal_entry = je_cwp_frag_integration }
+	cwp_tmpl_in_civil_war = no
+	OR = {
+		is_player = yes
+		NOT = { any_country = { count >= 5 has_variable = cwp_sh_sb_open } }
+	}
+}
+
+# Country scope: a month of peace.
+cwp_sh_sb_at_peace = {
+	country_turmoil < 0.15
+	cwp_tmpl_in_civil_war = no
+}
+
+# Scope: a great power that could protect root.
+cwp_sh_sb_could_protect_root = {
+	NOT = { this = root }
+	country_rank >= rank_value:great_power
+	is_subject = no
+	is_revolutionary = no
+	NOT = { has_war_with = root }
+	relations:root >= relations_threshold:cordial
+}
+
+# Root = the protected country (journal entry, its pulses and its status line).
+cwp_sh_sb_protector_cordial = {
+	var:cwp_sh_sb_protector ?= { relations:root >= relations_threshold:cordial }
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): the districts have no police and no police law is being enacted, or
+# an unpopular government uses neither the amnesty that is open to it nor the army's pay.
+cwp_neglect_sh_state_building_when = {
+	OR = {
+		AND = {
+			has_law_or_variant = law_type:law_no_police
+			NOT = { is_enacting_law = law_type:law_local_police }
+			NOT = { is_enacting_law = law_type:law_dedicated_police }
+			NOT = { is_enacting_law = law_type:law_militarized_police }
+		}
+		AND = {
+			government_legitimacy < 30
+			NOT = { has_variable = cwp_stance_sh_sb_army }
+			NOT = { has_variable = cwp_sh_sb_amnesty_used }
+			country_turmoil >= 0.10
+			cwp_tmpl_in_civil_war = no
+		}
+	}
+}

@@ -1,0 +1,124 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The Demographic Dividend.
+
+je_cwp_sh_dividend = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_dd_try_open only. The player works through factories, schools and foreign investment: one policy, no more.
+
+	scripted_button = cwp_sh_dd_works_button
+	scripted_button = cwp_sh_dd_works_end_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_dd_monthly = yes }
+	}
+
+	# Points of the population moved off the land since the opening, cached yearly (cwp_sh_dd_yearly).
+	current_value = {
+		value = cwp_sh_dd_moved_value
+	}
+
+	goal_add_value = {
+		add = 10
+	}
+
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			desc = je_cwp_sh_dividend_status_window
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_dividend_dividend_header
+		effect_header = je_cwp_sh_dividend_dividend_effect_header
+		conclusion_desc = je_cwp_sh_dividend_dividend_desc
+		color = "gold_positive"
+		trigger = {
+			is_goal_complete = yes
+			custom_tooltip = {
+				text = cwp_sh_dd_literacy_tt
+				literacy_rate >= 0.6
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_dividend END = dividend }
+			add_modifier = { name = cwp_sh_dd_dividend years = 15 }
+			custom_tooltip = cwp_sh_dd_younger_tt
+			hidden_effect = {
+				cwp_sh_dd_shift_age = { BY = -3 }
+				cwp_sh_dd_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_dividend_uprising_header
+		effect_header = je_cwp_sh_dividend_uprising_effect_header
+		conclusion_desc = je_cwp_sh_dividend_uprising_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_dd_3_years_tt
+				has_variable = cwp_sh_dd_months
+				var:cwp_sh_dd_months >= 36
+			}
+			custom_tooltip = {
+				text = cwp_sh_dd_anger_tt
+				has_variable = cwp_sh_dd_anger
+				var:cwp_sh_dd_anger >= 12
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_dividend END = uprising }
+			add_modifier = { name = cwp_sh_dd_uprising years = 5 }
+			custom_tooltip = cwp_sh_dd_square_tt
+			hidden_effect = {
+				trigger_event = { id = cwp_sh_dd.3 popup = yes }
+				cwp_sh_dd_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_dividend_missed_header
+		effect_header = je_cwp_sh_dividend_missed_effect_header
+		conclusion_desc = je_cwp_sh_dividend_missed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_dd_20_years_tt
+				has_variable = cwp_sh_dd_months
+				var:cwp_sh_dd_months >= 240
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_dividend END = missed }
+			custom_tooltip = cwp_sh_dd_older_tt
+			hidden_effect = {
+				cwp_sh_dd_shift_age = { BY = 3 }
+				cwp_sh_dd_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_dividend END = void }
+			hidden_effect = { cwp_sh_dd_cleanup = yes }
+		}
+	}
+
+	weight = 85
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

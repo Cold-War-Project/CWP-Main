@@ -1,0 +1,221 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Middle power diplomacy.
+#
+# VARIABLES
+#   global   cwp_sh_mp_mediation    a mediation is under way or recent: 4 months from the invitation, 1 year from an offer
+#   country  cwp_sh_mp_open         the entry is running (counted for the cap of 8);  cwp_sh_mp_done  15 years after it ended
+#   country  cwp_sh_mp_road         1 niche diplomacy, 2 a club of our own, 3 the alliance first
+#   country  cwp_sh_mp_months       months since the entry began
+#   country  cwp_sh_mp_pending      8 months: the two powers are considering our offer
+#   country  cwp_sh_mp_first_yes    the first of them has accepted
+#   country  cwp_sh_mp_refused      12 months after a refusal
+#   country  cwp_sh_mp_count        mediations that both powers accepted
+#   country  cwp_sh_mp_club_months  months since our (last) conference
+#   country  cwp_sh_mp_club         list: the countries that joined
+#   country  cwp_sh_mp_asked        cwp_sh_mp.5 was sent
+# SCOPES in cwp_sh_mp.2, .3 and .6: cwp_sh_mp_mediator, cwp_sh_mp_first and cwp_sh_mp_second (the two powers).
+
+# Root = country, yearly.
+cwp_sh_mp_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_mp_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_middle_power }
+		}
+		cwp_sh_mp_cleanup = yes
+		remove_variable = cwp_sh_mp_done
+	}
+	if = {
+		limit = { cwp_sh_mp_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sh_mp_open
+			set_variable = { name = cwp_sh_mp_months value = 0 }
+			set_variable = { name = cwp_sh_mp_count value = 0 }
+			add_journal_entry = { type = je_cwp_sh_middle_power }
+			trigger_event = { id = cwp_sh_mp.1 popup = yes }
+		}
+	}
+}
+
+# Country scope. MOD = the modifier that lasts while the entry runs. Nothing if the entry ended before the event was answered.
+cwp_sh_mp_take_road = {
+	if = {
+		limit = {
+			has_variable = cwp_sh_mp_open
+			NOT = { has_variable = cwp_sh_mp_road }
+		}
+		set_variable = { name = cwp_sh_mp_road value = $ROAD$ }
+		add_modifier = { name = $MOD$ }
+	}
+}
+
+cwp_sh_mp_monthly = {
+	change_variable = { name = cwp_sh_mp_months add = 1 }
+	if = {
+		limit = { has_variable = cwp_sh_mp_club_months }
+		change_variable = { name = cwp_sh_mp_club_months add = 1 }
+	}
+}
+
+cwp_sh_mp_yearly = {
+	if = {
+		limit = { cwp_sh_mp_must_choose = yes }
+		set_variable = cwp_sh_mp_asked
+		trigger_event = { id = cwp_sh_mp.5 popup = yes }
+	}
+	else_if = {
+		limit = {
+			var:cwp_sh_mp_road ?= 1
+			NOT = { has_global_variable = cwp_sh_mp_mediation }
+			NOT = { has_variable = cwp_sh_mp_pending }
+			cwp_sh_mp_can_mediate = yes
+		}
+		if = {
+			limit = { is_player = yes }
+			cwp_sh_mp_invite = yes
+		}
+		else = {
+			random = {
+				chance = 50
+				cwp_sh_mp_invite = yes
+			}
+		}
+	}
+}
+
+cwp_sh_mp_invite = {
+	set_global_variable = { name = cwp_sh_mp_mediation months = 4 }
+	trigger_event = { id = cwp_sh_mp.2 popup = yes }
+}
+
+# Root = the mediator: saves the weightiest quarrel it could mediate.
+cwp_sh_mp_save_quarrel = {
+	save_scope_as = cwp_sh_mp_mediator
+	if = {
+		limit = { cwp_sh_mp_quarrel = { A = 1 B = 2 } }
+		cwp_sh_mp_save_pair = { A = 1 B = 2 }
+	}
+	else_if = {
+		limit = { cwp_sh_mp_quarrel = { A = 1 B = 3 } }
+		cwp_sh_mp_save_pair = { A = 1 B = 3 }
+	}
+	else_if = {
+		limit = { cwp_sh_mp_quarrel = { A = 2 B = 3 } }
+		cwp_sh_mp_save_pair = { A = 2 B = 3 }
+	}
+}
+
+cwp_sh_mp_save_pair = {
+	global_var:cwp_sh_pole_$A$ = { save_scope_as = cwp_sh_mp_first }
+	global_var:cwp_sh_pole_$B$ = { save_scope_as = cwp_sh_mp_second }
+}
+
+# Scope: the mediator. The first power is asked; the second only if the first accepts.
+cwp_sh_mp_offer = {
+	if = {
+		limit = { has_variable = cwp_sh_mp_open }
+		if = {
+			limit = { has_global_variable = cwp_sh_mp_mediation }
+			remove_global_variable = cwp_sh_mp_mediation
+		}
+		set_global_variable = { name = cwp_sh_mp_mediation months = 12 }
+		if = {
+			limit = { has_variable = cwp_sh_mp_refused }
+			remove_variable = cwp_sh_mp_refused
+		}
+		set_variable = { name = cwp_sh_mp_pending months = 8 }
+		scope:cwp_sh_mp_first ?= {
+			trigger_event = { id = cwp_sh_mp.3 popup = yes }
+		}
+	}
+}
+
+# Scope: the mediator. One of the two powers has accepted.
+cwp_sh_mp_accepted = {
+	if = {
+		limit = {
+			has_variable = cwp_sh_mp_pending
+			has_variable = cwp_sh_mp_first_yes
+		}
+		remove_variable = cwp_sh_mp_pending
+		remove_variable = cwp_sh_mp_first_yes
+		change_variable = { name = cwp_sh_mp_count add = 1 }
+		scope:cwp_sh_mp_first ?= {
+			change_relations = { country = scope:cwp_sh_mp_second value = 25 }
+			change_relations = { country = scope:cwp_sh_mp_mediator value = 15 }
+		}
+		scope:cwp_sh_mp_second ?= {
+			change_relations = { country = scope:cwp_sh_mp_mediator value = 15 }
+		}
+		trigger_event = { id = cwp_sh_mp.6 popup = yes }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sh_mp_pending }
+		set_variable = { name = cwp_sh_mp_first_yes months = 8 }
+		scope:cwp_sh_mp_second ?= {
+			trigger_event = { id = cwp_sh_mp.3 popup = yes }
+		}
+	}
+}
+
+# Scope: the mediator.
+cwp_sh_mp_declined = {
+	if = {
+		limit = { has_variable = cwp_sh_mp_pending }
+		remove_variable = cwp_sh_mp_pending
+		set_variable = { name = cwp_sh_mp_refused months = 12 }
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_first_yes }
+		remove_variable = cwp_sh_mp_first_yes
+	}
+}
+
+cwp_sh_mp_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_sh_mp_road_niche }
+		remove_modifier = cwp_sh_mp_road_niche
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_mp_road_club }
+		remove_modifier = cwp_sh_mp_road_club
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_mp_road_alliance }
+		remove_modifier = cwp_sh_mp_road_alliance
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_road }
+		remove_variable = cwp_sh_mp_road
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_pending }
+		remove_variable = cwp_sh_mp_pending
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_first_yes }
+		remove_variable = cwp_sh_mp_first_yes
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_refused }
+		remove_variable = cwp_sh_mp_refused
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_club_months }
+		remove_variable = cwp_sh_mp_club_months
+	}
+	if = {
+		limit = { has_variable_list = cwp_sh_mp_club }
+		clear_variable_list = cwp_sh_mp_club
+	}
+	if = {
+		limit = { has_variable = cwp_sh_mp_asked }
+		remove_variable = cwp_sh_mp_asked
+	}
+	remove_variable = cwp_sh_mp_count
+	remove_variable = cwp_sh_mp_months
+	remove_variable = cwp_sh_mp_open
+	set_variable = { name = cwp_sh_mp_done years = 15 }
+}
