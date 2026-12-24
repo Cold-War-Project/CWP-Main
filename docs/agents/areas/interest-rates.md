@@ -38,19 +38,26 @@ Unrecognized countries pay 50, 75 or 100% more than the base. Countries without 
 | `cwp_imf_conditionality_modifier`, then `cwp_imf_credit_restored_modifier` | -0.15, never both | -0.25 and -0.2, could stack |
 | `cwp_latam_exchange_controls`, then `cwp_latam_stabilized` | -0.05, never both | -0.1 each, could stack |
 | `cwp_ebloc_austerity` (satellites) | -0.05 | -0.1 |
-| `cwp_guerrilla_war` + `cwp_indochina_currency_finance` (the DRV) | -0.45 + -0.35 | -0.5 + -0.5 |
+| `cwp_guerrilla_war` + `cwp_indochina_currency_finance` (the DRV) | -0.4 + -0.35 | -0.5 + -0.5 |
 | `special_character_colonial_business` (vanilla governor trait) | -0.1 | -0.1 |
+| `cwp_sh_eu_currency`, the common currency (1991-2046 branch, not in this one) | -0.04 | - |
 | `international_monetary_policy`, `floated_exchange_rates` | -0.02 each | same; another branch (duplicate event modifiers) removes both |
 
 The law's cut is an `institution_modifier`, so it multiplies by the level: easy to miss in a grep.
 
 Not reachable, so not counted: `amendment_economic_regeneration_1` / `_2` and `amendment_zaibatsu_oligopoly_1` / `_2` (their journal entries are stubbed). Reviving either journal entry means cutting these first.
 
-**Worst cases.** Debt relief is open to superpowers too: an IMF programme counts as the program that ends a debt crisis, so the two come together. With every cut at once (rank, IMF, laissez-faire at 5, loyal Petty Bourgeoisie, Latin American debt cut, both vanilla events) a superpower has -0.95 and a great power -0.85, or -0.99 and -0.89 while the two technology mults still load. The DRV with a loyal Petty Bourgeoisie and one vanilla event has -0.95. A new cut has to fit in what is left, or replace one of these.
+**Worst cases.** Debt relief is open to superpowers too: an IMF programme counts as the program that ends a debt crisis, so the two come together. With every cut at once (rank, IMF, laissez-faire at 5, loyal Petty Bourgeoisie, Latin American debt cut, both vanilla events, common currency) a superpower has -0.99 and a great power -0.89. Without the common currency it is -0.95 and -0.85. The DRV has -0.75 before its rank (unrecognized ranks add +0.5 to +1.0), and -0.95 if it is recognized as a minor power with laissez-faire and a loyal Petty Bourgeoisie. A colony that is a major power at war with its overlord, with a business governor, laissez-faire at 5 and a loyal Petty Bourgeoisie, also has -0.95. Accepted because it is far-fetched: a DRV recognized as a major power while the war lasts has -1. A new cut has to fit in what is left, or replace one of these.
+
+**Landing order.** These sums hold only once the two -0.02 technology mults are gone. With them and the common currency together a superpower reaches -1.03, so the branch that removes them lands before, or with, the 1991-2046 branch.
 
 ## What dearer debt does
 
 Estimated from observer saves (observed rate rescaled, same debt). In 1947 no country pays more than 4% of its income extra, and those that come near it (GRN, QAT, MLD) run large surpluses; Britain pays 0.15%. In 1962 the USA pays about 1.3% of its income extra on 222M of debt. Later, small states that already borrow near their credit limit are hit harder and default sooner: LUX pays about 17% of income extra in 1980 and 37% in 1991, PAL, LAO and CAM 6 to 10% in 1980. Countries already insolvent (deficits larger than their income) pay more still, but their deficits come from spending.
+
+## The 0.3.1 hotfix version
+
+Hotfix 0.3.1 has the same percentage cuts but keeps the technology points at -2 each, so its base still ends at 2%. Ten observer saves from 1947 to 1991 (about 500 debtors) showed that the discounts alone tip no healthy country toward its credit limit, while the 6% base makes small late debtors default sooner (LUX in about half the time). The 6% base therefore waits for the major update.
 
 ## Links
 
