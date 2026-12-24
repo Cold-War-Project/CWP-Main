@@ -17,9 +17,12 @@ cwp_un24_can_observe = {
 # Country scope: half of a nation with two governments. Two independent governments, or two zones under different
 # occupiers who have not agreed for a year. OTHER = the other half, a saved scope.
 cwp_un24_pair_fits = {
+	# The governments of China have their own question at the United Nations.
+	cwp_un_china_seat_claimant = no
 	is_at_war = no
 	NOT = { has_variable = cwp_un24_spared }
 	$OTHER$ ?= {
+		cwp_un_china_seat_claimant = no
 		is_at_war = no
 		NOT = { has_variable = cwp_un24_spared }
 	}
@@ -28,7 +31,12 @@ cwp_un24_pair_fits = {
 			is_subject = no
 			$OTHER$ ?= { is_subject = no }
 			OR = {
-				var:cwp_tmpl_dn_other ?= { this = $OTHER$ }
+				AND = {
+					# cwp_tmpl_dn_other outlives the division; cwp_tmpl_dn_opened does not.
+					has_variable = cwp_tmpl_dn_opened
+					var:cwp_tmpl_dn_other ?= { this = $OTHER$ }
+					$OTHER$ ?= { has_variable = cwp_tmpl_dn_opened }
+				}
 				AND = {
 					is_involved_in_journal_entry = je_cwp_two_germanies
 					c:GER ?= this
@@ -63,12 +71,6 @@ cwp_un24_zones_belong_together = {
 		overlord ?= { "relations(scope:cwp_un24_occupier)" < relations_threshold:cordial }
 	}
 	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = $OTHER$ } }
-}
-
-# No scope: the pair picked this month is still divided.
-cwp_un24_pair_stands = {
-	exists = global_var:cwp_un24_$SLOT$first
-	exists = global_var:cwp_un24_$SLOT$second
 }
 
 # No scope: the Assembly is free for the question.

@@ -1,6 +1,6 @@
 # UN observers, elections in a divided nation, the headquarters (`cwp_un24_`)
 
-Built 24 December 2026 after a comparison with the mod's 2024 United Nations screens. **Untested in game.** Stands alone: delete the `cwp_un24` files and nothing else refers to them. Runs from its own monthly hook (`common/on_actions/cwp_un24_on_actions.txt`). State layout: head of `common/scripted_effects/cwp_un24_effects.txt`.
+Built 24 December 2026 after a comparison with the mod's 2024 United Nations screens. **Untested in game.** To remove it, delete the `cwp_un24` files, the `un24_elections` line in `common/script_values/cwp_intl_org_values.txt` and the rows in `outcome-targets.tsv`; grep `un24` first, because the organizations window may read its variables. Runs from its own monthly hook (`common/on_actions/cwp_un24_on_actions.txt`). State layout: head of `common/scripted_effects/cwp_un24_effects.txt`.
 
 ## Observers
 
@@ -10,9 +10,9 @@ Built 24 December 2026 after a comparison with the mod's 2024 United Nations scr
 
 A second Assembly question on the organization template (PROP `un24_elections`, `je_cwp_un24_elections`), parallel to `cwp_unq` because `cwp_unq_adopt` treats every unknown kind as a cease-fire. While it is open it sets `cwp_unq_agenda`, so the two never meet.
 
-- **Which nation:** picked monthly by condition. Two independent halves of the divided-nation template (`cwp_tmpl_dn_other`); the two Germanies while their entry is open; or two zones occupied for a year under different occupiers who share a primary culture and whose occupiers are not on cordial terms (Korea). Zones in a bespoke entry (`cwp_tmpl_pair_in_bespoke_je`, the German question) are left out. `_first` is always the more populous half.
+- **Which nation:** picked monthly by condition. Two independent halves of an open divided-nation entry (`cwp_tmpl_dn_opened`, `cwp_tmpl_dn_other`); the two Germanies while their entry is open; or two zones occupied for a year under different occupiers who share a primary culture and whose occupiers are not on cordial terms (Korea). Zones in a bespoke entry (`cwp_tmpl_pair_in_bespoke_je`, the German question) are left out, and so are the governments of China. `_first` is always the more populous half.
 - **Vote:** four months, two thirds, no veto. Backers of the more populous half vote yes, those of the smaller no, bloc members follow their leader, others mostly yes. The reason is in `cwp_un24_why`.
-- **Adopted:** the government of each half, or the occupier of the zone, answers `cwp_un24.2`. AI: the more populous half accepts about nine times in ten; the smaller one refuses, unless relations with the other half are cordial.
+- **Adopted:** the government of each half, or the occupier of an AI zone, answers `cwp_un24.2` (a player always answers for their own country). If a half is at war by then, the question ends without elections or penalties. AI: the more populous half accepts about nine times in ten; the smaller one refuses, unless relations with the other half are cordial.
   - Both accept: an election, each side's chance its share of the population. Occupiers leave, the winner annexes the other half, +15 legitimacy for 10 years.
   - One accepts: its occupation ends, and it gets +10 legitimacy and +5% prestige for 10 years. The refuser (or its occupier) gets -10% prestige for three years, and an East German refusal costs 10 on the legitimacy bar.
   - Both refuse: both pay.
@@ -20,7 +20,7 @@ A second Assembly question on the organization template (PROP `un24_elections`, 
 
 Korea in 1947 is the model: [General Assembly Resolution 112](https://en.wikisource.org/wiki/United_Nations_General_Assembly_Resolution_112) called for elections by secret ballot under a commission and for the withdrawal of the occupying forces; the North kept the commission out and the South voted alone.
 
-**Endings** (`info` rows, JE key `un24_elections`): united, one_side, refused, rejected. A united nation this way should stay rare (guess: under 10% of questions).
+**Endings** (`info` rows, JE key `un24_elections`): united, one_side, refused, rejected, war. A united nation this way should stay rare (guess: under 10% of questions).
 
 ## Headquarters
 

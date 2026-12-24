@@ -76,10 +76,12 @@ cwp_un24_keep_observers = {
 			limit = { has_modifier = cwp_un24_observer_modifier }
 			remove_modifier = cwp_un24_observer_modifier
 		}
-		if = {
-			limit = { is_target_in_global_variable_list = { name = cwp_un24_observers_list target = this } }
-			remove_list_global_variable = { name = cwp_un24_observers_list target = this }
-		}
+	}
+	# Rebuilt, so that a country that has ceased to exist drops out.
+	clear_global_variable_list = cwp_un24_observers_list
+	every_country = {
+		limit = { has_variable = cwp_un24_observer }
+		add_to_global_variable_list = { name = cwp_un24_observers_list target = this }
 	}
 }
 
@@ -331,7 +333,8 @@ cwp_un24_vote_month = {
 	}
 }
 
-# The Assembly calls for elections: whoever governs each half answers.
+# The Assembly calls for elections: whoever governs each half answers. An AI zone's occupier answers for it; a player
+# answers for their own country.
 cwp_un24_adopt = {
 	set_global_variable = { name = cwp_un24_answering value = 0 }
 	set_global_variable = { name = cwp_unq_agenda months = 4 }
@@ -347,7 +350,10 @@ cwp_un24_ask_half = {
 			remove_variable = cwp_un24_answer
 		}
 		if = {
-			limit = { is_subject = yes }
+			limit = {
+				is_subject = yes
+				is_ai = yes
+			}
 			overlord ?= { trigger_event = { id = cwp_un24.2 popup = yes } }
 		}
 		else = { trigger_event = { id = cwp_un24.2 popup = yes } }
@@ -365,6 +371,18 @@ cwp_un24_answer_month = {
 				}
 			}
 		}
+		cwp_un24_finish = yes
+	}
+	else_if = {
+		# Nobody votes in a war.
+		limit = {
+			OR = {
+				global_var:cwp_un24_first ?= { is_at_war = yes }
+				global_var:cwp_un24_second ?= { is_at_war = yes }
+			}
+		}
+		cwp_record_ending_global = { JE = un24_elections END = war }
+		cwp_un24_tell = { TOAST = war }
 		cwp_un24_finish = yes
 	}
 	else_if = {
@@ -473,7 +491,7 @@ cwp_un24_one_side = {
 	}
 }
 
-# Whoever governs the half that refused pays for it: an occupier for its zone, a government for itself.
+# Whoever answered for the half that refused pays for it (cwp_un24_ask_half).
 cwp_un24_hold_responsible = {
 	global_var:cwp_un24_$NO$ ?= {
 		if = {
@@ -481,7 +499,10 @@ cwp_un24_hold_responsible = {
 			cwp_tg_shift_bar = { BAR = cwp_tg_legitimacy_bar VALUE = -10 }
 		}
 		if = {
-			limit = { is_subject = yes }
+			limit = {
+				is_subject = yes
+				is_ai = yes
+			}
 			overlord ?= {
 				add_modifier = {
 					name = cwp_un24_refused_modifier
