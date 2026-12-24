@@ -13,8 +13,9 @@
 #   cwp_emp_fed_held              flag: it held together and may be asked once more
 #   cwp_emp_fed_wait              60 months: not before then
 #   cwp_emp_fed_second            flag: the second and last question
-#   cwp_emp_fed_parts             number of territories that would become countries (text of cwp_emp_new.4)
-# On its parts: cwp_emp_part_of (the country they left). State marks, temporary: cwp_emp_fed_keep, cwp_emp_fed_best.
+#   cwp_emp_fed_parts, cwp_emp_fed_leavers    territories that become countries under options a and b of cwp_emp_new.4
+#                                 (its text); gone once it has answered
+# On its parts: cwp_emp_part_of (the country they left, whose terms they inherit). State marks, temporary: cwp_emp_fed_keep, cwp_emp_fed_best.
 
 # Country scope (root): a tracked colony. Monthly.
 cwp_emp_new_fed_colony_pulse = {
@@ -213,7 +214,14 @@ cwp_emp_new_row_weigh = {
 	}
 }
 
-# Country scope: the federation, marked. Counts the territories that would become countries (cwp_emp_fed_parts).
+# Country scope: the federation, marked. Counts the territories that become countries if it parts (cwp_emp_fed_parts) and
+# if it keeps a core (cwp_emp_fed_leavers).
+cwp_emp_new_count_parts = {
+	set_variable = { name = cwp_emp_fed_parts value = 0 }
+	set_variable = { name = cwp_emp_fed_leavers value = 0 }
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_count }
+}
+
 cwp_emp_new_row_count = {
 	if = {
 		limit = {
@@ -224,6 +232,29 @@ cwp_emp_new_row_count = {
 			}
 		}
 		change_variable = { name = cwp_emp_fed_parts add = 1 }
+		if = {
+			limit = {
+				any_scope_state = {
+					state_region = s:$SEAT$
+					NOR = {
+						has_variable = cwp_emp_fed_keep
+						has_variable = cwp_emp_fed_best
+					}
+				}
+			}
+			change_variable = { name = cwp_emp_fed_leavers add = 1 }
+		}
+	}
+}
+
+cwp_emp_new_forget_count = {
+	if = {
+		limit = { has_variable = cwp_emp_fed_parts }
+		remove_variable = cwp_emp_fed_parts
+	}
+	if = {
+		limit = { has_variable = cwp_emp_fed_leavers }
+		remove_variable = cwp_emp_fed_leavers
 	}
 }
 
