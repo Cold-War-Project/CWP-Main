@@ -24,7 +24,8 @@ Everything runs on `on_monthly_pulse_country`, for tracked colonies, dominions a
 |---|---|
 | `cwp_emp_bases_abroad` | +0.08 LD a week per base, at most 3 |
 | `cwp_emp_organized` | +0.005 LD a week x (literacy x 10 + support x 50), at most 15 |
-| Neighbors' example (`cwp_colony_follows_example`) | LD 20 in the region, LD 30 across the border |
+| Neighbors' example (`cwp_colony_follows_example`) | LD 20 in the region, LD 30 across the border. Only former colonies of the same ruler count below tide tier 2 |
+| Trust territory (`cwp_trust_territory_is_due`) | 10 free former colonies or tide tier 2 (was 5) |
 | War after a refusal (AI, LD 90+) | 2% a month, +4% per base (at most 3), +4% while the overlord is at war; a quarter without a base against an army ten times larger. Not while the overlord fights two colonies |
 | Officers | Armed Forces approval -2 per front, at most 3; wars with their own entry left out |
 | War weariness | Legitimacy -5 from 60 months with a front, until the last front closes |
