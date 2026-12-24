@@ -1,6 +1,6 @@
 # Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, and the windows "Cold War" and "The Military Balance". The shared parts, the sidebar places and the nuclear button have run in the game; the two windows have not.
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War" and "The Military Balance", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
 
 ## Files
 
@@ -14,6 +14,8 @@ The parts that all windows of the mod share, the places in the main interface th
 | `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
 | `gui/cwp_coldwar_board.gui` | The window "Cold War" and the clock that opens it |
 | `gui/cwp_balance_board.gui` | The window "The Military Balance" and the buttons that open it |
+| `gui/cwp_crisis_room.gui` | The crisis room: the event window for a crisis between the superpowers |
+| `gui/eventwindow.gui` | The game's file with two lines more, which create the crisis room |
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
 | `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
@@ -47,6 +49,7 @@ The parts that all windows of the mod share, the places in the main interface th
 - `DataModelRepeatedItem(n)` is a list of n empty items: with it a widget draws a number as a row of pictures (`cwp_balance_board.gui`). `n` is an int32: `FixedPointToInt(...)`.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
+- Event windows, from the vanilla files and the Community Mod Framework: an event takes the window `gui_window = <name>` from `gui/eventwindow.gui` alone, so that file needs a line `<name> = {}`; its type may stand in any file. The picture (`event_content`) is as large as the window, and the event's text covers it from x 562 or 582 on. Options give a window only their text, so a sign beside an option can only be a text icon in its text. `character_portrait_front_vs_left` and `_right` are the two generals of the battle panel: face to face, without a frame.
 - Taken from vanilla files, not yet seen in one of our windows: stripes over a colored shape are a `modify_texture` with `spriteType = Corneredtiled` and `blend_mode = alphamultiply` (`power_bloc_panel.gui`); an icon inside `marker = {}` of a progress bar sits at the end of its filled part (`shared/progressbars.gui`); `FancyTooltip_Character` needs a `datacontext` that is a character, not a country; a state with `duration = 0` before the first real one keeps a widget dark until its turn (`cwp_ui_world_colors_on`).
 
 ## The window "Cold War"
@@ -70,7 +73,7 @@ With the regional struggles (`cwp_th_*`) in the build it also has: dials for sev
 
 **Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 6,200 statements a month by `running_cost.py`); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second; a crisis adds about 1,400 for the sign at the capital. Opening the window again on the same day costs nothing.
 
-**Take it out.** Remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
+**Take it out.** First the crisis room (below), which is made from its pieces. Then remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
 
 ## The window "The Military Balance"
 
@@ -93,3 +96,22 @@ With other content in the build the same window shows more, without a patch, bec
 **Running cost.** Like the window "Cold War": one pass over all countries when a player opens it and once a month for a year after that (about 7,700 statements a month by `running_cost.py`); nothing otherwise. The map's marks ask four questions for each of the 677 states once a second while the window is open.
 
 **Take it out.** Remove `gui/cwp_balance_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_bal_*.txt`, `cwp_bal_l_english.yml` and `gfx/interface/cwp_ui/figures/`. Both buttons then disappear by themselves.
+
+## The crisis room
+
+The window in which a crisis between the superpowers asks for an answer: both leaders face to face under a ring of light, the big map behind them, a red telephone between them. It is the game's own event window with another picture; title, text and options are the event's.
+
+| An event asks for it with | Shows |
+|---|---|
+| `gui_window = event_window_cwp_crisis` | A crisis that runs: the country with the challenger's arrows, five lamps for the stakes. From step 4 on the light turns red and the bombers of both sides are on the map |
+| `gui_window = event_window_cwp_crisis_question` | A country that has just changed sides (`cwp_th_question` on the player), before anybody has demanded anything |
+
+Both show the camps on the map with a sign at the country's capital, and in the strip below the flag of each leader, the sign of a country with nuclear weapons, and its credibility; in a crisis also in red what backing down now would cost. The window shows the crisis that runs, not the one an event was about when it came, so its events need `cancellation_trigger = { NOT = { global_var:cwp_th_crisis ?= scope:cwp_th_country } }`. The events come from the regional struggles (`cwp_th_events.txt`), whose branch knows neither the window nor the trigger: a link patch and a fix add them. For another crisis make a third window from `cwp_crisis_room`: it has the blocks `room_alarm`, `room_marks`, `room_country` and `room_stakes`, and `gui/eventwindow.gui` needs its name.
+
+**Needs** the window "Cold War": the map's camps, the lamps and the credibility bars are its pieces, and `cwp_cwb_open_map_sgui` works out who stands where when the crisis room opens.
+
+**Levers.** When the alarm begins: `room_alarm`, and the bombers in `cwp_cwb_crisis_marks`. The pictures: `tools/ui_art/room.py`.
+
+**Running cost.** Nothing until such an event opens. Then the game builds about 4,900 widgets, nearly all of them for the map (an event with two characters has about 90), so a launch must show whether opening it stutters; the sign at the capital is 1,350 of them and the first thing to drop. The map refreshes once a second as in the window "Cold War". One pass over all countries when it opens, unless there was one on the same day, and one in each of the three months after it (`cwp_cwb_open_map`).
+
+**Take it out.** Remove `gui/cwp_crisis_room.gui`, `gui/eventwindow.gui`, `gfx/interface/cwp_ui/crisis/`, `cwp_cwb_open_map` with its scripted gui, `cwp_cwb_bomb_tt`, and the lines `gui_window = event_window_cwp_crisis...` in the events. They then open in the game's normal window.

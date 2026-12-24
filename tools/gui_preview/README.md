@@ -112,9 +112,9 @@ Not like the game, or guessed:
 
 - Nothing moves: hover and pressed looks are left out. What fades or slides in by itself (`_show`, `trigger_on_create`)
   is drawn the way it ends up; other `state = { }` blocks do nothing.
-- Flags without a picture are striped boxes of the right size, people are a silhouette, other 3D pictures are plain
-  boxes, charts are a circle or a box.
-- A lamp that blinks is drawn lit.
+- Flags without a picture are striped boxes of the right size, people are a silhouette (`person.png` where the game shows
+  two opponents without a frame), other 3D pictures are plain boxes, charts are a circle or a box.
+- A lamp that blinks or flickers on is drawn lit.
 - `hbox` and `vbox` follow Qt's rules, whose words the engine shares; free room without an `expand` child is spread
   evenly.
 - Scroll areas stand at their top. Drop-down lists stay closed. `attachto` is ignored.

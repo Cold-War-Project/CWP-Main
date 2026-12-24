@@ -1,0 +1,416 @@
+﻿# Cold War Project: the crisis room (docs/agents/areas/screens.md). An event window for a crisis between the leaders of
+# both camps: a hall with the big map, a round table under a ring of light, both leaders face to face and the telephone
+# between them. gui/eventwindow.gui creates it, and an event asks for it by name:
+#	gui_window = event_window_cwp_crisis			a crisis runs: who demands which country, and how close to war it is
+#	gui_window = event_window_cwp_crisis_question	a country has changed sides, and our answer may begin a crisis
+#
+# It is the game's own event window with another picture: title, text and options stay as they are. The picture takes
+# 620 x 600, and the event's text covers it from x 562 or 582 on, depending on how the text wraps.
+#
+# Reads: cwp_cw_west_leader, _east_leader, cwp_nuclear_power_var; from the regional struggles cwp_th_crisis,
+# cwp_th_crisis_stakes, cwp_th_challenger, cwp_th_credibility, and on the player cwp_th_question.
+# Needs the window "Cold War" (gui/cwp_coldwar_board.gui). tools/ui_art/room.py makes the pictures of the room.
+
+template cwp_crisis_alarm {
+	alpha = 0
+	state = {
+		name = alarm_on
+		trigger_on_create = yes
+		next = alarm_off
+		duration = 0.9
+		alpha = 1
+	}
+	state = {
+		name = alarm_off
+		next = alarm_on
+		duration = 1.4
+		alpha = 0.15
+	}
+}
+
+### The ring of light flickers on when the window opens
+template cwp_crisis_light_on {
+	state = {
+		name = light_off
+		trigger_on_create = yes
+		next = light_flash
+		duration = 0
+		alpha = 0
+	}
+	state = {
+		name = light_flash
+		next = light_dip
+		delay = 0.35
+		duration = 0.05
+		alpha = 0.8
+	}
+	state = {
+		name = light_dip
+		next = light_steady
+		duration = 0.10
+		alpha = 0.15
+	}
+	state = {
+		name = light_steady
+		duration = 0.25
+		alpha = 1
+	}
+}
+
+types cwp_crisis_room_types {
+
+	### A crisis runs
+	type event_window_cwp_crisis = event_window {
+		name = "event_window_cwp_crisis"
+
+		blockoverride "event_content" {
+			cwp_crisis_room = {
+
+				### Two steps before war the light turns red
+				blockoverride "room_alarm" {
+					widget = {
+						visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
+						size = { 100% 100% }
+						alwaystransparent = yes
+
+						cwp_crisis_picture = {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_th_crisis_stakes').GetValue, '(CFixedPoint)4')]"
+							size = { 620 600 }
+							texture = "gfx/interface/cwp_ui/crisis/alarm.dds"
+							using = cwp_crisis_alarm
+						}
+					}
+				}
+
+				blockoverride "room_marks" {
+					cwp_cwb_crisis_marks = {
+						blockoverride "place_size" {
+							size = { 84 84 }
+						}
+					}
+				}
+
+				### The country, and who demands it
+				blockoverride "room_country" {
+					widget = {
+						visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
+						size = { 100% 100% }
+
+						cwp_crisis_country = {
+							datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
+						}
+						widget = {
+							visible = "[GetGlobalVariable('cwp_cw_west_leader').IsSet]"
+							size = { 100% 100% }
+
+							widget = {
+								visible = "[ObjectsEqual(GetGlobalVariable('cwp_th_challenger').GetCountry.Self, GetGlobalVariable('cwp_cw_west_leader').GetCountry.Self)]"
+								parentanchor = vcenter
+								size = { 44 28 }
+								tooltip = "cwp_cwb_challenger_tt"
+
+								cwp_crisis_push = {
+									texture = "gfx/interface/cwp_ui/marks/push.dds"
+									color = { 0.31 0.64 0.85 1 }
+									using = cwp_cwb_run_1
+								}
+								cwp_crisis_push = {
+									position = { 18 0 }
+									texture = "gfx/interface/cwp_ui/marks/push.dds"
+									color = { 0.31 0.64 0.85 1 }
+									using = cwp_cwb_run_2
+								}
+							}
+						}
+						widget = {
+							visible = "[GetGlobalVariable('cwp_cw_east_leader').IsSet]"
+							size = { 100% 100% }
+
+							widget = {
+								visible = "[ObjectsEqual(GetGlobalVariable('cwp_th_challenger').GetCountry.Self, GetGlobalVariable('cwp_cw_east_leader').GetCountry.Self)]"
+								parentanchor = right|vcenter
+								size = { 44 28 }
+								tooltip = "cwp_cwb_challenger_tt"
+
+								cwp_crisis_push = {
+									position = { 18 0 }
+									texture = "gfx/interface/cwp_ui/marks/push_left.dds"
+									color = { 0.90 0.22 0.18 1 }
+									using = cwp_cwb_run_1
+								}
+								cwp_crisis_push = {
+									texture = "gfx/interface/cwp_ui/marks/push_left.dds"
+									color = { 0.90 0.22 0.18 1 }
+									using = cwp_cwb_run_2
+								}
+							}
+						}
+					}
+				}
+
+				### Five steps to war
+				blockoverride "room_stakes" {
+					widget = {
+						visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
+						parentanchor = center
+						size = { 240 36 }
+
+						cwp_cwb_stakes = {
+							parentanchor = center
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### A country has changed sides
+	type event_window_cwp_crisis_question = event_window {
+		name = "event_window_cwp_crisis_question"
+
+		blockoverride "event_content" {
+			cwp_crisis_room = {
+
+				blockoverride "room_marks" {
+					widget = {
+						visible = "[GetPlayer.MakeScope.Var('cwp_th_question').IsSet]"
+						size = { 100% 100% }
+						alwaystransparent = yes
+
+						cwp_cwb_capital_mark = {
+							datacontext = "[GetPlayer.MakeScope.Var('cwp_th_question').GetCountry]"
+							blockoverride "place_size" {
+								size = { 84 84 }
+							}
+						}
+					}
+				}
+
+				blockoverride "room_country" {
+					widget = {
+						visible = "[GetPlayer.MakeScope.Var('cwp_th_question').IsSet]"
+						size = { 100% 100% }
+
+						cwp_crisis_country = {
+							datacontext = "[GetPlayer.MakeScope.Var('cwp_th_question').GetCountry]"
+						}
+					}
+				}
+
+				### Nobody has demanded anything yet, so there is nothing to back down from
+				blockoverride "credibility_tooltip" {
+					tooltip = "cwp_cwb_credibility_plain_tt"
+				}
+				blockoverride "credibility_left" {
+					value = "[Country.MakeScope.Var('cwp_th_credibility').GetValue]"
+				}
+			}
+		}
+	}
+
+	type cwp_crisis_room = widget {
+		size = { 620 600 }
+		max_update_rate = 8
+		alwaystransparent = yes
+
+		### The map needs to know which country stands where
+		state = {
+			name = cwp_crisis_room_open
+			trigger_on_create = yes
+			duration = 0.1
+			on_finish = "[GetScriptedGui('cwp_cwb_open_map_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+
+		cwp_crisis_picture = {
+			size = { 620 600 }
+			texture = "gfx/interface/cwp_ui/crisis/hall.dds"
+		}
+		block "room_alarm" {}
+
+		### The big board
+		cwp_ui_world = {
+			position = { 8 12 }
+			scale = 0.47
+			blockoverride "world_areas" {
+				cwp_cwb_camps = {}
+			}
+			blockoverride "world_marks" {
+				block "room_marks" {}
+			}
+		}
+
+		cwp_crisis_picture = {
+			position = { 0 216 }
+			size = { 620 100 }
+			texture = "gfx/interface/cwp_ui/crisis/light.dds"
+			using = cwp_crisis_light_on
+		}
+
+		widget = {
+			size = { 580 600 }
+			scissor = yes
+			alwaystransparent = yes
+
+			cwp_crisis_leader_faces = {
+				size = { 620 600 }
+			}
+		}
+
+		cwp_crisis_picture = {
+			position = { 0 400 }
+			size = { 620 200 }
+			texture = "gfx/interface/cwp_ui/crisis/table.dds"
+		}
+		### The shoulder on the right sinks into the dark before the event's text begins
+		cwp_crisis_picture = {
+			position = { 528 300 }
+			size = { 92 300 }
+			texture = "gfx/interface/cwp_ui/crisis/shade.dds"
+		}
+
+		### Between the leaders
+		widget = {
+			position = { 181 300 }
+			size = { 200 76 }
+
+			block "room_country" {}
+		}
+
+		### The strip below: what each side has to lose, and the stakes in the middle
+		widget = {
+			position = { 8 542 }
+			size = { 546 52 }
+
+			background = {
+				using = cwp_ui_well_bg
+			}
+
+			cwp_crisis_side = {
+				visible = "[GetGlobalVariable('cwp_cw_west_leader').IsSet]"
+				blockoverride "side_context" {
+					datacontext = "[GetGlobalVariable('cwp_cw_west_leader').GetCountry]"
+				}
+				blockoverride "side_flag" {
+					parentanchor = vcenter
+					position = { 8 0 }
+				}
+				blockoverride "side_bar" {
+					position = { 64 32 }
+				}
+				blockoverride "side_bomb" {
+					position = { 64 5 }
+				}
+			}
+			cwp_crisis_side = {
+				visible = "[GetGlobalVariable('cwp_cw_east_leader').IsSet]"
+				blockoverride "side_context" {
+					datacontext = "[GetGlobalVariable('cwp_cw_east_leader').GetCountry]"
+				}
+				blockoverride "side_flag" {
+					parentanchor = right|vcenter
+					position = { -8 0 }
+				}
+				blockoverride "side_bar" {
+					parentanchor = right
+					position = { -64 32 }
+				}
+				blockoverride "credibility_direction" {
+					invertprogress = yes
+				}
+				blockoverride "side_bomb" {
+					parentanchor = right
+					position = { -64 5 }
+				}
+			}
+
+			block "room_stakes" {}
+		}
+	}
+
+	### Both leaders, face to face as the game shows two generals in a battle
+	type cwp_crisis_leader_faces = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		widget = {
+			visible = "[GetGlobalVariable('cwp_cw_west_leader').IsSet]"
+			position = { -42 266 }
+			size = { 243 324 }
+
+			widget = {
+				size = { 100% 100% }
+				datacontext = "[GetGlobalVariable('cwp_cw_west_leader').GetCountry]"
+
+				character_portrait_front_vs_left = {
+					visible = "[Character.IsValid]"
+					datacontext = "[Country.GetRuler]"
+					scale = 0.9
+				}
+			}
+		}
+		widget = {
+			visible = "[GetGlobalVariable('cwp_cw_east_leader').IsSet]"
+			position = { 361 266 }
+			size = { 243 324 }
+
+			widget = {
+				size = { 100% 100% }
+				datacontext = "[GetGlobalVariable('cwp_cw_east_leader').GetCountry]"
+
+				character_portrait_front_vs_right = {
+					visible = "[Character.IsValid]"
+					datacontext = "[Country.GetRuler]"
+					scale = 0.9
+				}
+			}
+		}
+	}
+
+	type cwp_crisis_picture = icon {
+		alwaystransparent = yes
+	}
+
+	type cwp_crisis_push = icon {
+		size = { 28 28 }
+		alwaystransparent = yes
+	}
+
+	type cwp_crisis_country = widget {
+		size = { 100% 100% }
+
+		cwp_cwb_flag = {
+			visible = "[Country.IsValid]"
+			parentanchor = center
+			size = { 108 72 }
+		}
+	}
+
+	### One side in the strip: flag, credibility, and the sign of a country with nuclear weapons
+	type cwp_crisis_side = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "side_context" {}
+
+			cwp_cwb_flag = {
+				size = { 48 32 }
+				block "side_flag" {}
+			}
+			cwp_cwb_credibility = {
+				visible = "[Country.MakeScope.Var('cwp_th_credibility').IsSet]"
+				size = { 80 12 }
+				block "side_bar" {}
+			}
+			icon = {
+				visible = "[Country.MakeScope.Var('cwp_nuclear_power_var').IsSet]"
+				size = { 24 24 }
+				block "side_bomb" {}
+				tooltip = "cwp_cwb_bomb_tt"
+				texture = "gfx/interface/cwp_ui/marks/bomb.dds"
+			}
+		}
+	}
+}

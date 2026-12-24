@@ -111,7 +111,7 @@ class Widget:
 		for start in first:
 			state: dict[str, Any] | None = start
 			passed: list[dict[str, Any]] = []
-			while state and state not in passed and not (passed and _fades(state)):
+			while state and state not in passed and not (passed and _stays_dark(state, by_name, passed)):
 				passed.append(state)
 				for key in _RESTING:
 					if key in state:
@@ -130,6 +130,15 @@ def _fades(state: dict[str, Any]) -> bool:
 	"""A state that makes the widget dark, at the end of its life or for the dark half of a blinking lamp."""
 	alpha = state.get("alpha", 1)
 	return not str(alpha).startswith("[") and float(alpha) < 0.5
+
+
+def _stays_dark(state: dict[str, Any], by_name: dict[str, dict[str, Any]], passed: list[dict[str, Any]]) -> bool:
+	"""False for a flicker: the states after a dark one end in a light one that has not been there yet."""
+	seen: list[dict[str, Any]] = []
+	while state and _fades(state) and state not in seen:
+		seen.append(state)
+		state = by_name.get(state.get("next"))
+	return bool(seen) and (not state or state in passed or state in seen)
 
 
 def _put(values: dict[str, Any], key: str, value: Any) -> None:

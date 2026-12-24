@@ -21,6 +21,7 @@ _SPRITE_KINDS = {"corneredtiled": TILED, "corneredstretched": STRETCHED}
 _DRAWS_TEXTURE = {"icon", "button", "checkbutton", "window", "background", "editbox", "margin_widget", "widget"}
 # Drawn where the game shows a person
 _SILHOUETTE = "gfx/interface/cwp_ui/portrait/silhouette.dds"
+_PERSON = "tool:person.png"
 # The soft shadow behind letters, fitted to a screenshot: blur in screen pixels, then strengthened
 _SHADOW_BLUR = 1.43
 _STRONGER = [min(255, round(value * 1.24)) for value in range(256)]
@@ -98,7 +99,9 @@ class Painter:
 		elif widget.base in ("treemapchart", "plotline", "minimap", "colorpicker"):
 			self._placeholder(widget.base, x, y, widget.size, zoom, alpha, clip)
 		elif widget.base == "portrait_button":
-			widget.props.setdefault("stand_in", _SILHOUETTE)
+			# The faces of two opponents have no frame and no background of their own
+			alone = "environment_front_generals" in str(widget.props.get("portrait_texture", ""))
+			widget.props.setdefault("stand_in", _PERSON if alone else _SILHOUETTE)
 			self._sprite(widget, "stand_in", x, y, widget.size, zoom, alpha, clip)
 		elif widget.base in _DRAWS_TEXTURE and widget.props.get("texture"):
 			self._sprite(widget, "texture", x, y, widget.size, zoom, alpha, clip)

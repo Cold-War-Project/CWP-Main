@@ -168,25 +168,35 @@ types cwp_cwb_types {
 					size = { 66 44 }
 				}
 
-				widget = {
-					visible = "[And(GetGlobalVariable('cwp_th_crisis').IsSet, Country.MakeScope.Var('cwp_th_credibility').IsSet)]"
+				cwp_cwb_credibility = {
 					parentanchor = hcenter
 					position = { 0 170 }
 					size = { 108 12 }
-					tooltip = "cwp_cwb_credibility_tt"
-
-					cwp_cwb_bar = {
-						size = { 100% 100% }
-						progresstexture = "gfx/interface/cwp_ui/bars/bar_east_new.dds"
-						value = "[Country.MakeScope.Var('cwp_th_credibility').GetValue]"
-					}
-					cwp_cwb_bar = {
-						size = { 100% 100% }
-						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
-						progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
-						value = "[Add_CFixedPoint(Country.MakeScope.Var('cwp_th_credibility').GetValue, GetPlayer.MakeScope.ScriptValue('cwp_th_back_down_credibility'))]"
-					}
 				}
+			}
+		}
+	}
+
+	### How far others trust a leader's promises, and in red what backing down now would cost. Only in a crisis
+	type cwp_cwb_credibility = widget {
+		visible = "[And(GetGlobalVariable('cwp_th_crisis').IsSet, Country.MakeScope.Var('cwp_th_credibility').IsSet)]"
+		block "credibility_tooltip" {
+			tooltip = "cwp_cwb_credibility_tt"
+		}
+
+		cwp_cwb_bar = {
+			size = { 100% 100% }
+			block "credibility_direction" {}
+			progresstexture = "gfx/interface/cwp_ui/bars/bar_east_new.dds"
+			value = "[Country.MakeScope.Var('cwp_th_credibility').GetValue]"
+		}
+		cwp_cwb_bar = {
+			size = { 100% 100% }
+			block "credibility_direction" {}
+			noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+			progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+			block "credibility_left" {
+				value = "[Add_CFixedPoint(Country.MakeScope.Var('cwp_th_credibility').GetValue, GetPlayer.MakeScope.ScriptValue('cwp_th_back_down_credibility'))]"
 			}
 		}
 	}
@@ -520,8 +530,9 @@ types cwp_cwb_types {
 			parentanchor = vcenter
 			position = { 640 0 }
 		}
-		### What comes after the fifth lamp
+		### What comes after the fifth lamp, where one of the two has nuclear weapons
 		icon = {
+			visible = "[Or(GetGlobalVariable('cwp_th_challenger').GetCountry.MakeScope.Var('cwp_nuclear_power_var').IsSet, GetGlobalVariable('cwp_th_patron').GetCountry.MakeScope.Var('cwp_nuclear_power_var').IsSet)]"
 			parentanchor = vcenter
 			position = { 880 0 }
 			size = { 44 44 }
@@ -767,6 +778,88 @@ types cwp_cwb_types {
 		alwaystransparent = yes
 		color = { 1.00 0.50 0.42 1 }
 	}
+	### The land of both camps on the world map. What both sides court is striped: amber alone looks like the East's red to
+	### people with red-green color blindness
+	type cwp_cwb_camps = cwp_ui_world_camps {
+		blockoverride "camp_contested" {
+			using = cwp_ui_world_camp_contested
+			modify_texture = {
+				texture = "gfx/interface/cwp_ui/world/hatch.dds"
+				spriteType = Corneredtiled
+				spriteborder = { 0 0 }
+				texture_density = 2
+				blend_mode = alphamultiply
+			}
+		}
+	}
+
+	### A crisis on the world map
+	type cwp_cwb_crisis_marks = widget {
+		visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
+		size = { 1160 512 }
+		alwaystransparent = yes
+
+		### Two steps before war the bombers of both sides are in the air
+		widget = {
+			visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_th_crisis_stakes').GetValue, '(CFixedPoint)4')]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			cwp_cwb_tracks_west = {
+				texture = "gfx/interface/cwp_ui/world/tracks_west_1.dds"
+				using = cwp_cwb_run_1
+			}
+			cwp_cwb_tracks_west = {
+				texture = "gfx/interface/cwp_ui/world/tracks_west_2.dds"
+				using = cwp_cwb_run_2
+			}
+			cwp_cwb_tracks_west = {
+				texture = "gfx/interface/cwp_ui/world/tracks_west_3.dds"
+				using = cwp_cwb_run_3
+			}
+			cwp_cwb_tracks_east = {
+				texture = "gfx/interface/cwp_ui/world/tracks_east_1.dds"
+				using = cwp_cwb_run_1
+			}
+			cwp_cwb_tracks_east = {
+				texture = "gfx/interface/cwp_ui/world/tracks_east_2.dds"
+				using = cwp_cwb_run_2
+			}
+			cwp_cwb_tracks_east = {
+				texture = "gfx/interface/cwp_ui/world/tracks_east_3.dds"
+				using = cwp_cwb_run_3
+			}
+		}
+
+		### The country in the crisis
+		cwp_cwb_capital_mark = {
+			datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
+		}
+	}
+
+	### The sign of a crisis at the capital of a country
+	type cwp_cwb_capital_mark = widget {
+		size = { 1160 512 }
+		alwaystransparent = yes
+
+		cwp_ui_world_sites = {
+			visible = "[Country.IsValid]"
+			alwaystransparent = yes
+			blockoverride "site" {
+				icon = {
+					visible = "[ObjectsEqual(StateRegion.Self, Country.GetCapital.GetStateRegion.Self)]"
+					parentanchor = center
+					block "place_size" {
+						size = { 40 40 }
+					}
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/marks/crisis.dds"
+					color = { 1.00 0.69 0.18 1 }
+				}
+			}
+		}
+	}
+
 	type cwp_cwb_policy_sign = icon {
 		parentanchor = center
 		size = { 24 24 }
@@ -1057,18 +1150,7 @@ cwp_ui_board = {
 		cwp_ui_world = {
 			position = { 144 8 }
 			blockoverride "world_areas" {
-				cwp_ui_world_camps = {
-					blockoverride "camp_contested" {
-						using = cwp_ui_world_camp_contested
-						modify_texture = {
-							texture = "gfx/interface/cwp_ui/world/hatch.dds"
-							spriteType = Corneredtiled
-							spriteborder = { 0 0 }
-							texture_density = 2
-							blend_mode = alphamultiply
-						}
-					}
-				}
+				cwp_cwb_camps = {}
 			}
 			blockoverride "world_marks" {
 				### From every dial to the part of the world it is about
@@ -1079,63 +1161,7 @@ cwp_ui_board = {
 					texture = "gfx/interface/cwp_ui/world/leads.dds"
 					alpha = 0.9
 				}
-				widget = {
-					visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
-					size = { 1160 512 }
-
-					### Two steps before war the bombers of both sides are in the air
-					widget = {
-						visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_th_crisis_stakes').GetValue, '(CFixedPoint)4')]"
-						size = { 100% 100% }
-						alwaystransparent = yes
-
-						cwp_cwb_tracks_west = {
-							texture = "gfx/interface/cwp_ui/world/tracks_west_1.dds"
-							using = cwp_cwb_run_1
-						}
-						cwp_cwb_tracks_west = {
-							texture = "gfx/interface/cwp_ui/world/tracks_west_2.dds"
-							using = cwp_cwb_run_2
-						}
-						cwp_cwb_tracks_west = {
-							texture = "gfx/interface/cwp_ui/world/tracks_west_3.dds"
-							using = cwp_cwb_run_3
-						}
-						cwp_cwb_tracks_east = {
-							texture = "gfx/interface/cwp_ui/world/tracks_east_1.dds"
-							using = cwp_cwb_run_1
-						}
-						cwp_cwb_tracks_east = {
-							texture = "gfx/interface/cwp_ui/world/tracks_east_2.dds"
-							using = cwp_cwb_run_2
-						}
-						cwp_cwb_tracks_east = {
-							texture = "gfx/interface/cwp_ui/world/tracks_east_3.dds"
-							using = cwp_cwb_run_3
-						}
-					}
-
-					### The capital of the country in the crisis
-					widget = {
-						size = { 100% 100% }
-						alwaystransparent = yes
-						datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
-
-						cwp_ui_world_sites = {
-							alwaystransparent = yes
-							blockoverride "site" {
-								icon = {
-									visible = "[ObjectsEqual(StateRegion.Self, Country.GetCapital.GetStateRegion.Self)]"
-									parentanchor = center
-									size = { 40 40 }
-									alwaystransparent = yes
-									texture = "gfx/interface/cwp_ui/marks/crisis.dds"
-									color = { 1.00 0.69 0.18 1 }
-								}
-							}
-						}
-					}
-				}
+				cwp_cwb_crisis_marks = {}
 
 				widget = {
 					position = { 480 88 }
@@ -1684,6 +1710,9 @@ cwp_ui_board = {
 			}
 			blockoverride "leader_context" {
 				datacontext = "[GetGlobalVariable('cwp_cw_east_leader').GetCountry]"
+			}
+			blockoverride "credibility_direction" {
+				invertprogress = yes
 			}
 		}
 
