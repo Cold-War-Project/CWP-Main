@@ -13,6 +13,10 @@ Found in the 1950 and 1958 saves of observer run 5a096d598:
 
 Fix: `gov_corporate_state` now has `new_leader_on_reform_government = no`. A corporatist dictator stays until death, a coup, a revolution or a new type of government. The transition's own conditions are unchanged.
 
+The type covers more than Iberia: any republic with personal rule, corporatized unions and National Supremacy or an ethnostate is a corporate state too. In both saves that is Laos and Cambodia, so their rulers now also stay when the cabinet changes.
+
+**With universal suffrage** the corporatist law gives `gov_cwp_corporate_state_elected` instead, which keeps `yes`: after free elections a new cabinet brings a new head of government. The switch itself seats the ruler anew, like every change of government type.
+
 Same rule, left alone: `gov_military_dictatorship` and `gov_junta` still have `yes`, so a cabinet change can replace a strongman there.
 
 Check in a run: Portugal keeps Salazar past 1947, and `je_cwp_eur_transition` stays inactive for Portugal until he dies or is overthrown.
