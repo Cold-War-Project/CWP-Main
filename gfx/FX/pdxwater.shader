@@ -79,7 +79,7 @@ PixelShader =
 			return Params;
 		}
 
-		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
+		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_board.dds)
 		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616 or 3624). Asking for the
 		// size reads no texture, and all other themes skip every branch marked CWP.
 		bool CwpWarRoom()
@@ -135,7 +135,14 @@ PixelShader =
 
 				// Fog
 				Water.rgb = ApplyFogOfWar( Water.rgb, Input.WorldSpacePos, 0.4 );
+				#if !defined( POND ) && !defined( GUI_SHADER ) && !defined( WATER_UI )
+					float3 Clear = Water.rgb; // CWP
+				#endif
 				Water.rgb = GameApplyDistanceFog( Water.rgb, Input.WorldSpacePos );
+				#if !defined( POND ) && !defined( GUI_SHADER ) && !defined( WATER_UI )
+					// CWP: distance darkens, as in CwpHaze() of pdxterrain.shader
+					if ( WarRoom ) { Water.rgb = lerp( Water.rgb, Clear * lerp( vec3( 1.0f ), float3( 0.70f, 0.74f, 0.86f ), GameCalculateDistanceFogFactor( Input.WorldSpacePos ) ), saturate( ( CameraPosition.y - 200.0f ) / 400.0f ) ); }
+				#endif
 
 				// Flatmap texture and style
 				#if !defined ( POND ) && !defined( GUI_SHADER )

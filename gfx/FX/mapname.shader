@@ -47,7 +47,7 @@ PixelShader =
 
 	Code
 	[[
-		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
+		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_board.dds)
 		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616 or 3624). Asking for the
 		// size reads no texture, and all other themes skip every branch marked CWP. The game itself never
 		// uses the flat map here. Should it not supply it, the size is 0 or that of some small stand-in,

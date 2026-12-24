@@ -11,7 +11,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, each file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included | delete both and the first theme in the theme file |
-| Map | `gfx/map/textures/cwp_war_room/`, `gfx/models/papermap/cwp_war_room/`, four shaders in `gfx/FX/` | delete them and the other themes in the theme file |
+| Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, four shaders in `gfx/FX/` | delete them and the other themes in the theme file |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.

@@ -24,8 +24,9 @@ from paint import clip, smooth
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
-MAPS = ROOT / "gfx/map/textures/cwp_war_room"
-MODELS = ROOT / "gfx/models/papermap/cwp_war_room"
+# The game finds map pictures only in this very folder, and meshes and their pictures only beside the .asset file
+MAPS = ROOT / "gfx/map/textures"
+MODELS = ROOT / "gfx/models/papermap"
 FONT = ROOT / "fonts/cwe/BebasNeue.ttf"
 
 W, H = 8192, 3616

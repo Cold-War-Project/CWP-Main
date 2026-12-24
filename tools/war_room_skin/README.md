@@ -1,6 +1,6 @@
 # War room skin: the painters
 
-These scripts draw every picture of the war room look: the interface skin (`gfx/skins/cwp_war_room/`) and the Big Board map (`gfx/map/textures/cwp_war_room/`, `gfx/models/papermap/cwp_war_room/`). Nothing in them comes from the game's own art. What the look is, how it is switched and what to do after a game patch: [`docs/agents/areas/war-room-look.md`](../../docs/agents/areas/war-room-look.md).
+These scripts draw every picture of the war room look: the interface skin (`gfx/skins/cwp_war_room/`) and the Big Board map (`cwp_board*` in `gfx/map/textures/` and `gfx/models/papermap/`). Nothing in them comes from the game's own art. What the look is, how it is switched and what to do after a game patch: [`docs/agents/areas/war-room-look.md`](../../docs/agents/areas/war-room-look.md).
 
 ## Setup
 

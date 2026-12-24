@@ -22,7 +22,7 @@ from paint import clip, smooth
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
-BOARD = ROOT / "gfx/map/textures/cwp_war_room/cwp_board.dds"
+BOARD = ROOT / "gfx/map/textures/cwp_board.dds"
 FONT = ROOT / "fonts/cwe/BebasNeue.ttf"
 W, H = 8192, 3616
 VIEWS = {"world": (0, -496, 8192, 4608), "europe": (3620, 470, 1920, 1080)}

@@ -234,7 +234,7 @@ PixelShader =
 			return Flatmap;
 		}
 
-		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
+		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_board.dds)
 		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616 or 3624). Asking for the
 		// size reads no texture, and all other themes skip every branch marked CWP.
 		bool CwpWarRoom()
@@ -285,7 +285,8 @@ PixelShader =
 		}
 
 		// CWP: the land as on the mod's old map. When the camera rises above the trees (zoom step 6), the
-		// colour of the country settles over its land, until the flat map takes over (step 10).
+		// colour of the country settles over its land, until the flat map takes over (step 10). Only on the
+		// political map: other map modes have a colour for "nothing here", which must stay invisible.
 		float CwpHeight()
 		{
 			return saturate( ( CameraPosition.y - 200.0f ) / 400.0f );
@@ -293,7 +294,7 @@ PixelShader =
 
 		void CwpGround( inout float3 ColorOverlay, inout float PreLightingBlend, inout float PostLightingBlend )
 		{
-			if ( !_UseMapmodeTextures && !_EnableMapPowerBloc && !_EnableMapHarvestCondition )
+			if ( _CoaConstants._Enabled && !_UseMapmodeTextures && !_EnableMapPowerBloc && !_EnableMapHarvestCondition )
 			{
 				// Black is not a country but the sea floor of a beach
 				float Tint = dot( ColorOverlay, vec3( 1.0f ) ) > 0.001f ? 0.5f * CwpHeight() : 0.0f;
