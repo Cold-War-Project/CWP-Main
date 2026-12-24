@@ -135,12 +135,13 @@ cwp_eur_suc_clear_groups = {
 	}
 }
 
-# With no heir to follow, the strongest interest group takes the state (scope:cwp_eur_suc_seat_ig).
+# With no heir to follow, the strongest interest group takes the state (scope:cwp_eur_suc_seat_ig). A founder who lost
+# office alive may still lead a group: he does not follow himself.
 cwp_eur_suc_find_strongest = {
 	ordered_interest_group = {
 		limit = {
 			is_insurrectionary = no
-			exists = leader
+			leader ?= { NOT = { has_variable = cwp_eur_suc_elder } }
 		}
 		order_by = ig_clout
 		position = 0
@@ -149,7 +150,7 @@ cwp_eur_suc_find_strongest = {
 	}
 }
 
-# The leader of scope:cwp_eur_suc_seat_ig takes office and brings his group into the government.
+# The leader of scope:cwp_eur_suc_seat_ig takes office (unless he is the founder who has just lost it) and brings his group into the government.
 cwp_eur_suc_seat = {
 	scope:cwp_eur_suc_seat_ig ?= {
 		if = {
@@ -158,7 +159,10 @@ cwp_eur_suc_seat = {
 		}
 		leader ?= {
 			if = {
-				limit = { is_ruler_of_own_country = no }
+				limit = {
+					is_ruler_of_own_country = no
+					NOT = { has_variable = cwp_eur_suc_elder }
+				}
 				set_character_as_ruler = yes
 			}
 		}
@@ -173,14 +177,16 @@ cwp_eur_suc_seat = {
 	}
 }
 
-# The question is closed. cwp_eur_successor_kind stays only if the heir took office.
+# The question is closed. cwp_eur_successor_kind stays only if the heir took office. The elder mark stays on a founder
+# who lost office alive, so that the entry cannot open for him again.
 cwp_eur_suc_cleanup = {
 	set_variable = cwp_eur_suc_closed # lets cwp_eur_reopen_entries add the entry again
 	cwp_eur_suc_clear_groups = yes
 	remove_variable = cwp_eur_suc_changed
 	remove_variable = cwp_eur_suc_silent
-	every_scope_character = {
-		limit = { has_variable = cwp_eur_suc_elder }
-		remove_variable = cwp_eur_suc_elder
+	remove_variable = cwp_eur_suc_pending
+	if = {
+		limit = { ruler ?= { has_variable = cwp_eur_suc_elder } }
+		ruler = { remove_variable = cwp_eur_suc_elder }
 	}
 }

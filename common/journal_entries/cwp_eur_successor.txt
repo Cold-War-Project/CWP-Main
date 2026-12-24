@@ -22,7 +22,11 @@ je_cwp_eur_successor = {
 		}
 		custom_tooltip = {
 			text = cwp_eur_suc_founder_rules_tt
-			ruler ?= { has_variable = cwp_eur_regime_founder }
+			# The elder mark outlives the entry on a founder who lost office alive: he gets no second entry
+			ruler ?= {
+				has_variable = cwp_eur_regime_founder
+				NOT = { has_variable = cwp_eur_suc_elder }
+			}
 		}
 		custom_tooltip = {
 			text = cwp_eur_suc_age_tt
@@ -34,6 +38,7 @@ je_cwp_eur_successor = {
 	immediate = {
 		remove_variable = cwp_eur_successor_kind
 		ruler ?= { set_variable = cwp_eur_suc_elder }
+		set_variable = { name = cwp_eur_suc_pending months = 4 } # as the buttons do
 		trigger_event = { id = cwp_eur_suc.1 popup = yes }
 	}
 
@@ -85,7 +90,14 @@ je_cwp_eur_successor = {
 		}
 		effect = {
 			cwp_record_ending = { JE = eur_successor END = orderly }
-			custom_tooltip = cwp_eur_suc_heir_rules_tt
+			if = {
+				limit = {
+					cwp_eur_suc_elder_gone = yes
+					cwp_eur_suc_elder_leads_backers = yes
+				}
+				custom_tooltip = cwp_eur_suc_elder_led_tt
+			}
+			else = { custom_tooltip = cwp_eur_suc_heir_rules_tt }
 			if = {
 				limit = {
 					cwp_eur_tr_eligible = yes
