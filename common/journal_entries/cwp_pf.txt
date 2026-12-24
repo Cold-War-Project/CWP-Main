@@ -1,0 +1,238 @@
+﻿# Cold War Project: factions of the ruling party, the sequel of je_cwp_tmpl_dominant_party's ending "entrenched"
+# (docs/agents/areas/party-factions.md). Opened only by cwp_pf_open. No bar: the counts are in the status line.
+
+je_cwp_pf_factions = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_pf_funds_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_split
+				trigger = { has_variable = cwp_pf_split }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_out
+				trigger = { cwp_pf_leads = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_beaten
+				trigger = { cwp_pf_beaten = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_rebel
+				trigger = { cwp_pf_rebel_ready = { N = 2 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_rebel_once
+				trigger = { cwp_pf_rebel_ready = { N = 1 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_leader
+				trigger = { var:cwp_pf_a ?= { is_character_alive = yes } }
+			}
+			triggered_desc = {
+				desc = je_cwp_pf_factions_status_vacant
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_pf_month = yes
+		}
+	}
+
+	# The rebels walked out and the party lost the election
+	outcome = {
+		header = je_cwp_pf_factions_split_header
+		effect_header = je_cwp_pf_factions_split_effect_header
+		conclusion_desc = je_cwp_pf_factions_split_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_pf_split_voted_tt
+				has_variable = cwp_pf_split_voted
+				NOT = { has_variable = cwp_pf_settling }
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_holds_tt
+				cwp_pf_holds = no
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_void_tt
+				cwp_pf_story_void = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = split }
+			add_modifier = { name = cwp_pf_end_split months = 60 }
+			hidden_effect = {
+				cwp_pf_remember_party = yes
+				cwp_pf_cleanup = yes
+			}
+		}
+	}
+
+	# The rebels walked out and the party won all the same
+	outcome = {
+		header = je_cwp_pf_factions_survived_header
+		effect_header = je_cwp_pf_factions_survived_effect_header
+		conclusion_desc = je_cwp_pf_factions_survived_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_pf_split_voted_tt
+				has_variable = cwp_pf_split_voted
+				NOT = { has_variable = cwp_pf_settling }
+			}
+			custom_tooltip = {
+				text = cwp_pf_holds_tt
+				cwp_pf_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_void_tt
+				cwp_pf_story_void = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = survived_split }
+			random_interest_group = {
+				limit = { has_variable = cwp_pf_lead }
+				add_modifier = { name = cwp_pf_end_survived months = 60 }
+			}
+			hidden_effect = { cwp_pf_cleanup = yes }
+		}
+	}
+
+	# Fifteen years without a split
+	outcome = {
+		header = je_cwp_pf_factions_machine_header
+		effect_header = je_cwp_pf_factions_machine_effect_header
+		conclusion_desc = je_cwp_pf_factions_machine_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_pf_fifteen_years_tt
+				has_variable = cwp_pf_months
+				var:cwp_pf_months >= 180
+				NOT = { has_variable = cwp_pf_settling }
+			}
+			custom_tooltip = {
+				text = cwp_pf_no_split_tt
+				NOT = { has_variable = cwp_pf_split }
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_reformed_tt
+				NOT = { has_variable = cwp_pf_reformed }
+			}
+			custom_tooltip = {
+				text = cwp_pf_holds_tt
+				cwp_pf_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_void_tt
+				cwp_pf_story_void = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = machine }
+			add_modifier = { name = cwp_pf_end_machine months = 120 }
+			hidden_effect = { cwp_pf_cleanup = yes }
+		}
+	}
+
+	# The party changed the electoral law against the money and won again
+	outcome = {
+		header = je_cwp_pf_factions_reformed_header
+		effect_header = je_cwp_pf_factions_reformed_effect_header
+		conclusion_desc = je_cwp_pf_factions_reformed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_pf_reform_voted_tt
+				has_variable = cwp_pf_reform_voted
+				NOT = { has_variable = cwp_pf_settling }
+			}
+			custom_tooltip = {
+				text = cwp_pf_no_split_tt
+				NOT = { has_variable = cwp_pf_split }
+			}
+			custom_tooltip = {
+				text = cwp_pf_holds_tt
+				cwp_pf_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_void_tt
+				cwp_pf_story_void = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = reformed }
+			add_modifier = { name = cwp_pf_end_reformed months = 120 }
+			hidden_effect = { cwp_pf_cleanup = yes }
+		}
+	}
+
+	# An ordinary election was lost
+	outcome = {
+		header = je_cwp_pf_factions_voted_out_header
+		effect_header = je_cwp_pf_factions_voted_out_effect_header
+		conclusion_desc = je_cwp_pf_factions_voted_out_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_pf_voted_tt
+				has_variable = cwp_pf_voted
+				NOT = { has_variable = cwp_pf_settling }
+			}
+			custom_tooltip = {
+				text = cwp_pf_no_split_tt
+				NOT = { has_variable = cwp_pf_split }
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_holds_tt
+				cwp_pf_holds = no
+			}
+			custom_tooltip = {
+				text = cwp_pf_not_void_tt
+				cwp_pf_story_void = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = voted_out }
+			custom_tooltip = cwp_pf_voted_out_effect_tt
+			hidden_effect = { cwp_pf_cleanup = yes }
+		}
+	}
+
+	# No free contest between parties any more
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_pf_factions_void_desc
+		trigger = {
+			cwp_pf_story_void = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = pf_factions END = void }
+			hidden_effect = { cwp_pf_cleanup = yes }
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

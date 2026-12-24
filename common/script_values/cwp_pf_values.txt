@@ -1,0 +1,133 @@
+﻿# Cold War Project: factions of the ruling party (je_cwp_pf_factions, docs/agents/areas/party-factions.md). Country scope.
+
+# ---- Knobs ----
+cwp_pf_split_approval = 3		# TUNE: the leading group's approval must be below this for a split
+cwp_pf_split_chance = 8			# TUNE: chance a month of a motion of no confidence once every condition holds
+cwp_pf_scandal_base = 4			# TUNE: yearly chance of a scandal
+cwp_pf_scandal_envelope = 4		# TUNE: and per envelope
+cwp_pf_opposition_clout = 0.15	# TUNE: clout of an opposition group whose program is worth stealing
+cwp_pf_beaten_margin = 0.05		# TUNE: a group outside the government beats the party with this much more clout (0.05 = 5 points; also in cwp_pf_holds_tt, _not_holds_tt, _split_status_tt, _status_tt)
+cwp_pf_envelopes_max = 8
+
+# ---- Strength of the party ----
+# Clout of the party's group; before the entry opens, of the group that leads the government
+cwp_pf_clout_party = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_pf_opened }
+		every_interest_group = {
+			limit = { has_variable = cwp_pf_lead }
+			add = this.ig_clout
+		}
+	}
+	else = {
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+			add = this.ig_clout
+		}
+	}
+}
+
+cwp_pf_beaten_at = {
+	value = cwp_pf_clout_party
+	add = cwp_pf_beaten_margin
+}
+
+# For the texts, in percent
+cwp_pf_tt_clout_party = {
+	value = cwp_pf_clout_party
+	multiply = 100
+}
+
+cwp_pf_tt_clout_rival = {
+	value = 0
+	ordered_interest_group = {
+		limit = { is_in_government = no }
+		order_by = ig_clout
+		max = 1
+		add = this.ig_clout
+	}
+	multiply = 100
+}
+
+# ---- Money and scandal ----
+cwp_pf_envelopes_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_pf_envelopes }
+		value = var:cwp_pf_envelopes
+	}
+}
+
+cwp_pf_scandal_chance = {
+	value = cwp_pf_envelopes_now
+	multiply = cwp_pf_scandal_envelope
+	add = cwp_pf_scandal_base
+}
+
+# The scandal is as large as the years the money was taken, at least 1
+cwp_pf_scandal_size = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_pf_scandal }
+		value = var:cwp_pf_scandal
+		min = 1
+	}
+}
+
+# Legitimacy lost if the leader resigns, and if the leader does not
+cwp_pf_resign_size = {
+	value = cwp_pf_scandal_size
+	multiply = 2
+}
+
+cwp_pf_denial_size = {
+	value = cwp_pf_scandal_size
+	multiply = 4
+	max = 24
+}
+
+# ---- Bosses ----
+# Popularity of the boss in each place; far below any real value when the place is empty or the boss cannot stand
+cwp_pf_pop_a = {
+	value = -1000
+	if = {
+		limit = { var:cwp_pf_a ?= { cwp_pf_can_stand = yes } }
+		value = var:cwp_pf_a.popularity
+	}
+}
+
+cwp_pf_pop_b = {
+	value = -1000
+	if = {
+		limit = { var:cwp_pf_b ?= { cwp_pf_can_stand = yes } }
+		value = var:cwp_pf_b.popularity
+	}
+}
+
+cwp_pf_pop_c = {
+	value = -1000
+	if = {
+		limit = { var:cwp_pf_c ?= { cwp_pf_can_stand = yes } }
+		value = var:cwp_pf_c.popularity
+	}
+}
+
+cwp_pf_n_b_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_pf_n_b }
+		value = var:cwp_pf_n_b
+	}
+}
+
+cwp_pf_n_c_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_pf_n_c }
+		value = var:cwp_pf_n_c
+	}
+}
