@@ -22,6 +22,10 @@ Checks
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
+  8. Event weights: an event option's ai_chance (a mean-time-to-happen block: base, modifier, factor, add) that uses
+     script value syntax (value, if, else_if, else, multiply ...), which drops the whole event, and a modifier inside
+     random_list that wraps its conditions in trigger = { }. ai_chance of scripted buttons and decisions is a script
+     value and is not checked
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -295,6 +299,37 @@ def apply_grind_baseline(hits, full_run):
             warnings.append(f".claude/tools/grind_baseline.txt: warning: stale baseline entry '{b}' (no longer re-buys itself; delete the line)")
 
 
+MTTH_WRONG = {'value', 'if', 'else_if', 'else', 'multiply', 'divide', 'subtract', 'min', 'max', 'limit'}
+
+
+def check_event_weights(path, text, is_event):
+    """ai_chance of event options takes base/modifier/factor/add only (check 8), and a modifier of a random_list entry
+    takes its conditions directly. The engine drops the rest of the event after the first, and the modifier after the
+    second."""
+    stack, prev, line, pos = [], [], 1, 0
+    for m in re.finditer(r'#[^\n]*|"(?:[^"\\\n]|\\.)*"|[{}]|[<>!?]?=|[<>]|[^\s{}"#=<>!?]+', text):
+        line += text.count('\n', pos, m.start())
+        pos = m.start()
+        t = m.group(0)
+        if t[0] == '#':
+            continue
+        if t == '{':
+            stack.append(prev[-2] if len(prev) > 1 and prev[-1].endswith('=') else None)
+            prev = []
+        elif t == '}':
+            if stack:
+                stack.pop()
+            prev = []
+        else:
+            if t.endswith('=') and prev:
+                if is_event and stack and stack[-1] == 'ai_chance' and prev[-1] in MTTH_WRONG:
+                    report(path, line, f"'{prev[-1]}' in an event option's ai_chance (takes base and modifier only; "
+                                       "the engine can drop the event)")
+                elif prev[-1] == 'trigger' and stack[-1:] == ['modifier'] and stack[-3:-2] == ['random_list']:
+                    report(path, line, "'trigger' in a random_list modifier (put the conditions directly in it)")
+            prev = (prev + [t])[-2:]
+
+
 def check_loc(path, text, loc_keys):
     lines = text.split('\n')
     first = next((l for l in lines if l.strip() and not l.strip().startswith('#')), '')
@@ -345,6 +380,8 @@ def main():
                     continue
                 keys = []
                 check_script(path, text, keys)
+                if ext == '.txt' and r.startswith(('events/', 'common/')):
+                    check_event_weights(path, text, r.startswith('events/'))
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
                 if os.path.dirname(r).startswith('common/scripted_buttons'):
