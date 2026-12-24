@@ -110,3 +110,43 @@ cwp_wp_on_breach = {
 		change_relations = { country = scope:cwp_io_breacher value = -20 }
 	}
 }
+
+# Country scope, monthly from je_cwp_nato: a member that stays out of the same attacked ally's war for five months pays
+# in prestige and in that ally's relations, once per two years. Joining the war, or the end of the attack, clears the count.
+cwp_nato_bystander_check = {
+	if = {
+		limit = {
+			NOT = { has_modifier = cwp_nato_unmet_obligation }
+			cwp_nato_stands_aside = yes
+		}
+		if = {
+			limit = {
+				NOT = {
+					AND = {
+						has_variable = cwp_nato_bystander_months
+						var:cwp_nato_bystander_ally ?= global_var:cwp_nato_article5_victim
+					}
+				}
+			}
+			set_variable = { name = cwp_nato_bystander_ally value = global_var:cwp_nato_article5_victim }
+			set_variable = { name = cwp_nato_bystander_months value = 0 }
+		}
+		change_variable = { name = cwp_nato_bystander_months add = 1 }
+		if = {
+			# The first pulse counts as 1, so 6 is five full months.
+			limit = { var:cwp_nato_bystander_months >= 6 }
+			remove_variable = cwp_nato_bystander_months
+			remove_variable = cwp_nato_bystander_ally
+			add_modifier = { name = cwp_nato_unmet_obligation years = 2 }
+			save_scope_as = cwp_nato_unmet_member
+			global_var:cwp_nato_article5_victim ?= {
+				change_relations = { country = scope:cwp_nato_unmet_member value = -20 }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_nato_bystander_months }
+		remove_variable = cwp_nato_bystander_months
+		remove_variable = cwp_nato_bystander_ally
+	}
+}

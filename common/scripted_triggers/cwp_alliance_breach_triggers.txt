@@ -154,3 +154,38 @@ cwp_nato_can_defend_in_war = {
 		}
 	}
 }
+
+# Country scope: a member that could honor Article 5 for the ally invoking it and stays out of that war. The same wars as
+# the Honor Article 5 button (cwp_nato_can_defend_in_war), but without root: read from the pulse of je_cwp_nato. A
+# subject is not blamed, since its overlord conducts its foreign policy.
+cwp_nato_stands_aside = {
+	has_variable = cwp_io_member_nato
+	is_subject = no
+	save_temporary_scope_as = cwp_nato_bystander
+	global_var:cwp_nato_article5_victim ?= {
+		NOT = { this = scope:cwp_nato_bystander }
+		NOT = { has_war_with = scope:cwp_nato_bystander }
+		save_temporary_scope_as = cwp_nato_attacked
+		NOT = {
+			any_scope_war = {
+				cwp_nato_war_is_armed_attack = yes
+				is_war_participant = scope:cwp_nato_bystander
+			}
+		}
+		# A war it is free to join: not against its own overlord or subject, nor against a country it has a truce with,
+		# such as after fighting beside the ally and making a separate peace.
+		any_scope_war = {
+			cwp_nato_war_is_armed_attack = yes
+			NOT = {
+				any_war_participant = {
+					has_war_with = scope:cwp_nato_attacked
+					OR = {
+						is_subject_of = scope:cwp_nato_bystander
+						scope:cwp_nato_bystander = { is_subject_of = prev }
+						has_truce_with = scope:cwp_nato_bystander
+					}
+				}
+			}
+		}
+	}
+}
