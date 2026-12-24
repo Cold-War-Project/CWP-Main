@@ -1,0 +1,76 @@
+﻿# Who nationalizes and who sells, for the AI (docs/agents/areas/ownership.md). Country scope. Read by
+# common/script_values/cwp_ownership_values.txt. No tags and no dates: the governing parties, the laws and the technologies decide.
+
+# Character scope: a politician whose program puts coal, power, steel and the telephones in public hands. Ordinary social
+# democrats are left out: after Bad Godesberg (1959) their parties ran a mixed economy and took over little more.
+cwp_public_ownership_character = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_democratic_socialist
+		has_ideology = ideology:ideology_socialist
+		has_ideology = ideology:ideology_communist
+		has_ideology = ideology:ideology_vanguardist
+		has_ideology = ideology:ideology_cwp_marxist_leninist
+		has_ideology = ideology:ideology_cwp_maoist
+		has_ideology = ideology:ideology_cwp_neocommunist
+		has_ideology = ideology:ideology_cwp_arab_socialist
+		has_ideology = ideology:ideology_cwp_african_socialist
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_pan_africanist
+		has_ideology = ideology:ideology_cwp_kemalist
+		has_ideology = ideology:ideology_cwp_gaullist # the Resistance program of 1944: "return to the nation of the great means of production"
+		has_ideology = ideology:ideology_corporatist_leader # Peronism, Vargas
+	}
+}
+
+# A government that takes the commanding heights into public ownership: such a politician rules, or leads a powerful
+# group in government. A coalition with business does not do it, nor does laissez-faire or a state short of credit.
+cwp_government_nationalizes = {
+	NOT = { has_law_or_variant = law_type:law_laissez_faire }
+	in_default = no
+	scaled_debt < 0.5
+	NOT = { ig:ig_industrialists ?= { is_in_government = yes } }
+	OR = {
+		ruler ?= { cwp_public_ownership_character = yes }
+		any_interest_group = {
+			is_in_government = yes
+			is_powerful = yes
+			leader ?= { cwp_public_ownership_character = yes }
+		}
+	}
+}
+
+# A government that sells public industry: laissez-faire is the law; or, once currencies float and capital moves, market
+# liberals govern without the left, or the state is bankrupt.
+cwp_government_privatizes = {
+	OR = {
+		has_law_or_variant = law_type:law_laissez_faire
+		AND = {
+			has_technology_researched = floated_exchange_rates
+			NOT = { cwp_government_nationalizes = yes }
+			OR = {
+				in_default = yes
+				ruler ?= { cwp_market_liberal_party_character = yes }
+				any_interest_group = {
+					is_in_government = yes
+					is_powerful = yes
+					leader ?= { cwp_market_liberal_party_character = yes }
+				}
+			}
+		}
+	}
+}
+
+# Industry and utilities go to private owners, railways and ports stay public: where business is powerful and no
+# government of the left holds it back (the USA from the start), and in a globalized economy everywhere but under the left.
+cwp_government_leaves_industry_to_business = {
+	OR = {
+		cwp_government_privatizes = yes
+		AND = {
+			NOT = { cwp_government_nationalizes = yes }
+			OR = {
+				has_technology_researched = economic_globalization
+				ig:ig_industrialists ?= { is_powerful = yes }
+			}
+		}
+	}
+}
