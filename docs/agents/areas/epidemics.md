@@ -40,9 +40,7 @@ Files: `cwp_ep_flu*` in `common/scripted_effects` (the variable contract is in i
 | Deaths, grave | 49 / 83 / 96 million |
 | Endings, entries concluded | passed 77%, vaccinated 15%, heavy toll 8% |
 
-**Hospital coverage.** The health branch adds a state script value `cwp_hl_coverage` (0 to 1). It is not referenced, because an undefined name is an error. When both have landed, replace the block `multiply = { value = "institution_investment_level(institution_health_system)" ... }` in `cwp_ep_flu_toll_value` with:
-
-`multiply = { value = 1 subtract = { value = capital.cwp_hl_coverage multiply = 0.3 } }`
+**Hospital coverage.** A commit of its own, which needs public hospitals: half of the health system's effect on influenza deaths now comes from its level (2% a level) and half from hospital coverage in the capital state (up to 10%). Level 5 with full coverage gives -20%, the same as before the link.
 
 **Launch must check:** the monthly roll and `random_country` with `weight`; `"institution_investment_level(institution_health_system)"` for a country with no health law (expected 0); that `state_mortality_mult` on a country reaches its states; population lost against the estimate in the status line; the last month to order in the vaccine button's tooltip; the entry's four buttons and status line for overflow; that several months of 0.4% rolls inside `random_list` with weights of 992 to 996 behave.
 
