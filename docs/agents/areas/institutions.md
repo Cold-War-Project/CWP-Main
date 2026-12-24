@@ -251,7 +251,7 @@ in deficit. Real transfers, health included, were still only 7-13% of GDP in 196
 countries at 3-4 paid about 3-10% of GDP in the same save. Turkey is set to 1, Yugoslavia is on state capacity tier 2.
 
 The start bureaucracy rule below only ever adds offices. `python3 -m tools.start_history gaps` also takes them off where a
-country in deficit had far more than it needs, and moves them to states short of tax capacity (table and formula in
+country has more than its bureaucracy use and its taxpayers need, and moves them to states short of tax capacity (table and formula in
 `start-situation.md`, "Start gaps"). The blocks it resizes lose their `start-admin +N` mark, so a rerun of `start-admin` (with a save of the
 new history) starts from the new sizes.
 
