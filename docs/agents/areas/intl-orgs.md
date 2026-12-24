@@ -45,7 +45,7 @@ A round button under the left-hand icons, with the number of votes we can still 
 
 Read from files only, so check in a launch: the button's position at 1080p and under other interface scales; the window closing when another panel opens and with Escape; `JournalEntryType.GetKey` comparisons (used by the Community Mod Framework, not by vanilla); flags wrapping at 60 to 190 members; the JE `widget` container; observer mode; a save made in the middle of a vote.
 
-**Uncontested admissions.** Once a month `cwp_un_admit_unopposed` admits every applicant to the UN that no member opposes (`cwp_un_voter_opposes_applicant`: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat, keep the six-month vote. Reason: one vote at a time admitted about two states a year, so decolonization left a long queue. The player can bring the vote back for every applicant with a standing stance (`cwp_un_insist_on_vote_button`).
+**Uncontested admissions.** Once a month `cwp_un_admit_unopposed` admits every applicant to the UN that no member opposes (`cwp_un_voter_opposes_applicant`: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat, go to a vote (Joining, below). Reason: one vote at a time admitted about two states a year, so decolonization left a long queue. The player can bring the vote back for every applicant with a standing stance (`cwp_un_insist_on_vote_button`).
 
 ## Joining (24 December 2026, untested in game)
 
@@ -63,22 +63,14 @@ Jack asked for UN accession and joining the IMF to be easier to follow. The two 
 - The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
 - The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes still join within a month, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
 
-<<<<<<< HEAD
-Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider.
-=======
-Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the vote opening on the day a player applies; the place in line; the toast when China's seat passes; no error lines from the decisions' tooltips; a 0.3.0 save with an admission vote in progress (its entry was made with the six-month bar).
->>>>>>> claude/project-thread-2c3e6q-joining
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider; the vote opening on the day a player applies; the place in line; the toast when China's seat passes; no error lines from the decisions' tooltips; a 0.3.0 save with an admission vote in progress (its entry was made with the six-month bar).
 
 ## The United Nations (first slice)
 
 | JE | What |
 |---|---|
 | `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC (China's veto follows the seat, below). Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
-<<<<<<< HEAD
-| `je_cwp_un_admission` | Contested applications only (see Uncontested admissions), one applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Six-month vote, two thirds, P5 veto. Rejected applicants wait three years. |
-=======
-| `je_cwp_un_admission` | One applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Two-month vote, two thirds, P5 veto (Joining, above). Rejected applicants wait three years. |
->>>>>>> claude/project-thread-2c3e6q-joining
+| `je_cwp_un_admission` | Contested applications only (see Uncontested admissions), one applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Two-month vote, two thirds, P5 veto (Joining, above). Rejected applicants wait three years. |
 | `je_cwp_un_res_human_rights` | Universal Declaration of Human Rights: tabled from June 1948, when the Commission on Human Rights finished its draft, two thirds, no veto. Abstentions come from council republics, segregationist and ethnostate laws, and absolute religious monarchies, the reasons behind 1948's eight abstentions. |
 | `je_cwp_un_res_law_of_the_sea` | Geneva Conventions on the Law of the Sea: tabled from 1956, when the International Law Commission finished its draft articles, coastal states for, landlocked states abstain. Fishing +10% and oil rig +5% throughput for members. |
 
