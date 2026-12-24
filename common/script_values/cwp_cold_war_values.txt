@@ -1,24 +1,59 @@
 ﻿# Cold War Project: the global Cold War. See docs/agents/areas/cold-war.md.
 
-# The communist camp's share of the two camps' GDP, 0-100.
-cwp_cw_east_gdp_share = {
-	value = global_var:cwp_cw_east_gdp
-	multiply = 100
-	divide = {
-		value = global_var:cwp_cw_east_gdp
-		add = global_var:cwp_cw_west_gdp
-		add = 1
+# Country scope: how much of a country counts in the correlation of forces. A colony adds to its ruler's
+# strength, not a state of its own to the camp, so an overseas subject counts for a quarter and a
+# self-governing overseas dominion for half.
+cwp_cw_sway = {
+	value = 1
+	if = {
+		limit = { cwp_cw_is_overseas_subject = yes }
+		value = 0.25
+		if = {
+			limit = { is_subject_type = subject_type_dominion }
+			value = 0.5
+		}
 	}
 }
 
-# The communist camp's share of the two camps' countries, 0-100.
+cwp_cw_gdp_sway = {
+	value = gdp
+	multiply = cwp_cw_sway
+}
+
+# The communist camp's share of the two camps' GDP, 0-100. Overseas subjects count at cwp_cw_sway.
+# The variable checks cover saves from before the _sway sums, until their first monthly update.
+cwp_cw_east_gdp_share = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_cw_east_gdp_sway
+			has_global_variable = cwp_cw_west_gdp_sway
+		}
+		value = global_var:cwp_cw_east_gdp_sway
+		multiply = 100
+		divide = {
+			value = global_var:cwp_cw_east_gdp_sway
+			add = global_var:cwp_cw_west_gdp_sway
+			add = 1
+		}
+	}
+}
+
+# The communist camp's share of the two camps' countries, 0-100. Overseas subjects count at cwp_cw_sway.
 cwp_cw_east_count_share = {
-	value = global_var:cwp_cw_east_count
-	multiply = 100
-	divide = {
-		value = global_var:cwp_cw_east_count
-		add = global_var:cwp_cw_west_count
-		add = 1
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_cw_east_count_sway
+			has_global_variable = cwp_cw_west_count_sway
+		}
+		value = global_var:cwp_cw_east_count_sway
+		multiply = 100
+		divide = {
+			value = global_var:cwp_cw_east_count_sway
+			add = global_var:cwp_cw_west_count_sway
+			add = 1
+		}
 	}
 }
 
