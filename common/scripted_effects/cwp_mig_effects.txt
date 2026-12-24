@@ -491,7 +491,7 @@ cwp_mig_drain = {
 						multiply = 2
 					}
 				}
-				cwp_mig_drain_move = { R = 0.003 }
+				cwp_mig_drain_move = { R = 0.003 MIN = 350 }
 			}
 			else_if = {
 				limit = {
@@ -500,7 +500,7 @@ cwp_mig_drain = {
 						multiply = 6
 					}
 				}
-				cwp_mig_drain_move = { R = 0.001 }
+				cwp_mig_drain_move = { R = 0.001 MIN = 1000 }
 			}
 			else_if = {
 				limit = {
@@ -509,10 +509,10 @@ cwp_mig_drain = {
 						multiply = 20
 					}
 				}
-				cwp_mig_drain_move = { R = 0.0003 }
+				cwp_mig_drain_move = { R = 0.0003 MIN = 3500 }
 			}
 			else = {
-				cwp_mig_drain_move = { R = 0.00005 }
+				cwp_mig_drain_move = { R = 0.00005 MIN = 20000 }
 			}
 		}
 		clear_saved_scope = cwp_mig_dst
@@ -521,9 +521,21 @@ cwp_mig_drain = {
 	}
 }
 
-# Country scope. Parameter R: the share of matching people who leave every state this quarter.
+# Country scope. R: the share of matching people who leave every state this quarter. MIN: the smallest pop of which that
+# share is at least one person, so that nobody is moved in numbers of zero.
 cwp_mig_drain_move = {
-	every_scope_state = { cwp_mig_move_pops = { R = $R$ } }
+	every_scope_state = {
+		every_scope_pop = {
+			limit = {
+				cwp_mig_pop_matches = yes
+				total_size >= $MIN$
+			}
+			move_partial_pop = {
+				state = scope:cwp_mig_dst
+				population_ratio = $R$
+			}
+		}
+	}
 }
 
 # ---- hook 1: partition exchange -------------------------------------------------------------------------------------
