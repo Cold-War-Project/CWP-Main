@@ -34,7 +34,7 @@ A subject inside its overlord's market uses the overlord's money and has no cont
 
 Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp_fx_in_banking_crisis`, `cwp_fx_in_run`. Do not write `cwp_fx_` variables from elsewhere.
 
-`draw.py --look war_room` draws the same pictures in gunmetal for the war room skin (`gfx/skins/cwp_war_room/cwp_currency_desk/`). The tab names no skin path.
+`draw.py --look war_room` draws the same pictures in gunmetal for the war room skin. The 53 that differ are in `gfx/skins/cwp_war_room/cwp_currency_desk/`; without the war room theme they do nothing. The tab names no skin path. A skin picture whose original is missing logs an error, so a picture that leaves `gfx/interface/cwp_currency_desk/` leaves the skin folder too.
 
 ## Running cost
 
