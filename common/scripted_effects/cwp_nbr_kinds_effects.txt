@@ -109,7 +109,7 @@ cwp_nbr_exiles_leave = {
 	scope:cwp_nbr_n = { save_scope_as = cwp_nbr_self }
 	every_scope_character = {
 		limit = { cwp_nbr_is_exile_from_self = yes }
-		exile_character = yes
+		exile_character_with_role_cleanup = yes
 		# Exiled from here, but still at home over there.
 		set_home_country = scope:cwp_nbr_self
 	}
@@ -145,7 +145,8 @@ cwp_nbr_open_1_run = {
 	cwp_nbr_je_open = { STAGE = 1 }
 }
 
-# Reads h and n: a real treaty beside the border trade terms, if the trade laws of both allow it.
+# Reads h and n, after cwp_nbr_pact_start (the article asks for the settlement): a real treaty beside the border trade
+# terms, unless one side is isolationist or the junior member of a customs union.
 cwp_nbr_trade_treaty = {
 	if = {
 		limit = {
@@ -156,12 +157,12 @@ cwp_nbr_trade_treaty = {
 				binding_period = { years = 10 }
 				articles_to_create = {
 					{
-						article = trade_privilege
+						article = cwp_border_trade
 						source_country = scope:cwp_nbr_h
 						target_country = scope:cwp_nbr_n
 					}
 					{
-						article = trade_privilege
+						article = cwp_border_trade
 						source_country = scope:cwp_nbr_n
 						target_country = scope:cwp_nbr_h
 					}
@@ -176,16 +177,36 @@ cwp_nbr_trade_treaty = {
 			binding_period = { years = 10 }
 			articles_to_create = {
 				{
-					article = trade_privilege
+					article = cwp_border_trade
 					source_country = scope:cwp_nbr_h
 					target_country = scope:cwp_nbr_n
 				}
 				{
-					article = trade_privilege
+					article = cwp_border_trade
 					source_country = scope:cwp_nbr_n
 					target_country = scope:cwp_nbr_h
 				}
 			}
+		}
+	}
+}
+
+# Country scope (either side); reads scope:cwp_nbr_tw, the partner of the settlement that is over. The treaty is left alone
+# while its own withdrawal is what broke the settlement.
+cwp_nbr_treaty_end = {
+	save_scope_as = cwp_nbr_tm
+	if = {
+		limit = {
+			exists = scope:cwp_nbr_tw
+			NOT = { has_variable = cwp_nbr_left_treaty }
+			scope:cwp_nbr_tw = { NOT = { has_variable = cwp_nbr_left_treaty } }
+		}
+		every_scope_treaty = {
+			limit = {
+				binds = scope:cwp_nbr_tw
+				any_scope_article = { has_type = cwp_border_trade }
+			}
+			withdraw = { country = scope:cwp_nbr_tm }
 		}
 	}
 }
