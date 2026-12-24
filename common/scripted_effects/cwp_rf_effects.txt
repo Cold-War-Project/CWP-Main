@@ -18,6 +18,7 @@
 #        country of the latest arrivals; cwp_rf_ev_cu their culture; cwp_rf_old a home state sent its first refugees ten
 #        years ago; cwp_rf_old_asked; cwp_rf_back the people of a home state went back; cwp_rf_stayed people of a home
 #        state stayed for good.
+# Any country: cwp_rf_war (2 months, renewed) it is at war, and the damage from before that war is noted.
 # Global: cwp_rf_scan (6 months) the last note of old damage in all states;
 #        cwp_rf_active home states with refugees, recounted monthly; cwp_rf_init the damage of the start is noted.
 
@@ -28,7 +29,7 @@ cwp_rf_monthly = {
 		set_variable = { name = cwp_rf_sum value = 0 }
 		set_variable = { name = cwp_rf_in_m value = 0 }
 	}
-	# All states in the first month and then twice a year; in between only the states of countries at war.
+	# All states in the first month and then twice a year; the states of countries at war monthly.
 	if = {
 		limit = { NOT = { has_global_variable = cwp_rf_scan } }
 		set_global_variable = { name = cwp_rf_scan value = 1 months = 6 }
@@ -43,14 +44,23 @@ cwp_rf_monthly = {
 		}
 		set_global_variable = { name = cwp_rf_init value = 1 }
 	}
-	else = {
-		every_country = {
-			limit = { is_at_war = yes }
+	every_country = {
+		limit = { is_at_war = yes }
+		# First month of a war: all the damage there is was done before it.
+		if = {
+			limit = { NOT = { has_variable = cwp_rf_war } }
+			every_scope_state = {
+				limit = { devastation >= 0.01 }
+				set_variable = { name = cwp_rf_old_d value = devastation }
+			}
+		}
+		else = {
 			every_scope_state = {
 				limit = { has_variable = cwp_rf_old_d }
 				cwp_rf_note_old_damage = yes
 			}
 		}
+		set_variable = { name = cwp_rf_war value = 1 months = 2 }
 	}
 	# Last month's count tells whether any state has a record. Without one, no state is searched.
 	if = {
@@ -156,9 +166,9 @@ cwp_rf_pick_host = {
 	}
 }
 
-# State scope: finds a host and opens the count. A host with room for 5% of the state's people goes first. People only cross a land border that their own state has: into a
-# neighbouring state, or into the part of the same region that another country holds. From elsewhere they flee within
-# their country, which the engine's own migration covers.
+# State scope: finds a host and opens the count. A host with room for 5% of the state's people goes first. People only
+# cross a land border that their own state has: into a neighbouring state, or into the part of the same region that another
+# country holds. From elsewhere they flee within their country, which the engine's own migration covers.
 cwp_rf_start = {
 	save_scope_as = cwp_rf_s
 	owner = { save_scope_as = cwp_rf_o }

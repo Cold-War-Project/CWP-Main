@@ -86,16 +86,25 @@ cwp_hl_country_coverage = {
 	}
 }
 
-# Country scope: the people for whom the AI opens more hospitals in a year. Half of the fixed surplus pays for them, at
-# 550 a week per million people, and never for more than a fifth of the people.
+# Country scope: by how much the AI's goal (a share of the people) rises in a year. Half of the fixed surplus pays for it,
+# at 550 a week per million people, and never by more than a fifth.
 cwp_hl_ai_step = {
 	value = net_fixed_income
 	multiply = 900
-	max = {
+	divide = {
 		value = total_population
-		multiply = 0.2
+		min = 1
 	}
 	min = 0
+	max = 0.2
+}
+
+# Country scope: the weekly surplus the AI needs before it opens more: 1% of its income, at most 1,000.
+cwp_hl_surplus_needed = {
+	value = total_income
+	multiply = 0.01
+	min = 50
+	max = 1000
 }
 
 # Country scope: the share of the people that hospitals reach at the start, by the country's capacity tier
@@ -182,28 +191,34 @@ cwp_hl_plan_order = {
 	}
 }
 
-# Country scope: the people for whom cwp_hl_plan opens hospitals: at the start, and for the AI in deficit, with a surplus
-# and otherwise.
-cwp_hl_start_people = {
+# State scope with offices, inside cwp_hl_plan: twice and three times the people still to serve.
+cwp_hl_left_twice = {
+	value = owner.var:cwp_hl_left
+	multiply = 2
+}
+cwp_hl_left_thrice = {
+	value = owner.var:cwp_hl_left
+	multiply = 3
+}
+
+# Country scope: the people for whom cwp_hl_plan opens hospitals: the goal, everybody and nobody (debug events).
+cwp_hl_goal_people = {
 	value = total_population
-	multiply = cwp_hl_start_share
-}
-cwp_hl_people_half = {
-	value = cwp_hl_open_places
-	multiply = 0.5
-}
-cwp_hl_people_more = {
-	value = cwp_hl_open_places
-	add = cwp_hl_ai_step
-	max = total_population
-}
-cwp_hl_people_same = {
-	value = cwp_hl_open_places
-	max = total_population
+	multiply = var:cwp_hl_goal
 }
 cwp_hl_people_all = {
 	value = total_population
 }
 cwp_hl_people_none = {
 	value = 0
+}
+
+# Country scope: the share of the people that the open hospitals could serve, the first goal of a new AI country.
+cwp_hl_open_share = {
+	value = cwp_hl_open_places
+	divide = {
+		value = total_population
+		min = 1
+	}
+	max = 1
 }
