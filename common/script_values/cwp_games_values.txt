@@ -99,3 +99,79 @@ cwp_games_host_share = {
 	add = 1
 	min = 0.3
 }
+
+# Gold medals to be won: 136 in 1948, about 3 more every year (300 in 2000), then 1 more a year.
+cwp_games_events_value = {
+	value = year
+	subtract = 1948
+	min = 0
+	max = 52
+	multiply = 3.16
+	add = 136
+	add = {
+		value = year
+		subtract = 2000
+		min = 0
+	}
+	floor = yes
+}
+
+# Country scope: a country's weight when medals are shared out. The fourth power of the score makes the strongest teams win many
+# more medals than the middle ones. Divided by 10 first to keep the numbers small. cwp_games_luck: 75-125.
+cwp_games_weight_value = {
+	value = var:cwp_games_score
+	divide = 10
+	multiply = {
+		value = var:cwp_games_score
+		divide = 10
+	}
+	multiply = {
+		value = var:cwp_games_score
+		divide = 10
+		multiply = {
+			value = var:cwp_games_score
+			divide = 10
+		}
+	}
+	multiply = {
+		value = var:cwp_games_luck
+		divide = 100
+	}
+	# The smallest teams keep a weight, so that the shares can be compared
+	min = 0.001
+}
+
+# Country scope: a country's share of the medals of one colour, whole medals and the rest.
+cwp_games_part_value = {
+	value = global_var:cwp_games_events
+	multiply = var:cwp_games_weight
+	divide = global_var:cwp_games_sum
+}
+
+cwp_games_whole_value = {
+	value = cwp_games_part_value
+	floor = yes
+}
+
+# Country scope: how close to one more medal, with as much luck again. cwp_games_luck: 0-100.
+cwp_games_near_value = {
+	value = cwp_games_part_value
+	subtract = cwp_games_whole_value
+	add = {
+		value = var:cwp_games_luck
+		divide = 100
+	}
+}
+
+# Country scope: order in the medal table: gold, then silver, then bronze, then the score.
+cwp_games_rank_value = {
+	value = var:cwp_games_g
+	multiply = 1000
+	add = var:cwp_games_s
+	multiply = 1000
+	add = var:cwp_games_b
+	add = {
+		value = var:cwp_games_score
+		divide = 1000
+	}
+}

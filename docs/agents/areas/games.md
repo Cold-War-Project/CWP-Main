@@ -18,14 +18,15 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 - Host checklist: capital infrastructure not overloaded, capital calm, and either at peace or not in default. Success: prestige +5% and tourism throughput +10% for 4 years, times 1 - 5% per absentee (floor 30%). Failure, which is what a host that ignores the checklist risks: prestige -5% and legitimacy -5 for 3 years, on top of the money spent on preparation. A country that steps in on opening day is spared this.
 - Preparation: `cwp_cost_s` a week for 3 years (1 year if appointed late). Bid: bureaucracy -5% for a year.
 - Boycott grounds: host started a war in the last 3 years, minority rule, racial segregation, or is a camp leader at war with or at -30 relations with the other. Each boycotter: -10 relations with the host.
-- Medal score: (population per 10M (max 20) + literacy x15 + SoL (max 40) + sports programme 15 + host 10 + luck 0-20), times population / 5M (max 1). Gold/silver/bronze prestige +5/3/2%; the camp leader placing above its rival +2%.
+- Medal score (`cwp_games_medal_score`): (population per 10M (max 20) + literacy x15 + SoL (max 40) + sports programme 15 + host 10 + luck 0-20), times population / 5M (max 1). First/second/third place prestige +5/3/2%; the camp leader placing above its rival +2%.
+- Medals: `cwp_games_events_value` gold medals (136 in 1948, 262 in 1988, 300 in 2000, then +1 a year; the real numbers were 136, 241 and 300) and as many silver and bronze. Each colour is shared out by the fourth power of the score with 25% luck either way; whole medals first, the ones left over one each to the countries closest to another, with luck. So the counts always add up. In a rough simulation of 1948 the first country wins 17-35 of 136 and a third of the countries nothing. Raising the power favours the strongest teams.
 - Sports programme: decision, standing stance, `cwp_cost_s`; AI great powers and communist states.
 
 ## Defaults chosen
-No continent rotation. The 1948 host is appointed without bidding. No medal counts, places only. Germany and Japan, not invited in 1948, do compete if they meet the general conditions. Subjects of minor rank compete; decentralized and revolutionary countries do not. The medal window goes to human hosts, bidders, boycotters and the first five; other players get a toast. Reports and bid requests can each be switched off for 20 years.
+No continent rotation. The 1948 host is appointed without bidding. Germany and Japan, not invited in 1948, do compete if they meet the general conditions. Subjects of minor rank compete; decentralized and revolutionary countries do not. The medal window goes to human hosts, bidders, boycotters and the first five; other players get a toast. Reports and bid requests can each be switched off for 20 years.
 
 ## Launch checks
-No new error.log lines. `event cwp_games.90` (next Games one year off: protest and boycott step), `event cwp_games.92` (judge pending bids), `event cwp_games.91` (open now). Screens: host journal entry, `cwp_games.1/5/6/7/10` (`.10` line breaks and names), the two decisions, the toasts, the modifier tooltips.
+No new error.log lines. `event cwp_games.90` (next Games one year off: protest and boycott step), `event cwp_games.92` (judge pending bids), `event cwp_games.91` (open now). Screens: host journal entry, `cwp_games.1/5/6/7/10` (`.10`: five rows with flags, names and three numbers each, the player's own row below them if it is not among the five, line breaks; add up a colour on a small save: it must not exceed the total in the first sentence), the two decisions, the toasts, the modifier tooltips.
 
 ## Not built
-Winter Games, medal counts, history records, a map marker for the host.
+Winter Games, history records, a map marker for the host.
