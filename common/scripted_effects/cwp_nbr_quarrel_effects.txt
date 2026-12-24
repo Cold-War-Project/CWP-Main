@@ -112,6 +112,7 @@ cwp_nbr_je_flags_clear = {
 # Country scope, run by every outcome on its own side.
 cwp_nbr_je_cleanup = {
 	cwp_nbr_stage_modifier_clear = yes
+	cwp_nbr_rm_mod = { M = cwp_nbr_troops_cost }
 	cwp_nbr_je_flags_clear = yes
 	cwp_nbr_rm = { V = cwp_nbr_quarrel }
 	cwp_nbr_rm = { V = cwp_nbr_host }
@@ -141,13 +142,95 @@ cwp_nbr_finish = {
 
 # Country scope (the side that gives up).
 cwp_nbr_drop_run = {
-	cwp_nbr_load = yes
+	cwp_nbr_load_terms = yes
 	if = {
 		limit = { has_variable = cwp_nbr_host }
 		cwp_nbr_finish = { E = 4 END = conceded }
 	}
-	else = {
+	else_if = {
+		limit = { cwp_nbr_je_live = yes }
+		cwp_nbr_drop_dues = yes
 		cwp_nbr_finish = { E = 3 END = conceded }
+	}
+}
+
+# Country scope (the accused side, = scope:cwp_nbr_h): giving way means doing what the other side asked, for 3 years
+# where a settlement asks 2. It costs more than paying in time (docs, "Giving way").
+cwp_nbr_drop_dues = {
+	if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		cwp_nbr_exiles_leave = yes
+		cwp_nbr_exile_help_end = yes
+		cwp_nbr_rm_mod = { M = cwp_nbr_asylum }
+		add_modifier = { name = cwp_nbr_exiles_expelled months = 36 }
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		add_modifier = {
+			name = cwp_nbr_patrol_cost
+			months = 36
+			multiplier = cwp_cost_s
+		}
+	}
+	else = {
+		cwp_nbr_rm_mod = { M = cwp_nbr_land_cleared }
+		add_modifier = {
+			name = cwp_nbr_compensation_paid
+			months = 36
+			multiplier = scope:cwp_nbr_sum
+		}
+		scope:cwp_nbr_n = {
+			add_modifier = {
+				name = cwp_nbr_compensation_received
+				months = 36
+				multiplier = scope:cwp_nbr_sum
+			}
+		}
+	}
+}
+
+# Reads h and n: the host stops paying the exiles, and their broadcasts end.
+cwp_nbr_exile_help_end = {
+	scope:cwp_nbr_h = { cwp_nbr_rm_mod = { M = cwp_nbr_exile_funds } }
+	scope:cwp_nbr_n = { cwp_nbr_rm_mod = { M = cwp_nbr_exile_broadcasts } }
+}
+
+# Tooltip only, country scope (the side that gives way): what cwp_nbr_drop_run does beside the modifiers of both sides.
+cwp_nbr_show_dues = {
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		custom_tooltip = cwp_nbr_dues_none_tt
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		custom_tooltip = cwp_nbr_dues_exiles_tt
+		show_as_tooltip = { add_modifier = { name = cwp_nbr_exiles_expelled months = 36 } }
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		custom_tooltip = cwp_nbr_dues_smuggling_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_dues_people_tt
+	}
+}
+
+# Tooltip only, country scope (the side the other one gives way to).
+cwp_nbr_show_dues_received = {
+	if = {
+		limit = { NOT = { has_variable = cwp_nbr_host } }
+		custom_tooltip = cwp_nbr_dues_got_none_tt
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 3 }
+		custom_tooltip = cwp_nbr_dues_got_exiles_tt
+	}
+	else_if = {
+		limit = { var:cwp_nbr_kind ?= 4 }
+		custom_tooltip = cwp_nbr_dues_got_smuggling_tt
+	}
+	else = {
+		custom_tooltip = cwp_nbr_dues_got_people_tt
 	}
 }
 
