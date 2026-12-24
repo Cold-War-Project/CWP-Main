@@ -768,6 +768,8 @@ cwp_dis.11 = {
 		trigger = {
 			cwp_dis_press_silenced = yes
 			NOT = { has_variable = cwp_dis_dr_admitted }
+			# Whoever asked abroad has admitted the shortage.
+			NOT = { has_variable = cwp_dis_dr_appealed }
 		}
 		cwp_dis_dr_deny = yes
 		ai_chance = {
@@ -792,6 +794,7 @@ cwp_dis.11 = {
 				cwp_dis_press_silenced = no
 				in_default = yes
 				has_variable = cwp_dis_dr_admitted
+				has_variable = cwp_dis_dr_appealed
 			}
 		}
 		if = {
@@ -923,7 +926,7 @@ cwp_dis.12 = {
 		ai_chance = { base = 30 }
 	}
 
-	# Both camps want the credit, and the country belongs to neither: it owes neither of them.
+	# Both camps want the credit, and the country belongs to neither: it owes neither of them, but ships the grain itself.
 	option = {
 		name = cwp_dis.12.d
 		trigger = {
@@ -936,6 +939,10 @@ cwp_dis.12 = {
 			}
 		}
 		custom_tooltip = cwp_dis.12.d_tt
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_share_cost months = 12 multiplier = cwp_cost_s }
+		}
 		scope:cwp_dis_donor_w ?= {
 			change_relations = { country = root value = 10 }
 			cwp_dis_donor_cost = yes
@@ -946,7 +953,13 @@ cwp_dis.12 = {
 		}
 		cwp_dis_dr_aid_arrives = yes
 		hidden_effect = { cwp_dis_close_appeal = yes }
-		ai_chance = { base = 30 }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.3
+			}
+		}
 	}
 
 	# Buy it instead.
@@ -1069,6 +1082,41 @@ cwp_dis.13 = {
 	}
 }
 
+# Yearly, four times at most: does the hidden famine come out? A state lost since then takes the secret with it.
+cwp_dis.14 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { has_variable = cwp_dis_dr_secret }
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { var:cwp_dis_dr_state ?= { owner = root } }
+			}
+			cwp_dis_dr_forget_secret = yes
+		}
+		else = {
+			change_variable = { name = cwp_dis_dr_secret add = 1 }
+			random = {
+				chance = cwp_dis_dr_exposure
+				set_variable = { name = cwp_dis_dr_secret value = 9 years = 1 }
+				trigger_event = { id = cwp_dis.13 popup = yes }
+			}
+			if = {
+				limit = { var:cwp_dis_dr_secret < 4 }
+				trigger_event = { id = cwp_dis.14 days = 365 }
+			}
+			else_if = {
+				limit = { var:cwp_dis_dr_secret = 4 }
+				# It stays hidden; the survivors know.
+				var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
+				cwp_dis_dr_forget_secret = yes
+			}
+		}
+	}
+}
+
 # The commission reports: earned by a drought without famine, a famine relieved, or a hidden one owned up to.
 cwp_dis.15 = {
 	type = country_event
@@ -1136,36 +1184,6 @@ cwp_dis.15 = {
 				trigger = { government_legitimacy < 40 }
 				add = 15
 			}
-		}
-	}
-}
-
-# Yearly, four times at most: does the hidden famine come out?
-cwp_dis.14 = {
-	type = country_event
-	hidden = yes
-
-	trigger = {
-		has_variable = cwp_dis_dr_secret
-		var:cwp_dis_dr_state ?= { owner = root }
-	}
-
-	immediate = {
-		change_variable = { name = cwp_dis_dr_secret add = 1 }
-		random = {
-			chance = cwp_dis_dr_exposure
-			set_variable = { name = cwp_dis_dr_secret value = 9 }
-			trigger_event = { id = cwp_dis.13 popup = yes }
-		}
-		if = {
-			limit = { var:cwp_dis_dr_secret < 4 }
-			trigger_event = { id = cwp_dis.14 days = 365 }
-		}
-		else_if = {
-			limit = { var:cwp_dis_dr_secret = 4 }
-			# It stays hidden; the survivors know.
-			var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
-			cwp_dis_dr_forget_secret = yes
 		}
 	}
 }
