@@ -2,7 +2,8 @@
 #
 # A strategy is a reading of tariffs, subventions, schools and exports that the country already has. Once a year it is
 # named, and one modifier follows.
-#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution, flag:oil_state or flag:dependence; unset if none
+#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution, flag:oil_state, flag:planned or flag:dependence;
+#                                      unset if none
 #   country var  cwp_dev_main_export   the raw good the country depends on; also set under another strategy
 #   country var  cwp_dev_isi_years	 years of import substitution so far; never reset
 #   country var  cwp_dev_oil_average   oil states only: the oil price at home, average of recent years (1 = base price)
@@ -88,6 +89,10 @@ cwp_dev_strategy_update = {
 	}
 
 	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		cwp_dev_name_strategy = { STRATEGY = planned }
+	}
+	else_if = {
 		limit = { cwp_dev_is_export_led = yes }
 		cwp_dev_name_strategy = { STRATEGY = export_led }
 	}
@@ -256,6 +261,8 @@ cwp_dev_apply_strategy = {
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_gain }
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_loss }
 	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state }
+	cwp_dev_remove = { MODIFIER = cwp_dev_planned_heavy }
+	cwp_dev_remove = { MODIFIER = cwp_dev_planned_consumer }
 	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state_slump }
 	cwp_dev_apply_dependence = { GOOD = grain }
 	cwp_dev_apply_dependence = { GOOD = wood }
@@ -288,6 +295,20 @@ cwp_dev_apply_strategy = {
 		}
 		else = {
 			add_modifier = { name = cwp_dev_import_substitution_loss multiplier = cwp_dev_isi_loss }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:planned }
+		# The Five-Year Plan's priority: 2 is consumer goods.
+		if = {
+			limit = {
+				has_variable = cwp_plan_priority
+				var:cwp_plan_priority = 2
+			}
+			add_modifier = { name = cwp_dev_planned_consumer }
+		}
+		else = {
+			add_modifier = { name = cwp_dev_planned_heavy }
 		}
 	}
 	else_if = {

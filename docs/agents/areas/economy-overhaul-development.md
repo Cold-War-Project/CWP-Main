@@ -8,6 +8,7 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 
 | Strategy | Conditions | Effect |
 |---|---|---|
+| **Planned economy** | Command Economy | heavy industry throughput +5%, light industry -5%; neither once the Five-Year Plan gives priority to consumer goods |
 | **Export-led industrialization** | export subvention on 3 or more manufactures that are exported; those goods at least 30% of manufactured exports; Schools at level 2; no Isolationism; manufactures at least 30% of exports (25% to stay so) | factory throughput +5%, technology spread +10% |
 | **Import substitution** | import tariff above 20% on 3 or more manufactures that are made at home and not sold abroad on balance; some exports; manufactures at most 30% of exports (40% to stay so) | factory throughput +10% for 10 years, then one point less a year, down to -5% |
 | **Oil state** | crude, gas and fuel are 50% of exports (45% to stay so); exports at least 5% of GDP; its market sells at least as much crude as it buys | minting +20%, authority +5%, factory throughput -5%; in a price slump minting -10%, authority -5%, loan interest +15%, factory throughput -5% |
@@ -18,6 +19,12 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 - **Imports are not required.** The first version counted only goods that are still imported, so a tariff that worked ended its own strategy.
 - **The 30% test on import substitution** is not in the draft. Without it the USA could take +10% factory output for three tariffs. With it the strategy belongs to countries that export raw goods, which is what it was.
 - **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced and not exported on balance.
+
+### Planned economy
+
+- **The law decides alone**, so it comes first: a planner's tariffs say nothing.
+- **What is not doubled.** The [Five-Year Plan](economy-overhaul-five-year-plan.md) steers which plants are ordered and has no output effect, the [planning burden](economy-overhaul-planning.md) charges bureaucracy, and the law gives faster construction. This is the only effect on output. It adds no net gain: 5% for steel, machinery and chemicals against 5% for food, clothing and light arms.
+- **The plan's priority matters now.** Consumer goods first removes both sides at the next yearly reading. AI planners choose it when their treasury has been idle for a year.
 
 ### Oil state
 
@@ -82,7 +89,8 @@ The market owner sets the tariffs of the whole market, so only market owners can
 4. The two concept texts, the notifications and the empty dependence modifier look right (screenshots).
 5. No slower yearly tick: 56 goods a country, and one pass over its states for each exported good in a shared market.
 6. Oil state: Iraq or Iran shows "Oil State" after a January. Give its market a glut of crude and the slump follows the next January, with a notification. `cwp_dev_oil_average` in the save is about 0.5 to 1; exactly 1 every year means `market_goods_pricier` and `market_goods_cheaper` do not work as values.
-7. The AI's choice, observer run to 1950: no error naming `cwp_ai_trade_`. A save holds `cwp_ai_trade_plan` for 10 to 25 countries, Brazil or India usually among those that protect, and in several monthly saves their goods stand at `high_tariffs`. If they mostly stand at `low_tariffs`, the game's AI wins between our pulses and the reading will flicker.
+7. Planned economy: the USSR has "Planned Economy: Heavy Industry First" after January 1947. Choose consumer goods in the Five-Year Plan and it is replaced the next January. Soviet living standards and food output stay within 5% of the baseline.
+8. The AI's choice, observer run to 1950: no error naming `cwp_ai_trade_`. A save holds `cwp_ai_trade_plan` for 10 to 25 countries, Brazil or India usually among those that protect, and in several monthly saves their goods stand at `high_tariffs`. If they mostly stand at `low_tariffs`, the game's AI wins between our pulses and the reading will flicker.
 
 ## B. The payoff of land reform
 
