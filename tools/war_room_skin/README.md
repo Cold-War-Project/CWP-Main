@@ -26,7 +26,7 @@ The map itself is the team's own dark map of 2023; the picture is in the history
 
 Two groups of the skin start from pictures of the mod that other tools draw:
 
-- Laws, institutions, treaty articles, four mobilization options and buildings (about 200 pictures, `look/mod_icons.py`) need the icons of `tools/icon_art`. Until that branch has landed, unpack it and name its folder: `CWP_ICONS=<folder> python3 build.py --only icons/`. Without it, these pictures stay as they are. Then run `CWP_ICONS=<folder> python3 sources.py`, which writes down whose photographs and outlines are in them.
+- Laws, institutions, treaty articles, four mobilization options and buildings (about 200 pictures, `look/mod_icons.py`) need the icons of `tools/icon_art`, and the 39 signs of the currencies need those of `tools/money_signs`. Until those branches (`claude/project-thread-ilpcaz`, `claude/project-thread-mbyxzz`) have landed, unpack them and name the folders, the money branch first: `CWP_ICONS=<folder>:<folder> python3 build.py --only icons/`. Without it, these pictures stay as they are. Then run `CWP_ICONS=<folder> python3 sources.py`, which writes down whose photographs and outlines are in them.
 - The currency desk (`cwp_currency_desk/`, 54 pictures) is drawn by its own painter: `tools/currency_desk/draw.py --look war_room`, on the money branch (`claude/project-thread-mbyxzz`).
 
 ## What is where
@@ -39,7 +39,7 @@ Two groups of the skin start from pictures of the mod that other tools draw:
 | `look/pictures.py` | Maps under window titles and above journal entries |
 | `look/signs*.py`, `signs/*.tsv` | The ivory signs: one row in a table for each picture, one short function for each word |
 | `look/windows.py` | Shared pictures of the mod's own windows |
-| `look/mod_icons.py` | The mod's own icons repainted: laws and institutions as signs, buildings as black and white prints |
+| `look/mod_icons.py` | The mod's own icons repainted: laws, institutions and currencies as signs, buildings as black and white prints |
 | `goods_models.py`, `scenes/` | Goods for the corner of those prints, modelled with Blender's Python module, and the scenes they go into. Only for the 25 buildings whose picture shows goods in the game's own drawing, which may not be repainted |
 | `sources.py` | The table `gfx/skins/cwp_war_room/icons/icon_sources.csv` and the artists in `credits.txt` |
 | `paint.py`, `dds.py` | Shapes, light, noise; reading and writing `.dds` |

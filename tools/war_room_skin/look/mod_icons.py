@@ -1,13 +1,14 @@
 """Icons that the mod itself draws in another style, for the war room:
 
     laws, institutions, treaty articles, mobilization    embossed glyphs become flat ivory signs like all others
+    signs of the currencies                              brass letters become ivory ones, thin ones a little bolder
     buildings                                            painted scenes become black and white prints; the goods in
                                                          their corner stay in colour
     journal entries                                      cut-out photos: drawn anew as signs, see signs/icons.tsv
 
-The originals are looked up in the repository, or in the folder that the environment variable CWP_ICONS names
-(another branch, unpacked), so that the skin can follow a branch that hasn't landed. A name that neither has is left
-out, and its picture in the skin stays as it is. ../sources.py then writes down whose work the originals are.
+The originals are looked up in the repository, or in the folders that the environment variable CWP_ICONS names
+(other branches, unpacked, with a colon between them), so that the skin can follow a branch that hasn't landed. A name
+that none has is left out, and its picture in the skin stays as it is. ../sources.py then writes down whose work the originals are.
 
 The game's own pictures are never repainted. So a building counts only if tools/icon_art made its picture from a
 photo, and where that picture shows goods in the game's drawing, scenes/ has the scene without them
@@ -26,7 +27,7 @@ from build import ROOT, tex
 from paint import Tex, clip, rgb, smooth
 from signs import carve, globe, join, less, over, register, sign
 
-ROOTS = [r for r in (os.environ.get("CWP_ICONS"), ROOT) if r]
+ROOTS = [r for r in os.environ.get("CWP_ICONS", "").split(os.pathsep) if r] + [ROOT]
 LAW, PRINT = 152, 192      # sides of the new pictures of laws and buildings; the originals have 304 and 256
 
 
@@ -56,7 +57,9 @@ OWN = {f"icons/building_icons/{f.split('.')[0]}.dds": os.path.join(HERE, "scenes
 MADE = recipes()
 SCENES = {n: f for n, f in files("building_icons").items() if os.path.basename(n)[:-4] in MADE and n not in OWN}
 OPTIONS = ("clear_and_hold", "deep_operations", "sam_belt", "territorial_defense")      # the others: signs/people.tsv
-GLYPHS = {LAW: {**files("law_icons/cwp"), **files("institution_icons/cwp")},
+MONEY = 104
+GLYPHS = {MONEY: files("cwp_currency"),
+          LAW: {**files("law_icons/cwp"), **files("institution_icons/cwp")},
           100: files("diplomatic_treaties_articles_icons/cwp"),
           208: {n: f for n, f in files("mobilization_options/cwp").items() if os.path.basename(n)[:-4] in OPTIONS}}
 
@@ -76,6 +79,9 @@ def ivory(w, h, name):
     solid = src[..., 3] * smooth(0.16, 0.34, src[..., :3].max(-1))
     d = ndimage.distance_transform_edt(solid < 0.5) - ndimage.distance_transform_edt(solid >= 0.5)
     d = np.where(np.abs(d) <= 1, 1 - 2 * solid, d - np.sign(d) * 0.5)
+    if w == MONEY:  # read at a fifth of this size: thin strokes get bolder
+        half = -2 * d[d < 0].mean()
+        d = d - clip(w / 15 - half, 0, 3)
     return carve(Tex(w, h, ss=2), [(SIGN, d / 2)])
 
 
