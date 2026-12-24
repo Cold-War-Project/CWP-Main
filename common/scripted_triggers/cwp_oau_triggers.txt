@@ -1,0 +1,140 @@
+﻿# Cold War Project: the Organization of African Unity (later the African Union). Design: docs/agents/areas/oau.md.
+# State layout: common/scripted_effects/cwp_oau_effects.txt. The first block is the stable interface for other content.
+
+# --- Stable interface -------------------------------------------------------------------------------------------------
+
+# No scope: the founding conference is under way / the organization exists / it has become the African Union.
+cwp_oau_conference_is_open = { has_global_variable = cwp_oau_conference_open }
+cwp_oau_is_founded = { has_global_variable = cwp_oau_founded }
+cwp_oau_is_african_union = { has_global_variable = cwp_oau_reformed }
+
+# No scope: the charter founded a union government (the program of the Casablanca group) instead of cooperation.
+cwp_oau_is_union_government = { has_global_variable = cwp_oau_union_charter }
+
+# No scope: the members have pledged to respect the borders of independence (Cairo, 1964).
+cwp_oau_borders_in_force = { has_global_variable = cwp_oau_borders }
+
+# Country scope
+cwp_oau_is_member = { has_variable = cwp_io_member_oau }
+cwp_oau_is_condemned = { has_variable = cwp_oau_condemned }
+cwp_oau_is_suspended = { has_variable = cwp_oau_suspended }
+cwp_oau_is_contributor = { has_variable = cwp_oau_contributor }
+cwp_oau_is_host = { global_var:cwp_oau_host ?= this }
+
+# Country scope, while the conference is open: which program the country supports.
+cwp_oau_supports_union = { var:cwp_oau_side ?= flag:union }
+cwp_oau_supports_cooperation = { var:cwp_oau_side ?= flag:cooperation }
+
+# Country scope: a country the Liberation Committee works against or for: an African colony, or an African state under
+# minority rule.
+cwp_oau_is_liberation_target = {
+	capital ?= { is_in_geographic_region = geographic_region_africa }
+	OR = {
+		cwp_is_tracked_colony = yes
+		cwp_unq_is_minority_rule = yes
+	}
+}
+
+# --- Machinery --------------------------------------------------------------------------------------------------------
+
+# Country scope: an independent African state that is not under minority rule.
+cwp_oau_eligible = {
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	capital ?= { is_in_geographic_region = geographic_region_africa }
+	NOT = { has_variable = cwp_oau_suspended }
+	cwp_afr_is_minority_rule = no
+}
+
+# Country scope: a government whose own program is close to a union of African states.
+cwp_oau_leans_union = {
+	OR = {
+		has_law_or_variant = law_type:law_council_republic
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_cooperative_ownership
+		cwp_cw_in_east = yes
+		AND = {
+			has_law_or_variant = law_type:law_single_party_state
+			cwp_has_anticolonial_leaning_government = yes
+		}
+	}
+}
+
+# No scope: twenty states take part in the conference.
+cwp_oau_enough_states = {
+	has_global_variable = cwp_oau_taking_part
+	global_var:cwp_oau_taking_part >= 20
+}
+
+# No scope: one program has two thirds of the states behind it, or the conference has lasted five years.
+cwp_oau_program_is_settled = { has_global_variable = cwp_oau_settled }
+
+# No scope: the two groups are on speaking terms, or one of them has no spokesman left.
+cwp_oau_groups_are_reconciled = {
+	OR = {
+		NOT = { exists = global_var:cwp_oau_union_leader }
+		NOT = { exists = global_var:cwp_oau_cooperation_leader }
+		AND = {
+			exists = global_var:cwp_oau_union_leader
+			exists = global_var:cwp_oau_cooperation_leader
+			global_var:cwp_oau_union_leader ?= {
+				save_temporary_scope_as = cwp_oau_first_spokesman
+				NOT = { has_war_with = global_var:cwp_oau_cooperation_leader }
+			}
+			global_var:cwp_oau_cooperation_leader ?= {
+				scope:cwp_oau_first_spokesman = { relations:prev > relations_threshold:poor }
+			}
+		}
+	}
+}
+
+# Country scope: a member that started a war for land against another member.
+cwp_oau_breaks_borders = {
+	is_at_war = yes
+	save_temporary_scope_as = cwp_oau_accused_now
+	any_scope_war = { cwp_oau_war_is_over_borders = yes }
+}
+
+# War scope, scope:cwp_oau_accused_now = the member that started it.
+cwp_oau_war_is_over_borders = {
+	diplomatic_play ?= {
+		cwp_io_play_is_between_governments = yes
+		OR = {
+			is_diplomatic_play_type = dp_conquer_state
+			is_diplomatic_play_type = dp_return_state
+			is_diplomatic_play_type = dp_return_state_to_subject
+			is_diplomatic_play_type = dp_annex_war
+		}
+		initiator ?= { this = scope:cwp_oau_accused_now }
+		target ?= {
+			has_variable = cwp_io_member_oau
+			has_war_with = scope:cwp_oau_accused_now
+		}
+	}
+}
+
+# Country scope: fights a war against a part of the country that has seceded.
+cwp_oau_faces_secession = {
+	is_at_war = yes
+	any_country = {
+		is_secessionist = yes
+		civil_war_origin_country ?= prev
+		has_war_with = prev
+	}
+}
+
+# Country scope: voters choose the government.
+cwp_oau_elects_government = {
+	OR = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		has_law_or_variant = law_type:law_census_voting
+	}
+	NOT = { cwp_coup_executive_monarchy = yes }
+}
+
+# No scope: fewer than a quarter of the members claim land from another member.
+cwp_oau_claimants_are_few = { cwp_oau_claimants_share < 25 }
+
+# No scope: voters choose the government in at least a third of the members.
+cwp_oau_elected_are_a_third = { cwp_oau_elected_share >= 33.3 }

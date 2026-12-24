@@ -129,6 +129,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 
 ## Organizations with their own document
 - [world-bank.md](world-bank.md): the World Bank (`wb`), loans for one building project at a time per country
+- [oau.md](oau.md): the Organization of African Unity (`oau`)
 
 ## Next slices
 
