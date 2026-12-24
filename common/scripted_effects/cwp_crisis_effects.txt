@@ -110,6 +110,7 @@ cwp_crisis_begin = {
 	set_variable = { name = cwp_crisis_head value = scope:cwp_crisis_head_scope }
 	set_variable = { name = cwp_crisis_gov value = scope:cwp_crisis_gov_scope }
 	set_variable = { name = cwp_crisis_cooldown years = 10 }
+	set_variable = { name = cwp_crisis_pending days = 100 } # No plot opens while the first event waits for an answer
 	trigger_event = { id = cwp_crisis.1 popup = yes }
 }
 
@@ -121,6 +122,10 @@ cwp_crisis_open = {
 		set_variable = { name = cwp_crisis_act value = 1 }
 		set_variable = { name = cwp_crisis_wait days = 55 }
 		add_journal_entry = { type = je_cwp_constitutional_crisis }
+		if = {
+			limit = { has_variable = cwp_crisis_pending }
+			remove_variable = cwp_crisis_pending
+		}
 	}
 }
 
@@ -201,7 +206,7 @@ cwp_crisis_invite_power = {
 				scope:cwp_crisis_power = { NOT = { has_war_with = root } }
 			}
 			scope:cwp_crisis_power = {
-				set_variable = { name = cwp_crisis_asked_by value = root days = 60 }
+				set_variable = { name = cwp_crisis_asked_by value = root days = 100 }
 				trigger_event = { id = cwp_crisis.20 days = 3 popup = yes }
 			}
 		}
@@ -283,15 +288,52 @@ cwp_crisis_draw_beat = {
 }
 
 # Someone moves toward one of the two. $PILLAR$ army, street, parties or business; $TO$ head or gov; $N$ 1 or 2 (tooltip);
-# $STEPS$ the same as a number: below 0 toward the head of state.
+# $STEPS$ the same as a number: below 0 toward the head of state. The stored steps are cut to what the base leaves room for,
+# before and after, so every step starts from the standing that the entry shows. Nothing moves once the crisis is decided.
 cwp_crisis_push = {
-	custom_tooltip = {
-		text = cwp_crisis_push_$PILLAR$_$TO$_$N$_tt
-		if = {
-			limit = { NOT = { has_variable = cwp_crisis_push_$PILLAR$ } }
-			set_variable = { name = cwp_crisis_push_$PILLAR$ value = 0 }
+	if = {
+		limit = {
+			cwp_crisis_live = yes
+			cwp_crisis_stands_with_$TO$ = { PILLAR = $PILLAR$ }
 		}
-		change_variable = { name = cwp_crisis_push_$PILLAR$ add = $STEPS$ }
+		custom_tooltip = cwp_crisis_full_$PILLAR$_$TO$_tt
+	}
+	else_if = {
+		limit = { cwp_crisis_live = yes }
+		custom_tooltip = {
+			text = cwp_crisis_push_$PILLAR$_$TO$_$N$_tt
+			if = {
+				limit = { NOT = { has_variable = cwp_crisis_push_$PILLAR$ } }
+				set_variable = { name = cwp_crisis_push_$PILLAR$ value = 0 }
+			}
+			cwp_crisis_clamp = { PILLAR = $PILLAR$ }
+			change_variable = { name = cwp_crisis_push_$PILLAR$ add = $STEPS$ }
+			cwp_crisis_clamp = { PILLAR = $PILLAR$ }
+		}
+	}
+}
+
+cwp_crisis_clamp = {
+	clamp_variable = {
+		name = cwp_crisis_push_$PILLAR$
+		min = {
+			value = -1
+			subtract = cwp_crisis_$PILLAR$_base
+		}
+		max = {
+			value = 1
+			subtract = cwp_crisis_$PILLAR$_base
+		}
+	}
+}
+
+# A street event has been played: from now on all five supporters on one side end the crisis.
+cwp_crisis_beat_played = {
+	hidden_effect = {
+		if = {
+			limit = { cwp_crisis_live = yes }
+			set_variable = cwp_crisis_beat_done
+		}
 	}
 }
 
@@ -420,7 +462,12 @@ cwp_crisis_general_premier_enters = {
 	if = {
 		limit = {
 			cwp_crisis_is_form = { FORM = 1 }
-			ig:ig_armed_forces ?= { leader ?= { is_character_alive = yes } }
+			ig:ig_armed_forces ?= {
+				leader ?= {
+					is_character_alive = yes
+					NOT = { scope:cwp_crisis_gov_scope ?= this }
+				}
+			}
 		}
 		ig:ig_armed_forces.leader = { set_character_as_ruler = yes }
 	}
@@ -441,11 +488,11 @@ cwp_crisis_exile = {
 	}
 }
 
-# The victorious head of government takes the ruler slot where the constitution lets a head of government hold it.
-cwp_crisis_seat_gov = {
+# The victorious head of government takes the ruler slot. If he or she is gone, the leader of the strongest party in the
+# cabinet does, so that the loser never stays by accident.
+cwp_crisis_seat_winner = {
 	if = {
 		limit = {
-			NOT = { government_transfer_of_power = hereditary }
 			scope:cwp_crisis_gov_scope ?= {
 				is_character_alive = yes
 				is_ruler_of_own_country = no
@@ -454,6 +501,31 @@ cwp_crisis_seat_gov = {
 			}
 		}
 		scope:cwp_crisis_gov_scope = { set_character_as_ruler = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = {
+				scope:cwp_crisis_gov_scope ?= {
+					is_character_alive = yes
+					is_ruler_of_own_country = yes
+					owner ?= root
+				}
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+				leader ?= {
+					is_character_alive = yes
+					NOT = { scope:cwp_crisis_head_scope ?= this }
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			leader = { set_character_as_ruler = yes }
+		}
 	}
 }
 
@@ -482,6 +554,8 @@ cwp_crisis_personal_rule = {
 				remove_variable = cwp_crown_start_var
 			}
 			cwp_crisis_reread_monarchy = yes
+			# The stored law types do not show the amendment: a counter-coup reads this (cwp_crisis_restore_parliamentary_crown)
+			set_variable = { name = cwp_coup_old_crown_amendment years = 20 }
 		}
 	}
 	else = {
@@ -493,22 +567,42 @@ cwp_crisis_personal_rule = {
 	}
 }
 
-# The head of state keeps the title and loses the power. A ruling monarch becomes a constitutional one; a monarch who only
+# A monarch who governs becomes one who reigns. cwp_crisis.8 seats the prime minister three days later.
+cwp_crisis_crown_to_parliament = {
+	set_variable = cwp_crown_start_var # Bridges until the amendment counts (cwp_country_has_parliamentary_crown)
+	cwp_crisis_reread_monarchy = yes
+	cwp_add_start_amendment = {
+		AMENDMENT = cwp_amendment_constitutional_monarchy
+		LAWGROUP = lawgroup_governance_principles
+		IG = ig_intelligentsia
+	}
+	set_variable = { name = cwp_crisis_premier_open days = 30 }
+	trigger_event = { id = cwp_crisis.8 days = 3 }
+}
+
+# Called by cwp_coup_restore_constitution: the crown that took the government by cwp_crisis.4 a gives it back.
+cwp_crisis_restore_parliamentary_crown = {
+	if = {
+		limit = {
+			has_variable = cwp_coup_old_crown_amendment
+			has_law = law_type:law_monarchy
+			cwp_crown_has_elected_parliament = yes
+			cwp_country_has_parliamentary_crown = no
+		}
+		custom_tooltip = cwp_crisis_restore_crown_tt
+		hidden_effect = { cwp_crisis_crown_to_parliament = yes }
+	}
+}
+
+# What cwp_crisis.5 a does, by form. A ruling monarch becomes a constitutional one; a monarch who only
 # reigned abdicates for the heir; a governor-general is replaced; a republic becomes parliamentary.
 cwp_crisis_figurehead_head = {
 	if = {
 		limit = { cwp_crisis_is_form = { FORM = 2 } }
 		custom_tooltip = cwp_crisis_figurehead_ruling_tt
 		hidden_effect = {
-			set_variable = cwp_crown_start_var # Bridges until the amendment counts (cwp_country_has_parliamentary_crown)
-			cwp_crisis_reread_monarchy = yes
-			cwp_add_start_amendment = {
-				AMENDMENT = cwp_amendment_constitutional_monarchy
-				LAWGROUP = lawgroup_governance_principles
-				IG = ig_intelligentsia
-			}
 			set_variable = { name = cwp_crisis_premier value = scope:cwp_crisis_gov_scope days = 30 }
-			trigger_event = { id = cwp_crisis.8 days = 3 }
+			cwp_crisis_crown_to_parliament = yes
 		}
 	}
 	else_if = {
@@ -525,7 +619,7 @@ cwp_crisis_figurehead_head = {
 		hidden_effect = { cwp_crown_abdicate = yes }
 	}
 	else = {
-		cwp_crisis_seat_gov = yes
+		cwp_crisis_seat_winner = yes
 		hidden_effect = { set_variable = { name = keep_current_ruler_var days = 7 } }
 		activate_law = law_type:law_parliamentary_republic
 	}
@@ -535,12 +629,12 @@ cwp_crisis_figurehead_head = {
 cwp_crisis_end_of_office = {
 	if = {
 		limit = { cwp_crisis_is_form = { FORM = 3 } }
-		cwp_crisis_seat_gov = yes
+		cwp_crisis_seat_winner = yes
 	}
 	else = {
 		hidden_effect = { set_variable = { name = keep_current_ruler_var days = 7 } } # The type change picks no ruler of its own
 		activate_law = law_type:law_parliamentary_republic
-		cwp_crisis_seat_gov_in_republic = yes
+		cwp_crisis_seat_winner = yes
 		hidden_effect = {
 			cwp_crown_depose = yes
 			if = {
@@ -548,27 +642,15 @@ cwp_crisis_end_of_office = {
 				remove_variable = cwp_shared_crown_var
 			}
 			if = { # A monarch who governed was the ruler until now; remember the pretender as cwp_crown_depose does
-				limit = { cwp_crisis_is_form = { FORM = 2 } }
+				limit = {
+					cwp_crisis_is_form = { FORM = 2 }
+					scope:cwp_crisis_head_scope ?= { is_ruler_of_own_country = no }
+				}
 				set_variable = { name = cwp_crown_pretender_var value = scope:cwp_crisis_head_scope }
 			}
 		}
 	}
 	cwp_crisis_exile = { WHO = head }
-}
-
-# As cwp_crisis_seat_gov, but the government type may still read hereditary on the day the law changes.
-cwp_crisis_seat_gov_in_republic = {
-	if = {
-		limit = {
-			scope:cwp_crisis_gov_scope ?= {
-				is_character_alive = yes
-				is_ruler_of_own_country = no
-				is_in_exile_pool = no
-				owner ?= root
-			}
-		}
-		scope:cwp_crisis_gov_scope = { set_character_as_ruler = yes }
-	}
 }
 
 # The bill that began the quarrel is withdrawn.
@@ -584,7 +666,7 @@ cwp_crisis_withdraw_bill = {
 }
 
 # The government was overthrown (cwp_crisis.4 a and b): the coup system remembers it, and the old order can return by a
-# counter-coup. A nationalization program ends as after any coup.
+# counter-coup. A nationalization program ends as after any coup. The hook follows in cwp_crisis_settle_coup.
 cwp_crisis_counts_as_coup = {
 	custom_tooltip = cwp_crisis_counts_as_coup_tt
 	hidden_effect = {
@@ -593,6 +675,21 @@ cwp_crisis_counts_as_coup = {
 		set_variable = { name = cwp_coup_past_coup years = 20 }
 		set_variable = { name = cwp_coup_cooldown years = 3 }
 		set_variable = { name = cwp_coup_recent years = 2 }
+		# The record that the after-action reports read (as cwp_coup_succeed)
+		if = {
+			limit = { has_variable = cwp_coup_count }
+			change_variable = { name = cwp_coup_count add = 1 }
+		}
+		else = { set_variable = { name = cwp_coup_count value = 1 } }
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_first_year } }
+			set_variable = { name = cwp_coup_first_year value = year }
+		}
+		if = {
+			limit = { has_variable = cwp_coup_last_year }
+			remove_variable = cwp_coup_last_year
+		}
+		set_variable = { name = cwp_coup_last_year value = year }
 	}
 }
 
@@ -606,10 +703,12 @@ cwp_crisis_call_election = {
 	}
 }
 
-# ---- Foreign money (var:coup_sponsor, the same variable and hooks as a sponsored coup)
+# ---- Foreign money (var:coup_sponsor, the same variable and hooks as a sponsored coup). Every ending settles it once:
+# cwp_crisis_settle_coup, _sponsor_loses or _sponsor_leaves removes the variable, and the two others then find nothing.
 
-# The head of state won: the sponsor gets its reward and names its terms (cwp_coup.6).
-cwp_crisis_sponsor_wins = {
+# The head of state overthrew the government (cwp_crisis.4 a and b): the sponsor gets its reward and names its terms
+# (cwp_coup.6). The hook runs with or without a sponsor, after coup_sponsor is gone, as in cwp_coup_succeed.
+cwp_crisis_settle_coup = {
 	hidden_effect = {
 		if = {
 			limit = { cwp_crisis_has_foreign_money = yes }
@@ -621,9 +720,9 @@ cwp_crisis_sponsor_wins = {
 			}
 			set_variable = { name = cwp_coup_sponsor_of_coup value = var:coup_sponsor days = 60 }
 			trigger_event = { id = cwp_coup.6 days = 11 popup = yes }
-			cwp_crisis_forget_sponsor = yes
-			trigger_event = { on_action = cwp_coup_on_succeeded }
 		}
+		cwp_crisis_forget_sponsor = yes
+		trigger_event = { on_action = cwp_coup_on_succeeded }
 	}
 }
 
@@ -639,7 +738,7 @@ cwp_crisis_sponsor_loses = {
 	}
 }
 
-# Nobody won, or the embassy was closed: the operation ends.
+# Nobody won, the head of state let the voters decide, or the embassy was closed: the operation ends without a coup.
 cwp_crisis_sponsor_leaves = {
 	hidden_effect = {
 		if = {
@@ -670,6 +769,15 @@ cwp_crisis_forget_sponsor = {
 # Every ending calls this after its settlement. cwp_crisis_cooldown stays (10 years from the start).
 cwp_crisis_close = {
 	cwp_crisis_sponsor_leaves = yes
+	cwp_crisis_forget_sponsor = yes # A backing withdrawn earlier leaves its marks behind
+	if = {
+		limit = { has_variable = cwp_crisis_pending }
+		remove_variable = cwp_crisis_pending
+	}
+	if = {
+		limit = { has_variable = cwp_crisis_beat_done }
+		remove_variable = cwp_crisis_beat_done
+	}
 	if = {
 		limit = { has_variable = cwp_crisis_form }
 		remove_variable = cwp_crisis_form

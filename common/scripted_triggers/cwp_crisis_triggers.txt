@@ -74,7 +74,8 @@ cwp_crisis_is_government_group = {
 }
 
 # Event and effect scopes cwp_crisis_head_scope and cwp_crisis_gov_scope: two people of two different groups, and the head
-# of government sits in the cabinet for a party.
+# of government sits in the cabinet for a party. Not an officer: a general of the Armed Forces would come back as the new
+# premier after the dismissal (cwp_crisis_general_premier_enters).
 cwp_crisis_actors_fit = {
 	exists = scope:cwp_crisis_head_scope
 	exists = scope:cwp_crisis_gov_scope
@@ -83,6 +84,7 @@ cwp_crisis_actors_fit = {
 	scope:cwp_crisis_gov_scope.interest_group = {
 		is_in_government = yes
 		has_party = yes
+		NOT = { is_interest_group_type = ig_armed_forces }
 		NOT = { this = scope:cwp_crisis_head_scope.interest_group }
 	}
 }
@@ -178,6 +180,20 @@ cwp_crisis_is_partner = {
 	NOT = { owner.var:cwp_crisis_head ?= { interest_group ?= prev } }
 }
 
+# $PILLAR$ army, street, parties or business already stands with one of the two (cwp_crisis_push).
+cwp_crisis_stands_with_head = { cwp_crisis_$PILLAR$ <= -1 }
+
+cwp_crisis_stands_with_gov = { cwp_crisis_$PILLAR$ >= 1 }
+
+# All five supporters on one side end the crisis only between the first street event and the last act.
+cwp_crisis_can_end_early = {
+	NOT = { has_variable = cwp_crisis_result }
+	has_variable = cwp_crisis_decree
+	has_variable = cwp_crisis_beat_done
+	has_variable = cwp_crisis_act
+	var:cwp_crisis_act = 2
+}
+
 # Neither side can expect to win outright: a neutral cabinet is acceptable to both. A mediator makes it so at any balance.
 cwp_crisis_compromise_open = {
 	OR = {
@@ -197,8 +213,12 @@ cwp_crisis_has_foreign_money = {
 # Root = the invited power (cwp_crisis.20).
 cwp_crisis_invitation_open = {
 	exists = var:cwp_crisis_asked_by
-	var:cwp_crisis_asked_by = {
-		cwp_crisis_live = yes
-		NOT = { has_variable = coup_sponsor }
-	}
+	var:cwp_crisis_asked_by = { cwp_crisis_accepts_offers = yes }
+}
+
+# The crisis country can still take money or a mediator.
+cwp_crisis_accepts_offers = {
+	cwp_crisis_live = yes
+	NOT = { has_variable = cwp_crisis_result }
+	NOT = { has_variable = coup_sponsor }
 }

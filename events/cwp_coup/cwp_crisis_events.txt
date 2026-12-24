@@ -35,7 +35,7 @@ cwp_crisis.1 = {
 		cwp_crisis_open = { SIDE = 1 }
 		custom_tooltip = cwp_crisis_side_head_tt
 		ai_chance = {
-			base = 2
+			base = 3
 			modifier = {
 				trigger = { cwp_crisis_balance <= -1 }
 				add = 3
@@ -145,6 +145,7 @@ cwp_crisis.2 = {
 
 	option = {
 		name = cwp_crisis.2.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -205,7 +206,10 @@ cwp_crisis.11 = {
 			cwp_crisis_on_side = { SIDE = 1 }
 		}
 		cwp_crisis_push = { PILLAR = street TO = head N = 2 STEPS = -2 }
-		cwp_crisis_pay = yes
+		if = {
+			limit = { cwp_crisis_live = yes }
+			cwp_crisis_pay = yes
+		}
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -233,6 +237,7 @@ cwp_crisis.11 = {
 
 	option = {
 		name = cwp_crisis.11.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -263,6 +268,8 @@ cwp_crisis.11 = {
 			}
 		}
 	}
+
+	after = { cwp_crisis_beat_played = yes }
 }
 
 # Act 2, the parties: a coalition partner hesitates.
@@ -326,6 +333,7 @@ cwp_crisis.12 = {
 
 	option = {
 		name = cwp_crisis.12.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -361,6 +369,8 @@ cwp_crisis.12 = {
 			base = 1
 		}
 	}
+
+	after = { cwp_crisis_beat_played = yes }
 }
 
 # Act 2, business: the shops of the capital are closed.
@@ -420,11 +430,15 @@ cwp_crisis.13 = {
 
 	option = {
 		name = cwp_crisis.13.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
 		cwp_crisis_push = { PILLAR = business TO = gov N = 2 STEPS = 2 }
-		cwp_crisis_pay = yes
+		if = {
+			limit = { cwp_crisis_live = yes }
+			cwp_crisis_pay = yes
+		}
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -449,6 +463,8 @@ cwp_crisis.13 = {
 			}
 		}
 	}
+
+	after = { cwp_crisis_beat_played = yes }
 }
 
 # Act 2, the army: the chiefs of staff wait for an order.
@@ -457,7 +473,15 @@ cwp_crisis.14 = {
 	placement = root
 
 	title = cwp_crisis.14.t
-	desc = cwp_crisis.14.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_crisis.14.d_president
+				trigger = { cwp_crisis_is_form = { FORM = 3 } }
+			}
+			desc = cwp_crisis.14.d
+		}
+	}
 
 	event_image = { video = "unspecific_military_parade" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -520,6 +544,7 @@ cwp_crisis.14 = {
 
 	option = {
 		name = cwp_crisis.14.e
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -530,11 +555,16 @@ cwp_crisis.14 = {
 				years = 2
 			}
 		}
-		cwp_crisis_pay = yes
+		if = {
+			limit = { cwp_crisis_live = yes }
+			cwp_crisis_pay = yes
+		}
 		ai_chance = {
 			base = 2
 		}
 	}
+
+	after = { cwp_crisis_beat_played = yes }
 }
 
 # Act 2, money from abroad (only with a foreign sponsor, var:coup_sponsor).
@@ -588,6 +618,7 @@ cwp_crisis.15 = {
 
 	option = {
 		name = cwp_crisis.15.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -613,6 +644,8 @@ cwp_crisis.15 = {
 			base = 2
 		}
 	}
+
+	after = { cwp_crisis_beat_played = yes }
 }
 
 # Act 3. The tooltips show the chances (cwp_crisis_chance and its two variants).
@@ -657,7 +690,10 @@ cwp_crisis.3 = {
 			cwp_crisis_on_side = { SIDE = 1 }
 		}
 		custom_tooltip = cwp_crisis_tanks_tt
-		add_radicals = { value = 0.05 }
+		if = {
+			limit = { cwp_crisis_live = yes }
+			add_radicals = { value = 0.05 }
+		}
 		cwp_crisis_decide = { CHANCE = cwp_crisis_chance_tanks }
 		ai_chance = {
 			base = 0
@@ -670,6 +706,7 @@ cwp_crisis.3 = {
 
 	option = {
 		name = cwp_crisis.3.c
+		default_option = yes
 		trigger = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
@@ -686,9 +723,12 @@ cwp_crisis.3 = {
 			cwp_crisis_on_side = { SIDE = 2 }
 		}
 		custom_tooltip = cwp_crisis_referendum_tt
-		add_modifier = {
-			name = cwp_crisis_referendum
-			years = 3
+		if = {
+			limit = { cwp_crisis_live = yes }
+			add_modifier = {
+				name = cwp_crisis_referendum
+				years = 3
+			}
 		}
 		cwp_crisis_decide = { CHANCE = cwp_crisis_chance_referendum }
 		ai_chance = {
@@ -710,6 +750,7 @@ cwp_crisis.3 = {
 			if = {
 				limit = { cwp_crisis_live = yes }
 				set_variable = { name = cwp_crisis_result value = 3 }
+				set_variable = cwp_crisis_mediation # Agreed: a shift of the balance before the next day does not undo it
 			}
 		}
 		ai_chance = {
@@ -728,7 +769,18 @@ cwp_crisis.4 = {
 	placement = root
 
 	title = cwp_crisis.4.t
-	desc = cwp_crisis.4.d
+	desc = {
+		first_valid = {
+			triggered_desc = { # Decided in the street, before any tank moved
+				desc = cwp_crisis.4.d_early
+				trigger = {
+					has_variable = cwp_crisis_act
+					var:cwp_crisis_act < 3
+				}
+			}
+			desc = cwp_crisis.4.d
+		}
+	}
 
 	event_image = { video = "votp_monarch_holding_court" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -764,7 +816,7 @@ cwp_crisis.4 = {
 			}
 		}
 		cwp_coup_ai_course = { STRATEGY = ai_strategy_autocratic_agenda }
-		cwp_crisis_sponsor_wins = yes
+		cwp_crisis_settle_coup = yes
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -791,7 +843,7 @@ cwp_crisis.4 = {
 				years = 5
 			}
 		}
-		cwp_crisis_sponsor_wins = yes
+		cwp_crisis_settle_coup = yes
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -814,7 +866,7 @@ cwp_crisis.4 = {
 			name = cwp_crisis_interim_cabinet
 			years = 2
 		}
-		cwp_crisis_sponsor_wins = yes
+		cwp_crisis_sponsor_leaves = yes # No coup, and no debt to those who paid for one
 		ai_chance = {
 			base = 2
 		}
@@ -831,7 +883,18 @@ cwp_crisis.5 = {
 	placement = root
 
 	title = cwp_crisis.5.t
-	desc = cwp_crisis.5.d
+	desc = {
+		first_valid = {
+			triggered_desc = { # Decided in the street, before any tank moved
+				desc = cwp_crisis.5.d_early
+				trigger = {
+					has_variable = cwp_crisis_act
+					var:cwp_crisis_act < 3
+				}
+			}
+			desc = cwp_crisis.5.d
+		}
+	}
 
 	event_image = { video = "votp_agitator_speaking" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -881,9 +944,12 @@ cwp_crisis.5 = {
 			}
 		}
 		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
+			if = {
+				limit = { NOT = { scope:cwp_crisis_head_ig ?= this } }
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 5
+				}
 			}
 		}
 		cwp_crisis_sponsor_loses = yes
@@ -958,15 +1024,19 @@ cwp_crisis.20 = {
 	option = {
 		name = cwp_crisis.20.a
 		default_option = yes
-		custom_tooltip = cwp_crisis_finance_tt
-		cwp_crisis_pay = yes
-		hidden_effect = {
-			scope:cwp_crisis_country = { set_variable = { name = coup_sponsor value = root years = 4 } }
-			if = {
-				limit = { is_ai = yes }
-				set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
+		if = {
+			limit = { scope:cwp_crisis_country = { cwp_crisis_accepts_offers = yes } }
+			custom_tooltip = cwp_crisis_finance_tt
+			cwp_crisis_pay = yes
+			hidden_effect = {
+				scope:cwp_crisis_country = { set_variable = { name = coup_sponsor value = root years = 4 } }
+				if = {
+					limit = { is_ai = yes }
+					set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
+				}
 			}
 		}
+		else = { custom_tooltip = cwp_crisis_too_late_tt }
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -982,18 +1052,22 @@ cwp_crisis.20 = {
 
 	option = {
 		name = cwp_crisis.20.b
-		custom_tooltip = cwp_crisis_mediate_tt
-		add_modifier = {
-			name = cwp_crisis_mediator
-			years = 2
+		if = {
+			limit = { scope:cwp_crisis_country = { cwp_crisis_accepts_offers = yes } }
+			custom_tooltip = cwp_crisis_mediate_tt
+			add_modifier = {
+				name = cwp_crisis_mediator
+				years = 2
+			}
+			change_relations = {
+				country = scope:cwp_crisis_country
+				value = 15
+			}
+			hidden_effect = {
+				scope:cwp_crisis_country = { set_variable = { name = cwp_crisis_mediation days = 900 } }
+			}
 		}
-		change_relations = {
-			country = scope:cwp_crisis_country
-			value = 15
-		}
-		hidden_effect = {
-			scope:cwp_crisis_country = { set_variable = cwp_crisis_mediation }
-		}
+		else = { custom_tooltip = cwp_crisis_too_late_tt }
 		ai_chance = {
 			base = 1
 		}
@@ -1017,20 +1091,25 @@ cwp_crisis.20 = {
 	}
 }
 
-# Three days after a ruling monarch became a constitutional one: the prime minister who won holds the office.
+# Three days after a ruling monarch became a constitutional one: the prime minister who won holds the office, or after a
+# counter-coup (cwp_crisis_restore_parliamentary_crown) the leader of the strongest party in the cabinet.
 cwp_crisis.8 = {
 	type = country_event
 	hidden = yes
 
 	trigger = {
-		exists = var:cwp_crisis_premier
+		has_variable = cwp_crisis_premier_open
 		government_transfer_of_power = parliamentary_elective
 	}
 
 	immediate = {
-		var:cwp_crisis_premier = { save_scope_as = cwp_crisis_gov_scope }
-		cwp_crisis_seat_gov = yes
-		remove_variable = cwp_crisis_premier
+		if = {
+			limit = { exists = var:cwp_crisis_premier }
+			var:cwp_crisis_premier = { save_scope_as = cwp_crisis_gov_scope }
+			remove_variable = cwp_crisis_premier
+		}
+		cwp_crisis_seat_winner = yes
+		remove_variable = cwp_crisis_premier_open
 	}
 }
 
@@ -1043,7 +1122,7 @@ cwp_crisis.90 = {
 	orphan = yes
 
 	trigger = {
-		NOT = { has_journal_entry = je_cwp_constitutional_crisis }
+		cwp_coup_is_under_way = no
 	}
 
 	immediate = {
@@ -1067,6 +1146,7 @@ cwp_crisis.91 = {
 
 	trigger = {
 		cwp_crisis_live = yes
+		NOT = { has_variable = coup_sponsor }
 		global_var:cwp_cw_west_leader ?= { NOT = { this = root } }
 	}
 

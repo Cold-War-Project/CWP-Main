@@ -38,7 +38,7 @@ cwp_crisis_popularity_lead = {
 	}
 }
 
-cwp_crisis_street = {
+cwp_crisis_street_base = {
 	value = 0
 	if = {
 		limit = { cwp_crisis_popularity_lead >= 10 }
@@ -48,6 +48,10 @@ cwp_crisis_street = {
 		limit = { cwp_crisis_popularity_lead <= -10 }
 		subtract = 1
 	}
+}
+
+cwp_crisis_street = {
+	value = cwp_crisis_street_base
 	if = {
 		limit = { has_variable = cwp_crisis_push_street }
 		add = var:cwp_crisis_push_street
@@ -57,7 +61,7 @@ cwp_crisis_street = {
 }
 
 # The coalition holds while no partner disapproves of the government. A cabinet of one group has no partner to lose.
-cwp_crisis_parties = {
+cwp_crisis_parties_base = {
 	value = 0
 	if = {
 		limit = {
@@ -72,6 +76,10 @@ cwp_crisis_parties = {
 		limit = { any_interest_group = { cwp_crisis_is_partner = yes } }
 		add = 1
 	}
+}
+
+cwp_crisis_parties = {
+	value = cwp_crisis_parties_base
 	if = {
 		limit = { has_variable = cwp_crisis_push_parties }
 		add = var:cwp_crisis_push_parties
@@ -80,7 +88,7 @@ cwp_crisis_parties = {
 	max = 1
 }
 
-cwp_crisis_business = {
+cwp_crisis_business_base = {
 	value = 0
 	if = {
 		limit = { ig:ig_industrialists ?= { ig_approval >= 5 } }
@@ -90,6 +98,10 @@ cwp_crisis_business = {
 		limit = { ig:ig_industrialists ?= { ig_approval < 0 } }
 		subtract = 1
 	}
+}
+
+cwp_crisis_business = {
+	value = cwp_crisis_business_base
 	if = {
 		limit = { has_variable = cwp_crisis_push_business }
 		add = var:cwp_crisis_push_business
@@ -109,21 +121,26 @@ cwp_crisis_decree_value = {
 
 # All of it, -7 to 5: foreign money counts double, always against the head of government.
 cwp_crisis_balance = {
-	value = cwp_crisis_army
-	add = cwp_crisis_street
-	add = cwp_crisis_parties
-	add = cwp_crisis_business
-	add = cwp_crisis_decree_value
+	value = cwp_crisis_supporters
 	if = {
 		limit = { cwp_crisis_has_foreign_money = yes }
 		subtract = 2
 	}
 }
 
-# The head of government's chance in percent: 50, and 7 for each point of the balance.
+# The five supporters without the money: 4 or -4 means that one more ends the crisis (status line).
+cwp_crisis_supporters = {
+	value = cwp_crisis_army
+	add = cwp_crisis_street
+	add = cwp_crisis_parties
+	add = cwp_crisis_business
+	add = cwp_crisis_decree_value
+}
+
+# The head of government's chance in percent: 50, and 4 for each point of the balance.
 cwp_crisis_chance = {
 	value = cwp_crisis_balance
-	multiply = 7
+	multiply = 4
 	add = 50
 	min = 10
 	max = 90
@@ -134,14 +151,14 @@ cwp_crisis_chance_head = {
 	subtract = cwp_crisis_chance
 }
 
-# With tanks: 14 points for the head of state if the officers are with him, 14 against him if they are not.
+# With tanks: 8 points for the head of state if the officers are with him, 8 against him if they are not.
 cwp_crisis_chance_tanks = {
 	value = cwp_crisis_chance
 	if = {
 		limit = { cwp_crisis_army <= -1 }
-		subtract = 14
+		subtract = 8
 	}
-	else = { add = 14 }
+	else = { add = 8 }
 	min = 5
 	max = 95
 }
@@ -151,14 +168,14 @@ cwp_crisis_chance_tanks_head = {
 	subtract = cwp_crisis_chance_tanks
 }
 
-# With a referendum: 14 points for the head of government if the street is with him, 14 against him if it is not.
+# With a referendum: 8 points for the head of government if the street is with him, 8 against him if it is not.
 cwp_crisis_chance_referendum = {
 	value = cwp_crisis_chance
 	if = {
 		limit = { cwp_crisis_street >= 1 }
-		add = 14
+		add = 8
 	}
-	else = { subtract = 14 }
+	else = { subtract = 8 }
 	min = 5
 	max = 95
 }
