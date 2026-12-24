@@ -95,18 +95,20 @@ A console check in game: Britain shows Statutory Health Insurance at level 3, th
 
 ## Public hospitals (a2)
 
-A production method of the offices (`building_government_administration`, group `pmg_cwp_hl_public_hospitals`), not a building. The first version was a building of its own: 1,052 levels in 460 states, each with pops of its own. The number of pops is the first cause of slow late years (`performance.md` on the combined build), so hospitals now sit in a workplace that exists already and employ only clerks, whom offices employ anyway. They add no building and no kind of worker.
+A production method of the offices (`building_government_administration`, group `pmg_cwp_hl_public_hospitals`), not a building. The first version was a building of its own: 1,052 levels in 460 states. Counted in saves, one more government building per state adds about 2 pops in 1947 and 4 in 1991, so that version meant 700 to 1,200 pops at the start and 1,600 to 2,000 by 1991 (1 to 2.5% of all), and 460 buildings. The number of pops is the first suspect for slow late years (`performance.md` on the combined build). Hospitals now sit in a workplace that exists already and employ clerks, or bureaucrats from Intensive Care on, whom the offices of the time employ anyway. A clerk group that grows can still split a little.
 
 **What the player does.** Chooses in which states' offices run hospitals and with which method, pays for staff and medicine, and builds more offices where the existing ones cannot serve everybody. Without a health law the methods are locked (`unlocking_laws`).
 
-| Method | Technology | Serves, per office | Clerks | Goods | Value | Per million served: goods, wage units |
-|---|---|---|---|---|---|---|
-| General Wards | - | 300,000 | 750 | 0.3 pharmaceuticals, 0.3 paper | 27 | 90, 3,750 |
-| Specialist Departments | paracetamol (era 3) | 400,000 | 750 | 0.6 pharmaceuticals, 0.4 electricity | 48 | 120, 2,813 |
-| Intensive Care | immunosuppressants (era 6) | 600,000 | 500 | 0.8 pharmaceuticals, 0.4 electricity, 0.2 professional services, 0.2 electronics | 90 | 150, 1,250 |
-| Electronic Health Records | big_data_science (era 9) | 800,000 | 500 | the same and 0.2 computers | 108 | 135, 938 |
+| Method | Technology | Serves, per office | Staff | Goods | Per million served: goods, wage units |
+|---|---|---|---|---|---|
+| General Wards | - | 300,000 | 750 clerks | 1 paper | 100, 3,750 |
+| Specialist Departments | paracetamol (era 3) | 400,000 | 750 clerks | 1.5 paper | 113, 2,813 |
+| Intensive Care | immunosuppressants (era 6) | 600,000 | 250 bureaucrats | 2 paper | 100, 1,667 |
+| Electronic Health Records | big_data_science (era 9) | 800,000 | 250 bureaucrats | 1 computers | 113, 1,250 |
 
-At 1946 wages (0.07 to 0.117 a wage unit) a million people cost 350 to 530 a week, as with the building. Later methods need fewer staff each, as the offices around them do.
+At 1946 wages (0.07 to 0.117 a wage unit) a million people cost 360 to 540 a week.
+
+**Medicine is not an input.** An input shortage cuts everything a building makes (institutions.md, "Measuring it"), so an office that lacks medicine or electricity would lose bureaucracy and tax capacity, and most countries have no pharmaceutical plant. Medicine counts through the market instead: while the market is short of it, coverage falls by a quarter. Without the economy branch, whose households buy medicine, that will be rare.
 
 **Coverage** is counted for the country, because offices stand in few states (USA 16, USSR 80): `cwp_hl_coverage_now` = people served by all offices with hospitals x occupancy, x 0.75 while the capital's market is short of pharmaceuticals, / population, at most 1. The refresh stores it in `cwp_hl_served`; the epidemics read that (`cwp_hl_country_coverage`).
 
@@ -121,13 +123,11 @@ At 1946 wages (0.07 to 0.117 a wage unit) a million people cost 350 to 530 a wee
 
 `state_mortality_wealth_mult` is taken to multiply by the pop's wealth level (its name says "per Wealth"); not proven in game. The modifier is on the country, so unincorporated states get it too.
 
-**Start.** `common/history/global/cwp_hl_health_1946.txt` runs `cwp_hl_start_plan` for every country with a health law: hospitals open in the states with the most offices until they can serve 100% of the people (capacity tiers 5 and 4), 60% (3), 40% (2) or 20% (1). The tier effects leave the tier in `cwp_hl_start_tier`; the start on_action makes the same plan again and removes it. Because script does it, a branch that changes the offices needs no new generated file. Reach at the start: USA 478 offices, 95% of the people; Italy 95%; USSR 1,343 offices, only about half of them needed; Ceylon 6 offices, 26% (target 60%). For the first 12 months occupancy counts as 100% and medicine as supplied (`cwp_hl_start_staffing`).
+**Start.** `common/history/global/cwp_hl_health_1946.txt` runs `cwp_hl_start_plan` for every country with a health law: hospitals open, first in the states with the most offices, until they can serve 100% of the people (capacity tiers 5 and 4), 60% (3), 40% (2) or 20% (1). The tier effects leave the tier in `cwp_hl_start_tier`; the start on_action makes the same plan again and removes it. A branch that changes the offices needs no new generated file. A state opens as a whole, and one that could serve more than twice the people still to serve is passed over, so small countries land near their share, not on it. Computed from the history files, about 3,300 of 6,500 offices run hospitals. Misses above 12 points in bigger countries: Netherlands 78% for 100%, Switzerland 74% for 100%, Czechoslovakia 86% for 100%, Turkey 74% for 60%, Greece 100% for 60%, Peru 58% for 40%, Ceylon 20% for 60% (it has 6 offices), Colombia 0% for 40% (all its offices are in one state). Eleven very small countries, Iceland, Luxembourg and Malta among them, start without. For the first 12 months occupancy counts as 100% and medicine as supplied (`cwp_hl_start_staffing`).
 
-**Medicine.** About 1,000 pharmaceuticals a week against about 3,900 from the 1946 plants, which had almost no buyers. Three big countries made less than they need, so the same history file adds plants: USA 4 levels in New Jersey, USSR 5 in Moscow, France 3 in Paris.
+**AI** (`cwp_hl_ai_year`, once a year). The government keeps a goal, a share of its people (`cwp_hl_goal`). In lasting deficit (`cwp_hl_in_deficit`) it halves; with a fixed surplus of 1% of income (50 to 1,000) and little debt or no new loans, half of the surplus raises it (`cwp_hl_ai_step`, at most a fifth a year); otherwise it stays, so places grow with the people. The plan then opens and closes states to match and moves them to the best method known. A state with hospitals closes only when it could serve more than three times the people still to serve, so a country with all its offices in one state closes in the second bad year. The AI builds no offices for hospitals, so big countries with few offices stay partly served. A country without a health law closes what it finds. A new country has no Hospital Care until its first yearly pulse.
 
-**AI** (`cwp_hl_ai_year`, once a year). In lasting deficit (`cwp_hl_in_deficit`) half of the hospitals close; with no loans and a fixed surplus of 1,000 or more, half of the surplus opens more (`cwp_hl_ai_step`, at most a fifth of the people a year); otherwise they stay, less what nobody needs. The plan keeps states that have hospitals first and moves them to the best method known. The AI builds no offices for hospitals, so big countries with few offices stay partly served.
-
-The engine's own AI also weighs production methods. By the defines (`PRODUCTION_METHOD_STICKINESS_DOWNGRADE` 0.75, `_EMPLOYMENT_CHANGE_FACTOR` 2) the `ai_value` of 1,000 for none and 1,700 to 2,400 for hospitals should keep it from switching either way: worked out on paper, not proven. If it switches anyway, the yearly plan corrects it, and coverage drifts between plans.
+The engine's own AI also weighs production methods. By the defines (`PRODUCTION_METHOD_STICKINESS_DOWNGRADE` 0.75, `_EMPLOYMENT_CHANGE_FACTOR` 2) the `ai_value` of 1,000 for none and 1,500 to 1,600 for hospitals should keep it from switching either way in most offices: worked out on paper, not proven. If it switches anyway, the next yearly plan returns to the goal.
 
 **Running cost.** Players monthly and the AI yearly, over the states with offices. No loop over pops, no state modifiers.
 
@@ -142,7 +142,7 @@ Points of the engine's additive mortality multiplier from the health law and hos
 | USSR (service, level 5, 98%) | -25 | -15 - 9.8 = -24.8 | -15 | -25 | -15 - 10 = -25 |
 | India (none, 0) | 0 | 0 | 0 | -25 as insurance | -25 as service if its offices can serve everybody; a poor start: charity level 1, 20% served, -2.2 |
 
-With all six medical technologies (-22 points) the floor stays 1 - 0.25 - 0.22 = 0.53, or 5.8 deaths per 1,000 on Curve F's 11: the same as before this work. Britain's extra 3.5 points in 1946 come from the law change, about 0.4 deaths per 1,000 a year, and it was above its history already; watch it. Under the start bridge the 1946 column holds from day one. Losers on day one: countries on tiers 1 to 3 (coverage 20 to 80%), by about 2 points at most (Greece: level 3 x 2 x 0.33 unserved), because their hospitals did not reach everybody.
+With all six medical technologies (-22 points) the floor stays 1 - 0.25 - 0.22 = 0.53, or 5.8 deaths per 1,000 on Curve F's 11: the same as before this work. Britain's extra 3.5 points in 1946 come from the law change, about 0.4 deaths per 1,000 a year, and it was above its history already; watch it. Under the start bridge the 1946 column holds from day one. Losers on day one: countries whose hospitals do not reach everybody, by the unserved share of the hospital part (Colombia, charity level 2, none served: 2 points).
 
 ### Test and force
 
@@ -153,7 +153,7 @@ With all six medical technologies (-22 points) the floor stays 1 - 0.25 - 0.22 =
 - The country modifier "Hospital Care" is there on day one (USSR about -10%, Britain about -6%) and stays in 1947 once the bridge ends. If it falls to 0 in January 1947 while offices are staffed, `b:building_government_administration.occupancy` does not read as a value: fix before landing.
 - The offices' panel has the group "Public Hospitals"; the method tooltip shows the number of people served; the methods are locked under No Health System.
 - In 1946 offices in the USA and the USSR run General Wards in the biggest states, and the extra clerks do not push bureaucracy below zero in the first weeks.
-- Pharmaceuticals sell near base price in the USA and the USSR.
+- Bureaucracy of a country with a small margin (Greece, Yugoslavia) in June 1946 against a run without this commit.
 - An observer run: hospitals in AI countries neither vanish nor appear in all offices within a few months (the engine's own choice), and poor countries do not fall into debt over them.
 - The law panel: five health laws, the new icon, the names; the tooltip of the service shows its +25% cost.
 - No `Failed to read key reference` for `law_national_health_service`, no variant or stance warnings from `common/ideologies`.
@@ -174,5 +174,5 @@ Both copies carry the new law, so they stay alike. The law events `healthcare_la
 
 ## Seams with the economy branches, and cost in game time
 
-- **Medicines.** The economy branch makes people buy medicines from wealth 12 up (`popneed_healthcare`). Then the 1946 plants do have buyers, the 12 extra plants may be too few, and a shortage cuts coverage to 0.75. With both branches in, check the price of pharmaceuticals in July 1946 and in the 1960s. If they run short, first lower the household amounts at wealth 18 to 30 on that branch.
+- **Medicines.** The economy branch makes people buy medicines from wealth 12 up (`popneed_healthcare`). Hospitals buy none, so they add nothing to that demand, but a shortage cuts their coverage by a quarter. With both branches in, check the price of pharmaceuticals in July 1946 and in the 1960s.
 - **Offices.** Hospitals follow the number of offices. A branch that changes the 1946 offices changes who can be served; nothing has to be regenerated.
