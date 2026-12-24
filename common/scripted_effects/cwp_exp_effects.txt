@@ -1,0 +1,400 @@
+﻿# Cold War Project: expeditionary forces and volunteers (docs/agents/areas/expeditionary-forces.md).
+# Variables on the sender, shared by both journal entries (a country has only one of them at a time):
+#   cwp_exp_client, cwp_exp_foe   the country we fight for, and the leader of the other side
+#   cwp_exp_war                   the war
+#   cwp_exp_months                months since our soldiers arrived
+#   cwp_exp_aims                  1 = limited aims, 2 = defeat the enemy
+#   cwp_exp_held                  months in a row in which the front held
+#   cwp_exp_front_restored        the client had lost ground when we came or since
+#   cwp_exp_dead                  our dead, rounded, for the texts
+#   cwp_exp_lines, cwp_exp_recent lines passed at the last event, and six months between two events
+#   cwp_exp_handing_over, _clock  the client's army takes over, and the year that takes
+#   cwp_exp_result                how the expedition ended (the outcomes of the journal entry read it)
+#                                 1 aims reached, 2 war won, 3 negotiated, 4 withdrawn, 5 client lost, 6 never arrived
+#   cwp_exp_v_result              the same for volunteers: 1 war over, 2 client lost, 3 recalled, 4 openly at war, 6 void
+#   cwp_exp_returned              24 months before soldiers can go abroad again
+# On any country, for 60 days after a war: cwp_exp_won, cwp_exp_lost, cwp_exp_gave_up (cwp_exp_on_actions.txt).
+# On a client that was left: cwp_exp_let_down_by = the sender, for ten years.
+
+# War scope, saved scope cwp_exp_ally = the leader of one side: saves the leader of the other.
+cwp_exp_save_foe = {
+	save_scope_as = cwp_exp_war
+	if = {
+		limit = { attacker_warleader ?= { has_war_with = scope:cwp_exp_ally } }
+		attacker_warleader = { save_scope_as = cwp_exp_foe }
+	}
+	else_if = {
+		limit = { defender_warleader ?= { has_war_with = scope:cwp_exp_ally } }
+		defender_warleader = { save_scope_as = cwp_exp_foe }
+	}
+}
+
+# Sender scope, saved scopes cwp_exp_ally, cwp_exp_foe, cwp_exp_war.
+cwp_exp_write_record = {
+	set_variable = { name = cwp_exp_client value = scope:cwp_exp_ally }
+	set_variable = { name = cwp_exp_foe value = scope:cwp_exp_foe }
+	set_variable = { name = cwp_exp_war value = scope:cwp_exp_war }
+	set_variable = { name = cwp_exp_months value = 0 }
+	if = {
+		limit = { is_ai = yes }
+		set_global_variable = { name = cwp_exp_ai_recent months = 12 }
+	}
+}
+
+# Sender scope, $CLIENT$ = a country with a war we can join (cwp_exp_has_open_war). Joins that war and no other.
+cwp_exp_open_force = {
+	save_scope_as = cwp_exp_sender
+	$CLIENT$ = { save_scope_as = cwp_exp_ally }
+	scope:cwp_exp_ally = {
+		random_scope_war = {
+			limit = {
+				cwp_exp_war_open = { CLIENT = scope:cwp_exp_ally SENDER = scope:cwp_exp_sender }
+			}
+			cwp_exp_save_foe = yes
+			join_war = { target = scope:cwp_exp_sender side = scope:cwp_exp_ally }
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_exp_war
+			exists = scope:cwp_exp_foe
+		}
+		cwp_exp_write_record = yes
+		set_variable = { name = cwp_exp_aims value = 1 }
+		set_variable = { name = cwp_exp_held value = 0 }
+		set_variable = { name = cwp_exp_dead value = 0 }
+		set_variable = { name = cwp_exp_lines value = 0 }
+		change_relations = { country = scope:cwp_exp_foe value = -50 }
+		change_relations = { country = scope:cwp_exp_ally value = 20 }
+		scope:cwp_exp_ally = {
+			if = {
+				limit = { NOT = { has_modifier = cwp_exp_client_leans } }
+				add_modifier = { name = cwp_exp_client_leans }
+			}
+		}
+		add_journal_entry = { type = je_cwp_expeditionary_force target = scope:cwp_exp_ally }
+		trigger_event = { id = cwp_exp.1 popup = yes }
+		cwp_exp_ask_rival = yes
+	}
+}
+
+# Sender scope, saved scopes cwp_exp_sender, cwp_exp_ally, cwp_exp_foe: the likeliest friend of the enemy is asked.
+cwp_exp_ask_rival = {
+	ordered_country = {
+		limit = { cwp_exp_would_answer = yes }
+		order_by = cwp_exp_answer_weight
+		position = 0
+		check_range_bounds = no
+		trigger_event = { id = cwp_exp.5 days = 14 }
+	}
+}
+
+# Sender scope, $CLIENT$ = a country with a war we could join. Nobody joins it: the volunteers strengthen its army.
+cwp_exp_open_volunteers = {
+	save_scope_as = cwp_exp_sender
+	$CLIENT$ = { save_scope_as = cwp_exp_ally }
+	scope:cwp_exp_ally = {
+		random_scope_war = {
+			limit = {
+				cwp_exp_war_open = { CLIENT = scope:cwp_exp_ally SENDER = scope:cwp_exp_sender }
+			}
+			cwp_exp_save_foe = yes
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_exp_war
+			exists = scope:cwp_exp_foe
+		}
+		cwp_exp_write_record = yes
+		save_scope_value_as = { name = cwp_exp_weight value = cwp_exp_volunteer_weight }
+		scope:cwp_exp_ally = {
+			add_modifier = { name = cwp_exp_volunteers_here multiplier = scope:cwp_exp_weight }
+		}
+		add_modifier = { name = cwp_exp_volunteers_away }
+		cwp_stance_renew_cost = { COST = cwp_exp_volunteers_cost TIER = cwp_cost_s }
+		change_relations = { country = scope:cwp_exp_foe value = -20 }
+		change_relations = { country = scope:cwp_exp_ally value = 20 }
+		add_journal_entry = { type = je_cwp_foreign_volunteers target = scope:cwp_exp_ally }
+	}
+}
+
+### The expedition month by month. Root = the sender.
+
+cwp_exp_force_monthly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_exp_result }
+			has_variable = cwp_exp_months
+		}
+		change_variable = { name = cwp_exp_months add = 1 }
+		if = {
+			limit = { cwp_exp_fights_beside_client = yes }
+			cwp_exp_force_in_the_field = yes
+		}
+		else_if = {
+			limit = { cwp_exp_war_goes_on = yes }
+			# The war goes on without us: the engine never let us in, or we have given up on our own.
+			if = {
+				limit = { var:cwp_exp_months <= 1 }
+				set_variable = { name = cwp_exp_result value = 6 }
+			}
+			else = {
+				set_variable = { name = cwp_exp_result value = 4 }
+			}
+		}
+		else = { cwp_exp_judge_war = yes }
+	}
+}
+
+cwp_exp_force_in_the_field = {
+	var:cwp_exp_war = { save_scope_as = cwp_exp_war }
+	set_variable = { name = cwp_exp_dead value = cwp_exp_dead_rounded }
+	if = {
+		limit = { cwp_exp_front_holds = yes }
+		change_variable = { name = cwp_exp_held add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_exp_held value = 0 }
+		set_variable = cwp_exp_front_restored
+	}
+	if = {
+		limit = {
+			has_variable = cwp_exp_handing_over
+			NOT = { has_variable = cwp_exp_clock }
+		}
+		cwp_exp_leave_war = yes
+		set_variable = { name = cwp_exp_result value = 4 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_exp_handing_over }
+			NOT = { has_variable = cwp_exp_recent }
+			cwp_exp_lines_passed > var:cwp_exp_lines
+		}
+		set_variable = { name = cwp_exp_lines value = cwp_exp_lines_passed }
+		set_variable = { name = cwp_exp_recent months = 6 }
+		trigger_event = { id = cwp_exp.2 popup = yes }
+	}
+}
+
+cwp_exp_judge_war = {
+	if = {
+		limit = {
+			NOT = {
+				var:cwp_exp_client ?= { cwp_exp_client_was_beaten = no }
+			}
+		}
+		set_variable = { name = cwp_exp_result value = 5 }
+	}
+	else_if = {
+		limit = { cwp_exp_foe_was_beaten = yes }
+		set_variable = { name = cwp_exp_result value = 2 }
+	}
+	else = {
+		set_variable = { name = cwp_exp_result value = 3 }
+	}
+}
+
+# Root = the sender: out of the client's war. leave_plays_supporting is the engine's own way out; cwp_exp.90 checks two
+# days later and, if we are still in, takes us off the list of backers.
+cwp_exp_leave_war = {
+	var:cwp_exp_client ?= { save_scope_as = cwp_exp_ally }
+	var:cwp_exp_war ?= { save_scope_as = cwp_exp_war }
+	leave_plays_supporting = scope:cwp_exp_ally
+	trigger_event = { id = cwp_exp.90 days = 2 }
+}
+
+# Root = the sender: a year in which we train the client's army to take over. We leave when it is up.
+cwp_exp_start_handover = {
+	set_variable = cwp_exp_handing_over
+	set_variable = { name = cwp_exp_clock months = 12 }
+	if = {
+		limit = { has_modifier = cwp_exp_training_cost }
+		remove_modifier = cwp_exp_training_cost
+	}
+	add_modifier = {
+		name = cwp_exp_training_cost
+		months = 12
+		multiplier = cwp_cost_s
+	}
+	var:cwp_exp_client ?= {
+		if = {
+			limit = { has_modifier = cwp_exp_training }
+			remove_modifier = cwp_exp_training
+		}
+		add_modifier = { name = cwp_exp_training months = 24 }
+	}
+}
+
+# Root = the sender: we break the handover off, and the training with it.
+cwp_exp_stop_handover = {
+	if = {
+		limit = { has_variable = cwp_exp_handing_over }
+		cwp_exp_drop = { NAME = cwp_exp_handing_over }
+		cwp_exp_drop = { NAME = cwp_exp_clock }
+		if = {
+			limit = { has_modifier = cwp_exp_training_cost }
+			remove_modifier = cwp_exp_training_cost
+		}
+		var:cwp_exp_client ?= {
+			if = {
+				limit = { has_modifier = cwp_exp_training }
+				remove_modifier = cwp_exp_training
+			}
+		}
+	}
+}
+
+# Root = the sender, from the outcomes of the journal entry: the client's side of a withdrawal. After a handover it
+# loses 5 war support and keeps the training; otherwise 15, and its army falters the longer it has relied on ours.
+cwp_exp_client_is_left = {
+	save_scope_as = cwp_exp_sender
+	save_scope_value_as = { name = cwp_exp_dependence_now value = cwp_exp_dependence }
+	var:cwp_exp_war ?= { save_scope_as = cwp_exp_war }
+	var:cwp_exp_client ?= {
+		if = {
+			limit = { is_country_alive = yes }
+			save_scope_as = cwp_exp_ally
+			if = {
+				limit = { root = { has_variable = cwp_exp_handing_over } }
+				change_relations = { country = root value = -20 }
+				every_scope_war = {
+					limit = { root.var:cwp_exp_war ?= this }
+					add_war_war_support = { target = scope:cwp_exp_ally value = -5 }
+				}
+			}
+			else = {
+				change_relations = { country = root value = -40 }
+				every_scope_war = {
+					limit = { root.var:cwp_exp_war ?= this }
+					add_war_war_support = { target = scope:cwp_exp_ally value = -15 }
+				}
+				add_modifier = {
+					name = cwp_exp_left_alone
+					months = 12
+					multiplier = scope:cwp_exp_dependence_now
+				}
+				set_variable = { name = cwp_exp_let_down_by value = root months = 120 }
+				trigger_event = { id = cwp_exp.4 days = 3 }
+			}
+		}
+	}
+}
+
+# Root = the sender: everything the expedition left on us and on the client. Timed modifiers run out by themselves.
+cwp_exp_force_cleanup = {
+	set_variable = { name = cwp_exp_returned months = 24 }
+	if = {
+		limit = { has_modifier = cwp_exp_limited_war }
+		remove_modifier = cwp_exp_limited_war
+	}
+	if = {
+		limit = { has_modifier = cwp_exp_wide_war }
+		remove_modifier = cwp_exp_wide_war
+	}
+	var:cwp_exp_client ?= {
+		save_scope_as = cwp_exp_ally
+		if = {
+			limit = {
+				has_modifier = cwp_exp_client_leans
+				# Nobody else has an expedition here.
+				NOT = {
+					any_country = {
+						NOT = { this = root }
+						has_journal_entry = je_cwp_expeditionary_force
+						var:cwp_exp_client ?= scope:cwp_exp_ally
+					}
+				}
+			}
+			remove_modifier = cwp_exp_client_leans
+		}
+	}
+	cwp_exp_forget = yes
+}
+
+cwp_exp_forget = {
+	remove_variable = cwp_exp_client
+	remove_variable = cwp_exp_foe
+	remove_variable = cwp_exp_war
+	remove_variable = cwp_exp_months
+	cwp_exp_drop = { NAME = cwp_exp_aims }
+	cwp_exp_drop = { NAME = cwp_exp_held }
+	cwp_exp_drop = { NAME = cwp_exp_dead }
+	cwp_exp_drop = { NAME = cwp_exp_lines }
+	cwp_exp_drop = { NAME = cwp_exp_recent }
+	cwp_exp_drop = { NAME = cwp_exp_front_restored }
+	cwp_exp_drop = { NAME = cwp_exp_handing_over }
+	cwp_exp_drop = { NAME = cwp_exp_clock }
+	cwp_exp_drop = { NAME = cwp_exp_result }
+}
+
+cwp_exp_drop = {
+	if = {
+		limit = { has_variable = $NAME$ }
+		remove_variable = $NAME$
+	}
+}
+
+### Volunteers month by month. Root = the country they come from.
+
+cwp_exp_volunteers_monthly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_exp_v_result }
+			has_variable = cwp_exp_months
+		}
+		change_variable = { name = cwp_exp_months add = 1 }
+		if = {
+			limit = { cwp_exp_war_goes_on = yes }
+			if = {
+				# No money, or we now fight on the other side or beside it in the open.
+				limit = {
+					OR = {
+						in_default = yes
+						is_subject = yes
+						var:cwp_exp_client ?= {
+							OR = {
+								has_war_with = root
+								is_in_war_together = root
+							}
+						}
+					}
+				}
+				cwp_exp_close_volunteers = { RESULT = 3 }
+			}
+			else = {
+				cwp_stance_renew_cost = { COST = cwp_exp_volunteers_cost TIER = cwp_cost_s }
+			}
+		}
+		else_if = {
+			limit = {
+				var:cwp_exp_client ?= { cwp_exp_client_was_beaten = no }
+			}
+			cwp_exp_close_volunteers = { RESULT = 1 }
+		}
+		else = {
+			cwp_exp_close_volunteers = { RESULT = 2 }
+		}
+	}
+}
+
+# Root = the country they come from. The volunteers go home at once; the journal entry then closes on cwp_exp_v_result.
+cwp_exp_close_volunteers = {
+	set_variable = { name = cwp_exp_v_result value = $RESULT$ }
+	var:cwp_exp_client ?= {
+		if = {
+			limit = { has_modifier = cwp_exp_volunteers_here }
+			remove_modifier = cwp_exp_volunteers_here
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_exp_volunteers_away }
+		remove_modifier = cwp_exp_volunteers_away
+	}
+	if = {
+		limit = { has_modifier = cwp_exp_volunteers_cost }
+		remove_modifier = cwp_exp_volunteers_cost
+	}
+	cwp_exp_forget = yes
+}

@@ -1,0 +1,302 @@
+﻿# Cold War Project: expeditionary forces and volunteers (docs/agents/areas/expeditionary-forces.md). Added by the two
+# diplomatic actions (common/diplomatic_actions/cwp_exp_actions.txt) or by event cwp_exp.5, never by themselves.
+# scope:target = the client.
+
+je_cwp_expeditionary_force = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_exp_home_button
+	scripted_button = cwp_exp_widen_button
+	scripted_button = cwp_exp_withdraw_button
+
+	on_monthly_pulse = {
+		effect = { cwp_exp_force_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_expeditionary_force_status_handover
+				trigger = { has_variable = cwp_exp_handing_over }
+			}
+			triggered_desc = {
+				desc = je_cwp_expeditionary_force_status_wide
+				trigger = {
+					has_variable = cwp_exp_aims
+					var:cwp_exp_aims >= 2
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_expeditionary_force_status_held
+				trigger = {
+					has_variable = cwp_exp_held
+					var:cwp_exp_held >= 1
+				}
+			}
+			desc = je_cwp_expeditionary_force_status_limited
+		}
+	}
+
+	outcome = {
+		header = je_cwp_expeditionary_force_won_header
+		effect_header = je_cwp_expeditionary_force_won_effect_header
+		conclusion_desc = je_cwp_expeditionary_force_won_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_result_won_tt
+				has_variable = cwp_exp_result
+				var:cwp_exp_result = 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = expeditionary_force END = war_won }
+			add_modifier = { name = cwp_exp_credibility_won months = 60 }
+			scope:target ?= { change_relations = { country = root value = 30 } }
+			hidden_effect = { cwp_exp_force_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_expeditionary_force_aims_header
+		effect_header = je_cwp_expeditionary_force_aims_effect_header
+		conclusion_desc = je_cwp_expeditionary_force_aims_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_result_aims_tt
+				has_variable = cwp_exp_result
+				var:cwp_exp_result = 1
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = expeditionary_force END = aims_reached }
+			if = {
+				limit = { has_variable = cwp_exp_front_restored }
+				add_modifier = { name = cwp_exp_credibility_won months = 36 }
+			}
+			scope:target ?= { change_relations = { country = root value = 10 } }
+			hidden_effect = { cwp_exp_force_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_expeditionary_force_peace_header
+		effect_header = je_cwp_expeditionary_force_peace_effect_header
+		conclusion_desc = je_cwp_expeditionary_force_peace_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_result_peace_tt
+				has_variable = cwp_exp_result
+				var:cwp_exp_result = 3
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = expeditionary_force END = negotiated }
+			scope:target ?= { change_relations = { country = root value = 10 } }
+			hidden_effect = { cwp_exp_force_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_expeditionary_force_withdrawn_header
+		effect_header = je_cwp_expeditionary_force_withdrawn_effect_header
+		conclusion_desc = je_cwp_expeditionary_force_withdrawn_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_result_withdrawn_tt
+				has_variable = cwp_exp_result
+				var:cwp_exp_result = 4
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_exp_handing_over }
+				cwp_record_ending = { JE = expeditionary_force END = handed_over }
+			}
+			else = {
+				cwp_record_ending = { JE = expeditionary_force END = withdrawn }
+			}
+			custom_tooltip = cwp_exp_withdrawn_result_tt
+			hidden_effect = {
+				add_modifier = {
+					name = cwp_exp_credibility_lost
+					months = 60
+					multiplier = cwp_exp_stake
+				}
+				cwp_exp_client_is_left = yes
+				cwp_exp_force_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_expeditionary_force_lost_header
+		effect_header = je_cwp_expeditionary_force_lost_effect_header
+		conclusion_desc = je_cwp_expeditionary_force_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_result_lost_tt
+				has_variable = cwp_exp_result
+				var:cwp_exp_result = 5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = expeditionary_force END = client_lost }
+			custom_tooltip = cwp_exp_lost_result_tt
+			hidden_effect = {
+				add_modifier = {
+					name = cwp_exp_credibility_lost
+					months = 60
+					multiplier = cwp_exp_stake
+				}
+				cwp_exp_force_cleanup = yes
+			}
+		}
+	}
+
+	# The engine did not let us into the war (join_war had no effect): nothing is charged.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				AND = {
+					has_variable = cwp_exp_result
+					var:cwp_exp_result = 6
+				}
+				NOT = { has_variable = cwp_exp_client }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = expeditionary_force END = void }
+			if = {
+				limit = { has_variable = cwp_exp_client }
+				cwp_exp_force_cleanup = yes
+				remove_variable = cwp_exp_returned
+			}
+		}
+	}
+
+	weight = 250
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_foreign_volunteers = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_exp_open_war_button
+	scripted_button = cwp_exp_recall_button
+
+	on_monthly_pulse = {
+		effect = { cwp_exp_volunteers_monthly = yes }
+	}
+
+	status_desc = je_cwp_foreign_volunteers_status
+
+	outcome = {
+		header = je_cwp_foreign_volunteers_over_header
+		effect_header = je_cwp_foreign_volunteers_over_effect_header
+		conclusion_desc = je_cwp_foreign_volunteers_over_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_v_result_over_tt
+				has_variable = cwp_exp_v_result
+				var:cwp_exp_v_result = 1
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = foreign_volunteers END = client_survived }
+			scope:target ?= { change_relations = { country = root value = 20 } }
+			hidden_effect = { remove_variable = cwp_exp_v_result }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_foreign_volunteers_recalled_header
+		effect_header = je_cwp_foreign_volunteers_recalled_effect_header
+		conclusion_desc = je_cwp_foreign_volunteers_recalled_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_v_result_recalled_tt
+				has_variable = cwp_exp_v_result
+				var:cwp_exp_v_result = 3
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = foreign_volunteers END = recalled }
+			scope:target ?= { change_relations = { country = root value = -20 } }
+			custom_tooltip = {
+				text = cwp_exp_recalled_result_tt
+				set_variable = { name = cwp_exp_returned months = 12 }
+			}
+			hidden_effect = { remove_variable = cwp_exp_v_result }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_foreign_volunteers_lost_header
+		effect_header = je_cwp_foreign_volunteers_lost_effect_header
+		conclusion_desc = je_cwp_foreign_volunteers_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_exp_v_result_lost_tt
+				has_variable = cwp_exp_v_result
+				var:cwp_exp_v_result = 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = foreign_volunteers END = client_lost }
+			custom_tooltip = cwp_exp_v_lost_result_tt
+			hidden_effect = { remove_variable = cwp_exp_v_result }
+		}
+	}
+
+	# We entered the war in the open: the other journal entry takes over.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				AND = {
+					has_variable = cwp_exp_v_result
+					var:cwp_exp_v_result = 4
+				}
+				AND = {
+					NOT = { has_variable = cwp_exp_v_result }
+					NOT = { has_variable = cwp_exp_client }
+				}
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_exp_v_result }
+				cwp_record_ending = { JE = foreign_volunteers END = open_war }
+				remove_variable = cwp_exp_v_result
+			}
+		}
+	}
+
+	weight = 240
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
