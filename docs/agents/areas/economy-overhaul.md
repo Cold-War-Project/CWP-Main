@@ -16,6 +16,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 | [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |
 | [economy-overhaul-health.md](economy-overhaul-health.md) | village health workers, disease outbreaks |
 | [economy-overhaul-development.md](economy-overhaul-development.md) | development strategies, land reform, commodity swings |
+| [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md) | Latin American start wages, pensions and taxes; Britain against the USA; values for the new living standards scale |
 
 ## A. Births slow where farmland runs out
 
