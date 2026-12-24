@@ -14,6 +14,7 @@
 #   cwp_un_vetoer_1 .. _5     the permanent members that vetoed the last application, by number as above
 #   cwp_un_vetoed_1 .. _5     why: 1 war, 2 relations, 3 its former colony or province, 4 bloc, 5 camp, 0 not known
 #   cwp_un_veto_count, cwp_un_sole_vetoer   how many vetoed it; the last of them, named in the event's title
+#   cwp_un_vote_reason        on a member: why it voted against the open application, numbered as above
 #   cwp_un_roll               an AI member's choice, for a moment
 #   cwp_un_vote_on_credentials   the last application was about who represents China: simple majority, no veto
 #   cwp_io_last_yes_un, cwp_io_last_no_un   the votes on the last application, kept for the event
@@ -89,42 +90,26 @@ cwp_io_queue_longest_waiting = {
 # A vote takes two months and the next one opens within a month. ORG = un / imf
 cwp_io_update_expected = {
 	every_country = {
-		limit = {
-			has_variable = cwp_io_expect_$ORG$
-			NOT = { has_variable = cwp_io_applicant_$ORG$ }
-		}
+		limit = { has_variable = cwp_io_expect_$ORG$ }
 		remove_variable = cwp_io_expect_$ORG$
 		if = {
 			limit = { has_variable = cwp_io_place_$ORG$ }
 			remove_variable = cwp_io_place_$ORG$
 		}
 	}
-	every_country = {
+	set_global_variable = { name = cwp_io_line_$ORG$ value = 0 }
+	ordered_country = {
 		limit = {
 			is_ai = no
-			has_variable = cwp_io_applicant_$ORG$
+			$CANDIDATE$ = yes
 		}
+		order_by = cwp_io_queue_order_$ORG$
+		max = 50
+		check_range_bounds = no
 		if = {
-			limit = { NOT = { has_variable = cwp_io_waited_$ORG$ } }
-			set_variable = { name = cwp_io_waited_$ORG$ value = 0 }
-		}
-	}
-	every_country = {
-		limit = {
-			is_ai = no
-			has_variable = cwp_io_applicant_$ORG$
-		}
-		save_scope_as = cwp_io_waiting_player
-		set_variable = { name = cwp_io_place_$ORG$ value = 1 }
-		every_country = {
-			limit = {
-				is_ai = no
-				has_variable = cwp_io_applicant_$ORG$
-				NOT = { this = scope:cwp_io_waiting_player }
-				NOT = { cwp_io_is_being_voted_on = { ORG = $ORG$ } }
-				var:cwp_io_waited_$ORG$ >= scope:cwp_io_waiting_player.var:cwp_io_waited_$ORG$
-			}
-			scope:cwp_io_waiting_player = { change_variable = { name = cwp_io_place_$ORG$ add = 1 } }
+			limit = { NOT = { cwp_io_is_being_voted_on = { ORG = $ORG$ } } }
+			change_global_variable = { name = cwp_io_line_$ORG$ add = 1 }
+			set_variable = { name = cwp_io_place_$ORG$ value = global_var:cwp_io_line_$ORG$ }
 		}
 		if = {
 			limit = { cwp_io_is_being_voted_on = { ORG = $ORG$ } }
@@ -171,7 +156,7 @@ cwp_un_bring_to_vote = {
 		}
 		set_variable = cwp_un_joins_next_month
 	}
-	cwp_io_update_expected = { ORG = un }
+	cwp_io_update_expected = { ORG = un CANDIDATE = cwp_un_needs_open_vote }
 }
 
 # No scope: the same for the International Monetary Fund.
@@ -180,13 +165,13 @@ cwp_imf_bring_to_vote = {
 		ORG = imf PROP = imf_admission TARGET = cwp_imf_admission_target
 		CANDIDATE = cwp_imf_is_applicant AI_VOTE = cwp_imf_ai_members_vote VETO = cwp_imf_note_opponent
 	}
-	cwp_io_update_expected = { ORG = imf }
+	cwp_io_update_expected = { ORG = imf CANDIDATE = cwp_imf_is_applicant }
 }
 
 # Country scope (an AI member of the UN): choose how to vote on scope:cwp_un_vote_applicant, into cwp_un_roll.
 # A permanent member votes against only for a reason the player can read (cwp_io_join_triggers.txt).
 cwp_un_roll_vote = {
-	save_scope_as = cwp_un_voter
+	save_temporary_scope_as = cwp_un_voter
 	set_variable = { name = cwp_un_roll value = flag:abstain }
 	if = {
 		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_any = yes } }
@@ -195,15 +180,15 @@ cwp_un_roll_vote = {
 			set_variable = { name = cwp_un_roll value = flag:no }
 		}
 	}
-	# Recent aggression: a permanent member abstains, half of the others vote against and a quarter for.
+	# Recent aggression: a permanent member abstains, a third of the others vote against and a third for.
 	else_if = {
 		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_aggression = yes } }
 		if = {
 			limit = { NOT = { has_variable = cwp_io_veto_un } }
 			random_list = {
-				50 = { set_variable = { name = cwp_un_roll value = flag:no } }
-				25 = { set_variable = { name = cwp_un_roll value = flag:yes } }
-				25 = { set_variable = { name = cwp_un_roll value = flag:abstain } }
+				35 = { set_variable = { name = cwp_un_roll value = flag:no } }
+				35 = { set_variable = { name = cwp_un_roll value = flag:yes } }
+				30 = { set_variable = { name = cwp_un_roll value = flag:abstain } }
 			}
 		}
 	}
@@ -247,12 +232,39 @@ cwp_un_ai_members_vote = {
 			else_if = {
 				limit = { var:cwp_un_roll = flag:no }
 				cwp_io_cast_vote = { PROP = un_admission VOTE = no }
+				cwp_un_note_vote_reason = yes
 			}
 			else = {
 				cwp_io_cast_vote = { PROP = un_admission VOTE = abstain }
 			}
 			remove_variable = cwp_un_roll
 		}
+	}
+}
+
+# Country scope (an AI member that has just voted against scope:cwp_un_vote_applicant): remember why.
+cwp_un_note_vote_reason = {
+	save_temporary_scope_as = cwp_un_voter
+	set_variable = { name = cwp_un_vote_reason value = 0 }
+	if = {
+		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_war = yes } }
+		set_variable = { name = cwp_un_vote_reason value = 1 }
+	}
+	else_if = {
+		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_relations = yes } }
+		set_variable = { name = cwp_un_vote_reason value = 2 }
+	}
+	else_if = {
+		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_sovereign = yes } }
+		set_variable = { name = cwp_un_vote_reason value = 3 }
+	}
+	else_if = {
+		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_bloc = yes } }
+		set_variable = { name = cwp_un_vote_reason value = 4 }
+	}
+	else_if = {
+		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_camp = yes } }
+		set_variable = { name = cwp_un_vote_reason value = 5 }
 	}
 }
 
@@ -267,6 +279,7 @@ cwp_un_settle_ai_applications = {
 			NOT = { cwp_un_needs_open_vote = yes }
 		}
 		save_scope_as = cwp_un_vote_applicant
+		cwp_un_forget_vetoes = yes
 		set_variable = { name = cwp_io_last_yes_un value = 0 }
 		set_variable = { name = cwp_io_last_no_un value = 0 }
 		set_variable = { name = cwp_un_veto_count value = 0 }
@@ -301,7 +314,10 @@ cwp_un_settle_ai_applications = {
 			}
 			cwp_un_admit_applicant = yes
 		}
-		else = { cwp_un_reject_applicant = yes }
+		else = {
+			cwp_un_reject_applicant = yes
+			cwp_un_forget_vetoes = yes # an AI country's: nobody reads who vetoed it
+		}
 	}
 }
 
@@ -407,6 +423,7 @@ cwp_un_number_permanent_members = {
 # No scope, with every count of an admission vote (cwp_un_admission_veto_check): remember on the applicant who vetoes
 # it and why. The votes themselves are cleared when the vote closes.
 cwp_un_note_admission_vetoes = {
+	cwp_un_number_permanent_members = yes
 	global_var:cwp_un_admission_target ?= {
 		save_scope_as = cwp_un_noted_applicant
 		cwp_un_forget_vetoes = yes
@@ -442,35 +459,21 @@ cwp_un_note_admission_vetoes = {
 cwp_un_note_veto = {
 	if = {
 		limit = { global_var:cwp_un_p5_$N$ ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
-		global_var:cwp_un_p5_$N$ = { save_scope_as = cwp_un_voter }
+		global_var:cwp_un_p5_$N$ = { save_temporary_scope_as = cwp_un_voter }
 		scope:cwp_un_noted_applicant = {
 			change_variable = { name = cwp_un_veto_count add = 1 }
 			set_variable = { name = cwp_un_sole_vetoer value = scope:cwp_un_voter }
 			set_variable = { name = cwp_un_vetoer_$N$ value = scope:cwp_un_voter }
 			set_variable = { name = cwp_un_vetoed_$N$ value = 0 }
-			# A player's reasons are its own.
+			# The reason the AI had when it voted. A player's reasons are its own: 0.
 			if = {
-				limit = { scope:cwp_un_voter = { is_ai = yes } }
-				if = {
-					limit = { cwp_un_objects_war = yes }
-					set_variable = { name = cwp_un_vetoed_$N$ value = 1 }
+				limit = {
+					scope:cwp_un_voter = {
+						is_ai = yes
+						has_variable = cwp_un_vote_reason
+					}
 				}
-				else_if = {
-					limit = { cwp_un_objects_relations = yes }
-					set_variable = { name = cwp_un_vetoed_$N$ value = 2 }
-				}
-				else_if = {
-					limit = { cwp_un_objects_sovereign = yes }
-					set_variable = { name = cwp_un_vetoed_$N$ value = 3 }
-				}
-				else_if = {
-					limit = { cwp_un_objects_bloc = yes }
-					set_variable = { name = cwp_un_vetoed_$N$ value = 4 }
-				}
-				else_if = {
-					limit = { cwp_un_objects_camp = yes }
-					set_variable = { name = cwp_un_vetoed_$N$ value = 5 }
-				}
+				set_variable = { name = cwp_un_vetoed_$N$ value = scope:cwp_un_voter.var:cwp_un_vote_reason }
 			}
 		}
 	}
