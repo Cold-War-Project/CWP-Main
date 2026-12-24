@@ -1,6 +1,6 @@
 # The intelligence service
 
-Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands until Jack has seen it. Design: project files, `sprint-designs/military-arms-intelligence/design.md`, part C.
+Built 2026-12-23 for the next patch; in the first combined run (1946 to 1960) the entry never opened, because it had `possible` without `is_shown_when_inactive`. Fixed 2026-12-24, so **nothing in this file has run in game yet**. Nothing here lands until Jack has seen it. Design: project files, `sprint-designs/military-arms-intelligence/design.md`, part C.
 
 - **Entry:** `je_cwp_intelligence` opens for a major power or higher, or any country with a capacity of 4. It has no bar and no ending. All monthly work runs from its pulse (`cwp_intel_monthly`), so a country without the entry can be a target but never collects.
 - **Capacity** (`cwp_intel_capacity`): superpower 3, great power 2, major power 1; intelligence agency or secret police 2; 1 a level of home affairs; 1 each for `satellite_navigation`, `space_based_sensor_networks`, `cyber_warfare`; 1 for a great-power donor of military assistance; -2 during an inquiry. Secret police adds 2 to defense and costs `country_tech_spread_mult` -0.02 a level of home affairs.
