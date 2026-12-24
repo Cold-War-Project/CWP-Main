@@ -32,7 +32,7 @@ It works like naval construction: buildings with staff give capacity, a project 
 
 `common/*/cwp_spy_*.txt`, `events/cwp_spy_events.txt`, `gui/cwp_spy_window.gui`, `gfx/interface/cwp_espionage/`, and the older `cwp_intel_*`. The variables are listed at the top of `cwp_spy_effects.txt`. Script and text were generated once from tables; the files in the repo are the source from now on.
 
-**The window** needs the shared pieces in `gui/00_cwp_ui_parts.gui` (`cwp_ui_*`), which are on another branch. It opens with the interface variable `cwp_window` = `intel`.
+**The window** is built from the shared pieces in `gui/00_cwp_ui_parts.gui` (`cwp_ui_*`), merged here from the screens branch. `tools/gui_preview` draws it. It opens with the interface variable `cwp_window` = `intel`.
 
 **Red Scare:** a public trial during `je_cwp_red_scare` raises fear by 8 if the spy worked for the Eastern camp. The combined build changes this call to `cwp_rs_move_fear` with `TT`.
 
