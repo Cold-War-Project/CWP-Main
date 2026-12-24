@@ -1,0 +1,116 @@
+﻿# Cold War Project: the way out of military rule (cwp_apt_). Lets a regime born of a coup, anywhere outside Western
+# Europe, into the Transition to Democracy (je_cwp_eur_transition, common/journal_entries/cwp_eur_south.txt).
+# Read by cwp_eur_south_triggers.txt. Country scope unless noted. Design: docs/agents/areas/cwp_apt.md.
+
+# The regime: a coup brought it to power, and nobody votes. cwp_apt_seized lasts five years from the coup, so an oligarchy
+# passed by ordinary law long after a coup does not count; cwp_apt_origin keeps a longer regime, such as 21 years of
+# generals, in the case. Western Europe and the former communist states keep their own openings.
+cwp_apt_regime = {
+	OR = {
+		has_variable = cwp_apt_seized
+		has_variable = cwp_apt_origin
+	}
+	NOT = { has_variable = cwp_tr_was_communist }
+	OR = {
+		has_law = law_type:law_oligarchy
+		has_law = law_type:law_autocracy
+	}
+	cwp_eur_is_west_european = no
+	cwp_cw_is_communist_state = no
+}
+
+# The country is, or in this transition was, such a regime. Stays true after the franchise is law, until the entry closes
+# (cwp_apt_track). Chooses the text and the endings that fit.
+cwp_apt_case = {
+	has_variable = cwp_apt_origin
+}
+
+# The regime lost a war of its own: a defeat older than the coup is the fallen government's (cwp_apt_prior_defeat).
+cwp_apt_lost_war = {
+	has_variable = recently_lost_war
+	NOT = { has_variable = cwp_apt_prior_defeat }
+}
+
+# Five years of army government in a row and no authority left.
+cwp_apt_worn_out = {
+	has_variable = cwp_apt_months
+	var:cwp_apt_months >= 60
+	legitimacy < 40
+}
+
+cwp_apt_worn = {
+	cwp_apt_regime = yes
+	OR = {
+		cwp_apt_lost_war = yes
+		cwp_apt_worn_out = yes
+	}
+}
+
+# The openings of the transition for such a regime, one tooltip line each (called by cwp_eur_tr_opening).
+cwp_apt_opening = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_apt_lost_war_tt
+			cwp_apt_lost_war = yes
+		}
+		custom_tooltip = {
+			text = cwp_apt_worn_out_tt
+			cwp_apt_worn_out = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_founders_gone_tt
+			cwp_eur_founder_gone = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_junta_without_founder_tt
+			cwp_latam_military_regime = yes
+			legitimacy < 20
+			has_variable = cwp_eur_has_founder
+			NOT = { ruler ?= { has_variable = cwp_eur_regime_founder } }
+		}
+	}
+}
+
+# A presidential republic is a finished constitution here: Latin America's and South Korea's presidents are elected.
+# Western Europe and the former communist states keep the parliamentary test.
+cwp_apt_settled = {
+	cwp_apt_case = yes
+	has_law = law_type:law_presidential_republic
+}
+
+# The regime let part of the people vote and stopped there: none of the democratic endings can come before universal
+# suffrage. cwp_apt_track times it (cwp_apt_limited, cwp_apt_limited_clock) for the stalled ending.
+cwp_apt_limited_vote = {
+	cwp_apt_case = yes
+	has_journal_entry = je_cwp_eur_transition
+	OR = {
+		has_law_or_variant = law_type:law_landed_voting
+		has_law_or_variant = law_type:law_wealth_voting
+		has_law_or_variant = law_type:law_census_voting
+	}
+}
+
+# With scope:law (called by cwp_eur_tr_wants_law, an AI enactment hook). ROOT = AI country. A discredited junta that its own
+# officers let go looks for a way out: the same conditions under which cwp_eur_tr_watch_suffrage speeds the vote, while
+# the reason for the opening still holds. Without this the AI needed the Intelligentsia in the cabinet, which few juntas have.
+cwp_apt_ai_wants_law = {
+	cwp_apt_case = yes
+	has_journal_entry = je_cwp_eur_transition
+	scope:law.type = law_type:law_universal_suffrage # compared, not scoped into (see cwp_ai_movement_je_wants_law)
+	scope:law ?= { law_is_available = yes }
+	cwp_eur_tr_head_of_state_open = yes
+	cwp_eur_tr_cabinet_not_fascist = yes
+	ig:ig_armed_forces ?= { ig_approval > -10 }
+	OR = {
+		legitimacy < 40
+		cwp_apt_lost_war = yes
+		cwp_eur_founder_gone = yes
+	}
+}
+
+# Brazil: abertura, not apertura.
+cwp_apt_speaks_portuguese = {
+	any_primary_culture = {
+		has_discrimination_trait = cwp_language_portuguese
+	}
+}

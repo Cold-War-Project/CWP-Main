@@ -1,0 +1,254 @@
+﻿# Cold War Project: the way out of military rule (cwp_apt_). Fired by the monthly pulse of je_cwp_eur_transition
+# (common/journal_entries/cwp_eur_south.txt) for a regime born of a coup (cwp_apt_texts, set by cwp_apt_enter), in place
+# of cwp_eur_tr.1 and cwp_eur_tr.3. The conditions and effects are the same; the text fits Latin America, Asia and Africa.
+
+namespace = cwp_apt
+
+# Universal suffrage is law, but the parties of the left cannot campaign (twin of cwp_eur_tr.1).
+cwp_apt.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_apt.1.t
+	desc = cwp_apt.1.d
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_apt.1.f_latam
+				trigger = { has_variable = cwp_tr_flavor_latam }
+			}
+			desc = cwp_apt.1.f
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_apt_texts
+		NOT = { has_variable = cwp_apt_ban_done }
+		has_law = law_type:law_universal_suffrage
+		NOT = { has_law = law_type:law_protected_speech }
+		NOT = { has_law = law_type:law_right_of_assembly }
+	}
+
+	immediate = {
+		set_variable = cwp_apt_ban_done
+	}
+
+	# Let every party stand.
+	option = {
+		name = cwp_apt.1.a
+		default_option = yes
+		if = {
+			limit = {
+				enacting_any_law = no
+				any_law = {
+					law_is_available = yes
+					this.type = law_type:law_right_of_assembly
+				}
+			}
+			start_enactment = law_type:law_right_of_assembly
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_coup_army_rules = no }
+				add = 20
+			}
+		}
+	}
+
+	# Keep the ban.
+	option = {
+		name = cwp_apt.1.b
+		if = {
+			limit = { exists = ig:ig_trade_unions }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_trade_unions
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Hard-line officers move against the opening (twin of cwp_eur_tr.3). A real attempt is fought out in je_cwp_coup.
+cwp_apt.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_apt.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_apt.2.d_king
+				trigger = { exists = scope:cwp_eur_king }
+			}
+			desc = cwp_apt.2.d
+		}
+	}
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_apt_texts
+		NOT = { has_variable = cwp_apt_officers_done }
+		has_variable = cwp_eur_reform_launched
+		cwp_eur_army_hostile = yes
+		cwp_coup_is_under_way = no
+		any_scope_character = { cwp_eur_putschist = yes }
+	}
+
+	immediate = {
+		set_variable = cwp_apt_officers_done
+		cwp_crown_save_monarch_scope = { NAME = cwp_eur_king }
+		ordered_scope_character = {
+			limit = { cwp_eur_putschist = yes }
+			order_by = popularity
+			position = 0
+			save_scope_as = cwp_eur_putschist_scope
+		}
+	}
+
+	left_icon = scope:cwp_eur_putschist_scope
+
+	# Refuse. Officers who are strong enough try for real; otherwise the move collapses.
+	option = {
+		name = cwp_apt.2.a
+		default_option = yes
+		if = {
+			limit = { cwp_eur_tr_coup_prevails = yes }
+			custom_tooltip = cwp_eur_tr.3.coup_fought_tt
+			hidden_effect = {
+				create_coup_from_character = { CHARACTER = scope:cwp_eur_putschist_scope }
+			}
+		}
+		else = {
+			add_modifier = {
+				name = cwp_eur_coup_defeated
+				years = 5
+			}
+			every_interest_group = {
+				limit = { NOT = { is_interest_group_type = ig_armed_forces } }
+				add_modifier = {
+					name = cwp_choice_concession
+					months = 24
+				}
+			}
+			custom_tooltip = cwp_eur_tr.3.coup_failed_tt
+			hidden_effect = {
+				set_variable = { name = cwp_eur_coup_failed months = 120 }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Guarantees: the army's guardianship enters the constitution.
+	option = {
+		name = cwp_apt.2.b
+		add_modifier = {
+			name = cwp_eur_coup_appeased
+			years = 5
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law = law_type:law_peasant_levies
+					has_law = law_type:law_professional_army
+					has_law = law_type:law_national_militia
+					has_law = law_type:law_mass_conscription
+				}
+			}
+			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_military_guardianship LAWGROUP = lawgroup_army_model IG = ig_armed_forces }
+		}
+		else = {
+			ig:ig_armed_forces ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					months = 24
+				}
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_eur_tr_coup_prevails = yes }
+				add = 40
+			}
+		}
+	}
+}
+
+# Test (console): make the country a junta that has just lost a war, so that the transition entry opens by itself. Not in
+# Western Europe or a communist state.
+cwp_apt.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOR = {
+					has_law = law_type:law_oligarchy
+					has_law = law_type:law_autocracy
+				}
+			}
+			activate_law = law_type:law_oligarchy
+		}
+		set_variable = { name = cwp_coup_past_coup years = 20 }
+		set_variable = { name = cwp_apt_seized months = 60 }
+		set_variable = { name = recently_lost_war days = 1825 value = yes }
+		if = {
+			limit = { has_variable = cwp_apt_prior_defeat }
+			remove_variable = cwp_apt_prior_defeat
+		}
+		if = {
+			limit = { has_variable = cwp_eur_tr_stalled }
+			remove_variable = cwp_eur_tr_stalled
+		}
+		if = {
+			limit = { has_modifier = cwp_eur_bunker }
+			remove_modifier = cwp_eur_bunker
+		}
+		cwp_apt_track = yes
+	}
+}
+
+# Test (console), with the entry open: universal suffrage is law and two free elections have been held.
+cwp_apt.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_journal_entry = je_cwp_eur_transition }
+
+	immediate = {
+		activate_law = law_type:law_universal_suffrage
+		set_variable = { name = cwp_eur_tr_elections value = 2 }
+	}
+}

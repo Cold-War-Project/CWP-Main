@@ -7,7 +7,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 ## Dependencies (landing order)
 
 - **After `feat/asia-generalize`.** The template flavor switches `cwp_tmpl_<code>_flavor_latam` are only read by the `cwp_tmpl_` templates on that branch (contract: `docs/agents/areas/cold-war-templates.md` on that branch). Until it lands, the content checker reports them as set but never read: expected.
-- **Europe's transition JE (`feat/western-europe`).** Redemocratization belongs to Europe's global "Transition to Democracy" template (`je_cwp_eur_transition`; contract in `docs/agents/areas/western-europe.md` on that branch). This branch builds no redemocratization of its own: it writes `cwp_latam_tr_title` / `cwp_latam_tr_reason` (`localization/english/cwp/latam/cwp_latam_tmpl_l_english.yml`); the names match Europe's contract. **Pending coordinated shared edits in Europe's files, not made here** (other thread's files; the coordinator decides who makes them, after `feat/western-europe` lands): (1) in `common/customizable_localization/cwp_eur_south_custom_loc.txt`, above the fallback of the selectors `cwp_tr_title` / `cwp_tr_reason`, add `text = { trigger = { has_variable = cwp_tr_flavor_latam } localization_key = cwp_latam_tr_title }` and the `_reason` twin; (2) if Latin American dictatorships that never were communist should get the JE, add a generic condition (no tag check, e.g. a region or regime rule) to `cwp_eur_tr_eligible` in `cwp_eur_south_triggers.txt`. (3) **The switch `cwp_tr_flavor_latam` is not set on this branch** (nothing would read it, a "set but never used" log line): the commit that adds edit (1) also adds `set_variable = cwp_tr_flavor_latam` to the flavor block of `cwp_latam_monthly_pulse` (`common/on_actions/cwp_latam_on_actions.txt`), so the read and the set land together. Until then the two loc keys are unused.
+- **Europe's transition JE (`feat/western-europe`).** Redemocratization belongs to Europe's global "Transition to Democracy" template (`je_cwp_eur_transition`; contract in `docs/agents/areas/western-europe.md` on that branch). The shared edits in its files are made: juntas outside Western Europe can open it (`cwp_apt_regime`), with Latin American titles and reasons chosen by `cwp_tr_flavor_latam`, which `cwp_apt_track` sets. See [cwp_apt.md](cwp_apt.md).
 
 ## Rules this module holds to
 
@@ -64,7 +64,7 @@ Readers in this module now use the new names: JE1, JE2 and JE9 read `cwp_coup_re
 
 ## Flavor on the shared templates (`cwp_tmpl_`, owned by the Asia thread)
 
-The monthly global pulse sets, once per Latin American country (guard `cwp_latam_flavor_set`): `cwp_tmpl_ac_flavor_latam`, `cwp_tmpl_dp_flavor_latam`, `cwp_coup_flavor_latam` (`cwp_tr_flavor_latam` is not set yet, see Dependencies). The `ac` and coup texts say "golpe", so those two switches are set only where a primary culture speaks Spanish or Portuguese (`cwp_latam_speaks_spanish_or_portuguese`: language traits `cwp_language_spanish`, `cwp_language_portuguese`); Haiti and the English-speaking Caribbean read the generic text. `cwp_tmpl_er_flavor_latam` and `cwp_tmpl_ds_flavor_latam` follow the regime: set while the country is not a communist state, removed while it is (the state-of-siege and import-substitution texts do not fit a communist government; `ds` opens for communist growth plans too). `dp` is democracy-only and `ac` excludes the communist outcome, so they need no regime rule. The template text is `cwp_latam_tmpl_<code>_title|_reason|_open_t|_open_d` in `localization/english/cwp/latam/cwp_latam_tmpl_l_english.yml`:
+The monthly global pulse sets, once per Latin American country (guard `cwp_latam_flavor_set`): `cwp_tmpl_ac_flavor_latam`, `cwp_tmpl_dp_flavor_latam`, `cwp_coup_flavor_latam` (`cwp_tr_flavor_latam` is set by `cwp_apt_track`, [cwp_apt.md](cwp_apt.md)). The `ac` and coup texts say "golpe", so those two switches are set only where a primary culture speaks Spanish or Portuguese (`cwp_latam_speaks_spanish_or_portuguese`: language traits `cwp_language_spanish`, `cwp_language_portuguese`); Haiti and the English-speaking Caribbean read the generic text. `cwp_tmpl_er_flavor_latam` and `cwp_tmpl_ds_flavor_latam` follow the regime: set while the country is not a communist state, removed while it is (the state-of-siege and import-substitution texts do not fit a communist government; `ds` opens for communist growth plans too). `dp` is democracy-only and `ac` excludes the communist outcome, so they need no regime rule. The template text is `cwp_latam_tmpl_<code>_title|_reason|_open_t|_open_d` in `localization/english/cwp/latam/cwp_latam_tmpl_l_english.yml`:
 
 | Template | Replaces | Latin American title |
 |---|---|---|
@@ -72,6 +72,8 @@ The monthly global pulse sets, once per Latin American country (guard `cwp_latam
 | `ac` army vs communists | JE5 Counterinsurgency | The Armed Forces and the Communists |
 | `dp` dominant party | JE2's one-party ending | The Official Party |
 | `ds` developmental state | JE2's five-year plan theme (the button stays in JE2) | Import Substitution |
+
+Several countries read their own text in place of these (Brazil, Colombia, Cuba, Central America, Mexico, Argentina, Chile, the Andes): [cwp_own_voices.md](cwp_own_voices.md).
 
 No `cwp_tmpl_` file is edited here and no template event is fired.
 

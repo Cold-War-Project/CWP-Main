@@ -1,0 +1,73 @@
+﻿# Cold War Project: the way out of military rule (cwp_apt_). Chained into the code on_actions, so no shared file changes.
+# Effects: common/scripted_effects/cwp_apt_effects.txt. Design: docs/agents/areas/cwp_apt.md.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_apt_monthly }
+}
+
+on_lost_war = {
+	on_actions = { cwp_apt_on_lost_war }
+}
+
+on_capitulation = {
+	on_actions = { cwp_apt_on_capitulation }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_apt_on_enactment_started }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_apt_on_coup_succeeded }
+}
+
+# Root = country. Only countries with a coup in the last five years, or a regime born of one, do any work.
+cwp_apt_monthly = {
+	trigger = {
+		OR = {
+			has_variable = cwp_apt_seized
+			has_variable = cwp_apt_origin
+		}
+	}
+	effect = {
+		cwp_apt_track = yes
+	}
+}
+
+# Root = country. The junta has lost a war of its own (the same condition as recently_lost_war, 00_code_on_actions.txt).
+cwp_apt_on_lost_war = {
+	trigger = {
+		has_variable = cwp_apt_prior_defeat
+		exists = scope:victim_of_wargoal
+	}
+	effect = {
+		remove_variable = cwp_apt_prior_defeat
+	}
+}
+
+cwp_apt_on_capitulation = {
+	trigger = { has_variable = cwp_apt_prior_defeat }
+	effect = {
+		remove_variable = cwp_apt_prior_defeat
+	}
+}
+
+# Root = country (the law's owner). The constitutional stage helps a presidential republic too.
+cwp_apt_on_enactment_started = {
+	trigger = {
+		has_variable = cwp_eur_tr_constitutional
+		cwp_apt_case = yes
+		is_enacting_law = law_type:law_presidential_republic
+	}
+	effect = {
+		add_enactment_modifier = { name = cwp_apt_constitution_enactment }
+	}
+}
+
+# Root = the couped country.
+cwp_apt_on_coup_succeeded = {
+	trigger = { cwp_eur_is_west_european = no }
+	effect = {
+		cwp_apt_new_junta = yes
+	}
+}
