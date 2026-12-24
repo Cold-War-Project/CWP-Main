@@ -7,6 +7,9 @@ cwp_purge_start = {
 	set_variable = { name = cwp_purge_wait value = 1 }
 	set_variable = { name = cwp_purge_real value = 0 }
 	set_variable = { name = cwp_purge_harmless value = 0 }
+	set_variable = { name = cwp_purge_gain value = 0 }
+	set_variable = { name = cwp_purge_fear value = 0 }
+	set_variable = { name = cwp_purge_spared value = 0 }
 	set_variable = { name = cwp_purge_administrators_out value = 0 }
 	set_variable = { name = cwp_purge_officers_out value = 0 }
 	set_variable = { name = cwp_purge_officers_heard value = 0 }
@@ -123,7 +126,7 @@ cwp_purge_next_case = {
 		}
 		# Longer than the window stays open; the options clear it.
 		set_variable = { name = cwp_purge_case_pending months = 4 }
-		var:cwp_purge_target ?= { cwp_purge_note_ground = yes }
+		cwp_purge_open_file = yes
 		trigger_event = { id = cwp_purge.2 popup = yes }
 	}
 	# In wartime the commanders are out of reach, not cleared.
@@ -136,24 +139,44 @@ cwp_purge_next_case = {
 	}
 }
 
-# Character scope: what the file says, for the text and the count. 0 = nothing.
-cwp_purge_note_ground = {
-	owner = { set_variable = { name = cwp_purge_ground value = 0 } }
+# Country scope: settles whether the accused really conspires, and what the security organs report. The two can differ. The
+# player and the AI see the report and the person's position, never the truth.
+cwp_purge_open_file = {
+	var:cwp_purge_target ?= {
+		if = {
+			limit = { has_variable = cwp_purge_guilty }
+			remove_variable = cwp_purge_guilty
+		}
+		if = {
+			limit = { has_variable = cwp_purge_reported }
+			remove_variable = cwp_purge_reported
+		}
+		random = {
+			chance = cwp_purge_guilt_chance
+			set_variable = cwp_purge_guilty
+		}
+	}
+	# A plot already in the open (je_cwp_coup) is always on file.
 	if = {
-		limit = { cwp_purge_ground_plot = yes }
-		owner = { set_variable = { name = cwp_purge_ground value = 1 } }
+		limit = {
+			var:cwp_purge_target ?= { cwp_purge_ground_plot = yes }
+		}
+		var:cwp_purge_target ?= { set_variable = cwp_purge_reported }
 	}
 	else_if = {
-		limit = { cwp_purge_ground_officer = yes }
-		owner = { set_variable = { name = cwp_purge_ground value = 2 } }
+		limit = {
+			var:cwp_purge_target ?= { has_variable = cwp_purge_guilty }
+		}
+		random = {
+			chance = cwp_purge_find_chance
+			var:cwp_purge_target ?= { set_variable = cwp_purge_reported }
+		}
 	}
-	else_if = {
-		limit = { cwp_purge_ground_opposition = yes }
-		owner = { set_variable = { name = cwp_purge_ground value = 3 } }
-	}
-	else_if = {
-		limit = { cwp_purge_ground_agitator = yes }
-		owner = { set_variable = { name = cwp_purge_ground value = 5 } }
+	else = {
+		random = {
+			chance = cwp_purge_invent_chance
+			var:cwp_purge_target ?= { set_variable = cwp_purge_reported }
+		}
 	}
 }
 
@@ -185,17 +208,31 @@ cwp_purge_mark_ig = {
 	}
 }
 
-# Counts a removal and says what it does to the country. WEIGHT = 1, or 2 for a public trial.
+# Counts a removal once the decision is taken. The tooltips are the options' own and state both cases.
+# GAIN = steps of consolidation if the person conspired, FEAR_CAUSE and FEAR_NONE = fear if the person did or did not.
 cwp_purge_count_removal = {
-	if = {
-		limit = { var:cwp_purge_ground > 0 }
-		custom_tooltip = cwp_purge_real_$WEIGHT$_tt
-		hidden_effect = { change_variable = { name = cwp_purge_real add = $WEIGHT$ } }
+	cwp_purge_count_office = yes
+	hidden_effect = {
+		if = {
+			limit = {
+				scope:cwp_purge_target ?= { has_variable = cwp_purge_guilty }
+			}
+			change_variable = { name = cwp_purge_real add = 1 }
+			change_variable = { name = cwp_purge_gain add = $GAIN$ }
+			change_variable = { name = cwp_purge_fear add = $FEAR_CAUSE$ }
+			post_notification = cwp_purge_was_guilty
+		}
+		else = {
+			change_variable = { name = cwp_purge_harmless add = 1 }
+			change_variable = { name = cwp_purge_fear add = $FEAR_NONE$ }
+			post_notification = cwp_purge_was_innocent
+		}
+		cwp_purge_refresh_tally = yes
 	}
-	else = {
-		custom_tooltip = cwp_purge_harmless_$WEIGHT$_tt
-		hidden_effect = { change_variable = { name = cwp_purge_harmless add = $WEIGHT$ } }
-	}
+}
+
+# What the state loses with the person, whoever was right.
+cwp_purge_count_office = {
 	if = {
 		limit = { scope:cwp_purge_target ?= { cwp_purge_is_officer = yes } }
 		custom_tooltip = cwp_purge_officer_out_tt
@@ -206,7 +243,31 @@ cwp_purge_count_removal = {
 		custom_tooltip = cwp_purge_administrator_out_tt
 		hidden_effect = { change_variable = { name = cwp_purge_administrators_out add = 1 } }
 	}
-	hidden_effect = { cwp_purge_refresh_tally = yes }
+}
+
+# Hidden. A case dropped: less fear, less momentum; the third one ends the purge.
+cwp_purge_count_spared = {
+	change_variable = { name = cwp_purge_spared add = 1 }
+	if = {
+		limit = { var:cwp_purge_fear > 0 }
+		change_variable = { name = cwp_purge_fear subtract = 1 }
+	}
+	cwp_purge_refresh_tally = yes
+	if = {
+		limit = { var:cwp_purge_spared >= 3 }
+		set_variable = cwp_purge_over
+	}
+}
+
+# Hidden. A conspirator who was let go acts a year and a half later (cwp_purge.4).
+cwp_purge_let_conspirator_go = {
+	if = {
+		limit = {
+			scope:cwp_purge_target ?= { has_variable = cwp_purge_guilty }
+		}
+		scope:cwp_purge_target = { set_variable = { name = cwp_purge_spared_threat years = 10 } }
+		trigger_event = { id = cwp_purge.4 months = 18 popup = yes }
+	}
 }
 
 cwp_purge_remove_tally = {
@@ -217,6 +278,10 @@ cwp_purge_remove_tally = {
 	if = {
 		limit = { has_modifier = cwp_purge_fear }
 		remove_modifier = cwp_purge_fear
+	}
+	if = {
+		limit = { has_modifier = cwp_purge_leniency }
+		remove_modifier = cwp_purge_leniency
 	}
 	if = {
 		limit = { has_modifier = cwp_purge_administrators }
@@ -231,12 +296,16 @@ cwp_purge_remove_tally = {
 cwp_purge_refresh_tally = {
 	cwp_purge_remove_tally = yes
 	if = {
-		limit = { var:cwp_purge_real > 0 }
+		limit = { var:cwp_purge_gain > 0 }
 		add_modifier = { name = cwp_purge_consolidation multiplier = cwp_purge_consolidation_steps }
 	}
 	if = {
-		limit = { var:cwp_purge_harmless > 0 }
+		limit = { var:cwp_purge_fear > 0 }
 		add_modifier = { name = cwp_purge_fear multiplier = cwp_purge_fear_steps }
+	}
+	if = {
+		limit = { var:cwp_purge_spared > 0 }
+		add_modifier = { name = cwp_purge_leniency multiplier = var:cwp_purge_spared }
 	}
 	if = {
 		limit = { var:cwp_purge_administrators_out > 0 }
@@ -248,15 +317,15 @@ cwp_purge_refresh_tally = {
 	}
 }
 
-# When the purge ends, the tally stays for five more years.
+# When the purge ends, the tally stays for five more years, except the lost momentum.
 cwp_purge_settle_tally = {
 	cwp_purge_remove_tally = yes
 	if = {
-		limit = { var:cwp_purge_real > 0 }
+		limit = { var:cwp_purge_gain > 0 }
 		add_modifier = { name = cwp_purge_consolidation multiplier = cwp_purge_consolidation_steps years = 5 }
 	}
 	if = {
-		limit = { var:cwp_purge_harmless > 0 }
+		limit = { var:cwp_purge_fear > 0 }
 		add_modifier = { name = cwp_purge_fear multiplier = cwp_purge_fear_steps years = 5 }
 	}
 	if = {
@@ -269,7 +338,7 @@ cwp_purge_settle_tally = {
 	}
 }
 
-# Character scope. Out of party and office, but free: a politician may come back as an agitator.
+# Character scope. Out of party and office, but free: a politician becomes an agitator, an officer retires.
 cwp_purge_expel_person = {
 	if = {
 		limit = {
@@ -300,7 +369,8 @@ cwp_purge_end = {
 }
 
 # Removes the course and the working variables. The tally, the groups' modifiers and cwp_purge_heard run out by themselves.
-# Kept for other features (years = 3): cwp_purge_last_harmless and cwp_purge_last_real, the counts of the last purge.
+# Kept for other features (years = 3): cwp_purge_last_real and cwp_purge_last_harmless (people removed for cause and without
+# cause) and cwp_purge_last_fear.
 cwp_purge_cleanup = {
 	cwp_purge_remove_course = yes
 	if = {
@@ -312,6 +382,10 @@ cwp_purge_cleanup = {
 		set_variable = { name = cwp_purge_last_real value = var:cwp_purge_real years = 3 }
 	}
 	if = {
+		limit = { has_variable = cwp_purge_fear }
+		set_variable = { name = cwp_purge_last_fear value = var:cwp_purge_fear years = 3 }
+	}
+	if = {
 		limit = { has_variable = cwp_purge_turned }
 		set_variable = { name = cwp_purge_last_turned years = 3 }
 	}
@@ -320,6 +394,9 @@ cwp_purge_cleanup = {
 	remove_variable = cwp_purge_wait
 	remove_variable = cwp_purge_real
 	remove_variable = cwp_purge_harmless
+	remove_variable = cwp_purge_gain
+	remove_variable = cwp_purge_fear
+	remove_variable = cwp_purge_spared
 	remove_variable = cwp_purge_administrators_out
 	remove_variable = cwp_purge_officers_out
 	remove_variable = cwp_purge_officers_heard
@@ -331,7 +408,6 @@ cwp_purge_cleanup = {
 	remove_variable = cwp_purge_ruler
 	remove_variable = cwp_purge_broad
 	remove_variable = cwp_purge_target
-	remove_variable = cwp_purge_ground
 	remove_variable = cwp_purge_turning
 	remove_variable = cwp_purge_turned
 	remove_variable = cwp_purge_overtaken

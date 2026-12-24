@@ -45,10 +45,10 @@ cwp_purge_overtaken_now = {
 	}
 }
 
-# The purge turns on its makers: four harmless people removed, or two officers removed while the army is furious.
+# The purge turns on its makers: fear reaches five, or two officers were removed while the army is furious.
 cwp_purge_turns = {
 	OR = {
-		var:cwp_purge_harmless >= 4
+		var:cwp_purge_fear >= 5
 		AND = {
 			var:cwp_purge_officers_out >= 2
 			ig:ig_armed_forces ?= { ig_approval <= -10 }
@@ -59,11 +59,20 @@ cwp_purge_turns = {
 # An officer is ready to act against the government through the coup system (its public API; also for communist states,
 # which never start a plot by themselves).
 cwp_purge_officers_can_plot = {
+	cwp_purge_coup_system_open = yes
+	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
+}
+
+cwp_purge_coup_system_open = {
 	is_subject = no
 	is_at_war = no
+	OR = {
+		is_player = no
+		cwp_coup_player_allowed = yes
+	}
+	NOT = { has_variable = cwp_coup_caretaker }
 	cwp_coup_is_under_way = no
 	cwp_coup_on_cooldown = no
-	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
 }
 
 # The case before the leadership is still open (a popup can be answered late).
@@ -181,6 +190,30 @@ cwp_purge_is_threat = {
 	}
 }
 
+# Weaker grounds: something to be angry about, or the means to act on it, but not both.
+cwp_purge_has_motive = {
+	OR = {
+		AND = {
+			cwp_purge_is_officer = yes
+			loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+		}
+		interest_group ?= { ig_approval < 0 }
+	}
+}
+
+# Public. Was conspiring, and a purge let the person go: leads the next plot, movement or leadership struggle.
+cwp_purge_spared_conspirator = {
+	has_variable = cwp_purge_spared_threat
+	cwp_purge_in_reach = yes
+	is_ruler_of_own_country = no
+}
+
+# scope:cwp_purge_target can turn to the coup system (cwp_purge.4).
+cwp_purge_spared_plots = {
+	cwp_purge_coup_system_open = yes
+	scope:cwp_purge_target ?= { cwp_coup_is_plotter_candidate = yes }
+}
+
 ########## Country scope: public, the last purge ##########
 
 # A purge ended in the last three years.
@@ -188,13 +221,13 @@ cwp_purge_ended_recently = {
 	has_variable = cwp_purge_last_real
 }
 
-# ... and it turned on its makers or removed at least three people without cause.
+# ... and it turned on its makers, or left fear at three or more.
 cwp_purge_left_fear = {
 	OR = {
 		has_variable = cwp_purge_last_turned
 		AND = {
-			has_variable = cwp_purge_last_harmless
-			var:cwp_purge_last_harmless >= 3
+			has_variable = cwp_purge_last_fear
+			var:cwp_purge_last_fear >= 3
 		}
 	}
 }
