@@ -1,6 +1,7 @@
 ﻿# Cold War Project: basing rights (docs/agents/areas/bases-and-licenses.md). Built like the treaty port article, but the
 # land stays with the host. The host is the source, the power that uses the base is the target and pays the influence.
-# Rent is the game's own money transfer in the same treaty. No non_fulfillment block: the article never freezes, so
+# Rent is either the game's own money transfer in the same treaty (treaty screen; costs the host influence) or a sum agreed
+# in our events (cwp_base_rent_due on the state). No non_fulfillment block: the article never freezes, so
 # "in force" is all that cwp_base_has_rights_in_state has to know.
 cwp_basing_rights = {
 	kind = directed
@@ -257,6 +258,19 @@ cwp_basing_rights = {
 					add = {
 						desc = "CWP_ACCEPTANCE_BASE_FIGHTS_FRIEND"
 						value = -30
+					}
+				}
+				# Rent agreed in our events counts as a money transfer does: a point for each 100 a week
+				if = {
+					limit = {
+						exists = scope:is_treaty_active
+						scope:article.input_state ?= { has_variable = cwp_base_rent_due }
+					}
+					add = {
+						desc = "CWP_ACCEPTANCE_BASE_RENT"
+						value = scope:article.input_state.var:cwp_base_rent_due
+						divide = 100
+						max = 75
 					}
 				}
 				if = {

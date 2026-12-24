@@ -24,7 +24,7 @@ cwp_base_open = {
 	}
 }
 
-# State scope: nothing is left of the base. The rent is stopped by the next monthly pulse of the power.
+# State scope: nothing is left of the base, and its rent stops.
 cwp_base_close = {
 	save_scope_as = cwp_base_site
 	clear_saved_scope = cwp_base_landlord
@@ -40,15 +40,17 @@ cwp_base_close = {
 				limit = { has_variable_list = cwp_base_states }
 				remove_list_variable = { name = cwp_base_states target = scope:cwp_base_site }
 			}
-			if = {
-				limit = { exists = scope:cwp_base_landlord }
-				add_to_variable_list = { name = cwp_base_former_hosts target = scope:cwp_base_landlord }
-			}
 		}
 	}
 	remove_variable = cwp_base_power
 	remove_variable = cwp_base_host
 	remove_variable = cwp_base_grievance
+	if = {
+		limit = { has_variable = cwp_base_rent_due }
+		remove_variable = cwp_base_rent_due
+		scope:cwp_base_user ?= { cwp_base_refresh_rent = yes }
+		scope:cwp_base_landlord ?= { cwp_base_refresh_rent = yes }
+	}
 	if = {
 		limit = { has_variable = cwp_base_held }
 		remove_variable = cwp_base_held
@@ -67,19 +69,27 @@ cwp_base_close = {
 	}
 }
 
-# State scope: the power is made to go.
+# State scope: the power is made to go. No AI asks the host for a base again for five years.
 cwp_base_lose = {
 	cwp_base_close = yes
+	scope:cwp_base_landlord ?= {
+		set_variable = { name = cwp_base_refused months = 60 }
+	}
 	scope:cwp_base_user ?= {
+		if = {
+			limit = { has_modifier = cwp_base_ordered_out }
+			remove_modifier = cwp_base_ordered_out
+		}
 		add_modifier = { name = cwp_base_ordered_out months = 12 }
 		post_notification = cwp_base_lost
 	}
 }
 
-# State scope: end the treaty that grants this base. BY, a saved country scope, withdraws from it. The caller has
-# already run cwp_base_close or cwp_base_lose, so on_withdrawal finds nothing more to do for this state.
+# State scope: end the treaty that grants this base. BY, a saved country scope, withdraws from it. Every
+# base that the treaty names is closed first, so on_withdrawal finds nothing to do and counts no second base as lost.
 cwp_base_end_treaty = {
 	save_scope_as = cwp_base_site
+	save_scope_as = cwp_base_ended_site
 	clear_saved_scope = cwp_base_treaty
 	scope:cwp_base_user ?= {
 		random_scope_treaty = {
@@ -97,11 +107,23 @@ cwp_base_end_treaty = {
 			exists = scope:cwp_base_treaty
 			exists = $BY$
 		}
-		scope:cwp_base_treaty = { withdraw = { country = $BY$ } }
+		scope:cwp_base_treaty = {
+			every_scope_article = {
+				limit = {
+					has_type = cwp_basing_rights
+					input_state ?= { has_variable = cwp_base_power }
+				}
+				input_state = { cwp_base_close = yes }
+			}
+			withdraw = { country = $BY$ }
+		}
+		# cwp_base_close has moved the saved state on to the last base
+		scope:cwp_base_ended_site = { save_scope_as = cwp_base_site }
 	}
 }
 
-# No scope, needs scope:cwp_base_user, scope:cwp_base_landlord and scope:cwp_base_site. RENT is a saved scope value.
+# No scope, needs scope:cwp_base_user, scope:cwp_base_landlord and scope:cwp_base_site. RENT is a saved scope value. The
+# rent is not a money_transfer article: that would cost the host 25 influence, times 1.5 to 2.5 by the rank of the power.
 cwp_base_sign = {
 	create_treaty = {
 		first_country = scope:cwp_base_user
@@ -117,35 +139,56 @@ cwp_base_sign = {
 					{ state = scope:cwp_base_site }
 				}
 			}
-			{
-				article = money_transfer
-				source_country = scope:cwp_base_user
-				target_country = scope:cwp_base_landlord
-				inputs = {
-					{ quantity = $RENT$ }
-				}
-			}
 		}
 	}
 }
 
-# No scope, same needs: the higher rent is a second treaty that carries only money.
-cwp_base_sign_rent = {
-	create_treaty = {
-		first_country = scope:cwp_base_user
-		second_country = scope:cwp_base_landlord
-		is_draft = no
-		binding_period = { years = 5 }
-		articles_to_create = {
-			{
-				article = money_transfer
-				source_country = scope:cwp_base_user
-				target_country = scope:cwp_base_landlord
-				inputs = {
-					{ quantity = $RENT$ }
-				}
+# No scope, same needs: RENT, a saved scope value, is added to the weekly rent of this base.
+cwp_base_add_rent = {
+	scope:cwp_base_site = {
+		if = {
+			limit = { has_variable = cwp_base_rent_due }
+			change_variable = { name = cwp_base_rent_due add = $RENT$ }
+		}
+		else = {
+			set_variable = { name = cwp_base_rent_due value = $RENT$ }
+		}
+	}
+	scope:cwp_base_user ?= { cwp_base_refresh_rent = yes }
+	scope:cwp_base_landlord ?= { cwp_base_refresh_rent = yes }
+}
+
+# Country scope: the rents we pay and the rents we get for the bases that stand, as one modifier each.
+cwp_base_refresh_rent = {
+	save_scope_as = cwp_base_accountant
+	if = {
+		limit = { has_modifier = cwp_base_rent_paid }
+		remove_modifier = cwp_base_rent_paid
+	}
+	if = {
+		limit = { has_modifier = cwp_base_rent_received }
+		remove_modifier = cwp_base_rent_received
+	}
+	set_local_variable = { name = cwp_base_rent_sum value = 0 }
+	if = {
+		limit = { has_variable_list = cwp_base_states }
+		every_in_list = {
+			variable = cwp_base_states
+			limit = { has_variable = cwp_base_rent_due }
+			save_scope_as = cwp_base_rented
+			scope:cwp_base_accountant = {
+				change_local_variable = { name = cwp_base_rent_sum add = scope:cwp_base_rented.var:cwp_base_rent_due }
 			}
 		}
+	}
+	save_scope_value_as = { name = cwp_base_rent_total value = local_var:cwp_base_rent_sum }
+	if = {
+		limit = { scope:cwp_base_rent_total > 0 }
+		add_modifier = { name = cwp_base_rent_paid multiplier = scope:cwp_base_rent_total }
+	}
+	if = {
+		limit = { cwp_base_rent_income > 0 }
+		add_modifier = { name = cwp_base_rent_received multiplier = cwp_base_rent_income }
 	}
 }
 
@@ -179,6 +222,7 @@ cwp_base_monthly_update = {
 			}
 			var:cwp_base_host = { save_scope_as = cwp_base_landlord }
 			cwp_base_update_site = yes
+			scope:cwp_base_landlord = { cwp_base_refresh_rent = yes }
 		}
 		# 3. The agreed date of a withdrawal has come
 		every_in_list = {
@@ -191,55 +235,17 @@ cwp_base_monthly_update = {
 		}
 		every_in_list = {
 			list = cwp_base_due
+			# Not if the treaty of another base has already closed this one
+			limit = { has_variable = cwp_base_power }
 			cwp_base_close = yes
 			cwp_base_end_treaty = { BY = scope:cwp_base_user }
 			scope:cwp_base_user = { post_notification = cwp_base_handed_over }
-		}
-	}
-	# 4. The rent stops with the last base in a country
-	if = {
-		limit = { has_variable_list = cwp_base_former_hosts }
-		every_in_list = {
-			variable = cwp_base_former_hosts
-			save_scope_as = cwp_base_landlord
-			scope:cwp_base_user = { cwp_base_stop_rent = yes }
-		}
-		clear_variable_list = cwp_base_former_hosts
-	}
-}
-
-# Country scope (power), needs scope:cwp_base_landlord. Withdraws from treaties that only carry our money to a former
-# host. Treaties with any other article stay.
-cwp_base_stop_rent = {
-	if = {
-		limit = {
-			NOT = {
-				any_scope_treaty = {
-					binds = scope:cwp_base_landlord
-					any_scope_article = { has_type = cwp_basing_rights }
-				}
+			scope:cwp_base_landlord ?= {
+				set_variable = { name = cwp_base_refused months = 60 }
+				post_notification = cwp_base_answer_gone
 			}
 		}
-		every_scope_treaty = {
-			limit = {
-				binds = scope:cwp_base_landlord
-				is_enforced = no
-				any_scope_article = {
-					has_type = money_transfer
-					source_country = scope:cwp_base_user
-				}
-				NOT = {
-					any_scope_article = {
-						NOT = { has_type = money_transfer }
-					}
-				}
-			}
-			add_to_list = cwp_base_old_rent
-		}
-		every_in_list = {
-			list = cwp_base_old_rent
-			withdraw = { country = scope:cwp_base_user }
-		}
+		cwp_base_refresh_rent = yes
 	}
 }
 
@@ -267,10 +273,16 @@ cwp_base_update_site = {
 			remove_modifier = cwp_base_protests
 		}
 		if = {
-			limit = { var:cwp_base_grievance >= 100 }
+			limit = {
+				var:cwp_base_grievance >= 100
+				# One base question at a time in a country. The others wait at 100
+				scope:cwp_base_landlord = { NOT = { has_variable = cwp_base_question_open } }
+			}
 			# Whatever the answer, the question does not come back next month
 			set_variable = { name = cwp_base_grievance value = 50 }
 			scope:cwp_base_landlord = {
+				# Long enough for the two events and the week between them
+				set_variable = { name = cwp_base_question_open months = 7 }
 				trigger_event = { id = cwp_base.3 popup = yes }
 			}
 		}
