@@ -1,0 +1,165 @@
+﻿# Cold War Project: events of je_cwp_eur_successor (common/journal_entries/cwp_eur_successor.txt).
+
+namespace = cwp_eur_suc
+
+# The heirs the regime could agree on. Fired when the entry opens and by its two buttons.
+cwp_eur_suc.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_suc.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_suc.1.d_again
+				trigger = { has_variable = cwp_eur_successor_kind }
+			}
+			desc = cwp_eur_suc.1.d
+		}
+	}
+	flavor = cwp_eur_suc.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	# The old man must still rule when the choice is made (the entry marks him before it fires the event).
+	trigger = { ruler ?= { has_variable = cwp_eur_suc_elder } }
+	cancellation_trigger = {
+		NOT = { ruler ?= { has_variable = cwp_eur_suc_elder } }
+	}
+
+	immediate = {
+		cwp_eur_suc_find_backers = yes
+	}
+
+	option = {
+		name = cwp_eur_suc.1.a
+		trigger = {
+			exists = scope:cwp_eur_suc_crown_ig
+			NOT = { cwp_eur_suc_kind_is = { KIND = 1 } }
+		}
+		cwp_eur_suc_choose = { KIND = 1 IG = cwp_eur_suc_crown_ig }
+		custom_tooltip = cwp_eur_suc_until_tt
+		if = {
+			limit = { cwp_eur_tr_eligible = yes }
+			custom_tooltip = cwp_eur_suc_reform_tt
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_variable = cwp_crown_tradition_var }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_suc.1.b
+		trigger = {
+			exists = scope:cwp_eur_suc_movement_ig
+			NOT = { cwp_eur_suc_kind_is = { KIND = 2 } }
+		}
+		cwp_eur_suc_choose = { KIND = 2 IG = cwp_eur_suc_movement_ig }
+		custom_tooltip = cwp_eur_suc_until_tt
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { ruler ?= { has_ideology = ideology:ideology_fascist } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_suc.1.c
+		trigger = {
+			exists = scope:cwp_eur_suc_general_ig
+			NOT = { cwp_eur_suc_kind_is = { KIND = 3 } }
+		}
+		cwp_eur_suc_choose = { KIND = 3 IG = cwp_eur_suc_general_ig }
+		custom_tooltip = cwp_eur_suc_until_tt
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_suc.1.d_opt
+		trigger = {
+			exists = scope:cwp_eur_suc_technocrat_ig
+			NOT = { cwp_eur_suc_kind_is = { KIND = 4 } }
+		}
+		cwp_eur_suc_choose = { KIND = 4 IG = cwp_eur_suc_technocrat_ig }
+		custom_tooltip = cwp_eur_suc_until_tt
+		if = {
+			limit = { cwp_eur_tr_eligible = yes }
+			custom_tooltip = cwp_eur_suc_reform_tt
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { ig_clout >= 0.25 } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_suc.1.e
+		default_option = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_eur_successor_kind } }
+			custom_tooltip = cwp_eur_suc_silent_tt
+			hidden_effect = {
+				if = {
+					limit = { cwp_eur_suc_any_heir = yes }
+					set_variable = cwp_eur_suc_silent
+				}
+			}
+		}
+		else = {
+			custom_tooltip = cwp_eur_suc_keep_tt
+		}
+		ai_chance = { base = 20 }
+	}
+}
+
+# Test shortcuts, fired only from the console. .90 gives a non-communist dictatorship without a crown a ruler of 70 who
+# counts as its founder: the entry opens at the next check. .91 kills the ruler: the entry ends.
+cwp_eur_suc.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		every_scope_character = {
+			limit = { has_variable = cwp_eur_regime_founder }
+			remove_variable = cwp_eur_regime_founder
+		}
+		create_character = {
+			ruler = yes
+			age = 70
+			interest_group = ig_devout
+			ideology = ideology_integralist
+			on_created = { set_variable = cwp_eur_regime_founder }
+		}
+		set_variable = cwp_eur_has_founder
+	}
+}
+
+cwp_eur_suc.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		ruler ?= { kill_character = yes }
+	}
+}
