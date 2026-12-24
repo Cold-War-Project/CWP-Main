@@ -1,0 +1,94 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Climate engineering.
+
+# Country scope: much farming, and most of it crops of warm countries. The loops over states come late.
+cwp_sh_ce_is_hot_farmer = {
+	cwp_sh_ce_farm_levels >= 20
+	cwp_sh_ce_warm_share >= 40
+}
+
+# Country scope: a government that could be tempted (AI only). The world draws one a year (cwp_sh_ce_draw_ai).
+cwp_sh_ce_ai_tempted = {
+	is_player = no
+	has_technology_researched = climate_engineering
+	country_rank >= rank_value:major_power
+	is_subject = no
+	is_revolutionary = no
+	in_default = no
+	scaled_debt < 0.5
+	country_has_building_type_levels = {
+		target = bt:building_aircraft_manufactories
+		value >= 5
+	}
+	cwp_sh_cl_is_oil_state = no
+	OR = {
+		country_rank >= rank_value:great_power
+		cwp_sh_ce_is_hot_farmer = yes
+	}
+}
+
+# Country scope: gets the letters about the flights.
+cwp_sh_ce_gets_letters = {
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_sh_ce_open }
+	OR = {
+		is_player = yes
+		country_rank >= rank_value:major_power
+	}
+}
+
+# Country scope, in the events: rivalry with scope:cwp_sh_ce_sprayer, declared by either.
+cwp_sh_ce_is_rival = {
+	exists = scope:cwp_sh_ce_sprayer
+	OR = {
+		has_diplomatic_pact = { who = scope:cwp_sh_ce_sprayer type = rivalry }
+		scope:cwp_sh_ce_sprayer ?= { has_diplomatic_pact = { who = prev type = rivalry } }
+	}
+}
+
+# Any scope: scope:cwp_sh_ce_sprayer still flies.
+cwp_sh_ce_still_flies = {
+	exists = scope:cwp_sh_ce_sprayer
+	global_var:cwp_sh_ce_country ?= {
+		this = scope:cwp_sh_ce_sprayer
+		is_country_alive = yes
+	}
+}
+
+# Country scope: a partner able to take over the flights.
+cwp_sh_ce_can_take_over = {
+	has_variable = cwp_sh_ce_partner
+	is_subject = no
+	is_revolutionary = no
+	in_default = no
+}
+
+# No scope: the country that flies exists no more, or lost its journal entry in a revolution. In the month of the
+# decision the entry is not visible yet.
+cwp_sh_ce_is_lost = {
+	NOT = {
+		global_var:cwp_sh_ce_country ?= {
+			is_country_alive = yes
+			has_variable = cwp_sh_ce_open
+			OR = {
+				has_journal_entry = je_cwp_sh_climate_engineering
+				var:cwp_sh_ce_months < 1
+			}
+		}
+	}
+}
+
+# Country scope: the flights end at once.
+cwp_sh_ce_is_stopping = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_sh_ce_stopped_tt
+			has_variable = cwp_sh_ce_stopping
+		}
+		custom_tooltip = {
+			text = cwp_sh_ce_broke_tt
+			has_variable = cwp_sh_ce_broke
+		}
+		is_subject = yes
+	}
+}

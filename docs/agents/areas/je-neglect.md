@@ -78,7 +78,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 
 - Informs or records: `cold_war`, `winds_of_change`, `afr_proxy_war`, the pan-national entries, `atomic_monopoly`, `tmpl_dominant_party`.
 - Membership and votes: IMF, NATO and Warsaw Pact founding and admission, UN and its resolutions, `eur_communities`, `eur_erp`.
-- Voluntary: `civil_nuclear_programme`, `bureaucratic_authoritarianism`, `mena_cartel`, `union_*`, `isr_ingathering`, the interstate highways, the `obj_*` objectives.
+- Voluntary: `sh_climate_engineering`, `civil_nuclear_programme`, `bureaucratic_authoritarianism`, `mena_cartel`, `union_*`, `isr_ingathering`, the interstate highways, the `obj_*` objectives.
 - Already costly when ignored: the remaining `je_cwp_*` entries (the wars, coups, secessions, `afr_minority_rule`, `belgian_congo`, `ebloc_bloc_crisis`, `imf_programme`, `new_left`, `usa_stagflation` and others).
 - Elsewhere: `red_scare` and `usa_mccarthyism` (own branch, 24 December); `austrian_state_treaty` (replaced by the Austria redesign, which should add its own).
 

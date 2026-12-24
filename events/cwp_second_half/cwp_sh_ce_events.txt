@@ -1,0 +1,256 @@
+﻿namespace = cwp_sh_ce
+
+# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Climate engineering. There is no .1: the entry opens without a popup.
+
+# To major powers and players: scope:cwp_sh_ce_sprayer has begun to cool the planet without asking anyone.
+cwp_sh_ce.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_ce.2.t
+	desc = cwp_sh_ce.2.d
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_sh_ce_still_flies = yes
+	}
+
+	option = {
+		name = cwp_sh_ce.2.a
+		change_relations = { country = scope:cwp_sh_ce_sprayer value = -20 }
+		add_modifier = { name = cwp_sh_ce_denounced years = 3 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_sh_ce_is_rival = yes }
+				add = 150
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.2.b
+		custom_tooltip = cwp_sh_ce_share_tt
+		change_relations = { country = scope:cwp_sh_ce_sprayer value = 20 }
+		hidden_effect = {
+			if = {
+				limit = { cwp_sh_ce_still_flies = yes }
+				set_variable = cwp_sh_ce_partner
+				add_modifier = { name = cwp_sh_ce_share_cost months = 60 multiplier = cwp_cost_s }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					cwp_sh_ce_is_rival = no
+					in_default = no
+					OR = {
+						cwp_sh_cl_is_oil_state = yes
+						cwp_sh_ce_is_hot_farmer = yes
+					}
+				}
+				add = 60
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.2.c
+		default_option = yes
+		custom_tooltip = cwp_sh_ce_silence_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# To a farming country in a warm climate: the rains failed, and somebody else is changing the weather.
+cwp_sh_ce.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_ce.3.t
+	desc = cwp_sh_ce.3.d
+	event_image = { video = "asia_dead_cattle_poor_harvest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		global_var:cwp_sh_ce_country ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		global_var:cwp_sh_ce_country = { save_scope_as = cwp_sh_ce_sprayer }
+	}
+
+	option = {
+		name = cwp_sh_ce.3.a
+		add_modifier = { name = cwp_sh_ce_bad_harvest years = 2 multiplier = cwp_sh_pressure_scale }
+		change_relations = { country = scope:cwp_sh_ce_sprayer value = -15 }
+		custom_tooltip = cwp_sh_ce_demand_tt
+		hidden_effect = {
+			save_scope_as = cwp_sh_ce_claimant
+			scope:cwp_sh_ce_sprayer ?= {
+				trigger_event = { id = cwp_sh_ce.4 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_sh_ce_is_rival = yes }
+				add = 60
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.3.b
+		default_option = yes
+		add_modifier = { name = cwp_sh_ce_bad_harvest years = 2 multiplier = cwp_sh_pressure_scale }
+		custom_tooltip = cwp_sh_ce_no_proof_tt
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_ai_has_pact_with = { ALLY = scope:cwp_sh_ce_sprayer } }
+				add = 60
+			}
+		}
+	}
+}
+
+# To the country that sprays: scope:cwp_sh_ce_claimant demands compensation for a lost harvest.
+cwp_sh_ce.4 = {
+	type = country_event
+	placement = scope:cwp_sh_ce_claimant
+	duration = 3
+	title = cwp_sh_ce.4.t
+	desc = cwp_sh_ce.4.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_sh_ce_claimant ?= { is_country_alive = yes }
+	}
+
+	option = {
+		name = cwp_sh_ce.4.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 24 multiplier = cwp_cost_s }
+			scope:cwp_sh_ce_claimant ?= {
+				add_modifier = { name = cwp_choice_savings months = 24 multiplier = cwp_cost_s }
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_sh_ce_compensated_tt
+		change_relations = { country = scope:cwp_sh_ce_claimant value = 15 }
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.4.b
+		change_relations = { country = scope:cwp_sh_ce_claimant value = -20 }
+		change_infamy = 2
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# To major powers and players: the flights have stopped at once. scope:cwp_sh_ce_quitter is missing if that country is gone.
+cwp_sh_ce.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_ce.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sh_ce.5.d1
+				trigger = { exists = scope:cwp_sh_ce_quitter }
+			}
+			desc = cwp_sh_ce.5.d2
+		}
+	}
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	option = {
+		name = cwp_sh_ce.5.a
+		trigger = {
+			exists = scope:cwp_sh_ce_quitter
+			scope:cwp_sh_ce_quitter ?= {
+				is_country_alive = yes
+				NOT = { this = root }
+			}
+		}
+		custom_tooltip = cwp_sh_ce_heat_returns_tt
+		change_relations = { country = scope:cwp_sh_ce_quitter value = -20 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.5.b
+		default_option = yes
+		custom_tooltip = cwp_sh_ce_heat_returns_tt
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# To the largest partner: scope:cwp_sh_ce_sprayer has defaulted and can no longer pay for the flights.
+cwp_sh_ce.6 = {
+	type = country_event
+	placement = scope:cwp_sh_ce_sprayer
+	duration = 3
+	title = cwp_sh_ce.6.t
+	desc = cwp_sh_ce.6.d
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		cwp_sh_ce_can_take_over = yes
+		scope:cwp_sh_ce_sprayer ?= { has_variable = cwp_sh_ce_asking }
+	}
+
+	option = {
+		name = cwp_sh_ce.6.a
+		custom_tooltip = cwp_sh_ce_take_over_tt
+		custom_tooltip = cwp_cost_m_standing_tt
+		hidden_effect = { cwp_sh_ce_take_over = yes }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_ce.6.b
+		default_option = yes
+		custom_tooltip = cwp_sh_ce_let_end_tt
+		hidden_effect = {
+			scope:cwp_sh_ce_sprayer ?= { cwp_sh_ce_drop = { X = asking } }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}

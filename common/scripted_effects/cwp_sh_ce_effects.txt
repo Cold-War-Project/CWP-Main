@@ -1,0 +1,333 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Climate engineering.
+#
+# One country sprays at a time. The heat it hides is taken out of cwp_sh_heat and kept in cwp_sh_ce_mask, once a year.
+#
+# VARIABLES
+#   global   cwp_sh_ce_country     the country that sprays
+#   global   cwp_sh_ce_mask        degrees of warming hidden by the flights, 0 to 0.5
+#   global   cwp_sh_ce_shock       degrees that return to cwp_sh_heat at the next yearly count
+#   global   cwp_sh_ce_shock_on    5 years after a termination shock: nobody can begin again
+#   country  cwp_sh_ce_open        the entry is running
+#   country  cwp_sh_ce_months      months since this country began or took over
+#   country  cwp_sh_ce_winding     we wind down slowly
+#   country  cwp_sh_ce_stopping    we stop at once
+#   country  cwp_sh_ce_offered     we defaulted and a partner was asked to take over
+#   country  cwp_sh_ce_asking      4 months: that partner has not answered yet
+#   country  cwp_sh_ce_broke       we defaulted and nobody takes over
+#   country  cwp_sh_ce_handed      a partner has taken over
+#   country  cwp_sh_ce_partner     this country shares the cost (event .2), until the flights end; it pays for 5 years
+#   country  cwp_sh_ce_willing     1 year: the AI country drawn to begin
+#   country  cwp_sh_ce_ai_move     11 months: the AI wants to wind down (1) or stop (2)
+# SCOPES in the events: cwp_sh_ce_sprayer, cwp_sh_ce_claimant (.4), cwp_sh_ce_quitter (.5, may be missing).
+
+########## Beginning ##########
+
+# Scope: the country that begins (cwp_sh_ce_decision).
+cwp_sh_ce_start = {
+	set_global_variable = { name = cwp_sh_ce_mask value = 0 }
+	cwp_sh_ce_open_entry = yes
+	save_scope_as = cwp_sh_ce_sprayer
+	every_country = {
+		limit = { cwp_sh_ce_gets_letters = yes }
+		trigger_event = { id = cwp_sh_ce.2 popup = yes }
+	}
+}
+
+# Scope: the country that begins or takes over.
+cwp_sh_ce_open_entry = {
+	set_global_variable = { name = cwp_sh_ce_country value = this }
+	set_variable = cwp_sh_ce_open
+	set_variable = { name = cwp_sh_ce_months value = 0 }
+	if = {
+		limit = { has_variable = cwp_sh_ce_willing }
+		remove_variable = cwp_sh_ce_willing
+	}
+	cwp_sh_ce_pay = yes
+	add_journal_entry = { type = je_cwp_sh_climate_engineering }
+}
+
+########## The yearly count. No scope. ##########
+
+cwp_sh_ce_world_yearly = {
+	if = {
+		limit = { has_global_variable = cwp_sh_ce_shock }
+		change_global_variable = {
+			name = cwp_sh_heat
+			add = { value = global_var:cwp_sh_ce_shock }
+		}
+		remove_global_variable = cwp_sh_ce_shock
+	}
+	if = {
+		limit = { has_global_variable = cwp_sh_ce_mask }
+		if = {
+			limit = { cwp_sh_ce_is_lost = yes }
+			cwp_sh_ce_lose_sprayer = yes
+		}
+		else = {
+			cwp_sh_ce_count_heat = yes
+			random = {
+				chance = 20
+				cwp_sh_ce_fail_monsoon = yes
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_sh_ce_shock_on }
+			global_var:cwp_sh_heat >= 1.6
+		}
+		cwp_sh_ce_draw_ai = yes
+	}
+}
+
+cwp_sh_ce_count_heat = {
+	if = {
+		limit = { global_var:cwp_sh_ce_country ?= { has_variable = cwp_sh_ce_winding } }
+		if = {
+			limit = { global_var:cwp_sh_ce_mask >= 0.04 }
+			change_global_variable = { name = cwp_sh_ce_mask add = -0.05 }
+			change_global_variable = { name = cwp_sh_heat add = 0.05 }
+		}
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_ce_mask < 0.46 }
+		change_global_variable = { name = cwp_sh_ce_mask add = 0.05 }
+		change_global_variable = { name = cwp_sh_heat add = -0.05 }
+	}
+}
+
+# 5% a year for the whole world. With the technology about 2036 that is one country in about a third of runs.
+cwp_sh_ce_draw_ai = {
+	random = {
+		chance = 5
+		random_country = {
+			limit = { cwp_sh_ce_ai_tempted = yes }
+			set_variable = { name = cwp_sh_ce_willing years = 1 }
+		}
+	}
+}
+
+cwp_sh_ce_fail_monsoon = {
+	random_country = {
+		limit = {
+			is_revolutionary = no
+			NOT = { is_country_type = decentralized }
+			NOT = { has_variable = cwp_sh_ce_open }
+			NOT = { has_variable = cwp_sh_ce_partner }
+			NOT = { has_modifier = cwp_sh_ce_bad_harvest }
+			OR = {
+				is_player = yes
+				is_subject = no
+			}
+			cwp_sh_ce_is_hot_farmer = yes
+		}
+		trigger_event = { id = cwp_sh_ce.3 popup = yes }
+	}
+}
+
+# The country is gone or came out of a revolution without the entry. No journal entry is left to record the ending.
+cwp_sh_ce_lose_sprayer = {
+	global_var:cwp_sh_ce_country ?= {
+		cwp_sh_ce_clean_country = yes
+	}
+	if = {
+		limit = { global_var:cwp_sh_ce_mask >= 0.04 }
+		cwp_record_ending_global = { JE = sh_climate_engineering END = shock }
+		cwp_sh_ce_shock_world = yes
+	}
+	else = {
+		cwp_sh_ce_clean_world = yes
+	}
+}
+
+########## The entry. Scope: the country that sprays. ##########
+
+cwp_sh_ce_monthly = {
+	change_variable = { name = cwp_sh_ce_months add = 1 }
+	if = {
+		limit = { has_variable = cwp_sh_ce_offered }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sh_ce_asking }
+				NOT = { has_variable = cwp_sh_ce_handed }
+				NOT = { has_variable = cwp_sh_ce_broke }
+			}
+			set_variable = cwp_sh_ce_broke
+		}
+	}
+	else_if = {
+		limit = { in_default = yes }
+		cwp_sh_ce_run_out_of_money = yes
+	}
+	else = {
+		cwp_sh_ce_pay = yes
+	}
+}
+
+# While three partners pay, the flights cost us less.
+cwp_sh_ce_pay = {
+	if = {
+		limit = {
+			any_country = {
+				count >= 3
+				has_modifier = cwp_sh_ce_share_cost
+			}
+		}
+		cwp_stance_renew_cost = { COST = cwp_sh_ce_flights_cost TIER = cwp_cost_s }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_sh_ce_flights_cost TIER = cwp_cost_m }
+	}
+}
+
+# The largest partner is asked to take over; without one, the flights end.
+cwp_sh_ce_run_out_of_money = {
+	if = {
+		limit = { any_country = { cwp_sh_ce_can_take_over = yes } }
+		set_variable = cwp_sh_ce_offered
+		set_variable = { name = cwp_sh_ce_asking months = 4 }
+		save_scope_as = cwp_sh_ce_sprayer
+		ordered_country = {
+			limit = { cwp_sh_ce_can_take_over = yes }
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			trigger_event = { id = cwp_sh_ce.6 popup = yes }
+		}
+	}
+	else = {
+		set_variable = cwp_sh_ce_broke
+	}
+}
+
+# The AI makes up its mind once a year: mostly it flies on. Debt or infamy make it more likely to stop at once.
+cwp_sh_ce_ai_yearly = {
+	if = {
+		limit = {
+			is_player = no
+			NOT = { has_variable = cwp_sh_ce_winding }
+			NOT = { has_variable = cwp_sh_ce_ai_move }
+			global_var:cwp_sh_ce_mask >= 0.1
+		}
+		if = {
+			limit = {
+				OR = {
+					scaled_debt > 0.75
+					infamy >= infamy_threshold:infamous
+				}
+			}
+			random_list = {
+				60 = { }
+				15 = { set_variable = { name = cwp_sh_ce_ai_move value = 1 months = 11 } }
+				25 = { set_variable = { name = cwp_sh_ce_ai_move value = 2 months = 11 } }
+			}
+		}
+		else = {
+			random_list = {
+				75 = { }
+				20 = { set_variable = { name = cwp_sh_ce_ai_move value = 1 months = 11 } }
+				5 = { set_variable = { name = cwp_sh_ce_ai_move value = 2 months = 11 } }
+			}
+		}
+	}
+}
+
+# Scope: the partner, in event .6. The entry, the hidden heat and the other partners pass to it.
+cwp_sh_ce_take_over = {
+	if = {
+		limit = {
+			cwp_sh_ce_still_flies = yes
+			scope:cwp_sh_ce_sprayer ?= { has_variable = cwp_sh_ce_asking }
+		}
+		scope:cwp_sh_ce_sprayer = {
+			remove_variable = cwp_sh_ce_asking
+			set_variable = cwp_sh_ce_handed
+		}
+		cwp_sh_ce_end_partnership = yes
+		cwp_sh_ce_open_entry = yes
+	}
+}
+
+########## Ending ##########
+
+# Scope: a partner.
+cwp_sh_ce_end_partnership = {
+	if = {
+		limit = { has_variable = cwp_sh_ce_partner }
+		remove_variable = cwp_sh_ce_partner
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ce_share_cost }
+		remove_modifier = cwp_sh_ce_share_cost
+	}
+}
+
+# Any scope: the flights have stopped at once. The heat returns at the next yearly count.
+cwp_sh_ce_shock_world = {
+	if = {
+		limit = { global_var:cwp_sh_ce_country ?= { is_country_alive = yes } }
+		global_var:cwp_sh_ce_country = { save_scope_as = cwp_sh_ce_quitter }
+	}
+	set_global_variable = {
+		name = cwp_sh_ce_shock
+		value = { value = global_var:cwp_sh_ce_mask }
+	}
+	set_global_variable = { name = cwp_sh_ce_shock_on years = 5 }
+	every_country = {
+		limit = {
+			has_journal_entry = je_cwp_sh_climate
+			NOT = { has_modifier = cwp_sh_ce_termination_shock }
+		}
+		add_modifier = { name = cwp_sh_ce_termination_shock years = 5 multiplier = cwp_sh_pressure_scale }
+	}
+	every_country = {
+		limit = { cwp_sh_ce_gets_letters = yes }
+		trigger_event = { id = cwp_sh_ce.5 popup = yes }
+	}
+	cwp_sh_ce_clean_world = yes
+}
+
+# Any scope: nobody sprays any more.
+cwp_sh_ce_clean_world = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_sh_ce_partner
+				has_modifier = cwp_sh_ce_share_cost
+			}
+		}
+		cwp_sh_ce_end_partnership = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_sh_ce_country }
+		remove_global_variable = cwp_sh_ce_country
+	}
+	if = {
+		limit = { has_global_variable = cwp_sh_ce_mask }
+		remove_global_variable = cwp_sh_ce_mask
+	}
+}
+
+# Scope: the country whose entry has ended.
+cwp_sh_ce_clean_country = {
+	if = {
+		limit = { has_modifier = cwp_sh_ce_flights_cost }
+		remove_modifier = cwp_sh_ce_flights_cost
+	}
+	cwp_sh_ce_drop = { X = winding }
+	cwp_sh_ce_drop = { X = stopping }
+	cwp_sh_ce_drop = { X = offered }
+	cwp_sh_ce_drop = { X = asking }
+	cwp_sh_ce_drop = { X = broke }
+	cwp_sh_ce_drop = { X = handed }
+	cwp_sh_ce_drop = { X = ai_move }
+	cwp_sh_ce_drop = { X = months }
+	cwp_sh_ce_drop = { X = open }
+}
+
+cwp_sh_ce_drop = {
+	if = {
+		limit = { has_variable = cwp_sh_ce_$X$ }
+		remove_variable = cwp_sh_ce_$X$
+	}
+}
