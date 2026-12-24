@@ -1,0 +1,102 @@
+﻿# Cold War Project: tactical air power (docs/agents/areas/air-power.md).
+
+# Military formation scope: at least one air battalion.
+cwp_air_army_has_aircraft = {
+	OR = {
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_wartime_aircraft value > 0 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_tactical_bombers value > 0 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_air_superiority_fighters value > 0 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_fighter_bombers value > 0 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_stealth_aircraft value > 0 }
+		formation_army_unit_type_fraction = { target = unit_type:combat_unit_type_crewed_uncrewed_wing value > 0 }
+	}
+}
+
+# State scope (the sector of the front): last month's level belonged to this side. HELD is 1 for the attackers, -1 for the
+# defenders.
+cwp_air_held_level = {
+	OR = {
+		var:cwp_air_s_level = $HELD$
+		cwp_air_held_top_level = { HELD = $HELD$ }
+	}
+}
+cwp_air_held_top_level = {
+	var:cwp_air_s_level = { value = $HELD$ multiply = 2 }
+}
+
+# State scope: aircraft stand in the open.
+cwp_air_field_is_soft = {
+	NOR = {
+		is_production_method_active = {
+			building_type = building_cwp_air_base
+			production_method = pm_cwp_air_field_hardened
+		}
+		is_production_method_active = {
+			building_type = building_cwp_air_base
+			production_method = pm_cwp_air_field_dispersed
+		}
+	}
+}
+
+# War scope: aircraft find little to hit (guerrillas), or the war is between two governments of one nation, which other
+# content tunes (China, Korea, Vietnam). The effects are halved.
+cwp_air_war_is_softened = {
+	OR = {
+		attacker_warleader ?= { cwp_irr_is_irregular = yes }
+		defender_warleader ?= { cwp_irr_is_irregular = yes }
+		AND = {
+			exists = attacker_warleader
+			defender_warleader ?= { save_temporary_scope_as = cwp_air_other_leader }
+			attacker_warleader = {
+				any_primary_culture = { is_primary_culture_of = scope:cwp_air_other_leader }
+			}
+		}
+	}
+}
+
+# State scope, needs scope:cwp_air_viewer
+cwp_air_base_serves_viewer = {
+	OR = {
+		owner ?= scope:cwp_air_viewer
+		owner ?= { is_subject_of = scope:cwp_air_viewer }
+		AND = {
+			has_variable = cwp_base_power
+			var:cwp_base_power ?= scope:cwp_air_viewer
+		}
+	}
+}
+cwp_air_base_threatens_viewer = {
+	owner ?= {
+		OR = {
+			has_war_with = scope:cwp_air_viewer
+			has_diplomatic_pact = { who = scope:cwp_air_viewer type = rivalry }
+		}
+	}
+}
+
+# Country scope: a hostile country can reach us.
+cwp_air_is_threatened = {
+	save_temporary_scope_as = cwp_air_judged
+	OR = {
+		any_enemy_in_war = { has_strategic_adjacency = scope:cwp_air_judged }
+		any_rival_country = { has_strategic_adjacency = scope:cwp_air_judged }
+		any_rivaling_country = { has_strategic_adjacency = scope:cwp_air_judged }
+	}
+}
+
+# Country scope: a hostile country has more than twice our economy.
+cwp_air_faces_larger_power = {
+	save_temporary_scope_as = cwp_air_judged
+	OR = {
+		any_enemy_in_war = { gdp > scope:cwp_air_judged.cwp_air_twice_gdp }
+		any_rival_country = { gdp > scope:cwp_air_judged.cwp_air_twice_gdp }
+		any_rivaling_country = { gdp > scope:cwp_air_judged.cwp_air_twice_gdp }
+	}
+}
+
+# State scope: the AI may add a level here.
+cwp_air_ai_site = {
+	is_incorporated = yes
+	can_construct_building = building_cwp_air_base
+	infrastructure > infrastructure_usage
+}
