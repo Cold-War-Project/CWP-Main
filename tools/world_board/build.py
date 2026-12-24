@@ -575,13 +575,15 @@ def camps_gui(states, shapes):
 
     Every state is there once per camp, each with a fixed colour and a strength that script has stored on the owner. A
     single icon that works out its colour would need data functions that return our colours, and the game only has them
-    for its own. The widget around them asks once who owns the state. A state that is being fought over flashes white.
+    for its own. The widget around them asks once who owns the state. A state that is being fought over flashes white,
+    and so does every state of a country with the variable cwp_wb_alert.
     """
     text = """#
 # cwp_ui_world_camps lights every state in the colours of its owner's camp. It goes into the block "world_areas" of
 # cwp_ui_world. Script sets three variables on a country, how brightly its land is lit, 0 to 1:
 #     """ + ", ".join(f"cwp_wb_{camp} = {title}" for camp, _, title in CAMPS) + """. Not set = unlit.
-# A state region that is divided shows the owner of its largest part.
+# A state region that is divided shows the owner of its largest part. White flashes: a state under occupation, and all
+# land of a country with the variable cwp_wb_alert.
 # cwp_ui_world_state_<x> can also be used on its own, like the regions in cwp_ui_world_types.gui.
 
 """
@@ -607,7 +609,8 @@ def camps_gui(states, shapes):
         for camp, _, _ in CAMPS:
             text += (f"\t\t\t{shape} = {{ using = cwp_ui_world_camp_{camp} "
                      f"blockoverride \"shape_color\" {{ using = cwp_ui_world_camp_{camp}_color }} }}\n")
-        text += (f"\t\t\t{shape} = {{ visible = \"[GetStateRegion('{state}').GetLargestStateInRegion.HasOccupation]\" "
+        text += (f"\t\t\t{shape} = {{ visible = \"[Or(GetStateRegion('{state}').GetLargestStateInRegion.HasOccupation, "
+                 "Country.MakeScope.Var('cwp_wb_alert').IsSet)]\" "
                  "using = cwp_ui_blink }\n\t\t}\n")
     return text + "\t}\n}\n"
 
