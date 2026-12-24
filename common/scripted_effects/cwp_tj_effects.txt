@@ -1,0 +1,259 @@
+﻿# Cold War Project: Truth and Justice (cwp_tj_). Country scope throughout. See docs/agents/areas/cwp_tj.md.
+
+# Yearly: count the years of military rule. The count survives five years without a military regime (a caretaker
+# government, a civilian front man), then it is dropped. A regime older than the game counts from 1946.
+cwp_tj_count_regime = {
+	if = {
+		limit = { cwp_tj_military_regime = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_tj_regime_years } }
+			set_variable = { name = cwp_tj_regime_years value = 0 }
+		}
+		change_variable = { name = cwp_tj_regime_years add = 1 }
+		if = {
+			limit = { has_variable = cwp_tj_regime_seen }
+			remove_variable = cwp_tj_regime_seen
+		}
+		set_variable = { name = cwp_tj_regime_seen months = 60 }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_tj_regime_years
+			NOT = { has_variable = cwp_tj_regime_seen }
+		}
+		remove_variable = cwp_tj_regime_years
+	}
+}
+
+# The only place the entry is added. The flag is set first and cleared only by the cleanup, because an entry added
+# this tick is not yet visible to has_journal_entry.
+cwp_tj_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tj_justice }
+			NOT = { has_variable = cwp_tj_opened }
+		}
+		set_variable = cwp_tj_opened
+		set_variable = { name = cwp_tj_min months = 12 }
+		set_variable = { name = cwp_tj_months value = 0 }
+		if = {
+			limit = { has_variable = cwp_tj_regime_years }
+			set_variable = { name = cwp_tj_years value = var:cwp_tj_regime_years }
+			remove_variable = cwp_tj_regime_years
+		}
+		else = {
+			set_variable = { name = cwp_tj_years value = 3 }
+		}
+		remove_variable = cwp_tj_regime_seen
+		# A new reckoning replaces the open question left by an older one (cwp_tj.5).
+		remove_variable = cwp_tj_unpaid
+		remove_variable = cwp_tj_unpaid_wait
+		add_journal_entry = { type = je_cwp_tj_justice }
+		debug_log = "cwp_tj opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_tj.1 popup = yes }
+	}
+}
+
+# Yearly: the entry vanished without an outcome (a civil war, can_revolution_inherit = no). The 12-month variable
+# covers the tick in which a fresh entry is not yet visible.
+cwp_tj_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_tj_opened
+			NOT = { has_journal_entry = je_cwp_tj_justice }
+			NOT = { has_variable = cwp_tj_min }
+		}
+		cwp_tj_cleanup = yes
+	}
+}
+
+# Take a road and start its clock. ROAD = trials|commission|amnesty|courts. Does nothing once the entry has ended, so
+# an event answered late leaves nothing behind.
+cwp_tj_set_road = {
+	if = {
+		limit = { has_variable = cwp_tj_opened }
+		remove_variable = cwp_tj_road_trials
+		remove_variable = cwp_tj_road_commission
+		remove_variable = cwp_tj_road_amnesty
+		remove_variable = cwp_tj_road_courts
+		set_variable = cwp_tj_road_$ROAD$
+		set_variable = { name = cwp_tj_months value = 0 }
+		cwp_tj_drop_unanswered = yes
+	}
+}
+
+# The trials road: the officers' anger lasts as long as the trials do.
+cwp_tj_start_trials = {
+	if = {
+		limit = { has_variable = cwp_tj_opened }
+		cwp_tj_set_road = { ROAD = trials }
+		cwp_tj_drop_trial_anger = yes
+		if = {
+			limit = { cwp_tj_has_precedent = yes }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_tj_trials_precedent } }
+		}
+		else = {
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_tj_trials } }
+		}
+	}
+}
+
+cwp_tj_drop_trial_anger = {
+	ig:ig_armed_forces ?= {
+		if = {
+			limit = { has_modifier = cwp_tj_trials }
+			remove_modifier = cwp_tj_trials
+		}
+		if = {
+			limit = { has_modifier = cwp_tj_trials_precedent }
+			remove_modifier = cwp_tj_trials_precedent
+		}
+	}
+}
+
+cwp_tj_drop_unanswered = {
+	if = {
+		limit = { has_modifier = cwp_tj_unanswered }
+		remove_modifier = cwp_tj_unanswered
+	}
+}
+
+# The voters have spoken on the amnesty: it stops costing the government its standing.
+cwp_tj_drop_amnesty_penalty = {
+	if = {
+		limit = { has_modifier = cwp_tj_amnesty_law }
+		remove_modifier = cwp_tj_amnesty_law
+	}
+}
+
+# A country of our region that has already tried or exposed its officers, for the text of the trials option.
+cwp_tj_save_example = {
+	save_temporary_scope_as = cwp_tj_me
+	random_country = {
+		limit = { cwp_tj_is_example_for_me = yes }
+		save_scope_as = cwp_tj_example
+	}
+}
+
+# Monthly, from the entry's pulse.
+cwp_tj_monthly = {
+	change_variable = { name = cwp_tj_months add = 1 }
+	# No decision in half a year: the military courts keep the cases.
+	if = {
+		limit = {
+			cwp_tj_has_road = no
+			var:cwp_tj_months >= 6
+		}
+		cwp_tj_set_road = { ROAD = courts }
+	}
+	# Neglect: two years of military courts.
+	if = {
+		limit = {
+			has_variable = cwp_tj_road_courts
+			var:cwp_tj_months >= 24
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_tj_unanswered } }
+			add_modifier = { name = cwp_tj_unanswered }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_tj_protest_wait } }
+			set_variable = { name = cwp_tj_protest_wait months = 12 }
+			cwp_tj_radicalize = { IG = ig_intelligentsia SIZE = small_radicals }
+			cwp_tj_radicalize = { IG = ig_trade_unions SIZE = small_radicals }
+		}
+	}
+	# The trials: the officers revolt.
+	if = {
+		limit = {
+			has_variable = cwp_tj_road_trials
+			NOT = { has_variable = cwp_tj_halted }
+			NOT = { has_variable = cwp_tj_revolted }
+			var:cwp_tj_months >= 18
+			var:cwp_tj_months <= 40
+			ig:ig_armed_forces ?= { ig_approval <= -5 }
+			cwp_coup_is_under_way = no
+		}
+		trigger_event = { id = cwp_tj.2 popup = yes }
+	}
+	# The commission: the report is ready.
+	if = {
+		limit = {
+			has_variable = cwp_tj_road_commission
+			NOT = { has_variable = cwp_tj_reported }
+			var:cwp_tj_months >= 18
+		}
+		trigger_event = { id = cwp_tj.3 popup = yes }
+	}
+	# The amnesty: the petition for a referendum.
+	if = {
+		limit = {
+			has_variable = cwp_tj_road_amnesty
+			NOT = { has_variable = cwp_tj_petitioned }
+			var:cwp_tj_months >= 48
+			has_law_or_variant = law_type:law_universal_suffrage
+		}
+		trigger_event = { id = cwp_tj.4 popup = yes }
+	}
+}
+
+# IG = interest group key, SIZE = script value.
+cwp_tj_radicalize = {
+	if = {
+		limit = { exists = ig:$IG$ }
+		add_radicals = {
+			value = $SIZE$
+			interest_group = ig:$IG$
+		}
+	}
+}
+
+# Nobody was convicted: the case can be reopened 15 years later (cwp_tj.5).
+cwp_tj_leave_unpaid = {
+	set_variable = cwp_tj_unpaid
+	set_variable = { name = cwp_tj_unpaid_wait years = 15 }
+}
+
+# Yearly, for a country with an old open question.
+cwp_tj_try_reopen = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_tj_unpaid_wait }
+			NOT = { has_variable = cwp_tj_opened }
+			cwp_latam_is_eligible_country = yes
+			country_has_voting_franchise = yes
+			cwp_cw_is_communist_state = no
+			legitimacy >= 60
+			ig:ig_armed_forces ?= {
+				is_in_government = no
+				ig_clout < 0.05
+			}
+		}
+		trigger_event = { id = cwp_tj.5 popup = yes }
+	}
+}
+
+# Every ending: clear the working state. The timed results of the choices run out by themselves.
+cwp_tj_cleanup = {
+	cwp_tj_drop_trial_anger = yes
+	cwp_tj_drop_unanswered = yes
+	remove_variable = cwp_tj_opened
+	remove_variable = cwp_tj_min
+	remove_variable = cwp_tj_months
+	remove_variable = cwp_tj_years
+	remove_variable = cwp_tj_road_trials
+	remove_variable = cwp_tj_road_commission
+	remove_variable = cwp_tj_road_amnesty
+	remove_variable = cwp_tj_road_courts
+	remove_variable = cwp_tj_couped
+	remove_variable = cwp_tj_revolted
+	remove_variable = cwp_tj_halted
+	remove_variable = cwp_tj_reported
+	remove_variable = cwp_tj_published
+	remove_variable = cwp_tj_named
+	remove_variable = cwp_tj_archives
+	remove_variable = cwp_tj_petitioned
+	remove_variable = cwp_tj_upheld
+	remove_variable = cwp_tj_protest_wait
+	set_variable = { name = cwp_tj_cd years = 10 }
+}

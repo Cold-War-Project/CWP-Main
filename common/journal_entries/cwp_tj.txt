@@ -1,0 +1,246 @@
+﻿# Cold War Project: Truth and Justice (cwp_tj_). A country that has just come out of military rule decides what to do
+# about the officers who ran it. Pattern: pick a road, each with its own checklist (vanilla 05_danubian_federation.txt).
+# Twist: the approval of one interest group is the whole danger, and the ordinary means to raise it (army wages, a full
+# defense budget) cost money. Opened by cwp_tj_open (common/on_actions/cwp_tj_on_actions.txt), never from a date, a tag
+# or a region. See docs/agents/areas/cwp_tj.md.
+je_cwp_tj_justice = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_tj_commission_button
+	scripted_button = cwp_tj_archives_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_tj_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_halted
+				trigger = { has_variable = cwp_tj_halted }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_trials
+				trigger = { has_variable = cwp_tj_road_trials }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_report
+				trigger = { has_variable = cwp_tj_published }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_commission
+				trigger = { has_variable = cwp_tj_road_commission }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_upheld
+				trigger = { has_variable = cwp_tj_upheld }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_amnesty
+				trigger = { has_variable = cwp_tj_road_amnesty }
+			}
+			triggered_desc = {
+				desc = je_cwp_tj_justice_status_courts
+				trigger = { has_variable = cwp_tj_road_courts }
+			}
+			desc = je_cwp_tj_justice_status_undecided
+		}
+	}
+
+	# The first outcome whose trigger is true wins, so the order below matters: a coup beats every other ending.
+	outcome = {
+		header = je_cwp_tj_justice_overthrown_header
+		effect_header = je_cwp_tj_justice_overthrown_effect_header
+		conclusion_desc = je_cwp_tj_justice_overthrown_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_tj_couped_tt
+					has_variable = cwp_tj_couped
+				}
+				custom_tooltip = {
+					text = cwp_tj_army_back_tt
+					country_has_voting_franchise = no
+					ig:ig_armed_forces ?= { is_in_government = yes }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = overthrown }
+			custom_tooltip = je_cwp_tj_justice_overthrown_result_tt
+			# No pause here: the next handover comes only after three more counted years of military rule.
+			hidden_effect = {
+				cwp_tj_cleanup = yes
+				remove_variable = cwp_tj_cd
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tj_justice_halted_header
+		effect_header = je_cwp_tj_justice_halted_effect_header
+		conclusion_desc = je_cwp_tj_justice_halted_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tj_halted_tt
+				has_variable = cwp_tj_halted
+			}
+			custom_tooltip = {
+				text = cwp_tj_halted_months_tt
+				has_variable = cwp_tj_halted
+				var:cwp_tj_months >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = halted }
+			custom_tooltip = cwp_tj_unpaid_tt
+			hidden_effect = {
+				cwp_tj_leave_unpaid = yes
+				cwp_tj_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tj_justice_justice_header
+		effect_header = je_cwp_tj_justice_justice_effect_header
+		conclusion_desc = je_cwp_tj_justice_justice_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tj_on_trial_tt
+				has_variable = cwp_tj_road_trials
+				NOT = { has_variable = cwp_tj_halted }
+			}
+			custom_tooltip = {
+				text = cwp_tj_trials_months_tt
+				has_variable = cwp_tj_road_trials
+				var:cwp_tj_months >= 60
+			}
+			# The tick the player works on. Seven years of hearings close the trials whatever the officers think, so
+			# the entry cannot stay open for good.
+			OR = {
+				custom_tooltip = {
+					text = cwp_tj_army_calm_tt
+					ig:ig_armed_forces ?= { ig_approval > -5 }
+				}
+				custom_tooltip = {
+					text = cwp_tj_trials_long_tt
+					has_variable = cwp_tj_road_trials
+					var:cwp_tj_months >= 84
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = justice }
+			add_modifier = {
+				name = cwp_tj_rule_of_law
+				years = 20
+			}
+			custom_tooltip = cwp_tj_precedent_tt
+			hidden_effect = {
+				set_variable = { name = cwp_tj_precedent years = 10 }
+				cwp_tj_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tj_justice_truth_header
+		effect_header = je_cwp_tj_justice_truth_effect_header
+		conclusion_desc = je_cwp_tj_justice_truth_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tj_published_tt
+				has_variable = cwp_tj_road_commission
+				has_variable = cwp_tj_published
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_tj_commission_months_tt
+					has_variable = cwp_tj_road_commission
+					var:cwp_tj_months >= 36
+				}
+				custom_tooltip = {
+					text = cwp_tj_commission_archives_tt
+					has_variable = cwp_tj_road_commission
+					has_variable = cwp_tj_archives
+					var:cwp_tj_months >= 24
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = truth }
+			add_modifier = {
+				name = cwp_tj_rule_of_law
+				years = 20
+			}
+			custom_tooltip = cwp_tj_precedent_tt
+			hidden_effect = {
+				set_variable = { name = cwp_tj_precedent years = 10 }
+				cwp_tj_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tj_justice_impunity_header
+		effect_header = je_cwp_tj_justice_impunity_effect_header
+		conclusion_desc = je_cwp_tj_justice_impunity_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_tj_amnesty_decade_tt
+					has_variable = cwp_tj_road_amnesty
+					var:cwp_tj_months >= 120
+				}
+				custom_tooltip = {
+					text = cwp_tj_courts_six_years_tt
+					has_variable = cwp_tj_road_courts
+					var:cwp_tj_months >= 72
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = impunity }
+			custom_tooltip = cwp_tj_unpaid_tt
+			hidden_effect = {
+				cwp_tj_leave_unpaid = yes
+				cwp_tj_cleanup = yes
+			}
+		}
+	}
+
+	# The country has lost its independence, or communists govern it: the question is no longer its own to settle here.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tj_void_tt
+				OR = {
+					is_subject = yes
+					cwp_cw_is_communist_state = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = tj_justice END = void }
+			cwp_tj_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

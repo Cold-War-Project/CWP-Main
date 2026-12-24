@@ -1,0 +1,55 @@
+﻿# Cold War Project: Truth and Justice (cwp_tj_). Chained into the code on_actions and into the coup system's hook, so no
+# shared file changes. Root = country in every hook. See docs/agents/areas/cwp_tj.md.
+
+on_yearly_pulse_country = {
+	on_actions = {
+		cwp_tj_yearly
+		cwp_tj_yearly_reopen
+	}
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_tj_monthly_open }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_tj_on_coup }
+}
+
+cwp_tj_yearly = {
+	trigger = { is_subject = no }
+	effect = {
+		cwp_tj_heal = yes
+		if = {
+			limit = { NOT = { has_variable = cwp_tj_opened } }
+			cwp_tj_count_regime = yes
+		}
+	}
+}
+
+# Civilians govern again after three years or more of military rule.
+cwp_tj_monthly_open = {
+	trigger = {
+		has_variable = cwp_tj_regime_years
+		var:cwp_tj_regime_years >= 3
+		cwp_tj_can_open = yes
+	}
+	effect = {
+		cwp_tj_open = yes
+	}
+}
+
+cwp_tj_yearly_reopen = {
+	trigger = { has_variable = cwp_tj_unpaid }
+	effect = {
+		cwp_tj_try_reopen = yes
+	}
+}
+
+# A coup while the entry runs ends it (outcome overthrown).
+cwp_tj_on_coup = {
+	trigger = { has_variable = cwp_tj_opened }
+	effect = {
+		set_variable = cwp_tj_couped
+	}
+}
