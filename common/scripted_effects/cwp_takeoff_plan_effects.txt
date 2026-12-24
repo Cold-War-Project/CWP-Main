@@ -1,0 +1,103 @@
+﻿# Cold War Project: development planning (docs/agents/areas/economy-overhaul-poor-giants.md, E). Country scope.
+
+# One month's orders. cwp_ai_plan_industry (common/scripted_effects/cwp_ai_effects.txt) queues one government level of a building
+# if its good is not glutted, its main input not scarce and a state has room. Here OUT is the level's cost in construction points,
+# and cwp_plan_cap the month's allowance in points; the last order may pass it, so a small country still gets one.
+# Farm goods and light industry only, because a poor country gets most from a point there: in India in 1970 a point spent on
+# plantations gave 50 jobs and on light industry 22, against 1 to 2 on steel and railways. The AI and private investors do the rest.
+cwp_takeoff_plan_order = {
+	set_local_variable = { name = cwp_planned value = 0 }
+	set_local_variable = { name = cwp_plan_cap value = cwp_takeoff_plan_points }
+	set_local_variable = { name = cwp_plan_type_cap value = 5 } # below 10: cwp_ai_plan_industry reads T5
+	set_local_variable = { name = cwp_plan_glut value = 0.1 }
+	# What factories and builders need comes first while it is dear.
+	if = {
+		limit = { market ?= { mg:tools ?= { market_goods_pricier > 0.25 } } }
+		cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	if = {
+		limit = { market ?= { mg:iron ?= { market_goods_pricier > 0.25 } } }
+		cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	if = {
+		limit = { market ?= { mg:wood ?= { market_goods_pricier > 0.25 } } }
+		cwp_ai_plan_industry = { GOODS = wood BUILDING = building_logging_camp INPUT = tools OUT = 200 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	# Then the list below, each month from where the last one stopped, so that no good takes every order.
+	if = {
+		limit = { NOT = { has_variable = cwp_takeoff_turn } }
+		set_variable = { name = cwp_takeoff_turn value = 0 }
+	}
+	set_local_variable = { name = cwp_takeoff_tries value = 0 }
+	while = {
+		limit = {
+			local_var:cwp_planned < local_var:cwp_plan_cap
+			local_var:cwp_takeoff_tries < 12
+		}
+		cwp_takeoff_plan_next = yes
+		change_local_variable = { name = cwp_takeoff_tries add = 1 }
+		change_variable = { name = cwp_takeoff_turn add = 1 }
+		if = {
+			limit = { var:cwp_takeoff_turn >= 12 }
+			set_variable = { name = cwp_takeoff_turn value = 0 }
+		}
+	}
+}
+
+# Export crops sell on the world market, so they may stand 30% under base; at 40% under they still returned more for a point than
+# most factories (India, 1970). Everything else keeps the usual 10%.
+cwp_takeoff_plan_next = {
+	if = {
+		limit = { var:cwp_takeoff_turn = 0 }
+		cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 1 }
+		cwp_takeoff_plan_crop = { GOODS = tea BUILDING = building_tea_plantation }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 2 }
+		cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 3 }
+		cwp_takeoff_plan_crop = { GOODS = tobacco BUILDING = building_tobacco_plantation }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 4 }
+		cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 5 }
+		cwp_takeoff_plan_crop = { GOODS = coffee BUILDING = building_coffee_plantation }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 6 }
+		cwp_ai_plan_industry = { GOODS = furniture BUILDING = building_furniture_manufactories INPUT = wood OUT = 400 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 7 }
+		cwp_takeoff_plan_crop = { GOODS = fabric BUILDING = building_cotton_plantation }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 8 }
+		cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood OUT = 800 PASS = 1 T5 = 2 T10 = 2 T20 = 2 T40 = 2 }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 9 }
+		cwp_takeoff_plan_crop = { GOODS = sugar BUILDING = building_sugar_plantation }
+	}
+	else_if = {
+		limit = { var:cwp_takeoff_turn = 10 }
+		cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal OUT = 800 PASS = 1 T5 = 2 T10 = 2 T20 = 2 T40 = 2 }
+	}
+	else = {
+		cwp_ai_plan_industry = { GOODS = wood BUILDING = building_logging_camp INPUT = tools OUT = 200 PASS = 1 T5 = 3 T10 = 3 T20 = 3 T40 = 3 }
+	}
+}
+
+cwp_takeoff_plan_crop = {
+	set_local_variable = { name = cwp_plan_glut value = 0.3 }
+	cwp_ai_plan_industry = { GOODS = $GOODS$ BUILDING = $BUILDING$ INPUT = tools OUT = 200 PASS = 1 T5 = 2 T10 = 2 T20 = 2 T40 = 2 }
+	set_local_variable = { name = cwp_plan_glut value = 0.1 }
+}
