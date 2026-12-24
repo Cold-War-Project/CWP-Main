@@ -41,6 +41,19 @@ je_cwp_tmpl_developmental_state = {
 
 	progressbar = yes
 
+	# Void under laissez-faire: no reward and no penalty, and the plan's own benefits end with it (Jack, 24 Dec 2026).
+	# First, so that no other ending can charge a plan that the law has already voided.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			has_law_or_variant = law_type:law_laissez_faire
+		}
+		effect = {
+			cwp_tmpl_ds_void = yes
+		}
+	}
+
 	outcome = {
 		header = je_cwp_tmpl_ds_met_header
 		effect_header = je_cwp_tmpl_ds_met_effect_header
@@ -75,8 +88,10 @@ je_cwp_tmpl_developmental_state = {
 					cwp_tmpl_ds_ratio < 1.15
 				}
 				# The plan's own term. A plan that meets its target ends through the outcome above first.
+				# Plans adopted before the term existed (older saves) have no cwp_tmpl_ds_has_term and keep running.
 				custom_tooltip = {
 					text = cwp_tmpl_ds_term_tt
+					has_variable = cwp_tmpl_ds_has_term
 					scope:journal_entry = {
 						journal_entry_age >= 3650
 						is_goal_complete = no
@@ -124,18 +139,6 @@ je_cwp_tmpl_developmental_state = {
 		}
 		effect = {
 			cwp_tmpl_ds_cleanup = yes
-		}
-	}
-
-	# Void under laissez-faire: no reward and no penalty, and the plan's own benefits end with it (Jack, 24 Dec 2026)
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_standard_failure_conclusion_desc
-		trigger = {
-			has_law_or_variant = law_type:law_laissez_faire
-		}
-		effect = {
-			cwp_tmpl_ds_void = yes
 		}
 	}
 
@@ -286,7 +289,7 @@ je_cwp_tmpl_communist_schism = {
 	on_monthly_pulse = {
 		effect = {
 			# Ignored: docs/agents/areas/je-neglect.md
-			cwp_neglect = { X = schism GRACE = 24 }
+			cwp_neglect = { X = schism GRACE = 48 }
 			# An overture from the leader of the Western camp, once the split is in the open
 			if = {
 				limit = {

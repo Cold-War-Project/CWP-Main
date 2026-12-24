@@ -8,21 +8,21 @@ Jack, 24 December 2026: "Lets make sure that journal entries have proper consequ
 
 `cwp_neglect = { X = <key> GRACE = <months> }` (`common/scripted_effects/cwp_neglect_effects.txt`), called from the entry's monthly pulse in the scope of the country that pays. While `cwp_neglect_<key>_when` (`common/scripted_triggers/cwp_neglect_triggers.txt`) holds, months are counted. After the grace period `cwp_neglect_<key>` applies, twice as strong after another year and three times after two. Acting, or ending the condition, removes it that month. Modifier and count are renewed monthly and lapse within two or three months when the entry closes, so outcomes need no cleanup. It applies to the AI as well.
 
-A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (it is multiplied by up to 3), its name and `_desc` in `localization/english/cwp/journal/cwp_neglect_l_english.yml`, the call in the pulse and the sentence in `_reason`. The trigger must turn false when the player does what the entry asks.
+A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (it is multiplied by up to 3), its name and `_desc` in `localization/english/cwp/journal/cwp_neglect_l_english.yml`, the call in the pulse and the sentence in `_reason`. The trigger must turn false when the player does what the entry asks, and must be false while the country has no step open to it (button gates, lockouts, an answer that is still pending or belongs to someone else). One false month resets the count.
 
 | Entry | Who pays | Condition | Grace (months) | Base cost |
 |---|---|---|---|---|
 | `je_cwp_japan_postwar_constitution` | the owner | `cwp_neglect_jap_constitution_when` | 12 | legitimacy -3 |
 | `je_cwp_saar` | FRA, GER | `cwp_neglect_saar_when` | 12 | influence -5% |
 | `je_cwp_die_wende` | USA, GBR, FRA, RUS | `cwp_neglect_die_wende_when` | 6 | influence -10% |
-| `je_cwp_ending_the_occupation` | the owner | `cwp_neglect_occupation_when` | 24 | legitimacy -3 |
+| `je_cwp_ending_the_occupation` | the owner | `cwp_neglect_occupation_when` | 12 | legitimacy -3 |
 | `je_cwp_energy_crisis` | the owner | `cwp_neglect_fuel_when` | 6 | legitimacy -3 |
 | `je_cwp_indonesian_revolution` | NET | `cwp_neglect_indonesia_when` | 12 | legitimacy -3 |
 | `je_cwp_gold_coast` | GBR | `cwp_neglect_gold_coast_when` | 12 | legitimacy -2 |
 | `je_cwp_kenya` | GBR | `cwp_neglect_kenya_when` | 12 | legitimacy -2 |
 | `je_cwp_katanga` | CNG | `cwp_neglect_katanga_when` | 12 | legitimacy -2 |
 | `je_cwp_newfoundland_future` | the owner | `cwp_neglect_newfoundland_when` | 18 | legitimacy -3 |
-| `je_cwp_royal_question` | the owner | `cwp_neglect_royal_question_when` | 18 | legitimacy -3 |
+| `je_cwp_royal_question` | the owner | `cwp_neglect_royal_question_when` | 30 | legitimacy -3 |
 | `je_cwp_fra_constituent_assembly` | the owner | `cwp_neglect_fra_constitution_when` | 1 | legitimacy -3 |
 | `je_cwp_ebloc_succession` | the owner | `cwp_neglect_succession_when` | 36 | authority -5% |
 | `je_cwp_ebloc_labour_unrest` | the owner | `cwp_neglect_labour_unrest_when` | 6 | throughput -2% |
@@ -31,13 +31,13 @@ A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (i
 | `je_cwp_eur_government_instability` | the owner | `cwp_neglect_instability_when` | 1 | bureaucracy -5% |
 | `je_cwp_eur_transition` | the owner | `cwp_neglect_transition_when` | 36 | authority -5% |
 | `je_cwp_german_question` | USA, GBR, FRA | `cwp_neglect_german_settlement_when` | 24 | influence -5% |
-| `je_cwp_tmpl_communist_schism` | the owner | `cwp_neglect_schism_when` | 24 | influence -5% |
+| `je_cwp_tmpl_communist_schism` | the owner | `cwp_neglect_schism_when` | 48 | influence -5% |
 | `je_cwp_ostpolitik` | GER | `cwp_neglect_ostpolitik_when` | 36 | influence -5% |
 | `je_cwp_tmpl_army_vs_communists` | the owner | `cwp_neglect_polarization_when` | 24 | authority -5% |
 | `je_cwp_tmpl_disputed_territory` | the owner | `cwp_neglect_frontier_when` | 24 | prestige -5% |
 | `je_cwp_tmpl_divided_nation` | the owner | `cwp_neglect_division_when` | 12 | legitimacy -2 |
 | `je_cwp_usa_civil_rights` | the owner | `cwp_neglect_civil_rights_when` | 24 | legitimacy -2, turmoil effects +5% |
-| `je_cwp_usa_great_society` | the owner | `cwp_neglect_great_society_when` | 12 | legitimacy -2 |
+| `je_cwp_usa_great_society` | the owner | `cwp_neglect_great_society_when` | 48 | legitimacy -2 |
 | `je_cwp_usa_arms_control` | the owner | `cwp_neglect_arms_race_when` | 36 | military goods cost +5% |
 
 While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty desire a month.
@@ -50,9 +50,9 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 | `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand |
 | `je_cwp_eur_cold_war_election` | stalemate after three elections | legitimacy -5 for 3 years |
 | `je_cwp_eur_prec` | stalemate after four years | legitimacy -5 for 5 years |
-| `je_cwp_nato` | a member stays out of an attacked ally's war for five months | prestige -10% for 2 years, relations -20 with the ally |
+| `je_cwp_nato` | a member stays out for five months while a major or great power (not a subject or a revolt) attacks an ally | prestige -10% for 2 years, relations -20 with the ally |
 | `je_cwp_tmpl_nonaligned_leader` | the country takes a side | legitimacy -5 for 2 years |
-| `je_cwp_latam_intervention` | times out with the threat still there | prestige -5% for 3 years, Defense Establishment -2 for 5 years |
+| `je_cwp_latam_intervention` | times out with the threat still there and we never acted | prestige -5% for 3 years, Defense Establishment -2 for 5 years |
 | `je_cwp_latam_debt_crisis` | times out with debt still at 60% or more | capital flight for 5 years |
 | `je_cwp_latam_populism` | the founder goes and the unions are out of government or the vote is gone | Organized Labor -2 for 5 years |
 | `je_cwp_mena_reform` | abandoned | Educated Professionals and Agrarian Communities -2 for 5 years, on top of legitimacy -5 |
@@ -75,4 +75,6 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 - error.log: the parameter in the trigger name (`cwp_neglect_$X$_when`), the renewed variable with `months`, and `is_goal_complete = no`.
 - The `_reason` text of the entries above still fits the panel; the longest are the Portuguese revolution, the Royal Question and Ending the Occupation.
 - Outcome shares: Kenya, Gold Coast, `usa_civil_rights`, `ebloc_stagnation` and `tmpl_army_vs_communists` now lose legitimacy, authority or liberty desire when the AI is slow. Compare the next observer runs with `outcome-targets.tsv`.
+- `check_content.py` lists `cwp_neglect_$X$` as undefined and the `cwp_neglect_*` modifiers as unused: false positives from the parameter.
+- NATO: a colony's war of independence must not cost the other members prestige.
 - How often the AI misses its development plan at 15% in five years and 75% in ten.

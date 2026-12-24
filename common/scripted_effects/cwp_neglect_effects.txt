@@ -18,7 +18,10 @@ cwp_neglect = {
 				}
 			}
 		}
-		remove_variable = cwp_neglect_$X$_months
+		if = {
+			limit = { has_variable = cwp_neglect_$X$_months }
+			remove_variable = cwp_neglect_$X$_months
+		}
 		set_variable = { name = cwp_neglect_$X$_months value = scope:cwp_neglect_count months = 3 }
 		if = {
 			limit = { var:cwp_neglect_$X$_months >= $GRACE$ }
@@ -52,7 +55,9 @@ cwp_neglect = {
 	}
 }
 
-# Monthly, for each NATO member: an ally called under Article 5 has fought alone for five months. Charged once per two years.
+# Monthly, for each NATO member: an ally called under Article 5 has been under attack by a great or major power for five
+# months, and we are not in the war. Colonial wars, revolts and quarrels with small states do not count (Article 6).
+# Charged once per two years.
 cwp_neglect_nato_check = {
 	if = {
 		limit = {
@@ -61,7 +66,14 @@ cwp_neglect_nato_check = {
 			save_temporary_scope_as = cwp_neglect_member
 			global_var:cwp_nato_article5_victim ?= {
 				NOT = { this = scope:cwp_neglect_member }
-				is_at_war = yes
+				cwp_nato_under_attack = yes
+				any_country = {
+					has_war_with = PREV
+					country_rank >= rank_value:major_power
+					is_subject = no
+					is_revolutionary = no
+					is_secessionist = no
+				}
 				NOT = { any_scope_war = { is_war_participant = scope:cwp_neglect_member } }
 			}
 		}
