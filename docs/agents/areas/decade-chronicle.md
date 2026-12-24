@@ -8,6 +8,7 @@ A page every ten years for each human player, "The World in the 1950s": what cha
 - `common/scripted_effects/cwp_chron_effects.txt`: causes, snapshot, writing, keeping and reading pages. The variable names are listed at its top.
 - `common/script_values/cwp_chron_values.txt`: output per head, unemployment.
 - `common/customizable_localization/cwp_chron_custom_loc.txt`, `localization/english/cwp/chron/`: the text.
+- `common/decisions/cwp_chron_decisions.txt`: "Look through the Chronicle".
 - `events/cwp_chron_events.txt`: `cwp_chron.1` the page; debug events below.
 
 ## When
@@ -19,6 +20,8 @@ The first yearly pulse on or after 1 January 1950, 1960, ... 2040. This is a dat
 `cwp_chron_compile` writes the page into globals `cwp_chron_w_<field>`, then files them as `cwp_chron_p<N>_<field>` (N: 1 = the 1940s ... 10 = the 2030s); a player's own lines go to country variables `cwp_chron_o<N>_<field>`. To show page N, `cwp_chron_load` copies it to country variables `cwp_chron_v_<field>` of the player who looks, and the text reads only those. So players in one game can look at different pages. A story is told once, so `cwp_chron_show_<JE>__<END>` simply holds the number of its page. At most 10 pages of 22 fields. A new field goes into every list between "Keeping and reading pages" and `cwp_chron_file_page`, and, if it names a country, into `cwp_chron_repoint_page`.
 
 A country that is no longer on the map is not loaded, and the text falls back to a sentence without its name ("The country it overtook has since fallen"). A country shows its present name on old pages.
+
+**Past pages.** The decision (players only, once there is a page) opens the newest page; the page's options lead one decade back or on. After a won revolution `cwp_chron_repoint` puts the new government's country in place of the old one on every page, and a player's own lines are handed over at the start of the revolution.
 
 ## What is on the page
 
@@ -65,6 +68,7 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 ## Game launch check
 
 - Console `event cwp_chron.2` (throwaway game): two sample pages. Check the window's fit, the paragraph breaks, that every country name and number shows and that no sentence is run together.
+- On that page: the options lead back to the 1940s and on again. The decision opens the newest page. **The green "decisions available" alert may stay lit because this decision is always possible**: if it annoys, drop the decision or its `possible`.
 - Observe past 1 January 1950 or use `event cwp_chron.90` (writes the next page at once from real facts). Causes plausible; `error.log` clean.
 - That `on_civil_war_won` has the winner as root and that rebels keep the variables given at `on_revolution_start`, also `cwp_chron_rebel` (the government's side carries `cwp_chron_government`; a winner with both is not reported).
 - That a country variable or global that points to an annexed country fails `?=` quietly.
