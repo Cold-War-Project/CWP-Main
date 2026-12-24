@@ -12,7 +12,8 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 - A host that is annexed, a subject, in civil war or revolution, below minor power, or at war with a major power is replaced by the runner-up, else the previous host (AI only), else the Games are cancelled (toast). A boycott of the old host lapses.
 
 ## Rules and numbers to tune
-- Bidding: at peace, not in default, minor power or higher, GDP 5M, literacy 40%, has not hosted in 20 years.
+- Bidding: at peace, not in default, minor power or higher, GDP 5M, literacy 40%, has not hosted in 20 years, has taken part in the Games before (below).
+- The Soviet Union starts outside the Olympic movement (`cwp_games_outside`, set on the first pulse if it is a council republic). It sends no athletes, calls no boycott and can't host until it funds the state sports programme or gives up the council republic law; it then takes part in the next Games and loses the mark. The AI rolls 20% a year for it from the second pulse on, if its budget allows, so it is about even that it has joined after three years (in history it joined in 1951 and first competed in 1952). The first roll comes just before the 1948 Games, so in up to one run in five it already competes there. A save made before this rule never gets the mark. Not known: whether the mark survives a revolution that replaces the country.
 - Bid score: luck 0-40, rank 8/14/20, literacy x10, never hosted +10, friendly camp leader +5 each, turmoil x-50.
 - Host checklist: capital infrastructure not overloaded, capital calm, and either at peace or not in default. Success: prestige +5% and tourism throughput +10% for 4 years, times 1 - 5% per absentee (floor 30%). Failure, which is what a host that ignores the checklist risks: prestige -5% and legitimacy -5 for 3 years, on top of the money spent on preparation. A country that steps in on opening day is spared this.
 - Preparation: `cwp_cost_s` a week for 3 years (1 year if appointed late). Bid: bureaucracy -5% for a year.
@@ -21,7 +22,7 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 - Sports programme: decision, standing stance, `cwp_cost_s`; AI great powers and communist states.
 
 ## Defaults chosen
-No continent rotation. The 1948 host is appointed without bidding. No medal counts, places only. Subjects of minor rank compete; decentralized and revolutionary countries do not. The medal window goes to human hosts, bidders, boycotters and the first five; other players get a toast. Reports and bid requests can each be switched off for 20 years.
+No continent rotation. The 1948 host is appointed without bidding. No medal counts, places only. Germany and Japan, not invited in 1948, do compete if they meet the general conditions. Subjects of minor rank compete; decentralized and revolutionary countries do not. The medal window goes to human hosts, bidders, boycotters and the first five; other players get a toast. Reports and bid requests can each be switched off for 20 years.
 
 ## Launch checks
 No new error.log lines. `event cwp_games.90` (next Games one year off: protest and boycott step), `event cwp_games.92` (judge pending bids), `event cwp_games.91` (open now). Screens: host journal entry, `cwp_games.1/5/6/7/10` (`.10` line breaks and names), the two decisions, the toasts, the modifier tooltips.

@@ -13,7 +13,35 @@ cwp_games_yearly_step = {
 		limit = { NOT = { has_global_variable = cwp_games_year } }
 		set_global_variable = { name = cwp_games_year value = cwp_games_next_year }
 		set_global_variable = { name = cwp_games_absent value = 0 }
+		# The Soviet Union had never joined the Olympic movement (cwp_games_stays_outside)
+		c:RUS ?= {
+			if = {
+				limit = { has_council_republic_law = yes }
+				set_variable = cwp_games_outside
+			}
+		}
 		cwp_games_appoint_host = yes
+	}
+	# An AI country outside the Olympic movement joins with 20% a year, if it can pay for a sports programme
+	else = {
+		c:RUS ?= {
+			if = {
+				limit = {
+					is_ai = yes
+					cwp_games_stays_outside = yes
+					NOT = { has_variable = cwp_stance_games_sport_lockout }
+					is_subject = no
+					in_default = no
+					net_total_income > 0
+					scaled_debt < 0.5
+				}
+				random = {
+					chance = 20
+					# The next monthly pulse adds the cost (cwp_games_sport_renew)
+					set_variable = cwp_stance_games_sport
+				}
+			}
+		}
 	}
 	if = {
 		limit = { cwp_games_years_left <= 0 }
@@ -286,6 +314,7 @@ cwp_games_offer_boycott = {
 			limit = {
 				exists = scope:cwp_games_caller
 				NOT = { scope:cwp_games_caller = this }
+				scope:cwp_games_caller = { cwp_games_stays_outside = no }
 			}
 			scope:cwp_games_caller = {
 				trigger_event = { id = cwp_games.6 popup = yes }
@@ -313,6 +342,7 @@ cwp_games_call_boycott = {
 			NOT = { is_country_type = decentralized }
 			is_subject = no
 			is_revolutionary = no
+			cwp_games_stays_outside = no
 			country_rank >= rank_value:minor_power
 			OR = {
 				AND = {
@@ -394,6 +424,7 @@ cwp_games_medals = {
 	}
 	every_country = {
 		limit = { cwp_games_participant = yes }
+		remove_variable = cwp_games_outside
 		set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 20 } } }
 		set_variable = { name = cwp_games_score value = cwp_games_medal_score }
 	}
