@@ -164,7 +164,7 @@ cwp_th_image_good = { has_global_variable = cwp_th_$R$_image_good_$CAMP$ }
 # Southeast Asia. A communist government next door pushes, unless this one is sound or stands behind the line
 cwp_th_domino_pushed = {
 	has_variable = cwp_th_domino
-	NOT = { has_variable = cwp_th_line }
+	NOT = { cwp_th_behind_line = { CAMP = west } }
 	NOT = {
 		AND = {
 			government_legitimacy >= 50
@@ -180,6 +180,7 @@ cwp_th_first_friend_is = {
 
 # Development reaches governments that reform
 cwp_th_reforms = {
+	NOT = { cwp_th_on_east_side = yes }
 	NOT = { cwp_cw_is_communist_state = yes }
 	OR = {
 		cwp_latam_has_land_reform_law = yes
@@ -264,7 +265,7 @@ cwp_th_can_be_asked = {
 	NOT = { has_variable = cwp_th_asked_$R$ }
 	NOT = { has_war_with = scope:cwp_th_country }
 	# An open intervention file on that country is an answer already
-	NOT = { je:je_cwp_latam_intervention ?= { scope:target ?= scope:cwp_th_country } }
+	NOT = { var:cwp_latam_int_target ?= scope:cwp_th_country }
 }
 
 # Global scope
@@ -421,22 +422,9 @@ cwp_th_attacks_region = {
 	country_rank >= rank_value:major_power
 	is_at_war = yes
 	NOT = { has_variable = cwp_th_allies_war_told }
-	diplomatic_play ?= {
-		is_war = yes
-		initiator ?= prev
-		target ?= {
-			cwp_th_counts = yes
-			NOT = {
-				has_variable = cwp_th_side
-				var:cwp_th_side = flag:$CAMP$
-			}
-			OR = {
-				cwp_th_in = { R = me }
-				cwp_th_in = { R = se }
-				cwp_th_in = { R = la }
-				cwp_th_in = { R = af }
-			}
-		}
+	save_temporary_scope_as = cwp_th_attacker
+	any_scope_war = {
+		diplomatic_play ?= { cwp_th_play_attacks_region = { CAMP = $CAMP$ } }
 	}
 }
 
@@ -450,6 +438,25 @@ cwp_th_richer_than_rival = {
 		AND = {
 			cwp_cw_is_east_leader = yes
 			average_sol > global_var:cwp_cw_west_leader.average_sol
+		}
+	}
+}
+
+# Diplomatic play scope, scope:cwp_th_attacker = the country that started it
+cwp_th_play_attacks_region = {
+	is_war = yes
+	initiator ?= scope:cwp_th_attacker
+	target ?= {
+		cwp_th_counts = yes
+		NOT = {
+			has_variable = cwp_th_side
+			var:cwp_th_side = flag:$CAMP$
+		}
+		OR = {
+			cwp_th_in = { R = me }
+			cwp_th_in = { R = se }
+			cwp_th_in = { R = la }
+			cwp_th_in = { R = af }
 		}
 	}
 }

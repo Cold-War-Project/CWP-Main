@@ -18,7 +18,7 @@ A country joins a side 20 points ahead and leaves it under 5, after three months
 | Middle East | The richest wells, the owner of the canal and the strongest army weigh 2 more each |
 | Southeast Asia | A communist government pushes its neighbors 10 points East, 20 while it is new; nothing where legitimacy is 50 or more and the communist movement under 10% |
 | Latin America | `cwp_th_la_reputation` (0 to 100): exposed coups, wars and security aid raise it, development and restraint lower it; it takes up to 15 points from the West everywhere |
-| Africa | One state, one vote; the first helper after independence has 15 points for ten years; colonies and minority rule on the Western side cost the West up to 15 points |
+| Africa | One state, one vote; the first helper after independence has 15 points for ten years; colonies and minority rule on the Western side cost the West up to 15 points, half of that under a policy of restraint |
 
 ## Chapters
 
@@ -34,7 +34,7 @@ Leading a region: Middle East influence +10%, prestige +5%; Southeast Asia prest
 
 When a country changes sides, the superpower that lost it is asked (`cwp_th.1`): demand, draw a line at the neighbors, open the intervention file, or accept. Limits: one question in 6 months per superpower, 18 per region, 60 per country, none for a state's first three years.
 
-A demand starts a crisis, at most one in the world: `.2` patron, `.3` challenger, `.4` patron, `.5` challenger's last word; each step raises the stakes (1 to 5). One proposal of neutrality per crisis (`.6`, `.12`), a neutral mediator (`.11`), and the country itself can declare neutrality (`.7`). Backing down costs 8 credibility and 5% prestige per step and 10 relations with every country that relies on our word. Nothing here starts a war. A crisis nobody answers cools after ten months. Recorded as `th_crisis`.
+A demand starts a crisis, at most one in the world: `.2` patron, `.3` challenger, `.4` patron, `.5` challenger's last word; each step raises the stakes (1 to 5). One proposal of neutrality per crisis (`.6`, `.12`), a neutral mediator (`.11`), and the country itself can declare neutrality (`.7`). Backing down costs 8 credibility and 5% prestige per step and 10 relations with every country that relies on our word. Nothing here starts a war. At `.5` the challenger may let the crisis die down for half the price in credibility. A crisis nobody answers cools after ten months. Recorded as `th_crisis`.
 
 A courted country gets offers from both superpowers once in three years (`.8`, `.9`). When a major ally attacks a country of the four regions, its superpower restrains it or stands by it, and the region remembers for five years (`.10`).
 

@@ -98,6 +98,13 @@ cwp_th_save_rival = {
 # Leader scope: we stand behind the neighbors of scope:cwp_th_country for ten years
 cwp_th_draw_line = {
 	custom_tooltip = cwp_th_draw_line_tt
+	if = {
+		limit = {
+			cwp_cw_is_west_leader = yes
+			scope:cwp_th_country = { cwp_th_in = { R = se } }
+		}
+		custom_tooltip = cwp_th_draw_line_domino_tt
+	}
 	hidden_effect = {
 		scope:cwp_th_country = {
 			every_country = {
@@ -209,7 +216,7 @@ cwp_th_result_patron = {
 		else = {
 			set_variable = { name = cwp_th_abandoned value = flag:east years = 5 }
 		}
-		cwp_th_leave_bloc = yes
+		cwp_th_leave_patron_bloc = { PATRON = scope:cwp_th_loser }
 	}
 }
 # The challenger gave in: the country keeps to the patron that stood by it
@@ -226,6 +233,14 @@ cwp_th_result_challenger = {
 	}
 }
 
+# Only the bloc of $PATRON$, when it dropped this country
+cwp_th_leave_patron_bloc = {
+	if = {
+		limit = { power_bloc ?= { power_bloc_leader = $PATRON$ } }
+		cwp_th_leave_bloc = yes
+	}
+}
+# Whatever bloc it is in: a neutral country has none
 cwp_th_leave_bloc = {
 	if = {
 		limit = {
@@ -270,8 +285,10 @@ cwp_th_crisis_cool = {
 		if = {
 			limit = { cwp_th_crisis_runs = yes }
 			cwp_record_ending_global = { JE = th_crisis END = cooled }
+			# The challenger made the demand and did not get it: half the price of backing down
 			global_var:cwp_th_challenger = {
-				cwp_th_credibility_change = { N = -4 }
+				change_variable = { name = cwp_th_credibility add = cwp_th_cool_credibility }
+				clamp_variable = { name = cwp_th_credibility min = 0 max = 100 }
 				change_relations = { country = global_var:cwp_th_patron value = -10 }
 			}
 			global_var:cwp_th_patron = { cwp_th_credibility_change = { N = -4 } }
@@ -365,9 +382,10 @@ cwp_th_offer_from = {
 		if = {
 			limit = {
 				in_default = no
+				NOT = { has_modifier = cwp_th_grant_paid_$CAMP$ }
 				NOT = { has_war_with = scope:cwp_th_country }
 			}
-			trigger_event = { id = cwp_th.8 }
+			trigger_event = { id = cwp_th.8 popup = yes }
 		}
 	}
 }
@@ -393,10 +411,17 @@ cwp_th_allies_war = {
 		limit = { cwp_th_attacks_region = { CAMP = $CAMP$ } }
 		set_variable = { name = cwp_th_allies_war_told value = yes months = 60 }
 		save_scope_as = cwp_th_ally
-		diplomatic_play ?= {
-			target ?= { save_scope_as = cwp_th_country }
+		save_scope_as = cwp_th_attacker
+		random_scope_war = {
+			limit = { diplomatic_play ?= { cwp_th_play_attacks_region = { CAMP = $CAMP$ } } }
+			diplomatic_play ?= {
+				target ?= { save_scope_as = cwp_th_country }
+			}
 		}
-		global_var:cwp_cw_$CAMP$_leader ?= { trigger_event = { id = cwp_th.10 days = 10 popup = yes } }
+		if = {
+			limit = { exists = scope:cwp_th_country }
+			global_var:cwp_cw_$CAMP$_leader ?= { trigger_event = { id = cwp_th.10 days = 10 popup = yes } }
+		}
 	}
 }
 # $KIND$ good or bad: how the region remembers us for five years
