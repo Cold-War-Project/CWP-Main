@@ -16,6 +16,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 | [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |
 | [economy-overhaul-health.md](economy-overhaul-health.md) | village health workers, disease outbreaks |
 | [economy-overhaul-development.md](economy-overhaul-development.md) | development strategies, land reform, commodity swings |
+| [economy-overhaul-builders.md](economy-overhaul-builders.md) | construction sectors: idle ones are given up, idle treasuries order more |
 | [economy-overhaul-poor-giants.md](economy-overhaul-poor-giants.md) | why China and India do not grow: Traditionalism, landlords, idle savings, development planning |
 | [collective-farms.md](collective-farms.md) | collective farms, state farms, forced collectivization, household contracting, leaving the collectives |
 | [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md) | Latin American start wages, pensions and taxes; Britain against the USA; values for the new living standards scale |
@@ -52,7 +53,7 @@ Austria and North Vietnam (`DAI`) held 33-39% with about a fifth of their income
 - **Pass:** by 1958 India, Indonesia and Egypt each leave under 15% of income unspent (the monthly sector stops at about 10%) and build at least a third more than in the table; India's GDP per head in 1970 at least 15% above the baseline with no overlap; at most one more country in default by 1970; the USA, Britain, France and Germany within 5%. Treasuries should settle near 1.5 times the limit, about 30% of GDP, not at the limit.
 - **Launch check:** no error lines on `modifier:country_construction_add` in the strategy file; within a year of reaching 1.5 times the limit, India has a construction sector in its government queue.
 - **Watch:** the floor may flicker, because `has_wasted_construction` changes from week to week; if that trigger also counts an unused private share, it switches off both parts. If sectors are built and removed in turn, replace the test with a yearly flag.
-- **Risk: Turkey.** It went from 14 sector levels in 1950 to 239 in 1958 and used a seventh of them; Brazil had 110 and used about 60%. Without this branch Turkey had 13 in 1956 and 45 in 1962. The cause is open: most of its levels stand in small provinces, where the backstops don't build, so the engine's own AI put them there, far above its target. Turkey had 2.9 times its limit in 1950, so the first version may have started it. Both parts now stop while builders stand idle, and so does the older private-queue backstop `cwp_ai_construction_backstop`. Check Turkey and Brazil first; if they overbuild again, take out the floor and keep the monthly sector.
+- **Turkey** overbuilt again in the next run (339 levels in 1958). Cause and repair: [economy-overhaul-builders.md](economy-overhaul-builders.md), A.
 
 ### Slow growers in the combined run
 

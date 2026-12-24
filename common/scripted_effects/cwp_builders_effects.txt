@@ -1,0 +1,88 @@
+﻿# Cold War Project: how much work the construction sectors have (docs/agents/areas/economy-overhaul-builders.md).
+
+# Country scope, monthly, AI. Counts the months with idle builders, up to 24. A month with enough work takes three off.
+cwp_builders_count_idle_months = {
+	if = {
+		limit = { cwp_builders_are_idle = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_idle_builders_var } }
+			set_variable = { name = cwp_idle_builders_var value = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_idle_builders_var < 24 }
+			change_variable = { name = cwp_idle_builders_var add = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_idle_builders_var }
+		change_variable = { name = cwp_idle_builders_var subtract = 3 }
+		if = {
+			limit = { var:cwp_idle_builders_var <= 0 }
+			remove_variable = cwp_idle_builders_var
+		}
+	}
+}
+
+# Country scope, monthly, AI. After two years of idle builders a market economy gives up the sectors of its smallest state, at most
+# one state in six months. It keeps three times what its queue can use and 5 points for each million of GDP. A command economy
+# keeps its sectors, because the planner's monthly orders grow with them.
+cwp_builders_close_idle_sectors = {
+	if = {
+		limit = {
+			has_variable = cwp_idle_builders_var
+			var:cwp_idle_builders_var >= 24
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { has_variable = cwp_idle_builders_cooldown_var }
+		}
+		# levels to spare, at 15 points a level (the best production method)
+		set_local_variable = {
+			name = cwp_spare_sectors
+			value = {
+				value = modifier:country_construction_add
+				subtract = {
+					value = construction_queue_num_queued_levels
+					multiply = {
+						value = modifier:country_max_weekly_construction_progress_add
+						min = 10
+					}
+					multiply = 3
+					min = {
+						value = gdp
+						divide = 200000
+						min = 50
+					}
+				}
+				divide = 15
+			}
+		}
+		if = {
+			limit = {
+				local_var:cwp_spare_sectors >= 1
+				any_scope_state = {
+					any_scope_building = {
+						is_building_type = building_construction_sector
+						level >= 1
+						level <= local_var:cwp_spare_sectors
+					}
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					any_scope_building = {
+						is_building_type = building_construction_sector
+						level >= 1
+						level <= local_var:cwp_spare_sectors
+					}
+				}
+				order_by = {
+					value = 0
+					subtract = state_population
+				}
+				position = 0
+				check_range_bounds = no
+				remove_building = building_construction_sector
+			}
+			set_variable = { name = cwp_idle_builders_cooldown_var months = 6 }
+		}
+	}
+}
