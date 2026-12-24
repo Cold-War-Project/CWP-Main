@@ -119,3 +119,48 @@ The countries' own trade centers grew only slowly afterwards (median 4.5 levels 
 - **Cost:** the landlocked country pays the article's influence, also for an old treaty that no longer works, until it withdraws. Watch a small state that goes below zero.
 - **Pass:** Laos has world market access within a month or two of independence in most runs; no landlocked country without a transit treaty that has a friendly trading neighbor is without a route for over a year.
 - **Launch checks:** no error naming `cwp_transit_`. First of all: does `create_treaty` sign the merged-market treaty? If it fails silently, that country never gets to ask a neighbor. The treaty is created whatever the seeker's technology or influence. In a save where Laos is independent, run two months: it has transit rights from one neighbor, world market access, and trade centers one month later. As Thailand, `cwp_transit.1` names Laos, its text fits the window, and each choice does what it says.
+
+## F. Deliveries of a missing input
+
+**The fault.** A trade center imports a good only when the orders for it come close to one lot (10 iron, 13 coal, 8 sulfur). Counted in the 1950 save, for industrial inputs that a country with its own market does not make:
+
+| Buildings' orders, in lots | Imported | Not imported |
+|---|---|---|
+| under 0.5 | 4 | 125 |
+| 0.5 to 1 | 8 | 19 |
+| over 1 | 159 | 3 |
+
+A country that leaves a larger market loses its foreign inputs all at once. A plant whose input is missing loses up to 75% of its output (`GOODS_SHORTAGE_PENALTY_MISSING_INPUTS`), lays its people off and then orders far less than a lot. From then on nothing is imported and the plant never starts again.
+
+**Israel** (combined build 5a096d598): steel, chemicals, paper, cement and hydropower stand at 1% of their staff in January 1950, all with the full penalty. Inputs are missing, not buyers: the steelworks orders 0.4 iron a week. In 1950 Israel's trade centers were half staffed and nearly full; in 1958 they were fully staffed with a third of their capacity free, and the plants still stood idle.
+
+**How common.** In four saves 95-125 of about 45,000 building levels are caught like this, nearly all in countries that run their own market and own one plant of a kind: Israel 22-25% of its levels, Eritrea 4-21%, Luxembourg 4-36%, Costa Rica, El Salvador, Paraguay, Bolivia, Lebanon and Thailand 4-15%. In a larger country's market it hardly happens (0.1%). In 1950, 98 of the 120 levels were in countries that used over 90% of their trade capacity, so want of capacity is a second cause there.
+
+**What happened to countries that left a market** in this run, which has the trade centers of section D: a sharp fall at once in all three cases. Japan lost 23% and needed over three years to regain it. The Ryukyus lost 92% and were back after a year and a half. Eritrea lost 60% and stayed there to 1958, though its trade centers were staffed: its port, tobacco and tools earn much less. Newly founded Pakistan, Laos, Cambodia and South Korea grew. East Germany fell too, but also lost half its people. No large colony became independent before 1958, so section D still has to prove itself on Africa.
+
+**The rule (every country, player or AI).** Each month, in a country that runs its own market, trades with the world and has a building short of inputs: every industrial input that is ordered but that nobody in the market makes or imports arrives by one lot, in the state with a working trade center that orders most of it. This goes on for six months for each good whenever the good is absent, then stops for a year. The check runs from the first month, while the plants of a new country still work and order whole lots, so the engine's own trade can take over. For plants that already stopped, six months is meant to outlast the penalty, which takes about 150 days to clear. The country pays the world price like for any import. Deliveries take at most half of what the working trade centers can carry. Merchant ships come first and need no staffed trade center, because trade centers stop without them (Luxembourg, Ethiopia and Sinkiang in 1962).
+
+- **Counted on the saves:** about 50 countries would get deliveries in the first month, about four goods each.
+- **Files:** `common/scripted_effects/cwp_first_delivery_effects.txt`, `common/scripted_triggers/cwp_first_delivery_triggers.txt`, called from `cwp_independence_trade_on_actions.txt`.
+- **What it can't cure.** Loss of buyers (Eritrea). Plants whose full order is under a lot: a hydropower dam uses 5 lead, 6 copper and 10 cement, against lots of 10, 10 and 17, so a lone dam will stop again after the six months. Plants without electricity until the power station runs. Of Israel's idle levels in 1958, about four in ten had no missing input at all (tool workshops, banana plantations, fishing, banks); they simply earned nothing.
+- **Pass:** Israel's steel, cement, paper and chemical plants above half staffed in 1950; under half as many levels caught in 1950 and 1958; Japan and the Ryukyus lose less on leaving the American market (23% and 92% now); no country's trade centers close.
+- **Launch checks:** no error naming `cwp_first_delivery`. **First:** does `add_imports` work after the start? The base game uses it only in the start history. Load the 1950 save and run eight months: Israel imports iron, sulfur and copper, and its steelworks hires. Note how long one delivery lives. Then check that `market_goods_sell_orders` counts imports; if it doesn't, the same good arrives every month and piles up.
+
+## G. Taxes of a new country
+
+**The fault.** `create_country` starts a country on `law_consumption_based_taxation`: no tax on income, people or land. In the 1950 save Israel, Laos and Cambodia had it, in 1958 Laos, Cambodia and a breakaway state in Chad (a dynamic country); Israel had passed an income tax by then. The three of 1958 were in debt with an empty treasury. Pakistan and South Korea had a land tax; we don't know whether they started with it or passed it. Released countries kept the laws they had as subjects. Venezuela started the campaign with it, from its law package.
+
+**The rule** (`cwp_new_country_taxes`, run once by `cwp_independence_trade_monthly` in the month a country first appears; for secessionists, once they have won; also for a country born as a subject): a country still on consumption taxes alone gets
+
+| When | Law |
+|---|---|
+| its economy is still traditional (`law_traditionalism` allows no other) | land-based taxation |
+| at least half can read | proportional taxation |
+| otherwise | per-capita taxation |
+
+A country whose founding gives it another tax law keeps it, so Israel's own founding laws (branch of the Israel thread) win. Laos and Cambodia get land-based taxation, and so will most others, because the engine also starts a new country on traditionalism.
+
+**Sources.** Cambodia under the protectorate lived on direct taxes: in 1943 the personal tax brought 49% of the budget and the land tax 17% ("Taxes in the French Protectorate of Cambodia", CamEd Business School). A head tax would fit better, but the law forbids it under traditionalism; the AI may move there later. Laos is assumed to be alike. Venezuela: income tax law of 1942, in force since 1943 (eumed.net, 2007a/244), and the surtax of Decree 112 of 31 December 1945 on incomes above 800,000 bolivares (FRUS 1946, vol. XI, doc. 1110); it now starts on proportional taxation.
+
+- **Pass:** no country on consumption taxes alone in 1950 or 1958; Laos and Cambodia out of debt within five years of founding.
+- **Launch check:** Cambodia has land-based taxation the month after it appears. Dynamic countries keep traditional or other laws the engine gave them; only the tax law changes.
