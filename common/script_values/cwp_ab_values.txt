@@ -1,0 +1,289 @@
+﻿# Cold War Project: the property boom (je_cwp_ab_boom, docs/agents/areas/asset-bubble.md). Country scope.
+
+# ---- Knobs ----
+cwp_ab_wealth_min = 1.8			# TUNE: GDP per capita relative to the world average, to open
+cwp_ab_memory_wealth = 1.5		# TUNE: from this wealth ratio on, the yearly GDP memory is kept
+cwp_ab_bank_min = 40			# TUNE: levels of building_banks in the country, to open
+cwp_ab_open_chance = 25			# TUNE: chance a year to open once every condition holds
+cwp_ab_debt_max = 0.10			# TUNE: condition 1, scaled debt below this
+cwp_ab_pool_share = 0.12		# TUNE: condition 2, investment pool as a share of GDP
+cwp_ab_growth_min = 1.40		# TUNE: condition 3, GDP against GDP five years ago
+cwp_ab_growth_base = 40			# TUNE: yearly rise of the land price index
+cwp_ab_growth_condition = 20	# TUNE: and per condition that still holds
+cwp_ab_ai_raise_low = 12			# TUNE: yearly chance that an AI raises the rate at level 1 or 2
+cwp_ab_ai_raise_high = 30		# TUNE: from level 3
+cwp_ab_ai_stop_chance = 4		# TUNE: yearly chance that an AI in the convoy starts the clean-up
+cwp_ab_h_max = 8
+
+# ---- Conditions ----
+cwp_ab_bank_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_banks }
+		add = this.level
+	}
+}
+
+cwp_ab_pool_need = {
+	value = gdp
+	multiply = cwp_ab_pool_share
+}
+
+cwp_ab_growth_need = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ab_gdp_5 }
+		value = var:cwp_ab_gdp_5
+		multiply = cwp_ab_growth_min
+	}
+}
+
+cwp_ab_conditions = {
+	value = 0
+	if = {
+		limit = { cwp_ab_cond_1 = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_ab_cond_2 = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_ab_cond_3 = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_ab_cond_4 = yes }
+		add = 1
+	}
+}
+
+# ---- The boom ----
+# Rise of the index at the end of this year. Credit controls halve it.
+cwp_ab_index_growth = {
+	value = cwp_ab_conditions
+	multiply = cwp_ab_growth_condition
+	add = cwp_ab_growth_base
+	if = {
+		limit = { has_variable = cwp_stance_ab_controls }
+		multiply = 0.5
+	}
+	round = yes
+}
+
+# 1 + (index - 100) / 60, rounded down, 1 to 5
+cwp_ab_level_now = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_ab_index }
+		if = {
+			limit = { var:cwp_ab_index >= 340 }
+			value = 5
+		}
+		else_if = {
+			limit = { var:cwp_ab_index >= 280 }
+			value = 4
+		}
+		else_if = {
+			limit = { var:cwp_ab_index >= 220 }
+			value = 3
+		}
+		else_if = {
+			limit = { var:cwp_ab_index >= 160 }
+			value = 2
+		}
+	}
+}
+
+# Chance of a crash at the end of this year, in percent: the table, and a quarter less for each condition that held when
+# the boom began and holds no longer. 0 in the first year after a warning to the banks.
+cwp_ab_crash_chance = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_ab_level
+			NOT = { has_variable = cwp_ab_warned }
+		}
+		if = {
+			limit = { var:cwp_ab_level >= 5 }
+			value = 50
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 4 }
+			value = 32
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 3 }
+			value = 18
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 2 }
+			value = 8
+		}
+		else = {
+			value = 3
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ab_had_1
+				cwp_ab_cond_1 = no
+			}
+			multiply = 0.75
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ab_had_2
+				cwp_ab_cond_2 = no
+			}
+			multiply = 0.75
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ab_had_3
+				cwp_ab_cond_3 = no
+			}
+			multiply = 0.75
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ab_had_4
+				cwp_ab_cond_4 = no
+			}
+			multiply = 0.75
+		}
+		round = yes
+		min = 1
+	}
+}
+
+# Chance that prices settle without a crash if the discount rate is raised now, in percent.
+cwp_ab_soft_chance = {
+	value = 80
+	if = {
+		limit = { has_variable = cwp_ab_level }
+		if = {
+			limit = { var:cwp_ab_level >= 5 }
+			value = 8
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 4 }
+			value = 20
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 3 }
+			value = 40
+		}
+		else_if = {
+			limit = { var:cwp_ab_level >= 2 }
+			value = 60
+		}
+	}
+}
+
+cwp_ab_burst_chance = {
+	value = 100
+	subtract = cwp_ab_soft_chance
+}
+
+# Bad loans if the raise fails: one less than the level, at least 1.
+cwp_ab_failed_raise_h = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_ab_level }
+		value = var:cwp_ab_level
+		subtract = 1
+		min = 1
+	}
+}
+
+cwp_ab_ai_raise_chance = {
+	value = cwp_ab_ai_raise_low
+	if = {
+		limit = {
+			has_variable = cwp_ab_level
+			var:cwp_ab_level >= 3
+		}
+		value = cwp_ab_ai_raise_high
+	}
+}
+
+# A year in which GDP falls below this is a crash.
+cwp_ab_gdp_floor = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ab_gdp_last }
+		value = var:cwp_ab_gdp_last
+		multiply = 0.95
+	}
+}
+
+# Months until the yearly roll
+cwp_ab_months_to_roll = {
+	value = 12
+	if = {
+		limit = { has_variable = cwp_ab_year }
+		subtract = var:cwp_ab_year
+	}
+	min = 0
+}
+
+# ---- The burst ----
+cwp_ab_h_now = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_ab_h }
+		value = var:cwp_ab_h
+	}
+}
+
+# add_radicals: 1% per point of bad loans
+cwp_ab_cleanup_radicals = {
+	value = cwp_ab_h_now
+	multiply = 0.01
+}
+
+# For the texts, in percent
+cwp_ab_tt_cleanup_throughput = {
+	value = cwp_ab_h_now
+	multiply = 1.5
+}
+
+cwp_ab_tt_cleanup_construction = {
+	value = cwp_ab_h_now
+	multiply = 5
+}
+
+cwp_ab_tt_convoy_throughput = {
+	value = cwp_ab_h_now
+	multiply = 0.5
+}
+
+cwp_ab_tt_convoy_construction = {
+	value = cwp_ab_h_now
+	multiply = 3
+}
+
+# ---- For the debug log ----
+cwp_ab_debug_pool_pct = {
+	value = 0
+	if = {
+		limit = { gdp > 0 }
+		value = investment_pool
+		divide = gdp
+		multiply = 100
+	}
+}
+
+cwp_ab_debug_growth_pct = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_ab_gdp_5
+			var:cwp_ab_gdp_5 > 0
+		}
+		value = gdp
+		divide = var:cwp_ab_gdp_5
+		subtract = 1
+		multiply = 100
+	}
+}

@@ -1,0 +1,499 @@
+﻿# Cold War Project: the property boom (je_cwp_ab_boom, docs/agents/areas/asset-bubble.md). Country scope throughout.
+# Chapters (cwp_chapter_tools_effects.txt, SIT = ab): boom, landing, bust. Phases of bust: none (nobody has decided yet),
+# cleanup, convoy, fund. A change of phase does not reset the chapter's months, so the phase has cwp_ab_phase_months.
+
+# ---- Opening ----
+# Yearly: remember GDP for five years. Kept from the first year the country is rich enough.
+cwp_ab_remember_gdp = {
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_ab_g0
+				cwp_tmpl_ds_wealth_ratio >= cwp_ab_memory_wealth
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_ab_g4 }
+			set_variable = { name = cwp_ab_gdp_5 value = var:cwp_ab_g4 }
+		}
+		if = {
+			limit = { has_variable = cwp_ab_g3 }
+			set_variable = { name = cwp_ab_g4 value = var:cwp_ab_g3 }
+		}
+		if = {
+			limit = { has_variable = cwp_ab_g2 }
+			set_variable = { name = cwp_ab_g3 value = var:cwp_ab_g2 }
+		}
+		if = {
+			limit = { has_variable = cwp_ab_g1 }
+			set_variable = { name = cwp_ab_g2 value = var:cwp_ab_g1 }
+		}
+		if = {
+			limit = { has_variable = cwp_ab_g0 }
+			set_variable = { name = cwp_ab_g1 value = var:cwp_ab_g0 }
+		}
+		set_variable = { name = cwp_ab_g0 value = gdp }
+	}
+}
+
+cwp_ab_try_open = {
+	if = {
+		limit = {
+			cwp_ab_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_ab_boom N = 4 }
+		}
+		random = {
+			chance = cwp_ab_open_chance
+			cwp_ab_open = yes
+		}
+	}
+}
+
+# The only place the entry is added. The flag comes first: an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_ab_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_ab_boom }
+			NOT = { has_variable = cwp_ab_opened }
+		}
+		set_variable = cwp_ab_opened
+		set_variable = { name = cwp_ab_min months = 2 }
+		set_variable = { name = cwp_ab_quiet months = 3 }
+		set_variable = { name = cwp_ab_index value = 100 }
+		set_variable = { name = cwp_ab_year value = 0 }
+		set_variable = { name = cwp_ab_gdp_last value = gdp }
+		# The conditions the boom began with: each one that goes lowers the risk
+		if = {
+			limit = { cwp_ab_cond_1 = yes }
+			set_variable = cwp_ab_had_1
+		}
+		if = {
+			limit = { cwp_ab_cond_2 = yes }
+			set_variable = cwp_ab_had_2
+		}
+		if = {
+			limit = { cwp_ab_cond_3 = yes }
+			set_variable = cwp_ab_had_3
+		}
+		if = {
+			limit = { cwp_ab_cond_4 = yes }
+			set_variable = cwp_ab_had_4
+		}
+		cwp_sit_c_chapter_set = { SIT = ab CH = boom PHASE = none }
+		cwp_ab_refresh = yes
+		add_journal_entry = { type = je_cwp_ab_boom }
+		debug_log = "cwp_ab opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_ab.1 popup = yes }
+	}
+}
+
+# A flag left behind by an entry that vanished without an ending (a civil war won by the other side)
+cwp_ab_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_ab_opened
+			NOT = { has_variable = cwp_ab_min }
+			NOT = { has_journal_entry = je_cwp_ab_boom }
+		}
+		cwp_ab_cleanup = yes
+	}
+}
+
+# ---- Modifiers that grow with a number ----
+cwp_ab_remove_scaled = {
+	if = {
+		limit = { has_modifier = cwp_ab_boom_mod }
+		remove_modifier = cwp_ab_boom_mod
+	}
+	if = {
+		limit = { has_modifier = cwp_ab_cleanup_mod }
+		remove_modifier = cwp_ab_cleanup_mod
+	}
+	if = {
+		limit = { has_modifier = cwp_ab_convoy_mod }
+		remove_modifier = cwp_ab_convoy_mod
+	}
+	if = {
+		limit = { has_modifier = cwp_ab_fund_mod }
+		remove_modifier = cwp_ab_fund_mod
+	}
+}
+
+# Sets the level from the index and puts the one modifier of the present chapter and phase back at its present size
+cwp_ab_refresh = {
+	cwp_ab_remove_scaled = yes
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ab CH = boom } }
+		set_variable = { name = cwp_ab_level value = cwp_ab_level_now }
+		save_scope_value_as = { name = cwp_ab_size value = cwp_ab_level_now }
+		add_modifier = { name = cwp_ab_boom_mod multiplier = scope:cwp_ab_size }
+	}
+	else_if = {
+		limit = { cwp_sit_c_in = { SIT = ab CH = bust } }
+		save_scope_value_as = { name = cwp_ab_size value = cwp_ab_h_now }
+		if = {
+			limit = { cwp_sit_c_in_phase = { SIT = ab PHASE = cleanup } }
+			add_modifier = { name = cwp_ab_cleanup_mod multiplier = scope:cwp_ab_size }
+		}
+		else_if = {
+			limit = { cwp_sit_c_in_phase = { SIT = ab PHASE = convoy } }
+			add_modifier = { name = cwp_ab_convoy_mod multiplier = scope:cwp_ab_size }
+		}
+		else_if = {
+			limit = { cwp_sit_c_in_phase = { SIT = ab PHASE = fund } }
+			add_modifier = { name = cwp_ab_fund_mod multiplier = scope:cwp_ab_size }
+		}
+	}
+}
+
+# N = points on the land price index. An event answered after the crash changes nothing.
+cwp_ab_add_index = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ab CH = boom }
+			has_variable = cwp_ab_index
+		}
+		change_variable = { name = cwp_ab_index add = $N$ }
+		cwp_ab_refresh = yes
+	}
+}
+
+# N = points of bad loans, kept between 1 and cwp_ab_h_max
+cwp_ab_add_h = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ab CH = bust }
+			has_variable = cwp_ab_h
+		}
+		change_variable = { name = cwp_ab_h add = $N$ }
+		clamp_variable = { name = cwp_ab_h min = 1 max = cwp_ab_h_max }
+		cwp_ab_refresh = yes
+	}
+}
+
+cwp_ab_controls_stop = {
+	cwp_sit_stance_stop = { X = ab_controls MOD = cwp_ab_controls COST = cwp_ab_controls_cost }
+}
+
+# ---- Boom ----
+cwp_ab_boom_year = {
+	if = {
+		limit = { gdp < cwp_ab_gdp_floor }
+		cwp_ab_crash = yes
+	}
+	else_if = {
+		# The banks were warned: no roll and no rise in the first year
+		limit = { has_variable = cwp_ab_warned }
+		remove_variable = cwp_ab_warned
+		set_variable = { name = cwp_ab_gdp_last value = gdp }
+	}
+	else = {
+		set_variable = { name = cwp_ab_gdp_last value = gdp }
+		random = {
+			chance = cwp_ab_crash_chance
+			set_variable = cwp_ab_crashed
+		}
+		if = {
+			limit = { has_variable = cwp_ab_crashed }
+			cwp_ab_crash = yes
+		}
+		else = {
+			change_variable = { name = cwp_ab_index add = cwp_ab_index_growth }
+			cwp_ab_refresh = yes
+			# An AI does not press the button; it decides here, once a year
+			if = {
+				limit = {
+					is_player = no
+					in_default = no
+				}
+				random = {
+					chance = cwp_ab_ai_raise_chance
+					cwp_ab_raise_rate = yes
+				}
+			}
+		}
+	}
+}
+
+# The one-off raise of the discount rate: the button, and the AI's yearly roll
+cwp_ab_raise_rate = {
+	ig:ig_industrialists ?= { add_modifier = { name = cwp_ab_ig_down_5 months = 60 } }
+	ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_ab_ig_down_3 months = 60 } }
+	hidden_effect = { cwp_ab_raise_roll = yes }
+}
+
+cwp_ab_raise_roll = {
+	random = {
+		chance = cwp_ab_soft_chance
+		set_variable = cwp_ab_landed
+	}
+	if = {
+		limit = { has_variable = cwp_ab_landed }
+		remove_variable = cwp_ab_landed
+		cwp_ab_controls_stop = yes
+		cwp_sit_c_chapter_set = { SIT = ab CH = landing PHASE = none }
+		cwp_ab_refresh = yes
+	}
+	else = {
+		set_variable = { name = cwp_ab_h value = cwp_ab_failed_raise_h }
+		cwp_ab_start_bust = yes
+	}
+}
+
+# A crash at the present level
+cwp_ab_crash = {
+	set_variable = { name = cwp_ab_h value = var:cwp_ab_level }
+	cwp_ab_start_bust = yes
+}
+
+# ---- Burst ----
+# cwp_ab_h (bad loans) has been set
+cwp_ab_start_bust = {
+	remove_variable = cwp_ab_crashed
+	cwp_ab_controls_stop = yes
+	cwp_sit_c_chapter_set = { SIT = ab CH = bust PHASE = none }
+	set_variable = { name = cwp_ab_year value = 0 }
+	set_variable = { name = cwp_ab_quiet months = 3 }
+	cwp_ab_refresh = yes
+	if = {
+		limit = { country_has_voting_franchise = yes }
+		every_interest_group = {
+			limit = { is_in_government = yes }
+			add_modifier = { name = cwp_ab_ig_down_3 months = 24 }
+		}
+	}
+	debug_log = "cwp_ab burst [THIS.GetCountry.GetNameNoFormatting]"
+	trigger_event = { id = cwp_ab.4 popup = yes }
+}
+
+# P = cleanup, convoy or fund: the way out, once per burst (from none), or from the convoy to the clean-up
+cwp_ab_set_way = {
+	cwp_sit_c_phase_set = { SIT = ab PHASE = $P$ }
+	set_variable = { name = cwp_ab_phase_months value = 0 }
+	cwp_ab_refresh = yes
+}
+
+cwp_ab_way_cleanup = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ab CH = bust }
+			OR = {
+				cwp_sit_c_in_phase = { SIT = ab PHASE = none }
+				cwp_sit_c_in_phase = { SIT = ab PHASE = convoy }
+			}
+		}
+		cwp_ab_set_way = { P = cleanup }
+		add_modifier = { name = cwp_ab_cost_cleanup months = 24 multiplier = cwp_cost_m }
+		add_radicals = { value = cwp_ab_cleanup_radicals }
+	}
+}
+
+cwp_ab_way_convoy = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ab CH = bust }
+			cwp_sit_c_in_phase = { SIT = ab PHASE = none }
+		}
+		cwp_ab_set_way = { P = convoy }
+		set_variable = { name = cwp_ab_loan_wait months = 36 }
+	}
+}
+
+cwp_ab_way_fund = {
+	if = {
+		limit = {
+			cwp_sit_c_in = { SIT = ab CH = bust }
+			cwp_sit_c_in_phase = { SIT = ab PHASE = none }
+		}
+		cwp_ab_set_way = { P = fund }
+		add_modifier = { name = cwp_ab_fund_terms months = 36 }
+	}
+}
+
+# ---- Monthly, from the entry's pulse ----
+cwp_ab_month = {
+	cwp_sit_c_month_tick = { SIT = ab }
+	change_variable = { name = cwp_ab_year add = 1 }
+	if = {
+		limit = { cwp_sit_c_in = { SIT = ab CH = boom } }
+		cwp_ab_month_boom = yes
+	}
+	else_if = {
+		limit = { cwp_sit_c_in = { SIT = ab CH = bust } }
+		cwp_ab_month_bust = yes
+	}
+}
+
+cwp_ab_month_boom = {
+	if = {
+		# A war alone does not end a boom: a ruinous one does so through default or the fall of GDP
+		limit = { in_default = yes }
+		cwp_ab_crash = yes
+	}
+	else = {
+		cwp_sit_stance_pulse = { X = ab_controls MOD = cwp_ab_controls COST = cwp_ab_controls_cost TIER = cwp_cost_s }
+		if = {
+			limit = { var:cwp_ab_year >= 12 }
+			set_variable = { name = cwp_ab_year value = 0 }
+			cwp_ab_boom_year = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_ab_quiet }
+				NOT = { has_variable = cwp_ab_seen_flat }
+				var:cwp_ab_level >= 2
+			}
+			set_variable = cwp_ab_seen_flat
+			set_variable = { name = cwp_ab_quiet months = 3 }
+			trigger_event = { id = cwp_ab.2 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_ab_quiet }
+				NOT = { has_variable = cwp_ab_seen_paper }
+				var:cwp_ab_level >= 3
+				NOT = { has_law = law_type:law_outlawed_dissent }
+			}
+			set_variable = cwp_ab_seen_paper
+			set_variable = { name = cwp_ab_quiet months = 3 }
+			trigger_event = { id = cwp_ab.3 popup = yes }
+		}
+	}
+}
+
+cwp_ab_month_bust = {
+	if = {
+		# Nobody has decided for half a year: the banks go on lending
+		limit = {
+			cwp_sit_c_in_phase = { SIT = ab PHASE = none }
+			cwp_sit_c_months = { SIT = ab MONTHS = 6 }
+		}
+		cwp_ab_way_convoy = yes
+	}
+	if = {
+		limit = { has_variable = cwp_ab_phase_months }
+		change_variable = { name = cwp_ab_phase_months add = 1 }
+	}
+	# The convoy: one more point of bad loans every two years; an AI may stop pretending once a year
+	if = {
+		limit = {
+			cwp_sit_c_in_phase = { SIT = ab PHASE = convoy }
+			has_variable = cwp_ab_phase_months
+		}
+		if = {
+			limit = {
+				OR = {
+					var:cwp_ab_phase_months = 24
+					var:cwp_ab_phase_months = 48
+					var:cwp_ab_phase_months = 72
+					var:cwp_ab_phase_months = 96
+				}
+			}
+			cwp_ab_add_h = { N = 1 }
+		}
+	}
+	if = {
+		limit = { var:cwp_ab_year >= 12 }
+		set_variable = { name = cwp_ab_year value = 0 }
+		if = {
+			limit = {
+				is_player = no
+				cwp_sit_c_in_phase = { SIT = ab PHASE = convoy }
+			}
+			random = {
+				chance = cwp_ab_ai_stop_chance
+				cwp_ab_way_cleanup = yes
+			}
+		}
+	}
+	# At most one event in three months
+	if = {
+		limit = { NOT = { has_variable = cwp_ab_quiet } }
+		cwp_ab_bust_events = yes
+	}
+}
+
+cwp_ab_bust_events = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ab_seen_shares }
+			cwp_sit_c_months = { SIT = ab MONTHS = 6 }
+		}
+		set_variable = cwp_ab_seen_shares
+		set_variable = { name = cwp_ab_quiet months = 3 }
+		trigger_event = { id = cwp_ab.8 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ab_seen_bank }
+			cwp_sit_c_months = { SIT = ab MONTHS = 12 }
+		}
+		set_variable = cwp_ab_seen_bank
+		set_variable = { name = cwp_ab_quiet months = 3 }
+		trigger_event = { id = cwp_ab.5 popup = yes }
+	}
+	else_if = {
+		limit = {
+			cwp_sit_c_in_phase = { SIT = ab PHASE = convoy }
+			NOT = { has_variable = cwp_ab_loan_wait }
+		}
+		set_variable = { name = cwp_ab_loan_wait months = 36 }
+		set_variable = { name = cwp_ab_quiet months = 3 }
+		trigger_event = { id = cwp_ab.6 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ab_seen_graduates }
+			OR = {
+				AND = {
+					cwp_sit_c_in_phase = { SIT = ab PHASE = convoy }
+					cwp_ab_phase_lasted = { MONTHS = 48 }
+				}
+				AND = {
+					cwp_sit_c_in_phase = { SIT = ab PHASE = cleanup }
+					cwp_ab_phase_lasted = { MONTHS = 12 }
+				}
+			}
+		}
+		set_variable = cwp_ab_seen_graduates
+		set_variable = { name = cwp_ab_quiet months = 3 }
+		trigger_event = { id = cwp_ab.7 popup = yes }
+	}
+}
+
+# ---- The end ----
+cwp_ab_cleanup = {
+	cwp_ab_controls_stop = yes
+	cwp_ab_remove_scaled = yes
+	cwp_sit_c_clear = { SIT = ab }
+	remove_variable = cwp_ab_opened
+	remove_variable = cwp_ab_min
+	remove_variable = cwp_ab_quiet
+	remove_variable = cwp_ab_index
+	remove_variable = cwp_ab_level
+	remove_variable = cwp_ab_year
+	remove_variable = cwp_ab_gdp_last
+	remove_variable = cwp_ab_had_1
+	remove_variable = cwp_ab_had_2
+	remove_variable = cwp_ab_had_3
+	remove_variable = cwp_ab_had_4
+	remove_variable = cwp_ab_warned
+	remove_variable = cwp_ab_crashed
+	remove_variable = cwp_ab_landed
+	remove_variable = cwp_ab_h
+	remove_variable = cwp_ab_phase_months
+	remove_variable = cwp_ab_loan_wait
+	remove_variable = cwp_ab_seen_flat
+	remove_variable = cwp_ab_seen_paper
+	remove_variable = cwp_ab_seen_shares
+	remove_variable = cwp_ab_seen_bank
+	remove_variable = cwp_ab_seen_graduates
+	set_variable = { name = cwp_ab_done years = 20 }
+}
+
+# ---- Debug (cwp_ab.99) ----
+cwp_ab_debug_write = {
+	debug_log = "cwp_ab [THIS.GetCountry.GetNameNoFormatting]: conditions [THIS.GetCountry.MakeScope.ScriptValue('cwp_ab_conditions')|0], bank levels [THIS.GetCountry.MakeScope.ScriptValue('cwp_ab_bank_levels')|0], wealth ratio [THIS.GetCountry.MakeScope.ScriptValue('cwp_tmpl_ds_wealth_ratio')|2], pool to GDP [THIS.GetCountry.MakeScope.ScriptValue('cwp_ab_debug_pool_pct')|1]%, five-year growth [THIS.GetCountry.MakeScope.ScriptValue('cwp_ab_debug_growth_pct')|1]%"
+	debug_log = "cwp_ab [THIS.GetCountry.GetNameNoFormatting]: index [THIS.GetCountry.MakeScope.Var('cwp_ab_index').GetValue|0], level [THIS.GetCountry.MakeScope.Var('cwp_ab_level').GetValue|0], crash [THIS.GetCountry.MakeScope.ScriptValue('cwp_ab_crash_chance')|0]%, bad loans [THIS.GetCountry.MakeScope.Var('cwp_ab_h').GetValue|0], months in chapter [THIS.GetCountry.MakeScope.Var('cwp_sit_ab_months').GetValue|0], in phase [THIS.GetCountry.MakeScope.Var('cwp_ab_phase_months').GetValue|0]"
+}
