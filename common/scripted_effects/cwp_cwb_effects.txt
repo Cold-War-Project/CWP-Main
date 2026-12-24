@@ -1,0 +1,158 @@
+﻿# Cold War Project: what the window "Cold War" shows (gui/cwp_coldwar_board.gui, docs/agents/areas/screens.md).
+#
+# Runs when a player opens the window, and once a month for a year after that (cwp_cwb_on_actions.txt). While nobody
+# looks, nothing runs and nothing is stored.
+#
+# Global:   cwp_cwb_open            months the window is still kept up to date
+#           cwp_cwb_west, _east     lists: the governments of each camp, largest economy first
+# Country:  cwp_wb_west, _east, _contested   how brightly its land is lit on the map, 0 to 1 (gui/cwp_ui_world_camps.gui)
+#           cwp_cwb_w, cwp_cwb_e    influence of each camp's leader there, 0 to 100 (cwp_th_w, cwp_th_e)
+#           cwp_wb_alert            the crisis between the superpowers is about this country
+# Player:   cwp_cwb_rows            list: the countries outside both camps that both camps pull at most
+#           cwp_cwb_leads           this player leads a camp
+#           cwp_cwb_watching        this player opened the window within the last year
+
+# Player scope: the window has just been opened, or has been open for a year.
+cwp_cwb_open_window = {
+	set_global_variable = { name = cwp_cwb_open value = 12 }
+	set_variable = { name = cwp_cwb_watching value = yes years = 1 }
+	cwp_cwb_refresh = yes
+}
+
+# No scope.
+cwp_cwb_refresh = {
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_cwb_light_country = yes
+	}
+	global_var:cwp_th_crisis ?= { set_variable = cwp_wb_alert }
+	clear_global_variable_list = cwp_cwb_west
+	ordered_country = {
+		limit = {
+			has_variable = cwp_cw_west
+			cwp_cwb_has_own_flag = yes
+		}
+		order_by = gdp
+		max = 80
+		check_range_bounds = no
+		add_to_global_variable_list = { name = cwp_cwb_west target = this }
+	}
+	clear_global_variable_list = cwp_cwb_east
+	ordered_country = {
+		limit = {
+			has_variable = cwp_cw_east
+			cwp_cwb_has_own_flag = yes
+		}
+		order_by = gdp
+		max = 80
+		check_range_bounds = no
+		add_to_global_variable_list = { name = cwp_cwb_east target = this }
+	}
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_cwb_watching
+		}
+		cwp_cwb_refresh_rows = yes
+	}
+}
+
+# Country scope: how its land is lit. The countries of a leader's bloc are the brightest, subjects the darkest.
+cwp_cwb_light_country = {
+	remove_variable = cwp_wb_west
+	remove_variable = cwp_wb_east
+	remove_variable = cwp_wb_contested
+	remove_variable = cwp_wb_alert
+	set_variable = { name = cwp_cwb_w value = cwp_cwb_pull_west }
+	set_variable = { name = cwp_cwb_e value = cwp_cwb_pull_east }
+	if = {
+		limit = { has_variable = cwp_cw_west }
+		if = {
+			limit = { has_variable = cwp_cw_core }
+			set_variable = { name = cwp_wb_west value = 0.8 }
+		}
+		else_if = {
+			limit = { is_subject = yes }
+			set_variable = { name = cwp_wb_west value = 0.35 }
+		}
+		else = {
+			set_variable = { name = cwp_wb_west value = 0.55 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_cw_east }
+		if = {
+			limit = { has_variable = cwp_cw_core }
+			set_variable = { name = cwp_wb_east value = 0.8 }
+		}
+		else = {
+			set_variable = { name = cwp_wb_east value = 0.55 }
+		}
+	}
+	# Outside both camps, but on the side of one of them in its region
+	else_if = {
+		limit = { cwp_th_on_west_side = yes }
+		set_variable = { name = cwp_wb_west value = 0.45 }
+	}
+	else_if = {
+		limit = { cwp_th_on_east_side = yes }
+		set_variable = { name = cwp_wb_east value = 0.45 }
+	}
+	else_if = {
+		limit = {
+			var:cwp_cwb_w >= 15
+			var:cwp_cwb_e >= 15
+		}
+		set_variable = { name = cwp_wb_contested value = 0.6 }
+	}
+}
+
+# Player scope.
+cwp_cwb_refresh_rows = {
+	clear_variable_list = cwp_cwb_rows
+	remove_variable = cwp_cwb_leads
+	if = {
+		limit = { cwp_cwb_leads_a_camp = yes }
+		set_variable = cwp_cwb_leads
+	}
+	save_scope_as = cwp_cwb_viewer
+	ordered_country = {
+		limit = {
+			is_subject = no
+			has_variable = cwp_cwb_w
+			NOR = {
+				has_variable = cwp_cw_west
+				has_variable = cwp_cw_east
+				cwp_th_on_west_side = yes
+				cwp_th_on_east_side = yes
+				this = scope:cwp_cwb_viewer
+				is_revolutionary = yes
+			}
+		}
+		order_by = cwp_cwb_race
+		max = 5
+		check_range_bounds = no
+		save_scope_as = cwp_cwb_found
+		scope:cwp_cwb_viewer = {
+			add_to_variable_list = { name = cwp_cwb_rows target = scope:cwp_cwb_found }
+		}
+	}
+}
+
+# No scope: nobody has opened the window for a year.
+cwp_cwb_forget = {
+	remove_global_variable = cwp_cwb_open
+	clear_global_variable_list = cwp_cwb_west
+	clear_global_variable_list = cwp_cwb_east
+	every_country = {
+		limit = { has_variable = cwp_cwb_w }
+		remove_variable = cwp_wb_west
+		remove_variable = cwp_wb_east
+		remove_variable = cwp_wb_contested
+		remove_variable = cwp_wb_alert
+		remove_variable = cwp_cwb_w
+		remove_variable = cwp_cwb_e
+		remove_variable = cwp_cwb_leads
+		clear_variable_list = cwp_cwb_rows
+	}
+}

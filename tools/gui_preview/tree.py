@@ -111,7 +111,7 @@ class Widget:
 		for start in first:
 			state: dict[str, Any] | None = start
 			passed: list[dict[str, Any]] = []
-			while state and state not in passed and not (passed and state.get("alpha") == "0"):
+			while state and state not in passed and not (passed and _fades(state)):
 				passed.append(state)
 				for key in _RESTING:
 					if key in state:
@@ -124,6 +124,12 @@ class Widget:
 		yield self
 		for child in self.children + list(self.parts.values()):
 			yield from child.walk()
+
+
+def _fades(state: dict[str, Any]) -> bool:
+	"""A state that makes the widget dark, at the end of its life or for the dark half of a blinking lamp."""
+	alpha = state.get("alpha", 1)
+	return not str(alpha).startswith("[") and float(alpha) < 0.5
 
 
 def _put(values: dict[str, Any], key: str, value: Any) -> None:
@@ -186,6 +192,8 @@ class Builder:
 			self.report.add("nested too deep, cut off", f"{file}:{line}: {kind}")
 			return widget
 		self._instance(widget, kind, body, env, file, 0)
+		for expression in widget.props.get("datacontext", ()):
+			widget.scope = widget.scope.with_context(expression)
 		widget.settle()
 		widget.visible = parent is None or widget.flag("visible", True)
 		if not widget.visible and file == self.file and str(widget.props["visible"]).startswith("["):

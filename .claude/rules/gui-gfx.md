@@ -32,7 +32,7 @@ Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fl
 
 ## GUI files (`gui/*.gui`)
 
-The mod has windows of its own: `gui/cwp_intl_orgs_window.gui` (docs/agents/areas/intl-orgs.md) and the orbits window (space.md).
+The mod has windows of its own; they and their shared pieces: `docs/agents/areas/screens.md`, which also has the engine facts found while making them (organizations: intl-orgs.md).
 - `.gui` files define widget trees with `types Name { type my_widget = base_widget { ... } }`, `blockoverride "name" { }`, and data bindings in `"[...]"` strings. Same-name files replace vanilla files entirely, which makes every game patch a merge job. Prefer small new files and `scripted_widgets` over editing vanilla windows. To change one vanilla `type`, redefine only that type in a new file with a `00_` prefix: the first loaded definition wins [WIKI 1.13, and how the 1.15 Community Mod Framework does it; not yet confirmed in this mod] (model: `gui/00_cwp_head_of_state.gui`).
 - `gui/scripted_widgets/*.txt`: lines `gui/my_file.gui = my_widget_name` create that widget at startup without touching vanilla GUI. All mods' files load.
 - Scripted GUIs (`common/scripted_guis`) are the script side of buttons/toggles/dynamic lists: see `journal-and-content.md`.
