@@ -17,7 +17,8 @@ A local git repo (not part of CWP-Main) holding the text files of the installed 
    - `REPLACE:` entries in `zz_vanilla_*.txt`: compare entry by entry; they keep the old logic silently.
 3. Check the non-overridden changed vanilla files for references to database keys the mod's `replace_paths` removed (technologies, party types, laws); stub them with `REPLACE:` in the matching `zz_vanilla_*.txt`.
 4. Compare error.log of the same CWP2 commit before and after the update, then smoke-test the port through `cwp-runs`.
-5. Update the version in `AGENTS.md`, `CLAUDE.md` and `forge-testing.md`.
+5. Rebuild the list of vanilla text keys: `python3 .claude/tools/check_loc.py --build-vanilla ~/forge/vanilla/game`, then run `check_loc.py`: it lists texts the patch removed or newly needs.
+6. Update the version in `AGENTS.md`, `CLAUDE.md` and `forge-testing.md`.
 
 ## 1.15.2 (ported 21 Nov 2026, branch `feat/vanilla-1.15.2`)
 

@@ -16,6 +16,7 @@ cwp_tmpl_ds_open = {
 		set_variable = { name = cwp_tmpl_ds_base value = gdp }
 		set_variable = { name = cwp_tmpl_ds_min months = 12 }
 		set_variable = { name = cwp_tmpl_ds_stall months = 60 }
+		set_variable = cwp_tmpl_ds_has_term
 		debug_log = "cwp_tmpl ds opened [THIS.GetCountry.GetNameNoFormatting]"
 		add_journal_entry = { type = je_cwp_tmpl_developmental_state }
 		trigger_event = { id = cwp_tmpl_ds.1 popup = yes }
@@ -74,8 +75,32 @@ cwp_tmpl_ds_cleanup = {
 	remove_variable = cwp_tmpl_ds_base
 	remove_variable = cwp_tmpl_ds_min
 	remove_variable = cwp_tmpl_ds_stall
+	remove_variable = cwp_tmpl_ds_has_term
 	remove_variable = cwp_tmpl_ds_pollution_seen
 	set_variable = { name = cwp_tmpl_ds_done years = 15 }
+}
+
+# Laissez-faire voids the plan: nothing it gave is kept, and a later government that leaves laissez-faire may adopt a new
+# plan at once (no cwp_tmpl_ds_done).
+cwp_tmpl_ds_void = {
+	cwp_tmpl_ds_cleanup = yes
+	remove_variable = cwp_tmpl_ds_done
+	if = {
+		limit = { has_modifier = cwp_tmpl_ds_heavy_industry }
+		remove_modifier = cwp_tmpl_ds_heavy_industry
+	}
+	if = {
+		limit = { has_modifier = cwp_tmpl_ds_light_industry }
+		remove_modifier = cwp_tmpl_ds_light_industry
+	}
+	if = {
+		limit = { has_modifier = cwp_tmpl_ds_adopt_price }
+		remove_modifier = cwp_tmpl_ds_adopt_price
+	}
+	if = {
+		limit = { has_modifier = cwp_tmpl_ds_regulation_cost }
+		remove_modifier = cwp_tmpl_ds_regulation_cost
+	}
 }
 
 # ---- na: the yearly pulse offers the choice; option a of cwp_tmpl_na.1 opens the JE ----

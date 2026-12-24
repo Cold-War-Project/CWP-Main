@@ -440,8 +440,41 @@ je_cwp_latam_populism = {
 		}
 	}
 
-	# The founder is gone and the movement no longer governs by vote (unions out of government, or no franchise): no
-	# visible ending applies, so the entry closes quietly. A coup is left to the overthrow outcome.
+	# The founder is gone and the movement no longer governs by vote (unions out of government, or no franchise).
+	# A coup is left to the overthrow outcome.
+	outcome = {
+		header = je_cwp_latam_populism_scattered_header
+		effect_header = je_cwp_latam_populism_scattered_effect_header
+		conclusion_desc = je_cwp_latam_populism_scattered_desc
+		color = "blue_negative"
+		trigger = {
+			cwp_cw_is_communist_state = no
+			custom_tooltip = {
+				text = cwp_latam_pop_scattered_tt
+				NOT = {
+					var:cwp_latam_pop_leader ?= {
+						is_character_alive = yes
+						is_ruler_of_own_country = yes
+					}
+				}
+				OR = {
+					NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
+					country_has_voting_franchise = no
+				}
+				NOT = { has_variable = cwp_coup_recent }
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_latam_pop_leader }
+				remove_variable = cwp_latam_pop_leader
+			}
+			ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+			cwp_latam_pop_cleanup = yes
+		}
+	}
+
+	# A communist state: the entry no longer applies and closes quietly.
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
@@ -449,24 +482,9 @@ je_cwp_latam_populism = {
 		color = "blue_negative"
 		flags = { hidden invalid_outcome }
 		trigger = {
-			OR = {
-				custom_tooltip = {
-					text = cwp_latam_land_red_tt
-					cwp_cw_is_communist_state = yes
-				}
-				AND = {
-					NOT = {
-						var:cwp_latam_pop_leader ?= {
-							is_character_alive = yes
-							is_ruler_of_own_country = yes
-						}
-					}
-					OR = {
-						NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
-						country_has_voting_franchise = no
-					}
-					NOT = { has_variable = cwp_coup_recent }
-				}
+			custom_tooltip = {
+				text = cwp_latam_land_red_tt
+				cwp_cw_is_communist_state = yes
 			}
 		}
 		effect = {
