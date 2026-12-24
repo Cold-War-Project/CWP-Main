@@ -80,14 +80,4 @@ By the two designs' models (judgment, not measurement) with A to E: India 2.1-2.
 - A higher debt line for pausing construction, `CONSTRUCTION_DEBT_PAUSE` (design 1): a global define. Taiwan needs a repair of its own.
 - A cheap labor-intensive building method (design 2): it makes poor countries build cheaper, against the decision of 7 December.
 - `start_privately_funded_building_construction` (design 1): documented, but unused in the game and the mod.
-
-## F. Labor mobilization (optional, a commit of its own)
-
-**Needs the lead's yes:** it softens the decision of 7 December 2026 that poor countries build dearer. It is tied to effort and stays below the rich countries' advantage. Nothing else depends on it.
-
-Once a year a poor farming country at peace and out of default gets +10% construction from the same materials for each of: owner or collective farming with Land Reform at level 2; literacy of 40%; Administration at level 3 with no bureaucracy shortage. Players and AI alike (`cwp_takeoff_labor`).
-
-- With all three an Indian point of 1970 costs about 1,470 instead of 1,907, a Chinese one 1,890 instead of 2,460; an American one 1,031.
-- In the saves India meets one in 1958 (Administration), none in 1970 and two in 1991; China none in 1958, two in 1970, three in 1991; South Korea (`STK`) two in 1970, because it has neither law.
-- **Pass:** countries with two or three conditions grow at least a point a year faster than those with none.
-- **Launch check:** the modifier "Labor Mobilization" appears in January with the right multiple, and its text fits the tooltip. The construction sector then shows more points for the same goods.
+- Labor mobilization (up to +30% construction for land reform, schools and administration): built and taken out again, because it softens the same decision. It returns with `git revert` of the commit that removed it, if the lead says yes.
