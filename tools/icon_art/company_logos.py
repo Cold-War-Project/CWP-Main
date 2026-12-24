@@ -48,7 +48,7 @@ lead_mine mine-wagon
 bauxite_mine mine-truck
 sulfur_mine minerals
 gold_mine gold-stack
-uranium_mine radioactive
+uranium_mine nuclear
 rare_earth_elements_mine crystal-cluster
 lithium_mine battery-pack
 oil_rig oil-rig
@@ -131,12 +131,17 @@ def pattern_mask(kind):
     if kind=='split': return picture(lambda d:d.rectangle((c,0,N,N),fill=255))
     if kind=='rays': return picture(lambda d:[d.polygon([(c,c),*[(c+N*np.sin(a),c-N*np.cos(a)) for a in (2*np.pi*i/12,2*np.pi*(i+.5)/12)]],fill=255) for i in range(12)])
     return np.zeros((N,N),np.float32)
-def font(kind,size):
-    f,family=subprocess.run(['fc-match','-f','%{file}|%{family}',FONTS[kind]],capture_output=True,text=True).stdout.split('|')
-    if FONTS[kind].split(':')[0] not in family: raise SystemExit(f'font {FONTS[kind]} is not installed')
+def script(text):
+    "font for names outside the Latin and Cyrillic alphabets"
+    if re.search('[\u0600-\u06ff]',text): return 'DejaVu Sans:bold'
+    if re.search('[\u3000-\u9fff\uac00-\ud7af]',text): return 'WenQuanYi Zen Hei'
+def font(kind,size,text=''):
+    want=script(text) or ('Inter Display:bold' if re.search('[\u0400-\u04ff]',text) else FONTS[kind])
+    f,family=subprocess.run(['fc-match','-f','%{file}|%{family}',want],capture_output=True,text=True).stdout.split('|')
+    if want.split(':')[0] not in family: raise SystemExit(f'font {want} is not installed')
     return ImageFont.truetype(f,size)
 def text_mask(text,kind,width,height,y):
-    f=font(kind,200); l,t,r,b=f.getbbox(text); k=min(width/(r-l),height/(f.getbbox('H')[3]-f.getbbox('H')[1])); f=font(kind,int(200*k))
+    cap=text if script(text) else 'H'; f=font(kind,200,text); l,t,r,b=f.getbbox(text); k=min(width/(r-l),height*(1.25 if script(text) else 1)/(f.getbbox(cap)[3]-f.getbbox(cap)[1]),height*1.25/(b-t)); f=font(kind,int(200*k),text)
     return picture(lambda d:d.text((N/2,y),text,font=f,fill=255,anchor='mm'))
 def glyph_mask(name,icons,box,cy):
     m=G.mask(G.find(icons,name),N); ys,xs=np.where(m>.3); m=m[ys.min():ys.max()+1,xs.min():xs.max()+1]; k=min(box*1.18/m.shape[1],box/m.shape[0])
