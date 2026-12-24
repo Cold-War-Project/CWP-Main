@@ -10,11 +10,17 @@ Common pattern: a yearly or monthly opener sets `cwp_sa_<x>_opened` and calls `a
 `cwp_sa_<x>_cleanup`; a yearly check clears the flag if the entry vanished. Target shares are in outcome-targets.tsv.
 Nothing here has run in the game yet.
 
+## Text on the shared templates
+
+Added to the Asian selectors (`cwp_asia_tmpl.txt`): the Himalayan frontier with either China (`dt`), emergency rule in
+Pakistan and Burma (`er`), army and communists in Burma (`ac`), the Shan and Kachin
+states (`sr`). Text only.
+
 ## The princely states (`je_cwp_sa_princely`)
 
 - Opens within a month of independence for a former colony that owns land once under indirect rule
   (`cwp_sa_princely_region`: the large Indian states, Kalat, the Shan states, Buganda, the northern Nigerian emirates),
-  at most 6 AI countries at once.
+  at most 6 AI countries at once. It needs two states, so a Uganda of one state (Buganda's) stays out.
 - Every 4 months of peace one ruler decides: pension and titles (event 1), a variant when another country claims the
   land (event 2, Kashmir), or the army. Follow-ups: inquiry after force (3), purses questioned once landowners are out
   of an elected government (4), a promised plebiscite three years on (5).
@@ -28,22 +34,12 @@ Nothing here has run in the game yet.
   (that is `je_cwp_sa_majority`). At most 8 AI countries.
 - Event 1 sets the policy; event 2 brings one demand every two years; a refusal is answered by a fast (3); the
   national-language policy has a deadline after ten years (4).
-- Unrest counts only in refused provinces (turmoil 20% or more) or during a secession.
+- Unrest counts only in refused provinces (turmoil 20% or more) or during a secession of their people.
 - Levers: `ai_chance` in events 2 and 3, the 3-state goal in `cwp_sa_lg_states_done`, 24 months of unrest for conflict.
-
-## The minority question (`je_cwp_sa_minority`)
-
-- Opens (30% a year) for a former colony where a non-primary people with a homeland in the country is 5 to 30% of the
-  population: Ceylon's Tamils and the Shan in Burma, but also others. At most 8 AI countries.
-- Event 1 official language, 2 pact with the minority's party, 3 march against the pact, 4 riots, 5 armed youth.
-  A country that chose equality in event 1 meets no more of them.
-- "Near revolt" = at least 25% of the minority radical, or a secession; 24 such months in total end in insurgency,
-  which starts a national awakening, so the engine's own secession can follow (template `sr` then takes over).
-- Levers: the 25% threshold, `ai_chance` in events 1 to 3, 60 calm months.
 
 ## After the founder (`je_cwp_sa_succession`)
 
-- Two years after independence the ruler of an elected republic is marked as the founder (`cwp_sa_founder` on the
+- Two years after independence the ruler of an elected republic or dominion is marked as the founder (`cwp_sa_founder` on the
   character, interest group in `cwp_sa_sc_ig`); a handover governor or a ruler of another culture is not. The entry
   opens when that ruler is gone after at least five more years, by death, retirement or party vote, while the same
   interest group governs. At most 8 AI countries.
@@ -57,7 +53,7 @@ Nothing here has run in the game yet.
 - Opens for a former colony of minor-power rank or more when the Armed Forces hold 15% clout or govern, and legitimacy is
   under 50 or a coup succeeded in the last two years. Not together with `ac` or bureaucratic authoritarianism. At most 6 AI countries.
 - It never makes a coup. It counts what the coup system and the elections produce, and gives the officers a choice of
-  how to govern (event 3) and when to leave (event 4). Handing over uses the shared `cwp_military_returns_power`;
+  how to govern (event 3) and when to leave (event 4). Handing over calls an election, or without a franchise activates universal suffrage and uses the shared `cwp_military_returns_power`;
   both events wait while a caretaker promise (`cwp_coup_caretaker`, answered by `cwp_coup.5`) is running.
 - Levers: 120 months for each side, `cwp_sa_ar_goal_value`, `ai_chance` in event 4 (45 leave, 55 stay).
 
@@ -69,9 +65,13 @@ Nothing here has run in the game yet.
 - Events: 1 state language, 2 seats in parliament, 3 cyclone, 4 the election won by the province, 5 the same demand
   without elections, 6 the strike after the arrests, 7 a hostile neighbor eight months into the war.
 - Bangladesh comes about in four ways: agreement (event 4, 5 or 6), the engine's secession after the army goes in (only
-  causes are pushed: awakening, fervor, radicals, `country_secession_progress_mult`), or not at all. The war itself, its winner
+  causes are pushed: awakening, fervor, radicals, `country_secession_progress_mult`), by a neighbor's help in that war, or not at all. The war itself, its winner
   and the shared `sr` entry with East Bengal text are untouched. A new state gets `cwp_former_colony`, so it meets the
   other entries here in turn.
+- The rising is noted on `on_secession_start` in `cwp_sa_mj_rebel`, because the new state exists before war is declared. A neighbor
+  that annexes the province ends the entry as `void`, not as independence.
+- If Bengalis come to share power in Pakistan, India and Pakistan share a primary culture: `dt` (Kashmir) then stays closed and
+  `dn` can open. Known and accepted; an exception belongs in the templates.
 - If a run shows arrests but no war of secession, raise the pushes in `cwp_sa_mj_push_revolt` and `cwp_sa_mj_operation`.
 - Levers: `ai_chance` in events 4 to 6; India's entry into the war in event 7 depends on `army_power_projection`.
 
@@ -89,18 +89,12 @@ Nothing here has run in the game yet.
 
 - No journal entry of its own. The events read the shared disputed-territory entry (`dt`) on the holder of the land:
   1 and 2 a line of control after a war the claimant lost, 3 and 4 a summit where the claimant can give up its claim
-  (`remove_claim`; the shared entry then ends as `claim_dropped`), 5 and 6 posts on an unmarked mountain frontier.
+  (`remove_claim`; the shared entry then ends as `claim_dropped`), 5 and 6 posts on an unmarked mountain frontier (not Kashmir).
 - 7 and 8 divide the rivers that a border cut: the Indus tributaries and the Ganges, by pairs of state regions in
   `cwp_sa_rv_yearly`. Another river is one more pair.
 - The claimant accepts in event 4 with weight 20 of 100 (35 of 115 with cordial relations). If runs push
   `claim_dropped` over its target, lower it there.
 - `dt` allows one dispute per holder at a time, so India meets either Kashmir or the northern frontier first.
-
-## Text on the shared templates
-
-Added to the Asian selectors (`cwp_asia_tmpl.txt`): the Himalayan frontier with either China (`dt`), emergency rule in
-Pakistan and Burma (`er`), bi-tarafi for Afghanistan (`na`), army and communists in Burma (`ac`), the Shan and Kachin
-states (`sr`). Text only.
 
 ## Emergency rule and palace rule (`cwp_sa_regime`)
 
@@ -109,3 +103,13 @@ states (`sr`). Text only.
 - Events 4 and 5 reach poor monarchies without elections and with a crown of their own (Nepal once independent,
   Afghanistan, also Arab kingdoms; not while `je_cwp_mena_reform` is open). The constitution option only makes laws
   easier to enact; the law itself is the player's.
+
+## The minority question (`je_cwp_sa_minority`)
+
+- Opens (30% a year) for a former colony where one primary people is at least half of the population and a non-primary people with a homeland in the country is 5 to 30% of the
+  population: Ceylon's Tamils and the Shan in Burma, but also others. At most 8 AI countries.
+- Event 1 official language, 2 pact with the minority's party, 3 march against the pact, 4 riots, 5 armed youth.
+  A country that chose equality in event 1 meets no more of them.
+- "Near revolt" = at least 25% of the minority radical, or a secession; 24 such months in total end in insurgency,
+  which starts a national awakening, so the engine's own secession can follow (template `sr` then takes over).
+- Levers: the 25% threshold, `ai_chance` in events 1 to 3, 60 calm months.
