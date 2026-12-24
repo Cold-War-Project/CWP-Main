@@ -8,11 +8,15 @@ cwp_un_standing = {
 		localization_key = cwp_un_standing_member
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = un } }
+		trigger = { cwp_io_is_being_voted_on = { ORG = un } has_variable = cwp_io_expect_un }
 		localization_key = cwp_un_standing_vote
 	}
 	text = {
-		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_io_ahead_un var:cwp_io_ahead_un > 0 }
+		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_un_joins_next_month }
+		localization_key = cwp_un_standing_unopposed
+	}
+	text = {
+		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_io_expect_un has_variable = cwp_io_place_un }
 		localization_key = cwp_un_standing_line
 	}
 	text = {
@@ -91,11 +95,11 @@ cwp_imf_standing = {
 		localization_key = cwp_imf_standing_member
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = imf } }
+		trigger = { cwp_io_is_being_voted_on = { ORG = imf } has_variable = cwp_io_expect_imf }
 		localization_key = cwp_imf_standing_vote
 	}
 	text = {
-		trigger = { has_variable = cwp_io_applicant_imf has_variable = cwp_io_ahead_imf var:cwp_io_ahead_imf > 0 }
+		trigger = { has_variable = cwp_io_applicant_imf has_variable = cwp_io_expect_imf has_variable = cwp_io_place_imf }
 		localization_key = cwp_imf_standing_line
 	}
 	text = {
@@ -192,6 +196,76 @@ cwp_un_veto_section = {
 	}
 }
 
+# Applicants nobody opposes join without a vote, except where recognition or China's seat is in question
+# (cwp_un_admit_unopposed).
+cwp_un_step_vote = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = {
+			OR = {
+				is_country_type = unrecognized
+				cwp_un_china_seat_claimant = yes
+			}
+		}
+		localization_key = cwp_un_step_vote_always
+	}
+	text = {
+		localization_key = cwp_un_step_vote_disputed
+		fallback = yes
+	}
+}
+
+# How the last application failed, while we cannot apply again.
+cwp_un_last_vote = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_io_rejected_un has_variable = cwp_un_veto_count var:cwp_un_veto_count > 0 }
+		localization_key = cwp_un_last_vote_vetoed
+	}
+	text = {
+		trigger = { has_variable = cwp_io_rejected_un has_variable = cwp_un_veto_count has_variable = cwp_io_last_yes_un has_variable = cwp_io_last_no_un }
+		localization_key = cwp_un_last_vote_lost
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+# The title of the event for a failed application.
+cwp_un_rejected_title = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_sole_vetoer has_variable = cwp_un_veto_count var:cwp_un_veto_count = 1 }
+		localization_key = cwp_un_rejected_title_one
+	}
+	text = {
+		trigger = { has_variable = cwp_un_veto_count var:cwp_un_veto_count > 1 }
+		localization_key = cwp_un_rejected_title_many
+	}
+	text = {
+		localization_key = cwp_un_rejected_title_votes
+		fallback = yes
+	}
+}
+
+# China's permanent seat changed hands in the last five years.
+cwp_un_seat_note = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { exists = global_var:cwp_un_seat_passed }
+		localization_key = cwp_un_seat_note_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
 cwp_un_rule = {
 	type = country
 	log_loc_errors = no
@@ -281,8 +355,50 @@ cwp_un_p5_1_vetoed = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { has_variable = cwp_un_vetoed_1 has_global_variable = cwp_un_p5_1 }
+		trigger = { has_variable = cwp_un_vetoer_1 }
 		localization_key = cwp_un_p5_1_vetoed_line
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_un_vetoed_1_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_1 var:cwp_un_vetoed_1 = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_1 var:cwp_un_vetoed_1 = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_1 var:cwp_un_vetoed_1 = 3 }
+		localization_key = cwp_un_reason_sovereign
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_1 var:cwp_un_vetoed_1 = 4 }
+		localization_key = cwp_un_reason_bloc
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_1 var:cwp_un_vetoed_1 = 5 }
+		localization_key = cwp_un_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_un_p5_1_name = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_global_variable = cwp_un_p5_1 }
+		localization_key = cwp_un_p5_1_name_line
 	}
 	text = {
 		localization_key = EMPTY_STRING
@@ -394,8 +510,50 @@ cwp_un_p5_2_vetoed = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { has_variable = cwp_un_vetoed_2 has_global_variable = cwp_un_p5_2 }
+		trigger = { has_variable = cwp_un_vetoer_2 }
 		localization_key = cwp_un_p5_2_vetoed_line
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_un_vetoed_2_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_2 var:cwp_un_vetoed_2 = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_2 var:cwp_un_vetoed_2 = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_2 var:cwp_un_vetoed_2 = 3 }
+		localization_key = cwp_un_reason_sovereign
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_2 var:cwp_un_vetoed_2 = 4 }
+		localization_key = cwp_un_reason_bloc
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_2 var:cwp_un_vetoed_2 = 5 }
+		localization_key = cwp_un_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_un_p5_2_name = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_global_variable = cwp_un_p5_2 }
+		localization_key = cwp_un_p5_2_name_line
 	}
 	text = {
 		localization_key = EMPTY_STRING
@@ -507,8 +665,50 @@ cwp_un_p5_3_vetoed = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { has_variable = cwp_un_vetoed_3 has_global_variable = cwp_un_p5_3 }
+		trigger = { has_variable = cwp_un_vetoer_3 }
 		localization_key = cwp_un_p5_3_vetoed_line
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_un_vetoed_3_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_3 var:cwp_un_vetoed_3 = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_3 var:cwp_un_vetoed_3 = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_3 var:cwp_un_vetoed_3 = 3 }
+		localization_key = cwp_un_reason_sovereign
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_3 var:cwp_un_vetoed_3 = 4 }
+		localization_key = cwp_un_reason_bloc
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_3 var:cwp_un_vetoed_3 = 5 }
+		localization_key = cwp_un_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_un_p5_3_name = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_global_variable = cwp_un_p5_3 }
+		localization_key = cwp_un_p5_3_name_line
 	}
 	text = {
 		localization_key = EMPTY_STRING
@@ -620,8 +820,50 @@ cwp_un_p5_4_vetoed = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { has_variable = cwp_un_vetoed_4 has_global_variable = cwp_un_p5_4 }
+		trigger = { has_variable = cwp_un_vetoer_4 }
 		localization_key = cwp_un_p5_4_vetoed_line
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_un_vetoed_4_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_4 var:cwp_un_vetoed_4 = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_4 var:cwp_un_vetoed_4 = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_4 var:cwp_un_vetoed_4 = 3 }
+		localization_key = cwp_un_reason_sovereign
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_4 var:cwp_un_vetoed_4 = 4 }
+		localization_key = cwp_un_reason_bloc
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_4 var:cwp_un_vetoed_4 = 5 }
+		localization_key = cwp_un_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_un_p5_4_name = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_global_variable = cwp_un_p5_4 }
+		localization_key = cwp_un_p5_4_name_line
 	}
 	text = {
 		localization_key = EMPTY_STRING
@@ -733,8 +975,50 @@ cwp_un_p5_5_vetoed = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { has_variable = cwp_un_vetoed_5 has_global_variable = cwp_un_p5_5 }
+		trigger = { has_variable = cwp_un_vetoer_5 }
 		localization_key = cwp_un_p5_5_vetoed_line
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_un_vetoed_5_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_5 var:cwp_un_vetoed_5 = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_5 var:cwp_un_vetoed_5 = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_5 var:cwp_un_vetoed_5 = 3 }
+		localization_key = cwp_un_reason_sovereign
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_5 var:cwp_un_vetoed_5 = 4 }
+		localization_key = cwp_un_reason_bloc
+	}
+	text = {
+		trigger = { has_variable = cwp_un_vetoed_5 var:cwp_un_vetoed_5 = 5 }
+		localization_key = cwp_un_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_un_p5_5_name = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_global_variable = cwp_un_p5_5 }
+		localization_key = cwp_un_p5_5_name_line
 	}
 	text = {
 		localization_key = EMPTY_STRING
