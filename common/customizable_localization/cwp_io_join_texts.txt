@@ -1,4 +1,5 @@
-﻿# Cold War Project: joining the UN and the IMF: where the player stands and what each deciding member thinks.
+﻿# Cold War Project: joining the UN, NATO, the Warsaw Pact and the IMF: where the player stands, what each deciding
+# member thinks, and what the admission entries say.
 # Root = the player's country. Design: docs/agents/areas/intl-orgs.md, "Joining".
 cwp_un_standing = {
 	type = country
@@ -8,16 +9,12 @@ cwp_un_standing = {
 		localization_key = cwp_un_standing_member
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = un } has_variable = cwp_io_expect_un }
+		trigger = { has_variable = cwp_app_un_open has_variable = cwp_app_un_weeks_left }
 		localization_key = cwp_un_standing_vote
 	}
 	text = {
-		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_un_joins_next_month }
+		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_un_joins_next_week }
 		localization_key = cwp_un_standing_unopposed
-	}
-	text = {
-		trigger = { has_variable = cwp_io_applicant_un has_variable = cwp_io_expect_un has_variable = cwp_io_place_un }
-		localization_key = cwp_un_standing_line
 	}
 	text = {
 		trigger = { has_variable = cwp_io_applicant_un }
@@ -49,7 +46,7 @@ cwp_un_standing_short = {
 		localization_key = cwp_un_standing_member_s
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = un } }
+		trigger = { has_variable = cwp_app_un_open }
 		localization_key = cwp_un_standing_vote_s
 	}
 	text = {
@@ -95,12 +92,8 @@ cwp_imf_standing = {
 		localization_key = cwp_imf_standing_member
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = imf } has_variable = cwp_io_expect_imf }
+		trigger = { has_variable = cwp_app_imf_open has_variable = cwp_app_imf_weeks_left }
 		localization_key = cwp_imf_standing_vote
-	}
-	text = {
-		trigger = { has_variable = cwp_io_applicant_imf has_variable = cwp_io_expect_imf has_variable = cwp_io_place_imf }
-		localization_key = cwp_imf_standing_line
 	}
 	text = {
 		trigger = { has_variable = cwp_io_applicant_imf }
@@ -132,7 +125,7 @@ cwp_imf_standing_short = {
 		localization_key = cwp_imf_standing_member_s
 	}
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = imf } }
+		trigger = { has_variable = cwp_app_imf_open }
 		localization_key = cwp_imf_standing_vote_s
 	}
 	text = {
@@ -187,7 +180,7 @@ cwp_un_veto_section = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { cwp_io_is_being_voted_on = { ORG = un } }
+		trigger = { has_variable = cwp_app_un_open }
 		localization_key = cwp_un_veto_section_voting
 	}
 	text = {
@@ -201,7 +194,7 @@ cwp_un_veto_section = {
 }
 
 # Applicants nobody opposes join without a vote, except where recognition or China's seat is in question
-# (cwp_un_admit_unopposed).
+# (cwp_un_joins_without_vote).
 cwp_un_step_vote = {
 	type = country
 	log_loc_errors = no
@@ -243,7 +236,7 @@ cwp_un_last_vote = {
 		localization_key = cwp_un_last_vote_vetoed
 	}
 	text = {
-		trigger = { has_variable = cwp_io_rejected_un has_variable = cwp_un_veto_count has_variable = cwp_io_last_yes_un has_variable = cwp_io_last_no_un }
+		trigger = { has_variable = cwp_io_rejected_un has_variable = cwp_un_veto_count has_variable = cwp_app_un_yes has_variable = cwp_app_un_no }
 		localization_key = cwp_un_last_vote_lost
 	}
 	text = {
@@ -301,7 +294,7 @@ cwp_un_admission_rule = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { cwp_un_admission_is_credentials = yes }
+		trigger = { var:cwp_app_un_next ?= { has_variable = cwp_app_un_majority } }
 		localization_key = cwp_un_rule_china
 	}
 	text = {
@@ -314,7 +307,7 @@ cwp_un_votes_section = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { cwp_un_admission_is_credentials = yes }
+		trigger = { var:cwp_app_un_next ?= { has_variable = cwp_app_un_majority } }
 		localization_key = cwp_un_votes_section_china
 	}
 	text = {
@@ -432,15 +425,15 @@ cwp_un_p5_1_vote = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { cwp_io_voted = { PROP = un_admission VOTE = yes } } }
+		trigger = { cwp_un_p5_voted = { N = 1 VOTE = yes } }
 		localization_key = cwp_un_p5_1_vote_yes
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		trigger = { cwp_un_p5_voted = { N = 1 VOTE = no } }
 		localization_key = cwp_un_p5_1_vote_no
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { cwp_io_voted = { PROP = un_admission VOTE = abstain } } }
+		trigger = { cwp_un_p5_voted = { N = 1 VOTE = abstain } }
 		localization_key = cwp_un_p5_1_vote_abstain
 	}
 	text = {
@@ -449,35 +442,6 @@ cwp_un_p5_1_vote = {
 	}
 	text = {
 		localization_key = EMPTY_STRING
-		fallback = yes
-	}
-}
-
-cwp_un_p5_1_vote_reason = {
-	type = country
-	log_loc_errors = no
-	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 1 } }
-		localization_key = cwp_un_reason_war
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 2 } }
-		localization_key = cwp_un_reason_relations
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 3 } }
-		localization_key = cwp_un_reason_sovereign
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 4 } }
-		localization_key = cwp_un_reason_bloc
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_1 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 5 } }
-		localization_key = cwp_un_reason_camp
-	}
-	text = {
-		localization_key = cwp_un_reason_none
 		fallback = yes
 	}
 }
@@ -591,15 +555,15 @@ cwp_un_p5_2_vote = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { cwp_io_voted = { PROP = un_admission VOTE = yes } } }
+		trigger = { cwp_un_p5_voted = { N = 2 VOTE = yes } }
 		localization_key = cwp_un_p5_2_vote_yes
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		trigger = { cwp_un_p5_voted = { N = 2 VOTE = no } }
 		localization_key = cwp_un_p5_2_vote_no
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { cwp_io_voted = { PROP = un_admission VOTE = abstain } } }
+		trigger = { cwp_un_p5_voted = { N = 2 VOTE = abstain } }
 		localization_key = cwp_un_p5_2_vote_abstain
 	}
 	text = {
@@ -608,35 +572,6 @@ cwp_un_p5_2_vote = {
 	}
 	text = {
 		localization_key = EMPTY_STRING
-		fallback = yes
-	}
-}
-
-cwp_un_p5_2_vote_reason = {
-	type = country
-	log_loc_errors = no
-	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 1 } }
-		localization_key = cwp_un_reason_war
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 2 } }
-		localization_key = cwp_un_reason_relations
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 3 } }
-		localization_key = cwp_un_reason_sovereign
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 4 } }
-		localization_key = cwp_un_reason_bloc
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_2 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 5 } }
-		localization_key = cwp_un_reason_camp
-	}
-	text = {
-		localization_key = cwp_un_reason_none
 		fallback = yes
 	}
 }
@@ -750,15 +685,15 @@ cwp_un_p5_3_vote = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { cwp_io_voted = { PROP = un_admission VOTE = yes } } }
+		trigger = { cwp_un_p5_voted = { N = 3 VOTE = yes } }
 		localization_key = cwp_un_p5_3_vote_yes
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		trigger = { cwp_un_p5_voted = { N = 3 VOTE = no } }
 		localization_key = cwp_un_p5_3_vote_no
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { cwp_io_voted = { PROP = un_admission VOTE = abstain } } }
+		trigger = { cwp_un_p5_voted = { N = 3 VOTE = abstain } }
 		localization_key = cwp_un_p5_3_vote_abstain
 	}
 	text = {
@@ -767,35 +702,6 @@ cwp_un_p5_3_vote = {
 	}
 	text = {
 		localization_key = EMPTY_STRING
-		fallback = yes
-	}
-}
-
-cwp_un_p5_3_vote_reason = {
-	type = country
-	log_loc_errors = no
-	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 1 } }
-		localization_key = cwp_un_reason_war
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 2 } }
-		localization_key = cwp_un_reason_relations
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 3 } }
-		localization_key = cwp_un_reason_sovereign
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 4 } }
-		localization_key = cwp_un_reason_bloc
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_3 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 5 } }
-		localization_key = cwp_un_reason_camp
-	}
-	text = {
-		localization_key = cwp_un_reason_none
 		fallback = yes
 	}
 }
@@ -909,15 +815,15 @@ cwp_un_p5_4_vote = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { cwp_io_voted = { PROP = un_admission VOTE = yes } } }
+		trigger = { cwp_un_p5_voted = { N = 4 VOTE = yes } }
 		localization_key = cwp_un_p5_4_vote_yes
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		trigger = { cwp_un_p5_voted = { N = 4 VOTE = no } }
 		localization_key = cwp_un_p5_4_vote_no
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { cwp_io_voted = { PROP = un_admission VOTE = abstain } } }
+		trigger = { cwp_un_p5_voted = { N = 4 VOTE = abstain } }
 		localization_key = cwp_un_p5_4_vote_abstain
 	}
 	text = {
@@ -926,35 +832,6 @@ cwp_un_p5_4_vote = {
 	}
 	text = {
 		localization_key = EMPTY_STRING
-		fallback = yes
-	}
-}
-
-cwp_un_p5_4_vote_reason = {
-	type = country
-	log_loc_errors = no
-	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 1 } }
-		localization_key = cwp_un_reason_war
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 2 } }
-		localization_key = cwp_un_reason_relations
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 3 } }
-		localization_key = cwp_un_reason_sovereign
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 4 } }
-		localization_key = cwp_un_reason_bloc
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_4 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 5 } }
-		localization_key = cwp_un_reason_camp
-	}
-	text = {
-		localization_key = cwp_un_reason_none
 		fallback = yes
 	}
 }
@@ -1068,15 +945,15 @@ cwp_un_p5_5_vote = {
 	type = country
 	log_loc_errors = no
 	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { cwp_io_voted = { PROP = un_admission VOTE = yes } } }
+		trigger = { cwp_un_p5_voted = { N = 5 VOTE = yes } }
 		localization_key = cwp_un_p5_5_vote_yes
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		trigger = { cwp_un_p5_voted = { N = 5 VOTE = no } }
 		localization_key = cwp_un_p5_5_vote_no
 	}
 	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { cwp_io_voted = { PROP = un_admission VOTE = abstain } } }
+		trigger = { cwp_un_p5_voted = { N = 5 VOTE = abstain } }
 		localization_key = cwp_un_p5_5_vote_abstain
 	}
 	text = {
@@ -1085,35 +962,6 @@ cwp_un_p5_5_vote = {
 	}
 	text = {
 		localization_key = EMPTY_STRING
-		fallback = yes
-	}
-}
-
-cwp_un_p5_5_vote_reason = {
-	type = country
-	log_loc_errors = no
-	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 1 } }
-		localization_key = cwp_un_reason_war
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 2 } }
-		localization_key = cwp_un_reason_relations
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 3 } }
-		localization_key = cwp_un_reason_sovereign
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 4 } }
-		localization_key = cwp_un_reason_bloc
-	}
-	text = {
-		trigger = { global_var:cwp_un_p5_5 ?= { is_ai = yes has_variable = cwp_un_vote_reason var:cwp_un_vote_reason = 5 } }
-		localization_key = cwp_un_reason_camp
-	}
-	text = {
-		localization_key = cwp_un_reason_none
 		fallback = yes
 	}
 }
@@ -1209,6 +1057,289 @@ cwp_imf_opposed = {
 	text = {
 		trigger = { has_variable = cwp_imf_opposed_share }
 		localization_key = cwp_imf_opposed_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+# The admission entries (je_cwp_un_admission, je_cwp_nato_admission, je_cwp_wp_admission). Each player reads about the
+# application in its own cwp_app_<org>_next (cwp_app_pick_next in cwp_io_app_effects.txt), which can be its own.
+
+cwp_app_un_title = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_un_next ?= this }
+		localization_key = cwp_app_un_title_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_un_next }
+		localization_key = cwp_app_un_title_next
+	}
+	text = {
+		localization_key = cwp_app_un_title_plain
+		fallback = yes
+	}
+}
+
+cwp_app_un_status = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_un_next ?= { has_variable = cwp_app_un_vetoed var:cwp_app_un_vetoed = 1 } }
+		localization_key = cwp_app_un_status_vetoed
+	}
+	text = {
+		trigger = { exists = var:cwp_app_un_next }
+		localization_key = cwp_app_un_status_next
+	}
+	text = {
+		localization_key = cwp_app_un_status_plain
+		fallback = yes
+	}
+}
+
+cwp_app_un_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_un_next ?= this }
+		localization_key = cwp_app_un_reason_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_un_next }
+		localization_key = cwp_app_un_reason_next
+	}
+	text = {
+		localization_key = cwp_app_un_reason_plain
+		fallback = yes
+	}
+}
+
+cwp_app_un_others_line = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_app_un_others var:cwp_app_un_others > 0 }
+		localization_key = cwp_app_un_others_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_app_nato_title = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_nato_next ?= this }
+		localization_key = cwp_app_nato_title_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_nato_next }
+		localization_key = cwp_app_nato_title_next
+	}
+	text = {
+		localization_key = cwp_app_nato_title_plain
+		fallback = yes
+	}
+}
+
+cwp_app_nato_status = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { exists = var:cwp_app_nato_next }
+		localization_key = cwp_app_nato_status_next
+	}
+	text = {
+		localization_key = cwp_app_nato_status_plain
+		fallback = yes
+	}
+}
+
+cwp_app_nato_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_nato_next ?= this }
+		localization_key = cwp_app_nato_reason_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_nato_next }
+		localization_key = cwp_app_nato_reason_next
+	}
+	text = {
+		localization_key = cwp_app_nato_reason_plain
+		fallback = yes
+	}
+}
+
+cwp_app_nato_others_line = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_app_nato_others var:cwp_app_nato_others > 0 }
+		localization_key = cwp_app_nato_others_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_app_wp_title = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_wp_next ?= this }
+		localization_key = cwp_app_wp_title_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_wp_next }
+		localization_key = cwp_app_wp_title_next
+	}
+	text = {
+		localization_key = cwp_app_wp_title_plain
+		fallback = yes
+	}
+}
+
+cwp_app_wp_status = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { exists = var:cwp_app_wp_next }
+		localization_key = cwp_app_wp_status_next
+	}
+	text = {
+		localization_key = cwp_app_wp_status_plain
+		fallback = yes
+	}
+}
+
+cwp_app_wp_reason = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_wp_next ?= this }
+		localization_key = cwp_app_wp_reason_own
+	}
+	text = {
+		trigger = { exists = var:cwp_app_wp_next }
+		localization_key = cwp_app_wp_reason_next
+	}
+	text = {
+		localization_key = cwp_app_wp_reason_plain
+		fallback = yes
+	}
+}
+
+cwp_app_wp_others_line = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_app_wp_others var:cwp_app_wp_others > 0 }
+		localization_key = cwp_app_wp_others_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+# Who votes against an applicant to NATO or the Warsaw Pact, and why. Country scope: the applicant.
+
+cwp_nato_opponent_why = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_nato_opponent_reason var:cwp_nato_opponent_reason = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_nato_opponent_reason var:cwp_nato_opponent_reason = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_nato_opponent_reason var:cwp_nato_opponent_reason = 3 }
+		localization_key = cwp_nato_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_nato_opponent_next = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_nato_next ?= { exists = var:cwp_nato_opponent } }
+		localization_key = cwp_nato_opponent_next_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_nato_rejected_by = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { exists = var:cwp_nato_opponent }
+		localization_key = cwp_nato_rejected_by_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_wp_opponent_why = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { has_variable = cwp_wp_opponent_reason var:cwp_wp_opponent_reason = 1 }
+		localization_key = cwp_un_reason_war
+	}
+	text = {
+		trigger = { has_variable = cwp_wp_opponent_reason var:cwp_wp_opponent_reason = 2 }
+		localization_key = cwp_un_reason_relations
+	}
+	text = {
+		trigger = { has_variable = cwp_wp_opponent_reason var:cwp_wp_opponent_reason = 3 }
+		localization_key = cwp_wp_reason_camp
+	}
+	text = {
+		localization_key = cwp_un_reason_none
+		fallback = yes
+	}
+}
+
+cwp_wp_opponent_next = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { var:cwp_app_wp_next ?= { exists = var:cwp_wp_opponent } }
+		localization_key = cwp_wp_opponent_next_text
+	}
+	text = {
+		localization_key = EMPTY_STRING
+		fallback = yes
+	}
+}
+
+cwp_wp_rejected_by = {
+	type = country
+	log_loc_errors = no
+	text = {
+		trigger = { exists = var:cwp_wp_opponent }
+		localization_key = cwp_wp_rejected_by_text
 	}
 	text = {
 		localization_key = EMPTY_STRING

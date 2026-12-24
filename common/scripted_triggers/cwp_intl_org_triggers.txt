@@ -29,14 +29,7 @@ cwp_io_proposal_can_open = {
 cwp_io_proposal_would_pass = {
 	global_var:cwp_io_$PROP$_vetoed = 0
 	global_var:cwp_io_$PROP$_yes > 0
-	OR = {
-		global_var:cwp_io_$PROP$_share >= global_var:cwp_io_$ORG$_threshold
-		# A vote decided by a simple majority (the UN's credentials case, cwp_un_admission_veto_check).
-		AND = {
-			has_global_variable = cwp_io_$PROP$_majority
-			global_var:cwp_io_$PROP$_share > 50
-		}
-	}
+	global_var:cwp_io_$PROP$_share >= global_var:cwp_io_$ORG$_threshold
 }
 
 # No scope: has the proposal passed?
@@ -59,30 +52,11 @@ cwp_un_china_seat_claimant = {
 	}
 }
 
-# No scope: the UN admission vote is on a government that claims China's seat while another claimant holds it
-# (a question of credentials: majority, no veto; cwp_un_admission_veto_check).
-cwp_un_admission_is_credentials = {
-	global_var:cwp_un_admission_target ?= {
-		cwp_un_china_seat_claimant = yes
-		save_temporary_scope_as = cwp_un_credentials_applicant
-	}
-	any_country = {
-		cwp_un_china_seat_claimant = yes
-		has_variable = cwp_io_veto_un
-		NOT = { this = scope:cwp_un_credentials_applicant }
-	}
-}
-
 # Country scope (a China seat claimant that is no member): may succeed to China's membership without a vote; not
 # while its own application is before the Assembly or after a recent rejection.
 cwp_un_china_seat_may_succeed = {
 	NOT = { has_variable = cwp_io_rejected_un }
-	NOT = {
-		AND = {
-			has_global_variable = cwp_io_un_admission_open
-			global_var:cwp_un_admission_target ?= this
-		}
-	}
+	NOT = { has_variable = cwp_app_un_open }
 }
 
 # Country scope (a China seat claimant): its capital is on the Chinese mainland (cwp_ccw_is_mainland_state).
@@ -124,26 +98,34 @@ cwp_wp_eligible = {
 	cwp_io_in_eastern_camp = yes
 }
 
-# Country scope (root = the voting member): NATO applicant hostile to root or in the other camp.
+# Country scope (a member), scope:cwp_app_applicant = an applicant to NATO: at war with us, on poor terms or in the other
+# camp. The AI votes against for these reasons only (cwp_nato_ai_vote).
 cwp_nato_applicant_is_opposed = {
-	global_var:cwp_nato_admission_target ?= {
+	save_temporary_scope_as = cwp_un_voter
+	scope:cwp_app_applicant = {
 		OR = {
-			has_war_with = root
-			relations:root <= relations_threshold:poor
+			cwp_un_objects_war = yes
+			cwp_un_objects_relations = yes
 			cwp_io_in_eastern_camp = yes
 		}
 	}
 }
 
-# Country scope (root = the voting member): Warsaw Pact applicant hostile to root or not in the camp.
+# The same for the Warsaw Pact: at war with us, on poor terms or not in the camp.
 cwp_wp_applicant_is_opposed = {
-	global_var:cwp_wp_admission_target ?= {
+	save_temporary_scope_as = cwp_un_voter
+	scope:cwp_app_applicant = {
 		OR = {
-			has_war_with = root
-			relations:root <= relations_threshold:poor
-			NOT = { cwp_io_in_eastern_camp = yes }
+			cwp_un_objects_war = yes
+			cwp_un_objects_relations = yes
+			cwp_io_outside_eastern_camp = yes
 		}
 	}
+}
+
+# Country scope
+cwp_io_outside_eastern_camp = {
+	NOT = { cwp_io_in_eastern_camp = yes }
 }
 
 # Country scope: a NATO member that is the target of a war by a non-member (Article 5).

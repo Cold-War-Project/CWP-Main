@@ -100,35 +100,19 @@ cwp_un_applicant_is_unopposed = {
 	}
 }
 
-# Country scope: an applicant that joins at the next monthly pulse without a vote (cwp_un_admit_unopposed). Membership
+# Country scope: an applicant that joins at the next weekly pulse without a vote (cwp_un_applications_weekly). Membership
 # ends the question of recognition (cwp_recognition.txt), so an unrecognized state needs the vote.
 cwp_un_joins_without_vote = {
 	has_variable = cwp_io_applicant_un
 	NOT = { has_variable = cwp_io_member_un }
 	NOT = { cwp_un_china_seat_claimant = yes }
 	NOT = { is_country_type = unrecognized }
-	NOT = { cwp_io_is_being_voted_on = { ORG = un } }
+	NOT = { has_variable = cwp_app_un_open }
 	cwp_un_applicant_is_unopposed = yes
 }
 
-# Country scope: an applicant whose vote is held in the open (je_cwp_un_admission), over two months: a player's, a
-# claimant's to China's seat, and any other while a player is a member and has a vote to cast. The other contested
-# applications are settled within the month (cwp_un_settle_ai_applications).
-cwp_un_needs_open_vote = {
-	has_variable = cwp_io_applicant_un
-	NOT = { cwp_un_joins_without_vote = yes }
-	OR = {
-		is_ai = no
-		cwp_un_china_seat_claimant = yes
-		any_country = {
-			has_variable = cwp_io_member_un
-			is_ai = no
-		}
-	}
-}
-
 # Country scope: this government claims China's seat while another one holds it, so its application is decided by a
-# simple majority without a veto (cwp_un_admission_is_credentials).
+# simple majority without a veto (cwp_un_admission_veto_check).
 cwp_un_would_be_credentials = {
 	cwp_un_china_seat_claimant = yes
 	any_country = {
@@ -138,11 +122,24 @@ cwp_un_would_be_credentials = {
 	}
 }
 
-# Country scope: the members are voting on this country's application. ORG = un / imf
-cwp_io_is_being_voted_on = {
-	has_global_variable = cwp_io_$ORG$_admission_open
-	global_var:cwp_$ORG$_admission_target ?= this
+# Country scope (a member), scope:cwp_app_applicant = the applicant: has a reason to vote against it.
+cwp_un_member_opposes = {
+	save_temporary_scope_as = cwp_un_voter
+	scope:cwp_app_applicant = { cwp_un_voter_opposes_applicant = yes }
 }
 
-# Country scope
-cwp_imf_is_applicant = { has_variable = cwp_io_applicant_imf }
+# Country scope (a member), scope:cwp_app_applicant = the applicant: this member's vote against is a veto.
+cwp_un_vote_is_veto = {
+	has_variable = cwp_io_veto_un
+	scope:cwp_app_applicant ?= {
+		NOT = { cwp_un_would_be_credentials = yes }
+	}
+}
+
+# Country scope (a player): permanent member number N voted this way on the application the admission entry shows.
+cwp_un_p5_voted = {
+	exists = global_var:cwp_un_p5_$N$
+	var:cwp_app_un_next ?= {
+		is_target_in_variable_list = { name = cwp_app_un_list_$VOTE$ target = global_var:cwp_un_p5_$N$ }
+	}
+}

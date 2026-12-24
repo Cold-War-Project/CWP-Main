@@ -7,7 +7,8 @@
 # State, per organization $ORG$:
 #   country var  cwp_io_member_$ORG$        member of the organization
 #   country var  cwp_io_veto_un             holds a UN Security Council veto (permanent members)
-#   country var  cwp_io_applicant_$ORG$     has applied and waits for an admission vote
+#   country var  cwp_io_applicant_$ORG$     has applied; the ballot on it is in cwp_io_app_effects.txt (except the European
+#                                           Communities, which vote on one applicant at a time as a proposal)
 #   country var  cwp_io_rejected_$ORG$      application rejected recently (timed)
 #   script value cwp_io_vote_weight_$ORG$   one member's vote weight (1, or GDP plus prestige)
 #   global var   cwp_io_$ORG$_threshold     share of yes votes (percent of yes plus no) needed to pass
@@ -147,14 +148,6 @@ cwp_io_list_pending = {
 	}
 }
 
-# No scope: the same, only while the vote is open. For organizations whose applications open their own vote.
-cwp_io_list_pending_if_open = {
-	if = {
-		limit = { has_global_variable = cwp_io_$PROP$_open }
-		cwp_io_list_pending = { ORG = $ORG$ PROP = $PROP$ }
-	}
-}
-
 # No scope: count the votes. Abstentions do not count toward the share, as in the UN's
 # "present and voting" rule. VETO = the veto check effect (see below).
 cwp_io_tally_votes = {
@@ -232,10 +225,6 @@ cwp_io_close_proposal = {
 		limit = { has_global_variable = cwp_io_$PROP$_open }
 		remove_global_variable = cwp_io_$PROP$_open
 	}
-	if = {
-		limit = { has_global_variable = cwp_io_$PROP$_majority }
-		remove_global_variable = cwp_io_$PROP$_majority
-	}
 	every_country = {
 		limit = { has_variable = cwp_io_vote_$PROP$ }
 		remove_variable = cwp_io_vote_$PROP$
@@ -267,7 +256,7 @@ cwp_io_rotate_presidency = {
 	}
 }
 
-# No scope: the generic admission handler for one applicant at a time. Call from the
+# No scope: the generic admission handler for one applicant at a time (the European Communities). Call from the
 # admission JE's monthly pulse after cwp_io_advance_proposal. TARGET = global variable that
 # holds the applicant; EVENT_YES / EVENT_NO = notification events for the applicant.
 cwp_io_settle_admission = {
@@ -333,23 +322,33 @@ cwp_un_p5_veto_check = {
 	}
 }
 
-# No scope: the UN admission vote's veto check. An application by a government that claims China's seat while another
-# claimant holds it is a question of credentials (who represents China), as in 1971: no veto, and a simple majority
-# of the members voting decides (cwp_io_$PROP$_majority, read by cwp_io_proposal_would_pass). Anything else is an
-# ordinary admission, vetoable by a permanent member.
+# Country scope (an applicant to the UN), with every count of its ballot: who vetoes it and why (cwp_un_note_veto). An
+# application by a government that claims China's seat while another claimant holds it is a question of credentials
+# (who represents China), as in 1971: no veto, and a simple majority of the members voting decides
+# (cwp_app_un_majority, read by cwp_app_would_pass). Anything else is an ordinary admission, vetoable by a permanent
+# member.
 cwp_un_admission_veto_check = {
+	cwp_un_forget_vetoes = yes
+	set_variable = { name = cwp_un_veto_count value = 0 }
 	if = {
-		limit = { cwp_un_admission_is_credentials = yes }
-		set_global_variable = { name = cwp_io_$PROP$_majority value = 1 }
+		limit = { cwp_un_would_be_credentials = yes }
+		set_variable = cwp_app_un_majority
 	}
 	else = {
 		if = {
-			limit = { has_global_variable = cwp_io_$PROP$_majority }
-			remove_global_variable = cwp_io_$PROP$_majority
+			limit = { has_variable = cwp_app_un_majority }
+			remove_variable = cwp_app_un_majority
 		}
-		cwp_un_p5_veto_check = { PROP = $PROP$ }
+		cwp_un_note_veto = { N = 1 }
+		cwp_un_note_veto = { N = 2 }
+		cwp_un_note_veto = { N = 3 }
+		cwp_un_note_veto = { N = 4 }
+		cwp_un_note_veto = { N = 5 }
+		if = {
+			limit = { var:cwp_un_veto_count > 0 }
+			set_variable = { name = cwp_app_un_vetoed value = 1 }
+		}
 	}
-	cwp_un_note_admission_vetoes = yes
 }
 
 # No scope: China's permanent seat (and veto) belongs to the state, not to one government. Monthly, from je_cwp_un.
@@ -357,7 +356,7 @@ cwp_un_admission_veto_check = {
 #    current holder, else any member claimant: the Nationalists keep it on Taiwan until the People's Republic is
 #    admitted, then it passes to Beijing (as in 1971).
 # 2. If no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership,
-#    unless it is before the Assembly (an open admission vote) or was turned down recently (cwp_io_rejected_un).
+#    unless it is before the Assembly (cwp_app_un_open) or was turned down recently (cwp_io_rejected_un).
 # 3. The veto is removed from any other holder: the other claimants, and any country that is not one of the four
 #    other permanent members (country variable cwp_un_p5_seat_var, set by je_cwp_un's immediate; like the veto it
 #    passes to a revolution that takes over the country).
@@ -479,14 +478,4 @@ cwp_wp_end_conference = {
 		remove_variable = cwp_io_member_wp_conf
 	}
 	cwp_io_close_proposal = { PROP = wp_conf }
-}
-
-# No scope, monthly from je_cwp_un: applicants that no member opposes join the United Nations without a vote. In the
-# years of decolonization most applications were uncontested. Contested applications, and those of an unrecognized
-# state or a claimant to China's seat, still go to the vote.
-cwp_un_admit_unopposed = {
-	every_country = {
-		limit = { cwp_un_joins_without_vote = yes }
-		cwp_un_admit_applicant = yes
-	}
 }
