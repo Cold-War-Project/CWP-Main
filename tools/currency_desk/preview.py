@@ -21,24 +21,24 @@ TOKEN = re.compile(r'"[^"]*"|[{}=]|[^\s{}="]+')
 CALM = {"next": -1, "bank": -1, "ingots": -1, "cover": 100}
 EXAMPLES = [
     ("United States 1950", {"sign": 1, "points": 1, "low": 1, "cover": 88, "moor": 1, "c_war": 1},
-     "tab key policy tight neutral", "2.0%", None),
+     "tab key own_policy tight neutral", "2.0%", None),
     ("Turkey 1958, a run", {"sign": 11, "inf": 2, "next": 3, "points": 6, "low": 2, "hand": 17, "zone": 4, "moor": 4,
                             "ingots": 4, "c_print": 3, "c_old_print": 1, "c_staples": 2, "policy": -2,
                             "policy_share": 1, "left": 5, "left_share": .42},
-     "tab policy tight neutral easy print freeze strip counting defend need_tight devalue float", "13.0%", "#b22234"),
+     "tab own_policy tight neutral easy print freeze strip counting defend need_tight devalue float", "13.0%", "#b22234"),
     ("South Korea 1998, bank failures", {"sign": 14, "inf": 1, "next": 0, "points": 1, "low": 3, "bank": 6,
                                          "c_imports": 1, "c_old_print": 1, "c_tight": -1, "policy": 1,
                                          "policy_share": 1},
-     "tab policy tight neutral easy print rescue", "9.5%", None),
+     "tab own_policy tight neutral easy print rescue", "9.5%", None),
     ("Poland 1981, planned economy", {"sign": 9, "inf": 2, "points": 5, "low": 4, "moor": 6, "c_staples": 2,
                                       "c_print": 2, "c_old_print": 1, "policy": -2, "policy_share": .55},
-     "tab planned policy tight neutral easy print", "4.5%", None),
+     "tab planned own_policy tight neutral easy print", "4.5%", None),
     ("Malaya 1950, a colony", {"sign": 2, "inf": 1, "low": 2, "hand": 10, "zone": 2, "moor": 5},
      "tab locked", "6.0%", "#26365c"),
     ("United States 1971, thin gold", {"sign": 1, "inf": 1, "points": 3, "low": 1, "cover": 18, "cover_band": 2,
                                        "moor": 2, "bank": 3, "c_war": 1, "c_staples": 1, "c_old_print": 1,
                                        "left": 16, "left_share": .67},
-     "tab key policy tight neutral strip counting defend need_tight close", "5.0%", None),
+     "tab key own_policy tight neutral strip counting defend need_tight close", "5.0%", None),
 ]
 
 
@@ -81,8 +81,8 @@ class Truth:
     def __call__(self, text):
         t = re.sub(r"GetScriptedGui\('cwp_fx_(\w+)_sgui'\)\.IsShown\( GuiScope\.SetRoot\( GetPlayer\.MakeScope \)\.End \)",
                    lambda m: str(m[1] in self.gui), text)
-        t = re.sub(r"GetPlayer\.MakeScope\.ScriptValue\('cwp_fx_gui_(\w+)'\)",
-                   lambda m: str(self.values.get(m[1], 0)), t)
+        t = re.sub(r"GetPlayer\.MakeScope\.Var\('cwp_fx_v_(\w+)'\)\.GetValue",
+                   lambda m: str(self.values.get(m[1], int({"loose": "easy"}.get(m[1], m[1]) in self.gui))), t)
         t = re.sub(r"'\(CFixedPoint\)(-?\d+)'", r"\1", t).replace("InformationPanel.IsTabSelected('cwp_currency')", "True")
         names = {"And": lambda a, b: a and b, "Or": lambda a, b: a or b, "Not": lambda a: not a, "EqualTo_CFixedPoint": lambda a, b: a == b,
                  "GreaterThan_CFixedPoint": lambda a, b: a > b, "FixedPointToFloat": lambda a: a,

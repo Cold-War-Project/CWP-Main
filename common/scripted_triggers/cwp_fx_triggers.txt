@@ -390,6 +390,56 @@ cwp_fx_gold_drains = {
 	NOT = { has_variable = cwp_fx_defend }
 }
 
+# ---- What needs a look this month ---------------------------------------------------------------------------
+
+# Cheap questions only: each country is asked every month. In a calm country nothing moves before January, and the
+# half-yearly step catches what changed elsewhere (its overlord's money, its anchor's policy, a law set by script).
+cwp_fx_month_matters = {
+	OR = {
+		is_player = yes	# the tab reads what the monthly step stores
+		NOT = { has_variable = cwp_fx_inf }	# a new country
+		AND = {	# free of its overlord's money
+			has_variable = cwp_fx_locked
+			cwp_fx_is_authority = yes
+		}
+		AND = {
+			NOT = { has_variable = cwp_fx_locked }
+			OR = {
+				is_at_war = yes
+				NOT = { var:cwp_fx_policy = 0 }
+				var:cwp_fx_mis >= 20
+				var:cwp_fx_inf >= 3
+				has_variable = cwp_fx_freeze
+				has_variable = cwp_fx_run_months
+				has_variable = cwp_fx_defend
+				has_variable = cwp_fx_bank_crisis
+				cwp_fx_is_key = yes
+				AND = {	# a hard peg takes its anchor's policy
+					has_law_or_variant = law_type:law_cwp_hard_peg
+					exists = var:cwp_fx_anchor
+					var:cwp_fx_anchor = {
+						has_variable = cwp_fx_policy
+						NOT = { var:cwp_fx_policy = 0 }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Pays or receives a share of its revenue, which has to be priced again now and then.
+cwp_fx_moves_money = {
+	OR = {
+		AND = {
+			has_variable = cwp_fx_policy
+			var:cwp_fx_policy = -2
+		}
+		has_variable = cwp_fx_run_months
+		has_variable = cwp_fx_gold_run_months
+		has_variable = cwp_fx_defend
+	}
+}
+
 # ---- The tab ------------------------------------------------------------------------------------------------
 
 # The country uses the money of $TAG$: its own, or its overlord's inside that country's market.
@@ -405,4 +455,29 @@ cwp_fx_money_of = {
 			c:$TAG$ ?= market.owner
 		}
 	}
+}
+
+# What cwp_fx_store_view writes down for the tab.
+cwp_fx_uses_foreign_money = {
+	cwp_fx_is_authority = no
+}
+
+cwp_fx_shows_strip = {
+	cwp_fx_is_authority = yes
+	OR = {
+		cwp_fx_needs_defense = yes
+		cwp_fx_can_devalue = yes
+	}
+}
+
+cwp_fx_is_counting = {
+	OR = {
+		has_variable = cwp_fx_run_months
+		has_variable = cwp_fx_gold_run_months
+	}
+}
+
+cwp_fx_defense_needs_tight = {
+	cwp_fx_needs_defense = yes
+	NOT = { var:cwp_fx_policy = 1 }
 }

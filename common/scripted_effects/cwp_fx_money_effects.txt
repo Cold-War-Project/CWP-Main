@@ -110,7 +110,21 @@ cwp_fx_reset_year = {
 
 # ---- Month --------------------------------------------------------------------------------------------------
 
-# Country scope, not decentralized.
+# Country scope, not decentralized. Twice a year for everyone: what changed without the country's own doing.
+cwp_fx_half_year = {
+	cwp_fx_after_law_change = yes
+	if = {
+		limit = { cwp_fx_is_authority = no }
+		cwp_fx_copy_owner = yes
+	}
+	else = {
+		cwp_fx_own_money_again = yes
+		cwp_fx_check_policy = yes
+	}
+	cwp_fx_sync = yes
+}
+
+# Country scope, not decentralized. Only for countries where something can move (cwp_fx_month_matters).
 cwp_fx_monthly = {
 	if = {
 		limit = { NOT = { has_variable = cwp_fx_inf } }
@@ -122,11 +136,7 @@ cwp_fx_monthly = {
 		cwp_fx_copy_owner = yes
 	}
 	else = {
-		if = {	# its own money again: it starts at par
-			limit = { has_variable = cwp_fx_locked }
-			remove_variable = cwp_fx_locked
-			set_variable = { name = cwp_fx_mis value = 0 }
-		}
+		cwp_fx_own_money_again = yes
 		cwp_fx_check_policy = yes
 		if = {
 			limit = { is_at_war = yes }
@@ -159,6 +169,21 @@ cwp_fx_monthly = {
 		cwp_fx_gold_month = yes
 	}
 	cwp_fx_sync = yes
+	if = {	# these sums follow the revenue
+		limit = { cwp_fx_moves_money = yes }
+		cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
+		cwp_fx_hold_amount = { MOD = cwp_fx_run_drain WHEN = cwp_fx_run_drains AMOUNT = cwp_cost_m }
+		cwp_fx_hold_amount = { MOD = cwp_fx_defense_cost WHEN = cwp_fx_is_defending AMOUNT = cwp_cost_l }
+		cwp_fx_hold_amount = { MOD = cwp_fx_cover_run_drain WHEN = cwp_fx_gold_drains AMOUNT = cwp_cost_m }
+	}
+}
+
+cwp_fx_own_money_again = {	# it starts at par
+	if = {
+		limit = { has_variable = cwp_fx_locked }
+		remove_variable = cwp_fx_locked
+		set_variable = { name = cwp_fx_mis value = 0 }
+	}
 }
 
 # Country scope: a subject inside its overlord's market has the owner's money.
@@ -327,14 +352,24 @@ cwp_fx_yearly_pulse = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_reset_year = yes	# before the AI chooses: it looks at the policy of the year that ended
 		if = {
+			limit = {
+				is_ai = yes
+				cwp_fx_is_authority = yes
+			}
+			cwp_fx_ai_year = yes
+		}
+	}
+	every_country = {	# then those who follow somebody else's choice
+		limit = { NOT = { is_country_type = decentralized } }
+		if = {
 			limit = { cwp_fx_is_authority = no }
 			cwp_fx_copy_owner = yes
 		}
-		else_if = {
-			limit = { is_ai = yes }
-			cwp_fx_ai_year = yes
+		else = {
+			cwp_fx_own_money_again = yes
+			cwp_fx_check_policy = yes
 		}
-		cwp_fx_sync = yes
+		cwp_fx_resync = yes
 	}
 }
 
@@ -602,7 +637,7 @@ cwp_fx_hold = {
 	}
 }
 
-# Country scope. The same for a weekly amount of money, priced again at every call.
+# Country scope. The same for a weekly amount of money, priced again at every call (cwp_fx_sync, and each month in cwp_fx_monthly).
 cwp_fx_hold_amount = {
 	if = {
 		limit = { has_modifier = $MOD$ }
@@ -614,35 +649,110 @@ cwp_fx_hold_amount = {
 	}
 }
 
-# Country scope, not decentralized. Every lasting modifier of the money system.
+# Country scope, not decentralized. Every lasting modifier of the money system. Nothing happens unless
+# cwp_fx_state_code has changed; cwp_fx_resync goes through them all.
 cwp_fx_sync = {
 	if = {
 		limit = {
 			has_variable = cwp_fx_inf
 			has_variable = cwp_fx_policy
 		}
-		cwp_fx_hold = { MOD = cwp_fx_key_currency WHEN = cwp_fx_is_key }
-		cwp_fx_hold = { MOD = cwp_fx_par_value_member WHEN = cwp_fx_is_par_value_member }
-		cwp_fx_hold = { MOD = cwp_fx_inflation_moderate WHEN = cwp_fx_prices_1 }
-		cwp_fx_hold = { MOD = cwp_fx_inflation_high WHEN = cwp_fx_prices_2 }
-		cwp_fx_hold = { MOD = cwp_fx_inflation_hyper WHEN = cwp_fx_prices_3 }
-		cwp_fx_hold = { MOD = cwp_fx_shortages_some WHEN = cwp_fx_queues_1 }
-		cwp_fx_hold = { MOD = cwp_fx_shortages_serious WHEN = cwp_fx_queues_2 }
-		cwp_fx_hold = { MOD = cwp_fx_shortages_severe WHEN = cwp_fx_queues_3 }
-		cwp_fx_hold = { MOD = cwp_fx_policy_tight WHEN = cwp_fx_policy_is_tight }
-		cwp_fx_hold = { MOD = cwp_fx_policy_easy WHEN = cwp_fx_policy_is_easy }
-		cwp_fx_hold = { MOD = cwp_fx_price_freeze WHEN = cwp_fx_freeze_on }
-		cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
-		cwp_fx_hold = { MOD = cwp_fx_banking_crisis WHEN = cwp_fx_in_banking_crisis }
-		cwp_fx_hold = { MOD = cwp_fx_over_1 WHEN = cwp_fx_rate_over_1 }
-		cwp_fx_hold = { MOD = cwp_fx_over_2 WHEN = cwp_fx_rate_over_2 }
-		cwp_fx_hold = { MOD = cwp_fx_under_1 WHEN = cwp_fx_rate_under_1 }
-		cwp_fx_hold = { MOD = cwp_fx_under_2 WHEN = cwp_fx_rate_under_2 }
-		cwp_fx_hold = { MOD = cwp_fx_run_on_currency WHEN = cwp_fx_in_run }
-		cwp_fx_hold_amount = { MOD = cwp_fx_run_drain WHEN = cwp_fx_run_drains AMOUNT = cwp_cost_m }
-		cwp_fx_hold_amount = { MOD = cwp_fx_defense_cost WHEN = cwp_fx_is_defending AMOUNT = cwp_cost_l }
-		cwp_fx_hold = { MOD = cwp_fx_cover_thin WHEN = cwp_fx_gold_thin }
-		cwp_fx_hold = { MOD = cwp_fx_cover_run WHEN = cwp_fx_in_gold_run }
-		cwp_fx_hold_amount = { MOD = cwp_fx_cover_run_drain WHEN = cwp_fx_gold_drains AMOUNT = cwp_cost_m }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_fx_state }
+					NOT = { var:cwp_fx_state = cwp_fx_state_code }
+				}
+			}
+			set_variable = { name = cwp_fx_state value = cwp_fx_state_code }
+			cwp_fx_hold = { MOD = cwp_fx_key_currency WHEN = cwp_fx_is_key }
+			cwp_fx_hold = { MOD = cwp_fx_par_value_member WHEN = cwp_fx_is_par_value_member }
+			cwp_fx_hold = { MOD = cwp_fx_inflation_moderate WHEN = cwp_fx_prices_1 }
+			cwp_fx_hold = { MOD = cwp_fx_inflation_high WHEN = cwp_fx_prices_2 }
+			cwp_fx_hold = { MOD = cwp_fx_inflation_hyper WHEN = cwp_fx_prices_3 }
+			cwp_fx_hold = { MOD = cwp_fx_shortages_some WHEN = cwp_fx_queues_1 }
+			cwp_fx_hold = { MOD = cwp_fx_shortages_serious WHEN = cwp_fx_queues_2 }
+			cwp_fx_hold = { MOD = cwp_fx_shortages_severe WHEN = cwp_fx_queues_3 }
+			cwp_fx_hold = { MOD = cwp_fx_policy_tight WHEN = cwp_fx_policy_is_tight }
+			cwp_fx_hold = { MOD = cwp_fx_policy_easy WHEN = cwp_fx_policy_is_easy }
+			cwp_fx_hold = { MOD = cwp_fx_price_freeze WHEN = cwp_fx_freeze_on }
+			cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
+			cwp_fx_hold = { MOD = cwp_fx_banking_crisis WHEN = cwp_fx_in_banking_crisis }
+			cwp_fx_hold = { MOD = cwp_fx_over_1 WHEN = cwp_fx_rate_over_1 }
+			cwp_fx_hold = { MOD = cwp_fx_over_2 WHEN = cwp_fx_rate_over_2 }
+			cwp_fx_hold = { MOD = cwp_fx_under_1 WHEN = cwp_fx_rate_under_1 }
+			cwp_fx_hold = { MOD = cwp_fx_under_2 WHEN = cwp_fx_rate_under_2 }
+			cwp_fx_hold = { MOD = cwp_fx_run_on_currency WHEN = cwp_fx_in_run }
+			cwp_fx_hold_amount = { MOD = cwp_fx_run_drain WHEN = cwp_fx_run_drains AMOUNT = cwp_cost_m }
+			cwp_fx_hold_amount = { MOD = cwp_fx_defense_cost WHEN = cwp_fx_is_defending AMOUNT = cwp_cost_l }
+			cwp_fx_hold = { MOD = cwp_fx_cover_thin WHEN = cwp_fx_gold_thin }
+			cwp_fx_hold = { MOD = cwp_fx_cover_run WHEN = cwp_fx_in_gold_run }
+			cwp_fx_hold_amount = { MOD = cwp_fx_cover_run_drain WHEN = cwp_fx_gold_drains AMOUNT = cwp_cost_m }
+		}
+		if = {
+			limit = { is_player = yes }
+			cwp_fx_store_view = yes
+		}
+	}
+}
+
+cwp_fx_resync = {
+	if = {
+		limit = { has_variable = cwp_fx_state }
+		remove_variable = cwp_fx_state
+	}
+	cwp_fx_sync = yes
+}
+
+# ---- The tab ------------------------------------------------------------------------------------------------
+
+# A player's country: writes down what the Currency tab shows, so the open window reads variables and asks nothing.
+cwp_fx_store_view = {
+	cwp_fx_view = { K = inf }
+	cwp_fx_view = { K = next }
+	cwp_fx_view = { K = low }
+	cwp_fx_view = { K = zone }
+	cwp_fx_view = { K = hand }
+	cwp_fx_view = { K = cover_band }
+	cwp_fx_view = { K = cover }
+	cwp_fx_view = { K = points }
+	cwp_fx_view = { K = sign }
+	cwp_fx_view = { K = freeze_share }
+	cwp_fx_view = { K = moor }
+	cwp_fx_view = { K = ingots }
+	cwp_fx_view = { K = bank }
+	cwp_fx_view = { K = left_share }
+	cwp_fx_view = { K = c_print }
+	cwp_fx_view = { K = c_old_print }
+	cwp_fx_view = { K = c_war }
+	cwp_fx_view = { K = c_staples }
+	cwp_fx_view = { K = c_easy }
+	cwp_fx_view = { K = c_tight }
+	cwp_fx_view = { K = c_imports }
+	cwp_fx_view = { K = policy }
+	cwp_fx_view = { K = policy_share }
+	cwp_fx_view_flag = { K = locked WHEN = cwp_fx_uses_foreign_money }
+	cwp_fx_view_flag = { K = planned WHEN = cwp_fx_has_planned_economy }
+	cwp_fx_view_flag = { K = key WHEN = cwp_fx_is_key }
+	cwp_fx_view_flag = { K = own_policy WHEN = cwp_fx_has_own_policy }
+	cwp_fx_view_flag = { K = loose WHEN = cwp_fx_can_print }
+	cwp_fx_view_flag = { K = freeze_on WHEN = cwp_fx_freeze_on }
+	cwp_fx_view_flag = { K = strip WHEN = cwp_fx_shows_strip }
+	cwp_fx_view_flag = { K = counting WHEN = cwp_fx_is_counting }
+	cwp_fx_view_flag = { K = defending WHEN = cwp_fx_is_defending }
+	cwp_fx_view_flag = { K = need_tight WHEN = cwp_fx_defense_needs_tight }
+}
+
+cwp_fx_view = {
+	set_variable = { name = cwp_fx_v_$K$ value = cwp_fx_gui_$K$ }
+}
+
+cwp_fx_view_flag = {
+	if = {
+		limit = { $WHEN$ = yes }
+		set_variable = { name = cwp_fx_v_$K$ value = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fx_v_$K$ value = 0 }
 	}
 }
