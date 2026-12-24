@@ -44,7 +44,8 @@ cwp_base.1 = {
 		custom_tooltip = {
 			text = cwp_base.1.a.tt
 			remove_variable = cwp_base_refused
-			cwp_base_sign = { RENT = scope:cwp_base_rent }
+			cwp_base_sign = yes
+			cwp_base_add_rent = { RENT = scope:cwp_base_rent }
 			scope:cwp_base_user = { post_notification = cwp_base_agreed }
 		}
 		change_relations = { country = scope:cwp_base_user value = 10 }
@@ -139,7 +140,9 @@ cwp_base.2 = {
 		custom_tooltip = {
 			text = cwp_base.2.a.tt
 			scope:cwp_base_landlord = { remove_variable = cwp_base_refused }
-			cwp_base_sign = { RENT = scope:cwp_base_rent_high }
+			cwp_base_sign = yes
+			cwp_base_add_rent = { RENT = scope:cwp_base_rent_high }
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_paid }
 		}
 		ai_chance = {
 			base = 10
@@ -152,6 +155,10 @@ cwp_base.2 = {
 
 	option = {
 		name = cwp_base.2.b
+		custom_tooltip = {
+			text = cwp_base.2.b.tt
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_no }
+		}
 		change_relations = { country = scope:cwp_base_landlord value = -5 }
 		ai_chance = {
 			base = 3
@@ -203,13 +210,13 @@ cwp_base.3 = {
 	}
 
 	immediate = {
-		save_scope_value_as = { name = cwp_base_rent value = cwp_base_rent_offer }
+		save_scope_value_as = { name = cwp_base_rent value = cwp_base_rent_raise }
 	}
 
 	# A higher rent
 	option = {
 		name = cwp_base.3.a
-		default_option = yes
+		trigger = { scope:cwp_base_rent > 0 }
 		custom_tooltip = {
 			text = cwp_base.3.a.tt
 			scope:cwp_base_user = {
@@ -259,6 +266,7 @@ cwp_base.3 = {
 	# Let the base stand
 	option = {
 		name = cwp_base.3.c
+		default_option = yes
 		scope:cwp_base_site = {
 			custom_tooltip = {
 				text = cwp_base.3.c.tt
@@ -309,10 +317,11 @@ cwp_base.4 = {
 		default_option = yes
 		custom_tooltip = {
 			text = cwp_base.4.a.tt
-			cwp_base_sign_rent = { RENT = scope:cwp_base_rent }
+			cwp_base_add_rent = { RENT = scope:cwp_base_rent }
 			scope:cwp_base_site = {
 				set_variable = { name = cwp_base_grievance value = 0 }
 			}
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_paid }
 		}
 		ai_chance = {
 			base = 10
@@ -328,8 +337,9 @@ cwp_base.4 = {
 		custom_tooltip = {
 			text = cwp_base.4.b.tt
 			scope:cwp_base_site = {
-				set_variable = { name = cwp_base_grievance value = 80 }
+				set_variable = { name = cwp_base_grievance value = 50 }
 			}
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_no }
 		}
 		change_relations = { country = scope:cwp_base_landlord value = -15 }
 		ai_chance = { base = 3 }
@@ -343,6 +353,7 @@ cwp_base.4 = {
 				cwp_base_close = yes
 				cwp_base_end_treaty = { BY = scope:cwp_base_user }
 			}
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_gone }
 		}
 		ai_chance = {
 			base = 2
@@ -377,6 +388,13 @@ cwp_base.5 = {
 		}
 	}
 
+	# What an agreed date costs: today's offer, on top of the rent
+	immediate = {
+		scope:cwp_base_landlord = {
+			save_scope_value_as = { name = cwp_base_rent value = cwp_base_rent_offer }
+		}
+	}
+
 	# Leave now
 	option = {
 		name = cwp_base.5.a
@@ -386,6 +404,10 @@ cwp_base.5 = {
 			scope:cwp_base_site = {
 				cwp_base_close = yes
 				cwp_base_end_treaty = { BY = scope:cwp_base_landlord }
+			}
+			scope:cwp_base_landlord = {
+				set_variable = { name = cwp_base_refused months = 60 }
+				post_notification = cwp_base_answer_gone
 			}
 		}
 		add_modifier = { name = cwp_base_ordered_out months = 12 }
@@ -406,7 +428,8 @@ cwp_base.5 = {
 				set_variable = cwp_base_leaving
 				set_variable = { name = cwp_base_leaving_term months = 20 }
 			}
-			cwp_base_sign_rent = { RENT = scope:cwp_base_rent }
+			cwp_base_add_rent = { RENT = scope:cwp_base_rent }
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_date }
 		}
 		ai_chance = { base = 8 }
 	}
@@ -417,6 +440,7 @@ cwp_base.5 = {
 		custom_tooltip = {
 			text = cwp_base.5.c.tt
 			scope:cwp_base_site = { set_variable = cwp_base_held }
+			scope:cwp_base_landlord = { post_notification = cwp_base_answer_stays }
 		}
 		change_infamy = 10
 		change_relations = { country = scope:cwp_base_landlord value = -40 }

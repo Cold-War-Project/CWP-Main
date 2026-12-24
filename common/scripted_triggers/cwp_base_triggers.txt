@@ -1,6 +1,7 @@
 ﻿# Cold War Project: bases abroad (docs/agents/areas/bases-and-licenses.md). Treaty article cwp_basing_rights.
 # On the state: cwp_base_power (the power that uses the base), cwp_base_host (its landlord when the base was opened),
-# cwp_base_grievance (0 to 100). On the power: variable list cwp_base_states.
+# cwp_base_grievance (0 to 100), cwp_base_rent_due (weekly rent agreed in our events). On the host: cwp_base_refused (no AI
+# asks for a base), cwp_base_question_open (cwp_base.3 is being settled). On the power: variable list cwp_base_states.
 
 # State scope. USER, a country scope, has the right to use bases in this state: the treaty is in force. Cheap on
 # purpose, because the air power and nuclear systems ask it often: the variable is set when the treaty starts, removed
@@ -86,15 +87,19 @@ cwp_base_user_fights_our_friend = {
 	}
 }
 
-# Country scope (host), needs scope:cwp_base_user: the power pays us money under a treaty.
+# Country scope (host), needs scope:cwp_base_user and scope:cwp_base_site: the power pays rent for this base, or money
+# under any treaty.
 cwp_base_rent_is_paid = {
 	save_temporary_scope_as = cwp_base_paid
-	any_scope_treaty = {
-		binds = scope:cwp_base_user
-		any_scope_article = {
-			has_type = money_transfer
-			source_country = scope:cwp_base_user
-			target_country = scope:cwp_base_paid
+	OR = {
+		scope:cwp_base_site ?= { has_variable = cwp_base_rent_due }
+		any_scope_treaty = {
+			binds = scope:cwp_base_user
+			any_scope_article = {
+				has_type = money_transfer
+				source_country = scope:cwp_base_user
+				target_country = scope:cwp_base_paid
+			}
 		}
 	}
 }

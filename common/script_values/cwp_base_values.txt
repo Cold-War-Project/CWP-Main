@@ -21,6 +21,43 @@ cwp_base_rent_offer = {
 	min = 100
 }
 
+# No scope, needs scope:cwp_base_site: the weekly rent agreed in our events. A money transfer in a treaty is not counted.
+cwp_base_rent_now = {
+	value = 0
+	if = {
+		limit = { scope:cwp_base_site ?= { has_variable = cwp_base_rent_due } }
+		add = scope:cwp_base_site.var:cwp_base_rent_due
+	}
+}
+
+# Country scope (host), needs scope:cwp_base_user and scope:cwp_base_site: what a raise adds. The new rent is half as much
+# again, at least today's offer and at most three times that offer. 0 = no raise to be had.
+cwp_base_rent_raise = {
+	value = cwp_base_rent_now
+	multiply = 1.5
+	max = {
+		value = cwp_base_rent_offer
+		multiply = 3
+	}
+	min = cwp_base_rent_offer
+	subtract = cwp_base_rent_now
+	round_to = 100
+	min = 0
+}
+
+# Country scope (host): the weekly rents of all foreign bases here.
+cwp_base_rent_income = {
+	value = 0
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_base_rent_due
+			has_variable = cwp_base_power
+			exists = var:cwp_base_power
+		}
+		add = var:cwp_base_rent_due
+	}
+}
+
 # State scope, needs scope:cwp_base_user (the power) and scope:cwp_base_landlord (the host). What a month adds to the
 # grievance of the host. At 100 its government raises the base question (cwp_base.3).
 cwp_base_grievance_change = {
