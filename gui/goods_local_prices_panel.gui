@@ -1,0 +1,611 @@
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15.3 file, written by tools/money_signs/prices.py. Only change: the money sign.
+# COPY-PASTED FOR NOW
+@panel_width_minus_20 = 520			# used to be 440
+@panel_width_minus_20_half = 260	# used to be 220
+@panel_width_minus_10 = 530			# used to be 450
+@panel_width = 540  				# used to be 460
+@panel_width_half = 270				# used to be 230
+@panel_width_plus_10 = 550  		# used to be 470
+@panel_width_plus_14 = 554			# used to be 474
+@panel_width_plus_14_half = 277		# used to be 237
+@panel_width_plus_20 = 560			# used to be 480
+@panel_width_plus_30 = 570			# used to be 490
+@panel_width_plus_70 = 610			# used to be 530
+
+types goods_local_prices_panel_types
+{
+	type goods_local_prices_panel = default_block_window_two_lines {
+		name = "goods_local_prices_panel"
+		
+		blockoverride "window_header_name"
+		{
+			raw_text = "#BOLD [GoodsLocalPricesPanel.GetGoods.GetName]#!"
+		}
+
+		blockoverride "window_header_name_line_two"
+		{
+			text = "LOCAL_PRICES_PANEL_LINE_TWO"
+		}
+		blockoverride "goto_button" {
+			button_icon_goto = {
+				datacontext = "[GoodsLocalPricesPanel.AccessGoods.AccessMarket]"
+				size = { 30 30 }
+				onclick = "[InformationPanelBar.OpenMarketPanel(GoodsLocalPricesPanel.AccessGoods.AccessMarket.Self)]"
+				tooltip = "GO_TO_BUTTON_MARKET"
+				input_action = "go_to_details"
+			}
+		}
+		
+		blockoverride "fixed_top"
+		{
+			tab_buttons = {
+				
+				# OBS! these 5 tabs are copied to goods_panel.gui / goods_usage_panel.gui / goods_state_panel.gui / goods_local_prices_panel.gui
+				# consider merging these panels into the same panel
+
+				# world market
+				blockoverride "first_button" {
+					text = "concept_world_market"
+				}
+				blockoverride "first_button_tooltip" {
+					tooltip = "[concept_world_market]"
+				} 
+				blockoverride "first_button_click" {
+					onclick = "[InformationPanelBar.SwitchToGoodsWorldMarketPanel( GoodsLocalPricesPanel.GetGoods.Self )]"
+				}
+				blockoverride "first_button_visibility_checked" {
+					visible = "[Not(GoodsLocalPricesPanel.GetGoods.IsLocal)]"
+				}
+
+				# market
+				blockoverride "second_button" {
+					text = "[GoodsLocalPricesPanel.GetGoods.GetMarket.GetNameNoFormatting]"
+				}
+				blockoverride "second_button_tooltip" {
+					tooltip = "[GoodsLocalPricesPanel.GetGoods.GetMarket.GetNameNoFormatting]"
+				}
+				blockoverride "second_button_click" {
+					onclick = "[InformationPanelBar.SwitchToGoodsPanel(GoodsLocalPricesPanel.GetGoods.GetMarket, GoodsLocalPricesPanel.GetGoods.Self)]"
+				}
+				blockoverride "second_button_visibility_checked" {
+					visible = "[And(GoodsLocalPricesPanel.GetGoods.HasMarketContext,Not(GoodsLocalPricesPanel.GetGoods.IsLocal))]"
+				}			
+				
+				# selected state
+				blockoverride "third_button" {
+					text = "[GoodsLocalPricesPanel.GetGoods.GetState.GetNameNoFormatting]"
+				}
+				blockoverride "third_button_tooltip" {
+					tooltip = "[GoodsLocalPricesPanel.GetGoods.GetState.GetNameNoFormatting]"
+				} 
+				blockoverride "third_button_visibility_checked" {
+					visible = "[GoodsLocalPricesPanel.GetGoods.HasStateContext]"
+				}
+				blockoverride "third_button_click" {
+					onclick = "[InformationPanelBar.SwitchToGoodsStatePanel(GoodsLocalPricesPanel.GetGoods.GetState, GoodsLocalPricesPanel.GetGoods.Self)]"
+				}				
+				
+				# states in market
+				blockoverride "fourth_button_selected" {
+					text = "LOCAL_PRICES"
+				}
+				blockoverride "fourth_button_selected_tooltip" {}
+				blockoverride "fourth_button_visibility" {
+					visible = yes
+				}				
+				blockoverride "fourth_button_click" {
+				}	
+
+				# usage / application
+				blockoverride "fifth_button" {
+					text = USAGE
+				}
+				blockoverride "fifth_button_tooltip" {
+					tooltip = "USAGE"
+				}
+				blockoverride "fifth_button_click" {
+					onclick = "[InformationPanelBar.SwitchToGoodsUsagePanel(GoodsLocalPricesPanel.GetGoods.Self)]"
+				}
+				blockoverride "fifth_button_visibility_checked" {
+					visible = yes
+				}
+			}
+		}
+
+		blockoverride "scrollarea_content"
+		{
+			container = {
+				parentanchor = hcenter
+				
+				flowcontainer = {
+					minimumsize = { @panel_width -1 }
+					using = default_list_position
+					direction = vertical
+
+					datacontext = "[GoodsLocalPricesPanel.AccessGoods]"
+
+					textbox = {
+						visible = "[Not(Goods.IsLocal)]"
+						parentanchor = hcenter
+						autoresize = yes
+						align = right|nobaseline
+						margin_top = 20
+						margin_bottom = 20
+						using = market_price_tooltip_with_graph
+						using = fontsize_xxl
+						raw_text = "[concept_market_price]: [GetPlayer.MakeScope.Var('cwp_money_sign').GetFlagName][Goods.GetMarketPrice|1v] [Goods.GetCompareIconAgainstBasePriceNoFormatting( Goods.GetMarketPrice )]"
+					}
+
+					goods_prestige_goods_distribution = {
+						blockoverride "prestige_goods_distribution_datacontext" {
+							datacontext = "[GoodsLocalPricesPanel.GetGoods.GetBaseGoods]"
+						}
+
+						blockoverride "prestige_goods_not_selected_visibility" {
+							visible = "[Not(Goods.IsSameGoodsAs(GoodsLocalPricesPanel.GetGoods.Self))]"
+						}
+
+						blockoverride "prestige_goods_selected_visibility" {
+							visible = "[Goods.IsSameGoodsAs(GoodsLocalPricesPanel.GetGoods.Self)]"
+						}
+
+						blockoverride "prestige_goods_onclick" {
+							onclick = "[InformationPanelBar.SwitchToGoodsLocalPricesPanel(Goods.Self)]"
+						}
+					}
+
+					flowcontainer = {
+						#using = default_list_position
+						margin = { 0 5 }
+
+						sort_button = {
+							align = hcenter|nobaseline
+							text = "STATE"
+							tooltip = "STATE"
+							size = { 90 20 }
+
+							onclick = "[GoodsLocalPricesPanel.Sort('state')]"
+						}
+
+						sort_button = {
+							align = hcenter|nobaseline
+							tooltip = "[concept_good_production]"
+
+							icon = {
+								size = { 23 23 }
+								parentanchor = center
+								texture = "gfx/interface/buttons/sort_button_icons/sort_production.dds"
+							}
+
+							size = { 50 20 }
+							margin_right = 7
+
+							onclick = "[GoodsLocalPricesPanel.Sort('production')]"
+						}
+
+						sort_button = {
+							align = hcenter|nobaseline
+							tooltip = "[concept_good_consumption]"
+							
+							icon = {
+								size = { 23 23 }
+								parentanchor = center
+								texture = "gfx/interface/buttons/sort_button_icons/sort_consumption.dds"
+							}
+
+							size = { 50 20 }
+							margin_right = 7
+
+							onclick = "[GoodsLocalPricesPanel.Sort('consumption')]"
+						}
+
+						sort_button = {
+							align = hcenter|nobaseline
+							tooltip = "BALANCE"
+
+							icon = {
+								size = { 23 23 }
+								parentanchor = center
+								texture = "gfx/interface/buttons/sort_button_icons/sort_balance.dds"
+							}
+
+							size = { 90 20 }
+							margin_right = 7
+
+							onclick = "[GoodsLocalPricesPanel.Sort('balance')]"
+						}
+						
+						sort_button = {
+							align = hcenter|nobaseline
+							text = "concept_local_price"
+							tooltip = "[concept_local_price]"
+							size = { 190 20 }
+
+							onclick = "[GoodsLocalPricesPanel.Sort('price')]"
+						}
+
+						sort_button = {
+							size = { 70 20 }
+							align = hcenter|nobaseline
+							enabled = "[Not(Goods.IsPrestigeGoods)]"
+							onclick = "[GoodsLocalPricesPanel.Sort('levels')]"
+							tooltip = "[concept_building_level]"
+							text = "concept_building_levels_short"
+						}
+					}
+
+					fixedgridbox = {
+						datamodel = "[GoodsLocalPricesPanel.AccessLocalPrices]"
+						using = default_list_position
+
+						addrow = 52
+						addcolumn = 540
+
+						item = {
+							widget = {
+								size = { 540 52 }
+								onmousehierarchyenter = "[AccessHighlightManager.HighlightState(Goods.GetState)]"
+								onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+								datacontext = "[Goods.AccessState]"
+
+								background = {
+									using = entry_bg_simple
+								}
+
+								tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpen)]"
+								tooltipwidget = {
+									FancyTooltip_Goods = {}
+								}
+
+								flowcontainer = {
+									direction = vertical
+
+									flowcontainer = {
+										button = {
+											size = { 90 52 }
+											parentanchor = vcenter
+											using = clean_button
+											onclick = "[InformationPanelBar.OpenGoodsStatePanel(Goods.GetState.Self, Goods.Self)]"
+								
+											textbox = {
+												text = "[State.GetNameNoFormatting]"
+												autoresize = yes
+												align = nobaseline
+												margin_left = 7
+												margin_right = 7
+												minimumsize = { 90 45 }
+												maximumsize = { 90 45 }
+												multiline = yes
+												elide = right
+												fontsize_min = 12
+												parentanchor = vcenter
+											}
+
+											using = tooltip_above
+											tooltipwidget = {
+												FancyTooltip_State = {}
+											}						
+										}
+
+										flowcontainer = {
+											direction = vertical
+											spacing =  3
+											parentanchor = vcenter
+											
+											textbox = {
+												text = "[Goods.GetStateProductionWithTooltip|Dv]"
+												alpha = "[TransparentIfZero(Goods.GetStateProduction)]"
+												align = hcenter|nobaseline
+												size = { 50 23 }
+												margin_right = 3
+												margin_left = 3
+												fontsize_min = 12
+											}
+
+											widget = {
+												tooltip = "STATE_GOODS_IMPORT_DEPENDENCE"
+												tooltipwidget = {
+													RegularTooltip_StateWorldMarketImportDependence = {}
+												}
+
+												visible = "[NotZero_CFixedPoint(Goods.GetStateImports)]"
+												
+												parentanchor = hcenter
+												size = { 36 6 }
+
+												gold_progressbar_horizontal = {
+													size = { 100% 100% }
+													
+													blockoverride "values" {
+														min = 0
+														max = "[Goods.GetStateProduction]"
+														value = "[Goods.GetStateImports]"
+													}
+												}
+											}
+										}
+
+										vertical_divider = {}
+										
+										flowcontainer = {
+											direction = vertical
+											spacing =  3
+											parentanchor = vcenter
+											
+											textbox = {
+												align = hcenter|nobaseline
+												text = "[Goods.GetStateConsumptionWithTooltip|Dv]"
+												size = { 50 23 }
+												fontsize_min = 12
+												margin_right = 3
+												margin_left = 3
+												alpha = "[TransparentIfZero(Goods.GetStateConsumption)]"
+											}
+
+											widget = {
+												tooltip = "STATE_GOODS_EXPORT_DEPENDENCE"
+												tooltipwidget = {
+													RegularTooltip_StateWorldMarketExportDependence = {}
+												}
+												visible = "[NotZero_CFixedPoint(Goods.GetStateExports)]"
+												parentanchor = hcenter
+												size = { 36 6 }
+
+												gold_progressbar_horizontal = {
+													size = { 100% 100% }
+													
+													blockoverride "values" {
+														min = 0
+														max = "[Goods.GetStateConsumption]"
+														value = "[Goods.GetStateExports]"
+													}
+												}
+											}
+										}
+
+										vertical_divider = {}
+										
+										flowcontainer = {
+											direction = vertical
+											minimumsize = { 90 52 }
+											margin_top = 10
+											spacing = 5
+											tooltip = "STATE_GOODS_BALANCE_TOOLTIP"
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE_PANEL_BALANCE_GOLD"
+												visible = "[GreaterThan_int32(FixedPointToInt(Goods.GetStateProductionConsumptionDiff), '(int32)0')]"
+												
+												align = right|nobaseline
+												autoresize = yes
+												margin_right = 15
+												parentanchor = right
+											}
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE_PANEL_BALANCE"
+												visible = "[EqualTo_int32(FixedPointToInt(Goods.GetStateProductionConsumptionDiff), '(int32)0')]"
+												
+												align = hcenter|nobaseline
+												autoresize = yes
+												parentanchor = hcenter
+											}
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE_PANEL_BALANCE_BLUE"
+												visible = "[LessThan_int32(FixedPointToInt(Goods.GetStateProductionConsumptionDiff), '(int32)0')]"
+												
+												align = left|nobaseline
+												autoresize = yes
+												margin_left = 15
+												parentanchor = left
+											}
+
+											double_direction_progressbar_gold = {
+												size = { 60 6 }
+												parentanchor = hcenter
+											
+												blockoverride "negative_min_max_values" {
+													min = "[Negate_float(FixedPointToFloat(Goods.GetMaxImbalance))]"
+													max = 0
+												}
+											
+												blockoverride "positive_min_max_values" {
+													min = 0
+													max = "[FixedPointToFloat(Goods.GetMaxImbalance)]"
+												}
+												
+												blockoverride "value_left" {
+													value = "[FixedPointToInt(Goods.GetStateProductionConsumptionDiff)]"
+												}
+												blockoverride "value_right" {
+													value = "[FixedPointToInt(Goods.GetStateProductionConsumptionDiff)]"
+												}
+											}	
+										}
+
+										vertical_divider = {}
+
+										textbox = {
+											text = "GOODS_LOCAL_PRICE_INFO"
+											align = right|nobaseline
+											size = { 110 40 }
+											margin_right = 5
+											parentanchor = vcenter
+											fontsize_min = 12
+
+											icon = {
+												size = { 25 25 }
+												visible = "[Goods.HasGoodsShortage]"
+												texture = "gfx/interface/icons/generic_icons/goods_shortage.dds"
+												tooltip = "GOODS_SHORTAGE_TOOLTIP"
+												parentanchor = vcenter
+												position = { 5 0 }
+											}
+										}
+
+										flowcontainer = {
+											direction = vertical
+											minimumsize = { 80 52 }
+											spacing = 5
+											margin_top = 10
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE_GOLD"
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice), '(CFixedPoint)0.01')]"
+												
+												align = right|nobaseline
+												autoresize = yes
+												margin_right = 10
+												parentanchor = right
+											}
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE"
+												visible = "[And( Not(LessThanOrEqualTo_CFixedPoint(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice), '(CFixedPoint)-0.01')), Not(GreaterThanOrEqualTo_CFixedPoint(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice), '(CFixedPoint)0.01')))]"
+												
+												align = hcenter|nobaseline
+												autoresize = yes
+												parentanchor = hcenter
+											}
+
+											textbox = {
+												text = "GOODS_LOCAL_PRICE_BLUE"
+												visible = "[LessThanOrEqualTo_CFixedPoint(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice), '(CFixedPoint)-0.01')]"
+												
+												align = left|nobaseline
+												autoresize = yes
+												margin_left = 10
+												parentanchor = left
+											}
+
+											double_direction_progressbar_gold = {
+												size = { 60 6 }
+												parentanchor = hcenter
+
+												blockoverride "negative_min_max_values" {
+													min = -0.75
+													max = 0
+												}
+
+												blockoverride "positive_min_max_values" {
+													min = 0
+													max = 0.75
+												}
+												
+												blockoverride "value_left" {
+													value = "[FixedPointToFloat(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice))]"
+												}
+												blockoverride "value_right" {
+													value = "[FixedPointToFloat(Goods.GetPercentageDeltaAgainstBasePrice(Goods.GetStatePrice))]"
+												}
+											}
+										}
+
+										vertical_divider = {}
+
+										flowcontainer = {
+											visible = "[Not(Goods.IsPrestigeGoods)]"
+											direction = vertical
+											maximumsize = { 70 48 }
+											scissor = yes
+											datamodel = "[Goods.AccessBuildingsProducingThis]"
+											
+											item = {
+												widget = {
+													size = { 70 48 }
+													datacontext = "[Goods.GetState]"
+													datacontext = "[Goods.GetState.GetBuilding(BuildingType.GetKey)]"
+													visible = "[IsValid( Building.QueueConstruction )]"
+
+													tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
+													tooltipwidget = {
+														FancyTooltip_Building = {}
+													}
+
+													flowcontainer = {
+														direction = vertical
+													
+														textbox = {
+															autoresize = yes
+															visible = "[Building.IsActive]"
+															text = "BUILDING_SIZE"
+															using = building_size_tooltip_with_ownership
+															using = tooltip_above
+															fontsize_min = 10
+															elide = right
+															align = hcenter|nobaseline
+															parentanchor = hcenter
+															minimumsize = { 70 -1 }
+															maximumsize = { 70 -1 }
+															margin_left = 5
+															margin_right = 5
+														}
+
+														textbox = {
+															autoresize = yes
+															visible = "[Not(Building.IsActive)]"
+															alpha = 0.5
+															text = "BUILDING_SIZE"
+															using = building_size_tooltip_with_ownership
+															using = tooltip_above
+															fontsize_min = 10
+															elide = right
+															align = hcenter|nobaseline
+															parentanchor = hcenter
+															minimumsize = { 70 -1 }
+															maximumsize = { 70 -1 }
+															margin_left = 5
+															margin_right = 5
+														}
+
+														flowcontainer = {
+															spacing = 3
+															### CANCEL CONSTRUCTION
+															parentanchor = hcenter
+															button_icon_minus_action = {
+																size = { 24 24 }
+																tooltip = "[Building.GetCancelConstructionTooltip]"
+																enabled = "[And(IsValid( Building.CancelConstruction ), Not(Building.GeneratesCombatUnits))]"
+																onclick = "[Execute( Building.CancelConstruction )]"
+																using = tooltip_below
+															}
+
+															expand_building_button = {
+																blockoverride "button_size" {
+																	size = { 24 24 }
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+
+										widget = {
+											size = { 70 48 }
+											parentanchor = vcenter
+											datacontext = "[Goods.GetState]"
+											datacontext = "[State.GetOwner]"
+											visible = "[Not(ObjectsEqual(GetPlayer.Self, State.GetOwner))]"
+
+											tooltipwidget = {
+												FancyTooltip_Country = {}
+											}
+
+											tiny_flag = {
+												parentanchor = center
+												tooltip = STATE_CONTROLLED_BY
+												blockoverride "tooltip" {}
+											}
+										}	
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

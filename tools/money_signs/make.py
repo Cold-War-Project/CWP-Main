@@ -103,7 +103,7 @@ def loc_lines(path):
 def texts(game):
     here = "cwp_money_sign_replace_l_english.yml"
     taken = {k for p in glob.glob(os.path.join(ROOT, "localization/english/**/*.yml"), recursive=True)
-             if os.path.basename(p) != here for k, _ in loc_lines(p)}
+             if os.path.basename(p) not in (here, "cwp_money_sign_prices_l_english.yml") for k, _ in loc_lines(p)}
     out = ["l_english:", " # Vanilla's texts about the player's own money, with the country's sign in place of @money!.",
            " # Written by tools/money_signs/make.py: nothing else differs from vanilla."]
     n = 0
