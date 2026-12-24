@@ -8,7 +8,7 @@ Pattern: territory and the map. Three rural regions are marked, and each settles
 
 - **Opens once** (`cwp_cs_can_open`): not communist, not a subject, minor power or better, literacy 50%, a third of the people peasants, no state with 10% devastation, one incorporated state with 20 manufacturing levels, three incorporated states outside the capital with 500,000 people of whom half are peasants, no developmental state entry. Tags only choose the title.
 - **Marked:** the three such states with the largest share of peasants. Of the other states, the one with most factories is the "main industrial state".
-- **Built up:** 8 more manufacturing levels than at the start. **Emptied:** the state's share of the population of the states held at the start has fallen to 95%. The first one reached is final; factories are read first.
+- **Built up:** 8 more manufacturing levels than at the start. **Emptied:** the state's share of the population of the incorporated states held at the start (colonies left out) has fallen to 95%. The first one reached is final; factories are read first.
 - **Policy** (`cwp_cs.1`, changeable once after two years): public works, land to those who work it, let them go (the default).
 - **Endings:** two built, two emptied, or 20 years without either.
 
