@@ -10,7 +10,7 @@ Branch `feat/mena-content` (local, off CWP2). Testing waived to the staging star
 
 ## What the branch contains now
 
-No tag, state, culture, character or date opens anything, and no effect declares a war, changes a law, or creates, annexes or transfers a country or state. The outcomes read the game.
+No tag, state, culture, character or date opens anything (the 1968 floor of the hijackings only makes them possible), and no effect declares a war or creates, annexes or transfers a country or state. Two options formalize a change that has already happened: `cwp_fm.2` a (the monarch governs) and `cwp_rr.4` c (theocracy). The holder of a concession can open a diplomatic play (`cwp_cd`). The outcomes read the game.
 
 | Journal entry | Context | Opens when | Ends when |
 |---|---|---|---|
@@ -21,6 +21,7 @@ No tag, state, culture, character or date opens anything, and no effect declares
 | `je_cwp_rcc_council` (The Revolutionary Command Council) | country, internal affairs | 60 days after a successful coup whose leader is an Arab socialist, Baathist, pan-Africanist, agrarian reformer or jingoist of the Armed Forces | **State of the masses** (button, amendment `cwp_amendment_peoples_authority`), **party of the revolution**, **return to the barracks**, **second coup**, **founder gone**, **ten years by decree** |
 | `je_cwp_cd_dispute` (The Concession Dispute) | country (target: the holder), foreign affairs | the decision `Annul the Concession`: an independent canal or 3-level oil state with a foreign holder; not where `cwp_latam_expropriate_decision` can be taken | **Sovereignty** (12 months with bureaucracy not in deficit and no attack), **settlement** (button), **reversed** (a coup, or the canal port or the wells lost) |
 | `je_cwp_rr_revival` (Religious Revival) | country, internal affairs | yearly check, one chance in four, at most four AI countries: religious groups out of government but not marginal, a religious movement with 10% support, and a secular modernizer (separation, state atheism, women's suffrage, a Baathist, Arab socialist or Kemalist ruler, or land reform from above) | **Theocracy**, **clergy in government** (24 months), **co-opted** (state religion or religious schools newly in force), **secular state** (support below 8% for 24 months) |
+| `je_cwp_ter_haven` (Safe Haven) | country (target: the hijacked country), internal affairs | the host of a hijacked airplane shelters the hijackers (`cwp_ter.1` a). Hijackings: from 1968, in a country with jet airliners and an armed quarrel at home, one chance in five a year, 14 months apart worldwide | **Expelled** (the army), **surrendered**, **the haven's government falls** to a coup, **conflict settled at its source** (12 months without a cause) |
 
 Cartel buttons: Convene the Exporters (influence), Agree Production Quotas (a standing stance, toggle button: the output cut and the legitimacy of controlling the nation's oil hold with no duration until the member ends it, leaves the cartel or the entry ends; `cwp_stance_mena_cartel_quota`) and Declare an Oil Embargo (once per war: `cwp_mena_embargo_war` is cleared by the entry's pulse when the member is at peace; the 6-month output cut via `building_group_bg_oil_rig_throughput_add`; the price change happens in the market, so the consumer-side `je_cwp_energy_crisis` can open by itself). Events: `cwp_mena_cartel.1` invitation, `.2` quota quarrel. Confessional buttons: Allocate Offices (bureaucracy), Rebuild the Army (`cwp_cost_m`) and Request Peacekeepers (influence) are standing stances (toggle buttons, `cwp_stance_mena_conf_*`; the army lapses with the fighting or default, the peacekeepers with the breakdown, all with the entry); Convene Reconciliation Talks is a mission with no cooldown. Reform's referendum button has no cooldown (the variable hides it after the first press). Reform events `cwp_mena_reform.1` (landowners resist), `.2` (clergy oppose). Confessional events `cwp_mena_confessional.1` census dispute, `.2` militias, `.3` communal violence.
 
@@ -57,6 +58,10 @@ To check in game: whether `dp_take_treaty_port` against the canal state is valid
 The entry asks where the preacher is: `cwp_rr_place` 1 pulpit, 2 prison, 3 abroad, 4 dead. Each place puts one modifier on the stronger of the two religious movements (`movement_cwp_islamist`, `movement_religious_majority`), so it works for any faith. After 24 months abroad the exile's recorded sermons turn the loss into a gain. The funerals (`cwp_rr.2`) come at most three times, 40 days apart, then rest for 5 years; only Muslim countries see the name "The Fortieth Day". `cwp_rr.4` c activates theocracy outright, because the option formalizes a government that has already lost the army and the streets (army approval below 0, radicals 25%).
 
 To check in game: whether an exiled preacher comes home with the agitator role.
+
+## Safe Haven (`cwp_ter_`)
+
+A hijacking needs a cause in the victim's own politics (`cwp_ter_has_cause`): an armed New Left, a secessionist region, or a suppressed or protesting national minority. The host is a country with bad relations, never of the victim's camp, a rival three times as likely. Sheltering is the only thing that opens the entry; its cost grows with the number of groups (`cwp_ter_guests`, 1 to 4), and at three the haven must fight, sign or hand them over. A government with elections never shelters under the AI.
 
 ## Flavor to add later (not built)
 
