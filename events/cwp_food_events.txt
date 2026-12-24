@@ -43,6 +43,7 @@ cwp_food.1 = {
 	immediate = {
 		set_variable = { name = cwp_food_event_recent value = 1 years = 5 }
 		save_scope_as = cwp_food_recipient
+		save_scope_value_as = { name = cwp_food_hungry_count value = cwp_food_hungry_people }
 		ordered_scope_state = {
 			limit = {
 				has_famine = yes
@@ -53,13 +54,7 @@ cwp_food.1 = {
 			check_range_bounds = no
 			save_scope_as = cwp_food_state
 		}
-		ordered_country = {
-			limit = { cwp_food_can_donate = yes }
-			order_by = cwp_food_donor_order
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_food_donor
-		}
+		cwp_donor_pick = { LIMIT = cwp_food_can_donate ORDER = cwp_food_donor_order AMOUNT = cwp_food_aid_cost BY = root SAVE = cwp_food_donor }
 	}
 
 	# Lower the grain deliveries (only where the state collects the harvest)
@@ -108,6 +103,7 @@ cwp_food.1 = {
 		add_modifier = { name = cwp_food_aid_appeal years = 2 }
 		cwp_food_remember = { SIZE = cwp_food_memory_relief }
 		scope:cwp_food_donor = {
+			hidden_effect = { cwp_donor_note_ask = yes }
 			trigger_event = { id = cwp_food.2 days = 5 popup = yes }
 		}
 		ai_chance = {
@@ -172,14 +168,22 @@ cwp_food.2 = {
 	trigger = {
 		exists = scope:cwp_food_recipient
 		exists = scope:cwp_food_state
-		NOT = { has_modifier = cwp_food_aid_sent }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_food_offer value = cwp_food_aid_cost days = 30 }
 	}
 
 	option = {
 		name = cwp_food.2.a
 		default_option = yes
+		# A slot or the room under the cap may have gone to somebody else since the appeal.
+		trigger = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } }
 		custom_tooltip = cwp_food.2.a.tt
-		add_modifier = { name = cwp_food_aid_sent years = 2 multiplier = cwp_food_aid_cost }
+		custom_tooltip = cwp_food.2.a.cost_tt
+		hidden_effect = {
+			cwp_donor_book = { TO = scope:cwp_food_recipient AMOUNT = var:cwp_food_offer MONTHS = 24 KIND = food }
+		}
 		change_relations = { country = scope:cwp_food_recipient value = 30 }
 		scope:cwp_food_recipient = {
 			add_modifier = { name = cwp_food_aid_received years = 2 }
@@ -195,6 +199,7 @@ cwp_food.2 = {
 	option = {
 		name = cwp_food.2.b
 		change_relations = { country = scope:cwp_food_recipient value = -15 }
+		hidden_effect = { cwp_donor_note_refusal = { BY = scope:cwp_food_recipient } }
 		scope:cwp_food_recipient = {
 			hidden_effect = { post_notification = cwp_food_aid_refused }
 		}

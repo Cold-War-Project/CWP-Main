@@ -1,4 +1,4 @@
-# Economy overhaul: food and famine
+﻿# Economy overhaul: food and famine
 
 Part of the [economy overhaul](economy-overhaul.md). **Nothing here has run in game.** All sizes are in `common/script_values/cwp_food_values.txt`.
 
@@ -48,7 +48,7 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 | There is no famine | censorship or outlawed dissent, no elections | no cost; shortfall x 1.2; the AI stops giving relief for the shortfall | 4 |
 | Leave it to the charities | where the press may report | radicals in the state | 3 |
 
-**The donor** (`cwp_food.2`) is the largest economy that lives better than the country in famine, is not at war with it or on cold terms, is solvent, has grain at no more than 10% over base price and is not already helping somebody. Allies in the same bloc come first. It pays 0.003 a week for each hungry person, at most 2% of its revenue, and gains 30 relations; refusing costs 15. The asker gets a notification either way. Aid is a modifier and not a treaty, because nobody has tested whether script can start a goods transfer treaty.
+**The donor** (`cwp_food.2`) is the largest economy that lives better than the country in famine, is not at war with it or on cold terms, has grain at no more than 10% over base price and passes the shared donor check (section 4). Allies in the same bloc come first. It pays 0.003 a week for each hungry person, at most 2% of its revenue, and gains 30 relations; refusing costs 15. The asker gets a notification either way. Aid is a modifier and not a treaty, because nobody has tested whether script can start a goods transfer treaty.
 
 **The AI.** Free elected countries choose relief or an appeal about 15 times in 16. A silenced state that collects the harvest denies the famine one time in three, or half the time if nobody can send food. A country in default rarely buys food. Donors accept 8 times in 10, or half the time if relations are below 0.
 
@@ -77,9 +77,25 @@ At 100%: farm throughput +25%, food shortfall x 0.6, in proportion below that. G
 
 **Pass:** 30 to 50% of the peasant farms of India and South-East Asia on improved seed ten years after the technology; world grain no lower than 45% under base; no jump in peasant radicals.
 
+## 4. Donors: one check for every appeal (`cwp_donor_*`)
+
+Several systems ask a third country for money or grain. They share one book, so that together they cannot drain it. The library is `cwp_donor_*` (values, triggers, effects, one modifier, one monthly on_action); how to call it is at the top of `common/scripted_effects/cwp_donor_effects.txt`. Relations, camp, war and self-exclusion stay with the caller, so both superpowers can still court one recipient.
+
+| Rule | Value |
+|---|---|
+| Can pay | not in default, debt under half the ceiling, no famine, a free slot, room under the cap |
+| Cap on everything promised | 6% of weekly revenue (`cwp_donor_cap_share`): three grants of 2%, or one of 5% and little else |
+| Open commitments | at most four |
+| Appeals | at most two a year reach one donor; a country it refused may not ask it again for a year |
+| A full donor | is passed over, so the next one in order takes it. One request is never split |
+
+A commitment is three or four variables on the donor that expire with it, so a release that never comes cannot block anyone. The donor sees one modifier, Aid Promised Abroad, with the weekly sum; it is recounted monthly and at every booking. A recipient that no longer exists is dropped. A war between the two does not end the payment unless the calling system releases it.
+
+**Joined here:** famine relief. **Joined by patch when the branches meet:** disaster relief, the mass campaign's grain appeal, the great dam's backer, the rescue loan after a default, the yearly grain gift (foreign debt) and help after a reactor accident. **Left out:** foreign loans and project aid (repaid, with their own lender limits), programs a great power starts itself (Marshall aid, economic aid pacts, arms to a client) and the East German credits, a bargain between two countries.
+
 ## Files
 
-`cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`, `modifier_type_definitions`, `customizable_localization`, `messages`; `events/cwp_food_events.txt`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
+`cwp_donor_*` (section 4); `cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`, `modifier_type_definitions`, `customizable_localization`, `messages`; `events/cwp_food_events.txt`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
 
 ## Pass marks (observer runs, 1946-91)
 
@@ -100,6 +116,6 @@ Too many famines: lower `cwp_food_scale` first.
 3. **The intensity test** (`any_harvest_condition` with `prev.owner`, as in vanilla's `disease_outbreak_level`): a state with a drought over 4 gets `cwp_food_bad`.
 4. The state's modifier list and the Food Security concept show the new text without overflow.
 5. Brunei, Bahrain and Qatar leave famine within three years.
-6. `event cwp_food.1` in a country with a famine: the text names a cause and a donor, no option overflows, and the title fits. Then the donor's `cwp_food.2` and the two notifications.
+6. `event cwp_food.1` in a country with a famine: the text names a cause and a donor, no option overflows, and the title fits. Then the donor's `cwp_food.2` (the cost line shows the sum) and the two notifications. After accepting, the donor has Aid Promised Abroad with the same sum; it is gone a month after the two years.
 7. `cwp_food_aid_received` and `cwp_food_famine_denied` have no effects of their own; check that their tooltips do not look broken.
 8. No "unknown modifier type" line for `building_subsistence_rice_farm_throughput_add`. With `cwp_food_seed` at 100 in one wheat and one rice state, the grain output of the peasant farms rises by a quarter.
