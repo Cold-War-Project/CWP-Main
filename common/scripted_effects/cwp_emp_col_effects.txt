@@ -25,6 +25,7 @@ cwp_emp_col_monthly_pulse = {
 		overlord = { save_scope_as = cwp_emp_col_metropole }
 		cwp_emp_col_count_bases = yes
 		cwp_emp_col_mark_front = yes
+		cwp_emp_col_press = yes
 	}
 	else = { cwp_emp_col_clear_colony = yes }
 	if = {
@@ -37,6 +38,7 @@ cwp_emp_col_monthly_pulse = {
 cwp_emp_col_clear_colony = {
 	remove_variable = cwp_emp_bases
 	remove_variable = cwp_emp_front
+	cwp_emp_col_unpress = yes
 }
 
 ### Colony side
@@ -59,6 +61,58 @@ cwp_emp_col_mark_front = {
 		set_variable = cwp_emp_front
 	}
 	else = { remove_variable = cwp_emp_front }
+}
+
+# What raises liberty desire: the bases, and the schooling and organization of the colony's own people. Taken off and
+# put on again each month with the new multiplier.
+cwp_emp_col_press = {
+	cwp_emp_col_unpress = yes
+	if = {
+		limit = { cwp_is_tracked_colony = yes }
+		if = {
+			limit = { var:cwp_emp_bases >= 1 }
+			add_modifier = {
+				name = cwp_emp_bases_abroad
+				multiplier = cwp_emp_col_bases_mult
+			}
+		}
+		# Only where the vanilla fervor term of liberty desire does not count (Subjecthood).
+		if = {
+			limit = { has_law = law_type:law_subjecthood }
+			save_scope_value_as = {
+				name = cwp_emp_col_support
+				value = 0
+			}
+			ordered_political_movement = {
+				limit = {
+					is_political_movement_type = movement_cultural_minority
+					culture ?= { cwp_mr_is_local_culture = { COUNTRY = scope:cwp_emp_col_colony } }
+				}
+				order_by = political_movement_support
+				position = 0
+				check_range_bounds = no
+				save_scope_value_as = {
+					name = cwp_emp_col_support
+					value = political_movement_support
+				}
+			}
+			add_modifier = {
+				name = cwp_emp_organized
+				multiplier = cwp_emp_col_organized_mult
+			}
+		}
+	}
+}
+
+cwp_emp_col_unpress = {
+	if = {
+		limit = { has_modifier = cwp_emp_bases_abroad }
+		remove_modifier = cwp_emp_bases_abroad
+	}
+	if = {
+		limit = { has_modifier = cwp_emp_organized }
+		remove_modifier = cwp_emp_organized
+	}
 }
 
 ### Colonial power side
