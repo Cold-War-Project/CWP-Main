@@ -28,9 +28,12 @@ Checks
      script value syntax (value, if, multiply, a named value ...), which drops the whole event, and a modifier inside
      random_list with a trigger outside if = { limit = { } }. ai_chance of scripted buttons and decisions is a script
      value and is not checked
+ 10. Build tabs (when the targets include buildings or building groups, or the whole mod): a buildable building needs
+     a lens one of the build tabs shows (its own or its building group's), and a potential without 'always = no'
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
+import glob
 import os
 import re
 import subprocess
@@ -176,6 +179,39 @@ def check_je_outcomes(path, text):
                 report(path, line, f"journal entry '{name}' has {n} {flag} outcomes (the engine takes one: join them)")
         if any('invalid_outcome' in f and 'hidden' not in f for f in flags):
             report(path, line, f"journal entry '{name}' has an invalid_outcome that is not hidden")
+
+
+# the lens values vanilla 1.15.3 gives its buildable buildings
+BUILD_LENSES = {'agriculture', 'development', 'fishing', 'forestry', 'heavy_industry', 'light_industry', 'mine',
+                'plantation', 'special'}
+# vanilla itself keeps the trade center on a lens without a tab
+NO_BUILD_TAB_OK = {'building_trade_center'}
+
+
+def check_build_tabs():
+    """Every buildable building must be reachable from a build tab."""
+    def blocks(folder):
+        for f in sorted(glob.glob(os.path.join(MOD, 'common', folder, '*.txt'))):
+            clean = re.sub(r'#[^\n]*', lambda m: ' ' * len(m.group(0)), read(f)[1])
+            for name, start, end in _top_blocks(clean):
+                yield f, clean.count('\n', 0, start) + 1, name, clean[start:end]
+
+    def field(body, key):
+        m = re.search(r'\b' + key + r'\s*=\s*(\w+)', body)
+        return m and m.group(1)
+
+    groups = {name: body for _, _, name, body in blocks('building_groups')}
+    for path, line, name, body in blocks('buildings'):
+        if field(body, 'buildable') == 'no' or name in NO_BUILD_TAB_OK:
+            continue
+        lens, group, seen = field(body, 'lens'), field(body, 'building_group'), set()
+        while not lens and group in groups and group not in seen:
+            seen.add(group)
+            lens, group = field(groups[group], 'lens'), field(groups[group], 'parent_group')
+        if lens not in BUILD_LENSES:
+            report(path, line, f"{name} is buildable but no build tab shows it (lens = {lens})")
+        if re.search(r'\balways\s*=\s*no\b', _inner(body, 'potential')):
+            report(path, line, f"{name} is buildable but its potential has 'always = no'; set buildable = no to hide it")
 
 
 _SCRIPTS = {}
@@ -435,6 +471,9 @@ def main():
     if not sys.argv[1:] or any(rel(t) in ('.', 'common') or rel(t).startswith(acts) for t in targets):
         import check_modifiers
         warnings.extend(f'{p}:{l}: warning: {m}' for p, l, m in check_modifiers.run(MOD)[0])
+    tabs = ('common/buildings', 'common/building_groups')
+    if not sys.argv[1:] or any(rel(t) in ('.', 'common') or rel(t).startswith(tabs) for t in targets):
+        check_build_tabs()
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)

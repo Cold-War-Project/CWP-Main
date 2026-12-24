@@ -57,6 +57,8 @@ Build 27028128, installed with `~/forge/admin/steam-update-online.sh` (Steam is 
 
 **Treaty articles (Jack, 2 Dec 2026):** `establish_protectorate` stays live (from 1946, AI and players can make protectorates by treaty), but since 10 Dec 2026 only over unrecognized states (`REPLACE:` copy in `zz_vanilla_treaty_article_establish_protectorate.txt`; Jack's rule that recognized states are hard to subjugate, see subject-types.md). `establish_tributary` is disabled, because a tributary is a Victorian, Qing-style status: `REPLACE:` in `common/treaty_articles/zz_vanilla_treaty_article_establish_tributary.txt` with `visible`, `possible` and `can_ratify` set to `always = no`. The key stays because alliance, defensive pact, guarantee independence and the protectorate article list it as a mutual exclusion.
 
+**Treaty Articles tab of the diplomatic lens (24 Dec 2026):** it lists only articles with the flag `show_in_lens` (and no required inputs). The `zz_vanilla_treaty_article_*.txt` copies lacked the flag and win over the same-name copies that have it, so 15 of vanilla's 18 lens articles were missing; it is added back to those 15. After a patch, compare the `flags` of every `REPLACE:` copy with vanilla's. Flags still different from vanilla: `take_on_debt` lacks `is_one_time`.
+
 Accepted as is (vanilla files that load unchanged in the mod; no errors expected):
 - `interest_tier_types` gain `neighbor_involvement` and the define `INTEREST_CAPITAL_NEIGHBOR_TARGET_INVOLVEMENT` is gone, so interest involvement in neighbouring regions is computed the new way.
 - `amendment_farmers_cooperatives` also allows `law_peasant_proprietorship` (the mod has that law).
