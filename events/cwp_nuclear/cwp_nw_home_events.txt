@@ -1,0 +1,263 @@
+﻿namespace = cwp_nw_home
+
+# Cold War Project: protest against nuclear weapons, and raids on a nuclear program.
+
+cwp_nw_home.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_home.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { var:cwp_nw_protest_cause = 1 }
+				desc = cwp_nw_home.1.d_host
+			}
+			triggered_desc = {
+				trigger = { var:cwp_nw_protest_cause = 2 }
+				desc = cwp_nw_home.1.d_crisis
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_nw_home.1.d_tests
+			}
+		}
+	}
+	flavor = cwp_nw_home.1.f
+
+	event_image = { video = "europenorthamerica_sufferage" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		has_variable = cwp_nw_protest_cause
+	}
+
+	option = {
+		name = cwp_nw_home.1.a
+		trigger = {
+			var:cwp_nw_protest_cause = 1
+			exists = var:cwp_nw_host
+		}
+		custom_tooltip = {
+			text = cwp_nw_send_away_tt
+			var:cwp_nw_host = { save_scope_as = cwp_nw_owner }
+			set_variable = { name = cwp_nw_host_expelled years = 5 }
+			remove_variable = cwp_nw_host
+		}
+		change_relations = { country = scope:cwp_nw_owner value = -30 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 5 }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { exists = var:cwp_nw_rival }
+				add = -10
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_home.1.b
+		trigger = {
+			NOT = { var:cwp_nw_protest_cause = 1 }
+		}
+		custom_tooltip = {
+			text = cwp_nw_freeze_tt
+			set_variable = { name = cwp_nw_freeze years = 3 }
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 5 }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+				add = -20
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_home.1.c
+		default_option = yes
+		add_modifier = { name = cwp_nw_peace_marches years = 3 is_decaying = yes }
+		ai_chance = { base = 65 }
+	}
+}
+
+cwp_nw_home.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_home.2.t
+	desc = cwp_nw_home.2.d
+	flavor = cwp_nw_home.2.f
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_builder
+		scope:cwp_nw_builder = { has_variable = cwp_nuc_programme_var }
+	}
+
+	immediate = {
+		save_scope_as = cwp_nw_att
+		set_variable = { name = cwp_nw_raid_odds value = cwp_nw_raid_chance months = 1 }
+	}
+
+	option = {
+		name = cwp_nw_home.2.a
+		custom_tooltip = {
+			text = cwp_nw_raid_tt
+			cwp_nw_raid = yes
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_war_with = scope:cwp_nw_builder }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					is_adjacent_to_country = scope:cwp_nw_builder
+					has_diplomatic_pact = { who = scope:cwp_nw_builder type = rivalry }
+				}
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_nw_builder = {
+						has_variable = cwp_nw_shield
+						var:cwp_nw_shield >= 2
+					}
+				}
+				factor = 0.3
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_home.2.b
+		custom_tooltip = {
+			text = cwp_nw_publish_tt
+			scope:cwp_nw_builder = {
+				change_infamy = 10
+				set_variable = cwp_nuc_raided
+			}
+		}
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = cwp_nw_home.2.c
+		default_option = yes
+		custom_tooltip = cwp_nw_say_nothing_tt
+		ai_chance = { base = 50 }
+	}
+}
+
+cwp_nw_home.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_home.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = cwp_nuc_raid_hit }
+				desc = cwp_nw_home.3.d_hit
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_nw_home.3.d_missed
+			}
+		}
+	}
+	flavor = cwp_nw_home.3.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_raider
+	}
+
+	option = {
+		name = cwp_nw_home.3.a
+		trigger = {
+			is_subject = no
+			NOT = { has_war_with = scope:cwp_nw_raider }
+			NOT = { is_diplomatic_play_enemy_of = scope:cwp_nw_raider }
+			NOT = { has_truce_with = scope:cwp_nw_raider }
+		}
+		custom_tooltip = {
+			text = cwp_nw_raid_answer_tt
+			create_diplomatic_play = {
+				name = cwp_nw_raid_play
+				target_country = scope:cwp_nw_raider
+				type = dp_humiliation
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					scope:cwp_nw_raider = { country_rank > root.country_rank }
+				}
+				add = -15
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_home.3.b
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nw_raid_un_tt
+			scope:cwp_nw_raider = { change_infamy = 5 }
+		}
+		ai_chance = { base = 80 }
+	}
+}
+
+cwp_nw_home.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_home.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = cwp_nw_raid_hit }
+				desc = cwp_nw_home.4.d_hit
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_nw_home.4.d_missed
+			}
+		}
+	}
+	flavor = cwp_nw_home.4.f
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_builder
+	}
+
+	option = {
+		name = cwp_nw_home.4.a
+		default_option = yes
+		custom_tooltip = cwp_nw_say_nothing_tt
+		ai_chance = { base = 1 }
+	}
+}
