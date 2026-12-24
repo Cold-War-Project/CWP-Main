@@ -1,7 +1,7 @@
 # The number of pops, and merging the tiny ones
 
 Part of the performance work Jack asked for on 2026-12-24 (players call the game unplayable after 2000). Script cost is a separate
-subject. Nothing on this page has been timed in game yet.
+subject.
 
 ## What was measured, from saves (24 Dec 2026)
 
@@ -20,6 +20,21 @@ subject. Nothing on this page has been timed in game yet.
 Observer runs of another build (ace92bc98) took about 2.8 minutes a game year in 1946-55, 3.7 in 1956-65 and 7.9 in 1986-91. That
 rises about as fast as the pops, but units and ownership records grow too, so it does not prove the cause. No run after 1991 has been
 timed.
+
+## Timed on the test machine (24 Dec 2026, hotfix build, the 2002 save, observer, speed 5)
+
+- A game year takes 9.8 minutes. The date stands still for about 5.4 seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19
+  Mondays). Other days take about 1.1 seconds. Mondays are 44% of the time.
+- The first of the month shows no such stall, so the monthly script is not what freezes the game. A 1 January was not recorded.
+- Over 30 saves from 1991 (115,000 to 169,000 pops), 10,000 more pops go with 0.8 more minutes a year. Buildings, ownership records
+  and units explain nothing more once pops are counted.
+- Five months of merging took live pops from 143,200 to 138,300 (3.4%), far below the ceiling.
+
+## Drawing the cities
+
+`common/defines/cwp_graphics.txt` had switched off the limit on city buildings drawn from far away, on top of a denser city grid
+(`GRID_SCALE` 0.6, vanilla 1.1). Vanilla hides 70% of a city's buildings at a camera distance of 400 and 95% from 600; we now use its
+values again. Cities grow through the campaign, so this may weigh most on late years and weak graphics cards. Not timed yet.
 
 ## The settings (`common/defines/cwp_defines.txt`)
 
