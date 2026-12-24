@@ -165,3 +165,7 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 10. Giving up: the entry closes, the modifier `cwp_nuclear_power` is gone, hosts lose the weapons.
 11. Accidents: about one of either kind in ten years for a superpower.
 12. Who builds: by 1960 nobody outside the USA, USSR, Britain and France; the decision text and its long tooltip fit; event `cwp_nuc.5` names the right country.
+
+## Entries that come back
+
+The engine never opens a concluded journal entry a second time by itself (seen in the saves of run 5a096d598). `cwp_nw_reopen_entries` (`common/on_actions/cwp_nw_reopen_on_actions.txt`, monthly) adds `je_cwp_nw_forces`, `je_cwp_nw_reductions` and `je_cwp_rad_safety` again when their conditions hold: every ending sets `cwp_nw_forces_closed`, `cwp_nw_reductions_closed` or `cwp_rad_safety_closed`. Reductions wait eight years after a signature and two after broken off or void talks. A new nuclear entry that should return needs both parts. Untested in game.
