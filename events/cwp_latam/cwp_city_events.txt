@@ -1,0 +1,391 @@
+﻿namespace = cwp_city
+
+# Cold War Project: the city-state (je_cwp_city_survival, common/journal_entries/cwp_city.txt).
+# .1 the water agreement (to the neighbor), .2 the city's answer, .3 a year without a protector, .4 wages, .90 test.
+# Area page: docs/agents/areas/cwp_city.md.
+
+# The water agreement. Root = the neighbor; scope:cwp_city_country = the city. Fired by cwp_city_pulse.
+cwp_city.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_city.1.t
+	desc = cwp_city.1.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_city_country ?= { has_journal_entry = je_cwp_city_survival }
+	}
+
+	immediate = {
+		# The city's own revenue sets the price; saved before the options, because the neighbor receives the same sum.
+		scope:cwp_city_country = {
+			save_scope_value_as = {
+				name = cwp_city_price
+				value = cwp_cost_s
+			}
+			capital = { save_scope_as = cwp_city_capital }
+		}
+	}
+
+	# Honor the agreement.
+	option = {
+		name = cwp_city.1.a
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_city_country
+			value = 20
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = {
+					scope:cwp_city_country ?= { relations:root <= relations_threshold:poor }
+				}
+				add = -30
+			}
+		}
+	}
+
+	# Double the price.
+	option = {
+		name = cwp_city.1.b
+		custom_tooltip = cwp_city_price_tt
+		hidden_effect = {
+			scope:cwp_city_country = {
+				if = {
+					limit = { has_modifier = cwp_city_water_price }
+					remove_modifier = cwp_city_water_price
+				}
+				add_modifier = {
+					name = cwp_city_water_price
+					months = 60
+					multiplier = scope:cwp_city_price
+				}
+				trigger_event = { id = cwp_city.2 days = 10 popup = yes }
+			}
+			if = {
+				limit = { has_modifier = cwp_city_water_income }
+				remove_modifier = cwp_city_water_income
+			}
+			add_modifier = {
+				name = cwp_city_water_income
+				months = 60
+				multiplier = scope:cwp_city_price
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Close the crossing.
+	option = {
+		name = cwp_city.1.c
+		change_relations = {
+			country = scope:cwp_city_country
+			value = -40
+		}
+		scope:cwp_city_country = {
+			add_modifier = {
+				name = cwp_city_causeway
+				months = 36
+			}
+			hidden_effect = {
+				trigger_event = { id = cwp_city.2 days = 10 popup = yes }
+			}
+		}
+		random_scope_state = {
+			limit = {
+				state_region = { this = scope:cwp_city_capital.state_region }
+			}
+			add_modifier = {
+				name = cwp_city_causeway_neighbor
+				months = 36
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					scope:cwp_city_country ?= { relations:root <= relations_threshold:poor }
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# The city's answer. Root = the city. Fired ten days after cwp_city.1 b or c.
+cwp_city.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_city.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_city.2.d_closed
+				trigger = { has_modifier = cwp_city_causeway }
+			}
+			desc = cwp_city.2.d_price
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_city_survival
+		has_variable = cwp_city_neighbor
+	}
+
+	immediate = {
+		var:cwp_city_neighbor ?= { save_scope_as = cwp_city_neighbor }
+	}
+
+	# Pay and say nothing.
+	option = {
+		name = cwp_city.2.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_city_silence
+			months = 24
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Tankers and reservoirs.
+	option = {
+		name = cwp_city.2.b
+		trigger = {
+			in_default = no
+		}
+		custom_tooltip = cwp_cost_m_48m_tt
+		custom_tooltip = cwp_city_reservoirs_tt
+		if = {
+			limit = { has_modifier = cwp_city_water_price }
+			custom_tooltip = cwp_city_price_ends_tt
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_city_reservoir_cost
+				months = 48
+				multiplier = cwp_cost_m
+			}
+			cwp_city_price_end = yes
+			if = {
+				limit = { has_journal_entry = je_cwp_city_survival }
+				set_variable = cwp_city_water
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -25
+			}
+		}
+	}
+
+	# Every eighteen-year-old.
+	option = {
+		name = cwp_city.2.c
+		trigger = {
+			in_default = no
+		}
+		add_modifier = {
+			name = cwp_city_conscripts
+			months = 60
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_city_conscripts_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { has_modifier = cwp_city_causeway }
+				add = 25
+			}
+		}
+	}
+}
+
+# Without a protector: twelve months without an overlord or a great-power ally. Fired once by cwp_city_pulse.
+cwp_city.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_city.3.t
+	desc = cwp_city.3.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_city_survival
+	}
+
+	# Lease the dry docks to private shipbuilders.
+	option = {
+		name = cwp_city.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_city_yards
+			months = 60
+		}
+		if = {
+			limit = { exists = ig:ig_trade_unions }
+			add_radicals = {
+				value = small_radicals
+				interest_group = ig:ig_trade_unions
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Ask another power in: the leader of the camp we are not in.
+	option = {
+		name = cwp_city.3.b
+		trigger = {
+			exists = global_var:cwp_cw_west_leader
+			exists = global_var:cwp_cw_east_leader
+			cwp_cw_is_west_leader = no
+			cwp_cw_is_east_leader = no
+		}
+		if = {
+			limit = { cwp_cw_in_east = yes }
+			change_relations = {
+				country = global_var:cwp_cw_west_leader
+				value = 20
+			}
+			change_relations = {
+				country = global_var:cwp_cw_east_leader
+				value = -20
+			}
+		}
+		else = {
+			change_relations = {
+				country = global_var:cwp_cw_east_leader
+				value = 20
+			}
+			change_relations = {
+				country = global_var:cwp_cw_west_leader
+				value = -20
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Wages. Fired once by cwp_city_pulse after three years.
+cwp_city.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_city.4.t
+	desc = cwp_city.4.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_city_survival
+	}
+
+	# Wage restraint.
+	option = {
+		name = cwp_city.4.a
+		trigger = {
+			custom_tooltip = {
+				text = cwp_city_unions_bound_tt
+				cwp_city_unions_bound = yes
+			}
+		}
+		show_as_unavailable = { always = yes }
+		add_modifier = {
+			name = cwp_city_restraint
+			years = 5
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	# Let the unions bargain.
+	option = {
+		name = cwp_city.4.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_city_bargaining
+			years = 5
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+}
+
+# Test: opens the entry with the conditions and the cap skipped. Console: event cwp_city.90 TAG
+cwp_city.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_city_open = yes }
+}

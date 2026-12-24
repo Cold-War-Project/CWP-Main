@@ -1,0 +1,204 @@
+﻿# Cold War Project: the city-state. A harbor with no farms, a neighbor that owns the water, and three needs: work, trade
+# and a roof. Pattern 1 (condition checklist) with live ticks; the twist is that the neighbor, player or AI, answers
+# events about the city's water and its crossing. No tag, state key or date. No merger and no annexation.
+# Opened only by cwp_city_open (common/scripted_effects/cwp_city_effects.txt).
+# Area page: docs/agents/areas/cwp_city.md.
+
+je_cwp_city_survival = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_city_work_tick
+	scripted_button = cwp_city_trade_tick
+	scripted_button = cwp_city_roof_tick
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_city_survival_status_alone
+				trigger = { NOT = { has_variable = cwp_city_neighbor } }
+			}
+			triggered_desc = {
+				desc = je_cwp_city_survival_status_closed
+				trigger = { has_modifier = cwp_city_causeway }
+			}
+			triggered_desc = {
+				desc = je_cwp_city_survival_status_friendly
+				trigger = { var:cwp_city_neighbor ?= { relations:root >= relations_threshold:friendly } }
+			}
+			triggered_desc = {
+				desc = je_cwp_city_survival_status_cordial
+				trigger = { var:cwp_city_neighbor ?= { relations:root >= relations_threshold:cordial } }
+			}
+			triggered_desc = {
+				desc = je_cwp_city_survival_status_poor
+				trigger = { var:cwp_city_neighbor ?= { relations:root <= relations_threshold:poor } }
+			}
+			desc = je_cwp_city_survival_status_neutral
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_city_pulse = yes }
+	}
+
+	# All three needs are met and the city is among the richer countries.
+	outcome = {
+		header = je_cwp_city_survival_developed_header
+		effect_header = je_cwp_city_survival_developed_effect_header
+		conclusion_desc = je_cwp_city_survival_developed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_city_five_years_tt
+				has_variable = cwp_city_months
+				var:cwp_city_months >= 60
+			}
+			custom_tooltip = {
+				text = cwp_city_jobs_tt
+				cwp_city_jobs = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_industry_tt
+				cwp_city_industry = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_port_tt
+				cwp_city_port = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_trade_treaty_tt
+				cwp_city_trade_treaty = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_housed_tt
+				cwp_city_housed = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_rank_tt
+				gdp_per_capita_ranking <= 40
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = city_survival END = developed }
+			add_modifier = {
+				name = cwp_city_developed
+				years = 10
+			}
+			hidden_effect = { cwp_city_cleanup = yes }
+		}
+	}
+
+	# The city is a junior member of somebody else's market, or a subject again.
+	outcome = {
+		header = je_cwp_city_survival_client_header
+		effect_header = je_cwp_city_survival_client_effect_header
+		conclusion_desc = je_cwp_city_survival_client_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_city_subject_tt
+					is_subject = yes
+				}
+				custom_tooltip = {
+					text = cwp_city_customs_tt
+					has_variable = cwp_city_client_months
+					var:cwp_city_client_months >= 60
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = city_survival END = client }
+			add_modifier = {
+				name = cwp_city_client
+				years = 10
+			}
+			hidden_effect = { cwp_city_cleanup = yes }
+		}
+	}
+
+	# The harbor carries the city, the factories do not.
+	outcome = {
+		header = je_cwp_city_survival_entrepot_header
+		effect_header = je_cwp_city_survival_entrepot_effect_header
+		conclusion_desc = je_cwp_city_survival_entrepot_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_city_fifteen_years_tt
+				has_variable = cwp_city_months
+				var:cwp_city_months >= 180
+			}
+			custom_tooltip = {
+				text = cwp_city_port_tt
+				cwp_city_port = yes
+			}
+			custom_tooltip = {
+				text = cwp_city_trade_treaty_tt
+				cwp_city_trade_treaty = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = city_survival END = entrepot }
+			add_modifier = {
+				name = cwp_city_entrepot
+				years = 10
+			}
+			hidden_effect = { cwp_city_cleanup = yes }
+		}
+	}
+
+	# Fifteen years without a hold on trade.
+	outcome = {
+		header = je_cwp_city_survival_decline_header
+		effect_header = je_cwp_city_survival_decline_effect_header
+		conclusion_desc = je_cwp_city_survival_decline_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_city_fifteen_years_tt
+				has_variable = cwp_city_months
+				var:cwp_city_months >= 180
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_city_no_port_tt
+					cwp_city_port = no
+				}
+				custom_tooltip = {
+					text = cwp_city_no_treaty_tt
+					cwp_city_trade_treaty = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = city_survival END = decline }
+			add_modifier = {
+				name = cwp_city_decline
+				years = 10
+			}
+			hidden_effect = { cwp_city_cleanup = yes }
+		}
+	}
+
+	# The city has gained a hinterland: it is a city-state no longer.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = { cwp_city_farm_levels > 25 }
+		effect = {
+			cwp_record_ending = { JE = city_survival END = void }
+			cwp_city_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

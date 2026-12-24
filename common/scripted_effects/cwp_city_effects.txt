@@ -1,0 +1,193 @@
+﻿# Cold War Project: the city-state (je_cwp_city_survival). Country scope.
+# Variables: cwp_city_opened (kept for good: once per country), cwp_city_had_protector (set yearly, also before the
+# entry opens), _neighbor, _months, _roof_months, _client_months, _idle_months, _alone_months, _asked (10 years),
+# _water (own reservoirs), _fleet_done, _wages_done.
+
+# Yearly, for every city that passes cwp_city_is_city, subjects included.
+cwp_city_yearly_effect = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_city_had_protector }
+			cwp_city_has_protector = yes
+		}
+		set_variable = cwp_city_had_protector
+	}
+	if = {
+		limit = {
+			cwp_city_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_city_survival N = 3 }
+		}
+		cwp_city_open = yes
+	}
+}
+
+# The only place the entry is added. The flag is set first: an entry added this tick is not yet visible to
+# has_journal_entry.
+cwp_city_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_city_survival }
+			NOT = { has_variable = cwp_city_opened }
+		}
+		set_variable = cwp_city_opened
+		set_variable = { name = cwp_city_months value = 0 }
+		set_variable = { name = cwp_city_roof_months value = 0 }
+		set_variable = { name = cwp_city_client_months value = 0 }
+		set_variable = { name = cwp_city_idle_months value = 0 }
+		set_variable = { name = cwp_city_alone_months value = 0 }
+		cwp_city_find_neighbor = yes
+		add_journal_entry = { type = je_cwp_city_survival }
+		debug_log = "cwp_city opened [THIS.GetCountry.GetNameNoFormatting]: farm levels [THIS.GetCountry.MakeScope.ScriptValue('cwp_city_farm_levels')|0]"
+	}
+}
+
+# The most populous independent neighbor. Called at the opening, and again when the old one is gone or a subject.
+cwp_city_find_neighbor = {
+	if = {
+		limit = { has_variable = cwp_city_neighbor }
+		remove_variable = cwp_city_neighbor
+	}
+	save_scope_as = cwp_city_me
+	ordered_country = {
+		limit = { cwp_city_is_neighbor = yes }
+		order_by = total_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_city_found
+		scope:cwp_city_me = {
+			set_variable = { name = cwp_city_neighbor value = scope:cwp_city_found }
+		}
+	}
+}
+
+# ---- Monthly, from the entry's pulse. At most one event a month.
+cwp_city_pulse = {
+	change_variable = { name = cwp_city_months add = 1 }
+	if = {
+		limit = {
+			NOT = {
+				var:cwp_city_neighbor ?= { cwp_latam_is_eligible_country = yes }
+			}
+		}
+		cwp_city_find_neighbor = yes
+	}
+	if = {
+		limit = { capital ?= { has_decree = decree_cwp_public_housing } }
+		change_variable = { name = cwp_city_roof_months add = 1 }
+	}
+	if = {
+		limit = { is_junior_in_customs_union = yes }
+		change_variable = { name = cwp_city_client_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_city_client_months value = 0 }
+	}
+	if = {
+		limit = { cwp_city_has_protector = yes }
+		set_variable = cwp_city_had_protector
+		set_variable = { name = cwp_city_alone_months value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_city_alone_months add = 1 }
+	}
+	cwp_city_idle_update = yes
+	if = {
+		limit = {
+			has_variable = cwp_city_had_protector
+			var:cwp_city_alone_months >= 12
+			NOT = { has_variable = cwp_city_fleet_done }
+		}
+		set_variable = cwp_city_fleet_done
+		trigger_event = { id = cwp_city.3 popup = yes }
+	}
+	else_if = {
+		limit = {
+			var:cwp_city_months >= 24
+			NOT = { has_variable = cwp_city_asked }
+			NOT = { has_variable = cwp_city_water }
+			has_variable = cwp_city_neighbor
+			is_at_war = no
+		}
+		set_variable = { name = cwp_city_asked years = 10 }
+		save_scope_as = cwp_city_country
+		var:cwp_city_neighbor ?= {
+			trigger_event = { id = cwp_city.1 popup = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_city_months >= 36
+			NOT = { has_variable = cwp_city_wages_done }
+		}
+		set_variable = cwp_city_wages_done
+		trigger_event = { id = cwp_city.4 popup = yes }
+	}
+}
+
+# Two years with 12% or more out of work, until it falls below 12%.
+cwp_city_idle_update = {
+	if = {
+		limit = { capital ?= { state_unemployment_rate >= 0.12 } }
+		change_variable = { name = cwp_city_idle_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_city_idle_months >= 24
+				NOT = { has_modifier = cwp_city_idle }
+			}
+			add_modifier = { name = cwp_city_idle }
+			ig:ig_trade_unions ?= {
+				if = {
+					limit = { NOT = { has_modifier = cwp_city_idle_unions } }
+					add_modifier = { name = cwp_city_idle_unions }
+				}
+			}
+		}
+	}
+	else = {
+		set_variable = { name = cwp_city_idle_months value = 0 }
+		cwp_city_idle_end = yes
+	}
+}
+
+cwp_city_idle_end = {
+	if = {
+		limit = { has_modifier = cwp_city_idle }
+		remove_modifier = cwp_city_idle
+	}
+	ig:ig_trade_unions ?= {
+		if = {
+			limit = { has_modifier = cwp_city_idle_unions }
+			remove_modifier = cwp_city_idle_unions
+		}
+	}
+}
+
+# The raised price of water ends on both sides (cwp_city.2 b).
+cwp_city_price_end = {
+	if = {
+		limit = { has_modifier = cwp_city_water_price }
+		remove_modifier = cwp_city_water_price
+		var:cwp_city_neighbor ?= {
+			if = {
+				limit = { has_modifier = cwp_city_water_income }
+				remove_modifier = cwp_city_water_income
+			}
+		}
+	}
+}
+
+# Every ending. Timed effects of the events run out by themselves.
+cwp_city_cleanup = {
+	cwp_city_idle_end = yes
+	remove_variable = cwp_city_had_protector
+	remove_variable = cwp_city_neighbor
+	remove_variable = cwp_city_months
+	remove_variable = cwp_city_roof_months
+	remove_variable = cwp_city_client_months
+	remove_variable = cwp_city_idle_months
+	remove_variable = cwp_city_alone_months
+	remove_variable = cwp_city_asked
+	remove_variable = cwp_city_water
+	remove_variable = cwp_city_fleet_done
+	remove_variable = cwp_city_wages_done
+}
