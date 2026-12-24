@@ -1,0 +1,393 @@
+﻿# Cold War Project: Industrial Relations (docs/agents/areas/industrial-relations.md). Fired by the monthly pulse of
+# je_cwp_ir_relations (common/scripted_effects/cwp_ir_effects.txt). Root = the country.
+namespace = cwp_ir
+
+# A wage round has ended in a strike. Not an optional popup: it ignores cwp_dem_quiet (and has just set it).
+cwp_ir.1 = {
+	type = country_event
+	placement = scope:cwp_ir_state
+
+	title = cwp_ir.1.t
+	desc = cwp_ir.1.d
+	flavor = cwp_ir.1.f
+
+	event_image = {
+		video = "asia_union_leader"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ir_relations
+		has_variable = cwp_ir_strike
+		has_variable = cwp_ir_place
+	}
+
+	immediate = {
+		var:cwp_ir_place ?= { save_scope_as = cwp_ir_state }
+	}
+
+	# cwp_ir.2 waits for this answer
+	after = {
+		cwp_ir_drop = { V = cwp_ir_unanswered }
+	}
+
+	# Settle
+	option = {
+		name = cwp_ir.1.a
+		cwp_ir_buy_off = yes
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_ir_labor_governs = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_ir_hold_odds < 40 }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_ir_at_the_brink = yes }
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						in_default = yes
+						scaled_debt > 0.75
+					}
+				}
+				factor = 0.25
+			}
+		}
+	}
+
+	# Hold out: the default, because it changes nothing
+	option = {
+		name = cwp_ir.1.b
+		default_option = yes
+		custom_tooltip = cwp_ir_hold_tt
+		custom_tooltip = cwp_ir_hold_results_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					cwp_ir_employers_govern = yes
+					cwp_ir_labor_governs = no
+				}
+				add = 35
+			}
+			modifier = {
+				trigger = { cwp_ir_hold_odds >= 60 }
+				add = 20
+			}
+		}
+	}
+
+	# A court of inquiry
+	option = {
+		name = cwp_ir.1.c
+		trigger = {
+			NOT = { has_variable = cwp_ir_court_cd }
+		}
+		if = {
+			limit = { has_variable = cwp_ir_strike }
+			hidden_effect = {
+				add_modifier = {
+					name = cwp_ir_settlement_cost
+					months = 12
+					multiplier = cwp_cost_s
+				}
+			}
+			custom_tooltip = cwp_cost_s_12m_tt
+			custom_tooltip = {
+				text = cwp_ir_court_tt
+				set_variable = cwp_ir_court
+				set_variable = { name = cwp_ir_strike_left value = 3 }
+				set_variable = { name = cwp_ir_court_cd months = 60 }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_ir_at_the_brink = yes }
+				add = 40
+			}
+		}
+	}
+}
+
+# Coal or current runs short during a coal or power strike: the three-day week. Once in 10 years.
+cwp_ir.2 = {
+	type = country_event
+	placement = scope:cwp_ir_state
+
+	title = cwp_ir.2.t
+	desc = cwp_ir.2.d
+	flavor = cwp_ir.2.f
+
+	event_image = {
+		video = "unspecific_factory_closed"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ir_relations
+		has_variable = cwp_ir_strike
+		has_variable = cwp_ir_place
+	}
+
+	immediate = {
+		var:cwp_ir_place ?= { save_scope_as = cwp_ir_state }
+	}
+
+	# Ration power
+	option = {
+		name = cwp_ir.2.a
+		default_option = yes
+		if = {
+			limit = { has_variable = cwp_ir_strike }
+			add_modifier = {
+				name = cwp_ir_rationing_orders
+				months = 6
+			}
+			custom_tooltip = {
+				text = cwp_ir_rationing_tt
+				set_variable = cwp_ir_rationing
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Who governs?
+	option = {
+		name = cwp_ir.2.b
+		trigger = {
+			cwp_ir_parliament_governs = yes
+			cwp_ir_labor_governs = no
+			in_election_campaign = no
+			NOT = { has_variable = cwp_ir_who_ig }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ir_strike
+				in_election_campaign = no
+			}
+			custom_tooltip = {
+				text = cwp_ir_who_governs_tt
+				random_interest_group = {
+					limit = { is_strongest_ig_in_government = yes }
+					save_scope_as = cwp_ir_who
+				}
+				if = {
+					limit = { exists = scope:cwp_ir_who }
+					cwp_ir_drop = { V = cwp_ir_vote_held }
+					set_variable = { name = cwp_ir_who_ig value = scope:cwp_ir_who }
+					trigger_event = { id = cwp_ir.20 months = 7 }
+				}
+			}
+			custom_tooltip = cwp_ir_who_governs_lose_tt
+			call_election = {
+				months = 3
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { government_legitimacy >= 50 }
+				add = 15
+			}
+		}
+	}
+
+	# Give in
+	option = {
+		name = cwp_ir.2.c
+		cwp_ir_buy_off = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_ir_labor_governs = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { cwp_ir_at_the_brink = yes }
+				factor = 0.25
+			}
+		}
+	}
+}
+
+# The social contract: labor governs and is content, and a wage round is due within six months. Asked once in 5 years.
+cwp_ir.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ir.3.t
+	desc = cwp_ir.3.d
+	flavor = cwp_ir.3.f
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ir_relations
+		NOT = { has_variable = cwp_ir_strike }
+		cwp_ir_labor_governs = yes
+	}
+
+	immediate = {
+		set_variable = { name = cwp_dem_quiet months = 6 }
+	}
+
+	# Sign
+	option = {
+		name = cwp_ir.3.a
+		add_modifier = {
+			name = cwp_ir_incomes_policy
+			months = 36
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_ir_contract_cost
+				months = 36
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 36
+			}
+		}
+		custom_tooltip = {
+			text = cwp_ir_contract_tt
+			set_variable = cwp_ir_contract_signed
+			cwp_ir_drop = { V = cwp_ir_fray_done }
+			cwp_ir_drop = { V = cwp_ir_frayed }
+		}
+		custom_tooltip = cwp_ir_contract_frays_tt
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { cwp_ir_strike_due = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						in_default = yes
+						scaled_debt > 0.75
+					}
+				}
+				factor = 0.25
+			}
+		}
+	}
+
+	# Free collective bargaining
+	option = {
+		name = cwp_ir.3.b
+		default_option = yes
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	# A pay policy by statute
+	option = {
+		name = cwp_ir.3.c
+		add_modifier = {
+			name = cwp_ir_statutory_pay_policy
+			months = 36
+		}
+		custom_tooltip = cwp_ir_statutory_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 36
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_ir_employers_govern = yes }
+				add = 15
+			}
+		}
+	}
+}
+
+# Hidden: seven months after "Who governs?", is the group that led the government still in office? No verdict if the
+# election never took place (cwp_ir_on_actions.txt) or the vote is no longer free.
+cwp_ir.20 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_ir_who_ig
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				has_variable = cwp_ir_vote_held
+				cwp_ir_free_vote = yes
+				var:cwp_ir_who_ig ?= { is_in_government = yes }
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_ir_voters_back_government
+					months = 60
+				}
+			}
+			post_notification = cwp_ir_msg_verdict_won
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_ir_vote_held
+				cwp_ir_free_vote = yes
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_ir_voters_back_unions
+					months = 60
+				}
+			}
+			post_notification = cwp_ir_msg_verdict_lost
+		}
+		remove_variable = cwp_ir_who_ig
+		cwp_ir_drop = { V = cwp_ir_vote_held }
+	}
+}

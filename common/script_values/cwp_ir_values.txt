@@ -1,0 +1,327 @@
+﻿# Cold War Project: Industrial Relations (docs/agents/areas/industrial-relations.md). Country scope.
+# The desc lines are the reasons the player reads in the tooltips (GetScriptValueDesc).
+
+### Unemployment in percent, averaged over the people of the incorporated states, so country size does not matter
+cwp_ir_incorporated_people = {
+	value = 0
+	every_scope_state = {
+		limit = { is_incorporated = yes }
+		add = state_population
+	}
+}
+
+cwp_ir_unemployment = {
+	value = 0
+	every_scope_state = {
+		limit = { is_incorporated = yes }
+		add = {
+			value = state_population
+			multiply = state_unemployment_rate
+		}
+	}
+	if = {
+		limit = { cwp_ir_incorporated_people > 0 }
+		divide = cwp_ir_incorporated_people
+	}
+	multiply = 100
+}
+
+### The two hands
+cwp_ir_labor_hand = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_trade_unions }
+		add = {
+			desc = "cwp_ir_f_labor_clout"
+			value = ig:ig_trade_unions.ig_clout
+			multiply = 100
+			round = yes
+		}
+	}
+	if = {
+		limit = { cwp_ir_labor_governs = yes }
+		add = {
+			desc = "cwp_ir_f_labor_governs"
+			value = 5
+		}
+	}
+	if = {
+		limit = { cwp_ir_unemployment < 3 }
+		add = {
+			desc = "cwp_ir_f_full_employment"
+			value = 5
+		}
+	}
+	if = {
+		limit = { cwp_ir_staples_dear = yes }
+		add = {
+			desc = "cwp_ir_f_staples"
+			value = 5
+		}
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_worker_protections }
+		add = {
+			desc = "cwp_ir_f_protections"
+			value = 5
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_ir_frayed }
+		add = {
+			desc = "cwp_ir_f_frayed"
+			value = 5
+		}
+	}
+}
+
+cwp_ir_employer_hand = {
+	value = 0
+	if = {
+		limit = { exists = ig:ig_industrialists }
+		add = {
+			desc = "cwp_ir_f_business_clout"
+			value = ig:ig_industrialists.ig_clout
+			multiply = 100
+			round = yes
+		}
+	}
+	if = {
+		limit = { exists = ig:ig_petty_bourgeoisie }
+		add = {
+			desc = "cwp_ir_f_petty_clout"
+			value = ig:ig_petty_bourgeoisie.ig_clout
+			multiply = 100
+			round = yes
+		}
+	}
+	if = {
+		limit = { cwp_ir_employers_govern = yes }
+		add = {
+			desc = "cwp_ir_f_employers_govern"
+			value = 5
+		}
+	}
+	if = {
+		limit = { cwp_ir_unemployment >= 10 }
+		add = {
+			desc = "cwp_ir_f_mass_unemployment"
+			value = 10
+		}
+	}
+	else_if = {
+		limit = { cwp_ir_unemployment >= 5 }
+		add = {
+			desc = "cwp_ir_f_unemployment"
+			value = 5
+		}
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_anti_strike_laws }
+		add = {
+			desc = "cwp_ir_f_anti_strike"
+			value = 10
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_statutory_pay_policy }
+		add = {
+			desc = "cwp_ir_f_pay_policy"
+			value = 5
+		}
+	}
+}
+
+# Above 0: labor is ahead
+cwp_ir_gap = {
+	value = cwp_ir_labor_hand
+	subtract = cwp_ir_employer_hand
+}
+
+# How far ahead labor must be before a round ends in a strike
+cwp_ir_strike_bar = {
+	add = {
+		desc = "cwp_ir_f_bar_base"
+		value = 15
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_social_partnership }
+		add = {
+			desc = "cwp_ir_f_bar_partnership"
+			value = 10
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_incomes_policy }
+		add = {
+			desc = "cwp_ir_f_bar_contract"
+			value = 10
+		}
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_public_health_insurance
+			institution_investment_level = {
+				institution = institution_social_security
+				value >= 4
+			}
+		}
+		add = {
+			desc = "cwp_ir_f_bar_social_wage"
+			value = 5
+		}
+	}
+}
+
+# Grievances of the unions' members
+cwp_ir_grievances = {
+	value = 0
+	if = {
+		limit = { ig:ig_trade_unions ?= { ig_approval < 0 } }
+		add = {
+			desc = "cwp_ir_f_griev_approval"
+			value = 1
+		}
+	}
+	if = {
+		limit = { average_sol < average_expected_sol }
+		add = {
+			desc = "cwp_ir_f_griev_sol"
+			value = 1
+		}
+	}
+	if = {
+		limit = { cwp_ir_labor_governs = no }
+		add = {
+			desc = "cwp_ir_f_griev_opposition"
+			value = 1
+		}
+	}
+}
+
+cwp_ir_grievances_needed = {
+	value = 2
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_cwp_social_partnership
+				has_modifier = cwp_ir_incomes_policy
+			}
+		}
+		add = 1
+	}
+}
+
+# Chance in percent that the government outlasts the strike
+cwp_ir_hold_odds = {
+	add = {
+		desc = "cwp_ir_f_odds_base"
+		value = 50
+	}
+	add = {
+		desc = "cwp_ir_f_odds_hands"
+		value = cwp_ir_gap
+		multiply = -2
+	}
+	if = {
+		limit = { has_variable = cwp_ir_rationing }
+		add = {
+			desc = "cwp_ir_f_odds_rationing"
+			value = 10
+		}
+	}
+	min = 15
+	max = 85
+	round = yes
+}
+
+# The same odds once power is rationed: shown on the choice before the variable is set
+cwp_ir_hold_odds_rationed = {
+	value = 60
+	add = {
+		value = cwp_ir_gap
+		multiply = -2
+	}
+	min = 15
+	max = 85
+	round = yes
+}
+
+### Counters for the panel: 0 when the variable does not exist
+cwp_ir_round_in = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_next }
+		add = var:cwp_ir_next
+	}
+}
+
+cwp_ir_strike_months = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_strike_left }
+		add = var:cwp_ir_strike_left
+	}
+}
+
+cwp_ir_partner_months_shown = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_partner_months }
+		add = var:cwp_ir_partner_months
+	}
+}
+
+cwp_ir_curbed_months_shown = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_curbed_months }
+		add = var:cwp_ir_curbed_months
+	}
+}
+
+cwp_ir_open_months_shown = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_open_months }
+		add = var:cwp_ir_open_months
+	}
+}
+
+cwp_ir_quiet_rounds_shown = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_quiet_rounds }
+		add = var:cwp_ir_quiet_rounds
+	}
+}
+
+# Strikes that ended in the last 144 months, however they ended: each fills one timed slot. Stops at 3
+cwp_ir_strikes = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_ended_1 }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_ir_ended_2 }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_ir_ended_3 }
+		add = 1
+	}
+}
+
+# Those among them that were lost or bought off. Stops at 2
+cwp_ir_strikes_lost = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ir_lost_1 }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_ir_lost_2 }
+		add = 1
+	}
+}

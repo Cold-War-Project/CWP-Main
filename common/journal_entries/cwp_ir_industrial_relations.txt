@@ -1,0 +1,215 @@
+﻿# Cold War Project: Industrial Relations (cwp_ir_). Design: docs/agents/areas/industrial-relations.md.
+# je_cwp_ir_relations: every 30 months the unions and the employers of a rich democracy settle wages. Each side's
+# strength is counted from clout, government, jobs, prices and laws and shown with its reasons; the difference decides
+# the round. No bar: pattern 2, competing checklists. Twist: the player reads the next round months ahead and moves
+# it through laws, jobs, prices and the cabinet. Nothing here reads the date. AI countries play the same entry.
+
+je_cwp_ir_relations = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_ir_cd }
+			cwp_usa_gs_rich_economy = yes
+			cwp_ir_settlement_broken = yes
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ir_free_vote_tt
+			cwp_ir_free_vote = yes
+		}
+		custom_tooltip = {
+			text = cwp_ir_unions_legal_tt
+			cwp_ir_unions_legal = yes
+		}
+		custom_tooltip = {
+			text = cwp_ir_rich_economy_tt
+			cwp_usa_gs_rich_economy = yes
+		}
+		custom_tooltip = {
+			text = cwp_ir_labor_clout_tt
+			ig:ig_trade_unions ?= { ig_clout >= 0.15 }
+		}
+		NOT = { has_law_or_variant = law_type:law_command_economy }
+		hidden_trigger = {
+			NOT = { has_variable = cwp_ir_cd }
+			cwp_ir_settlement_broken = yes
+		}
+	}
+
+	immediate = {
+		cwp_ir_open = yes
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_ir_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_ir_relations_status_three_day
+				trigger = { has_modifier = cwp_ir_three_day_week }
+			}
+			triggered_desc = {
+				desc = je_cwp_ir_relations_status_court
+				trigger = { has_variable = cwp_ir_court }
+			}
+			triggered_desc = {
+				desc = je_cwp_ir_relations_status_strike
+				trigger = { has_variable = cwp_ir_strike }
+			}
+			triggered_desc = {
+				desc = je_cwp_ir_relations_status_protests
+				trigger = { has_journal_entry = je_cwp_new_left }
+			}
+			desc = je_cwp_ir_relations_status_round
+		}
+	}
+
+	# The states on strike.
+	map_color = {
+		if = {
+			limit = { has_variable = cwp_ir_struck }
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { has_variable = cwp_ir_struck }
+			custom_tooltip_no_bullet = cwp_ir_map_struck_tt
+		}
+	}
+
+	# Social partnership: the law, or a contract with a content labor movement in office, 60 months without a strike.
+	outcome = {
+		header = je_cwp_ir_relations_partnership_header
+		effect_header = je_cwp_ir_relations_partnership_effect_header
+		conclusion_desc = je_cwp_ir_relations_partnership_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ir_partnership_basis_tt
+				cwp_ir_partnership_basis = yes
+			}
+			custom_tooltip = {
+				text = cwp_ir_partnership_months_tt
+				cwp_ir_partner_months_shown >= 60
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ir_relations END = partnership }
+			add_modifier = { name = cwp_ir_partnership_settled months = 60 }
+			cwp_ir_close = { SETTLED = 1 }
+		}
+	}
+
+	# Free collective bargaining: twenty years of talks, the right to associate, two rounds running without a strike.
+	outcome = {
+		header = je_cwp_ir_relations_free_header
+		effect_header = je_cwp_ir_relations_free_effect_header
+		conclusion_desc = je_cwp_ir_relations_free_desc
+		color = "green_outcome"
+		trigger = {
+			has_law_or_variant = law_type:law_right_to_associate
+			custom_tooltip = {
+				text = cwp_ir_free_rounds_tt
+				cwp_ir_quiet_rounds_shown >= 2
+			}
+			custom_tooltip = {
+				text = cwp_ir_free_months_tt
+				cwp_ir_open_months_shown >= 240
+			}
+			custom_tooltip = {
+				text = cwp_ir_no_strike_tt
+				NOT = { has_variable = cwp_ir_strike }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ir_relations END = free_bargaining }
+			add_modifier = { name = cwp_ir_free_bargaining_settled months = 60 }
+			cwp_ir_close = { SETTLED = 2 }
+		}
+	}
+
+	# Curbed unions: labor out of office and anti-strike laws, or a strike defeated and the employers still ahead, for 24 months.
+	outcome = {
+		header = je_cwp_ir_relations_curbed_header
+		effect_header = je_cwp_ir_relations_curbed_effect_header
+		conclusion_desc = je_cwp_ir_relations_curbed_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ir_curbed_basis_tt
+				cwp_ir_curbed_basis = yes
+			}
+			custom_tooltip = {
+				text = cwp_ir_curbed_months_tt
+				cwp_ir_curbed_months_shown >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ir_relations END = curbed }
+			add_modifier = { name = cwp_ir_unions_curbed months = 60 }
+			cwp_ir_close = { SETTLED = 3 }
+		}
+	}
+
+	# Three strikes within 144 months, two of them lost or bought off, and no strike defeated since the last loss.
+	outcome = {
+		header = je_cwp_ir_relations_ungovernable_header
+		effect_header = je_cwp_ir_relations_ungovernable_effect_header
+		conclusion_desc = je_cwp_ir_relations_ungovernable_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ir_ungovernable_strikes_tt
+				cwp_ir_strikes >= 3
+			}
+			custom_tooltip = {
+				text = cwp_ir_ungovernable_lost_tt
+				cwp_ir_strikes_lost >= 2
+			}
+			custom_tooltip = {
+				text = cwp_ir_ungovernable_not_won_tt
+				NOT = { has_variable = cwp_ir_strike_won }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ir_relations END = ungovernable }
+			add_modifier = { name = cwp_ir_ungovernable_country months = 60 }
+			cwp_ir_close = { SETTLED = 4 }
+		}
+	}
+
+	# No free vote, no free unions, or no private employers: there is nothing left to bargain.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_ir_relations_void_desc
+		trigger = {
+			OR = {
+				country_has_voting_franchise = no
+				has_law_or_variant = law_type:law_single_party_state
+				cwp_ir_unions_legal = no
+				has_law_or_variant = law_type:law_command_economy
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ir_relations END = void }
+			cwp_ir_cleanup = yes
+		}
+	}
+
+	weight = 700
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

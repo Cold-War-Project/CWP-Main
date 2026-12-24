@@ -1,0 +1,469 @@
+﻿# Cold War Project: Industrial Relations (docs/agents/areas/industrial-relations.md). Country scope unless noted.
+# Variables (country): cwp_ir_next months to the next round, cwp_ir_last result of the last round (1 raise, 2 agreed,
+# 3 held, 4 strike), cwp_ir_strike industry on strike (1 coal, 2 ore, 3 rail, 4 power, 5 steel, 6 motor),
+# cwp_ir_strike_left months, cwp_ir_place the hardest hit state, cwp_ir_court a court of inquiry sits,
+# cwp_ir_rationing power is rationed, cwp_ir_strike_won the last held-out strike was defeated,
+# cwp_ir_contract_signed / _fray_done / cwp_ir_frayed the social contract, cwp_ir_ended_1..3 timed slots of strikes,
+# cwp_ir_lost_1..2 of lost ones, cwp_ir_unanswered cwp_ir.1 is still open, cwp_ir_who_ig / cwp_ir_vote_held the group
+# that asked "who governs?" and that its election took place (cwp_ir_on_actions.txt, cwp_ir.20).
+# State: cwp_ir_struck.
+
+cwp_ir_open = {
+	if = {
+		limit = { has_variable = cwp_ir_settled }
+		remove_variable = cwp_ir_settled
+	}
+	# Leftovers of an entry that went away without an ending
+	cwp_ir_strike_stop = yes
+	cwp_ir_drop = { V = cwp_ir_place }
+	cwp_ir_drop = { V = cwp_ir_strike_won }
+	set_variable = { name = cwp_ir_next value = 12 }
+	set_variable = { name = cwp_ir_open_months value = 0 }
+	set_variable = { name = cwp_ir_partner_months value = 0 }
+	set_variable = { name = cwp_ir_curbed_months value = 0 }
+	set_variable = { name = cwp_ir_quiet_rounds value = 0 }
+}
+
+# The entry's monthly pulse.
+cwp_ir_monthly = {
+	change_variable = { name = cwp_ir_open_months add = 1 }
+	cwp_ir_contract_clock = yes
+	if = {
+		limit = { has_variable = cwp_ir_strike }
+		cwp_ir_strike_clock = yes
+	}
+	# No wage round while the protest wave of je_cwp_new_left holds the stage: its general strike is that round.
+	else_if = {
+		limit = { NOT = { has_journal_entry = je_cwp_new_left } }
+		change_variable = { name = cwp_ir_next add = -1 }
+		if = {
+			limit = { var:cwp_ir_next <= 0 }
+			cwp_ir_wage_round = yes
+		}
+		else_if = {
+			limit = {
+				var:cwp_ir_next <= 6
+				cwp_ir_contract_possible = yes
+				NOT = {
+					AND = {
+						is_player = yes
+						has_variable = cwp_dem_quiet
+					}
+				}
+			}
+			set_variable = { name = cwp_ir_contract_asked months = 60 }
+			trigger_event = { id = cwp_ir.3 popup = yes }
+		}
+	}
+	# Months toward an ending. A month outside the conditions, or a strike, starts the count again.
+	if = {
+		limit = {
+			cwp_ir_partnership_basis = yes
+			NOT = { has_variable = cwp_ir_strike }
+		}
+		change_variable = { name = cwp_ir_partner_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_ir_partner_months value = 0 }
+	}
+	if = {
+		limit = {
+			cwp_ir_curbed_basis = yes
+			NOT = { has_variable = cwp_ir_strike }
+		}
+		change_variable = { name = cwp_ir_curbed_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_ir_curbed_months value = 0 }
+	}
+}
+
+### Wage rounds
+
+cwp_ir_wage_round = {
+	set_variable = { name = cwp_ir_next value = 30 }
+	cwp_ir_clear_round_modifiers = yes
+	if = {
+		limit = { cwp_ir_strike_due = yes }
+		cwp_ir_strike_begin = yes
+	}
+	# No round led to a strike, or no industry is large enough to stage one.
+	if = {
+		limit = { NOT = { has_variable = cwp_ir_strike } }
+		change_variable = { name = cwp_ir_quiet_rounds add = 1 }
+		if = {
+			limit = { cwp_ir_gap > 5 }
+			set_variable = { name = cwp_ir_last value = 1 }
+			add_modifier = { name = cwp_ir_wage_rise months = 30 }
+			post_notification = cwp_ir_msg_raise
+		}
+		else_if = {
+			limit = { cwp_ir_gap < -5 }
+			set_variable = { name = cwp_ir_last value = 3 }
+			add_modifier = { name = cwp_ir_wages_held months = 30 }
+			post_notification = cwp_ir_msg_held
+		}
+		else = {
+			set_variable = { name = cwp_ir_last value = 2 }
+			add_modifier = { name = cwp_ir_wage_agreement months = 30 }
+			post_notification = cwp_ir_msg_agreed
+		}
+	}
+}
+
+cwp_ir_clear_round_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_ir_wage_rise }
+		remove_modifier = cwp_ir_wage_rise
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_wages_held }
+		remove_modifier = cwp_ir_wages_held
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_wage_agreement }
+		remove_modifier = cwp_ir_wage_agreement
+	}
+}
+
+### Strikes
+
+# One industry the country really has walks out in its largest states. If it has none, nothing is set.
+cwp_ir_strike_begin = {
+	random_list = {
+		30 = {
+			trigger = { cwp_ir_has_industry = { B = building_coal_mine N = 5 } }
+			cwp_ir_walk_out = { B = building_coal_mine N = 5 MOD = mining_strike_modifier KIND = 1 }
+		}
+		20 = {
+			trigger = {
+				NOT = { cwp_ir_has_industry = { B = building_coal_mine N = 5 } }
+				cwp_ir_has_industry = { B = building_iron_mine N = 5 }
+			}
+			cwp_ir_walk_out = { B = building_iron_mine N = 5 MOD = mining_strike_modifier KIND = 2 }
+		}
+		20 = {
+			trigger = { cwp_ir_has_industry = { B = building_railway N = 3 } }
+			cwp_ir_walk_out = { B = building_railway N = 3 MOD = railway_strike_modifier KIND = 3 }
+		}
+		15 = {
+			trigger = { cwp_ir_has_industry = { B = building_combustion_plant N = 2 } }
+			cwp_ir_walk_out = { B = building_combustion_plant N = 2 MOD = cwp_ir_power_strike KIND = 4 }
+		}
+		10 = {
+			trigger = {
+				NOT = { cwp_ir_has_industry = { B = building_combustion_plant N = 2 } }
+				cwp_ir_has_industry = { B = building_hydroelectric_power_plant N = 2 }
+			}
+			cwp_ir_walk_out = { B = building_hydroelectric_power_plant N = 2 MOD = cwp_ir_power_strike KIND = 4 }
+		}
+		15 = {
+			trigger = { cwp_ir_has_industry = { B = building_steelworks N = 2 } }
+			cwp_ir_walk_out = { B = building_steelworks N = 2 MOD = cwp_ir_steel_strike KIND = 5 }
+		}
+		20 = {
+			trigger = { cwp_ir_has_industry = { B = building_automobile_manufactories N = 2 } }
+			cwp_ir_walk_out = { B = building_automobile_manufactories N = 2 MOD = cwp_ir_motor_strike KIND = 6 }
+		}
+		15 = {
+			trigger = {
+				NOT = { cwp_ir_has_industry = { B = building_automobile_manufactories N = 2 } }
+				cwp_ir_has_industry = { B = building_motor_industry N = 2 }
+			}
+			cwp_ir_walk_out = { B = building_motor_industry N = 2 MOD = cwp_ir_motor_strike KIND = 6 }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_ir_strike }
+		set_variable = { name = cwp_ir_last value = 4 }
+		set_variable = { name = cwp_ir_strike_left value = 6 }
+		set_variable = { name = cwp_ir_quiet_rounds value = 0 }
+		set_variable = { name = cwp_ir_partner_months value = 0 }
+		set_variable = { name = cwp_dem_quiet months = 6 }
+		# Cleared by the answer; the time limit is a safeguard
+		set_variable = { name = cwp_ir_unanswered months = 5 }
+		trigger_event = { id = cwp_ir.1 popup = yes }
+	}
+}
+
+# B = building, N = the level cwp_ir_has_industry asked for, MOD = state modifier (-25%, doubled outside an incomes
+# policy), KIND = number for cwp_ir_strike.
+# cwp_ir_has_industry has already found a state, so cwp_ir_place is always set.
+cwp_ir_walk_out = {
+	set_variable = { name = cwp_ir_strike value = $KIND$ }
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			state_has_building_type_levels = {
+				target = bt:$B$
+				value >= $N$
+			}
+		}
+		order_by = b:$B$.level
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_ir_hardest_hit
+	}
+	set_variable = { name = cwp_ir_place value = scope:cwp_ir_hardest_hit }
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			state_has_building_type_levels = {
+				target = bt:$B$
+				value >= $N$
+			}
+		}
+		order_by = b:$B$.level
+		max = 3
+		check_range_bounds = no
+		set_variable = { name = cwp_ir_struck months = 7 }
+		if = {
+			limit = { owner = { has_modifier = cwp_ir_incomes_policy } }
+			add_modifier = { name = $MOD$ months = 7 }
+		}
+		else = {
+			add_modifier = { name = $MOD$ months = 7 multiplier = 2 }
+		}
+	}
+}
+
+# Monthly while a strike runs: the power supply, then the calendar of the strike.
+cwp_ir_strike_clock = {
+	change_variable = { name = cwp_ir_strike_left add = -1 }
+	if = {
+		limit = { var:cwp_ir_strike_left <= 0 }
+		if = {
+			limit = { has_variable = cwp_ir_court }
+			cwp_ir_strike_heard_effect = yes
+		}
+		else = {
+			random = {
+				chance = cwp_ir_hold_odds
+				cwp_ir_strike_defeated_effect = yes
+			}
+			# Still on strike: the roll failed.
+			if = {
+				limit = { has_variable = cwp_ir_strike }
+				cwp_ir_strike_lost_effect = yes
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_ir_strike = 1
+				var:cwp_ir_strike = 4
+			}
+			NOT = { has_variable = cwp_ir_court }
+			NOT = { has_variable = cwp_ir_unanswered }
+			NOT = { has_variable = cwp_ir_three_day_cd }
+			cwp_ir_power_short = yes
+		}
+		set_variable = { name = cwp_ir_three_day_cd months = 120 }
+		set_variable = { name = cwp_dem_quiet months = 6 }
+		add_modifier = { name = cwp_ir_three_day_week months = 7 }
+		trigger_event = { id = cwp_ir.2 popup = yes }
+	}
+}
+
+# The court splits the difference: nobody lost, but wages rise.
+cwp_ir_strike_heard_effect = {
+	cwp_ir_strike_stop = yes
+	cwp_ir_count_strike = yes
+	cwp_ir_clear_round_modifiers = yes
+	add_modifier = { name = cwp_ir_wage_rise months = 30 }
+	post_notification = cwp_ir_msg_court
+}
+
+cwp_ir_strike_defeated_effect = {
+	cwp_ir_strike_stop = yes
+	cwp_ir_count_strike = yes
+	set_variable = cwp_ir_strike_won
+	ig:ig_trade_unions ?= {
+		add_modifier = { name = cwp_ir_strike_defeated months = 36 }
+	}
+	post_notification = cwp_ir_msg_strike_defeated
+}
+
+cwp_ir_strike_lost_effect = {
+	cwp_ir_strike_stop = yes
+	cwp_ir_count_lost_strike = yes
+	cwp_ir_clear_round_modifiers = yes
+	add_modifier = { name = cwp_ir_wage_rise months = 30 }
+	ig:ig_trade_unions ?= {
+		add_modifier = { name = cwp_ir_strike_victorious months = 36 }
+	}
+	post_notification = cwp_ir_msg_strike_lost
+}
+
+# Every strike that ends, however it ends, fills a slot that empties after 144 months.
+cwp_ir_count_strike = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ir_ended_1 } }
+		set_variable = { name = cwp_ir_ended_1 months = 144 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_ir_ended_2 } }
+		set_variable = { name = cwp_ir_ended_2 months = 144 }
+	}
+	else = {
+		set_variable = { name = cwp_ir_ended_3 months = 144 }
+	}
+}
+
+# A lost or bought-off strike also fills one of two slots of its own. Three strikes, two of them lost, end the entry.
+cwp_ir_count_lost_strike = {
+	cwp_ir_count_strike = yes
+	cwp_ir_drop = { V = cwp_ir_strike_won }
+	if = {
+		limit = { NOT = { has_variable = cwp_ir_lost_1 } }
+		set_variable = { name = cwp_ir_lost_1 months = 144 }
+	}
+	else = {
+		set_variable = { name = cwp_ir_lost_2 months = 144 }
+	}
+}
+
+# Everyone goes back to work.
+cwp_ir_strike_stop = {
+	every_scope_state = {
+		limit = { has_variable = cwp_ir_struck }
+		remove_variable = cwp_ir_struck
+		if = {
+			limit = { has_modifier = mining_strike_modifier }
+			remove_modifier = mining_strike_modifier
+		}
+		if = {
+			limit = { has_modifier = railway_strike_modifier }
+			remove_modifier = railway_strike_modifier
+		}
+		if = {
+			limit = { has_modifier = cwp_ir_power_strike }
+			remove_modifier = cwp_ir_power_strike
+		}
+		if = {
+			limit = { has_modifier = cwp_ir_steel_strike }
+			remove_modifier = cwp_ir_steel_strike
+		}
+		if = {
+			limit = { has_modifier = cwp_ir_motor_strike }
+			remove_modifier = cwp_ir_motor_strike
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_three_day_week }
+		remove_modifier = cwp_ir_three_day_week
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_rationing_orders }
+		remove_modifier = cwp_ir_rationing_orders
+	}
+	cwp_ir_drop = { V = cwp_ir_strike }
+	cwp_ir_drop = { V = cwp_ir_strike_left }
+	cwp_ir_drop = { V = cwp_ir_court }
+	cwp_ir_drop = { V = cwp_ir_rationing }
+	cwp_ir_drop = { V = cwp_ir_unanswered }
+}
+
+cwp_ir_drop = {
+	if = {
+		limit = { has_variable = $V$ }
+		remove_variable = $V$
+	}
+}
+
+# Event options: the government pays for a settlement. Used by cwp_ir.1 and cwp_ir.2.
+# The strike may already have ended behind an open event window: then nothing is left to pay for.
+cwp_ir_buy_off = {
+	if = {
+		limit = { has_variable = cwp_ir_strike }
+		hidden_effect = {
+			add_modifier = { name = cwp_ir_settlement_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = { name = cwp_choice_concession months = 24 }
+		}
+		custom_tooltip = {
+			text = cwp_ir_settle_tt
+			cwp_ir_strike_stop = yes
+			cwp_ir_count_lost_strike = yes
+		}
+	}
+}
+
+### The social contract
+
+# It lasts 36 months, then the pay claims it held back come in: labor's hand +5 for 24 months.
+# A price freeze of je_cwp_usa_stagflation, or labor leaving the government, ends it early, and the spending with it.
+cwp_ir_contract_clock = {
+	if = {
+		limit = {
+			has_modifier = cwp_ir_incomes_policy
+			OR = {
+				has_modifier = cwp_usa_sf_price_freeze
+				cwp_ir_labor_governs = no
+			}
+		}
+		cwp_ir_end_contract = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_ir_contract_signed
+			NOT = { has_modifier = cwp_ir_incomes_policy }
+			NOT = { has_variable = cwp_ir_fray_done }
+		}
+		set_variable = cwp_ir_fray_done
+		set_variable = { name = cwp_ir_frayed months = 24 }
+		post_notification = cwp_ir_msg_contract_frayed
+	}
+}
+
+cwp_ir_end_contract = {
+	if = {
+		limit = { has_modifier = cwp_ir_incomes_policy }
+		remove_modifier = cwp_ir_incomes_policy
+	}
+	if = {
+		limit = { has_modifier = cwp_ir_contract_cost }
+		remove_modifier = cwp_ir_contract_cost
+	}
+}
+
+### Endings
+
+# SETTLED: 1 partnership, 2 free bargaining, 3 curbed, 4 ungovernable. Closes the entry for five years; after that
+# it opens again only if cwp_ir_settlement_broken.
+cwp_ir_close = {
+	hidden_effect = {
+		set_variable = { name = cwp_ir_settled value = $SETTLED$ }
+		cwp_ir_cleanup = yes
+	}
+}
+
+cwp_ir_cleanup = {
+	set_variable = { name = cwp_ir_cd months = 60 }
+	cwp_ir_strike_stop = yes
+	cwp_ir_clear_round_modifiers = yes
+	cwp_ir_end_contract = yes
+	if = {
+		limit = { has_modifier = cwp_ir_statutory_pay_policy }
+		remove_modifier = cwp_ir_statutory_pay_policy
+	}
+	cwp_ir_drop = { V = cwp_ir_frayed }
+	cwp_ir_drop = { V = cwp_ir_place }
+	cwp_ir_drop = { V = cwp_ir_next }
+	cwp_ir_drop = { V = cwp_ir_last }
+	cwp_ir_drop = { V = cwp_ir_open_months }
+	cwp_ir_drop = { V = cwp_ir_partner_months }
+	cwp_ir_drop = { V = cwp_ir_curbed_months }
+	cwp_ir_drop = { V = cwp_ir_quiet_rounds }
+	cwp_ir_drop = { V = cwp_ir_strike_won }
+	cwp_ir_drop = { V = cwp_ir_contract_signed }
+	cwp_ir_drop = { V = cwp_ir_fray_done }
+	cwp_ir_drop = { V = cwp_ir_lost_1 }
+	cwp_ir_drop = { V = cwp_ir_lost_2 }
+	cwp_ir_drop = { V = cwp_ir_ended_1 }
+	cwp_ir_drop = { V = cwp_ir_ended_2 }
+	cwp_ir_drop = { V = cwp_ir_ended_3 }
+}
