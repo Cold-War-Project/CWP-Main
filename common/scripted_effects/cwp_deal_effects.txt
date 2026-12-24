@@ -226,3 +226,37 @@ cwp_deal_close_trial = {
 		cwp_deal_refresh_veto = yes
 	}
 }
+
+# Interest group scope, group with a deal; scope:actor = the foreign country that publishes it. Check cwp_deal_can_leak first.
+cwp_deal_leak = {
+	scope:actor = { save_scope_as = cwp_deal_leaker }
+	owner = {
+		set_variable = { name = cwp_deal_leaked years = 10 }
+		change_relations = { country = scope:cwp_deal_leaker value = -20 }
+		cwp_deal_expose = yes
+	}
+}
+
+# Country scope, once a year: an AI government without deals may publish one in a country it calls a rival.
+cwp_deal_ai_consider_leaking = {
+	save_scope_as = actor
+	random_country = {
+		limit = {
+			NOT = { this = scope:actor }
+			scope:actor = {
+				has_diplomatic_pact = { who = prev type = rivalry is_initiator = yes }
+			}
+			any_interest_group = {
+				has_variable = cwp_deal_x
+				cwp_deal_can_leak = yes
+			}
+		}
+		random_interest_group = {
+			limit = {
+				has_variable = cwp_deal_x
+				cwp_deal_can_leak = yes
+			}
+			cwp_deal_leak = yes
+		}
+	}
+}
