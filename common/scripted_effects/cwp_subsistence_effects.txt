@@ -1,7 +1,7 @@
 ﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
 #
 # Rule: in every country, subsistence peasants are held at least cwp_subsistence_margin_levels (1) wealth level below
-# the country's lowest wage pops. W_low = workforce-weighted mean wealth of the country's employed lowest-strata wage
+# the country's lowest wage pops, but not cut below cwp_subsistence_floor_wealth (6). W_low = workforce-weighted mean wealth of the country's employed lowest-strata wage
 # pops (cwp_subsistence_wage_pop), P = the same for its subsistence peasants (cwp_subsistence_peasant_pop). A country
 # with fewer than cwp_subsistence_min_wage_workforce counted wage workers takes its market's W_low (the pools every
 # country of the market stored at its last run), so small colonies keep a ceiling. The modifier only cuts income;
@@ -229,7 +229,12 @@ cwp_subsistence_ceiling_country = {
 		else_if = {
 			limit = {
 				NOT = { local_var:cwp_subs_hold = -1 }
-				local_var:cwp_subs_gap < cwp_subsistence_release_below
+				# The wages of the first months of 1946 are too rough to undo the start steps.
+				NOT = { has_variable = cwp_subs_start }
+				OR = {
+					local_var:cwp_subs_gap < cwp_subsistence_release_below
+					var:cwp_subs_p < cwp_subsistence_floor_release
+				}
 				local_var:cwp_subs_target < local_var:cwp_subs_s
 			}
 			set_variable = {
@@ -243,7 +248,7 @@ cwp_subsistence_ceiling_country = {
 			}
 		}
 		# A change: remember P and the move the model predicts, d = -(s' - s) x 0.3935 / (1 - 0.01875 (s' + s))
-		# (wealth levels; the midpoint of 0.0375 / ((1 - 0.0375 s) ln 1.10), within 2% of the exact log).
+		# (wealth levels; the midpoint of 0.0375 / ((1 - 0.0375 s) ln 1.10), within 2% of the exact log for changes of 4 steps).
 		if = {
 			limit = { NOT = { var:cwp_subs_steps = local_var:cwp_subs_s } }
 			set_variable = { name = cwp_subs_p_cut value = var:cwp_subs_p }
@@ -295,6 +300,10 @@ cwp_subsistence_ceiling_country = {
 
 # Country scope: the last change is answered (or moot): forget it.
 cwp_subsistence_ceiling_settled = {
+	if = {
+		limit = { has_variable = cwp_subs_start }
+		remove_variable = cwp_subs_start
+	}
 	if = {
 		limit = { has_variable = cwp_subs_d }
 		remove_variable = cwp_subs_d
@@ -399,6 +408,7 @@ cwp_subsistence_ceiling_apply = {
 cwp_subsistence_start_steps = {
 	set_variable = { name = cwp_subs_steps value = $STEPS$ }
 	set_variable = { name = cwp_subs_wait value = -2 }
+	set_variable = { name = cwp_subs_start value = 1 }	# no release either until the gate opens
 	set_variable = {
 		name = cwp_subs_d
 		value = {

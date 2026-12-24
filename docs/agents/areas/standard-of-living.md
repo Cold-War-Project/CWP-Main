@@ -53,7 +53,8 @@ radicals. What the start tests taught:
   then cut again because the start steps were too few: China 9.9 to 7.8, Brazil 10.8 to 8.8. In the poorest countries wages
   fell with the peasants' demand and the ceiling followed them down (EQA).
 - So now: the model uses the measured 0.0375 a step, start steps and their cost are calibrated per country on both tests,
-  and no cut goes below wealth 6.
+  no cut goes below wealth 6, and the start steps are neither raised nor released before July. Pakistan, which becomes
+  independent in the spring, fell from 7.0 to 4.7 by January 1947 the same way; the floor should hold it near 6.
 
 **Measure with `python3 tools/sol_scale/read_sol.py SAVE...`, not with the country's `avgsoltrend`** (the graph in the country
 panel, and econ_bench's `sol`). The trend's first point is taken before the lowering, so on 1 February it still read 15.2 for
@@ -63,7 +64,7 @@ Communist China when its pops stood at 9.6. The falls of 7-8 points first report
 Average SoL of the pops, measured in d357e342f, and what the next test should start at (calculated, before war damage and
 rationing, which take 1-3 points in the ruined countries and 5 in Britain from the first month):
 
-| Country | Feb 1946 | Jul 1946 | Jan 1947 | Next test, 1 Jan 1946 |
+| Country | Feb 1946 | Jul 1946 | Jan 1947 | Next test, 1 Jan 1946 (wealth) |
 |---|---|---|---|---|
 | World | 11.7 | 12.3 | 11.6 | 11.4 |
 | United States (USA) | 19.7 | 21.4 | 22.0 | 19.4 |
@@ -72,11 +73,11 @@ rationing, which take 1-3 points in the ruined countries and 5 in Britain from t
 | Soviet Union (RUS) | 16.1 | 17.7 | 18.1 | 15.9 |
 | Soviet zone of Germany (DDR) | 14.8 | 14.8 | 14.6 | 13.9 |
 | Japan (JAP) | 15.8 | 16.0 | 15.2 | 15.0 |
-| Poland (POL) | 10.7 | 12.6 | 12.5 | 12.6 |
+| Poland (POL) | 10.7 | 12.6 | 12.5 | 11.8 |
 | Yugoslavia (YUG) | 11.6 | 12.5 | 11.2 | 10.8 |
 | Argentina (ARG) | 11.0 | 12.2 | 12.8 | 10.9 |
 | Brazil (BRZ) | 10.3 | 10.8 | 8.8 | 9.5 |
-| Mexico (MEX) | 9.2 | 9.6 | 8.8 | 9.3 |
+| Mexico (MEX) | 9.2 | 9.6 | 8.8 | 8.8 |
 | Turkey (TUR) | 15.2 | 16.1 | 15.4 | 13.6 |
 | Egypt (EGY) | 7.8 | 8.1 | 7.2 | 7.3 |
 | India (HND) | 9.4 | 10.5 | 9.3 | 8.6 |
@@ -84,7 +85,7 @@ rationing, which take 1-3 points in the ruined countries and 5 in Britain from t
 | China, Communist (PRC) | 9.6 | 9.9 | 7.8 | 8.5 |
 | Indonesia (IDS) | 7.2 | 7.7 | 7.2 | 8.7 |
 | Nigeria (SOK) | 9.3 | 9.5 | 8.9 | 9.3 |
-| Tanganyika (TNZ) | 7.3 | 7.3 | 5.3 | 7.3 |
+| Tanganyika (TNZ) | 7.3 | 7.3 | 5.3 | 6.4 |
 
 On vanilla's names: 5-9 struggling, 10-14 impoverished, 15-19 middling, 20-24 secure, 25-29 prosperous, 30-39 affluent.
 
@@ -105,8 +106,8 @@ Needs a new campaign. In a running one peasants lose 3-18 points at once and eve
 ## What a launch must check
 
 1. error.log clean; the birth and death terms of `base_values` show in a state's tooltip.
-2. SoL by country with `read_sol.py` on 1 January, 1 February and 1 July 1946 and 1 January 1947 against the table above. No
-   country over 5 million people down more than 1 point from February to January 1947; world radicals under 1.5%.
+2. SoL by country with `read_sol.py` on 1 January, 1 February and 1 July 1946 and 1 January 1947 against the table above. The
+   `change` column is the last save given minus the first, so give February first to judge the year. No country over 5 million people down more than 1 point from February to January 1947; world radicals under 1.5%.
 3. Radicals and unrest in 1946-50 in India, China, Indonesia, Egypt, Mexico and Argentina. Too many: lower
    `cwp_expect_from_demonstration` first.
    Indonesia is the lowest of the large countries (6): ruins, a war of independence.

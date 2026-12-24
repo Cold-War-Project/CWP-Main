@@ -2,8 +2,8 @@
 
 > **Changed 24 Dec 2026** ([standard-of-living.md](standard-of-living.md)). The own-produce SoL (base 3 plus a
 > table of 1-15 levels) is gone: it handed back in SoL what the ceiling took in income, so Indian peasants with wealth 8
-> showed SoL 23. Peasants' SoL is now their wealth. The ceiling itself is unchanged, except that one wealth level is about
-> 10% of income on the new wealth scale (1.10; it was 1.085) and countries start 1946 at their settled steps
+> showed SoL 23. Peasants' SoL is now their wealth. The ceiling itself changed in four ways: a step is
+> modelled at 3.75% of buying power, no cut goes below wealth 6, one wealth level is about 10% of income on the new wealth scale (1.10; it was 1.085) and countries start 1946 at their settled steps
 > (`common/history/global/cwp_subsistence_start_1946.txt`). If peasant radicals swamp poor countries, the lever is minimum
 > expected SoL, not a SoL bonus.
 
@@ -13,7 +13,7 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 ## The rules
 
 1. **Ceiling.** In every country, subsistence peasants are held at least `cwp_subsistence_margin_levels` (1) wealth
-   level below the country's lowest wage pops: P <= W_low - 1, with P and W_low workforce-weighted mean **wealth**
+   level below the country's lowest wage pops: P <= max(W_low - 1, 6), with P and W_low workforce-weighted mean **wealth**
    (not money, not SoL; see "The controller"). A country with fewer than 20k counted wage workers takes its
    market's W_low, so small colonies keep a ceiling. Where the cap does not bind, the land law's income stands. The
    controller only cuts; it never raises income. One rule for every country (coordinator, 3 Dec: per country,
@@ -41,7 +41,7 @@ Measured without the ceiling (CWP2 p0-parity observer save, 1947.3, econ_bench, 
 P - (W_low - 1) is +5.7 in India, +2.3 ROC, +4.6 PRC, +4.7 Brazil, +6.6 Egypt, +0.7 USSR, -1.9 in the US market
 (with Japan), -5.0 UK. Per country at the 1946.3.1 startup save: India +7.6, PRC +7.8, Indonesia +8.3, Yugoslavia
 +8.5, Poland +9.0, West Africa +8.3, Egypt +4.8, Brazil +6.0, ROC +4.2, Russia -0.4, France -0.8, USA -0.9. So the
-ceiling binds in the poor countries (about 7-11 steps at steady state) and not in the rich ones.
+ceiling binds in the poor countries (about 9-14 steps at steady state) and not in the rich ones.
 
 ## The controller
 
@@ -76,7 +76,8 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   Zanzibar ran before Britain, read a partial-market W_low of 9.1 instead of 16.1 and was cut 4 steps). Fewer than 20 thousand in the whole market
   too, or no subsistence peasants: no ceiling, `cwp_subs_w_low` = 0, the steps release.
 - **Gap** g = P - max(W_low - 1, 6), in wealth levels. The floor (`cwp_subsistence_floor_wealth`) stops a spiral: poorer
-  peasants buy less, wages fall, and the ceiling would follow them down (EQA in the test of d357e342f).
+  peasants buy less, wages fall, and the ceiling would follow them down (EQA in the test of d357e342f). 6 limits the cuts; it is not a level that is held, but below
+  5.5 (`cwp_subsistence_floor_release`) steps are released.
 - **Step model** (review F1, fix 2; `cwp_subsistence_step_effect` is the 0.0375 here: a step takes 5% of subsistence income, but in the start tests of 24 Dec 2026 peasants lost only about 3/4 of that in buying power). Pop wealth follows income: one wealth level is about 10% of income (the buy
   packages). With s steps buying power is (1 - 0.0375 s) of the land law's, so the target is the fewest steps s' with
   (1 - 0.0375 s') <= (1 - 0.0375 s) x 1.10^-g:
@@ -106,13 +107,14 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
   not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 until July 1947, then 1: half a year is
   longer than the lag), so a wrong model still converges. While P still moves in that direction the gate stays shut for up to
-  `cwp_subsistence_settle_moving_timeout` runs (12 until July 1947, then 1; start countries count from -2): wealth moves a level a month at most, and in the
+  `cwp_subsistence_settle_moving_timeout` runs (12 until July 1947, then 1; start countries count from -2, and `cwp_subs_start` also holds their releases until the gate
+  first opens): wealth moves a level a month at most, and in the
   start test of 1b5f2689d the four-month limit let nearly every poor country cut 3-4 steps too deep. `cwp_subs_p_prev` holds P at the last run.
   Only moves in the same direction as the pending change wait (review of fix-pop, F2): a release while a cut is
   unanswered (or a cut while a release is) goes through at once, because the pending change can only widen that
   gap. Zanzibar sat at a gap of -3.1 with 4 steps waiting on its cut, and India's W_low rose about a level a month
   in early 1946. The release then becomes the pending change.
-- **Model check** (lagged-wealth simulation with 0-2 months of delay and a 1.5-3 month lag, not the game):
+- **Model check of 3 Dec 2026, with the old 5% model and scale** (lagged-wealth simulation with 0-2 months of delay and a 1.5-3 month lag, not the game):
   startup gaps of +8.9, +4.8 and +1.1 settle at 11, 7-8 and 2-3 steps by 1948, the gap ending between 0 and -1.5,
   never at the guard (one slow case touches 13 for a month, then releases to 11). The first runs cut 4 steps; the
   next cuts wait 1-4 months. The market rule without the gate went 4, 8, 12, 14 by about 1946.5 (review F1).

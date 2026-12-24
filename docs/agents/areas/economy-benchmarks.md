@@ -107,7 +107,7 @@ See [subsistence.md](subsistence.md). Per entity and for the world:
   workforce, against agriculture's share of **employment** (`FARM_SHARE`; Bairoch, ILO/FAO as compiled by planner A,
   not yet source-checked, so widened 20%). Output shares are lower (Japan 1950: ~48% of employment, ~24% of output).
   Gate: inside the band for >= 7 of the entities by 1970.
-- `subsistence_ceiling_gap` = P - (W_low - 1) in wealth levels per country, from the save's pops: P = workforce-
+- `subsistence_ceiling_gap` = P - max(W_low - 1, 6) in wealth levels per country, from the save's pops: P = workforce-
   weighted wealth of the country's peasants in subsistence buildings, W_low = the same for its employed laborers and
   machinists in wage jobs, the whole market's when the country has fewer than 20k of them (the script's rule; the
   save has no strata, so Edo-hierarchy farmers are left out). > 0: peasants sit
