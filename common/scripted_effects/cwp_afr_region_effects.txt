@@ -1,0 +1,221 @@
+﻿# Cold War Project: Africa after independence, an estranged region (docs/agents/areas/africa-after-independence.md).
+
+# Root = a former colony. After a shock, picks one people with a homeland of its own outside the capital.
+cwp_afr_region_yearly = {
+	# A story whose next event never came (we became a subject, lost the state...) is closed, or it would block the next one.
+	if = {
+		limit = {
+			has_variable = cwp_afr_region_state
+			NOT = { has_variable = cwp_afr_breakaway }
+			OR = {
+				NOT = { has_variable = cwp_afr_region_step }
+				cwp_afr_region_alive = no
+			}
+		}
+		cwp_afr_region_end = { END = void }
+	}
+	else_if = {
+		limit = { cwp_afr_region_can_start = yes }
+		random = {
+			chance = 35
+			cwp_afr_region_pick = yes
+			if = {
+				limit = { has_variable = cwp_afr_region_state }
+				trigger_event = { id = cwp_afr_region.1 popup = yes }
+			}
+		}
+	}
+}
+
+# Root: measures the peoples and stores one of them with its largest state.
+cwp_afr_region_pick = {
+	cwp_frag_measure = yes
+	random_scope_culture = {
+		limit = {
+			cwp_frag_is_bloc = yes
+			save_temporary_scope_as = cwp_afr_pc
+			root = {
+				any_scope_state = { cwp_afr_region_homeland = { C = scope:cwp_afr_pc } }
+			}
+		}
+		save_scope_as = cwp_afr_people
+	}
+	if = {
+		limit = { exists = scope:cwp_afr_people }
+		ordered_scope_state = {
+			limit = { cwp_afr_region_homeland = { C = scope:cwp_afr_people } }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_afr_land
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_land }
+			set_variable = { name = cwp_afr_region_culture value = scope:cwp_afr_people }
+			set_variable = { name = cwp_afr_region_state value = scope:cwp_afr_land }
+			set_variable = { name = cwp_afr_region_land value = scope:cwp_afr_land.state_region }
+			set_variable = { name = cwp_afr_region_cooldown years = 15 }
+			set_variable = { name = cwp_afr_region_step months = 24 }
+		}
+	}
+}
+
+# Root: names the people and the land for an event's text.
+cwp_afr_region_scopes = {
+	var:cwp_afr_region_culture ?= { save_scope_as = cwp_afr_people }
+	# By region: the state object may change when the region leaves and returns.
+	random_scope_state = {
+		limit = { state_region = root.var:cwp_afr_region_land }
+		save_scope_as = cwp_afr_land
+	}
+}
+
+# Root: the story is over; $END$ goes to the ending ledger.
+cwp_afr_region_end = {
+	cwp_record_ending = { JE = afr_region END = $END$ }
+	cwp_afr_region_clear = yes
+}
+
+cwp_afr_region_clear = {
+	remove_variable = cwp_afr_region_culture
+	remove_variable = cwp_afr_region_state
+	remove_variable = cwp_afr_region_land
+	remove_variable = cwp_afr_region_trust
+	remove_variable = cwp_afr_region_betrayed
+	remove_variable = cwp_afr_region_leaves
+	remove_variable = cwp_afr_region_step
+	remove_variable = cwp_afr_breakaway_war
+	remove_variable = cwp_afr_breakaway
+}
+
+# Root: the region leaves. Only the homeland states of its people that touch each other go (cwp_frag_make_successor). $RECOGNIZED$ yes or no.
+# scope:cwp_afr_leaver is the new country, if one was made.
+cwp_afr_region_departs = {
+	save_scope_as = cwp_frag_rump
+	cwp_frag_measure = yes
+	set_variable = { name = cwp_frag_pre_pop value = total_population }
+	var:cwp_afr_region_culture ?= { save_scope_as = cwp_frag_x }
+	if = {
+		limit = { exists = scope:cwp_frag_x }
+		cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ }
+	}
+	# The new country: ours, of this people, and classified by the recognition system this month.
+	random_country = {
+		limit = {
+			NOT = { this = root }
+			var:cwp_frag_successor ?= root
+			has_variable = cwp_recognition_classified
+			country_has_primary_culture = scope:cwp_frag_x
+		}
+		save_scope_as = cwp_afr_leaver
+	}
+	remove_variable = cwp_frag_pre_pop
+	every_state = {
+		limit = {
+			OR = { has_variable = cwp_frag_pocket has_variable = cwp_frag_done_state }
+		}
+		remove_variable = cwp_frag_pocket
+		remove_variable = cwp_frag_done_state
+	}
+}
+
+# Country scope: the new state's first soldiers. Without them the war would end at once.
+cwp_afr_raise_army = {
+	capital ?= { save_scope_as = cwp_afr_army_state }
+	if = {
+		limit = { total_population >= 10000000 }
+		cwp_afr_raise_brigades = { N = 20 }
+	}
+	else_if = {
+		limit = { total_population >= 3000000 }
+		cwp_afr_raise_brigades = { N = 10 }
+	}
+	else_if = {
+		limit = { total_population >= 1000000 }
+		cwp_afr_raise_brigades = { N = 5 }
+	}
+	else = { cwp_afr_raise_brigades = { N = 3 } }
+}
+
+cwp_afr_raise_brigades = {
+	create_military_formation = {
+		type = army
+		hq_region = scope:cwp_afr_army_state.region
+		combat_unit = {
+			type = unit_type:combat_unit_type_infantry_brigade
+			state_region = scope:cwp_afr_army_state.state_region
+			count = $N$
+		}
+	}
+}
+
+# Root: opens the shared Secessionist Region entry on the lost region, already risen. Same variables as cwp_tmpl_sr_open, without its first event, which speaks of a movement
+# that has not risen yet.
+cwp_afr_region_open_sr = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+			NOT = { has_variable = cwp_tmpl_sr_opened }
+			exists = scope:cwp_afr_land
+		}
+		set_variable = cwp_tmpl_sr_opened
+		set_variable = cwp_tmpl_sr_rising
+		set_variable = { name = cwp_tmpl_sr_state value = scope:cwp_afr_land }
+		set_variable = { name = cwp_tmpl_sr_region value = scope:cwp_afr_land.state_region }
+		set_variable = { name = cwp_tmpl_sr_long months = 24 }
+		set_variable = { name = cwp_tmpl_sr_min months = 12 }
+		scope:cwp_afr_land = { set_variable = cwp_tmpl_sr_target }
+		add_journal_entry = { type = je_cwp_tmpl_secessionist_region target = scope:cwp_afr_land }
+	}
+}
+
+# Root: tells neighbours, camp leaders and other former colonies that a region has left (cwp_afr_region.10).
+cwp_afr_region_tell_others = {
+	every_country = {
+		limit = {
+			NOT = { this = root }
+			NOT = { this = scope:cwp_afr_leaver }
+			is_subject = no
+			is_at_war = no
+			is_revolutionary = no
+			OR = {
+				is_adjacent_to_country = root
+				is_adjacent_to_country = scope:cwp_afr_leaver
+				cwp_cw_is_west_leader = yes
+				cwp_cw_is_east_leader = yes
+			}
+		}
+		trigger_event = { id = cwp_afr_region.10 days = 20 popup = yes }
+	}
+}
+
+# Root, monthly while a breakaway state exists: tells the end of the war apart (rejoined or stayed out).
+cwp_afr_region_watch = {
+	if = {
+		limit = { NOT = { var:cwp_afr_breakaway ?= { is_country_alive = yes } } }
+		if = {
+			limit = { any_scope_state = { state_region = root.var:cwp_afr_region_land } }
+			set_variable = { name = cwp_afr_region_step months = 12 }
+			trigger_event = { id = cwp_afr_region.6 popup = yes }
+			cwp_record_ending = { JE = afr_region END = rejoined }
+			remove_variable = cwp_afr_breakaway
+		}
+		else = { cwp_afr_region_end = { END = lost_to_other } }
+	}
+	else_if = {
+		limit = { var:cwp_afr_breakaway ?= { has_war_with = root } }
+		set_variable = cwp_afr_breakaway_war
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_afr_breakaway_new }
+			var:cwp_afr_breakaway ?= { NOT = { has_war_with = root } }
+		}
+		var:cwp_afr_breakaway = { save_scope_as = cwp_afr_leaver }
+		if = {
+			limit = { has_variable = cwp_afr_breakaway_war }
+			trigger_event = { id = cwp_afr_region.7 popup = yes }
+		}
+		cwp_afr_region_end = { END = stayed_out }
+	}
+}

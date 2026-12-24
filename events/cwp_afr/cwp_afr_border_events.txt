@@ -1,0 +1,197 @@
+﻿# Cold War Project: Africa after independence, the colonial boundary (.1) and mediation (.2 to .4). docs/agents/areas/africa-after-independence.md
+
+namespace = cwp_afr_border
+
+# Accept the inherited border, or claim the land beyond it. The claim opens Disputed Territory for the owner.
+cwp_afr_border.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_border.1.t
+	desc = cwp_afr_border.1.d
+	flavor = cwp_afr_border.1.f
+	event_image = { video = "africa_city_center" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	trigger = {
+		is_subject = no
+		scope:cwp_afr_frontier_land = {
+			owner ?= { NOT = { this = root } }
+			NOT = { has_claim_by = root }
+		}
+	}
+	option = {
+		name = cwp_afr_border.1.a
+		default_option = yes
+		change_relations = { country = scope:cwp_afr_frontier_owner value = 20 }
+		add_modifier = { name = cwp_afr_border_accepted months = 60 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = { base = 75 }
+	}
+	option = {
+		name = cwp_afr_border.1.b
+		scope:cwp_afr_frontier_land.state_region = { add_claim = root }
+		change_relations = { country = scope:cwp_afr_frontier_owner value = -40 }
+		add_modifier = { name = cwp_afr_border_claimed months = 24 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 25
+			modifier = { factor = 2 cwp_afr_ruled_without_opposition = yes }
+			modifier = { factor = 0.3 "relations(scope:cwp_afr_frontier_owner)" >= 40 }
+		}
+	}
+}
+
+# A third country offers to mediate. Root is one of the two sides.
+cwp_afr_border.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_border.2.t
+	desc = cwp_afr_border.2.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	trigger = {
+		exists = scope:cwp_afr_foe
+		exists = scope:cwp_afr_mediator
+		scope:cwp_afr_foe = { is_country_alive = yes }
+		cwp_afr_two_sided_war_with = { FOE = scope:cwp_afr_foe }
+	}
+	option = {
+		name = cwp_afr_border.2.a
+		default_option = yes
+		custom_tooltip = cwp_afr_border_accept_tt
+		change_relations = { country = scope:cwp_afr_mediator value = 10 }
+		hidden_effect = {
+			save_scope_as = cwp_afr_asker
+			scope:cwp_afr_foe = { trigger_event = { id = cwp_afr_border.3 days = 7 popup = yes } }
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				factor = 3
+				any_scope_war = {
+					is_war_participant = scope:cwp_afr_foe
+					has_war_support = { target = root value < 0 }
+				}
+			}
+			modifier = {
+				factor = 0.4
+				any_scope_war = {
+					is_war_participant = scope:cwp_afr_foe
+					has_war_support = { target = scope:cwp_afr_foe value < 0 }
+				}
+			}
+			modifier = { factor = 0.3 cwp_tmpl_fights_breakaway = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_border.2.b
+		custom_tooltip = cwp_afr_border_refuse_tt
+		change_relations = { country = scope:cwp_afr_mediator value = -20 }
+		ai_chance = { base = 55 }
+	}
+}
+
+# The other side answers.
+cwp_afr_border.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_border.3.t
+	desc = cwp_afr_border.3.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	trigger = {
+		exists = scope:cwp_afr_asker
+		scope:cwp_afr_asker = { is_country_alive = yes }
+		has_war_with = scope:cwp_afr_asker
+	}
+	immediate = {
+		save_scope_as = cwp_afr_signer
+		scope:cwp_afr_asker = { save_scope_as = cwp_afr_foe }
+	}
+	option = {
+		name = cwp_afr_border.3.a
+		default_option = yes
+		custom_tooltip = cwp_afr_border_ceasefire_tt
+		hidden_effect = {
+			cwp_afr_ceasefire = yes
+			cwp_record_ending = { JE = afr_mediation END = ceasefire }
+			scope:cwp_afr_asker = { trigger_event = { id = cwp_afr_border.4 days = 1 popup = yes } }
+		}
+		scope:cwp_afr_mediator ?= {
+			add_modifier = { name = cwp_afr_mediator_prestige months = 60 }
+			change_relations = { country = root value = 20 }
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				factor = 3
+				any_scope_war = {
+					is_war_participant = scope:cwp_afr_foe
+					has_war_support = { target = root value < 0 }
+				}
+			}
+			modifier = {
+				factor = 0.4
+				any_scope_war = {
+					is_war_participant = scope:cwp_afr_foe
+					has_war_support = { target = scope:cwp_afr_foe value < 0 }
+				}
+			}
+			modifier = { factor = 0.3 cwp_tmpl_fights_breakaway = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_border.3.b
+		custom_tooltip = cwp_afr_border_refuse_tt
+		hidden_effect = { cwp_record_ending = { JE = afr_mediation END = refused } }
+		change_relations = { country = scope:cwp_afr_mediator value = -20 }
+		ai_chance = { base = 55 }
+	}
+}
+
+# The ceasefire holds: notice for the side that asked.
+cwp_afr_border.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_border.4.t
+	desc = cwp_afr_border.4.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	option = {
+		name = cwp_afr_border.4.a
+		default_option = yes
+		scope:cwp_afr_mediator ?= { change_relations = { country = root value = 20 } }
+	}
+}
+
+# Debug only: test starters for the console ("event <id> TAG"). Nothing in the mod fires them.
+# .90 asks the border question.
+cwp_afr_border.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				any_scope_state = { cwp_afr_frontier_state = yes }
+			}
+			save_scope_as = cwp_afr_frontier_owner
+			random_scope_state = {
+				limit = { cwp_afr_frontier_state = yes }
+				save_scope_as = cwp_afr_frontier_land
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_frontier_land }
+			trigger_event = { id = cwp_afr_border.1 popup = yes }
+		}
+	}
+}

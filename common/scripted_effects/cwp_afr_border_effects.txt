@@ -1,0 +1,93 @@
+﻿# Cold War Project: Africa after independence, the colonial boundary and mediation (docs/agents/areas/africa-after-independence.md).
+
+# Root = a former colony. Asks once, some time after independence, what it thinks of the border it inherited.
+cwp_afr_frontier_yearly = {
+	if = {
+		limit = {
+			cwp_afr_frontier_open = yes
+			any_country = {
+				NOT = { this = root }
+				is_adjacent_to_country = root
+				any_scope_state = { cwp_afr_frontier_state = yes }
+			}
+		}
+		random = {
+			chance = 40
+			random_country = {
+				limit = {
+					NOT = { this = root }
+					is_adjacent_to_country = root
+					any_scope_state = { cwp_afr_frontier_state = yes }
+				}
+				save_scope_as = cwp_afr_frontier_owner
+				ordered_scope_state = {
+					limit = { cwp_afr_frontier_state = yes }
+					order_by = state_population
+					position = 0
+					check_range_bounds = no
+					save_scope_as = cwp_afr_frontier_land
+				}
+			}
+			if = {
+				limit = { exists = scope:cwp_afr_frontier_land }
+				set_variable = cwp_afr_frontier_asked
+				trigger_event = { id = cwp_afr_border.1 popup = yes }
+			}
+		}
+	}
+}
+
+# Root = a former colony. A war between two former colonies that has lasted a year draws an offer of mediation. The clock
+# belongs to one enemy (cwp_afr_war_foe) and starts again when the enemy changes.
+cwp_afr_mediation_half_yearly = {
+	if = {
+		limit = { is_at_war = yes }
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				save_temporary_scope_as = cwp_afr_f0
+				root = { cwp_afr_two_sided_war_with = { FOE = scope:cwp_afr_f0 } }
+			}
+			save_scope_as = cwp_afr_foe
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_afr_foe } }
+		remove_variable = cwp_afr_war_foe
+	}
+	else_if = {
+		limit = { NOT = { var:cwp_afr_war_foe ?= scope:cwp_afr_foe } }
+		set_variable = { name = cwp_afr_war_foe value = scope:cwp_afr_foe }
+		set_variable = { name = cwp_afr_war_clock months = 11 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_afr_war_clock } }
+		random_country = {
+			limit = { cwp_afr_can_mediate = { FOE = scope:cwp_afr_foe } }
+			save_scope_as = cwp_afr_mediator
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_mediator }
+			set_variable = { name = cwp_afr_war_clock months = 17 }
+			scope:cwp_afr_foe = {
+				set_variable = { name = cwp_afr_war_foe value = root }
+				set_variable = { name = cwp_afr_war_clock months = 17 }
+			}
+			trigger_event = { id = cwp_afr_border.2 popup = yes }
+		}
+	}
+}
+
+# Root and scope:cwp_afr_foe stop fighting where they stand: the war ends with no war goal enforced.
+cwp_afr_ceasefire = {
+	every_diplomatic_play = {
+		limit = {
+			OR = {
+				AND = { initiator_is = root target_is = scope:cwp_afr_foe }
+				AND = { initiator_is = scope:cwp_afr_foe target_is = root }
+			}
+		}
+		end_play = yes
+	}
+	create_bidirectional_truce = { country = scope:cwp_afr_foe months = 60 }
+}

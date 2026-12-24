@@ -1,0 +1,55 @@
+﻿# Cold War Project: Africa after independence, the tyrant next door (docs/agents/areas/africa-after-independence.md).
+
+# Root = a former colony at peace, once in 15 years at most.
+cwp_afr_tyrant_yearly = {
+	random_country = {
+		limit = { cwp_afr_is_tyrant_next_door = yes }
+		save_scope_as = cwp_afr_tyranny
+	}
+	if = {
+		limit = { exists = scope:cwp_afr_tyranny }
+		random = {
+			chance = 35
+			scope:cwp_afr_tyranny.ruler = { save_scope_as = cwp_afr_tyrant }
+			set_variable = { name = cwp_afr_tyrant_cooldown years = 15 }
+			trigger_event = { id = cwp_afr_tyrant.1 popup = yes }
+		}
+	}
+}
+
+# War goal scope (root = the victor, scope:target_country = the beaten country): the ruler flees; the victor chooses who follows.
+cwp_afr_depose_enforced = {
+	scope:target_country = {
+		save_scope_as = cwp_afr_tyranny
+		ruler ?= {
+			save_scope_as = cwp_afr_tyrant
+			exile_character_with_role_cleanup = yes
+		}
+	}
+	trigger_event = { id = cwp_afr_tyrant.2 days = 1 popup = yes }
+}
+
+# Country scope: $IN$ joins the cabinet and $OUT$ leaves it.
+cwp_afr_change_cabinet = {
+	ig:$IN$ ?= {
+		if = {
+			limit = { is_in_government = no is_marginal = no }
+			add_ruling_interest_group = yes
+		}
+	}
+	# Never leaves the country without a government.
+	if = {
+		limit = {
+			any_interest_group = {
+				is_in_government = yes
+				NOT = { is_interest_group_type = $OUT$ }
+			}
+		}
+		ig:$OUT$ ?= {
+			if = {
+				limit = { is_in_government = yes }
+				remove_ruling_interest_group = yes
+			}
+		}
+	}
+}

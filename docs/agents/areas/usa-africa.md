@@ -41,6 +41,8 @@ Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from
 
 **The civil-war test is `cwp_proxy_in_civil_war`** (renamed from `cwp_afr_in_civil_war`). It requires a civil war actually being **fought** against the country: an existing revolutionary or secessionist country that broke away from it and is at war with it. A brewing civil war (a movement close to revolt, an engine civil war not yet declared) does not count. A template that hands off to this entry (the Asia thread's `je_cwp_tmpl_army_vs_communists` tracks the struggle before the shooting) must use the same trigger for "the war has begun".
 
+Since 24 December 2026 it also counts a war with a region that left by script (`cwp_tmpl_fights_breakaway`), which the engine does not call a secession.
+
 **Opening** (`is_shown_when_inactive` and `possible`, `common/journal_entries/cwp_afr_journal_entries.txt`): `NOT = { has_variable = cwp_afr_proxy_war_done }` (a 5-year flag set by every ending, so a later civil war can reopen it), `is_subject = no`, `cwp_proxy_in_civil_war = yes` and `cwp_proxy_camp_intervenes = yes` (`common/scripted_triggers/cwp_afr_triggers.txt`):
 
 ```

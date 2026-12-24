@@ -1,0 +1,72 @@
+﻿# Cold War Project: Africa after independence, countries that live from one export (docs/agents/areas/africa-after-independence.md). Conditions and text only:
+# nationalization and concessions belong to the resource concessions task.
+
+# Country scope; $B$ = building type, $G$ = goods. A former colony with real mines or wells of this kind.
+cwp_afr_res_digs = {
+	any_scope_building = { is_building_type = $B$ level >= 5 }
+}
+
+cwp_afr_res_dear = {
+	capital = { market ?= { mg:$G$ ?= { market_goods_pricier > 0.25 } } }
+}
+
+cwp_afr_res_cheap = {
+	capital = { market ?= { mg:$G$ ?= { market_goods_cheaper > 0.25 } } }
+}
+
+cwp_afr_res_copper = {
+	cwp_afr_res_digs = { B = building_copper_mine }
+}
+
+cwp_afr_res_oil = {
+	OR = {
+		cwp_afr_res_digs = { B = building_oil_rig }
+		cwp_afr_res_digs = { B = building_oil_platform }
+	}
+}
+
+cwp_afr_res_copper_boom = {
+	cwp_afr_res_copper = yes
+	cwp_afr_res_dear = { G = copper }
+}
+
+cwp_afr_res_oil_boom = {
+	cwp_afr_res_oil = yes
+	cwp_afr_res_dear = { G = oil }
+}
+
+cwp_afr_res_copper_slump = {
+	cwp_afr_res_copper = yes
+	cwp_afr_res_cheap = { G = copper }
+}
+
+cwp_afr_res_oil_slump = {
+	cwp_afr_res_oil = yes
+	cwp_afr_res_cheap = { G = oil }
+}
+
+# State scope; root = the owner: mines or wells in the homeland of a people that does not hold the capital.
+cwp_afr_res_producing_region = {
+	is_capital = no
+	any_scope_building = {
+		OR = {
+			is_building_type = building_copper_mine
+			is_building_type = building_oil_rig
+			is_building_type = building_oil_platform
+		}
+		level >= 5
+	}
+	save_temporary_scope_as = cwp_afr_rs
+	root = {
+		any_scope_culture = {
+			save_temporary_scope_as = cwp_afr_rc
+			scope:cwp_afr_rs = {
+				state_region = { is_homeland = scope:cwp_afr_rc }
+				culture_percent_state = { target = scope:cwp_afr_rc value >= 0.5 }
+			}
+			root = {
+				capital ?= { state_region = { NOT = { is_homeland = scope:cwp_afr_rc } } }
+			}
+		}
+	}
+}
