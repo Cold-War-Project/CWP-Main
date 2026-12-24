@@ -49,7 +49,7 @@ From the laws and institution levels in the history files, before wages: Sweden 
 
 ## Test in game
 
-1. Load: no new error.log lines. Levels are read again three days after the start (`cwp_corruption_first_days`, a delayed on_action that nothing else in the mod uses); if they look wrong on day one, check them on 5 January.
+1. Load: no new error.log lines. The first launch (24 December, combined build fe2e539f0) logged 688 lines because `is_strongest_ig_in_government` was asked about groups outside the government; use `cwp_corruption_leads_government` instead. Levels are read again three days after the start (`cwp_corruption_first_days`, a delayed on_action that nothing else in the mod uses); if they look wrong on day one, check them on 5 January.
 2. Is `country_cwp_corruption_add` summed from a law's `institution_modifier`? Sweden should start near 0 and the USSR near 52. If institution levels are not counted, Sweden shows about 25.
 3. `government_wage_level` in script (nothing used it before): set wages to very low, check that the target rises by 10.
 4. Is a script-only type counted in an interest group trait while the group is unhappy?
