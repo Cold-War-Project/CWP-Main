@@ -1,0 +1,72 @@
+﻿# Cold War Project: joining the UN and the IMF, what the texts show. Design: docs/agents/areas/intl-orgs.md, "Joining".
+
+# Country scope (the applicant or a possible one), scope:cwp_un_voter = a member. One trigger per reason, so that the
+# player can be told which one applies. Together they are cwp_un_voter_opposes_applicant, which decides
+# whether an application needs a vote. The AI votes on cwp_un_applicant_is_opposed and cwp_un_applicant_is_other_camp
+# (cwp_intl_org_triggers.txt): keep those in step.
+cwp_un_objects_war = { has_war_with = scope:cwp_un_voter }
+
+cwp_un_objects_relations = {
+	scope:cwp_un_voter = { relations:prev <= relations_threshold:poor }
+}
+
+cwp_un_objects_sovereign = {
+	var:cwp_former_sovereign ?= scope:cwp_un_voter
+	NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = scope:cwp_un_voter } }
+	NOT = { cwp_recognition_effective_control = yes }
+}
+
+cwp_un_objects_bloc = {
+	is_in_power_bloc = yes
+	NOT = { is_in_same_power_bloc = scope:cwp_un_voter }
+	power_bloc ?= {
+		power_bloc_leader ?= {
+			NOT = { this = scope:cwp_un_voter }
+			scope:cwp_un_voter = { relations:prev <= relations_threshold:cold }
+		}
+	}
+}
+
+# Permanent members only.
+cwp_un_objects_camp = {
+	is_in_power_bloc = yes
+	NOT = { is_in_same_power_bloc = scope:cwp_un_voter }
+	scope:cwp_un_voter = { has_variable = cwp_io_veto_un }
+	OR = {
+		AND = {
+			has_law_or_variant = law_type:law_council_republic
+			scope:cwp_un_voter = { NOT = { has_law_or_variant = law_type:law_council_republic } }
+		}
+		AND = {
+			NOT = { has_law_or_variant = law_type:law_council_republic }
+			scope:cwp_un_voter = { has_law_or_variant = law_type:law_council_republic }
+		}
+	}
+}
+
+cwp_un_objects_any = {
+	OR = {
+		cwp_un_objects_war = yes
+		cwp_un_objects_relations = yes
+		cwp_un_objects_sovereign = yes
+		cwp_un_objects_bloc = yes
+		cwp_un_objects_camp = yes
+	}
+}
+
+# Country scope: this government claims China's seat while another one holds it, so its application is decided by a
+# simple majority without a veto (cwp_un_admission_is_credentials).
+cwp_un_would_be_credentials = {
+	cwp_un_china_seat_claimant = yes
+	any_country = {
+		cwp_un_china_seat_claimant = yes
+		has_variable = cwp_io_veto_un
+		NOT = { this = prev }
+	}
+}
+
+# Country scope: the members are voting on this country's application. ORG = un / imf
+cwp_io_is_being_voted_on = {
+	has_global_variable = cwp_io_$ORG$_admission_open
+	global_var:cwp_$ORG$_admission_target ?= this
+}

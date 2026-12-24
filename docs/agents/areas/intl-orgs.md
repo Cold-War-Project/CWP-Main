@@ -47,6 +47,19 @@ Read from files only, so check in a launch: the button's position at 1080p and u
 
 **Uncontested admissions.** Once a month `cwp_un_admit_unopposed` admits every applicant to the UN that no member opposes (`cwp_un_voter_opposes_applicant`: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat, keep the six-month vote. Reason: one vote at a time admitted about two states a year, so decolonization left a long queue. The player can bring the vote back for every applicant with a standing stance (`cwp_un_insist_on_vote_button`).
 
+## Joining (24 December 2026, untested in game)
+
+Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, waiting and how many come first, being voted on, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
+
+- Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
+- The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) repeat `cwp_un_applicant_is_opposed` and `cwp_un_applicant_is_other_camp`, which the AI votes on. **Change both together.**
+- Two rules changed. A permanent member's AI no longer votes against an applicant without one of those reasons (it had a small chance to). The application that has waited longest is voted on next, instead of a random one (UN and IMF only). In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
+- A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
+- The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
+- The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes still join within a month, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
+
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider.
+
 ## The United Nations (first slice)
 
 | JE | What |
