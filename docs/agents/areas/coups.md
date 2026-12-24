@@ -217,6 +217,7 @@ je_cwp_coup (two bars, two buttons; beats cwp_coup.14-.17 and cwp_coup_beat.1-.1
 | Discredit | legitimacy below 40 / below 20 | +1 / +1 more |
 | Discredit | default or a foreign debt crisis (`cwp_in_debt_crisis`), else debt at 75% of the ceiling | +2, else +1 |
 | Discredit | a lost war (`recently_lost_war`, 5 years) | +2 |
+| Discredit | a colonial war: 60 months or more / 120 or more (`cwp_emp_war_months`, which falls again without a front; empire-col.md) | +1 / +2 |
 | Discredit | radicals 15% of the population or more | +1 |
 | Other | the left in power (does not open Channel 2; not in a long-established democracy, not in a communist party-state) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
