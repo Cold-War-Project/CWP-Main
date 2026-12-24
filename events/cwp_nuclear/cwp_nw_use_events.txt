@@ -66,7 +66,7 @@ cwp_nw_use.2 = {
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
 	trigger = {
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		cwp_nw_has_valid_enemy = yes
 	}
 
@@ -194,7 +194,7 @@ cwp_nw_use.3 = {
 
 	trigger = {
 		exists = var:cwp_nw_aim
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		has_war_with = var:cwp_nw_aim
 	}
 
@@ -278,7 +278,10 @@ cwp_nw_use.3 = {
 	}
 	option = {
 		name = cwp_nw_use.3.g
-		trigger = { NOT = { has_variable = cwp_nw_general_cd } }
+		trigger = {
+			cwp_nw_may_order = yes
+			NOT = { has_variable = cwp_nw_general_cd }
+		}
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -290,7 +293,10 @@ cwp_nw_use.3 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_general_tt
-			cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
@@ -318,7 +324,7 @@ cwp_nw_use.4 = {
 	trigger = {
 		exists = var:cwp_nw_aim
 		exists = var:cwp_nw_aim_state
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		has_war_with = var:cwp_nw_aim
 	}
 
@@ -345,6 +351,7 @@ cwp_nw_use.4 = {
 
 	option = {
 		name = cwp_nw_use.4.a
+		trigger = { cwp_nw_may_order = yes }
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -356,13 +363,19 @@ cwp_nw_use.4 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_one_tt
-			cwp_nw_strike_state = { KIND = 1 SIZE = 1 }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_state = { KIND = 1 SIZE = 1 }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
 	option = {
 		name = cwp_nw_use.4.b
-		trigger = { cwp_nw_loaded >= 2 }
+		trigger = {
+			cwp_nw_may_order = yes
+			cwp_nw_loaded >= 2
+		}
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -374,7 +387,10 @@ cwp_nw_use.4 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_five_tt
-			cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
@@ -409,10 +425,13 @@ cwp_nw_use.5 = {
 	immediate = {
 		scope:cwp_nw_att = { save_scope_as = cwp_nw_answer_to }
 		scope:cwp_nw_vic = { save_scope_as = cwp_nw_hit_country }
+		# An answer does not wait for the month between two orders
+		remove_variable = cwp_nw_strike_cd
 	}
 
 	option = {
 		name = cwp_nw_use.5.a
+		trigger = { cwp_nw_may_answer = yes }
 		custom_tooltip = {
 			text = cwp_nw_answer_limited_tt
 			cwp_nw_answer = { HOW = limited_reply }
@@ -427,7 +446,10 @@ cwp_nw_use.5 = {
 	}
 	option = {
 		name = cwp_nw_use.5.b
-		trigger = { NOT = { has_variable = cwp_nw_general_cd } }
+		trigger = {
+			cwp_nw_may_answer = yes
+			NOT = { has_variable = cwp_nw_general_cd }
+		}
 		custom_tooltip = {
 			text = cwp_nw_answer_general_tt
 			cwp_nw_answer = { HOW = general_reply }
@@ -444,11 +466,11 @@ cwp_nw_use.5 = {
 		name = cwp_nw_use.5.e
 		trigger = {
 			is_player = yes
+			cwp_nw_may_answer = yes
 		}
 		custom_tooltip = {
 			text = cwp_nw_answer_window_tt
 			cwp_nw_open_release_at_once = yes
-			remove_variable = cwp_nw_strike_cd
 			set_variable = { name = cwp_nw_in_exchange days = 30 }
 			set_variable = { name = cwp_nw_plan_foe value = scope:cwp_nw_answer_to }
 			clear_variable_list = cwp_nw_plan
@@ -781,6 +803,7 @@ cwp_nw_use.12 = {
 
 	option = {
 		name = cwp_nw_use.12.a
+		default_option = yes
 		custom_tooltip = cwp_nw_say_nothing_tt
 		ai_chance = { base = 1 }
 	}

@@ -244,12 +244,12 @@ cwp_nw_count_plan = {
 		}
 		else = {
 			set_variable = { name = cwp_nw_order_aim value = var:cwp_nw_plan_aim }
-			set_variable = { name = cwp_nw_each value = cwp_nw_plan_each }
+			set_variable = { name = cwp_nw_unsent value = cwp_nw_plan_size }
 			every_in_list = {
 				variable = cwp_nw_plan
 				if = {
 					limit = { owner = scope:cwp_nw_vic }
-					set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_each }
+					cwp_nw_give_weapons = yes
 					change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
 					scope:cwp_nw_att = {
 						change_variable = { name = cwp_nw_plan_arrive add = prev.var:cwp_nw_n }
@@ -258,7 +258,7 @@ cwp_nw_count_plan = {
 					remove_variable = cwp_nw_n
 				}
 			}
-			remove_variable = cwp_nw_each
+			remove_variable = cwp_nw_unsent
 		}
 		# Warheads the enemy could still answer with
 		if = {
@@ -280,6 +280,16 @@ cwp_nw_count_plan = {
 	remove_variable = cwp_nw_part_b
 }
 
+# State scope, on the list of targets: what the dial says, as long as weapons are left. The last targets go without.
+cwp_nw_give_weapons = {
+	set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_plan_dial }
+	if = {
+		limit = { var:cwp_nw_n > scope:cwp_nw_att.var:cwp_nw_unsent }
+		set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_unsent }
+	}
+	scope:cwp_nw_att = { change_variable = { name = cwp_nw_unsent subtract = prev.var:cwp_nw_n } }
+}
+
 # Country scope: the order. The window's button and AI governments both end here.
 cwp_nw_fire_plan = {
 	cwp_nw_count_plan = yes
@@ -298,7 +308,7 @@ cwp_nw_fire_plan = {
 	else_if = {
 		limit = { var:cwp_nw_plan_count > 0 }
 		set_variable = { name = cwp_nw_order_aim value = var:cwp_nw_plan_aim }
-		set_variable = { name = cwp_nw_each value = cwp_nw_plan_each }
+		set_variable = { name = cwp_nw_unsent value = cwp_nw_plan_size }
 		if = {
 			limit = { cwp_nw_plan_size > 25 }
 			cwp_nw_begin_strike = { KIND = 3 SIZE = cwp_nw_plan_size }
@@ -315,11 +325,11 @@ cwp_nw_fire_plan = {
 			variable = cwp_nw_plan
 			if = {
 				limit = { owner = scope:cwp_nw_vic }
-				set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_each }
+				cwp_nw_give_weapons = yes
 				cwp_nw_arrive_here = yes
 			}
 		}
-		remove_variable = cwp_nw_each
+		remove_variable = cwp_nw_unsent
 		cwp_nw_finish_strike = yes
 	}
 	clear_variable_list = cwp_nw_plan
