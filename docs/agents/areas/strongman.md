@@ -26,7 +26,7 @@
 
 The founder, the strongman and the capital never run in one country at the same time (`cwp_ls_opened`, `cwp_sm_opened`, `cwp_cm_opened` in the three candidate triggers; own link commit).
 
-**Seams.** Read, never written: `cwp_tmpl_er_opened`, `cwp_tmpl_er_lifted`, `recently_lost_war`. Ends with `handed_on` when `je_cwp_eur_transition` opens. `cwp_coup_on_succeeded` gives `taken_over`. The entry does not pass to a victorious uprising: `cwp_sm_revolution_start` marks the uprising and `cwp_sm_civil_war_won` records `fell` on it. The patron (`cwp_sm_patron`) is a country of higher rank with a pact, or the leader of our power bloc. AI law wish: block in `cwp_je_ai_law_triggers.txt`. A property crash (`cwp_ab_burst`) is a shock (own link commit). Not linked yet: `cwp_corruption`; the African one-party entry (`cwp_afr_op_opened`).
+**Seams.** Read, never written: `cwp_tmpl_er_opened`, `cwp_tmpl_er_lifted`, `recently_lost_war`. Ends with `handed_on` when `je_cwp_eur_transition` opens. `cwp_coup_on_succeeded` gives `taken_over`. The entry does not pass to a victorious uprising: `cwp_sm_revolution_start` marks the uprising and `cwp_sm_civil_war_won` records `fell` on it. The patron (`cwp_sm_patron`) is a country of higher rank with a pact, or the leader of our power bloc. AI law wish: block in `cwp_je_ai_law_triggers.txt`. A property crash (`cwp_ab_burst`) is a shock (own link commit). Not linked yet: `cwp_corruption`. The African one-party entry and this one shut each other out (link commit).
 
 **What stays after the ending.** `cwp_sm_shots`, `cwp_sm_city`, modifier `cwp_sm_blood` (until the trial, `cwp_sm.13`, five years after an elected ending), `cwp_sm_done`. No `cwp_sm_done` after `taken_over` (four new tracker years) and `ran_dry` (10 years).
 
