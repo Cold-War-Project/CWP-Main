@@ -123,13 +123,31 @@ cwp_basing_is_needed_in = {
 	}
 }
 
+# Country scope (possible host), needs scope:cwp_basing_user: a first look at the whole country, before its states are asked.
+cwp_basing_may_be_needed_in = {
+	save_temporary_scope_as = cwp_basing_looked_at
+	scope:cwp_basing_user = {
+		OR = {
+			has_variable = cwp_air_wants_base
+			any_enemy_in_war = {
+				is_revolutionary = no
+				has_strategic_adjacency = scope:cwp_basing_looked_at
+			}
+			any_rival_country = {
+				country_rank >= rank_value:major_power
+				has_strategic_adjacency = scope:cwp_basing_looked_at
+			}
+		}
+	}
+}
+
 # Country scope (power): big enough to keep troops abroad, and at most four bases, a camp leader ten.
 cwp_basing_ai_wants_more = {
 	is_ai = yes
+	country_rank >= rank_value:great_power
 	is_subject = no
 	in_default = no
 	influence >= 50
-	country_rank >= rank_value:great_power
 	trigger_if = {
 		limit = { has_variable_list = cwp_basing_states }
 		trigger_if = {
@@ -139,10 +157,10 @@ cwp_basing_ai_wants_more = {
 					cwp_cw_is_east_leader = yes
 				}
 			}
-			NOT = { variable_list_size = { name = cwp_basing_states target >= 10 } }
+			NOT = { any_in_list = { variable = cwp_basing_states count >= 10 always = yes } }
 		}
 		trigger_else = {
-			NOT = { variable_list_size = { name = cwp_basing_states target >= 4 } }
+			NOT = { any_in_list = { variable = cwp_basing_states count >= 4 always = yes } }
 		}
 	}
 }

@@ -25,8 +25,12 @@ cwp_air_world_update = {
 		limit = { is_at_war = yes }
 		save_scope_as = cwp_air_leader
 		every_scope_war = {
-			limit = { attacker_warleader ?= scope:cwp_air_leader }
+			limit = {
+				attacker_warleader ?= scope:cwp_air_leader
+				any_war_participant = { cwp_air_has_aircraft = yes }
+			}
 			save_scope_as = cwp_air_war
+			cwp_air_list_war_bases = yes
 			set_local_variable = { name = cwp_air_coasts value = 0 }
 			every_scope_front = {
 				limit = { any_scope_state = { is_coastal = yes } }
@@ -39,8 +43,19 @@ cwp_air_world_update = {
 
 # No scope: the air bases of the world with their numbers of this month
 cwp_air_list_bases = {
-	clear_global_variable_list = cwp_air_bases
-	every_state = {
+	# New bases join the list when they are built (cwp_air_on_actions.txt). Twice a year it is made afresh, which drops
+	# those that are gone.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_air_scanned } }
+		set_global_variable = { name = cwp_air_scanned value = yes months = 6 }
+		clear_global_variable_list = cwp_air_bases
+		every_state = {
+			limit = { has_building = building_cwp_air_base }
+			add_to_global_variable_list = { name = cwp_air_bases target = this }
+		}
+	}
+	every_in_global_list = {
+		variable = cwp_air_bases
 		limit = { has_building = building_cwp_air_base }
 		set_variable = { name = cwp_air_rw value = modifier:state_cwp_air_runways_add }
 		set_variable = { name = cwp_air_wg value = modifier:state_cwp_air_wings_add }
@@ -54,7 +69,6 @@ cwp_air_list_bases = {
 			limit = { var:cwp_air_wg > 0 }
 			owner ?= { set_variable = { name = cwp_air_flies months = 2 } }
 		}
-		add_to_global_variable_list = { name = cwp_air_bases target = this }
 	}
 }
 
@@ -94,7 +108,11 @@ cwp_air_front_update = {
 	}
 
 	every_in_global_list = {
-		variable = cwp_air_bases
+		variable = cwp_air_war_bases
+		limit = {
+			region = { save_temporary_scope_as = cwp_air_base_region }
+			is_target_in_global_variable_list = { name = cwp_air_near target = scope:cwp_air_base_region }
+		}
 		cwp_air_count_base = yes
 	}
 
@@ -239,21 +257,23 @@ cwp_air_count_suppression = {
 	}
 }
 
-# State scope: one air base, if it reaches the front. A base works for the war side of its owner, else of its owner's
-# overlord; a rented one (basing rights) lends only its runways, because the host is not at war.
-cwp_air_count_base = {
-	region = { save_scope_as = cwp_air_region }
-	if = {
-		limit = { has_variable = cwp_air_side }
-		remove_variable = cwp_air_side
-	}
-	if = {
-		limit = { is_target_in_global_variable_list = { name = cwp_air_near target = scope:cwp_air_region } }
+# No scope, needs scope:cwp_air_war: the bases that take part in this war. A base works for the war side of its owner, else of
+# its owner's overlord; a rented one (basing rights) lends only its runways, because the host is not at war.
+# cwp_air_side: 1 attackers, 2 defenders, 11 and 12 the same for runways only.
+cwp_air_list_war_bases = {
+	clear_global_variable_list = cwp_air_war_bases
+	every_in_global_list = {
+		variable = cwp_air_bases
+		limit = { has_variable = cwp_air_rw }
 		save_scope_as = cwp_air_base
 		owner = { save_scope_as = cwp_air_owner }
 		if = {
+			limit = { has_variable = cwp_air_side }
+			remove_variable = cwp_air_side
+		}
+		if = {
 			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
-			cwp_air_count_base_for = { USER = scope:cwp_air_owner }
+			cwp_air_join_war = { USER = scope:cwp_air_owner ATT = 1 DEF = 2 }
 		}
 		else_if = {
 			limit = {
@@ -264,7 +284,7 @@ cwp_air_count_base = {
 				scope:cwp_air_war = { is_war_participant = scope:cwp_air_lord }
 			}
 			scope:cwp_air_owner.overlord = { save_scope_as = cwp_air_user }
-			cwp_air_count_base_for = { USER = scope:cwp_air_user }
+			cwp_air_join_war = { USER = scope:cwp_air_user ATT = 1 DEF = 2 }
 		}
 		else_if = {
 			# common/scripted_triggers/cwp_basing_triggers.txt
@@ -274,27 +294,41 @@ cwp_air_count_base = {
 				scope:cwp_air_war = { is_war_participant = scope:cwp_air_tenant }
 			}
 			var:cwp_basing_power = { save_scope_as = cwp_air_user }
-			if = {
-				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_user } }
-				change_local_variable = { name = cwp_air_rw_d add = scope:cwp_air_base.var:cwp_air_rw }
-			}
-			else = {
-				change_local_variable = { name = cwp_air_rw_a add = scope:cwp_air_base.var:cwp_air_rw }
-			}
+			cwp_air_join_war = { USER = scope:cwp_air_user ATT = 11 DEF = 12 }
 		}
 	}
 }
 
 # State scope
-cwp_air_count_base_for = {
+cwp_air_join_war = {
 	if = {
 		limit = { scope:cwp_air_war = { is_on_defending_side = $USER$ } }
-		set_variable = { name = cwp_air_side value = 2 }
-		cwp_air_add_base = { S = d }
+		set_variable = { name = cwp_air_side value = $DEF$ }
 	}
 	else = {
-		set_variable = { name = cwp_air_side value = 1 }
+		set_variable = { name = cwp_air_side value = $ATT$ }
+	}
+	add_to_global_variable_list = { name = cwp_air_war_bases target = scope:cwp_air_base }
+}
+
+# State scope: a base of this war within reach of the front
+cwp_air_count_base = {
+	region = { save_scope_as = cwp_air_region }
+	owner = { save_scope_as = cwp_air_owner }
+	if = {
+		limit = { var:cwp_air_side = 1 }
 		cwp_air_add_base = { S = a }
+	}
+	else_if = {
+		limit = { var:cwp_air_side = 2 }
+		cwp_air_add_base = { S = d }
+	}
+	else_if = {
+		limit = { var:cwp_air_side = 11 }
+		change_local_variable = { name = cwp_air_rw_a add = var:cwp_air_rw }
+	}
+	else = {
+		change_local_variable = { name = cwp_air_rw_d add = var:cwp_air_rw }
 	}
 }
 
@@ -345,6 +379,8 @@ cwp_air_solve = {
 	cwp_air_solve_level = { S = d E = a HELD = -1 }
 	cwp_air_solve_denial = { S = a E = d }
 	cwp_air_solve_denial = { S = d E = a }
+	cwp_air_solve_mark = { S = a E = d }
+	cwp_air_solve_mark = { S = d E = a }
 }
 
 # Aircraft without a runway in reach fly from far away: down to a quarter of their strength
@@ -465,10 +501,10 @@ cwp_air_apply = {
 			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
 			if = {
 				limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_owner } }
-				every_scope_general = { cwp_air_mark_general = { S = d E = a } }
+				every_scope_general = { cwp_air_mark_general = { S = d } }
 			}
 			else = {
-				every_scope_general = { cwp_air_mark_general = { S = a E = d } }
+				every_scope_general = { cwp_air_mark_general = { S = a } }
 			}
 		}
 	}
@@ -476,30 +512,73 @@ cwp_air_apply = {
 
 # Character scope
 cwp_air_mark_general = {
-	cwp_air_clear_general = yes
+	# Nothing to do while the right modifier is on. cwp_air_mark runs out a month before the modifier does.
 	if = {
-		limit = { local_var:cwp_air_lv_$S$ = 2 }
-		add_modifier = { name = cwp_air_supremacy months = 2 multiplier = local_var:cwp_air_scale }
+		limit = {
+			NOT = {
+				AND = {
+					has_variable = cwp_air_mark
+					var:cwp_air_mark = local_var:cwp_air_mark_$S$
+				}
+			}
+		}
+		cwp_air_clear_general = yes
+		if = {
+			limit = { local_var:cwp_air_mark_$S$ > 0 }
+			set_variable = { name = cwp_air_mark value = local_var:cwp_air_mark_$S$ months = 3 }
+		}
+		if = {
+			limit = { local_var:cwp_air_mark_$S$ = 5 }
+			add_modifier = { name = cwp_air_supremacy months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_mark_$S$ = 4 }
+			add_modifier = { name = cwp_air_superiority months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_mark_$S$ = 3 }
+			add_modifier = { name = cwp_air_enemy_control months = 4 multiplier = local_var:cwp_air_scale_top }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_mark_$S$ = 2 }
+			add_modifier = { name = cwp_air_enemy_control months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_mark_$S$ = 1 }
+			add_modifier = { name = cwp_air_denial months = 4 multiplier = local_var:cwp_air_scale }
+		}
 	}
-	else_if = {
-		limit = { local_var:cwp_air_lv_$S$ = 1 }
-		add_modifier = { name = cwp_air_superiority months = 2 multiplier = local_var:cwp_air_scale }
-	}
-	else_if = {
-		limit = { local_var:cwp_air_lv_$E$ = 2 }
-		add_modifier = { name = cwp_air_enemy_control months = 2 multiplier = local_var:cwp_air_scale_top }
-	}
-	else_if = {
-		limit = { local_var:cwp_air_lv_$E$ = 1 }
-		add_modifier = { name = cwp_air_enemy_control months = 2 multiplier = local_var:cwp_air_scale }
-	}
-	else_if = {
-		limit = { local_var:cwp_air_deny_$S$ = 1 }
-		add_modifier = { name = cwp_air_denial months = 2 multiplier = local_var:cwp_air_scale }
+}
+
+# What the generals of a side get: 5 supremacy, 4 superiority, 3 and 2 the enemy's, 1 denial, 0 nothing
+cwp_air_solve_mark = {
+	set_local_variable = {
+		name = cwp_air_mark_$S$
+		value = {
+			value = 0
+			if = {
+				limit = { local_var:cwp_air_lv_$S$ >= 1 }
+				value = local_var:cwp_air_lv_$S$
+				add = 3
+			}
+			else_if = {
+				limit = { local_var:cwp_air_lv_$E$ >= 1 }
+				value = local_var:cwp_air_lv_$E$
+				add = 1
+			}
+			else_if = {
+				limit = { local_var:cwp_air_deny_$S$ = 1 }
+				value = 1
+			}
+		}
 	}
 }
 
 cwp_air_clear_general = {
+	if = {
+		limit = { has_variable = cwp_air_mark }
+		remove_variable = cwp_air_mark
+	}
 	if = {
 		limit = { has_modifier = cwp_air_supremacy }
 		remove_modifier = cwp_air_supremacy
@@ -538,19 +617,15 @@ cwp_air_crater_side = {
 			}
 		}
 		every_in_global_list = {
-			variable = cwp_air_bases
+			variable = cwp_air_war_bases
 			limit = {
-				has_variable = cwp_air_side
 				var:cwp_air_side = $VICTIM$
+				NOT = { has_modifier = cwp_air_runways_cratered }
 				cwp_air_field_is_soft = yes
 				region = { save_temporary_scope_as = cwp_air_crater_region }
 				is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_crater_region }
 			}
-			if = {
-				limit = { has_modifier = cwp_air_runways_cratered }
-				remove_modifier = cwp_air_runways_cratered
-			}
-			add_modifier = { name = cwp_air_runways_cratered months = 2 }
+			add_modifier = { name = cwp_air_runways_cratered months = 3 }
 		}
 	}
 }
