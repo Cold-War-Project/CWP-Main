@@ -34,6 +34,17 @@ cwp_nw_measure_coverage = {
 			}
 			capital = { cwp_nw_stage_here = { FULL = 1 HALF = 0.5 } }
 		}
+		# Bases we rent abroad (docs/agents/areas/bases-and-licenses.md, where that system is in the build)
+		if = {
+			limit = { has_variable_list = cwp_base_states }
+			every_in_list = {
+				variable = cwp_base_states
+				if = {
+					limit = { var:cwp_base_power ?= scope:cwp_nw_flier }
+					cwp_nw_stage_here = { FULL = 1 HALF = 0.5 }
+				}
+			}
+		}
 		every_country = {
 			limit = {
 				NOT = { this = scope:cwp_nw_flier }
@@ -46,6 +57,40 @@ cwp_nw_measure_coverage = {
 		}
 	}
 	remove_variable = cwp_nw_range
+}
+
+# No scope, monthly: how well interceptors and missiles of the tactical air bases cover each country, 0 to 1, in
+# cwp_nw_home_air. The air power system lists the bases with their numbers; without it nothing happens.
+cwp_nw_count_home_air = {
+	if = {
+		limit = { has_global_variable_list = cwp_air_bases }
+		every_country = {
+			limit = { has_variable = cwp_nw_home_air }
+			remove_variable = cwp_nw_home_air
+		}
+		every_in_global_list = {
+			variable = cwp_air_bases
+			if = {
+				limit = {
+					exists = owner
+					has_variable = cwp_air_wg
+					has_variable = cwp_air_ad
+				}
+				owner = {
+					if = {
+						limit = { NOT = { has_variable = cwp_nw_home_air } }
+						set_variable = { name = cwp_nw_home_air value = 0 }
+					}
+					change_variable = { name = cwp_nw_home_air add = prev.var:cwp_air_wg }
+					change_variable = { name = cwp_nw_home_air add = prev.var:cwp_air_ad }
+				}
+			}
+		}
+		every_country = {
+			limit = { has_variable = cwp_nw_home_air }
+			set_variable = { name = cwp_nw_home_air value = cwp_nw_home_air_share }
+		}
+	}
 }
 
 # State scope: bombers of scope:cwp_nw_flier start from here.
