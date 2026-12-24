@@ -1,0 +1,166 @@
+﻿# Cold War Project: Africa after independence, the tyrant next door. docs/agents/areas/africa-after-independence.md
+
+namespace = cwp_afr_tyrant
+
+# March, shelter the exiles, or protest (cwp_afr_tyrant_yearly).
+cwp_afr_tyrant.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_tyrant.1.t
+	desc = cwp_afr_tyrant.1.d
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	trigger = {
+		is_subject = no
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		scope:cwp_afr_tyranny ?= {
+			is_country_alive = yes
+			is_subject = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = root }
+			exists = ruler
+		}
+	}
+	option = {
+		name = cwp_afr_tyrant.1.a
+		custom_tooltip = cwp_afr_tyrant_march_tt
+		hidden_effect = {
+			create_diplomatic_play = {
+				name = cwp_afr_depose_play
+				target_country = scope:cwp_afr_tyranny
+				type = dp_cwp_afr_depose
+			}
+		}
+		change_relations = { country = scope:cwp_afr_tyranny value = -30 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 25
+			modifier = {
+				factor = 0.1
+				army_power_projection < scope:cwp_afr_tyranny.army_power_projection
+			}
+			modifier = { factor = 0.2 in_default = yes }
+			modifier = {
+				factor = 2
+				any_scope_state = { has_claim_by = scope:cwp_afr_tyranny }
+			}
+		}
+	}
+	option = {
+		name = cwp_afr_tyrant.1.b
+		hidden_effect = {
+			add_modifier = { name = cwp_afr_exiles_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		scope:cwp_afr_tyranny = { add_modifier = { name = cwp_afr_exiles_abroad months = 24 } }
+		change_relations = { country = scope:cwp_afr_tyranny value = -20 }
+		ai_chance = { base = 35 }
+	}
+	option = {
+		name = cwp_afr_tyrant.1.c
+		default_option = yes
+		add_modifier = { name = cwp_afr_denounced_tyrant months = 12 }
+		change_relations = { country = scope:cwp_afr_tyranny value = -10 }
+		ai_chance = { base = 40 }
+	}
+}
+
+# After the victory: who governs now?
+cwp_afr_tyrant.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_tyrant.2.t
+	desc = cwp_afr_tyrant.2.d
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	trigger = { scope:cwp_afr_tyranny ?= { is_country_alive = yes } }
+	option = {
+		name = cwp_afr_tyrant.2.a
+		default_option = yes
+		scope:cwp_afr_tyranny = {
+			cwp_afr_change_cabinet = { OUT = ig_armed_forces IN = ig_intelligentsia }
+			if = {
+				limit = { country_has_voting_franchise = no }
+				activate_law = law_type:law_universal_suffrage
+			}
+		}
+		change_relations = { country = scope:cwp_afr_tyranny value = 50 }
+		hidden_effect = { cwp_record_ending = { JE = afr_ouster END = elections } }
+		ai_chance = {
+			base = 45
+			modifier = { factor = 0.4 country_has_voting_franchise = no }
+		}
+	}
+	option = {
+		name = cwp_afr_tyrant.2.b
+		scope:cwp_afr_tyranny = {
+			cwp_afr_change_cabinet = { OUT = ig_armed_forces IN = ig_intelligentsia }
+			add_modifier = { name = cwp_afr_installed_government months = 60 }
+		}
+		add_modifier = { name = cwp_afr_patron_of_neighbor months = 60 }
+		change_relations = { country = scope:cwp_afr_tyranny value = 80 }
+		hidden_effect = { cwp_record_ending = { JE = afr_ouster END = exiles } }
+		ai_chance = { base = 35 }
+	}
+	option = {
+		name = cwp_afr_tyrant.2.c
+		scope:cwp_afr_tyranny = {
+			cwp_afr_change_cabinet = { OUT = ig_intelligentsia IN = ig_armed_forces }
+		}
+		change_relations = { country = scope:cwp_afr_tyranny value = 30 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = { cwp_record_ending = { JE = afr_ouster END = officers } }
+		ai_chance = { base = 20 }
+	}
+}
+
+# Debug only: test starters for the console ("event <id> TAG"). Nothing in the mod fires them.
+# .90 treats a neighbour as a tyrant whatever it does; .91 is the choice after the victory.
+cwp_afr_tyrant.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				is_adjacent_to_country = root
+				is_subject = no
+				exists = ruler
+			}
+			save_scope_as = cwp_afr_tyranny
+			ruler = { save_scope_as = cwp_afr_tyrant }
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_tyranny }
+			trigger_event = { id = cwp_afr_tyrant.1 popup = yes }
+		}
+	}
+}
+
+cwp_afr_tyrant.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				is_adjacent_to_country = root
+				is_subject = no
+				exists = ruler
+			}
+			save_scope_as = cwp_afr_tyranny
+			ruler = { save_scope_as = cwp_afr_tyrant }
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_tyranny }
+			trigger_event = { id = cwp_afr_tyrant.2 popup = yes }
+		}
+	}
+}
