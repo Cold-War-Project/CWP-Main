@@ -122,6 +122,8 @@ cwp_nw_begin_strike = {
 	cwp_nw_draw_arms = yes
 	cwp_nw_spend_arms = yes
 	set_variable = { name = cwp_nw_hits value = 0 }
+	set_variable = { name = cwp_nw_clouds value = 8 }
+	set_variable = { name = cwp_nw_told_lost value = 0 }
 	change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_launched }
 	set_variable = { name = cwp_nw_strike_cd days = 30 }
 	# Rounds of the exchange: the answer to a strike is one more than the strike, a fresh order starts again at one
@@ -249,10 +251,27 @@ cwp_nw_kill_step = {
 	remove_variable = cwp_nw_next
 }
 
+# State scope: a mushroom cloud on the map, for at most eight states of one order.
+cwp_nw_show_explosion = {
+	if = {
+		limit = {
+			scope:cwp_nw_att = { has_variable = cwp_nw_clouds var:cwp_nw_clouds > 0 }
+		}
+		scope:cwp_nw_att = { change_variable = { name = cwp_nw_clouds subtract = 1 } }
+		state_region = {
+			spawn_entity_effect = {
+				name = "cwp_nw_explosion"
+				duration = 40
+			}
+		}
+	}
+}
+
 # State scope: var:cwp_nw_n weapons arrive. The dead are taken in fixed steps, because
 # kill_population_percent_in_state is documented with a plain decimal only.
 cwp_nw_hit_state = {
 	set_variable = { name = cwp_nw_pct value = cwp_nw_hit_percent }
+	cwp_nw_show_explosion = yes
 	owner = {
 		change_variable = { name = cwp_nw_dead_now add = prev.cwp_nw_hit_dead }
 	}
@@ -304,6 +323,7 @@ cwp_nw_finish_strike = {
 			if = {
 				limit = { var:cwp_nw_lost > 0 }
 				cwp_nw_lose_loads = yes
+				scope:cwp_nw_att = { set_variable = { name = cwp_nw_told_lost value = prev.var:cwp_nw_lost } }
 				change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_lost }
 			}
 			remove_variable = cwp_nw_lost
@@ -372,6 +392,15 @@ cwp_nw_finish_strike = {
 			NOT = { this = scope:cwp_nw_att }
 		}
 		trigger_event = { id = cwp_nw_use.8 days = 1 popup = yes }
+	}
+	# What the reconnaissance flights saw, for a player
+	remove_variable = cwp_nw_clouds
+	if = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_nw_told_sent value = var:cwp_nw_launched }
+		set_variable = { name = cwp_nw_told_hits value = var:cwp_nw_hits }
+		set_variable = { name = cwp_nw_told_dead value = scope:cwp_nw_vic.var:cwp_nw_dead_now }
+		trigger_event = { id = cwp_nw_use.12 days = 1 popup = yes }
 	}
 	# Both peoples have lost a tenth: each leader is offered an armistice
 	if = {
