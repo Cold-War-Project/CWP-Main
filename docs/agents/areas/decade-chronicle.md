@@ -100,3 +100,4 @@ Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the cent
 | The leader defeats the rival | `leader_prevailed` | `cwp_party_coup_leader_prevails`; `cwp_chron_on_line_ended` | none / 1 |
 | A famine denied until the harvest | `famine_denied` | the `denied` ending of `je_cwp_drought` | none / 1 |
 | A hidden famine comes out | `famine_exposed` | `cwp_dis.13` | 2 / 2 |
+| A country is caught doping at the Olympic Games | `doping` | `cwp_games_strip` | 1 / 1 |
