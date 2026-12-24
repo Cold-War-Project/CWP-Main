@@ -1,0 +1,317 @@
+﻿# Cold War Project: Leaving the Village. Fired by je_cwp_eur_countryside (common/journal_entries/cwp_eur_countryside.txt).
+namespace = cwp_cs
+
+# What do we do about the countryside? Fired when the entry opens; ignored, the state lets them go.
+cwp_cs.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "asia_poor_people_moving"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	title = cwp_cs.1.t
+	desc = cwp_cs.1.d
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_countryside
+	}
+
+	immediate = {
+		set_variable = { name = cwp_cs_policy_new months = 24 }
+	}
+
+	option = {
+		name = cwp_cs.1.a
+		cwp_cs_start_works = yes
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -25
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = -15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cs.1.b
+		cwp_cs_start_land = yes
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { ig:ig_rural_folk ?= { is_in_government = yes } }
+				add = 25
+			}
+			modifier = {
+				trigger = { ig:ig_landowners ?= { is_in_government = yes } }
+				add = -20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cs.1.c
+		default_option = yes
+		cwp_cs_start_let_go = yes
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 15
+			}
+		}
+	}
+}
+
+# The one change of policy (cwp_cs_change_button).
+cwp_cs.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "asia_farmers_market"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	title = cwp_cs.2.t
+	desc = cwp_cs.2.d
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_countryside
+		NOT = { has_variable = cwp_cs_changed }
+	}
+
+	# Not offered again once a works program has run out (policy 0)
+	option = {
+		name = cwp_cs.1.a
+		trigger = {
+			NOT = { cwp_cs_policy_is = { P = 1 } }
+			NOT = { cwp_cs_policy_is = { P = 0 } }
+		}
+		cwp_cs_start_works = yes
+		hidden_effect = { set_variable = cwp_cs_changed }
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = {
+		name = cwp_cs.1.b
+		trigger = {
+			NOT = { cwp_cs_policy_is = { P = 2 } }
+		}
+		cwp_cs_start_land = yes
+		hidden_effect = { set_variable = cwp_cs_changed }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_cs.1.c
+		trigger = {
+			NOT = { cwp_cs_policy_is = { P = 3 } }
+		}
+		cwp_cs_start_let_go = yes
+		hidden_effect = { set_variable = cwp_cs_changed }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_cs.2.e
+		default_option = yes
+		custom_tooltip = cwp_cs.2.e_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Housing for the newcomers, in the main industrial state.
+cwp_cs.3 = {
+	type = country_event
+	placement = scope:cwp_cs_city
+	event_image = {
+		video = "europenorthamerica_rich_and_poor"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_cs.3.t
+	desc = cwp_cs.3.d
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_countryside
+		any_scope_state = { has_variable = cwp_cs_is_main }
+	}
+
+	immediate = {
+		random_scope_state = {
+			limit = { has_variable = cwp_cs_is_main }
+			save_scope_as = cwp_cs_city
+		}
+	}
+
+	option = {
+		name = cwp_cs.3.a
+		scope:cwp_cs_city = {
+			add_modifier = {
+				name = cwp_cs_housing
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_cs_housing_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cs.3.b
+		default_option = yes
+		scope:cwp_cs_city = {
+			add_modifier = {
+				name = cwp_cs_shanties
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# A factory with no town around it, in a marked state that has gained at least four levels of manufacturing.
+cwp_cs.4 = {
+	type = country_event
+	placement = scope:cwp_cs_plant_state
+	event_image = {
+		video = "southamerica_factory_opening"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_cs.4.t
+	desc = cwp_cs.4.d
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_countryside
+		any_scope_state = {
+			has_variable = cwp_cs_gain
+			var:cwp_cs_gain >= 4
+		}
+	}
+
+	immediate = {
+		random_scope_state = {
+			limit = {
+				has_variable = cwp_cs_gain
+				var:cwp_cs_gain >= 4
+			}
+			save_scope_as = cwp_cs_plant_state
+		}
+	}
+
+	option = {
+		name = cwp_cs.4.a
+		scope:cwp_cs_plant_state = {
+			add_modifier = {
+				name = cwp_cs_plant_kept
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_cs_plant_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cs.4.b
+		default_option = yes
+		scope:cwp_cs_plant_state = {
+			add_modifier = {
+				name = cwp_cs_plant_closed
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Test shortcuts, console only. "event cwp_cs.90 ITA": repairs the war damage, so that the entry opens by itself within a
+# month where the other conditions hold (Italy, Spain, France). "event cwp_cs.91 ITA": two marked states count as eight
+# factories richer, so the next monthly pulse ends the entry as "built".
+cwp_cs.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		every_scope_state = {
+			limit = { devastation > 0 }
+			set_devastation = 0
+		}
+	}
+}
+
+cwp_cs.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		every_scope_state = {
+			limit = {
+				has_variable = cwp_cs_mark
+				var:cwp_cs_mark <= 2
+			}
+			change_variable = { name = cwp_cs_start_factories subtract = 8 }
+		}
+	}
+}

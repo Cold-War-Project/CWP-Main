@@ -1,0 +1,295 @@
+﻿# Cold War Project: Leaving the Village (je_cwp_eur_countryside, cwp_cs_). Design: docs/agents/areas/countryside-and-coalfields.md.
+# Country scope unless noted. Variables on the country: cwp_cs_s<N> (the marked state), cwp_cs_gain_<N> and
+# cwp_cs_share_<N> (what the texts show), cwp_cs_n_built / _emptied / _waiting, cwp_cs_policy, cwp_cs_main_state.
+# Variables on a marked state: cwp_cs_mark (1 to 3), cwp_cs_start_factories, cwp_cs_start_share, cwp_cs_built,
+# cwp_cs_emptied. cwp_cs_home sits on every state we held at the start (it is the population the shares are read from).
+
+# Mark the N-th state: of the rural ones not marked yet, the one with the largest share of peasants.
+cwp_cs_mark_state = {
+	ordered_scope_state = {
+		limit = {
+			cwp_cs_is_rural = yes
+			NOT = { has_variable = cwp_cs_mark }
+		}
+		order_by = cwp_cs_peasant_share
+		position = 0
+		check_range_bounds = no
+		set_variable = { name = cwp_cs_mark value = $N$ }
+		set_variable = { name = cwp_cs_start_factories value = cwp_cs_factory_levels }
+		set_variable = { name = cwp_cs_start_share value = cwp_cs_population_share }
+		save_scope_as = cwp_cs_new_mark
+	}
+	if = {
+		limit = { exists = scope:cwp_cs_new_mark }
+		set_variable = { name = cwp_cs_s$N$ value = scope:cwp_cs_new_mark }
+	}
+}
+
+cwp_cs_open = {
+	# A leftover of an entry that ended without a cleanup (a civil war)
+	cwp_cs_clear_states = yes
+	every_scope_state = { set_variable = cwp_cs_home }
+	cwp_cs_mark_state = { N = 1 }
+	cwp_cs_mark_state = { N = 2 }
+	cwp_cs_mark_state = { N = 3 }
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			NOT = { has_variable = cwp_cs_mark }
+		}
+		order_by = cwp_cs_factory_levels
+		position = 0
+		check_range_bounds = no
+		set_variable = cwp_cs_is_main
+		save_scope_as = cwp_cs_new_main
+	}
+	if = {
+		limit = { exists = scope:cwp_cs_new_main }
+		set_variable = { name = cwp_cs_main_state value = scope:cwp_cs_new_main }
+	}
+	cwp_cs_measure = yes
+}
+
+# Read one marked state and copy its numbers to the country.
+cwp_cs_measure_state = {
+	random_scope_state = {
+		limit = {
+			has_variable = cwp_cs_mark
+			var:cwp_cs_mark = $N$
+		}
+		set_variable = { name = cwp_cs_gain value = cwp_cs_gain_now }
+		set_variable = { name = cwp_cs_share value = cwp_cs_share_now }
+		save_scope_as = cwp_cs_read
+		owner = {
+			set_variable = { name = cwp_cs_gain_$N$ value = scope:cwp_cs_read.var:cwp_cs_gain }
+			set_variable = { name = cwp_cs_share_$N$ value = scope:cwp_cs_read.var:cwp_cs_share }
+		}
+		# Each region settles once. Factories are read first: a region that got its factories is built up, even if many left.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_cs_built }
+				NOT = { has_variable = cwp_cs_emptied }
+				var:cwp_cs_gain >= 8
+			}
+			set_variable = cwp_cs_built
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_cs_built }
+				NOT = { has_variable = cwp_cs_emptied }
+				var:cwp_cs_share <= 95
+			}
+			set_variable = cwp_cs_emptied
+		}
+	}
+}
+
+# Every month: read the three states and count.
+cwp_cs_measure = {
+	cwp_cs_measure_state = { N = 1 }
+	cwp_cs_measure_state = { N = 2 }
+	cwp_cs_measure_state = { N = 3 }
+	set_variable = { name = cwp_cs_n_built value = 0 }
+	set_variable = { name = cwp_cs_n_emptied value = 0 }
+	set_variable = { name = cwp_cs_n_waiting value = 0 }
+	every_scope_state = {
+		limit = { has_variable = cwp_cs_mark }
+		if = {
+			limit = { has_variable = cwp_cs_built }
+			owner = { change_variable = { name = cwp_cs_n_built add = 1 } }
+		}
+		else_if = {
+			limit = { has_variable = cwp_cs_emptied }
+			owner = { change_variable = { name = cwp_cs_n_emptied add = 1 } }
+		}
+		else = {
+			owner = { change_variable = { name = cwp_cs_n_waiting add = 1 } }
+		}
+	}
+}
+
+# ---- The policy ----
+
+cwp_cs_policy_end = {
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_cs_mark
+				has_variable = cwp_cs_is_main
+			}
+		}
+		cwp_cs_clear_state_modifiers = yes
+	}
+	# A marked state that is no longer ours
+	cwp_cs_clear_marked_state = { N = 1 }
+	cwp_cs_clear_marked_state = { N = 2 }
+	cwp_cs_clear_marked_state = { N = 3 }
+	if = {
+		limit = { has_modifier = cwp_cs_public_works_cost }
+		remove_modifier = cwp_cs_public_works_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_cs_land_country }
+		remove_modifier = cwp_cs_land_country
+	}
+	if = {
+		limit = { has_modifier = cwp_cs_let_go_country }
+		remove_modifier = cwp_cs_let_go_country
+	}
+	if = {
+		limit = { has_variable = cwp_cs_works_clock }
+		remove_variable = cwp_cs_works_clock
+	}
+	if = {
+		limit = { has_variable = cwp_cs_land_vote_given }
+		remove_variable = cwp_cs_land_vote_given
+	}
+	set_variable = { name = cwp_cs_policy value = 0 }
+}
+
+cwp_cs_clear_marked_state = {
+	if = {
+		limit = { has_variable = cwp_cs_s$N$ }
+		var:cwp_cs_s$N$ ?= { cwp_cs_clear_state_modifiers = yes }
+	}
+}
+
+# State scope.
+cwp_cs_clear_state_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_cs_public_works }
+		remove_modifier = cwp_cs_public_works
+	}
+	if = {
+		limit = { has_modifier = cwp_cs_land_state }
+		remove_modifier = cwp_cs_land_state
+	}
+	if = {
+		limit = { has_modifier = cwp_cs_let_go_village }
+		remove_modifier = cwp_cs_let_go_village
+	}
+	if = {
+		limit = { has_modifier = cwp_cs_let_go_city }
+		remove_modifier = cwp_cs_let_go_city
+	}
+}
+
+cwp_cs_start_works = {
+	custom_tooltip = cwp_cs_works_tt
+	custom_tooltip = cwp_cs_works_cost_tt
+	hidden_effect = {
+		cwp_cs_policy_end = yes
+		set_variable = { name = cwp_cs_policy value = 1 }
+		set_variable = { name = cwp_cs_works_clock months = 120 }
+		every_scope_state = {
+			limit = { has_variable = cwp_cs_mark }
+			add_modifier = { name = cwp_cs_public_works }
+		}
+		cwp_stance_renew_cost = { COST = cwp_cs_public_works_cost TIER = cwp_cost_m }
+	}
+}
+
+cwp_cs_start_land = {
+	custom_tooltip = cwp_cs_land_tt
+	custom_tooltip = cwp_cs_land_vote_tt
+	hidden_effect = {
+		cwp_cs_policy_end = yes
+		set_variable = { name = cwp_cs_policy value = 2 }
+		every_scope_state = {
+			limit = { has_variable = cwp_cs_mark }
+			add_modifier = { name = cwp_cs_land_state }
+		}
+		add_modifier = { name = cwp_cs_land_country }
+	}
+}
+
+cwp_cs_start_let_go = {
+	custom_tooltip = cwp_cs_let_go_tt
+	hidden_effect = {
+		cwp_cs_policy_end = yes
+		set_variable = { name = cwp_cs_policy value = 3 }
+		every_scope_state = {
+			limit = { has_variable = cwp_cs_mark }
+			add_modifier = { name = cwp_cs_let_go_village }
+		}
+		random_scope_state = {
+			limit = { has_variable = cwp_cs_is_main }
+			add_modifier = { name = cwp_cs_let_go_city }
+		}
+		add_modifier = { name = cwp_cs_let_go_country }
+	}
+}
+
+# Every month: the works are paid for until ten years are over or the country defaults; a land law under way gets its
+# push once per enactment.
+cwp_cs_policy_pulse = {
+	if = {
+		limit = { cwp_cs_policy_is = { P = 1 } }
+		if = {
+			limit = {
+				has_variable = cwp_cs_works_clock
+				in_default = no
+			}
+			cwp_stance_renew_cost = { COST = cwp_cs_public_works_cost TIER = cwp_cost_m }
+		}
+		else = { cwp_cs_policy_end = yes }
+	}
+	else_if = {
+		limit = { cwp_cs_policy_is = { P = 2 } }
+		if = {
+			limit = {
+				cwp_cs_enacting_land_law = yes
+				NOT = { has_variable = cwp_cs_land_vote_given }
+			}
+			add_enactment_modifier = { name = cwp_cs_land_vote }
+			set_variable = cwp_cs_land_vote_given
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_cs_land_vote_given
+				cwp_cs_enacting_land_law = no
+			}
+			remove_variable = cwp_cs_land_vote_given
+		}
+	}
+}
+
+# ---- The end ----
+
+cwp_cs_clear_states = {
+	every_scope_state = {
+		limit = { has_variable = cwp_cs_home }
+		cwp_cs_clear_state_modifiers = yes
+		remove_variable = cwp_cs_home
+		if = {
+			limit = { has_variable = cwp_cs_is_main }
+			remove_variable = cwp_cs_is_main
+		}
+		if = {
+			limit = { has_variable = cwp_cs_mark }
+			remove_variable = cwp_cs_mark
+			remove_variable = cwp_cs_start_factories
+			remove_variable = cwp_cs_start_share
+			if = {
+				limit = { has_variable = cwp_cs_gain }
+				remove_variable = cwp_cs_gain
+				remove_variable = cwp_cs_share
+			}
+			if = {
+				limit = { has_variable = cwp_cs_built }
+				remove_variable = cwp_cs_built
+			}
+			if = {
+				limit = { has_variable = cwp_cs_emptied }
+				remove_variable = cwp_cs_emptied
+			}
+		}
+	}
+}
+
+# Called last in every ending. The marked states' names and numbers stay on the country: the closed entry still shows them.
+cwp_cs_conclude = {
+	cwp_cs_policy_end = yes
+	cwp_cs_clear_states = yes
+	set_variable = cwp_cs_done
+}

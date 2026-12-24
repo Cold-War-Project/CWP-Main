@@ -21,6 +21,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/communities-votes.md` | The European Communities' votes (`cwp_ecv_`): packages, votes by population, majority voting, the empty chair |
 | `areas/chapter-tools.md` | A long story told in chapters inside one journal entry (`cwp_sit_`): the shared effects and triggers, for a story of the whole world or of one country |
 | `areas/nato-half-way.md` | A NATO member outside the integrated command (`cwp_nhw_`): causes, gains and losses, the way back |
+| `areas/countryside-and-coalfields.md` | The journal entries on the rural exodus (`cwp_cs_`) and on closing coalfields (`cwp_coal_`): rules, numbers from the saves, tuning, seams |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
