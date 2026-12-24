@@ -23,7 +23,7 @@ Checks
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
   8. Event weights: an event option's ai_chance (a mean-time-to-happen block: base, modifier, factor, add) that uses
-     script value syntax (value, if, else_if, else, multiply ...), which drops the whole event, and a modifier inside
+     script value syntax (value, if, multiply, a named value ...), which drops the whole event, and a modifier inside
      random_list with a trigger outside if = { limit = { } }. ai_chance of scripted buttons and decisions is a script
      value and is not checked
 
@@ -329,6 +329,11 @@ def check_event_weights(path, text, is_event):
                 elif NOT_A_VALUE.match(prev[-1]) and stack[-1:] == ['modifier'] and stack[-3:-2] == ['random_list']:
                     report(path, line, f"'{prev[-1]}' in a random_list modifier (a script value: use "
                                        "if = { limit = { } add = })")
+            elif (len(prev) == 2 and prev[0] in ('base', 'add', 'factor') and prev[1] == '='
+                  and ('weight' in stack and any(k and k.startswith('random') for k in stack) or is_event and 'ai_chance' in stack)
+                  and not re.fullmatch(r'-?\d*\.?\d+', t)):
+                report(path, line, f"'{prev[0]} = {t}' in a weight that takes numbers only (ai_chance of an event "
+                                   "option, weight of a random_ effect)")
             prev = (prev + [t])[-2:]
 
 
