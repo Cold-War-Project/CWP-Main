@@ -60,7 +60,7 @@ The mod has none; if that changes:
 
 ## Themes, map modes, loading screens
 
-- `common/themes`: UI skins, paper map and table themes (`category`, `dlc`, `map_object`, `ui_skin`, `dynamic_weight`). The mod's own is the war room look (`cwp_themes.txt`, `gfx/skins/cwp_war_room`, four shaders in `gfx/FX`): `docs/agents/areas/war-room-look.md`. A new interface picture shows in both looks; a second version in the skin folder replaces it in the war room.
+- `common/themes`: UI skins, paper map and table themes (`category`, `dlc`, `map_object`, `ui_skin`, `dynamic_weight`). The mod's own is the war room look (`cwp_themes.txt`, `gfx/skins/cwp_war_room`, four shaders in `gfx/FX`): `docs/agents/areas/war-room-look.md`. A new interface picture shows in both looks. A second version in the skin folder replaces it in the war room only where a `.gui` file names the picture; icons that databases or text icons name can't follow a theme.
 - `common/map_mode_defaults` and `gfx/map/map_modes`: default map mode per panel/lens tab (every `map_mode_lists` entry needs exactly one default) and map mode icons/fog/sounds.
 - `gfx/loadingscreens`: every `.dds` in the folder is picked up automatically; `loadingscreen_settings` only lists weights/seasonal exceptions.
 

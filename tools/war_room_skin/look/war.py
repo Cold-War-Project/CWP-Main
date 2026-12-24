@@ -651,11 +651,3 @@ def proposal(w, h, name):
     if "reverse" in name:
         stencil(t, flat("plus", p.at(30, 74, 0.26)) * 0.26, "#1F6A41")
     return stencil(t, flat("arrow", p.at(66 if "reverse" in name else 50, 74, 0.36)) * 0.36, "#1F4F73")
-
-
-@tex(DISPATCH + "owe_obligation.dds")
-def obligation(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = SIGNS["plus"](Pen(t.x, t.y).at(22, 22, 0.32)) * 0.32
-    t.over("#000000", 0.8 * np.exp(-np.square(np.maximum(d, 0) / 3)))
-    return t.over(SIGN, cov(t, d))

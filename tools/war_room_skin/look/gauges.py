@@ -1308,7 +1308,6 @@ def tech_ground(w, h, name):
     return dither(blurred(t, 4), 7)
 
 
-@tex("power_blocs/placeholder_emblem.dds", size=(256, 256))
 @tex("power_blocs/placeholder_emblem.png", size=(491, 489))
 def bloc_emblem(w, h, name):
     """Stands in for the emblem of a bloc that has none yet."""

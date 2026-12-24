@@ -102,8 +102,7 @@ def generic_highlight(w, h, name):
 
 
 # --- lamps under the markers of the map ---------------------------------------------------------------
-HIGHLIGHTS = {"": (CORE, 1.0), "_blue": ("#A9D8EC", 0.85), "_green": (GREEN, 1.0), "_orange": (AMBER, 1.0),
-              "_blue_dotted": ("#A9D8EC", 0.85)}
+HIGHLIGHTS = {"": (CORE, 1.0), "_blue": ("#A9D8EC", 0.85), "_green": (GREEN, 1.0), "_orange": (AMBER, 1.0)}
 
 
 @tex(*(MARK + f"round_highlight{k}.dds" for k in HIGHLIGHTS))
@@ -114,11 +113,8 @@ def round_highlight(w, h, name):
     t = Tex(w, h, ss=2)
     d = circle(t.x, t.y, w / 2, h / 2, 70)
     fill = 0.16 + 0.50 * np.exp(np.minimum(d, 0) / 9)
-    on = 1.0
-    if "dotted" in name:
-        on = clip((0.5 - np.abs(np.arctan2(t.y - h / 2, t.x - w / 2) / (2 * np.pi) * 16 % 1 - 0.5) * 1.0 - 0.2) * 40)
-    t.over(color, np.where(d < 0, fill * (on if np.isscalar(on) else 1), 0.60 * np.exp(-np.square(d / 6.5)) * on) * power)
-    return t.over(rgb(color) * 0.4 + rgb(CORE) * 0.6, line(t, d + 1.5, 5) * 0.95 * power * on)
+    t.over(color, np.where(d < 0, fill, 0.60 * np.exp(-np.square(d / 6.5))) * power)
+    return t.over(rgb(color) * 0.4 + rgb(CORE) * 0.6, line(t, d + 1.5, 5) * 0.95 * power)
 
 
 # --- "look here" of the tutorial and of new things in a list --------------------------------------------

@@ -22,7 +22,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
-from scipy.spatial import cKDTree
 
 import board as big
 from base import AMBER, CORE, EAST, GREEN, LAMP, WEST, cones, cov, dither, facing_up, halo, lamps, line
@@ -329,19 +328,6 @@ def units(t, marks, color, power=0.62, size=(46, 30)):
     return ink(t, color, power, draw)
 
 
-def thrust(t, points, width=20.0, color=LINE, power=0.50):
-    """Broad hollow arrow of a staff map, along a smooth curve through points."""
-    c = sweep(points)
-    step = np.gradient(c, axis=0)
-    side = np.stack([-step[:, 1], step[:, 0]], 1) / np.maximum(np.hypot(*step.T), 1e-6)[:, None]
-    half = width * np.linspace(0.62, 0.36, len(c))[:, None]
-    n = int(len(c) * 0.80)
-    a, b, tip = c[n], side[n], c[-1]
-    shape = [*(c - side * half)[:n], a - b * width * 0.95, tip, a + b * width * 0.95, *(c + side * half)[:n][::-1]]
-    ink(t, color, 0.16, lambda pen, s: pen.polygon([tuple(q * s) for q in shape], 255))
-    return ink(t, color, power, lambda pen, s: pen.line([tuple(q * s) for q in shape], 255, round(2.2 * s), "curve"))
-
-
 def ends(t):
     """The finished strip. The board is a little brighter where the lamps of the ceiling reach it."""
     t.shade((1.06 - 0.16 * smooth(0, t.h, t.y)) * loud(t))
@@ -426,22 +412,6 @@ def army(w, h, name):
     return ends(t)
 
 
-@tex(TOP + "fronts.dds", size=(948, 300))
-def fronts(w, h, name):
-    """Korea: the 38th parallel, the line across the peninsula and the thrusts that moved it."""
-    t = Slice(w, h, 128.0, 37.8, 24)
-    wire(t, [t.at([(123.8, 38), (130.4, 38)])], 1.6, LINE, 0.36, (9, 7))
-    line = sweep(t.at([(125.9, 37.55), (126.7, 37.95), (127.2, 38.3), (127.9, 38.3), (128.5, 38.75)]))
-    for side, color in ((-3.2, RED), (3.2, BLUE)):
-        wire(t, [line + [side * 0.4, side]], 3.0, color, 0.80)
-    go = lambda *p: t.at(p)
-    thrust(t, go((125.6, 41.2), (126.2, 40.1), (126.5, 38.9)), 20, RED)
-    thrust(t, go((129.2, 41.2), (127.9, 40.2), (127.6, 39.0)), 20, RED)
-    thrust(t, go((129.0, 35.3), (128.0, 36.2), (127.4, 37.5)), 20, BLUE)
-    thrust(t, go((122.9, 35.9), (124.3, 36.9), (126.2, 37.3)), 20, BLUE)
-    return ends(t)
-
-
 def ship(t, plots, color, kind="friend", size=9.0, power=0.75):
     """Plots of a naval table: a ring for our ships, a hook that opens upwards for submarines that are not ours,
     both with a dot and a line that shows course and speed. plots: [((x, y), heading, speed)]."""
@@ -495,51 +465,6 @@ def navy_2(w, h, name):
     ship(t, [(tuple(q), a, 13) for q in around], BLUE, size=5.0)
     wire(t, [t.at([(147, 19.8), (139, 21.6), (129.5, 25.6)])], 1.8, BLUE, 0.30, (3, 6))
     lit(t, t.at([(-157.9, 21.3), (144.8, 13.5), (127.8, 26.4), (121, 14.6)]), 3.2)
-    return ends(t)
-
-
-LANES = [  # way points of the shipping lanes
-    [(-74, 40.6), (-50, 41), (-10, 49.3), (1.5, 50.8), (4.2, 51.9)],
-    [(-95, 29.2), (-85, 25), (-81, 24), (-79.5, 27), (-74.5, 35.5), (-50, 41)],
-    [(-50, 41), (-9.5, 36), (-5.5, 36), (3, 37.8), (10.5, 38), (15, 36), (25, 33.8), (32.5, 31.3)],
-    [(32.5, 31.3), (34, 27.5), (38.5, 20), (43.2, 12.6), (45, 12.4), (52, 13.6), (79.8, 5.6), (95, 6.2), (100, 3.2), (103.8, 1.2),
-     (110, 8), (119, 20), (128, 29), (139.8, 34.9)],
-    [(52, 13.6), (60, 21), (60.3, 24.5), (56.6, 26.4), (50.5, 27)],
-    [(60, 21), (54, 8), (46, -5), (42, -14), (38, -25), (31, -32), (20, -36), (18.2, -34.2), (5, -8), (-18.5, 11), (-18.5, 20),
-     (-10.5, 43), (-6, 48.8), (1.5, 50.8)],
-    [(-43.2, -23.2), (-34, -10), (-18.5, 20)], [(31, -32), (79.8, 5.6)],
-    [(-74, 40.6), (-74, 23), (-75, 18), (-79.7, 9.4), (-82, 6.5), (-107, 19), (-118, 30), (-123, 37.8), (-160, 47), (150, 40), (139.8, 34.9)],
-    [(-82, 6.5), (-157.9, 21.1), (139.8, 34.9)], [(-123, 37.8), (-157.9, 21.1), (170, 0), (155, -25), (151.6, -33.9)]]
-PORTS = [(-74, 40.6), (-95, 29.2), (-79.7, 9.4), (-5.5, 36), (4.2, 51.9), (32.5, 31.3), (45, 12.4), (18.2, -34.2), (-43.2, -23.2),
-         (50.5, 27), (79.8, 6.4), (103.8, 1.2), (139.8, 34.9), (-123, 37.8), (151.6, -33.9), (-157.9, 21.1), (121.6, 31.2), (72.8, 19)]
-
-
-@tex(TOP + "market.dds")
-def market(w, h, name):
-    """The shipping lanes of the world with the ships on them."""
-    t = Slice(w, h, 5, 24, 262)
-    lanes = [t.track(*q) for q in LANES]
-    wire(t, lanes, 1.6, LINE, 0.34)
-    r = np.random.default_rng(8)
-    darts(t, [along(q, k)[0] for q in lanes for k in np.arange(r.uniform(0.02, 0.1), 0.98, 46 / np.hypot(*np.diff(q, axis=0).T).sum())],
-          6.5, AMBER, 0.75)
-    lit(t, t.at(PORTS), 3.6)
-    return ends(t)
-
-
-@tex(TOP + "searoutes.dds")
-def searoutes(w, h, name):
-    """From Suez to Malacca: every lane goes through a strait, and every strait has its gate."""
-    t = Slice(w, h, 66, 16.5, 118)
-    lanes = [t.track(*q) for q in LANES[2:5]]
-    wire(t, lanes, 2.0, LINE, 0.42, (10, 6))
-    darts(t, [p for q in lanes for p in along(q, 0.18, 0.36, 0.52, 0.66, 0.83)], 7.5, LINE, 0.6)
-    for (x, y), a in zip(t.at([(32.5, 30.2), (43.3, 12.6), (56.5, 26.4), (101.4, 2.6)]), (1.2, 0.9, 2.6, 0.7)):
-        n = np.array([-np.sin(a), np.cos(a)])
-        for side in (-1, 1):
-            q = np.array([x, y]) + n * side * 13
-            wire(t, [[q - [np.cos(a) * 9, np.sin(a) * 9], q + [np.cos(a) * 9, np.sin(a) * 9]]], 3.0, AMBER, 0.8)
-        lit(t, [(x, y)], 3.4, AMBER)
     return ends(t)
 
 
@@ -619,26 +544,6 @@ def population(w, h, name):
     """The cities by night, as many lamps as the mod has people there in 1946."""
     t = Slice(w, h, 14, 48.6, 52, shore=0.36)
     return ends(night(t))
-
-
-@tex(TOP + "food_security.dds")
-def food_security(w, h, name):
-    """Fields, and the ways on which the grain goes to the ports and out to sea."""
-    t = Slice(w, h, 33, 48, 40)
-    r = np.random.default_rng(3)
-    seeds = np.stack([r.uniform(0, w, 420), r.uniform(0, h, 420)], 1)
-    far, who = cKDTree(seeds).query(np.stack([t.x.ravel(), t.y.ravel()], 1), 2)
-    turn = r.choice([0.2, 0.2 + np.pi / 2, 0.75], 420)[who[:, 0]].reshape(h, w)
-    furrow = 0.5 + 0.5 * np.cos((t.x * np.cos(turn) + t.y * np.sin(turn)) * 2 * np.pi / 9)
-    inside = smooth(1.5, 4, (far[:, 1] - far[:, 0]).reshape(h, w)) * t.dry
-    tall = r.uniform(0.3, 1.0, 420)[who[:, 0]].reshape(h, w)
-    t.over(AMBER, furrow * inside * tall * 0.13)
-    odessa, rostov, novo = (30.7, 46.5), (39.7, 47.2), (37.8, 44.7)
-    ways = [t.track(c, odessa) for c in ((26, 49.5), (30.5, 50.4), (34.5, 49.6), (28.8, 47))] + [t.track(c, rostov) for c in ((36.2, 50), (44.5, 48.7), (45, 51.5))]
-    ways += [t.track(rostov, (37.5, 46.5), (36.6, 45.1), (35, 43.5), (29.2, 41.3)), t.track(odessa, (30, 44), (29.2, 41.3), (26.2, 40), (24.8, 37))]
-    wire(t, ways, 2.2, AMBER, 0.55, (10, 7))
-    light_towns(t, 0, 0.8)
-    return ends(lit(t, t.at([odessa, rostov, novo, (29.1, 41.1)]), 4.5, AMBER))
 
 
 @tex(TOP + "cultures.dds")
@@ -779,7 +684,7 @@ def belt(w, h, lat=52, wide=262):
     return ends(lit(t, t.at(goals), 4.0, EAST, 1.0, 0.35))
 
 
-@tex(JE + "great_game.dds", JOURNAL + "game_obj_illu_the_great_game.dds")
+@tex(JE + "great_game.dds")
 def cold_war(w, h, name):
     return belt(w, h)
 
@@ -949,7 +854,7 @@ CAPITALS = [OTTAWA, MADRID, PEKING, (-99.1, 19.4), (-77, -12), (-70.7, -33.4), (
             (118.8, 32.1), (127, 37.6), (149.1, -35.3), (174.8, -41.3), (47.5, -18.9), (-90.5, 14.6), (-69.9, 18.5), (-78.5, -0.2)]
 
 
-@tex(JOURNAL + "top_illu_journal_entries.dds", JE + "tutorial.dds", JOURNAL + "game_obj_illu_tutorial.dds")
+@tex(JOURNAL + "top_illu_journal_entries.dds", JE + "tutorial.dds")
 def the_world(w, h, name):
     """The board as it hangs on the wall, with a lamp for every capital. Most journal entries show this one."""
     t = Slice(w, h, 12, 26, 300, borders=0.12)

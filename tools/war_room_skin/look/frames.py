@@ -810,17 +810,6 @@ def divider_gold(w, h, name):
     return t.over(LAMP, line(t, t.y - 3, 2) * 0.60 * side)
 
 
-@tex(BG + "divider_gold_center.dds")
-def divider_gold_center(w, h, name):
-    t = Tex(w, h, ss=2)
-    for i in range(-3, 4):
-        d = ellipse(t.x, t.y, w / 2 + i * 15, h / 2, 5.0, 3.0)
-        k = 1 - abs(i) * 0.22
-        t.over(LAMP, 0.25 * k * np.exp(-np.square(np.maximum(d, 0) / 4)))
-        t.over(CORE, cov(t, d) * k)
-    return t
-
-
 # --- scroll bars, selections -----------------------------------------------------------------------
 @tex("scrollbars/scrollbar_slider.dds", "scrollbars/scrollbar_slider_horizontal.dds")
 def scrollbar_slider(w, h, name):

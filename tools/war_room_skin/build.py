@@ -1,6 +1,9 @@
 """Paints a skin: runs every painter of a design module and writes the textures.
 
-    python3 build.py [--design look] [--out <skin folder>] [--only buttons/ tabs/] [--list]
+    python3 build.py [--design look] [--out <folder>] [--only buttons/ tabs/] [--list]
+
+Into the skin goes only what a theme can swap: pictures that a .gui file names (named_by.tsv, written by places.py).
+With --out everything is painted.
 
 A design is a folder of modules (or one module). They register painters with
 @tex("buttons/default_button_bg.dds", ...). A painter gets (w, h, name) and returns a paint.Tex or an
@@ -19,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dds  # noqa: E402
 import paint  # noqa: E402
+import places  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PAINTERS = {}
@@ -44,7 +48,7 @@ SIZES = sizes()
 
 
 def fit(name, w, h):
-    return (w, h) if w * h < dds.SMALL or name.startswith(EXACT) else (w + -w % 4, h + -h % 4)
+    return (w, h) if w * h < dds.SMALL or name.endswith(".png") or name.startswith(EXACT) else (w + -w % 4, h + -h % 4)
 
 
 def tex(*names, size=None):
@@ -85,26 +89,28 @@ def one(job):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--design", default=os.path.join(HERE, "look"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "gfx", "skins", "cwp_war_room"))
+    ap.add_argument("--out")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args()
     sys.modules["build"] = sys.modules["__main__"]
     load(a.design)
-    names = [n for n in PAINTERS if not a.only or any(o in n for o in a.only)]
+    named = places.table()
+    names = [n for n in PAINTERS if (not a.only or any(o in n for o in a.only)) and (a.out or "gui" in named.get(n, ()))]
+    out = a.out or places.SKIN
     if a.list:
         print(*names, sep="\n")
         sys.exit()
     failed = []
     with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
-        for name, got, dt in pool.imap_unordered(one, [(n, a.out) for n in names]):
+        for name, got, dt in pool.imap_unordered(one, [(n, out) for n in names]):
             want = PAINTERS[name][1]
             note = "" if tuple(got) == tuple(want) else f"  SIZE {got}, expected {want}"
             if isinstance(got, str):
                 failed.append(name)
             if dt > 3 or note:
                 print(f"{name}: {dt:.1f} s{note}")
-    print(len(names) - len(failed), "textures written to", os.path.relpath(a.out, ROOT))
+    print(len(names) - len(failed), "textures written to", os.path.relpath(out, ROOT))
     if failed:
         sys.exit(f"{len(failed)} failed: " + " ".join(failed))
