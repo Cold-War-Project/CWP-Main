@@ -571,23 +571,27 @@ types cwp_ui_world_types {{
 
 
 def camps_gui(states, shapes):
-    """One shape type per state, and the layer that colours all of them from global variables.
+    """One shape type per state, and the layer that colours all of them by their owners.
 
-    Every state is there three times, once per camp, each with a fixed colour and one question. A single icon that
-    works out its colour would need data functions that return our colours, and the game only has them for its own.
-    The widget around the three asks first whether the variable exists: while it does not, nothing inside is asked.
+    Every state is there once per camp, each with a fixed colour and a strength that script has stored on the owner. A
+    single icon that works out its colour would need data functions that return our colours, and the game only has them
+    for its own. The widget around them asks once who owns the state. A state that is being fought over flashes white,
+    and so does every state of a country with the variable cwp_wb_alert.
     """
-    values = ", ".join(f"{value} = {title}" for value, (_, _, title) in enumerate(CAMPS, 1))
-    text = f"""#
-# cwp_ui_world_camps lights every state in the colour of its camp. It goes into the block "world_areas" of
-# cwp_ui_world. Script sets the global variable cwp_wb_<number of the state region>:
-#     {values}; 0 or not set = unlit.
-# The number is the id in map_data/state_regions, also listed in tools/world_board/states.tsv.
+    text = """#
+# cwp_ui_world_camps lights every state in the colours of its owner's camp. It goes into the block "world_areas" of
+# cwp_ui_world. Script sets three variables on a country, how brightly its land is lit, 0 to 1:
+#     """ + ", ".join(f"cwp_wb_{camp} = {title}" for camp, _, title in CAMPS) + """. Not set = unlit.
+# A state region that is divided shows the owner of its largest part. White flashes: a state under occupation, and all
+# land of a country with the variable cwp_wb_alert.
 # cwp_ui_world_state_<x> can also be used on its own, like the regions in cwp_ui_world_types.gui.
 
 """
     for camp, rgb, _ in CAMPS:
-        text += f"template cwp_ui_world_camp_{camp} {{\n\tcolor = {colour(rgb, CAMP_OPACITY)}\n}}\n"
+        text += (f"template cwp_ui_world_camp_{camp} {{\n"
+                 f"\tvisible = \"[Country.MakeScope.Var('cwp_wb_{camp}').IsSet]\"\n"
+                 f"\talpha = \"[FixedPointToFloat(Country.MakeScope.Var('cwp_wb_{camp}').GetValue)]\"\n}}\n"
+                 f"template cwp_ui_world_camp_{camp}_color {{\n\tcolor = {colour(rgb, 1)}\n}}\n")
     text += "\ntypes cwp_ui_world_camps_types {\n\n"
     for state, box in shapes["state"].items():
         text += shape_type(state, box, f"state/{state}")
@@ -595,16 +599,19 @@ def camps_gui(states, shapes):
 	type cwp_ui_world_camps = widget {{
 		size = {{ {BOARD_W} {BOARD_H} }}
 		alwaystransparent = yes
-		max_update_rate = 2
+		max_update_rate = 1
 
 """
-    for state, (number, _) in states.items():
-        variable = f"GetGlobalVariable('cwp_wb_{number}')"
-        text += (f"\t\twidget = {{ size = {{ 100% 100% }} alwaystransparent = yes visible = \"[{variable}.IsSet]\"\n")
-        for value, (camp, _, _) in enumerate(CAMPS, 1):
-            text += (f"\t\t\tcwp_ui_world_{state.lower()} = {{ blockoverride \"shape_color\" {{ using = cwp_ui_world_camp_{camp} }} "
-                     f"visible = \"[EqualTo_CFixedPoint({variable}.GetValue,'(CFixedPoint){value}')]\" }}\n")
-        text += "\t\t}\n"
+    for state in states:
+        shape = f"cwp_ui_world_{state.lower()}"
+        text += ("\t\twidget = { size = { 100% 100% } alwaystransparent = yes "
+                 f"datacontext = \"[GetStateRegion('{state}').GetLargestStateOwner]\" visible = \"[Country.IsValid]\"\n")
+        for camp, _, _ in CAMPS:
+            text += (f"\t\t\t{shape} = {{ using = cwp_ui_world_camp_{camp} "
+                     f"blockoverride \"shape_color\" {{ using = cwp_ui_world_camp_{camp}_color }} }}\n")
+        text += (f"\t\t\t{shape} = {{ visible = \"[Or(GetStateRegion('{state}').GetLargestStateInRegion.HasOccupation, "
+                 "Country.MakeScope.Var('cwp_wb_alert').IsSet)]\" "
+                 "using = cwp_ui_blink }\n\t\t}\n")
     return text + "\t}\n}\n"
 
 

@@ -80,7 +80,11 @@ Reactor accidents: replace `cwp_space_land_clean` and `cwp_space_land_dead` in `
 
 ## Running cost
 
-A country without a program costs one trigger of ten cheap checks a month. The window reads values that are counted once a month. One works building per country as a rule (levels are added to it), one launch complex, one cargo port: at most three buildings with workers of their own in a few dozen countries.
+- A country without a program costs one trigger of cheap checks a month.
+- Once a month `cwp_sp_find_works` goes through the states of a country with a program and lists those with works (`cwp_sp_works_in`). Everything else goes through that list. Never walk all buildings of a country: the countries with programs have the most.
+- **The window asks nothing of the world.** `cwp_sp_see` stores what it shows in variables `cwp_sp_v_*`: when a player opens it, after each click, and monthly for a year after the last opening; the variables go by themselves after three months. `SEEN` and `FLAGS` in `tools/space/window.py` name them. A new number in the window goes through `value()` or `flag()` there, never through `ScriptValue` or `IsValid`.
+- One works building per country as a rule (levels are added to it), one launch complex, one cargo port: at most three buildings with workers of their own in a few dozen countries.
+- Works on dead land (reactor accidents) do not count, and new ones go elsewhere.
 
 ## Tuning, in this order
 

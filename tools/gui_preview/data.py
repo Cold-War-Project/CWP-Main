@@ -75,6 +75,11 @@ class Chain:
 	calls: list[tuple[str, list[Literal | Chain] | None]]
 	source: str = ""
 
+	def source_text(self) -> str:
+		return ".".join(
+			name if args is None else f"{name}({','.join(arg.source for arg in args)})" for name, args in self.calls
+		)
+
 
 class _ExpressionReader:
 	def __init__(self, text: str):
@@ -122,9 +127,7 @@ class _ExpressionReader:
 				break
 			self.at += 1
 		chain = Chain(calls)
-		chain.source = ".".join(
-			name if args is None else f"{name}({','.join(arg.source for arg in args)})" for name, args in calls
-		)
+		chain.source = chain.source_text()
 		return chain
 
 
@@ -167,6 +170,10 @@ def split_expression(text: str) -> tuple[str, str]:
 
 
 # --- the data file --------------------------------------------------------------------------------------------
+
+
+def _is_object(value: Any) -> bool:
+	return isinstance(value, str) and value.startswith("@") and len(value) > 1
 
 
 def _as_value(value: Any) -> Any:
@@ -245,6 +252,8 @@ class Scope:
 		self.vars: dict[str, Any] = raw.get("vars", {})
 		self.scripted: dict[str, Any] = raw.get("scripted", {})
 		self.flags: dict[str, Any] = raw.get("flags", {})
+		self.objects: dict[str, Any] = raw.get("objects", {})
+		self.is_object = "object" in raw
 		self.default_visible = raw.get("default_visible", parent.default_visible if parent else True)
 		self.guessed_lists = parent.guessed_lists + 1 if parent else 0
 
@@ -257,13 +266,41 @@ class Scope:
 		return Scope(raw, None, report)
 
 	def for_item(self, raw: Any, index: int) -> Scope:
-		"""The scope of one list item. An item is {"values": ...} or, shorter, just the values."""
+		"""The scope of one list item. An item is {"values": ...} or, shorter, just the values, or "@name", an object."""
+		if _is_object(raw):
+			return self.for_object(raw, {"PdxGuiWidget.GetIndexInDataModel": index})
 		if not isinstance(raw, dict):
 			raw = {}
 		elif not {"values", "vars", "scripted", "lists", "flags"} & raw.keys():
 			raw = {"values": raw}
 		values = {"PdxGuiWidget.GetIndexInDataModel": index, **raw.get("values", {})}
 		return Scope({**raw, "values": values}, self, self.report)
+
+	def for_object(self, name: str, more: dict[str, Any] | None = None) -> Scope:
+		"""The scope inside a widget whose datacontext is the object "@name" of the data file."""
+		values = {**self._find_plain("objects", name[1:]), **(more or {})}
+		kind = next((key.split(".")[0] for key in values if re.match(r"[A-Z]\w*\.", key)), "Country")
+		values |= {f"{kind}.Self": name, f"{kind}.AccessSelf": name, f"{kind}.IsValid": True, "object kind": kind}
+		return Scope({"values": values, "object": name}, self, self.report)
+
+	def with_context(self, expression: str) -> Scope:
+		"""The scope below `datacontext = "[expression]"`."""
+		found = self.evaluate(expression)
+		return self.for_object(found) if _is_object(found) else self
+
+	def _variable(self, name: str) -> Any:
+		"""A script variable. One of an object is never looked for in the object around it."""
+		scope: Scope = self
+		while scope.parent:
+			found = scope.values.find(name)
+			if found is not UNKNOWN:
+				return found
+			scope = scope.root if scope.is_object else scope.parent
+		return scope.values.find(name)
+
+	@property
+	def root(self) -> Scope:
+		return self.parent.root if self.parent else self
 
 	def _find(self, table: str, source: str) -> Any:
 		scope: Scope | None = self
@@ -299,6 +336,11 @@ class Scope:
 			return self.evaluate(found) if isinstance(found, str) and found.startswith("[") else found
 		calls = item.calls
 		last_name, last_arguments = calls[-1]
+		for cut in range(len(calls) - 1, 0, -1):
+			start = Chain(calls[:cut]).source_text()
+			found = self._find("values", start)
+			if _is_object(found):
+				return self._inside(found, calls[cut:])
 
 		if calls[0][0] == "GetVariableSystem" and len(calls) > 1:
 			return self._interface_variable(calls[1][0], calls[1][1] or [])
@@ -308,12 +350,25 @@ class Scope:
 			return self._find("values", str(self._item(last_arguments[0])))
 		for position, (name, arguments) in enumerate(calls):
 			if name in ("Var", "GetVariable", "GetGlobalVariable") and arguments:
-				value = self._find("values", str(self._item(arguments[0])))
-				after = calls[position + 1][0] if position + 1 < len(calls) else ""
-				return value is not UNKNOWN and value is not False if after == "IsSet" else value
+				value = self._variable(str(self._item(arguments[0])))
+				after = calls[position + 1 :]
+				if after and after[0][0] == "IsSet":
+					return value is not UNKNOWN and value is not False
+				return self._inside(value, after) if _is_object(value) else value
 		if last_arguments is not None and (len(calls) == 1 or calls[0] == ("LabelingHelper", None)):
 			return self._function(last_name, last_arguments)
 		return UNKNOWN
+
+	def _inside(self, name: str, calls: list[tuple[str, list[Literal | Chain] | None]]) -> Any:
+		"""The rest of a chain that began with an object: GetGlobalVariable('x').GetCountry.GetName."""
+		if calls and re.fullmatch(r"Get(Country|State|Character|Self)|AccessSelf|Self", calls[0][0]) and not calls[0][1]:
+			calls = calls[1:]
+		if not calls:
+			return name
+		scope = self.for_object(name)
+		rest = Chain([(str(scope.values.find("object kind")), None), *calls])
+		rest.source = rest.source_text()
+		return scope._item(rest)
 
 	def _interface_variable(self, function: str, arguments: list[Literal | Chain]) -> Any:
 		names = [self._item(argument) for argument in arguments]
@@ -362,6 +417,8 @@ class Scope:
 			return values[0] == ""  # an unknown text is drawn with a stand-in, so it is not empty
 		if UNKNOWN in values:
 			return UNKNOWN
+		if name == "ObjectsEqual" and any(_is_object(value) for value in values):
+			return values[0] == values[1]
 		kind = name.split("_")[0]
 		try:
 			if kind in _COMPARISONS:
