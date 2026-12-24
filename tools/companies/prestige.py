@@ -12,7 +12,8 @@ GOODS = "common/prestige_goods/cwp_quality_prestige_goods.txt"
 TRIGGERS = "common/scripted_triggers/cwp_prestige_good_triggers.txt"
 LOC = "localization/english/cwp/companies/cwp_quality_prestige_goods_l_english.yml"
 OLD_GOODS = "common/prestige_goods/cwp_regional_prestige_goods.txt"  # hand-written origins; they go before a quality grade
-MAX_PER_COMPANY = 6   # the company panel shows six in a row
+MAX_PER_COMPANY = 5   # the companies list has room for five icons (gui/companies_panel.gui: 200 wide, 40 each)
+SIX = {"company_cwp_basic_plantations", "company_cwp_basic_food"}  # already full with regional goods
 MAX_PER_GOOD = 3      # engine limit
 BY = "by `python3 -m tools.companies.gen --write` from tools/companies/prestige.tsv: edit the table, not this file."
 
@@ -118,6 +119,8 @@ def attach(text, rows, base):
         add = [r["key"] for r in rows if core & set(r["buildings"]) and r["good"] not in taken
                and ("*" in r["firms"] or name in r["firms"] or generic and "g" in r["firms"])]
         if not generic:
+            for good in add[MAX_PER_COMPANY - len(own):]:
+                print(f"{key}: no room for {good}")
             add = add[:MAX_PER_COMPANY - len(own)]
         if block:
             body = body.replace(block.group(0), "")
@@ -148,9 +151,11 @@ def check(rows, companies, base):
             goods = block.group(1).split() if block else []
             keys.add(key.replace("company_", "", 1))
             listed.update(goods)
-            if len(goods) > MAX_PER_COMPANY:
+            if len(goods) > MAX_PER_COMPANY + (key in SIX):
                 bad.append(f"{key}: {len(goods)} prestige goods, maximum {MAX_PER_COMPANY}")
             bad += [f"{key}: unknown prestige good {g}" for g in goods if g not in base]
     bad += [f"{r['name']}: no company lists it" for r in rows if not listed[r["key"]]]
     bad += [f"{r['name']}: unknown firm {f}" for r in rows for f in r["firms"] if f not in ("*", "g") and f not in keys]
+    bad += [f"{r['name']}: company_{f} does not make it" for r in rows for f in r["firms"] if f in keys
+            and not re.search(rf"^company_{f} = \{{(?:(?!^\}}).)*?\b{r['key']}\b", "\n".join(companies.values()), re.M | re.S)]
     return bad
