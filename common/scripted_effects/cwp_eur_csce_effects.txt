@@ -3,7 +3,7 @@
 # The conference is a founding conference on the international organization template
 # (common/scripted_effects/cwp_intl_org_effects.txt), ORG = PROP = csce_conf:
 #   country var  cwp_io_member_csce_conf     invited (participating state)
-#   country var  cwp_io_vote_csce_conf       flag:yes once it signed the Final Act
+#   country var  cwp_io_vote_csce_conf       flag:yes once it signed the Final Act, flag:abstain if it refused
 #   global var   cwp_io_csce_conf_open / _months / _yes / _members / _result / _cooldown / _threshold
 #                (the tally's _no / _abstain / _vetoed / _share are read by cwp_io_proposal_would_pass)
 # Own state:
@@ -11,8 +11,14 @@
 #   global var   cwp_eur_csce_basket1        the Eastern camp leader has demanded the inviolability of frontiers
 #   global var   cwp_eur_csce_basket3        the Western camp leader has demanded human contacts and human rights
 #   global var   cwp_eur_csce_extended       the deadline was extended once (both demands lodged, detente held)
-#   global var   cwp_eur_csce_failure        flag:breakdown / flag:lapse, why the last conference failed
+#   global var   cwp_eur_csce_basket2        trade and credit: the country that tabled it
+#   global var   cwp_eur_csce_stage          who has to answer on the text: flag:east / flag:west / flag:recess / flag:last
+#   global var   cwp_eur_csce_wait           timed: an answer is awaited (4 months) or the talks are in recess (6 months)
+#   global var   cwp_eur_csce_text_full, cwp_eur_csce_text_weak   the agreed text; signing is open
+#   global var   cwp_eur_csce_failure        flag:breakdown / flag:lapse / flag:no_text, why the last conference failed
 #   global var   cwp_eur_helsinki            the Final Act was signed (read by the decision; other threads may read it)
+#   global var   cwp_eur_helsinki_strong     it was signed with the full text
+#   country var  cwp_eur_helsinki_signed     this country signed it. "The full Final Act binds us" is both together.
 
 # No scope: invite the participating states and open the conference. Called from the decision.
 cwp_eur_csce_open_conference = {
@@ -55,6 +61,26 @@ cwp_eur_csce_end_conference = {
 		remove_global_variable = cwp_eur_csce_basket3
 	}
 	if = {
+		limit = { has_global_variable = cwp_eur_csce_basket2 }
+		remove_global_variable = cwp_eur_csce_basket2
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_stage }
+		remove_global_variable = cwp_eur_csce_stage
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_wait }
+		remove_global_variable = cwp_eur_csce_wait
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_text_full }
+		remove_global_variable = cwp_eur_csce_text_full
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_text_weak }
+		remove_global_variable = cwp_eur_csce_text_weak
+	}
+	if = {
 		limit = { has_global_variable = cwp_eur_csce_extended }
 		remove_global_variable = cwp_eur_csce_extended
 	}
@@ -65,14 +91,133 @@ cwp_eur_csce_end_conference = {
 }
 
 # No scope: the conference failed. REASON = breakdown (war or hostility between the camps,
-# or a camp leader gone) / lapse (the deadline passed without a Final Act). A failure, not
+# or a camp leader gone) / lapse (the deadline passed without a Final Act) / no_text (the Eastern
+# leader rejected the full text twice). A failure, not
 # the historical result: the proposer is told why and may call a follow-up meeting.
 cwp_eur_csce_fail = {
+	cwp_record_ending_global = { JE = eur_csce END = collapsed }
 	set_global_variable = { name = cwp_eur_csce_failure value = flag:$REASON$ }
 	set_global_variable = { name = cwp_io_csce_conf_result value = flag:failed }
 	set_global_variable = { name = cwp_io_csce_conf_cooldown years = 5 }
 	global_var:cwp_eur_csce_caller ?= {
 		trigger_event = { id = cwp_eur_csce.2 popup = yes }
+	}
+	cwp_eur_csce_end_conference = yes
+}
+
+# No scope, monthly: both demands are on the table and no text is agreed, so put the question to the camp leader whose
+# turn it is. An answer lost with a leader that vanished or changed is asked for again after 4 months.
+cwp_eur_csce_ask_for_text = {
+	if = {
+		limit = {
+			has_global_variable = cwp_eur_csce_basket1
+			has_global_variable = cwp_eur_csce_basket3
+			cwp_eur_csce_text_agreed = no
+			NOT = { has_global_variable = cwp_eur_csce_wait }
+		}
+		set_global_variable = { name = cwp_eur_csce_wait months = 4 }
+		if = {
+			limit = { global_var:cwp_eur_csce_stage ?= flag:west }
+			global_var:cwp_cw_west_leader ?= {
+				trigger_event = { id = cwp_eur_csce.4 popup = yes }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					global_var:cwp_eur_csce_stage ?= flag:recess
+					global_var:cwp_eur_csce_stage ?= flag:last
+				}
+			}
+			set_global_variable = { name = cwp_eur_csce_stage value = flag:last }
+			global_var:cwp_cw_east_leader ?= {
+				trigger_event = { id = cwp_eur_csce.5 popup = yes }
+			}
+		}
+		else = {
+			set_global_variable = { name = cwp_eur_csce_stage value = flag:east }
+			global_var:cwp_cw_east_leader ?= {
+				trigger_event = { id = cwp_eur_csce.3 popup = yes }
+			}
+		}
+	}
+}
+
+# No scope: the camp leaders agree on a text, signing opens. TEXT = full / weak
+cwp_eur_csce_settle_text = {
+	set_global_variable = cwp_eur_csce_text_$TEXT$
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_stage }
+		remove_global_variable = cwp_eur_csce_stage
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_wait }
+		remove_global_variable = cwp_eur_csce_wait
+	}
+}
+
+# No scope: the Final Act passes, with the full or the weaker text (je_cwp_eur_csce outcomes).
+cwp_eur_csce_final_act = {
+	set_global_variable = cwp_eur_helsinki
+	set_global_variable = { name = cwp_io_csce_conf_result value = flag:passed }
+	# One ending a run: an earlier conference that collapsed does not count once a Final Act is signed.
+	if = {
+		limit = { has_global_variable = cwp_end_eur_csce__collapsed }
+		remove_global_variable = cwp_end_eur_csce__collapsed
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_csce_text_full }
+		set_global_variable = cwp_eur_helsinki_strong
+		# With the +10 below, +20 between the leaders.
+		global_var:cwp_cw_west_leader ?= {
+			save_scope_as = cwp_eur_csce_west_leader
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = { exists = scope:cwp_eur_csce_west_leader }
+				change_relations = { country = scope:cwp_eur_csce_west_leader value = 10 }
+			}
+		}
+	}
+	every_country = {
+		limit = { var:cwp_io_vote_csce_conf ?= flag:yes }
+		set_variable = cwp_eur_helsinki_signed
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = { NOT = { this = prev } }
+				change_relations = { country = prev value = 10 }
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				# The two leaders gain +10 with each other once, through the block above.
+				limit = {
+					NOT = { this = prev }
+					NOT = { prev = { cwp_cw_is_west_leader = yes } }
+				}
+				change_relations = { country = prev value = 10 }
+			}
+		}
+		if = {
+			limit = { cwp_io_in_eastern_camp = yes }
+			add_modifier = { name = cwp_eur_helsinki_frontiers years = 20 }
+			if = {
+				# Monitoring groups formed within a year of the Final Act (Moscow, May 1976).
+				limit = { has_global_variable = cwp_eur_csce_text_full }
+				trigger_event = { id = cwp_eur_csce.1 days = 180 popup = yes }
+			}
+		}
+		# Trade and credit: the signers of the other camp, or of both camps if a neutral tabled it.
+		if = {
+			limit = { cwp_eur_csce_gains_trade = yes }
+			add_modifier = { name = cwp_eur_csce_trade_credit years = 5 }
+		}
+	}
+	global_var:cwp_eur_csce_basket2 ?= {
+		if = {
+			limit = { cwp_eur_csce_is_neutral = yes }
+			add_modifier = { name = cwp_eur_csce_host_prestige years = 5 }
+		}
 	}
 	cwp_eur_csce_end_conference = yes
 }

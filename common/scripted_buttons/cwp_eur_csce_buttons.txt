@@ -1,8 +1,8 @@
 ﻿# Cold War Project: Conference on Security and Co-operation in Europe (je_cwp_eur_csce). Buttons.
 # Button root = the participating state pressing it; the AI presses them through ai_chance.
-# Linkage: each camp leader lodges its own demand, and nobody can sign until both are on the
-# table, so a signature accepts the frontiers (Basket I) and human contacts (Basket III) together.
-# Conference positions and signatures are free: the price was paid by the proposer.
+# Linkage: each camp leader lodges its own demand, then the two agree on a text (events 3 to 5), and
+# nobody can sign before that. Demands and signatures are free: the price was paid by the proposer.
+# Trade and credit (Basket II) costs its sponsor influence.
 
 cwp_eur_csce_frontiers_button = {
 	name = "cwp_eur_csce_frontiers_button"
@@ -110,9 +110,8 @@ cwp_eur_csce_sign_button = {
 	selected = { cwp_io_voted = { PROP = csce_conf VOTE = yes } }
 	possible = {
 		custom_tooltip = {
-			text = cwp_eur_csce_both_baskets_tt
-			has_global_variable = cwp_eur_csce_basket1
-			has_global_variable = cwp_eur_csce_basket3
+			text = cwp_eur_csce_text_agreed_tt
+			cwp_eur_csce_text_agreed = yes
 		}
 		custom_tooltip = {
 			text = cwp_io_can_vote_tt
@@ -164,17 +163,36 @@ cwp_eur_csce_sign_button = {
 			limit = { cwp_io_in_eastern_camp = yes }
 			add = 15
 		}
-		# Basket III binds the signer to human rights and free movement: a police state signs reluctantly.
+		# A camp leader that agreed to the text means to sign it.
 		if = {
-			limit = { has_law = law_type:law_secret_police }
+			limit = {
+				OR = {
+					cwp_cw_is_west_leader = yes
+					cwp_cw_is_east_leader = yes
+				}
+			}
+			add = 40
+		}
+		# The full text binds the signer to human rights and lets citizens monitor them: a police state signs reluctantly.
+		if = {
+			limit = {
+				has_global_variable = cwp_eur_csce_text_full
+				has_law = law_type:law_secret_police
+			}
 			add = -15
 		}
 		if = {
-			limit = { has_law = law_type:law_outlawed_dissent }
+			limit = {
+				has_global_variable = cwp_eur_csce_text_full
+				has_law = law_type:law_outlawed_dissent
+			}
 			add = -15
 		}
 		if = {
-			limit = { has_law = law_type:law_censorship }
+			limit = {
+				has_global_variable = cwp_eur_csce_text_full
+				has_law = law_type:law_censorship
+			}
 			add = -5
 		}
 		if = {
@@ -183,5 +201,94 @@ cwp_eur_csce_sign_button = {
 			add = -100
 		}
 		min = 0
+	}
+}
+
+# Basket II, trade and credit: the caller or a camp leader adds it once, while the text is still open.
+cwp_eur_csce_trade_button = {
+	name = "cwp_eur_csce_trade_button"
+	desc = "cwp_eur_csce_trade_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = csce_conf }
+			OR = {
+				cwp_cw_is_east_leader = yes
+				cwp_cw_is_west_leader = yes
+				global_var:cwp_eur_csce_caller ?= this
+			}
+		}
+		trigger_else = { always = no }
+	}
+	selected = { has_global_variable = cwp_eur_csce_basket2 }
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_csce_basket2_not_lodged_tt
+			NOT = { has_global_variable = cwp_eur_csce_basket2 }
+		}
+		custom_tooltip = {
+			text = cwp_eur_csce_text_open_tt
+			cwp_eur_csce_text_agreed = no
+		}
+	}
+	effect = {
+		add_modifier = { name = cwp_eur_csce_trade_diplomacy months = 24 }
+		custom_tooltip = cwp_eur_csce_trade_button_tt
+		hidden_effect = { set_global_variable = { name = cwp_eur_csce_basket2 value = this } }
+	}
+	ai_chance = {
+		# Measured button rates (docs/agents/areas/ai.md): 5 = about 75% within 10 months, 10 = about 93%.
+		value = 5
+		if = {
+			# A neutral host earns prestige by it; the Eastern leader wants Western goods and credit.
+			limit = {
+				OR = {
+					cwp_cw_is_east_leader = yes
+					cwp_eur_csce_is_neutral = yes
+				}
+			}
+			add = 5
+		}
+	}
+}
+
+# Any delegation but the camp leaders (without them there is no Final Act). An abstention in the template's tally.
+cwp_eur_csce_refuse_button = {
+	name = "cwp_eur_csce_refuse_button"
+	desc = "cwp_eur_csce_refuse_button_desc"
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = csce_conf }
+			cwp_eur_csce_text_agreed = yes
+			cwp_cw_is_west_leader = no
+			cwp_cw_is_east_leader = no
+			NOT = { cwp_io_voted = { PROP = csce_conf VOTE = yes } }
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = csce_conf VOTE = abstain } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = csce_conf PROP = csce_conf }
+		}
+	}
+	effect = {
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = -10 }
+		}
+		custom_tooltip = cwp_eur_csce_refuse_button_tt
+		hidden_effect = { cwp_io_cast_vote = { PROP = csce_conf VOTE = abstain } }
+	}
+	ai_chance = {
+		# The design's shares are 5% of delegations and about 45% of hard-liners. The AI rolls this beside the
+		# sign button (20 to 60), many times a year, so the weight is that share of the sign button's.
+		value = 1
+		if = {
+			limit = { cwp_ebloc_hardline_ruler = yes }
+			add = 15
+		}
 	}
 }
