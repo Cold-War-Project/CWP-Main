@@ -4,7 +4,8 @@
 # for its cause, a button to table it, reasons in cwp_unq_weigh, an effect in cwp_unq_adopt and its texts.
 #
 # Global variables
-#   cwp_unq_kind        flag:independence / embargo / sanctions / ceasefire: the question (kept for texts)
+#   cwp_unq_tests_condemned, cwp_unq_npt_commended   resolutions on the nuclear treaties, read by cwp_nw_treaties files
+#   cwp_unq_kind        flag:independence / embargo / sanctions / ceasefire / tests / npt: the question (kept for texts)
 #   cwp_unq_target      the country concerned; for a cease-fire one war leader, and cwp_unq_other the other
 #   cwp_unq_sponsor     who tabled it
 #   cwp_unq_next_embargo / _sanctions / _first / _second   what a member could table now: the state under minority
@@ -34,7 +35,11 @@ cwp_unq_table = {
 		# Forget the countries of an earlier question.
 		if = {
 			limit = {
-				cwp_unq_kind_is = { KIND = independence }
+				OR = {
+					cwp_unq_kind_is = { KIND = independence }
+					cwp_unq_kind_is = { KIND = tests }
+					cwp_unq_kind_is = { KIND = npt }
+				}
 				has_global_variable = cwp_unq_target
 			}
 			remove_global_variable = cwp_unq_target
@@ -122,6 +127,87 @@ cwp_unq_weigh = {
 		}
 		else = {
 			set_variable = { name = cwp_unq_why value = flag:self_determination }
+		}
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = tests } }
+		if = {
+			limit = {
+				cwp_nw_has_arsenal = yes
+				cwp_nw_is_testing = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:own_tests }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = yes }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_yes }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = no }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_no }
+		}
+		else = {
+			set_variable = { name = cwp_unq_why value = flag:fallout }
+		}
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = npt } }
+		if = {
+			limit = { has_variable = cwp_nw_npt_power }
+			set_variable = { name = cwp_unq_why value = flag:npt_power }
+		}
+		else_if = {
+			limit = { has_variable = cwp_nw_npt_member }
+			set_variable = { name = cwp_unq_why value = flag:npt_party }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					cwp_nw_has_arsenal = yes
+					has_variable = cwp_nuc_programme_var
+					cwp_nw_exposed = yes
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:keeps_choice }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = yes }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_yes }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = no }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_no }
+		}
+		else = {
+			set_variable = { name = cwp_unq_why value = flag:npt_open }
 		}
 	}
 	else_if = {
@@ -268,6 +354,9 @@ cwp_unq_vote_on_reason = {
 			OR = {
 				var:cwp_unq_why = flag:anti_imperialist
 				var:cwp_unq_why = flag:peace
+				var:cwp_unq_why = flag:fallout
+				var:cwp_unq_why = flag:npt_party
+				var:cwp_unq_why = flag:npt_power
 			}
 		}
 		random_list = {
@@ -298,6 +387,8 @@ cwp_unq_vote_on_reason = {
 			OR = {
 				var:cwp_unq_why = flag:colonial_power
 				var:cwp_unq_why = flag:friend_target
+				var:cwp_unq_why = flag:own_tests
+				var:cwp_unq_why = flag:keeps_choice
 			}
 		}
 		random_list = {
@@ -449,6 +540,16 @@ cwp_unq_adopt = {
 			add_modifier = { name = cwp_unq_sanctions_modifier }
 		}
 	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = tests } }
+		set_global_variable = cwp_unq_tests_condemned
+		cwp_record_ending_global = { JE = un_question END = tests }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = npt } }
+		set_global_variable = cwp_unq_npt_commended
+		cwp_record_ending_global = { JE = un_question END = npt }
+	}
 	else = {
 		cwp_record_ending_global = { JE = un_question END = ceasefire }
 		set_global_variable = { name = cwp_unq_ceasefire_first value = global_var:cwp_unq_target }
@@ -467,6 +568,14 @@ cwp_unq_adopt = {
 	else_if = {
 		limit = { cwp_unq_kind_is = { KIND = sanctions } }
 		cwp_unq_notify = { RESULT = sanctions }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = tests } }
+		cwp_unq_notify = { RESULT = tests }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = npt } }
+		cwp_unq_notify = { RESULT = npt }
 	}
 	else = {
 		cwp_unq_notify = { RESULT = ceasefire }
