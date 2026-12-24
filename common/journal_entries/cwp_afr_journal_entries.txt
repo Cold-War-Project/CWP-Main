@@ -1,16 +1,17 @@
 ﻿# Cold War Project: Africa thread (cwp_afr_). Two generic country-context journal entries. No tag, culture or
 # date decides anything: each opens on laws, movements or wars, and each ends on game state.
-#   je_cwp_afr_minority_rule   native bar on a real value (11: embargoes against us) plus pressure with a
-#                              cost (9: the bush war, scaled by free neighbors); ends when the law changes.
-#                              Opens only where the favored cultures are under half the population
-#                              (cwp_afr_ruling_cultures_are_minority), and closes as invalid if they become the majority
+#   je_cwp_afr_minority_rule   three phases (Entrenched, Siege, Talks) in a settler state, subject or independent; ends
+#                              when the law changes. Opens only where the favored cultures are under half the
+#                              population (cwp_afr_ruling_cultures_are_minority); docs/agents/areas/empire-set.md
 #   je_cwp_afr_proxy_war       a civil war the Cold War camps have entered; ends when the civil war is over,
 #                              with consequences by the camp the government ends in
-# Every outcome sets cwp_afr_<je>_done; `possible` requires its absence. Independence of a subject under
-# minority rule is left to liberty desire and decolonization.
+# Every outcome sets cwp_afr_<je>_done; `possible` requires its absence. A settler subject leaves its overlord by
+# the ordinary independence play or, a dominion, by enacting a republic (cwp_emp_set_).
 
 ### Minority rule
 
+# Phases inside one entry (cwp_emp_set_triggers.txt and cwp_emp_set_effects.txt): Entrenched, Siege, Talks. The color bar
+# and the vote end it, in whatever phase and whether the settler state is a subject or independent.
 je_cwp_afr_minority_rule = {
 	group = je_group_internal_affairs
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
@@ -19,47 +20,48 @@ je_cwp_afr_minority_rule = {
 
 	is_shown_when_inactive = {
 		NOT = { has_variable = cwp_afr_minority_rule_done }
-		# Colonies have their own minority-rule entry (local/colonial-minority-rule): never both at once.
-		is_subject = no
+		# A colony under colonial administration has the colonial minority-rule content instead (cwp_mr_).
 		custom_tooltip = {
-			text = cwp_afr_mr_exclusion_tt
-			cwp_afr_has_minority_citizenship = yes
+			text = cwp_afr_mr_settler_state_tt
+			cwp_afr_settler_self_government = yes
 		}
+		NOT = { cwp_afr_is_majority_rule = yes }
+		NOT = { has_journal_entry = je_cwp_frag_integration }
+		NOT = { has_journal_entry = je_cwp_frag_nations }
 		custom_tooltip = {
-			text = cwp_afr_mr_ruling_minority_tt
-			cwp_afr_ruling_cultures_are_minority = yes
-		}
-		NOT = { has_law = law_type:law_universal_suffrage }
-		custom_tooltip = {
-			text = cwp_afr_mr_movement_quarter_tt
-			cwp_afr_civil_rights_support_ge = { VALUE = 0.25 }
+			text = cwp_afr_mr_movement_opens_tt
+			cwp_afr_civil_rights_support_ge = { VALUE = 0.05 }
 		}
 	}
 
 	possible = {
-		hidden_trigger = { NOT = { has_variable = cwp_afr_minority_rule_done } }
-		is_subject = no
-		custom_tooltip = {
-			text = cwp_afr_mr_exclusion_tt
-			cwp_afr_has_minority_citizenship = yes
+		hidden_trigger = {
+			NOT = { has_variable = cwp_afr_minority_rule_done }
+			NOT = { cwp_afr_is_majority_rule = yes }
+			NOT = { has_journal_entry = je_cwp_frag_integration }
+			NOT = { has_journal_entry = je_cwp_frag_nations }
 		}
 		custom_tooltip = {
-			text = cwp_afr_mr_ruling_minority_tt
-			cwp_afr_ruling_cultures_are_minority = yes
+			text = cwp_afr_mr_settler_state_tt
+			cwp_afr_settler_self_government = yes
 		}
-		NOT = { has_law = law_type:law_universal_suffrage }
 		custom_tooltip = {
-			text = cwp_afr_mr_movement_quarter_tt
-			cwp_afr_civil_rights_support_ge = { VALUE = 0.25 }
+			text = cwp_afr_mr_movement_opens_tt
+			cwp_afr_civil_rights_support_ge = { VALUE = 0.05 }
 		}
 	}
 
-	# Native bar: the countries that have imposed an embargo on us. It measures isolation and never ends the JE.
+	immediate = {
+		cwp_emp_set_enter_entrenched = yes
+	}
+
+	# Native bar: a subject's liberty desire on the way to the independence war goal, an independent state's isolation.
+	# It measures and never ends the entry.
 	current_value = {
-		value = cwp_afr_embargo_count
+		value = cwp_emp_set_bar
 	}
 	goal_add_value = {
-		value = 10
+		value = 100
 	}
 	progressbar = yes
 
@@ -71,50 +73,37 @@ je_cwp_afr_minority_rule = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_afr_minority_rule_status_negotiations
-				trigger = { has_modifier = cwp_afr_mr_negotiations }
+				desc = je_cwp_afr_minority_rule_status_talks_bar_gone
+				trigger = {
+					cwp_sit_c_in_phase = { SIT = mr PHASE = talks }
+					cwp_afr_has_minority_citizenship = no
+				}
 			}
 			triggered_desc = {
-				desc = je_cwp_afr_minority_rule_status_bush_war
-				trigger = { has_modifier = cwp_afr_bush_war }
+				desc = je_cwp_afr_minority_rule_status_talks
+				trigger = { cwp_sit_c_in_phase = { SIT = mr PHASE = talks } }
 			}
 			triggered_desc = {
-				desc = je_cwp_afr_minority_rule_status_default
+				desc = je_cwp_afr_minority_rule_status_siege_one
+				trigger = {
+					cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+					cwp_afr_frontline_count >= 1
+					cwp_afr_frontline_count < 2
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_minority_rule_status_siege
+				trigger = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_minority_rule_status_entrenched
 			}
 		}
 	}
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_afr_bush_war_pulse = yes
-			cwp_afr_mr_stances_pulse = yes
-			# The outside world is asked to act: once a decade at most, after the regime has banned the opposition.
-			if = {
-				limit = {
-					NOT = { has_global_variable = cwp_afr_sanctions_call_cd }
-					has_variable = cwp_afr_liberation_ban
-					cwp_afr_civil_rights_support_ge = { VALUE = 0.2 }
-				}
-				set_global_variable = {
-					name = cwp_afr_sanctions_call_cd
-					months = 120
-				}
-				save_scope_as = cwp_afr_minority_state
-				global_var:cwp_cw_west_leader ?= {
-					trigger_event = { id = cwp_afr.22 popup = yes }
-				}
-				# At most five independent former colonies, the largest economies first.
-				ordered_country = {
-					limit = {
-						cwp_afr_is_free_former_colony = yes
-						NOT = { cwp_cw_is_west_leader = yes }
-					}
-					order_by = gdp
-					max = 5
-					check_range_bounds = no
-					trigger_event = { id = cwp_afr.22 popup = yes }
-				}
-			}
+			cwp_emp_set_mr_pulse = yes
 		}
 		random_events = {
 			90 = 0
@@ -122,7 +111,7 @@ je_cwp_afr_minority_rule = {
 		}
 	}
 
-	# A: majority rule by law.
+	# A: majority rule by law. It comes before every other exit.
 	outcome = {
 		header = je_cwp_afr_minority_rule_majority_header
 		effect_header = je_cwp_afr_minority_rule_majority_effect_header
@@ -137,15 +126,18 @@ je_cwp_afr_minority_rule = {
 		}
 		effect = {
 			cwp_record_ending = { JE = afr_minority_rule END = majority_rule }
-			set_variable = cwp_afr_minority_rule_done
-			if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
-			cwp_afr_mr_stances_end = yes
+			custom_tooltip = {
+				text = cwp_afr_mr_majority_opens_tt
+				set_variable = cwp_afr_minority_rule_done
+				cwp_emp_set_mr_end = yes
+				cwp_emp_set_end_embargoes = { CHANCE = 100 }
+			}
 			trigger_event = { id = cwp_afr.23 popup = yes }
 			trigger_event = { id = cwp_afr.24 days = 60 popup = yes }
 		}
 	}
 
-	# B: the exclusionary law is gone, but nobody votes: minority rule ends without majority rule.
+	# B: the color bar is gone for 36 months, and still not everyone votes: minority rule ends without majority rule.
 	outcome = {
 		header = je_cwp_afr_minority_rule_no_vote_header
 		effect_header = je_cwp_afr_minority_rule_no_vote_effect_header
@@ -156,13 +148,18 @@ je_cwp_afr_minority_rule = {
 				text = cwp_afr_no_minority_citizenship_tt
 				NOT = { cwp_afr_has_minority_citizenship = yes }
 			}
-			NOT = { has_law_or_variant = law_type:law_universal_suffrage }
+			NOT = { has_law = law_type:law_universal_suffrage }
+			custom_tooltip = {
+				text = cwp_afr_mr_no_vote_held_tt
+				cwp_sit_c_in_phase = { SIT = mr PHASE = talks }
+				cwp_sit_c_held = { KEY = mr_hold_a MONTHS = 36 }
+			}
+				hidden_trigger = { NOT = { cwp_mr_is_colonial_administration = yes } }
 		}
 		effect = {
 			cwp_record_ending = { JE = afr_minority_rule END = no_vote_order }
 			set_variable = cwp_afr_minority_rule_done
-			if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
-			cwp_afr_mr_stances_end = yes
+			cwp_emp_set_mr_end = yes
 			add_modifier = {
 				name = cwp_afr_mr_new_order
 				months = 24
@@ -171,58 +168,50 @@ je_cwp_afr_minority_rule = {
 		}
 	}
 
-	# The country has become a subject: the colonial minority-rule entry takes over. No done flag, so the entry can
-	# open again after independence.
+	# C: the cultures the law favors have been half the people or more for 6 months: the same law is a civil rights
+	# question now (je_cwp_usa_civil_rights can open on it).
 	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_afr_invalid_desc
-		trigger = {
-			is_subject = yes
-		}
-		effect = {
-			cwp_record_ending = { JE = afr_minority_rule END = void }
-			if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
-			cwp_afr_mr_stances_end = yes
-		}
-	}
-
-	# The cultures the law favors are now the majority: the same law is a civil rights question, not minority rule.
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_afr_invalid_desc
+		header = je_cwp_afr_minority_rule_civil_rights_header
+		effect_header = je_cwp_afr_minority_rule_civil_rights_effect_header
+		conclusion_desc = je_cwp_afr_minority_rule_civil_rights_desc
+		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
 				text = cwp_afr_mr_ruling_majority_tt
-				NOT = { cwp_afr_ruling_cultures_are_minority = yes }
+				cwp_sit_c_held = { KEY = mr_civil MONTHS = 6 }
+				cwp_emp_set_ruling_majority = yes
+			}
+			hidden_trigger = {
+				cwp_afr_is_majority_rule = no
+				NOT = { cwp_mr_is_colonial_administration = yes }
+				NOT = {
+					AND = {
+						cwp_sit_c_in_phase = { SIT = mr PHASE = talks }
+						cwp_emp_set_no_vote_order = yes
+						cwp_sit_c_held = { KEY = mr_hold_a MONTHS = 36 }
+					}
+				}
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = afr_minority_rule END = void }
+			cwp_record_ending = { JE = afr_minority_rule END = civil_rights }
 			set_variable = cwp_afr_minority_rule_done
-			if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
-			cwp_afr_mr_stances_end = yes
+			cwp_emp_set_mr_end = yes
 		}
 	}
 
-	# The exclusionary law is gone and the movement has faded: the situation no longer applies.
+	# An overlord has put the country under colonial administration: the colonial minority-rule content takes over. No done
+	# flag, so the entry can open again.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_afr_invalid_desc
 		trigger = {
-			custom_tooltip = {
-				text = cwp_afr_no_minority_citizenship_tt
-				NOT = { cwp_afr_has_minority_citizenship = yes }
-			}
-			custom_tooltip = {
-				text = cwp_afr_movement_faded_tt
-				NOT = { cwp_afr_civil_rights_support_ge = { VALUE = 0.1 } }
-			}
+			cwp_mr_is_colonial_administration = yes
+			cwp_afr_is_majority_rule = no
 		}
 		effect = {
 			cwp_record_ending = { JE = afr_minority_rule END = void }
-			set_variable = cwp_afr_minority_rule_done
-			if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
-			cwp_afr_mr_stances_end = yes
+			cwp_emp_set_mr_end = yes
 		}
 	}
 

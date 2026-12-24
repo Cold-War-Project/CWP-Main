@@ -2,6 +2,8 @@
 
 # Cold War Project: end of empire, settler states. Design: docs/agents/areas/empire-set.md.
 #   .1-.2    a settler state or dominion leaves its overlord (to the overlord)
+#   .3-.4    the neighbors of a regime under siege
+#   .5-.6    the regime: the constitutional conference, business wants a settlement
 #   .90-.97  tests from the console: event <id> <TAG>
 # No event decides an ending: the entries end on laws and acceptance.
 
@@ -157,6 +159,298 @@ cwp_emp_set.2 = {
 	}
 }
 
+# A regime has entered the Siege. To each free neighbor, once in three years at most.
+# scope:cwp_emp_set_regime is the regime.
+cwp_emp_set.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.3.t
+	desc = cwp_emp_set.3.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_emp_set_regime
+		is_subject = no
+	}
+
+	option = {
+		name = cwp_emp_set.3.a
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_emp_set_regime
+			value = -20
+		}
+		custom_tooltip = cwp_emp_set.3.a.tt
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_afr_is_free_former_colony = yes }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.3.b
+		custom_tooltip = {
+			text = cwp_emp_set.3.b.tt
+			set_variable = { name = cwp_emp_restrains months = 36 }
+		}
+		if = {
+			limit = { has_modifier = cwp_afr_destabilisation }
+			remove_modifier = cwp_afr_destabilisation
+		}
+		change_relations = {
+			country = scope:cwp_emp_set_regime
+			value = 20
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { has_modifier = cwp_afr_destabilisation }
+				add = 45
+			}
+		}
+	}
+}
+
+# A neighbor has been in the Siege for 24 months and trades through us. To its settler-ruled neighbor, once in ten years.
+# scope:cwp_emp_set_regime is the besieged regime.
+cwp_emp_set.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.4.t
+	desc = cwp_emp_set.4.d
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		exists = scope:cwp_emp_set_regime
+		scope:cwp_emp_set_regime = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+	}
+
+	option = {
+		name = cwp_emp_set.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_emp_set.4.a.tt
+			set_variable = { name = cwp_emp_lifeline_closed months = 36 }
+			set_variable = { name = cwp_emp_set_round_exempt months = 36 }
+			scope:cwp_emp_set_regime = {
+				cwp_sit_c_happen = { KEY = mr_squeezed MONTHS = 36 }
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { cwp_afr_embargo_count >= 3 }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.4.b
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_emp_transit_trade
+				years = 2
+			}
+		}
+		custom_tooltip = {
+			text = cwp_emp_set.4.b.tt
+			set_variable = cwp_emp_set_round_extra
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The constitutional conference. To the regime: the first law that majority rule needs, in each visit to Talks.
+cwp_emp_set.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.5.t
+	desc = cwp_emp_set.5.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_afr_minority_rule
+	}
+
+	option = {
+		name = cwp_emp_set.5.a
+		default_option = yes
+		if = {
+			limit = { enacting_any_law = yes }
+			add_enactment_modifier = { name = cwp_emp_conference_guarantees }
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_emp_guaranteed_seats
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.5.b
+		if = {
+			limit = { enacting_any_law = yes }
+			add_enactment_modifier = { name = cwp_emp_talks_lever }
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		every_political_movement = {
+			limit = { is_political_movement_type = movement_cwp_civil_rights }
+			add_modifier = {
+				name = cwp_emp_conference_trust
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# Business wants a settlement. To the regime, when the isolation of the Siege has lasted 12 months.
+cwp_emp_set.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.6.t
+	desc = cwp_emp_set.6.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+	}
+
+	option = {
+		name = cwp_emp_set.6.a
+		default_option = yes
+		custom_tooltip = cwp_emp_set.6.a.tt
+		custom_tooltip = {
+			text = cwp_afr_mr_negotiations_button_je_tt
+			set_variable = cwp_afr_mr_released
+			if = {
+				limit = { NOT = { has_variable = cwp_stance_afr_negotiations } }
+				cwp_afr_negotiations_stance_start = yes
+			}
+			cwp_emp_set_enter_talks = yes
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { ig_approval < 0 } }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.6.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		custom_tooltip = {
+			text = cwp_emp_set.6.b.tt
+			set_variable = { name = cwp_emp_set_stalling months = 36 }
+			cwp_emp_set_enter_talks = yes
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# Test: the regime (Minority Rule open) enters the Siege now; its free neighbors get cwp_emp_set.3.
+cwp_emp_set.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_journal_entry = je_cwp_afr_minority_rule }
+			cwp_emp_set_enter_siege = yes
+		}
+	}
+}
+
+# Test: the regime enters the Siege and business wants a settlement (cwp_emp_set.6).
+cwp_emp_set.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_journal_entry = je_cwp_afr_minority_rule }
+			cwp_emp_set_enter_siege = yes
+			trigger_event = { id = cwp_emp_set.6 popup = yes }
+		}
+	}
+}
+
+# Test: the regime has 24 months of Siege behind it; settler-ruled neighbors get cwp_emp_set.4.
+cwp_emp_set.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_journal_entry = je_cwp_afr_minority_rule }
+			cwp_emp_set_enter_siege = yes
+			set_variable = { name = cwp_sit_mr_months value = 24 }
+			cwp_emp_set_ask_lifelines = yes
+		}
+	}
+}
+
 # Test: a settler subject declares its independence. The play opens; cwp_emp_set.1 follows once it is independent.
 cwp_emp_set.94 = {
 	type = country_event
@@ -180,6 +474,20 @@ cwp_emp_set.95 = {
 
 	immediate = {
 		activate_law = law_type:law_parliamentary_republic
+	}
+}
+
+# Test: an independent regime's round of sanctions, now.
+cwp_emp_set.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { is_subject = no has_journal_entry = je_cwp_afr_minority_rule }
+			cwp_emp_set_round = yes
+		}
 	}
 }
 
