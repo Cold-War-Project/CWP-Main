@@ -1,8 +1,8 @@
-﻿# Cold War Project: monetary regimes, stage 1 (docs/agents/areas/currency.md).
+﻿# Cold War Project: money (docs/agents/areas/currency.md).
 # Loan interest before the engine's debt surcharge is a sum of named terms:
-#   world base 2% (base_values) + income level (below) + rank (common/country_ranks) + regime (the law)
-#   + key currency + par value member (below).
-# 0.01 = one point of interest. The yearly pulse (cwp_fx_refresh_country) keeps exactly one income term on a country.
+#   world base 2% (base_values) + income level (below) + rank (common/country_ranks) + regime and banks (the laws)
+#   + the terms below.
+# 0.01 = one point of interest. cwp_fx_sync (common/scripted_effects/cwp_fx_money_effects.txt) keeps the lasting ones.
 
 # Income per head against the largest economy: 60% or more / 25-60% / 10-25% / under 10%.
 cwp_fx_income_a = {
@@ -52,282 +52,86 @@ cwp_fx_par_value_member = {
 	country_loan_interest_rate_add = -0.005
 }
 
-# ---- Stage 2b (spec section 4.1). Held only while the system is live; cwp_fx_apply_modifiers keeps at most
-# one modifier of each swap group on a country. The banking crisis, rescue and funding keys are stage 2c.
+# ---- Inflation ----------------------------------------------------------------------------------------------
 
-# Inflation step (swap; cwp_fx_inf).
+# Savers and small owners lose most, wage earners at the higher steps.
 cwp_fx_inflation_moderate = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.01
-	state_shopkeepers_investment_pool_efficiency_mult = -0.05
-	state_bureaucrats_investment_pool_efficiency_mult = -0.05
-	state_capitalists_investment_pool_efficiency_mult = -0.05
-	state_farmers_investment_pool_efficiency_mult = -0.05
-	state_clergymen_investment_pool_efficiency_mult = -0.05
-	state_aristocrats_investment_pool_efficiency_mult = -0.05
+	country_loan_interest_rate_add = 0.005
+	state_middle_strata_standard_of_living_add = -0.5
 }
 cwp_fx_inflation_high = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.03
-	state_shopkeepers_investment_pool_efficiency_mult = -0.10
-	state_bureaucrats_investment_pool_efficiency_mult = -0.10
-	state_capitalists_investment_pool_efficiency_mult = -0.10
-	state_farmers_investment_pool_efficiency_mult = -0.10
-	state_clergymen_investment_pool_efficiency_mult = -0.10
-	state_aristocrats_investment_pool_efficiency_mult = -0.10
-	state_tax_capacity_mult = -0.05
+	country_loan_interest_rate_add = 0.02
+	state_middle_strata_standard_of_living_add = -1
+	state_lower_strata_standard_of_living_add = -1
+	interest_group_ig_petty_bourgeoisie_approval_add = -2
+	interest_group_ig_trade_unions_approval_add = -1
 }
 cwp_fx_inflation_hyper = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.08
-	state_shopkeepers_investment_pool_efficiency_mult = -0.10
-	state_bureaucrats_investment_pool_efficiency_mult = -0.10
-	state_capitalists_investment_pool_efficiency_mult = -0.10
-	state_farmers_investment_pool_efficiency_mult = -0.10
-	state_clergymen_investment_pool_efficiency_mult = -0.10
-	state_aristocrats_investment_pool_efficiency_mult = -0.10
-	state_tax_capacity_mult = -0.05
-	state_standard_of_living_add = -1
-	country_legitimacy_base_add = -10
-	country_bureaucracy_mult = -0.10
+	country_loan_interest_rate_add = 0.06
+	state_middle_strata_standard_of_living_add = -3
+	state_lower_strata_standard_of_living_add = -2
+	interest_group_ig_petty_bourgeoisie_approval_add = -5
+	interest_group_ig_trade_unions_approval_add = -3
 }
 
-# The central bank's stance (swap), own and imported. The imported easy stance carries the interest term only.
-cwp_fx_stance_tight = {
+# A planned economy: prices stay, goods run out.
+cwp_fx_shortages_some = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
+	state_lower_strata_standard_of_living_add = -0.5
+}
+cwp_fx_shortages_serious = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
+	state_lower_strata_standard_of_living_add = -1
+	building_throughput_add = -0.02
+}
+cwp_fx_shortages_severe = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
+	state_lower_strata_standard_of_living_add = -2
+	building_throughput_add = -0.05
+}
+
+# ---- Central bank -------------------------------------------------------------------------------------------
+
+cwp_fx_policy_tight = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
 	country_loan_interest_rate_add = 0.015
 	state_construction_mult = -0.025
 }
-cwp_fx_stance_easy = {
+cwp_fx_policy_easy = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
 	country_loan_interest_rate_add = -0.01
 	state_construction_mult = 0.025
-	state_shopkeepers_investment_pool_efficiency_mult = -0.05
-	state_bureaucrats_investment_pool_efficiency_mult = -0.05
-	state_capitalists_investment_pool_efficiency_mult = -0.05
-	state_farmers_investment_pool_efficiency_mult = -0.05
-	state_clergymen_investment_pool_efficiency_mult = -0.05
-	state_aristocrats_investment_pool_efficiency_mult = -0.05
 }
-cwp_fx_stance_financing = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = -0.01
-	country_legitimacy_base_add = -5
-}
-cwp_fx_stance_tight_imported = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.015
-	state_construction_mult = -0.025
-}
-cwp_fx_stance_easy_imported = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	country_loan_interest_rate_add = -0.01
-}
-
-# The stance's construction term at the strength of the country's own banks: multiplier 1 at shallow and
-# developed depth, 2 at deep, not held where finance is rudimentary (6A.1).
-cwp_fx_stance_credit_tight = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_construction_mult = -0.025
-}
-cwp_fx_stance_credit_easy = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	state_construction_mult = 0.025
-}
-
-# Financial depth (swap). Developed and deep finance carry no term.
-cwp_fx_depth_rudimentary = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_shopkeepers_investment_pool_efficiency_mult = -0.10
-	state_bureaucrats_investment_pool_efficiency_mult = -0.10
-	state_capitalists_investment_pool_efficiency_mult = -0.10
-	state_farmers_investment_pool_efficiency_mult = -0.10
-	state_clergymen_investment_pool_efficiency_mult = -0.10
-	state_aristocrats_investment_pool_efficiency_mult = -0.10
-}
-cwp_fx_depth_shallow = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_shopkeepers_investment_pool_efficiency_mult = -0.05
-	state_bureaucrats_investment_pool_efficiency_mult = -0.05
-	state_capitalists_investment_pool_efficiency_mult = -0.05
-	state_farmers_investment_pool_efficiency_mult = -0.05
-	state_clergymen_investment_pool_efficiency_mult = -0.05
-	state_aristocrats_investment_pool_efficiency_mult = -0.05
-}
-
-# Money amounts: one unit each, added with multiplier = a share of normal weekly revenue (cwp_fx_values.txt).
-cwp_fx_financing_income = {
+# One unit each: added with multiplier = a share of weekly revenue (common/script_values/cwp_cost_values.txt).
+cwp_fx_printing = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
 	country_minting_add = 1
 }
-cwp_fx_monetized_debt_cost = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-cwp_fx_reserve_drain = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-cwp_fx_run_drain = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-cwp_fx_defense_cost = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-# The first month of a defense, charged for 30 days from the day the switch goes on (cwp_fx_do_set_defense).
-cwp_fx_defense_cost_first = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-cwp_fx_currency_reform_cost = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-cwp_fx_support_cost = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
 
-# Valuation step (swap). The half steps are a managed float's.
-cwp_fx_val_m2 = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	state_export_advantage_mult = 0.20
-	state_import_advantage_mult = -0.20
-}
-cwp_fx_val_m1 = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	state_export_advantage_mult = 0.10
-	state_import_advantage_mult = -0.10
-}
-cwp_fx_val_p1 = {
+cwp_fx_price_freeze = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_export_advantage_mult = -0.10
-	state_import_advantage_mult = 0.10
+	interest_group_ig_industrialists_approval_add = -2
+	state_shopkeepers_investment_pool_efficiency_mult = -0.10
+	state_bureaucrats_investment_pool_efficiency_mult = -0.10
+	state_capitalists_investment_pool_efficiency_mult = -0.10
+	state_farmers_investment_pool_efficiency_mult = -0.10
+	state_clergymen_investment_pool_efficiency_mult = -0.10
+	state_aristocrats_investment_pool_efficiency_mult = -0.10
 }
-cwp_fx_val_p2 = {
+# From the events cwp_fx.10 and cwp_fx.11.
+cwp_fx_withdrawal_limits = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_export_advantage_mult = -0.20
-	state_import_advantage_mult = 0.20
-	country_loan_interest_rate_add = 0.01
+	country_loan_interest_rate_add = -0.01
+	interest_group_ig_petty_bourgeoisie_approval_add = -3
 }
-cwp_fx_val_half_m = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	state_export_advantage_mult = 0.05
-	state_import_advantage_mult = -0.05
-}
-cwp_fx_val_half_p = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	state_export_advantage_mult = -0.05
-	state_import_advantage_mult = 0.05
-}
-
-# A run on the currency: 2 points on top of the strongly overvalued step's 1.
-cwp_fx_run_on_currency = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.02
-}
-
-# Timed prices of the decisions.
-cwp_fx_parity_change = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_legitimacy_base_add = -5
-}
-cwp_fx_parity_change_repeat = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_legitimacy_base_add = -10
-}
-cwp_fx_fund_concurrence = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_influence_mult = -0.10
-}
-cwp_fx_exchange_controls_setup = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
+cwp_fx_price_inspectors = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_documents_negative.dds"
 	country_bureaucracy_mult = -0.10
 }
-cwp_fx_anchor_change = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_bureaucracy_mult = -0.05
-}
-cwp_fx_currency_reform_admin = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_bureaucracy_mult = -0.10
-}
-cwp_fx_forced_exit = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_legitimacy_base_add = -10
-}
-
-
-# The adjustable peg's exchange control (spec 4.3). Held by cwp_fx_sync_amounts while the live rules act and
-# the law is held, in place of a line on the law, so that the law is unchanged while they do not.
-cwp_fx_exchange_control_admin = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_bureaucracy_mult = -0.05
-}
-
-# ---- Stage 2c: banking (spec 4.1, 6A) -----------------------------------------------------------------------
-
-# A banking crisis, added with multiplier = financial depth (1, 2, 3): at depth 3 banks -30%, the investment
-# pool -15%, construction -7.5%.
-# VERIFY in game: multiplier scales the building group line and the state lines of a country modifier.
-cwp_fx_banking_crisis = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	building_group_bg_financial_services_throughput_add = -0.10
-	state_shopkeepers_investment_pool_efficiency_mult = -0.05
-	state_bureaucrats_investment_pool_efficiency_mult = -0.05
-	state_capitalists_investment_pool_efficiency_mult = -0.05
-	state_farmers_investment_pool_efficiency_mult = -0.05
-	state_clergymen_investment_pool_efficiency_mult = -0.05
-	state_aristocrats_investment_pool_efficiency_mult = -0.05
-	state_construction_mult = -0.025
-}
-# Flat, at any depth.
-cwp_fx_banking_crisis_rate = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.01
-}
-cwp_fx_bank_rescue_cost = {
+cwp_fx_price_subsidies = {
 	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
 	country_expenses_add = 1
-}
-# Bank funding (swap), only while deposits have a floating price (cwp_fx_funding_live).
-cwp_fx_funding_cheap = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	country_loan_interest_rate_add = -0.005
-}
-cwp_fx_funding_dear = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.005
-}
-cwp_fx_funding_very_dear = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.01
-}
-
-# ---- Stage 3: the gold cover (spec 4.2) ---------------------------------------------------------------------
-
-# Held by the key currency on gold while the cover is under 50, and the next two while it is under 25
-# (cwp_fx_sync_amounts, from the stored band): +0.5, and +3.0 in all.
-cwp_fx_cover_short = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.005
-}
-cwp_fx_cover_run = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_loan_interest_rate_add = 0.025
-}
-cwp_fx_cover_run_drain = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_expenses_add = 1
-}
-# A gold price rise: 24 months on the issuer, and 60 months on every country.
-cwp_fx_gold_price_diplomacy = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
-	country_influence_mult = -0.10
-}
-cwp_fx_gold_price_mines = {
-	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds"
-	building_gold_mine_throughput_add = 0.10
 }

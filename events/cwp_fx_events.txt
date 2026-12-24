@@ -1,314 +1,100 @@
 ﻿namespace = cwp_fx
 
-# Cold War Project: monetary regimes, stage 2b (docs/agents/areas/currency.md; design spec 5.3, 5.5).
-# cwp_fx.1  to the anchor, on the day a follower's run opens (cwp_fx_open_run); scope:cwp_fx_follower
-# cwp_fx.2  to a parity country whose anchor is lost (cwp_fx_anchor_loss_rule); var:cwp_fx_anchor_cand
-# cwp_fx.5  to a player whose government was forced off its par value (cwp_fx_forced_exit_effect)
-# cwp_fx.3  to every authority pegged to the key currency, on the day it leaves gold (cwp_fx_suspend_convertibility)
-# cwp_fx.4  to players, when the system state or the key currency changes (cwp_fx_report_system, cwp_fx_pass_key)
-# The event pictures are stand-ins.
+# Cold War Project: money (docs/agents/areas/currency.md). The event pictures are vanilla stand-ins.
+# cwp_fx.10  to a player, in the January in which inflation becomes high (cwp_fx_prices_year)
+# cwp_fx.11  halfway through a price freeze (cwp_fx_freeze_month)
 
-# The anchor's support. It is the anchor's choice, so it is an event to the anchor, once per run.
-cwp_fx.1 = {
+# Savers queue at the banks.
+cwp_fx.10 = {
 	type = country_event
 	placement = root
 
-	title = cwp_fx.1.t
-	desc = cwp_fx.1.d
+	title = cwp_fx.10.t
+	desc = cwp_fx.10.d
 
-	event_image = { video = "unspecific_factory_closed" }
+	event_image = { video = "unspecific_politicians_arguing" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.10.a
+		default_option = yes
+		trigger = {
+			cwp_fx_has_own_policy = yes
+			NOT = { var:cwp_fx_policy = 1 }
+		}
+		custom_tooltip = cwp_fx.10.a.tt
+		hidden_effect = {
+			cwp_fx_set_policy = { POLICY = 1 }
+		}
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_fx.10.b
+		add_modifier = { name = cwp_fx_withdrawal_limits months = 12 }
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_fx.10.c
+		add_radicals = { value = 0.05 strata = middle }
+		ai_chance = { base = 1 }
+	}
+}
+
+# Shops empty under the price freeze.
+cwp_fx.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.11.t
+	desc = cwp_fx.11.d
+
+	event_image = { video = "unspecific_vandalized_storefront" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 
 	duration = 3
 
 	trigger = {
-		exists = scope:cwp_fx_follower
+		has_variable = cwp_fx_freeze
 	}
 
 	option = {
-		name = cwp_fx.1.a
+		name = cwp_fx.11.a
 		default_option = yes
-		trigger = {	# tested again on the day: two followers may ask in one January, and a run may have ended
-			in_default = no
-			NOT = { has_modifier = cwp_fx_support_cost }
-			scope:cwp_fx_follower = {
-				has_variable = cwp_fx_run
-				NOT = { has_variable = cwp_fx_supported }
-			}
-		}
-		custom_tooltip = cwp_fx.1.a.tt
-		add_modifier = { name = cwp_fx_support_cost months = 12 multiplier = cwp_fx_cost_m }
-		change_relations = { country = scope:cwp_fx_follower value = 20 }
-		scope:cwp_fx_follower = {
-			if = {
-				limit = { has_variable = cwp_fx_run }
-				set_variable = { name = cwp_fx_supported value = yes months = 12 }
-				set_variable = { name = cwp_fx_dry_months value = 0 }
-				hidden_effect = {
-					cwp_fx_sync_amounts = yes	# the run's drain is suspended
-					cwp_fx_log_event = { CODE = 10 }
-				}
-			}
-		}
+		add_modifier = { name = cwp_fx_price_inspectors months = 12 }
 		ai_chance = {
-			base = 0
+			base = 40
+		}
+	}
+	option = {
+		name = cwp_fx.11.b
+		add_modifier = { name = cwp_fx_price_subsidies months = 12 multiplier = cwp_cost_m }
+		ai_chance = {
+			base = 40
 			modifier = {
-				trigger = {
-					cwp_fx_is_borrowing = no
-					scope:cwp_fx_follower = {
-						NOT = { has_variable = cwp_fx_run_loose }	# no loose month in the year the run opened
-						var:cwp_fx_easy_stock = 0
-						OR = {
-							is_subject_of = root
-							is_in_same_power_bloc = root
-							gdp >= {
-								value = root.gdp
-								multiply = 0.05
-							}
-						}
-					}
-				}
-				add = 100
+				trigger = { taking_loans = yes }
+				add = -40
 			}
 		}
 	}
 	option = {
-		name = cwp_fx.1.b
-		change_relations = { country = scope:cwp_fx_follower value = -10 }
-		ai_chance = {
-			base = 1
-		}
-	}
-}
-
-# A lost anchor. With a candidate the government chooses; without one it can only float.
-cwp_fx.2 = {
-	type = country_event
-	placement = root
-
-	title = cwp_fx.2.t
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_fx.2.d
-				trigger = { exists = var:cwp_fx_anchor_cand }
-			}
-			desc = cwp_fx.2.d_none
-		}
-	}
-
-	event_image = { video = "unspecific_factory_closed" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_trade.dds"
-
-	duration = 3
-
-	option = {
-		name = cwp_fx.2.a
-		default_option = yes
-		trigger = {
-			exists = var:cwp_fx_anchor_cand
-			cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
-		}
-		custom_tooltip = cwp_fx.2.a.tt
+		name = cwp_fx.11.c
+		custom_tooltip = cwp_fx.11.c.tt
 		hidden_effect = {
-			cwp_fx_move_anchor = { WHO = var:cwp_fx_anchor_cand }
-			remove_variable = cwp_fx_anchor_cand
-			cwp_fx_recompute = yes
-		}
-		ai_chance = {
-			base = 0
-			modifier = {	# poorer countries, and those tied to the candidate, keep a peg
-				trigger = {
-					OR = {
-						AND = {
-							has_variable = cwp_fx_tier
-							var:cwp_fx_tier >= 3
-						}
-						AND = {
-							exists = overlord
-							var:cwp_fx_anchor_cand = overlord
-						}
-						AND = {
-							exists = power_bloc
-							var:cwp_fx_anchor_cand = power_bloc.power_bloc_leader
-						}
-					}
-				}
-				add = 100
-			}
-		}
-	}
-	option = {
-		name = cwp_fx.2.b
-		custom_tooltip = cwp_fx.2.b.tt
-		hidden_effect = {
+			remove_variable = cwp_fx_freeze
 			if = {
-				limit = { has_variable = cwp_fx_anchor_cand }
-				remove_variable = cwp_fx_anchor_cand
+				limit = { has_variable = cwp_fx_freeze_broken }
+				remove_variable = cwp_fx_freeze_broken
 			}
-			cwp_fx_float_by_event = yes
+			change_variable = { name = cwp_fx_inf add = 1 }
+			clamp_variable = { name = cwp_fx_inf min = 0 max = 3 }
+			cwp_fx_sync = yes
 		}
 		ai_chance = {
-			base = 1
+			base = 20
 		}
-	}
-}
-
-# The forced exit has already happened: one option, which reports the outcome and its two costs.
-cwp_fx.5 = {
-	type = country_event
-	placement = root
-
-	title = cwp_fx.5.t
-	desc = {
-		first_valid = {
-			triggered_desc = {	# only a key currency can be forced off gold
-				desc = cwp_fx.5.d_gold
-				trigger = { cwp_fx_is_key = yes }
-			}
-			desc = cwp_fx.5.d
-		}
-	}
-
-	event_image = { video = "unspecific_factory_closed" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_trade.dds"
-
-	duration = 3
-
-	option = {
-		name = cwp_fx.5.a
-		default_option = yes
-		custom_tooltip = cwp_fx.5.a.tt
-	}
-}
-
-# The key currency has left gold: each country pegged to it decides for itself. Nothing is forced on it.
-cwp_fx.3 = {
-	type = country_event
-	placement = root
-
-	title = cwp_fx.3.t
-	desc = cwp_fx.3.d
-
-	event_image = { video = "unspecific_factory_closed" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_trade.dds"
-
-	duration = 3
-
-	trigger = {
-		has_global_variable = cwp_fx_key
-		exists = global_var:cwp_fx_key
-	}
-
-	option = {
-		name = cwp_fx.3.a
-		default_option = yes
-		custom_tooltip = cwp_fx.3.a.tt
-		hidden_effect = {
-			if = {
-				limit = { has_variable = cwp_fx_anchor_cand }
-				remove_variable = cwp_fx_anchor_cand
-			}
-		}
-		ai_chance = {
-			base = 0
-			modifier = {	# F3
-				trigger = { cwp_fx_keeps_peg_to_key = yes }
-				add = 100
-			}
-		}
-	}
-	option = {
-		name = cwp_fx.3.c
-		trigger = {
-			exists = var:cwp_fx_anchor_cand
-			cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
-		}
-		custom_tooltip = cwp_fx.3.c.tt
-		hidden_effect = {
-			cwp_fx_move_anchor = { WHO = var:cwp_fx_anchor_cand }
-			remove_variable = cwp_fx_anchor_cand
-			cwp_fx_recompute = yes
-		}
-		ai_chance = {
-			base = 0
-			modifier = {	# F4: the candidate is its overlord or the leader of its bloc
-				trigger = { cwp_fx_keeps_peg_to_key = no }
-				add = 100
-			}
-		}
-	}
-	option = {
-		name = cwp_fx.3.b
-		custom_tooltip = cwp_fx.3.b.tt
-		hidden_effect = {
-			if = {
-				limit = { has_variable = cwp_fx_anchor_cand }
-				remove_variable = cwp_fx_anchor_cand
-			}
-			cwp_fx_float_by_event = yes
-		}
-		ai_chance = {
-			base = 0
-			modifier = {	# F5
-				trigger = {
-					cwp_fx_keeps_peg_to_key = no
-					NOT = {
-						AND = {
-							exists = var:cwp_fx_anchor_cand
-							cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
-						}
-					}
-				}
-				add = 100
-			}
-		}
-	}
-}
-
-# The international monetary system has changed. It formalizes something that has already happened: one option.
-cwp_fx.4 = {
-	type = country_event
-	placement = root
-
-	title = cwp_fx.4.t
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_fx.4.d_none
-				trigger = { NOT = { exists = global_var:cwp_fx_key } }
-			}
-			triggered_desc = {
-				desc = cwp_fx.4.d_system
-				trigger = {
-					has_global_variable = cwp_fx_system
-					global_var:cwp_fx_system = 1
-				}
-			}
-			triggered_desc = {
-				desc = cwp_fx.4.d_pegs
-				trigger = {
-					has_global_variable = cwp_fx_system
-					global_var:cwp_fx_system = 2
-				}
-			}
-			desc = cwp_fx.4.d_floating
-		}
-	}
-
-	event_image = { video = "unspecific_factory_closed" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_trade.dds"
-
-	duration = 3
-
-	option = {
-		name = cwp_fx.4.a
-		default_option = yes
-		custom_tooltip = cwp_fx.4.a.tt
 	}
 }

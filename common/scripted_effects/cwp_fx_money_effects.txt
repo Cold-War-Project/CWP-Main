@@ -1,0 +1,511 @@
+﻿# Cold War Project: money, part 2: inflation, the central bank, the price freeze, the pulses and the modifiers
+# (docs/agents/areas/currency.md).
+#
+# Country variables:
+#   cwp_fx_inf       0-3: stable, moderate, high, hyperinflation (in a planned economy: queues instead)
+#   cwp_fx_policy    1 tight, 0 neutral, -1 easy, -2 printing
+#   cwp_fx_m_war, _m_tight, _m_easy, _m_print   months of this year
+#   cwp_fx_print_years   0-3: earlier years of printing not worked off
+#   cwp_fx_easy_last (flag)   last year counted as a year of easy money; cwp_fx_policy_lock (timed, 6 months)
+#   cwp_fx_eaten     home debt that inflation cancelled last January
+#   cwp_fx_freeze    months left of a price freeze; cwp_fx_freeze_broken (flag): printed or borrowed in its last six;
+#                    cwp_fx_freeze_used (timed, ten years): nobody believes in a second one so soon
+#   cwp_fx_locked (flag)   uses its overlord's money
+# The causes of inflation are read from the counters wherever they are needed (cwp_fx_values.txt), so the tab
+# and the January count use the same numbers.
+
+# Country scope, not decentralized. State at the start of the game, and of a country that appears later. War
+# damage and heavy debt start a country at moderate inflation, both together or a civil war at high.
+cwp_fx_start_money = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fx_inf } }
+		set_variable = { name = cwp_fx_inf value = 0 }
+		set_variable = { name = cwp_fx_policy value = 0 }
+		set_variable = { name = cwp_fx_print_years value = 0 }
+		set_variable = { name = cwp_fx_eaten value = 0 }
+		set_variable = { name = cwp_fx_m_war value = 0 }
+		set_variable = { name = cwp_fx_m_tight value = 0 }
+		set_variable = { name = cwp_fx_m_easy value = 0 }
+		set_variable = { name = cwp_fx_m_print value = 0 }
+	}
+	if = {	# read again a month later, when the start's debts and civil wars exist
+		limit = { NOT = { has_global_variable = cwp_fx_settled } }
+		set_variable = { name = cwp_fx_inf value = cwp_fx_start_inf_value }
+		set_variable = { name = cwp_fx_print_years value = cwp_fx_start_inf_value }
+	}
+}
+
+# January, after the count. Months of tight or easy money that did not count yet carry over while the policy lasts.
+cwp_fx_reset_year = {
+	set_variable = { name = cwp_fx_m_war value = 0 }
+	set_variable = { name = cwp_fx_m_print value = 0 }
+	if = {
+		limit = {
+			OR = {
+				var:cwp_fx_m_tight >= 9
+				NOT = { var:cwp_fx_policy = 1 }
+			}
+		}
+		set_variable = { name = cwp_fx_m_tight value = 0 }
+	}
+	if = {
+		limit = { var:cwp_fx_m_easy >= 6 }
+		set_variable = cwp_fx_easy_last
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_easy_last }
+		remove_variable = cwp_fx_easy_last
+	}
+	if = {
+		limit = {
+			OR = {
+				var:cwp_fx_m_easy >= 6
+				NOT = { var:cwp_fx_policy = -1 }
+			}
+		}
+		set_variable = { name = cwp_fx_m_easy value = 0 }
+	}
+}
+
+# ---- Month --------------------------------------------------------------------------------------------------
+
+# Country scope, not decentralized.
+cwp_fx_monthly = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fx_inf } }
+		cwp_fx_refresh_country = yes
+	}
+	cwp_fx_after_law_change = yes	# does nothing unless a law changed unseen
+	if = {
+		limit = { cwp_fx_is_authority = no }
+		cwp_fx_copy_owner = yes
+	}
+	else = {
+		if = {	# its own money again: it starts at par
+			limit = { has_variable = cwp_fx_locked }
+			remove_variable = cwp_fx_locked
+		}
+		cwp_fx_check_policy = yes
+		if = {
+			limit = { is_at_war = yes }
+			change_variable = { name = cwp_fx_m_war add = 1 }
+		}
+		if = {
+			limit = { var:cwp_fx_policy = 1 }
+			change_variable = { name = cwp_fx_m_tight add = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_fx_policy = -1 }
+			change_variable = { name = cwp_fx_m_easy add = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_fx_policy = -2 }
+			change_variable = { name = cwp_fx_m_print add = 1 }
+		}
+		if = {
+			limit = { has_variable = cwp_fx_freeze }
+			cwp_fx_freeze_month = yes
+		}
+		if = {
+			limit = { is_ai = yes }
+			cwp_fx_ai_month = yes
+		}
+	}
+	cwp_fx_sync = yes
+}
+
+# Country scope: a subject inside its overlord's market has the owner's money.
+cwp_fx_copy_owner = {
+	if = {
+		limit = {
+			cwp_fx_is_authority = no
+			exists = market.owner
+			market.owner = {
+				has_variable = cwp_fx_inf
+				has_variable = cwp_fx_policy
+			}
+		}
+		set_variable = { name = cwp_fx_inf value = market.owner.var:cwp_fx_inf }
+		set_variable = { name = cwp_fx_policy value = market.owner.var:cwp_fx_policy }
+		set_variable = cwp_fx_locked
+		set_variable = { name = cwp_fx_eaten value = 0 }
+		if = {
+			limit = { has_variable = cwp_fx_freeze }
+			remove_variable = cwp_fx_freeze
+		}
+		if = {
+			limit = { has_variable = cwp_fx_freeze_broken }
+			remove_variable = cwp_fx_freeze_broken
+		}
+	}
+}
+
+# Country scope (an authority). A policy the regime or the Fund does not allow falls back; a hard peg takes its
+# anchor's, except that nobody prints for it.
+cwp_fx_check_policy = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_hard_peg
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = { has_variable = cwp_fx_policy }
+		}
+		set_variable = { name = cwp_fx_policy value = var:cwp_fx_anchor.var:cwp_fx_policy }
+		if = {
+			limit = { var:cwp_fx_policy < -1 }
+			set_variable = { name = cwp_fx_policy value = -1 }
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_policy < 0
+			cwp_fx_law_allows_easy = no
+		}
+		set_variable = { name = cwp_fx_policy value = 0 }
+	}
+}
+
+# ---- The player's controls (common/scripted_guis/cwp_fx_sguis.txt), used by the AI as well -------------------
+
+# A new policy stands for six months; only tight money may follow sooner (cwp_fx_policy_free). Money that has been
+# printed is in the world, so the first month counts from the first day.
+cwp_fx_set_policy = {
+	if = {
+		limit = { NOT = { var:cwp_fx_policy = $POLICY$ } }
+		set_variable = { name = cwp_fx_policy_lock value = yes months = 6 }
+	}
+	set_variable = { name = cwp_fx_policy value = $POLICY$ }
+	if = {
+		limit = {
+			var:cwp_fx_policy = -2
+			var:cwp_fx_m_print < 1
+		}
+		set_variable = { name = cwp_fx_m_print value = 1 }
+	}
+	cwp_fx_sync = yes
+}
+
+cwp_fx_do_freeze = {
+	change_variable = { name = cwp_fx_inf add = -1 }
+	set_variable = { name = cwp_fx_freeze value = 24 }
+	set_variable = { name = cwp_fx_freeze_used value = yes months = 120 }
+	if = {
+		limit = { has_variable = cwp_fx_freeze_broken }
+		remove_variable = cwp_fx_freeze_broken
+	}
+	cwp_fx_sync = yes
+}
+
+# A month of the freeze. It lasts for good only if the government neither prints nor borrows in its last six months.
+cwp_fx_freeze_month = {
+	change_variable = { name = cwp_fx_freeze add = -1 }
+	if = {
+		limit = {
+			var:cwp_fx_freeze < 6
+			OR = {
+				var:cwp_fx_policy = -2
+				taking_loans = yes
+			}
+		}
+		set_variable = cwp_fx_freeze_broken
+	}
+	if = {
+		limit = { var:cwp_fx_freeze = 12 }
+		trigger_event = { id = cwp_fx.11 }
+	}
+	if = {
+		limit = { var:cwp_fx_freeze <= 0 }
+		remove_variable = cwp_fx_freeze
+		if = {
+			limit = { has_variable = cwp_fx_freeze_broken }
+			remove_variable = cwp_fx_freeze_broken
+			change_variable = { name = cwp_fx_inf add = 2 }
+			clamp_variable = { name = cwp_fx_inf min = 0 max = 3 }
+		}
+	}
+}
+
+# A new currency: ends hyperinflation, halves the home debt, and wipes out what savers held in the old notes.
+cwp_fx_do_reform = {
+	set_variable = { name = cwp_fx_inf value = 1 }
+	set_variable = { name = cwp_fx_print_years value = 0 }
+	set_variable = { name = cwp_fx_m_print value = 0 }
+	if = {
+		limit = { cwp_fx_home_debt > 0 }
+		add_treasury = cwp_fx_half_home_debt
+	}
+	add_radicals = { value = 0.10 strata = middle }
+	cwp_fx_sync = yes
+}
+
+# ---- January ------------------------------------------------------------------------------------------------
+
+# No scope.
+cwp_fx_yearly_pulse = {
+	cwp_fx_refresh_world = yes
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_refresh_country = yes
+	}
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			cwp_fx_is_authority = yes
+		}
+		cwp_fx_prices_year = yes
+	}
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_reset_year = yes	# before the AI chooses: it looks at the policy of the year that ended
+		if = {
+			limit = { cwp_fx_is_authority = no }
+			cwp_fx_copy_owner = yes
+		}
+		else_if = {
+			limit = { is_ai = yes }
+			cwp_fx_ai_year = yes
+		}
+		cwp_fx_sync = yes
+	}
+}
+
+# Country scope (an authority). Debt worn away by the inflation of the past year, then one step toward the target.
+cwp_fx_prices_year = {
+	set_variable = { name = cwp_fx_eaten value = 0 }
+	if = {
+		limit = {
+			var:cwp_fx_inf >= 1
+			cwp_fx_has_planned_economy = no
+			cwp_fx_home_debt > 0
+		}
+		set_variable = { name = cwp_fx_eaten value = cwp_fx_eaten_value }
+		add_treasury = var:cwp_fx_eaten
+	}
+	if = {
+		limit = {
+			cwp_fx_target > var:cwp_fx_inf
+			NOT = { has_variable = cwp_fx_freeze }
+		}
+		change_variable = { name = cwp_fx_inf add = 1 }
+		if = {	# savers queue at the banks
+			limit = {
+				var:cwp_fx_inf = 2
+				cwp_fx_has_planned_economy = no
+				is_player = yes
+			}
+			trigger_event = { id = cwp_fx.10 }
+		}
+	}
+	else_if = {
+		limit = { cwp_fx_target < var:cwp_fx_inf }
+		change_variable = { name = cwp_fx_inf add = -1 }
+	}
+	if = {
+		limit = { var:cwp_fx_m_print >= 1 }
+		change_variable = { name = cwp_fx_print_years add = 1 }
+	}
+	else = {
+		change_variable = { name = cwp_fx_print_years add = -1 }
+	}
+	clamp_variable = { name = cwp_fx_print_years min = 0 max = 3 }
+}
+
+# ---- The AI -------------------------------------------------------------------------------------------------
+
+# Country scope, AI. Once a year.
+cwp_fx_ai_year = {
+	if = {
+		limit = { cwp_fx_has_own_policy = yes }
+		if = {	# a war it can no longer pay for
+			limit = {
+				cwp_fx_can_print = yes
+				is_at_war = yes
+				OR = {	# a government fighting for its life at home prints to the end
+					var:cwp_fx_inf <= 1
+					has_revolution = yes
+				}
+				OR = {
+					weeks_until_bankruptcy < 52
+					in_default = yes
+				}
+			}
+			cwp_fx_set_policy = { POLICY = -2 }
+		}
+		else_if = {	# in peace a government that has run out of lenders is tempted
+			limit = {
+				cwp_fx_can_print = yes
+				cwp_fx_broke = yes
+				var:cwp_fx_inf <= 2
+			}
+			random_list = {
+				35 = { cwp_fx_set_policy = { POLICY = -2 } }
+				65 = {
+					if = {
+						limit = { var:cwp_fx_inf >= 1 }
+						cwp_fx_set_policy = { POLICY = 1 }
+					}
+					else = {
+						cwp_fx_set_policy = { POLICY = 0 }
+					}
+				}
+			}
+		}
+		else_if = {	# rich countries fight high inflation at once, poorer ones often look away
+			limit = { var:cwp_fx_inf >= 2 }
+			random_list = {
+				40 = { cwp_fx_set_policy = { POLICY = 1 } }
+				60 = {
+					modifier = {
+						if = {
+							limit = {
+								OR = {
+									var:cwp_fx_inf >= 3
+									NOT = { has_variable = cwp_fx_tier }
+									var:cwp_fx_tier <= 2
+								}
+							}
+							add = -60
+						}
+					}
+					cwp_fx_set_policy = { POLICY = 0 }
+				}
+			}
+		}
+		else = {
+			random_list = {	# a lingering moderate inflation is fought now and then
+				30 = {
+					modifier = {
+						if = {
+							limit = { NOT = { var:cwp_fx_inf = 1 } }
+							add = -30
+						}
+					}
+					cwp_fx_set_policy = { POLICY = 1 }
+				}
+				20 = {	# cheap credit for development, in poorer countries
+					modifier = {
+						if = {
+							limit = {
+								OR = {
+									cwp_fx_law_allows_easy = no
+									var:cwp_fx_inf >= 2
+									NOT = { has_variable = cwp_fx_tier }
+									var:cwp_fx_tier <= 2
+								}
+							}
+							add = -20
+						}
+					}
+					cwp_fx_set_policy = { POLICY = -1 }
+				}
+				70 = { cwp_fx_set_policy = { POLICY = 0 } }
+			}
+		}
+	}
+	if = {
+		limit = { cwp_fx_can_freeze = yes }
+		random = {
+			chance = 20
+			cwp_fx_do_freeze = yes
+		}
+	}
+}
+
+# Country scope, AI. Once a month: what cannot wait for January.
+cwp_fx_ai_month = {
+	if = {	# stop printing when the need is over or prices run away
+		limit = {
+			var:cwp_fx_policy = -2
+			OR = {
+				AND = {	# not after a single month: the printed money itself makes it look solvent
+					is_at_war = no
+					cwp_fx_broke = no
+					cwp_fx_policy_free = yes
+				}
+				AND = {
+					var:cwp_fx_inf >= 3
+					has_revolution = no
+				}
+			}
+		}
+		cwp_fx_set_policy = { POLICY = 1 }
+	}
+	if = {
+		limit = {
+			var:cwp_fx_inf = 3
+			is_at_war = no
+			cwp_fx_has_own_policy = yes
+			NOT = { var:cwp_fx_policy = 1 }
+		}
+		cwp_fx_set_policy = { POLICY = 1 }
+	}
+	if = {
+		limit = { cwp_fx_can_reform = yes }
+		random = {
+			chance = 10
+			cwp_fx_do_reform = yes
+		}
+	}
+	if = {	# half a year of tight money is enough to deflate a credit boom; nine months would break the banks
+		limit = {
+			var:cwp_fx_policy = 1
+			var:cwp_fx_m_tight >= 6
+			var:cwp_fx_inf = 0
+			cwp_fx_points <= 1
+		}
+		cwp_fx_set_policy = { POLICY = 0 }
+	}
+}
+
+# ---- Modifiers ----------------------------------------------------------------------------------------------
+
+# Country scope. Holds $MOD$ exactly while the scripted trigger $WHEN$ is true.
+cwp_fx_hold = {
+	if = {
+		limit = {
+			$WHEN$ = yes
+			NOT = { has_modifier = $MOD$ }
+		}
+		add_modifier = { name = $MOD$ }
+	}
+	else_if = {
+		limit = {
+			$WHEN$ = no
+			has_modifier = $MOD$
+		}
+		remove_modifier = $MOD$
+	}
+}
+
+# Country scope. The same for a weekly amount of money, priced again at every call.
+cwp_fx_hold_amount = {
+	if = {
+		limit = { has_modifier = $MOD$ }
+		remove_modifier = $MOD$
+	}
+	if = {
+		limit = { $WHEN$ = yes }
+		add_modifier = { name = $MOD$ multiplier = $AMOUNT$ }
+	}
+}
+
+# Country scope, not decentralized. Every lasting modifier of the money system.
+cwp_fx_sync = {
+	if = {
+		limit = {
+			has_variable = cwp_fx_inf
+			has_variable = cwp_fx_policy
+		}
+		cwp_fx_hold = { MOD = cwp_fx_key_currency WHEN = cwp_fx_is_key }
+		cwp_fx_hold = { MOD = cwp_fx_par_value_member WHEN = cwp_fx_is_par_value_member }
+		cwp_fx_hold = { MOD = cwp_fx_inflation_moderate WHEN = cwp_fx_prices_1 }
+		cwp_fx_hold = { MOD = cwp_fx_inflation_high WHEN = cwp_fx_prices_2 }
+		cwp_fx_hold = { MOD = cwp_fx_inflation_hyper WHEN = cwp_fx_prices_3 }
+		cwp_fx_hold = { MOD = cwp_fx_shortages_some WHEN = cwp_fx_queues_1 }
+		cwp_fx_hold = { MOD = cwp_fx_shortages_serious WHEN = cwp_fx_queues_2 }
+		cwp_fx_hold = { MOD = cwp_fx_shortages_severe WHEN = cwp_fx_queues_3 }
+		cwp_fx_hold = { MOD = cwp_fx_policy_tight WHEN = cwp_fx_policy_is_tight }
+		cwp_fx_hold = { MOD = cwp_fx_policy_easy WHEN = cwp_fx_policy_is_easy }
+		cwp_fx_hold = { MOD = cwp_fx_price_freeze WHEN = cwp_fx_freeze_on }
+		cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
+	}
+}
