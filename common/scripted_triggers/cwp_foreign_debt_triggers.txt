@@ -200,10 +200,16 @@ cwp_fd_can_lend = {
 # AI borrower: sound enough to take a loan. The trackers are kept monthly by cwp_fd_track_credit; small states that sit
 # in default for decades never pass.
 cwp_fd_ai_would_borrow = {
-	NOT = { has_variable = cwp_fd_recent_default }
+	# A country that is putting its budget in order is worth a loan whatever its record
 	OR = {
-		NOT = { has_variable = cwp_fd_borrow_months }
-		var:cwp_fd_borrow_months < 6
+		cwp_fd_is_stabilizing = yes
+		AND = {
+			NOT = { has_variable = cwp_fd_recent_default }
+			OR = {
+				NOT = { has_variable = cwp_fd_borrow_months }
+				var:cwp_fd_borrow_months < 6
+			}
+		}
 	}
 	OR = {
 		cwp_fd_running_share < 10
@@ -429,4 +435,35 @@ cwp_fd_project_needs = {
 		cwp_fd_has_unfinished_project = no
 		var:cwp_fd_unfinished_levels >= $LEVELS$
 	}
+}
+
+# ---- Home debt
+
+# A plan of its own or the Fund's.
+cwp_fd_is_stabilizing = {
+	OR = {
+		has_journal_entry = je_cwp_fd_stabilization
+		has_journal_entry = je_cwp_imf_programme
+	}
+}
+
+# Caught in home debt: past 40% of the credit limit and not back under 20% for a year, or past 40% and still borrowing.
+cwp_fd_is_stuck = {
+	OR = {
+		AND = {
+			has_variable = cwp_fd_stuck_months
+			var:cwp_fd_stuck_months >= 12
+		}
+		AND = {
+			scaled_debt >= 0.4
+			has_variable = cwp_fd_borrow_months
+			var:cwp_fd_borrow_months >= 6
+		}
+	}
+}
+
+# Owes less at home than when the plan or programme began.
+cwp_fd_paid_down = {
+	has_variable = cwp_fd_debt_start
+	principal < var:cwp_fd_debt_start
 }

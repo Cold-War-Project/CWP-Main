@@ -53,6 +53,23 @@ cwp_fd_track_credit = {
 			remove_variable = cwp_fd_borrow_months
 		}
 	}
+	# Months caught in home debt. The AI stops building at 40% of the credit limit and starts again only under 20% (vanilla
+	# defines CONSTRUCTION_DEBT_PAUSE and _RESUME), so the count opens and closes at the same two marks.
+	if = {
+		limit = { scaled_debt < 0.2 }
+		if = {
+			limit = { has_variable = cwp_fd_stuck_months }
+			remove_variable = cwp_fd_stuck_months
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_stuck_months }
+		change_variable = { name = cwp_fd_stuck_months add = 1 }
+	}
+	else_if = {
+		limit = { scaled_debt >= 0.4 }
+		set_variable = { name = cwp_fd_stuck_months value = 1 }
+	}
 }
 
 # Finds loan articles in force that have no record yet. cwp_fd_known lists the lenders whose present treaty is already
@@ -809,6 +826,10 @@ cwp_fd_ai_offer = {
 					factor = 2
 					relations:root >= relations_threshold:cordial
 				}
+				modifier = {
+					factor = 5
+					cwp_fd_is_stabilizing = yes
+				}
 			}
 			save_scope_as = cwp_fd_target
 			save_scope_as = other_country
@@ -826,6 +847,13 @@ cwp_fd_ai_offer = {
 					OR = {
 						scope:cwp_fd_target = { cwp_fd_has_unfinished_project = yes }
 						has_variable = cwp_fd_offers_project
+					}
+					# An AI caught in home debt builds nothing, so the project would never rise: it gets money instead
+					scope:cwp_fd_target = {
+						trigger_if = {
+							limit = { is_player = no }
+							NOT = { has_variable = cwp_fd_stuck_months }
+						}
 					}
 					cwp_fd_levels_raw >= 1
 				}
@@ -1344,6 +1372,7 @@ cwp_fd_fund_start = {
 	set_variable = { name = cwp_fd_fund_clock value = 0 }
 	set_variable = { name = cwp_fd_fund_borrowed value = 0 }
 	set_variable = { name = cwp_fd_fund_missed value = 0 }
+	set_variable = { name = cwp_fd_debt_start value = principal }
 	cwp_fd_fund_pay_part = yes
 	cwp_fd_open_journal = yes
 }
@@ -1402,6 +1431,10 @@ cwp_fd_fund_review = {
 # Every ending of the programme: no more parts.
 cwp_fd_fund_end = {
 	cwp_fd_fund_stop_parts = yes
+	if = {
+		limit = { has_variable = cwp_fd_debt_start }
+		remove_variable = cwp_fd_debt_start
+	}
 	# The next request waits a year from here, not five from the last approval
 	set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
 	if = {
@@ -1599,4 +1632,41 @@ cwp_fd_sign_bank_loan = {
 			}
 		}
 	}
+}
+
+# ---- Home debt (je_cwp_fd_stabilization, je_cwp_imf_programme)
+
+# Opens the stabilization plan: 24 months, counted by cwp_fd_plan_month.
+cwp_fd_plan_start = {
+	set_variable = { name = cwp_fd_plan_months value = 0 }
+	set_variable = { name = cwp_fd_plan_borrowed value = 0 }
+	set_variable = { name = cwp_fd_debt_start value = principal }
+	add_journal_entry = { type = je_cwp_fd_stabilization }
+}
+
+cwp_fd_plan_month = {
+	change_variable = { name = cwp_fd_plan_months add = 1 }
+	if = {
+		limit = { taking_loans = yes }
+		change_variable = { name = cwp_fd_plan_borrowed add = 1 }
+	}
+}
+
+cwp_fd_plan_end = {
+	remove_variable = cwp_fd_plan_months
+	remove_variable = cwp_fd_plan_borrowed
+	if = {
+		limit = { has_variable = cwp_fd_debt_start }
+		remove_variable = cwp_fd_debt_start
+	}
+}
+
+# Home lenders exchange their claims: the debt falls to 15% of the credit limit, by four times what the country
+# has paid off itself since cwp_fd_debt_start, and by 30% of the limit at most. The sum goes to the treasury, which pays off home
+# debt with it. MODIFIER is the price, for ten years.
+# Home lenders do this once in ten years, for a plan or for the Fund.
+cwp_fd_settle_home_debt = {
+	add_treasury = cwp_fd_settlement_sum
+	set_variable = { name = cwp_fd_settled years = 10 }
+	add_modifier = { name = $MODIFIER$ years = 10 }
 }
