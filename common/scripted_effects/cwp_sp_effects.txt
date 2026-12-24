@@ -52,13 +52,33 @@ cwp_sp_monthly = {
 		cwp_sp_ai_strike = yes
 	}
 	cwp_sp_set_methods = yes
+	# The lamp in the sidebar.
+	if = {
+		limit = { is_ai = no }
+		cwp_sp_see_launch_ok = yes
+	}
 }
 
 # What the window and the AI read all month long, counted once.
 cwp_sp_count = {
 	set_variable = { name = cwp_sp_support value = cwp_space_support_count }
+	cwp_sp_find_works = yes
 	set_variable = { name = cwp_sp_works value = cwp_sp_works_count }
 	set_variable = { name = cwp_sp_pads value = cwp_sp_pads_count }
+}
+
+# The states where our works stand, in the list cwp_sp_works_in: what follows goes through these few states, never
+# through all buildings of the country. Works on land that nobody may enter again do not count.
+cwp_sp_find_works = {
+	clear_variable_list = cwp_sp_works_in
+	every_scope_state = {
+		limit = {
+			has_building = building_cwp_sp_works
+			cwp_space_land_dead = no
+		}
+		save_scope_as = cwp_sp_here
+		owner = { add_to_variable_list = { name = cwp_sp_works_in target = scope:cwp_sp_here } }
+	}
 }
 
 # --- Halls ---
@@ -360,7 +380,17 @@ cwp_sp_set_hall_method = {
 		cwp_sp_want_of_helped = { S = $S$ H = 2 }
 		cwp_sp_want_of_helped = { S = $S$ H = 3 }
 	}
-	cwp_sp_set_hall = { S = $S$ }
+	if = {
+		limit = { has_variable_list = cwp_sp_works_in }
+		every_in_list = {
+			variable = cwp_sp_works_in
+			limit = {
+				owner ?= prev
+				has_building = building_cwp_sp_works
+			}
+			cwp_sp_set_hall = { S = $S$ }
+		}
+	}
 }
 cwp_sp_want_of_helped = {
 	if = {
@@ -872,14 +902,14 @@ cwp_sp_build_works = {
 	if = {
 		limit = {
 			any_scope_state = {
-				any_scope_building = { is_building_type = building_cwp_sp_works }
-				can_construct_building = building_cwp_sp_works
+				has_building = building_cwp_sp_works
+				cwp_sp_works_may_stand = yes
 			}
 		}
 		random_scope_state = {
 			limit = {
-				any_scope_building = { is_building_type = building_cwp_sp_works }
-				can_construct_building = building_cwp_sp_works
+				has_building = building_cwp_sp_works
+				cwp_sp_works_may_stand = yes
 			}
 			start_building_construction = building_cwp_sp_works
 		}
@@ -888,7 +918,7 @@ cwp_sp_build_works = {
 		ordered_scope_state = {
 			limit = {
 				is_incorporated = yes
-				can_construct_building = building_cwp_sp_works
+				cwp_sp_works_may_stand = yes
 			}
 			order_by = state_population
 			position = 0
@@ -944,7 +974,7 @@ cwp_sp_ai = {
 cwp_sp_ai_cut = {
 	set_variable = { name = cwp_sp_ai_cut_recent years = 5 }
 	every_scope_state = {
-		limit = { any_scope_building = { is_building_type = building_cwp_sp_works } }
+		limit = { has_building = building_cwp_sp_works }
 		remove_building = building_cwp_sp_works
 	}
 	set_variable = { name = cwp_sp_works value = 0 }
@@ -1035,6 +1065,7 @@ cwp_sp_ai_levels = {
 			NOT = {
 				any_scope_building = {
 					is_building_type = building_cwp_sp_works
+					state = { cwp_space_land_dead = no }
 					OR = {
 						is_under_construction = yes
 						occupancy < 0.8
