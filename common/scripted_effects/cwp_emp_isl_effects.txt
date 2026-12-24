@@ -11,9 +11,12 @@
 #   cwp_emp_isl_waits          flag, monthly: a dependency that has not voted
 #   cwp_emp_isl_voted          240 months: it chose to stay as it is
 #   cwp_emp_isl_no_vote        flag: a refused vote was recorded for it once
-#   cwp_emp_isl_has_tag, cwp_emp_isl_result    only while the vote is counted
-# On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_former_colony,
-# cwp_emp_consent (package P3 then applies the terms) or cwp_emp_association, and cwp_metropole.
+#   cwp_emp_isl_has_tag        flag: the table has a country for it; read again at each question and each vote
+#   cwp_emp_isl_result         only while the vote is counted
+#   cwp_emp_isl_in_group       only while a country is born: this state follows the territory that voted
+# On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_metropole, and cwp_former_colony
+# with cwp_emp_consent (package P3 then applies the terms), or cwp_emp_association (1 the pact is being made, 2 it holds),
+# which goes when the associated country becomes independent (cwp_emp_isl_leave_association).
 # Global: cwp_emp_isl_msg_state, _country, _owner, the names in a toast (saved scopes do not reach a toast).
 
 ### The monthly pulse. Root and scope: the owner.
@@ -62,6 +65,7 @@ cwp_emp_isl_ask = {
 }
 
 cwp_emp_isl_send_question = {
+	cwp_emp_isl_mark_tags = yes
 	ordered_scope_state = {
 		limit = { cwp_emp_isl_can_be_called = yes }
 		order_by = state_population
@@ -70,6 +74,18 @@ cwp_emp_isl_send_question = {
 		save_scope_as = cwp_emp_isl_largest
 	}
 	trigger_event = { id = cwp_emp_isl.1 popup = yes }
+}
+
+# Country scope: the owner. Marks the dependencies that have a line in the table of countries (cwp_emp_isl_rows).
+cwp_emp_isl_mark_tags = {
+	every_scope_state = {
+		limit = { cwp_emp_isl_can_be_called = yes }
+		if = {
+			limit = { has_variable = cwp_emp_isl_has_tag }
+			remove_variable = cwp_emp_isl_has_tag
+		}
+		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
+	}
 }
 
 # The movements of the peoples who wait are calmer, and their secession stands still: no war starts while the vote is
@@ -290,7 +306,7 @@ cwp_emp_isl_apply_result = {
 cwp_emp_isl_row_independence = {
 	if = {
 		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
-		cwp_emp_isl_create = { TAG = $TAG$ }
+		cwp_emp_isl_create = { TAG = $TAG$ REGION = $REGION$ }
 		c:$TAG$ ?= { cwp_emp_isl_born_independent = yes }
 	}
 }
@@ -298,41 +314,80 @@ cwp_emp_isl_row_independence = {
 cwp_emp_isl_row_association = {
 	if = {
 		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
-		cwp_emp_isl_create = { TAG = $TAG$ }
+		cwp_emp_isl_create = { TAG = $TAG$ REGION = $REGION$ }
 		c:$TAG$ ?= { cwp_emp_isl_born_associated = yes }
 	}
 }
 
-# State scope: the dependency. Only the owner's part of a divided state region changes hands.
+# State scope: the dependency. Only the owner's part of a divided state region changes hands. The group is marked before
+# the country is born, because afterwards the owner no longer holds the state that the others follow.
 cwp_emp_isl_create = {
+	if = {
+		limit = { cwp_emp_isl_has_followers = yes }
+		scope:cwp_emp_isl_owner = {
+			every_scope_state = {
+				limit = { cwp_emp_isl_follows = yes }
+				set_variable = cwp_emp_isl_in_group
+			}
+		}
+	}
 	create_country = {
 		tag = $TAG$
 		origin = scope:cwp_emp_isl_owner
 		state = scope:cwp_emp_isl_state
 	}
-	if = {
-		limit = {
-			exists = c:$TAG$
-			state_region = s:STATE_GABON
-		}
-		scope:cwp_emp_isl_owner = {
-			every_scope_state = {
-				limit = {
-					c:SPA ?= owner
-					state_region = s:STATE_SOUTH_CAMEROON
-					is_incorporated = no
+	scope:cwp_emp_isl_owner = {
+		every_scope_state = {
+			limit = { has_variable = cwp_emp_isl_in_group }
+			remove_variable = cwp_emp_isl_in_group
+			if = {
+				limit = { exists = c:$TAG$ }
+				if = {
+					limit = { has_variable = cwp_emp_isl_waits }
+					remove_variable = cwp_emp_isl_waits
 				}
-				remove_variable = cwp_emp_isl_waits
 				set_state_owner = c:$TAG$
 			}
 		}
 	}
+	# The capital of the country definition can lie in land that it does not get (MCN, TML)
+	c:$TAG$ ?= {
+		if = {
+			limit = {
+				NOT = { capital ?= { state_region = s:$REGION$ } }
+			}
+			set_capital = $REGION$
+		}
+	}
 }
 
-# Country scope: the new country, by either road.
+# Country scope: the new country, by either road. The crown is settled before the laws are copied, because the
+# monarchy law chooses the government type and starts a royal house of its own the moment it becomes active.
 cwp_emp_isl_born = {
 	save_scope_as = cwp_emp_isl_new
 	copy_laws = scope:cwp_emp_isl_owner
+	# A crown that is not shared stays behind: the new country is a republic.
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			NOT = { has_variable = cwp_shared_crown_var }
+		}
+		activate_law = law_type:law_parliamentary_republic
+	}
+	if = {
+		limit = { has_variable = cwp_crown_tradition_var }
+		remove_variable = cwp_crown_tradition_var
+	}
+	# Everybody voted, so a color bar among the owner's laws does not come along, whoever the primary cultures are.
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_racial_segregation
+				has_law = law_type:law_ethnostate
+			}
+		}
+		activate_law = law_type:law_subjecthood
+	}
 	set_variable = { name = cwp_metropole value = scope:cwp_emp_isl_owner }
 	cwp_recognition_set_recognized = yes
 	if = {
@@ -347,36 +402,36 @@ cwp_emp_isl_born = {
 		country = scope:cwp_emp_isl_owner
 		value = 30
 	}
-	# Peoples and segregation are looked at once the population of the new country has been counted
+	# Peoples are looked at once the population of the new country has been counted
 	trigger_event = { id = cwp_emp_isl.3 days = 3 }
 }
 
 cwp_emp_isl_born_independent = {
-	cwp_emp_isl_born = yes
-	set_variable = cwp_former_colony
-	set_variable = cwp_emp_consent
-	# A crown with an elected parliament: the British one is shared, another monarchy leaves a republic. Decided here,
-	# because the constitution step asks for a foreign ruler, and a new country may have found a king of its own.
+	# The British crown is shared with free countries, no other one is.
 	if = {
-		limit = { has_law = law_type:law_monarchy }
-		if = {
-			limit = {
-				scope:cwp_emp_isl_owner = {
-					c:GBR ?= this
-					cwp_crown_has_elected_parliament = yes
-				}
+		limit = {
+			scope:cwp_emp_isl_owner = {
+				c:GBR ?= this
+				cwp_emp_isl_can_share_crown = yes
 			}
-			set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 		}
-		else = { activate_law = law_type:law_parliamentary_republic }
+		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 	}
+	cwp_emp_isl_born = yes
+	set_variable = cwp_emp_consent
 	cwp_new_state_constitution = { METROPOLE = scope:cwp_emp_isl_owner }
+	cwp_record_ending = { JE = emp_dependency END = independence }
+	cwp_emp_isl_notify_country = { KIND = independence }
+	cwp_emp_isl_join_free_colonies = yes
+}
+
+# Country scope: it counts as a free former colony from now on, and the anti-colonial tide has one independence more.
+cwp_emp_isl_join_free_colonies = {
+	set_variable = cwp_former_colony
 	if = {
 		limit = { has_global_variable = cwp_tide_new_independences }
 		change_global_variable = { name = cwp_tide_new_independences add = 1 }
 	}
-	cwp_record_ending = { JE = emp_dependency END = independence }
-	cwp_emp_isl_notify_country = { KIND = independence }
 	save_scope_as = cwp_new_state
 	trigger_event = { id = cwp_decolonization.1 popup = yes }
 }
@@ -384,23 +439,43 @@ cwp_emp_isl_born_independent = {
 # A dominion of the old owner, under the same crown where there is one. Counted three days later (cwp_emp_isl.3), once
 # the pact is known to hold.
 cwp_emp_isl_born_associated = {
-	cwp_emp_isl_born = yes
-	set_variable = cwp_emp_association
 	if = {
-		limit = {
-			has_law = law_type:law_monarchy
-			scope:cwp_emp_isl_owner = { cwp_crown_has_elected_parliament = yes }
-		}
+		limit = { scope:cwp_emp_isl_owner = { cwp_emp_isl_can_share_crown = yes } }
 		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 	}
-	else_if = {
-		limit = { has_law = law_type:law_monarchy }
-		activate_law = law_type:law_parliamentary_republic
-	}
+	cwp_emp_isl_born = yes
+	set_variable = { name = cwp_emp_association value = 1 }
 	scope:cwp_emp_isl_owner = {
 		create_diplomatic_pact = {
 			country = scope:cwp_emp_isl_new
 			type = dominion
+		}
+	}
+}
+
+# Country scope: an associated territory has become independent, by whatever road. From now on it is a former colony like
+# any other: package P3 applies the terms, unless it fought. Only the British crown stays shared.
+cwp_emp_isl_leave_association = {
+	remove_variable = cwp_emp_association
+	cwp_emp_new_store_road = yes
+	if = {
+		limit = {
+			has_variable = cwp_shared_crown_var
+			has_law = law_type:law_monarchy
+			NOT = { c:GBR ?= var:cwp_shared_crown_var }
+		}
+		activate_law = law_type:law_parliamentary_republic
+		remove_variable = cwp_shared_crown_var
+	}
+	cwp_emp_isl_join_free_colonies = yes
+	# As for a tracked colony: a state that fought asks its former ruler how they part
+	if = {
+		limit = { has_variable = cwp_emp_by_war }
+		var:cwp_metropole ?= {
+			if = {
+				limit = { is_country_alive = yes }
+				trigger_event = { id = cwp_decolonization.2 popup = yes }
+			}
 		}
 	}
 }
@@ -413,6 +488,7 @@ cwp_emp_isl_check_association = {
 			is_subject = yes
 			overlord ?= scope:cwp_emp_isl_owner
 		}
+		set_variable = { name = cwp_emp_association value = 2 }
 		cwp_record_ending = { JE = emp_dependency END = association }
 		cwp_emp_isl_notify_country = { KIND = association }
 	}
@@ -444,7 +520,7 @@ cwp_emp_isl_stay = {
 # State scope. DO for the territory that voted and, before it, for the one that follows its vote.
 cwp_emp_isl_each_voter = {
 	if = {
-		limit = { state_region = s:STATE_GABON }
+		limit = { cwp_emp_isl_has_followers = yes }
 		scope:cwp_emp_isl_owner = {
 			every_scope_state = {
 				limit = { cwp_emp_isl_follows = yes }
@@ -475,48 +551,67 @@ cwp_emp_isl_keep_status = {
 
 # State scope, after cwp_emp_isl_find_people: scope:cwp_emp_isl_neighbor = the independent country that owns all the rest
 # of the state region and governs as its own the largest people here, which is at home in the region (Goa and India).
+# A group joins together or not at all: the same country has to own the rest of every region the group lies in.
 cwp_emp_isl_find_neighbor = {
 	clear_saved_scope = cwp_emp_isl_neighbor
+	state_region = {
+		random_scope_state = {
+			limit = {
+				owner ?= {
+					is_subject = no
+					NOT = { this = scope:cwp_emp_isl_owner }
+					NOT = { has_war_with = scope:cwp_emp_isl_owner }
+					country_has_primary_culture = scope:cwp_emp_isl_people
+				}
+			}
+			owner = { save_scope_as = cwp_emp_isl_neighbor }
+		}
+	}
 	if = {
 		limit = {
-			state_region = {
-				is_homeland = scope:cwp_emp_isl_people
-				any_scope_state = {
-					owner ?= {
-						is_subject = no
-						NOT = { this = scope:cwp_emp_isl_owner }
-						NOT = { has_war_with = scope:cwp_emp_isl_owner }
-						country_has_primary_culture = scope:cwp_emp_isl_people
-					}
-				}
-				NOT = {
-					any_scope_state = {
-						owner ?= {
-							NOT = { this = scope:cwp_emp_isl_owner }
-							OR = {
-								is_subject = yes
-								has_war_with = scope:cwp_emp_isl_owner
-								NOT = { country_has_primary_culture = scope:cwp_emp_isl_people }
-							}
+			exists = scope:cwp_emp_isl_neighbor
+			OR = {
+				NOT = { cwp_emp_isl_neighbor_has_rest = { COUNTRY = scope:cwp_emp_isl_neighbor } }
+				AND = {
+					cwp_emp_isl_has_followers = yes
+					scope:cwp_emp_isl_owner = {
+						any_scope_state = {
+							cwp_emp_isl_follows = yes
+							NOT = { cwp_emp_isl_neighbor_has_rest = { COUNTRY = scope:cwp_emp_isl_neighbor } }
 						}
 					}
 				}
 			}
 		}
-		state_region = {
-			random_scope_state = {
-				limit = { owner ?= { NOT = { this = scope:cwp_emp_isl_owner } } }
-				owner = { save_scope_as = cwp_emp_isl_neighbor }
-			}
-		}
+		clear_saved_scope = cwp_emp_isl_neighbor
 	}
 }
 
-# The state may merge into the neighbor's own part of the region, so nothing reads it afterwards.
+# The states may merge into the neighbor's own part of the regions, so nothing reads the old ones afterwards.
 cwp_emp_isl_join_neighbor = {
 	cwp_record_ending_global = { JE = emp_dependency END = joined }
+	if = {
+		limit = { cwp_emp_isl_has_followers = yes }
+		scope:cwp_emp_isl_owner = {
+			every_scope_state = {
+				limit = { cwp_emp_isl_follows = yes }
+				if = {
+					limit = { has_variable = cwp_emp_isl_waits }
+					remove_variable = cwp_emp_isl_waits
+				}
+				set_state_owner = scope:cwp_emp_isl_neighbor
+			}
+		}
+	}
+	state_region = { save_scope_as = cwp_emp_isl_region }
 	set_state_owner = scope:cwp_emp_isl_neighbor
 	scope:cwp_emp_isl_neighbor = {
+		# The neighbor's state there, for the name of the region in the texts
+		random_scope_state = {
+			limit = { state_region = scope:cwp_emp_isl_region }
+			save_scope_as = cwp_emp_isl_joined
+			set_global_variable = { name = cwp_emp_isl_msg_state value = this }
+		}
 		change_relations = {
 			country = scope:cwp_emp_isl_owner
 			value = 30
@@ -574,10 +669,7 @@ cwp_emp_isl_test = {
 	save_scope_as = cwp_emp_isl_owner
 	cwp_emp_isl_mark = yes
 	clear_saved_scope = cwp_emp_isl_tested
-	every_scope_state = {
-		limit = { cwp_emp_isl_can_be_called = yes }
-		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
-	}
+	cwp_emp_isl_mark_tags = yes
 	ordered_scope_state = {
 		limit = {
 			cwp_emp_isl_can_be_called = yes

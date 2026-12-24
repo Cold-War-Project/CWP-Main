@@ -27,9 +27,10 @@ Offer 2 adds `cwp_emp_currency_zone` (loan interest a further -20%, minting -50%
 - **Federal colony** (`cwp_emp_is_federal`): seats of three territories of the table, under 2 million people per state. Tested once, in the first month, because the population grows past the limit later. In 1946: French West Africa (1.6 million) and French Equatorial Africa (1.0 million).
 - `cwp_emp_new.3`, metropole, once per federal colony at tide tier 1 or liberty desire 40: powers to the territories (`cwp_emp_devolved` 1) or to the federation (2). It only shifts the AI weights of the next event.
 - `cwp_emp_new.4`, the new state, 60 days after independence: part, keep the core (the capital's territory and its most populous neighbor), or hold (`cwp_emp_held_federation`, bureaucracy -10%, authority -5%, 120 months). A held federation is asked once more after 60 months if legitimacy is under 40 or turmoil 15% or more, unless National Integration is open. `cwp_emp_federation_pending` marks the open question for `cwp_frag_gate`.
-- **Table** `cwp_emp_new_rows` (`cwp_emp_new_tables.txt`): tag, seat, further state regions. A new seat also goes into `cwp_emp_new_holds_seats`. Chad's seat is `STATE_WADDAI`, where N'Djamena is.
-- **Partition** `cwp_emp_new_part = { CORE = yes/no }`: a territory is skipped if its tag exists or its seat is lost. States are found by region **within the federation**, because Senegal, Guinea, Waddai, Congo and Gabon are shared with other colonies. The new country copies the federation's laws, metropole, road and recognition. The rest changes tag to its own territory (`MAL`, `LNG`), so a player keeps the country. Three days later `cwp_emp_new.6` sets the primary cultures (20% in, under 5% out).
-- Parts carry `cwp_emp_part_of`, take the standing terms without any event, and never `cwp_colony`, so the tide counts one independence, and they are left out of the count of free former colonies.
+- **Table** `cwp_emp_new_rows` (`cwp_emp_new_tables.txt`): tag, seat, further state regions. A new seat also goes into `cwp_emp_new_holds_seats`, which counts only territories whose country does not exist yet, so the question never comes when nobody could leave. Chad's seat is `STATE_WADDAI`, where N'Djamena is.
+- **Partition** `cwp_emp_new_part = { CORE = yes/no }`: a territory is skipped if its tag exists or its seat is lost. States are found by region **within the federation**, because Senegal, Guinea, Waddai, Congo and Gabon are shared with other colonies. The new country copies the federation's laws, metropole, road and recognition. The rest changes tag to its own territory (`MAL`, `LNG`), so a player keeps the country. Three days later `cwp_emp_new.6` sets the primary cultures (20% in, under 5% out; the former ruler's own people never, unless no other could be).
+- Parts carry `cwp_emp_part_of` and **inherit the federation's answer** (`cwp_emp_answer`) without any event. It signed: so do they, in the currency zone if it is a member. It signed without bases: so do they, with half of the benefits. Friendship: the same; nothing: the same while its Abrupt Withdrawal lasts. It refused, or its cooperation has ended: they get no terms. While the federation still waits for terms or thinks about an offer, they wait.
+- Parts never carry `cwp_colony`, so the tide counts one independence, and they are left out of the count of free former colonies.
 - The tag `WAU` is free after a split, so the West African Union can form later.
 
 ## Popups
@@ -50,5 +51,6 @@ A human gets at most one of `.1`, `.3` and `.5` in six months (`cwp_emp_popup_cd
 2. No error lines from `$DO$ = { ... }`, `create_country` from a split region, `copy_laws` or `change_tag`.
 3. After `.91` option a: the treaty exists the next day, with the new state granting both articles; withdraw and the modifiers go at the next month.
 4. No `cwp_decolonization.2` after an agreed handover; it still comes after a war.
-5. No fragmentation entry in the first 90 days; speed with 10 more small states.
-6. Screens: the four options of `.1`, `.2`, `.4`, the toasts.
+5. Sign without bases as the federation, then part: the parts have the investment article and half of the benefits. Refuse, then part: no treaty and no modifier on any part.
+6. No fragmentation entry in the first 90 days; speed with 10 more small states.
+7. Screens: the four options of `.1`, `.2`, `.4`, the toasts.

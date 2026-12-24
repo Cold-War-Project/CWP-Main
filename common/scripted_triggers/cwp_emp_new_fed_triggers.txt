@@ -1,23 +1,30 @@
 ﻿# Cold War Project: after independence, the federal colonies (docs/agents/areas/empire-new.md).
 
-# Country scope: owns the seats of at least N territories of the table (cwp_emp_new_tables.txt; the same seats).
+# Country scope: owns the seat of a territory whose country does not exist yet.
+cwp_emp_new_holds_seat = {
+	NOT = { exists = c:$TAG$ }
+	has_state_in_state_region = $SEAT$
+}
+
+# Country scope: owns the seats of at least N territories of the table that can become countries
+# (cwp_emp_new_tables.txt; the same tags and seats). At most one of them holds the capital, so at least N - 1 can leave.
 cwp_emp_new_holds_seats = {
 	calc_true_if = {
 		amount >= $N$
 		# French West Africa
-		has_state_in_state_region = STATE_SENEGAL
-		has_state_in_state_region = STATE_GUINEA
-		has_state_in_state_region = STATE_IVORY_COAST
-		has_state_in_state_region = STATE_DAHOMEY
-		has_state_in_state_region = STATE_VOLTA
-		has_state_in_state_region = STATE_WESTERN_MALI
-		has_state_in_state_region = STATE_MAURITANIA
-		has_state_in_state_region = STATE_OUTER_HAUSALAND
+		cwp_emp_new_holds_seat = { TAG = SNG SEAT = STATE_SENEGAL }
+		cwp_emp_new_holds_seat = { TAG = GIN SEAT = STATE_GUINEA }
+		cwp_emp_new_holds_seat = { TAG = CDI SEAT = STATE_IVORY_COAST }
+		cwp_emp_new_holds_seat = { TAG = BNI SEAT = STATE_DAHOMEY }
+		cwp_emp_new_holds_seat = { TAG = BKF SEAT = STATE_VOLTA }
+		cwp_emp_new_holds_seat = { TAG = MAL SEAT = STATE_WESTERN_MALI }
+		cwp_emp_new_holds_seat = { TAG = MAU SEAT = STATE_MAURITANIA }
+		cwp_emp_new_holds_seat = { TAG = NGR SEAT = STATE_OUTER_HAUSALAND }
 		# French Equatorial Africa
-		has_state_in_state_region = STATE_WADDAI
-		has_state_in_state_region = STATE_UBANGI_SHARI
-		has_state_in_state_region = STATE_CONGO
-		has_state_in_state_region = STATE_GABON
+		cwp_emp_new_holds_seat = { TAG = CHD SEAT = STATE_WADDAI }
+		cwp_emp_new_holds_seat = { TAG = CAF SEAT = STATE_UBANGI_SHARI }
+		cwp_emp_new_holds_seat = { TAG = LNG SEAT = STATE_CONGO }
+		cwp_emp_new_holds_seat = { TAG = FNG SEAT = STATE_GABON }
 	}
 }
 
@@ -53,5 +60,35 @@ cwp_emp_new_fed_in_trouble = {
 	OR = {
 		government_legitimacy < 40
 		country_turmoil >= 0.15
+	}
+}
+
+# Culture scope; needs scope:cwp_emp_cul_ruler where there is one: a primary culture of the former ruler.
+cwp_emp_new_is_settler_people = {
+	exists = scope:cwp_emp_cul_ruler
+	is_primary_culture_of = scope:cwp_emp_cul_ruler
+}
+
+# Country scope; needs scope:cwp_emp_cul = this country and scope:cwp_emp_cul_ruler: a people other than the former
+# ruler's is or can become primary (cwp_emp_new_culture_step).
+cwp_emp_new_has_own_people = {
+	any_scope_culture = {
+		cwp_emp_new_is_settler_people = no
+		save_temporary_scope_as = cwp_emp_cul_own
+		scope:cwp_emp_cul = {
+			OR = {
+				culture_percent_country = {
+					target = scope:cwp_emp_cul_own
+					value >= 0.2
+				}
+				AND = {
+					country_has_primary_culture = scope:cwp_emp_cul_own
+					culture_percent_country = {
+						target = scope:cwp_emp_cul_own
+						value >= 0.05
+					}
+				}
+			}
+		}
 	}
 }

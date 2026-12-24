@@ -6,6 +6,8 @@
 #   cwp_emp_consent / cwp_emp_by_war   flags: how it became independent
 #   cwp_emp_terms_done                 flag: the terms with its former metropole are settled (or never will be asked)
 #   cwp_emp_offer                      1 cooperation, 2 with a common currency: an offer waiting for cwp_emp_new.2
+#   cwp_emp_answer                     1 signed, 2 signed without bases, 3 friendship, 4 nothing; none: refused, or the
+#                                      cooperation has ended. The parts of a federation inherit it
 #   cwp_emp_has_treaty                 flag: a treaty was signed, so cooperation ends with the treaty
 # Variables on the former metropole:
 #   cwp_emp_terms                      1 cooperation, 2 with a common currency, 3 friendship, 4 nothing
@@ -64,22 +66,22 @@ cwp_emp_new_state_pulse = {
 		limit = { cwp_emp_new_waits_for_terms = yes }
 		save_scope_as = cwp_emp_state
 		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+		# Part of a former federation: no question of its own, it inherits the federation's answer once there is one.
 		if = {
+			limit = { has_variable = cwp_emp_part_of }
+			if = {
+				limit = { cwp_emp_new_federation_is_settling = no }
+				cwp_emp_new_inherit_terms = yes
+			}
+		}
+		else_if = {
 			limit = {
-				OR = {
-					scope:cwp_emp_met = { cwp_emp_new_terms_stand = yes }
-					# Part of a former federation: never a question of its own, the last answer applies.
-					AND = {
-						has_variable = cwp_emp_part_of
-						scope:cwp_emp_met = { has_variable = cwp_emp_terms }
-					}
-				}
+				scope:cwp_emp_met = { cwp_emp_new_terms_stand = yes }
 			}
 			cwp_emp_new_apply_terms = yes
 		}
 		else_if = {
 			limit = {
-				NOT = { has_variable = cwp_emp_part_of }
 				scope:cwp_emp_met = {
 					NOT = { has_variable = cwp_emp_terms_asked }
 					OR = {
@@ -167,14 +169,55 @@ cwp_emp_new_apply_terms = {
 	else = {
 		cwp_emp_new_nothing = yes
 	}
+	cwp_emp_new_notify = { KIND = terms }
+}
+
+# Country scope: a part of a former federation; scopes as in cwp_emp_new_apply_terms. It gets what the federation has:
+# the same treaty (with its currency), friendship or nothing. What the federation refused, or has left since, is not
+# offered to its parts; they then have no terms. Not counted as a case of its own.
+cwp_emp_new_inherit_terms = {
+	set_variable = cwp_emp_terms_done
+	clear_saved_scope = cwp_emp_fed_source
+	var:cwp_emp_part_of ?= {
+		if = {
+			limit = { has_variable = cwp_emp_answer }
+			save_scope_as = cwp_emp_fed_source
+		}
+	}
 	if = {
-		limit = { NOT = { has_variable = cwp_emp_part_of } }
-		cwp_emp_new_notify = { KIND = terms }
+		limit = { scope:cwp_emp_fed_source ?= { var:cwp_emp_answer <= 2 } }
+		if = {
+			limit = { scope:cwp_emp_fed_source = { has_modifier = cwp_emp_currency_zone } }
+			set_variable = { name = cwp_emp_offer value = 2 months = 12 }
+		}
+		else = {
+			set_variable = { name = cwp_emp_offer value = 1 months = 12 }
+		}
+		if = {
+			limit = { scope:cwp_emp_fed_source = { var:cwp_emp_answer = 1 } }
+			cwp_emp_new_accept = { BASES = yes SHARE = 1 }
+		}
+		else = {
+			cwp_emp_new_accept = { BASES = no SHARE = 0.5 }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_emp_fed_source ?= { var:cwp_emp_answer = 3 } }
+		cwp_emp_new_friendship = yes
+	}
+	# Only while the withdrawal is still felt: a federation can part years later
+	else_if = {
+		limit = {
+			scope:cwp_emp_fed_source ?= {
+				var:cwp_emp_answer = 4
+				has_modifier = cwp_emp_abrupt_withdrawal
+			}
+		}
+		cwp_emp_new_nothing = yes
 	}
 }
 
-# The four terms. Country scope: the new state; scopes as in cwp_emp_new_apply_terms. A part of a former federation
-# takes what the others got without a question (and is not counted as a case of its own).
+# The four terms. Country scope: the new state; scopes as in cwp_emp_new_apply_terms.
 cwp_emp_new_offer = {
 	set_variable = cwp_emp_terms_done
 	set_variable = {
@@ -182,13 +225,7 @@ cwp_emp_new_offer = {
 		value = scope:cwp_emp_met.var:cwp_emp_terms
 		months = 12
 	}
-	if = {
-		limit = { has_variable = cwp_emp_part_of }
-		cwp_emp_new_accept = { BASES = yes SHARE = 1 }
-	}
-	else = {
-		trigger_event = { id = cwp_emp_new.2 days = 15 popup = yes }
-	}
+	trigger_event = { id = cwp_emp_new.2 days = 15 popup = yes }
 }
 
 cwp_emp_new_friendship = {
@@ -196,6 +233,7 @@ cwp_emp_new_friendship = {
 		set_variable = cwp_emp_terms_done
 		if = {
 			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			set_variable = { name = cwp_emp_answer value = 3 }
 			cwp_record_ending = { JE = emp_terms END = friendship }
 		}
 	}
@@ -219,6 +257,7 @@ cwp_emp_new_nothing = {
 		set_variable = cwp_emp_terms_done
 		if = {
 			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			set_variable = { name = cwp_emp_answer value = 4 }
 			cwp_record_ending = { JE = emp_terms END = nothing }
 		}
 	}
@@ -244,6 +283,13 @@ cwp_emp_new_accept = {
 	hidden_effect = {
 		cwp_emp_new_treaty = { BASES = $BASES$ }
 		remove_variable = cwp_emp_offer
+		if = {
+			limit = { always = $BASES$ }
+			set_variable = { name = cwp_emp_answer value = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_emp_answer value = 2 }
+		}
 	}
 }
 
@@ -357,6 +403,10 @@ cwp_emp_new_refuse = {
 cwp_emp_new_end_cooperation = {
 	remove_modifier = cwp_emp_cooperation
 	cwp_emp_new_leave_zone = yes
+	if = {
+		limit = { has_variable = cwp_emp_answer }
+		remove_variable = cwp_emp_answer
+	}
 	if = {
 		limit = { has_variable = cwp_emp_has_treaty }
 		remove_variable = cwp_emp_has_treaty
