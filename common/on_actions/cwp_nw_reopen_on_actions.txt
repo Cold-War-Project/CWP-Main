@@ -1,0 +1,47 @@
+﻿# Cold War Project: nuclear journal entries that can come back. The engine never opens an entry a second time by itself
+# once it has concluded, so script adds it (docs/agents/areas/nuclear-forces.md, "Entries that come back"). Chained, so
+# no shared file changes.
+on_monthly_pulse_country = {
+	on_actions = { cwp_nw_reopen_entries }
+}
+
+# Root = country. Every ending sets the entry's cwp_..._closed variable. Once the entry's own conditions hold again, the
+# entry is added and the variable goes.
+cwp_nw_reopen_entries = {
+	trigger = {
+		OR = {
+			has_variable = cwp_nw_forces_closed
+			has_variable = cwp_nw_reductions_closed
+			has_variable = cwp_rad_safety_closed
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_nw_forces_closed
+				NOT = { has_journal_entry = je_cwp_nw_forces }
+				cwp_nw_has_arsenal = yes
+			}
+			remove_variable = cwp_nw_forces_closed
+			add_journal_entry = { type = je_cwp_nw_forces }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nw_reductions_closed
+				NOT = { has_journal_entry = je_cwp_nw_reductions }
+				cwp_nw_reductions_can_reopen = yes
+			}
+			remove_variable = cwp_nw_reductions_closed
+			add_journal_entry = { type = je_cwp_nw_reductions }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_rad_safety_closed
+				NOT = { has_journal_entry = je_cwp_rad_safety }
+				cwp_rad_has_poor_plant = yes
+			}
+			remove_variable = cwp_rad_safety_closed
+			add_journal_entry = { type = je_cwp_rad_safety }
+		}
+	}
+}
