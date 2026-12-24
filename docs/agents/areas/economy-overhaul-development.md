@@ -10,6 +10,7 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 |---|---|---|
 | **Export-led industrialization** | export subvention on 3 or more manufactures that are exported; those goods at least 30% of manufactured exports; Schools at level 2; no Isolationism; manufactures at least 30% of exports (25% to stay so) | factory throughput +5%, technology spread +10% |
 | **Import substitution** | import tariff above 20% on 3 or more manufactures that are made at home and not sold abroad on balance; some exports; manufactures at most 30% of exports (40% to stay so) | factory throughput +10% for 10 years, then one point less a year, down to -5% |
+| **Oil state** | crude, gas and fuel are 50% of exports (45% to stay so); exports at least 5% of GDP; its market sells at least as much crude as it buys | minting +20%, authority +5%, factory throughput -5%; in a price slump minting -10%, authority -5%, loan interest +15%, factory throughput -5% |
 | **Primary-commodity dependence** | one raw good is 50% of exports (45% to stay so); exports at least 5% of GDP | a label with the name of the good, no effect |
 
 - **No restart.** `cwp_dev_isi_years` counts the years of import substitution and is never reset. Years without it do not count.
@@ -17,6 +18,15 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 - **Imports are not required.** The first version counted only goods that are still imported, so a tariff that worked ended its own strategy.
 - **The 30% test on import substitution** is not in the draft. Without it the USA could take +10% factory output for three tariffs. With it the strategy belongs to countries that export raw goods, which is what it was.
 - **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced and not exported on balance.
+
+### Oil state
+
+- **It replaces two labels.** Dependence on oil or on gas was a name without effect; both are now the oil state, and the two `cwp_dev_dependence_` modifiers are gone. `cwp_dev_main_export` is still set.
+- **Not the cartel's test.** The cartel asks how large the oil surplus is in GDP ([oil](economy-overhaul-oil.md), section 3), this asks what the country exports. The cartel gives no modifier to its members for living off oil, and a concession's payment is money from the investor, so nothing is paid twice.
+- **Minting** stands in for royalties, which the budget has no line for. It was 18-42% of Venezuela's revenue, 8-26% of Iraq's and 13-15% of Iran's in the saves of 1950 and 1958 and the older run's 1980, so +20% is worth 2-8% of revenue and the slump costs another 1-4%. The technologies give +10% each.
+- **Factories -5%** is the "Dutch disease", as large as the gain of an export-led country.
+- **The price slump** compares crude in the country's own market with its average of recent years, not with the base price: an exporter's crude is always cheap at home. The world price moved from 83% of base in 1950 to 69% in 1958 in the combined run and stayed within 10% for years at a time elsewhere, so a slump is a rare event.
+- **The way out** is a choice: import substitution or an export drive goes first in the order, as Venezuela's "sowing the oil" (*sembrar el petróleo*, 1936) proposed.
 
 **What script can read** (all documented in the reference; the first two have no use in vanilla script):
 
@@ -69,9 +79,10 @@ The market owner sets the tariffs of the whole market, so only market owners can
 1. Set export subventions on three manufactures as a country that exports them, and "high" tariffs on three as Brazil or India. After the next yearly pulse the modifiers appear, with +5% and +10%.
 2. `cwp_dev_exports` in effect: Cuba or Venezuela is named dependent on sugar or oil in 1947. If nobody is, `market_goods_exports` or `base_price` does not give the units assumed here. The section then does nothing.
 3. A satellite in the Soviet market and a colony in the British one get no strategy but may be dependent.
-4. The two concept texts, the three notifications and the empty dependence modifier look right (screenshots).
+4. The two concept texts, the notifications and the empty dependence modifier look right (screenshots).
 5. No slower yearly tick: 56 goods a country, and one pass over its states for each exported good in a shared market.
-6. The AI's choice, observer run to 1950: no error naming `cwp_ai_trade_`. A save holds `cwp_ai_trade_plan` for 10 to 25 countries, Brazil or India usually among those that protect, and in several monthly saves their goods stand at `high_tariffs`. If they mostly stand at `low_tariffs`, the game's AI wins between our pulses and the reading will flicker.
+6. Oil state: Iraq or Iran shows "Oil State" after a January. Give its market a glut of crude and the slump follows the next January, with a notification. `cwp_dev_oil_average` in the save is about 0.5 to 1; exactly 1 every year means `market_goods_pricier` and `market_goods_cheaper` do not work as values.
+7. The AI's choice, observer run to 1950: no error naming `cwp_ai_trade_`. A save holds `cwp_ai_trade_plan` for 10 to 25 countries, Brazil or India usually among those that protect, and in several monthly saves their goods stand at `high_tariffs`. If they mostly stand at `low_tariffs`, the game's AI wins between our pulses and the reading will flicker.
 
 ## B. The payoff of land reform
 

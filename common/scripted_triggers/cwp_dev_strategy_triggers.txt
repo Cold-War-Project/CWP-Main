@@ -42,7 +42,7 @@ cwp_dev_protects = {
 	market ?= { mg:$GOOD$ ?= { cwp_dev_net_exports <= 0 } }
 }
 
-# The three below read the local variables of cwp_dev_strategy_update. Each lets go later than it takes hold, so that a country at the edge
+# The ones below read the local variables of cwp_dev_strategy_update. Each lets go later than it takes hold, so that a country at the edge
 # does not change its strategy every year.
 cwp_dev_is_export_led = {
 	is_junior_in_customs_union = no
@@ -76,6 +76,31 @@ cwp_dev_is_import_substituting = {
 				limit = { var:cwp_dev_strategy ?= flag:import_substitution }
 				add = 0.1
 			}
+		}
+	}
+}
+
+# Crude, gas and fuel together are half of the exports (45% to stay so), and the exports are 5% of GDP. A country whose one
+# main raw good is crude or gas always counts, so its dependence needs no label of its own. Read after cwp_dev_main_export.
+# A country that only refines other people's crude is no oil state: its market must not buy more crude than it sells.
+cwp_dev_is_oil_state = {
+	OR = {
+		var:cwp_dev_main_export ?= g:oil
+		var:cwp_dev_main_export ?= g:natural_gas
+		AND = {
+			local_var:cwp_dev_oil_exports > 0
+			local_var:cwp_dev_oil_exports >= {
+				value = local_var:cwp_dev_exports
+				multiply = {
+					value = 0.5
+					if = {
+						limit = { var:cwp_dev_strategy ?= flag:oil_state }
+						subtract = 0.05
+					}
+				}
+			}
+			local_var:cwp_dev_exports >= { value = gdp multiply = 0.05 divide = 52 }
+			market ?= { mg:oil ?= { cwp_dev_net_exports >= 0 } }
 		}
 	}
 }
