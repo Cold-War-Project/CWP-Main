@@ -95,3 +95,9 @@ Nothing here has run in the game yet.
 - The claimant accepts in event 4 with weight 20 of 100 (35 of 115 with cordial relations). If runs push
   `claim_dropped` over its target, lower it there.
 - `dt` allows one dispute per holder at a time, so India meets either Kashmir or the northern frontier first.
+
+## Text on the shared templates
+
+Added to the Asian selectors (`cwp_asia_tmpl.txt`): the Himalayan frontier with either China (`dt`), emergency rule in
+Pakistan and Burma (`er`), bi-tarafi for Afghanistan (`na`), army and communists in Burma (`ac`), the Shan and Kachin
+states (`sr`). Text only.
