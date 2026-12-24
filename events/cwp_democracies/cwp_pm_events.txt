@@ -1,0 +1,194 @@
+﻿# Cold War Project: the standing of a president or prime minister (docs/agents/areas/leader-standing.md). Root = country.
+namespace = cwp_pm
+
+# The Dismissal: a prime minister under siege for six months, with a bill blocked or the country in default, and the
+# strongest other group outside the government. Fired by cwp_pm_note_siege, at most once in 20 years.
+cwp_pm.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_pm.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_pm.1.d_default
+				trigger = { in_default = yes }
+			}
+			desc = cwp_pm.1.d
+		}
+	}
+	flavor = cwp_pm.1.f
+
+	event_image = {
+		video = "asia_politician_parliament_motion"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	left_icon = scope:cwp_pm_crown
+
+	duration = 3
+
+	trigger = {
+		cwp_pm_crown_can_dismiss = yes
+		in_election_campaign = no
+		exists = ruler
+		any_interest_group = {
+			is_in_government = no
+			cwp_pm_not_ministers_group = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_pm_dismissal_cd months = 240 }
+		if = {
+			limit = { var:cwp_gg_var ?= { is_character_alive = yes } }
+			var:cwp_gg_var = { save_scope_as = cwp_pm_crown }
+		}
+		else_if = {
+			limit = { var:cwp_crown_regent_var ?= { is_character_alive = yes } }
+			var:cwp_crown_regent_var = { save_scope_as = cwp_pm_crown }
+		}
+		else = {
+			var:cwp_monarch_var = { save_scope_as = cwp_pm_crown }
+		}
+		ruler = {
+			save_scope_as = cwp_pm_minister
+			interest_group ?= { save_scope_as = cwp_pm_outgoing }
+		}
+		ordered_interest_group = {
+			limit = {
+				is_in_government = no
+				cwp_pm_not_ministers_group = yes
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_pm_rival
+			leader = { save_scope_as = cwp_pm_rival_leader }
+		}
+		cwp_pm_popup_seen = yes
+	}
+
+	# Go to the country
+	option = {
+		name = cwp_pm.1.a
+		default_option = yes
+		cwp_record_ending = { JE = government_dismissed END = went_to_country }
+		call_election = {
+			months = 3
+		}
+		add_modifier = {
+			name = cwp_pm_caretaker
+			months = 3
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Refuse to go
+	option = {
+		name = cwp_pm.1.b
+		custom_tooltip = {
+			text = cwp_pm.1.b_dismissed_tt
+			random_list = {
+				60 = {
+					cwp_record_ending = { JE = government_dismissed END = dismissed }
+					cwp_pm_opposition_takes_office = yes
+					call_election = {
+						months = 3
+					}
+					scope:cwp_pm_outgoing ?= {
+						add_modifier = {
+							name = cwp_choice_grievance
+							months = 24
+						}
+					}
+					if = {
+						limit = { is_player = yes }
+						post_notification = cwp_pm_dismissed_message
+					}
+				}
+				40 = {
+					cwp_record_ending = { JE = government_dismissed END = crown_yielded }
+					add_modifier = {
+						name = cwp_pm_crown_yielded
+						months = 24
+					}
+					if = {
+						limit = { is_player = yes }
+						post_notification = cwp_pm_crown_yields_message
+					}
+				}
+			}
+		}
+		custom_tooltip = cwp_pm.1.b_yields_tt
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Hand over
+	option = {
+		name = cwp_pm.1.c
+		cwp_record_ending = { JE = government_dismissed END = handed_over }
+		custom_tooltip = {
+			text = cwp_pm.1.c_tt
+			cwp_pm_opposition_takes_office = yes
+		}
+		scope:cwp_pm_rival = {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# ---- Console handles for testers ----
+
+# A strong start: a honeymoon and a war won, read at once (popularity +20).
+cwp_pm.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pm_ruler_modifier = { M = cwp_pm_honeymoon MONTHS = 12 }
+		cwp_pm_ruler_modifier = { M = cwp_pm_war_won MONTHS = 24 }
+		cwp_pm_set_rung = yes
+	}
+}
+
+# A leader in trouble: a war lost and the mandate spent, read at once (popularity -25).
+cwp_pm.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pm_ruler_modifier = { M = cwp_pm_war_lost MONTHS = 24 }
+		cwp_pm_ruler_modifier = { M = cwp_pm_mandate_spent MONTHS = 24 }
+		cwp_pm_set_rung = yes
+	}
+}
+
+# Opens the abuse-of-power scandal over the president in office (je_cwp_usa_watergate).
+cwp_pm.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		exists = ruler
+		NOT = { has_journal_entry = je_cwp_usa_watergate }
+	}
+
+	immediate = {
+		add_journal_entry = { type = je_cwp_usa_watergate }
+	}
+}

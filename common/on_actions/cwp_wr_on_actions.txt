@@ -1,0 +1,96 @@
+﻿# Cold War Project: women's rights and family law (docs/agents/areas/womens-rights.md). Chained into the code on_actions.
+
+on_law_enactment_pass = {
+	on_actions = { cwp_wr_on_law_enactment_pass }
+}
+
+on_law_activated = {
+	on_actions = { cwp_wr_on_law_activated }
+}
+
+on_amendment_repealed = {
+	on_actions = { cwp_wr_on_amendment_repealed }
+}
+
+# Root = the country, just before a new law on the rights of women takes over. The engine may drop the amendments of the
+# old law before on_law_activated fires, and may call on_amendment_repealed for each: the mark says that no one repealed
+# them.
+cwp_wr_on_law_enactment_pass = {
+	trigger = {
+		currently_enacting_law ?= {
+			OR = {
+				type = law_type:law_womens_suffrage
+				type = law_type:law_women_in_the_workplace
+				type = law_type:law_women_own_property
+				type = law_type:law_women_in_the_fields
+				type = law_type:law_no_womens_rights
+			}
+		}
+	}
+	effect = {
+		cwp_wr_sync_won = yes
+		if = {
+			limit = { cwp_wr_any_won = yes }
+			set_variable = { name = cwp_wr_carrying days = 7 }
+			trigger_event = { id = cwp_wr.20 days = 2 }
+		}
+	}
+}
+
+# Root = the law, owner = the country. Also runs when script changes the law without an enactment; amendments dropped just
+# before are then taken back from the losses (cwp_wr_undo_fall). A day later the reforms won so far are checked against
+# the new law, because it is not known whether the engine moves them over by itself.
+cwp_wr_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_womens_suffrage
+			type = law_type:law_women_in_the_workplace
+			type = law_type:law_women_own_property
+			type = law_type:law_women_in_the_fields
+			type = law_type:law_no_womens_rights
+		}
+		owner = {
+			OR = {
+				cwp_wr_any_won = yes
+				cwp_wr_any_fell = yes
+			}
+		}
+	}
+	effect = {
+		owner = {
+			cwp_wr_undo_fall = { Q = pay }
+			cwp_wr_undo_fall = { Q = family }
+			cwp_wr_undo_fall = { Q = body }
+			set_variable = { name = cwp_wr_carrying days = 7 }
+			trigger_event = { id = cwp_wr.20 days = 1 }
+		}
+	}
+}
+
+# Root = the country, scope:amendment = the amendment
+cwp_wr_on_amendment_repealed = {
+	trigger = {
+		cwp_wr_any_won = yes
+		NOT = { has_variable = cwp_wr_carrying }
+	}
+	effect = {
+		if = {
+			limit = {
+				scope:amendment ?= { type = amendment_type:amendment_cwp_wr_equal_pay }
+			}
+			cwp_wr_panel_repeal = { Q = pay N = 1 }
+		}
+		if = {
+			limit = {
+				scope:amendment ?= { type = amendment_type:amendment_cwp_wr_family_law }
+			}
+			cwp_wr_panel_repeal = { Q = family N = 2 }
+		}
+		if = {
+			limit = {
+				scope:amendment ?= { type = amendment_type:amendment_cwp_wr_contraception_abortion }
+			}
+			cwp_wr_panel_repeal = { Q = body N = 3 }
+		}
+	}
+}

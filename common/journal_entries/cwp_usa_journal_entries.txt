@@ -2,10 +2,12 @@
 # Every entry opens from game state for any country that meets it; tags appear only in loc lookups.
 # Endings read laws, interest groups, characters, legitimacy, movements and the economy; buttons are levers, never gates.
 #   je_cwp_usa_mccarthyism    the Red Scare's accuser as its demagogue (character-bound, pattern 7): his popularity feeds its fear bar
-#   je_cwp_usa_civil_rights   a civil rights movement against legal segregation in a country with a free vote (competing checklists)
-#   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar on living standards plus a checklist)
-#   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (pressure with a cost), added by cwp_usa.40
+#   je_cwp_usa_civil_rights   legal segregation in a country with a free vote, in two chapters, with the states on the map
+#                             (three locks; script in the cwp_cr_ files, docs/agents/areas/civil-rights.md)
+#   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar of months plus a checklist)
+#   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (who controls the legislature), added by cwp_usa.43
 #   je_cwp_usa_stagflation    inflation with unemployment during an oil shock (pressure with a cost, competing exits)
+# These three and the demagogue read and move the standing of the head of government (cwp_pm_, leader-standing.md).
 #   je_cwp_usa_arms_control   tiered arms-limitation agreements between the nuclear camp leaders (mirrored, consent events)
 # No date gates.
 
@@ -91,6 +93,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = discredited }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 			if = {
 				limit = { NOT = { has_variable = cwp_rs_accusers_discredited_var } }
@@ -123,6 +126,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = left_public_life }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 		}
 	}
@@ -148,6 +152,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = ascendant }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 			cwp_usa_mcc_popular_tt = { TT = cwp_usa_mcc_over_fear_tt }
 			add_modifier = {
@@ -171,6 +176,7 @@ je_cwp_usa_mccarthyism = {
 			NOT = { has_journal_entry = je_cwp_red_scare }
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = void }
 			set_variable = cwp_usa_mcc_done_var
 		}
 	}
@@ -181,7 +187,8 @@ je_cwp_usa_mccarthyism = {
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
 
-### A civil rights movement against legal segregation, in a country with a free vote
+### Legal segregation in a country with a free vote. Two chapters (cwp_sit_c_*, SIT = cr): Jim Crow and the Movement.
+# Pattern: three locks (law, vote, states) and the map; the twist is that the courts rule without being asked.
 je_cwp_usa_civil_rights = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 	group = je_group_internal_affairs
@@ -190,13 +197,19 @@ je_cwp_usa_civil_rights = {
 
 	is_shown_when_inactive = {
 		NOT = { has_variable = cwp_usa_cr_done_var }
+		is_subject = no
 		country_has_voting_franchise = yes
 		# Legal segregation only. National supremacy is the ordinary 1946 law of a nation-state where one nation
-		# dominates (laws-as-practised audit, start-audit-2/laws.md); it is not a statutory colour bar.
+		# dominates (laws-as-practised audit, start-audit-2/laws.md); it is not a statutory color bar.
 		has_law_or_variant = law_type:law_racial_segregation
 		# The same law where the favored cultures are under half the population is minority rule
-		# (je_cwp_afr_minority_rule); here they are the majority.
+		# (je_cwp_afr_minority_rule); here they are the majority, and the law shuts out at least 5%.
+		NOT = { has_journal_entry = je_cwp_afr_minority_rule }
 		NOT = { cwp_afr_ruling_cultures_are_minority = yes }
+		primary_cultures_percent_country = {
+			target_country = this
+			value <= 0.95
+		}
 	}
 
 	possible = {
@@ -204,33 +217,34 @@ je_cwp_usa_civil_rights = {
 			text = cwp_usa_cr_open_society_tt
 			cwp_rs_is_open_society = yes
 		}
-		hidden_trigger = { NOT = { has_variable = cwp_usa_cr_done_var } }
-		custom_tooltip = {
-			text = cwp_usa_cr_movement_tt
-			any_political_movement = {
-				is_political_movement_type = movement_cwp_civil_rights
-				political_movement_support >= 0.05
-			}
+		hidden_trigger = {
+			NOT = { has_variable = cwp_usa_cr_done_var }
+			is_subject = no
+			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+			NOT = { cwp_afr_ruling_cultures_are_minority = yes }
 		}
 	}
 
+	# No popup: the entry opens on the law, long before the movement.
 	immediate = {
-		cwp_usa_cr_note_leader = yes
-		trigger_event = { id = cwp_usa.10 popup = yes }
+		hidden_effect = {
+			cwp_usa_cr_note_leader = yes
+			cwp_cr_open = yes
+		}
 	}
 
-	scripted_button = cwp_usa_cr_enforce_button
-	scripted_button = cwp_usa_cr_registrars_button
+	scripted_button = cwp_cr_plaintiffs_button
+	scripted_button = cwp_cr_enforce_button
+	scripted_button = cwp_cr_registrars_button
 
 	on_monthly_pulse = {
 		effect = {
 			# Ignored: docs/agents/areas/je-neglect.md
 			cwp_neglect = { X = civil_rights GRACE = 24 }
-			cwp_usa_cr_note_leader = yes
+			cwp_cr_monthly = yes
 		}
 		random_events = {
 			100 = 0
-			10 = cwp_usa.11
 			8 = cwp_usa.12
 		}
 	}
@@ -238,21 +252,123 @@ je_cwp_usa_civil_rights = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_usa_civil_rights_status_enforced
-				trigger = { has_variable = cwp_usa_cr_enforced_var }
+				desc = je_cwp_usa_civil_rights_status_replaced
+				trigger = { cwp_cr_cond_replaced = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_paper
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					cwp_cr_law_open = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_resistance
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					has_variable = cwp_cr_defying
+					var:cwp_cr_defying >= 1
+					OR = {
+						cwp_cr_has_ruling = yes
+						cwp_cr_defenders_govern = yes
+					}
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_orders
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
+					has_variable = cwp_cr_ordered
+					var:cwp_cr_ordered >= 1
+				}
 			}
 			triggered_desc = {
 				desc = je_cwp_usa_civil_rights_status_leader
 				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
 					exists = var:cwp_usa_cr_leader
 					var:cwp_usa_cr_leader ?= { is_character_alive = yes }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_movement
+				trigger = {
+					cwp_sit_c_in = { SIT = cr CH = movement }
 				}
 			}
 			desc = je_cwp_usa_civil_rights_status_default
 		}
 	}
 
-	# Legal segregation is gone, every adult votes and the courts are independent.
+	# The segregating states: red while they segregate or defy the courts, yellow under court order, green once they comply.
+	map_color = {
+		if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_partial_yellow"
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 3 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			value = "reconstruction_completed_green"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= {
+					has_journal_entry = je_cwp_usa_civil_rights
+					cwp_sit_c_in = { SIT = cr CH = movement }
+				}
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_defying
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 1 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_segregated
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+				has_variable = cwp_cr_idle
+				var:cwp_cr_idle >= 1
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_ordered_idle
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 2 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_ordered
+		}
+		else_if = {
+			limit = {
+				cwp_cr_state_is = { VALUE = 3 }
+				owner ?= { has_journal_entry = je_cwp_usa_civil_rights }
+			}
+			custom_tooltip_no_bullet = cwp_cr_map_complied
+		}
+	}
+
+	# Equal citizenship: the law, the vote and the states, under independent courts.
 	outcome = {
 		header = je_cwp_usa_civil_rights_reconstruction_header
 		effect_header = je_cwp_usa_civil_rights_reconstruction_effect_header
@@ -265,15 +381,24 @@ je_cwp_usa_civil_rights = {
 				has_law_or_variant = law_type:law_multicultural
 			}
 			has_law_or_variant = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_cr_vote_unsuppressed_tt
+				NOT = { cwp_cr_vote_is_suppressed = yes }
+			}
+			custom_tooltip = {
+				text = cwp_cr_states_open_tt
+				cwp_cr_states_open = yes
+			}
 			has_law_or_variant = law_type:law_independent_judiciary
 		}
 		effect = {
 			cwp_record_ending = { JE = usa_civil_rights END = civil_rights_act }
-			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			hidden_effect = { cwp_cr_cleanup = yes }
 			add_modifier = {
 				name = cwp_usa_cr_civil_rights_act
 				years = 10
 			}
+			cwp_pm_ruler_modifier = { M = cwp_pm_civil_rights_won MONTHS = 24 }
 			ig:ig_intelligentsia ?= {
 				add_modifier = {
 					name = cwp_choice_concession
@@ -295,34 +420,45 @@ je_cwp_usa_civil_rights = {
 		}
 	}
 
-	# Exclusion hardens into an ethnostate, or segregation is held by governing landowners against a strong movement.
+	# Equal on paper: the law has changed, but the vote, the states or the courts have been stuck for three years
+	# (cwp_cr_cond_paper: a government at work on all of them never gets here).
+	outcome = {
+		header = je_cwp_usa_civil_rights_paper_header
+		effect_header = je_cwp_usa_civil_rights_paper_effect_header
+		conclusion_desc = je_cwp_usa_civil_rights_paper_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_cultural_exclusion
+				has_law_or_variant = law_type:law_multicultural
+			}
+			custom_tooltip = {
+				text = cwp_cr_paper_held_tt
+				cwp_sit_c_held = { KEY = cr_hold_b MONTHS = 36 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = equal_on_paper }
+			hidden_effect = { cwp_cr_cleanup = yes }
+			add_modifier = {
+				name = cwp_cr_formal_equality
+				years = 10
+			}
+		}
+	}
+
+	# Exclusion hardens into an ethnostate. Massive resistance is a status of the Movement chapter, not an ending.
 	outcome = {
 		header = je_cwp_usa_civil_rights_resistance_header
 		effect_header = je_cwp_usa_civil_rights_resistance_effect_header
 		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
 		color = "blue_negative"
 		trigger = {
-			OR = {
-				has_law_or_variant = law_type:law_ethnostate
-				AND = {
-					has_law_or_variant = law_type:law_racial_segregation
-					ig:ig_landowners ?= {
-						is_powerful = yes
-						is_in_government = yes
-					}
-					custom_tooltip = {
-						text = cwp_usa_cr_movement_strong_tt
-						any_political_movement = {
-							is_political_movement_type = movement_cwp_civil_rights
-							political_movement_support >= 0.25
-						}
-					}
-				}
-			}
+			has_law_or_variant = law_type:law_ethnostate
 		}
 		effect = {
-			cwp_record_ending = { JE = usa_civil_rights END = massive_resistance }
-			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			cwp_record_ending = { JE = usa_civil_rights END = caste_order }
+			hidden_effect = { cwp_cr_cleanup = yes }
 			add_modifier = {
 				name = cwp_usa_cr_long_hot_summer
 				years = 5
@@ -336,29 +472,21 @@ je_cwp_usa_civil_rights = {
 		}
 	}
 
-	# Nothing left to track (one outcome: the engine takes one invalid outcome per entry). Segregation was repealed without
-	# full legal equality and the movement has faded, or the free vote is gone: the minority-rule content covers such countries.
+	# The entry no longer applies: no free vote, ruling cultures under half the population for six months (minority rule
+	# may open), or another citizenship law without equality for a year.
 	outcome = {
 		flags = { hidden invalid_outcome }
-		conclusion_desc = je_standard_failure_conclusion_desc
+		conclusion_desc = je_cwp_usa_civil_rights_void_desc
 		trigger = {
 			OR = {
-				AND = {
-					NOT = { has_law_or_variant = law_type:law_racial_segregation }
-					NOT = { has_law_or_variant = law_type:law_ethnostate }
-					NOT = {
-						any_political_movement = {
-							is_political_movement_type = movement_cwp_civil_rights
-							political_movement_support >= 0.05
-						}
-					}
-				}
 				country_has_voting_franchise = no
+				cwp_sit_c_held = { KEY = cr_min MONTHS = 6 }
+				cwp_sit_c_held = { KEY = cr_gone MONTHS = 12 }
 			}
 		}
 		effect = {
 			cwp_record_ending = { JE = usa_civil_rights END = void }
-			set_variable = cwp_usa_cr_done_var
+			hidden_effect = { cwp_cr_cleanup = yes }
 		}
 	}
 
@@ -421,12 +549,14 @@ je_cwp_usa_great_society = {
 
 	immediate = {
 		set_variable = { name = cwp_usa_gs_months_var value = 0 }
+		set_variable = { name = cwp_usa_gs_out_months value = 0 }
 		trigger_event = { id = cwp_usa.20 popup = yes }
 	}
 
 	# An absolute, slow goal: months of sustained welfare expansion (cwp_usa_gs_expanding), not a rise in living
 	# standards, which postwar recovery alone supplies within months. 216 months is 18 years of unbroken expansion,
-	# 9 with the anti-poverty programme always in force; a change of government or a recession stalls or reverses it.
+	# 9 with the anti-poverty programme always in force, 6 with a mandate as well (cwp_pm_welfare_pace). A war stops it
+	# unless the government pays for both, an unpopular war or a change of government takes months back.
 	current_value = {
 		value = 0
 		if = {
@@ -462,25 +592,35 @@ je_cwp_usa_great_society = {
 				}
 				else = { cwp_usa_gs_poverty_stance_end = yes }
 			}
-			if = {
-				limit = { cwp_usa_gs_expanding = yes }
-				change_variable = { name = cwp_usa_gs_months_var add = 1 }
-				if = {
-					limit = { has_modifier = cwp_usa_gs_poverty_programme }
-					change_variable = { name = cwp_usa_gs_months_var add = 1 }
-				}
-			}
-			else_if = {
-				limit = {
-					cwp_usa_gs_retrenching = yes
-					var:cwp_usa_gs_months_var > 0
-				}
-				change_variable = { name = cwp_usa_gs_months_var add = -1 }
-			}
+			change_variable = { name = cwp_usa_gs_months_var add = cwp_pm_welfare_pace }
+			clamp_variable = { name = cwp_usa_gs_months_var min = 0 max = 216 }
+			cwp_usa_gs_count_opposition = yes
+			cwp_usa_gs_health_lever_monthly = yes
 		}
 		random_events = {
 			100 = 0
 			10 = cwp_usa.21
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_expanding
+				trigger = { cwp_usa_gs_expanding = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_war
+				trigger = {
+					is_at_war = yes
+					NOT = { has_variable = cwp_usa_gs_war_funded }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_cuts
+				trigger = { cwp_usa_gs_retrenching = yes }
+			}
+			desc = je_cwp_usa_great_society_status_stalled
 		}
 	}
 
@@ -512,8 +652,9 @@ je_cwp_usa_great_society = {
 			}
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			cwp_record_ending = { JE = usa_great_society END = built }
+			hidden_effect = { cwp_usa_gs_close = yes }
+			cwp_pm_ruler_modifier = { M = cwp_pm_welfare_built MONTHS = 24 }
 			add_modifier = {
 				name = cwp_usa_gs_legacy
 				years = 10
@@ -527,7 +668,7 @@ je_cwp_usa_great_society = {
 		}
 	}
 
-	# Default, or war debts, end the programme.
+	# Default, an unpopular war fought on credit, laissez-faire or eight years of the opposition end the programs.
 	outcome = {
 		header = je_cwp_usa_great_society_guns_header
 		effect_header = je_cwp_usa_great_society_guns_effect_header
@@ -536,15 +677,33 @@ je_cwp_usa_great_society = {
 		trigger = {
 			OR = {
 				in_default = yes
-				AND = {
-					is_at_war = yes
+				has_law_or_variant = law_type:law_laissez_faire
+				custom_tooltip = {
+					text = cwp_usa_gs_war_debt_tt
+					cwp_pm_war_unpopular = yes
+					NOT = { has_variable = cwp_usa_gs_war_funded }
 					scaled_debt >= 0.5
+				}
+				custom_tooltip = {
+					text = cwp_usa_gs_out_of_office_tt
+					has_variable = cwp_usa_gs_out_months
+					var:cwp_usa_gs_out_months >= 96
 				}
 			}
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			cwp_record_ending = { JE = usa_great_society END = retrenched }
+			hidden_effect = { cwp_usa_gs_close = yes }
+			# Only a government that had promised the programs pays for cutting them.
+			if = {
+				limit = {
+					OR = {
+						ig:ig_trade_unions ?= { is_in_government = yes }
+						ig:ig_intelligentsia ?= { is_in_government = yes }
+					}
+				}
+				cwp_pm_ruler_modifier = { M = cwp_pm_welfare_cut MONTHS = 24 }
+			}
 			add_modifier = {
 				name = cwp_usa_gs_retrenchment
 				years = 3
@@ -556,14 +715,11 @@ je_cwp_usa_great_society = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_usa_great_society_guns_desc
 		trigger = {
-			OR = {
-				has_law_or_variant = law_type:law_laissez_faire
-				country_has_voting_franchise = no
-			}
+			country_has_voting_franchise = no
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			set_variable = cwp_usa_gs_done_var
+			cwp_record_ending = { JE = usa_great_society END = void }
+			cwp_usa_gs_close = yes
 		}
 	}
 
@@ -573,19 +729,22 @@ je_cwp_usa_great_society = {
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
 
-### An abuse-of-power scandal: added only by event cwp_usa.40 (option a).
+### An abuse-of-power scandal: added only by event cwp_usa.43, when a cover-up ordered in cwp_usa.40 comes apart.
+# The twist: the evidence decides nothing alone. Articles of impeachment pass once the opposition controls the
+# legislature, or once there is so much evidence that the president's friends desert him (cwp_usa_wg_articles_ready).
 je_cwp_usa_watergate = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	group = je_group_crises
 
 	activation_description = { always = yes }
 
-	# Opened only by cwp_usa.40, so no is_shown_when_inactive or possible: with the first one the entry already exists
-	# inactive and add_journal_entry fails. The hand-off with the shared emergency-rule
-	# template (no scandal while the country rules by decree) is enforced in cwp_usa.40's trigger via cwp_usa_wg_conditions_base.
+	# Added by cwp_usa.43 with add_journal_entry, so no is_shown_when_inactive or possible: with the first one the entry already
+	# exists inactive and add_journal_entry fails. The hand-off with the shared emergency-rule template (no scandal while the
+	# country rules by decree) is enforced in cwp_usa.40 and .43.
 
 	immediate = {
 		ruler ?= { set_variable = cwp_usa_wg_president }
+		cwp_pm_burden_on = { M = cwp_pm_scandal }
 	}
 
 	modifiers_while_active = {
@@ -605,18 +764,26 @@ je_cwp_usa_watergate = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_usa_watergate_status_privilege
-				trigger = { has_variable = cwp_usa_wg_privilege_var }
+				desc = je_cwp_usa_watergate_status_articles
+				trigger = { cwp_usa_wg_articles_ready = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_released
+				trigger = { has_variable = cwp_usa_wg_released_var }
 			}
 			triggered_desc = {
 				desc = je_cwp_usa_watergate_status_prosecutor
 				trigger = { has_variable = cwp_usa_wg_prosecutor_var }
 			}
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_privilege
+				trigger = { has_variable = cwp_usa_wg_privilege_var }
+			}
 			desc = je_cwp_usa_watergate_status_default
 		}
 	}
 
-	# The implicated ruler no longer holds office: an election lost, death, or a successor chosen by the system.
+	# The implicated president no longer holds office: an election lost, death, resignation or conviction (cwp_usa.42).
 	outcome = {
 		header = je_cwp_usa_watergate_resigned_header
 		effect_header = je_cwp_usa_watergate_resigned_effect_header
@@ -628,13 +795,12 @@ je_cwp_usa_watergate = {
 				text = cwp_usa_wg_president_gone_tt
 				NOT = { ruler ?= { has_variable = cwp_usa_wg_president } }
 			}
-			custom_tooltip = {
-				text = cwp_usa_wg_investigated_tt
-				has_variable = cwp_usa_wg_prosecutor_var
-			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = left_office }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			# The successor starts with the public's goodwill.
+			cwp_pm_ruler_modifier = { M = cwp_pm_honeymoon MONTHS = 12 }
 			add_modifier = {
 				name = cwp_usa_wg_reforms
 				years = 5
@@ -648,32 +814,38 @@ je_cwp_usa_watergate = {
 		}
 	}
 
-	# The ruler is gone, but nobody ever investigated: the scandal ends with no one held to account.
+	# The president survives: censured or acquitted (cwp_usa.42), or four years pass without a vote to impeach.
 	outcome = {
-		header = je_cwp_usa_watergate_unexamined_header
-		effect_header = je_cwp_usa_watergate_unexamined_effect_header
-		conclusion_desc = je_cwp_usa_watergate_unexamined_desc
+		header = je_cwp_usa_watergate_survived_header
+		effect_header = je_cwp_usa_watergate_survived_effect_header
+		conclusion_desc = je_cwp_usa_watergate_survived_desc
 		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_usa_wg_president_gone_tt
-				NOT = { ruler ?= { has_variable = cwp_usa_wg_president } }
+				text = cwp_usa_wg_president_in_office_tt
+				ruler ?= { has_variable = cwp_usa_wg_president }
 			}
-			custom_tooltip = {
-				text = cwp_usa_wg_not_investigated_tt
-				NOT = { has_variable = cwp_usa_wg_prosecutor_var }
+			OR = {
+				custom_tooltip = {
+					text = cwp_usa_wg_verdict_tt
+					has_variable = cwp_usa_wg_survived_var
+				}
+				scope:journal_entry = {
+					custom_tooltip = {
+						text = cwp_usa_wg_four_years_tt
+						journal_entry_age >= 1460
+					}
+				}
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
-			add_modifier = {
-				name = cwp_usa_wg_credibility_gap
-				years = 3
-			}
+			cwp_record_ending = { JE = usa_watergate END = survived }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
 		}
 	}
 
-	# The cover-up holds: two years on, the ruler is still in office and the press has been silenced or marginalized.
+	# The cover-up holds: two years on, the president is still in office and the press has been silenced or marginalized.
 	outcome = {
 		header = je_cwp_usa_watergate_coverup_header
 		effect_header = je_cwp_usa_watergate_coverup_effect_header
@@ -700,7 +872,9 @@ je_cwp_usa_watergate = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = cover_up }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
 			add_modifier = {
 				name = cwp_usa_wg_credibility_gap
 				years = 5
@@ -708,7 +882,7 @@ je_cwp_usa_watergate = {
 		}
 	}
 
-	# The ruler clings to office while legitimacy collapses.
+	# The president clings to office while legitimacy collapses.
 	outcome = {
 		header = je_cwp_usa_watergate_crisis_header
 		effect_header = je_cwp_usa_watergate_crisis_effect_header
@@ -722,11 +896,29 @@ je_cwp_usa_watergate = {
 			government_legitimacy < 25
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = constitutional_crisis }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
 			add_modifier = {
 				name = cwp_usa_wg_constitutional_crisis
 				years = 3
 			}
+		}
+	}
+
+	# No elected president to hold to account any more.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_watergate_survived_desc
+		trigger = {
+			OR = {
+				country_has_voting_franchise = no
+				NOT = { has_law_or_variant = law_type:law_presidential_republic }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_watergate END = void }
+			cwp_usa_wg_close = yes
 		}
 	}
 
@@ -771,6 +963,10 @@ je_cwp_usa_stagflation = {
 		hidden_trigger = { NOT = { has_variable = cwp_usa_sf_done_var } }
 	}
 
+	immediate = {
+		cwp_usa_sf_start_counts = yes
+	}
+
 	modifiers_while_active = {
 		cwp_usa_sf_drag
 	}
@@ -778,6 +974,7 @@ je_cwp_usa_stagflation = {
 	scripted_button = cwp_usa_sf_controls_button
 
 	on_monthly_pulse = {
+		effect = { cwp_usa_sf_month = yes }
 		random_events = {
 			100 = 0
 			10 = cwp_usa.50
@@ -799,7 +996,8 @@ je_cwp_usa_stagflation = {
 		}
 	}
 
-	# A: a business-led government deregulates and unemployment recedes.
+	# A: a business-led government deregulates, tight money or a market reform movement breaks the inflation, and
+	# unemployment recedes.
 	outcome = {
 		header = je_cwp_usa_stagflation_supply_side_header
 		effect_header = je_cwp_usa_stagflation_supply_side_effect_header
@@ -812,12 +1010,17 @@ je_cwp_usa_stagflation = {
 				has_law_or_variant = law_type:law_corporate_deregulation
 				has_law_or_variant = law_type:law_laissez_faire
 			}
-			NOT = { has_law_or_variant = law_type:law_graduated_taxation }
 			custom_tooltip = {
-				text = cwp_usa_sf_market_reform_tt
-				any_political_movement = {
-					is_political_movement_type = movement_cwp_market_reform
-					political_movement_support >= 0.10
+				text = cwp_usa_sf_inflation_broken_tt
+				OR = {
+					AND = {
+						has_variable = cwp_usa_sf_tight_months
+						var:cwp_usa_sf_tight_months >= 24
+					}
+					any_political_movement = {
+						is_political_movement_type = movement_cwp_market_reform
+						political_movement_support >= 0.10
+					}
 				}
 			}
 			custom_tooltip = {
@@ -832,7 +1035,14 @@ je_cwp_usa_stagflation = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			cwp_record_ending = { JE = usa_stagflation END = supply_side }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
 			add_modifier = {
 				name = cwp_usa_sf_supply_side
 				years = 5
@@ -860,9 +1070,13 @@ je_cwp_usa_stagflation = {
 		color = "gold_positive"
 		trigger = {
 			ig:ig_trade_unions ?= { is_in_government = yes }
-			OR = {
-				has_law_or_variant = law_type:law_cwp_social_partnership
-				has_law_or_variant = law_type:law_corporatized_unions
+			custom_tooltip = {
+				text = cwp_usa_sf_wage_bargain_tt
+				OR = {
+					has_law_or_variant = law_type:law_cwp_social_partnership
+					has_law_or_variant = law_type:law_corporatized_unions
+					has_modifier = cwp_ir_incomes_policy # the social contract of je_cwp_ir_relations
+				}
 			}
 			custom_tooltip = {
 				text = cwp_usa_sf_fuel_eased_tt
@@ -870,7 +1084,14 @@ je_cwp_usa_stagflation = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			cwp_record_ending = { JE = usa_stagflation END = incomes_policy }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
 			add_modifier = {
 				name = cwp_usa_sf_incomes_policy
 				years = 5
@@ -878,7 +1099,33 @@ je_cwp_usa_stagflation = {
 		}
 	}
 
-	# C: default, or legitimacy collapses during an energy crisis.
+	# The shock passes by itself: no reward, but the entry must not stay open with nothing left to fight.
+	outcome = {
+		header = je_cwp_usa_stagflation_passed_header
+		effect_header = je_cwp_usa_stagflation_passed_effect_header
+		conclusion_desc = je_cwp_usa_stagflation_passed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_sf_eased_months_tt
+				has_variable = cwp_usa_sf_eased_months
+				var:cwp_usa_sf_eased_months >= 12
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_stagflation END = passed }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
+		}
+	}
+
+	# C: default, or a year with a government too weak to act (cwp_usa_sf_government_weak). In a parliamentary system it
+	# brings an election.
 	outcome = {
 		header = je_cwp_usa_stagflation_malaise_header
 		effect_header = je_cwp_usa_stagflation_malaise_effect_header
@@ -887,17 +1134,25 @@ je_cwp_usa_stagflation = {
 		trigger = {
 			OR = {
 				in_default = yes
-				AND = {
-					government_legitimacy < 30
-					has_journal_entry = je_cwp_energy_crisis
+				custom_tooltip = {
+					text = cwp_usa_sf_weak_months_tt
+					has_variable = cwp_usa_sf_weak_months
+					var:cwp_usa_sf_weak_months >= 12
 				}
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
-			add_modifier = {
-				name = cwp_usa_sf_malaise
-				years = 5
+			cwp_record_ending = { JE = usa_stagflation END = malaise }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			cwp_pm_ruler_modifier = { M = cwp_usa_sf_malaise MONTHS = 36 }
+			if = {
+				limit = {
+					cwp_pm_parliament_governs = yes
+					in_election_campaign = no
+				}
+				call_election = {
+					months = 3
+				}
 			}
 		}
 	}
@@ -909,7 +1164,8 @@ je_cwp_usa_stagflation = {
 			has_law_or_variant = law_type:law_command_economy
 		}
 		effect = {
-			set_variable = cwp_usa_sf_done_var
+			cwp_record_ending = { JE = usa_stagflation END = void }
+			cwp_usa_sf_close = yes
 		}
 	}
 

@@ -114,5 +114,37 @@ cwp_je_ai_wants_law = {
 			var:cwp_sh_ai_policy ?= 2
 			scope:law.type ?= law_type:law_graduated_taxation
 		}
+		# The Mandate: the governing group promised this law at the last election.
+		AND = {
+			has_variable = cwp_ep_live
+			var:cwp_ep_live = 9
+			var:cwp_ep_law ?= scope:law
+		}
+		# Industrial Relations: employers in office answer strikes with a law; a labor government seals its contract.
+		AND = {
+			has_journal_entry = je_cwp_ir_relations
+			scope:law.type ?= law_type:law_anti_strike_laws
+			ig:ig_industrialists ?= { is_in_government = yes }
+			cwp_ir_labor_governs = no
+			OR = {
+				has_variable = cwp_ir_strike_won
+				cwp_ir_strikes_lost >= 1
+			}
+		}
+		AND = {
+			has_journal_entry = je_cwp_ir_relations
+			scope:law.type ?= law_type:law_cwp_social_partnership
+			cwp_ir_labor_governs = yes
+			has_variable = cwp_ir_contract_signed
+		}
+		# Welfare Expansion: a reform government legislates health insurance.
+		AND = {
+			has_journal_entry = je_cwp_usa_great_society
+			scope:law.type ?= law_type:law_public_health_insurance
+			OR = {
+				ig:ig_trade_unions ?= { is_in_government = yes }
+				ig:ig_intelligentsia ?= { is_in_government = yes }
+			}
+		}
 	}
 }

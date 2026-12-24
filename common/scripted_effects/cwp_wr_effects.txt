@@ -1,0 +1,565 @@
+﻿# Cold War Project: women's rights and family law (docs/agents/areas/womens-rights.md). Country scope unless noted.
+# Questions (Q, number, amendment): pay 1 amendment_cwp_wr_equal_pay, family 2 amendment_cwp_wr_family_law,
+# body 3 amendment_cwp_wr_contraception_abortion.
+# Variables: cwp_wr_spacing months until the next question may be raised, cwp_wr_wait_<Q> months a refused or defeated
+# question stays closed, cwp_wr_vote the question before the legislature, cwp_wr_vote_kind (1 government bill,
+# 2 free vote, 3 referendum on a repeal, 4 free vote on a repeal), cwp_wr_vote_left months, cwp_wr_push odds +10 after a
+# women's strike, cwp_wr_last the question decided last, cwp_wr_refused_body times question 3 failed, cwp_wr_upheld_body
+# times its repeal failed (both outlive the entry and end when the law changes), cwp_wr_won_<Q> the reform is on the law
+# (outlives the entry), cwp_wr_lost_<Q> it was, cwp_wr_fell_<Q> two days after a repeal the engine reported,
+# cwp_wr_paid_body the repeal has already pleased and angered its groups, cwp_wr_carrying a new law is taking over,
+# cwp_wr_backlash_cd 120 months between repeal campaigns, cwp_wr_all_months / two_months / lost_months toward the endings.
+
+cwp_wr_open = {
+	# leftovers, should a country take over another's variables in a civil war
+	cwp_wr_clear = yes
+	cwp_wr_sync_won = yes
+	set_variable = { name = cwp_wr_spacing value = 6 }
+	set_variable = { name = cwp_wr_all_months value = 0 }
+	set_variable = { name = cwp_wr_two_months value = 0 }
+	set_variable = { name = cwp_wr_lost_months value = 0 }
+}
+
+cwp_wr_drop = {
+	if = {
+		limit = { has_variable = $V$ }
+		remove_variable = $V$
+	}
+}
+
+# Counts variable $V$ down and removes it at 0.
+cwp_wr_tick = {
+	if = {
+		limit = { has_variable = $V$ }
+		change_variable = { name = $V$ add = -1 }
+		if = {
+			limit = { var:$V$ <= 0 }
+			remove_variable = $V$
+		}
+	}
+}
+
+# The entry's monthly pulse.
+cwp_wr_monthly = {
+	cwp_wr_tick = { V = cwp_wr_spacing }
+	cwp_wr_tick = { V = cwp_wr_wait_pay }
+	cwp_wr_tick = { V = cwp_wr_wait_family }
+	cwp_wr_tick = { V = cwp_wr_wait_body }
+	cwp_wr_sync_won = yes
+	# A reform is gone and nothing reported it. Not while a new law is taking over the old one's reforms.
+	if = {
+		limit = { NOT = { has_variable = cwp_wr_carrying } }
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_pay
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_equal_pay } }
+			}
+			cwp_wr_right_lost = { Q = pay N = 1 MONTHS = 72 }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_family
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_family_law } }
+			}
+			cwp_wr_right_lost = { Q = family N = 2 MONTHS = 72 }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_body
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion } }
+			}
+			cwp_wr_right_lost = { Q = body N = 3 MONTHS = 72 }
+		}
+	}
+	# Months toward an ending. Before new business, so that nothing is raised in the month an ending falls due.
+	# They stand still while a new law is taking over the reforms.
+	if = {
+		limit = { NOT = { has_variable = cwp_wr_carrying } }
+		if = {
+			limit = { cwp_wr_held >= 3 }
+			change_variable = { name = cwp_wr_all_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_wr_all_months value = 0 }
+		}
+		if = {
+			limit = { cwp_wr_held = 2 }
+			change_variable = { name = cwp_wr_two_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_wr_two_months value = 0 }
+		}
+		if = {
+			limit = { cwp_wr_any_lost = yes }
+			change_variable = { name = cwp_wr_lost_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_wr_lost_months value = 0 }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_wr_vote }
+		change_variable = { name = cwp_wr_vote_left add = -1 }
+		if = {
+			limit = { var:cwp_wr_vote_left <= 0 }
+			cwp_wr_decide = yes
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_wr_may_ask = yes
+			cwp_wr_ending_due = no
+		}
+		cwp_wr_next_business = yes
+	}
+}
+
+# A reform is on the law but not on our books (inherited in a civil war, say): write it down.
+cwp_wr_sync_won = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_won_pay }
+			cwp_wr_has = { A = amendment_cwp_wr_equal_pay }
+		}
+		set_variable = cwp_wr_won_pay
+		cwp_wr_drop = { V = cwp_wr_wait_pay }
+		cwp_wr_drop = { V = cwp_wr_lost_pay }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_won_family }
+			cwp_wr_has = { A = amendment_cwp_wr_family_law }
+		}
+		set_variable = cwp_wr_won_family
+		cwp_wr_drop = { V = cwp_wr_wait_family }
+		cwp_wr_drop = { V = cwp_wr_lost_family }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_won_body }
+			cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion }
+		}
+		set_variable = cwp_wr_won_body
+		cwp_wr_drop = { V = cwp_wr_wait_body }
+		cwp_wr_drop = { V = cwp_wr_lost_body }
+	}
+}
+
+# No vote is under way: the next question, or what a refusal has set off. One a month at most. An answered event starts
+# a vote or closes the question, and the spacing keeps the next one a year away.
+cwp_wr_next_business = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_spacing }
+			cwp_wr_any_question = yes
+		}
+		cwp_wr_popup_set = yes
+		random_list = {
+			10 = {
+				trigger = { cwp_wr_can_ask_pay = yes }
+				trigger_event = { id = cwp_wr.1 popup = yes }
+			}
+			10 = {
+				trigger = { cwp_wr_can_ask_family = yes }
+				trigger_event = { id = cwp_wr.2 popup = yes }
+			}
+			10 = {
+				trigger = { cwp_wr_can_ask_body = yes }
+				trigger_event = { id = cwp_wr.3 popup = yes }
+			}
+		}
+	}
+	# The test case, against the old law or against the reform: the two can never be open together. Once per entry.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_case_done }
+			OR = {
+				cwp_wr_case_for_reform = yes
+				cwp_wr_case_for_repeal = yes
+			}
+		}
+		random = {
+			chance = 5
+			set_variable = cwp_wr_case_done
+			cwp_wr_popup_set = yes
+			if = {
+				limit = { cwp_wr_case_for_reform = yes }
+				trigger_event = { id = cwp_wr.4 popup = yes }
+			}
+			else = {
+				trigger_event = { id = cwp_wr.7 popup = yes }
+			}
+		}
+	}
+	# The women's strike: a closed question and a strong movement. Once per entry.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_strike_done }
+			cwp_wr_any_shut = yes
+			cwp_wr_movement_at = { VALUE = 0.07 }
+		}
+		random = {
+			chance = 5
+			set_variable = cwp_wr_strike_done
+			if = {
+				limit = { cwp_wr_shut_pay = yes }
+				set_variable = { name = cwp_wr_strike_q value = 1 }
+			}
+			else_if = {
+				limit = { cwp_wr_shut_family = yes }
+				set_variable = { name = cwp_wr_strike_q value = 2 }
+			}
+			else = {
+				set_variable = { name = cwp_wr_strike_q value = 3 }
+			}
+			cwp_wr_popup_set = yes
+			trigger_event = { id = cwp_wr.5 popup = yes }
+		}
+	}
+	# The repeal campaign: contraception and abortion are legal and the Religious Groups share power. Every ten years at most.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_wr_spacing }
+			cwp_wr_repeal_ready = yes
+		}
+		random = {
+			chance = 10
+			set_variable = { name = cwp_wr_backlash_cd months = 120 }
+			cwp_wr_popup_set = yes
+			trigger_event = { id = cwp_wr.6 popup = yes }
+		}
+	}
+}
+
+cwp_wr_popup_set = {
+	set_variable = { name = cwp_dem_quiet months = 6 }
+	set_variable = { name = cwp_wr_spacing value = 12 }
+}
+
+### Votes
+
+# N = question, KIND = 1 government bill, 2 free vote, 3 referendum on a repeal, 4 free vote on a repeal
+cwp_wr_start_vote = {
+	if = {
+		limit = { has_journal_entry = je_cwp_wr_rights }
+		set_variable = { name = cwp_wr_vote value = $N$ }
+		set_variable = { name = cwp_wr_vote_kind value = $KIND$ }
+		set_variable = { name = cwp_wr_vote_left value = 6 }
+	}
+}
+
+cwp_wr_decide = {
+	set_variable = { name = cwp_wr_last value = var:cwp_wr_vote }
+	if = {
+		limit = { var:cwp_wr_vote_kind >= 3 }
+		random = {
+			chance = cwp_wr_odds_body
+			set_variable = cwp_wr_carried
+		}
+		# nothing to decide when the law has gone in the meantime
+		if = {
+			limit = { cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion } }
+			if = {
+				limit = { has_variable = cwp_wr_carried }
+				cwp_wr_law_upheld = yes
+				post_notification = cwp_wr_msg_kept
+			}
+			else = {
+				cwp_wr_take_away_body = yes
+				post_notification = cwp_wr_msg_repealed
+			}
+		}
+	}
+	else = {
+		if = {
+			limit = {
+				var:cwp_wr_vote_kind = 1
+				government_legitimacy >= 50
+			}
+			set_variable = cwp_wr_carried
+		}
+		else_if = {
+			limit = { var:cwp_wr_vote_kind = 2 }
+			random = {
+				chance = cwp_wr_vote_odds
+				set_variable = cwp_wr_carried
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_wr_carried }
+			if = {
+				limit = { var:cwp_wr_vote = 1 }
+				cwp_wr_win = { Q = pay A = amendment_cwp_wr_equal_pay IG = ig_trade_unions }
+			}
+			else_if = {
+				limit = { var:cwp_wr_vote = 2 }
+				cwp_wr_win = { Q = family A = amendment_cwp_wr_family_law IG = ig_intelligentsia }
+			}
+			else_if = {
+				limit = { var:cwp_wr_vote = 3 }
+				cwp_wr_win_body = yes
+			}
+			post_notification = cwp_wr_msg_passed
+		}
+		else = {
+			if = {
+				limit = { var:cwp_wr_vote = 1 }
+				cwp_wr_close_question = { Q = pay }
+			}
+			else_if = {
+				limit = { var:cwp_wr_vote = 2 }
+				cwp_wr_close_question = { Q = family }
+			}
+			else_if = {
+				limit = { var:cwp_wr_vote = 3 }
+				cwp_wr_close_body = yes
+			}
+			if = {
+				limit = { var:cwp_wr_vote_kind = 1 }
+				post_notification = cwp_wr_msg_fell
+			}
+			else = {
+				post_notification = cwp_wr_msg_defeated
+			}
+		}
+	}
+	cwp_wr_drop = { V = cwp_wr_carried }
+	cwp_wr_drop = { V = cwp_wr_push }
+	cwp_wr_drop = { V = cwp_wr_vote }
+	cwp_wr_drop = { V = cwp_wr_vote_kind }
+	cwp_wr_drop = { V = cwp_wr_vote_left }
+}
+
+# Refused, voted down or fallen: closed for five years.
+cwp_wr_close_question = {
+	set_variable = { name = cwp_wr_wait_$Q$ value = 60 }
+}
+
+# Contraception and abortion also counts how often: the second time the courts may take it up.
+cwp_wr_close_body = {
+	cwp_wr_close_question = { Q = body }
+	if = {
+		limit = { has_variable = cwp_wr_refused_body }
+		change_variable = { name = cwp_wr_refused_body add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_wr_refused_body value = 1 }
+	}
+}
+
+# The mirror of cwp_wr_close_body: an attempt to repeal contraception and abortion failed.
+cwp_wr_law_upheld = {
+	if = {
+		limit = { has_variable = cwp_wr_upheld_body }
+		change_variable = { name = cwp_wr_upheld_body add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_wr_upheld_body value = 1 }
+	}
+}
+
+# AI governments leave it alone for ten years (ai_will_revoke in common/amendments/cwp_wr_amendments.txt).
+cwp_wr_win_body = {
+	cwp_wr_win = { Q = body A = amendment_cwp_wr_contraception_abortion IG = ig_intelligentsia }
+	set_variable = { name = cwp_wr_body_recent months = 120 }
+	cwp_wr_drop = { V = cwp_wr_refused_body }
+	cwp_wr_drop = { V = cwp_wr_upheld_body }
+	cwp_wr_drop = { V = cwp_wr_paid_body }
+}
+
+cwp_wr_win = {
+	if = {
+		limit = { NOT = { cwp_wr_has = { A = $A$ } } }
+		cwp_add_start_amendment = { AMENDMENT = $A$ LAWGROUP = lawgroup_rights_of_women IG = $IG$ }
+	}
+	set_variable = cwp_wr_won_$Q$
+	cwp_wr_drop = { V = cwp_wr_wait_$Q$ }
+	cwp_wr_drop = { V = cwp_wr_lost_$Q$ }
+}
+
+# The engine reports a repeal (Q, N as above). 72 months: longer than the 60 that end the entry as rolled back.
+cwp_wr_panel_repeal = {
+	if = {
+		limit = { has_variable = cwp_wr_won_$Q$ }
+		cwp_wr_right_lost = { Q = $Q$ N = $N$ MONTHS = 72 }
+		set_variable = { name = cwp_wr_fell_$Q$ days = 2 }
+	}
+}
+
+# It was no repeal: a new law has pushed the amendment out. cwp_wr_carry_over then decides.
+cwp_wr_undo_fall = {
+	if = {
+		limit = { has_variable = cwp_wr_fell_$Q$ }
+		remove_variable = cwp_wr_fell_$Q$
+		set_variable = cwp_wr_won_$Q$
+		cwp_wr_drop = { V = cwp_wr_wait_$Q$ }
+		cwp_wr_drop = { V = cwp_wr_lost_$Q$ }
+	}
+}
+
+# Runs for a repeal in the law panel (on_amendment_repealed, or the monthly check) and for one made here. Once per loss.
+cwp_wr_right_lost = {
+	if = {
+		limit = { has_variable = cwp_wr_won_$Q$ }
+		remove_variable = cwp_wr_won_$Q$
+		if = {
+			limit = { has_journal_entry = je_cwp_wr_rights }
+			set_variable = { name = cwp_wr_last value = $N$ }
+			set_variable = cwp_wr_lost_$Q$
+			set_variable = { name = cwp_wr_wait_$Q$ value = $MONTHS$ }
+		}
+	}
+}
+
+cwp_wr_take_away_body = {
+	cwp_wr_right_lost = { Q = body N = 3 MONTHS = 120 }
+	cwp_wr_drop = { V = cwp_wr_upheld_body }
+	active_law:lawgroup_rights_of_women ?= {
+		every_scope_amendment = {
+			limit = { type = amendment_type:amendment_cwp_wr_contraception_abortion }
+			remove_amendment = yes
+		}
+	}
+}
+
+# A new law on the rights of women took over: put back the reforms it did not inherit.
+cwp_wr_carry_over = {
+	if = {
+		limit = { cwp_wr_law_allows = yes }
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_pay
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_equal_pay } }
+			}
+			cwp_add_start_amendment = { AMENDMENT = amendment_cwp_wr_equal_pay LAWGROUP = lawgroup_rights_of_women IG = ig_trade_unions }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_family
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_family_law } }
+			}
+			cwp_add_start_amendment = { AMENDMENT = amendment_cwp_wr_family_law LAWGROUP = lawgroup_rights_of_women IG = ig_intelligentsia }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_wr_won_body
+				NOT = { cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion } }
+			}
+			cwp_add_start_amendment = { AMENDMENT = amendment_cwp_wr_contraception_abortion LAWGROUP = lawgroup_rights_of_women IG = ig_intelligentsia }
+		}
+	}
+	else = {
+		cwp_wr_right_lost = { Q = pay N = 1 MONTHS = 72 }
+		cwp_wr_right_lost = { Q = family N = 2 MONTHS = 72 }
+		cwp_wr_right_lost = { Q = body N = 3 MONTHS = 72 }
+	}
+	cwp_wr_drop = { V = cwp_wr_carrying }
+}
+
+### Event options shared by the three questions
+
+# IG = the group that resents a government bill
+cwp_wr_option_bill = {
+	custom_tooltip = {
+		text = cwp_wr_bill_tt
+		cwp_wr_start_vote = { N = $N$ KIND = 1 }
+	}
+	custom_tooltip = cwp_wr_bill_fails_tt
+	ig:$IG$ ?= {
+		add_modifier = { name = cwp_choice_grievance months = 24 }
+	}
+}
+
+# The option itself closes the question. A new refusal starts the five years anew.
+cwp_wr_option_refuse = {
+	if = {
+		limit = {
+			any_political_movement = { is_political_movement_type = movement_feminist }
+		}
+		custom_tooltip = {
+			text = cwp_wr_movement_grows_tt
+			random_political_movement = {
+				limit = { is_political_movement_type = movement_feminist }
+				if = {
+					limit = { has_modifier = cwp_wr_movement_grows }
+					remove_modifier = cwp_wr_movement_grows
+				}
+				add_modifier = { name = cwp_wr_movement_grows months = 60 }
+			}
+		}
+	}
+	else = {
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance months = 24 }
+		}
+	}
+}
+
+# The ending "rolled back" pleases the groups that wanted the repeal and angers those that wanted the reform. Not a second
+# time where the government itself repealed the law or accepted the ruling (cwp_wr.6.b, cwp_wr.7.a).
+cwp_wr_rolled_back_pay = {
+	if = {
+		limit = { cwp_wr_any_lost = yes }
+		if = {
+			limit = { has_variable = cwp_wr_lost_pay }
+			ig:ig_industrialists ?= {
+				add_modifier = { name = cwp_choice_concession months = 60 }
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = { name = cwp_choice_grievance months = 60 }
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_wr_lost_family
+					AND = {
+						has_variable = cwp_wr_lost_body
+						NOT = { has_variable = cwp_wr_paid_body }
+					}
+				}
+			}
+			ig:ig_devout ?= {
+				add_modifier = { name = cwp_choice_concession months = 60 }
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = { name = cwp_choice_grievance months = 60 }
+			}
+		}
+	}
+	# Nothing is lost yet: say what would follow.
+	else = {
+		custom_tooltip = cwp_wr_rolled_pays_tt
+	}
+}
+
+### Endings. What belongs to the law stays (cwp_wr_won_<Q>, cwp_wr_refused_body, cwp_wr_upheld_body), and so does the
+### pause between repeal campaigns: a change of law can still carry the reforms over.
+cwp_wr_cleanup = {
+	hidden_effect = {
+		set_variable = { name = cwp_wr_cd months = 120 }
+		cwp_wr_clear = yes
+	}
+}
+
+cwp_wr_clear = {
+	cwp_wr_drop = { V = cwp_wr_spacing }
+	cwp_wr_drop = { V = cwp_wr_wait_pay }
+	cwp_wr_drop = { V = cwp_wr_wait_family }
+	cwp_wr_drop = { V = cwp_wr_wait_body }
+	cwp_wr_drop = { V = cwp_wr_vote }
+	cwp_wr_drop = { V = cwp_wr_vote_kind }
+	cwp_wr_drop = { V = cwp_wr_vote_left }
+	cwp_wr_drop = { V = cwp_wr_push }
+	cwp_wr_drop = { V = cwp_wr_last }
+	cwp_wr_drop = { V = cwp_wr_lost_pay }
+	cwp_wr_drop = { V = cwp_wr_lost_family }
+	cwp_wr_drop = { V = cwp_wr_lost_body }
+	cwp_wr_drop = { V = cwp_wr_paid_body }
+	cwp_wr_drop = { V = cwp_wr_all_months }
+	cwp_wr_drop = { V = cwp_wr_two_months }
+	cwp_wr_drop = { V = cwp_wr_lost_months }
+	cwp_wr_drop = { V = cwp_wr_case_done }
+	cwp_wr_drop = { V = cwp_wr_strike_done }
+	cwp_wr_drop = { V = cwp_wr_strike_q }
+}

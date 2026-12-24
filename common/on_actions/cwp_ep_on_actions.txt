@@ -1,0 +1,67 @@
+﻿# Cold War Project: "The Mandate", election promises (docs/agents/areas/election-promises.md). Root = country.
+# Chained into code on_actions, so no shared file changes.
+# Order of a term: campaign start > 15 days > cwp_ep.10 (verdict, then the new promise) > vote > first new government
+# or 7 months (the promise comes into force or lapses) > monthly watch > next campaign start.
+
+on_election_campaign_start = {
+	on_actions = { cwp_ep_campaign_start }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_ep_campaign_end }
+}
+
+on_government_reformed = {
+	on_actions = { cwp_ep_government_reformed }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_ep_monthly }
+}
+
+# The engine rolls a random momentum at campaign start, so the verdict comes 15 days later.
+cwp_ep_campaign_start = {
+	trigger = { cwp_ep_free_vote = yes }
+	effect = {
+		# A snap election before the last promise came into force: that promise is void.
+		if = {
+			limit = { has_variable = cwp_ep_pledge }
+			cwp_ep_lapse = { WHY = 4 }
+		}
+		cwp_ep_open_trial = yes
+		set_variable = cwp_ep_due
+		trigger_event = { id = cwp_ep.10 days = 15 }
+	}
+}
+
+cwp_ep_campaign_end = {
+	trigger = { has_variable = cwp_ep_pledge }
+	effect = { cwp_ep_start_waiting = yes }
+}
+
+cwp_ep_government_reformed = {
+	trigger = {
+		OR = {
+			has_variable = cwp_ep_awaiting
+			has_variable = cwp_ep_live
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_ep_awaiting
+				has_variable = cwp_ep_pledge
+			}
+			cwp_ep_take_office = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_ep_live }
+			cwp_ep_watch_holder = yes
+		}
+	}
+}
+
+cwp_ep_monthly = {
+	trigger = { has_variable = cwp_ep_on }
+	effect = { cwp_ep_monthly_watch = yes }
+}

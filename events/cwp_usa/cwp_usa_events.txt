@@ -1,7 +1,7 @@
 ﻿namespace = cwp_usa
 
 # Cold War Project: area A, generic Cold War domestic politics and arms limitation (cwp_usa_ prefix).
-# 1-3 Red Scare demagogue, 10-12 civil rights, 20-21 welfare expansion, 40-42 abuse-of-power scandal,
+# 1-3 Red Scare demagogue, 10-12 civil rights, 20-21 welfare expansion, 40-43 abuse-of-power scandal,
 # 50-51 stagflation, 60-61 arms control. Journal entries in common/journal_entries/cwp_usa_journal_entries.txt.
 
 ### A demagogue in the Red Scare
@@ -47,6 +47,7 @@ cwp_usa.1 = {
 
 	immediate = {
 		var:cwp_usa_mcc_char ?= { save_scope_as = cwp_usa_mcc_target }
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
@@ -115,6 +116,7 @@ cwp_usa.2 = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
 	trigger = {
+		cwp_pm_popup_ok = yes
 		has_journal_entry = je_cwp_usa_mccarthyism
 		NOT = { has_variable = cwp_usa_mcc_hearings_var }
 		ig:ig_armed_forces ?= { is_marginal = no }
@@ -123,6 +125,7 @@ cwp_usa.2 = {
 
 	immediate = {
 		var:cwp_usa_mcc_char ?= { save_scope_as = cwp_usa_mcc_target }
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
@@ -135,6 +138,12 @@ cwp_usa.2 = {
 				set_variable = cwp_usa_mcc_hearings_var
 			}
 		}
+		var:cwp_usa_mcc_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
 		cwp_usa_mcc_char_modifier = { NAME = cwp_usa_mcc_doubted YEARS = 2 }
 		cwp_usa_mcc_popular_tt = { TT = cwp_usa_mcc_less_popular_fear_tt }
 		cwp_rs_move_fear = { FEAR = -8 TT = down_8 }
@@ -144,6 +153,12 @@ cwp_usa.2 = {
 	}
 	option = {
 		name = cwp_usa.2.b
+		var:cwp_usa_mcc_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -175,17 +190,20 @@ cwp_usa.3 = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
 	trigger = {
+		cwp_pm_popup_ok = yes
 		has_journal_entry = je_cwp_usa_mccarthyism
 		any_scope_character = { has_variable = cwp_usa_mcc_var }
 	}
 
 	immediate = {
 		var:cwp_usa_mcc_char ?= { save_scope_as = cwp_usa_mcc_target }
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
 		name = cwp_usa.3.a
 		default_option = yes
+		cwp_pm_ruler_modifier = { M = cwp_usa_mcc_defended_officials MONTHS = 12 }
 		ig:ig_intelligentsia ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -200,6 +218,12 @@ cwp_usa.3 = {
 	}
 	option = {
 		name = cwp_usa.3.b
+		var:cwp_usa_mcc_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
 		ig:ig_bureaucrats ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -215,11 +239,25 @@ cwp_usa.3 = {
 
 ### Civil rights
 
-# A boycott of segregated buses. From je_cwp_usa_civil_rights immediate.
+# A boycott of segregated buses. When the Movement chapter of je_cwp_usa_civil_rights opens: at once if the movement
+# opened it, eight months later if a court ruling did (cwp_cr_effects.txt).
 cwp_usa.10 = {
 	type = country_event
 	placement = root
 	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_usa_civil_rights
+		cwp_sit_c_in = { SIT = cr CH = movement }
+		# Only in the first Movement chapter.
+		has_variable = cwp_sit_cr_visits_movement
+		var:cwp_sit_cr_visits_movement <= 1
+		cwp_cr_segregation_in_force = yes
+	}
+
+	immediate = {
+		cwp_cr_popup_seen = yes
+	}
 
 	title = cwp_usa.10.t
 	desc = cwp_usa.10.d
@@ -270,87 +308,15 @@ cwp_usa.10 = {
 		}
 		ai_chance = {
 			base = 1
-		}
-	}
-}
-
-# A governor blocks a court-ordered school integration. Random, from the JE pulse.
-cwp_usa.11 = {
-	type = country_event
-	placement = root
-	duration = 3
-
-	cooldown = { days = 730 }
-
-	title = cwp_usa.11.t
-	desc = cwp_usa.11.d
-	flavor = cwp_usa.11.f
-
-	event_image = {
-		video = "middleeast_courtroom_upheaval"
-	}
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_protest.dds"
-
-	trigger = {
-		has_journal_entry = je_cwp_usa_civil_rights
-		has_law_or_variant = law_type:law_independent_judiciary
-		OR = {
-			has_law_or_variant = law_type:law_racial_segregation
-			has_law_or_variant = law_type:law_national_supremacy
-		}
-		NOT = { has_variable = cwp_usa_cr_enforced_var }
-	}
-
-	option = {
-		name = cwp_usa.11.a
-		default_option = yes
-		if = {
-			limit = { has_journal_entry = je_cwp_usa_civil_rights }
-			custom_tooltip = {
-				text = cwp_usa.11.a_je_tt
-				set_variable = cwp_usa_cr_enforced_var
-			}
-		}
-		add_modifier = {
-			name = cwp_usa_authority_cost
-			months = 12
-		}
-		ig:ig_landowners ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
-			}
-		}
-		ai_chance = {
-			base = 1
 			modifier = {
-				trigger = { ig:ig_landowners ?= { is_in_government = yes } }
-				add = -0.5
+				trigger = { cwp_cr_reformers_govern = yes }
+				add = 1
 			}
-		}
-	}
-	option = {
-		name = cwp_usa.11.b
-		ig:ig_landowners ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 2
-			}
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
-			}
-		}
-		ai_chance = {
-			base = 1
 		}
 	}
 }
 
-# A mass march on the capital. Random, from the JE pulse.
+# A mass march on the capital. Random, from the JE pulse, in the Movement chapter.
 cwp_usa.12 = {
 	type = country_event
 	placement = root
@@ -379,11 +345,21 @@ cwp_usa.12 = {
 
 	trigger = {
 		has_journal_entry = je_cwp_usa_civil_rights
+		cwp_sit_c_in = { SIT = cr CH = movement }
+		cwp_cr_popup_ok = yes
+	}
+
+	immediate = {
+		cwp_cr_popup_seen = yes
 	}
 
 	option = {
 		name = cwp_usa.12.a
 		default_option = yes
+		if = {
+			limit = { cwp_cr_bill_under_way = yes }
+			add_enactment_modifier = { name = cwp_cr_march_momentum }
+		}
 		ig:ig_intelligentsia ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -446,9 +422,27 @@ cwp_usa.20 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 
+	immediate = {
+		cwp_pm_popup_seen = yes
+	}
+
 	option = {
 		name = cwp_usa.20.a
 		default_option = yes
+		if = {
+			limit = { has_law_or_variant = law_type:law_public_health_insurance }
+			add_modifier = {
+				name = cwp_usa_gs_health_funds
+				months = 60
+			}
+		}
+		else = {
+			custom_tooltip = {
+				text = cwp_usa.20.a_tt
+				set_variable = cwp_usa_gs_health_first
+				cwp_usa_gs_health_lever_monthly = yes
+			}
+		}
 		ig:ig_trade_unions ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -522,12 +516,32 @@ cwp_usa.21 = {
 	trigger = {
 		has_journal_entry = je_cwp_usa_great_society
 		is_at_war = yes
+		NOT = { has_variable = cwp_usa_gs_war_funded }
+		cwp_pm_popup_ok = yes
+		OR = { # there is something to cut
+			has_variable = cwp_stance_usa_gs_poverty
+			AND = {
+				has_variable = cwp_usa_gs_months_var
+				var:cwp_usa_gs_months_var > 0
+			}
+		}
+	}
+
+	immediate = {
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
 		name = cwp_usa.21.a
 		default_option = yes
-		cwp_usa_gs_poverty_stance_end = yes
+		if = {
+			limit = { has_variable = cwp_stance_usa_gs_poverty }
+			custom_tooltip = {
+				text = cwp_usa.21.a_poverty_tt
+				cwp_usa_gs_poverty_stance_end = yes
+			}
+		}
+		custom_tooltip = cwp_usa.21.a_tt
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -554,12 +568,41 @@ cwp_usa.21 = {
 			add_modifier = {
 				name = cwp_usa_gs_guns_butter_cost
 				months = 24
-				multiplier = cwp_cost_s
+				multiplier = cwp_cost_m
 			}
 		}
-		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_cost_m_24m_tt
+		custom_tooltip = {
+			text = cwp_usa.21.funded_tt
+			set_variable = { name = cwp_usa_gs_war_funded months = 24 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -1.5
+			}
+		}
+	}
+	option = {
+		name = cwp_usa.21.c
+		cwp_pm_ruler_modifier = { M = cwp_usa_gs_war_surtax MONTHS = 24 }
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa.21.funded_tt
+			set_variable = { name = cwp_usa_gs_war_funded months = 24 }
+		}
 		ai_chance = {
 			base = 1
+			modifier = {
+				trigger = { cwp_pm_rung_at_least = { N = 3 } }
+				add = 1
+			}
 		}
 	}
 }
@@ -602,18 +645,17 @@ cwp_usa.40 = {
 
 	immediate = {
 		ruler ?= { save_scope_as = cwp_usa_president }
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
 		name = cwp_usa.40.a
 		default_option = yes
-		hidden_effect = { remove_variable = cwp_usa_wg_pending }
-		if = {
-			limit = {
-				NOT = { has_journal_entry = je_cwp_usa_watergate }
-				NOT = { has_variable = cwp_tmpl_er_active }
-			}
-			add_journal_entry = { type = je_cwp_usa_watergate }
+		# cwp_usa_wg_pending (12 months) stays until the secret is out or has held.
+		custom_tooltip = {
+			text = cwp_usa.40.a_tt
+			ruler ?= { set_variable = cwp_usa_wg_secret }
+			trigger_event = { id = cwp_usa.43 months = 8 }
 		}
 		ai_chance = {
 			base = 2
@@ -621,12 +663,9 @@ cwp_usa.40 = {
 	}
 	option = {
 		name = cwp_usa.40.b
-		add_modifier = {
-			name = cwp_usa_wg_disowned
-			years = 2
-		}
+		cwp_pm_ruler_modifier = { M = cwp_usa_wg_disowned MONTHS = 12 }
 		hidden_effect = {
-			set_variable = cwp_usa_wg_done_var
+			set_variable = { name = cwp_usa_wg_done_var months = 240 }
 			remove_variable = cwp_usa_wg_pending
 		}
 		ai_chance = {
@@ -670,6 +709,7 @@ cwp_usa.41 = {
 
 	immediate = {
 		ruler ?= { save_scope_as = cwp_usa_president }
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
@@ -681,9 +721,12 @@ cwp_usa.41 = {
 				set_variable = cwp_usa_wg_released_var
 			}
 		}
-		add_modifier = {
-			name = cwp_usa_wg_disowned
-			years = 2
+		cwp_pm_ruler_modifier = { M = cwp_usa_wg_tapes_heard MONTHS = 24 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
 		}
 		ai_chance = {
 			base = 1
@@ -711,7 +754,7 @@ cwp_usa.41 = {
 	}
 }
 
-# The legislature moves to impeach. Random, from the JE pulse.
+# The legislature moves to impeach. Random, from the JE pulse, once it can (cwp_usa_wg_articles_ready).
 cwp_usa.42 = {
 	type = country_event
 	placement = root
@@ -740,27 +783,27 @@ cwp_usa.42 = {
 
 	trigger = {
 		has_journal_entry = je_cwp_usa_watergate
-		OR = {
-			has_variable = cwp_usa_wg_prosecutor_var
-			has_variable = cwp_usa_wg_released_var
-			AND = { # a claim of privilege only delays the inquiry
-				has_variable = cwp_usa_wg_privilege_var
-				je:je_cwp_usa_watergate ?= { journal_entry_age >= 365 }
-			}
-		}
+		NOT = { has_variable = cwp_usa_wg_survived_var }
 		ruler ?= { has_variable = cwp_usa_wg_president }
+		cwp_usa_wg_articles_ready = yes
 	}
 
 	immediate = {
 		ruler ?= { save_scope_as = cwp_usa_president }
+		cwp_pm_popup_seen = yes
 	}
 
+	# Censure: only a legislature that the president's friends control settles for it.
 	option = {
 		name = cwp_usa.42.a
-		add_modifier = {
-			name = cwp_usa_wg_admission
-			years = 2
+		trigger = {
+			cwp_pm_legislature_hostile = no
 		}
+		custom_tooltip = {
+			text = cwp_usa.42.a_tt
+			set_variable = cwp_usa_wg_survived_var
+		}
+		cwp_pm_ruler_modifier = { M = cwp_usa_wg_admission MONTHS = 24 }
 		ruler ?= {
 			interest_group ?= {
 				add_modifier = {
@@ -770,47 +813,95 @@ cwp_usa.42 = {
 			}
 		}
 		ai_chance = {
-			base = 1
-			modifier = {
-				trigger = { government_legitimacy < 40 }
-				add = 2
-			}
+			base = 3
 		}
 	}
-	# The ruler resigns before the vote. A cabinet change no longer unseats a president, so this is how the scandal can end between elections.
+	# The president resigns before the vote. A cabinet change no longer unseats a president, so this is how the scandal can end between elections.
 	option = {
 		name = cwp_usa.42.c
-		trigger = {
-			ruler ?= { has_variable = cwp_usa_wg_president }
-		}
 		cwp_president_leaves_office = yes
 		ai_chance = {
 			base = 1
 			modifier = {
-				trigger = { government_legitimacy < 50 }
-				add = 2
-			}
-			modifier = {
-				trigger = { has_modifier = cwp_usa_wg_impeachment }
+				trigger = { cwp_pm_legislature_hostile = yes }
 				add = 2
 			}
 		}
 	}
+	# The trial. The odds are in cwp_pm_values.txt and in the tooltip.
 	option = {
 		name = cwp_usa.42.b
 		default_option = yes
-		add_modifier = {
-			name = cwp_usa_wg_impeachment
-			years = 2
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
+		custom_tooltip = {
+			text = cwp_usa.42.b_tt
+			random = {
+				chance = cwp_pm_conviction_odds
+				set_variable = cwp_usa_wg_convicted
+			}
+			if = {
+				limit = { has_variable = cwp_usa_wg_convicted }
+				remove_variable = cwp_usa_wg_convicted
+				ruler ?= {
+					interest_group ?= {
+						add_modifier = {
+							name = cwp_choice_grievance
+							years = 2
+						}
+					}
+				}
+				cwp_president_leaves_office = yes
+			}
+			else = {
+				set_variable = cwp_usa_wg_survived_var
+				ig:ig_intelligentsia ?= {
+					add_modifier = {
+						name = cwp_choice_grievance
+						years = 2
+					}
+				}
 			}
 		}
 		ai_chance = {
 			base = 1
+			modifier = {
+				trigger = { cwp_pm_legislature_hostile = no }
+				add = 1
+			}
+		}
+	}
+}
+
+# Eight months after a cover-up was ordered (cwp_usa.40): three times in four it comes apart, if the same president is
+# still in office.
+cwp_usa.43 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_usa_wg_pending }
+			remove_variable = cwp_usa_wg_pending
+		}
+		if = {
+			limit = {
+				ruler ?= { has_variable = cwp_usa_wg_secret }
+				has_law_or_variant = law_type:law_presidential_republic
+				country_has_voting_franchise = yes
+				NOT = { has_journal_entry = je_cwp_usa_watergate }
+				NOT = { has_variable = cwp_tmpl_er_active }
+			}
+			random_list = {
+				75 = {
+					add_journal_entry = { type = je_cwp_usa_watergate }
+				}
+				25 = { # the secret holds
+					set_variable = { name = cwp_usa_wg_done_var months = 240 }
+				}
+			}
+		}
+		every_scope_character = {
+			limit = { has_variable = cwp_usa_wg_secret }
+			remove_variable = cwp_usa_wg_secret
 		}
 	}
 }
@@ -835,8 +926,13 @@ cwp_usa.50 = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 
 	trigger = {
+		cwp_pm_popup_ok = yes
 		has_journal_entry = je_cwp_usa_stagflation
 		NOT = { has_variable = cwp_usa_sf_gold_window_var }
+	}
+
+	immediate = {
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
@@ -887,8 +983,13 @@ cwp_usa.51 = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 
 	trigger = {
+		cwp_pm_popup_ok = yes
 		je:je_cwp_usa_stagflation ?= { journal_entry_age >= 365 }
 		NOT = { has_variable = cwp_usa_sf_tight_money_var }
+	}
+
+	immediate = {
+		cwp_pm_popup_seen = yes
 	}
 
 	option = {
@@ -931,6 +1032,7 @@ cwp_usa.51 = {
 			name = cwp_usa_sf_loose_money
 			years = 2
 		}
+		cwp_pm_ruler_modifier = { M = cwp_usa_sf_cheap_credit MONTHS = 12 }
 		ai_chance = {
 			base = 1
 			modifier = {

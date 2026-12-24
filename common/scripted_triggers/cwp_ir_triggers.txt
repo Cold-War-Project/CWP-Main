@@ -1,0 +1,181 @@
+﻿# Cold War Project: Industrial Relations (docs/agents/areas/industrial-relations.md). Country scope unless noted.
+
+# A competitive vote: a franchise, more than one party, no emergency rule.
+cwp_ir_free_vote = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	NOT = { has_variable = cwp_tmpl_er_active }
+}
+
+# Unions may organize outside the state. Anti-strike laws leave them legal.
+cwp_ir_unions_legal = {
+	NOT = { has_law_or_variant = law_type:law_combination_acts }
+	NOT = { has_law_or_variant = law_type:law_corporatized_unions }
+}
+
+# Groceries or clothes 25% over base price in the capital's market.
+cwp_ir_staples_dear = {
+	market_capital ?= {
+		market = {
+			OR = {
+				mg:groceries ?= { market_goods_pricier > 0.25 }
+				mg:clothes ?= { market_goods_pricier > 0.25 }
+			}
+		}
+	}
+}
+
+# Coal or electricity 25% over base price in the capital's market.
+cwp_ir_power_short = {
+	market_capital ?= {
+		market = {
+			OR = {
+				mg:coal ?= { market_goods_pricier > 0.25 }
+				mg:electricity ?= { market_goods_pricier > 0.25 }
+			}
+		}
+	}
+}
+
+cwp_ir_labor_governs = {
+	ig:ig_trade_unions ?= { is_in_government = yes }
+}
+
+cwp_ir_employers_govern = {
+	OR = {
+		ig:ig_industrialists ?= { is_in_government = yes }
+		ig:ig_petty_bourgeoisie ?= { is_in_government = yes }
+	}
+}
+
+# The government answers to an elected parliament, so it can go to the country early.
+cwp_ir_parliament_governs = {
+	OR = {
+		has_law_or_variant = law_type:law_parliamentary_republic
+		AND = {
+			has_law_or_variant = law_type:law_monarchy
+			cwp_crown_has_elected_parliament = yes
+		}
+	}
+}
+
+# A state of this country has at least $N$ levels of building $B$.
+cwp_ir_has_industry = {
+	any_scope_state = {
+		is_incorporated = yes
+		state_has_building_type_levels = {
+			target = bt:$B$
+			value >= $N$
+		}
+	}
+}
+
+# Some industry is large enough to stage a national strike. Same tests as cwp_ir_strike_begin.
+cwp_ir_can_strike = {
+	OR = {
+		cwp_ir_has_industry = { B = building_coal_mine N = 5 }
+		cwp_ir_has_industry = { B = building_iron_mine N = 5 }
+		cwp_ir_has_industry = { B = building_railway N = 3 }
+		cwp_ir_has_industry = { B = building_combustion_plant N = 2 }
+		cwp_ir_has_industry = { B = building_hydroelectric_power_plant N = 2 }
+		cwp_ir_has_industry = { B = building_steelworks N = 2 }
+		cwp_ir_has_industry = { B = building_automobile_manufactories N = 2 }
+		cwp_ir_has_industry = { B = building_motor_industry N = 2 }
+	}
+}
+
+# A wage round held today would end in a strike: an industry can stage one, and the unions are far ahead or their
+# members are angry.
+cwp_ir_strike_due = {
+	cwp_ir_can_strike = yes
+	OR = {
+		cwp_ir_gap >= cwp_ir_strike_bar
+		ig:ig_trade_unions ?= { ig_approval <= -5 }
+		cwp_ir_grievances >= cwp_ir_grievances_needed
+	}
+}
+
+# A month that counts toward social partnership: the law, or a social contract with a content labor movement in office.
+cwp_ir_partnership_basis = {
+	OR = {
+		has_law_or_variant = law_type:law_cwp_social_partnership
+		AND = {
+			has_variable = cwp_ir_contract_signed
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				ig_approval >= 0
+			}
+		}
+	}
+}
+
+# Another lost strike would make the country ungovernable.
+cwp_ir_at_the_brink = {
+	cwp_ir_strikes >= 2
+	cwp_ir_strikes_lost >= 1
+}
+
+# A month that counts toward curbed unions: labor out of office, and strikes restricted by law or a strike defeated and
+# the employers still ahead. Labor in office breaks this settlement (cwp_ir_settlement_broken), so it cannot make one.
+cwp_ir_curbed_basis = {
+	cwp_ir_labor_governs = no
+	OR = {
+		has_law_or_variant = law_type:law_anti_strike_laws
+		AND = {
+			has_variable = cwp_ir_strike_won
+			cwp_ir_gap < 0
+		}
+	}
+}
+
+# The last settlement no longer fits the country, so the entry may open again. No settlement yet: always true.
+# cwp_ir_settled: 1 partnership, 2 free bargaining, 3 curbed unions, 4 ungovernable.
+cwp_ir_settlement_broken = {
+	trigger_if = {
+		limit = { NOT = { has_variable = cwp_ir_settled } }
+		always = yes
+	}
+	trigger_else_if = {
+		limit = { var:cwp_ir_settled = 1 }
+		OR = {
+			ig:ig_trade_unions ?= { ig_approval < 0 }
+			AND = {
+				NOT = { has_law_or_variant = law_type:law_cwp_social_partnership }
+				cwp_ir_labor_governs = no
+			}
+		}
+	}
+	trigger_else_if = {
+		limit = { var:cwp_ir_settled = 2 }
+		OR = {
+			cwp_ir_gap >= 10
+			cwp_ir_gap <= -10
+		}
+	}
+	trigger_else_if = {
+		limit = { var:cwp_ir_settled = 3 }
+		OR = {
+			cwp_ir_labor_governs = yes
+			AND = {
+				NOT = { has_law_or_variant = law_type:law_anti_strike_laws }
+				cwp_ir_gap >= 0
+			}
+		}
+	}
+	trigger_else = {
+		always = yes
+	}
+}
+
+# A social contract can be put to the unions now.
+cwp_ir_contract_possible = {
+	NOT = { has_variable = cwp_ir_strike }
+	NOT = { has_variable = cwp_ir_contract_asked }
+	NOT = { has_modifier = cwp_ir_incomes_policy }
+	NOT = { has_modifier = cwp_ir_statutory_pay_policy }
+	NOT = { has_modifier = cwp_usa_sf_price_freeze }
+	ig:ig_trade_unions ?= {
+		is_in_government = yes
+		ig_approval >= 5
+	}
+}

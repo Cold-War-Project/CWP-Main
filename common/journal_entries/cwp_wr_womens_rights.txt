@@ -1,0 +1,196 @@
+﻿# Cold War Project: women's rights and family law (cwp_wr_). Design: docs/agents/areas/womens-rights.md.
+# je_cwp_wr_rights: equal pay, family law, and contraception and abortion become ripe one by one, each for its own
+# reasons. The government leads with a bill, allows a free vote it does not control, or declines. A reform is an amendment
+# on the law on the rights of women, and a later vote, court or government can take it away. No bar, no buttons: pattern 2, competing
+# checklists. Twist: the free vote, whose odds come from who holds clout. Nothing reads the date. AI countries play the
+# same entry and answer its events by weight.
+
+je_cwp_wr_rights = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_wr_cd }
+			cwp_wr_free_vote = yes
+			cwp_wr_law_allows = yes
+			OR = {
+				cwp_wr_held < 3
+				cwp_wr_repeal_ready = yes
+			}
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_wr_free_vote_tt
+			cwp_wr_free_vote = yes
+		}
+		custom_tooltip = {
+			text = cwp_wr_law_allows_tt
+			cwp_wr_law_allows = yes
+		}
+		custom_tooltip = {
+			text = cwp_wr_any_question_tt
+			OR = {
+				cwp_wr_any_question = yes
+				cwp_wr_repeal_ready = yes
+			}
+		}
+		hidden_trigger = {
+			NOT = { has_variable = cwp_wr_cd }
+			# not the rebel side of a civil war
+			is_revolutionary = no
+		}
+	}
+
+	immediate = {
+		cwp_wr_open = yes
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_wr_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_bill
+				trigger = { var:cwp_wr_vote_kind ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_referendum
+				trigger = { var:cwp_wr_vote_kind ?= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_repeal
+				trigger = { var:cwp_wr_vote_kind ?= 4 }
+			}
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_free_pay
+				trigger = { var:cwp_wr_vote ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_free_family
+				trigger = { var:cwp_wr_vote ?= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_wr_rights_status_free_body
+				trigger = { var:cwp_wr_vote ?= 3 }
+			}
+			desc = je_cwp_wr_rights_status_held
+		}
+	}
+
+	# All three reforms stand for five years.
+	outcome = {
+		header = je_cwp_wr_rights_equal_header
+		effect_header = je_cwp_wr_rights_equal_effect_header
+		conclusion_desc = je_cwp_wr_rights_equal_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wr_all_held_tt
+				cwp_wr_held >= 3
+			}
+			custom_tooltip = {
+				text = cwp_wr_all_months_tt
+				cwp_wr_all_months_shown >= 60
+			}
+			custom_tooltip = {
+				text = cwp_wr_no_vote_tt
+				NOT = { has_variable = cwp_wr_vote }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = womens_rights END = equal }
+			add_modifier = { name = cwp_wr_settled months = 60 }
+			cwp_wr_cleanup = yes
+		}
+	}
+
+	# A reform once in force is gone for five years.
+	outcome = {
+		header = je_cwp_wr_rights_rolled_header
+		effect_header = je_cwp_wr_rights_rolled_effect_header
+		conclusion_desc = je_cwp_wr_rights_rolled_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wr_lost_tt
+				cwp_wr_any_lost = yes
+			}
+			custom_tooltip = {
+				text = cwp_wr_lost_months_tt
+				cwp_wr_lost_months_shown >= 60
+			}
+			custom_tooltip = {
+				text = cwp_wr_no_vote_tt
+				NOT = { has_variable = cwp_wr_vote }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = womens_rights END = rolled_back }
+			add_modifier = { name = cwp_wr_settled months = 60 }
+			cwp_wr_rolled_back_pay = yes
+			cwp_wr_cleanup = yes
+		}
+	}
+
+	# Two reforms stand for ten years, and the country has turned the third down.
+	outcome = {
+		header = je_cwp_wr_rights_partial_header
+		effect_header = je_cwp_wr_rights_partial_effect_header
+		conclusion_desc = je_cwp_wr_rights_partial_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wr_two_held_tt
+				cwp_wr_held = 2
+			}
+			custom_tooltip = {
+				text = cwp_wr_two_months_tt
+				cwp_wr_two_months_shown >= 120
+			}
+			custom_tooltip = {
+				text = cwp_wr_third_closed_tt
+				cwp_wr_any_closed = yes
+			}
+			custom_tooltip = {
+				text = cwp_wr_no_vote_tt
+				NOT = { has_variable = cwp_wr_vote }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = womens_rights END = partial }
+			add_modifier = { name = cwp_wr_settled months = 60 }
+			cwp_wr_cleanup = yes
+		}
+	}
+
+	# No free vote, or a law that leaves no room for the reforms.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_wr_rights_void_desc
+		trigger = {
+			OR = {
+				country_has_voting_franchise = no
+				has_law_or_variant = law_type:law_single_party_state
+				cwp_wr_law_allows = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = womens_rights END = void }
+			cwp_wr_cleanup = yes
+		}
+	}
+
+	weight = 650
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

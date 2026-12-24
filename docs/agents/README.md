@@ -110,6 +110,11 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 | `areas/helsinki.md` | The Helsinki conference (`je_cwp_eur_csce`): the bargain over the text, what other content reads, targets, the page inside the entry |
+| `areas/election-promises.md` | Election promises (`cwp_ep_`): the order of a term, the ten promises and their measures, verdicts, lapses, what a launch must check |
+| `areas/industrial-relations.md` | Industrial relations (`cwp_ir_`): wage rounds and the two hands, strikes, the three-day week, the social contract, endings |
+| `areas/civil-rights.md` | Civil rights as chapters (`cwp_cr_`): the marked states, the courts, the legislature, three locks, endings |
+| `areas/womens-rights.md` | Women's rights and family law (`cwp_wr_`): three questions and when each is ripe, the free vote and its odds, reforms as amendments, repeal, endings |
+| `areas/leader-standing.md` | Standing of the president or prime minister (`cwp_pm_`): the four rungs, what moves popularity, staking the mandate, the Dismissal, hooks for other entries |
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 | `areas/games.md` | The Games (`cwp_games_`): the four-year cycle of bids, host, protest, boycott and medal table, numbers to tune, what a launch must check |
 

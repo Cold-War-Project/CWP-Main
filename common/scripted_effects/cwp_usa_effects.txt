@@ -167,3 +167,210 @@ cwp_usa_gs_poverty_stance_end = {
 	}
 	cwp_stance_close = { X = usa_gs_poverty COST = cwp_usa_gs_poverty_cost }
 }
+
+# Welfare expansion: months in a row with neither Organized Labor nor Educated Professionals in the government.
+cwp_usa_gs_count_opposition = {
+	if = {
+		limit = { NOT = { has_variable = cwp_usa_gs_out_months } }
+		set_variable = { name = cwp_usa_gs_out_months value = 0 }
+	}
+	if = {
+		limit = {
+			ig:ig_trade_unions ?= { is_in_government = no }
+			ig:ig_intelligentsia ?= { is_in_government = no }
+		}
+		change_variable = { name = cwp_usa_gs_out_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_usa_gs_out_months value = 0 }
+	}
+}
+
+# "Put health care first" (cwp_usa.20): each time public health insurance comes before the legislature, the bill
+# carries cwp_usa_gs_health_bill once.
+cwp_usa_gs_health_lever_monthly = {
+	if = {
+		limit = {
+			has_variable = cwp_usa_gs_health_first
+			is_enacting_law = law_type:law_public_health_insurance
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_usa_gs_health_on_bill } }
+			set_variable = cwp_usa_gs_health_on_bill
+			add_enactment_modifier = { name = cwp_usa_gs_health_bill }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_usa_gs_health_on_bill }
+		remove_variable = cwp_usa_gs_health_on_bill
+	}
+}
+
+# Every ending of the welfare entry. A later generation may start again after 20 years.
+cwp_usa_gs_close = {
+	cwp_usa_gs_poverty_stance_end = yes
+	set_variable = { name = cwp_usa_gs_done_var months = 240 }
+	if = {
+		limit = { has_variable = cwp_usa_gs_out_months }
+		remove_variable = cwp_usa_gs_out_months
+	}
+	if = {
+		limit = { has_variable = cwp_usa_gs_health_first }
+		remove_variable = cwp_usa_gs_health_first
+	}
+	if = {
+		limit = { has_variable = cwp_usa_gs_health_on_bill }
+		remove_variable = cwp_usa_gs_health_on_bill
+	}
+	if = {
+		limit = { has_variable = cwp_usa_gs_war_funded }
+		remove_variable = cwp_usa_gs_war_funded
+	}
+}
+
+# Every ending of the scandal. The next president who orders a cover-up can face one after 20 years.
+cwp_usa_wg_close = {
+	set_variable = { name = cwp_usa_wg_done_var months = 240 }
+	cwp_pm_burden_off = { M = cwp_pm_scandal }
+	every_scope_character = {
+		limit = { has_variable = cwp_usa_wg_president }
+		remove_variable = cwp_usa_wg_president
+	}
+	if = {
+		limit = { has_variable = cwp_usa_wg_prosecutor_var }
+		remove_variable = cwp_usa_wg_prosecutor_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_wg_released_var }
+		remove_variable = cwp_usa_wg_released_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_wg_privilege_var }
+		remove_variable = cwp_usa_wg_privilege_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_wg_survived_var }
+		remove_variable = cwp_usa_wg_survived_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_wg_pending }
+		remove_variable = cwp_usa_wg_pending
+	}
+}
+
+# A month of stagflation: the public blames whoever governs, except in a new leader's first year and while controls
+# hold prices down, and three counts run toward the endings.
+cwp_usa_sf_month = {
+	cwp_usa_sf_start_counts = yes
+	cwp_usa_sf_note_leader = yes
+	cwp_pm_burden_leaves_former = { M = cwp_pm_stagflation }
+	if = {
+		limit = {
+			cwp_usa_sf_leader_is_new = no
+			NOT = { has_variable = cwp_usa_sf_controls_var }
+		}
+		cwp_pm_burden_on = { M = cwp_pm_stagflation }
+	}
+	else_if = {
+		limit = {
+			ruler ?= { has_modifier = cwp_pm_stagflation }
+		}
+		cwp_pm_burden_off = { M = cwp_pm_stagflation }
+	}
+	# Tight money: 24 months break the inflation.
+	if = {
+		limit = {
+			has_variable = cwp_usa_sf_tight_money_var
+			var:cwp_usa_sf_tight_months < 24
+		}
+		change_variable = { name = cwp_usa_sf_tight_months add = 1 }
+	}
+	# The shock fades: fuel under 50% over base and jobs back, 12 months in a row.
+	if = {
+		limit = {
+			NOT = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
+			cwp_usa_sf_jobless = no
+		}
+		change_variable = { name = cwp_usa_sf_eased_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_usa_sf_eased_months value = 0 }
+	}
+	# A government too weak to act, 12 months in a row. A new leader starts at 0 and has the first year free.
+	if = {
+		limit = {
+			cwp_usa_sf_leader_is_new = no
+			cwp_usa_sf_government_weak = yes
+		}
+		change_variable = { name = cwp_usa_sf_weak_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_usa_sf_weak_months value = 0 }
+	}
+}
+
+# A change of leader while the entry is open, in a country of any size.
+cwp_usa_sf_note_leader = {
+	if = {
+		limit = {
+			ruler ?= { NOT = { has_variable = cwp_usa_sf_leader } }
+		}
+		if = {
+			limit = { has_variable = cwp_usa_sf_led }
+			set_variable = { name = cwp_usa_sf_new_leader months = 12 }
+		}
+		else = {
+			set_variable = cwp_usa_sf_led
+		}
+		every_scope_character = {
+			limit = { has_variable = cwp_usa_sf_leader }
+			remove_variable = cwp_usa_sf_leader
+		}
+		ruler = { set_variable = cwp_usa_sf_leader }
+	}
+}
+
+# The outcome tooltips read the three counts from the first day.
+cwp_usa_sf_start_counts = {
+	if = {
+		limit = { NOT = { has_variable = cwp_usa_sf_weak_months } }
+		set_variable = { name = cwp_usa_sf_weak_months value = 0 }
+		set_variable = { name = cwp_usa_sf_eased_months value = 0 }
+		set_variable = { name = cwp_usa_sf_tight_months value = 0 }
+	}
+}
+
+cwp_usa_sf_close = {
+	set_variable = { name = cwp_usa_sf_done_var months = 240 }
+	cwp_pm_burden_off = { M = cwp_pm_stagflation }
+	every_scope_character = {
+		limit = { has_variable = cwp_usa_sf_leader }
+		remove_variable = cwp_usa_sf_leader
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_led }
+		remove_variable = cwp_usa_sf_led
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_new_leader }
+		remove_variable = cwp_usa_sf_new_leader
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_weak_months }
+		remove_variable = cwp_usa_sf_weak_months
+		remove_variable = cwp_usa_sf_eased_months
+		remove_variable = cwp_usa_sf_tight_months
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_tight_money_var }
+		remove_variable = cwp_usa_sf_tight_money_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_gold_window_var }
+		remove_variable = cwp_usa_sf_gold_window_var
+	}
+	if = {
+		limit = { has_variable = cwp_usa_sf_controls_var }
+		remove_variable = cwp_usa_sf_controls_var
+	}
+}

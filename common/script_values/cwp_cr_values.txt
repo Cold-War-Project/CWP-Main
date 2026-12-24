@@ -1,0 +1,144 @@
+﻿# Cold War Project: civil rights (je_cwp_usa_civil_rights), numbers. docs/agents/areas/civil-rights.md.
+
+# State scope: the share of the people (0 to 1) whose heritage group no primary culture shares: those a color bar shuts
+# out. Counted once, when the entry opens and marks the segregating states.
+cwp_cr_excluded_share = {
+	value = 0
+	every_scope_pop = {
+		limit = {
+			culture = {
+				NOT = { shares_heritage_trait_group_with_any_primary_culture = prev.owner }
+			}
+		}
+		add = total_size
+	}
+	divide = {
+		value = state_population
+		min = 1
+	}
+}
+
+# State scope: months of support a state needs before it complies: 24, plus a month for every 2 points of excluded share
+# above 15%, at most 48. The deeper the color bar, the longer the resistance, so states comply one after another.
+cwp_cr_months_needed = {
+	value = var:cwp_cr_share
+	subtract = 0.15
+	min = 0
+	multiply = 50
+	add = 24
+	max = 48
+	round = yes
+}
+
+# State scope: sorts the mildest states first (ordered lists put the highest value first).
+cwp_cr_mildness = {
+	value = 1
+	subtract = var:cwp_cr_share
+}
+
+# Country scope: half of the defying states, rounded up. Reads the stored count, so it does not change while the states do.
+cwp_cr_half_defying = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_cr_defying }
+		add = var:cwp_cr_defying
+	}
+	divide = 2
+	ceiling = yes
+}
+
+# Country scope: support of the civil rights movement (0 to 1).
+cwp_cr_movement_support = {
+	value = 0
+	every_political_movement = {
+		limit = { is_political_movement_type = movement_cwp_civil_rights }
+		add = this.political_movement_support
+	}
+}
+
+# Country scope: 1 if a support reaches every state under court order (the enforcement policy, the registrars, or good
+# schools under a reform government), else 0. More than one does not go faster: speed comes from inside the state.
+cwp_cr_national_support = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_stance_cr_enforce
+				AND = {
+					has_variable = cwp_stance_cr_registrars
+					cwp_cr_registrars_may_work = yes
+				}
+				cwp_cr_reform_schools = yes
+			}
+		}
+		add = 1
+	}
+}
+
+# Country scope: the price step of the enforcement policy and the registrars, one for every 3 states under order or part of
+# them, at least one (1 to 4 for 12 states).
+cwp_cr_order_steps = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_cr_ordered }
+		add = var:cwp_cr_ordered
+	}
+	divide = 3
+	ceiling = yes
+	min = 1
+}
+
+# For texts: the prices now, as a share of 1.
+cwp_cr_enforcement_price_shown = {
+	value = cwp_cr_order_steps
+	multiply = -0.05
+}
+
+cwp_cr_registrars_price_shown = {
+	value = cwp_cr_order_steps
+	multiply = -0.03
+}
+
+# Country scope: chance per month, in thousandths, that the courts rule against segregation. Base 4, 1 for each level of the
+# judiciary, 4 for a movement with 5% support, then the court's leaning, a rebuke by the government and the
+# government's own lawyers.
+cwp_cr_ruling_permille = {
+	value = 4
+	add = "institution_investment_level(institution_judiciary)"
+	if = {
+		limit = { cwp_cr_support_ge = { VALUE = 0.05 } }
+		add = 4
+	}
+	if = {
+		limit = { cwp_cr_court_is = { COURT = reform } }
+		multiply = 1.5
+	}
+	else_if = {
+		limit = { cwp_cr_court_is = { COURT = hostile } }
+		multiply = 0.5
+	}
+	if = {
+		limit = { has_variable = cwp_cr_criticized }
+		multiply = 0.5
+	}
+	if = {
+		limit = { has_variable = cwp_stance_cr_plaintiffs }
+		multiply = 2
+	}
+	round = yes
+	min = 1
+	max = 100
+}
+
+# For texts: the same chance as a share of 1, or 0 where no ruling can come.
+cwp_cr_ruling_chance_shown = {
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_independent_judiciary
+			cwp_cr_rulings_left = yes
+		}
+		add = cwp_cr_ruling_permille
+	}
+	divide = 1000
+}

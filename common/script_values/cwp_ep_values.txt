@@ -1,0 +1,124 @@
+﻿# Cold War Project: "The Mandate" (cwp_ep_). The live measure of each election promise. Country scope.
+
+# Incorporated states where 10% or more of the workforce has no job.
+cwp_ep_val_jobless = {
+	value = 0
+	every_scope_state = {
+		limit = {
+			is_incorporated = yes
+			state_unemployment_rate >= 0.1
+		}
+		add = 1
+	}
+}
+
+# Our own ladder, so that a level can be stored: 1 very low to 5 very high.
+cwp_ep_val_tax = {
+	value = 1
+	if = {
+		limit = { tax_level = low }
+		value = 2
+	}
+	else_if = {
+		limit = { tax_level = medium }
+		value = 3
+	}
+	else_if = {
+		limit = { tax_level = high }
+		value = 4
+	}
+	else_if = {
+		limit = { tax_level = very_high }
+		value = 5
+	}
+}
+
+cwp_ep_val_health = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_health_system }
+		add = institution:institution_health_system.investment
+	}
+}
+
+cwp_ep_val_schools = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_schools }
+		add = institution:institution_schools.investment
+	}
+}
+
+cwp_ep_val_security = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_social_security }
+		add = institution:institution_social_security.investment
+	}
+}
+
+# How far grain, groceries, meat and refined fuel stand above their base price on average (0.25 = 25%), never below 0.
+cwp_ep_val_prices = {
+	value = 0
+	market ?= {
+		mg:grain ?= { add = market_goods_pricier }
+		mg:groceries ?= { add = market_goods_pricier }
+		mg:meat ?= { add = market_goods_pricier }
+		mg:refined_fuel ?= { add = market_goods_pricier }
+	}
+	divide = 4
+	min = 0
+}
+
+# The promise in force, as one number (stored with the verdict).
+cwp_ep_live_value = {
+	value = 0
+	if = {
+		limit = { cwp_ep_live_is = { N = 1 } }
+		value = cwp_ep_val_jobless
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 2 } }
+		value = average_sol
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 3 } }
+		value = cwp_ep_val_tax
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 5 } }
+		value = scaled_debt
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 6 } }
+		value = cwp_ep_val_health
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 7 } }
+		value = cwp_ep_val_schools
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 8 } }
+		value = cwp_ep_val_security
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 10 } }
+		value = cwp_ep_val_prices
+	}
+}
+
+# What the economy drive saves a week: 20% of weekly revenue. The credit limit is half of GDP plus building reserves,
+# so 5% of revenue would move the debt by about 1 point in the 6 months before the verdict; this moves it by 4 to 5.
+cwp_ep_economy_saving = {
+	value = cwp_cost_l
+	multiply = 2
+}
+
+# Read by the campaign texts only: data functions reach a named value, not every trigger.
+cwp_ep_opening_debt = {
+	value = scaled_debt
+}
+
+cwp_ep_opening_sol = {
+	value = average_sol
+}

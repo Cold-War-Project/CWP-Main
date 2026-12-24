@@ -109,6 +109,7 @@ cwp_usa_mcc_embrace_button = {
 				}
 			}
 		}
+		cwp_pm_ruler_modifier = { M = cwp_usa_mcc_hard_line MONTHS = 24 }
 		var:cwp_usa_mcc_ig ?= {
 			add_modifier = {
 				name = cwp_choice_concession
@@ -136,101 +137,6 @@ cwp_usa_mcc_embrace_button = {
 	}
 }
 
-### Civil rights
-cwp_usa_cr_enforce_button = {
-	name = "cwp_usa_cr_enforce_button"
-	desc = "cwp_usa_cr_enforce_button_desc"
-
-	visible = {
-		has_journal_entry = je_cwp_usa_civil_rights
-	}
-
-	possible = {
-		has_law_or_variant = law_type:law_independent_judiciary
-		custom_tooltip = {
-			text = cwp_usa_cr_segregation_in_force_tt
-			has_law_or_variant = law_type:law_racial_segregation
-		}
-		custom_tooltip = {
-			text = cwp_usa_cr_not_enforced_tt
-			NOT = { has_variable = cwp_usa_cr_enforced_var }
-		}
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_usa_cr_federal_enforcement
-			months = 12
-		}
-		custom_tooltip = {
-			text = cwp_usa_cr_enforce_button_je_tt
-			set_variable = cwp_usa_cr_enforced_var
-		}
-	}
-
-	ai_chance = {
-		value = 5
-		if = {
-			limit = {
-				OR = {
-					ig:ig_intelligentsia ?= { is_in_government = yes }
-					ig:ig_trade_unions ?= { is_in_government = yes }
-				}
-			}
-			add = 10
-		}
-		if = {
-			limit = { ig:ig_landowners ?= { is_in_government = yes } }
-			multiply = 0.5
-		}
-	}
-}
-
-cwp_usa_cr_registrars_button = {
-	name = "cwp_usa_cr_registrars_button"
-	desc = "cwp_usa_cr_registrars_button_desc"
-
-	visible = {
-		has_journal_entry = je_cwp_usa_civil_rights
-	}
-
-	possible = {
-		has_law_or_variant = law_type:law_universal_suffrage
-		custom_tooltip = {
-			text = cwp_usa_cr_enforced_tt
-			has_variable = cwp_usa_cr_enforced_var
-		}
-		custom_tooltip = {
-			text = cwp_usa_cr_no_registrars_tt
-			NOT = { has_variable = cwp_usa_cr_voting_var }
-		}
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_usa_cr_registrars
-			months = 12
-		}
-		custom_tooltip = {
-			text = cwp_usa_cr_registrars_button_je_tt
-			set_variable = cwp_usa_cr_voting_var
-		}
-	}
-
-	ai_chance = {
-		value = 5
-		if = {
-			limit = {
-				OR = {
-					ig:ig_intelligentsia ?= { is_in_government = yes }
-					ig:ig_trade_unions ?= { is_in_government = yes }
-				}
-			}
-			add = 10
-		}
-	}
-}
-
 ### Great Society
 cwp_usa_gs_poverty_button = {
 	name = "cwp_usa_gs_poverty_button"
@@ -253,6 +159,13 @@ cwp_usa_gs_poverty_button = {
 					ig:ig_trade_unions ?= { is_in_government = yes }
 					ig:ig_intelligentsia ?= { is_in_government = yes }
 				}
+			}
+		}
+		OR = {
+			has_variable = cwp_stance_usa_gs_poverty
+			custom_tooltip = {
+				text = cwp_pm_needs_majority_tt
+				cwp_pm_rung_at_least = { N = 3 }
 			}
 		}
 	}
@@ -344,7 +257,11 @@ cwp_usa_sf_controls_button = {
 		}
 		custom_tooltip = {
 			text = cwp_usa_sf_no_controls_tt
-			NOT = { has_variable = cwp_usa_sf_controls_var }
+			scope:journal_entry ?= { NOT = { has_variable = cwp_usa_sf_controls_used } }
+		}
+		custom_tooltip = {
+			text = cwp_pm_not_under_siege_tt
+			cwp_pm_rung_at_least = { N = 2 }
 		}
 	}
 
@@ -353,9 +270,16 @@ cwp_usa_sf_controls_button = {
 			name = cwp_usa_sf_price_freeze
 			months = 12
 		}
+		# cwp_ir_contract_clock does it
+		if = {
+			limit = { has_modifier = cwp_ir_incomes_policy }
+			custom_tooltip = cwp_usa_sf_controls_contract_tt
+		}
 		custom_tooltip = {
 			text = cwp_usa_sf_controls_button_je_tt
-			set_variable = cwp_usa_sf_controls_var
+			set_variable = { name = cwp_usa_sf_controls_var months = 12 }
+			scope:journal_entry ?= { set_variable = cwp_usa_sf_controls_used }
+			cwp_pm_burden_off = { M = cwp_pm_stagflation }
 		}
 	}
 
