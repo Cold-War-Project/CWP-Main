@@ -8,6 +8,9 @@
 cwp_sit_de_open = {
 	cwp_sit_chapter_set = { SIT = de CH = hallstein PHASE = none }
 	set_global_variable = { name = cwp_sit_de_hold_c value = 0 }
+	# Months until Moscow reviews what the GDR costs it. Other chapter changes do not touch this count: only a rising
+	# that fails starts it again.
+	set_global_variable = { name = cwp_sit_de_review_months value = 0 }
 	if = {
 		limit = { cwp_sit_happened = { KEY = de_uprising_crushed } }
 		scope:journal_entry ?= { set_bar_progress = { name = cwp_sit_de_bar value = 40 } }
@@ -93,6 +96,7 @@ cwp_sit_de_rising_fails = {
 	cwp_dw_stances_end = yes
 	cwp_dw_reset = yes
 	cwp_sit_happen = { KEY = de_rising_crushed MONTHS = 120 }
+	set_global_variable = { name = cwp_sit_de_review_months value = 0 }
 	if = {
 		limit = { has_global_variable = cwp_tg_ostpolitik }
 		cwp_sit_chapter_set = { SIT = de CH = ostpolitik PHASE = none }
@@ -107,8 +111,12 @@ cwp_sit_de_rising_fails = {
 	cwp_sit_de_tell_all = { EVENT = cwp_die_wende.6 }
 }
 
-# Every ending calls this
+# Every ending calls this. The Wall goes with the entry, so that people can leave again (cwp_mig_origin_closed).
 cwp_sit_de_close = {
+	if = {
+		limit = { c:DDR ?= { has_modifier = cwp_tg_wall } }
+		custom_tooltip = cwp_tg_wall_falls_tt
+	}
 	hidden_effect = {
 		cwp_tg_stances_end = yes
 		cwp_dw_stances_end = yes
@@ -118,6 +126,20 @@ cwp_sit_de_close = {
 		}
 		cwp_tg_flight_modifiers_end = yes
 		cwp_tg_berlin_crisis_end = yes
+		c:DDR ?= {
+			if = {
+				limit = { has_modifier = cwp_tg_wall }
+				remove_modifier = cwp_tg_wall
+			}
+		}
+		if = {
+			limit = { has_global_variable = cwp_tg_wall }
+			remove_global_variable = cwp_tg_wall
+		}
+		if = {
+			limit = { has_global_variable = cwp_dw_wall_open }
+			remove_global_variable = cwp_dw_wall_open
+		}
 		c:RUS ?= {
 			if = {
 				limit = { has_modifier = cwp_tg_support_withdrawn }
@@ -128,6 +150,7 @@ cwp_sit_de_close = {
 		remove_global_variable = cwp_sit_de_ch
 		remove_global_variable = cwp_sit_de_phase
 		remove_global_variable = cwp_sit_de_months
+		remove_global_variable = cwp_sit_de_review_months
 	}
 }
 
@@ -231,6 +254,7 @@ cwp_sit_de_pulse = {
 
 # Hallstein and Ostpolitik: the exits, the gravest first
 cwp_sit_de_cold_pulse = {
+	cwp_sit_month_tick = { SIT = de_review }
 	cwp_sit_hold_tick_decay = { KEY = de_hold_a COND = cwp_sit_de_unrest }
 	cwp_sit_hold_tick = { KEY = de_hold_b COND = cwp_sit_de_aligned }
 	if = {
@@ -268,10 +292,11 @@ cwp_sit_de_cold_pulse = {
 		}
 		cwp_sit_de_to_hallstein = yes
 	}
-	# Twenty years in one chapter: Moscow weighs what the GDR costs it, at most once in ten years
+	# Fifteen years since the entry opened or since the last failed rising: Moscow weighs what the GDR costs it, and
+	# again every ten years
 	else_if = {
 		limit = {
-			cwp_sit_months = { SIT = de MONTHS = 240 }
+			cwp_sit_months = { SIT = de_review MONTHS = 180 }
 			NOT = { cwp_sit_happened = { KEY = de_moscow_review } }
 			NOT = { has_global_variable = cwp_tg_support_withdrawn }
 			exists = c:RUS
@@ -483,19 +508,26 @@ cwp_tg_leave_guarantee = {
 }
 
 # ---- Standing stances: starting ----
+# Each is reached from a button and from cwp_two_germanies.1. The test keeps a popup answered late from starting it twice.
 
 cwp_tg_stasi_start = {
-	add_modifier = { name = cwp_tg_stasi }
-	custom_tooltip = cwp_tg_legitimacy_standing_je_tt
-	hidden_effect = { set_variable = cwp_stance_tg_stasi }
+	if = {
+		limit = { cwp_tg_can_start_stasi = yes }
+		add_modifier = { name = cwp_tg_stasi }
+		custom_tooltip = cwp_tg_legitimacy_standing_je_tt
+		hidden_effect = { set_variable = cwp_stance_tg_stasi }
+	}
 }
 cwp_tg_consumer_socialism_start = {
-	custom_tooltip = cwp_cost_m_standing_tt
-	add_modifier = { name = cwp_tg_consumer_socialism }
-	custom_tooltip = cwp_tg_legitimacy_standing_je_tt
-	hidden_effect = {
-		set_variable = cwp_stance_tg_consumer_socialism
-		cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
+	if = {
+		limit = { cwp_tg_can_start_consumer_socialism = yes }
+		custom_tooltip = cwp_cost_m_standing_tt
+		add_modifier = { name = cwp_tg_consumer_socialism }
+		custom_tooltip = cwp_tg_legitimacy_standing_je_tt
+		hidden_effect = {
+			set_variable = cwp_stance_tg_consumer_socialism
+			cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
+		}
 	}
 }
 
@@ -534,7 +566,8 @@ cwp_tg_freikauf_stance_end = {
 # unless the GDR withdrew. A treaty that returns after the Doctrine is the Brezhnev Doctrine. A Soviet Union that never
 # signs one counts as still standing behind the GDR. The AI Soviet Union signs the first one by chance each month, and
 # withdraws when it lives worse than the US under detente or has many radicals. After the Doctrine the AI signs nothing for
-# ten years (cwp_sit_happened de_sinatra): Soviet radicals are few in every run seen, so it would reverse itself in months.
+# fifteen years (cwp_sit_happened de_sinatra) and never during Die Wende: Soviet radicals are few in every run seen, so it
+# would reverse itself in months. A treaty the engine's own AI signs in that time does not bring the guarantee back.
 # The GDR's patron renouncing intervention in its whole bloc (cwp_ebloc_gdr_patron_renounced) counts as a withdrawal,
 # whatever treaties say, and nothing restores the guarantee while that holds.
 cwp_tg_support_sync = {
@@ -563,8 +596,19 @@ cwp_tg_support_sync = {
 				remove_global_variable = cwp_tg_rus_withdrew
 			}
 			if = {
-				limit = { has_global_variable = cwp_tg_support_withdrawn }
+				limit = {
+					has_global_variable = cwp_tg_support_withdrawn
+					OR = {
+						c:RUS = { is_player = yes }
+						NOR = {
+							cwp_sit_in = { SIT = de CH = wende }
+							cwp_sit_happened = { KEY = de_sinatra }
+						}
+					}
+				}
 				remove_global_variable = cwp_tg_support_withdrawn
+				# Moscow has just decided: the next review is ten years away
+				cwp_sit_happen = { KEY = de_moscow_review MONTHS = 120 }
 				c:RUS = {
 					if = {
 						limit = { has_modifier = cwp_tg_support_withdrawn }
@@ -643,6 +687,7 @@ cwp_tg_support_sync = {
 			# treaty lost for other reasons at once (never when the GDR withdrew)
 			else_if = {
 				limit = {
+					NOT = { cwp_sit_in = { SIT = de CH = wende } }
 					OR = {
 						AND = {
 							has_global_variable = cwp_tg_support_withdrawn
@@ -668,7 +713,7 @@ cwp_tg_support_sync = {
 # Moscow no longer stands behind the GDR (cwp_tg_support_sync)
 cwp_tg_support_ends = {
 	set_global_variable = cwp_tg_support_withdrawn
-	cwp_sit_happen = { KEY = de_sinatra MONTHS = 120 }
+	cwp_sit_happen = { KEY = de_sinatra MONTHS = 180 }
 	c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
 	if = {
 		limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }

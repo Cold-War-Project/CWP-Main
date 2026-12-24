@@ -58,7 +58,9 @@ Opens when both states are sovereign. Involved from the start: GER, DDR, USA, GB
 
 Every ending names its cause through `common/customizable_localization/cwp_germany_custom_loc.txt`: `cwp_sit_de_cause` (what opened the Wende: Moscow, unrest, flight, living standards, the party), `cwp_sit_de_denied` (who withheld unity), `cwp_sit_de_alignment`, `cwp_sit_de_survivor`. A failed rising is no ending; the counter `two_germanies rising_crushed` records it, together with June uprisings put down by tanks.
 
-After twenty years in one chapter Moscow is asked what the GDR is worth (`cwp_two_germanies.8`, at most every ten years): pay for it, or withdraw the guarantee.
+Fifteen years after the entry opened, or after the last failed rising, Moscow is asked what the GDR is worth (`cwp_two_germanies.8`), and again every ten years: pay for it, or withdraw the guarantee. The count is `cwp_sit_de_review_months`; Ostpolitik and a return to Hallstein do not touch it. The AI withdraws in about 22% of reviews, 30% after the Moscow Treaty.
+
+Every ending also takes the Wall down (modifier and `cwp_tg_wall`), so the migration script counts the border as open.
 
 ### One bar with two meanings
 
@@ -66,7 +68,7 @@ The engine offers no way to hide a scripted bar, so there is one bar, `cwp_sit_d
 
 Legitimacy a month: open border −0.5; living standards below GER's −0.5, at least equal +0.5; Soviet backing +0.5; one-party rule −0.5; Hallstein −0.25; the Soviet Union in the GDR's bloc and poorer than the USA −0.5; Wall, Stasi, consumer socialism +0.5 each; Basic Treaty +0.5, and −0.5 while living standards are lower; 20% radicals −1; Moscow's guarantee withdrawn −2.
 
-Revolution a month: 10% radicals, the open Wall, the guarantee withdrawn, the Round Table +1 each; the crackdown −3; Soviet troops −1.
+Revolution a month: 10% radicals, the open Wall, the guarantee withdrawn +1 each; the Round Table +1.5; a government with neither Round Table nor crackdown +0.5; the crackdown −3; Soviet troops −1. The halves are there so that no combination adds up to 0: the bar always moves, and the chapter always ends.
 
 ### Who can do what
 
@@ -77,11 +79,11 @@ Revolution a month: 10% radicals, the open Wall, the guarantee withdrawn, the Ro
 | RUS | the Berlin ultimatum (Hallstein) | consent, wait, block |
 | USA, GBR, FRA | events | consent, wait, block |
 
-Stasi, consumer socialism, Freikauf, Round Table and crackdown are standing stances (`cwp_stance_*`); a change to or from the Wende ends those of the chapter that closes. The Warsaw Treaty is skipped if there is no Poland. The Basic Treaty needs US-Soviet relations of 20, the Wall and Moscow's guarantee; a refused offer can be repeated after five years.
+Stasi, consumer socialism, Freikauf, Round Table and crackdown are standing stances (`cwp_stance_*`); a change to or from the Wende ends those of the chapter that closes. The Warsaw Treaty is skipped if there is no Poland. The Moscow Treaty needs relations with the Soviet Union of −20 (they stood at −20 in the 1958 save, and adopting Ostpolitik adds 10). The Basic Treaty needs the Moscow Treaty, the Wall and Moscow's guarantee; a refused offer can be repeated after five years. The AI takes up Ostpolitik once the Wall stands, no Berlin crisis runs and `ig_trade_unions` or `ig_intelligentsia` governs. US-Soviet relations play no part: they stay far below zero in every run seen.
 
 ### Moscow's guarantee
 
-The guarantee is the game's own treaty: a money transfer or military assistance article from RUS to the GDR. `cwp_tg_support_sync` reads it each month. The Sinatra Doctrine (`cwp_tg_support_withdrawn`) is Moscow's own withdrawal from it, set through `cwp_aid_treaty_on_actions.txt`; a treaty that returns ends it. Events can do the same (`cwp_tg_leave_guarantee`). The AI signs by a 25% monthly chance. It leaves by a 4% monthly chance while it lives worse than the USA under détente or has 20% radicals. After a withdrawal it does not sign again for ten years. A Soviet Union that never signed counts as standing behind the GDR. If the GDR's patron renounces intervention in its whole bloc ([ebloc.md](ebloc.md)), that counts as a withdrawal and nothing restores the guarantee; if it leaves the GDR alone, `cwp_ebloc.14` asks whether that holds for all allies. A rising put down in the GDR counts as troops sent into an ally.
+The guarantee is the game's own treaty: a money transfer or military assistance article from RUS to the GDR. `cwp_tg_support_sync` reads it each month. The Sinatra Doctrine (`cwp_tg_support_withdrawn`) is Moscow's own withdrawal from it, set through `cwp_aid_treaty_on_actions.txt`; a treaty that returns ends it. Events can do the same (`cwp_tg_leave_guarantee`). The AI signs by a 25% monthly chance. It leaves by a 4% monthly chance while it lives worse than the USA under détente or has 20% radicals. After a withdrawal it does not sign again for fifteen years, and never during the Wende; a treaty the engine's own AI signs in that time does not bring the guarantee back. A human Soviet Union can. A Soviet Union that never signed counts as standing behind the GDR. If the GDR's patron renounces intervention in its whole bloc ([ebloc.md](ebloc.md)), that counts as a withdrawal and nothing restores the guarantee; if it leaves the GDR alone, `cwp_ebloc.14` asks whether that holds for all allies. A rising put down in the GDR counts as troops sent into an ally.
 
 ### The Berlin crisis
 
@@ -112,7 +114,7 @@ When the GDR's player accedes, `cwp_gq_player_follows_gdr` moves them to the Fed
 
 - `ai_chance` acts per AI evaluation, and evaluations are frequent only in an entry's first months. A button meant for a condition that comes true years later needs about 25; a base weight of 1 can fire in the first months, so use 0 or 0.05.
 - Deutsche Mark: 50 of 51 runs of 24-26 November got it, median June 1948. Early Marks came from a standalone Marshall aid bonus, since removed.
-- In the saves of build 5a096d598 US-Soviet relations stayed near −57 to −77 through the 1950s, legitimacy stood at 62 in 1958 with an open border, and Soviet radicals were always few. Hence the poorer-patron factor, the ten-year rule after a withdrawal and the Moscow review.
+- In the saves of build 5a096d598 US-Soviet relations stayed near −57 to −77 through the 1950s, legitimacy stood at 62 in 1958 with an open border, and Soviet radicals were always few. Hence the poorer-patron factor, the fifteen-year rule after a withdrawal and the Moscow review.
 - Names come from the literature or plain description (Jack, 18 November 2026).
 
 ## Untested in game (24 December 2026)
@@ -143,6 +145,7 @@ Second entry: Hallstein Doctrine 1955, Berlin ultimatum November 1958, Wall 13 A
 - 23-28 November: Deutsche Mark weights, occupation statute, relief decrees.
 - 10-18 December: Bizone on the map, divided-nation hook, stances instead of repeat buttons, the guarantee read from a treaty, Marshall aid as a pact.
 - 21 December: a human GDR is asked before it is annexed.
+- 24 December, after an independent review: Moscow's review counted from the opening (it never came in a game that changed chapters), the Wende bar made to move in every combination, eastern treaties freed from US-Soviet relations, `.11` added, the Wall removed at every ending.
 - 24 December: `je_cwp_ostpolitik` and `je_cwp_die_wende` folded into `je_cwp_two_germanies`; the "lasting division" ending dropped (a stable division is the resting state); Berlin crisis added.
 
 </details>
