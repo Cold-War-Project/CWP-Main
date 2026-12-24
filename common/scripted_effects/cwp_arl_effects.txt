@@ -9,8 +9,9 @@
 #   country cwp_arl_bound (bound by the boycott), cwp_arl_helper (supports the member under attack)
 #   country cwp_arl_broke_ranks (timed: ended its part in a boycott still in force: a separate peace)
 #   country cwp_arl_suspended, cwp_arl_suspended_recent (timed), cwp_arl_hosted (hosted the League when suspended)
+#   country cwp_arl_left (timed: left by choice, cannot join again yet)
 #   country cwp_arl_spared (timed, after a lost vote), cwp_arl_why (flag: main consideration, cwp_arl_reason),
-#   cwp_arl_notice (flag adopted/rejected)
+#   cwp_arl_notice (flag adopted/rejected/lapsed)
 
 # No scope, once, from je_cwp_arl's immediate: the seven signatories of 1945. Transjordan signed while under British
 # mandate, so a protectorate keeps its seat.
@@ -300,6 +301,11 @@ cwp_arl_end_boycott = {
 		limit = { has_modifier = cwp_arl_boycotted_modifier }
 		remove_modifier = cwp_arl_boycotted_modifier
 	}
+	# Nobody can be suspended for having left a boycott that is over.
+	every_country = {
+		limit = { has_variable = cwp_arl_broke_ranks }
+		remove_variable = cwp_arl_broke_ranks
+	}
 	clear_global_variable_list = cwp_arl_bound_list
 	set_global_variable = { name = cwp_arl_bound_count value = 0 }
 	if = {
@@ -343,6 +349,16 @@ cwp_arl_remove_member = {
 		remove_variable = cwp_io_vote_arl_res
 	}
 	cwp_io_remove_member = { ORG = arl }
+}
+
+# Country scope: leave by choice. Leaving while bound is a separate peace too.
+cwp_arl_withdraw = {
+	if = {
+		limit = { has_variable = cwp_arl_bound }
+		cwp_arl_break_ranks = yes
+	}
+	cwp_arl_remove_member = yes
+	set_variable = { name = cwp_arl_left years = 5 }
 }
 
 # No scope, monthly: who is bound, and what it does to the other side.
@@ -573,7 +589,7 @@ cwp_arl_settle = {
 }
 
 # No scope: does the open question still make sense?
-# KIND's own trigger must still hold for the country it is about.
+# KIND's own trigger must still hold for the country it is about; otherwise the question lapses.
 cwp_arl_check_open = {
 	if = {
 		limit = {
@@ -596,6 +612,8 @@ cwp_arl_check_open = {
 				}
 			}
 		}
+		global_var:cwp_arl_target ?= { save_scope_as = cwp_arl_subject }
+		cwp_arl_notify = { RESULT = lapsed }
 		cwp_io_close_proposal = { PROP = arl_res }
 	}
 }

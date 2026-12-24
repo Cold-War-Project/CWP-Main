@@ -14,7 +14,9 @@ Built 24 December 2026 on the organization template ([intl-orgs.md](intl-orgs.md
 | Support | a member attacked by a non-member | for each supporter, up to ten: +2% army defense, -2% military goods cost. Supporters pay 2% of revenue while the war lasts |
 | Suspension | a member that ended its part in a boycott still in force | two thirds. Loses its seat, 10% prestige and 10% trade advantage. Members that voted for it lose 30 relations with it |
 
-- **Separate peace** (Egypt 1979): the "End our boycott" button, or joining the boycotted country's bloc, an alliance or a defensive pact. AI: 1% a month if its bloc leader is a friend of the boycotted country, 10% with cordial relations.
+- **Separate peace** (Egypt 1979): the "End our boycott" button, or joining the boycotted country's bloc, an alliance or a defensive pact. When the boycott ends, every separate peace is forgotten. AI: 1% a month if its bloc leader is a friend of the boycotted country, 10% with cordial relations.
+- **Leaving** by choice bars a country from joining again for five years. A member bound by the boycott also makes a separate peace by leaving (`cwp_arl_withdraw`).
+- **A question lapses** when its ground is gone (the war or the boycott has ended); players among the members are told (`cwp_arl.2`).
 - **Headquarters**: Cairo at the start, +5 prestige for the host. It moves to the most prestigious independent member at peace when the host is suspended, leaves or is gone, and returns with a former host.
 - **Return**: when the boycott ends, or after five years once at least half of the members have better than poor relations with the country.
 - Not repeated here: the oil cartel (`cwp_mena_cartel`), Arab unity (`cwp_union`), Israel's wars (`cwp_isr`). The League reads `cwp_isr_is_jewish_state` and `cwp_pannat_arab_in_power`. No oil embargo: it belongs to the cartel.
