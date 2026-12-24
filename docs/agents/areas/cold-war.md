@@ -60,7 +60,7 @@ One bar, `cwp_cw_correlation_bar`, 0 (the West dominant) to 100 (socialism domin
 
 - 60% the communist camp's share of the two camps' GDP;
 - 40% its share of the two camps' countries;
-- in both sums an overseas subject counts for a quarter and an overseas dominion for half (`cwp_cw_sway`; Jack, 2026-12-24). Overseas (`cwp_cw_is_overseas_subject`): on another continent than its top overlord and not bordering the overlord's own homeland, so Mongolia counts in full and Morocco, next to French Algeria, does not. In a July 1946 save (build 1b5f2689d) 62 of the 79 Western states were subjects; the same save gives about 15 instead of 10 on the bar. The entry's text still shows the plain counts;
+- in both sums an overseas subject counts for a quarter, and an overseas dominion or occupied country (Canada, Japan) for half (`cwp_cw_sway`; Jack, 2026-12-24). Overseas (`cwp_cw_is_overseas_subject`): on another continent than its top overlord and not bordering the overlord's own homeland (a communist overlord: any of its states), so Mongolia counts in full and Morocco, next to French Algeria, does not. The two German states under the Occupation Statute and the Control Commission count in full. Greenland and Malta count in full too, because the game places them in Europe. In a July 1946 save (build 1b5f2689d) 62 of the 79 Western states were subjects; the same save gives about 15 instead of 10 on the bar (an estimate from the save, not a run). The entry's text still shows the plain counts;
 - momentum: +1.5 for every country that falls to communism, -1.5 for every one that leaves it, decaying 3% a month (half-life about two years);
 - -5 while the West alone has the bomb (`cwp_is_nuclear_power`).
 
@@ -150,6 +150,6 @@ Observer runs showed the same small peasant states revolting (Sri Lanka 4/7, Rwa
 
 ## In-game checks for the bar and camp text (24 December 2026, not run)
 
-- The Correlation of Forces in the panel, the journal list and the outliner: red and blue halves, marker, both emblems, "Communist camp" and "Western camp" at the ends, the hover explanation with its two percentages.
-- Map tooltips, one of each: USA, a bloc member, a friend outside any bloc, a colony (quarter), Canada (half), the USSR, Mongolia (no overseas line), Yugoslavia, Hungary (Soviet subject, not communist), a neutral. The "Why" line must name the right bloc or overlord.
-- India's communal tension: the right label reads "Partition" from 45 and "United India" below it (tests `scope:journal_entry` inside a bar's `second_desc`; vanilla only reads country variables there).
+- The Correlation of Forces in the panel: both emblems, "Communist camp" and "Western camp" at the ends, the hover explanation with its two percentages. In the panel, the journal list and the outliner: red and blue halves and the marker.
+- Map tooltips, one of each: USA, a bloc member, a friend outside any bloc, a colony (quarter), Canada (half), the USSR, Mongolia (no overseas line), Yugoslavia, Hungary (Soviet subject, not communist), Czechoslovakia (in the Eastern Bloc, not communist), a neutral. The "Why" line must name the right bloc or overlord.
+- India's communal tension: the right label reads "Partition" from 45 and "United India" below it (global `cwp_india_union_likely`, up to a month late). Germany's two bars: "Basic Law" and "Democratic Republic" until each state is proclaimed, then "Sovereignty".

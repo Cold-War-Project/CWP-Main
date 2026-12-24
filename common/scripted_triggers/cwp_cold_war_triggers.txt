@@ -55,9 +55,15 @@ cwp_cw_is_east_leader = {
 
 # Country scope: a subject on another continent than its top overlord, and not bordering the overlord's own homeland
 # (Mongolia borders Russia; Tunisia borders French Algeria, which is no French homeland, so it stays overseas).
+# A communist overlord's whole border counts: the Soviet republics are part of the Union, not colonies.
+# A state proclaimed under the Occupation Statute (either Germany) is a front-line state of its camp, never overseas.
 cwp_cw_is_overseas_subject = {
 	is_subject = yes
 	exists = top_overlord
+	NOR = {
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+	}
 	top_overlord = { save_temporary_scope_as = cwp_cw_metropole }
 	NOR = {
 		AND = {
@@ -79,9 +85,21 @@ cwp_cw_is_overseas_subject = {
 		any_scope_state = {
 			any_neighbouring_state = {
 				owner = scope:cwp_cw_metropole
-				is_homeland_of_country_cultures = scope:cwp_cw_metropole
+				OR = {
+					is_homeland_of_country_cultures = scope:cwp_cw_metropole
+					scope:cwp_cw_metropole = { cwp_cw_is_communist_state = yes }
+				}
 			}
 		}
+	}
+}
+
+# Country scope: an overseas subject that is a country in its own right: a dominion, or a country under occupation.
+cwp_cw_counts_for_half = {
+	cwp_cw_is_overseas_subject = yes
+	OR = {
+		is_subject_type = subject_type_dominion
+		is_subject_type = subject_type_military_occupation
 	}
 }
 
