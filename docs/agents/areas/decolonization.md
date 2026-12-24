@@ -187,3 +187,30 @@ Effects in `common/scripted_effects/cwp_decolonization_stance_effects.txt` (`cwp
 - **Once per occurrence**: promise self-government (`cwp_woc_promise_made` on the metropole, never cleared) and appeal to the superpowers (`cwp_woc_appealed` on the colony); Cabinet Mission, Restore Order, Quit India and unity talks (`cwp_india_<x>_done` on the India JE; their 12/6-month bar drivers are unchanged); Indonesian talks (`cwp_indonesia_talks` on NET, no duration, removed by the JE pulse when the war ends); police action and Marshall pressure are rewards gated by their existing milestone variables.
 - **Marked `# cwp-grind-ok:`**: champion/guard (a switch between two postures) and managed withdrawal (each press hands over colonies, a finite set).
 - **Deleted**: the Indonesian diplomatic campaign (relations with the USA only) and its modifier.
+
+## The constituent assembly (2026-12-24)
+
+**Problem.** Combined build 5a096d598 (saves of January 1950 and February 1958): Rural Landowners held 52-75% of clout in India, Pakistan, the Philippines, Indonesia, Cambodia and South Vietnam. India and Indonesia changed no law after independence.
+
+**Cause.** Votes count as political strength, and these states have almost none.
+- Measured as clout total less the groups' own strength: 6.4 a worker in Thailand, 7.8 in Ceylon, 4.5 in Persia (universal suffrage); 0.04 in India and Pakistan (census suffrage, 1958), 0 under oligarchy.
+- India's electorate fell from 45 million at the 1946 election to 1.6 million in 1958. Census suffrage has a wealth threshold, and most peasants sit below it.
+- Without votes, 270,000 aristocrats at wealth 59 outweigh 257 million peasants at wealth 8. That is vanilla's wealth curve, which Jack chose to keep.
+- Persia (universal, landowners 24% in 1950 and 44% in 1958) is no counterexample: supporters of the landowners' party cast 23% of the raw votes, and campaign momentum (x2.45) made it 56%. The next election can undo it.
+
+**What was built.** `cwp_constituent.1`, once per country, six months after `cwp_constituent_monthly_pulse` finds a new state (`cwp_new_nation`, which every road to independence sets) that is eligible (`cwp_constituent_is_eligible`). It chooses universal suffrage, census suffrage, or no national election, and calls a first election 12 months later, because votes only count from an election on. It decides nothing else: no republic, no land reform.
+
+AI weights (universal / limited / none), by reading the 1950 and 1958 saves with a suffrage movement assumed:
+
+| State | Weights | Universal | Limited | None |
+|---|---|---|---|---|
+| India (shared Crown, so no third option) | 165 / 15 / - | 92% | 8% | - |
+| Pakistan | 165 / 15 / 15 | 85% | 8% | 8% |
+| Indonesia | 125 / 15 / 15 | 81% | 10% | 10% |
+| Philippines (literacy test in force, most can read) | 125 / 165 / 5 | 42% | 56% | 2% |
+
+**Expected effect** (pops' interest group support in the 1958 save, 10 votes a supporter, neutral momentum; the same model gives the raw party vote shares of Thailand, Mexico and Turkey to the point): landowners in India 66 to about 45%, Pakistan 57 to 33, Indonesia 54 to 42, Philippines 52 to 31, Cambodia 52 to 35, South Vietnam 75 to 48. Agrarian Communities rise to 17-36%. One election's momentum moves this by 10 points or more either way.
+
+**Levers if landowners still rule too often**, in this order: the landowner share that remains comes from +50% (lobbying, Jack's), +25% (tenant farmers) and the aristocrats' wealth, so look at land reform first (`je_cwp_latam_agrarian_reform` opens anywhere a land bill is being enacted). Do not touch the wealth curve.
+
+**Not tested in game:** whether `call_election` works in a country that had no franchise a moment before; whether the government is re-formed after the first election; the size of landowners' anger (they strongly disapprove of universal suffrage) and whether it ends in a coup or a revolution.
