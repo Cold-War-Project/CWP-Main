@@ -39,10 +39,20 @@ je_cwp_self_coup = {
 		conclusion_desc = cwp_self_coup_powers_desc
 		color = "gold_positive"
 		trigger = {
-			hidden_trigger = { cwp_self_coup_live = yes }
-			custom_tooltip = {
-				text = cwp_self_coup_powers_full_tt
-				scope:journal_entry = { "scripted_bar_progress(cwp_self_coup_powers_bar)" >= 100 }
+			hidden_trigger = {
+				cwp_self_coup_live = yes
+				NOT = { has_variable = cwp_self_coup_overthrown }
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_self_coup_powers_full_tt
+					scope:journal_entry = { "scripted_bar_progress(cwp_self_coup_powers_bar)" >= 100 }
+				}
+				custom_tooltip = { # Abolishing elections by law is a win with a win's price, not a way out
+					text = cwp_self_coup_no_vote_tt
+					country_has_voting_franchise = no
+					ruler ?= { this = root.var:cwp_self_coup_ruler }
+				}
 			}
 		}
 		effect = {
@@ -72,6 +82,35 @@ je_cwp_self_coup = {
 		}
 	}
 
+	# Elections still take place, and a parliament can still change the head of government: the emergency ends with the
+	# ruler who declared it, at the price of a lost one.
+	outcome = {
+		header = cwp_self_coup_left_header
+		effect_header = cwp_self_coup_left_effect_header
+		conclusion_desc = cwp_self_coup_left_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = {
+				cwp_self_coup_live = yes
+				NOT = { has_variable = cwp_self_coup_overthrown }
+				country_has_voting_franchise = yes
+			}
+			custom_tooltip = {
+				text = cwp_self_coup_other_ruler_tt
+				exists = ruler
+				ruler = { NOT = { this = root.var:cwp_self_coup_ruler } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = self_coup END = constitution_held }
+			add_modifier = {
+				name = cwp_self_coup_humiliated
+				years = 5
+			}
+			hidden_effect = { cwp_self_coup_close = yes }
+		}
+	}
+
 	# Two years without a decision: the decrees lapse and nobody has won.
 	outcome = {
 		header = JOURNAL_ENTRY_TIMEOUT
@@ -88,16 +127,19 @@ je_cwp_self_coup = {
 		}
 	}
 
-	# The ruler is gone, or a war, a coup or a reform has overtaken the emergency.
+	# A military coup has overthrown the ruler (cwp_coup_succeed), or there is no ruler, or a new one without elections.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = cwp_self_coup_void_desc
 		trigger = {
 			hidden_trigger = { cwp_self_coup_live = yes }
 			OR = {
+				has_variable = cwp_self_coup_overthrown
 				NOT = { exists = ruler }
-				ruler ?= { NOT = { this = root.var:cwp_self_coup_ruler } }
-				country_has_voting_franchise = no
+				AND = {
+					country_has_voting_franchise = no
+					ruler ?= { NOT = { this = root.var:cwp_self_coup_ruler } }
+				}
 			}
 		}
 		effect = {

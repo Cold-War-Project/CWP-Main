@@ -73,12 +73,29 @@ cwp_self_coup_opposition_enters = {
 	}
 }
 
-# The ruler goes into exile; the opposition's leader takes the office, or the strongest other party leader.
+# The ruler goes into exile; the opposition's leader takes the office. If every group of weight governs, the leader of the
+# strongest of them that is neither the ruler's nor the Armed Forces does.
 cwp_self_coup_ruler_falls = {
 	custom_tooltip = cwp_self_coup_ruler_falls_tt
 	hidden_effect = {
 		ruler ?= { save_scope_as = cwp_self_coup_fallen }
 		cwp_self_coup_opposition_enters = yes
+		if = {
+			limit = {
+				NOT = { scope:cwp_self_coup_opposition.leader ?= { is_character_alive = yes } }
+			}
+			ordered_interest_group = {
+				limit = {
+					NOT = { is_interest_group_type = ig_armed_forces }
+					NOT = { root.ruler ?= { interest_group ?= prev } }
+					leader ?= { is_character_alive = yes }
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_self_coup_opposition
+			}
+		}
 		if = {
 			limit = {
 				exists = scope:cwp_self_coup_opposition
@@ -213,6 +230,10 @@ cwp_self_coup_draw_beat = {
 # The emergency is over; every ending calls this. cwp_self_coup_rolling expires by itself, because the army's victory in
 # cwp_self_coup.2 c still leads to cwp_self_coup.1.
 cwp_self_coup_close = {
+	if = {
+		limit = { has_variable = cwp_self_coup_overthrown }
+		remove_variable = cwp_self_coup_overthrown
+	}
 	if = {
 		limit = { has_variable = cwp_self_coup_ruler }
 		remove_variable = cwp_self_coup_ruler
