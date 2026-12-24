@@ -25,7 +25,7 @@ Grind-rule notes (Dec 2026): the ERP counterpart-fund button is a standing polic
 
 - Set: `cwp_eur_erp_begun`, `cwp_eur_erp_recovered`, `cwp_eur_eec_founded`, `cwp_eur_helsinki` (globals); `cwp_eur_junta`, `cwp_eur_popular_front`, `cwp_eur_left_excluded`, `cwp_eur_erp_suspended` (country).
 - Read: `cwp_portugal_carnation`, `cwp_iq_settled_var`, `cwp_fra_constitution_settled_var`, `cwp_gq_is_west_german`, `cwp_gq_marshall_aid` (the western zones are paid by the Germany JE, not the ERP), `cwp_saar_*`, `cwp_tg_moscow_treaty`, the Cold War camp triggers and `country_cwp_cw_communist_appeal_mult`, the intl-org template.
-- Overlap to settle: the Cold War thread's planned military-assistance pact and the Truman decision. France leaving NATO's integrated command (1966) is left to intl-orgs.
+- Overlap to settle: the Cold War thread's planned military-assistance pact and the Truman decision. Leaving NATO's integrated command: [nato-half-way.md](nato-half-way.md). Votes and the empty chair in the Communities: [communities-votes.md](communities-votes.md). Helsinki: [helsinki.md](helsinki.md). `cwp_eur_tr_head_of_state_open` also reads the heir from [southern-dictatorships.md](southern-dictatorships.md).
 
 ## Hook: the transition to democracy (`je_cwp_eur_transition`)
 
