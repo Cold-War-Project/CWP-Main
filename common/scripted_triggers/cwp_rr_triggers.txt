@@ -1,0 +1,98 @@
+﻿# Cold War Project: Religious Revival (je_cwp_rr_revival). Country scope unless noted. No tag, no faith, no date.
+
+# Political movement scope: the movements that a preacher leads.
+cwp_rr_is_movement = {
+	OR = {
+		is_political_movement_type = movement_cwp_islamist
+		is_political_movement_type = movement_religious_majority
+	}
+}
+
+cwp_rr_support = {
+	any_political_movement = {
+		cwp_rr_is_movement = yes
+		political_movement_support >= $VALUE$
+	}
+}
+
+# What the clergy hold against the state.
+cwp_rr_secular_modernizer = {
+	OR = {
+		has_law_or_variant = law_type:law_total_separation
+		has_law_or_variant = law_type:law_state_atheism
+		has_law_or_variant = law_type:law_womens_suffrage
+		ruler ?= {
+			OR = {
+				has_ideology = ideology:ideology_cwp_baathist
+				has_ideology = ideology:ideology_cwp_arab_socialist
+				has_ideology = ideology:ideology_cwp_kemalist
+			}
+		}
+		AND = {
+			has_journal_entry = je_cwp_mena_reform
+			cwp_mena_reform_land_done = yes
+		}
+	}
+}
+
+# Cheapest conditions first: this runs once a year for every country.
+cwp_rr_can_open = {
+	is_subject = no
+	is_revolutionary = no
+	NOR = {
+		has_journal_entry = je_cwp_rr_revival
+		has_variable = cwp_rr_cooldown
+		has_law_or_variant = law_type:law_theocracy
+	}
+	ig:ig_devout ?= {
+		is_marginal = no
+		is_in_government = no
+	}
+	cwp_rr_secular_modernizer = yes
+	cwp_rr_support = { VALUE = 0.10 }
+	OR = { # no more than four AI countries at a time
+		is_player = yes
+		NOT = {
+			any_country = {
+				count >= 4
+				is_ai = yes
+				has_journal_entry = je_cwp_rr_revival
+			}
+		}
+	}
+}
+
+# 1 in the pulpit, 2 in prison, 3 abroad, 4 dead.
+cwp_rr_place_is = {
+	has_variable = cwp_rr_place
+	var:cwp_rr_place = $N$
+}
+
+# Character scope: a preacher who can lead the revival.
+cwp_rr_is_preacher = {
+	is_character_alive = yes
+	has_role_of_type = agitator
+	has_ideology = ideology:ideology_theocrat
+}
+
+# A law from the clergy's program that was not in force when the entry opened.
+cwp_rr_law_coopted = {
+	OR = {
+		AND = {
+			has_law_or_variant = law_type:law_state_religion
+			NOT = { has_variable = cwp_rr_had_state_religion }
+		}
+		AND = {
+			has_law_or_variant = law_type:law_religious_schools
+			NOT = { has_variable = cwp_rr_had_religious_schools }
+		}
+	}
+}
+
+# Unrest that brings crowds to a funeral.
+cwp_rr_streets_restless = {
+	OR = {
+		government_legitimacy < 40
+		radical_fraction = { value >= 0.15 }
+	}
+}
