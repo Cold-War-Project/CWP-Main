@@ -20,8 +20,8 @@ The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear an
 
 | Option | Unit modifiers | AI weight |
 |---|---|---|
-| Territorial Defense | +20% defense, -15% offense | 8 on the defending side for a militia country, or for a mass conscription country with an enemy of twice its army; not if an enemy shares its primary culture or it is a colony or backed rebels (this keeps the wars in China, Korea, Indonesia and Indochina as they were tuned) |
-| Clear and Hold | +15% defense, -10% offense, -50% devastation | 8 on a front against backed rebels or partisans; in the colonial wars only for an armored army ([irregular-war-and-draft.md](irregular-war-and-draft.md)) |
+| Territorial Defense | +20% defense, -15% offense | 8 on the defending side for a militia country, or for a mass conscription country with an enemy of twice its army (an army that has the doctrine keeps it while an enemy's army is larger at all); not taken up during Partisan War, whose +15% defense it would stack with, but kept; not if an enemy shares its primary culture or it is a colony or backed rebels (this keeps the wars in China, Korea, Indonesia and Indochina as they were tuned) |
+| Clear and Hold | +15% defense, -10% offense, -50% devastation | 8 on a front against partisans; against backed rebels and in the colonial wars only for an armored army, so that rebel wars do not end in stalemate ([irregular-war-and-draft.md](irregular-war-and-draft.md)) |
 | SAM Belt | +10 defense | 12 at war with a country whose army is 0.5% or more one type of aircraft |
 | Deep Operations | terrain modifiers, which have no `ai_value`, and +5% morale damage | 24 on the attacking side, not against guerrillas. Needs 25% armor of one type, which one AI army in 191 had in 1958; the AI builds armor again since the change in [military.md](military.md) |
 
@@ -52,7 +52,7 @@ Check against the saves of 1970 to 1991: options with value over cost of 1.1 or 
 |---|---|---|
 | T1 | Do Korea, Indochina, Algeria and China stay inside their target shares with the law prices? | Lower the law values |
 | T2 | What do +10% wages do to AI budgets, army sizes and the 1946 force floor? | Drop them |
-| T3 | Do the doctrines switch cleanly? Does an invaded militia or conscript country take Territorial Defense, a government facing backed rebels Clear and Hold, and a country bombed by an air force the SAM Belt? Do they stay on, or does a missile shortage switch the belt on and off? | Change the weights; halve the missile upkeep |
+| T3 | Do the doctrines switch cleanly? Does an invaded militia or conscript country take Territorial Defense, an army facing partisans (or a tank army facing backed rebels) Clear and Hold, and a country bombed by an air force the SAM Belt? Do they stay on, or does a missile shortage switch the belt on and off? | Change the weights; halve the missile upkeep |
 | T6 | Is a supplier gone from the pulse the month after its treaty ends? Do `input_quantity` and `is_enforced` read correctly? Does a frozen article still count? | Use a fixed list of article types |
 | T7 | How many assistance offers does the AI make from 1946 to 1960, and do they use up its influence? | Remove `offer` |
 | T8 | Do both `target_modifier` blocks of military assistance apply (vanilla has two as well)? | Merge them |
