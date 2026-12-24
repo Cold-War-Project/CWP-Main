@@ -569,7 +569,7 @@ class Space:
 					"#v 30#! at most. Each risky flight we have made adds #v 2#!, #v 20#! at most.")
 			else:
 				s("if = {\nlimit = { cwp_sp_design_odds < 0 }\ncustom_tooltip = cwp_sp_design_routine_tt\n}")
-				self.loc["cwp_sp_design_routine_tt"] = ("The advanced engine makes this flight risky, and it waits for our order. We start with #v 80%#! odds. "
+				self.loc["cwp_sp_design_routine_tt"] = ("The advanced engine makes this flight risky, so it waits for our order. We start with #v 80%#! odds. "
 					"Each month of testing on the pad adds #v 5#! points, #v 30#! at most. Each risky flight we have made adds #v 2#!, #v 20#! at most.")
 				self.loc["cwp_sp_design_payload_list"] = ", ".join(f"$cwp_sp_name_{x}$" for x in PAYLOAD if x in self.keys)
 			s(f"cwp_sp_say_missing_{k} = yes\n}}")
