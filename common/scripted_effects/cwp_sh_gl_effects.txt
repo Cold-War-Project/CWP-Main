@@ -1,0 +1,117 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Goals for the Century.
+# Variables on the country (players only):
+#   cwp_sh_gl_open     the entry has been opened, no end
+#   cwp_sh_gl_chosen   number of goals chosen; cwp_sh_gl_<x> marks each
+#   cwp_sh_gl_extra    a fourth goal is allowed
+#   cwp_sh_gl_met      chosen goals met at the last monthly count
+#   cwp_sh_gl_clean, _stations   clean power share and levels of power stations, yearly
+
+cwp_sh_gl_start = {
+	set_variable = cwp_sh_gl_open
+	set_variable = { name = cwp_sh_gl_chosen value = 0 }
+	set_variable = { name = cwp_sh_gl_met value = 0 }
+	cwp_sh_gl_read_grid = yes
+	add_journal_entry = { type = je_cwp_sh_goals }
+}
+
+cwp_sh_gl_read_grid = {
+	set_variable = { name = cwp_sh_gl_clean value = cwp_sh_clean_share }
+	set_variable = { name = cwp_sh_gl_stations value = cwp_sh_all_power }
+}
+
+# Yearly, root = country. Asked once; the decision stays open for those who said no.
+cwp_sh_gl_yearly = {
+	if = {
+		limit = { has_journal_entry = je_cwp_sh_goals }
+		cwp_sh_gl_read_grid = yes
+	}
+	else_if = {
+		limit = {
+			cwp_sh_gl_can_ask = yes
+			NOT = { has_variable = cwp_sh_gl_asked }
+		}
+		set_variable = cwp_sh_gl_asked
+		trigger_event = { id = cwp_sh_gl.1 popup = yes }
+	}
+}
+
+cwp_sh_gl_count = {
+	set_variable = { name = cwp_sh_gl_met value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_rich
+			cwp_sh_gl_met_rich = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_climb
+			cwp_sh_gl_met_climb = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_learned
+			cwp_sh_gl_met_learned = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_life
+			cwp_sh_gl_met_life = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_free
+			cwp_sh_gl_met_free = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_power
+			cwp_sh_gl_met_power = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_grid
+			cwp_sh_gl_met_grid = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sh_gl_machine
+			cwp_sh_gl_met_machine = yes
+		}
+		change_variable = { name = cwp_sh_gl_met add = 1 }
+	}
+}
+
+cwp_sh_gl_monthly = {
+	cwp_sh_gl_count = yes
+	if = {
+		limit = {
+			var:cwp_sh_gl_met >= 1
+			NOT = { has_variable = cwp_sh_gl_promise }
+		}
+		set_variable = cwp_sh_gl_promise
+		trigger_event = { id = cwp_sh_gl.2 popup = yes }
+	}
+}
+
+# Called for each player just before the last page (cwp_sh_show_last_page). The variables stay: the page reads them.
+cwp_sh_gl_judge = {
+	if = {
+		limit = { has_journal_entry = je_cwp_sh_goals }
+		cwp_sh_gl_read_grid = yes
+		cwp_sh_gl_count = yes
+	}
+}
