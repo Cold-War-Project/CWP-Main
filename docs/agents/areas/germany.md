@@ -58,7 +58,7 @@ Opens when both states are sovereign. Involved from the start: GER, DDR, USA, GB
 
 Every ending names its cause through `common/customizable_localization/cwp_germany_custom_loc.txt`: `cwp_sit_de_cause` (what opened the Wende: Moscow, unrest, flight, living standards, the party), `cwp_sit_de_denied` (who withheld unity), `cwp_sit_de_alignment`, `cwp_sit_de_survivor`. A failed rising is no ending; the counter `two_germanies rising_crushed` records it, together with June uprisings put down by tanks.
 
-Fifteen years after the entry opened, or after the last failed rising, Moscow is asked what the GDR is worth (`cwp_two_germanies.8`), and again every ten years: pay for it, or withdraw the guarantee. The count is `cwp_sit_de_review_months`; Ostpolitik and a return to Hallstein do not touch it. The AI withdraws in about 22% of reviews, 30% after the Moscow Treaty.
+Fifteen years after the entry opened, or after the last failed rising, Moscow is asked what the GDR is worth (`cwp_two_germanies.8`), and again every ten years: pay for it, or withdraw the guarantee. The count is `cwp_sit_de_review_months`; Ostpolitik and a return to Hallstein do not touch it. An AI that lives worse than the USA withdraws in about 22% of reviews, 30% after the Moscow Treaty.
 
 Every ending also takes the Wall down (modifier and `cwp_tg_wall`), so the migration script counts the border as open.
 
@@ -115,6 +115,7 @@ When the GDR's player accedes, `cwp_gq_player_follows_gdr` moves them to the Fed
 - `ai_chance` acts per AI evaluation, and evaluations are frequent only in an entry's first months. A button meant for a condition that comes true years later needs about 25; a base weight of 1 can fire in the first months, so use 0 or 0.05.
 - Deutsche Mark: 50 of 51 runs of 24-26 November got it, median June 1948. Early Marks came from a standalone Marshall aid bonus, since removed.
 - In the saves of build 5a096d598 US-Soviet relations stayed near −57 to −77 through the 1950s, legitimacy stood at 62 in 1958 with an open border, and Soviet radicals were always few. Hence the poorer-patron factor, the fifteen-year rule after a withdrawal and the Moscow review.
+- **How long Germany stays divided** (target 35-50% in 1991, and as much for unity) is an estimate from a simulation outside the game, on assumed rates. It depends most on how often Moscow renounces intervention for its whole bloc between 1975 and 1991, because that ends the guarantee without a review: never = 47% divided and 42% united, in 30% of runs = 37% and 52%. Measure that share in the first runs to 1991. The lever is the AI weight for paying in `cwp_two_germanies.8` (now 7): each step up keeps Germany divided in about 3% more runs.
 - Names come from the literature or plain description (Jack, 18 November 2026).
 
 ## Untested in game (24 December 2026)
