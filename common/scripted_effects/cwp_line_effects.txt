@@ -13,24 +13,31 @@ cwp_line_note_failure = {
 	ruler ?= { owner = { set_variable = { name = cwp_line_blamed value = prev } } }
 }
 
-# Public. Opens the struggle now. The caller checks cwp_line_can_open.
+# Public. Opens the struggle now, if cwp_line_can_open allows it.
 cwp_line_open = {
-	cwp_line_pick_rival = yes
 	if = {
-		limit = { cwp_line_rival_stands = yes }
-		cwp_line_open_with_rival = yes
-		trigger_event = { id = cwp_line.1 popup = yes }
+		limit = { cwp_line_can_open = yes }
+		cwp_line_pick_rival = yes
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			cwp_line_unsideline = yes
+			cwp_line_open_with_rival = yes
+			trigger_event = { id = cwp_line.1 popup = yes }
+		}
 	}
 }
 
 # A sidelined ruler calls on the youth: the struggle opens again with the students already in the streets.
 cwp_line_come_back = {
-	cwp_line_pick_rival = yes
 	if = {
-		limit = { cwp_line_rival_stands = yes }
-		cwp_line_unsideline = yes
-		cwp_line_open_with_rival = yes
-		cwp_line_start_youth = yes
+		limit = { cwp_line_can_come_back = yes }
+		cwp_line_pick_rival = yes
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			cwp_line_unsideline = yes
+			cwp_line_open_with_rival = yes
+			cwp_line_start_youth = yes
+		}
 	}
 }
 
@@ -58,6 +65,13 @@ cwp_line_open_with_rival = {
 		limit = { has_variable = cwp_line_last_result }
 		remove_variable = cwp_line_last_result
 	}
+	# The communist succession entry stays shut while the struggle runs: its own cooldown, lifted by cwp_line_cleanup.
+	if = {
+		limit = { NOT = { has_variable = cwp_ebloc_succession_cooldown_var } }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var years = 5 }
+		set_variable = cwp_line_holds_succession
+	}
+	# cwp-mods-ok: the youth campaign is a later act with its own end
 	add_modifier = { name = cwp_line_divided }
 	add_journal_entry = { type = je_cwp_line_struggle }
 }
@@ -198,6 +212,20 @@ cwp_line_save_leaders = {
 	}
 }
 
+# THE seat: the only place in this module that names a new ruler. Another feature that must decide otherwise adds its
+# line here. var:cwp_line_rival becomes ruler, and the rival's group joins the government.
+cwp_line_seat_ruler = {
+	var:cwp_line_rival ?= {
+		set_character_as_ruler = yes
+		interest_group ?= {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+		}
+	}
+}
+
 # The rival takes office; the old ruler stays in politics until cwp_line.3 settles it.
 cwp_line_rival_takes_office = {
 	custom_tooltip = cwp_line_rival_takes_office_tt
@@ -211,21 +239,17 @@ cwp_line_rival_takes_office = {
 				add_character_role = politician
 			}
 		}
-		var:cwp_line_rival ?= {
-			set_character_as_ruler = yes
-			interest_group ?= {
-				if = {
-					limit = { is_in_government = no }
-					add_ruling_interest_group = yes
-				}
-			}
-		}
+		cwp_line_seat_ruler = yes
 		cwp_line_unsideline = yes
 		# The change of leader is settled here: the communist succession entry (je_cwp_ebloc_succession) stays shut.
 		if = {
 			limit = { cwp_cw_is_communist_state = yes }
 			set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
 			set_variable = cwp_ebloc_succession_settled_var
+			if = {
+				limit = { has_variable = cwp_line_holds_succession }
+				remove_variable = cwp_line_holds_succession
+			}
 		}
 	}
 }
@@ -271,6 +295,11 @@ cwp_line_cleanup = {
 		limit = { has_variable = cwp_line_youth_months }
 		cwp_line_remove_youth = yes
 		add_modifier = { name = cwp_line_lost_schooling years = 5 }
+	}
+	if = {
+		limit = { has_variable = cwp_line_holds_succession }
+		remove_variable = cwp_line_holds_succession
+		remove_variable = cwp_ebloc_succession_cooldown_var
 	}
 	remove_variable = cwp_line_active
 	remove_variable = cwp_line_months
