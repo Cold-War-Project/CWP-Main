@@ -1,0 +1,43 @@
+﻿# Cold War Project: companies (docs/agents/areas/companies.md, "Founding event" and "Room for newcomers"). Chained after
+# the code on_actions, so no shared file changes.
+
+on_company_established = {
+	on_actions = { cwp_company_founded_chain }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_company_newcomer_chain }
+}
+
+# Root = the country, scope:company = the new company. The first days belong to the start companies of history.
+cwp_company_founded_chain = {
+	trigger = {
+		is_player = yes
+		game_date >= 1946.2.1
+		scope:company = { cwp_company_is_real_firm = yes }
+	}
+	effect = {
+		trigger_event = { id = cwp_company_founding.1 }
+	}
+}
+
+# Every slot taken and a firm of a later age waiting: the AI makes room itself, a player decides. Once in five years.
+cwp_company_newcomer_chain = {
+	trigger = {
+		num_companies > 0
+		num_companies >= max_num_companies
+		NOT = { has_variable = cwp_company_newcomer_cooldown }
+		cwp_company_newcomer_waiting = yes
+	}
+	effect = {
+		set_variable = { name = cwp_company_newcomer_cooldown value = 1 days = 1825 }
+		if = {
+			limit = { is_player = yes }
+			trigger_event = { id = cwp_company_newcomer.1 }
+		}
+		else = {
+			cwp_company_pick_weakest = yes
+			cwp_company_make_room = yes
+		}
+	}
+}

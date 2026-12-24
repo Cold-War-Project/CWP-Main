@@ -1,0 +1,60 @@
+﻿# Cold War Project: room for newcomers among companies (docs/agents/areas/companies.md).
+
+# Country scope. Saves the firm that would give way as scope:cwp_company_old_firm, or nothing if every firm thrives.
+# Order: struggling generic companies, then struggling real firms, then any other generic company. The later firms
+# themselves are never picked. Struggling = prosperity under 75, where the engine stops a firm's prosperity bonus.
+cwp_company_pick_weakest = {
+	if = {
+		limit = {
+			any_company = { cwp_company_is_real_firm = no company_prosperity < 75 }
+		}
+		random_company = {
+			limit = { cwp_company_is_real_firm = no company_prosperity < 75 }
+			save_scope_as = cwp_company_old_firm
+		}
+	}
+	else_if = {
+		limit = {
+			any_company = { cwp_company_is_newcomer = no company_prosperity < 75 }
+		}
+		random_company = {
+			limit = { cwp_company_is_newcomer = no company_prosperity < 75 }
+			save_scope_as = cwp_company_old_firm
+		}
+	}
+	else_if = {
+		limit = {
+			any_company = { cwp_company_is_real_firm = no }
+		}
+		random_company = {
+			limit = { cwp_company_is_real_firm = no }
+			save_scope_as = cwp_company_old_firm
+		}
+	}
+}
+
+# Country scope, after cwp_company_pick_weakest. The weakest firm gives way; where every firm thrives, the economy has
+# outgrown its old limit and carries one company more, up to four times.
+cwp_company_make_room = {
+	if = {
+		limit = { exists = scope:cwp_company_old_firm }
+		remove_company = scope:cwp_company_old_firm.type
+	}
+	else = {
+		cwp_company_add_room = yes
+	}
+}
+
+cwp_company_add_room = {
+	if = {
+		limit = { NOT = { has_variable = cwp_company_room } }
+		set_variable = { name = cwp_company_room value = 1 }
+		add_modifier = { name = cwp_company_room multiplier = var:cwp_company_room }
+	}
+	else_if = {
+		limit = { var:cwp_company_room < 4 }
+		change_variable = { name = cwp_company_room add = 1 }
+		remove_modifier = cwp_company_room
+		add_modifier = { name = cwp_company_room multiplier = var:cwp_company_room }
+	}
+}

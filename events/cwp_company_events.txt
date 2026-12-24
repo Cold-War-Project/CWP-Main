@@ -1,0 +1,67 @@
+﻿namespace = cwp_company_newcomer
+
+# Cold War Project: a firm of a later age could be founded, but every company slot is taken (docs/agents/areas/companies.md,
+# "Room for newcomers"). Player only; the AI runs cwp_company_make_room directly.
+cwp_company_newcomer.1 = {
+	type = country_event
+	placement = root
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_law = law_type:law_command_economy }
+				desc = cwp_company_newcomer.1.t_command
+			}
+			desc = cwp_company_newcomer.1.t
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { exists = scope:cwp_company_old_firm }
+				desc = cwp_company_newcomer.1.d_weak
+			}
+			desc = cwp_company_newcomer.1.d_strong
+		}
+	}
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		num_companies >= max_num_companies
+	}
+
+	immediate = {
+		cwp_company_pick_weakest = yes
+	}
+
+	# The weakest firm closes and its slot is free for a new one.
+	option = {
+		name = cwp_company_newcomer.1.a
+		trigger = { exists = scope:cwp_company_old_firm }
+		remove_company = scope:cwp_company_old_firm.type
+		add_modifier = { name = cwp_company_new_industries years = 5 }
+	}
+	# Every firm thrives: the economy carries one more.
+	option = {
+		name = cwp_company_newcomer.1.b
+		trigger = {
+			NOT = { exists = scope:cwp_company_old_firm }
+			OR = {
+				NOT = { has_variable = cwp_company_room }
+				var:cwp_company_room < 4
+			}
+		}
+		cwp_company_add_room = yes
+	}
+	# The established firms keep their place.
+	option = {
+		name = cwp_company_newcomer.1.c
+		default_option = yes
+		add_modifier = { name = cwp_company_protected_firms years = 5 }
+	}
+}
