@@ -19,6 +19,14 @@ The Conference on Security and Co-operation in Europe as a bargain over one text
 
 A Final Act gives Eastern signers legitimacy +5 for 20 years and every signer +10 relations with each leader. The full text adds monitoring groups after 180 days and +20 instead of +10 between the leaders. Trade gives signers in the camp opposite its sponsor export advantage +3% for 5 years; from a neutral sponsor both camps gain it, and the sponsor gains prestige +5% for 5 years.
 
+## The page inside the entry
+
+`gui/journal_entry_widgets/cwp_csce_widgets.gui`, shown through the entry's `widget` field in `custom_widget_container_3`, under the buttons. Three pictures (frontiers, trade, people), dark until tabled; a warning sign on the third when the weaker text was agreed. Then flags with a sign and a count: signed, not signed yet, and a third row only if somebody refused. No words on the page, the hover explains.
+
+- Everything is drawn with vanilla's own icons and templates (`entry_bg`, `tiny_flag`), so it follows whatever skin is loaded. Our types are prefixed `cwp_csce_`.
+- The pictures read the global variables directly; the flags read three global lists filled by `cwp_csce_fill_lists` (at opening, monthly, at each signature or refusal). Display only.
+- Read from files, not seen in game: `GetGlobalVariable(...).IsSet` (vanilla uses `.IsSet` on `Var(...)`) and `GetGlobalList` (not in vanilla's own files). If the flags stay empty, draw them from `JournalEntry.GetInvolvedCountries` instead.
+
 ## For other content
 
 - `cwp_eur_helsinki` (global): a Final Act was signed, either text.
@@ -36,4 +44,5 @@ AI button weights work per evaluation, not as shares ([ai.md](ai.md), measured):
 
 - `event cwp_eur_csce.90` as a European country, then play a month: the Eastern leader is asked. As the Soviet Union or the United States you get the events yourself.
 - `event cwp_eur_csce.91` during a conference: the full text is agreed and everybody but us has signed.
+- The page: dark and lit pictures, the sign on the weaker text, flags moving up as states sign, over 30 flags wrapping at 12 a row, the hovers, the same with another interface theme, and in observer mode. `gui.log` for data errors.
 - The entry's panel: five buttons at most, status line on one line, two outcomes with their conditions.
