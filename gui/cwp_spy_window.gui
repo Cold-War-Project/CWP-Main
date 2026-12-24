@@ -1,4 +1,5 @@
-﻿# Cold War Project: the intelligence window (docs/agents/areas/intelligence.md). Generated with common/scripted_guis/cwp_spy_sguis.txt.
+﻿# Cold War Project: the intelligence window (docs/agents/areas/intelligence.md). It reads stored answers (cwp_spy_look in
+# common/scripted_effects/cwp_spy_window_effects.txt) and asks almost no script while it is open.
 # Built from the shared pieces in gui/00_cwp_ui_parts.gui, so that it follows the war room skin and the vanilla look.
 # Created by gui/scripted_widgets/cwp_spy_widgets.txt. Opened and closed by the interface variable cwp_window = intel.
 
@@ -21,12 +22,13 @@ types cwp_spy_types {
 			visible = "[GetVariableSystem.HasValue('cwp_window', 'intel')]"
 		}
 		blockoverride "slot_click" {
+			onclick = "[GetScriptedGui('cwp_spy_look_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			onclick = "[GetVariableSystem.Set('cwp_window', 'intel')]"
 		}
 		blockoverride "slot_badge" {
 			cwp_ui_lamp = {
 				blockoverride "lamp_call" {
-					visible = "[GetScriptedGui('cwp_spy_call_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_call').IsSet]"
 				}
 			}
 		}
@@ -48,6 +50,7 @@ types cwp_spy_types {
 		blockoverride "board_head" {
 			widget = {
 				size = { 800 44 }
+				visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on').IsSet]"
 				cwp_ui_meter = {
 					position = { 0 13 }
 					tooltip = "cwp_spy_capacity_tt"
@@ -55,10 +58,10 @@ types cwp_spy_types {
 						size = { 240 14 }
 					}
 					blockoverride "meter_1" {
-						value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_bar_missions'))]"
+						value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_bar_missions').GetValue)]"
 					}
 					blockoverride "meter_2" {
-						value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_bar_all'))]"
+						value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_bar_all').GetValue)]"
 					}
 				}
 				cwp_ui_number = {
@@ -68,7 +71,7 @@ types cwp_spy_types {
 						texture = "gfx/interface/cwp_espionage/officers.dds"
 					}
 					blockoverride "number_text" {
-						raw_text = "#variable [GetPlayer.MakeScope.ScriptValue('cwp_spy_free')|1]#!"
+						raw_text = "#variable [GetPlayer.MakeScope.Var('cwp_spy_w_free').GetValue|1]#!"
 					}
 				}
 				cwp_ui_number = {
@@ -78,7 +81,7 @@ types cwp_spy_types {
 						texture = "gfx/interface/cwp_espionage/work.dds"
 					}
 					blockoverride "number_text" {
-						raw_text = "#variable [GetPlayer.MakeScope.ScriptValue('cwp_spy_sites')|1]#!"
+						raw_text = "#variable [GetPlayer.MakeScope.Var('cwp_spy_w_sites').GetValue|1]#!"
 					}
 				}
 				cwp_ui_number = {
@@ -88,7 +91,7 @@ types cwp_spy_types {
 						texture = "gfx/interface/cwp_espionage/attack.dds"
 					}
 					blockoverride "number_text" {
-						raw_text = "#variable [GetPlayer.MakeScope.ScriptValue('cwp_intel_attack')|0]#!"
+						raw_text = "#variable [GetPlayer.MakeScope.Var('cwp_spy_w_attack').GetValue|0]#!"
 					}
 				}
 				cwp_ui_number = {
@@ -98,17 +101,17 @@ types cwp_spy_types {
 						texture = "gfx/interface/cwp_espionage/defense.dds"
 					}
 					blockoverride "number_text" {
-						raw_text = "#variable [GetPlayer.MakeScope.ScriptValue('cwp_intel_defense')|0]#!"
+						raw_text = "#variable [GetPlayer.MakeScope.Var('cwp_spy_w_defense').GetValue|0]#!"
 					}
 				}
 				cwp_ui_lamp_big = {
 					position = { 606 6 }
 					tooltip = "cwp_spy_alarm_tt"
 					blockoverride "lamp_amber" {
-						visible = "[Or(GetScriptedGui('cwp_spy_alarm_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_alarm_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+						visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_alarm_1').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_alarm_2').IsSet)]"
 					}
 					blockoverride "lamp_red" {
-						visible = "[GetScriptedGui('cwp_spy_alarm_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_alarm_3').IsSet]"
 					}
 				}
 				widget = {
@@ -117,2112 +120,2117 @@ types cwp_spy_types {
 					cwp_ui_icon_button = {
 						blockoverride "button_icon" {
 							texture = "gfx/interface/cwp_espionage/molehunt.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mole_hunt_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+							alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_mole').IsSet, '(float)1.0', '(float)0.35')]"
 						}
 						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mole_hunt_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_mole').IsSet]"
 							onclick = "[GetScriptedGui('cwp_spy_mole_hunt_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 							tooltip = "[GetScriptedGui('cwp_spy_mole_hunt_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 						}
 					}
 					cwp_ui_lamp = {
 						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mole_hunt_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_mole').IsSet]"
 						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mole_hunt_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_mole').IsSet]"
 						}
 					}
 				}
 			}
 		}
 		blockoverride "board_content" {
-			cwp_ui_world = {
-				position = { 40 4 }
-				blockoverride "world_marks" {
-					cwp_ui_world_spot_region_andes = {
-						tooltip = "region_andes"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_andes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_andes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_andes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_andes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			widget = {
+				size = { 100% 100% }
+				visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on').IsSet]"
+
+				cwp_ui_world = {
+					position = { 40 4 }
+					blockoverride "world_marks" {
+						cwp_ui_world_spot_region_andes = {
+							tooltip = "region_andes"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_andes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_andes').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_andes').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_andes').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_arabia = {
-						tooltip = "region_arabia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_arabia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_arabia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_arabia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_arabia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_arabia = {
+							tooltip = "region_arabia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_arabia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_arabia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_arabia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_arabia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_atlantic_coast = {
-						tooltip = "region_atlantic_coast"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_atlantic_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_atlantic_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_atlantic_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_atlantic_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_atlantic_coast = {
+							tooltip = "region_atlantic_coast"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_atlantic_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_atlantic_coast').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_atlantic_coast').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_atlantic_coast').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_balkans = {
-						tooltip = "region_balkans"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_balkans_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_balkans_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_balkans_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_balkans_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_balkans = {
+							tooltip = "region_balkans"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_balkans_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_balkans').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_balkans').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_balkans').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_brazil = {
-						tooltip = "region_brazil"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_brazil_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_brazil_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_brazil_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_brazil_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_brazil = {
+							tooltip = "region_brazil"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_brazil_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_brazil').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_brazil').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_brazil').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_canada = {
-						tooltip = "region_canada"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_canada_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_canada_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_canada_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_canada_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_canada = {
+							tooltip = "region_canada"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_canada_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_canada').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_canada').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_canada').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_central_america = {
-						tooltip = "region_central_america"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_central_america_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_central_america_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_central_america_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_central_america_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_central_america = {
+							tooltip = "region_central_america"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_central_america_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_central_america').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_central_america').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_central_america').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_central_asia = {
-						tooltip = "region_central_asia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_central_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_central_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_central_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_central_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_central_asia = {
+							tooltip = "region_central_asia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_central_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_central_asia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_central_asia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_central_asia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_central_europe = {
-						tooltip = "region_central_europe"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_central_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_central_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_central_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_central_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_central_europe = {
+							tooltip = "region_central_europe"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_central_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_central_europe').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_central_europe').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_central_europe').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_east_africa = {
-						tooltip = "region_east_africa"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_east_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_east_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_east_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_east_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_east_africa = {
+							tooltip = "region_east_africa"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_east_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_east_africa').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_east_africa').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_east_africa').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_eastern_europe = {
-						tooltip = "region_eastern_europe"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_eastern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_eastern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_eastern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_eastern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_eastern_europe = {
+							tooltip = "region_eastern_europe"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_eastern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_eastern_europe').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_eastern_europe').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_eastern_europe').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_equatorial_africa = {
-						tooltip = "region_equatorial_africa"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_equatorial_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_equatorial_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_equatorial_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_equatorial_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_equatorial_africa = {
+							tooltip = "region_equatorial_africa"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_equatorial_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_equatorial_africa').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_equatorial_africa').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_equatorial_africa').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_gran_colombia = {
-						tooltip = "region_gran_colombia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_gran_colombia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_gran_colombia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_gran_colombia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_gran_colombia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_gran_colombia = {
+							tooltip = "region_gran_colombia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_gran_colombia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_gran_colombia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_gran_colombia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_gran_colombia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_great_plains = {
-						tooltip = "region_great_plains"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_great_plains_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_great_plains_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_great_plains_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_great_plains_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_great_plains = {
+							tooltip = "region_great_plains"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_great_plains_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_great_plains').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_great_plains').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_great_plains').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_greater_persia = {
-						tooltip = "region_greater_persia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_greater_persia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_greater_persia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_greater_persia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_greater_persia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_greater_persia = {
+							tooltip = "region_greater_persia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_greater_persia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_greater_persia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_greater_persia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_greater_persia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_himalayas = {
-						tooltip = "region_himalayas"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_himalayas_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_himalayas_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_himalayas_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_himalayas_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_himalayas = {
+							tooltip = "region_himalayas"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_himalayas_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_himalayas').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_himalayas').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_himalayas').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_indochina = {
-						tooltip = "region_indochina"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_indochina_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_indochina_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_indochina_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_indochina_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_indochina = {
+							tooltip = "region_indochina"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_indochina_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_indochina').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_indochina').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_indochina').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_indonesia = {
-						tooltip = "region_indonesia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_indonesia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_indonesia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_indonesia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_indonesia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_indonesia = {
+							tooltip = "region_indonesia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_indonesia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_indonesia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_indonesia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_indonesia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_la_plata = {
-						tooltip = "region_la_plata"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_la_plata_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_la_plata_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_la_plata_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_la_plata_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_la_plata = {
+							tooltip = "region_la_plata"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_la_plata_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_la_plata').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_la_plata').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_la_plata').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_near_east = {
-						tooltip = "region_near_east"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_near_east_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_near_east_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_near_east_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_near_east_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_near_east = {
+							tooltip = "region_near_east"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_near_east_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_near_east').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_near_east').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_near_east').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_nile_basin = {
-						tooltip = "region_nile_basin"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_nile_basin_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_nile_basin_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_nile_basin_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_nile_basin_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_nile_basin = {
+							tooltip = "region_nile_basin"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_nile_basin_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_nile_basin').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_nile_basin').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_nile_basin').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_north_africa = {
-						tooltip = "region_north_africa"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_north_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_north_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_north_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_north_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_north_africa = {
+							tooltip = "region_north_africa"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_north_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_north_africa').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_north_africa').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_north_africa').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_north_china = {
-						tooltip = "region_north_china"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_north_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_north_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_north_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_north_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_north_china = {
+							tooltip = "region_north_china"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_north_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_north_china').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_north_china').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_north_china').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_north_india = {
-						tooltip = "region_north_india"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_north_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_north_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_north_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_north_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_north_india = {
+							tooltip = "region_north_india"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_north_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_north_india').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_north_india').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_north_india').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_northeast_asia = {
-						tooltip = "region_northeast_asia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_northeast_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_northeast_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_northeast_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_northeast_asia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_northeast_asia = {
+							tooltip = "region_northeast_asia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_northeast_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_northeast_asia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_northeast_asia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_northeast_asia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_northern_europe = {
-						tooltip = "region_northern_europe"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_northern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_northern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_northern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_northern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_northern_europe = {
+							tooltip = "region_northern_europe"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_northern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_northern_europe').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_northern_europe').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_northern_europe').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_oceania = {
-						tooltip = "region_oceania"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_oceania_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_oceania_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_oceania_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_oceania_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_oceania = {
+							tooltip = "region_oceania"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_oceania_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_oceania').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_oceania').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_oceania').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_pacific_coast = {
-						tooltip = "region_pacific_coast"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_pacific_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_pacific_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_pacific_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_pacific_coast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_pacific_coast = {
+							tooltip = "region_pacific_coast"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_pacific_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_pacific_coast').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_pacific_coast').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_pacific_coast').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_russia = {
-						tooltip = "region_russia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_russia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_russia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_russia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_russia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_russia = {
+							tooltip = "region_russia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_russia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_russia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_russia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_russia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_siberia = {
-						tooltip = "region_siberia"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_siberia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_siberia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_siberia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_siberia_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_siberia = {
+							tooltip = "region_siberia"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_siberia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_siberia').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_siberia').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_siberia').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_south_china = {
-						tooltip = "region_south_china"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_south_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_south_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_south_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_south_china_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_south_china = {
+							tooltip = "region_south_china"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_south_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_south_china').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_south_china').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_south_china').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_south_india = {
-						tooltip = "region_south_india"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_south_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_south_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_south_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_south_india_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_south_india = {
+							tooltip = "region_south_india"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_south_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_south_india').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_south_india').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_south_india').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_southern_africa = {
-						tooltip = "region_southern_africa"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_southern_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_southern_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_southern_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_southern_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_southern_africa = {
+							tooltip = "region_southern_africa"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_southern_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_southern_africa').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_southern_africa').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_southern_africa').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_southern_europe = {
-						tooltip = "region_southern_europe"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_southern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_southern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_southern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_southern_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_southern_europe = {
+							tooltip = "region_southern_europe"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_southern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_southern_europe').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_southern_europe').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_southern_europe').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_west_africa = {
-						tooltip = "region_west_africa"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_west_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_west_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_west_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_west_africa_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_west_africa = {
+							tooltip = "region_west_africa"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_west_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_west_africa').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_west_africa').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_west_africa').IsSet]"
+									}
 								}
 							}
 						}
-					}
-					cwp_ui_world_spot_region_western_europe = {
-						tooltip = "region_western_europe"
-						blockoverride "spot_click" {
-							onclick = "[GetScriptedGui('cwp_spy_region_western_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_on" {
-							visible = "[GetScriptedGui('cwp_spy_region_western_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "spot_mark" {
-							cwp_ui_lamp = {
-								parentanchor = center
-								blockoverride "lamp_amber" {
-									visible = "[GetScriptedGui('cwp_spy_busy_western_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								}
-								blockoverride "lamp_green" {
-									visible = "[GetScriptedGui('cwp_spy_here_western_europe_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						cwp_ui_world_spot_region_western_europe = {
+							tooltip = "region_western_europe"
+							blockoverride "spot_click" {
+								onclick = "[GetScriptedGui('cwp_spy_region_western_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+							blockoverride "spot_on" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_r_western_europe').IsSet]"
+							}
+							blockoverride "spot_mark" {
+								cwp_ui_lamp = {
+									parentanchor = center
+									blockoverride "lamp_amber" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_western_europe').IsSet]"
+									}
+									blockoverride "lamp_green" {
+										visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_here_western_europe').IsSet]"
+									}
 								}
 							}
 						}
 					}
 				}
-			}
 
-			### The countries of the region, the largest first
-			dynamicgridbox = {
-				position = { 40 522 }
-				datamodel = "[GetPlayer.MakeScope.GetList('cwp_spy_shown')]"
-				flipdirection = yes
-				datamodel_wrap = 24
+				### The countries of the region, the largest first
+				dynamicgridbox = {
+					position = { 40 522 }
+					datamodel = "[GetPlayer.MakeScope.GetList('cwp_spy_shown')]"
+					flipdirection = yes
+					datamodel_wrap = 24
 
-				item = {
-					widget = {
-						size = { 48 36 }
-						datacontext = "[Scope.GetCountry]"
+					item = {
+						widget = {
+							size = { 48 36 }
+							datacontext = "[Scope.GetCountry]"
 
-						button = {
-							size = { 100% 100% }
-							visible = "[Country.IsValid]"
-							onclick = "[GetScriptedGui('cwp_spy_pick_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
-							onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
-							tooltip = "[Country.GetName]"
-							using = default_button
+							button = {
+								size = { 100% 100% }
+								visible = "[Country.IsValid]"
+								onclick = "[GetScriptedGui('cwp_spy_pick_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
+								onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
+								tooltip = "[Country.GetName]"
+								using = default_button
 
-							tiny_flag_no_interact = {
-								parentanchor = center
+								tiny_flag_no_interact = {
+									parentanchor = center
+									alwaystransparent = yes
+								}
+							}
+
+							cwp_ui_lamp = {
+								parentanchor = top|right
+								visible = "[GetScriptedGui('cwp_spy_flag_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
+								blockoverride "lamp_green" {
+									visible = yes
+								}
+							}
+
+							icon = {
+								parentanchor = bottom|hcenter
+								size = { 40 4 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								visible = "[GetScriptedGui('cwp_spy_pick_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
 								alwaystransparent = yes
 							}
 						}
+					}
+				}
 
+				### The chosen country: what we run there, and what we could start
+				widget = {
+					position = { 40 566 }
+					size = { 392 238 }
+					visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_chosen').IsSet]"
+
+					background = {
+						using = entry_bg_simple
+					}
+
+					widget = {
+						size = { 392 40 }
+						datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_sel').GetCountry]"
+
+						small_flag_no_interact = {
+							position = { 10 6 }
+						}
+
+						textbox = {
+							position = { 72 6 }
+							size = { 310 28 }
+							align = left|nobaseline
+							elide = right
+							default_format = "#header"
+							raw_text = "[Country.GetName]"
+						}
+					}
+					widget = {
+						position = { 12 48 }
+						size = { 48 48 }
+						visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_on_station').IsSet)]"
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/m_station.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_station_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_station_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 12 48 }
+						size = { 48 48 }
+						visible = "[And(GetPlayer.MakeScope.Var('cwp_spy_w_on_station').IsSet, Not(GetVariableSystem.HasValue('cwp_spy_sure', 'station')))]"
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/m_station.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet]"
+								onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'station')]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_station_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
 						cwp_ui_lamp = {
 							parentanchor = top|right
-							visible = "[GetScriptedGui('cwp_spy_flag_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
 							blockoverride "lamp_green" {
 								visible = yes
 							}
 						}
-
-						icon = {
-							parentanchor = bottom|hcenter
-							size = { 40 4 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							visible = "[GetScriptedGui('cwp_spy_pick_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_spy_pick', Country.MakeScope).End)]"
-							alwaystransparent = yes
-						}
 					}
-				}
-			}
-
-			### The chosen country: what we run there, and what we could start
-			widget = {
-				position = { 40 566 }
-				size = { 392 238 }
-				visible = "[GetScriptedGui('cwp_spy_chosen_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-
-				background = {
-					using = entry_bg_simple
-				}
-
-				widget = {
-					size = { 392 40 }
-					datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_sel').GetCountry]"
-
-					small_flag_no_interact = {
-						position = { 10 6 }
-					}
-
-					textbox = {
-						position = { 72 6 }
-						size = { 310 28 }
-						align = left|nobaseline
-						elide = right
-						default_format = "#header"
-						raw_text = "[Country.GetName]"
-					}
-				}
-				widget = {
-					position = { 12 48 }
-					size = { 48 48 }
-					visible = "[Not(GetScriptedGui('cwp_spy_mission_station_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_station.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_station_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_station_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 12 48 }
-					size = { 48 48 }
-					visible = "[And(GetScriptedGui('cwp_spy_mission_station_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'station')))]"
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_station.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'station')]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_station_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						blockoverride "lamp_green" {
-							visible = yes
-						}
-					}
-				}
-				widget = {
-					position = { 12 48 }
-					size = { 48 48 }
-					visible = "[And(GetScriptedGui('cwp_spy_mission_station_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetVariableSystem.HasValue('cwp_spy_sure', 'station'))]"
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/sure.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_station_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_station_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
-							tooltip = "cwp_spy_sure_tt"
-						}
-					}
-				}
-				widget = {
-					position = { 65 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_signals.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_signals_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_signals_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_signals_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_signals_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_signals_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_signals_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 118 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_science.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_science_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_science_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_science_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_science_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_science_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_science_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 171 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_party.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_party_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_party_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_party_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_party_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_party_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_party_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 224 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_measures.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_measures_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_measures_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_measures_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_measures_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_measures_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_measures_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 277 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_liaison.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_liaison_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 330 48 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/m_guard.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_mission_guard_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_mission_guard_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_mission_guard_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_mission_guard_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_mission_guard_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_mission_guard_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 12 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_design.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_design_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_design_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_design_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_design_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 65 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_defector.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_defector_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_defector_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_defector_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_defector_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 118 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_tap.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_tap_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_tap_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_tap_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_tap_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-					cwp_ui_lamp = {
-						parentanchor = top|right
-						visible = "[GetScriptedGui('cwp_spy_tapped_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						blockoverride "lamp_green" {
-							visible = "[GetScriptedGui('cwp_spy_tapped_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 171 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_forged.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_forged_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_forged_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_forged_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_forged_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 224 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_election.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_election_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_election_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_election_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_election_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 277 116 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_sabotage_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_sabotage_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_sabotage_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_sabotage_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 330 116 }
-					size = { 48 48 }
-					visible = "[GetScriptedGui('cwp_spy_begin_network_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_network.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_network_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_network_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_network_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_network_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 12 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_kill.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_kill_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_kill_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_kill_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_kill_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 65 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_coup.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_coup_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_coup_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_coup_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_coup_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 118 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_counter.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_counter_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_counter_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_counter_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_counter_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 171 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_palace.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_palace_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_palace_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_palace_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_palace_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 224 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_uprising.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_uprising_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_uprising_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_uprising_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_uprising_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-				widget = {
-					position = { 277 172 }
-					size = { 48 48 }
-					cwp_ui_icon_button = {
-						blockoverride "button_icon" {
-							texture = "gfx/interface/cwp_espionage/op_landing.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_begin_landing_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "button_do" {
-							enabled = "[GetScriptedGui('cwp_spy_begin_landing_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_begin_landing_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_begin_landing_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-			}
-
-			### Desk 1
-			widget = {
-				position = { 446 566 }
-				size = { 246 238 }
-
-				background = {
-					using = entry_bg_simple
-				}
-
-				widget = {
-					size = { 100% 100% }
-					visible = "[GetScriptedGui('cwp_spy_desk_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-
-					### Stores, with the operation inside
-					cwp_ui_ring = {
-						position = { 14 14 }
-						tooltip = "cwp_spy_ring_1_tt"
-						blockoverride "ring_value" {
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s1_ring'))]"
-						}
-						blockoverride "ring_icon" {
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_design.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_design_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_defector.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_defector_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_tap.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_tap_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_forged.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_forged_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_election.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_election_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_sabotage_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_network.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_network_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_kill.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_kill_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_coup.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_counter.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_counter_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_palace.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_uprising.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_uprising_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_landing.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_1_landing_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-
-					cwp_ui_lamp = {
-						position = { 56 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_slow_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_stalled_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "lamp_amber" {
-							visible = "[GetScriptedGui('cwp_spy_slow_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "lamp_red" {
-							visible = "[GetScriptedGui('cwp_spy_stalled_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-
-					### Where. A click chooses the country
 					widget = {
-						position = { 80 26 }
-						size = { 56 40 }
-						datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_target').GetCountry]"
-
-						button = {
-							size = { 100% 100% }
-							onclick = "[GetScriptedGui('cwp_spy_jump_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[Country.GetName]"
-							using = default_button
-
-							small_flag_no_interact = {
-								parentanchor = center
-								alwaystransparent = yes
-							}
-						}
-					}
-
-					### Who leads it. An empty chair until we have chosen
-					cwp_ui_portrait = {
-						position = { 160 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_is_1_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_is_1_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "portrait_context" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_man').GetCharacter]"
-						}
-						blockoverride "portrait_filled" {
-							visible = "[GetScriptedGui('cwp_spy_man_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "portrait_tooltip" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_man').GetCharacter]"
-							tooltip = "[Character.GetFullName]"
-						}
-					}
-
-					### Suspicion
-					icon = {
-						position = { 12 94 }
-						size = { 26 26 }
-						texture = "gfx/interface/cwp_espionage/eye.dds"
-						tooltip = "cwp_spy_heat_1_tt"
-					}
-
-					widget = {
-						position = { 44 100 }
-						size = { 188 14 }
-						tooltip = "cwp_spy_heat_1_tt"
-
-						progressbar = {
-							size = { 100% 100% }
-							noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
-							progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
-							spriteType = Corneredtiled
-							spriteborder = { 4 4 }
-							texture_density = 2
-							min = 0
-							max = 1
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s1_heat'))]"
-							alwaystransparent = yes
-						}
-
-						### 25, 50, 75
-						icon = {
-							position = { 46 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 93 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 140 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-					}
-
-					widget = {
-						position = { 12 126 }
+						position = { 12 48 }
 						size = { 48 48 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						cwp_ui_icon_button = {
-							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/quiet.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_quiet_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-							}
-							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_quiet_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_quiet_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								tooltip = "[GetScriptedGui('cwp_spy_quiet_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-						cwp_ui_lamp = {
-							parentanchor = top|right
-							visible = "[GetScriptedGui('cwp_spy_quiet_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							blockoverride "lamp_green" {
-								visible = "[GetScriptedGui('cwp_spy_quiet_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-					widget = {
-						position = { 64 126 }
-						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop1')))]"
-						cwp_ui_icon_button = {
-							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/drop.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-							}
-							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop1')]"
-								tooltip = "[GetScriptedGui('cwp_spy_drop_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-					widget = {
-						position = { 64 126 }
-						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), GetVariableSystem.HasValue('cwp_spy_sure', 'drop1'))]"
+						visible = "[And(GetPlayer.MakeScope.Var('cwp_spy_w_on_station').IsSet, GetVariableSystem.HasValue('cwp_spy_sure', 'station'))]"
 						cwp_ui_icon_button = {
 							blockoverride "button_icon" {
 								texture = "gfx/interface/cwp_espionage/sure.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet, '(float)1.0', '(float)0.35')]"
 							}
 							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_drop_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_station').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_station_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 								onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
 								tooltip = "cwp_spy_sure_tt"
 							}
 						}
 					}
-
-					### Under way: the conspiracy runs without us
-					icon = {
-						position = { 100 184 }
-						size = { 44 44 }
-						texture = "gfx/interface/cwp_espionage/running.dds"
-						tooltip = "cwp_spy_ring_1_tt"
-						visible = "[GetScriptedGui('cwp_spy_running_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					}
-
-					cwp_ui_go_button = {
-						position = { 13 182 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "go_icon" {
-							texture = "gfx/interface/cwp_espionage/go.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_go_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "go_text" {
-							raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s1_odds').GetValue|0]%"
-						}
-						blockoverride "go_do" {
-							enabled = "[GetScriptedGui('cwp_spy_go_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_go_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_go_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-
-				widget = {
-					size = { 100% 100% }
-					visible = "[Not(GetScriptedGui('cwp_spy_desk_1_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/desk.dds"
-						tooltip = "cwp_spy_desk_empty_tt"
-						visible = "[GetScriptedGui('cwp_spy_desk_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					}
-
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/locked.dds"
-						tooltip = "cwp_spy_desk_closed_tt"
-						visible = "[Not(GetScriptedGui('cwp_spy_desk_1_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-					}
-				}
-			}
-			### Desk 2
-			widget = {
-				position = { 698 566 }
-				size = { 246 238 }
-
-				background = {
-					using = entry_bg_simple
-				}
-
-				widget = {
-					size = { 100% 100% }
-					visible = "[GetScriptedGui('cwp_spy_desk_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-
-					### Stores, with the operation inside
-					cwp_ui_ring = {
-						position = { 14 14 }
-						tooltip = "cwp_spy_ring_2_tt"
-						blockoverride "ring_value" {
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s2_ring'))]"
-						}
-						blockoverride "ring_icon" {
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_design.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_design_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_defector.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_defector_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_tap.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_tap_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_forged.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_forged_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_election.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_election_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_sabotage_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_network.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_network_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_kill.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_kill_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_coup.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_counter.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_counter_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_palace.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_uprising.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_uprising_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_landing.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_2_landing_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-
-					cwp_ui_lamp = {
-						position = { 56 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_slow_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_stalled_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "lamp_amber" {
-							visible = "[GetScriptedGui('cwp_spy_slow_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "lamp_red" {
-							visible = "[GetScriptedGui('cwp_spy_stalled_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-
-					### Where. A click chooses the country
 					widget = {
-						position = { 80 26 }
-						size = { 56 40 }
-						datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_target').GetCountry]"
-
-						button = {
-							size = { 100% 100% }
-							onclick = "[GetScriptedGui('cwp_spy_jump_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[Country.GetName]"
-							using = default_button
-
-							small_flag_no_interact = {
-								parentanchor = center
-								alwaystransparent = yes
-							}
-						}
-					}
-
-					### Who leads it. An empty chair until we have chosen
-					cwp_ui_portrait = {
-						position = { 160 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_is_2_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_is_2_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "portrait_context" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_man').GetCharacter]"
-						}
-						blockoverride "portrait_filled" {
-							visible = "[GetScriptedGui('cwp_spy_man_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "portrait_tooltip" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_man').GetCharacter]"
-							tooltip = "[Character.GetFullName]"
-						}
-					}
-
-					### Suspicion
-					icon = {
-						position = { 12 94 }
-						size = { 26 26 }
-						texture = "gfx/interface/cwp_espionage/eye.dds"
-						tooltip = "cwp_spy_heat_2_tt"
-					}
-
-					widget = {
-						position = { 44 100 }
-						size = { 188 14 }
-						tooltip = "cwp_spy_heat_2_tt"
-
-						progressbar = {
-							size = { 100% 100% }
-							noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
-							progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
-							spriteType = Corneredtiled
-							spriteborder = { 4 4 }
-							texture_density = 2
-							min = 0
-							max = 1
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s2_heat'))]"
-							alwaystransparent = yes
-						}
-
-						### 25, 50, 75
-						icon = {
-							position = { 46 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 93 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 140 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-					}
-
-					widget = {
-						position = { 12 126 }
+						position = { 65 48 }
 						size = { 48 48 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
 						cwp_ui_icon_button = {
 							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/quiet.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_quiet_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+								texture = "gfx/interface/cwp_espionage/m_signals.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_signals').IsSet, '(float)1.0', '(float)0.35')]"
 							}
 							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_quiet_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_quiet_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								tooltip = "[GetScriptedGui('cwp_spy_quiet_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_signals').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_signals_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_signals_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 							}
 						}
 						cwp_ui_lamp = {
 							parentanchor = top|right
-							visible = "[GetScriptedGui('cwp_spy_quiet_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_signals').IsSet]"
 							blockoverride "lamp_green" {
-								visible = "[GetScriptedGui('cwp_spy_quiet_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_signals').IsSet]"
 							}
 						}
 					}
 					widget = {
-						position = { 64 126 }
+						position = { 118 48 }
 						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop2')))]"
 						cwp_ui_icon_button = {
 							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/drop.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+								texture = "gfx/interface/cwp_espionage/m_science.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_science').IsSet, '(float)1.0', '(float)0.35')]"
 							}
 							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop2')]"
-								tooltip = "[GetScriptedGui('cwp_spy_drop_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-					widget = {
-						position = { 64 126 }
-						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), GetVariableSystem.HasValue('cwp_spy_sure', 'drop2'))]"
-						cwp_ui_icon_button = {
-							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/sure.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-							}
-							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_drop_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
-								tooltip = "cwp_spy_sure_tt"
-							}
-						}
-					}
-
-					### Under way: the conspiracy runs without us
-					icon = {
-						position = { 100 184 }
-						size = { 44 44 }
-						texture = "gfx/interface/cwp_espionage/running.dds"
-						tooltip = "cwp_spy_ring_2_tt"
-						visible = "[GetScriptedGui('cwp_spy_running_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					}
-
-					cwp_ui_go_button = {
-						position = { 13 182 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "go_icon" {
-							texture = "gfx/interface/cwp_espionage/go.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_go_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-						}
-						blockoverride "go_text" {
-							raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s2_odds').GetValue|0]%"
-						}
-						blockoverride "go_do" {
-							enabled = "[GetScriptedGui('cwp_spy_go_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_go_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_go_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-				}
-
-				widget = {
-					size = { 100% 100% }
-					visible = "[Not(GetScriptedGui('cwp_spy_desk_2_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/desk.dds"
-						tooltip = "cwp_spy_desk_empty_tt"
-						visible = "[GetScriptedGui('cwp_spy_desk_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					}
-
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/locked.dds"
-						tooltip = "cwp_spy_desk_closed_tt"
-						visible = "[Not(GetScriptedGui('cwp_spy_desk_2_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-					}
-				}
-			}
-			### Desk 3
-			widget = {
-				position = { 950 566 }
-				size = { 246 238 }
-
-				background = {
-					using = entry_bg_simple
-				}
-
-				widget = {
-					size = { 100% 100% }
-					visible = "[GetScriptedGui('cwp_spy_desk_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-
-					### Stores, with the operation inside
-					cwp_ui_ring = {
-						position = { 14 14 }
-						tooltip = "cwp_spy_ring_3_tt"
-						blockoverride "ring_value" {
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s3_ring'))]"
-						}
-						blockoverride "ring_icon" {
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_design.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_design_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_defector.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_defector_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_tap.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_tap_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_forged.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_forged_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_election.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_election_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_sabotage_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_network.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_network_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_kill.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_kill_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_coup.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_counter.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_counter_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_palace.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_uprising.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_uprising_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-							icon = {
-								parentanchor = center
-								size = { 44 44 }
-								texture = "gfx/interface/cwp_espionage/op_landing.dds"
-								visible = "[GetScriptedGui('cwp_spy_is_3_landing_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							}
-						}
-					}
-
-					cwp_ui_lamp = {
-						position = { 56 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_slow_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_stalled_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "lamp_amber" {
-							visible = "[GetScriptedGui('cwp_spy_slow_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "lamp_red" {
-							visible = "[GetScriptedGui('cwp_spy_stalled_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-					}
-
-					### Where. A click chooses the country
-					widget = {
-						position = { 80 26 }
-						size = { 56 40 }
-						datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_target').GetCountry]"
-
-						button = {
-							size = { 100% 100% }
-							onclick = "[GetScriptedGui('cwp_spy_jump_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[Country.GetName]"
-							using = default_button
-
-							small_flag_no_interact = {
-								parentanchor = center
-								alwaystransparent = yes
-							}
-						}
-					}
-
-					### Who leads it. An empty chair until we have chosen
-					cwp_ui_portrait = {
-						position = { 160 8 }
-						visible = "[Or(GetScriptedGui('cwp_spy_is_3_coup_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_spy_is_3_palace_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "portrait_context" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_man').GetCharacter]"
-						}
-						blockoverride "portrait_filled" {
-							visible = "[GetScriptedGui('cwp_spy_man_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						}
-						blockoverride "portrait_tooltip" {
-							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_man').GetCharacter]"
-							tooltip = "[Character.GetFullName]"
-						}
-					}
-
-					### Suspicion
-					icon = {
-						position = { 12 94 }
-						size = { 26 26 }
-						texture = "gfx/interface/cwp_espionage/eye.dds"
-						tooltip = "cwp_spy_heat_3_tt"
-					}
-
-					widget = {
-						position = { 44 100 }
-						size = { 188 14 }
-						tooltip = "cwp_spy_heat_3_tt"
-
-						progressbar = {
-							size = { 100% 100% }
-							noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
-							progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
-							spriteType = Corneredtiled
-							spriteborder = { 4 4 }
-							texture_density = 2
-							min = 0
-							max = 1
-							value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_spy_s3_heat'))]"
-							alwaystransparent = yes
-						}
-
-						### 25, 50, 75
-						icon = {
-							position = { 46 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 93 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-						icon = {
-							position = { 140 0 }
-							size = { 2 14 }
-							texture = "gfx/interface/progressbar/progressbar_white.dds"
-							alwaystransparent = yes
-						}
-					}
-
-					widget = {
-						position = { 12 126 }
-						size = { 48 48 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						cwp_ui_icon_button = {
-							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/quiet.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_quiet_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
-							}
-							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_quiet_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_quiet_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								tooltip = "[GetScriptedGui('cwp_spy_quiet_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_science').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_science_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_science_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 							}
 						}
 						cwp_ui_lamp = {
 							parentanchor = top|right
-							visible = "[GetScriptedGui('cwp_spy_quiet_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_science').IsSet]"
 							blockoverride "lamp_green" {
-								visible = "[GetScriptedGui('cwp_spy_quiet_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_science').IsSet]"
 							}
 						}
 					}
 					widget = {
-						position = { 64 126 }
+						position = { 171 48 }
 						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop3')))]"
 						cwp_ui_icon_button = {
 							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/drop.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+								texture = "gfx/interface/cwp_espionage/m_party.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_party').IsSet, '(float)1.0', '(float)0.35')]"
 							}
 							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop3')]"
-								tooltip = "[GetScriptedGui('cwp_spy_drop_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_party').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_party_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_party_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+						cwp_ui_lamp = {
+							parentanchor = top|right
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_party').IsSet]"
+							blockoverride "lamp_green" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_party').IsSet]"
 							}
 						}
 					}
 					widget = {
-						position = { 64 126 }
+						position = { 224 48 }
 						size = { 48 48 }
-						visible = "[And(Not(GetScriptedGui('cwp_spy_running_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), GetVariableSystem.HasValue('cwp_spy_sure', 'drop3'))]"
 						cwp_ui_icon_button = {
 							blockoverride "button_icon" {
-								texture = "gfx/interface/cwp_espionage/sure.dds"
-								alpha = "[Select_float(GetScriptedGui('cwp_spy_drop_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+								texture = "gfx/interface/cwp_espionage/m_measures.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_measures').IsSet, '(float)1.0', '(float)0.35')]"
 							}
 							blockoverride "button_do" {
-								enabled = "[GetScriptedGui('cwp_spy_drop_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetScriptedGui('cwp_spy_drop_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
-								tooltip = "cwp_spy_sure_tt"
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_measures').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_measures_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_measures_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+						cwp_ui_lamp = {
+							parentanchor = top|right
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_measures').IsSet]"
+							blockoverride "lamp_green" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_measures').IsSet]"
 							}
 						}
 					}
-
-					### Under way: the conspiracy runs without us
-					icon = {
-						position = { 100 184 }
-						size = { 44 44 }
-						texture = "gfx/interface/cwp_espionage/running.dds"
-						tooltip = "cwp_spy_ring_3_tt"
-						visible = "[GetScriptedGui('cwp_spy_running_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					widget = {
+						position = { 277 48 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/m_liaison.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_liaison').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_liaison').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_liaison_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+						cwp_ui_lamp = {
+							parentanchor = top|right
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_liaison').IsSet]"
+							blockoverride "lamp_green" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_liaison').IsSet]"
+							}
+						}
 					}
-
-					cwp_ui_go_button = {
-						position = { 13 182 }
-						visible = "[Not(GetScriptedGui('cwp_spy_running_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
-						blockoverride "go_icon" {
-							texture = "gfx/interface/cwp_espionage/go.dds"
-							alpha = "[Select_float(GetScriptedGui('cwp_spy_go_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(float)1.0', '(float)0.35')]"
+					widget = {
+						position = { 330 48 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/m_guard.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_guard').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_guard').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_mission_guard_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_mission_guard_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
 						}
-						blockoverride "go_text" {
-							raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s3_odds').GetValue|0]%"
+						cwp_ui_lamp = {
+							parentanchor = top|right
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_guard').IsSet]"
+							blockoverride "lamp_green" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_guard').IsSet]"
+							}
 						}
-						blockoverride "go_do" {
-							enabled = "[GetScriptedGui('cwp_spy_go_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							onclick = "[GetScriptedGui('cwp_spy_go_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-							tooltip = "[GetScriptedGui('cwp_spy_go_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					widget = {
+						position = { 12 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_design.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_design').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_design').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_design_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_design_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 65 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_defector.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_defector').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_defector').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_defector_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_defector_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 118 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_tap.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_tap').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_tap').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_tap_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_tap_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+						cwp_ui_lamp = {
+							parentanchor = top|right
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_tap').IsSet]"
+							blockoverride "lamp_green" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_on_tap').IsSet]"
+							}
+						}
+					}
+					widget = {
+						position = { 171 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_forged.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_forged').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_forged').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_forged_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_forged_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 224 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_election.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_election').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_election').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_election_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_election_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 277 116 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_sabotage').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_sabotage').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_sabotage_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_sabotage_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 330 116 }
+						size = { 48 48 }
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_has_network').IsSet]"
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_network.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_network').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_network').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_network_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_network_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 12 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_kill.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_kill').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_kill').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_kill_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_kill_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 65 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_coup.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_coup').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_coup').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_coup_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_coup_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 118 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_counter.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_counter').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_counter').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_counter_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_counter_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 171 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_palace.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_palace').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_palace').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_palace_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_palace_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 224 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_uprising.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_uprising').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_uprising').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_uprising_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_uprising_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+					widget = {
+						position = { 277 172 }
+						size = { 48 48 }
+						cwp_ui_icon_button = {
+							blockoverride "button_icon" {
+								texture = "gfx/interface/cwp_espionage/op_landing.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_ok_landing').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "button_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_ok_landing').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_begin_landing_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_begin_landing_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
 						}
 					}
 				}
 
+				### Desk 1
 				widget = {
-					size = { 100% 100% }
-					visible = "[Not(GetScriptedGui('cwp_spy_desk_3_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					position = { 446 566 }
+					size = { 246 238 }
 
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/desk.dds"
-						tooltip = "cwp_spy_desk_empty_tt"
-						visible = "[GetScriptedGui('cwp_spy_desk_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					background = {
+						using = entry_bg_simple
 					}
 
-					icon = {
-						parentanchor = center
-						size = { 64 64 }
-						texture = "gfx/interface/cwp_espionage/locked.dds"
-						tooltip = "cwp_spy_desk_closed_tt"
-						visible = "[Not(GetScriptedGui('cwp_spy_desk_3_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					widget = {
+						size = { 100% 100% }
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_1').IsSet]"
+
+						### Stores, with the operation inside
+						cwp_ui_ring = {
+							position = { 14 14 }
+							tooltip = "cwp_spy_ring_1_tt"
+							blockoverride "ring_value" {
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_ring_1').GetValue)]"
+							}
+							blockoverride "ring_icon" {
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_design.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_design').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_defector.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_defector').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_tap.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_tap').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_forged.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_forged').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_election.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_election').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_sabotage').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_network.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_network').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_kill.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_kill').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_coup.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_coup').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_counter.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_counter').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_palace.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_palace').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_uprising.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_uprising').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_landing.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_1_landing').IsSet]"
+								}
+							}
+						}
+
+						cwp_ui_lamp = {
+							position = { 56 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_slow_1').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_stalled_1').IsSet)]"
+							blockoverride "lamp_amber" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_slow_1').IsSet]"
+							}
+							blockoverride "lamp_red" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_stalled_1').IsSet]"
+							}
+						}
+
+						### Where. A click chooses the country
+						widget = {
+							position = { 80 26 }
+							size = { 56 40 }
+							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_target').GetCountry]"
+
+							button = {
+								size = { 100% 100% }
+								onclick = "[GetScriptedGui('cwp_spy_jump_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[Country.GetName]"
+								using = default_button
+
+								small_flag_no_interact = {
+									parentanchor = center
+									alwaystransparent = yes
+								}
+							}
+						}
+
+						### Who leads it. An empty chair until we have chosen
+						cwp_ui_portrait = {
+							position = { 160 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_is_1_coup').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_is_1_palace').IsSet)]"
+							blockoverride "portrait_context" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_man').GetCharacter]"
+							}
+							blockoverride "portrait_filled" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_man_1').IsSet]"
+							}
+							blockoverride "portrait_tooltip" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s1_man').GetCharacter]"
+								tooltip = "[Character.GetFullName]"
+							}
+						}
+
+						### Suspicion
+						icon = {
+							position = { 12 94 }
+							size = { 26 26 }
+							texture = "gfx/interface/cwp_espionage/eye.dds"
+							tooltip = "cwp_spy_heat_1_tt"
+						}
+
+						widget = {
+							position = { 44 100 }
+							size = { 188 14 }
+							tooltip = "cwp_spy_heat_1_tt"
+
+							progressbar = {
+								size = { 100% 100% }
+								noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
+								progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
+								spriteType = Corneredtiled
+								spriteborder = { 4 4 }
+								texture_density = 2
+								min = 0
+								max = 1
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_heat_1').GetValue)]"
+								alwaystransparent = yes
+							}
+
+							### 25, 50, 75
+							icon = {
+								position = { 46 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 93 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 140 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+						}
+
+						widget = {
+							position = { 12 126 }
+							size = { 48 48 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_1').IsSet)]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/quiet.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_quiet_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									tooltip = "[GetScriptedGui('cwp_spy_quiet_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+							cwp_ui_lamp = {
+								parentanchor = top|right
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_1').IsSet]"
+								blockoverride "lamp_green" {
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_1').IsSet]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_1').IsSet), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop1')))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/drop.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet]"
+									onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop1')]"
+									tooltip = "[GetScriptedGui('cwp_spy_drop_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_1').IsSet), GetVariableSystem.HasValue('cwp_spy_sure', 'drop1'))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/sure.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_1').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_drop_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
+									tooltip = "cwp_spy_sure_tt"
+								}
+							}
+						}
+
+						### Under way: the conspiracy runs without us
+						icon = {
+							position = { 100 184 }
+							size = { 44 44 }
+							texture = "gfx/interface/cwp_espionage/running.dds"
+							tooltip = "cwp_spy_ring_1_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_run_1').IsSet]"
+						}
+
+						cwp_ui_go_button = {
+							position = { 13 182 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_1').IsSet)]"
+							blockoverride "go_icon" {
+								texture = "gfx/interface/cwp_espionage/go.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_go_1').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "go_text" {
+								raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s1_odds').GetValue|0]%"
+							}
+							blockoverride "go_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_go_1').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_go_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_go_1_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+
+					widget = {
+						size = { 100% 100% }
+						visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_busy_1').IsSet)]"
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/desk.dds"
+							tooltip = "cwp_spy_desk_empty_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_desk_1').IsSet]"
+						}
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/locked.dds"
+							tooltip = "cwp_spy_desk_closed_tt"
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_desk_1').IsSet)]"
+						}
+					}
+				}
+				### Desk 2
+				widget = {
+					position = { 698 566 }
+					size = { 246 238 }
+
+					background = {
+						using = entry_bg_simple
+					}
+
+					widget = {
+						size = { 100% 100% }
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_2').IsSet]"
+
+						### Stores, with the operation inside
+						cwp_ui_ring = {
+							position = { 14 14 }
+							tooltip = "cwp_spy_ring_2_tt"
+							blockoverride "ring_value" {
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_ring_2').GetValue)]"
+							}
+							blockoverride "ring_icon" {
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_design.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_design').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_defector.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_defector').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_tap.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_tap').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_forged.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_forged').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_election.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_election').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_sabotage').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_network.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_network').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_kill.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_kill').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_coup.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_coup').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_counter.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_counter').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_palace.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_palace').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_uprising.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_uprising').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_landing.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_2_landing').IsSet]"
+								}
+							}
+						}
+
+						cwp_ui_lamp = {
+							position = { 56 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_slow_2').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_stalled_2').IsSet)]"
+							blockoverride "lamp_amber" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_slow_2').IsSet]"
+							}
+							blockoverride "lamp_red" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_stalled_2').IsSet]"
+							}
+						}
+
+						### Where. A click chooses the country
+						widget = {
+							position = { 80 26 }
+							size = { 56 40 }
+							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_target').GetCountry]"
+
+							button = {
+								size = { 100% 100% }
+								onclick = "[GetScriptedGui('cwp_spy_jump_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[Country.GetName]"
+								using = default_button
+
+								small_flag_no_interact = {
+									parentanchor = center
+									alwaystransparent = yes
+								}
+							}
+						}
+
+						### Who leads it. An empty chair until we have chosen
+						cwp_ui_portrait = {
+							position = { 160 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_is_2_coup').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_is_2_palace').IsSet)]"
+							blockoverride "portrait_context" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_man').GetCharacter]"
+							}
+							blockoverride "portrait_filled" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_man_2').IsSet]"
+							}
+							blockoverride "portrait_tooltip" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s2_man').GetCharacter]"
+								tooltip = "[Character.GetFullName]"
+							}
+						}
+
+						### Suspicion
+						icon = {
+							position = { 12 94 }
+							size = { 26 26 }
+							texture = "gfx/interface/cwp_espionage/eye.dds"
+							tooltip = "cwp_spy_heat_2_tt"
+						}
+
+						widget = {
+							position = { 44 100 }
+							size = { 188 14 }
+							tooltip = "cwp_spy_heat_2_tt"
+
+							progressbar = {
+								size = { 100% 100% }
+								noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
+								progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
+								spriteType = Corneredtiled
+								spriteborder = { 4 4 }
+								texture_density = 2
+								min = 0
+								max = 1
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_heat_2').GetValue)]"
+								alwaystransparent = yes
+							}
+
+							### 25, 50, 75
+							icon = {
+								position = { 46 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 93 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 140 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+						}
+
+						widget = {
+							position = { 12 126 }
+							size = { 48 48 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_2').IsSet)]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/quiet.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_quiet_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									tooltip = "[GetScriptedGui('cwp_spy_quiet_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+							cwp_ui_lamp = {
+								parentanchor = top|right
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_2').IsSet]"
+								blockoverride "lamp_green" {
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_2').IsSet]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_2').IsSet), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop2')))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/drop.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet]"
+									onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop2')]"
+									tooltip = "[GetScriptedGui('cwp_spy_drop_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_2').IsSet), GetVariableSystem.HasValue('cwp_spy_sure', 'drop2'))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/sure.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_2').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_drop_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
+									tooltip = "cwp_spy_sure_tt"
+								}
+							}
+						}
+
+						### Under way: the conspiracy runs without us
+						icon = {
+							position = { 100 184 }
+							size = { 44 44 }
+							texture = "gfx/interface/cwp_espionage/running.dds"
+							tooltip = "cwp_spy_ring_2_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_run_2').IsSet]"
+						}
+
+						cwp_ui_go_button = {
+							position = { 13 182 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_2').IsSet)]"
+							blockoverride "go_icon" {
+								texture = "gfx/interface/cwp_espionage/go.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_go_2').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "go_text" {
+								raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s2_odds').GetValue|0]%"
+							}
+							blockoverride "go_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_go_2').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_go_2_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_go_2_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+
+					widget = {
+						size = { 100% 100% }
+						visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_busy_2').IsSet)]"
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/desk.dds"
+							tooltip = "cwp_spy_desk_empty_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_desk_2').IsSet]"
+						}
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/locked.dds"
+							tooltip = "cwp_spy_desk_closed_tt"
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_desk_2').IsSet)]"
+						}
+					}
+				}
+				### Desk 3
+				widget = {
+					position = { 950 566 }
+					size = { 246 238 }
+
+					background = {
+						using = entry_bg_simple
+					}
+
+					widget = {
+						size = { 100% 100% }
+						visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_busy_3').IsSet]"
+
+						### Stores, with the operation inside
+						cwp_ui_ring = {
+							position = { 14 14 }
+							tooltip = "cwp_spy_ring_3_tt"
+							blockoverride "ring_value" {
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_ring_3').GetValue)]"
+							}
+							blockoverride "ring_icon" {
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_design.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_design').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_defector.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_defector').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_tap.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_tap').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_forged.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_forged').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_election.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_election').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_sabotage.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_sabotage').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_network.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_network').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_kill.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_kill').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_coup.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_coup').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_counter.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_counter').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_palace.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_palace').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_uprising.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_uprising').IsSet]"
+								}
+								icon = {
+									parentanchor = center
+									size = { 44 44 }
+									texture = "gfx/interface/cwp_espionage/op_landing.dds"
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_is_3_landing').IsSet]"
+								}
+							}
+						}
+
+						cwp_ui_lamp = {
+							position = { 56 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_slow_3').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_stalled_3').IsSet)]"
+							blockoverride "lamp_amber" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_slow_3').IsSet]"
+							}
+							blockoverride "lamp_red" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_stalled_3').IsSet]"
+							}
+						}
+
+						### Where. A click chooses the country
+						widget = {
+							position = { 80 26 }
+							size = { 56 40 }
+							datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_target').GetCountry]"
+
+							button = {
+								size = { 100% 100% }
+								onclick = "[GetScriptedGui('cwp_spy_jump_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[Country.GetName]"
+								using = default_button
+
+								small_flag_no_interact = {
+									parentanchor = center
+									alwaystransparent = yes
+								}
+							}
+						}
+
+						### Who leads it. An empty chair until we have chosen
+						cwp_ui_portrait = {
+							position = { 160 8 }
+							visible = "[Or(GetPlayer.MakeScope.Var('cwp_spy_w_is_3_coup').IsSet, GetPlayer.MakeScope.Var('cwp_spy_w_is_3_palace').IsSet)]"
+							blockoverride "portrait_context" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_man').GetCharacter]"
+							}
+							blockoverride "portrait_filled" {
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_man_3').IsSet]"
+							}
+							blockoverride "portrait_tooltip" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_spy_s3_man').GetCharacter]"
+								tooltip = "[Character.GetFullName]"
+							}
+						}
+
+						### Suspicion
+						icon = {
+							position = { 12 94 }
+							size = { 26 26 }
+							texture = "gfx/interface/cwp_espionage/eye.dds"
+							tooltip = "cwp_spy_heat_3_tt"
+						}
+
+						widget = {
+							position = { 44 100 }
+							size = { 188 14 }
+							tooltip = "cwp_spy_heat_3_tt"
+
+							progressbar = {
+								size = { 100% 100% }
+								noprogresstexture = "gfx/interface/progressbar/progressbar_empty.dds"
+								progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
+								spriteType = Corneredtiled
+								spriteborder = { 4 4 }
+								texture_density = 2
+								min = 0
+								max = 1
+								value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_spy_w_heat_3').GetValue)]"
+								alwaystransparent = yes
+							}
+
+							### 25, 50, 75
+							icon = {
+								position = { 46 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 93 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+							icon = {
+								position = { 140 0 }
+								size = { 2 14 }
+								texture = "gfx/interface/progressbar/progressbar_white.dds"
+								alwaystransparent = yes
+							}
+						}
+
+						widget = {
+							position = { 12 126 }
+							size = { 48 48 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_3').IsSet)]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/quiet.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_quiet_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									tooltip = "[GetScriptedGui('cwp_spy_quiet_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+							cwp_ui_lamp = {
+								parentanchor = top|right
+								visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_3').IsSet]"
+								blockoverride "lamp_green" {
+									visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_quiet_3').IsSet]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_3').IsSet), Not(GetVariableSystem.HasValue('cwp_spy_sure', 'drop3')))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/drop.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet]"
+									onclick = "[GetVariableSystem.Set('cwp_spy_sure', 'drop3')]"
+									tooltip = "[GetScriptedGui('cwp_spy_drop_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+						}
+						widget = {
+							position = { 64 126 }
+							size = { 48 48 }
+							visible = "[And(Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_3').IsSet), GetVariableSystem.HasValue('cwp_spy_sure', 'drop3'))]"
+							cwp_ui_icon_button = {
+								blockoverride "button_icon" {
+									texture = "gfx/interface/cwp_espionage/sure.dds"
+									alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet, '(float)1.0', '(float)0.35')]"
+								}
+								blockoverride "button_do" {
+									enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_open_3').IsSet]"
+									onclick = "[GetScriptedGui('cwp_spy_drop_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									onclick = "[GetVariableSystem.Clear('cwp_spy_sure')]"
+									tooltip = "cwp_spy_sure_tt"
+								}
+							}
+						}
+
+						### Under way: the conspiracy runs without us
+						icon = {
+							position = { 100 184 }
+							size = { 44 44 }
+							texture = "gfx/interface/cwp_espionage/running.dds"
+							tooltip = "cwp_spy_ring_3_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_run_3').IsSet]"
+						}
+
+						cwp_ui_go_button = {
+							position = { 13 182 }
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_run_3').IsSet)]"
+							blockoverride "go_icon" {
+								texture = "gfx/interface/cwp_espionage/go.dds"
+								alpha = "[Select_float(GetPlayer.MakeScope.Var('cwp_spy_w_go_3').IsSet, '(float)1.0', '(float)0.35')]"
+							}
+							blockoverride "go_text" {
+								raw_text = "[GetPlayer.MakeScope.Var('cwp_spy_s3_odds').GetValue|0]%"
+							}
+							blockoverride "go_do" {
+								enabled = "[GetPlayer.MakeScope.Var('cwp_spy_w_go_3').IsSet]"
+								onclick = "[GetScriptedGui('cwp_spy_go_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('cwp_spy_go_3_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							}
+						}
+					}
+
+					widget = {
+						size = { 100% 100% }
+						visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_busy_3').IsSet)]"
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/desk.dds"
+							tooltip = "cwp_spy_desk_empty_tt"
+							visible = "[GetPlayer.MakeScope.Var('cwp_spy_w_desk_3').IsSet]"
+						}
+
+						icon = {
+							parentanchor = center
+							size = { 64 64 }
+							texture = "gfx/interface/cwp_espionage/locked.dds"
+							tooltip = "cwp_spy_desk_closed_tt"
+							visible = "[Not(GetPlayer.MakeScope.Var('cwp_spy_w_desk_3').IsSet)]"
+						}
 					}
 				}
 			}
