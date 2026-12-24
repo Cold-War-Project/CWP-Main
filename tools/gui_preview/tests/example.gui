@@ -1,0 +1,123 @@
+﻿# A small window that uses what the preview tool must get right. Made for tools/gui_preview/tests, not part of the mod.
+@card_width = 120
+@card_gap = 10
+
+template test_small_text {
+	fontsize = 12
+	using = test_text_defaults
+}
+
+template test_text_defaults {
+	font = "EBGaramond"
+	fontsize = 15
+}
+
+template test_frame {
+	background = {
+		texture = "gfx/interface/test/frame.png"
+		spriteType = Corneredtiled
+		spriteborder = { 4 4 }
+		margin = { 2 2 }
+		block "frame_tint" {}
+	}
+}
+
+types test_types {
+	type test_card = widget {
+		size = { @card_width 40 }
+		using = test_frame
+
+		textbox = {
+			name = "card_label"
+			using = test_small_text
+			size = { 100% 100% }
+			align = center|nobaseline
+			block "card_text" { raw_text = "default" }
+		}
+	}
+
+	type test_red_card = test_card {
+		blockoverride "card_text" { raw_text = "red" block "card_text_more" {} }
+		blockoverride "frame_tint" { color = { 1 0 0 1 } }
+	}
+}
+
+widget = {
+	name = "test_window"
+	size = { 400 300 }
+	position = { 100 50 }
+	parentanchor = left|top
+	visible = "[GetVariableSystem.HasValue('test_window', 'open')]"
+
+	flowcontainer = {
+		name = "cards"
+		position = { 10 10 }
+		direction = horizontal
+		spacing = @card_gap
+
+		test_card = { name = "first" }
+		test_red_card = { name = "second" }
+		test_red_card = {
+			name = "third"
+			visible = "[GetVariableSystem.HasValue('test_tab', 'closed')]"
+		}
+		test_red_card = {
+			name = "fourth"
+			blockoverride "card_text" { raw_text = "outermost" }
+		}
+	}
+
+	hbox = {
+		name = "row"
+		size = { @[card_width * 3] 30 }
+		position = { 10 60 }
+		widget = { name = "fixed" size = { 60 20 } }
+		widget = { name = "wide" size = { 0 20 } layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = 2 }
+		widget = { name = "narrow" size = { 0 20 } layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = 1 }
+	}
+
+	hbox = {
+		name = "thirds"
+		size = { 100 10 }
+		position = { 10 200 }
+		widget = { name = "left_third" size = { 0 10 } layoutpolicy_horizontal = expanding }
+		widget = { name = "middle_third" size = { 0 10 } layoutpolicy_horizontal = expanding }
+		widget = { name = "right_third" size = { 0 10 } layoutpolicy_horizontal = expanding }
+	}
+
+	button = {
+		name = "switched_off"
+		position = { 200 100 }
+		size = { 20 20 }
+		enabled = "[GetScriptedGui('test_sgui').IsValid(GuiScope.End)]"
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/test/white.png"
+			color = { 1 0 0 1 }
+		}
+	}
+
+	dynamicgridbox = {
+		name = "grid"
+		position = { 10 100 }
+		datamodel = "[GetGlobalList('test_list')]"
+		datamodel_wrap = 2
+		flipdirection = yes
+		item = {
+			widget = {
+				size = { 50 20 }
+				textbox = { name = "item_text" size = { 100% 100% } raw_text = "[Country.GetName]" }
+			}
+		}
+	}
+
+	progressbar = {
+		name = "bar"
+		parentanchor = bottom|hcenter
+		position = { 0 -10 }
+		size = { 50% 10 }
+		value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('test_share'))]"
+		progresstexture = "gfx/interface/test/white.png"
+		noprogresstexture = "gfx/interface/test/black.png"
+	}
+}
