@@ -5,16 +5,19 @@
 #   cwp_colonial_power (country)      ruled a tracked colony at some point
 #   global cwp_tide_tier              0..4, from the anti-colonial tide bar
 #   global cwp_tide_tier_applied      the tier the colonies' modifier was last set to
+#   global cwp_tide_tier_news         the highest tier reported in the news, so a tide that falls back is no news again
+#   global cwp_colonies_total         the colonies of the tide, free or not (the bar of new nations)
 #   global cwp_tide_new_independences independences detected last month (read by the tide bar, reset each month)
 #   global cwp_tide_setbacks          risings crushed last month (read by the tide bar, reset each month)
 #   global cwp_mr_tide_pending        minority-rule tide steps last month (cwp_mr_, read by the tide bar, reset each month)
-#   global cwp_mr_colonies            colonies under minority rule (cwp_mr_, Winds of Change status line)
+#   global cwp_mr_colonies            colonies under minority rule (cwp_mr_, tooltip of the tide bar)
 #   global cwp_free_former_colonies   number of free former colonies (read by the tide bar)
 #   global cwp_colonial_wars          colonies at war with their overlord (read by the tide bar)
 
 cwp_decolonization_init_globals = {
 	set_global_variable = { name = cwp_tide_tier value = 0 }
 	set_global_variable = { name = cwp_tide_tier_applied value = 0 }
+	set_global_variable = { name = cwp_tide_tier_news value = 0 }
 	set_global_variable = { name = cwp_tide_new_independences value = 0 }
 	set_global_variable = { name = cwp_tide_setbacks value = 0 }
 	set_global_variable = { name = cwp_free_former_colonies value = 0 }
@@ -46,11 +49,28 @@ cwp_decolonization_register_colonies = {
 		overlord = {
 			set_variable = cwp_colonial_power
 		}
-		if = {
-			limit = { NOT = { has_global_variable = cwp_colonies_at_start } }
-			set_global_variable = { name = cwp_colonies_at_start value = 0 }
+	}
+	cwp_decolonization_count_colonies = yes
+}
+
+# No scope. The bar of new nations: free former colonies out of all colonies, also those that split off later (Laos,
+# Pakistan). The parts of a former federation are not counted: it was one colony of 1946 (cwp_emp_new_fed_effects.txt).
+cwp_decolonization_count_colonies = {
+	set_global_variable = { name = cwp_free_former_colonies value = 0 }
+	set_global_variable = { name = cwp_colonies_total value = 0 }
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_colony
+				has_variable = cwp_former_colony
+			}
+			NOT = { has_variable = cwp_emp_part_of }
 		}
-		change_global_variable = { name = cwp_colonies_at_start add = 1 }
+		change_global_variable = { name = cwp_colonies_total add = 1 }
+		if = {
+			limit = { has_variable = cwp_former_colony }
+			change_global_variable = { name = cwp_free_former_colonies add = 1 }
+		}
 	}
 }
 
@@ -60,7 +80,7 @@ cwp_decolonization_monthly_update = {
 	set_global_variable = { name = cwp_tide_new_independences value = 0 }
 	set_global_variable = { name = cwp_tide_setbacks value = 0 }
 	set_global_variable = { name = cwp_mr_tide_pending value = 0 }
-	# Colonies under minority rule (cwp_mr_), for the status line.
+	# Colonies under minority rule (cwp_mr_), for the tooltip of the tide bar.
 	set_global_variable = { name = cwp_mr_colonies value = 0 }
 	every_country = {
 		limit = { has_variable = cwp_mr_minority_rule }
@@ -97,10 +117,22 @@ cwp_decolonization_monthly_update = {
 		change_global_variable = { name = cwp_tide_new_independences add = 1 }
 		save_scope_as = cwp_new_state
 		trigger_event = { id = cwp_decolonization.1 popup = yes }
-		var:cwp_metropole ?= {
-			if = {
-				limit = { exists = this }
-				trigger_event = { id = cwp_decolonization.2 popup = yes }
+		# Only a state that fought asks its former ruler to part as friends or in anger. One that left by agreement gets
+		# the terms of the handover instead (cwp_emp_new.1), a settler state its own question.
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_fought_overlord
+					has_variable = cwp_sov_unrecognized
+					has_variable = cwp_emp_by_war
+				}
+				NOT = { has_variable = cwp_settler_state_var }
+			}
+			var:cwp_metropole ?= {
+				if = {
+					limit = { exists = this }
+					trigger_event = { id = cwp_decolonization.2 popup = yes }
+				}
 			}
 		}
 	}
@@ -137,11 +169,7 @@ cwp_decolonization_monthly_update = {
 	}
 
 	# Standing counts the tide bar reads.
-	set_global_variable = { name = cwp_free_former_colonies value = 0 }
-	every_country = {
-		limit = { has_variable = cwp_former_colony }
-		change_global_variable = { name = cwp_free_former_colonies add = 1 }
-	}
+	cwp_decolonization_count_colonies = yes
 	set_global_variable = { name = cwp_colonial_wars value = 0 }
 	every_country = {
 		limit = {
@@ -199,21 +227,15 @@ cwp_decolonization_monthly_update = {
 		set_global_variable = { name = cwp_tide_tier value = 0 }
 	}
 
-	# Milestone news when the tide rises a tier.
+	# Milestone news when the tide reaches a tier for the first time.
 	if = {
-		limit = { global_var:cwp_tide_tier > global_var:cwp_tide_tier_applied }
-		every_country = {
-			limit = {
-				OR = {
-					has_variable = cwp_colony
-					has_variable = cwp_colonial_power
-					has_variable = cwp_former_colony
-					c:USA ?= this
-					c:RUS ?= this
-				}
-			}
-			trigger_event = { id = cwp_decolonization.3 }
-		}
+		limit = { NOT = { has_global_variable = cwp_tide_tier_news } }
+		set_global_variable = { name = cwp_tide_tier_news value = global_var:cwp_tide_tier_applied }
+	}
+	if = {
+		limit = { global_var:cwp_tide_tier > global_var:cwp_tide_tier_news }
+		set_global_variable = { name = cwp_tide_tier_news value = global_var:cwp_tide_tier }
+		cwp_emp_line_tide_news = yes
 	}
 
 	# Re-apply the colonies' modifier when the tier changes, and give it to newly registered colonies.
@@ -466,6 +488,23 @@ cwp_indochina_new_kingdom_setup = {
 
 # Scope: none. Ends every play or war between the French side and DAI (used by a negotiated settlement).
 cwp_indochina_end_war = {
+	cwp_indochina_end_plays = yes
+	c:DAI ?= {
+		every_country = {
+			limit = {
+				cwp_is_french_side = yes
+				is_subject = no
+			}
+			create_bidirectional_truce = {
+				country = c:DAI
+				months = 60
+			}
+		}
+	}
+}
+
+# Scope: none. Ends the diplomatic plays between France and the DRV, without the truce.
+cwp_indochina_end_plays = {
 	every_diplomatic_play = {
 		limit = {
 			exists = c:DAI
@@ -481,18 +520,6 @@ cwp_indochina_end_war = {
 			}
 		}
 		end_play = yes
-	}
-	c:DAI ?= {
-		every_country = {
-			limit = {
-				cwp_is_french_side = yes
-				is_subject = no
-			}
-			create_bidirectional_truce = {
-				country = c:DAI
-				months = 60
-			}
-		}
 	}
 }
 
@@ -782,6 +809,7 @@ cwp_new_state_end_colonial_rule = {
 # settler minority (the 1946 settler package gives Kenya, Northern Rhodesia, Angola and Mozambique
 # law_racial_segregation). It takes law_subjecthood, the citizenship law of the other colonial packages. Where the
 # primary cultures are under half the population (the minority-rule government types' test), the law stays.
+# cwp_handover_check runs it again after it has seated the local cultures.
 cwp_new_state_drop_segregation = {
 	if = {
 		limit = {

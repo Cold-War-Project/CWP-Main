@@ -9,6 +9,7 @@
 #                             decade of minority rule); read by liberty_desire_weekly_change
 #   cwp_mr_pressure           value, monthly: cwp_mr_movement_pressure, read by liberty_desire_weekly_change
 #   cwp_mr_months             value: months under minority rule, cumulative across spells (signal S4)
+#   cwp_emp_mr_delay          value: 0, 12, 24, 36 or 48 months, drawn once and added to the 72 months of signal S4
 #   cwp_mr_ready_months       value: consecutive months with enough crisis signals
 #   cwp_mr_signals / cwp_mr_needed   values, monthly: signals met and needed (event text)
 #   cwp_mr_crisis_cd          timed flag, 24 months: no new crisis
@@ -26,6 +27,8 @@
 #   again (a reconquest) keeps its history, so a new imposition there counts as a re-imposition.
 # Variables on the overlord (O):
 #   cwp_mr_crisis_sent        timed flag, 1 month: at most one crisis a month per overlord
+#   cwp_emp_mr_popup_cd       timed flag, 12 months, human only: at most one crisis a year
+#   cwp_emp_popup_cd          timed flag, 6 months, human only: shared by the end-of-empire events (cwp_emp_)
 #   cwp_mr_crisis_colony      country: the colony of the pending crisis (read and removed by cwp_mr.1)
 #   cwp_mr_concession_payer   flag: pays the grant cost; cwp_mr_grants_recent (value): its direct subjects with
 #                             cwp_mr_granted, recounted monthly; the cost multiplier is capped at 4 (cwp_mr_concession_mult)
@@ -441,12 +444,22 @@ cwp_mr_monthly = {
 				set_variable = { name = cwp_mr_months value = 0 }
 			}
 			change_variable = { name = cwp_mr_months add = 1 }
+			if = {
+				limit = { NOT = { has_variable = cwp_emp_mr_delay } }
+				random_list = {
+					20 = { set_variable = { name = cwp_emp_mr_delay value = 0 } }
+					20 = { set_variable = { name = cwp_emp_mr_delay value = 12 } }
+					20 = { set_variable = { name = cwp_emp_mr_delay value = 24 } }
+					20 = { set_variable = { name = cwp_emp_mr_delay value = 36 } }
+					20 = { set_variable = { name = cwp_emp_mr_delay value = 48 } }
+				}
+			}
 			# Organized: the liberty desire exception applies (zz_vanilla_script_values.txt).
 			if = {
 				limit = {
 					OR = {
 						cwp_mr_has_local_movement = { SUPPORT = 0.05 }
-						cwp_mr_signal_decade = yes
+						cwp_mr_decade_of_minority_rule = yes
 					}
 				}
 				set_variable = cwp_mr_organized
@@ -475,6 +488,11 @@ cwp_mr_monthly = {
 				set_variable = { name = cwp_mr_ready_months value = 0 }
 				overlord = {
 					set_variable = { name = cwp_mr_crisis_sent months = 1 }
+					if = {
+						limit = { is_player = yes }
+						set_variable = { name = cwp_emp_mr_popup_cd months = 12 }
+						set_variable = { name = cwp_emp_popup_cd months = 6 }
+					}
 					set_variable = { name = cwp_mr_crisis_colony value = scope:cwp_mr_col }
 					trigger_event = { id = cwp_mr.1 popup = yes }
 				}
@@ -519,6 +537,7 @@ cwp_mr_monthly = {
 		# the handover swap at independence may run after this pulse in the same month and restores from it.
 		cwp_mr_end_spell = yes
 		remove_variable = cwp_mr_months
+		remove_variable = cwp_emp_mr_delay
 	}
 	# Overlord side: the running cost of its colonies' emergencies and of its recent grants.
 	if = {

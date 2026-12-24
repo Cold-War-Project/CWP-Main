@@ -94,6 +94,11 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
 | `areas/infamy.md` | What aggression costs: the territorial integrity premium and minimums, decay, the effects of each infamy level, which war goals are free on purpose, launch checks |
 | `areas/fragmentation.md` | The two collapse entries: national integration (`je_cwp_frag_integration`, third-party states) and the national question (`je_cwp_frag_nations`, imperial states, which replaced the ebloc union crisis): how a state is classified and opens one, the eight breakdown signals, the collapse into data-built successors, interlocks, open calls and launch checks |
+| `areas/empire-col.md` | End of empire, the colonies (`cwp_emp_col_`): what raises liberty desire, the demand for independence, colonial war fatigue |
+| `areas/empire-set.md` | End of empire, settler states (`cwp_emp_set_`): Minority Rule in three phases, leaving the overlord, sanctions, Reconstruction |
+| `areas/empire-new.md` | End of empire, new states (`cwp_emp_new_`): terms of the handover, common currency, federations that part |
+| `areas/empire-isl.md` | End of empire, small dependencies (`cwp_emp_isl_`): the ballot and its results |
+| `areas/empire-line.md` | End of empire, the readable line (`cwp_emp_line_`): the status line of the Winds of Change and its tooltips, toasts of the tide, endings by another road |
 | `areas/israel.md` | Israel (`cwp_isr_`): the Palestine Question entry and its railroad (a recorded exception to the no-scripted-history rule), the proclamation, the first Arab-Israeli war, nation-building (aliyah waves, Immigrant Absorption, Border Security and the tension contract the AI thread reads), the alternative sites, what is unverified until launch |
 | `areas/foreign-debt.md` | Loans between governments: treaty article, debt slots, stopping payment, AI offers (`cwp_fd_`) |
 | `areas/mass-campaign.md` | The mass campaign (`cwp_camp_`): who can launch it, the monthly mechanics, the death arithmetic, endings and the in-game test list |

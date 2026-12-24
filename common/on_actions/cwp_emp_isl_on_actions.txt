@@ -1,0 +1,56 @@
+﻿# Cold War Project: end of empire, the dependencies that choose a status (docs/agents/areas/empire-isl.md). Chained into
+# the code on_actions.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_emp_isl_monthly }
+}
+
+on_become_independent = {
+	on_actions = { cwp_emp_isl_on_become_independent }
+}
+
+on_secession_start = {
+	on_actions = { cwp_emp_isl_on_secession }
+}
+
+# Root = the new country. The monthly pulse repeats this for a road that does not raise on_become_independent.
+cwp_emp_isl_on_become_independent = {
+	trigger = { cwp_emp_isl_association_is_over = yes }
+	effect = {
+		cwp_emp_isl_leave_association = yes
+	}
+}
+
+# Root = country.
+cwp_emp_isl_monthly = {
+	trigger = {
+		OR = {
+			cwp_emp_isl_association_is_over = yes
+			has_variable = cwp_emp_isl_seceded
+			has_variable = cwp_emp_ballot
+			AND = {
+				cwp_is_colonial_metropole_tag = yes
+				any_scope_state = { is_incorporated = no }
+			}
+		}
+	}
+	effect = {
+		if = {
+			limit = { cwp_emp_isl_association_is_over = yes }
+			cwp_emp_isl_leave_association = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_emp_isl_seceded }
+			cwp_emp_isl_seceded_pulse = yes
+		}
+		else = { cwp_emp_isl_owner_pulse = yes }
+	}
+}
+
+# Root = the parent, scope:target = the country that breaks away.
+cwp_emp_isl_on_secession = {
+	trigger = { cwp_is_colonial_metropole_tag = yes }
+	effect = {
+		scope:target ?= { set_variable = cwp_emp_isl_seceded }
+	}
+}

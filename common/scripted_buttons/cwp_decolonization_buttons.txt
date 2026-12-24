@@ -24,7 +24,7 @@ cwp_woc_champion_self_determination_button = {
 			NOT = { has_variable = cwp_champions_self_determination }
 		}
 		custom_tooltip = {
-			text = cwp_woc_position_cooldown_tt
+			text = cwp_woc_stance_cd_tt
 			NOT = { has_variable = cwp_woc_champion_self_determination_button_cd }
 		}
 	}
@@ -88,7 +88,7 @@ cwp_woc_guard_allied_empires_button = {
 			NOT = { has_variable = cwp_guards_allied_empires }
 		}
 		custom_tooltip = {
-			text = cwp_woc_position_cooldown_tt
+			text = cwp_woc_stance_cd_tt
 			NOT = { has_variable = cwp_woc_guard_allied_empires_button_cd }
 		}
 	}
@@ -165,6 +165,10 @@ cwp_woc_development_funds_button = {
 					text = cwp_has_tracked_colonies_tt
 					cwp_has_tracked_colonies = yes
 				}
+				custom_tooltip = {
+					text = cwp_emp_col_no_hold_tt
+					NOT = { has_variable = cwp_stance_woc_hold }
+				}
 			}
 		}
 	}
@@ -196,6 +200,7 @@ cwp_woc_development_funds_button = {
 	}
 
 	ai_chance = {
+		# A cabinet of the army or the landed interest declares an emergency instead (cwp_woc_hold_the_line_button).
 		value = 5
 		if = { limit = { cwp_has_anticolonial_leaning_government = yes } add = 10 }
 		if = { limit = { scaled_debt > 0.5 } multiply = 0.2 }
@@ -207,8 +212,13 @@ cwp_woc_development_funds_button = {
 			value = 0
 		}
 		if = {
+			limit = { cwp_has_imperialist_leaning_government = yes }
+			value = 0
+		}
+		if = {
 			limit = { has_variable = cwp_stance_woc_funds }
 			value = 0
+			if = { limit = { cwp_has_imperialist_leaning_government = yes } add = 20 }
 			if = { limit = { scaled_debt > 0.75 } add = 50 }
 			if = {
 				limit = { NOT = { any_direct_subject = { cwp_colony_waits_for_handover = yes liberty_desire >= 15 } } }
@@ -288,6 +298,10 @@ cwp_woc_hold_the_line_button = {
 					text = cwp_woc_armed_forces_not_marginal_tt
 					ig:ig_armed_forces ?= { is_marginal = no }
 				}
+				custom_tooltip = {
+					text = cwp_emp_col_no_funds_tt
+					NOT = { has_variable = cwp_stance_woc_funds }
+				}
 			}
 		}
 	}
@@ -305,9 +319,9 @@ cwp_woc_hold_the_line_button = {
 		else = {
 			custom_tooltip = cwp_cost_m_standing_tt
 			custom_tooltip = {
-				text = cwp_woc_hold_the_line_button_je_tt
+				text = cwp_emp_col_hold_tt
 				every_direct_subject = {
-					limit = { cwp_is_tracked_colony = yes }
+					limit = { cwp_is_tracked_colony = yes liberty_desire >= 25 }
 					add_modifier = { name = cwp_colonial_repression }
 				}
 			}
@@ -333,9 +347,15 @@ cwp_woc_hold_the_line_button = {
 			limit = { NOT = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 40 } } }
 			value = 0
 		}
+		# Only a cabinet of the army or the landed interest; the others vote development funds.
+		if = {
+			limit = { cwp_has_imperialist_leaning_government = no }
+			value = 0
+		}
 		if = {
 			limit = { has_variable = cwp_stance_woc_hold }
 			value = 0
+			if = { limit = { cwp_has_imperialist_leaning_government = no } add = 20 }
 			if = { limit = { scaled_debt > 0.75 } add = 50 }
 			if = {
 				limit = { NOT = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 25 } } }
@@ -362,11 +382,11 @@ cwp_woc_managed_withdrawal_button = {
 	# over more colonies once the tide is high.
 	possible = {
 		custom_tooltip = {
-			text = cwp_woc_managed_withdrawal_button_possible_tt
+			text = cwp_emp_col_transfer_possible_tt
 			any_direct_subject = { cwp_withdrawal_candidate = yes }
 		}
 		custom_tooltip = {
-			text = cwp_woc_handover_cooldown_tt
+			text = cwp_woc_transfer_cd_tt
 			NOT = { has_variable = cwp_woc_managed_withdrawal_button_cd }
 		}
 	}
@@ -390,6 +410,22 @@ cwp_woc_managed_withdrawal_button = {
 					months = 12
 				}
 			}
+		}
+		# The colonies next in line, by name.
+		cwp_emp_col_save_next_handover = { POSITION = 0 NAME = cwp_emp_col_next_1 }
+		cwp_emp_col_save_next_handover = { POSITION = 1 NAME = cwp_emp_col_next_2 }
+		cwp_emp_col_save_next_handover = { POSITION = 2 NAME = cwp_emp_col_next_3 }
+		if = {
+			limit = { exists = scope:cwp_emp_col_next_3 }
+			custom_tooltip = cwp_emp_col_next_three_tt
+		}
+		else_if = {
+			limit = { exists = scope:cwp_emp_col_next_2 }
+			custom_tooltip = cwp_emp_col_next_two_tt
+		}
+		else_if = {
+			limit = { exists = scope:cwp_emp_col_next_1 }
+			custom_tooltip = cwp_emp_col_next_one_tt
 		}
 		custom_tooltip = {
 			text = cwp_woc_managed_withdrawal_button_je_tt
@@ -490,6 +526,22 @@ cwp_woc_managed_withdrawal_button = {
 					add = 15
 				}
 			}
+		}
+		# Years of colonial war wear a cabinet down: +1 for every 6 months of them, at most +30.
+		if = {
+			limit = { has_variable = cwp_emp_war_months }
+			add = {
+				value = var:cwp_emp_war_months
+				divide = 6
+				max = 30
+			}
+		}
+		# Officers who took power to end the wars.
+		if = { limit = { has_variable = cwp_emp_army_wants_out } add = 50 }
+		# A dictatorship does not let its empire go unless its own army has turned against the wars.
+		if = {
+			limit = { cwp_emp_col_regime_holds_on = yes }
+			multiply = 0
 		}
 	}
 }

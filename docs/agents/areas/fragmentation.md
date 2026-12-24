@@ -97,7 +97,7 @@ War support is never changed.
 - **`sr`:** one state against the whole country; both can run. `.2` skips the `sr` culture; a collapse that takes the `sr` state ends `sr` by its own ownership outcome.
 - **Partition:** owns dependencies; `frag` waits while `je_cwp_partition` is open. Optional one-line request to MENA: read `cwp_frag_opened` next to `cwp_tmpl_sr_opened` in its hand-off.
 - **`er`:** the strongman pull-back: loyal military emergency rule freezes the counter; `.4` c is hidden while `er` runs.
-- **Decolonization:** excluded while the India, Indonesia, Indochina, Belgian Congo or Katanga JEs run; afterwards India and Pakistan are ordinary candidates. `cwp_india_partition_effect` stays decolonization's (the one remaining tag-scripted partition).
+- **Decolonization:** excluded while the India, Indonesia, Indochina, Belgian Congo or Katanga JEs run (and, for any country, while its own `je_cwp_afr_minority_rule` is open); afterwards India and Pakistan are ordinary candidates. `cwp_india_partition_effect` stays decolonization's (the one remaining tag-scripted partition).
 - **ebloc:** the union crisis is retired; the imperial entry reads perestroika (an opening sign, AI weights), ebloc's failed putsch and economic decay (opening signs, S10) and the ruler triggers, and listens on the coup hooks. Perestroika is not edited.
 - **Movement hold:** fervor pushes respect `cwp_in_unresolved_civil_war`. If the hold is ever generalized to all movements, cultural-minority secession must stay exempt, or the engine route cannot run (note for the politics thread).
 

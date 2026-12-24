@@ -42,7 +42,7 @@ je_cwp_winds_of_change = {
 	}
 
 	scripted_progress_bar = cwp_tide_bar
-	# The tally of new nations, against the colonies there were in 1946.
+	# The tally of new nations, against all colonies, free or not.
 	scripted_progress_bar = cwp_woc_new_nations_bar
 
 	scripted_button = cwp_woc_champion_self_determination_button
@@ -54,58 +54,11 @@ je_cwp_winds_of_change = {
 	scripted_button = cwp_woc_nationalist_campaign_button
 	scripted_button = cwp_woc_appeal_to_superpowers_button
 
+	# The player's own place in the story (common/customizable_localization/cwp_emp_chapters.txt).
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_4_mr
-				trigger = {
-					global_var:cwp_tide_tier >= 4
-					cwp_mr_any_minority_rule = yes
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_3_mr
-				trigger = {
-					global_var:cwp_tide_tier >= 3
-					cwp_mr_any_minority_rule = yes
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_2_mr
-				trigger = {
-					global_var:cwp_tide_tier >= 2
-					cwp_mr_any_minority_rule = yes
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_1_mr
-				trigger = {
-					global_var:cwp_tide_tier >= 1
-					cwp_mr_any_minority_rule = yes
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_0_mr
-				trigger = { cwp_mr_any_minority_rule = yes }
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_4
-				trigger = { global_var:cwp_tide_tier >= 4 }
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_3
-				trigger = { global_var:cwp_tide_tier >= 3 }
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_2
-				trigger = { global_var:cwp_tide_tier >= 2 }
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_1
-				trigger = { global_var:cwp_tide_tier >= 1 }
-			}
-			triggered_desc = {
-				desc = je_cwp_winds_of_change_status_0
+				desc = je_cwp_winds_of_change_status
 			}
 		}
 	}
@@ -311,9 +264,14 @@ je_cwp_india_transfer_of_power = {
 			if = {
 				limit = { scope:journal_entry = { "scripted_bar_progress(cwp_india_communal_bar)" >= 45 } }
 				cwp_india_partition_effect = yes
+				c:GBR ?= { trigger_event = { id = cwp_india.11 popup = yes } }
+				c:HND ?= { trigger_event = { id = cwp_india.11 popup = yes } }
+				c:PAK ?= { trigger_event = { id = cwp_india.11 popup = yes } }
 			}
-			c:GBR ?= { trigger_event = { id = cwp_india.12 popup = yes } }
-			c:HND ?= { trigger_event = { id = cwp_india.12 popup = yes } }
+			else = {
+				c:GBR ?= { trigger_event = { id = cwp_india.12 popup = yes } }
+				c:HND ?= { trigger_event = { id = cwp_india.12 popup = yes } }
+			}
 		}
 	}
 
@@ -710,6 +668,10 @@ je_cwp_indochina_war = {
 				}
 			}
 			triggered_desc = {
+				desc = je_cwp_indochina_war_status_peace
+				trigger = { NOT = { c:FRA ?= { has_war_with = c:DAI } } }
+			}
+			triggered_desc = {
 				desc = je_cwp_indochina_war_status_peoples_war
 				trigger = { has_global_variable = cwp_indochina_peoples_war_phase }
 			}
@@ -838,6 +800,11 @@ je_cwp_indochina_war = {
 								is_subject = no
 								has_global_variable = cwp_indochina_open_months
 								global_var:cwp_indochina_open_months >= 6
+								# It strikes for Annam (cwp_indochina.3 a), so France or its subject must hold it.
+								OR = {
+									exists = s:STATE_ANNAM.region_state:VNM
+									exists = s:STATE_ANNAM.region_state:FRA
+								}
 							}
 						}
 					}
@@ -1025,7 +992,12 @@ je_cwp_algerian_question = {
 			remove_global_variable = cwp_algeria_active
 			cwp_algeria_stances_end_all = yes
 			cwp_algeria_independence_effect = yes
-			c:ALD ?= { cwp_recognition_set_recognized = yes }   # Evian: independence by agreement
+			# Evian: independence by agreement, so the terms of the handover follow (cwp_emp_new.1).
+			c:ALD ?= {
+				cwp_recognition_set_recognized = yes
+				set_variable = cwp_emp_consent
+				set_variable = { name = cwp_metropole value = c:FRA }
+			}
 			c:FRA = {
 				remove_variable = cwp_algeria_self_determination
 				change_relations = {

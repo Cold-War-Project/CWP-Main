@@ -1,0 +1,208 @@
+﻿# Cold War Project: end of empire, the colonies (cwp_emp_col_). Area note: docs/agents/areas/empire-col.md.
+# Temporary scope names used here (cwp_emp_col_t*) are private to this file.
+
+# Country scope: an independent neighbor of scope:cwp_emp_col_colony whose soil its nationalists can use: a former
+# colony, or a country on bad terms with scope:cwp_emp_col_metropole. A neighbor that restrains them does not count.
+cwp_emp_col_is_base_abroad = {
+	is_subject = no
+	NOT = { has_variable = cwp_emp_restrains }
+	NOT = { this = scope:cwp_emp_col_metropole }
+	OR = {
+		has_variable = cwp_former_colony
+		"relations(scope:cwp_emp_col_metropole)" < 0
+	}
+	is_adjacent_to_country = scope:cwp_emp_col_colony
+}
+
+# Country scope: a subject in revolt or close to it: at war with its overlord, or a colony at liberty desire 50 whose
+# nationalists have a base abroad (cwp_emp_bases, counted just before).
+cwp_emp_col_is_front = {
+	is_subject = yes
+	OR = {
+		cwp_emp_col_at_war_with_overlord = yes
+		AND = {
+			cwp_is_tracked_colony = yes
+			liberty_desire >= 50
+			has_variable = cwp_emp_bases
+			var:cwp_emp_bases >= 1
+		}
+	}
+}
+
+# Country scope: a subject.
+cwp_emp_col_at_war_with_overlord = {
+	save_temporary_scope_as = cwp_emp_col_tw
+	overlord ?= { has_war_with = scope:cwp_emp_col_tw }
+}
+
+# Country scope: a colonial power whose war is not with a subject of its own, but has a journal entry: Algeria (states of
+# France in revolt), the Viet Minh and the Indonesian Republic (countries that have already declared independence).
+cwp_emp_col_has_entry_war = {
+	OR = {
+		AND = {
+			c:FRA ?= this
+			has_global_variable = cwp_algeria_active
+		}
+		AND = {
+			c:FRA ?= this
+			has_global_variable = cwp_indochina_active
+			c:DAI ?= {
+				NOT = { is_subject_of = c:FRA }
+				has_war_with = c:FRA
+			}
+		}
+		AND = {
+			c:NET ?= this
+			has_global_variable = cwp_indonesia_active
+			c:IDS ?= {
+				NOT = { is_subject_of = c:NET }
+				has_war_with = c:NET
+			}
+		}
+	}
+}
+
+# Country scope: a colonial war is being fought today, not only unrest (the status line).
+cwp_emp_col_in_colonial_war = {
+	save_temporary_scope_as = cwp_emp_col_tc
+	OR = {
+		any_direct_subject = { has_war_with = scope:cwp_emp_col_tc }
+		cwp_emp_col_has_entry_war = yes
+	}
+}
+
+### The demand for independence
+
+# No scope: the colony of an answer is still a subject of the overlord that gives it.
+cwp_emp_col_answer_counts = {
+	scope:cwp_emp_col_colony ?= { is_subject_of = scope:cwp_emp_col_metropole }
+}
+
+# Country scope: a settler dominion or an associated state's peer, not a tracked colony: it asks for full sovereignty.
+cwp_emp_col_is_dominion = {
+	is_subject_type = subject_type_dominion
+	NOT = { cwp_is_tracked_colony = yes }
+}
+
+# Country scope: a subject whose parties may ask for a date. Settler governments, the long holdouts, a dependency that
+# chose association and a colony whose own journal entry is running do not come through this door.
+cwp_emp_col_may_demand = {
+	is_subject = yes
+	is_at_war = no
+	OR = {
+		cwp_is_tracked_colony = yes
+		is_subject_type = subject_type_dominion
+	}
+	NOR = {
+		has_variable = cwp_emp_association
+		has_variable = cwp_emp_promise_months
+		has_variable = cwp_emp_refused
+		has_variable = cwp_emp_demand_cd
+		cwp_is_long_holdout_colony = yes
+		cwp_afr_settler_self_government = yes
+		cwp_emp_col_has_active_story = yes
+	}
+}
+
+# Country scope: the demand has been made and waits for the overlord's answer. The counter stops at 12.
+cwp_emp_col_demand_is_due = {
+	cwp_emp_col_may_demand = yes
+	has_variable = cwp_emp_demand_months
+	var:cwp_emp_demand_months >= 12
+}
+
+# Country scope (the colony): a small colony whose human overlord has answered such a demand before, and can give the
+# same answer here.
+cwp_emp_col_policy_answers = {
+	total_population < 3000000
+	cwp_emp_col_is_dominion = no
+	overlord ?= { has_variable = cwp_emp_col_policy }
+	OR = {
+		overlord ?= {
+			var:cwp_emp_col_policy = 1
+			cwp_emp_col_provinces_doctrine = no
+		}
+		AND = {
+			NOT = { has_variable = cwp_emp_autonomy_spent }
+			overlord ?= { var:cwp_emp_col_policy = 2 }
+		}
+		overlord ?= { var:cwp_emp_col_policy = 3 }
+	}
+}
+
+# Country scope: a dictatorship, which does not negotiate itself out of its empire. The test of the Portuguese entry
+# (cwp_portugal_coup_ready).
+cwp_emp_col_dictatorship = {
+	OR = {
+		has_law = law_type:law_autocracy
+		has_law = law_type:law_single_party_state
+	}
+}
+
+# Country scope: a dictatorship whose army has not turned against the colonial wars.
+cwp_emp_col_regime_holds_on = {
+	cwp_emp_col_dictatorship = yes
+	NOT = { has_variable = cwp_emp_army_wants_out }
+}
+
+# Country scope: the Estado Novo, for which the colonies are provinces of Portugal: there is no one to set a date with.
+cwp_emp_col_provinces_doctrine = {
+	c:POR ?= this
+	cwp_emp_col_regime_holds_on = yes
+}
+
+# Country scope: a direct subject is at war with it in at least two places.
+cwp_emp_col_fights_two_colonies = {
+	save_temporary_scope_as = cwp_emp_col_tf
+	any_direct_subject = {
+		count >= 2
+		has_war_with = scope:cwp_emp_col_tf
+	}
+}
+
+# Country scope (the colony, not a player): refused, restless and free to fight for independence this month. The engine
+# takes the war goal only from liberty desire 90 (define WAR_GOAL_INDEPENDENCE_MIN_LIBERTY_DESIRE).
+cwp_emp_col_may_fight = {
+	has_variable = cwp_emp_refused
+	is_player = no
+	cwp_is_tracked_colony = yes
+	liberty_desire >= 90
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	can_start_play_against_overlord = yes
+	NOT = { has_modifier = cwp_guerrilla_war }
+	NOT = { has_truce_with = scope:cwp_emp_col_metropole }
+	overlord ?= { cwp_emp_col_fights_two_colonies = no }
+}
+
+# Country scope: the colony's own journal entry is running, and speaks for it. The Portuguese provinces are left out:
+# their entry has no demand of its own (cwp_has_own_decolonization_path adds them).
+cwp_emp_col_has_active_story = {
+	OR = {
+		AND = {
+			c:HND ?= this
+			has_global_variable = cwp_india_active
+		}
+		AND = {
+			OR = {
+				c:VNM ?= this
+				c:DAI ?= this
+			}
+			has_global_variable = cwp_indochina_active
+		}
+		AND = {
+			c:GLC ?= this
+			has_global_variable = cwp_gold_active
+		}
+		AND = {
+			c:KKY ?= this
+			has_global_variable = cwp_kenya_active
+		}
+		AND = {
+			c:CNG ?= this
+			has_global_variable = cwp_congo_active
+		}
+		# Palestine while the Palestine Question runs (je_cwp_isr_mandate; read by flag, docs/agents/areas/israel.md).
+		AND = { has_variable = cwp_isr_case has_global_variable = cwp_isr_case_active }
+	}
+}

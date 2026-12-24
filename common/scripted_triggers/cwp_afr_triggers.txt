@@ -37,16 +37,44 @@ cwp_afr_is_minority_rule = {
 	cwp_afr_ruling_cultures_are_minority = yes
 }
 
+# Settler self-government, in a subject or an independent state: a ruling minority behind a colour bar that lives in the
+# country (0.5% of the people or more) and is not run by a colonial administration, which is colonial minority rule
+# (cwp_mr_triggers.txt). The floor keeps out a colony whose overlord imposed its culture without any settlers there.
+# In 1946: South Africa, Southern Rhodesia and South West Africa.
+cwp_afr_settler_self_government = {
+	NOT = { cwp_mr_is_colonial_administration = yes }
+	cwp_afr_is_minority_rule = yes
+	primary_cultures_percent_country = {
+		target_country = this
+		value >= 0.005
+	}
+}
+
+# A settler state (cwp_settler_state_var) after its colour bar fell, with the settler cultures still under half the
+# people: majority rule was reached (cwp_afr_mr_majority_reached), or the bar went without the vote. It ends when the
+# primary cultures reach half the people, for example once the majority's culture becomes primary.
+cwp_afr_settler_aftermath = {
+	has_variable = cwp_settler_state_var
+	NOT = { cwp_mr_is_colonial_administration = yes }
+	cwp_afr_ruling_cultures_are_minority = yes
+	OR = {
+		has_variable = cwp_afr_mr_majority_reached
+		NOT = { cwp_afr_has_minority_citizenship = yes }
+	}
+}
+
 # Majority rule by law: universal suffrage and no exclusionary citizenship law.
 cwp_afr_is_majority_rule = {
 	has_law = law_type:law_universal_suffrage
 	NOT = { cwp_afr_has_minority_citizenship = yes }
 }
 
-# An independent neighbor that excludes no one by law: a base for the liberation movements.
+# An independent neighbor that excludes no one by law and has not agreed to restrain the guerrillas (cwp_emp_set.3 b):
+# a base for the liberation movements.
 cwp_afr_is_frontline_state = {
 	is_subject = no
 	NOT = { cwp_afr_has_minority_citizenship = yes }
+	NOT = { has_variable = cwp_emp_restrains }
 }
 
 # A former colony (decolonization's own marker), independent and excluding no one by law.
@@ -88,6 +116,18 @@ cwp_proxy_camp_intervenes = {
 		has_variable = cwp_proxy_rebel_aid_east
 		has_variable = cwp_proxy_rebel_aid_west
 	}
+}
+
+# The entry opens by itself once per country; a later civil war opens it through cwp_afr_pw_reopen. These are the conditions
+# of its `possible`; has_inactive_journal_entry leaves a first opening to the engine, because adding beside an inactive
+# copy fails (as cwp_emp_set_mr_returns).
+cwp_afr_pw_returns = {
+	is_subject = no
+	NOT = { has_variable = cwp_afr_proxy_war_done }
+	NOT = { has_journal_entry = je_cwp_afr_proxy_war }
+	NOT = { has_inactive_journal_entry = je_cwp_afr_proxy_war }
+	cwp_proxy_camp_intervenes = yes
+	cwp_proxy_in_civil_war = yes
 }
 
 # A government the proxy-war decisions may target: independent, in a fought civil war, not the deciding country.

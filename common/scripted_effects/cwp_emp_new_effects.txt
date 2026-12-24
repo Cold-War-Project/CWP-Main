@@ -1,0 +1,431 @@
+﻿# Cold War Project: after independence, terms of the handover (docs/agents/areas/empire-new.md).
+# A metropole answers once what it keeps in the lands it leaves (cwp_emp_new.1). The answer stands for ten years, or
+# until a cabinet of the opposite leaning takes over, and applies to every colony that leaves by agreement.
+#
+# Variables on the new state:
+#   cwp_emp_consent / cwp_emp_by_war   flags: how it became independent
+#   cwp_emp_terms_done                 flag: the terms with its former metropole are settled (or never will be asked)
+#   cwp_emp_offer                      1 cooperation, 2 with a common currency: an offer waiting for cwp_emp_new.2
+#   cwp_emp_answer                     1 signed, 2 signed without bases, 3 friendship, 4 nothing; none: refused, or the
+#                                      cooperation has ended. The parts of a federation inherit it
+#   cwp_emp_has_treaty                 flag: a treaty was signed, so cooperation ends with the treaty
+# Variables on the former metropole:
+#   cwp_emp_terms                      1 cooperation, 2 with a common currency, 3 friendship, 4 nothing
+#   cwp_emp_terms_fresh                120 months: the answer stands
+#   cwp_emp_terms_leaning              0 mixed, 1 imperialist, 2 anticolonial: the cabinet that answered
+#   cwp_emp_terms_asked                4 months: cwp_emp_new.1 waits for an answer
+#   cwp_emp_popup_cd                   6 months, human only, shared with the other end-of-empire events
+# The former metropole itself is cwp_metropole (cwp_decolonization_register_colonies).
+
+# Country scope: a former tracked colony on the day it becomes independent. War or consent.
+cwp_emp_new_store_road = {
+	if = {
+		limit = {
+			has_variable = cwp_metropole
+			NOT = { has_variable = cwp_emp_consent }
+			NOT = { has_variable = cwp_emp_by_war }
+		}
+		if = {
+			limit = { has_variable = cwp_fought_overlord }
+			set_variable = cwp_emp_by_war
+		}
+		else = {
+			set_variable = cwp_emp_consent
+		}
+	}
+}
+
+# Country scope (root): a former colony. Monthly.
+cwp_emp_new_state_pulse = {
+	# Safety net for a road that did not raise on_become_independent. Recognition has classified the state by now.
+	if = {
+		limit = {
+			is_subject = no
+			has_variable = cwp_metropole
+			NOT = { has_variable = cwp_emp_consent }
+			NOT = { has_variable = cwp_emp_by_war }
+		}
+		if = {
+			limit = { has_variable = cwp_sov_unrecognized }
+			set_variable = cwp_emp_by_war
+		}
+		else = {
+			cwp_emp_new_store_road = yes
+		}
+	}
+	# A settler state gets no terms, also not later, once its majority governs.
+	if = {
+		limit = {
+			has_variable = cwp_settler_state_var
+			NOT = { has_variable = cwp_emp_terms_done }
+			is_subject = no
+		}
+		set_variable = cwp_emp_terms_done
+	}
+	if = {
+		limit = { cwp_emp_new_waits_for_terms = yes }
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+		# Part of a former federation: no question of its own, it inherits the federation's answer once there is one.
+		if = {
+			limit = { has_variable = cwp_emp_part_of }
+			if = {
+				limit = { cwp_emp_new_federation_is_settling = no }
+				cwp_emp_new_inherit_terms = yes
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cwp_emp_met = { cwp_emp_new_terms_stand = yes }
+			}
+			cwp_emp_new_apply_terms = yes
+		}
+		else_if = {
+			limit = {
+				scope:cwp_emp_met = {
+					NOT = { has_variable = cwp_emp_terms_asked }
+					OR = {
+						is_player = no
+						NOT = { has_variable = cwp_emp_popup_cd }
+					}
+				}
+			}
+			scope:cwp_emp_met = {
+				set_variable = { name = cwp_emp_terms_asked months = 4 }
+				cwp_emp_new_start_popup_cd = yes
+				trigger_event = { id = cwp_emp_new.1 popup = yes }
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_emp_cooperation
+			cwp_emp_new_cooperation_is_over = yes
+		}
+		cwp_emp_new_end_cooperation = yes
+	}
+}
+
+# Country scope: a human player gets at most one end-of-empire question in six months.
+cwp_emp_new_start_popup_cd = {
+	if = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_emp_popup_cd months = 6 }
+	}
+}
+
+# Country scope (root): a former metropole that has chosen terms. Monthly: it pays while any cooperation holds.
+cwp_emp_new_metropole_pulse = {
+	cwp_emp_new_zone_prestige_update = yes
+	if = {
+		limit = {
+			any_country = {
+				has_modifier = cwp_emp_cooperation
+				var:cwp_metropole ?= root
+			}
+		}
+		cwp_stance_renew_cost = { COST = cwp_emp_cooperation_cost TIER = cwp_cost_s }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_emp_cooperation_cost }
+		remove_modifier = cwp_emp_cooperation_cost
+	}
+}
+
+# Country scope: the metropole answers cwp_emp_new.1. T = 1-4.
+cwp_emp_new_set_terms = {
+	hidden_effect = {
+		set_variable = { name = cwp_emp_terms value = $T$ }
+		set_variable = { name = cwp_emp_terms_fresh months = 120 }
+		if = {
+			limit = { cwp_emp_new_leans_imperialist = yes }
+			set_variable = { name = cwp_emp_terms_leaning value = 1 }
+		}
+		else_if = {
+			limit = { cwp_emp_new_leans_anticolonial = yes }
+			set_variable = { name = cwp_emp_terms_leaning value = 2 }
+		}
+		else = {
+			set_variable = { name = cwp_emp_terms_leaning value = 0 }
+		}
+		if = {
+			limit = { has_variable = cwp_emp_terms_asked }
+			remove_variable = cwp_emp_terms_asked
+		}
+	}
+}
+
+# Country scope: a new state, with scope:cwp_emp_state = this and scope:cwp_emp_met = its former metropole. The standing
+# terms, without a question to the metropole.
+cwp_emp_new_apply_terms = {
+	if = {
+		limit = { scope:cwp_emp_met = { var:cwp_emp_terms <= 2 } }
+		cwp_emp_new_offer = yes
+	}
+	else_if = {
+		limit = { scope:cwp_emp_met = { var:cwp_emp_terms = 3 } }
+		cwp_emp_new_friendship = yes
+	}
+	else = {
+		cwp_emp_new_nothing = yes
+	}
+	cwp_emp_new_notify = { KIND = terms }
+}
+
+# Country scope: a part of a former federation; scopes as in cwp_emp_new_apply_terms. It gets what the federation has:
+# the same treaty (with its currency), friendship or nothing. What the federation refused, or has left since, is not
+# offered to its parts; they then have no terms. Not counted as a case of its own.
+cwp_emp_new_inherit_terms = {
+	set_variable = cwp_emp_terms_done
+	clear_saved_scope = cwp_emp_fed_source
+	var:cwp_emp_part_of ?= {
+		if = {
+			limit = { has_variable = cwp_emp_answer }
+			save_scope_as = cwp_emp_fed_source
+		}
+	}
+	if = {
+		limit = { scope:cwp_emp_fed_source ?= { var:cwp_emp_answer <= 2 } }
+		if = {
+			limit = { scope:cwp_emp_fed_source = { has_modifier = cwp_emp_currency_zone } }
+			set_variable = { name = cwp_emp_offer value = 2 months = 12 }
+		}
+		else = {
+			set_variable = { name = cwp_emp_offer value = 1 months = 12 }
+		}
+		if = {
+			limit = { scope:cwp_emp_fed_source = { var:cwp_emp_answer = 1 } }
+			cwp_emp_new_accept = { BASES = yes SHARE = 1 }
+		}
+		else = {
+			cwp_emp_new_accept = { BASES = no SHARE = 0.5 }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_emp_fed_source ?= { var:cwp_emp_answer = 3 } }
+		cwp_emp_new_friendship = yes
+	}
+	# Only while the withdrawal is still felt: a federation can part years later
+	else_if = {
+		limit = {
+			scope:cwp_emp_fed_source ?= {
+				var:cwp_emp_answer = 4
+				has_modifier = cwp_emp_abrupt_withdrawal
+			}
+		}
+		cwp_emp_new_nothing = yes
+	}
+}
+
+# The four terms. Country scope: the new state; scopes as in cwp_emp_new_apply_terms.
+cwp_emp_new_offer = {
+	set_variable = cwp_emp_terms_done
+	set_variable = {
+		name = cwp_emp_offer
+		value = scope:cwp_emp_met.var:cwp_emp_terms
+		months = 12
+	}
+	trigger_event = { id = cwp_emp_new.2 days = 15 popup = yes }
+}
+
+cwp_emp_new_friendship = {
+	hidden_effect = {
+		set_variable = cwp_emp_terms_done
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			set_variable = { name = cwp_emp_answer value = 3 }
+			cwp_record_ending = { JE = emp_terms END = friendship }
+		}
+	}
+	change_relations = {
+		country = scope:cwp_emp_met
+		value = 20
+	}
+	scope:cwp_emp_met = {
+		if = {
+			limit = { NOT = { has_modifier = cwp_emp_friendship } }
+			add_modifier = {
+				name = cwp_emp_friendship
+				months = 24
+			}
+		}
+	}
+}
+
+cwp_emp_new_nothing = {
+	hidden_effect = {
+		set_variable = cwp_emp_terms_done
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			set_variable = { name = cwp_emp_answer value = 4 }
+			cwp_record_ending = { JE = emp_terms END = nothing }
+		}
+	}
+	change_relations = {
+		country = scope:cwp_emp_met
+		value = -30
+	}
+	add_modifier = {
+		name = cwp_emp_abrupt_withdrawal
+		months = 24
+		is_decaying = yes
+	}
+}
+
+# Country scope: the new state accepts the offer. BASES = yes / no: military access is part of the treaty.
+# SHARE = 1, or 0.5 for half of the cooperation's benefits.
+cwp_emp_new_accept = {
+	add_modifier = {
+		name = cwp_emp_cooperation
+		multiplier = $SHARE$
+	}
+	cwp_emp_new_join_zone = yes
+	hidden_effect = {
+		cwp_emp_new_treaty = { BASES = $BASES$ }
+		remove_variable = cwp_emp_offer
+		if = {
+			limit = { always = $BASES$ }
+			set_variable = { name = cwp_emp_answer value = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_emp_answer value = 2 }
+		}
+	}
+}
+
+# Country scope: the new state, with both scopes saved. Signs what the treaty rules allow: both articles, else one of
+# them (an article can be closed on its own: investment rights need the metropole's interest in the region), else
+# none. cwp_emp_has_treaty is set only if a treaty was signed.
+cwp_emp_new_treaty = {
+	if = {
+		limit = {
+			always = $BASES$
+			can_create_treaty = {
+				first_country = scope:cwp_emp_met
+				second_country = scope:cwp_emp_state
+				is_draft = no
+				binding_period = { years = 10 }
+				articles_to_create = {
+					{
+						article = military_access
+						source_country = scope:cwp_emp_state
+						target_country = scope:cwp_emp_met
+					}
+					{
+						article = foreign_investment_rights
+						source_country = scope:cwp_emp_state
+						target_country = scope:cwp_emp_met
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = scope:cwp_emp_met
+			second_country = scope:cwp_emp_state
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = military_access
+					source_country = scope:cwp_emp_state
+					target_country = scope:cwp_emp_met
+				}
+				{
+					article = foreign_investment_rights
+					source_country = scope:cwp_emp_state
+					target_country = scope:cwp_emp_met
+				}
+			}
+		}
+		set_variable = cwp_emp_has_treaty
+	}
+	else_if = {
+		limit = {
+			always = $BASES$
+			cwp_emp_new_can_sign = { ARTICLE = military_access }
+		}
+		cwp_emp_new_sign = { ARTICLE = military_access }
+	}
+	else_if = {
+		limit = { cwp_emp_new_can_sign = { ARTICLE = foreign_investment_rights } }
+		cwp_emp_new_sign = { ARTICLE = foreign_investment_rights }
+	}
+}
+
+cwp_emp_new_sign = {
+	create_treaty = {
+		first_country = scope:cwp_emp_met
+		second_country = scope:cwp_emp_state
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = $ARTICLE$
+				source_country = scope:cwp_emp_state
+				target_country = scope:cwp_emp_met
+			}
+		}
+	}
+	set_variable = cwp_emp_has_treaty
+}
+
+# Country scope: the new state is about to sign (cwp_emp_new.2 a or b; cwp_emp_offer still set).
+cwp_emp_new_record_signed = {
+	if = {
+		limit = { var:cwp_emp_offer >= 2 }
+		cwp_record_ending = { JE = emp_terms END = currency }
+	}
+	else = {
+		cwp_record_ending = { JE = emp_terms END = cooperation }
+	}
+}
+
+# Country scope: the new state refuses the offer; scopes saved.
+cwp_emp_new_refuse = {
+	hidden_effect = {
+		cwp_record_ending = { JE = emp_terms END = refused }
+		remove_variable = cwp_emp_offer
+		cwp_emp_new_notify = { KIND = refused }
+	}
+	add_modifier = {
+		name = cwp_emp_terms_refused
+		months = 60
+		is_decaying = yes
+	}
+	add_modifier = {
+		name = cwp_emp_abrupt_withdrawal
+		months = 24
+		is_decaying = yes
+	}
+}
+
+# Country scope: the new state.
+cwp_emp_new_end_cooperation = {
+	remove_modifier = cwp_emp_cooperation
+	cwp_emp_new_leave_zone = yes
+	if = {
+		limit = { has_variable = cwp_emp_answer }
+		remove_variable = cwp_emp_answer
+	}
+	if = {
+		limit = { has_variable = cwp_emp_has_treaty }
+		remove_variable = cwp_emp_has_treaty
+	}
+}
+
+# Needs scope:cwp_emp_state and scope:cwp_emp_met. Toast cwp_emp_new_<KIND> to either of them that is a human player.
+# The text reads globals: saved scopes do not survive to a toast.
+cwp_emp_new_notify = {
+	set_global_variable = { name = cwp_emp_new_msg_state value = scope:cwp_emp_state }
+	set_global_variable = { name = cwp_emp_new_msg_met value = scope:cwp_emp_met }
+	every_country = {
+		limit = {
+			is_player = yes
+			OR = {
+				this = scope:cwp_emp_state
+				this = scope:cwp_emp_met
+			}
+		}
+		post_notification = cwp_emp_new_$KIND$
+	}
+}

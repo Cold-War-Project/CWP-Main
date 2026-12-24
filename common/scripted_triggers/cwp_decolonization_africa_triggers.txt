@@ -17,12 +17,21 @@ cwp_congo_can_open = {
 	c:CNG ?= { is_subject_of = c:BEL }
 }
 
-# The Estado Novo calls its colonies overseas provinces; the wars begin once the tide is running strongly.
+# The Estado Novo calls its colonies overseas provinces; the story begins once the tide is running strongly, or once
+# Portugal has had a front in its colonies for six months.
 cwp_portugal_can_open = {
 	NOT = { has_global_variable = cwp_portugal_active }
 	cwp_portugal_holds_africa = yes
-	has_global_variable = cwp_tide_tier
-	global_var:cwp_tide_tier >= 3
+	OR = {
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 3
+		}
+		c:POR ?= {
+			has_variable = cwp_emp_war_months
+			var:cwp_emp_war_months >= 6
+		}
+	}
 }
 
 # No scope: Portugal still rules Angola, Mozambique or Portuguese Guinea.
@@ -77,7 +86,7 @@ cwp_portugal_coup_ready = {
 		}
 	}
 	custom_tooltip = {
-		text = cwp_portugal_coup_fronts_tt
+		text = cwp_emp_col_portugal_fronts_tt
 		has_global_variable = cwp_portugal_fronts
 		global_var:cwp_portugal_fronts >= 2
 	}
@@ -88,12 +97,30 @@ cwp_portugal_coup_ready = {
 	}
 }
 
+# No scope: a coup by officers weary of the colonial wars has already succeeded in Lisbon (cwp_emp_col_on_coup).
+cwp_portugal_army_wants_out = {
+	c:POR ?= { has_variable = cwp_emp_army_wants_out }
+}
+
 ### Standing stances: the occurrence each one answers (no scope; they read globals)
 
 # The rising has begun and is not broken yet.
 cwp_kenya_emergency_valid = {
 	has_global_variable = cwp_kenya_rising
 	NOT = { has_global_variable = cwp_kenya_rising_crushed }
+}
+
+# Kenya is under colonial minority rule (cwp_mr_triggers.txt): Britain made its own culture the ruling one there.
+cwp_kenya_under_minority_rule = {
+	c:KKY ?= { cwp_mr_is_minority_rule = yes }
+}
+
+# At least $N$ states of emergency were declared in Kenya under minority rule before now (cwp_mr_emergency counts them).
+cwp_kenya_earlier_emergencies_ge = {
+	c:KKY ?= {
+		has_variable = cwp_mr_emergencies_declared
+		var:cwp_mr_emergencies_declared >= $N$
+	}
 }
 
 # Belgium still rules the Congo.

@@ -1,0 +1,241 @@
+﻿# Cold War Project: end of empire, the dependencies that choose a status (docs/agents/areas/empire-isl.md).
+# Temporary scopes cwp_emp_isl_t* are private to this file.
+
+# State scope: a dependency: land outside the state proper that a colonial power governs directly, whose people are not
+# the power's own. Not an outlying part of the power's own land, not French Algeria and not the Dutch Indies, which have
+# journal entries of their own, and not land that a war is being fought over.
+cwp_emp_is_dependency = {
+	is_incorporated = no
+	exists = owner
+	owner = {
+		is_subject = no
+		cwp_is_colonial_metropole_tag = yes
+		save_temporary_scope_as = cwp_emp_isl_to
+	}
+	save_temporary_scope_as = cwp_emp_isl_ts
+	NOR = {
+		state_region = s:STATE_ALGIERS
+		state_region = s:STATE_ORAN
+		state_region = s:STATE_CONSTANTINE
+		state_region = s:STATE_SAHARA
+		state_region = s:STATE_EAST_SAHARA
+		AND = {
+			c:NET ?= owner
+			OR = {
+				state_region = s:STATE_WEST_JAVA
+				state_region = s:STATE_CENTRAL_JAVA
+				state_region = s:STATE_EAST_JAVA
+				state_region = s:STATE_NORTH_SUMATRA
+				state_region = s:STATE_SOUTH_SUMATRA
+				state_region = s:STATE_ACEH
+				state_region = s:STATE_WEST_BORNEO
+				state_region = s:STATE_EAST_BORNEO
+				state_region = s:STATE_CELEBES
+				state_region = s:STATE_MOLUCCAS
+				state_region = s:STATE_SUNDA_ISLANDS
+			}
+		}
+	}
+	NOT = {
+		any_scope_culture = {
+			is_primary_culture_of = scope:cwp_emp_isl_to
+			save_temporary_scope_as = cwp_emp_isl_tp
+			scope:cwp_emp_isl_ts = {
+				culture_percent_state = {
+					target = scope:cwp_emp_isl_tp
+					value >= 0.5
+				}
+			}
+		}
+	}
+	NOT = {
+		any_neighbouring_state = {
+			owner ?= scope:cwp_emp_isl_to
+			is_incorporated = yes
+		}
+	}
+	NOT = { is_target_of_wargoal = scope:cwp_emp_isl_to }
+}
+
+# State scope: the rest of Spanish Guinea (Fernando Po) while Spain also governs Rio Muni. It follows Rio Muni's vote.
+cwp_emp_isl_follows = {
+	state_region = s:STATE_SOUTH_CAMEROON
+	c:SPA ?= owner
+	owner = {
+		any_scope_state = {
+			state_region = s:STATE_GABON
+			is_incorporated = no
+		}
+	}
+}
+
+# State scope: other land of the owner follows this territory's vote: a group, which votes once and stays together.
+cwp_emp_isl_has_followers = {
+	state_region = s:STATE_GABON
+	is_incorporated = no
+	owner ?= {
+		any_scope_state = { cwp_emp_isl_follows = yes }
+	}
+}
+
+# State scope: a dependency that can be called to vote (cwp_emp_isl_waits is marked monthly). Nobody votes while an
+# enemy holds the territory or a part of its group.
+cwp_emp_isl_can_be_called = {
+	has_variable = cwp_emp_isl_waits
+	cwp_emp_is_dependency = yes
+	cwp_emp_isl_follows = no
+	controller ?= owner
+	NOT = {
+		AND = {
+			cwp_emp_isl_has_followers = yes
+			owner = {
+				any_scope_state = {
+					cwp_emp_isl_follows = yes
+					NOT = { controller ?= owner }
+				}
+			}
+		}
+	}
+}
+
+# State scope; needs scope:cwp_emp_isl_owner and scope:cwp_emp_isl_people. COUNTRY, a saved scope, owns all the rest of
+# the state region, and the people is at home there.
+cwp_emp_isl_neighbor_has_rest = {
+	state_region = {
+		is_homeland = scope:cwp_emp_isl_people
+		any_scope_state = { owner ?= $COUNTRY$ }
+		NOT = {
+			any_scope_state = {
+				owner ?= {
+					NOR = {
+						this = scope:cwp_emp_isl_owner
+						this = $COUNTRY$
+					}
+				}
+			}
+		}
+	}
+}
+
+# State scope: a people that lives here has gone at least N (0-1) of the way to a secession from the owner.
+cwp_emp_isl_secession_at = {
+	save_temporary_scope_as = cwp_emp_isl_ts
+	owner ?= { save_temporary_scope_as = cwp_emp_isl_to }
+	any_scope_culture = {
+		culture_secession_progress = {
+			target = scope:cwp_emp_isl_to
+			value >= $N$
+		}
+		save_temporary_scope_as = cwp_emp_isl_tp
+		scope:cwp_emp_isl_ts = {
+			culture_percent_state = {
+				target = scope:cwp_emp_isl_tp
+				value >= 0.05
+			}
+		}
+	}
+}
+
+# State scope: unrest that brings the vote forward.
+cwp_emp_isl_restless = {
+	OR = {
+		turmoil >= 0.25
+		cwp_emp_isl_secession_at = { N = 0.25 }
+	}
+}
+
+# State scope: one line of the table cwp_emp_isl_rows. ANY = yes: whoever owns the territory.
+cwp_emp_isl_row_fits = {
+	state_region = s:$REGION$
+	NOT = { exists = c:$TAG$ }
+	OR = {
+		always = $ANY$
+		c:$OWNER$ ?= owner
+	}
+}
+
+### Country scope
+
+# The owner's crown can be shared: a monarchy whose Prime Minister answers to an elected parliament.
+cwp_emp_isl_can_share_crown = {
+	has_law = law_type:law_monarchy
+	cwp_crown_has_elected_parliament = yes
+}
+
+# An association that has held is over: the country is independent.
+cwp_emp_isl_association_is_over = {
+	has_variable = cwp_emp_association
+	var:cwp_emp_association >= 2
+	is_subject = no
+}
+
+# The owner has to be asked what its dependencies may vote on: the tide is high, or one of them is restless.
+cwp_emp_isl_must_answer = {
+	NOT = { has_variable = cwp_emp_ballot_stands }
+	NOT = { has_variable = cwp_emp_ballot_asked }
+	any_scope_state = { cwp_emp_isl_can_be_called = yes }
+	OR = {
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 2
+		}
+		any_scope_state = {
+			cwp_emp_isl_can_be_called = yes
+			cwp_emp_isl_restless = yes
+		}
+	}
+	OR = {
+		is_player = no
+		NOT = { has_variable = cwp_emp_popup_cd }
+	}
+}
+
+# A vote has been promised and some dependency still waits for it.
+cwp_emp_isl_has_promised = {
+	has_variable = cwp_emp_ballot
+	var:cwp_emp_ballot >= 1
+	any_scope_state = { has_variable = cwp_emp_isl_waits }
+}
+
+# Culture scope; COUNTRY = the owner: this people lives in a dependency of the owner that waits for its vote.
+cwp_emp_isl_people_wait = {
+	save_temporary_scope_as = cwp_emp_isl_tw
+	$COUNTRY$ ?= {
+		any_scope_state = {
+			has_variable = cwp_emp_isl_waits
+			culture_percent_state = {
+				target = scope:cwp_emp_isl_tw
+				value >= 0.05
+			}
+		}
+	}
+}
+
+# Political movement scope: the national movement of a people in a dependency that waits for its vote.
+cwp_emp_isl_movement_waits = {
+	is_political_movement_type = movement_cultural_minority
+	owner ?= { save_temporary_scope_as = cwp_emp_isl_to }
+	culture ?= { cwp_emp_isl_people_wait = { COUNTRY = scope:cwp_emp_isl_to } }
+}
+
+# Country scope: secession is growing only among peoples who wait for a promised vote, so it can be held back without
+# touching any other people of the country.
+cwp_emp_isl_can_hold_secession = {
+	cwp_emp_isl_has_promised = yes
+	save_temporary_scope_as = cwp_emp_isl_to
+	any_scope_culture = {
+		culture_secession_progress = {
+			target = scope:cwp_emp_isl_to
+			value > 0
+		}
+	}
+	NOT = {
+		any_scope_culture = {
+			culture_secession_progress = {
+				target = scope:cwp_emp_isl_to
+				value > 0
+			}
+			NOT = { cwp_emp_isl_people_wait = { COUNTRY = scope:cwp_emp_isl_to } }
+		}
+	}
+}

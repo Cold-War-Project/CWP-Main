@@ -1,0 +1,438 @@
+﻿# Cold War Project: after independence, the federal colonies (docs/agents/areas/empire-new.md).
+# A federal colony (French West Africa, French Equatorial Africa) leaves as one country, which then decides whether it
+# parts into its territories (cwp_emp_new_tables.txt), keeps a core or holds together (cwp_emp_new.4).
+#
+# Variables on the federation:
+#   cwp_emp_fed_checked           flag: tested once, on the 1946 population
+#   cwp_emp_federal               flag: it is a federal colony
+#   cwp_emp_fed_asked             flag: its metropole was asked who inherits (cwp_emp_new.3)
+#   cwp_emp_devolved              1 the territories, 2 the federation: that answer
+#   cwp_emp_federation_pending    90 days from independence: the question is open (also read by cwp_frag_gate)
+#   cwp_emp_fed_due               4 months: cwp_emp_new.4 is on its way or waits for an answer
+#   cwp_emp_fed_answered          flag: the federation has decided
+#   cwp_emp_fed_held              flag: it held together and may be asked once more
+#   cwp_emp_fed_wait              60 months: not before then
+#   cwp_emp_fed_second            flag: the second and last question
+#   cwp_emp_fed_parts, cwp_emp_fed_leavers    territories that become countries under options a and b of cwp_emp_new.4
+#                                 (its text); gone once it has answered
+# On its parts: cwp_emp_part_of (the country they left, whose terms they inherit). State marks, temporary: cwp_emp_fed_keep, cwp_emp_fed_best.
+
+# Country scope (root): a tracked colony. Monthly.
+cwp_emp_new_fed_colony_pulse = {
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_fed_checked } }
+		set_variable = cwp_emp_fed_checked
+		if = {
+			limit = { cwp_emp_is_federal = yes }
+			set_variable = cwp_emp_federal
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_emp_federal
+			NOT = { has_variable = cwp_emp_fed_asked }
+			is_subject = yes
+			OR = {
+				liberty_desire >= 40
+				AND = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 1
+				}
+			}
+			overlord ?= {
+				NOT = { has_war_with = root }
+				OR = {
+					is_player = no
+					NOT = { has_variable = cwp_emp_popup_cd }
+				}
+			}
+		}
+		set_variable = cwp_emp_fed_asked
+		save_scope_as = cwp_emp_fed
+		overlord = {
+			cwp_emp_new_start_popup_cd = yes
+			trigger_event = { id = cwp_emp_new.3 popup = yes }
+		}
+	}
+}
+
+# Country scope (root): a former federal colony, on the day it becomes independent.
+cwp_emp_new_fed_start = {
+	if = {
+		limit = {
+			has_variable = cwp_emp_federal
+			NOT = { has_variable = cwp_emp_fed_due }
+			NOT = { has_variable = cwp_emp_fed_answered }
+		}
+		set_variable = { name = cwp_emp_federation_pending days = 90 }
+		set_variable = { name = cwp_emp_fed_due months = 4 }
+		trigger_event = { id = cwp_emp_new.4 days = 60 popup = yes }
+	}
+}
+
+# Country scope (root): an independent former federal colony. Monthly.
+cwp_emp_new_fed_state_pulse = {
+	# The question did not reach it (a war on the day, a road that did not raise on_become_independent): ask again.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_emp_fed_answered }
+			NOT = { has_variable = cwp_emp_fed_due }
+			NOT = { has_variable = cwp_emp_federation_pending }
+			cwp_emp_new_can_part = yes
+		}
+		set_variable = { name = cwp_emp_fed_due months = 4 }
+		trigger_event = { id = cwp_emp_new.4 days = 30 popup = yes }
+	}
+	# A federation that was held together and is in trouble is asked once more, unless National Integration is open.
+	else_if = {
+		limit = {
+			has_variable = cwp_emp_fed_held
+			NOT = { has_variable = cwp_emp_fed_wait }
+			cwp_emp_new_fed_in_trouble = yes
+			cwp_frag_has_entry = no
+			cwp_emp_new_can_part = yes
+		}
+		remove_variable = cwp_emp_fed_held
+		remove_variable = cwp_emp_fed_answered
+		set_variable = cwp_emp_fed_second
+		set_variable = { name = cwp_emp_federation_pending days = 90 }
+		set_variable = { name = cwp_emp_fed_due months = 4 }
+		trigger_event = { id = cwp_emp_new.4 popup = yes }
+	}
+}
+
+# Country scope (root): any answer to cwp_emp_new.4. END = the ending recorded for a first answer, SECOND = for the
+# second question.
+cwp_emp_new_fed_answer = {
+	hidden_effect = {
+		set_variable = cwp_emp_fed_answered
+		if = {
+			limit = { has_variable = cwp_emp_federation_pending }
+			remove_variable = cwp_emp_federation_pending
+		}
+		if = {
+			limit = { has_variable = cwp_emp_fed_due }
+			remove_variable = cwp_emp_fed_due
+		}
+		if = {
+			limit = { has_variable = cwp_emp_fed_second }
+			cwp_record_ending = { JE = emp_federation END = $SECOND$ }
+		}
+		else = {
+			cwp_record_ending = { JE = emp_federation END = $END$ }
+		}
+	}
+}
+
+# Country scope (root): the federation holds together.
+cwp_emp_new_hold = {
+	if = {
+		limit = { NOT = { has_modifier = cwp_emp_held_federation } }
+		add_modifier = {
+			name = cwp_emp_held_federation
+			months = 120
+		}
+	}
+	hidden_effect = {
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_fed_second } }
+			set_variable = cwp_emp_fed_held
+			set_variable = { name = cwp_emp_fed_wait months = 60 }
+		}
+	}
+}
+
+### The partition
+
+# Country scope: the federation. Marks the states of the territory that holds the capital (cwp_emp_fed_keep) and those
+# of the most populous territory next to it (cwp_emp_fed_best). Saves scope:cwp_emp_parent.
+cwp_emp_new_mark_rows = {
+	cwp_emp_new_clear_marks = yes
+	save_scope_as = cwp_emp_parent
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_mark_capital }
+	set_local_variable = { name = cwp_emp_best_pop value = 0 }
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_weigh }
+}
+
+cwp_emp_new_clear_marks = {
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_emp_fed_keep
+				has_variable = cwp_emp_fed_best
+			}
+		}
+		remove_variable = cwp_emp_fed_keep
+		remove_variable = cwp_emp_fed_best
+	}
+}
+
+cwp_emp_new_row_mark_capital = {
+	if = {
+		limit = {
+			capital ?= { cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ } }
+		}
+		every_scope_state = {
+			limit = { cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ } }
+			set_variable = cwp_emp_fed_keep
+		}
+	}
+}
+
+cwp_emp_new_row_weigh = {
+	if = {
+		limit = {
+			any_scope_state = {
+				cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ }
+				NOT = { has_variable = cwp_emp_fed_keep }
+				any_neighbouring_state = {
+					owner ?= scope:cwp_emp_parent
+					has_variable = cwp_emp_fed_keep
+				}
+			}
+		}
+		set_local_variable = { name = cwp_emp_row_pop value = 0 }
+		every_scope_state = {
+			limit = { cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ } }
+			change_local_variable = {
+				name = cwp_emp_row_pop
+				add = state_population
+			}
+		}
+		if = {
+			limit = { local_var:cwp_emp_row_pop > local_var:cwp_emp_best_pop }
+			set_local_variable = { name = cwp_emp_best_pop value = local_var:cwp_emp_row_pop }
+			every_scope_state = {
+				limit = { has_variable = cwp_emp_fed_best }
+				remove_variable = cwp_emp_fed_best
+			}
+			every_scope_state = {
+				limit = { cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ } }
+				set_variable = cwp_emp_fed_best
+			}
+		}
+	}
+}
+
+# Country scope: the federation, marked. Counts the territories that become countries if it parts (cwp_emp_fed_parts) and
+# if it keeps a core (cwp_emp_fed_leavers).
+cwp_emp_new_count_parts = {
+	set_variable = { name = cwp_emp_fed_parts value = 0 }
+	set_variable = { name = cwp_emp_fed_leavers value = 0 }
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_count }
+}
+
+cwp_emp_new_row_count = {
+	if = {
+		limit = {
+			NOT = { exists = c:$TAG$ }
+			any_scope_state = {
+				state_region = s:$SEAT$
+				NOT = { has_variable = cwp_emp_fed_keep }
+			}
+		}
+		change_variable = { name = cwp_emp_fed_parts add = 1 }
+		if = {
+			limit = {
+				any_scope_state = {
+					state_region = s:$SEAT$
+					NOR = {
+						has_variable = cwp_emp_fed_keep
+						has_variable = cwp_emp_fed_best
+					}
+				}
+			}
+			change_variable = { name = cwp_emp_fed_leavers add = 1 }
+		}
+	}
+}
+
+cwp_emp_new_forget_count = {
+	if = {
+		limit = { has_variable = cwp_emp_fed_parts }
+		remove_variable = cwp_emp_fed_parts
+	}
+	if = {
+		limit = { has_variable = cwp_emp_fed_leavers }
+		remove_variable = cwp_emp_fed_leavers
+	}
+}
+
+# Country scope: the federation. Every territory whose seat it owns, and whose country does not exist yet, becomes a
+# country. The territory of the capital stays with it; with CORE = yes so does the most populous territory next to that.
+# The federation then takes the name of its own territory; a player keeps playing it.
+cwp_emp_new_part = {
+	cwp_emp_new_mark_rows = yes
+	if = {
+		limit = { always = $CORE$ }
+		every_scope_state = {
+			limit = { has_variable = cwp_emp_fed_best }
+			set_variable = cwp_emp_fed_keep
+		}
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_emp_fed_best }
+		remove_variable = cwp_emp_fed_best
+	}
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_make }
+	cwp_emp_new_rows = { DO = cwp_emp_new_row_own_tag }
+	cwp_emp_new_clear_marks = yes
+	# Shares of peoples are read again once the new borders stand
+	trigger_event = { id = cwp_emp_new.6 days = 3 }
+}
+
+# State region, not region_state: several of these regions are shared with other colonies, and only the federation's
+# part changes hands.
+cwp_emp_new_row_make = {
+	if = {
+		limit = {
+			NOT = { exists = c:$TAG$ }
+			any_scope_state = {
+				state_region = s:$SEAT$
+				NOT = { has_variable = cwp_emp_fed_keep }
+			}
+		}
+		random_scope_state = {
+			limit = {
+				state_region = s:$SEAT$
+				NOT = { has_variable = cwp_emp_fed_keep }
+			}
+			save_scope_as = cwp_emp_seat
+		}
+		create_country = {
+			tag = $TAG$
+			origin = scope:cwp_emp_parent
+			state = scope:cwp_emp_seat
+		}
+		if = {
+			limit = { exists = c:$TAG$ }
+			every_scope_state = {
+				limit = {
+					cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ }
+					NOT = { has_variable = cwp_emp_fed_keep }
+				}
+				set_state_owner = c:$TAG$
+			}
+			c:$TAG$ = { cwp_emp_new_part_setup = yes }
+		}
+	}
+}
+
+cwp_emp_new_row_own_tag = {
+	if = {
+		limit = {
+			NOT = { exists = c:$TAG$ }
+			capital ?= { cwp_emp_new_in_row = { SEAT = $SEAT$ B = $B$ C = $C$ } }
+		}
+		change_tag = $TAG$
+	}
+}
+
+# Country scope: a territory that has just become a country. It takes over the federation's laws (create_country gives a
+# new tag default laws), its former metropole, the way it became independent and its recognition.
+cwp_emp_new_part_setup = {
+	# A crown that the federation shares is shared by its parts, and set first: the monarchy law would otherwise start a
+	# royal house of their own.
+	if = {
+		limit = { scope:cwp_emp_parent = { has_variable = cwp_shared_crown_var } }
+		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_parent.var:cwp_shared_crown_var }
+	}
+	copy_laws = scope:cwp_emp_parent
+	if = {
+		limit = {
+			has_variable = cwp_shared_crown_var
+			has_variable = cwp_crown_tradition_var
+		}
+		remove_variable = cwp_crown_tradition_var
+	}
+	set_variable = cwp_former_colony
+	set_variable = { name = cwp_emp_part_of value = scope:cwp_emp_parent }
+	if = {
+		limit = { scope:cwp_emp_parent = { var:cwp_metropole ?= { is_country_alive = yes } } }
+		set_variable = { name = cwp_metropole value = scope:cwp_emp_parent.var:cwp_metropole }
+	}
+	if = {
+		limit = { scope:cwp_emp_parent = { has_variable = cwp_emp_by_war } }
+		set_variable = cwp_emp_by_war
+	}
+	else = {
+		set_variable = cwp_emp_consent
+	}
+	clear_saved_scope = cwp_emp_sovereign
+	scope:cwp_emp_parent = {
+		if = {
+			limit = {
+				has_variable = cwp_sov_unrecognized
+				var:cwp_former_sovereign ?= { is_country_alive = yes }
+			}
+			var:cwp_former_sovereign = { save_scope_as = cwp_emp_sovereign }
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_emp_sovereign }
+		cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_emp_sovereign }
+	}
+	else = {
+		cwp_recognition_set_recognized = yes
+	}
+	if = {
+		limit = { NOT = { has_modifier = cwp_new_nation } }
+		add_modifier = {
+			name = cwp_new_nation
+			years = 10
+			is_decaying = yes
+		}
+	}
+	trigger_event = { id = cwp_emp_new.6 days = 3 }
+}
+
+# Country scope: the federation's rest, or a part. Every people with a fifth of the country becomes primary; a primary
+# people with under a twentieth stops being primary, as long as another one stays. The former ruler's own people, its
+# settlers, does not become primary, unless no other people could be (cwp_emp_new_has_own_people).
+cwp_emp_new_culture_step = {
+	save_scope_as = cwp_emp_cul
+	clear_saved_scope = cwp_emp_cul_ruler
+	var:cwp_metropole ?= { save_scope_as = cwp_emp_cul_ruler }
+	every_scope_culture = {
+		limit = {
+			NOT = { is_primary_culture_of = scope:cwp_emp_cul }
+			scope:cwp_emp_cul = {
+				culture_percent_country = {
+					target = PREV
+					value >= 0.2
+				}
+			}
+			OR = {
+				cwp_emp_new_is_settler_people = no
+				scope:cwp_emp_cul = { cwp_emp_new_has_own_people = no }
+			}
+		}
+		save_temporary_scope_as = cwp_emp_cul_add
+		scope:cwp_emp_cul = { add_primary_culture = scope:cwp_emp_cul_add }
+	}
+	if = {
+		limit = {
+			any_primary_culture = {
+				scope:cwp_emp_cul = {
+					culture_percent_country = {
+						target = PREV
+						value >= 0.05
+					}
+				}
+			}
+		}
+		every_primary_culture = {
+			limit = {
+				scope:cwp_emp_cul = {
+					culture_percent_country = {
+						target = PREV
+						value < 0.05
+					}
+				}
+			}
+			save_temporary_scope_as = cwp_emp_cul_drop
+			scope:cwp_emp_cul = { remove_primary_culture = scope:cwp_emp_cul_drop }
+		}
+	}
+	recalculate_pop_ig_support = yes
+}

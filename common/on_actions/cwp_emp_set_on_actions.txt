@@ -1,0 +1,84 @@
+﻿# Cold War Project: end of empire, settler states (cwp_emp_set_). Chained into the code on_actions.
+# Design: docs/agents/areas/empire-set.md.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_emp_set_monthly }
+}
+
+on_become_independent = {
+	on_actions = { cwp_emp_set_on_independence }
+}
+
+on_country_released_as_independent = {
+	on_actions = { cwp_emp_set_on_release }
+}
+
+on_impose_law = {
+	on_actions = { cwp_emp_set_on_demand }
+}
+
+# Root = country. The two modifiers are named because a settler state that stops being one loses its flag first.
+cwp_emp_set_monthly = {
+	trigger = {
+		OR = {
+			has_variable = cwp_settler_state_var
+			has_variable = cwp_shared_crown_var
+			has_variable = cwp_emp_land_guarantee
+			has_modifier = cwp_emp_overlord_presses
+			has_modifier = cwp_emp_tide_settlers
+		}
+	}
+	effect = {
+		cwp_emp_set_subject_pulse = yes
+		cwp_emp_set_country_pulse = yes
+	}
+}
+
+# Root = the new country. The former overlord answers 2 days later: cwp_recognition.1 classifies the state on day 1.
+cwp_emp_set_on_independence = {
+	trigger = {
+		has_variable = cwp_emp_set_overlord
+		cwp_afr_settler_self_government = yes
+	}
+	effect = {
+		save_scope_as = cwp_emp_set_state
+		var:cwp_emp_set_overlord ?= {
+			trigger_event = { id = cwp_emp_set.1 days = 2 popup = yes }
+		}
+	}
+}
+
+# Root = the releasing country, scope:target = the released one: it left with the overlord's agreement.
+cwp_emp_set_on_release = {
+	effect = {
+		scope:target ?= {
+			if = {
+				# Not if it declared its independence or fought for it.
+				limit = {
+					NOT = { has_variable = cwp_emp_set_leave_cd }
+					NOT = { has_variable = cwp_fought_overlord }
+				}
+				set_variable = { name = cwp_emp_set_let_go months = 1 }
+			}
+		}
+	}
+}
+
+# Root = the subject, scope:law = the law (law scope) its overlord demands. This runs when the demand is sent, before the
+# subject has answered (law_imposition_events.1), so a refusal counts as well.
+cwp_emp_set_on_demand = {
+	trigger = {
+		has_variable = cwp_settler_state_var
+		scope:law ?= {
+			OR = {
+				type = law_type:law_universal_suffrage
+				type = law_type:law_national_supremacy
+				type = law_type:law_cultural_exclusion
+				type = law_type:law_multicultural
+			}
+		}
+	}
+	effect = {
+		set_variable = { name = cwp_emp_set_demanded months = 36 }
+	}
+}

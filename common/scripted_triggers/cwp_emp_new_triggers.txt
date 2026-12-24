@@ -1,0 +1,115 @@
+﻿# Cold War Project: after independence, terms of the handover (docs/agents/areas/empire-new.md).
+
+# Country scope: a former metropole. Its cabinet leans one way only: the army or the landed interest without the labour
+# movement and the intelligentsia, or the other way round. A mixed cabinet has no leaning.
+cwp_emp_new_leans_imperialist = {
+	cwp_has_imperialist_leaning_government = yes
+	NOT = { cwp_has_anticolonial_leaning_government = yes }
+}
+
+cwp_emp_new_leans_anticolonial = {
+	cwp_has_anticolonial_leaning_government = yes
+	NOT = { cwp_has_imperialist_leaning_government = yes }
+}
+
+# Country scope: a former metropole. The terms it chose (cwp_emp_terms, 1-4) still hold: chosen in the last 120 months,
+# and no cabinet of the opposite leaning has taken over since.
+cwp_emp_new_terms_stand = {
+	has_variable = cwp_emp_terms
+	has_variable = cwp_emp_terms_fresh
+	NOT = {
+		AND = {
+			has_variable = cwp_emp_terms_leaning
+			OR = {
+				AND = {
+					var:cwp_emp_terms_leaning = 1
+					cwp_emp_new_leans_anticolonial = yes
+				}
+				AND = {
+					var:cwp_emp_terms_leaning = 2
+					cwp_emp_new_leans_imperialist = yes
+				}
+			}
+		}
+	}
+}
+
+# Country scope: a new state. It left by agreement and its former metropole has not settled the terms with it yet.
+cwp_emp_new_waits_for_terms = {
+	has_variable = cwp_former_colony
+	has_variable = cwp_emp_consent
+	has_variable = cwp_metropole
+	NOT = { has_variable = cwp_emp_by_war }
+	NOT = { has_variable = cwp_emp_terms_done }
+	is_subject = no
+	save_temporary_scope_as = cwp_emp_waiting
+	var:cwp_metropole ?= {
+		is_country_alive = yes
+		NOT = { this = scope:cwp_emp_waiting }
+		NOT = { has_war_with = scope:cwp_emp_waiting }
+	}
+}
+
+# Country scope: a part of a former federation. The federation has no terms yet, or has not answered an offer, so its
+# parts wait.
+cwp_emp_new_federation_is_settling = {
+	var:cwp_emp_part_of ?= {
+		is_country_alive = yes
+		OR = {
+			has_variable = cwp_emp_offer
+			cwp_emp_new_waits_for_terms = yes
+		}
+	}
+}
+
+# Country scope: a new state that signed a cooperation treaty. The treaty with its former metropole is still in force.
+cwp_emp_new_treaty_stands = {
+	save_temporary_scope_as = cwp_emp_signatory
+	var:cwp_metropole ?= { save_temporary_scope_as = cwp_emp_signatory_met }
+	any_scope_treaty = {
+		binds = scope:cwp_emp_signatory_met
+		any_scope_article = {
+			OR = {
+				has_type = military_access
+				has_type = foreign_investment_rights
+			}
+			source_country = scope:cwp_emp_signatory
+		}
+	}
+}
+
+# Country scope: a new state. Its cooperation with the former metropole has ended: the treaty was withdrawn from, or
+# there never was one (no treaty could be signed at the time) and relations have collapsed. Root = the same country.
+cwp_emp_new_cooperation_is_over = {
+	save_temporary_scope_as = cwp_emp_coop
+	OR = {
+		is_subject = yes
+		NOT = { var:cwp_metropole ?= { is_country_alive = yes } }
+		var:cwp_metropole ?= { has_war_with = scope:cwp_emp_coop }
+		AND = {
+			has_variable = cwp_emp_has_treaty
+			NOT = { cwp_emp_new_treaty_stands = yes }
+		}
+		AND = {
+			NOT = { has_variable = cwp_emp_has_treaty }
+			var:cwp_metropole ?= { relations:root <= relations_threshold:hostile }
+		}
+	}
+}
+
+# No scope; needs scope:cwp_emp_state and scope:cwp_emp_met. The new state can grant its former metropole this article.
+cwp_emp_new_can_sign = {
+	can_create_treaty = {
+		first_country = scope:cwp_emp_met
+		second_country = scope:cwp_emp_state
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = $ARTICLE$
+				source_country = scope:cwp_emp_state
+				target_country = scope:cwp_emp_met
+			}
+		}
+	}
+}

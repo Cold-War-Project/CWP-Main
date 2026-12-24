@@ -1,0 +1,120 @@
+﻿# Cold War Project: end of empire, Reconstruction (cwp_emp_set_). Design: docs/agents/areas/empire-set.md.
+# Majority rule is the law of a settler state, but its primary cultures are still the settlers'. The majority's culture
+# becomes primary once the country has accepted it for two years. Added by cwp_emp_set_open_reconstruction, never by
+# `possible`. After 144 months without success it stays open and quiet: majority rule on paper.
+
+je_cwp_emp_reconstruction = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	activation_description = { always = yes }
+
+	# The texts name the lead culture through this scope (the monthly pulse saves it again).
+	immediate = {
+		var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	}
+
+	current_value = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_emp_accept }
+			add = var:cwp_emp_accept
+		}
+	}
+	goal_add_value = {
+		value = 60
+	}
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_emp_reconstruction_status_paper
+				trigger = { has_variable = cwp_emp_on_paper }
+			}
+			triggered_desc = {
+				desc = je_cwp_emp_reconstruction_status_accepted
+				trigger = {
+					has_variable = cwp_emp_accept
+					var:cwp_emp_accept >= 60
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_emp_reconstruction_status_open
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_emp_set_recon_pulse = yes
+		}
+		random_events = {
+			84 = 0
+			4 = cwp_emp_set.11
+			4 = cwp_emp_set.12
+			4 = cwp_emp_set.13
+			4 = cwp_emp_set.14
+		}
+	}
+
+	# The majority's culture is accepted, or it became primary by another road.
+	outcome = {
+		header = je_cwp_emp_reconstruction_done_header
+		effect_header = je_cwp_emp_reconstruction_done_effect_header
+		conclusion_desc = je_cwp_emp_reconstruction_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_emp_recon_earned_tt
+				OR = {
+					cwp_emp_set_recon_earned = yes
+					cwp_emp_set_recon_seated = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_afr_majority_rule_tt
+				cwp_afr_is_majority_rule = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = emp_reconstruction END = majority_primary }
+			custom_tooltip = {
+				text = cwp_emp_recon_done_effect_tt
+				set_variable = cwp_emp_set_recon_done
+				cwp_emp_set_seat_majority = yes
+				cwp_emp_set_recon_end = yes
+			}
+		}
+	}
+
+	# The color bar or a restricted vote has returned, or the ruling cultures have not been a minority for
+	# 6 months.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_afr_invalid_desc
+		trigger = {
+			OR = {
+				cwp_afr_is_majority_rule = no
+				cwp_emp_set_recon_void = yes
+			}
+		}
+		effect = {
+			if = {
+				limit = { cwp_afr_is_majority_rule = no }
+				cwp_record_ending = { JE = emp_reconstruction END = restored }
+				# The Minority Rule entry can come back (cwp_emp_set_mr_returns).
+				remove_variable = cwp_afr_minority_rule_done
+			}
+			else = {
+				cwp_record_ending = { JE = emp_reconstruction END = void }
+			}
+			cwp_emp_set_recon_end = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

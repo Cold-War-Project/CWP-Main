@@ -1,0 +1,69 @@
+﻿# Cold War Project: end of empire, the colonies (cwp_emp_col_). Area note: docs/agents/areas/empire-col.md.
+# Every multiplier is read in the pulse of the country that carries the modifier, where root = this.
+
+# Country scope: a colonial power. The fronts its officers blame on the government, at most 3. A war with a journal entry of
+# its own is left out: that entry has its own price.
+cwp_emp_col_officer_fronts = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_emp_fronts }
+		add = var:cwp_emp_fronts
+	}
+	if = {
+		limit = { has_variable = cwp_emp_entry_war }
+		subtract = 1
+	}
+	min = 0
+	max = 3
+}
+
+# Root = the colony. At most 3 free neighbors press on it.
+cwp_emp_col_bases_mult = {
+	value = var:cwp_emp_bases
+	max = 3
+}
+
+# Root = the colony. Literacy x 10 plus the support of the strongest movement of a local community x 50, at most 15.
+# Under minority rule the movement already counts elsewhere (cwp_mr_pressure).
+cwp_emp_col_organized_mult = {
+	value = literacy_rate
+	multiply = 10
+	if = {
+		limit = { NOT = { has_variable = cwp_mr_organized } }
+		add = {
+			value = scope:cwp_emp_col_support
+			multiply = 50
+		}
+	}
+	min = 0
+	max = 15
+}
+
+# Root = the colony. Percent a month that a refused AI colony at liberty desire 90 goes to war: 2, +4 for each base abroad (at most 3), +4
+# while its overlord is at war. A quarter of that with no base and an army under a tenth of the overlord's.
+cwp_emp_col_fight_chance = {
+	value = var:cwp_emp_bases
+	max = 3
+	multiply = 4
+	add = 2
+	if = {
+		limit = { overlord ?= { is_at_war = yes } }
+		add = 4
+	}
+	if = {
+		limit = {
+			var:cwp_emp_bases < 1
+			army_power_projection < cwp_emp_col_tenth_of_overlord_army
+		}
+		multiply = 0.25
+	}
+}
+
+cwp_emp_col_tenth_of_overlord_army = {
+	value = 0
+	if = {
+		limit = { exists = overlord }
+		value = overlord.army_power_projection
+		multiply = 0.1
+	}
+}

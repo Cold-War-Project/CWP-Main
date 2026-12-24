@@ -290,13 +290,16 @@ cwp_indochina_war_turned = {
 # Country scope: a colony its metropole can hand over through Transfer Power. The liberty desire it takes falls
 # as the tide rises (75 below tier 2, 40 at tier 2, 20 at tier 3, 10 at tier 4), or the colony was promised
 # independence (the Philippines). Colonies whose own JE is running go through that JE instead, and the long
-# holdouts (entrepots, Pacific dependencies, settler-ruled or annexation-bound territories) are not offered: their
+# holdouts (entrepots, annexation-bound territories) and settler self-governments are not offered: their
 # road out ran through other mechanisms than a negotiated handover (independent review, 2026-11-21).
-# A colony also qualifies when its neighbors' independence makes its own hard to refuse (cwp_colony_follows_example).
+# A colony also qualifies when its neighbors' independence makes its own hard to refuse (cwp_colony_follows_example),
+# and every one does for ten years after officers weary of colonial war take power.
 cwp_withdrawal_candidate = {
 	cwp_colony_waits_for_handover = yes
 	OR = {
 		has_variable = cwp_independence_promised
+		# The officers who took power want out of the colonial wars (cwp_emp_col_on_coup).
+		overlord ?= { has_variable = cwp_emp_army_wants_out }
 		cwp_colony_follows_example = yes
 		cwp_trust_territory_is_due = yes
 		liberty_desire >= 75
@@ -323,6 +326,10 @@ cwp_colony_waits_for_handover = {
 	cwp_is_tracked_colony = yes
 	NOT = { cwp_has_own_decolonization_path = yes }
 	NOT = { cwp_is_long_holdout_colony = yes }
+	# Its settlers govern it already: there are no local leaders to hand it to until the colour bar falls.
+	NOT = { cwp_afr_settler_self_government = yes }
+	# Its date is already set (cwp_emp_col.1).
+	NOT = { has_variable = cwp_emp_promise_months }
 }
 
 # Country scope: a colony of some size next to a former colony that is already free. Without this route the first
@@ -335,7 +342,7 @@ cwp_colony_follows_example = {
 		# A free former colony holds land in the colony's own region (Burma, Ceylon and Malaya after India and
 		# Indochina, Morocco and Tunisia after Libya).
 		AND = {
-			liberty_desire >= 10
+			liberty_desire >= 20
 			capital ?= {
 				region = {
 					any_scope_state = {
@@ -346,7 +353,7 @@ cwp_colony_follows_example = {
 		}
 		# Or it lies just across the border, once anti-colonial nationalism has begun to spread (Sudan after Libya).
 		AND = {
-			liberty_desire >= 20
+			liberty_desire >= 30
 			has_global_variable = cwp_tide_tier
 			global_var:cwp_tide_tier >= 1
 			any_neighbouring_state = {
@@ -378,32 +385,10 @@ cwp_trust_territory_is_due = {
 	}
 }
 
-# Country scope: the colony's own decolonization JE is running.
+# Country scope: the colony's own decolonization JE is running, or Portugal rules it.
 cwp_has_own_decolonization_path = {
 	OR = {
-		AND = {
-			c:HND ?= this
-			has_global_variable = cwp_india_active
-		}
-		AND = {
-			OR = {
-				c:VNM ?= this
-				c:DAI ?= this
-			}
-			has_global_variable = cwp_indochina_active
-		}
-		AND = {
-			c:GLC ?= this
-			has_global_variable = cwp_gold_active
-		}
-		AND = {
-			c:KKY ?= this
-			has_global_variable = cwp_kenya_active
-		}
-		AND = {
-			c:CNG ?= this
-			has_global_variable = cwp_congo_active
-		}
+		cwp_emp_col_has_active_story = yes
 		# Portugal's provinces leave through their own JE, and the Estado Novo does not hand them over before it
 		# opens either (batch-8c95 released Mozambique in 1954 and Angola in 1956 this way).
 		AND = {
@@ -422,20 +407,16 @@ cwp_has_own_decolonization_path = {
 				}
 			}
 		}
-		# Palestine while the Palestine Question runs (je_cwp_isr_mandate; read by flag, docs/agents/areas/israel.md).
-		AND = { has_variable = cwp_isr_case has_global_variable = cwp_isr_case_active }
 	}
 }
 
 # Country scope: colonies that historically stayed under their metropole long after the African wave, or left
-# by another road (Hong Kong 1997, Macau 1999, Rhodesia's UDI, South West Africa 1990, West New Guinea to
-# Indonesia).
+# by another road (Hong Kong 1997, Macau 1999, West New Guinea to Indonesia). Settler-ruled territories are left out by
+# rule, not by tag: cwp_afr_settler_self_government.
 cwp_is_long_holdout_colony = {
 	OR = {
 		c:HKN ?= this
 		c:MAO ?= this
-		c:MTB ?= this
-		c:NAM ?= this
 		c:WPP ?= this
 	}
 }

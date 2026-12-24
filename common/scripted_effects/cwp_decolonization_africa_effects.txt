@@ -1,67 +1,19 @@
 ﻿# Cold War Project: decolonization in Africa, scripted effects
 
-# Scope: none. Monthly while the Portuguese JE runs: the guerrillas' foreign bases raise each colony's liberty
-# desire; every colony at 50+ is a front, and each front sours Portugal's Armed Forces.
+# Scope: none. Monthly while the Portuguese JE runs: copies Portugal's colonial war gauge (cwp_emp_col_gauge,
+# common/scripted_effects/cwp_emp_col_effects.txt) to the globals that the entry, its buttons and its triggers read.
+# The gauge itself sours the Armed Forces, and bases abroad raise the provinces' liberty desire.
 cwp_portugal_fronts_pulse = {
 	set_global_variable = { name = cwp_portugal_fronts value = 0 }
-	every_country = {
-		limit = {
-			OR = {
-				c:OVM ?= this
-				c:MKU ?= this
-				c:GNB ?= this
-			}
-			is_subject_of = c:POR
-			liberty_desire >= 50
-		}
-		change_global_variable = { name = cwp_portugal_fronts add = 1 }
-	}
-	# Months with at least one front open: the coup in Lisbon waits on years of war (cwp_portugal_coup_ready).
-	if = {
-		limit = { global_var:cwp_portugal_fronts > 0 }
-		if = {
-			limit = { NOT = { has_global_variable = cwp_portugal_war_months } }
-			set_global_variable = { name = cwp_portugal_war_months value = 0 }
-		}
-		change_global_variable = { name = cwp_portugal_war_months add = 1 }
-	}
+	set_global_variable = { name = cwp_portugal_war_months value = 0 }
 	c:POR ?= {
-		ig:ig_armed_forces ?= {
-			if = { limit = { has_modifier = cwp_portugal_officers_discontent } remove_modifier = cwp_portugal_officers_discontent }
-			if = {
-				limit = { global_var:cwp_portugal_fronts > 0 }
-				add_modifier = {
-					name = cwp_portugal_officers_discontent
-					multiplier = global_var:cwp_portugal_fronts
-				}
-			}
+		if = {
+			limit = { has_variable = cwp_emp_fronts }
+			set_global_variable = { name = cwp_portugal_fronts value = var:cwp_emp_fronts }
 		}
-	}
-	if = {
-		limit = { c:CNG ?= { is_subject = no } }
-		c:OVM ?= {
-			if = {
-				limit = { is_subject_of = c:POR }
-				add_liberty_desire = 1
-			}
-		}
-	}
-	if = {
-		limit = { c:TNZ ?= { is_subject = no } }
-		c:MKU ?= {
-			if = {
-				limit = { is_subject_of = c:POR }
-				add_liberty_desire = 1
-			}
-		}
-	}
-	if = {
-		limit = { c:GLC ?= { is_subject = no } }
-		c:GNB ?= {
-			if = {
-				limit = { is_subject_of = c:POR }
-				add_liberty_desire = 0.5
-			}
+		if = {
+			limit = { has_variable = cwp_emp_war_months }
+			set_global_variable = { name = cwp_portugal_war_months value = var:cwp_emp_war_months }
 		}
 	}
 }
@@ -131,12 +83,9 @@ cwp_portugal_release_effect = {
 	}
 }
 
-# Scope: none. Clears the officers' modifier when the Portuguese JE ends.
+# Scope: none. When the Portuguese JE ends.
 cwp_portugal_cleanup = {
 	cwp_portugal_stances_end = yes
-	c:POR ?= {
-		ig:ig_armed_forces ?= { if = { limit = { has_modifier = cwp_portugal_officers_discontent } remove_modifier = cwp_portugal_officers_discontent } }
-	}
 }
 
 ### Standing stances (docs/agents/je-design-patterns.md "No grind buttons", cwp_stance_effects.txt)
@@ -144,12 +93,33 @@ cwp_portugal_cleanup = {
 # The journal entries are contextless, so their pulses iterate the holders with every_country.
 
 # Britain: the state of emergency. Settler backing on Britain and the emergency regulations on Kenya hold while it lasts.
+# While Kenya is under colonial minority rule (cwp_mr_), it counts as one of the colony's states of emergency:
+# cwp_mr_emergencies_declared goes up, and cwp_kenya_emergency_nth (on the payer) keeps which one this is for the price.
 cwp_kenya_emergency_stance_start = {
 	set_variable = cwp_stance_kenya_emergency
+	set_variable = { name = cwp_kenya_emergency_nth value = 1 }
+	if = {
+		limit = { cwp_kenya_under_minority_rule = yes }
+		if = {
+			limit = { cwp_kenya_earlier_emergencies_ge = { N = 2 } }
+			set_variable = { name = cwp_kenya_emergency_nth value = 3 }
+		}
+		else_if = {
+			limit = { cwp_kenya_earlier_emergencies_ge = { N = 1 } }
+			set_variable = { name = cwp_kenya_emergency_nth value = 2 }
+		}
+		c:KKY ?= {
+			if = {
+				limit = { NOT = { has_variable = cwp_mr_emergencies_declared } }
+				set_variable = { name = cwp_mr_emergencies_declared value = 0 }
+			}
+			change_variable = { name = cwp_mr_emergencies_declared add = 1 }
+		}
+	}
 	add_modifier = { name = cwp_kenya_settler_backing }
 	# cwp-mods-ok: the detention ends on its own when the leader is released, and other entries read it
 	c:KKY ?= { add_modifier = { name = cwp_kenya_emergency_regulations } }
-	cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+	cwp_kenya_emergency_renew_cost = yes
 	if = {
 		limit = { NOT = { has_global_variable = cwp_kenya_emergency_months } }
 		set_global_variable = { name = cwp_kenya_emergency_months value = 0 }
@@ -172,7 +142,32 @@ cwp_kenya_emergency_stance_start = {
 	}
 }
 
+# The payer: 2% of weekly revenue, or the colonial minority rule ladder (cwp_mr_emergency: 5% for the colony's second
+# emergency, 10% after) for as long as Kenya is under minority rule.
+cwp_kenya_emergency_renew_cost = {
+	if = {
+		limit = {
+			cwp_kenya_under_minority_rule = yes
+			has_variable = cwp_kenya_emergency_nth
+			var:cwp_kenya_emergency_nth >= 3
+		}
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_l }
+	}
+	else_if = {
+		limit = {
+			cwp_kenya_under_minority_rule = yes
+			has_variable = cwp_kenya_emergency_nth
+			var:cwp_kenya_emergency_nth >= 2
+		}
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_m }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+	}
+}
+
 cwp_kenya_emergency_stance_end = {
+	remove_variable = cwp_kenya_emergency_nth
 	if = { limit = { has_modifier = cwp_kenya_settler_backing } remove_modifier = cwp_kenya_settler_backing }
 	c:KKY ?= { if = { limit = { has_modifier = cwp_kenya_emergency_regulations } remove_modifier = cwp_kenya_emergency_regulations } }
 	cwp_stance_close = { X = kenya_emergency COST = cwp_kenya_emergency_cost }
@@ -184,7 +179,7 @@ cwp_kenya_stances_pulse = {
 		limit = { has_variable = cwp_stance_kenya_emergency }
 		if = {
 			limit = { cwp_kenya_emergency_valid = yes in_default = no }
-			cwp_stance_renew_cost = { COST = cwp_kenya_emergency_cost TIER = cwp_cost_s }
+			cwp_kenya_emergency_renew_cost = yes
 			change_global_variable = { name = cwp_kenya_emergency_months add = 1 }
 		}
 		else = { cwp_kenya_emergency_stance_end = yes }
