@@ -1,0 +1,49 @@
+﻿# Cold War Project: how much work the construction sectors have (docs/agents/areas/economy-overhaul-builders.md).
+# The game limits the points one project takes in a week (country_max_weekly_construction_progress_add, 20 to 45), so the queue
+# can use at most its levels times that limit. The rules here compare it with the points the country makes. They don't use
+# has_wasted_construction, which kept the older rules off in China and India while 20 to 50 projects waited for builders.
+
+# Country scope. The queue could use half as many points again as the country makes: builders are what is missing.
+cwp_builders_are_short = {
+	construction_queue_num_queued_levels >= {
+		value = modifier:country_construction_add
+		multiply = 1.5
+		divide = {
+			value = modifier:country_max_weekly_construction_progress_add
+			min = 10
+		}
+	}
+}
+
+# Country scope. The queue can't use half of what the country makes, and it makes more than a country of its size needs: 2.5
+# points for each million of GDP. In the 1958 save countries that used their builders made 0.5 to 5.8, Turkey 80.
+cwp_builders_are_idle = {
+	modifier:country_construction_add > 50
+	modifier:country_construction_add > {
+		value = gdp
+		divide = 400000
+	}
+	construction_queue_num_queued_levels < {
+		value = modifier:country_construction_add
+		divide = 2
+		divide = {
+			value = modifier:country_max_weekly_construction_progress_add
+			min = 10
+		}
+	}
+}
+
+# Country scope. An AI country whose builders have been idle for three months queues no more construction sectors
+# (can_build_government in common/buildings/13_construction.txt).
+cwp_ai_builders_blocked = {
+	is_ai = yes
+	has_variable = cwp_idle_builders_var
+	var:cwp_idle_builders_var >= 3
+}
+
+# State scope: a state in which cwp_builders_spend_idle_treasury may order a construction sector.
+cwp_builders_take_sector = {
+	is_incorporated = yes
+	state_population >= 250000
+	can_construct_building = building_construction_sector
+}

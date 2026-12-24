@@ -118,6 +118,54 @@ branch's fade term and `cwp_demog_transition_crowded_ceiling`.
 **Buy packages.** Never merge the table by hand. Take this branch's unscaled table and run the tool with it as `--source`.
 It was tried on this table and works.
 
+## Rich countries that turn into peasant countries
+
+Measured in the AI-only run of build 60269e37e (with the new living standards scale; the USA had no AI) against build 5a096d598 (without the scale). **The repairs have not run in game.** "Idle" is peasants plus unemployed, as a share of the workforce.
+
+| | Idle 1950 | 1958 | 1962 | 1958, build without the scale | Jobs 1950 to 1962, millions | Profits, share of value added, 1950 without and with the scale; 1962 |
+|---|---|---|---|---|---|---|
+| Canada | 33% | 52% | 57% | 32% | 5.4 to 5.1 | 78%, 58%; 21% |
+| Britain | 34% | 46% | 49% | 34% | 20.8 to 15.8 | 58%, 24%; 21% |
+| Sweden | 37% | 53% | 53% | 32% | 2.6 to 2.2 | 51%, 20%; 18% |
+| Australia | 21% | 35% | 48% | 47% | 3.8 to 4.1 | 78%, 55%; 20% |
+| France | 65% | 61% | 62% | 67% | 11.5 to 12.6 | 69%, 53%; 24% |
+| Japan | 78% | 75% | 72% | 75% | 10.9 to 15.7 | 81%, 70%; 62% |
+
+### Three causes
+
+1. **Missing jobs: wages ate the profits.** This is most of the rise after 1950. The engine aims wages at a share of expected living standards (`BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR`), multiplied by worker protections and pensions (`building_minimum_wage_mult`, up to 2.25). The new scale makes each level dearer, and Rising Expectations adds 5 or 6 levels by 1962. A Canadian or British firm then aims at 28 instead of 18.5, which costs 3.5 times as much. It pays, so profits fall, the investment pool dries up and nothing replaces the mills that close.
+   - The clean test is July 1946, two builds that differ only by the scale, both with an American AI: profits fall from 63% to 43% of value added in Canada, 38 to 28% in Britain, 68 to 49% in the USA, 31 to 18% in Sweden.
+   - Canada spent 17.7% of GDP on construction in 1950 without the scale, 8.7% with it and 4.0% in 1955; Britain 11.2, 3.5 and 3.0%. Canadian builders went from 25 sectors to 6 to 10.
+   - Over 62 countries, those with profits under 30% of value added in 1955 lost 0.7% of their jobs a year (median), those above 70% gained 1.4%.
+   - Buildings that still stand are full (6% open places in Canada, 10% in Britain in 1962). The losses are closed buildings: British tool works 112 to 18 levels, logging 180 to 19, furniture 80 to 28.
+   - The missing American AI adds to it (57 construction sectors against 233), but Japan and India, under the same condition, gained jobs faster than before.
+2. **Wrong start data: too many workers.** The workforce is a quarter of the people, plus 30% under women's suffrage (vanilla 15%), plus 2% a level of the health system (vanilla none), less 1% a level of pensions. The saves match this sum to the third decimal: 56% in Canada and Britain, 59% in the USA in 1946, 60% later. In history about 40 to 46% of people there worked or looked for work around 1950 (from memory). Canada's 5.4 million jobs are about what it had; the 2.6 million peasants are housewives and students. France, Italy, Germany and Japan also start with too few jobs (idle 58 to 77%): that is the start history's limit on GDP, see [start-situation.md](start-situation.md).
+3. **Farmland takes everybody.** Every free unit of arable land holds 25,000 peasants, so Canada has places for 68 million and New York State for 22 million. The jobless become peasants wherever land is free and stay jobless where it is full: in 1962 the English Midlands had 1.4 million unemployed, the West Country none. Peasants live at wealth 16, laborers at 26 to 29, so peasants would leave at once if there were jobs. Land and pay do not pull them out of work.
+
+Not causes: population (Canada 19.4 million in 1962, history 18.6), automation (British shops kept their jobs per level), or arable land that is too large by a little: it never binds.
+
+### Repairs
+
+- **Fewer hands** (this branch). The health system adds 1% of the people a level to the workforce, not 2%. India and Egypt have no health system and keep all their peasants. In July 1946 it leaves 1.3% of American jobs open, 0.4% of British and 0.2% of Canadian ones, but 3% of Argentine and 8% of Swiss ones; the whole 2% would leave 3% open in the USA and 17% in Switzerland. World grain loses 2%, and grain sells at a quarter to two thirds of its base price.
+- **Wages** (for the living standards branch, where the files are). The target share 0.85 becomes 0.75, and each point of Rising Expectations takes 0.10 off the wage target. The money that firms aim at, against the old scale: Britain 1962 1.4 times (was 3.6), Canada 1.4 (3.5), USA 1.1 (2.7), Japan 1.0 (1.4), Brazil 1.05 (1.4), India 0.96 (1.1). Radicals from disappointed expectations stay as they are.
+
+| Idle, estimate | 1962 as run | with fewer hands only | with both, about 1958 | with both, about 1962 | History, farm work plus unemployed, about 1960 (from memory) |
+|---|---|---|---|---|---|
+| Canada | 57% | 54% | 26% | 23% | 18% |
+| Britain | 49% | 44% | 28% | 24% | 6% |
+| Sweden | 53% | 49% | 26% | 27% | 16% |
+| Denmark | 50% | 45% | 19% | 19% | 20% |
+| USA | 32% | 28% | 21% | 30% | 14% |
+| France | 62% | 58% | 64% | 61% | 23% |
+| Japan | 72% | 70% | 73% | 69% | 33% |
+| India | 95% | 95% | 97% | 97% | 75% |
+
+"With both" takes the jobs of runs made before the scale (5a096d598 for 1958, a8a767bc6 for 1962), so it assumes that the wage repair brings those profits back in full. The mod's farm workers on commercial farms are not in "idle".
+
+### Left alone until measured
+
+**A limit on peasant places** in rich or urban states. With the numbers above, a limit at historical farm numbers would leave about a sixth of Canada's workforce and a quarter of Britain's unemployed, and unemployment above 5% makes radicals. **Measure first**, in a run with both repairs and an American AI: profits as a share of value added in July 1946 and January 1950 (Canada above 60%, Britain above 35%); construction as a share of GDP in 1950 and 1955 (above 10% and 6%); jobs in Canada and Britain in 1955 against 1950 (not falling); idle hands in Canada in 1955. Add the limit only if idle hands stay above 20% in countries where jobs grow. The next step for the workforce is women's suffrage at 20% instead of 30%, but that also takes almost a fifth of India's farm hands.
+
 ## Radicals and loyalists
 
 Untested in game. Files: `cwp_grievance_*` in `common/script_values`, `scripted_effects`, `static_modifiers`, `on_actions` and `localization/english/cwp/politics`.

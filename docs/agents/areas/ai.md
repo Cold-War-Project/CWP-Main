@@ -110,7 +110,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
      in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
      now comes before them, since they use it.
    - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
-     1948. `cwp_ai_idle_treasury_construction_backstop` (monthly; `cwp_ai_command_construction_backstop` until 24 Dec 2026, when market economies with idle money joined it, see [economy-overhaul.md](economy-overhaul.md), B) adds one sector level, two above 40M people, when a
+     1948. `cwp_ai_idle_treasury_construction_backstop` (monthly; `cwp_ai_command_construction_backstop` until 24 Dec 2026; market economies with idle money have `cwp_builders_spend_idle_treasury`, [economy-overhaul-builders.md](economy-overhaul-builders.md), B) adds one sector level, two above 40M people, when a
      solvent command economy (GDP 2M+) runs a surplus, holds at least 0.8 of its reserve limit, wastes no
      construction, has fewer than 3 states building one, and its government queue holds 5+ levels
      estimated at 26 weeks or more.

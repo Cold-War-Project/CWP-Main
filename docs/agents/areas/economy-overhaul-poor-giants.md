@@ -1,6 +1,6 @@
 # Economy overhaul: poor giants (24 December 2026)
 
-Why China, India and countries like them do not grow, and the repair. **Nothing here has run in game.** Overview: [economy-overhaul.md](economy-overhaul.md). Section B there (idle treasuries, 669555af2) is the first half of this repair for India.
+Why China, India and countries like them do not grow, and the repair. **Nothing here has run in game.** Overview: [economy-overhaul.md](economy-overhaul.md). Its section B (idle treasuries, 669555af2) was the first half of this repair for India; it did not work and was replaced ([economy-overhaul-builders.md](economy-overhaul-builders.md), B).
 
 Numbers come from two runs: the combined build of February 1958 and an older run without sprint features (1956 to 1991). GDP per head in 1970 and 1991, in percent of the USA: India 1.6 and 1.5, China 1.2 and 1.7. A job in an Indian mill adds about 10 a year to GDP, a peasant 0.2. So growth is the number of points built times what they build.
 
@@ -48,7 +48,7 @@ In a state with over twice the infrastructure it uses, a poor farming country's 
 
 ## D. Savings buy builders
 
-`cwp_takeoff_savings_idle`, monthly, AI: investors hold a tenth of a year's GDP and all builders together could not spend it within a year; debt under 0.4 of the limit (above that the AI pauses construction); none idle; no sector under way; the state can afford it (below). Then one construction sector.
+`cwp_takeoff_savings_idle`, monthly, AI: investors hold a tenth of a year's GDP and all builders together could not spend it within a year; debt under 0.4 of the limit (above that the AI pauses construction); work queued for half as many builders again; no sector under way; the state can afford it (below). Then one construction sector.
 
 - **Who pays:** the treasury buys the goods for all builders, and the pool pays back the investors' share only: 25% under Traditionalism, 50% under Interventionism or Agrarianism, 75% under Laissez-Faire. In the saves the transfer is 25% of construction spending in India (1958) and 39% in China (1958). Spending China's pool of 32.7M in a year would take 279 points, about 628,000 a week, on an income of 1.1M. The state would pay most of it.
 - **So two limits:** `cwp_ai_state_affordable` (no default, no borrowing with a quarter of the credit limit in debt), and no further sector once builders cost a third of `fixed_income` (2,250 a point, the 10 free points left out). China in 1958 spent about 18% and may roughly double its builders.

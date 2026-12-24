@@ -520,7 +520,7 @@ def check_call_parameters(root=MOD):
 
 # Forms that parse here and that the game refuses (menu log of 24 Dec 2026).
 BAD_FORMS = [
-    (re.compile(r'\bvariable_list_size\s*=\s*\{[^{}]*\btarget\s*[<>=]'),
+    (re.compile(r'\b(?:global_|local_)?variable_list_size\s*=\s*\{[^{}]*\btarget\s*[<>=]'),
      "variable_list_size fails to read its target: use any_in_list = { variable = X count >= N always = yes }"),
     (re.compile(r'\brelations:\w+:\w+'), 'a relation with a saved scope is written "relations(scope:name)", in quotes'),
     (re.compile(r'\bvar:\w+\s*=\s*\{\s*value\s*='), "a value block after = is read as triggers: use >= and <="),
