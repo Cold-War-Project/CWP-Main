@@ -29,25 +29,32 @@ A **proposal** is its own contextless JE, active only while its vote is open (`p
 
 **AI** (except in the Security Council, un-security-council.md, where script casts its votes) acts only through scripted buttons (`ai_chance`): tabling proposals, voting, applying (a decision). There are no hidden AI voting events. Weights read laws, relations, war and power blocs, never tags.
 
-**UI**: the vanilla JE panel, and one window over every organization (next section). No vanilla GUI file is overwritten (crash-fix rule R9).
+**UI**: the vanilla JE panel, and one tab over every organization (next section). No vanilla GUI file is overwritten (crash-fix rule R9).
 
-## The organizations window (23 December 2026, untested in game)
+## The organizations tab (24 December 2026, untested in game)
 
-A round button under the left-hand icons, with the number of votes we can still cast, opens a window with a tab for the UN, NATO, the Warsaw Pact, the IMF, the Americas and Europe. Each organization's journal entry has an "Open the organizations window" button too.
+One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; IMF, World Bank, GATT, Comecon, Europe, ASEAN. The bar at the top holds emblems and no words: dim while we are not a member, an amber mark while a vote of ours is due. GATT shows only where the trade rounds of the economy branch exist (`cwp_trade_rounds_held`).
 
 | File | Holds |
 |---|---|
-| `gui/scripted_widgets/cwp_scripted_widgets.txt` | tells the game to create the two widgets at startup |
-| `gui/cwp_intl_orgs_window.gui` | the window, the round button, and the pieces an entry is drawn from |
-| `gui/cwp_intl_orgs_je_widgets.gui` | the button inside the journal entries (JE field `widget`) |
+| `tools/intl_orgs/gen_window.py` | **edit this**: each page as data (`PAGES`), months per vote (`MONTHS`), and the rows |
+| `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the round button |
+| `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` (own drawings; needs Pillow) |
+| `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt` | written by the generator |
+| `common/scripted_guis/cwp_io_sguis.txt` | the vote buttons on applications |
+| `gui/cwp_intl_orgs_je_widgets.gui`, `gui/scripted_widgets/cwp_scripted_widgets.txt` | the button inside the journal entries; startup registration |
 
-- **It draws the journal entries** of `je_group_cwp_international_organizations`: name, status, bars and scripted buttons. Votes cast there run the same script as in the journal, for the player, the AI and multiplayer.
-- **Who voted how** comes from four global variable lists per proposal, `cwp_io_<prop>_list_yes/_no/_abstain/_pending`. `cwp_io_cast_vote` updates them, `cwp_io_tally_votes` rebuilds them monthly, opening and closing clears them. They are for display only. A save from before them fills in at the next monthly tally.
-- **Interface variables** `cwp_io_window` and `cwp_io_tab` (GetVariableSystem) hold the open state and the tab. They are local and not saved.
-- **European Communities** votes are cast in an event, so that page has no vote buttons.
-- **To add a vote**: call `cwp_io_list_pending` when it opens, add a `cwp_io_vote_entry` to the page in the window file, and a branch to `cwp_io_unanswered_votes`.
+- **A page**, from the top: the condition for founding (only before it exists), where we stand (UN and IMF, only outside), decisions (found, apply), one row per open application, open votes, the organization's own entry with its members and buttons. A country outside also gets a card with the members, because a journal entry is not shown to countries that cannot join.
+- **Words** are left only where nothing else works: names of entries, decisions and actions, founding conditions, where we stand. Votes are colored marks, months a clock, seats and chairs icons with flags. Reasons are tooltips on the flags. Before adding a label, try a mark with a tooltip.
+- **Vote or action.** A scripted button with an `icon` is drawn as a mark, one without as a button with its name. So a new vote button needs `icon = "gfx/interface/cwp_orgs/vote_yes.dds"` (or `_no`, `_abstain`).
+- **It draws the journal entries** of `je_group_cwp_international_organizations`, so votes run the same script as in the journal, for the player, the AI and multiplayer.
+- **Who voted how**: global lists `cwp_io_<prop>_list_yes/_no/_abstain/_pending`; for applications the same lists on the applicant. Members: `cwp_io_<org>_members_list`, refreshed monthly by `cwp_io_count_members`. Display only.
+- **Interface variables** `cwp_window` (`orgs`; shared by all our windows, so opening one closes the others) and `cwp_io_tab`. Local, not saved.
+- **European Communities** votes are cast in an event, so that page has no vote buttons, no amber mark and is not in the count on the round button.
+- **Both looks.** Only vanilla frame, button and bar templates are used, so the vanilla look and a skin that replaces textures both work without a second file. When the shared sidebar lands, delete the round button and the two closing watchers from `window_frame.gui`.
+- **To add a vote**: call `cwp_io_list_pending` when it opens, add a row to the page and its months in `gen_window.py`, and a branch to `cwp_io_unanswered_votes`.
 
-Read from files only, so check in a launch: the button's position at 1080p and under other interface scales; the window closing when another panel opens and with Escape; `JournalEntryType.GetKey` comparisons (used by the Community Mod Framework, not by vanilla); flags wrapping at 60 to 190 members; the JE `widget` container; observer mode; a save made in the middle of a vote.
+Read from files only, so check in a launch: every page as a member, as an outsider and in observer mode; functions vanilla does not use (`GetGlobalList`, `IsAnyPanelOpen`, `Decision.GetName` compared with `Localize`, `JournalEntryType.GetKey`); the frame around our own vote; five vetoers on one row; member flags at 60 to 190; the clock and bar lines; the round button at 1080p and other interface scales; closing by another panel and by Escape; a save made during a vote.
 
 **Uncontested admissions.** Every week each new applicant to the UN that no member opposes joins (`cwp_un_joins_without_vote`; reasons: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat go to a vote. A player that is a member can ask for a vote on every applicant (`cwp_un_insist_on_vote_button`).
 
@@ -65,7 +72,7 @@ Jack asked for UN accession and joining the IMF to be easier to follow. The two 
 - **Recent aggression** (Jack, 24 December: Spain annexed Portugal and was still a plausible applicant). No rule read an applicant's conquests before; no law, universal suffrage included, plays a part in admission, except that a council republic and the other camp's permanent members object to each other. Now an applicant with 15 infamy or more (`cwp_un_aggressor_infamy`) never joins without a vote. Of the members without cordial relations or a shared bloc, a third vote against and a third for, so about three members in ten must be friends for the vote to pass; permanent members abstain, because their vote against would be a veto. Infamy weighs what was taken, already knows claims and unifications, and falls by about 5 a year. Giving a country its independence back does not lower infamy, so it does not clear this sooner.
 - A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
 - The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
-- The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes join within a week, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
+- The organizations tab shows only where we stand and who objects (`cwp_io_un_outside`, `cwp_io_imf_outside`); the steps are in the entry and the decision. Applicants nobody opposes join within a week, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
 
 Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider; the vote opening on the day a player applies; the toast when China's seat passes; no error lines from the decisions' tooltips.
 
@@ -144,7 +151,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 
 ## Not ported from master, and why
 
-- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 window is new files only.
+- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 tab is new files only.
 - `effect_un_member` calls in country history: history is the history thread's; membership is set in the UN JE instead. Master also listed Indonesia, both Koreas, Vietnam and Portugal as founders, which they were not.
 - The single global `pending_resolution` and per-country `is_supporting` flag: replaced by per-proposal JEs and votes.
 - AI voting events `un_ai_voting.*` (several "TODO" weights): replaced by button `ai_chance`.
@@ -163,7 +170,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 
 ## Next slices
 
-Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: France's half-way status in NATO.
+Built in December 2026: the tab, and every organization in the table above. Still open from the design: France's half-way status in NATO.
 
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
