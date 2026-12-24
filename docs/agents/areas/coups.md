@@ -47,7 +47,7 @@ The coup pressure in the text has a tooltip with one line per term (`cwp_coup_te
 | 4 | constitutional crisis | its own entry, not a plot: see "Constitutional crisis"; the value is not used in `cwp_coup_variant` | `cwp_crisis.4` or `.5` |
 | 1 | palace coup | otherwise | `cwp_coup.1`; in a party-state option f keeps the party |
 
-**The old order.** `cwp_coup_record_old_order` stores six law types in variables (`cwp_coup_old_governance`, `_power`, `_speech`, `_security`, `_economy`, `_land`; 20 years) and marks the groups in government with `cwp_coup_old_order`, before the takeover. A counter-coup does not overwrite the record. `cwp_coup_order.1` restores the constitution (four laws), everything, or only the ministers. A restored monarchy brings the exiled monarch home through the crown system.
+**The old order.** `cwp_coup_record_old_order` stores six law types in variables (`cwp_coup_old_governance`, `_power`, `_speech`, `_security`, `_economy`, `_land`; 20 years) and marks the groups in government with `cwp_coup_old_order`, before the takeover. A counter-coup does not overwrite the record. `cwp_coup_order.1` restores the constitution (four laws), everything, or only the ministers. A restored monarchy brings the exiled monarch home through the crown system. A realm of the shared crown returns to it (`cwp_coup_old_shared_crown`), if the crown country is still a monarchy.
 
 **Autocracy and a parliamentary republic exclude each other** (`disallowing_laws`). Script never activates one next to the other: `cwp_coup_activate_autocracy` moves a parliamentary republic to a presidential one first, and the restorations order the two laws accordingly. Use the helper for any new regime that brings autocracy.
 
