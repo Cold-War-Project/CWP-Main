@@ -7,10 +7,6 @@ cwp_space_is_camp_leader = {
 	}
 }
 
-cwp_space_has_program = {
-	has_variable = cwp_space_program
-}
-
 # No program now, and free to found or reopen one.
 cwp_space_can_found = {
 	NOT = { has_variable = cwp_space_program }
@@ -40,15 +36,6 @@ cwp_space_ai_can_afford = {
 			cwp_space_is_camp_leader = yes
 			has_technology_researched = guided_missiles
 		}
-	}
-}
-
-# TECH = what a goal needs. Players and camp leaders may take up a goal before they know it; other AI countries wait.
-cwp_space_may_plan = {
-	OR = {
-		is_ai = no
-		cwp_space_is_camp_leader = yes
-		has_technology_researched = $TECH$
 	}
 }
 
@@ -83,6 +70,7 @@ cwp_space_may_have_program = {
 #	cwp_space_land_clean = { cwp_rad_clean = yes }
 #	cwp_space_land_dead = { has_state_trait = state_trait_cwp_rad_dead }
 cwp_space_land_clean = { always = yes }
+
 cwp_space_land_dead = { always = no }
 
 # The launch site is still ours, but its land has become uninhabitable.
@@ -139,76 +127,14 @@ cwp_space_orbital_running = {
 		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_civilian_launcher }
 		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_heavy_lift }
 		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_reusable_launcher }
+		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_cwp_sp_refueled_ship }
 	}
 }
 
 cwp_space_uses_reusable = {
-	cwp_space_site_runs = { LEVEL = 1 PM = pm_space_reusable_launcher }
-}
-
-# The complex can work toward the current goal: the technology, a rocket of the right kind, and at least half of the
-# lift the goal needs (cwp_orb_goal_share, counted monthly).
-cwp_space_goal_running = {
-	cwp_orb_goal_share >= 0.5
 	OR = {
-		AND = {
-			var:cwp_space_goal ?= 1
-			cwp_space_orbital_running = { LEVEL = 1 }
-		}
-		AND = {
-			var:cwp_space_goal ?= 2
-			has_technology_researched = crewed_spaceflight
-			cwp_space_orbital_running = { LEVEL = 1 }
-		}
-		AND = {
-			var:cwp_space_goal ?= 3
-			has_technology_researched = heavy_lift_rockets
-			cwp_space_uses_big_rocket = yes
-		}
-		AND = {
-			var:cwp_space_goal ?= 4
-			has_technology_researched = orbital_stations
-			cwp_space_orbital_running = { LEVEL = 1 }
-		}
-		AND = {
-			var:cwp_space_goal ?= 5
-			cwp_space_knows_base = yes
-			cwp_space_uses_big_rocket = yes
-		}
-		AND = {
-			var:cwp_space_goal ?= 6
-			cwp_space_knows_mars = yes
-			cwp_space_uses_big_rocket = yes
-		}
-	}
-}
-
-# Heavy-lift or reusable rockets.
-cwp_space_uses_big_rocket = {
-	OR = {
-		cwp_space_site_runs = { LEVEL = 1 PM = pm_space_heavy_lift }
 		cwp_space_site_runs = { LEVEL = 1 PM = pm_space_reusable_launcher }
-	}
-}
-
-cwp_space_knows_base = {
-	has_technology_researched = orbital_stations
-}
-
-cwp_space_knows_mars = {
-	OR = {
-		has_technology_researched = nuclear_thermal_propulsion
-		has_technology_researched = orbital_refueling
-	}
-}
-
-cwp_space_has_shortage = {
-	has_variable = cwp_space_site
-	var:cwp_space_site ?= {
-		any_scope_building = {
-			is_building_type = building_space_launch_complex
-			building_has_goods_shortage = yes
-		}
+		cwp_space_site_runs = { LEVEL = 1 PM = pm_cwp_sp_refueled_ship }
 	}
 }
 
@@ -220,6 +146,8 @@ cwp_space_has_satellites = {
 
 # Another program on bad terms with us works on the same goal, and nobody has reached it yet.
 cwp_space_is_racing = {
+	has_variable = cwp_space_goal
+	cwp_space_goal_open = yes
 	save_temporary_scope_as = cwp_space_racer
 	any_country = {
 		has_variable = cwp_space_program
@@ -227,7 +155,6 @@ cwp_space_is_racing = {
 		cwp_rx_is_rival_of = { WHO = cwp_space_racer }
 		var:cwp_space_goal = scope:cwp_space_racer.var:cwp_space_goal
 	}
-	cwp_space_goal_open = yes
 }
 
 # No country has reached our current goal yet.
@@ -255,7 +182,7 @@ cwp_space_has_good_intelligence = {
 	OR = {
 		has_law = law_type:law_domestic_intelligence_agency
 		has_law = law_type:law_secret_police
-		cwp_space_has_satellites = yes
+		cwp_space_has_reconnaissance = yes
 	}
 }
 
@@ -278,37 +205,6 @@ cwp_space_program_invalid = {
 	}
 }
 
-# A goal the program could take up next.
-cwp_space_can_aim_crew = {
-	has_variable = cwp_space_cap_orbit
-	cwp_space_may_plan = { TECH = crewed_spaceflight }
-	NOT = { has_variable = cwp_space_cap_crew }
-}
-
-cwp_space_can_aim_moon = {
-	has_variable = cwp_space_cap_crew
-	cwp_space_may_plan = { TECH = heavy_lift_rockets }
-	NOT = { has_variable = cwp_space_cap_moon }
-}
-
-# Read by other content (nuclear arms control, estimates of enemy arsenals): our own spy satellites, or an ally's.
-cwp_space_has_reconnaissance = {
-	OR = {
-		cwp_orb_runs_recon = yes
-		has_variable = cwp_space_served_recon
-	}
-}
-
-cwp_space_has_navigation = {
-	OR = {
-		cwp_orb_runs_nav = yes
-		AND = {
-			has_variable = cwp_space_served_nav
-			has_technology_researched = satellite_navigation
-		}
-	}
-}
-
 # A country that can launch for others.
 cwp_space_is_launch_supplier = {
 	cwp_space_has_satellites = yes
@@ -323,33 +219,4 @@ cwp_space_may_request_launch = {
 	NOT = { is_country_type = decentralized }
 	country_rank >= rank_value:minor_power
 	has_global_variable = cwp_space_first_orbit
-}
-
-cwp_space_can_aim_station = {
-	has_variable = cwp_space_cap_crew
-	has_technology_researched = orbital_stations
-	NOT = { has_variable = cwp_space_cap_station }
-}
-
-# The station got its lift this month.
-cwp_space_station_supplied = {
-	has_variable = cwp_space_cap_station
-	has_variable = cwp_orb_station_served
-}
-
-cwp_space_can_aim_base = {
-	has_variable = cwp_space_cap_crew
-	cwp_space_knows_base = yes
-	NOT = { has_variable = cwp_space_cap_base }
-}
-
-cwp_space_can_aim_mars = {
-	has_variable = cwp_space_cap_base
-	cwp_space_knows_mars = yes
-	NOT = { has_variable = cwp_space_cap_mars }
-}
-
-cwp_space_base_supplied = {
-	has_variable = cwp_space_cap_base
-	has_variable = cwp_orb_base_served
 }

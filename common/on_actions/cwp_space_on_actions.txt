@@ -1,4 +1,4 @@
-﻿# Cold War Project: the space race (docs/agents/areas/space.md). Cheap condition first.
+﻿# Cold War Project: the space program (docs/agents/areas/space.md). Cheap condition first.
 
 on_monthly_pulse_country = {
 	on_actions = { cwp_space_monthly_pulse_country }
@@ -8,13 +8,19 @@ on_yearly_pulse_country = {
 	on_actions = { cwp_space_yearly_pulse_country }
 }
 
+on_monthly_pulse = {
+	on_actions = { cwp_space_monthly_pulse_world }
+}
+
+on_yearly_pulse = {
+	on_actions = { cwp_space_yearly_pulse_world }
+}
+
 cwp_space_monthly_pulse_country = {
 	trigger = {
 		OR = {
-			has_variable = cwp_space_cap_orbit
+			cwp_sp_is_active = yes
 			has_variable = cwp_space_program
-			has_variable = cwp_space_site
-			has_variable = cwp_orb_contract
 			has_variable = cwp_space_served
 			has_modifier = cwp_space_reconnaissance
 			has_modifier = cwp_space_navigation
@@ -32,23 +38,10 @@ cwp_space_monthly_pulse_country = {
 		}
 		# Lift first: what follows reads which systems were served.
 		if = {
-			limit = { cwp_orb_is_active = yes }
-			cwp_orb_monthly = yes
-		}
-		if = {
-			limit = { cwp_orb_is_active = yes }
+			limit = { cwp_sp_is_active = yes }
+			cwp_space_count_tracking = yes
+			cwp_sp_monthly = yes
 			cwp_space_support_step = yes
-		}
-		if = {
-			limit = { has_variable = cwp_space_cap_orbit }
-			cwp_space_check_capabilities = yes
-			if = {
-				limit = {
-					is_ai = yes
-					cwp_space_holds_site = yes
-				}
-				cwp_space_ai_pick_method = yes
-			}
 		}
 		cwp_space_check_services = yes
 	}
@@ -66,27 +59,66 @@ cwp_space_yearly_pulse_country = {
 		if = {
 			limit = {
 				is_ai = yes
-				NOT = { has_variable = cwp_space_program }
+				OR = {
+					NOT = { has_variable = cwp_space_program }
+					has_variable = cwp_space_cap_crew
+				}
 			}
 			cwp_space_ai_yearly = yes
 		}
+		if = {
+			limit = { has_variable = cwp_space_cap_orbit }
+			if = {
+				limit = { NOT = { has_variable = cwp_sp_orbit_years } }
+				set_variable = { name = cwp_sp_orbit_years value = 0 }
+			}
+			change_variable = { name = cwp_sp_orbit_years add = 1 }
+		}
 		cwp_space_joint_yearly = yes
 		cwp_space_debris_yearly = yes
+		cwp_sp_colony_yearly = yes
 	}
 }
 
-on_yearly_pulse = {
-	on_actions = { cwp_space_yearly_pulse_world }
+# The road to Mars opens for three months in every 26. The first count starts anywhere in the cycle.
+cwp_space_monthly_pulse_world = {
+	effect = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sp_mars_month } }
+			random_list = {
+				1 = { set_global_variable = { name = cwp_sp_mars_month value = 1 } }
+				1 = { set_global_variable = { name = cwp_sp_mars_month value = 6 } }
+				1 = { set_global_variable = { name = cwp_sp_mars_month value = 11 } }
+				1 = { set_global_variable = { name = cwp_sp_mars_month value = 16 } }
+				1 = { set_global_variable = { name = cwp_sp_mars_month value = 21 } }
+			}
+		}
+		else_if = {
+			limit = { global_var:cwp_sp_mars_month >= 26 }
+			set_global_variable = { name = cwp_sp_mars_month value = 1 }
+		}
+		else = { change_global_variable = { name = cwp_sp_mars_month add = 1 } }
+		cwp_sp_treaty_count = yes
+	}
 }
 
-# Debris slowly falls back to earth.
 cwp_space_yearly_pulse_world = {
 	effect = {
-		cwp_orb_rebuild_lists = yes
+		cwp_sp_rebuild_lists = yes
 		set_global_variable = { name = cwp_orb_price value = cwp_orb_market_price }
+		set_global_variable = { name = cwp_orb_demand value = cwp_orb_demand_count }
+		set_global_variable = { name = cwp_orb_sellers value = cwp_orb_sellers_count }
+		# Debris slowly falls back to earth; where it is thick, one collision a year makes more of it.
 		if = {
 			limit = { has_global_variable = cwp_space_debris }
 			change_global_variable = { name = cwp_space_debris multiply = 0.92 }
+			if = {
+				limit = { global_var:cwp_space_debris >= 80 }
+				cwp_sp_collision = yes
+			}
+			clamp_global_variable = { name = cwp_space_debris min = 0 max = 500 }
 		}
+		cwp_sp_sunshade_spread = yes
+		cwp_sp_asteroid_yearly_world = yes
 	}
 }

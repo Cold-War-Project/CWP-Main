@@ -1,0 +1,165 @@
+﻿# Cold War Project: selling lift, political support and rivals of the space program (docs/agents/areas/space.md). Country scope.
+
+# --- Selling lift (part 8) ---
+
+# Lift contracts (treaty article cwp_lift_contract): source supplies target.
+cwp_orb_count_contracts = {
+	set_variable = { name = cwp_orb_bought value = 0 }
+	set_variable = { name = cwp_orb_sold value = 0 }
+	set_variable = { name = cwp_orb_customers value = 0 }
+	set_variable = { name = cwp_orb_market value = 0 }
+	if = {
+		limit = { has_variable = cwp_orb_contract }
+		save_scope_as = cwp_orb_party
+		every_scope_treaty = {
+			every_scope_article = {
+				limit = { has_type = cwp_lift_contract }
+				save_scope_value_as = { name = cwp_orb_amount value = this.input_quantity }
+				if = {
+					limit = { source_country = scope:cwp_orb_party }
+					scope:cwp_orb_party = {
+						change_variable = { name = cwp_orb_sold add = scope:cwp_orb_amount }
+						change_variable = { name = cwp_orb_customers add = 1 }
+					}
+				}
+				else_if = {
+					limit = {
+						target_country = scope:cwp_orb_party
+						source_country = { NOT = { has_variable = cwp_orb_default } }
+					}
+					scope:cwp_orb_party = { change_variable = { name = cwp_orb_bought add = scope:cwp_orb_amount } }
+				}
+			}
+		}
+		change_variable = { name = cwp_sp_lift add = var:cwp_orb_bought }
+		# No contract left: stop looking.
+		if = {
+			limit = {
+				cwp_sp_holds_any = no
+				NOT = { any_scope_treaty = { any_scope_article = { has_type = cwp_lift_contract } } }
+			}
+			remove_variable = cwp_orb_contract
+			remove_variable = cwp_orb_default
+		}
+	}
+}
+
+# Contracts are served whole or not at all.
+cwp_orb_serve_sales = {
+	if = {
+		limit = { var:cwp_orb_sold > var:cwp_sp_free }
+		set_variable = cwp_orb_default
+		set_variable = { name = cwp_orb_sold value = 0 }
+	}
+	else = {
+		remove_variable = cwp_orb_default
+		change_variable = { name = cwp_sp_free subtract = var:cwp_orb_sold }
+	}
+	# Navigation signals are worth more the more countries rely on us: 1% influence for each customer, 5% at most.
+	if = {
+		limit = { has_modifier = cwp_orb_customers_mod }
+		remove_modifier = cwp_orb_customers_mod
+	}
+	if = {
+		limit = {
+			cwp_sp_runs_nav = yes
+			var:cwp_orb_customers >= 1
+		}
+		add_modifier = { name = cwp_orb_customers_mod multiplier = cwp_orb_customer_influence }
+	}
+}
+
+# After the pad: the world market buys what is left, up to our share of what it asks for.
+cwp_orb_market_month = {
+	if = {
+		limit = {
+			has_variable = cwp_stance_orb_market
+			cwp_orb_may_sell = yes
+		}
+		set_variable = { name = cwp_orb_market value = cwp_orb_market_share }
+		if = {
+			limit = { var:cwp_orb_market > var:cwp_sp_free }
+			set_variable = { name = cwp_orb_market value = var:cwp_sp_free }
+		}
+		change_variable = { name = cwp_sp_free subtract = var:cwp_orb_market }
+	}
+	if = {
+		limit = { cwp_orb_market_income_value >= 1 }
+		cwp_stance_renew_cost = { COST = cwp_orb_market_income TIER = cwp_orb_market_income_value }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_orb_market_income }
+		remove_modifier = cwp_orb_market_income
+	}
+}
+
+# --- Hot and cool (part 9) ---
+
+# Monthly for countries in space: twice a year they look at the rival, and high support speeds up research.
+cwp_space_support_step = {
+	if = {
+		limit = { NOT = { has_variable = cwp_space_estimate_recent } }
+		set_variable = { name = cwp_space_estimate_recent months = 6 }
+		cwp_space_estimate_rival = yes
+	}
+	cwp_space_keep_capability = { LIVE = cwp_space_spur_is_live MOD = cwp_space_spur }
+	# Two years without friends in politics bring the question whether it is worth it.
+	if = {
+		limit = {
+			has_variable = cwp_space_program
+			cwp_space_support < 30
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_space_unloved } }
+			set_variable = { name = cwp_space_unloved value = 0 }
+		}
+		change_variable = { name = cwp_space_unloved add = 1 }
+	}
+	else = { remove_variable = cwp_space_unloved }
+	# A rival has landed after us: what now?
+	if = {
+		limit = {
+			has_variable = cwp_space_rival_landed
+			cwp_space_can_aim_base = yes
+			cwp_space_holds_site = yes
+		}
+		var:cwp_space_rival_landed ?= { save_scope_as = cwp_space_second_lander }
+		remove_variable = cwp_space_rival_landed
+		if = {
+			limit = { exists = scope:cwp_space_second_lander }
+			trigger_event = { id = cwp_space.50 days = 10 popup = yes }
+		}
+	}
+}
+
+# Monthly from the board: which two rivals are racing.
+cwp_space_find_race = {
+	remove_global_variable = cwp_space_hot_a
+	remove_global_variable = cwp_space_hot_b
+	ordered_country = {
+		limit = {
+			has_variable = cwp_space_cap_orbit
+			cwp_space_race_is_on = yes
+		}
+		order_by = cwp_space_standing
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_space_hot_a value = this }
+		var:cwp_space_rival ?= { set_global_variable = { name = cwp_space_hot_b value = this } }
+	}
+}
+
+# Country scope: why spare lift cannot be sold.
+cwp_orb_say_missing_market = {
+	if = {
+		limit = { cwp_space_has_satellites = no }
+		custom_tooltip = cwp_orb_miss_own_rocket_tt
+	}
+	if = {
+		limit = {
+			has_law = law_type:law_command_economy
+			NOT = { has_technology_researched = reusable_launch_vehicles }
+		}
+		custom_tooltip = cwp_orb_miss_market_law_tt
+	}
+}

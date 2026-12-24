@@ -1,0 +1,693 @@
+﻿# Cold War Project: the space program's engine (docs/agents/areas/space.md). Country scope.
+# Per mission: cwp_sp_gen_values.txt.
+
+# Work a month: what the works give by staff and method.
+cwp_sp_capacity = {
+	value = modifier:country_cwp_sp_capacity_add
+	if = {
+		limit = { has_variable = cwp_sp_surge }
+		multiply = 1.25
+	}
+	if = {
+		limit = { cwp_space_support_high = yes }
+		multiply = 1.1
+	}
+	round = yes
+}
+cwp_sp_cap_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_cap }
+		add = var:cwp_sp_cap
+	}
+}
+# One hall's share.
+cwp_sp_share = {
+	value = cwp_sp_cap_now
+	divide = 3
+	min = 0.1
+}
+# Sounding rockets: 1 a month for each 100 capacity, 2 at most.
+cwp_sp_sounding = {
+	value = cwp_sp_cap_now
+	divide = 100
+	max = 2
+}
+
+# Lift a month: our own pads, and private ones if the state buys from them.
+cwp_sp_lift_own = {
+	value = modifier:country_cwp_sp_lift_add
+	if = {
+		limit = { has_variable = cwp_orb_buys_private }
+		add = cwp_sp_lift_private
+	}
+	round = yes
+}
+cwp_sp_lift_private = {
+	value = modifier:country_cwp_sp_lift_private_add
+	round = yes
+}
+cwp_sp_lift_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_lift }
+		add = var:cwp_sp_lift
+	}
+}
+cwp_sp_up_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_up }
+		add = var:cwp_sp_up
+	}
+}
+cwp_sp_loading_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_loading }
+		add = var:cwp_sp_loading
+	}
+}
+cwp_sp_free_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_free }
+		add = var:cwp_sp_free
+	}
+}
+# What the pad can load a month: free lift, what the rocket there takes now, and what private customers get after it.
+cwp_sp_free_at_least_one = {
+	value = cwp_sp_free_now
+	add = cwp_sp_loading_now
+	add = cwp_orb_see_market
+	min = 1
+}
+cwp_sp_free_share = {
+	value = cwp_sp_free_now
+	add = cwp_orb_see_market
+	divide = { value = cwp_sp_lift_now min = 1 }
+}
+
+# The lift bar, counted from the left, 0 to 1.
+cwp_sp_bar_up = {
+	value = cwp_sp_up_now
+	divide = { value = cwp_sp_lift_now min = 1 }
+	max = 1
+}
+cwp_sp_bar_sold = {
+	value = cwp_sp_up_now
+	add = cwp_orb_sold_now
+	divide = { value = cwp_sp_lift_now min = 1 }
+	max = 1
+}
+cwp_sp_bar_loading = {
+	value = cwp_sp_up_now
+	add = cwp_orb_sold_now
+	add = cwp_sp_loading_now
+	divide = { value = cwp_sp_lift_now min = 1 }
+	max = 1
+}
+
+# --- The pad ---
+
+cwp_sp_pad_need = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s0_mass }
+		add = var:cwp_sp_s0_mass
+		multiply = cwp_sp_pad_factor
+	}
+	round = yes
+}
+cwp_sp_pad_fuel = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s0_load }
+		add = var:cwp_sp_s0_load
+		divide = { value = cwp_sp_pad_need min = 1 }
+		max = 1
+	}
+}
+# Months until it is loaded.
+cwp_sp_pad_months = {
+	value = cwp_sp_pad_need
+	if = {
+		limit = { has_variable = cwp_sp_s0_load }
+		subtract = var:cwp_sp_s0_load
+	}
+	divide = cwp_sp_free_at_least_one
+	ceiling = yes
+	min = 0
+}
+
+# The chance, 5 to 95, that the rocket on the pad succeeds if it leaves now. The red button shows and rolls this number.
+cwp_sp_odds = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s0_odds }
+		add = var:cwp_sp_s0_odds
+		add = cwp_sp_odds_testing
+		add = cwp_sp_odds_flights
+		add = cwp_sp_odds_probe
+		add = cwp_sp_odds_docking
+		add = cwp_space_tracking_bonus
+		add = cwp_sp_odds_army
+	}
+	min = 5
+	max = 95
+	round = yes
+}
+cwp_sp_odds_share = {
+	value = cwp_sp_odds
+	divide = 100
+}
+cwp_sp_odds_testing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s0_test }
+		add = var:cwp_sp_s0_test
+		multiply = 5
+		max = 30
+	}
+}
+cwp_sp_odds_flights = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_flights }
+		add = var:cwp_sp_flights
+		multiply = 2
+		max = 20
+	}
+}
+cwp_sp_odds_probe = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					var:cwp_sp_s0_type ?= 28
+					has_variable = cwp_sp_did_lprobe
+				}
+				AND = {
+					var:cwp_sp_s0_type ?= 35
+					has_variable = cwp_sp_did_mprobe
+				}
+			}
+		}
+		value = 15
+	}
+}
+# The army runs the program: its engineers keep the Moon ship secret from the people who could check it (event .18).
+cwp_sp_odds_army = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_sp_s0_type ?= 28
+			has_variable = cwp_space_mil
+		}
+		value = -10
+	}
+}
+cwp_sp_odds_docking = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_sp_s0_crew ?= 1
+			has_variable = cwp_sp_did_docking
+		}
+		value = 5
+	}
+}
+
+# --- Halls: share of the work done, months left ---
+
+cwp_sp_bar_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s1_type }
+		value = var:cwp_sp_s1_work
+		divide = var:cwp_sp_s1_need
+		max = 1
+	}
+}
+cwp_sp_left_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s1_type }
+		value = var:cwp_sp_s1_need
+		subtract = var:cwp_sp_s1_work
+		divide = {
+			value = cwp_sp_share
+			if = {
+				limit = { var:cwp_sp_s2_for ?= 1 }
+				add = cwp_sp_share
+			}
+			if = {
+				limit = { var:cwp_sp_s3_for ?= 1 }
+				add = cwp_sp_share
+			}
+		}
+		if = {
+			limit = { cwp_sp_hall_is_short = { S = 1 } }
+			multiply = 2
+		}
+		ceiling = yes
+		min = cwp_sp_least_1
+		max = 999
+	}
+}
+cwp_sp_least_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s1_type }
+		value = var:cwp_sp_s1_min
+		subtract = var:cwp_sp_s1_age
+		min = 0
+	}
+}
+
+cwp_sp_bar_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s2_type }
+		value = var:cwp_sp_s2_work
+		divide = var:cwp_sp_s2_need
+		max = 1
+	}
+}
+cwp_sp_left_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s2_type }
+		value = var:cwp_sp_s2_need
+		subtract = var:cwp_sp_s2_work
+		divide = {
+			value = cwp_sp_share
+			if = {
+				limit = { var:cwp_sp_s1_for ?= 2 }
+				add = cwp_sp_share
+			}
+			if = {
+				limit = { var:cwp_sp_s3_for ?= 2 }
+				add = cwp_sp_share
+			}
+		}
+		if = {
+			limit = { cwp_sp_hall_is_short = { S = 2 } }
+			multiply = 2
+		}
+		ceiling = yes
+		min = cwp_sp_least_2
+		max = 999
+	}
+}
+cwp_sp_least_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s2_type }
+		value = var:cwp_sp_s2_min
+		subtract = var:cwp_sp_s2_age
+		min = 0
+	}
+}
+
+cwp_sp_bar_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s3_type }
+		value = var:cwp_sp_s3_work
+		divide = var:cwp_sp_s3_need
+		max = 1
+	}
+}
+cwp_sp_left_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s3_type }
+		value = var:cwp_sp_s3_need
+		subtract = var:cwp_sp_s3_work
+		divide = {
+			value = cwp_sp_share
+			if = {
+				limit = { var:cwp_sp_s1_for ?= 3 }
+				add = cwp_sp_share
+			}
+			if = {
+				limit = { var:cwp_sp_s2_for ?= 3 }
+				add = cwp_sp_share
+			}
+		}
+		if = {
+			limit = { cwp_sp_hall_is_short = { S = 3 } }
+			multiply = 2
+		}
+		ceiling = yes
+		min = cwp_sp_least_3
+		max = 999
+	}
+}
+cwp_sp_least_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s3_type }
+		value = var:cwp_sp_s3_min
+		subtract = var:cwp_sp_s3_age
+		min = 0
+	}
+}
+
+# --- Rank of a program, for rivals and the race board: a goal is worth 100 ---
+
+cwp_space_standing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_cap_mars }
+		value = 700
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_base }
+		value = 600
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_station }
+		value = 500
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_moon }
+		value = 400
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_crew }
+		value = 300
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_orbit }
+		value = 200
+	}
+	if = {
+		limit = { has_variable = cwp_space_goal }
+		min = cwp_sp_goal_standing
+	}
+}
+cwp_sp_goal_standing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_goal }
+		add = var:cwp_space_goal
+		multiply = 100
+	}
+	if = {
+		limit = { has_variable = cwp_space_readiness }
+		add = var:cwp_space_readiness
+	}
+}
+
+# --- Mars: 1 while the road is open, else how far the 26 months have run ---
+cwp_sp_mars_ring = {
+	value = 0
+	if = {
+		limit = { cwp_sp_mars_open = yes }
+		value = 1
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_sp_mars_month }
+		value = global_var:cwp_sp_mars_month
+		divide = 26
+	}
+}
+cwp_sp_mars_wait = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_sp_mars_month
+			cwp_sp_mars_open = no
+		}
+		value = 27
+		subtract = global_var:cwp_sp_mars_month
+	}
+}
+
+# --- AI ---
+
+# Counted once a month (cwp_sp_count).
+cwp_sp_works_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_works }
+		add = var:cwp_sp_works
+	}
+}
+cwp_sp_pads_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_pads }
+		add = var:cwp_sp_pads
+	}
+}
+cwp_sp_works_count = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_sp_works }
+		add = level
+	}
+}
+cwp_sp_pads_count = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_space_launch_complex }
+		add = level
+	}
+}
+# Percent of the economy a government is ready to spend.
+cwp_sp_ai_share = {
+	value = 0.2
+	if = {
+		limit = {
+			OR = {
+				country_rank >= rank_value:great_power
+				cwp_is_nuclear_power = yes
+			}
+		}
+		value = 0.3
+	}
+	if = {
+		limit = { cwp_space_is_camp_leader = yes }
+		value = 0.5
+		if = {
+			limit = { has_law = law_type:law_command_economy }
+			value = 1.2
+		}
+	}
+	if = {
+		limit = { cwp_sp_ai_races = yes }
+		value = 2
+		if = {
+			limit = { has_law = law_type:law_command_economy }
+			value = 4.5
+		}
+	}
+	multiply = cwp_ai_money_factor
+}
+# Money a week for the program: a 52nd of that share.
+cwp_sp_ai_bill = {
+	value = gdp
+	multiply = cwp_sp_ai_share
+	divide = 5200
+}
+cwp_sp_works_wanted = {
+	value = cwp_sp_ai_bill
+	multiply = 0.62
+	if = {
+		limit = { has_technology_researched = fourth_generation_computers }
+		divide = 17000
+	}
+	else = { divide = 13000 }
+	ceiling = yes
+	min = 1
+}
+# After a race a government does not keep the works of the race.
+cwp_sp_works_too_many = {
+	value = cwp_sp_works_wanted
+	multiply = 2
+	add = 1
+}
+cwp_sp_pads_wanted = {
+	value = cwp_sp_ai_bill
+	multiply = 0.38
+	if = {
+		limit = { has_technology_researched = orbital_refueling }
+		divide = 13000
+	}
+	else_if = {
+		limit = { has_technology_researched = reusable_launch_vehicles }
+		divide = 7500
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = heavy_lift_rockets
+			cwp_sp_ai_needs_heavy = yes
+		}
+		divide = 20000
+	}
+	else = { divide = 8000 }
+	ceiling = yes
+	min = 1
+	max = 70
+}
+# Lift that may still be promised to new systems: three quarters of all, less what is served and what is being built.
+cwp_sp_ai_room = {
+	value = cwp_sp_lift_now
+	multiply = 0.75
+	subtract = cwp_sp_up_now
+	if = {
+		limit = { has_variable = cwp_sp_s0_upk }
+		subtract = var:cwp_sp_s0_upk
+	}
+	if = {
+		limit = { has_variable = cwp_sp_s1_upk }
+		subtract = var:cwp_sp_s1_upk
+	}
+	if = {
+		limit = { has_variable = cwp_sp_s2_upk }
+		subtract = var:cwp_sp_s2_upk
+	}
+	if = {
+		limit = { has_variable = cwp_sp_s3_upk }
+		subtract = var:cwp_sp_s3_upk
+	}
+	min = 0
+}
+# How good the odds must be. Everyone hurries when a rival is heading for the same place.
+cwp_sp_ai_threshold = {
+	value = 70
+	if = {
+		limit = { var:cwp_sp_s0_crew ?= 1 }
+		value = 80
+		if = {
+			limit = { cwp_space_can_hide_failure = yes }
+			value = 65
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_space_caution }
+		add = var:cwp_space_caution
+	}
+	if = {
+		limit = { cwp_space_is_racing = yes }
+		subtract = 15
+	}
+}
+
+cwp_sp_debris_now = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_space_debris }
+		add = global_var:cwp_space_debris
+	}
+	round = yes
+}
+
+# --- What the window shows ---
+
+# The odds stand on the pad while a risky rocket does.
+cwp_sp_odds_shown = {
+	value = 0
+	if = {
+		limit = { cwp_sp_pad_risky = yes }
+		value = 1
+	}
+}
+# 0 empty, 1 empty and could help, 2 helps, 3 at work, 4 a good is scarce, 5 the works ran another method last month, 6 finished
+cwp_sp_hall_state_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s1_for }
+		value = 2
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s1_type } }
+		if = {
+			limit = { cwp_sp_can_lend = { S = 1 } }
+			value = 1
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_working = { S = 1 } }
+		value = 3
+		if = {
+			limit = { cwp_sp_hall_is_off = { S = 1 } }
+			value = 5
+		}
+		else_if = {
+			limit = { cwp_sp_hall_is_short = { S = 1 } }
+			value = 4
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_done = { S = 1 } }
+		value = 6
+	}
+	else = { value = 3 }
+}
+cwp_sp_hall_state_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s2_for }
+		value = 2
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s2_type } }
+		if = {
+			limit = { cwp_sp_can_lend = { S = 2 } }
+			value = 1
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_working = { S = 2 } }
+		value = 3
+		if = {
+			limit = { cwp_sp_hall_is_off = { S = 2 } }
+			value = 5
+		}
+		else_if = {
+			limit = { cwp_sp_hall_is_short = { S = 2 } }
+			value = 4
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_done = { S = 2 } }
+		value = 6
+	}
+	else = { value = 3 }
+}
+cwp_sp_hall_state_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_s3_for }
+		value = 2
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s3_type } }
+		if = {
+			limit = { cwp_sp_can_lend = { S = 3 } }
+			value = 1
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_working = { S = 3 } }
+		value = 3
+		if = {
+			limit = { cwp_sp_hall_is_off = { S = 3 } }
+			value = 5
+		}
+		else_if = {
+			limit = { cwp_sp_hall_is_short = { S = 3 } }
+			value = 4
+		}
+	}
+	else_if = {
+		limit = { cwp_sp_hall_done = { S = 3 } }
+		value = 6
+	}
+	else = { value = 3 }
+}

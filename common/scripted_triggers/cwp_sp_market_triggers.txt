@@ -1,0 +1,113 @@
+﻿# Cold War Project: selling lift, political support and rivals of the space program (docs/agents/areas/space.md). Country scope.
+
+cwp_orb_low_orbit_crowded = {
+	has_global_variable = cwp_space_debris
+	global_var:cwp_space_debris >= 40
+}
+
+# Who may sell on the world launch market.
+cwp_orb_may_sell = {
+	custom_tooltip = {
+		text = cwp_orb_own_rocket_tt
+		cwp_space_has_satellites = yes
+	}
+	custom_tooltip = {
+		text = cwp_orb_market_law_tt
+		OR = {
+			NOT = { has_law = law_type:law_command_economy }
+			has_technology_researched = reusable_launch_vehicles
+		}
+	}
+}
+
+# The causes of political support (cwp_space_support). The rival is the variable the half-yearly estimate leaves.
+cwp_space_cause_rival = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		OR = {
+			has_variable = cwp_space_program
+			has_variable = cwp_space_cap_crew
+		}
+	}
+}
+
+cwp_space_cause_beaten = {
+	OR = {
+		has_modifier = cwp_space_beaten
+		has_modifier = cwp_space_beaten_to_moon
+	}
+}
+
+cwp_space_cause_close = {
+	has_variable = cwp_space_rival
+	cwp_space_gap >= -100
+	cwp_space_gap <= 100
+}
+
+cwp_space_cause_rival_priority = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		has_variable = cwp_sp_surge
+	}
+}
+
+cwp_space_cause_same_goal = {
+	has_variable = cwp_space_goal
+	save_temporary_scope_as = cwp_orb_me
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		has_variable = cwp_space_goal
+		var:cwp_space_goal = scope:cwp_orb_me.var:cwp_space_goal
+	}
+}
+
+cwp_space_cause_reusable = {
+	cwp_space_uses_reusable = yes
+}
+
+cwp_space_cause_war = {
+	is_at_war = yes
+}
+
+cwp_space_cause_debt = {
+	scaled_debt > 0.5
+}
+
+cwp_space_cause_thaw = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		relations:prev >= relations_threshold:poor
+	}
+}
+
+cwp_space_cause_lost_moon = {
+	has_variable = cwp_space_lost_moon
+	NOT = { has_variable = cwp_space_cap_moon }
+	NOT = { has_variable = cwp_space_cap_base }
+}
+
+cwp_space_support_high = {
+	cwp_space_support >= 60
+}
+
+cwp_space_spur_is_live = {
+	OR = {
+		has_variable = cwp_space_program
+		has_variable = cwp_space_cap_orbit
+	}
+	cwp_space_support_high = yes
+}
+
+# Two rivals who both mean to go on: the board names them.
+cwp_space_race_is_on = {
+	OR = {
+		has_variable = cwp_space_cap_crew
+		AND = {
+			has_variable = cwp_space_goal
+			var:cwp_space_goal >= 2
+		}
+	}
+	cwp_space_support_high = yes
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= { cwp_space_support_high = yes }
+}

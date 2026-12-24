@@ -1,0 +1,172 @@
+﻿# Cold War Project: the space program's engine (docs/agents/areas/space.md). Country scope.
+# Per mission: cwp_sp_gen_triggers.txt. Triggers other systems may read stand at the end.
+
+# Countries whose program is counted every month.
+cwp_sp_is_active = {
+	OR = {
+		has_variable = cwp_space_program
+		has_variable = cwp_space_site
+		has_variable = cwp_orb_contract
+		has_variable = cwp_sp_on_orbit
+		modifier:country_cwp_sp_capacity_add >= 1
+	}
+}
+
+# What every mission needs before it can start.
+cwp_sp_may_start = {
+	in_default = no
+	cwp_sp_has_way_up = yes
+	cwp_sp_hall_unused = yes
+	cwp_sp_has_works = yes
+}
+# A launch site of our own, or lift that somebody sells us.
+cwp_sp_has_way_up = {
+	OR = {
+		cwp_space_holds_site = yes
+		AND = {
+			has_variable = cwp_orb_bought
+			var:cwp_orb_bought >= 1
+		}
+	}
+}
+cwp_sp_has_works = { cwp_sp_works_now >= 1 }
+# An empty hall. One that helps another hall counts as empty.
+cwp_sp_hall_unused = {
+	OR = {
+		NOT = { has_variable = cwp_sp_s1_type }
+		NOT = { has_variable = cwp_sp_s2_type }
+		NOT = { has_variable = cwp_sp_s3_type }
+	}
+}
+cwp_sp_hall_working = {
+	has_variable = cwp_sp_s$S$_type
+	var:cwp_sp_s$S$_work < var:cwp_sp_s$S$_need
+}
+# The work is done and the least time has passed: the rocket can go to the pad.
+cwp_sp_hall_done = {
+	has_variable = cwp_sp_s$S$_type
+	var:cwp_sp_s$S$_work >= var:cwp_sp_s$S$_need
+	var:cwp_sp_s$S$_age >= var:cwp_sp_s$S$_min
+}
+# Counted once a month (cwp_sp_hall_month), so that the window does not ask the market again and again.
+cwp_sp_hall_is_short = { has_variable = cwp_sp_s$S$_short }
+# In the last month the works ran another method, so nothing was built.
+cwp_sp_hall_is_off = { has_variable = cwp_sp_s$S$_off }
+cwp_sp_any_hall_has_work = {
+	OR = {
+		AND = {
+			has_variable = cwp_sp_s1_work
+			var:cwp_sp_s1_work > 0
+		}
+		AND = {
+			has_variable = cwp_sp_s2_work
+			var:cwp_sp_s2_work > 0
+		}
+		AND = {
+			has_variable = cwp_sp_s3_work
+			var:cwp_sp_s3_work > 0
+		}
+	}
+}
+cwp_sp_can_lend = {
+	NOT = { has_variable = cwp_sp_s$S$_type }
+	OR = {
+		cwp_sp_hall_working = { S = 1 }
+		cwp_sp_hall_working = { S = 2 }
+		cwp_sp_hall_working = { S = 3 }
+	}
+}
+
+cwp_sp_pad_loaded = {
+	has_variable = cwp_sp_s0_type
+	var:cwp_sp_s0_load >= cwp_sp_pad_need
+}
+cwp_sp_pad_risky = {
+	has_variable = cwp_sp_s0_odds
+	var:cwp_sp_s0_odds < 100
+}
+# Mars and the Earth stand right for three months in every 26 (cwp_sp_mars_month counts them).
+cwp_sp_mars_open = {
+	has_global_variable = cwp_sp_mars_month
+	global_var:cwp_sp_mars_month <= 3
+}
+cwp_sp_may_launch = {
+	cwp_sp_pad_loaded = yes
+	OR = {
+		NOT = { var:cwp_sp_s0_dest ?= 6 }
+		cwp_sp_mars_open = yes
+	}
+	OR = {
+		NOT = { var:cwp_sp_s0_crew ?= 1 }
+		NOT = { has_variable = cwp_space_pads_closed }
+	}
+}
+
+cwp_sp_crew_was_far = {
+	OR = {
+		has_variable = cwp_sp_lost_at_mars
+		has_variable = cwp_sp_lost_at_belt
+		has_variable = cwp_sp_lost_at_outer
+	}
+}
+
+# --- AI ---
+
+cwp_sp_ai_solvent = {
+	in_default = no
+	scaled_debt < 0.5
+}
+# In the race: friends in politics, or the promise of the Moon. Spends more and flies the race list.
+cwp_sp_ai_races = {
+	cwp_space_is_camp_leader = yes
+	OR = {
+		cwp_space_support_high = yes
+		has_variable = cwp_space_committed
+	}
+}
+cwp_sp_ai_needs_heavy = {
+	OR = {
+		cwp_sp_up_now >= 10
+		has_variable = cwp_space_committed
+		has_variable = cwp_sp_did_moon
+		AND = {
+			has_variable = cwp_sp_s0_mass
+			var:cwp_sp_s0_mass >= 40
+		}
+	}
+}
+cwp_sp_free_third = {
+	has_variable = cwp_sp_lift
+	has_variable = cwp_sp_free
+	var:cwp_sp_lift >= 3
+	cwp_sp_free_share >= 0.33
+	NOT = { has_variable = cwp_sp_s0_type }
+}
+
+# --- For other systems ---
+
+cwp_space_has_reconnaissance = {
+	OR = {
+		cwp_sp_runs_recon = yes
+		has_variable = cwp_space_served_recon
+	}
+}
+cwp_space_has_navigation = {
+	OR = {
+		cwp_sp_runs_nav = yes
+		has_variable = cwp_space_served_nav
+	}
+}
+cwp_space_station_supplied = {
+	has_variable = cwp_space_cap_station
+	cwp_sp_runs_station = yes
+}
+cwp_space_base_supplied = {
+	has_variable = cwp_space_cap_base
+	cwp_sp_runs_base = yes
+}
+cwp_space_can_aim_base = {
+	has_technology_researched = orbital_stations
+	NOT = { has_variable = cwp_space_cap_base }
+}
+cwp_sp_has_warning = { cwp_sp_runs_warning = yes }

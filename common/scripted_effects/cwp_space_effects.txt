@@ -1,39 +1,30 @@
-﻿# Cold War Project: the space race (docs/agents/areas/space.md). Country scope unless noted.
+﻿# Cold War Project: the space race: programs, firsts, rivals (docs/agents/areas/space.md). Country scope unless noted.
+# The engine that builds and flies missions is cwp_sp_effects.txt.
 
 # --- Opening and closing a program ---
 
-# Opens the program and its journal entry; the site event follows if there is no site yet.
+# The government's promise: a journal entry, and the launch site if there is none yet.
 cwp_space_open_program = {
 	set_variable = cwp_space_program
 	remove_variable = cwp_space_done
 	remove_variable = cwp_space_end
-	remove_variable = cwp_space_stalled
 	# A launch site that somebody else holds now is forgotten; a new one is chosen.
 	if = {
 		limit = { cwp_space_holds_site = no }
 		cwp_space_forget_site = yes
-		remove_variable = cwp_space_goal
-		remove_variable = cwp_space_vehicle_chosen
 	}
+	# How cautious this program's managers are (AI launch threshold).
 	if = {
-		limit = { NOT = { has_variable = cwp_space_readiness } }
-		set_variable = { name = cwp_space_readiness value = 0 }
-		set_variable = { name = cwp_space_flights value = 0 }
-		# How cautious this program's managers are (AI launch threshold).
+		limit = { NOT = { has_variable = cwp_space_caution } }
 		random_list = {
 			1 = { set_variable = { name = cwp_space_caution value = -10 } }
 			1 = { set_variable = { name = cwp_space_caution value = 0 } }
 			1 = { set_variable = { name = cwp_space_caution value = 10 } }
 		}
 	}
-	if = {
-		limit = { NOT = { has_variable = cwp_space_goal } }
-		set_variable = { name = cwp_space_goal value = 1 }
-	}
-	set_variable = { name = cwp_space_next_review value = 0 }
 	add_journal_entry = { type = je_cwp_space_program }
 	if = {
-		limit = { NOT = { cwp_space_holds_site = yes } }
+		limit = { cwp_space_holds_site = no }
 		trigger_event = { id = cwp_space.1 popup = yes }
 	}
 	if = {
@@ -43,29 +34,131 @@ cwp_space_open_program = {
 	}
 }
 
-# Everything a closed journal entry leaves behind is cleared here. Site, experience and capabilities stay.
+# The promise is over. Site, halls, experience and systems stay.
 cwp_space_close_program = {
-	if = {
-		limit = { has_modifier = cwp_space_program_cost }
-		remove_modifier = cwp_space_program_cost
-	}
-	remove_variable = cwp_stance_space_priority
 	remove_variable = cwp_space_program
-	remove_variable = cwp_space_goal
 	remove_variable = cwp_space_done
 	remove_variable = cwp_space_end
 	remove_variable = cwp_space_committed
-	remove_variable = cwp_space_estimate
-	remove_variable = cwp_space_rival
-	remove_variable = cwp_space_estimate_recent
 	remove_variable = cwp_space_unloved
-	if = {
-		limit = { has_modifier = cwp_space_spur }
-		remove_modifier = cwp_space_spur
-	}
-	remove_variable = cwp_space_review_open
 	remove_variable = cwp_space_called_off
 }
+
+# The government stakes its name on landing first, if nobody has landed yet.
+cwp_space_commit_to_moon = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_space_first_moon } }
+		set_variable = cwp_space_committed
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_space_program } }
+		cwp_space_open_program = yes
+	}
+	if = {
+		limit = { has_variable = cwp_space_mil }
+		trigger_event = { id = cwp_space.18 days = 10 popup = yes }
+	}
+}
+
+# --- The monthly step (journal entry pulse, program countries only). At most one event a month ---
+
+cwp_space_monthly_step = {
+	# Which rocket? Asked once, if the army has a missile to offer. A country that has only the civilian rocket uses it.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_space_vehicle_chosen }
+			has_technology_researched = intercontinental_missiles
+			cwp_space_complex_stands = yes
+		}
+		set_variable = cwp_space_vehicle_chosen
+		trigger_event = { id = cwp_space.2 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_space_vehicle_chosen }
+			has_technology_researched = space_launch_vehicles
+			cwp_space_complex_stands = yes
+		}
+		set_variable = cwp_space_vehicle_chosen
+		cwp_space_set_method = { PM = pm_space_civilian_launcher }
+	}
+	# Engineers of an occupied or subject country who built rockets before us.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_space_engineers_seen }
+			cwp_sp_cap_now >= 1
+			any_subject_or_below = {
+				NOT = { this = root }
+				has_technology_researched = rocketry
+				total_population >= 5000000
+			}
+		}
+		set_variable = cwp_space_engineers_seen
+		trigger_event = { id = cwp_space.3 popup = yes }
+	}
+	# The state's own arms works split into rival bureaus before the Moon ship is begun.
+	else_if = {
+		limit = {
+			cwp_sp_open_moon = yes
+			has_law = law_type:law_command_economy
+			NOT = { has_variable = cwp_space_bureaus_seen }
+		}
+		set_variable = cwp_space_bureaus_seen
+		set_variable = cwp_space_split
+		trigger_event = { id = cwp_space.13 popup = yes }
+	}
+	# War, debt, a rival on the Moon or no friends left: is it worth it?
+	else_if = {
+		limit = {
+			has_variable = cwp_space_committed
+			NOT = { has_variable = cwp_space_doubts_recent }
+			OR = {
+				is_at_war = yes
+				scaled_debt > 0.5
+				has_global_variable = cwp_space_first_moon
+				AND = {
+					has_variable = cwp_space_unloved
+					var:cwp_space_unloved >= 24
+				}
+			}
+		}
+		set_variable = { name = cwp_space_doubts_recent years = 2 }
+		trigger_event = { id = cwp_space.14 popup = yes }
+	}
+	# The chief designer's loyalty is questioned, once in a program, only where the state hunts for disloyalty.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_space_designer_seen }
+			OR = {
+				has_variable = cwp_sp_s1_type
+				has_variable = cwp_sp_s2_type
+				has_variable = cwp_sp_s3_type
+			}
+			OR = {
+				has_law = law_type:law_secret_police
+				has_law = law_type:law_outlawed_dissent
+				has_law = law_type:law_censorship
+			}
+		}
+		random_list = {
+			97 = { }
+			3 = {
+				set_variable = cwp_space_designer_seen
+				trigger_event = { id = cwp_space.15 popup = yes }
+			}
+		}
+	}
+	# The bureaus answer to the plan; without a planned economy there is nothing left to split.
+	if = {
+		limit = {
+			has_variable = cwp_space_split
+			NOT = { has_law = law_type:law_command_economy }
+		}
+		remove_variable = cwp_space_split
+	}
+}
+
+# --- The site ---
 
 # Country scope: the launch site is lost. On our own land (a reactor accident emptied it) the state's marks go too, so
 # that the old site is not open again beside a new one once the land has recovered.
@@ -90,6 +183,22 @@ cwp_space_forget_site = {
 				if = {
 					limit = { has_modifier = cwp_space_site_industrial }
 					remove_modifier = cwp_space_site_industrial
+				}
+				if = {
+					limit = { has_modifier = cwp_sp_site_2 }
+					remove_modifier = cwp_sp_site_2
+				}
+				if = {
+					limit = { has_modifier = cwp_sp_site_3 }
+					remove_modifier = cwp_sp_site_3
+				}
+				if = {
+					limit = { has_modifier = cwp_sp_site_4 }
+					remove_modifier = cwp_sp_site_4
+				}
+				if = {
+					limit = { has_modifier = cwp_sp_site_5 }
+					remove_modifier = cwp_sp_site_5
 				}
 			}
 		}
@@ -130,242 +239,6 @@ cwp_space_set_method = {
 	}
 }
 
-# --- The monthly step (journal entry pulse, program countries only) ---
-
-cwp_space_monthly_step = {
-	cwp_stance_renew_cost = { COST = cwp_space_program_cost TIER = cwp_space_program_cost_value }
-
-	# Which rocket? Asked once, if the army has a missile to offer. A country that has only the civilian rocket uses it.
-	if = {
-		limit = {
-			NOT = { has_variable = cwp_space_vehicle_chosen }
-			has_technology_researched = intercontinental_missiles
-			cwp_space_complex_stands = yes
-		}
-		set_variable = cwp_space_vehicle_chosen
-		trigger_event = { id = cwp_space.2 popup = yes }
-	}
-	else_if = {
-		limit = {
-			NOT = { has_variable = cwp_space_vehicle_chosen }
-			has_technology_researched = space_launch_vehicles
-			cwp_space_complex_stands = yes
-		}
-		set_variable = cwp_space_vehicle_chosen
-		cwp_space_set_method = { PM = pm_space_civilian_launcher }
-	}
-	# Engineers of an occupied or subject country who built rockets before us.
-	else_if = {
-		limit = {
-			NOT = { has_variable = cwp_space_engineers_seen }
-			var:cwp_space_readiness >= 5
-			any_subject_or_below = {
-				NOT = { this = root }
-				has_technology_researched = rocketry
-				total_population >= 5000000
-			}
-		}
-		set_variable = cwp_space_engineers_seen
-		trigger_event = { id = cwp_space.3 popup = yes }
-	}
-
-	if = {
-		limit = {
-			in_default = no
-			NOT = { has_variable = cwp_space_pads_closed }
-			has_variable = cwp_space_goal
-		}
-		if = {
-			limit = { cwp_space_goal_running = yes }
-			# Sounding rockets are a small head start, not a condition.
-			if = {
-				limit = { var:cwp_space_readiness < 20 }
-				set_variable = { name = cwp_space_readiness value = 20 }
-			}
-			change_variable = { name = cwp_space_readiness add = cwp_space_gain }
-		}
-		else_if = {
-			limit = {
-				var:cwp_space_readiness < 20
-				cwp_space_site_runs = { LEVEL = 1 PM = pm_space_sounding_rockets }
-			}
-			change_variable = { name = cwp_space_readiness add = 1 }
-		}
-		clamp_variable = { name = cwp_space_readiness min = 0 max = 100 }
-	}
-	scope:journal_entry ?= {
-		set_bar_progress = { name = cwp_space_readiness_bar value = root.var:cwp_space_readiness }
-	}
-
-	if = {
-		limit = { NOT = { has_variable = cwp_space_estimate_recent } }
-		set_variable = { name = cwp_space_estimate_recent months = 6 }
-		cwp_space_estimate_rival = yes
-	}
-	cwp_space_count_tracking = yes
-
-	# The flight readiness review: from readiness 50, again each time the odds have risen by 20 points, and once a
-	# year when they can rise no further.
-	if = {
-		limit = {
-			var:cwp_space_readiness >= 50
-			cwp_space_goal_running = yes
-			NOT = { has_variable = cwp_space_pads_closed }
-			NOT = { has_variable = cwp_space_review_open }
-			OR = {
-				cwp_space_odds >= var:cwp_space_next_review
-				AND = {
-					var:cwp_space_readiness >= 100
-					NOT = { has_variable = cwp_space_review_recent }
-				}
-			}
-		}
-		set_variable = { name = cwp_space_review_open months = 4 }
-		trigger_event = { id = cwp_space.4 popup = yes }
-	}
-	cwp_space_program_troubles = yes
-
-	if = {
-		limit = { is_ai = yes }
-		if = {
-			limit = { NOT = { has_variable = cwp_space_cap_orbit } }
-			cwp_space_ai_pick_method = yes
-		}
-		cwp_space_ai_monthly = yes
-	}
-}
-
-# Twice a year: which rival is ahead, and how far off our reading is. The error is real, and smaller with good
-# intelligence; a rival launching from the interior is harder to read.
-cwp_space_estimate_rival = {
-	remove_variable = cwp_space_estimate
-	remove_variable = cwp_space_rival
-	save_scope_as = cwp_space_me
-	random_list = {
-		1 = { set_variable = { name = cwp_space_noise value = -40 } }
-		2 = { set_variable = { name = cwp_space_noise value = -20 } }
-		2 = { set_variable = { name = cwp_space_noise value = 0 } }
-		2 = { set_variable = { name = cwp_space_noise value = 20 } }
-		1 = { set_variable = { name = cwp_space_noise value = 40 } }
-	}
-	if = {
-		limit = { cwp_space_has_good_intelligence = yes }
-		change_variable = { name = cwp_space_noise multiply = 0.5 }
-	}
-	ordered_country = {
-		limit = {
-			OR = {
-				has_variable = cwp_space_program
-				has_variable = cwp_space_cap_orbit
-			}
-			cwp_rx_is_rival_of = { WHO = cwp_space_me }
-		}
-		order_by = cwp_space_standing
-		position = 0
-		check_range_bounds = no
-		save_scope_as = cwp_space_rival_scope
-		if = {
-			limit = {
-				var:cwp_space_site ?= { has_modifier = cwp_space_site_interior }
-			}
-			scope:cwp_space_me = { change_variable = { name = cwp_space_noise multiply = 1.5 } }
-		}
-		scope:cwp_space_me = {
-			set_variable = { name = cwp_space_rival value = scope:cwp_space_rival_scope }
-			set_variable = { name = cwp_space_estimate value = scope:cwp_space_rival_scope.cwp_space_standing }
-			change_variable = { name = cwp_space_estimate subtract = cwp_space_standing }
-			change_variable = { name = cwp_space_estimate add = var:cwp_space_noise }
-		}
-	}
-}
-
-# --- Launching ---
-
-# Rolls exactly the chance the review showed (cwp_space_shown_odds).
-cwp_space_launch = {
-	remove_variable = cwp_space_review_open
-	set_variable = { name = cwp_space_next_review value = 0 }
-	random_list = {
-		1 = {
-			modifier = {
-				add = {
-					value = root.var:cwp_space_shown_odds
-					subtract = 1
-				}
-			}
-			cwp_space_launch_succeeds = yes
-		}
-		1 = {
-			modifier = {
-				add = {
-					value = 99
-					subtract = root.var:cwp_space_shown_odds
-				}
-			}
-			cwp_space_launch_fails = yes
-		}
-	}
-}
-
-cwp_space_keep_testing = {
-	remove_variable = cwp_space_review_open
-	set_variable = { name = cwp_space_review_recent months = 12 }
-	set_variable = { name = cwp_space_next_review value = cwp_space_odds }
-	change_variable = { name = cwp_space_next_review add = 20 }
-}
-
-cwp_space_launch_succeeds = {
-	change_variable = { name = cwp_space_flights add = 3 }
-	set_variable = { name = cwp_space_readiness value = 20 }
-	remove_variable = cwp_space_lessons
-	remove_variable = cwp_space_haste
-	remove_variable = cwp_space_probe
-	if = {
-		limit = { var:cwp_space_goal ?= 1 }
-		cwp_space_reach = { KEY = orbit GOAL = 1 }
-		trigger_event = { id = cwp_space.5 days = 1 popup = yes }
-	}
-	else_if = {
-		limit = { var:cwp_space_goal ?= 2 }
-		cwp_space_reach = { KEY = crew GOAL = 2 }
-		trigger_event = { id = cwp_space.10 days = 1 popup = yes }
-	}
-	else_if = {
-		limit = { var:cwp_space_goal ?= 3 }
-		remove_variable = cwp_space_committed
-		cwp_space_reach = { KEY = moon GOAL = 3 }
-		# The country that landed first hears of it, if we are rivals.
-		save_scope_as = cwp_space_late_lander
-		global_var:cwp_space_first_moon ?= {
-			if = {
-				limit = {
-					NOT = { this = scope:cwp_space_late_lander }
-					cwp_rx_is_rival_of = { WHO = cwp_space_late_lander }
-				}
-				set_variable = { name = cwp_space_rival_landed value = scope:cwp_space_late_lander years = 5 }
-			}
-		}
-		trigger_event = { id = cwp_space.11 days = 1 popup = yes }
-	}
-	else_if = {
-		limit = { var:cwp_space_goal ?= 4 }
-		cwp_space_reach = { KEY = station GOAL = 4 }
-		add_journal_entry = { type = je_cwp_space_station }
-		trigger_event = { id = cwp_space.30 days = 1 popup = yes }
-	}
-	else_if = {
-		limit = { var:cwp_space_goal ?= 5 }
-		cwp_space_reach = { KEY = base GOAL = 5 }
-		add_journal_entry = { type = je_cwp_space_return }
-		trigger_event = { id = cwp_space.40 days = 1 popup = yes }
-	}
-	else_if = {
-		limit = { var:cwp_space_goal ?= 6 }
-		cwp_space_reach = { KEY = mars GOAL = 6 }
-		trigger_event = { id = cwp_space.41 days = 1 popup = yes }
-	}
-}
-
 # A goal is reached. KEY = orbit | crew | moon | station | base | mars, GOAL = its number.
 cwp_space_reach = {
 	set_variable = cwp_space_cap_$KEY$
@@ -395,7 +268,10 @@ cwp_space_reach = {
 	}
 	else = {
 		remove_variable = cwp_space_was_first
-		add_modifier = { name = cwp_space_later_$KEY$_prestige years = 10 is_decaying = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_sp_again } }
+			add_modifier = { name = cwp_space_later_$KEY$_prestige years = 10 is_decaying = yes }
+		}
 	}
 }
 
@@ -433,41 +309,13 @@ cwp_space_is_beaten = {
 			var:cwp_space_beaten_goal ?= 3
 			OR = {
 				NOT = { var:cwp_space_goal ?= 3 }
+				NOT = { has_variable = cwp_space_readiness }
 				var:cwp_space_readiness < 50
 			}
 		}
 		set_variable = cwp_space_lost_moon
 	}
 	trigger_event = { id = cwp_space.7 days = 7 popup = yes }
-}
-
-cwp_space_launch_fails = {
-	change_variable = { name = cwp_space_flights add = 1 }
-	change_variable = { name = cwp_space_readiness subtract = 30 }
-	clamp_variable = { name = cwp_space_readiness min = 0 max = 100 }
-	remove_variable = cwp_space_lessons
-	remove_variable = cwp_space_haste
-	remove_variable = cwp_space_probe
-	if = {
-		limit = {
-			var:cwp_space_goal >= 2
-			var:cwp_space_goal <= 3
-		}
-		random_list = {
-			30 = {
-				set_variable = { name = cwp_space_pads_closed months = 12 }
-				trigger_event = { id = cwp_space.12 days = 1 popup = yes }
-			}
-			70 = {
-				set_variable = { name = cwp_space_pads_closed months = 3 }
-				trigger_event = { id = cwp_space.6 days = 1 popup = yes }
-			}
-		}
-	}
-	else = {
-		set_variable = { name = cwp_space_pads_closed months = 3 }
-		trigger_event = { id = cwp_space.6 days = 1 popup = yes }
-	}
 }
 
 # --- Capabilities: monthly for every country that has reached orbit ---
@@ -487,312 +335,6 @@ cwp_space_keep_capability = {
 			has_modifier = $MOD$
 		}
 		remove_modifier = $MOD$
-	}
-}
-
-cwp_space_check_capabilities = {
-	cwp_space_keep_capability = { LIVE = cwp_space_has_satellites MOD = cwp_space_satellites }
-	if = {
-		limit = { has_variable = cwp_space_cap_crew }
-		cwp_space_keep_capability = { LIVE = cwp_space_has_satellites MOD = cwp_space_crews }
-	}
-	if = {
-		limit = { has_variable = cwp_space_cap_station }
-		cwp_space_keep_capability = { LIVE = cwp_space_station_supplied MOD = cwp_space_station }
-	}
-	if = {
-		limit = { has_variable = cwp_space_cap_base }
-		cwp_space_keep_capability = { LIVE = cwp_space_base_supplied MOD = cwp_space_lunar_base }
-	}
-}
-
-# --- AI ---
-
-# Queues levels one at a time, gives up a goal it cannot work on, and decides on national priority.
-cwp_space_ai_monthly = {
-	if = {
-		limit = {
-			NOT = { has_variable = cwp_space_ai_build_recent }
-			cwp_space_holds_site = yes
-			scaled_debt < 0.75
-		}
-		set_variable = { name = cwp_space_ai_build_recent months = 6 }
-		var:cwp_space_site ?= {
-			if = {
-				limit = {
-					NOT = {
-						any_scope_building = {
-							is_building_type = building_space_launch_complex
-							OR = {
-								is_under_construction = yes
-								level >= owner.cwp_space_levels_wanted
-							}
-						}
-					}
-				}
-				start_building_construction = building_space_launch_complex
-			}
-		}
-	}
-	# Eight years without any work toward the goal end the wait: no technology, no workers or no money.
-	if = {
-		limit = { cwp_space_goal_running = yes }
-		remove_variable = cwp_space_stalled
-	}
-	else_if = {
-		limit = { NOT = { has_variable = cwp_space_stalled } }
-		set_variable = { name = cwp_space_stalled value = 1 }
-	}
-	else_if = {
-		limit = { var:cwp_space_stalled < 96 }
-		change_variable = { name = cwp_space_stalled add = 1 }
-	}
-	else_if = {
-		limit = { has_variable = cwp_space_cap_orbit }
-		cwp_space_drop_commitment = yes
-		set_variable = cwp_space_done
-	}
-	else = { set_variable = cwp_space_end }
-	# National priority while a rival is close, dropped when money runs short.
-	if = {
-		limit = { has_variable = cwp_stance_space_priority }
-		if = {
-			limit = {
-				OR = {
-					scaled_debt > 0.75
-					AND = {
-						cwp_space_is_racing = no
-						NOT = { has_variable = cwp_space_ai_priority_recent }
-					}
-				}
-			}
-			remove_variable = cwp_stance_space_priority
-		}
-	}
-	else_if = {
-		limit = {
-			cwp_space_is_camp_leader = yes
-			cwp_space_is_racing = yes
-			scaled_debt < 0.3
-			NOT = { has_variable = cwp_space_ai_priority_recent }
-		}
-		set_variable = { name = cwp_space_ai_priority_recent years = 3 }
-		random_list = {
-			60 = { }
-			40 = { set_variable = cwp_stance_space_priority }
-		}
-	}
-}
-
-# Monthly while a program runs or satellites fly. The engine's own choice of method may drift; this holds it.
-cwp_space_ai_pick_method = {
-	if = {
-		limit = {
-			var:cwp_space_goal ?= 1
-			has_variable = cwp_space_mil
-			has_technology_researched = intercontinental_missiles
-		}
-		cwp_space_set_method = { PM = pm_space_converted_missile }
-	}
-	else_if = {
-		limit = { has_technology_researched = reusable_launch_vehicles }
-		cwp_space_set_method = { PM = pm_space_reusable_launcher }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				var:cwp_space_goal ?= 3
-				var:cwp_space_goal ?= 5
-				var:cwp_space_goal ?= 6
-				cwp_orb_civilian_falls_short = yes
-			}
-			has_technology_researched = heavy_lift_rockets
-		}
-		cwp_space_set_method = { PM = pm_space_heavy_lift }
-	}
-	else_if = {
-		limit = { has_technology_researched = space_launch_vehicles }
-		cwp_space_set_method = { PM = pm_space_civilian_launcher }
-	}
-	else_if = {
-		limit = {
-			has_variable = cwp_space_mil
-			has_technology_researched = intercontinental_missiles
-		}
-		cwp_space_set_method = { PM = pm_space_converted_missile }
-	}
-}
-
-# Once a year, AI countries without a program.
-cwp_space_ai_yearly = {
-	if = {
-		limit = {
-			cwp_space_needs_first_flight = yes
-			cwp_space_can_found = yes
-			cwp_space_within_reach = yes
-			cwp_space_ai_can_afford = yes
-			cwp_space_ai_found_chance >= 1
-		}
-		random_list = {
-			1 = {
-				modifier = {
-					add = {
-						value = cwp_space_ai_found_chance
-						subtract = 1
-					}
-				}
-				cwp_space_open_program = yes
-			}
-			1 = {
-				modifier = {
-					add = {
-						value = 99
-						subtract = cwp_space_ai_found_chance
-					}
-				}
-			}
-		}
-	}
-	# Countries that already fly may take up the next goal; a side that was beaten is far more likely to.
-	else_if = {
-		limit = {
-			cwp_space_can_found = yes
-			cwp_space_holds_site = yes
-			OR = {
-				cwp_space_can_aim_crew = yes
-				cwp_space_can_aim_moon = yes
-				cwp_space_can_aim_station = yes
-				cwp_space_can_aim_base = yes
-				cwp_space_can_aim_mars = yes
-			}
-			scaled_debt < 0.5
-			is_at_war = no
-			country_rank >= rank_value:major_power
-		}
-		random_list = {
-			10 = {
-				modifier = {
-					if = {
-						limit = { has_variable = cwp_space_sputnik_used }
-						add = 30
-					}
-					if = {
-						limit = { cwp_space_is_camp_leader = yes }
-						add = 30
-					}
-					if = {
-						limit = { cwp_space_support_high = yes }
-						add = 60
-					}
-				}
-				trigger_event = { id = cwp_space.17 popup = yes }
-			}
-			60 = { }
-		}
-	}
-}
-
-# --- The journal entry's bookkeeping ---
-
-# A new goal: the program takes it up, or reopens with it. GOAL = the goal's number.
-# At most 40 points of readiness carry over to another goal.
-cwp_space_take_goal = {
-	if = {
-		limit = {
-			has_variable = cwp_space_readiness
-			NOT = { var:cwp_space_goal ?= $GOAL$ }
-			var:cwp_space_readiness > 40
-		}
-		set_variable = { name = cwp_space_readiness value = 40 }
-	}
-	set_variable = { name = cwp_space_goal value = $GOAL$ }
-	set_variable = { name = cwp_space_next_review value = 0 }
-	if = {
-		limit = { NOT = { has_variable = cwp_space_program } }
-		cwp_space_open_program = yes
-	}
-}
-
-# Months in which the program itself gets into trouble. At most one event a month.
-cwp_space_program_troubles = {
-	# The bureaus answer to the plan; without a planned economy there is nothing left to split.
-	if = {
-		limit = {
-			has_variable = cwp_space_split
-			NOT = { has_law = law_type:law_command_economy }
-		}
-		remove_variable = cwp_space_split
-	}
-	# The state's own arms works split into rival bureaus once the Moon is the goal.
-	if = {
-		limit = {
-			var:cwp_space_goal ?= 3
-			has_law = law_type:law_command_economy
-			NOT = { has_variable = cwp_space_bureaus_seen }
-		}
-		set_variable = cwp_space_bureaus_seen
-		set_variable = cwp_space_split
-		trigger_event = { id = cwp_space.13 days = 60 popup = yes }
-	}
-	# A robotic probe before the crews go.
-	else_if = {
-		limit = {
-			var:cwp_space_goal ?= 3
-			var:cwp_space_readiness >= 40
-			NOT = { has_variable = cwp_space_probe_seen }
-		}
-		set_variable = cwp_space_probe_seen
-		trigger_event = { id = cwp_space.16 popup = yes }
-	}
-	# War, debt or bankruptcy: is it worth it?
-	else_if = {
-		limit = {
-			var:cwp_space_goal ?= 3
-			NOT = { has_variable = cwp_space_doubts_recent }
-			OR = {
-				is_at_war = yes
-				scaled_debt > 0.5
-				has_global_variable = cwp_space_first_moon
-				AND = {
-					has_variable = cwp_space_unloved
-					var:cwp_space_unloved >= 24
-				}
-			}
-		}
-		set_variable = { name = cwp_space_doubts_recent years = 2 }
-		trigger_event = { id = cwp_space.14 popup = yes }
-	}
-	# The chief designer's loyalty is questioned, once in a program, only where the state hunts for disloyalty.
-	else_if = {
-		limit = {
-			NOT = { has_variable = cwp_space_designer_seen }
-			var:cwp_space_readiness >= 30
-			OR = {
-				has_law = law_type:law_secret_police
-				has_law = law_type:law_outlawed_dissent
-				has_law = law_type:law_censorship
-			}
-		}
-		random_list = {
-			97 = { }
-			3 = {
-				set_variable = cwp_space_designer_seen
-				trigger_event = { id = cwp_space.15 popup = yes }
-			}
-		}
-	}
-}
-
-# The government stakes its name on landing first, if nobody has landed yet.
-cwp_space_commit_to_moon = {
-	if = {
-		limit = { NOT = { has_global_variable = cwp_space_first_moon } }
-		set_variable = cwp_space_committed
-	}
-	cwp_space_take_goal = { GOAL = 3 }
-	if = {
-		limit = { has_variable = cwp_space_mil }
-		trigger_event = { id = cwp_space.18 days = 10 popup = yes }
 	}
 }
 
@@ -880,8 +422,120 @@ cwp_space_add_debris = {
 	change_global_variable = { name = cwp_space_debris add = $AMOUNT$ }
 }
 
-# Yearly for every country with satellites: constellations litter the orbits, armed forces ask for a test, and now
-# and then something falls on somebody else.
+# --- The rival ---
+
+# Twice a year: which rival is ahead, and how far off our reading is. The error is real, and smaller with good
+# intelligence; a rival launching from the interior is harder to read.
+cwp_space_estimate_rival = {
+	remove_variable = cwp_space_estimate
+	remove_variable = cwp_space_rival
+	remove_variable = cwp_sp_rival_place
+	save_scope_as = cwp_space_me
+	random_list = {
+		1 = { set_variable = { name = cwp_space_noise value = -40 } }
+		2 = { set_variable = { name = cwp_space_noise value = -20 } }
+		2 = { set_variable = { name = cwp_space_noise value = 0 } }
+		2 = { set_variable = { name = cwp_space_noise value = 20 } }
+		1 = { set_variable = { name = cwp_space_noise value = 40 } }
+	}
+	if = {
+		limit = { cwp_space_has_good_intelligence = yes }
+		change_variable = { name = cwp_space_noise multiply = 0.5 }
+	}
+	ordered_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_space_program
+				has_variable = cwp_space_cap_orbit
+			}
+			cwp_rx_is_rival_of = { WHO = cwp_space_me }
+		}
+		order_by = cwp_space_standing
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_space_rival_scope
+		if = {
+			limit = {
+				var:cwp_space_site ?= { has_modifier = cwp_space_site_interior }
+			}
+			scope:cwp_space_me = { change_variable = { name = cwp_space_noise multiply = 1.5 } }
+		}
+		scope:cwp_space_me = {
+			set_variable = { name = cwp_space_rival value = scope:cwp_space_rival_scope }
+			set_variable = { name = cwp_space_estimate value = scope:cwp_space_rival_scope.cwp_space_standing }
+			change_variable = { name = cwp_space_estimate subtract = cwp_space_standing }
+			change_variable = { name = cwp_space_estimate add = var:cwp_space_noise }
+			# Where it is heading: the wrong neighbor if we read it badly.
+			if = {
+				limit = { scope:cwp_space_rival_scope = { has_variable = cwp_sp_aim } }
+				set_variable = { name = cwp_sp_rival_place value = scope:cwp_space_rival_scope.var:cwp_sp_aim }
+				if = {
+					limit = { var:cwp_space_noise >= 30 }
+					change_variable = { name = cwp_sp_rival_place add = 1 }
+				}
+				else_if = {
+					limit = { var:cwp_space_noise <= -30 }
+					change_variable = { name = cwp_sp_rival_place subtract = 1 }
+				}
+				clamp_variable = { name = cwp_sp_rival_place min = 1 max = 8 }
+			}
+		}
+	}
+}
+
+# --- Yearly ---
+
+# Once a year, AI countries without a program and without a launch site.
+cwp_space_ai_yearly = {
+	if = {
+		limit = {
+			cwp_space_needs_first_flight = yes
+			cwp_space_can_found = yes
+			cwp_space_within_reach = yes
+			cwp_space_ai_can_afford = yes
+			cwp_space_ai_found_chance >= 1
+		}
+		random_list = {
+			1 = {
+				modifier = {
+					add = {
+						value = cwp_space_ai_found_chance
+						subtract = 1
+					}
+				}
+				cwp_space_open_program = yes
+			}
+			1 = {
+				modifier = {
+					add = {
+						value = 99
+						subtract = cwp_space_ai_found_chance
+					}
+				}
+			}
+		}
+	}
+	# A camp leader whose rival means to land first may promise the Moon itself.
+	else_if = {
+		limit = {
+			cwp_space_is_camp_leader = yes
+			cwp_space_support_high = yes
+			cwp_space_holds_site = yes
+			has_variable = cwp_space_cap_crew
+			NOT = { has_variable = cwp_space_committed }
+			NOT = { has_global_variable = cwp_space_first_moon }
+			scaled_debt < 0.3
+			is_at_war = no
+		}
+		random = {
+			chance = 15
+			cwp_space_commit_to_moon = yes
+		}
+	}
+}
+
+# Yearly for every country with satellites: constellations litter the orbits, and now and then
+# something falls on somebody else.
 cwp_space_debris_yearly = {
 	if = {
 		limit = {
@@ -889,8 +543,12 @@ cwp_space_debris_yearly = {
 			cwp_space_has_satellites = yes
 		}
 		if = {
-			limit = { cwp_orb_runs_netsat = yes }
+			limit = { cwp_sp_runs_netsat = yes }
 			cwp_space_add_debris = { AMOUNT = 1 }
+		}
+		if = {
+			limit = { cwp_sp_runs_cleaner = yes }
+			cwp_space_add_debris = { AMOUNT = -3 }
 		}
 		if = {
 			limit = {
@@ -906,7 +564,7 @@ cwp_space_debris_yearly = {
 				}
 			}
 		}
-		else_if = {
+		if = {
 			limit = {
 				cwp_is_nuclear_power = yes
 				NOT = { has_variable = cwp_space_faller_seen }
