@@ -1,0 +1,37 @@
+﻿# Cold War Project: cwp_latam_ journal entries that can come back. A country entry that has concluded leaves the
+# country's list for good: the engine never activates it again by itself, so script adds it. Chained, so no shared file
+# changes. See docs/agents/areas/latin-america.md.
+on_monthly_pulse_country = {
+	on_actions = { cwp_latam_reopen_entries }
+}
+
+# Root = country. Each entry's cleanup sets its cwp_..._closed variable; once the entry's own conditions, its cooldown
+# included, hold again, the entry is added and the variable goes.
+cwp_latam_reopen_entries = {
+	trigger = {
+		OR = {
+			has_variable = cwp_latam_land_closed
+			has_variable = cwp_latam_pop_closed
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_latam_land_closed
+				NOT = { has_journal_entry = je_cwp_latam_agrarian_reform }
+				cwp_latam_land_can_reopen = yes
+			}
+			remove_variable = cwp_latam_land_closed
+			add_journal_entry = { type = je_cwp_latam_agrarian_reform }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_latam_pop_closed
+				NOT = { has_journal_entry = je_cwp_latam_populism }
+				cwp_latam_pop_can_reopen = yes
+			}
+			remove_variable = cwp_latam_pop_closed
+			add_journal_entry = { type = je_cwp_latam_populism }
+		}
+	}
+}
