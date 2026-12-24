@@ -49,7 +49,7 @@ To check in game: whether adding the amendment changes the government type at on
 
 ## The Concession Dispute (`cwp_cd_`)
 
-`common/history/global/cwp_cd_concessions_1946.txt` names the 1946 holders (Egypt, Iran, Iraq: Britain; Nejd, Panama: USA), because the canals and wells are locally owned in the game. Any other canal or oil state finds its holder from foreign ownership (2% of GDP). Once per country and game. The holder answers with a conference, a boycott (oil), force (canal, if its army is stronger and the canal state passes `is_potential_treaty_port`), a sponsored plot through the coup system (oil), or not at all. Before force, the holder's camp leader decides whether to stop it; if the holder leads the camp, the next great power of that camp does.
+`common/history/global/cwp_cd_concessions_1946.txt` names the 1946 holders (Egypt, Iran, Iraq: Britain; Nejd, Panama: USA), because the canals and wells are locally owned in the game. Any other canal or oil state finds its holder from foreign ownership (2% of GDP). Once per country and game. The holder answers with a conference, a boycott (oil), force (canal, if its army is stronger and the canal state passes `is_potential_treaty_port`), a sponsored plot through the coup system (oil; the status line keeps saying that the holder demands the old terms, because the plot is secret), or not at all. Before force, the holder's camp leader decides whether to stop it; if the holder leads the camp, the next great power of that camp does.
 
 To check in game: whether `dp_take_treaty_port` against the canal state is valid. If it never is, the force option never shows, and `dp_regime_change` is the fallback.
 
