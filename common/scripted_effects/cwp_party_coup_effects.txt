@@ -72,10 +72,9 @@ cwp_party_coup_move_bar = {
 	}
 }
 
-# The leader falls: the rival takes the office, the party and its laws stay. The new course follows in a month.
+# The leader falls: the rival takes the office, the party and its laws stay. The new course follows in a month. If the
+# leader or the rival is gone by the time the vote is answered, nobody is seated and the ending is void.
 cwp_party_coup_leader_falls = {
-	cwp_record_ending = { JE = party_coup END = leader_removed }
-	custom_tooltip = cwp_coup_party_kept_tt
 	if = {
 		limit = {
 			scope:cwp_party_coup_rival_scope ?= {
@@ -85,13 +84,19 @@ cwp_party_coup_leader_falls = {
 			}
 			scope:cwp_party_coup_leader_scope ?= { is_ruler_of_own_country = yes } # Not after somebody else has taken over
 		}
+		cwp_record_ending = { JE = party_coup END = leader_removed }
+		custom_tooltip = cwp_coup_party_kept_tt
 		scope:cwp_party_coup_rival_scope = { set_character_as_ruler = yes }
-		hidden_effect = { cwp_chron_report_leader_removed = yes }
+		hidden_effect = {
+			cwp_chron_report_leader_removed = yes
+			# The change of leader is settled here: the succession entry (je_cwp_ebloc_succession) stays shut.
+			set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+			set_variable = cwp_ebloc_succession_settled_var
+			trigger_event = { id = cwp_party_coup.3 days = 30 popup = yes }
+		}
 	}
-	hidden_effect = {
-		set_variable = { name = cwp_party_coup_cooldown years = 8 }
-		trigger_event = { id = cwp_party_coup.3 days = 30 popup = yes }
-	}
+	else = { cwp_record_ending = { JE = party_coup END = void } }
+	hidden_effect = { set_variable = { name = cwp_party_coup_cooldown years = 8 } }
 }
 
 cwp_party_coup_leader_prevails = {
