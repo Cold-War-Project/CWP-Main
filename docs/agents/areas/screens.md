@@ -18,6 +18,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `gui/eventwindow.gui` | The game's file with two lines more, which create the crisis room |
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
+| `gfx/skins/cwp_war_room/cwp_ui/` | Second versions of eleven of them for the war room look, painted on the skin's branch. They stand here because a skin's picture whose original is not in the build writes a line into the error log (seen in the first launch of the skin); without the skin the folder does nothing |
 | `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
 
 ## Rules
@@ -39,6 +40,7 @@ The parts that all windows of the mod share, the places in the main interface th
 ## Engine facts (checked in the game or in the vanilla files)
 
 - The first loaded definition of a GUI type or template wins, in order of file names (seen in game).
+- A skin swaps only pictures that a `.gui` file names in plain text. A path that comes from a data function, script, a database or a text icon looks the same in every skin (seen in the first launch of the skin).
 - `blockoverride` reaches blocks of nested types by name, also through several levels.
 - A panel of the game's own and a window of ours stand in the same room: `cwp_ui_rules` closes one when the other opens.
 - The country's right-click menu (`RightClickMenuManager.ShowForCountry`) opens over our window and leaves it open. The game's flags open the country panel instead, which closes ours. So a click on a flag in our windows opens the menu.
