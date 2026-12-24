@@ -7,7 +7,7 @@ Built 24 December 2026 (sprint 2, task 15 piece c). **Untested in game.** Condit
 | `common/treaty_articles/cwp_gw_labor_recruitment.txt` | the article Labor Recruitment (source = the host that recruits, target = the sender) |
 | `common/scripted_effects/cwp_gw_effects.txt` | variable contract (header), monthly loop, moves, remittances, the recruitment stop |
 | `common/scripted_triggers/cwp_gw_triggers.txt`, `common/script_values/cwp_gw_values.txt` | conditions, thresholds and formulas |
-| `common/on_actions/cwp_gw_on_actions.txt` | one chain on `on_monthly_pulse` |
+| `common/on_actions/cwp_gw_on_actions.txt` | one chain on `on_monthly_pulse`, which works every third month |
 | `common/static_modifiers/cwp_gw_modifiers.txt` | six modifiers |
 | `common/history/treaties/cwp_gw_labor_recruitment.txt` | USA recruits in Mexico on 1946.1.1 (Farm Labor Agreement of 1942, the Bracero Program) |
 | `events/cwp_gw/cwp_gw_events.txt` | `.1` the recruitment stop (host), `.2` less money from abroad (sender), debug `.90`-`.94` |
@@ -18,13 +18,15 @@ Built 24 December 2026 (sprint 2, task 15 piece c). **Untested in game.** Condit
 
 **Sponsorship** (`cwp_gw_sponsorship`): permits tied to the employer and no path to settlement. An ethnostate, or Subjecthood or Racial Segregation without Universal Suffrage. In 1946 this covers the Gulf monarchies and other states and colonies with Subjecthood, and South Africa (Racial Segregation with Census Voting), all intended. It does not cover the USA: segregated, but with Universal Suffrage and a path to citizenship. The article's text names the laws.
 
-**Monthly flow, per agreement.** Recruits are the smallest of: 0.05% of the sender's population; 0.1% of the host's (sponsorship 0.5%); 5% of the host's open jobs; the room under the host cap (guests 15% of the host's population, sponsorship 60%); the room under 15% of the sender's population in one host. Returns are 2% of the counted guests (sponsorship 3%). Both are netted, so people move one way a month, and net moves under 50 are skipped (Kuwait, 141,500 people, takes at most 708 a month). The recruits come from one random state of the sender: its primary cultures, peasants or lower-strata people without a job, at most 5% of them, by a ladder of literal shares from 5% to 0.01%, rounded down (`population_ratio` with a script value is undocumented). Returns use a ladder from 50% to 0.01% rounded to the nearest rung (rungs about 1.4 apart, threshold 0.85 of a rung), so on average they run at the stated rate. They arrive in the host's state with the most open jobs; once four states of the host have taken guests (`cwp_gw_hub`, 10 years, renewed by arrivals), only those four count while one of them has 1,000 open jobs, so that small peoples do not spread over every state of the host and add pops. Groups under 500 people are not recruited, for the same reason. States that war refugees leave or reach (`cwp_rf_busy`, set by the war refugee system, `cwp_rf_effects.txt`) neither send recruits nor send guests home nor take them back, so the two systems never move the same people. Recruits can still arrive in a state that shelters refugees. If that leaves no state, nobody moves that month and the count stays. Without the refugee piece the variable is only read; the game may log it as used but never set.
+**Flow every three months, per agreement.** Seldom and in larger groups, because each move can leave a new pop. Recruits are the smallest of: 0.15% of the sender's population; 0.3% of the host's (sponsorship 1.5%); 15% of the host's open jobs; the room under the host cap (guests 15% of the host's population, sponsorship 60%); the room under 15% of the sender's population in one host. Returns are 6% of the counted guests (sponsorship 9%). Both are netted, so people move one way a quarter, and net moves under 50 are skipped (Kuwait, 141,500 people, takes at most 2,120 a quarter). The recruits come from one random state of the sender: its primary cultures, peasants or lower-strata people without a job, at most 15% of them, by a ladder of literal shares from 15% to 0.01%, rounded down (`population_ratio` with a script value is undocumented). Returns use a ladder from 50% to 0.01% rounded to the nearest rung (rungs about 1.4 apart, threshold 0.85 of a rung), so on average they run at the stated rate. They arrive in the host's state with the most open jobs; once four states of the host have taken guests (`cwp_gw_hub`, until the host closes its list), only those four count while one of them has 1,000 open jobs, so that small peoples do not spread over every state of the host and add pops. Of each group at least 50 people move or none: every rung has its own smallest group (`MIN` = 50 / share), and only the people who moved are counted. If all groups are too small for a return, one whole group of 50 or more goes. Returns read only the pops of the states in `cwp_gw_hub`. States with a `cwp_mig` flow (expulsion, exchange) neither send nor take back anybody. States that war refugees leave or reach (`cwp_rf_busy`, set by the war refugee system, `cwp_rf_effects.txt`) neither send recruits nor send guests home nor take them back, so the two systems never move the same people. Recruits can still arrive in a state that shelters refugees. If that leaves no state, nobody moves that quarter and the count stays. Without the refugee piece the variable is only read; the game may log it as used but never set.
 
 **Why an own loop, not `cwp_mig_flow_start`.** That system moves 1-27% of a group a month for a fixed number of months, ends flows by kind, has events about expulsion and shares a cap of 30 states. These flows are about a hundred times smaller, last as long as a treaty and run both ways.
 
 **Why a counted stock.** The sender's cultures in the host include people who were there before. So the host keeps a variable map (`cwp_gw_stock_map`, key = the sender) of persons moved by this system less returns, and a variable list of senders (`cwp_gw_senders`) to loop over, because the loop rewrites the map. The count ignores births and what the engine's own migration does afterwards. If the community in its largest state is under 50 people, the count falls as if they had left. An ended agreement with fewer than 10,000 guests: they settle.
 
 ## Arithmetic
+
+Per month, for reading; the script works with three times these rates every third month.
 
 - Equilibrium per agreement = monthly recruits / return rate. A sender of 35 million: 17,500 / 0.02 = 875,000. The same sender to a Gulf state: 17,500 / 0.03 = 583,000 if the host cap allows.
 - Kuwait: 708 a month from a state with 2 million recruitable people is a share of 0.00035, so rung 0.0003: 600 a month, equilibrium 20,000 under one agreement.
@@ -36,13 +38,13 @@ Built 24 December 2026 (sprint 2, task 15 piece c). **Untested in game.** Condit
 
 ## When the jobs run out
 
-`cwp_gw.1` fires once when the host has guests of at least 1% of its people and 50,000, and either the country has been in a slump for six months, or that many guests are left from ended agreements (the window then has its own text). A slump month (`cwp_gw_in_slump`) is one with unemployment of 8% or more, or with open jobs under 0.5% of the population and either unemployment of 4% or more or GDP more than 3% below its smoothed level (each month a tenth of the way to the current GDP; a sudden fall of 6% counts for about six months, a steady fall once it passes about 4% a year). Vanilla doubles `state_unemployment_rate` in its one estimate because it reads "way off actual unemployment"; unemployment alone might never reach 8%. All recruiting stops while the decision runs.
+`cwp_gw.1` fires once when the host has guests of at least 1% of its people and 50,000, and either the country has been in a slump for six months, or that many guests are left from ended agreements (the window then has its own text). A slump (`cwp_gw_in_slump`, tested each quarter, which counts as three months) is unemployment of 8% or more, or open jobs under 0.5% of the population and either unemployment of 4% or more or GDP more than 3% below its smoothed level (each quarter 27% of the way to the current GDP; a sudden fall of 6% counts for about six months, a steady fall once it passes about 4% a year). Vanilla doubles `state_unemployment_rate` in its one estimate because it reads "way off actual unemployment"; unemployment alone might never reach 8%. All recruiting stops while the decision runs.
 
 | Option | What happens | Ending |
 |---|---|---|
-| Pay them to go home | 24 months, 4% a month leave (62%), sponsorship 10% (92%); 2% of revenue for 24 months; lower middle class +2, industrialists -2; relations -20 with every sender | `sent_home` |
-| Families join (not under sponsorship) | 36 months, +1% a month (+43%); 2% of revenue for 36 months; unions and intelligentsia +1, lower middle class -3 for 60 months | `families_joined` |
-| Decide nothing (default) | 36 months, 1% a month leave (30%); 5% of the lower strata turn radical | `stayed` |
+| Pay them to go home | 24 months, 12% a quarter leave (64%), sponsorship 30% (94%); 2% of revenue for 24 months; lower middle class +2, industrialists -2; relations -20 with every sender | `sent_home` |
+| Families join (not under sponsorship) | 36 months, +3% a quarter (+43%); 2% of revenue for 36 months; unions and intelligentsia +1, lower middle class -3 for 60 months | `families_joined` |
+| Decide nothing (default) | 36 months, 3% a quarter leave (31%); 5% of the lower strata turn radical | `stayed` |
 
 Afterwards the count is cleared: those still there have settled and belong to the ordinary population. Under the last two the money home fades over the 36 months. Real: 1.0m fewer foreign *workers* but 0.9m more foreign *residents* in West Germany 1973-1989.
 
@@ -60,13 +62,13 @@ Targets: `guest_workers` rows in `outcome-targets.tsv` (counted per decision).
 ## What a launch must check
 
 1. `error.log` clean; the article is in the treaty panel and the lens tab, its text fits, its icon shows (vanilla's trade agreement icon, reused).
-2. `event cwp_gw.91 BEL`, one month later `event cwp_gw.90 BEL`: guests above 0; the variable map keeps numbers and survives remove-then-add; the moved people arrive.
+2. `event cwp_gw.91 BEL`, up to three months later `event cwp_gw.90 BEL`: guests above 0; the variable map keeps numbers and survives remove-then-add; the moved people arrive.
 3. `event cwp_gw.92 BEL`: the decision after a slump; `event cwp_gw.94 BEL`: the text for ended agreements; the number format. `event cwp_gw.93 ITA`: the second event. A real slump: no console shortcut.
 4. The USA-Mexico treaty exists on 1 January 1946 and is not broken (standard-of-living gap, borders).
 5. Slumps: observer runs should show some, but not in most host years. Tune `cwp_gw_in_slump`.
 6. The active treaty's text shows the host's guests (`MakeScope.ScriptValue` on `SOURCE_COUNTRY`). `available_jobs` read as a value and as `order_by`; `add_investment_pool` with a negative value.
 7. Observer run to 1980: number of agreements, West Germany's guests, Gulf stocks, remittance shares, AI influence spent (10 per article).
 
-The number of guests is in the text of the treaty in force, summed over the host's agreements. Cost: only countries flagged `cwp_gw_host` are processed monthly; the article sets the flag, and one search of all countries a year (and in the first month) backs it up.
+The number of guests is in the text of the treaty in force, summed over the host's agreements. Cost: only countries flagged `cwp_gw_host` are processed, every third month; the article sets the flag, and one search of all countries a year (and in the first month) backs it up.
 
 Known limits: a sender that shares its primary culture with the host (Egypt and a Gulf state, perhaps) may get back local people of that culture instead of the guests; the numbers stay right.
