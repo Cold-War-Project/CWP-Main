@@ -25,6 +25,13 @@ cwp_fd_stabilization_decision = {
 		}
 		custom_tooltip = {
 			text = cwp_fd_no_fund_tt
+			# Leaving the Fund does not stop a vote on our request, and the loan would come on top of the plan
+			NOT = {
+				AND = {
+					has_variable = cwp_io_applicant_imf_loan
+					global_var:cwp_imf_loan_target ?= this
+				}
+			}
 			OR = {
 				NOT = { cwp_io_is_member = { ORG = imf } }
 				has_variable = cwp_io_rejected_imf_loan
@@ -38,6 +45,8 @@ cwp_fd_stabilization_decision = {
 		custom_tooltip = {
 			text = cwp_fd_not_planned_tt
 			NOT = { has_variable = cwp_fd_settled }
+			NOT = { has_modifier = cwp_fd_home_settlement }
+			NOT = { has_modifier = cwp_fd_home_settlement_fund }
 			NOT = { has_variable = cwp_fd_plan_failed }
 		}
 	}
@@ -50,7 +59,18 @@ cwp_fd_stabilization_decision = {
 		show_as_tooltip = { add_modifier = cwp_fd_stabilization_plan }
 	}
 
+	# Cuts in welfare and wages on top of unrest could bring the government down: the AI waits for calm
 	ai_chance = {
 		value = 100
+		if = {
+			limit = {
+				OR = {
+					has_revolution = yes
+					country_turmoil >= 0.1
+					government_legitimacy < 35
+				}
+			}
+			value = 0
+		}
 	}
 }

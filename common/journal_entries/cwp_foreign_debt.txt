@@ -89,21 +89,25 @@ je_cwp_fd_stabilization = {
 			}
 			custom_tooltip = {
 				text = cwp_fd_paid_down_tt
-				cwp_fd_paid_down = yes
+				OR = {
+					cwp_fd_paid_down = yes
+					# Loans from abroad can clear the debt before we pay anything ourselves
+					scaled_debt < 0.15
+				}
 			}
 			custom_tooltip = {
-				text = cwp_fd_not_default_tt
+				text = cwp_fd_not_default_or_bankrupt_tt
 				in_default = no
+				NOT = { has_modifier = declared_bankruptcy }
 			}
 		}
 		effect = {
 			if = {
 				limit = { scaled_debt >= 0.15 }
 				custom_tooltip = {
-					text = cwp_fd_settle_tt
-					cwp_fd_settle_home_debt = { MODIFIER = cwp_fd_home_settlement }
+					text = cwp_fd_offer_tt
+					cwp_fd_offer_settlement = { KIND = own }
 				}
-				show_as_tooltip = { add_modifier = { name = cwp_fd_home_settlement years = 10 } }
 			}
 			else = {
 				custom_tooltip = cwp_fd_no_settlement_tt
@@ -132,8 +136,10 @@ je_cwp_fd_stabilization = {
 					AND = {
 						var:cwp_fd_plan_months >= 24
 						cwp_fd_paid_down = no
+						scaled_debt >= 0.15
 					}
 					in_default = yes
+					has_modifier = declared_bankruptcy
 				}
 			}
 		}
