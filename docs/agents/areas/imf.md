@@ -49,7 +49,7 @@ The first weekly pulse closes votes of the old scheme (`cwp_imf_close_old_votes`
 
 ## Seams
 
-- **`feat/foreign-debt`** has its own Fund loan (`cwp_fd_fund_*`: four parts, repaid at 3% over five years, a welfare cut of 50% in every program). Keep one ledger, this one: drop `cwp_fd_fund_start`, `_review`, `_pay_part`, `_stop_parts`, `_month`, `_due`, `_part`; let `cwp_fd_due_week` add `cwp_imf_weekly`; keep its wider test for difficulty in `cwp_imf_in_difficulty` and `je_cwp_fd_stabilization` in `cwp_imf_may_ask`. Its welfare cut and `cwp_imf_austerity_modifier` would add up to -75%, and with a bankruptcy pass -100%. Its outcome of two missed reviews goes with the parts. `global_var:cwp_imf_loan_target` in its decision becomes `has_variable = cwp_app_imf_loan_open`.
+- **`feat/foreign-debt`** had its own Fund loan (`cwp_fd_fund_*`). In the combined build there is one ledger, `cwp_imf_owed`: the foreign-debt payments add `cwp_imf_weekly` to `cwp_fd_share`, `cwp_fd_fund_begin` only marks the debt a settlement is measured from, and `cwp_imf_has_no_loan` opens the home plan and the creditors' terms to a member the Fund can't help.
 - **Economy branch `2q9vza`** changes nothing in the Fund.
 - **World Bank:** members are the Fund's; `cwp_imf_is_poor` reads `cwp_wb_income_share`; no new project loan during a program.
 - **Latin America, bureaucratic authoritarianism, ideology shifts** read `has_journal_entry = je_cwp_imf_programme`, unchanged. A draw opens no program, so it does not count as stabilization there.

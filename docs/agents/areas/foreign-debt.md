@@ -59,9 +59,8 @@ One commit per part, so a part can be left out. Later parts need part 1.
 - **Terms:** "Ask for a Rescheduling" (term doubled) or "Ask for a Debt Reduction" (35% off, term doubled). Needs a running Fund
   programme, or no home borrowing for a non-member. Each lender answers (`cwp_fd_v1..3`), players by event; two thirds by value
   bind all. The AI agrees to a cut only after a rescheduling or for its own camp.
-- **The Fund:** a stand-by is paid in four half-yearly parts (`cwp_fd_fund_review`; more than two months of borrowing or default
-  in six withholds the part, two misses in a row suspend the programme), then repaid over five years at 3%. It is granted in the
-  third month unless one of the five largest members votes no; then the weighted vote decides after six.
+- **The Fund:** its loans are the organizations' (docs/agents/areas/imf.md): one ledger, `cwp_imf_owed`. What we owe it counts in
+  `cwp_fd_share`. A member it has no loan for (`cwp_imf_has_no_loan`) may make its own plan and ask its creditors for terms.
 
 ## Part 4: loans from foreign banks
 

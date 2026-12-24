@@ -126,3 +126,95 @@ cwp_reopen_succession = {
 		}
 	}
 }
+
+cwp_reopen_stagnation = {
+	custom_tooltip = {
+		text = cwp_ebloc_tt_communist
+		cwp_cw_is_communist_state = yes
+	}
+	has_law = law_type:law_command_economy
+	custom_tooltip = {
+		text = cwp_ebloc_tt_no_past_stagnation
+		NOT = { has_variable = cwp_ebloc_stagnation_done_var }
+	}
+	custom_tooltip = {
+		text = cwp_ebloc_tt_no_succession
+		NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	}
+	OR = {
+		custom_tooltip = {
+			text = cwp_ebloc_flat_growth_tt
+			has_variable = cwp_ebloc_flat_years
+			cwp_ebloc_flat_years_value >= 3
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_tt_fell_behind
+			has_variable = cwp_ebloc_fell_behind_var
+		}
+	}
+}
+
+cwp_reopen_perestroika = {
+	custom_tooltip = {
+		text = cwp_ebloc_tt_communist
+		cwp_cw_is_communist_state = yes
+	}
+	# A reform course belongs to a party-state: a communist ruler in a multi-party democracy does not open it.
+	custom_tooltip = {
+		text = cwp_ebloc_tt_party_state
+		cwp_ebloc_is_party_state = yes
+	}
+	custom_tooltip = {
+		text = cwp_ebloc_tt_no_past_reform
+		NOT = { has_variable = cwp_ebloc_perestroika_done_var }
+	}
+	custom_tooltip = {
+		text = cwp_ebloc_tt_no_succession
+		NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	}
+	# Stagnation is settled first: always stagnation, then reform
+	custom_tooltip = {
+		text = cwp_ebloc_tt_no_stagnation
+		NOT = { has_journal_entry = je_cwp_ebloc_stagnation }
+	}
+	# A reform course follows a settled succession (a permanent record) or a stagnation crisis: none of these can
+	# hold at game start, since each needs a journal entry to have run first.
+	custom_tooltip = {
+		text = cwp_ebloc_tt_reform_history
+		OR = {
+			has_variable = cwp_ebloc_succession_settled_var
+			has_variable = cwp_ebloc_stagnation_decay_var
+			has_variable = cwp_ebloc_stagnation_stalled_var
+			has_modifier = cwp_ebloc_stagnation_reformed
+		}
+	}
+	# Pressure for reform: a reformer in power, or conditions that push the leadership toward it.
+	OR = {
+		custom_tooltip = {
+			text = cwp_ebloc_tt_reformer_rules
+			cwp_ebloc_reformer_ruler = yes
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_tt_reform_led_government
+			cwp_ebloc_reform_led_government = yes
+		}
+		custom_tooltip = {
+			# In a command economy the decline opens the stagnation instead
+			text = cwp_ebloc_tt_fell_behind_market
+			has_variable = cwp_ebloc_fell_behind_var
+			NOT = { has_law = law_type:law_command_economy }
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_tt_stagnation_decayed
+			OR = {
+				has_variable = cwp_ebloc_stagnation_decay_var
+				has_variable = cwp_ebloc_stagnation_stalled_var
+			}
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_tt_young_after_reform
+			has_modifier = cwp_ebloc_stagnation_reformed
+			ruler ?= { age < 60 }
+		}
+	}
+}
