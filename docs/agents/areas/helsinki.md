@@ -21,7 +21,7 @@ A Final Act gives Eastern signers legitimacy +5 for 20 years and every signer +1
 
 ## The page inside the entry
 
-`gui/journal_entry_widgets/cwp_csce_widgets.gui`, shown through the entry's `widget` field in `custom_widget_container_3`, under the buttons. Three pictures (frontiers, trade, people), dark until tabled; a warning sign on the third when the weaker text was agreed. Then flags with a sign and a count: signed, not signed yet, and a third row only if somebody refused. No words on the page, the hover explains.
+`gui/journal_entry_widgets/cwp_csce_widgets.gui`, shown through the entry's `widget` field in `custom_widget_container_3`, under the buttons. Three pictures (frontiers, trade, people), dark until tabled; a warning sign on the third when the weaker text was agreed. Then flags with a sign and a count: signed, not signed yet, and a third row only if somebody refused. No words on the page, the hover explains. The page exists only while the entry is open: vanilla's `journal_entry.gui` draws a concluded entry in a block of its own (icon and closing line) without widget containers, so the variables the Final Act clears are never read afterwards.
 
 - Everything is drawn with vanilla's own icons and templates (`entry_bg`, `tiny_flag`), so it follows whatever skin is loaded. Our types are prefixed `cwp_csce_`.
 - The pictures read the global variables directly; the flags read three global lists filled by `cwp_csce_fill_lists` (at opening, monthly, at each signature or refusal). Display only.
