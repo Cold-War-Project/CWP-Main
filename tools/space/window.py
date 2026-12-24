@@ -22,8 +22,37 @@ PLACES = {
 DARK_LIMIT = {"mars": 12}
 
 
+# What the window reads is worked out by script once (cwp_sp_see, which gen_space.py writes from these two tables) and
+# stored in variables cwp_sp_v_*: an open window asks eight times a second.
+SEEN = ["cwp_sp_bar_up", "cwp_sp_bar_sold", "cwp_sp_bar_loading", "cwp_sp_free_now", "cwp_sp_pads_now", "cwp_sp_works_now"]
+FLAGS = {
+	"works": "has_technology_researched = rocketry",
+	"works_ok": "cwp_sp_can_build_works = yes",
+	"pads": "cwp_space_holds_site = yes",
+	"pads_ok": "cwp_sp_can_build_pad = yes",
+	"market": "has_variable = cwp_space_cap_orbit",
+	"market_ok": "OR = {\nhas_variable = cwp_stance_orb_market\ncwp_orb_may_sell = yes\n}",
+	"launch_ok": "cwp_sp_may_launch = yes",
+	"found": "cwp_space_holds_site = no\nNOT = { has_variable = cwp_sp_s0_type }",
+	"found_ok": "cwp_space_can_found = yes\ncwp_space_within_reach = yes",
+}
+for s in (1, 2, 3):
+	FLAGS[f"swap_{s}"] = f"cwp_sp_hall_done = {{ S = {s} }}\nhas_variable = cwp_sp_s0_type"
+	FLAGS[f"lend_{s}"] = f"OR = {{\nhas_variable = cwp_sp_s{s}_for\ncwp_sp_can_lend = {{ S = {s} }}\n}}"
+
+
+def seen(name):
+	return name.replace("cwp_sp_", "cwp_sp_v_", 1)
+
+
 def value(name):
-	return f"{P}.ScriptValue('{name}')"
+	if name not in SEEN:
+		SEEN.append(name)
+	return f"{P}.Var('{seen(name)}').GetValue"
+
+
+def flag(name):
+	return is_set(f"cwp_sp_v_{name}")
 
 
 def var(name):
@@ -61,10 +90,10 @@ def strips(o, texture, x, y, w, h, share, frame_w, frame_h, parts=10):
 			f"framesize = {{ {frame_w} {frame_h} }}\nframe = {n + 1}\n"))
 
 
-def confirm(o, key, x, y, gui, tip):
+def confirm(o, key, x, y, gui, shown):
 	"""Small cross; the second click does it."""
 	o(f"""widget = {{
-		visible = "[{sgui(gui, 'IsShown')}]"
+		visible = "[{is_set(shown)}]"
 		position = {{ {x} {y} }}
 		size = {{ 24 24 }}
 		button = {{
@@ -117,6 +146,7 @@ def card(o, r):
 	k = r["key"]
 	state = value(f"cwp_sp_state_{k}")
 	start = f"cwp_sp_start_{k}_sgui"
+	FLAGS[f"can_{k}"] = f"cwp_sp_can_{k} = yes"
 	o(f"""
 	widget = {{
 		size = {{ 236 132 }}
@@ -124,13 +154,18 @@ def card(o, r):
 		button = {{
 			using = default_button
 			size = {{ 100% 100% }}
-			enabled = "[{sgui(start, 'IsValid')}]"
+			enabled = "[{flag(f'can_{k}')}]"
 			onclick = "[{sgui(start, 'Execute')}]"
 			tooltip = "[{sgui(start, 'ExecuteTooltip')}]"
 		}}
 	""")
 	o(icon(f"m_{k}", 4, 4, 228, 84, at_least(state, 1)))
 	o(icon(f"m_{k}", 4, 14, 228, 84, eq(state, 0), "color = { 0.16 0.16 0.16 1 }\n"))
+	# Of a mine we can start one more while one is in service.
+	free = eq(state, 1)
+	if r["kind"] == "count":
+		FLAGS[f"open_{k}"] = f"cwp_sp_open_{k} = yes"
+		free = flag(f"open_{k}")
 	o(f"""
 		textbox = {{
 			visible = "[{at_least(state, 1)}]"
@@ -143,7 +178,7 @@ def card(o, r):
 			text = "cwp_sp_name_{k}"
 		}}
 		flowcontainer = {{
-			visible = "[{sgui(start, 'IsShown')}]"
+			visible = "[{free}]"
 			position = {{ 8 106 }}
 			alwaystransparent = yes
 			direction = horizontal
@@ -193,11 +228,12 @@ def card(o, r):
 				value = "[FixedPointToFloat({var(f'cwp_sp_dark_{k}')})]"
 			}}
 		}}""")
-		confirm(o, k, 204, 102, f"cwp_sp_end_{k}_sgui", None)
+		confirm(o, k, 204, 102, f"cwp_sp_end_{k}_sgui", f"cwp_sp_on_{k}")
 	if k == "asat":
+		FLAGS["strike_ok"] = "cwp_sp_can_strike = yes"
 		o(f"""button = {{
-			visible = "[{sgui('cwp_sp_strike_sgui', 'IsShown')}]"
-			enabled = "[{sgui('cwp_sp_strike_sgui', 'IsValid')}]"
+			visible = "[{is_set('cwp_sp_on_asat')}]"
+			enabled = "[{flag('strike_ok')}]"
 			position = {{ 96 24 }}
 			size = {{ 44 44 }}
 			texture = "{ART}crosshair.dds"
@@ -372,7 +408,7 @@ def hall(o, space, s):
 	for gui, pic, cond in ((f"cwp_sp_lend_{s}_sgui", "plus", eq(st, 1)), (f"cwp_sp_lend_{s}_sgui", "arrow", eq(st, 2)),
 			(f"cwp_sp_swap_{s}_sgui", None, eq(st, 6))):
 		o(f"""button = {{
-			visible = "[And({cond}, {sgui(gui, 'IsShown')})]"
+			visible = "[And({cond}, {flag(gui[7:-5])})]"
 			size = {{ 100% 100% }}
 			onclick = "[{sgui(gui, 'Execute')}]"
 			tooltip = "[{sgui(gui, 'ExecuteTooltip')}]" """)
@@ -381,7 +417,7 @@ def hall(o, space, s):
 		else:
 			o(f'icon = {{\nparentanchor = bottom|hcenter\nposition = {{ 0 -4 }}\nsize = {{ 28 28 }}\nalwaystransparent = yes\ntexture = "{ART}arrow.dds"\nmirror = horizontal\n}}')
 		o("}")
-	confirm(o, f"hall{s}", 82, 8, f"cwp_sp_cancel_{s}_sgui", None)
+	confirm(o, f"hall{s}", 82, 8, f"cwp_sp_cancel_{s}_sgui", f"cwp_sp_s{s}_type")
 	o("}")
 
 
@@ -401,18 +437,18 @@ def pad(o, space):
 	small_picture(o, space, 0, 30, 6)
 	o(icon("helmet", 94, 292, 28, 28, eq(var("cwp_sp_s0_crew"), 1)))
 	o("}")
-	o(icon("button_dark", 27, 328, 72, 72, f"Not({sgui(launch, 'IsValid')})"))
+	o(icon("button_dark", 27, 328, 72, 72, f"Not({flag('launch_ok')})"))
 	o(f"""widget = {{
-		visible = "[{sgui(launch, 'IsShown')}]"
+		visible = "[{is_set('cwp_sp_s0_type')}]"
 		position = {{ 27 328 }}
 		size = {{ 72 72 }}
 		button = {{
 			size = {{ 100% 100% }}
-			enabled = "[{sgui(launch, 'IsValid')}]"
+			enabled = "[{flag('launch_ok')}]"
 			onclick = "[{sgui(launch, 'Execute')}]"
 			tooltip = "[{sgui(launch, 'ExecuteTooltip')}]"
 			icon = {{
-				visible = "[{sgui(launch, 'IsValid')}]"
+				visible = "[{flag('launch_ok')}]"
 				size = {{ 100% 100% }}
 				alwaystransparent = yes
 				texture = "{ART}button_lit.dds"
@@ -432,11 +468,11 @@ def pad(o, space):
 			raw_text = "#v [{value('cwp_sp_odds')}|0]%#!"
 		}}
 	}}""")
-	confirm(o, "pad", 98, 8, "cwp_sp_scrap_pad_sgui", None)
+	confirm(o, "pad", 98, 8, "cwp_sp_scrap_pad_sgui", "cwp_sp_s0_type")
 	# No launch site yet: choose one
 	o(f"""button = {{
-			visible = "[{sgui('cwp_sp_found_sgui', 'IsShown')}]"
-			enabled = "[{sgui('cwp_sp_found_sgui', 'IsValid')}]"
+			visible = "[{flag('found')}]"
+			enabled = "[{flag('found_ok')}]"
 			size = {{ 100% 100% }}
 			onclick = "[{sgui('cwp_sp_found_sgui', 'Execute')}]"
 			tooltip = "[{sgui('cwp_sp_found_sgui', 'ExecuteTooltip')}]"

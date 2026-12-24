@@ -35,8 +35,12 @@ types cwp_sp_window_types {
 		blockoverride "slot_on" { visible = "[GetVariableSystem.HasValue('cwp_window', 'space')]" }
 		blockoverride "slot_click" { onclick = "[GetVariableSystem.Set('cwp_window', 'space')]" }
 		blockoverride "slot_badge" {
-			cwp_ui_lamp = {
-				blockoverride "lamp_call" { visible = "[GetScriptedGui('cwp_sp_launch_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+			widget = {
+				visible = "[GetPlayer.IsValid]"
+				size = { 100% 100% }
+				cwp_ui_lamp = {
+					blockoverride "lamp_call" { visible = "[GetPlayer.MakeScope.Var('cwp_sp_v_launch_ok').IsSet]" }
+				}
 			}
 		}
 	}
@@ -47,6 +51,7 @@ cwp_ui_board = {
 
 	blockoverride "board_size" { size = { 1480 880 } }
 	blockoverride "board_visible" { visible = "[GetVariableSystem.HasValue('cwp_window', 'space')]" }
+	blockoverride "board_opened" { on_start = "[GetScriptedGui('cwp_sp_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 	blockoverride "board_icon" { texture = "gfx/interface/cwp_ui/sidebar/space.dds" }
 
 	blockoverride "board_head" {
@@ -67,9 +72,9 @@ cwp_ui_board = {
 				position = { 28 17 }
 				alwaystransparent = yes
 				blockoverride "meter_size" { size = { 260 14 } }
-				blockoverride "meter_1" { value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_sp_bar_up'))]" }
-				blockoverride "meter_2" { value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_sp_bar_sold'))]" }
-				blockoverride "meter_3" { value = "[FixedPointToFloat(GetPlayer.MakeScope.ScriptValue('cwp_sp_bar_loading'))]" }
+				blockoverride "meter_1" { value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_sp_v_bar_up').GetValue)]" }
+				blockoverride "meter_2" { value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_sp_v_bar_sold').GetValue)]" }
+				blockoverride "meter_3" { value = "[FixedPointToFloat(GetPlayer.MakeScope.Var('cwp_sp_v_bar_loading').GetValue)]" }
 			}
 			textbox = {
 				position = { 296 0 }
@@ -77,7 +82,7 @@ cwp_ui_board = {
 				align = left|nobaseline
 				alwaystransparent = yes
 				using = fontsize_large
-				raw_text = "#v [GetPlayer.MakeScope.ScriptValue('cwp_sp_free_now')|0]#!"
+				raw_text = "#v [GetPlayer.MakeScope.Var('cwp_sp_v_free_now').GetValue|0]#!"
 			}
 		}
 
@@ -92,11 +97,11 @@ cwp_ui_board = {
 				parentanchor = vcenter
 				tooltip = "cwp_sp_lift_tt"
 				blockoverride "number_icon" { texture = "gfx/interface/cwp_space/ship.dds" }
-				blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.ScriptValue('cwp_sp_pads_now')|0]#!" }
+				blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.Var('cwp_sp_v_pads_now').GetValue|0]#!" }
 			}
 			cwp_ui_icon_button = {
-				visible = "[GetScriptedGui('cwp_sp_build_pad_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-				enabled = "[GetScriptedGui('cwp_sp_build_pad_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				visible = "[GetPlayer.MakeScope.Var('cwp_sp_v_pads').IsSet]"
+				enabled = "[GetPlayer.MakeScope.Var('cwp_sp_v_pads_ok').IsSet]"
 				tooltip = "[GetScriptedGui('cwp_sp_build_pad_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 				blockoverride "button_do" { onclick = "[GetScriptedGui('cwp_sp_build_pad_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 				blockoverride "button_icon" { texture = "gfx/interface/cwp_space/crane.dds" }
@@ -106,11 +111,11 @@ cwp_ui_board = {
 				parentanchor = vcenter
 				tooltip = "cwp_sp_cap_tt"
 				blockoverride "number_icon" { texture = "gfx/interface/cwp_space/hammer.dds" }
-				blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.ScriptValue('cwp_sp_works_now')|0]#!" }
+				blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.Var('cwp_sp_v_works_now').GetValue|0]#!" }
 			}
 			cwp_ui_icon_button = {
-				visible = "[GetScriptedGui('cwp_sp_build_works_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-				enabled = "[GetScriptedGui('cwp_sp_build_works_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				visible = "[GetPlayer.MakeScope.Var('cwp_sp_v_works').IsSet]"
+				enabled = "[GetPlayer.MakeScope.Var('cwp_sp_v_works_ok').IsSet]"
 				tooltip = "[GetScriptedGui('cwp_sp_build_works_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 				blockoverride "button_do" { onclick = "[GetScriptedGui('cwp_sp_build_works_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 				blockoverride "button_icon" { texture = "gfx/interface/cwp_space/crane.dds" }
@@ -119,8 +124,8 @@ cwp_ui_board = {
 
 			### Spare lift for sale, or not
 			cwp_ui_icon_button = {
-				visible = "[GetScriptedGui('cwp_sp_market_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-				enabled = "[GetScriptedGui('cwp_sp_market_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				visible = "[GetPlayer.MakeScope.Var('cwp_sp_v_market').IsSet]"
+				enabled = "[GetPlayer.MakeScope.Var('cwp_sp_v_market_ok').IsSet]"
 				tooltip = "[GetScriptedGui('cwp_sp_market_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 				blockoverride "button_do" { onclick = "[GetScriptedGui('cwp_sp_market_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 				blockoverride "button_icon" { texture = "gfx/interface/icons/generic_icons/money.dds" }

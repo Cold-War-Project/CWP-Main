@@ -231,10 +231,10 @@ class Space:
 			t(f"AND = {{\nvar:cwp_sp_s$S$_rec ?= {n}\ncwp_sp_short_{rec} = yes\n}}")
 		t("}\n}")
 		t("\n# In hall H, every works runs the method that the mission in hall S needs.")
-		t("cwp_sp_hall_right = {\nOR = {")
+		t("cwp_sp_hall_right = {\nOR = {\nNOT = { has_variable_list = cwp_sp_works_in }")
 		for n, rec in enumerate(RECIPES, 1):
-			t(f"AND = {{\nvar:cwp_sp_s$S$_rec ?= {n}\nNOT = {{\nany_scope_building = {{\nis_building_type = building_cwp_sp_works\n"
-			  f"NOT = {{ has_active_production_method = pm_cwp_sp_hall_$H$_{rec} }}\n}}\n}}\n}}")
+			t(f"AND = {{\nvar:cwp_sp_s$S$_rec ?= {n}\nNOT = {{\nany_in_list = {{\nvariable = cwp_sp_works_in\nb:building_cwp_sp_works ?= {{\n"
+			  f"NOT = {{ has_active_production_method = pm_cwp_sp_hall_$H$_{rec} }}\n}}\n}}\n}}\n}}")
 		t("}\n}")
 		t("\n# Something of ours is in service or done.")
 		t("cwp_sp_holds_any = {\nOR = {")
@@ -453,13 +453,14 @@ class Space:
 			if int(r["travel_months"]) > 0:
 				e(f"cwp_sp_travel_one = {{ KEY = {r['key']} }}")
 		e("}")
-		e("\n# --- Halls: the method that hall S needs ---\ncwp_sp_set_hall = {")
+		e("\n# --- Halls: the method that hall S needs. State scope, a state of ours with works ---\ncwp_sp_set_hall = {")
 		for n, rec in enumerate(["idle"] + RECIPES):
-			cond = "var:cwp_sp_want ?= %d" % n
-			e(f"{'if' if n == 0 else 'else_if'} = {{\nlimit = {{\n{cond}\nany_scope_building = {{\nis_building_type = building_cwp_sp_works\n"
+			cond = "prev.var:cwp_sp_want ?= %d" % n
+			e(f"{'if' if n == 0 else 'else_if'} = {{\nlimit = {{\n{cond}\nb:building_cwp_sp_works ?= {{\n"
 			  f"NOT = {{ has_active_production_method = pm_cwp_sp_hall_$S$_{rec} }}\n}}\n}}\n"
 			  f"activate_production_method = {{\nbuilding_type = building_cwp_sp_works\nproduction_method = pm_cwp_sp_hall_$S$_{rec}\n}}\n}}")
 		e("}")
+		self.see(e)
 		e("\n# --- Places that the whole world shares, counted when they change (no scope) ---")
 		e("cwp_sp_count_places = {\nset_global_variable = { name = cwp_sp_geo value = cwp_sp_geo_count }\n"
 		  "set_global_variable = { name = cwp_sp_pole value = cwp_sp_pole_count }\n}")
@@ -530,6 +531,20 @@ class Space:
 			return []
 		return [(a, b) for a, b in pairs(r["modifiers"]) if not (r["key"] == "nav" and a.startswith("military"))]
 
+	def see(self, e):
+		"""Everything that the window shows, stored: tools/space/window.py names it while it draws."""
+		self.files["gui/cwp_sp_gen_parts.gui"] = window.parts(self, Out(), DESTS)
+		e("\n# --- What Mission Control shows, worked out once: when a player opens it, after each click and each month while it is\n"
+		  "# used. The variables go by themselves three months after that ---\ncwp_sp_see = {\nif = {\nlimit = {\nhas_variable = cwp_sp_watching\nis_ai = no\n}")
+		for name in window.SEEN:
+			e(f"set_variable = {{ name = {window.seen(name)} value = {name} months = 3 }}")
+		for name in window.FLAGS:
+			e(f"cwp_sp_see_{name} = yes")
+		e("}\n}")
+		for name, trigger in window.FLAGS.items():
+			e(f"cwp_sp_see_{name} = {{\nif = {{\nlimit = {{\n{trigger}\n}}\nset_variable = {{ name = cwp_sp_v_{name} months = 3 }}\n}}\n"
+			  f"else = {{ remove_variable = cwp_sp_v_{name} }}\n}}")
+
 	def modifiers(self):
 		o = Out()
 		for r in self.m:
@@ -573,11 +588,11 @@ class Space:
 					"Each month of testing on the pad adds #v 5#! points, #v 30#! at most. Each risky flight we have made adds #v 2#!, #v 20#! at most.")
 				self.loc["cwp_sp_design_payload_list"] = ", ".join(f"$cwp_sp_name_{x}$" for x in PAYLOAD if x in self.keys)
 			s(f"cwp_sp_say_missing_{k} = yes\n}}")
-			s(f"hidden_effect = {{ cwp_sp_start_{k} = yes }}\n}}\n}}")
+			s(f"hidden_effect = {{\ncwp_sp_start_{k} = yes\ncwp_sp_see = yes\n}}\n}}\n}}")
 			if r["runs"]:
 				s(f"cwp_sp_end_{k}_sgui = {{\nscope = country\nis_shown = {{ has_variable = cwp_sp_on_{k} }}\nis_valid = {{ always = yes }}\neffect = {{\n"
 				  f"custom_tooltip = cwp_sp_end_tt\n" + (f"if = {{\nlimit = {{ has_journal_entry = {ENTRY[k]} }}\ncustom_tooltip = cwp_sp_end_{k}_tt\n}}\n" if k in ENTRY else "") +
-				  f"hidden_effect = {{\ncwp_sp_lose_{k} = yes\n}}\n}}\n}}")
+				  f"hidden_effect = {{\ncwp_sp_lose_{k} = yes\ncwp_sp_see = yes\n}}\n}}\n}}")
 		self.files["common/scripted_guis/cwp_sp_gen_sguis.txt"] = s.text()
 
 	def effect_lines(self, s, r):
@@ -646,7 +661,6 @@ class Space:
 		self.modifiers()
 		self.sguis()
 		self.custom_loc()
-		self.files["gui/cwp_sp_gen_parts.gui"] = window.parts(self, Out(), DESTS)
 		self.names()
 		return self.files
 

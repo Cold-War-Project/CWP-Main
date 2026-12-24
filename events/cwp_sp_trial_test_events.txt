@@ -1,0 +1,120 @@
+﻿# Cold War Project: test events of the trial build only, for Mission Control. Never on a feature branch. Fired from the
+# console by a player with a university and a state besides the capital, such as the USA in 1946, in a throwaway game:
+#   event cwp_sp_trial.1   technology, a space program, a launch site and Aerospace Works
+#   event cwp_sp_trial.2   two days later: a satellite in orbit, 40 lift, a finished rocket on the pad, a hall at work
+#   event cwp_sp_trial.3   every mission done that opens another one up to the Moon, and 200 lift
+# The lift lasts until the next month, unless staff has filled the launch complex by then.
+
+namespace = cwp_sp_trial
+
+cwp_sp_trial.1 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		add_technology_researched = rocketry
+		add_technology_researched = guided_missiles
+		add_technology_researched = intercontinental_missiles
+		add_technology_researched = space_launch_vehicles
+		add_technology_researched = crewed_spaceflight
+		if = {
+			limit = {
+				cwp_space_holds_site = no
+				any_scope_state = { cwp_space_site_candidate = yes }
+			}
+			random_scope_state = {
+				limit = { cwp_space_site_candidate = yes }
+				cwp_space_make_site = yes
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_space_program } }
+			cwp_space_open_program = yes
+		}
+		capital ?= {
+			create_building = {
+				building = building_cwp_sp_works
+				level = 5
+				reserves = 1
+			}
+		}
+		trigger_event = { id = cwp_sp_trial.4 days = 1 }
+	}
+}
+
+# The launch complex, a day after the site was chosen: its level cap still reads 0 before that.
+cwp_sp_trial.4 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		var:cwp_space_site ?= {
+			if = {
+				limit = { NOT = { has_building = building_space_launch_complex } }
+				create_building = {
+					building = building_space_launch_complex
+					level = 1
+					reserves = 1
+				}
+			}
+		}
+		cwp_sp_monthly = yes
+		cwp_sp_see = yes
+	}
+}
+
+cwp_sp_trial.2 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sp_did_orbit } }
+			cwp_sp_deliver_orbit = yes
+		}
+		set_variable = { name = cwp_sp_lift value = 40 }
+		set_variable = { name = cwp_sp_free value = 40 }
+		set_variable = { name = cwp_sp_cap value = 60 }
+		# The crew goes to the pad: a risky flight, with odds on the red button.
+		cwp_sp_start_crew = yes
+		cwp_sp_start_recon = yes
+		cwp_sp_start_weather = yes
+		if = {
+			limit = {
+				has_variable = cwp_sp_s1_type
+				NOT = { has_variable = cwp_sp_s0_type }
+			}
+			cwp_sp_move = { FROM = 1 TO = 0 }
+			set_variable = { name = cwp_sp_s0_work value = var:cwp_sp_s0_need }
+			set_variable = { name = cwp_sp_s0_load value = cwp_sp_pad_need }
+		}
+		if = {
+			limit = { has_variable = cwp_sp_s2_type }
+			set_variable = { name = cwp_sp_s2_work value = var:cwp_sp_s2_need }
+			change_variable = { name = cwp_sp_s2_work multiply = 0.5 }
+		}
+		cwp_sp_see_launch_ok = yes
+		cwp_sp_see = yes
+	}
+}
+
+cwp_sp_trial.3 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		add_technology_researched = heavy_lift_rockets
+		add_technology_researched = orbital_stations
+		set_variable = cwp_sp_did_orbit
+		set_variable = cwp_sp_on_orbit
+		set_variable = cwp_sp_did_crew
+		set_variable = cwp_sp_on_crew
+		set_variable = cwp_sp_did_docking
+		set_variable = cwp_sp_on_docking
+		set_variable = cwp_sp_did_lprobe
+		set_variable = cwp_sp_on_lprobe
+		set_variable = { name = cwp_sp_lift value = 200 }
+		set_variable = { name = cwp_sp_free value = 200 }
+		cwp_sp_see = yes
+	}
+}
