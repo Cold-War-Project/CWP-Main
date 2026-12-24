@@ -1,16 +1,49 @@
 ﻿# Cold War Project: the producers' cartel (je_cwp_mena_cartel).
 
-# Country scope. Levels of crude oil extraction the country has on its soil: oil wells and offshore platforms.
-cwp_mena_oil_extraction_levels = {
+# Country scope. The crude and fuel the country makes beyond what its own people and industry use, valued for a year at
+# base price (40 and 50, common/goods/00_goods.txt), as a share of its GDP. Base prices, because an exporter's
+# own oil is cheapest at home, which would make the countries that depend on it most look the least dependent.
+cwp_mena_cartel_oil_dependence = {
 	value = 0
-	every_scope_building = {
-		limit = {
-			OR = {
-				is_building_group = bg_oil_rig
-				is_building_group = bg_oil_platform
+	every_scope_state = {
+		sg:oil ?= {
+			add = {
+				value = state_goods_production
+				subtract = state_goods_consumption
+				multiply = 40
 			}
 		}
-		add = this.level
+		sg:refined_fuel ?= {
+			add = {
+				value = state_goods_production
+				subtract = state_goods_consumption
+				multiply = 50
+			}
+		}
+	}
+	multiply = 52
+	divide = {
+		value = gdp
+		min = 1
+	}
+}
+
+# Country scope. GDP per head without the oil surplus, as a multiple of the world average: what the rest of the economy
+# earns. In saves of 1950-62 every producer is either below 1.7 (Colombia) or above 2 (Australia, the Netherlands).
+cwp_mena_cartel_other_income = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_mena_oil_dependence_var
+			global_average_gdp_per_capita > 0
+		}
+		add = {
+			value = 1
+			subtract = var:cwp_mena_oil_dependence_var
+			min = 0
+			multiply = country_gdp_per_capita
+			divide = global_average_gdp_per_capita
+		}
 	}
 }
 

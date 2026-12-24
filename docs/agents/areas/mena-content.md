@@ -14,7 +14,7 @@ No tag, state, culture, character or date opens anything, and no effect declares
 
 | Journal entry | Context | Opens when | Ends when |
 |---|---|---|---|
-| `je_cwp_mena_cartel` (producers' cartel) | contextless (`je_group_cwp_mena`, "Oil Producers") | 4 or more independent countries own 12+ levels of oil extraction (`bg_oil_rig`, `bg_oil_platform`) in a market that exports more oil than it imports | **Producer power**: world crude demand 10%+ over supply (`cwp_mining_world_ratio_oil`) for 12 months in a row; **break-up**: fewer than 3 independent members after 2 years. Reopens 10 years after a break-up |
+| `je_cwp_mena_cartel` (producers' cartel) | contextless (`je_group_cwp_mena`, "Oil Producers") | 4 or more independent countries live off oil: spare crude and fuel worth 20%+ of GDP, GDP per head without oil under twice the world average, in a market that exports more of either than it imports. One of them has International Institutions ([economy-overhaul-oil.md](economy-overhaul-oil.md), section 3) | **Producer power**: world crude demand 10%+ over supply (`cwp_mining_world_ratio_oil`) for 12 months in a row; **break-up**: fewer than 3 independent members after 2 years. Reopens 10 years after a break-up |
 | `je_cwp_mena_reform` (reform from above) | country, internal affairs | the decision `Proclaim a Reform Program`: a monarchy under autocracy, neo-absolutism or oligarchy with powerful landowners, no insurrection, at peace (authority cost) | **Consolidation**: land reform, women's suffrage and 40% literacy as stages, a referendum, then 60 months without an insurrectionary IG; **revolution**: the monarchy is gone (through the game's own revolutions or laws); **abandonment** |
 | `je_cwp_mena_confessional` (confessional power-sharing) | country, internal affairs | an independent, non-autocratic country where no religion reaches 60% and two reach 20% (`religion_percent_country` over every religion key) | **Pact holds** (120 months of legitimacy 40+ and no insurrectionary IG), **reconciliation** (mission button with any cordial neighbor as mediator), **the fighting burns out**, **revolution**, abandonment |
 
@@ -37,4 +37,4 @@ Contract: `docs/agents/areas/cold-war-templates.md` on `feat/asia-generalize`. `
 ## Open points
 
 - The confessional opening rule also catches some European countries with large colonial or minority religious populations (the Netherlands); Lebanon passes only narrowly (about 59% Sunni in the 1946 pops, no Christian pops seeded).
-- Only USA, RUS and VNZ reach the exporter threshold in 1946, so the cartel opens only once more producers develop.
+- In the combined run five countries depended on oil exports by 1950 (Venezuela, Iraq, Iran, Nejd, Peru), so the technology decided when the cartel could open. Older runs had one to three, too few for a cartel.

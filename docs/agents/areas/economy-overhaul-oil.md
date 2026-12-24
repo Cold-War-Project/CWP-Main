@@ -87,15 +87,36 @@ Source of truth: `tools/state_traits/spec.json`, applied by `gen.py`.
 **Producers' cartel** (`je_cwp_mena_cartel`)
 
 - Success reads the world: crude demand at least 10% over supply for 12 months in a row (`cwp_mena_cartel_oil_short`). It used to read the founder's home price, the lowest in the world, so it could not succeed.
-- Quotas (-10%) and embargoes (-25%) also cut offshore platforms, and platforms count towards the 12 levels.
-- An exporter's market must sell more oil abroad than it buys. Net importers drop out.
+- Quotas (-10%) and embargoes (-25%) also cut offshore platforms.
+- **Who belongs** (`cwp_mena_cartel_exporter`): an independent country whose spare crude and fuel, at base price, is worth at least 20% of its GDP, whose GDP per head without that oil is under twice the world average, in a market that sells more oil or fuel abroad than it buys. See below.
+- **When it can open:** four such countries, one of which has researched International Institutions. The technology keeps it from opening in the first years. The share is first read in January 1947.
 - The AI likes a quota when the world has too much oil, not when its own price is low.
-- Open: a level on a supergiant field now counts as one of the 12 although it yields twice as much. Below 9 the cartel could open in 1946 (Iran has 8), so leave it until rig counts are measured.
+- The AI accepts an invitation 4 times in 5, a great power 1 time in 6. A member can agree a quota even if its share has fallen, because the quota itself lowers the share.
+
+**Why not wells.** The first rule asked for 12 levels of extraction and a market that exports. In the combined build's run (5a096d598) that gave a cartel of the USA, Germany, Italy, the Netherlands, Venezuela and Argentina. No Gulf state came near 12: in February 1958 Iran had 10 levels, Iraq 9, Nejd 4 and Kuwait 3, because a well needs 4,000 workers and these countries have few. The country with the most wells is the one that burns the most oil. Foreign ownership plays no part, in the old rule or the new one.
+
+| February 1958 | Spare oil and fuel, share of GDP | Joins now |
+|---|---|---|
+| Venezuela | 150% | yes |
+| Iraq | 67% | yes |
+| Ecuador | 55% | yes |
+| Nejd | 50% | yes |
+| Iran | 21% | borderline |
+| Peru | 15% | no (20% in 1950) |
+| Germany, Argentina, Netherlands, USA, Italy | 7-10% | no |
+| Kuwait, Bahrain | 214%, 65% | not while British subjects |
+| Canada, Australia | 25%, 13% | no: British dominions, and rich without oil |
+
+The shares come from the saves' building output and input; what households burn is an estimate (the world's spare fuel, split by GDP), so they are rough: a borderline country can fall either way. The market column was checked for crude only. Shares above 100% come from valuing crude at base price where it sells for far less.
+
+- **Why the income test.** The share alone lets in rich industrial countries: Canada at 25% if it left Britain's market, and the Netherlands at 25% in May 1962 of an older run (a8a767bc6). GDP per head without oil tells the two groups apart. In four samples of 1950-62 the poor producers stay at 1.7 times the world average or below (Colombia; Venezuela, Iraq, Iran, Nejd, Ecuador and Peru below 0.9), while Canada, the USA, Germany, Argentina, Norway and Australia stay above 2. The Netherlands had 1.5 in 1950, but lived off oil only later, at 3.0.
+- **Known limit: too few exporters is possible.** The combined run had five in January 1950 and in February 1958. Runs without this branch had three in July 1946, two in June 1949, one in January 1956 (Venezuela) and one in May 1962 (Peru). There the cartel could not have opened.
+- **Known limit:** these five members pumped 6% of the world's crude in 1958 and sold a third of what crossed borders, while supply ran far over demand (stored ratio 0.64). Their quotas can't make oil scarce until the large consumers' own fields run down, so producer power should be rare before the 1970s.
 
 **Energy independence** (`je_cwp_energy_crisis`): the refinery stage asked for a building that *raises* crude demand. It is now met by three new levels of our own energy, or by a tenth less fuel used in our market, counted from the day the program starts.
 
-- **Pass:** crude 10% short for a year in some runs after 1965, not in all; the cartel ends in producer power in at least one run of six.
-- **Launch check:** the program's second stage ticks after three wells or hydro levels; its condition text fits; the cartel entry shows the new line; as a cartel member with platforms, a quota lowers platform output.
+- **Pass:** the cartel opens in 1950-65; its members are mostly countries like those marked yes above, and never the USA, the USSR, Germany or Japan; Kuwait qualifies within two years of independence; crude 10% short for a year in some runs after 1965, not in all; producer power in at least one run of six.
+- **Launch check:** the save holds `cwp_mena_oil_dependence_var` for independent countries after the first January, about 1.0 for Venezuela and under 0.1 for the USA; the exporter line and the technology line on the convene button fit; the energy program's second stage ticks after three wells or hydro levels; its condition text fits; the cartel entry shows the new line; as a cartel member with platforms, a quota lowers platform output.
 
 ## 4. Better terms by renegotiation
 

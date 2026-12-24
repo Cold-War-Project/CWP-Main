@@ -27,6 +27,11 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 `wanted_construction_output` in `common/ai_strategies/00_default_strategy.txt`. A market economy above twice its reserve limit adds up to `fixed_income / 16800` construction points on top of the GDP cap, full at three times the limit. Both this term and the command economy's older one stop while `has_wasted_construction` is true.
 
 - **Pass:** India's GDP per head in 1970 at least 15% above the baseline with no overlap; at most one more country in default by 1970; the USA, Britain, France and Germany within 5%.
+- **First run (combined build 5a096d598, February 1958):** not enough. India had 43 construction sector levels, against 32 in January 1956 and 38 in May 1962 of a run without this branch (a8a767bc6), but its treasury still held 59% of GDP and over a quarter of its income was left over. The full term is worth about 80 points for India. Next step: find what holds it down before raising it.
+- **Slow growers are mostly older than this branch.** GDP in February 1958 (millions; growth since the start), combined run against a run with no sprint feature in it (a8a767bc6): India 92.7 (+2%) against 91.9 (0%), Yugoslavia 8.5 (+10%) against 7.8 (-1%), Philippines 8.3 (+15%) against 7.0 (+3%), Finland 8.9 (+6%) against 10.5 (+25%). One run each, so chance, this branch or another sprint branch could be behind any difference.
+  - **India** loses a quarter or more of its GDP when Pakistan leaves. From then to 1958 it grew about 37% against 56%, from a higher low point, and both runs end level.
+  - **Finland** has been 10-25% lower since 1951. Compare it first in the next pair of runs.
+  - **South Vietnam's -36%** is the partition: `VNM` holds all Vietnam in 1946 and only the Mekong from 1947. From 1948 it doubles, and it ends above the other run (3.5 against 2.8).
 - **Watch:** the target may flicker, because `has_wasted_construction` changes from week to week. If sectors are built and removed in turn, replace the test with a yearly flag.
 
 ## C. The planner builds a whole economy
