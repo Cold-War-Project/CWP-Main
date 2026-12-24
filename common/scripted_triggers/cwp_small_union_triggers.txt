@@ -14,6 +14,8 @@ cwp_small_union_seeker = {
 	is_revolutionary = no
 	is_secessionist = no
 	NOT = { has_variable = cwp_small_union_year }
+	# A small state in fact: under five million people. A larger country does not join a neighbor by a letter.
+	total_population < 5000000
 	cwp_small_union_not_divided = yes
 }
 
@@ -58,7 +60,8 @@ cwp_small_union_same_camp = {
 }
 
 # Country scope, scope:cwp_su_small set. A partner for it: an independent neighbour that is at least as large, shares
-# a primary culture, emerged from tutelage too, and is not an enemy, a rival or a state the small one is bound to.
+# one main people (a fifth or more of both countries; a culture that is merely on both lists is not enough), emerged from
+# tutelage too, and is not an enemy, a rival, a country it was divided from or one with which it disputes land.
 cwp_small_union_partner = {
 	NOT = { this = scope:cwp_su_small }
 	is_subject = no
@@ -73,15 +76,33 @@ cwp_small_union_partner = {
 	# Not the state the small one seceded from (cwp_small_union_on_new_country records it), nor the reverse.
 	NOT = { scope:cwp_su_small.var:cwp_su_seceded_from ?= this }
 	NOT = { var:cwp_su_seceded_from ?= scope:cwp_su_small }
+	NOT = { scope:cwp_su_small.var:cwp_partition_successor ?= this }
+	NOT = { var:cwp_partition_successor ?= scope:cwp_su_small }
 	is_adjacent_to_country = scope:cwp_su_small
 	NOT = { has_war_with = scope:cwp_su_small }
 	NOT = { has_truce_with = scope:cwp_su_small }
 	NOT = { has_diplomatic_pact = { who = scope:cwp_su_small type = rivalry } }
 	NOT = { scope:cwp_su_small = { has_diplomatic_pact = { who = prev type = rivalry } } }
+	NOT = { "relations(scope:cwp_su_small)" <= relations_threshold:poor }
+	NOT = { any_scope_state = { has_claim_by = scope:cwp_su_small } }
+	save_temporary_scope_as = cwp_su_large
+	NOT = { scope:cwp_su_small = { any_scope_state = { has_claim_by = scope:cwp_su_large } } }
 	total_population >= scope:cwp_su_small.total_population
 	any_primary_culture = {
 		save_temporary_scope_as = cwp_su_culture
-		scope:cwp_su_small = { country_has_primary_culture = scope:cwp_su_culture }
+		scope:cwp_su_small = {
+			country_has_primary_culture = scope:cwp_su_culture
+			culture_percent_country = {
+				target = scope:cwp_su_culture
+				value >= 0.2
+			}
+		}
+		scope:cwp_su_large = {
+			culture_percent_country = {
+				target = scope:cwp_su_culture
+				value >= 0.2
+			}
+		}
 	}
 }
 
