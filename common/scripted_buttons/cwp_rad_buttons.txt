@@ -1,0 +1,127 @@
+﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md). Both buttons give up electricity.
+
+# je_cwp_rad_safety: the plant with the most faults stops for five years.
+cwp_rad_shut_worst_button = {
+	# cwp-grind-ok: each press closes a different plant, and the cost is its electricity
+	name = "cwp_rad_shut_worst_button"
+	desc = "cwp_rad_shut_worst_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rad_plant_left_tt
+			exists = var:cwp_rad_worst
+			var:cwp_rad_worst ?= {
+				owner = root
+				cwp_rad_running = yes
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_rad_shut_worst_tt
+		hidden_effect = {
+			var:cwp_rad_worst ?= { cwp_rad_shut_down = yes }
+			cwp_rad_survey = yes
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				var:cwp_rad_worst ?= {
+					has_variable = cwp_rad_grade
+					var:cwp_rad_grade >= 3
+				}
+			}
+			add = 3
+		}
+		if = {
+			limit = { is_at_war = yes }
+			multiply = 0.02
+		}
+	}
+}
+
+# je_cwp_rad_emergency: our plants next to the burning reactor stop, so that they do not follow if the land is lost.
+cwp_rad_shut_near_button = {
+	# cwp-grind-ok: only plants that still run can be shut down
+	name = "cwp_rad_shut_near_button"
+	desc = "cwp_rad_shut_near_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rad_near_plant_tt
+			cwp_rad_has_plant_near_emergency = yes
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_rad_shut_near_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = {
+					cwp_rad_running = yes
+					cwp_rad_next_to_emergency = yes
+				}
+				cwp_rad_shut_down = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_rad_em_met < 3 }
+			add = 10
+		}
+		if = {
+			limit = { is_at_war = yes }
+			multiply = 0.02
+		}
+	}
+}
+
+# je_cwp_rad_emergency: what cwp_rad.3 option a does at once, up to half a year late and with more dead.
+cwp_rad_evacuate_button = {
+	# cwp-grind-ok: once per emergency
+	name = "cwp_rad_evacuate_button"
+	desc = "cwp_rad_evacuate_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_rad_em_evac }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rad_evacuate_time_tt
+			scope:journal_entry = { journal_entry_age < 180 }
+		}
+		in_default = no
+	}
+
+	effect = {
+		custom_tooltip = cwp_cost_l_12m_tt
+		custom_tooltip = cwp_rad_evacuate_late_tt
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_rad_liquidation_cost }
+				remove_modifier = cwp_rad_liquidation_cost
+			}
+			add_modifier = { name = cwp_rad_liquidation_cost months = 12 multiplier = cwp_cost_l }
+			set_variable = cwp_rad_em_money
+			set_variable = cwp_rad_em_evac
+			var:cwp_rad_em_state ?= {
+				kill_population_percent_in_state = { percent = 0.005 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}

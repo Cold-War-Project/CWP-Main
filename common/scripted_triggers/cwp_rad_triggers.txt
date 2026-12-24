@@ -1,0 +1,229 @@
+﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md).
+
+# ---- plants (state scope) ----------------------------------------------------------------------------------------
+
+cwp_rad_has_plant = {
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 1
+	}
+}
+
+# Running, so it can fail by itself.
+cwp_rad_running = {
+	cwp_rad_has_plant = yes
+	NOT = { has_variable = cwp_rad_cold }
+}
+
+# Hook in building_nuclear_power_plant, possible.
+cwp_rad_can_build_reactor_here = {
+	custom_tooltip = {
+		text = cwp_rad_clean_land_tt
+		cwp_rad_clean = yes
+	}
+	custom_tooltip = {
+		text = cwp_rad_no_moratorium_tt
+		owner = { NOT = { has_variable = cwp_rad_moratorium } }
+	}
+}
+
+# ---- faults (state scope with a plant). cwp_rad_faults adds them up; the points stand there ------------------------
+
+cwp_rad_f_first_generation = {
+	is_production_method_active = {
+		building_type = building_nuclear_power_plant
+		production_method = pm_first_generation_reactors
+	}
+}
+
+cwp_rad_f_light_water = {
+	is_production_method_active = {
+		building_type = building_nuclear_power_plant
+		production_method = pm_light_water_reactors
+	}
+}
+
+# 30 years with the same kind of reactor, counted by cwp_rad_yearly_country.
+cwp_rad_f_old = {
+	has_variable = cwp_rad_age
+	var:cwp_rad_age >= 30
+}
+
+cwp_rad_f_crew = {
+	NOT = { has_variable = cwp_rad_restart }
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 1
+		occupancy < 0.75
+	}
+}
+
+cwp_rad_f_no_crew = {
+	NOT = { has_variable = cwp_rad_restart }
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 1
+		occupancy < 0.4
+	}
+}
+
+cwp_rad_f_supplies = {
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 1
+		building_has_goods_shortage = yes
+	}
+}
+
+cwp_rad_f_schooling = {
+	literacy_rate < 0.5
+}
+
+cwp_rad_f_no_regulator = {
+	NOT = {
+		owner = {
+			institution_investment_level = {
+				institution = institution_workplace_safety
+				value >= 1
+			}
+		}
+	}
+}
+
+cwp_rad_f_secrecy = {
+	owner = {
+		OR = {
+			has_law_or_variant = law_type:law_outlawed_dissent
+			has_law_or_variant = law_type:law_censorship
+		}
+	}
+}
+
+cwp_rad_f_unrest = {
+	turmoil > 0.25
+}
+
+cwp_rad_f_default = {
+	owner = { in_default = yes }
+}
+
+cwp_rad_f_damage = {
+	devastation > 0.1
+}
+
+cwp_rad_f_ruin = {
+	devastation > 0.4
+}
+
+cwp_rad_f_occupied = {
+	NOT = { controller = owner }
+}
+
+# ---- land --------------------------------------------------------------------------------------------------------
+
+# State scope: no exclusion zone and not uninhabitable. Restricted land counts as clean enough to live on.
+cwp_rad_clean = {
+	NOR = {
+		has_state_trait = state_trait_cwp_rad_exclusion
+		has_state_trait = state_trait_cwp_rad_dead
+	}
+}
+
+# State region scope. A capital region never becomes uninhabitable, so no country loses its last state this way.
+cwp_rad_can_die = {
+	NOT = {
+		any_scope_state = { is_capital = yes }
+	}
+}
+
+cwp_rad_world_full = {
+	has_global_variable = cwp_rad_dead_count
+	global_var:cwp_rad_dead_count >= 60
+}
+
+# ---- the emergency (country scope): the four conditions ------------------------------------------------------------
+
+cwp_rad_em_engineers = {
+	OR = {
+		has_variable = cwp_rad_experts
+		AND = {
+			has_technology_researched = light_water_reactors
+			var:cwp_rad_em_state ?= { literacy_rate >= 0.5 }
+		}
+	}
+}
+
+cwp_rad_em_paid = {
+	has_variable = cwp_rad_em_money
+	in_default = no
+}
+
+cwp_rad_em_evacuated = {
+	has_variable = cwp_rad_em_evac
+}
+
+cwp_rad_em_order = {
+	in_default = no
+	var:cwp_rad_em_state ?= {
+		turmoil <= 0.25
+		controller = owner
+	}
+}
+
+
+# Country scope.
+cwp_rad_owns_contaminated_land = {
+	any_scope_state = {
+		OR = {
+			has_state_trait = state_trait_cwp_rad_restricted
+			has_state_trait = state_trait_cwp_rad_exclusion
+			has_state_trait = state_trait_cwp_rad_dead
+		}
+	}
+}
+
+# Country scope: owns a running plant within two regions of its emergency.
+cwp_rad_has_plant_near_emergency = {
+	any_scope_state = {
+		cwp_rad_running = yes
+		cwp_rad_next_to_emergency = yes
+	}
+}
+
+# State scope.
+cwp_rad_next_to_emergency = {
+	save_temporary_scope_as = cwp_rad_checked
+	owner = {
+		var:cwp_rad_em_state ?= {
+			state_region = {
+				any_neighbouring_state = {
+					OR = {
+						this = scope:cwp_rad_checked
+						state_region = {
+							any_neighbouring_state = { this = scope:cwp_rad_checked }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope, root = the country with the emergency: a country with its own reactors that could send people.
+cwp_rad_can_send_specialists = {
+	NOT = { this = root }
+	NOT = { has_war_with = root }
+	has_technology_researched = light_water_reactors
+	literacy_rate >= 0.6
+	"relations(root)" >= -20
+}
+
+# Country scope: the entry can still be worked on.
+cwp_rad_em_void = {
+	NOT = {
+		var:cwp_rad_em_state ?= {
+			owner = prev
+			has_state_trait = state_trait_cwp_rad_exclusion
+		}
+	}
+}

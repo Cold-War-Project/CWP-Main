@@ -1,0 +1,408 @@
+﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md).
+# je_cwp_rad_safety     a country with a plant in poor or critical condition: what is wrong with it.
+# je_cwp_rad_emergency  the year after a major release: four conditions decide whether the land can be held.
+# je_cwp_rad_zones      the world: the contaminated land (map mode). Display only; the work is done by the monthly pulse
+#                       in common/on_actions/cwp_rad_on_actions.txt.
+
+je_cwp_rad_safety = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		any_scope_state = { cwp_rad_has_plant = yes }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rad_poor_plant_tt
+			any_scope_state = {
+				has_variable = cwp_rad_grade
+				var:cwp_rad_grade >= 2
+				cwp_rad_running = yes
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_rad_good_months value = 0 }
+		cwp_rad_survey = yes
+	}
+
+	scripted_button = cwp_rad_shut_worst_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_rad_survey = yes
+			if = {
+				limit = {
+					any_scope_state = {
+						cwp_rad_running = yes
+						has_variable = cwp_rad_grade
+						var:cwp_rad_grade >= 2
+					}
+				}
+				set_variable = { name = cwp_rad_good_months value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_rad_good_months add = 1 }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rad_safety_status
+				trigger = { exists = var:cwp_rad_worst }
+			}
+			desc = je_cwp_rad_safety_status_none
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rad_safety_order_header
+		effect_header = je_cwp_rad_safety_order_effect_header
+		conclusion_desc = je_cwp_rad_safety_order_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_all_in_order_tt
+				has_variable = cwp_rad_good_months
+				var:cwp_rad_good_months >= 24
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rad_order_tt
+			hidden_effect = { cwp_rad_rm = { V = cwp_rad_good_months } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_rad_safety_gone_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_no_plants_tt
+				NOT = {
+					any_scope_state = { cwp_rad_has_plant = yes }
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_rad_rm = { V = cwp_rad_good_months } }
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { cwp_rad_has_plant = no }
+			value = "cwp_rad_map_clean"
+		}
+		else_if = {
+			limit = { var:cwp_rad_grade ?= 3 }
+			value = "cwp_rad_map_critical"
+		}
+		else_if = {
+			limit = { var:cwp_rad_grade ?= 2 }
+			value = "cwp_rad_map_poor"
+		}
+		else_if = {
+			limit = { var:cwp_rad_grade ?= 1 }
+			value = "cwp_rad_map_strained"
+		}
+		else = {
+			value = "cwp_rad_map_sound"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { cwp_rad_has_plant = yes }
+			if = {
+				limit = { has_variable = cwp_rad_cold }
+				custom_tooltip_no_bullet = cwp_rad_map_cold_tt
+			}
+			if = {
+				limit = { cwp_rad_f_light_water = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_light_water_tt
+			}
+			if = {
+				limit = { cwp_rad_f_first_generation = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_first_generation_tt
+			}
+			if = {
+				limit = { cwp_rad_f_old = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_old_tt
+			}
+			if = {
+				limit = { cwp_rad_f_crew = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_crew_tt
+			}
+			if = {
+				limit = { cwp_rad_f_supplies = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_supplies_tt
+			}
+			if = {
+				limit = { cwp_rad_f_schooling = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_schooling_tt
+			}
+			if = {
+				limit = { cwp_rad_f_no_regulator = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_no_regulator_tt
+			}
+			if = {
+				limit = { cwp_rad_f_secrecy = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_secrecy_tt
+			}
+			if = {
+				limit = { cwp_rad_f_unrest = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_unrest_tt
+			}
+			if = {
+				limit = { cwp_rad_f_default = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_default_tt
+			}
+			if = {
+				limit = { cwp_rad_f_damage = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_damage_tt
+			}
+			if = {
+				limit = { cwp_rad_f_occupied = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_occupied_tt
+			}
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_rad_emergency = {
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+
+	possible = {
+		has_variable = cwp_rad_em_state
+	}
+
+	scripted_button = cwp_rad_evacuate_button
+	scripted_button = cwp_rad_shut_near_button
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					scope:journal_entry = { journal_entry_age >= 360 }
+					NOT = { has_variable = cwp_rad_em_result }
+				}
+				cwp_rad_decide = yes
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rad_emergency_status
+				trigger = { exists = var:cwp_rad_em_state }
+			}
+			desc = je_cwp_rad_emergency_status_none
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_rad_emergency_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_em_void_tt
+				NOT = { has_variable = cwp_rad_em_result }
+				cwp_rad_em_void = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rad_emergency END = void }
+			hidden_effect = { cwp_rad_em_abandon = yes }
+		}
+	}
+
+	# the emergency ends with the land held as an exclusion zone
+	outcome = {
+		header = je_cwp_rad_emergency_contained_header
+		effect_header = je_cwp_rad_emergency_contained_effect_header
+		conclusion_desc = je_cwp_rad_emergency_contained_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_em_sealed_tt
+				has_variable = cwp_rad_em_result
+				var:cwp_rad_em_result = 1
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rad_em_contained_tt
+			cwp_record_ending = { JE = rad_emergency END = contained }
+			hidden_effect = {
+				var:cwp_rad_em_region ?= {
+					cwp_rad_rm = { V = cwp_rad_big }
+					cwp_rad_ask_owner = yes
+				}
+				cwp_rad_em_close = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rad_emergency_lost_header
+		effect_header = je_cwp_rad_emergency_lost_effect_header
+		conclusion_desc = je_cwp_rad_emergency_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_em_control_lost_tt
+				has_variable = cwp_rad_em_result
+				var:cwp_rad_em_result = 2
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rad_em_lost_tt
+			cwp_record_ending = { JE = rad_emergency END = land_lost }
+			hidden_effect = {
+				var:cwp_rad_em_region ?= { cwp_rad_lose_land = yes }
+				cwp_rad_em_close = yes
+			}
+		}
+	}
+
+	weight = 5000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_rad_zones = {
+	group = je_group_cwp_international_organizations
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	activation_description = { always = yes }
+
+	should_be_involved = {
+		cwp_rad_owns_contaminated_land = yes
+	}
+
+	should_show_when_not_involved = { always = yes }
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 8000
+	can_revolution_inherit = yes
+
+	on_monthly_pulse = {
+		effect = {
+			every_country = {
+				limit = {
+					cwp_rad_owns_contaminated_land = yes
+					NOT = { is_involved_in_journal_entry = je_cwp_rad_zones }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rad_zones_status_dead
+				trigger = {
+					has_global_variable = cwp_rad_dead_count
+					global_var:cwp_rad_dead_count >= 1
+				}
+			}
+			desc = je_cwp_rad_zones_status
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rad_zones_recovered_header
+		effect_header = je_cwp_rad_zones_recovered_effect_header
+		conclusion_desc = je_cwp_rad_zones_recovered_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_no_zones_tt
+				NOT = {
+					any_in_global_list = {
+						variable = cwp_rad_regions
+						has_variable = cwp_rad_level
+					}
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rad_recovered_tt
+			hidden_effect = { remove_global_variable = cwp_rad_entry_open }
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { has_state_trait = state_trait_cwp_rad_dead }
+			value = "cwp_rad_map_dead"
+		}
+		else_if = {
+			limit = { has_state_trait = state_trait_cwp_rad_exclusion }
+			value = "cwp_rad_map_exclusion"
+		}
+		else_if = {
+			limit = { has_state_trait = state_trait_cwp_rad_restricted }
+			value = "cwp_rad_map_restricted"
+		}
+		else = {
+			value = "cwp_rad_map_clean"
+		}
+	}
+
+	# stripes: a plant that could be next
+	map_color_second = {
+		if = {
+			limit = {
+				cwp_rad_running = yes
+				state_region = { has_variable = cwp_rad_orphan }
+			}
+			value = "cwp_rad_map_critical"
+		}
+	}
+
+	map_tooltip = {
+		save_scope_as = cwp_rad_map_state
+		if = {
+			limit = { has_state_trait = state_trait_cwp_rad_dead }
+			custom_tooltip_no_bullet = cwp_rad_map_dead_tt
+		}
+		else_if = {
+			limit = { has_state_trait = state_trait_cwp_rad_exclusion }
+			custom_tooltip_no_bullet = cwp_rad_map_exclusion_tt
+		}
+		else_if = {
+			limit = { has_state_trait = state_trait_cwp_rad_restricted }
+			custom_tooltip_no_bullet = cwp_rad_map_restricted_tt
+		}
+		if = {
+			limit = {
+				cwp_rad_running = yes
+				state_region = { has_variable = cwp_rad_orphan }
+			}
+			custom_tooltip_no_bullet = cwp_rad_map_orphan_tt
+		}
+	}
+}
