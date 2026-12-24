@@ -191,3 +191,9 @@ Vanilla entries that the mod overrides exist twice: the vanilla-named file and a
 | `reform_or_revolution_map_country_contribution_value` | `common/script_values/zz_vanilla_script_values.txt`, a stub that returns 0 | `ip5_je_values.txt` |
 
 Both copies carry the new law, so they stay alike. The law events `healthcare_laws.4` to `.6` also fire while a country with statutory insurance enacts the service; event 5 picks a group that dislikes the law being enacted.
+
+## Seams with the economy branches, and cost in game time
+
+- **Medicines.** The economy branch makes people buy medicines from wealth 12 up (`popneed_healthcare`). Then the 1946 plants do have buyers, the 12 extra plants may be too few, and a shortage cuts coverage to 0.75. With both branches in, check the price of pharmaceuticals in July 1946 and in the 1960s. If they run short, first lower the household amounts at wealth 18 to 30 on that branch.
+- **Building queue.** Hospitals count as government levels in the AI's queue, and their `ai_value` of 1,000 to 2,000 may crowd out universities, offices and railways in poor countries. Check India and Egypt in the first long run.
+- **Game time.** The script is light (the AI twice a year). The building itself is the cost: the 1946 hospitals stand in 460 states, and each employs pops of its own. Compare the number of pops and the minutes a year with and without the hospitals before landing them.
