@@ -35,9 +35,9 @@ A patron that leaves, goes bankrupt or withdraws from a defence pact sets `cwp_p
 **Wars without soldiers** (trial build 5a096d598, save of February 1958). The revolutions in Liberia (since November 1953) and Laos (since August 1956) stood still: neither side had a unit or a barracks. The cause is older than this work: about 35 countries hold no army, because the AI's peacetime ceiling (one barracks level per 1.5M GDP, [military.md](military.md)) leaves poor countries at zero, and a country without barracks never called up conscripts in the save. Two rules in the war itself:
 
 - `cwp_px_muster_both_sides`: in the first month of a civil war, a side with no soldiers gets irregular brigades at its capital, 1 to 6 by population (`cwp_px_muster_*`), and a notification. Once per war (`cwp_px_mustered_against` on the rebels). It also reaches wars that already run in an old save.
-- A side that still has no soldiers three months into the war loses 5 war support a week (`cwp_px_no_army_drain`), so it gives up, or the war ends in the engine's stalemate rule when both sides reach 0.
+- A side that has no soldiers and no ally with soldiers three months into the war loses 8 war support a week (`cwp_px_no_army_drain`). An AI side capitulates near 0; the engine's stalemate rule does not cover civil wars, so a player at 0 may still hold out.
 
-Applies to every revolution and secession, colonies included. To check in a launch: the units appear with their barracks, a front opens, and Laos and Liberia end.
+Applies to every revolution and secession, colonies included. "No soldiers" counts battalions, so two sides with one empty battalion each are not covered. To check in a launch: the notification, the war support line, the units appear with their barracks, a front opens, and Laos and Liberia end.
 
 ## 3. Regional wars (`cwp_rw_`)
 
@@ -47,7 +47,7 @@ Known gap: in the one run read (to 1980), Ethiopia had no army buildings in any 
 
 Rump states: a shared camp no longer protects a country that is reabsorbable (ai.md item 27), and a remnant under 50,000 people gets a minimum score.
 
-**Reform movements and elected governments.** In the same run a revolution won in Israel (war of summer 1957). Our grievances had no part in it: Israel had universal suffrage and no orthodox communist rule followed. The new laws (cooperative ownership and factory councils, with parliament and the vote kept) point to vanilla's labour movement, which could revolt with 5% support and no cause; the save doesn't name the movement. The government had no army, so it lost without a battle. Now `movement_labor`, `movement_land_reform`, `movement_liberal` and `movement_radical` revolt only where the executive is not elected, or with a cause as for the communists (`cwp_reform_movement_may_revolt`; it needs part 1's `cwp_rc_elected_executive`).
+**Reform movements and elected governments.** In the same run a revolution won in Israel (war of summer 1957). Our grievances had no part in it: Israel had universal suffrage and our grievance terms touch only the communist, peasant, national populist and Islamist movements. The new laws (cooperative ownership and factory councils, with parliament and the vote kept) point to vanilla's labour movement, which could revolt with 5% support and no cause; the save doesn't name the movement. The government had no army, so it lost without a battle. Now the labour, socialist, land reform, liberal, radical, feminist and constitutional monarchist movements revolt only where the executive is not elected, or where legitimacy is under 50 and there is a cause as for the communists. Communists, anarchists, fascists, corporatists and absolutists reject the vote and keep their rules (`cwp_reform_movement_may_revolt`; it needs part 1's `cwp_rc_elected_executive`).
 
 ## 4. A Revolutionary Situation
 
