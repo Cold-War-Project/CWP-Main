@@ -52,20 +52,33 @@ Read from files only, so check in a launch: the button's position at 1080p and u
 Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, waiting and how many come first, being voted on, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
 
 - Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
-- The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) repeat `cwp_un_applicant_is_opposed` and `cwp_un_applicant_is_other_camp`, which the AI votes on. **Change both together.**
-- Two rules changed. A permanent member's AI no longer votes against an applicant without one of those reasons (it had a small chance to). The application that has waited longest is voted on next, instead of a random one (UN and IMF only). In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
+- The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) are the ones the AI votes on (`cwp_un_roll_vote`).
+- **Vetoes.** While a vote is counted, `cwp_un_note_admission_vetoes` stores on the applicant which permanent members vetoed it and why, as it stood when they voted. The event names them (in its title too, if there was one), and the UN entry and decision keep naming them until the country can apply again.
+- **Permanent members** are listed by name in the UN entry, for members and outsiders, and in the decision. When China's seat changes hands every player gets a toast and the entry says so for five years.
+- **Speed** (Jack: "waiting in a queue that you can't see is no fun"). An applicant no member objects to joins at the next monthly pulse, unless a player that is a member has asked for a vote on every applicant (`cwp_un_insist_on_vote_button`). A contested application by a player opens its vote on the day of the application, or next if another vote is under way, and the vote lasts two months instead of six. Contested applications of AI countries are settled together each month by the same rules (`cwp_un_settle_ai_applications`), unless a player is a member and has a vote to cast; then they get open votes, players first, then the longest wait. The IMF keeps one vote at a time, two months each, players first. The entry shows the place in line and the months until the decision (`cwp_io_update_expected`).
+- The AI members vote on the day a vote opens (`cwp_un_ai_members_vote`, `cwp_imf_ai_members_vote`), with about the odds their buttons had; their admission buttons have `ai_chance` 0.
+- A permanent member's AI votes against only for one of the listed reasons. In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
+- **Recent aggression** (Jack, 24 December: Spain annexed Portugal and was still a plausible applicant). No rule read an applicant's conquests before; no law, universal suffrage included, plays a part in admission, except that a council republic and the other camp's permanent members object to each other. Now an applicant with 15 infamy or more (`cwp_un_aggressor_infamy`) never joins without a vote. Of the members without cordial relations or a shared bloc, a third vote against and a third for, so about three members in ten must be friends for the vote to pass; permanent members abstain, because their vote against would be a veto. Infamy weighs what was taken, already knows claims and unifications, and falls by about 5 a year. Giving a country its independence back does not lower infamy, so it does not clear this sooner.
 - A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
 - The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
 - The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes still join within a month, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
 
+<<<<<<< HEAD
 Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider.
+=======
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the vote opening on the day a player applies; the place in line; the toast when China's seat passes; no error lines from the decisions' tooltips; a 0.3.0 save with an admission vote in progress (its entry was made with the six-month bar).
+>>>>>>> claude/project-thread-2c3e6q-joining
 
 ## The United Nations (first slice)
 
 | JE | What |
 |---|---|
 | `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC (China's veto follows the seat, below). Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
+<<<<<<< HEAD
 | `je_cwp_un_admission` | Contested applications only (see Uncontested admissions), one applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Six-month vote, two thirds, P5 veto. Rejected applicants wait three years. |
+=======
+| `je_cwp_un_admission` | One applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Two-month vote, two thirds, P5 veto (Joining, above). Rejected applicants wait three years. |
+>>>>>>> claude/project-thread-2c3e6q-joining
 | `je_cwp_un_res_human_rights` | Universal Declaration of Human Rights: tabled from June 1948, when the Commission on Human Rights finished its draft, two thirds, no veto. Abstentions come from council republics, segregationist and ethnostate laws, and absolute religious monarchies, the reasons behind 1948's eight abstentions. |
 | `je_cwp_un_res_law_of_the_sea` | Geneva Conventions on the Law of the Sea: tabled from 1956, when the International Law Commission finished its draft articles, coastal states for, landlocked states abstain. Fishing +10% and oil rig +5% throughput for members. |
 

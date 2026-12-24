@@ -142,42 +142,12 @@ je_cwp_un = {
 		effect = {
 			cwp_un_sync_china_seat = yes   # China's veto follows the seat (cwp_intl_org_effects.txt)
 			cwp_un_admit_unopposed = yes   # before the count and before the next contested vote is picked
+			cwp_un_settle_ai_applications = yes
 			cwp_un_number_permanent_members = yes   # for the texts (cwp_io_join_effects.txt)
 			cwp_io_monthly_applications = { ORG = un }
 			cwp_io_count_members = { ORG = un }
 			cwp_io_sync_involved = { ORG = un JE = je_cwp_un }
-			# An applicant that ceased to exist mid-vote: drop the vote.
-			if = {
-				limit = {
-					has_global_variable = cwp_io_un_admission_open
-					NOT = { exists = global_var:cwp_un_admission_target }
-				}
-				cwp_io_close_proposal = { PROP = un_admission }
-			}
-			# Bring the next applicant to a vote when none is pending.
-			if = {
-				limit = {
-					NOT = { has_global_variable = cwp_io_un_admission_open }
-					NOT = { has_global_variable = cwp_io_un_admission_cooldown }
-					any_country = { has_variable = cwp_io_applicant_un }
-				}
-				# The application that has waited longest comes next.
-				ordered_country = {
-					limit = { has_variable = cwp_io_applicant_un }
-					order_by = {
-						value = 0
-						if = {
-							limit = { has_variable = cwp_io_waited_un }
-							add = var:cwp_io_waited_un
-						}
-					}
-					position = 0
-					check_range_bounds = no
-					set_global_variable = { name = cwp_un_admission_target value = this }
-				}
-				cwp_io_open_proposal = { PROP = un_admission }
-				cwp_io_list_pending = { ORG = un PROP = un_admission }
-			}
+			cwp_un_bring_to_vote = yes   # the next contested application (cwp_io_join_effects.txt)
 			cwp_unsc_monthly = yes
 			cwp_unq_monthly = yes
 		}
@@ -223,44 +193,26 @@ je_cwp_un_admission = {
 	scripted_button = cwp_un_admission_vote_no_button
 	scripted_button = cwp_un_admission_vote_abstain_button
 	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_vote_period_bar
+	scripted_progress_bar = cwp_io_short_vote_period_bar
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = un JE = je_cwp_un_admission }
-			cwp_io_advance_proposal = { ORG = un PROP = un_admission VETO = cwp_un_admission_veto_check MONTHS = 6 COOLDOWN = 30 }
+			cwp_un_ai_members_vote = yes   # members that joined or passed to the AI since the vote opened
+			cwp_io_advance_proposal = { ORG = un PROP = un_admission VETO = cwp_un_admission_veto_check MONTHS = 2 COOLDOWN = 1 }
 			scope:journal_entry = {
 				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_un_admission_share }
-				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_un_admission_months }
+				set_bar_progress = { name = cwp_io_short_vote_period_bar value = global_var:cwp_io_un_admission_months }
 			}
 			# The admission JE never concludes: it settles each applicant and closes the vote.
 			if = {
 				limit = { cwp_io_proposal_passed = { PROP = un_admission } }
-				global_var:cwp_un_admission_target ?= {
-					cwp_io_add_member = { ORG = un }
-					if = {
-						limit = { NOT = { is_involved_in_journal_entry = je_cwp_un } }
-						je:je_cwp_un ?= { add_involved_country = PREV }
-					}
-					trigger_event = { id = cwp_intl_org_un.1 popup = yes }
-				}
+				global_var:cwp_un_admission_target ?= { cwp_un_admit_applicant = yes }
 				cwp_io_close_proposal = { PROP = un_admission }
 			}
 			else_if = {
 				limit = { global_var:cwp_io_un_admission_result ?= flag:failed }
-				global_var:cwp_un_admission_target ?= {
-					remove_variable = cwp_io_applicant_un
-					set_variable = { name = cwp_io_rejected_un years = 3 }
-					set_variable = { name = cwp_io_wait_un value = 36 }
-					set_variable = { name = cwp_io_last_yes_un value = global_var:cwp_io_un_admission_yes }
-					set_variable = { name = cwp_io_last_no_un value = global_var:cwp_io_un_admission_no }
-					if = {
-						limit = { has_variable = cwp_io_un_rejected_before }
-						set_variable = cwp_io_un_rejected_twice
-					}
-					set_variable = cwp_io_un_rejected_before
-					trigger_event = { id = cwp_intl_org_un.2 popup = yes }
-				}
+				global_var:cwp_un_admission_target ?= { cwp_un_reject_applicant = yes }
 			}
 		}
 	}

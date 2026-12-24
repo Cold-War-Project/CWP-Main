@@ -1,9 +1,7 @@
 ﻿# Cold War Project: joining the UN and the IMF, what the texts show. Design: docs/agents/areas/intl-orgs.md, "Joining".
 
 # Country scope (the applicant or a possible one), scope:cwp_un_voter = a member. One trigger per reason, so that the
-# player can be told which one applies. Together they are cwp_un_voter_opposes_applicant, which decides
-# whether an application needs a vote. The AI votes on cwp_un_applicant_is_opposed and cwp_un_applicant_is_other_camp
-# (cwp_intl_org_triggers.txt): keep those in step.
+# player can be told which one applies. The AI votes on the same reasons (cwp_un_roll_vote).
 cwp_un_objects_war = { has_war_with = scope:cwp_un_voter }
 
 cwp_un_objects_relations = {
@@ -54,6 +52,81 @@ cwp_un_objects_any = {
 	}
 }
 
+# Country scope (the applicant), scope:cwp_un_voter = a member: is that member a friend of ours?
+cwp_un_voter_is_friendly = {
+	OR = {
+		scope:cwp_un_voter = { relations:prev >= relations_threshold:cordial }
+		is_in_same_power_bloc = scope:cwp_un_voter
+		# Members that already recognize an unrecognized applicant vote for it (recognition rule).
+		is_target_in_variable_list = { name = cwp_recognized_by target = scope:cwp_un_voter }
+	}
+}
+
+# Country scope: recent conquests or threats count against us. Infamy measures them, weighs an annexed country by its
+# size, and fades by itself. Below 15 a country is not held to be an aggressor.
+cwp_un_is_recent_aggressor = { infamy >= cwp_un_aggressor_infamy }
+
+# Country scope (the applicant), scope:cwp_un_voter = a member: recent aggression alone turns the member against us,
+# unless it is a friend. A permanent member then abstains; it does not veto for this.
+cwp_un_objects_aggression = {
+	cwp_un_is_recent_aggressor = yes
+	NOT = { cwp_un_voter_is_friendly = yes }
+}
+
+# Country scope (the applicant), scope:cwp_un_voter = a member: would that member ask for a vote on us?
+cwp_un_voter_opposes_applicant = {
+	OR = {
+		cwp_un_objects_any = yes
+		cwp_un_objects_aggression = yes
+	}
+}
+
+# Country scope (the applicant): no member opposes the application or has asked for a vote on every one
+# (cwp_un_insists_on_vote, cwp_un_insist_on_vote_button).
+cwp_un_applicant_is_unopposed = {
+	save_temporary_scope_as = cwp_un_unopposed_applicant
+	NOT = {
+		any_country = {
+			has_variable = cwp_io_member_un
+			save_temporary_scope_as = cwp_un_voter
+			OR = {
+				AND = {
+					has_variable = cwp_un_insists_on_vote
+					is_ai = no # the stance lapses while the AI runs the country
+				}
+				scope:cwp_un_unopposed_applicant = { cwp_un_voter_opposes_applicant = yes }
+			}
+		}
+	}
+}
+
+# Country scope: an applicant that joins at the next monthly pulse without a vote (cwp_un_admit_unopposed). Membership
+# ends the question of recognition (cwp_recognition.txt), so an unrecognized state needs the vote.
+cwp_un_joins_without_vote = {
+	has_variable = cwp_io_applicant_un
+	NOT = { has_variable = cwp_io_member_un }
+	NOT = { cwp_un_china_seat_claimant = yes }
+	NOT = { is_country_type = unrecognized }
+	NOT = { cwp_io_is_being_voted_on = { ORG = un } }
+	cwp_un_applicant_is_unopposed = yes
+}
+
+# Country scope: an applicant whose vote is held in the open (je_cwp_un_admission), over two months: a player's, a
+# claimant's to China's seat, and any other while a player is a member and has a vote to cast. The other contested
+# applications are settled within the month (cwp_un_settle_ai_applications).
+cwp_un_needs_open_vote = {
+	has_variable = cwp_io_applicant_un
+	NOT = { cwp_un_joins_without_vote = yes }
+	OR = {
+		is_ai = no
+		cwp_un_china_seat_claimant = yes
+		any_country = {
+			has_variable = cwp_io_member_un
+			is_ai = no
+		}
+	}
+}
+
 # Country scope: this government claims China's seat while another one holds it, so its application is decided by a
 # simple majority without a veto (cwp_un_admission_is_credentials).
 cwp_un_would_be_credentials = {
@@ -70,3 +143,6 @@ cwp_io_is_being_voted_on = {
 	has_global_variable = cwp_io_$ORG$_admission_open
 	global_var:cwp_$ORG$_admission_target ?= this
 }
+
+# Country scope
+cwp_imf_is_applicant = { has_variable = cwp_io_applicant_imf }
