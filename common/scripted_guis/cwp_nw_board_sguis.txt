@@ -13,6 +13,22 @@ cwp_nw_has_window_sgui = {
 	}
 	is_valid = { cwp_nw_has_arsenal = yes }
 }
+# The window itself opens once its numbers are counted (cwp_nw_refresh_board writes this one last)
+cwp_nw_board_ready_sgui = {
+	scope = country
+	is_shown = {
+		has_variable = cwp_nw_show_order
+		cwp_nw_has_arsenal = yes
+	}
+}
+# The look of the button: we may lift the cover. A stored answer; the act itself asks again
+cwp_nw_may_lift_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_enemy_now
+		NOT = { has_variable = cwp_nw_release }
+	}
+}
 # The cover: shut, lifted with the two weeks of notice running, fully open
 cwp_nw_cover_shut_sgui = {
 	scope = country
@@ -68,27 +84,6 @@ cwp_nw_readiness_3_sgui = {
 	is_valid = {
 		has_variable = cwp_nw_readiness
 		var:cwp_nw_readiness >= 3
-	}
-}
-cwp_nw_arm_s_sgui = {
-	scope = country
-	is_valid = {
-		has_variable = cwp_nw_load_s
-		var:cwp_nw_load_s >= 1
-	}
-}
-cwp_nw_arm_m_sgui = {
-	scope = country
-	is_valid = {
-		has_variable = cwp_nw_load_m
-		var:cwp_nw_load_m >= 1
-	}
-}
-cwp_nw_arm_b_sgui = {
-	scope = country
-	is_valid = {
-		has_variable = cwp_nw_load_b
-		var:cwp_nw_load_b >= 1
 	}
 }
 
@@ -288,7 +283,16 @@ cwp_nw_lift_cover_sgui = {
 			limit = { cwp_nw_has_valid_enemy = no }
 			custom_tooltip = cwp_nw_missing_enemy_tt
 		}
-		hidden_effect = { cwp_nw_authorize_release = yes }
+		hidden_effect = {
+			if = {
+				limit = {
+					cwp_nw_has_valid_enemy = yes
+					NOT = { has_variable = cwp_nw_release }
+				}
+				cwp_nw_authorize_release = yes
+			}
+			cwp_nw_note_enemy = yes
+		}
 	}
 }
 cwp_nw_lower_cover_sgui = {

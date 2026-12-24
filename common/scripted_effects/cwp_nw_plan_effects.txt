@@ -54,8 +54,13 @@ cwp_nw_plan_ready = {
 				exists = var:cwp_nw_rival
 			}
 			set_variable = { name = cwp_nw_plan_foe value = var:cwp_nw_rival }
+			cwp_nw_fill_drawer = yes
 		}
-		cwp_nw_fill_drawer = yes
+		else_if = {
+			limit = { NOT = { has_variable = cwp_nw_plan_foe } }
+			cwp_nw_next_foe = yes
+		}
+		else = { cwp_nw_fill_drawer = yes }
 	}
 }
 
@@ -162,6 +167,7 @@ cwp_nw_draw_plan = {
 cwp_nw_refresh_board = {
 	if = {
 		limit = { cwp_nw_has_arsenal = yes }
+		cwp_nw_note_enemy = yes
 		cwp_nw_plan_ready = yes
 		cwp_nw_count_plan = yes
 		cwp_nw_zero_marks = yes
@@ -182,6 +188,38 @@ cwp_nw_refresh_board = {
 				}
 			}
 		}
+		# Ready numbers for the window, which asks for them again and again while it is open
+		cwp_nw_note_places = { ARM = s }
+		cwp_nw_note_places = { ARM = m }
+		cwp_nw_note_places = { ARM = b }
+		set_variable = { name = cwp_nw_show_stored value = cwp_nw_stored }
+		set_variable = { name = cwp_nw_show_order value = cwp_nw_plan_size }
+	}
+}
+
+# Country scope = a player: remembers whether our weapons reach an enemy in war, for the button, which is always on screen.
+# Also weekly, from cwp_nw_use_weekly.
+cwp_nw_note_enemy = {
+	if = {
+		limit = { cwp_nw_has_valid_enemy = yes }
+		set_variable = cwp_nw_enemy_now
+	}
+	else = { remove_variable = cwp_nw_enemy_now }
+}
+
+# Country scope: places of one arm as the window shows them. In its first year a force is loaded before its bases are manned.
+cwp_nw_note_places = {
+	set_variable = { name = cwp_nw_show_$ARM$ value = 0 }
+	if = {
+		limit = { has_variable = cwp_nw_places_$ARM$ }
+		set_variable = { name = cwp_nw_show_$ARM$ value = var:cwp_nw_places_$ARM$ }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_nw_load_$ARM$
+			var:cwp_nw_load_$ARM$ > var:cwp_nw_show_$ARM$
+		}
+		set_variable = { name = cwp_nw_show_$ARM$ value = var:cwp_nw_load_$ARM$ }
 	}
 }
 
