@@ -1,0 +1,70 @@
+﻿# Cold War Project: UN observers, elections in a divided nation, the headquarters. Design: docs/agents/areas/un-observers-elections.md.
+
+# Country scope: whose offer to host the headquarters is heard first (three at most): a player's, then the richest.
+cwp_un24_offer_rank = {
+	value = gdp
+	if = {
+		limit = { is_ai = no }
+		multiply = 1000
+	}
+}
+
+# Country scope: a country that offers a seat; scope:cwp_un24_voter = the member that chooses.
+cwp_un24_seat_rank = {
+	value = 0
+	if = {
+		limit = { this = scope:cwp_un24_voter }
+		add = 500
+	}
+	else = {
+		add = "relations(scope:cwp_un24_voter)"
+	}
+	if = {
+		limit = { is_in_same_power_bloc = scope:cwp_un24_voter }
+		add = 50
+	}
+	# The host pays for the site, and a great power can.
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = 40
+	}
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		add = 20
+	}
+	if = {
+		limit = { cwp_un24_same_continent = { OTHER = scope:cwp_un24_voter } }
+		add = 20
+	}
+}
+
+cwp_un24_seat_votes_rank = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_un24_seat_votes }
+		value = var:cwp_un24_seat_votes
+	}
+	# The richer country wins a tie.
+	add = {
+		value = gdp
+		divide = 1000000000000
+	}
+}
+
+# No scope: the more populous half's chance to win the elections, in percent, from the two populations.
+cwp_un24_first_wins_chance = {
+	value = 50
+	if = {
+		limit = {
+			exists = global_var:cwp_un24_first
+			exists = global_var:cwp_un24_second
+		}
+		value = global_var:cwp_un24_first.total_population
+		multiply = 100
+		divide = {
+			value = global_var:cwp_un24_first.total_population
+			add = global_var:cwp_un24_second.total_population
+			min = 1
+		}
+	}
+}

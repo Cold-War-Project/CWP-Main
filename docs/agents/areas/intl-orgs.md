@@ -134,6 +134,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - [comecon.md](comecon.md): the Council for Mutual Economic Assistance (`cmea`)
 - [arab-league.md](arab-league.md): the Arab League (`arl`)
 - [un-secretary-general.md](un-secretary-general.md): the Secretary-General of the UN
+- [un-observers-elections.md](un-observers-elections.md): observers, the seat of the UN, elections in a divided country
 
 ## Next slices
 
