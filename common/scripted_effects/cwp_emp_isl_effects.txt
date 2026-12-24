@@ -209,6 +209,10 @@ cwp_emp_isl_hold_vote = {
 			set_variable = { name = cwp_emp_isl_result value = 1 }
 		}
 		0 = {
+			modifier = { add = cwp_emp_isl_w_association }
+			set_variable = { name = cwp_emp_isl_result value = 2 }
+		}
+		0 = {
 			modifier = { add = cwp_emp_isl_w_province }
 			set_variable = { name = cwp_emp_isl_result value = 3 }
 		}
@@ -262,6 +266,10 @@ cwp_emp_isl_apply_result = {
 		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_independence }
 	}
 	else_if = {
+		limit = { local_var:cwp_emp_isl_choice = 2 }
+		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_association }
+	}
+	else_if = {
 		limit = { local_var:cwp_emp_isl_choice = 3 }
 		cwp_emp_isl_become_province = yes
 	}
@@ -275,6 +283,14 @@ cwp_emp_isl_row_independence = {
 		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
 		cwp_emp_isl_create = { TAG = $TAG$ }
 		c:$TAG$ ?= { cwp_emp_isl_born_independent = yes }
+	}
+}
+
+cwp_emp_isl_row_association = {
+	if = {
+		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
+		cwp_emp_isl_create = { TAG = $TAG$ }
+		c:$TAG$ ?= { cwp_emp_isl_born_associated = yes }
 	}
 }
 
@@ -354,6 +370,50 @@ cwp_emp_isl_born_independent = {
 	cwp_emp_isl_notify_country = { KIND = independence }
 	save_scope_as = cwp_new_state
 	trigger_event = { id = cwp_decolonization.1 popup = yes }
+}
+
+# A dominion of the old owner, under the same crown where there is one. Counted three days later (cwp_emp_isl.3), once
+# the pact is known to hold.
+cwp_emp_isl_born_associated = {
+	cwp_emp_isl_born = yes
+	set_variable = cwp_emp_association
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			scope:cwp_emp_isl_owner = { cwp_crown_has_elected_parliament = yes }
+		}
+		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
+	}
+	else_if = {
+		limit = { has_law = law_type:law_monarchy }
+		activate_law = law_type:law_parliamentary_republic
+	}
+	scope:cwp_emp_isl_owner = {
+		create_diplomatic_pact = {
+			country = scope:cwp_emp_isl_new
+			type = dominion
+		}
+	}
+}
+
+# Country scope (root): three days old. The dominion could not be formed: the territory stays what it was.
+cwp_emp_isl_check_association = {
+	var:cwp_metropole ?= { save_scope_as = cwp_emp_isl_owner }
+	if = {
+		limit = {
+			is_subject = yes
+			overlord ?= scope:cwp_emp_isl_owner
+		}
+		cwp_record_ending = { JE = emp_dependency END = association }
+		cwp_emp_isl_notify_country = { KIND = association }
+	}
+	else = {
+		debug_log = "cwp_emp_isl: no dominion pact, the territory returns to its owner"
+		debug_log_scopes = yes
+		capital = { save_scope_as = cwp_emp_isl_returned }
+		every_scope_state = { set_state_owner = scope:cwp_emp_isl_owner }
+		scope:cwp_emp_isl_returned = { cwp_emp_isl_stay = yes }
+	}
 }
 
 ### No new country. State scope: the dependency; needs scope:cwp_emp_isl_owner.
