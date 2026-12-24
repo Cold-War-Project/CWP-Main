@@ -1,0 +1,87 @@
+﻿# Cold War Project: Strongman (cwp_sm_). Chained into the code on_actions, so no shared file changes.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_sm_yearly }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_sm_election_end }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_sm_coup_succeeded }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_sm_revolution_start }
+}
+
+on_civil_war_won = {
+	on_actions = { cwp_sm_civil_war_won }
+}
+
+# Root = country. The tracker, the opener, and the trial of the generals after a finished entry.
+cwp_sm_yearly = {
+	trigger = {
+		OR = {
+			has_variable = cwp_sm_years
+			has_variable = cwp_sm_opened
+			has_variable = cwp_sm_trial_due
+			AND = {
+				NOT = { has_variable = cwp_sm_done }
+				is_subject = no
+				cwp_sm_closed = yes
+			}
+		}
+	}
+	effect = {
+		cwp_sm_yearly_effect = yes
+	}
+}
+
+# Root = country whose election campaign has just ended. Any election counts, called by us or by the constitution.
+cwp_sm_election_end = {
+	trigger = {
+		has_journal_entry = je_cwp_sm_strongman
+		cwp_sit_c_in = { SIT = sm CH = opening }
+		cwp_sm_closed = no
+	}
+	effect = {
+		cwp_sm_election_held = yes
+	}
+}
+
+# Root = country in which the officers have just taken power
+cwp_sm_coup_succeeded = {
+	trigger = {
+		has_journal_entry = je_cwp_sm_strongman
+		NOT = { has_variable = cwp_sm_end }
+	}
+	effect = {
+		set_variable = { name = cwp_sm_end value = flag:taken_over }
+	}
+}
+
+# Root = the country, scope:target = the uprising. The journal entry does not pass to a victorious uprising, so the uprising
+# is marked and its victory recorded there.
+cwp_sm_revolution_start = {
+	trigger = {
+		has_journal_entry = je_cwp_sm_strongman
+	}
+	effect = {
+		scope:target ?= { set_variable = cwp_sm_rebel }
+	}
+}
+
+# Root = the country that won the civil war
+cwp_sm_civil_war_won = {
+	trigger = {
+		has_variable = cwp_sm_rebel
+	}
+	effect = {
+		remove_variable = cwp_sm_rebel
+		cwp_record_ending = { JE = sm_strongman END = fell }
+		add_modifier = { name = cwp_sm_end_fell months = 60 }
+		set_variable = cwp_sm_done
+	}
+}
