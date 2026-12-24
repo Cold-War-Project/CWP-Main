@@ -41,7 +41,7 @@ Files: `cwp_sh_powers*` in journal_entries, scripted_buttons, scripted_effects, 
 
 ## Reform and opening
 
-Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign country with 1% of the world's people and at most 25% of the first power's income per head (`cwp_sh_ro_candidate`). It is exclusive with the developmental state template.
+Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign country with 1% of the world's people and at most 25% of the first power's income per head (`cwp_sh_ro_candidate`). Where the reformers have won the struggle over the founder's line (`cwp_ls_`), the offer can come before the second half; the leader of the West is then the measure. It is exclusive with the developmental state template.
 
 - The checklist is the button's `possible` block (literacy 60%, a market law, a trade or investment treaty with a country twice as rich, peace, legitimacy 50, solvency). The AI is steered through `cwp_je_ai_wants_law`.
 - The only economic effect is `country_tech_spread_mult`, 5% to 25%, shrinking as the gap closes. There is **no growth bonus**. The best 20 years of any test game gave 2.2 times, so `miracle` will not appear until the economy branch finds what holds poor giants back.
