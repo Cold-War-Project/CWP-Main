@@ -7,6 +7,7 @@
 # answer was: 1 the third country declined, 2 they refused, 3 we refused, 4 an award was rejected), cwp_nbr_pressed (this side forced a step), cwp_nbr_offered (this side made
 # its offer in this step), cwp_nbr_offer (terms on the table, 1-3), cwp_nbr_end (1 direct talks,
 # 2 through a third country, 3 the host drops it, 4 the home country drops it, 5 frozen, 6 war, 7 one side gone).
+# cwp_nbr_opening (1 month, the journal entry was just added).
 # Host only: cwp_nbr_home. Home country only: cwp_nbr_host.
 
 # Country scope (either side): saves h (host), n (home country), o (the other side).
@@ -53,6 +54,7 @@ cwp_nbr_je_side = {
 	cwp_nbr_je_flags_clear = yes
 	cwp_nbr_rm = { V = cwp_nbr_quarrel }
 	set_variable = cwp_nbr_quarrel
+	set_variable = { name = cwp_nbr_opening months = 1 }
 	set_variable = { name = cwp_nbr_other value = $OTHER$ }
 	set_variable = { name = cwp_nbr_stage value = $STAGE$ }
 	set_variable = { name = cwp_nbr_left value = cwp_nbr_stage_months }
@@ -296,11 +298,19 @@ cwp_nbr_tick = {
 	}
 }
 
-# Monthly, no scope. The host's side keeps the clock for both; a home country whose host is gone closes its own entry.
+# Monthly, no scope (a country without the entry is cleaned first). The host's side keeps the clock for both; a home country whose host is gone closes its own entry.
 cwp_nbr_je_sweep = {
 	every_country = {
 		limit = { has_variable = cwp_nbr_stage }
+		# A government that came to power by revolution inherits the variables but not the journal entry.
 		if = {
+			limit = {
+				NOT = { has_journal_entry = je_cwp_nbr_quarrel }
+				NOT = { has_variable = cwp_nbr_opening }
+			}
+			cwp_nbr_je_cleanup = yes
+		}
+		else_if = {
 			limit = { NOT = { has_variable = cwp_nbr_host } }
 			cwp_nbr_tick = yes
 		}

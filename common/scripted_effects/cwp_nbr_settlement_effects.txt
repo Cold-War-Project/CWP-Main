@@ -394,6 +394,12 @@ cwp_nbr_pact_clear = {
 	cwp_nbr_rm = { V = cwp_nbr_strain }
 }
 
+# Country scope: as above, and the government hears of it (cwp_nbr.37).
+cwp_nbr_pact_lapse = {
+	cwp_nbr_pact_clear = yes
+	trigger_event = { id = cwp_nbr.37 days = 2 popup = yes }
+}
+
 # Country scope (the breaker). The partner gets cwp_nbr.32, unless the two are at war.
 cwp_nbr_pact_break_by_me = {
 	if = {
@@ -463,8 +469,13 @@ cwp_nbr_pact_tick = {
 			}
 		}
 		cwp_record_ending_global = { JE = nbr_settlement END = void }
-		cwp_nbr_pact_clear = yes
-		scope:cwp_nbr_n ?= { cwp_nbr_pact_clear = yes }
+		cwp_nbr_pact_lapse = yes
+		scope:cwp_nbr_n ?= {
+			if = {
+				limit = { has_variable = cwp_nbr_pact }
+				cwp_nbr_pact_lapse = yes
+			}
+		}
 	}
 	else_if = {
 		limit = { has_war_with = scope:cwp_nbr_n }
@@ -479,8 +490,8 @@ cwp_nbr_pact_tick = {
 		# Drawn in on opposite sides of somebody else's war.
 		else = {
 			cwp_record_ending_global = { JE = nbr_settlement END = void }
-			cwp_nbr_pact_clear = yes
-			scope:cwp_nbr_n = { cwp_nbr_pact_clear = yes }
+			cwp_nbr_pact_lapse = yes
+			scope:cwp_nbr_n = { cwp_nbr_pact_lapse = yes }
 		}
 	}
 	else_if = {
@@ -541,7 +552,19 @@ cwp_nbr_pact_kept_side = {
 cwp_nbr_pact_sweep = {
 	every_country = {
 		limit = { has_variable = cwp_nbr_pact }
+		save_scope_as = cwp_nbr_pact_me
+		# A government that came to power by revolution inherits the variables, but the partner signed with the old one. The
+		# partner records the ending.
 		if = {
+			limit = {
+				var:cwp_nbr_pact ?= {
+					is_country_alive = yes
+					NOT = { var:cwp_nbr_pact ?= scope:cwp_nbr_pact_me }
+				}
+			}
+			cwp_nbr_pact_clear = yes
+		}
+		else_if = {
 			limit = { has_variable = cwp_nbr_pact_left }
 			cwp_nbr_pact_tick = yes
 		}
@@ -557,7 +580,7 @@ cwp_nbr_pact_sweep = {
 				}
 			}
 			cwp_record_ending_global = { JE = nbr_settlement END = void }
-			cwp_nbr_pact_clear = yes
+			cwp_nbr_pact_lapse = yes
 		}
 	}
 }
