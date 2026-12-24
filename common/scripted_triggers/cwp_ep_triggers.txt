@@ -1,0 +1,264 @@
+﻿# Cold War Project: "The Mandate", election promises (cwp_ep_). Design and variables: docs/agents/areas/election-promises.md.
+# Root is the country in every caller (on_actions, events, the journal entry, custom localization).
+# Promise numbers: 1 work for all, 2 standard of living, 3 no new taxes, 4 peace, 5 debt, 6 health, 7 schools,
+# 8 social security, 9 our law, 10 cheaper food and fuel.
+
+# Voters choose between parties, and emergency rule does not suspend the vote. After the government lifts it,
+# cwp_tmpl_er_active stays set until the next vote, so a lifted emergency counts as over.
+cwp_ep_free_vote = {
+	OR = {
+		NOT = { has_variable = cwp_tmpl_er_active }
+		has_variable = cwp_tmpl_er_lifted
+	}
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	country_has_voting_franchise = yes
+}
+
+# The promise in force is number N.
+cwp_ep_live_is = {
+	has_variable = cwp_ep_live
+	var:cwp_ep_live = $N$
+}
+
+# The promise judged last is number N.
+cwp_ep_last_is = {
+	has_variable = cwp_ep_last_id
+	var:cwp_ep_last_id = $N$
+}
+
+# 1 kept, 2 partly kept, 3 broken, 4 lapsed, 5 broken twice running, 6 broken after leveling with the voters, 7 no promise made.
+cwp_ep_last_result_is = {
+	has_variable = cwp_ep_last_result
+	var:cwp_ep_last_result = $R$
+}
+
+cwp_ep_last_broken = {
+	has_variable = cwp_ep_last_result
+	OR = {
+		var:cwp_ep_last_result = 3
+		var:cwp_ep_last_result = 5
+		var:cwp_ep_last_result = 6
+	}
+}
+
+# The group that made the promise still belongs to this country. After a revolution or a change of country the stored
+# group can belong to somebody else.
+cwp_ep_holder_ours = {
+	var:cwp_ep_ig ?= { owner ?= root }
+}
+
+# ... and sits in its government.
+cwp_ep_holder_governs = {
+	var:cwp_ep_ig ?= {
+		owner ?= root
+		is_in_government = yes
+	}
+}
+
+# The voters judge the group at this campaign: it governs, or it governed until 6 months or less before the campaign.
+cwp_ep_holder_answers = {
+	cwp_ep_holder_ours = yes
+	OR = {
+		cwp_ep_holder_governs = yes
+		has_variable = cwp_ep_on_trial
+	}
+}
+
+# Out of the government, and the 6 months in which a campaign still judges the promise are running.
+cwp_ep_holder_left = {
+	has_variable = cwp_ep_live
+	has_variable = cwp_ep_left
+	NOT = { has_variable = cwp_ep_on_trial }
+}
+
+cwp_ep_author_is = {
+	var:cwp_ep_ig ?= { is_interest_group_type = $IG$ }
+}
+
+cwp_ep_law_in_force = {
+	var:cwp_ep_law ?= {
+		root = { has_law_or_variant = prev.type }
+	}
+}
+
+cwp_ep_law_under_vote = {
+	var:cwp_ep_law ?= {
+		root = { is_enacting_law = prev.type }
+	}
+}
+
+# ---- The measure of the promise in force ----
+
+cwp_ep_is_kept = {
+	OR = {
+		AND = {
+			cwp_ep_live_is = { N = 1 }
+			has_variable = cwp_ep_goal
+			cwp_ep_val_jobless <= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 2 }
+			has_variable = cwp_ep_goal
+			average_sol >= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 3 }
+			has_variable = cwp_ep_base
+			NOT = { has_variable = cwp_ep_tax_broken }
+			cwp_ep_val_tax <= var:cwp_ep_base
+		}
+		AND = {
+			cwp_ep_live_is = { N = 4 }
+			is_at_war = no
+		}
+		AND = {
+			cwp_ep_live_is = { N = 5 }
+			has_variable = cwp_ep_goal
+			NOT = { has_variable = cwp_ep_defaulted }
+			scaled_debt <= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 6 }
+			has_variable = cwp_ep_goal
+			cwp_ep_val_health >= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 7 }
+			has_variable = cwp_ep_goal
+			cwp_ep_val_schools >= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 8 }
+			has_variable = cwp_ep_goal
+			cwp_ep_val_security >= var:cwp_ep_goal
+		}
+		AND = {
+			cwp_ep_live_is = { N = 9 }
+			cwp_ep_law_in_force = yes
+		}
+		AND = {
+			cwp_ep_live_is = { N = 10 }
+			cwp_ep_val_prices < 0.1
+		}
+	}
+}
+
+# Half the distance. Only promises with a number, and a law far along in its vote.
+cwp_ep_is_partly = {
+	OR = {
+		AND = {
+			cwp_ep_live_is = { N = 1 }
+			has_variable = cwp_ep_half
+			cwp_ep_val_jobless <= var:cwp_ep_half
+		}
+		AND = {
+			cwp_ep_live_is = { N = 2 }
+			has_variable = cwp_ep_half
+			average_sol >= var:cwp_ep_half
+		}
+		AND = {
+			cwp_ep_live_is = { N = 5 }
+			has_variable = cwp_ep_half
+			NOT = { has_variable = cwp_ep_defaulted }
+			scaled_debt <= var:cwp_ep_half
+		}
+		AND = {
+			cwp_ep_live_is = { N = 9 }
+			cwp_ep_law_under_vote = yes
+			# Phases count from 0: 0 drafting, 1 amendment, 2 voting, the last one.
+			enactment_phase >= 2
+		}
+		AND = {
+			cwp_ep_live_is = { N = 10 }
+			has_variable = cwp_ep_half
+			cwp_ep_val_prices <= var:cwp_ep_half
+		}
+	}
+}
+
+# ---- What a group can promise now ----
+
+# Not already on the list, and not what the same group promised last time.
+cwp_ep_fresh = {
+	NOT = { has_variable = cwp_ep_off_$N$ }
+	NOT = {
+		var:cwp_ep_ig ?= {
+			has_variable = cwp_ep_ig_last
+			var:cwp_ep_ig_last = $N$
+		}
+	}
+}
+
+cwp_ep_can_1 = {
+	cwp_ep_fresh = { N = 1 }
+	cwp_ep_val_jobless >= 3
+}
+
+cwp_ep_can_2 = {
+	cwp_ep_fresh = { N = 2 }
+}
+
+# Only where it costs something: debt or a deficit presses for a rise. At the highest rate the promise would be empty.
+cwp_ep_can_3 = {
+	cwp_ep_fresh = { N = 3 }
+	OR = {
+		scaled_debt >= 0.25
+		net_total_income < 0
+	}
+	NOT = { tax_level = very_high }
+}
+
+cwp_ep_can_4 = {
+	cwp_ep_fresh = { N = 4 }
+	is_at_war = yes
+}
+
+cwp_ep_can_5 = {
+	cwp_ep_fresh = { N = 5 }
+	in_default = no
+	scaled_debt >= 0.4
+}
+
+# One public service on the list at a time.
+cwp_ep_no_service_yet = {
+	NOR = {
+		has_variable = cwp_ep_off_6
+		has_variable = cwp_ep_off_7
+		has_variable = cwp_ep_off_8
+	}
+}
+
+cwp_ep_can_service = {
+	cwp_ep_no_service_yet = yes
+	cwp_ep_fresh = { N = $N$ }
+	has_institution = institution_$INST$
+	institution:institution_$INST$ ?= { investment < investment_max }
+}
+
+cwp_ep_can_9 = {
+	cwp_ep_fresh = { N = 9 }
+	exists = var:cwp_ep_law
+}
+
+cwp_ep_can_10 = {
+	cwp_ep_fresh = { N = 10 }
+	cwp_ep_val_prices >= 0.25
+}
+
+# ---- Player side ----
+
+# The player's popups are on: a human, and the party does not write the promises itself.
+cwp_ep_player_chooses = {
+	is_player = yes
+	NOT = { has_variable = cwp_stance_ep_party }
+}
+
+# cwp_ep.2 is due: 36 months after the last vote, off track, once a term.
+cwp_ep_warning_due = {
+	cwp_ep_player_chooses = yes
+	NOT = { has_variable = cwp_ep_term_timer }
+	NOT = { has_variable = cwp_ep_warned }
+	NOT = { has_variable = cwp_dem_quiet }
+	in_election_campaign = no
+	cwp_ep_is_kept = no
+}

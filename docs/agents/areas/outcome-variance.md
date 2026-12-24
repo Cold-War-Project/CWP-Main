@@ -36,3 +36,4 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 - `info` rows in the TSV (coup `strike`, `union_PTG/ARA/WAU/EAU` `faded`) are informational counters with no range, not ending shares.
 - Newfoundland: if Canada does not exist, a confederation vote leaves no ending recorded.
 - Coup: a strike whose plotter is gone at the roll records `strike` only.
+- `ep_mandate` (election promises, `election-promises.md`) records one ending per term, not per entry, for AI and player alike; the entry itself stays open.

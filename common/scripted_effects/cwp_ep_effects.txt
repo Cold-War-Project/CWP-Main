@@ -1,0 +1,828 @@
+﻿# Cold War Project: "The Mandate", election promises (cwp_ep_). Country scope throughout; root = the country.
+# Design, numbers and the variable list: docs/agents/areas/election-promises.md. Promise numbers: cwp_ep_triggers.txt.
+
+# ---- Campaign: verdict first, then the new promise ----
+
+# From cwp_ep.10, 15 days into a campaign. The pending flag makes sure that two campaign starts close together
+# give one verdict and one promise.
+cwp_ep_run_campaign = {
+	if = {
+		limit = { has_variable = cwp_ep_due }
+		remove_variable = cwp_ep_due
+		if = {
+			limit = { cwp_ep_free_vote = yes }
+			cwp_ep_settle = yes
+			if = {
+				limit = { in_election_campaign = yes }
+				cwp_ep_open_choice = yes
+			}
+		}
+	}
+}
+
+# At campaign start: from now to the verdict, leaving the government does not get the group out of its promise.
+cwp_ep_open_trial = {
+	if = {
+		limit = { has_variable = cwp_ep_live }
+		cwp_ep_watch_holder = yes
+		if = {
+			limit = {
+				has_variable = cwp_ep_live
+				OR = {
+					cwp_ep_holder_governs = yes
+					has_variable = cwp_ep_left_timer
+				}
+			}
+			set_variable = cwp_ep_on_trial
+		}
+	}
+}
+
+cwp_ep_open_choice = {
+	set_variable = cwp_ep_on
+	cwp_ep_clear_offers = yes
+	remove_variable = cwp_ep_ig
+	remove_variable = cwp_ep_law
+	random_interest_group = {
+		limit = {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+		save_scope_as = cwp_ep_author
+	}
+	if = {
+		limit = { exists = scope:cwp_ep_author }
+		set_variable = { name = cwp_ep_ig value = scope:cwp_ep_author }
+		cwp_ep_find_law = yes
+		cwp_ep_roll_text = yes
+		if = {
+			limit = { cwp_ep_player_chooses = yes }
+			cwp_ep_draw = yes
+			cwp_ep_draw = yes
+			cwp_ep_draw = yes
+			cwp_ep_open_entry = yes
+			# The campaign popup ignores the shared quiet period but starts one.
+			set_variable = { name = cwp_dem_quiet months = 6 }
+			trigger_event = { id = cwp_ep.1 popup = yes }
+		}
+		else = {
+			cwp_ep_choose_hidden = yes
+			if = {
+				limit = { is_player = yes }
+				cwp_ep_open_entry = yes
+				post_notification = cwp_ep_written_message
+			}
+		}
+	}
+}
+
+cwp_ep_open_entry = {
+	if = {
+		limit = {
+			is_player = yes
+			NOT = { has_journal_entry = je_cwp_ep_mandate }
+		}
+		add_journal_entry = { type = je_cwp_ep_mandate }
+	}
+}
+
+# Which general line the campaign text uses.
+cwp_ep_roll_text = {
+	random_list = {
+		10 = { set_variable = { name = cwp_ep_roll value = 1 } }
+		10 = { set_variable = { name = cwp_ep_roll value = 2 } }
+		10 = { set_variable = { name = cwp_ep_roll value = 3 } }
+		10 = { set_variable = { name = cwp_ep_roll value = 4 } }
+		10 = { set_variable = { name = cwp_ep_roll value = 5 } }
+		10 = { set_variable = { name = cwp_ep_roll value = 6 } }
+	}
+}
+
+# The law the group wants most and the government could start now. Not while it presses for one in a petition.
+cwp_ep_find_law = {
+	if = {
+		limit = {
+			NOR = {
+				has_journal_entry = je_government_petition
+				has_journal_entry = je_government_petition_negotiation_version
+				has_journal_entry = je_government_petition_negotiation_version_b
+			}
+		}
+		var:cwp_ep_ig ?= {
+			ordered_preferred_law = {
+				limit = {
+					law_is_available = yes
+					law_is_valid_for_ig_petition = yes
+					NOT = {
+						root = { has_law_or_variant = prev.type }
+					}
+				}
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_ep_wanted_law
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_ep_wanted_law }
+			set_variable = { name = cwp_ep_law value = scope:cwp_ep_wanted_law }
+		}
+	}
+}
+
+# One more promise on the list: cwp_ep_off_<N>, and its number in cwp_ep_drawn. Weights follow need and who governs.
+cwp_ep_draw = {
+	random_list = {
+		12 = {	# work for all
+			trigger = { cwp_ep_can_1 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_trade_unions } }
+					multiply = 3
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_intelligentsia } }
+					multiply = 1.5
+				}
+			}
+			set_variable = cwp_ep_off_1
+			set_variable = { name = cwp_ep_drawn value = 1 }
+		}
+		8 = {	# you will be better off
+			trigger = { cwp_ep_can_2 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_petty_bourgeoisie } }
+					multiply = 1.5
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_intelligentsia } }
+					multiply = 1.5
+				}
+			}
+			set_variable = cwp_ep_off_2
+			set_variable = { name = cwp_ep_drawn value = 2 }
+		}
+		8 = {	# no new taxes
+			trigger = { cwp_ep_can_3 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_industrialists } }
+					multiply = 3
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_landowners } }
+					multiply = 2
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_petty_bourgeoisie } }
+					multiply = 2
+				}
+			}
+			set_variable = cwp_ep_off_3
+			set_variable = { name = cwp_ep_drawn value = 3 }
+		}
+		25 = {	# bring them home
+			trigger = { cwp_ep_can_4 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_armed_forces } }
+					multiply = 0.4
+				}
+			}
+			set_variable = cwp_ep_off_4
+			set_variable = { name = cwp_ep_drawn value = 4 }
+		}
+		10 = {	# balance the books
+			trigger = { cwp_ep_can_5 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_industrialists } }
+					multiply = 2
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_bureaucrats } }
+					multiply = 2
+				}
+			}
+			set_variable = cwp_ep_off_5
+			set_variable = { name = cwp_ep_drawn value = 5 }
+		}
+		6 = {	# health service
+			trigger = { cwp_ep_can_service = { N = 6 INST = health_system } }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_trade_unions } }
+					multiply = 2
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_intelligentsia } }
+					multiply = 1.5
+				}
+			}
+			set_variable = cwp_ep_off_6
+			set_variable = { name = cwp_ep_drawn value = 6 }
+		}
+		6 = {	# schools
+			trigger = { cwp_ep_can_service = { N = 7 INST = schools } }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_intelligentsia } }
+					multiply = 2
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_bureaucrats } }
+					multiply = 1.5
+				}
+			}
+			set_variable = cwp_ep_off_7
+			set_variable = { name = cwp_ep_drawn value = 7 }
+		}
+		6 = {	# social security
+			trigger = { cwp_ep_can_service = { N = 8 INST = social_security } }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_trade_unions } }
+					multiply = 2
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_devout } }
+					multiply = 2
+				}
+			}
+			set_variable = cwp_ep_off_8
+			set_variable = { name = cwp_ep_drawn value = 8 }
+		}
+		12 = {	# our law
+			trigger = { cwp_ep_can_9 = yes }
+			set_variable = cwp_ep_off_9
+			set_variable = { name = cwp_ep_drawn value = 9 }
+		}
+		15 = {	# cheaper food and fuel
+			trigger = { cwp_ep_can_10 = yes }
+			modifier = {
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_trade_unions } }
+					multiply = 1.5
+				}
+				if = {
+					limit = { cwp_ep_author_is = { IG = ig_rural_folk } }
+					multiply = 2
+				}
+			}
+			set_variable = cwp_ep_off_10
+			set_variable = { name = cwp_ep_drawn value = 10 }
+		}
+	}
+}
+
+# AI countries, and players who let the party write the promises.
+cwp_ep_choose_hidden = {
+	random_list = {
+		10 = {
+			cwp_ep_promise_nothing = yes
+		}
+		90 = {
+			cwp_ep_draw = yes
+			if = {
+				limit = { has_variable = cwp_ep_drawn }
+				cwp_ep_make_pledge = yes
+			}
+			else = {
+				cwp_ep_promise_nothing = yes
+			}
+		}
+	}
+}
+
+# The number in cwp_ep_drawn becomes the campaign promise. Taxes and public services count from today, so that a
+# rise between the campaign and the new government cannot move the line.
+cwp_ep_make_pledge = {
+	# A popup can stay open while the government or the free vote goes.
+	if = {
+		limit = {
+			cwp_ep_free_vote = yes
+			exists = var:cwp_ep_ig
+			has_variable = cwp_ep_drawn
+		}
+		remove_variable = cwp_ep_none
+		set_variable = { name = cwp_ep_pledge value = var:cwp_ep_drawn }
+		if = {
+			limit = { var:cwp_ep_pledge = 3 }
+			set_variable = { name = cwp_ep_base value = cwp_ep_val_tax }
+		}
+		else_if = {
+			limit = { var:cwp_ep_pledge = 6 }
+			set_variable = { name = cwp_ep_base value = cwp_ep_val_health }
+		}
+		else_if = {
+			limit = { var:cwp_ep_pledge = 7 }
+			set_variable = { name = cwp_ep_base value = cwp_ep_val_schools }
+		}
+		else_if = {
+			limit = { var:cwp_ep_pledge = 8 }
+			set_variable = { name = cwp_ep_base value = cwp_ep_val_security }
+		}
+		if = {
+			limit = { NOT = { var:cwp_ep_pledge = 9 } }
+			remove_variable = cwp_ep_law
+		}
+		var:cwp_ep_ig ?= {
+			set_variable = { name = cwp_ep_ig_last value = root.var:cwp_ep_pledge }
+		}
+		cwp_ep_clear_offers = yes
+		# The player answered after the vote.
+		if = {
+			limit = { in_election_campaign = no }
+			cwp_ep_start_waiting = yes
+		}
+	}
+}
+
+# Record, then the price: 10% momentum now, nothing to break later.
+cwp_ep_promise_nothing = {
+	# A popup can stay open while the free vote goes.
+	if = {
+		limit = { cwp_ep_free_vote = yes }
+		cwp_record_ending = { JE = ep_mandate END = dodged }
+		cwp_ep_momentum = { SIZE = momentum_small_decrease }
+		hidden_effect = {
+			var:cwp_ep_ig ?= { remove_variable = cwp_ep_ig_last }
+			set_variable = cwp_ep_none
+			remove_variable = cwp_ep_law
+			remove_variable = cwp_ep_ig
+			cwp_ep_clear_offers = yes
+		}
+	}
+}
+
+# Momentum exists only during a campaign and only for a group that belongs to a party.
+cwp_ep_momentum = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			var:cwp_ep_ig ?= { exists = party }
+		}
+		var:cwp_ep_ig = {
+			party = { add_momentum = $SIZE$ }
+		}
+	}
+}
+
+cwp_ep_clear_offers = {
+	remove_variable = cwp_ep_drawn
+	remove_variable = cwp_ep_off_1
+	remove_variable = cwp_ep_off_2
+	remove_variable = cwp_ep_off_3
+	remove_variable = cwp_ep_off_4
+	remove_variable = cwp_ep_off_5
+	remove_variable = cwp_ep_off_6
+	remove_variable = cwp_ep_off_7
+	remove_variable = cwp_ep_off_8
+	remove_variable = cwp_ep_off_9
+	remove_variable = cwp_ep_off_10
+}
+
+# ---- After the vote ----
+
+cwp_ep_start_waiting = {
+	set_variable = cwp_ep_awaiting
+	set_variable = { name = cwp_ep_wait months = 7 }
+	# 12 months before the next vote, six before the next campaign: cwp_ep.2 may come.
+	set_variable = { name = cwp_ep_term_timer months = 36 }
+}
+
+# The first new government after the vote, or 7 months without one.
+cwp_ep_take_office = {
+	remove_variable = cwp_ep_awaiting
+	remove_variable = cwp_ep_wait
+	if = {
+		limit = { cwp_ep_holder_governs = yes }
+		set_variable = { name = cwp_ep_live value = var:cwp_ep_pledge }
+		remove_variable = cwp_ep_pledge
+		set_variable = { name = cwp_ep_young months = 12 }
+		cwp_ep_set_targets = yes
+	}
+	else = {
+		cwp_ep_lapse = { WHY = 2 }
+	}
+}
+
+# Base, goal and (where half counts) half way.
+cwp_ep_set_targets = {
+	if = {
+		limit = { cwp_ep_live_is = { N = 1 } }
+		set_variable = { name = cwp_ep_base value = cwp_ep_val_jobless }
+		set_variable = {
+			name = cwp_ep_goal
+			value = {
+				value = var:cwp_ep_base
+				multiply = 0.5
+				floor = yes
+			}
+		}
+		set_variable = {
+			name = cwp_ep_half
+			value = {
+				value = var:cwp_ep_base
+				multiply = 0.75
+				floor = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 2 } }
+		set_variable = { name = cwp_ep_base value = average_sol }
+		set_variable = {
+			name = cwp_ep_goal
+			value = {
+				value = var:cwp_ep_base
+				add = 1
+			}
+		}
+		set_variable = {
+			name = cwp_ep_half
+			value = {
+				value = var:cwp_ep_base
+				add = 0.5
+			}
+		}
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 5 } }
+		set_variable = { name = cwp_ep_base value = scaled_debt }
+		set_variable = {
+			name = cwp_ep_goal
+			value = {
+				value = var:cwp_ep_base
+				subtract = 0.1
+				min = 0
+			}
+		}
+		set_variable = {
+			name = cwp_ep_half
+			value = {
+				value = var:cwp_ep_base
+				subtract = 0.05
+				min = 0
+			}
+		}
+		if = {
+			limit = { has_modifier = declared_bankruptcy }
+			set_variable = cwp_ep_old_bankruptcy
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_ep_live_is = { N = 6 }
+				cwp_ep_live_is = { N = 7 }
+				cwp_ep_live_is = { N = 8 }
+			}
+			has_variable = cwp_ep_base
+		}
+		set_variable = {
+			name = cwp_ep_goal
+			value = {
+				value = var:cwp_ep_base
+				add = 1
+			}
+		}
+	}
+	else_if = {
+		limit = { cwp_ep_live_is = { N = 10 } }
+		set_variable = { name = cwp_ep_base value = cwp_ep_val_prices }
+		set_variable = {
+			name = cwp_ep_half
+			value = {
+				value = var:cwp_ep_base
+				add = 0.1
+				multiply = 0.5
+			}
+		}
+	}
+}
+
+# ---- Mid-term ----
+
+cwp_ep_monthly_watch = {
+	if = {
+		limit = { cwp_ep_free_vote = no }
+		cwp_ep_end_of_free_vote = yes
+	}
+	else = {
+		if = {
+			limit = {
+				has_variable = cwp_ep_awaiting
+				has_variable = cwp_ep_pledge
+				NOT = { has_variable = cwp_ep_wait }
+			}
+			cwp_ep_take_office = yes
+		}
+		if = {
+			limit = { has_variable = cwp_ep_live }
+			cwp_ep_watch_holder = yes
+			if = {
+				limit = {
+					has_variable = cwp_ep_live
+					cwp_ep_holder_governs = yes
+				}
+				cwp_ep_watch_live = yes
+			}
+		}
+		# A human took over an AI country.
+		cwp_ep_open_entry = yes
+	}
+}
+
+# The group leaves the government: the promise lapses 6 months later. A campaign that opens before then still judges
+# it, and a return in time restores it. Nothing changes between campaign start and verdict (cwp_ep_on_trial).
+cwp_ep_watch_holder = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_on_trial } }
+		if = {
+			limit = { cwp_ep_holder_governs = yes }
+			remove_variable = cwp_ep_left
+			remove_variable = cwp_ep_left_timer
+		}
+		else_if = {
+			limit = {
+				cwp_ep_holder_ours = yes
+				NOT = { has_variable = cwp_ep_left }
+			}
+			set_variable = cwp_ep_left
+			set_variable = { name = cwp_ep_left_timer months = 6 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					cwp_ep_holder_ours = no
+					NOT = { has_variable = cwp_ep_left_timer }
+				}
+			}
+			cwp_ep_lapse = { WHY = 1 }
+		}
+	}
+}
+
+cwp_ep_watch_live = {
+	if = {
+		limit = {
+			cwp_ep_live_is = { N = 3 }
+			has_variable = cwp_ep_base
+			NOT = { has_variable = cwp_ep_tax_broken }
+			cwp_ep_val_tax > var:cwp_ep_base
+		}
+		set_variable = cwp_ep_tax_broken
+		if = {
+			limit = { is_player = yes }
+			post_notification = cwp_ep_tax_broken_message
+		}
+	}
+	# Defaulting is no way to balance the books.
+	else_if = {
+		limit = {
+			cwp_ep_live_is = { N = 5 }
+			OR = {
+				in_default = yes
+				AND = {
+					has_modifier = declared_bankruptcy
+					NOT = { has_variable = cwp_ep_old_bankruptcy }
+				}
+			}
+		}
+		set_variable = cwp_ep_defaulted
+	}
+	if = {
+		limit = { cwp_ep_warning_due = yes }
+		set_variable = cwp_ep_warned
+		set_variable = { name = cwp_dem_quiet months = 6 }
+		trigger_event = { id = cwp_ep.2 popup = yes }
+	}
+}
+
+# ---- Verdicts ----
+
+cwp_ep_settle = {
+	# A term without a promise leaves no verdict, only that fact.
+	if = {
+		limit = { has_variable = cwp_ep_none }
+		remove_variable = cwp_ep_none
+		remove_variable = cwp_ep_last_id
+		set_variable = { name = cwp_ep_last_result value = 7 }
+	}
+	# Neither a promise nor a refusal, and no lapse since the last campaign: an older verdict must not show again.
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ep_live }
+			NOT = { has_variable = cwp_ep_last_new }
+		}
+		cwp_ep_forget_last = yes
+	}
+	if = {
+		limit = { has_variable = cwp_ep_live }
+		if = {
+			limit = { cwp_ep_holder_answers = no }
+			cwp_ep_lapse = { WHY = 1 }
+		}
+		else_if = {
+			limit = { cwp_ep_is_kept = yes }
+			cwp_ep_verdict_kept = yes
+		}
+		# A snap election within a year of taking office: too early to judge, except a tax rise.
+		else_if = {
+			limit = {
+				has_variable = cwp_ep_young
+				NOT = { cwp_ep_live_is = { N = 3 } }
+			}
+			cwp_ep_lapse = { WHY = 5 }
+		}
+		else_if = {
+			limit = { cwp_ep_is_partly = yes }
+			cwp_ep_verdict_partly = yes
+		}
+		else = {
+			cwp_ep_verdict_broken = yes
+		}
+	}
+	# This campaign shows the result; the next one needs a newer one.
+	remove_variable = cwp_ep_last_new
+}
+
+cwp_ep_verdict_kept = {
+	cwp_record_ending = { JE = ep_mandate END = kept }
+	cwp_ep_note_last = { RESULT = 1 }
+	# "No new taxes" asks for no action, so it earns half.
+	if = {
+		limit = { cwp_ep_live_is = { N = 3 } }
+		cwp_ep_momentum = { SIZE = momentum_small }
+	}
+	else = {
+		cwp_ep_momentum = { SIZE = momentum_medium }
+	}
+	cwp_ep_leader_mark = { NAME = cwp_ep_kept_leader }
+	var:cwp_ep_ig ?= { remove_variable = cwp_ep_ig_broke }
+	cwp_ep_clear = yes
+}
+
+cwp_ep_verdict_partly = {
+	cwp_record_ending = { JE = ep_mandate END = partly }
+	cwp_ep_note_last = { RESULT = 2 }
+	var:cwp_ep_ig ?= { remove_variable = cwp_ep_ig_broke }
+	cwp_ep_clear = yes
+}
+
+cwp_ep_verdict_broken = {
+	cwp_record_ending = { JE = ep_mandate END = broken }
+	# The leader paid when we leveled with the voters (cwp_ep.2).
+	if = {
+		limit = { has_variable = cwp_ep_leveled }
+		cwp_ep_note_last = { RESULT = 6 }
+		cwp_ep_momentum = { SIZE = momentum_small_decrease }
+	}
+	else_if = {
+		limit = {
+			var:cwp_ep_ig ?= { has_variable = cwp_ep_ig_broke }
+		}
+		cwp_ep_note_last = { RESULT = 5 }
+		cwp_ep_momentum = { SIZE = momentum_very_large_decrease }
+		cwp_ep_leader_mark = { NAME = cwp_ep_broken_leader }
+	}
+	else = {
+		cwp_ep_note_last = { RESULT = 3 }
+		cwp_ep_momentum = { SIZE = momentum_large_decrease }
+		cwp_ep_leader_mark = { NAME = cwp_ep_broken_leader }
+	}
+	var:cwp_ep_ig ?= { set_variable = cwp_ep_ig_broke }
+	cwp_ep_clear = yes
+}
+
+# No reward and no penalty. WHY: 1 the group left the government 6 months ago, 2 it did not enter the new one, 3 the free vote
+# ended, 4 a new campaign came before the promise was in force, 5 a new campaign came within a year.
+cwp_ep_lapse = {
+	cwp_record_ending = { JE = ep_mandate END = lapsed }
+	hidden_effect = {
+		if = {
+			limit = {
+				has_variable = cwp_ep_pledge
+				NOT = { has_variable = cwp_ep_live }
+			}
+			set_variable = { name = cwp_ep_live value = var:cwp_ep_pledge }
+		}
+		cwp_ep_note_last = { RESULT = 4 }
+		set_variable = { name = cwp_ep_last_why value = $WHY$ }
+		cwp_ep_clear = yes
+		if = {
+			limit = {
+				is_player = yes
+				# The campaign popup tells the rest, and the entry's own ending tells of the end of free elections.
+				in_election_campaign = no
+				var:cwp_ep_last_why <= 2
+			}
+			post_notification = cwp_ep_lapsed_message
+		}
+	}
+}
+
+# Called by the monthly watch and by the journal entry's ending; whichever comes second finds nothing to do.
+cwp_ep_end_of_free_vote = {
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_ep_live
+				has_variable = cwp_ep_pledge
+			}
+		}
+		cwp_ep_lapse = { WHY = 3 }
+	}
+	hidden_effect = {
+		remove_variable = cwp_ep_due
+		remove_variable = cwp_ep_none
+		cwp_ep_clear_offers = yes
+		cwp_ep_forget_last = yes
+		remove_variable = cwp_ep_on
+	}
+}
+
+# What the texts need after the promise itself is gone.
+cwp_ep_note_last = {
+	set_variable = cwp_ep_last_new
+	set_variable = { name = cwp_ep_last_result value = $RESULT$ }
+	set_variable = { name = cwp_ep_last_id value = var:cwp_ep_live }
+	set_variable = { name = cwp_ep_last_now value = cwp_ep_live_value }
+	remove_variable = cwp_ep_last_base
+	remove_variable = cwp_ep_last_ig
+	remove_variable = cwp_ep_last_law
+	remove_variable = cwp_ep_last_why
+	remove_variable = cwp_ep_last_default
+	if = {
+		limit = { has_variable = cwp_ep_base }
+		set_variable = { name = cwp_ep_last_base value = var:cwp_ep_base }
+	}
+	if = {
+		limit = { exists = var:cwp_ep_ig }
+		set_variable = { name = cwp_ep_last_ig value = var:cwp_ep_ig }
+	}
+	if = {
+		limit = { exists = var:cwp_ep_law }
+		set_variable = { name = cwp_ep_last_law value = var:cwp_ep_law }
+	}
+	if = {
+		limit = { has_variable = cwp_ep_defaulted }
+		set_variable = cwp_ep_last_default
+	}
+}
+
+cwp_ep_forget_last = {
+	remove_variable = cwp_ep_last_new
+	remove_variable = cwp_ep_last_result
+	remove_variable = cwp_ep_last_id
+	remove_variable = cwp_ep_last_now
+	remove_variable = cwp_ep_last_base
+	remove_variable = cwp_ep_last_ig
+	remove_variable = cwp_ep_last_law
+	remove_variable = cwp_ep_last_why
+	remove_variable = cwp_ep_last_default
+}
+
+# One mark at a time on the leader, and a second one starts its 24 months afresh.
+cwp_ep_leader_mark = {
+	var:cwp_ep_ig ?= {
+		leader ?= {
+			if = {
+				limit = { has_modifier = cwp_ep_kept_leader }
+				remove_modifier = cwp_ep_kept_leader
+			}
+			if = {
+				limit = { has_modifier = cwp_ep_broken_leader }
+				remove_modifier = cwp_ep_broken_leader
+			}
+			if = {
+				limit = { has_modifier = cwp_ep_leveled_leader }
+				remove_modifier = cwp_ep_leveled_leader
+			}
+			add_modifier = { name = $NAME$ months = 24 }
+		}
+	}
+}
+
+cwp_ep_clear = {
+	remove_variable = cwp_ep_live
+	remove_variable = cwp_ep_pledge
+	remove_variable = cwp_ep_ig
+	remove_variable = cwp_ep_law
+	remove_variable = cwp_ep_base
+	remove_variable = cwp_ep_goal
+	remove_variable = cwp_ep_half
+	remove_variable = cwp_ep_young
+	remove_variable = cwp_ep_on_trial
+	remove_variable = cwp_ep_left
+	remove_variable = cwp_ep_left_timer
+	remove_variable = cwp_ep_tax_broken
+	remove_variable = cwp_ep_old_bankruptcy
+	remove_variable = cwp_ep_defaulted
+	remove_variable = cwp_ep_leveled
+	remove_variable = cwp_ep_warned
+	remove_variable = cwp_ep_awaiting
+	remove_variable = cwp_ep_wait
+	remove_variable = cwp_ep_term_timer
+}
