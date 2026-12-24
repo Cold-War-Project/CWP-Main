@@ -1,0 +1,518 @@
+﻿# Cold War Project: Africa after independence, an estranged region: killings, a demand, a proclamation, a war, its end. docs/agents/areas/africa-after-independence.md
+
+namespace = cwp_afr_region
+
+# Killings after a shock (cwp_afr_region_yearly).
+cwp_afr_region.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_afr_region.1.d
+				trigger = { OR = { has_variable = cwp_coup_recent government_legitimacy < 40 } }
+			}
+			triggered_desc = {
+				desc = cwp_afr_region.1.d_revenue
+				trigger = { has_variable = cwp_afr_revenue_refused }
+			}
+			triggered_desc = { desc = cwp_afr_region.1.d }
+		}
+	}
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+	trigger = { cwp_afr_region_alive = yes }
+	immediate = { cwp_afr_region_scopes = yes }
+	option = {
+		name = cwp_afr_region.1.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_region_guard_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		scope:cwp_afr_land = {
+			add_loyalists_in_state = { value = 0.05 culture = scope:cwp_afr_people }
+		}
+		custom_tooltip = cwp_afr_region_trust_tt
+		hidden_effect = {
+			set_variable = cwp_afr_region_trust
+			random = {
+				chance = 60
+				set_variable = { name = cwp_afr_region_demands days = 250 }
+			}
+			if = {
+				limit = { has_variable = cwp_afr_region_demands }
+				trigger_event = { id = cwp_afr_region.2 days = 240 popup = yes }
+			}
+			else = { cwp_afr_region_end = { END = calmed } }
+		}
+		ai_chance = { base = 35 }
+	}
+	option = {
+		name = cwp_afr_region.1.b
+		scope:cwp_afr_land = {
+			add_radicals_in_state = { value = 0.05 culture = scope:cwp_afr_people }
+		}
+		custom_tooltip = cwp_afr_region_demand_tt
+		hidden_effect = { trigger_event = { id = cwp_afr_region.2 days = 240 popup = yes } }
+		ai_chance = { base = 45 }
+	}
+	option = {
+		name = cwp_afr_region.1.c
+		scope:cwp_afr_land = {
+			add_radicals_in_state = { value = 0.15 culture = scope:cwp_afr_people }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		custom_tooltip = cwp_afr_region_betrayed_tt
+		hidden_effect = {
+			set_variable = cwp_afr_region_betrayed
+			trigger_event = { id = cwp_afr_region.2 days = 180 popup = yes }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 2 cwp_coup_army_rules = yes }
+		}
+	}
+}
+
+# The region's leaders demand a confederation.
+cwp_afr_region.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.2.t
+	desc = cwp_afr_region.2.d
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	trigger = { cwp_afr_region_alive = yes }
+	immediate = { cwp_afr_region_scopes = yes }
+	option = {
+		name = cwp_afr_region.2.a
+		add_modifier = { name = cwp_afr_confederation months = 120 }
+		scope:cwp_afr_land = { add_modifier = { name = cwp_afr_regional_government months = 120 } }
+		scope:cwp_afr_land = {
+			add_loyalists_in_state = { value = 0.1 culture = scope:cwp_afr_people }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		hidden_effect = { cwp_afr_region_end = { END = confederation } }
+		ai_chance = { base = 30 }
+	}
+	option = {
+		name = cwp_afr_region.2.b
+		default_option = yes
+		add_modifier = { name = cwp_afr_new_states months = 60 }
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_region_states_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		scope:cwp_afr_land = {
+			add_radicals_in_state = { value = 0.1 culture = scope:cwp_afr_people }
+		}
+		custom_tooltip = cwp_afr_region_odds_states_tt
+		hidden_effect = {
+			random = {
+				chance = cwp_afr_secession_chance_states
+				set_variable = { name = cwp_afr_region_leaves days = 120 }
+			}
+			if = {
+				limit = { has_variable = cwp_afr_region_leaves }
+				trigger_event = { id = cwp_afr_region.3 days = 90 popup = yes }
+			}
+			else = { cwp_afr_region_end = { END = held } }
+		}
+		ai_chance = { base = 35 }
+	}
+	option = {
+		name = cwp_afr_region.2.c
+		add_modifier = { name = cwp_afr_rule_by_decree months = 24 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_afr_land = {
+			add_radicals_in_state = { value = 0.1 culture = scope:cwp_afr_people }
+		}
+		custom_tooltip = cwp_afr_region_odds_decree_tt
+		hidden_effect = {
+			random = {
+				chance = cwp_afr_secession_chance_decree
+				set_variable = { name = cwp_afr_region_leaves days = 120 }
+			}
+			if = {
+				limit = { has_variable = cwp_afr_region_leaves }
+				trigger_event = { id = cwp_afr_region.3 days = 90 popup = yes }
+			}
+			else = { cwp_afr_region_end = { END = held } }
+		}
+		ai_chance = { base = 35 }
+	}
+}
+
+# The proclamation of independence.
+cwp_afr_region.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.3.t
+	desc = cwp_afr_region.3.d
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+	trigger = { cwp_afr_region_alive = yes }
+	immediate = { cwp_afr_region_scopes = yes }
+	option = {
+		name = cwp_afr_region.3.a
+		default_option = yes
+		custom_tooltip = cwp_afr_region_war_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = { trigger_event = { id = cwp_afr_region.4 days = 1 } }
+		ai_chance = { base = 80 }
+	}
+	option = {
+		name = cwp_afr_region.3.b
+		custom_tooltip = cwp_afr_region_last_offer_tt
+		hidden_effect = { remove_variable = cwp_afr_region_leaves }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		hidden_effect = {
+			random = {
+				chance = cwp_afr_secession_chance_last_offer
+				set_variable = { name = cwp_afr_region_leaves days = 60 }
+			}
+			if = {
+				limit = { has_variable = cwp_afr_region_leaves }
+				trigger_event = { id = cwp_afr_region.4 days = 30 }
+			}
+			else = {
+				add_modifier = { name = cwp_afr_confederation months = 120 }
+				scope:cwp_afr_land = { add_modifier = { name = cwp_afr_regional_government months = 120 } }
+				cwp_afr_region_end = { END = confederation }
+			}
+		}
+		ai_chance = { base = 12 }
+	}
+	option = {
+		name = cwp_afr_region.3.c
+		custom_tooltip = cwp_afr_region_go_tt
+		add_modifier = { name = cwp_afr_let_region_go months = 60 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		hidden_effect = { trigger_event = { id = cwp_afr_region.8 days = 1 } }
+		ai_chance = { base = 8 }
+	}
+}
+
+# Hidden: the region leaves without consent; the war begins three days later (.5).
+cwp_afr_region.4 = {
+	type = country_event
+	hidden = yes
+	trigger = { cwp_afr_region_alive = yes }
+	immediate = {
+		cwp_afr_region_scopes = yes
+		cwp_afr_region_departs = { RECOGNIZED = no }
+		if = {
+			limit = { exists = scope:cwp_afr_leaver }
+			set_variable = { name = cwp_afr_breakaway value = scope:cwp_afr_leaver }
+			set_variable = { name = cwp_afr_breakaway_new days = 45 }
+			scope:cwp_afr_leaver = { cwp_afr_raise_army = yes }
+			cwp_afr_region_open_sr = yes
+			trigger_event = { id = cwp_afr_region.5 days = 3 }
+			debug_log = "cwp_afr a region left by force"
+			debug_log_scopes = no
+		}
+		else = { cwp_afr_region_end = { END = void } }
+	}
+}
+
+# Hidden: the war. We want the region back; it wants the end of our claims on its land.
+cwp_afr_region.5 = {
+	type = country_event
+	hidden = yes
+	trigger = {
+		scope:cwp_afr_leaver = {
+			is_country_alive = yes
+			is_subject = no
+			NOT = { has_war_with = root }
+		}
+	}
+	immediate = {
+		create_diplomatic_play = {
+			name = cwp_afr_secession_war
+			target_country = scope:cwp_afr_leaver
+			type = dp_cwp_afr_secession_war
+			war = yes
+			add_war_goal = {
+				holder = scope:cwp_afr_leaver
+				target_country = root
+				type = revoke_all_claims
+			}
+		}
+		cwp_afr_region_tell_others = yes
+		trigger_event = { id = cwp_afr_region.9 days = 300 popup = yes }
+	}
+}
+
+# The region is back: reconciliation or military administration.
+cwp_afr_region.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.6.t
+	desc = cwp_afr_region.6.d
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = { cwp_afr_region_scopes = yes }
+	option = {
+		name = cwp_afr_region.6.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_region_relief_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		scope:cwp_afr_land ?= { add_modifier = { name = cwp_afr_region_reconstruction months = 60 } }
+		scope:cwp_afr_land ?= {
+			add_loyalists_in_state = { value = 0.15 culture = scope:cwp_afr_people }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = { base = 65 }
+	}
+	option = {
+		name = cwp_afr_region.6.b
+		scope:cwp_afr_land ?= { add_modifier = { name = cwp_afr_region_military_rule months = 60 } }
+		scope:cwp_afr_land ?= {
+			add_radicals_in_state = { value = 0.15 culture = scope:cwp_afr_people }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 35 }
+	}
+	after = { cwp_afr_region_clear = yes }
+}
+
+# The war is over and the region has stayed out: recognize it, or keep the claim.
+cwp_afr_region.7 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.7.t
+	desc = cwp_afr_region.7.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	trigger = { scope:cwp_afr_leaver ?= { is_country_alive = yes } }
+	option = {
+		name = cwp_afr_region.7.a
+		if = {
+			limit = {
+				scope:cwp_afr_leaver = { any_scope_state = { has_claim_by = root } }
+			}
+			custom_tooltip = cwp_afr_region_recognize_tt
+		}
+		else = { custom_tooltip = cwp_afr_region_recognize_only_tt }
+		change_relations = { country = scope:cwp_afr_leaver value = 50 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		hidden_effect = {
+			scope:cwp_afr_leaver = {
+				cwp_recognition_set_recognized = yes
+				every_scope_state = {
+					limit = { has_claim_by = root }
+					state_region = { remove_claim = root }
+				}
+			}
+		}
+		ai_chance = { base = 45 }
+	}
+	option = {
+		name = cwp_afr_region.7.c
+		trigger = {
+			NOT = {
+				scope:cwp_afr_leaver = { any_scope_state = { has_claim_by = root } }
+			}
+		}
+		custom_tooltip = cwp_afr_region_no_recognition_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 55 }
+	}
+	option = {
+		name = cwp_afr_region.7.b
+		default_option = yes
+		trigger = {
+			scope:cwp_afr_leaver = { any_scope_state = { has_claim_by = root } }
+		}
+		custom_tooltip = cwp_afr_region_keep_claim_tt
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 55 }
+	}
+}
+
+# Hidden: the region leaves with consent.
+cwp_afr_region.8 = {
+	type = country_event
+	hidden = yes
+	trigger = { cwp_afr_region_alive = yes }
+	immediate = {
+		cwp_afr_region_departs = { RECOGNIZED = yes }
+		if = {
+			limit = { exists = scope:cwp_afr_leaver }
+			change_relations = { country = scope:cwp_afr_leaver value = 30 }
+			cwp_afr_region_end = { END = released }
+		}
+		else = { cwp_afr_region_end = { END = void } }
+	}
+}
+
+# Ten months into the war: the blockade and the relief flights.
+cwp_afr_region.9 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.9.t
+	desc = cwp_afr_region.9.d
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	trigger = {
+		var:cwp_afr_breakaway ?= { is_country_alive = yes has_war_with = root }
+	}
+	immediate = { var:cwp_afr_breakaway ?= { save_scope_as = cwp_afr_leaver } }
+	option = {
+		name = cwp_afr_region.9.a
+		default_option = yes
+		scope:cwp_afr_leaver = { add_modifier = { name = cwp_afr_blockaded months = 24 } }
+		add_modifier = { name = cwp_afr_blockader months = 24 }
+		every_country = {
+			limit = { cwp_cw_is_west_leader = yes }
+			change_relations = { country = root value = -20 }
+		}
+		ai_chance = {
+			base = 50
+			modifier = { factor = 1.5 cwp_coup_army_rules = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_region.9.b
+		add_modifier = { name = cwp_afr_relief_flights months = 24 }
+		scope:cwp_afr_leaver = { add_modifier = { name = cwp_afr_foreign_arms months = 12 } }
+		custom_tooltip = cwp_afr_region_smuggled_tt
+		ai_chance = { base = 30 }
+	}
+	option = {
+		name = cwp_afr_region.9.c
+		random_scope_war = {
+			limit = { is_war_participant = scope:cwp_afr_leaver }
+			add_war_war_support = { target = scope:cwp_afr_leaver value = -15 }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = { base = 20 }
+	}
+}
+
+# To neighbours and camp leaders: a region has left. Root = the outsider.
+cwp_afr_region.10 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_region.10.t
+	desc = cwp_afr_region.10.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	trigger = {
+		scope:cwp_frag_rump ?= { is_country_alive = yes }
+		scope:cwp_afr_leaver ?= { is_country_alive = yes is_subject = no }
+		is_subject = no
+	}
+	option = {
+		name = cwp_afr_region.10.a
+		hidden_effect = {
+			add_modifier = { name = cwp_afr_region_arms_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		change_relations = { country = scope:cwp_frag_rump value = 30 }
+		change_relations = { country = scope:cwp_afr_leaver value = -30 }
+		scope:cwp_frag_rump = {
+			if = {
+				limit = { has_modifier = cwp_afr_foreign_arms }
+				remove_modifier = cwp_afr_foreign_arms
+			}
+			add_modifier = { name = cwp_afr_foreign_arms months = 24 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.2 "relations(scope:cwp_frag_rump)" < 0 }
+			modifier = { factor = 1.5 cwp_frag_multicultural = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_region.10.b
+		hidden_effect = {
+			add_modifier = { name = cwp_afr_region_arms_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_afr_region_recognizes_tt
+		hidden_effect = {
+			scope:cwp_afr_leaver = { cwp_recognition_extend = { RECOGNIZER = root } }
+		}
+		change_relations = { country = scope:cwp_frag_rump value = -30 }
+		scope:cwp_afr_leaver = {
+			if = {
+				limit = { has_modifier = cwp_afr_foreign_arms }
+				remove_modifier = cwp_afr_foreign_arms
+			}
+			add_modifier = { name = cwp_afr_foreign_arms months = 24 }
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 4 "relations(scope:cwp_frag_rump)" < -20 }
+			modifier = { factor = 0.3 cwp_frag_multicultural = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_region.10.c
+		default_option = yes
+		custom_tooltip = cwp_afr_region_neutral_tt
+		ai_chance = { base = 60 }
+	}
+}
+
+# Debug only: test starters for the console ("event <id> TAG"). Nothing in the mod fires them.
+# .90 starts the story; .91 goes straight to the proclamation.
+cwp_afr_region.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_afr_region_clear = yes
+		cwp_afr_region_pick = yes
+		if = {
+			limit = { has_variable = cwp_afr_region_state }
+			trigger_event = { id = cwp_afr_region.1 popup = yes }
+		}
+	}
+}
+
+cwp_afr_region.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_afr_region_clear = yes
+		cwp_afr_region_pick = yes
+		if = {
+			limit = { has_variable = cwp_afr_region_state }
+			trigger_event = { id = cwp_afr_region.3 popup = yes }
+		}
+	}
+}

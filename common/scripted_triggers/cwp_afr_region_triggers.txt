@@ -1,0 +1,47 @@
+﻿# Cold War Project: Africa after independence, an estranged region (docs/agents/areas/africa-after-independence.md). The engine never lets a primary culture
+# secede, so a federation of several primary cultures could not break up. This chain measures the peoples with the
+# fragmentation system's own rules (cwp_frag_*), and hands the war to the shared Secessionist Region entry (sr).
+
+# Country scope: a government shock after which a region's leaders lose trust in the capital.
+cwp_afr_region_shock = {
+	OR = {
+		has_variable = cwp_coup_recent
+		has_variable = cwp_afr_revenue_refused
+		AND = {
+			government_legitimacy < 40
+			any_scope_state = { is_capital = no turmoil >= 0.15 }
+		}
+	}
+}
+
+# Country scope: the chain may start. cwp_afr_region_skip is a switch for areas that tell their own story of this kind.
+cwp_afr_region_can_start = {
+	has_variable = cwp_former_colony
+	is_at_war = no
+	NOT = { has_variable = cwp_afr_region_state }
+	NOT = { has_variable = cwp_afr_region_cooldown }
+	NOT = { has_variable = cwp_afr_region_skip }
+	NOT = { has_variable = cwp_frag_opened }
+	NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+	cwp_frag_has_entry = no
+	cwp_frag_gate = yes
+	cwp_afr_region_shock = yes
+}
+
+# State scope, root = the owner: a homeland of $C$ large enough to become a country (the floor of cwp_frag_make_successor).
+cwp_afr_region_homeland = {
+	is_capital = no
+	is_treaty_port = no
+	state_population >= 500000
+	state_population >= { value = root.total_population multiply = 0.02 }
+	state_region = { is_homeland = $C$ }
+	culture_percent_state = { target = $C$ value >= 0.5 }
+}
+
+# Country scope: we still hold the region the chain is about and are not fighting over it.
+cwp_afr_region_alive = {
+	is_subject = no
+	has_variable = cwp_afr_region_culture
+	var:cwp_afr_region_state ?= { owner ?= root is_capital = no }
+	NOT = { has_variable = cwp_afr_breakaway }
+}
