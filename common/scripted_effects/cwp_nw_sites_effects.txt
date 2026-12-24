@@ -1,0 +1,353 @@
+﻿# Cold War Project: weapons plants, strategic air bases and missile fields (docs/agents/areas/nuclear-forces.md,
+# "Buildings"). Country variables: cwp_nw_output (warheads a month the plants can make), cwp_nw_places_s / _m / _b (places
+# on submarines, in missile fields, on bombers), cwp_nw_load_s / _m / _b (warheads on them), cwp_nw_sites (the first sites
+# exist), cwp_nw_sites_new (a year of grace: until the first sites are staffed every warhead counts as loaded).
+# State variables: cwp_nw_places_here (bombers and missiles in this state), cwp_nw_site_hit (destroyed, two years).
+
+# Country scope, monthly, before growth.
+cwp_nw_count_sites = {
+	set_variable = { name = cwp_nw_output value = 0 }
+	set_variable = { name = cwp_nw_places_m value = 0 }
+	set_variable = { name = cwp_nw_places_b value = 0 }
+	set_variable = { name = cwp_nw_places_s value = cwp_nw_submarine_places }
+	every_scope_state = {
+		limit = { has_variable = cwp_nw_places_here }
+		remove_variable = cwp_nw_places_here
+	}
+	save_temporary_scope_as = cwp_nw_counted
+	every_scope_building = {
+		limit = {
+			OR = {
+				is_building_type = building_cwp_nw_weapons_plant
+				is_building_type = building_cwp_nw_air_base
+				is_building_type = building_cwp_nw_missile_field
+			}
+			state = {
+				controller = scope:cwp_nw_counted
+				NOT = { has_variable = cwp_nw_site_hit }
+			}
+		}
+		if = {
+			limit = { is_building_type = building_cwp_nw_weapons_plant }
+			set_variable = { name = cwp_nw_yield value = cwp_nw_site_output }
+			owner = { change_variable = { name = cwp_nw_output add = prev.var:cwp_nw_yield } }
+		}
+		else = {
+			set_variable = { name = cwp_nw_yield value = cwp_nw_site_places }
+			if = {
+				limit = { is_building_type = building_cwp_nw_air_base }
+				owner = { change_variable = { name = cwp_nw_places_b add = prev.var:cwp_nw_yield } }
+			}
+			else = {
+				owner = { change_variable = { name = cwp_nw_places_m add = prev.var:cwp_nw_yield } }
+			}
+			if = {
+				limit = { var:cwp_nw_yield > 0 }
+				state = {
+					if = {
+						limit = { NOT = { has_variable = cwp_nw_places_here } }
+						set_variable = { name = cwp_nw_places_here value = 0 }
+					}
+					change_variable = { name = cwp_nw_places_here add = prev.var:cwp_nw_yield }
+				}
+			}
+		}
+		remove_variable = cwp_nw_yield
+	}
+}
+
+# Country scope, after growth: submarines are loaded first, then the missile fields, then the bombers.
+cwp_nw_load_warheads = {
+	set_variable = { name = cwp_nw_left value = var:cwp_nw_warheads }
+	cwp_nw_load_arm = { ARM = s }
+	cwp_nw_load_arm = { ARM = m }
+	if = {
+		limit = { has_variable = cwp_nw_sites_new }
+		set_variable = { name = cwp_nw_load_b value = var:cwp_nw_left }
+	}
+	else = {
+		cwp_nw_load_arm = { ARM = b }
+	}
+	remove_variable = cwp_nw_left
+}
+
+cwp_nw_load_arm = {
+	set_variable = { name = cwp_nw_load_$ARM$ value = var:cwp_nw_places_$ARM$ }
+	if = {
+		limit = { var:cwp_nw_load_$ARM$ > var:cwp_nw_left }
+		set_variable = { name = cwp_nw_load_$ARM$ value = var:cwp_nw_left }
+	}
+	change_variable = { name = cwp_nw_left subtract = var:cwp_nw_load_$ARM$ }
+}
+
+# Country scope, once: the plant and the base every nuclear power starts with. A save from before the buildings, or an
+# arsenal won by a revolution, gets what its stock needs.
+cwp_nw_found_sites = {
+	set_variable = cwp_nw_sites
+	set_variable = { name = cwp_nw_sites_new months = 12 }
+	if = {
+		# Oak Ridge, Hanford and Roswell
+		limit = {
+			this = c:USA
+			game_date <= 1946.12.31
+			any_scope_state = { state_region = s:STATE_TENNESSEE }
+			any_scope_state = { state_region = s:STATE_WASHINGTON }
+			any_scope_state = { state_region = s:STATE_NEW_MEXICO }
+		}
+		every_scope_state = {
+			limit = {
+				OR = {
+					state_region = s:STATE_TENNESSEE
+					state_region = s:STATE_WASHINGTON
+				}
+			}
+			create_building = { building = building_cwp_nw_weapons_plant level = 1 reserves = 1 }
+		}
+		every_scope_state = {
+			limit = { state_region = s:STATE_NEW_MEXICO }
+			create_building = { building = building_cwp_nw_air_base level = 2 reserves = 1 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_nw_warheads >= 5000 }
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 15 }
+		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 15 }
+		if = {
+			limit = { has_technology_researched = intercontinental_missiles }
+			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 15 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_nw_warheads >= 500 }
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 5 }
+		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 10 }
+		if = {
+			limit = { has_technology_researched = intercontinental_missiles }
+			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 5 }
+		}
+	}
+	else = {
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 1 }
+		if = {
+			limit = { var:cwp_nw_warheads >= 90 }
+			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 3 }
+		}
+		else = {
+			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 1 }
+		}
+	}
+	cwp_nw_best_methods = yes
+}
+
+# Country scope. Nothing is added where the state already holds the site (weapons won with their works).
+cwp_nw_found = {
+	if = {
+		limit = {
+			NOT = { any_scope_building = { is_building_type = building_cwp_nw_$SITE$ } }
+		}
+		ordered_scope_state = {
+			limit = { is_incorporated = yes }
+			order_by = $WORTH$
+			position = 0
+			check_range_bounds = no
+			create_building = { building = building_cwp_nw_$SITE$ level = $LEVELS$ reserves = 1 }
+		}
+	}
+}
+
+# Country scope: the best method its technology allows, on every site. AI governments monthly, a player once at the start.
+cwp_nw_best_methods = {
+	if = {
+		# The arsenal is full: guards only
+		limit = {
+			is_ai = yes
+			var:cwp_nw_warheads > cwp_nw_ceiling
+		}
+		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_plant_closed }
+	}
+	else_if = {
+		limit = { cwp_nw_growth_wanted <= 0.6 }
+		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_pilot_line }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = guided_missiles
+			cwp_nw_growth_wanted > 4
+		}
+		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_serial_production }
+	}
+	else = {
+		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_separation_plant }
+	}
+	if = {
+		limit = { has_technology_researched = cruise_missiles }
+		cwp_nw_use_method = { SITE = air_base METHOD = pm_cwp_nw_cruise_missile_carriers }
+	}
+	else_if = {
+		limit = { has_technology_researched = heavy_jet_engines }
+		cwp_nw_use_method = { SITE = air_base METHOD = pm_cwp_nw_jet_bombers }
+	}
+	else = {
+		cwp_nw_use_method = { SITE = air_base METHOD = pm_cwp_nw_propeller_bombers }
+	}
+	if = {
+		limit = { has_technology_researched = electronic_command_and_control }
+		cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_multiple_warheads }
+	}
+	else = {
+		cwp_nw_use_method = { SITE = missile_field METHOD = pm_cwp_nw_single_warheads }
+	}
+}
+
+cwp_nw_use_method = {
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_cwp_nw_$SITE$
+				NOT = { has_active_production_method = $METHOD$ }
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_nw_$SITE$
+			production_method = $METHOD$
+		}
+	}
+}
+
+# Country scope = an AI nuclear power, every three months: at most one new level of each kind, two under superiority.
+cwp_nw_ai_order_sites = {
+	set_variable = { name = cwp_nw_ordered_sites months = 3 }
+	if = {
+		limit = {
+			in_default = no
+			scaled_debt <= 0.75
+		}
+		if = {
+			limit = {
+				var:cwp_nw_output < cwp_nw_plants_wanted_output
+				cwp_nw_none_under_way = { SITE = building_cwp_nw_weapons_plant }
+			}
+			cwp_nw_order_weapons_plant = yes
+			if = {
+				limit = { var:cwp_nw_goal >= 3 }
+				cwp_nw_order_weapons_plant = yes
+			}
+		}
+		if = {
+			limit = { cwp_nw_places < cwp_nw_places_wanted }
+			if = {
+				limit = {
+					has_technology_researched = intercontinental_missiles
+					cwp_nw_none_under_way = { SITE = building_cwp_nw_missile_field }
+					cwp_nw_missile_field_levels < cwp_nw_most_fields
+				}
+				cwp_nw_order_missile_field = yes
+				if = {
+					limit = { var:cwp_nw_goal >= 3 }
+					cwp_nw_order_missile_field = yes
+				}
+			}
+			else_if = {
+				limit = {
+					NOT = { has_technology_researched = intercontinental_missiles }
+					cwp_nw_none_under_way = { SITE = building_cwp_nw_air_base }
+					cwp_nw_air_base_levels < cwp_nw_most_bases
+				}
+				cwp_nw_order_air_base = yes
+				if = {
+					limit = { var:cwp_nw_goal >= 3 }
+					cwp_nw_order_air_base = yes
+				}
+			}
+		}
+	}
+}
+
+# Country scope: one more level of weapons plant.
+cwp_nw_order_weapons_plant = {
+	if = {
+		limit = {
+			any_scope_state = { cwp_nw_may_build_here = { SITE = building_cwp_nw_weapons_plant } }
+		}
+		ordered_scope_state = {
+			limit = { cwp_nw_may_build_here = { SITE = building_cwp_nw_weapons_plant } }
+			order_by = cwp_nw_plant_site_worth
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_cwp_nw_weapons_plant
+		}
+	}
+}
+
+# Country scope: one more level of air base.
+cwp_nw_order_air_base = {
+	if = {
+		limit = {
+			any_scope_state = { cwp_nw_may_build_here = { SITE = building_cwp_nw_air_base } }
+		}
+		ordered_scope_state = {
+			limit = { cwp_nw_may_build_here = { SITE = building_cwp_nw_air_base } }
+			order_by = cwp_nw_base_site_worth
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_cwp_nw_air_base
+		}
+	}
+}
+
+# Country scope: one more level of missile field.
+cwp_nw_order_missile_field = {
+	if = {
+		limit = {
+			any_scope_state = { cwp_nw_may_build_here = { SITE = building_cwp_nw_missile_field } }
+		}
+		ordered_scope_state = {
+			limit = { cwp_nw_may_build_here = { SITE = building_cwp_nw_missile_field } }
+			order_by = cwp_nw_field_site_worth
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_cwp_nw_missile_field
+		}
+	}
+}
+
+# Country scope: a former nuclear power. Its sites close down with the arsenal.
+cwp_nw_close_sites = {
+	cwp_nw_remove_site = { SITE = building_cwp_nw_weapons_plant }
+	cwp_nw_remove_site = { SITE = building_cwp_nw_air_base }
+	cwp_nw_remove_site = { SITE = building_cwp_nw_missile_field }
+	remove_variable = cwp_nw_sites
+	remove_variable = cwp_nw_sites_new
+	remove_variable = cwp_nw_output
+	remove_variable = cwp_nw_places_s
+	remove_variable = cwp_nw_places_m
+	remove_variable = cwp_nw_places_b
+	remove_variable = cwp_nw_load_s
+	remove_variable = cwp_nw_load_m
+	remove_variable = cwp_nw_load_b
+}
+cwp_nw_remove_site = {
+	every_scope_state = {
+		limit = { has_building = $SITE$ }
+		remove_building = $SITE$
+	}
+}
+
+# No scope, monthly: sites that came to a country without nuclear weapons are dismantled, unless it holds stranded
+# warheads and has not decided about them.
+cwp_nw_dismantle_lost_sites = {
+	every_country = {
+		limit = {
+			cwp_is_nuclear_power = no
+			NOT = { has_variable = cwp_nw_stranded }
+			any_scope_building = {
+				OR = {
+					is_building_type = building_cwp_nw_weapons_plant
+					is_building_type = building_cwp_nw_air_base
+					is_building_type = building_cwp_nw_missile_field
+				}
+			}
+		}
+		cwp_nw_close_sites = yes
+	}
+}

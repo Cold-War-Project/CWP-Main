@@ -113,9 +113,10 @@ cwp_nw_begin_strike = {
 	save_scope_as = cwp_nw_att
 	set_variable = { name = cwp_nw_launched value = $SIZE$ }
 	if = {
-		limit = { var:cwp_nw_launched > var:cwp_nw_warheads }
-		set_variable = { name = cwp_nw_launched value = var:cwp_nw_warheads }
+		limit = { var:cwp_nw_launched > cwp_nw_loaded }
+		set_variable = { name = cwp_nw_launched value = cwp_nw_loaded }
 	}
+	cwp_nw_draw_arms = yes
 	set_variable = { name = cwp_nw_hits value = cwp_nw_arriving }
 	change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_launched }
 	set_variable = { name = cwp_nw_strike_cd days = 30 }
@@ -147,6 +148,55 @@ cwp_nw_begin_strike = {
 		set_variable = { name = cwp_nw_people value = total_population }
 		set_variable = { name = cwp_nw_dead_now value = 0 }
 		set_variable = { name = cwp_nw_hit_kind value = $KIND$ }
+	}
+}
+
+# Country scope: the order is shared among the three arms by the warheads each has loaded. cwp_nw_shot_s / _m / _b.
+cwp_nw_draw_arms = {
+	set_variable = { name = cwp_nw_draw value = var:cwp_nw_launched }
+	if = {
+		limit = { cwp_nw_loaded > 0 }
+		change_variable = { name = cwp_nw_draw divide = cwp_nw_loaded }
+	}
+	cwp_nw_draw_arm = { ARM = s }
+	cwp_nw_draw_arm = { ARM = m }
+	cwp_nw_draw_arm = { ARM = b }
+	remove_variable = cwp_nw_draw
+}
+cwp_nw_draw_arm = {
+	set_variable = { name = cwp_nw_shot_$ARM$ value = 0 }
+	if = {
+		limit = { has_variable = cwp_nw_load_$ARM$ }
+		set_variable = { name = cwp_nw_shot_$ARM$ value = var:cwp_nw_load_$ARM$ }
+		change_variable = { name = cwp_nw_shot_$ARM$ multiply = var:cwp_nw_draw }
+		change_variable = { name = cwp_nw_load_$ARM$ subtract = var:cwp_nw_shot_$ARM$ }
+	}
+}
+
+# Country scope: what var:cwp_nw_lost warheads caught on the ground cost each arm. The share lost is the share of all
+# that could be lost.
+cwp_nw_lose_loads = {
+	set_variable = { name = cwp_nw_exposed value = var:cwp_nw_warheads }
+	change_variable = { name = cwp_nw_exposed subtract = var:cwp_nw_survivors }
+	set_variable = { name = cwp_nw_caught value = var:cwp_nw_lost }
+	change_variable = { name = cwp_nw_caught divide = var:cwp_nw_exposed }
+	cwp_nw_lose_load = { ARM = s }
+	cwp_nw_lose_load = { ARM = m }
+	cwp_nw_lose_load = { ARM = b }
+	remove_variable = cwp_nw_exposed
+	remove_variable = cwp_nw_caught
+}
+cwp_nw_lose_load = {
+	if = {
+		limit = { has_variable = cwp_nw_load_$ARM$ }
+		# Percent of this arm that cannot survive a surprise attack
+		set_variable = { name = cwp_nw_loss value = 100 }
+		change_variable = { name = cwp_nw_loss subtract = cwp_nw_survive_$ARM$ }
+		change_variable = { name = cwp_nw_loss divide = 100 }
+		change_variable = { name = cwp_nw_loss multiply = var:cwp_nw_caught }
+		change_variable = { name = cwp_nw_loss multiply = var:cwp_nw_load_$ARM$ }
+		change_variable = { name = cwp_nw_load_$ARM$ subtract = var:cwp_nw_loss }
+		remove_variable = cwp_nw_loss
 	}
 }
 
@@ -213,6 +263,7 @@ cwp_nw_finish_strike = {
 			}
 			if = {
 				limit = { var:cwp_nw_lost > 0 }
+				cwp_nw_lose_loads = yes
 				change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_lost }
 			}
 			remove_variable = cwp_nw_lost
@@ -458,6 +509,7 @@ cwp_nw_ai_war_monthly = {
 				NOT = { has_variable = cwp_nw_use_checked }
 				NOT = { has_variable = cwp_nw_strike_cd }
 				var:cwp_nw_warheads >= 2
+				cwp_nw_loaded >= 1
 			}
 			set_variable = { name = cwp_nw_use_checked days = 90 }
 			save_scope_as = cwp_nw_att

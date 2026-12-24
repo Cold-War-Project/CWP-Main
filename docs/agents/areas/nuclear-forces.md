@@ -50,6 +50,24 @@ Watch in an observer run: variables `cwp_nuc_ai_decided`, `cwp_nuc_programme_var
 - Old saves: a nuclear power without `cwp_nw_warheads` gets a stock from `cwp_nw_setup` on the first pulse.
 - Technology `intercontinental_missiles` (era 3) is shared with the space design.
 
+## Buildings
+
+Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear powers (`common/buildings/cwp_nw_buildings.txt`, `cwp_nw_sites_*`):
+
+| Building | One level | Later methods |
+|---|---|---|
+| Nuclear Weapons Plant | 1 warhead a month | 2, then 10 with `guided_missiles` |
+| Strategic Air Base | 45 warheads on bombers | 90 `heavy_jet_engines`, 270 `cruise_missiles` |
+| Missile Field (`intercontinental_missiles`) | 50 warheads on missiles | 150 `electronic_command_and_control` |
+
+- The force goal says how many warheads a government wants, the plants how many it gets: growth is the smaller of `cwp_nw_growth_wanted` and `cwp_nw_output`. Every site has a "Closed" method.
+- **Loaded** is what can be launched: submarines first (16 each), then fields, then bombers; the rest waits in store. No order is larger than `cwp_nw_loaded`. Survivors of a surprise attack are counted arm by arm: 50% of submarines, 15 to 35% of missiles, 5 to 15% of bombers.
+- The goal costs 1, 2 or 5% of revenue (it was 2, 5 and 10); the buildings pay their own wages and goods.
+- A new nuclear power is given one plant and one base (`cwp_nw_found_sites`, once); for a year, while they hire, all warheads count as loaded. The United States of 1946 gets plants in Tennessee and Washington and a base in New Mexico at the first monthly pulse.
+- The AI orders sites itself every three months (`cwp_nw_ai_order_sites`): `ai_value` is 0 so that nothing else does.
+- The buildings close with the arsenal (`cwp_nw_clear`), and `cwp_nw_dismantle_lost_sites` removes captured ones.
+- Expected from a paper simulation of the script's numbers (history in brackets): United States 235 in 1950 (299), 1,900 in 1955 (2,400), 9,700 in 1960 (18,600), 31,900 in 1970 (26,000); Soviet Union 230 in 1955 (200), 1,350 in 1960 (1,600), 12,800 in 1970 (11,600). Survivors pass 200, the third level, in 1965 and 1967.
+
 ## Agreements
 
 - Signing in `je_cwp_usa_arms_control` also writes a common ceiling (`cwp_nw_sign_ceiling`, called by `cwp_usa_arms_sign_pending`): SALT I 1.2 times the larger arsenal, SALT II 1.0, INF 0.8 and the weapons next to the other's core leave. It never raises an older ceiling.

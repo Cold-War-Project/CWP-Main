@@ -75,8 +75,19 @@ cwp_nw_ceiling = {
 	}
 }
 
-# New warheads a month.
+# New warheads a month that the goal pays for, and what the plants can make of them (cwp_nw_output). In the first year
+# the plants are still hiring, and the stock grows as planned.
 cwp_nw_growth = {
+	value = cwp_nw_growth_wanted
+	if = {
+		limit = {
+			has_variable = cwp_nw_output
+			NOT = { has_variable = cwp_nw_sites_new }
+		}
+		max = var:cwp_nw_output
+	}
+}
+cwp_nw_growth_wanted = {
 	value = 0.5
 	if = {
 		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
@@ -101,14 +112,6 @@ cwp_nw_growth = {
 			multiply = 0.75
 		}
 	}
-	# No uranium of our own or under contract
-	if = {
-		limit = {
-			NOT = { has_variable = cwp_nw_ore }
-			NOT = { cwp_nuc_has_uranium = yes }
-		}
-		multiply = 0.5
-	}
 }
 
 # Warheads scrapped a month above the ceiling: 1.5% of the excess.
@@ -129,38 +132,24 @@ cwp_nw_growth_year = {
 	}
 }
 
-# Share of the force that survives a surprise attack, in percent.
-cwp_nw_survival = {
-	value = 5
-	if = {
-		limit = { cwp_nw_has_missiles = yes }
-		add = 10
-	}
-	if = {
-		limit = { cwp_nw_has_warning = yes }
-		add = 5
-	}
-	if = {
-		limit = { cwp_nw_has_submarines = yes }
-		add = 25
-	}
-	if = {
-		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
-		add = 10
-	}
-	max = 50
-}
-
-# Warheads left after a surprise attack. A force kept on a smaller budget than built it counts only up to three times
-# the size that budget keeps up.
+# Loaded warheads left after a surprise attack, arm by arm (cwp_nw_survive_s, _m, _b in percent). A force kept on a
+# smaller budget than built it counts only up to three times the size that budget keeps up.
 cwp_nw_survivable = {
-	value = var:cwp_nw_warheads
+	value = var:cwp_nw_load_s
+	multiply = cwp_nw_survive_s
+	add = {
+		value = var:cwp_nw_load_m
+		multiply = cwp_nw_survive_m
+	}
+	add = {
+		value = var:cwp_nw_load_b
+		multiply = cwp_nw_survive_b
+	}
+	divide = 100
 	max = {
 		value = cwp_nw_goal_ceiling
-		multiply = 3
+		multiply = 1.5
 	}
-	multiply = cwp_nw_survival
-	divide = 100
 }
 
 # What others believe we have.
@@ -189,19 +178,24 @@ cwp_nw_estimate = {
 	}
 }
 
-# Weekly price of the force goal: 2%, 5% or 10% of revenue. Arms agreements make superiority cheaper, never cheaper
-# than sufficiency.
-cwp_nw_goal_cost = {
+# Weekly price of the force goal: 1%, 2% or 5% of revenue for research, the warheads and their command. The plants, bases
+# and missile fields come on top, as wages and goods. Arms agreements make superiority cheaper, never cheaper than
+# sufficiency.
+cwp_nw_goal_cost_1 = {
 	value = cwp_cost_s
+	divide = 2
+}
+cwp_nw_goal_cost = {
+	value = cwp_nw_goal_cost_1
 	if = {
 		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
 		multiply = 0
-		add = cwp_cost_m
+		add = cwp_cost_s
 	}
 	else_if = {
 		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
 		multiply = 0
-		add = cwp_cost_l
+		add = cwp_cost_m
 		if = {
 			limit = { has_variable = cwp_nw_cap has_variable = cwp_nw_cap_discount }
 			multiply = var:cwp_nw_cap_discount
