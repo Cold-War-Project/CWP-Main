@@ -1,0 +1,159 @@
+﻿# Cold War Project: HIV and AIDS (cwp_ep_hiv_). Numbers and arithmetic: docs/agents/areas/epidemics-hiv.md.
+
+# Country scope: mine levels per million people, a measure of labor that lives away from home.
+cwp_ep_hiv_mines_per_million = {
+	value = "country_has_building_type_levels(bt:building_gold_mine)"
+	add = "country_has_building_type_levels(bt:building_coal_mine)"
+	add = "country_has_building_type_levels(bt:building_copper_mine)"
+	add = "country_has_building_type_levels(bt:building_iron_mine)"
+	add = "country_has_building_type_levels(bt:building_lead_mine)"
+	add = "country_has_building_type_levels(bt:building_bauxite_mine)"
+	add = "country_has_building_type_levels(bt:building_ferroalloy_mine)"
+	divide = {
+		value = total_population
+		divide = 1000000
+		min = 0.1
+	}
+}
+
+# Country scope: the prevalence (percent of adults) the epidemic heads for under today's conditions.
+cwp_ep_hiv_ceiling_value = {
+	value = 1
+	# A weak health system: untreated infections and unsafe injections
+	add = {
+		value = "institution_investment_level(institution_health_system)"
+		multiply = -0.5
+		add = 4
+		# Hospitals carry half of what a health system does (docs/agents/areas/public-health.md)
+		subtract = {
+			value = cwp_hl_country_coverage
+			multiply = 2
+		}
+		min = 0
+	}
+	# Men who live in hostels far from their families
+	if = {
+		limit = { average_sol < 15 }
+		add = {
+			value = cwp_ep_hiv_mines_per_million
+			multiply = 2
+			max = 12
+		}
+	}
+	# Women who depend on men for income cannot refuse them
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_womens_rights }
+		add = 3
+	}
+	if = {
+		limit = { is_at_war = yes }
+		add = 3
+	}
+	subtract = {
+		value = literacy_rate
+		multiply = 3
+	}
+	min = 0.2
+	if = {
+		limit = { has_variable = cwp_ep_hiv_spread }
+		multiply = var:cwp_ep_hiv_spread
+	}
+	# Doctors knew the virus before it had spread here
+	if = {
+		limit = { has_variable = cwp_ep_hiv_warned }
+		multiply = 0.2
+	}
+	if = {
+		limit = { has_variable = cwp_ep_hiv_campaign }
+		multiply = 0.35
+	}
+	if = {
+		limit = { cwp_ep_hiv_treats = yes }
+		multiply = 0.7
+	}
+	if = {
+		limit = { has_technology_researched = precision_preventive_medicine }
+		multiply = 0.5
+	}
+	min = 0.1
+	max = 30
+}
+
+# Country scope: this year's change in prevalence. Logistic growth toward the ceiling; above it, the infected die and
+# fewer are newly infected (slower under treatment, because patients live).
+cwp_ep_hiv_step = {
+	value = 0
+	if = {
+		limit = { var:cwp_ep_hiv < var:cwp_ep_hiv_ceiling }
+		add = var:cwp_ep_hiv
+		divide = var:cwp_ep_hiv_ceiling
+		multiply = -1
+		add = 1
+		multiply = var:cwp_ep_hiv
+		multiply = 0.4
+	}
+	else = {
+		add = var:cwp_ep_hiv_ceiling
+		subtract = var:cwp_ep_hiv
+		if = {
+			limit = { cwp_ep_hiv_treats = yes }
+			multiply = 0.05
+		}
+		else = {
+			multiply = 0.1
+		}
+	}
+}
+
+# Country scope: whole points for the modifiers, 1 point = 1% of adults.
+cwp_ep_hiv_points_value = {
+	value = var:cwp_ep_hiv
+	round = yes
+}
+
+# Country scope: AIDS deaths this year, percent of the people.
+cwp_ep_hiv_loss_year = {
+	value = var:cwp_ep_hiv
+	if = {
+		limit = { cwp_ep_hiv_treats = yes }
+		multiply = 0.01
+	}
+	else = {
+		multiply = 0.05
+	}
+}
+
+# Country scope: percent chance a year that the virus takes hold. Root = the country.
+cwp_ep_hiv_import_chance = {
+	value = 3
+	if = {
+		limit = { has_technology_researched = jetliners }
+		add = 5
+	}
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_ep_hiv
+				var:cwp_ep_hiv >= 0.5
+				is_adjacent_to_country = root
+			}
+		}
+		add = 25
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_closed_borders }
+		multiply = 0.5
+	}
+}
+
+# Country scope: the weekly price of patented drugs, 2% of revenue, 10% where 5% or more of adults have HIV.
+cwp_ep_hiv_patent_price = {
+	value = cwp_cost_s
+	if = {
+		limit = {
+			has_variable = cwp_ep_hiv
+			var:cwp_ep_hiv >= 5
+		}
+		value = cwp_cost_l
+	}
+}

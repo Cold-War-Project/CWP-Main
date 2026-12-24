@@ -1,0 +1,176 @@
+﻿# Cold War Project: population policy, coercion and low births (docs/agents/areas/population-policy.md). Country scope.
+#
+# VARIABLES (cleared by cwp_fp_clear_program when the policy ends)
+# cwp_fp_ruling_ig        the strongest governing interest group when the coercion began
+# cwp_fp_vote_recent      an election campaign ran in the last 12 months
+# cwp_fp_voted_out        that interest group left the government within a year of an election
+# cwp_fp_unrest_months    months in a row with low legitimacy or many radicals
+# cwp_fp_resistance_told  the resistance event has fired for this policy
+# cwp_fp_ai_resolved      AI: the government has made up its mind to coerce (3 years)
+# Longer lived: cwp_fp_discredited (10 years, clinics work half as well), cwp_fp_missing_told
+
+# On adoption of quotas or the ban.
+cwp_fp_begin_coercion = {
+	set_variable = cwp_fp_had_coercion
+	ordered_interest_group = {
+		limit = { is_in_government = yes }
+		order_by = ig_clout
+		save_scope_as = cwp_fp_top_ig
+	}
+	if = {
+		limit = { exists = scope:cwp_fp_top_ig }
+		set_variable = { name = cwp_fp_ruling_ig value = scope:cwp_fp_top_ig }
+	}
+	set_variable = { name = cwp_fp_unrest_months value = 0 }
+}
+
+# The ban works at once: abortions stop before people find other ways.
+cwp_fp_begin_ban = {
+	set_variable = { name = cwp_fp_pct value = cwp_fp_ban_jump }
+	set_variable = { name = cwp_fp_ban_months value = 0 }
+	cwp_fp_apply_births = yes
+}
+
+# Monthly while quotas or the ban are in force.
+cwp_fp_coercion_monthly = {
+	if = {
+		limit = { has_variable = cwp_fp_ban_months }
+		change_variable = { name = cwp_fp_ban_months add = 1 }
+	}
+	if = {
+		limit = {
+			in_election_campaign = yes
+			country_has_voting_franchise = yes
+		}
+		set_variable = { name = cwp_fp_vote_recent months = 12 }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fp_vote_recent
+			has_variable = cwp_fp_ruling_ig
+			var:cwp_fp_ruling_ig ?= { is_in_government = no }
+		}
+		set_variable = cwp_fp_voted_out
+	}
+	if = {
+		limit = {
+			OR = {
+				government_legitimacy < 25
+				radical_population_fraction >= 0.25
+			}
+		}
+		change_variable = { name = cwp_fp_unrest_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fp_unrest_months value = 0 }
+	}
+	if = {
+		limit = {
+			cwp_fp_policy_is = { N = 2 }
+			NOT = { has_variable = cwp_fp_resistance_told }
+			OR = {
+				in_election_campaign = yes
+				radical_population_fraction >= 0.10
+			}
+		}
+		set_variable = cwp_fp_resistance_told
+		trigger_event = { id = cwp_fp.2 days = 5 }
+	}
+}
+
+# Yearly while the entry is open.
+cwp_fp_entry_yearly_pressure = {
+	# Low births: smaller classes of recruits, and a public that worries about them until allowances answer it.
+	if = {
+		limit = {
+			var:cwp_fp_case = 2
+			cwp_fp_low_births_answered = no
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fp_small_cohorts } }
+			add_modifier = { name = cwp_fp_small_cohorts }
+		}
+	}
+	else = {
+		cwp_fp_drop_modifier = { M = cwp_fp_small_cohorts }
+	}
+	if = {
+		limit = {
+			var:cwp_fp_case = 2
+			cwp_fp_low_births_answered = yes
+			NOT = { cwp_fp_policy_is = { N = 4 } }
+		}
+		cwp_fp_count_up = { V = up_years }
+	}
+	else = {
+		cwp_fp_count_reset = { V = up_years }
+	}
+	# Coercion makes enemies every year.
+	if = {
+		limit = { cwp_fp_policy_is = { N = 2 } }
+		add_radicals = {
+			value = small_radicals
+			strata = lower
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_fp_policy_is = { N = 4 }
+			cwp_fp_women_work = yes
+		}
+		add_radicals = { value = small_radicals }
+	}
+	else_if = {
+		limit = { cwp_fp_policy_is = { N = 4 } }
+		add_radicals = { value = very_small_radicals }
+	}
+	# AI: a hard-pressed dictatorship makes up its mind. 1% a year, 3% in a one-party state or a command economy.
+	if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_variable = cwp_fp_ai_resolved }
+			cwp_fp_coercion_in_force = no
+			OR = {
+				cwp_fp_ai_may_set_quotas = yes
+				cwp_fp_ai_may_ban = yes
+			}
+		}
+		random = {
+			chance = 1
+			set_variable = { name = cwp_fp_ai_resolved years = 3 }
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_fp_ai_resolved }
+				OR = {
+					has_law_or_variant = law_type:law_single_party_state
+					has_law_or_variant = law_type:law_command_economy
+				}
+			}
+			random = {
+				chance = 2
+				set_variable = { name = cwp_fp_ai_resolved years = 3 }
+			}
+		}
+	}
+}
+
+# The missing generation reaches working age: told once, when at least 1.2 points of Workforce Ratio are gone.
+cwp_fp_generation_watch = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_fp_missing_told }
+			var:cwp_fp_gen_old >= 60
+			var:cwp_fp_echo <= -12
+		}
+		set_variable = cwp_fp_missing_told
+		cwp_record_ending = { JE = population_echo END = generation_missing }
+		trigger_event = { id = cwp_fp.3 }
+	}
+}
+
+# Coercion has collapsed. Birth control itself loses its good name.
+cwp_fp_collapse = {
+	cwp_fp_close = { KEEP = 0 }
+	set_variable = { name = cwp_fp_discredited years = 10 }
+}

@@ -1,0 +1,154 @@
+﻿# Cold War Project: public hospitals (docs/agents/areas/public-health.md).
+
+# State scope: the people the hospitals already built could serve with full staff.
+cwp_hl_full_places = {
+	value = 0
+	if = {
+		limit = { has_building = building_public_hospital }
+		b:building_public_hospital = {
+			if = {
+				limit = { has_active_production_method = pm_cwp_hl_electronic_records }
+				add = 2000000
+			}
+			else_if = {
+				limit = { has_active_production_method = pm_cwp_hl_intensive_care }
+				add = 1500000
+			}
+			else_if = {
+				limit = { has_active_production_method = pm_cwp_hl_specialist_departments }
+				add = 1250000
+			}
+			else = {
+				add = 1000000
+			}
+		}
+		multiply = b:building_public_hospital.level
+	}
+}
+
+# State scope, 0 to 1: the share of the state's people whom staffed and supplied public hospitals serve. Computed from
+# the building itself, not from modifier:state_cwp_hl_served_add, which only shows the number in the tooltips.
+cwp_hl_coverage = {
+	value = 0
+	if = {
+		limit = {
+			has_building = building_public_hospital
+			state_population > 0
+		}
+		add = cwp_hl_full_places
+		# The start hospitals count as staffed and supplied for their first year (cwp_hl_on_actions.txt)
+		if = {
+			limit = { NOT = { has_global_variable = cwp_hl_start_staffing } }
+			multiply = {
+				value = 0
+				b:building_public_hospital = { add = occupancy }
+			}
+			# The market runs short of medicine: a quarter fewer people
+			if = {
+				limit = { cwp_hl_medicine_shortage = yes }
+				multiply = 0.75
+			}
+		}
+		divide = state_population
+	}
+	min = 0
+	max = 1
+}
+
+# Country scope, 0 to 1: the share of the country's people whom staffed and supplied public hospitals serve. Read by the
+# epidemics (cwp_ep_flu_values.txt, cwp_ep_hiv_values.txt).
+cwp_hl_country_coverage = {
+	value = 0
+	if = {
+		limit = { total_population > 0 }
+		every_scope_state = {
+			limit = { has_building = building_public_hospital }
+			add = {
+				value = cwp_hl_coverage
+				multiply = state_population
+			}
+		}
+		divide = total_population
+	}
+	min = 0
+	max = 1
+}
+
+# State scope: full places plus the 100,000 people for whom another level is not worth building.
+cwp_hl_built_places = {
+	value = cwp_hl_full_places
+	if = {
+		limit = { has_building = building_public_hospital }
+		add = 100000
+	}
+}
+
+# Country scope: the weekly surplus the AI needs before it adds hospitals. A level costs up to about 550 a week in 1946,
+# and one expansion wave can add a level in many states at once, so big budgets need 1% of their income.
+cwp_hl_surplus_needed = {
+	value = total_income
+	multiply = 0.01
+	min = 1000
+}
+
+# Country scope: Health System level, 0 to 5.
+cwp_hl_institution_level = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_health_system }
+		if = {
+			limit = { institution_investment_level = { institution = institution_health_system value >= 1 } }
+			add = 1
+		}
+		if = {
+			limit = { institution_investment_level = { institution = institution_health_system value >= 2 } }
+			add = 1
+		}
+		if = {
+			limit = { institution_investment_level = { institution = institution_health_system value >= 3 } }
+			add = 1
+		}
+		if = {
+			limit = { institution_investment_level = { institution = institution_health_system value >= 4 } }
+			add = 1
+		}
+		if = {
+			limit = { institution_investment_level = { institution = institution_health_system value >= 5 } }
+			add = 1
+		}
+	}
+}
+
+# State scope: tenths of a percent fewer deaths per Health System level where hospitals serve everybody. Exactly what
+# the law's own line gave up when hospitals came in (common/laws/00_health_system.txt); change the two together.
+cwp_hl_hospital_weight = {
+	value = 0
+	if = {
+		limit = { owner = { cwp_hl_state_health_law = yes } }
+		add = 20
+	}
+	# The law gave up 0.1% per wealth level, so hospitals give back 0.1% per point of the state's average living standard
+	else_if = {
+		limit = { owner = { has_law_or_variant = law_type:law_private_health_insurance } }
+		add = average_sol
+	}
+	else_if = {
+		limit = { owner = { has_law_or_variant = law_type:law_charitable_health_system } }
+		add = 10
+	}
+}
+
+# State scope: multiplier of cwp_hl_hospital_care, 0 to 100 (private insurance: 5 x average living standard).
+cwp_hl_hospital_care_value = {
+	value = 0
+	if = {
+		limit = {
+			is_incorporated = yes
+			has_building = building_public_hospital
+		}
+		add = cwp_hl_coverage
+		multiply = owner.cwp_hl_institution_level
+		multiply = cwp_hl_hospital_weight
+	}
+	round = yes
+}

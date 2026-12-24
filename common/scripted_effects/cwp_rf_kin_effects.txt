@@ -1,0 +1,231 @@
+﻿# Cold War Project: ethnic kin return home (docs/agents/areas/kin-return.md). A country may take the policy once, by
+# decision; while it holds, a small share of its kin abroad moves home every month. Own loop, not cwp_mig_flow_start:
+# the flow is slow, has no end date and changes its source every year.
+#
+# VARIABLES (country): cwp_rf_kin_open kin live abroad in worse conditions (checked yearly, 13 months);
+# cwp_rf_kin_x and cwp_rf_kin_c the country they live in and their culture, chosen by the yearly check; cwp_rf_kin_none
+# (35 months) a search found nobody; cwp_rf_kin_policy the policy is in force; cwp_rf_kin_done it was taken once.
+# States that war refugees leave or reach carry cwp_rf_busy (cwp_rf_effects.txt) and are skipped, so nobody moves twice.
+
+# Country scope, yearly (the on_action has tested cwp_rf_kin_may_search): whose kin, and where?
+cwp_rf_kin_yearly = {
+	save_scope_as = cwp_rf_kin_h
+	clear_saved_scope = cwp_rf_kin_x
+	clear_saved_scope = cwp_rf_kin_cu
+	# Before the decision the country found last year stays the offer while it still counts. This spares the search.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rf_kin_policy }
+			var:cwp_rf_kin_x ?= { cwp_rf_kin_source = yes }
+		}
+		var:cwp_rf_kin_x = { save_scope_as = cwp_rf_kin_x }
+	}
+	else = {
+		random_country = {
+			limit = { cwp_rf_kin_source = yes }
+			save_scope_as = cwp_rf_kin_x
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_rf_kin_x }
+		random_primary_culture = {
+			limit = { cwp_rf_kin_minority_there = yes }
+			save_scope_as = cwp_rf_kin_cu
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_rf_kin_cu }
+		set_variable = { name = cwp_rf_kin_x value = scope:cwp_rf_kin_x }
+		set_variable = { name = cwp_rf_kin_c value = scope:cwp_rf_kin_cu }
+		set_variable = { name = cwp_rf_kin_open months = 13 }
+	}
+	else_if = {
+		# Everybody is home, or lives well enough abroad.
+		limit = { has_variable = cwp_rf_kin_policy }
+		cwp_rf_kin_end = yes
+	}
+	else = {
+		set_variable = { name = cwp_rf_kin_none months = 35 }
+	}
+	clear_saved_scope = cwp_rf_kin_h
+	clear_saved_scope = cwp_rf_kin_x
+	clear_saved_scope = cwp_rf_kin_cu
+}
+
+# Country scope with the policy, monthly. The cost pauses with the flow only while we ourselves cannot take people.
+cwp_rf_kin_monthly = {
+	if = {
+		limit = { has_modifier = cwp_rf_kin_cost }
+		remove_modifier = cwp_rf_kin_cost
+	}
+	if = {
+		limit = { cwp_rf_kin_can_take = yes }
+		add_modifier = {
+			name = cwp_rf_kin_cost
+			months = 2
+			multiplier = cwp_cost_s
+		}
+		save_scope_as = cwp_rf_kin_h
+		clear_saved_scope = cwp_rf_kin_x
+		clear_saved_scope = cwp_rf_kin_cu
+		clear_saved_scope = cwp_rf_kin_src
+		clear_saved_scope = cwp_rf_kin_dst
+		var:cwp_rf_kin_x ?= { save_scope_as = cwp_rf_kin_x }
+		var:cwp_rf_kin_c ?= { save_scope_as = cwp_rf_kin_cu }
+		if = {
+			limit = {
+				exists = scope:cwp_rf_kin_cu
+				scope:cwp_rf_kin_x ?= { cwp_rf_kin_can_leave = yes }
+			}
+			scope:cwp_rf_kin_x = {
+				ordered_scope_state = {
+					limit = { cwp_rf_kin_state_free = yes }
+					order_by = cwp_rf_kin_here
+					position = 0
+					check_range_bounds = no
+					save_scope_as = cwp_rf_kin_src
+				}
+			}
+			# Home: the homeland state with the most open jobs, else the capital.
+			ordered_scope_state = {
+				limit = {
+					state_region = { is_homeland = scope:cwp_rf_kin_cu }
+					cwp_rf_kin_state_free = yes
+				}
+				order_by = available_jobs
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_rf_kin_dst
+			}
+			if = {
+				limit = { NOT = { exists = scope:cwp_rf_kin_dst } }
+				capital ?= {
+					if = {
+						limit = { cwp_rf_kin_state_free = yes }
+						save_scope_as = cwp_rf_kin_dst
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_rf_kin_src
+				exists = scope:cwp_rf_kin_dst
+			}
+			# At most 0.2% of our people arrive in a month.
+			save_scope_value_as = { name = cwp_rf_kin_room_v value = cwp_rf_kin_arrivals }
+			scope:cwp_rf_kin_src = {
+				save_scope_value_as = { name = cwp_rf_kin_rate_v value = 0.01 }
+				if = {
+					limit = { cwp_rf_kin_hostile = yes }
+					save_scope_value_as = { name = cwp_rf_kin_rate_v value = 0.03 }
+				}
+				save_scope_value_as = { name = cwp_rf_kin_share_v value = cwp_rf_kin_share }
+				if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.03 }
+					cwp_rf_kin_ship = { R = 0.03 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.02 }
+					cwp_rf_kin_ship = { R = 0.02 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.014 }
+					cwp_rf_kin_ship = { R = 0.014 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.01 }
+					cwp_rf_kin_ship = { R = 0.01 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.007 }
+					cwp_rf_kin_ship = { R = 0.007 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.005 }
+					cwp_rf_kin_ship = { R = 0.005 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0035 }
+					cwp_rf_kin_ship = { R = 0.0035 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0025 }
+					cwp_rf_kin_ship = { R = 0.0025 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0018 }
+					cwp_rf_kin_ship = { R = 0.0018 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0013 }
+					cwp_rf_kin_ship = { R = 0.0013 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.001 }
+					cwp_rf_kin_ship = { R = 0.001 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0007 }
+					cwp_rf_kin_ship = { R = 0.0007 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0005 }
+					cwp_rf_kin_ship = { R = 0.0005 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0003 }
+					cwp_rf_kin_ship = { R = 0.0003 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0002 }
+					cwp_rf_kin_ship = { R = 0.0002 }
+				}
+				else_if = {
+					limit = { scope:cwp_rf_kin_share_v >= 0.0001 }
+					cwp_rf_kin_ship = { R = 0.0001 }
+				}
+			}
+		}
+		clear_saved_scope = cwp_rf_kin_h
+		clear_saved_scope = cwp_rf_kin_x
+		clear_saved_scope = cwp_rf_kin_cu
+		clear_saved_scope = cwp_rf_kin_src
+		clear_saved_scope = cwp_rf_kin_dst
+	}
+}
+
+# State scope abroad. R: the share of the kin there that leaves this month (a literal).
+cwp_rf_kin_ship = {
+	every_scope_pop = {
+		limit = {
+			culture = { this = scope:cwp_rf_kin_cu }
+			total_size >= 500	# a share of less only makes tiny pops, which cost the game time
+			NOR = {
+				is_pop_type = slaves
+				is_pop_type = soldiers
+				is_pop_type = officers
+			}
+		}
+		move_partial_pop = {
+			state = scope:cwp_rf_kin_dst
+			population_ratio = $R$
+		}
+	}
+}
+
+# Country scope: the policy ends for good.
+cwp_rf_kin_end = {
+	if = {
+		limit = { has_variable = cwp_rf_kin_policy }
+		remove_variable = cwp_rf_kin_policy
+	}
+	if = {
+		limit = { has_modifier = cwp_rf_kin_cost }
+		remove_modifier = cwp_rf_kin_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_rf_kin_return }
+		remove_modifier = cwp_rf_kin_return
+	}
+}

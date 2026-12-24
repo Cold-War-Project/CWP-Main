@@ -1,0 +1,58 @@
+﻿# Cold War Project: health laws and public hospitals (docs/agents/areas/public-health.md).
+
+# Country scope. The state guarantees medical care by law: statutory insurance or a national health service. Use it
+# wherever "public health care" is meant, not one of the two laws.
+cwp_hl_state_health_law = {
+	OR = {
+		has_law_or_variant = law_type:law_public_health_insurance
+		has_law_or_variant = law_type:law_national_health_service
+	}
+}
+
+# Country scope. Some health law with an institution behind it: charity, private or statutory insurance, a health service.
+cwp_hl_has_health_system = {
+	NOT = { has_law_or_variant = law_type:law_no_health_system }
+}
+
+# State scope. The hospitals built so far cannot serve everybody, even with full staff.
+cwp_hl_state_needs_hospital = {
+	state_population > cwp_hl_built_places
+}
+
+# State scope. The market lacks medicine.
+cwp_hl_medicine_shortage = {
+	market ?= {
+		mg:pharmaceuticals ?= { market_goods_has_goods_shortage = yes }
+	}
+}
+
+# State scope. The first hospital goes to the capital state or a state with 250,000 people or more.
+cwp_hl_state_worth_hospital = {
+	OR = {
+		has_building = building_public_hospital
+		is_capital = yes
+		state_population >= 250000
+	}
+}
+
+# Country scope. A health system, no lasting money trouble, no new loans, and a surplus that carries more hospitals.
+cwp_hl_can_afford_hospitals = {
+	cwp_hl_has_health_system = yes
+	cwp_ai_state_affordable = yes
+	taking_loans = no
+	net_fixed_income >= cwp_hl_surplus_needed
+}
+
+# Country scope. The country can no longer carry what it has: in default, or on a debt of half its limit while it borrows
+# and its fixed income does not cover its fixed expenses. taking_loans alone also turns true whenever much is under
+# construction.
+cwp_hl_in_deficit = {
+	OR = {
+		in_default = yes
+		AND = {
+			taking_loans = yes
+			net_fixed_income < 0
+			scaled_debt >= 0.5
+		}
+	}
+}

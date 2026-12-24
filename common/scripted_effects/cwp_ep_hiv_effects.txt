@@ -1,0 +1,277 @@
+﻿# Cold War Project: HIV and AIDS (cwp_ep_hiv_). Design and numbers: docs/agents/areas/epidemics-hiv.md.
+#
+# Global variables
+#   cwp_ep_hiv_emerged        the epidemic has begun somewhere (once a run)
+#   cwp_ep_hiv_known          doctors have described the disease
+# Country variables
+#   cwp_ep_hiv                percent of adults who live with the virus
+#   cwp_ep_hiv_spread         drawn once: how fast sexual networks here carry it (0.2 to 3.5)
+#   cwp_ep_hiv_ceiling        the prevalence it heads for, renewed yearly
+#   cwp_ep_hiv_peak           highest prevalence so far
+#   cwp_ep_hiv_loss           AIDS deaths so far, percent of the people
+#   cwp_ep_hiv_points         points of the modifier in force
+#   cwp_ep_hiv_warned         doctors knew the virus before it passed 1% here
+#   cwp_ep_hiv_noticed        the entry has opened once
+#   cwp_ep_hiv_campaign       open campaign (kept for good); cwp_ep_hiv_campaign_years counts it
+#   cwp_stance_ep_hiv_patent / _generic   treatment with patented / generic drugs; cwp_ep_hiv_treated_years counts it
+#   cwp_ep_hiv_maker          makes generics itself and sells them
+#   cwp_ep_hiv_quarrel        the patent holder has already protested
+#   cwp_ep_hiv_closed         the entry has ended
+
+# No scope, once a month until the epidemic begins. The virus passed to people from apes and monkeys in the forests of
+# equatorial and West Africa; railways and river ports carried it to growing cities.
+cwp_ep_hiv_world_month = {
+	random_list = {
+		992 = { }
+		8 = {
+			random_country = {
+				limit = {
+					capital ?= {
+						OR = {
+							is_in_geographic_region = geographic_region_equatorial_africa
+							is_in_geographic_region = geographic_region_west_africa
+						}
+					}
+					any_scope_state = {
+						OR = {
+							has_building = building_railway
+							has_building = building_port
+						}
+					}
+				}
+				cwp_ep_hiv_begin = yes
+			}
+		}
+	}
+}
+
+# Country scope.
+cwp_ep_hiv_begin = {
+	set_global_variable = cwp_ep_hiv_emerged
+	cwp_ep_hiv_seed = yes
+}
+
+cwp_ep_hiv_seed = {
+	set_variable = { name = cwp_ep_hiv value = 0.05 }
+	set_variable = { name = cwp_ep_hiv_ceiling value = 0.1 }
+	set_variable = { name = cwp_ep_hiv_peak value = 0.05 }
+	set_variable = { name = cwp_ep_hiv_loss value = 0 }
+	set_variable = { name = cwp_ep_hiv_points value = 0 }
+	random_list = {
+		40 = { set_variable = { name = cwp_ep_hiv_spread value = 0.2 } }
+		27 = { set_variable = { name = cwp_ep_hiv_spread value = 0.6 } }
+		20 = { set_variable = { name = cwp_ep_hiv_spread value = 1.6 } }
+		13 = { set_variable = { name = cwp_ep_hiv_spread value = 3.5 } }
+	}
+	if = {
+		limit = { has_global_variable = cwp_ep_hiv_known }
+		set_variable = cwp_ep_hiv_warned
+	}
+}
+
+# Country scope, once a year.
+cwp_ep_hiv_country_year = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_hiv } }
+		# A country born in a civil war may inherit the modifier without the variables.
+		cwp_ep_hiv_remove_modifiers = yes
+		random = {
+			chance = cwp_ep_hiv_import_chance
+			cwp_ep_hiv_seed = yes
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_ep_hiv_campaign_years }
+			change_variable = { name = cwp_ep_hiv_campaign_years add = 1 }
+		}
+		if = {
+			limit = { has_variable = cwp_ep_hiv_treated_years }
+			change_variable = { name = cwp_ep_hiv_treated_years add = 1 }
+		}
+		set_variable = { name = cwp_ep_hiv_ceiling value = cwp_ep_hiv_ceiling_value }
+		change_variable = { name = cwp_ep_hiv add = cwp_ep_hiv_step }
+		clamp_variable = { name = cwp_ep_hiv min = 0.02 max = 30 }
+		change_variable = { name = cwp_ep_hiv_loss add = cwp_ep_hiv_loss_year }
+		if = {
+			limit = { var:cwp_ep_hiv > var:cwp_ep_hiv_peak }
+			set_variable = { name = cwp_ep_hiv_peak value = var:cwp_ep_hiv }
+		}
+		cwp_ep_hiv_try_describe = yes
+		cwp_ep_hiv_try_notice = yes
+		# Nobody left to treat: the program closes
+		if = {
+			limit = {
+				cwp_ep_hiv_treats = yes
+				var:cwp_ep_hiv < 0.5
+			}
+			cwp_ep_hiv_end_treatment = yes
+		}
+		cwp_ep_hiv_refresh = yes
+	}
+}
+
+# Country scope: doctors with modern immunology describe the disease, for the whole world.
+cwp_ep_hiv_try_describe = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_ep_hiv_known }
+			has_technology_researched = immunosuppressants
+			var:cwp_ep_hiv >= 0.3
+		}
+		set_global_variable = cwp_ep_hiv_known
+		every_country = {
+			limit = {
+				has_variable = cwp_ep_hiv
+				var:cwp_ep_hiv < 1
+			}
+			set_variable = cwp_ep_hiv_warned
+		}
+	}
+}
+
+# Country scope: open the entry.
+cwp_ep_hiv_try_notice = {
+	if = {
+		limit = {
+			has_global_variable = cwp_ep_hiv_known
+			var:cwp_ep_hiv >= 1
+			NOT = { has_variable = cwp_ep_hiv_closed }
+			NOT = { has_journal_entry = je_cwp_ep_hiv }
+			cwp_ep_hiv_can_notice = yes
+		}
+		add_journal_entry = { type = je_cwp_ep_hiv }
+		if = {
+			limit = { NOT = { has_variable = cwp_ep_hiv_noticed } }
+			set_variable = cwp_ep_hiv_noticed
+			trigger_event = { id = cwp_ep_hiv.1 popup = yes }
+		}
+	}
+}
+
+cwp_ep_hiv_remove_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_ep_hiv_unnoticed }
+		remove_modifier = cwp_ep_hiv_unnoticed
+	}
+	if = {
+		limit = { has_modifier = cwp_ep_hiv_untreated }
+		remove_modifier = cwp_ep_hiv_untreated
+	}
+	if = {
+		limit = { has_modifier = cwp_ep_hiv_under_treatment }
+		remove_modifier = cwp_ep_hiv_under_treatment
+	}
+}
+
+# Country scope: one modifier for the epidemic, sized by prevalence.
+cwp_ep_hiv_refresh = {
+	cwp_ep_hiv_remove_modifiers = yes
+	set_variable = { name = cwp_ep_hiv_points value = cwp_ep_hiv_points_value }
+	if = {
+		limit = { var:cwp_ep_hiv_points >= 1 }
+		if = {
+			limit = { cwp_ep_hiv_treats = yes }
+			add_modifier = { name = cwp_ep_hiv_under_treatment multiplier = var:cwp_ep_hiv_points }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_variable = cwp_ep_hiv_noticed
+					has_global_variable = cwp_ep_hiv_known
+				}
+			}
+			add_modifier = { name = cwp_ep_hiv_untreated multiplier = var:cwp_ep_hiv_points }
+		}
+		else = {
+			add_modifier = { name = cwp_ep_hiv_unnoticed multiplier = var:cwp_ep_hiv_points }
+		}
+	}
+}
+
+# Country scope: the open campaign (event option and button). Visible effects.
+cwp_ep_hiv_open_campaign = {
+	custom_tooltip = cwp_cost_s_60m_tt
+	ig:ig_devout ?= {
+		add_modifier = { name = cwp_ep_hiv_offended years = 10 }
+	}
+	ig:ig_petty_bourgeoisie ?= {
+		add_modifier = { name = cwp_ep_hiv_offended years = 10 }
+	}
+	custom_tooltip = cwp_ep_hiv_campaign_tt
+	hidden_effect = {
+		add_modifier = { name = cwp_ep_hiv_campaign_cost months = 60 multiplier = cwp_cost_s }
+		set_variable = cwp_ep_hiv_campaign
+		set_variable = { name = cwp_ep_hiv_campaign_years value = 0 }
+		ig:ig_devout ?= {
+			if = {
+				limit = { has_modifier = cwp_ep_hiv_silence_welcomed }
+				remove_modifier = cwp_ep_hiv_silence_welcomed
+			}
+		}
+	}
+}
+
+# Country scope: end treatment, whichever drugs were used. The entry may open again, unless we contained the epidemic.
+cwp_ep_hiv_end_treatment = {
+	if = {
+		limit = { has_variable = cwp_stance_ep_hiv_patent }
+		cwp_stance_close = { X = ep_hiv_patent COST = cwp_ep_hiv_patent_cost }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_ep_hiv_generic }
+		cwp_stance_close = { X = ep_hiv_generic COST = cwp_ep_hiv_generic_cost }
+	}
+	if = {
+		limit = { has_variable = cwp_ep_hiv_maker }
+		remove_variable = cwp_ep_hiv_maker
+	}
+	if = {
+		limit = { has_variable = cwp_ep_hiv_treated_years }
+		remove_variable = cwp_ep_hiv_treated_years
+	}
+	if = {
+		limit = {
+			has_variable = cwp_ep_hiv_closed
+			NOT = { has_variable = cwp_end_ep_hiv__contained }
+		}
+		remove_variable = cwp_ep_hiv_closed
+	}
+	cwp_ep_hiv_refresh = yes
+}
+
+# Country scope, once a month for a country that treats: the price at today's revenue; a default ends it.
+cwp_ep_hiv_treatment_month = {
+	if = {
+		limit = { in_default = yes }
+		cwp_ep_hiv_end_treatment = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_stance_ep_hiv_patent }
+		cwp_stance_renew_cost = { COST = cwp_ep_hiv_patent_cost TIER = cwp_ep_hiv_patent_price }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_ep_hiv_generic_cost TIER = cwp_cost_s }
+	}
+}
+
+cwp_ep_hiv_start_count = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_hiv_treated_years } }
+		set_variable = { name = cwp_ep_hiv_treated_years value = 0 }
+	}
+}
+
+# Country scope: conclude the entry. Only the first conclusion counts and has effects; a country whose treatment ended
+# in default gets the entry again, for its buttons.
+cwp_ep_hiv_conclude = {
+	if = {
+		limit = { cwp_ep_hiv_has_concluded = no }
+		cwp_record_ending = { JE = ep_hiv END = $END$ }
+		add_modifier = { name = $MODIFIER$ years = $YEARS$ }
+	}
+	else = {
+		custom_tooltip = cwp_ep_hiv_second_time_tt
+	}
+	hidden_effect = { set_variable = cwp_ep_hiv_closed }
+}

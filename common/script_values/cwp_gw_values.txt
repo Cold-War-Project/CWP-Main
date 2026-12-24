@@ -1,0 +1,244 @@
+﻿# Cold War Project: guest workers, thresholds and formulas (docs/agents/areas/guest-workers.md has the arithmetic).
+
+# National unemployment (0-1) as state_unemployment_rate reads it, which a vanilla comment puts at half the real rate:
+# recruiting only below low; the slump signs are in cwp_gw_in_slump.
+cwp_gw_unemployment_low = 0.04
+cwp_gw_unemployment_high = 0.08
+cwp_gw_slump_months = 6
+
+# Country scope: unemployment, weighted by population (0-1).
+cwp_gw_unemployment = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = state_unemployment_rate
+			multiply = state_population
+		}
+	}
+	divide = {
+		value = total_population
+		min = 1
+	}
+}
+
+# Country scope: open jobs outside subsistence.
+cwp_gw_vacancies = {
+	value = 0
+	every_scope_state = {
+		add = available_jobs
+	}
+}
+
+cwp_gw_vacancies_needed = {
+	value = total_population
+	multiply = 0.005
+}
+
+# Country scope = the host; reads scope:other_country: points of standard of living above the sender.
+cwp_gw_sol_gap = {
+	value = average_sol
+	subtract = scope:other_country.average_sol
+}
+
+# Country scope: GDP a head a year.
+cwp_gw_gdp_head = {
+	value = gdp
+	divide = {
+		value = total_population
+		min = 1
+	}
+}
+
+# Country scope = the host: the most guests it takes, 15% of its people, 60% under sponsorship.
+cwp_gw_host_cap = {
+	value = total_population
+	if = {
+		limit = { cwp_gw_sponsorship = yes }
+		multiply = 0.6
+	}
+	else = {
+		multiply = 0.15
+	}
+}
+
+# Country scope = the host: most arrivals a month under one agreement, 0.1% of its people, 0.5% under sponsorship.
+cwp_gw_host_monthly = {
+	value = total_population
+	if = {
+		limit = { cwp_gw_sponsorship = yes }
+		multiply = 0.005
+	}
+	else = {
+		multiply = 0.001
+	}
+}
+
+# Country scope = the sender; reads scope:cwp_gw_h: guests counted in that host (persons moved by us, less returns).
+cwp_gw_stock = {
+	value = 0
+	if = {
+		limit = {
+			scope:cwp_gw_h = {
+				is_key_in_variable_map = {
+					name = cwp_gw_stock_map
+					target = scope:cwp_gw_s
+				}
+			}
+		}
+		add = "scope:cwp_gw_h.variable_map(cwp_gw_stock_map|scope:cwp_gw_s)"
+	}
+}
+
+# Country scope = the sender: 0.05% of its people a month, and at most 15% of them in one host.
+cwp_gw_sender_monthly = {
+	value = total_population
+	multiply = 0.0005
+}
+cwp_gw_sender_room = {
+	value = total_population
+	multiply = 0.15
+	subtract = scope:cwp_gw_stock_v
+	min = 0
+}
+
+# Reads the host numbers saved by cwp_gw_host_step.
+cwp_gw_vacancy_share = {
+	value = scope:cwp_gw_vac_v
+	multiply = 0.05
+}
+cwp_gw_host_room = {
+	value = scope:cwp_gw_cap_v
+	subtract = scope:cwp_gw_total_v
+	min = 0
+}
+
+# Country scope = the sender: people recruited this month, the smallest of the five limits.
+cwp_gw_quota = {
+	value = cwp_gw_sender_monthly
+	max = scope:cwp_gw_monthly_v
+	max = cwp_gw_vacancy_share
+	max = cwp_gw_host_room
+	max = cwp_gw_sender_room
+	min = 0
+}
+
+# State scope of the sender: people a recruiter can sign on here.
+cwp_gw_idle_here = {
+	value = 0
+	every_scope_pop = {
+		limit = { cwp_gw_recruitable = yes }
+		add = total_size
+	}
+}
+
+# State scope of the host; reads scope:cwp_gw_s: people of the sender's own cultures here.
+cwp_gw_community_here = {
+	value = 0
+	every_scope_pop = {
+		limit = { cwp_gw_is_community = yes }
+		add = total_size
+	}
+}
+
+# State scope: open jobs, for ordering.
+cwp_gw_jobs_here = {
+	value = available_jobs
+}
+
+# Country scope = the sender; reads scope:cwp_gw_stock_v and scope:cwp_gw_head_v: money the guests in that host send home in a year, a fifth of the
+# host's GDP a head for each person.
+cwp_gw_sent_home = {
+	value = scope:cwp_gw_stock_v
+	multiply = scope:cwp_gw_head_v
+	multiply = 0.2
+}
+
+# Country scope = the sender: remittances in percent of GDP.
+cwp_gw_remit_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_gw_in }
+		add = var:cwp_gw_in
+	}
+	divide = {
+		value = gdp
+		min = 1
+	}
+	multiply = 100
+}
+
+# +1 standard of living for the lower strata per 5% of GDP, in quarter steps, at most 4.
+cwp_gw_sol_units = {
+	value = cwp_gw_remit_share
+	divide = 5
+	multiply = 4
+	floor = yes
+	divide = 4
+	max = 4
+}
+
+# Country scope = the host: guests enough for a decision, 1% of the people and at least 50,000.
+cwp_gw_many_guests = {
+	value = total_population
+	multiply = 0.01
+	min = 50000
+}
+
+# Country scope = the host with a decision 2 or 3: the GDP a head behind the money home fades over the 36 months.
+cwp_gw_fading_head = {
+	value = cwp_gw_gdp_head
+	multiply = var:cwp_gw_left
+	divide = 36
+}
+
+# Country scope = the sender; reads the pair's numbers: a month of the money that reaches the sender's investors and
+# treasury (30%). The rest, 70%, is the household modifier.
+cwp_gw_pair_drain = {
+	value = cwp_gw_sent_home
+	divide = 12
+	multiply = 0.3
+}
+# Country scope = the host: what its investment pool can pay of it.
+cwp_gw_can_drain = {
+	value = investment_pool
+	max = scope:cwp_gw_ask_v
+	min = 0
+}
+# The same, taken from the host's investment pool.
+cwp_gw_drain = {
+	value = scope:cwp_gw_drain_v
+	multiply = -1
+}
+
+# Country scope = the sender: the treasury and the investment pool get half each of what the hosts paid this month; under
+# a command economy the treasury gets all of it.
+cwp_gw_state_share = {
+	value = var:cwp_gw_paid
+	multiply = 0.5
+}
+cwp_gw_state_share_command = {
+	value = var:cwp_gw_paid
+}
+
+# Country scope = the host: a tenth of the way from the smoothed GDP to this month's, and 97% of the smoothed one.
+cwp_gw_gdp_smoothed = {
+	value = var:cwp_gw_gdp_ref
+	multiply = 0.9
+	add = {
+		value = gdp
+		multiply = 0.1
+	}
+}
+cwp_gw_gdp_low = {
+	value = var:cwp_gw_gdp_ref
+	multiply = 0.97
+}
+
+# Country scope: all guest workers counted here, for the treaty text.
+cwp_gw_guests_shown = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_gw_guests }
+		add = var:cwp_gw_guests
+	}
+}

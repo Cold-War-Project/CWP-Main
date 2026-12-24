@@ -49,6 +49,11 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/southern-dictatorships.md` | Spain, Portugal and other lone dictatorships (`cwp_eur_iso_`, `cwp_eur_suc_`): why a cabinet change no longer replaces the dictator, the isolation entry, the succession entry and how it feeds the transition to democracy |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
 | `areas/great-dams.md` | Great dams (`cwp_dam_`): the site list, patron financing and withdrawal, downstream protests, rushed-work failure |
+| `areas/epidemics.md` | Epidemics (`cwp_ep_`): what emerges when, the death arithmetic, simulated tolls and endings, console events |
+| `areas/guest-workers.md` | Guest workers (`cwp_gw_`): the Labor Recruitment treaty article, the monthly flows and the counted stock, remittances, the recruitment stop |
+| `areas/epidemics-hiv.md` | HIV and AIDS (`cwp_ep_hiv_`): what sets a country's prevalence, the simulated spread and endings, console events |
+| `areas/refugees-and-kin.md` | War refugees (`cwp_rf_`): who flees from fighting, where to, the host's decision, return or ten years in camps |
+| `areas/epidemics-eradication.md` | Smallpox and malaria eradication with the rival camp (`cwp_ep_era_`): who pays, what clears a country, simulated endings, console events |
 | `areas/state-traits.md` | State traits for 1946-2046: the `tools/state_traits` spec and generator, the tech-gate rules, open map gaps |
 | `areas/disaster-relief.md` | Disaster relief stories (`cwp_dis_`): when they open, aid, the relief scandal, frequency numbers, what to test |
 | `areas/vanilla-events.md` | Vanilla events the mod still runs: the KEEP/REWRITE/DISABLE table (`vanilla-events-table.tsv`), the rules applied, the phase B rewrites and fixes, what is open |
@@ -64,6 +69,10 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, coordination with P0-3 and collective farms |
 | `areas/standard-of-living.md` | Standard of living: the wealth scale, what 1946 should show country by country, peasants, war damage and rationing, rising expectations, everything that reads SoL and which thresholds to use |
 | `areas/population.md` | Population curve (long-term economy lever 1): the NPops growth keys, the fertility transition, land and urban birth terms, the current "Curve G", batch targets and pass lines |
+| `areas/public-health.md` | The five health laws and which country starts 1946 under which, public hospitals and their coverage (`cwp_hl_`) |
+| `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
+| `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
+| `areas/population-policy.md` | Population policy (`cwp_fp_`): the Population Policy entry, family planning and the other policies, how they meet curve F, the generations, the simulation |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
 | `areas/ownership.md` | Who owns industry and farms: the 1946 table and its tool, and when AI governments nationalize or sell |
 | `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
@@ -109,6 +118,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/israel.md` | Israel (`cwp_isr_`): the Palestine Question entry and its railroad (a recorded exception to the no-scripted-history rule), the proclamation, the first Arab-Israeli war, nation-building (aliyah waves, Immigrant Absorption, Border Security and the tension contract the AI thread reads), the alternative sites, what is unverified until launch |
 | `areas/foreign-debt.md` | Loans between governments: treaty article, debt slots, stopping payment, AI offers (`cwp_fd_`) |
 | `areas/mass-campaign.md` | The mass campaign (`cwp_camp_`): who can launch it, the monthly mechanics, the death arithmetic, endings and the in-game test list |
+| `areas/kin-return.md` | Ethnic kin return home (`cwp_rf_kin_`): the one-time repatriation decision and its slow monthly flow |
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 | `areas/helsinki.md` | The Helsinki conference (`je_cwp_eur_csce`): the bargain over the text, what other content reads, targets, the page inside the entry |

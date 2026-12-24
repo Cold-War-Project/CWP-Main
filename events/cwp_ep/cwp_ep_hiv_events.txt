@@ -1,0 +1,129 @@
+﻿namespace = cwp_ep_hiv
+
+# Doctors identify the epidemic (docs/agents/areas/epidemics-hiv.md). Root = the country.
+cwp_ep_hiv.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ep_hiv.1.t
+	desc = cwp_ep_hiv.1.d
+
+	event_image = { video = "ip4_university_lecture" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_ep_hiv
+		NOT = { has_variable = cwp_ep_hiv_campaign }
+	}
+
+	option = {
+		name = cwp_ep_hiv.1.a
+		default_option = yes
+		cwp_ep_hiv_open_campaign = yes
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { ig:ig_devout ?= { is_in_government = yes } }
+				add = -25
+			}
+			modifier = {
+				trigger = { var:cwp_ep_hiv >= 5 }
+				add = 25
+			}
+			modifier = {	# no new standing costs on heavy debt
+				trigger = { scaled_debt > 0.5 }
+				add = -100
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ep_hiv.1.b
+		custom_tooltip = cwp_ep_hiv_silence_tt
+		ig:ig_devout ?= {
+			add_modifier = { name = cwp_ep_hiv_silence_welcomed years = 5 }
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+				add = 20
+			}
+		}
+	}
+}
+
+# Debug (console): the epidemic begins here, unnoticed.
+cwp_ep_hiv.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_ep_hiv_begin = yes
+	}
+}
+
+# Debug: 15% of adults infected, the virus known, the entry opens.
+cwp_ep_hiv.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_ep_hiv_begin = yes
+		set_global_variable = cwp_ep_hiv_known
+		set_variable = { name = cwp_ep_hiv value = 15 }
+		set_variable = { name = cwp_ep_hiv_peak value = 15 }
+		set_variable = cwp_ep_hiv_noticed
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_ep_hiv } }
+			add_journal_entry = { type = je_cwp_ep_hiv }
+		}
+		trigger_event = { id = cwp_ep_hiv.1 popup = yes }
+		cwp_ep_hiv_refresh = yes
+	}
+}
+
+# Debug: five more years of the campaign and of treatment, where they run. Prevalence drops to 1.5%.
+cwp_ep_hiv.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ep_hiv }
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_ep_hiv_campaign_years }
+			change_variable = { name = cwp_ep_hiv_campaign_years add = 5 }
+		}
+		if = {
+			limit = { has_variable = cwp_ep_hiv_treated_years }
+			change_variable = { name = cwp_ep_hiv_treated_years add = 5 }
+		}
+		set_variable = { name = cwp_ep_hiv value = 1.5 }
+		cwp_ep_hiv_refresh = yes
+	}
+}
+
+# Debug: 5% of the people have died of AIDS.
+cwp_ep_hiv.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ep_hiv }
+	immediate = {
+		set_variable = { name = cwp_ep_hiv_loss value = 5 }
+	}
+}
+
+# Debug: one year passes for the epidemic in this country.
+cwp_ep_hiv.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ep_hiv }
+	immediate = {
+		cwp_ep_hiv_country_year = yes
+	}
+}

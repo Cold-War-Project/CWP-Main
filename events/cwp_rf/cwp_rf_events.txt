@@ -1,0 +1,263 @@
+﻿namespace = cwp_rf
+
+# Cold War Project: war refugees (docs/agents/areas/refugees-and-kin.md). Fired by common/scripted_effects/
+# cwp_rf_effects.txt. The options only set the decision; cwp_rf_monthly moves the people.
+
+# The host: refugees have reached 0.5% of the people (at most 50,000).
+cwp_rf.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rf.1.t
+	desc = cwp_rf.1.d
+	flavor = cwp_rf.1.f
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_rf_total
+		has_variable = cwp_rf_origin
+		has_variable = cwp_rf_ev_cu
+		NOT = { has_variable = cwp_rf_policy }
+	}
+
+	immediate = {
+		save_scope_as = cwp_rf_self
+		var:cwp_rf_origin ?= { save_scope_as = cwp_rf_other }
+		var:cwp_rf_ev_cu ?= { save_scope_as = cwp_rf_ev_culture }
+	}
+
+	option = {
+		name = cwp_rf.1.a
+		default_option = yes
+		custom_tooltip = cwp_rf_camps_tt
+		custom_tooltip = cwp_rf_camps_cost_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rf_policy value = 1 }
+			every_scope_state = {
+				limit = {
+					has_variable = cwp_rf_housing
+					has_modifier = cwp_mig_refugee_housing
+				}
+				remove_modifier = cwp_mig_refugee_housing
+				remove_variable = cwp_rf_housing
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { in_default = yes }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rf.1.b
+		custom_tooltip = cwp_rf_settle_tt
+		add_modifier = {
+			name = cwp_rf_settled
+			months = 60
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rf_policy value = 2 }
+			add_modifier = {
+				name = cwp_rf_settle_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { country_has_primary_culture = scope:cwp_rf_ev_culture }
+				add = 40
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_multicultural }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rf.1.c
+		custom_tooltip = cwp_rf_close_tt
+		add_modifier = {
+			name = cwp_rf_border_closed
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_rf_other
+			value = -20
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_rf_policy value = 3 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_ethnostate }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_rf_crowded = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { country_has_primary_culture = scope:cwp_rf_ev_culture }
+				add = -10
+			}
+		}
+	}
+}
+
+# The host: ten years after the first arrivals the camps are still there.
+cwp_rf.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_rf.2.t
+	desc = cwp_rf.2.d
+	flavor = cwp_rf.2.f
+
+	event_image = { video = "southamerica_war_civilians" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_rf_policy ?= 1
+		has_variable = cwp_rf_origin
+		has_variable = cwp_rf_ev_cu
+	}
+
+	immediate = {
+		save_scope_as = cwp_rf_self
+		var:cwp_rf_origin ?= { save_scope_as = cwp_rf_other }
+		var:cwp_rf_ev_cu ?= { save_scope_as = cwp_rf_ev_culture }
+	}
+
+	option = {
+		name = cwp_rf.2.a
+		custom_tooltip = cwp_rf_citizens_tt
+		add_modifier = {
+			name = cwp_rf_settled
+			months = 60
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rf_policy value = 4 }
+			add_modifier = {
+				name = cwp_rf_settle_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { country_has_primary_culture = scope:cwp_rf_ev_culture }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rf.2.b
+		default_option = yes
+		custom_tooltip = cwp_rf_keep_camps_tt
+		custom_tooltip = cwp_rf_camp_radicals_tt
+		hidden_effect = {
+			add_radicals = {
+				value = 0.3
+				culture = scope:cwp_rf_ev_culture
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# ---- debug (console: event cwp_rf.9N TAG) ------------------------------------------------------------------------
+
+# Logs the home states of the world with their counts, and TAG's scopes.
+cwp_rf.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_rf debug 90: this country (scopes below)"
+		debug_log_scopes = yes
+		every_state = {
+			limit = { has_variable = cwp_rf_n }
+			debug_log = "cwp_rf debug 90: home state [THIS.GetState.GetName], refugees [THIS.GetState.MakeScope.Var('cwp_rf_n').GetValue|0], months [THIS.GetState.MakeScope.Var('cwp_rf_m').GetValue|0]"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# TAG's most populous state on a foreign border counts as unsafe for 12 months.
+cwp_rf.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = cwp_rf_dbg
+		ordered_scope_state = {
+			limit = {
+				NOT = { has_variable = cwp_rf_n }
+				state_region = {
+					any_neighbouring_state = {
+						NOT = { owner ?= scope:cwp_rf_dbg }
+					}
+				}
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			set_variable = { name = cwp_rf_force months = 12 }
+			cwp_rf_start = yes
+			if = {
+				limit = { has_variable = cwp_rf_n }
+				debug_log = "cwp_rf debug 91: people flee from this state (scope below)"
+			}
+			else = {
+				debug_log = "cwp_rf debug 91: NO HOST for this state (scope below)"
+			}
+			debug_log_scopes = yes
+		}
+	}
+}
+
+# TAG as a host: every home state whose people are here counts as ten years old, so cwp_rf.2 follows within a month.
+cwp_rf.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = cwp_rf_dbg
+		every_state = {
+			limit = {
+				has_variable = cwp_rf_n
+				var:cwp_rf_h ?= scope:cwp_rf_dbg
+			}
+			set_variable = { name = cwp_rf_m value = 119 }
+			set_variable = { name = cwp_rf_force months = 12 }
+		}
+	}
+}

@@ -1,0 +1,149 @@
+﻿# Cold War Project: pandemic influenza (cwp_ep_flu_). Numbers and arithmetic: docs/agents/areas/epidemics.md.
+
+# Country scope. The country's ordinary deaths a month in percent of its people, from its average standard of living:
+# the curve of common/defines/cwp_defines.txt (POP_GROWTH_* mortality keys) times 100. state_mortality_mult adds to
+# this base, so excess deaths = base x points / 100.
+cwp_ep_flu_base_mortality = {
+	value = average_sol
+	if = {
+		limit = { average_sol < 5 }
+		value = 0.45
+	}
+	else_if = {
+		limit = { average_sol < 15 }
+		multiply = -0.0338
+		add = 0.619
+	}
+	else_if = {
+		limit = { average_sol < 18 }
+		multiply = -0.0067
+		add = 0.2125
+	}
+	else = {
+		value = 0.0919
+	}
+}
+
+# Country scope, during a wave: points of cwp_ep_flu_wave (1 point = +1% mortality). Severity x health system x
+# antibiotics (they treat the pneumonia that follows influenza) x closed schools and borders x vaccine.
+# Hospital link for the health branch: see "Hospital coverage" in the area doc.
+cwp_ep_flu_toll_value = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_ep_flu_strength }
+		add = global_var:cwp_ep_flu_strength
+	}
+	multiply = {
+		value = "institution_investment_level(institution_health_system)"
+		multiply = -0.02
+		add = 1
+		# Hospitals carry half of what a health system does (docs/agents/areas/public-health.md)
+		subtract = {
+			value = cwp_hl_country_coverage
+			multiply = 0.1
+		}
+		min = 0.7
+	}
+	if = {
+		limit = { has_technology_researched = antibiotics }
+		multiply = 0.8
+	}
+	if = {
+		limit = { has_variable = cwp_stance_ep_flu_closed }
+		multiply = 0.7
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_vaccinated }
+		multiply = 0.4
+	}
+	round = yes
+	min = 1
+}
+
+# Country scope: the last month of the epidemic in which an order still helps. The last wave ends in month 8, 17 or 26
+# (9 x severity - 1); a vaccine ordered in month m protects from month m + 7, or m + 4 with mRNA.
+cwp_ep_flu_last_order_month = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_ep_flu_severity }
+		add = global_var:cwp_ep_flu_severity
+		multiply = 9
+		subtract = 8
+	}
+	if = {
+		limit = { has_technology_researched = mrna_therapeutics }
+		add = 3
+	}
+}
+
+# Country scope: excess deaths this month, percent of the people.
+cwp_ep_flu_share_month = {
+	value = cwp_ep_flu_base_mortality
+	multiply = var:cwp_ep_flu_toll
+	divide = 100
+}
+
+# Country scope: excess deaths this month, people.
+cwp_ep_flu_dead_month = {
+	value = total_population
+	divide = 100
+	multiply = cwp_ep_flu_share_month
+}
+
+# Country scope: percent chance a month that the virus arrives. Root = the country.
+cwp_ep_flu_arrival_chance = {
+	value = 8
+	if = {
+		limit = { has_global_variable = cwp_ep_flu_months }
+		add = {
+			value = global_var:cwp_ep_flu_months
+			multiply = 2
+		}
+	}
+	if = {
+		limit = { has_technology_researched = jetliners }
+		add = 8
+	}
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_ep_flu_month
+				is_adjacent_to_country = root
+			}
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_ep_flu_month
+				OR = {
+					is_in_same_power_bloc = root
+					is_in_customs_union_with = root
+				}
+			}
+		}
+		add = 15
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_closed_borders }
+		multiply = 0.5
+	}
+	max = 90
+}
+
+# No scope: how many countries fly jetliners, a measure of world travel.
+cwp_ep_flu_jet_countries = {
+	value = 0
+	every_country = {
+		limit = { has_technology_researched = jetliners }
+		add = 1
+	}
+}
+cwp_ep_flu_wide_body_countries = {
+	value = 0
+	every_country = {
+		limit = { has_technology_researched = wide_body_jetliners }
+		add = 1
+	}
+}

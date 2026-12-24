@@ -1,0 +1,200 @@
+﻿# Cold War Project: HIV and AIDS (je_cwp_ep_hiv). Buttons: one campaign, two standing treatment stances.
+
+cwp_ep_hiv_campaign_button = {
+	name = "cwp_ep_hiv_campaign_button"
+	desc = "cwp_ep_hiv_campaign_button_desc"
+
+	visible = { NOT = { has_variable = cwp_ep_hiv_campaign } }
+
+	possible = {
+		in_default = no
+	}
+
+	effect = {
+		cwp_ep_hiv_open_campaign = yes
+	}
+
+	# A weight is a percent chance each time the AI looks: about 26 looks in the first 10 months, then 8 a year.
+	ai_chance = {
+		value = 2
+		if = {
+			limit = {
+				has_variable = cwp_ep_hiv
+				var:cwp_ep_hiv >= 5
+			}
+			add = 2
+		}
+		if = {
+			limit = { ig:ig_devout ?= { is_in_government = yes } }
+			multiply = 0.5
+		}
+		multiply = cwp_ai_money_factor
+		if = {	# no new standing costs on heavy debt
+			limit = { scaled_debt > 0.5 }
+			value = 0
+		}
+	}
+}
+
+cwp_ep_hiv_patent_button = {
+	name = "cwp_ep_hiv_patent_button"
+	desc = "cwp_ep_hiv_patent_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_stance_ep_hiv_generic }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_ep_hiv_patent_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_ep_hiv_patent
+			AND = {
+				custom_tooltip = {
+					text = cwp_ep_hiv_patent_seller_tt
+					cwp_ep_hiv_patent_seller = yes
+				}
+				in_default = no
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_ep_hiv_patent }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_ep_hiv_patent }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_ep_hiv_end_treatment = yes }
+		}
+		else = {
+			custom_tooltip = cwp_ep_hiv_patent_price_tt
+			custom_tooltip = cwp_ep_hiv_treatment_tt
+			hidden_effect = {
+				set_variable = cwp_stance_ep_hiv_patent
+				cwp_ep_hiv_start_count = yes
+				cwp_stance_renew_cost = { COST = cwp_ep_hiv_patent_cost TIER = cwp_ep_hiv_patent_price }
+				cwp_ep_hiv_refresh = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = { average_sol >= 15 }
+			add = 9
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_ep_hiv
+				var:cwp_ep_hiv < 5
+			}
+			add = 1
+		}
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_ep_hiv_patent }
+			value = 0
+		}
+	}
+}
+
+cwp_ep_hiv_generic_button = {
+	name = "cwp_ep_hiv_generic_button"
+	desc = "cwp_ep_hiv_generic_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_ep_hiv_generic_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_ep_hiv_generic
+			AND = {
+				custom_tooltip = {
+					text = cwp_ep_hiv_drugs_exist_tt
+					any_country = { has_technology_researched = antiviral_drugs }
+				}
+				custom_tooltip = {
+					text = cwp_ep_hiv_generic_seller_tt
+					cwp_ep_hiv_generic_seller = yes
+				}
+				in_default = no
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_ep_hiv_generic }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_ep_hiv_generic }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_ep_hiv_end_treatment = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			custom_tooltip = cwp_ep_hiv_treatment_tt
+			# The biggest economy among those that make the patented drugs, unless that is us.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_ep_hiv_quarrel }
+					any_country = {
+						NOT = { this = root }
+						has_technology_researched = antiviral_drugs
+						gdp > root.gdp
+					}
+				}
+				custom_tooltip = cwp_ep_hiv_quarrel_tt
+				ordered_country = {
+					limit = {
+						NOT = { this = root }
+						has_technology_researched = antiviral_drugs
+					}
+					order_by = gdp
+					change_relations = { country = root value = -30 }
+				}
+			}
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_stance_ep_hiv_patent }
+					cwp_stance_close = { X = ep_hiv_patent COST = cwp_ep_hiv_patent_cost }
+				}
+				set_variable = cwp_stance_ep_hiv_generic
+				set_variable = cwp_ep_hiv_quarrel
+				if = {
+					limit = { cwp_ep_hiv_own_makers = yes }
+					set_variable = cwp_ep_hiv_maker
+				}
+				cwp_ep_hiv_start_count = yes
+				cwp_stance_renew_cost = { COST = cwp_ep_hiv_generic_cost TIER = cwp_cost_s }
+				cwp_ep_hiv_refresh = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = { average_sol < 15 }
+			add = 4
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ep_hiv
+				var:cwp_ep_hiv >= 5
+			}
+			add = 2
+		}
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_ep_hiv_generic }
+			value = 0
+		}
+	}
+}

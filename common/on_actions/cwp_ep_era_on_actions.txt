@@ -1,0 +1,98 @@
+﻿# Cold War Project: eradicating a disease with the rival camp, chained. docs/agents/areas/epidemics-eradication.md.
+
+on_monthly_pulse = {
+	on_actions = {
+		cwp_ep_pox_world_pulse
+		cwp_ep_mal_world_pulse
+	}
+}
+
+on_monthly_pulse_country = {
+	on_actions = {
+		cwp_ep_pox_country_pulse
+		cwp_ep_mal_country_pulse
+	}
+}
+
+on_state_owner_change = {
+	on_actions = {
+		cwp_ep_pox_state_moved
+		cwp_ep_mal_state_moved
+	}
+}
+
+# Root = none. 25 years of paid work at most.
+cwp_ep_pox_world_pulse = {
+	trigger = { NOT = { has_global_variable = cwp_ep_pox_closed } }
+	effect = {
+		cwp_ep_era_world_month = { D = pox EVENT = cwp_ep_era.1 MONTHS = 300 }
+	}
+}
+
+# Root = none. The second campaign, after smallpox, unless the camps fell out over the first. 15 years at most.
+cwp_ep_mal_world_pulse = {
+	trigger = {
+		has_global_variable = cwp_ep_pox_closed
+		NOT = { has_global_variable = cwp_ep_pox_broken }
+		NOT = { has_global_variable = cwp_ep_mal_closed }
+	}
+	effect = {
+		cwp_ep_era_world_month = { D = mal EVENT = cwp_ep_era.2 MONTHS = 180 }
+		if = {
+			limit = {
+				OR = {
+					has_global_variable = cwp_ep_mal_stalled
+					has_global_variable = cwp_ep_mal_broken
+				}
+			}
+			cwp_ep_mal_keep_gains = yes
+		}
+	}
+}
+
+# Root = country.
+cwp_ep_pox_country_pulse = {
+	trigger = {
+		has_global_variable = cwp_ep_pox_started
+		NOT = { has_global_variable = cwp_ep_pox_closed }
+	}
+	effect = {
+		cwp_ep_era_country_month = { D = pox EVENT = cwp_ep_era.1 }
+	}
+}
+
+# Root = country.
+cwp_ep_mal_country_pulse = {
+	trigger = {
+		has_global_variable = cwp_ep_mal_started
+		NOT = { has_global_variable = cwp_ep_mal_closed }
+	}
+	effect = {
+		cwp_ep_era_country_month = { D = mal EVENT = cwp_ep_era.2 }
+		cwp_ep_mal_relapse_month = yes
+	}
+}
+
+# Root = state.
+cwp_ep_pox_state_moved = {
+	trigger = {
+		has_global_variable = cwp_ep_pox_started
+		NOT = { has_global_variable = cwp_ep_pox_closed }
+		has_variable = cwp_ep_pox_focus
+	}
+	effect = {
+		cwp_ep_era_focus_moved = { D = pox EVENT = cwp_ep_era.1 }
+	}
+}
+
+# Root = state.
+cwp_ep_mal_state_moved = {
+	trigger = {
+		has_global_variable = cwp_ep_mal_started
+		NOT = { has_global_variable = cwp_ep_mal_closed }
+		has_variable = cwp_ep_mal_focus
+	}
+	effect = {
+		cwp_ep_era_focus_moved = { D = mal EVENT = cwp_ep_era.2 }
+	}
+}

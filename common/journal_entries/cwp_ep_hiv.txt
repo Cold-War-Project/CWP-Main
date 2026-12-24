@@ -1,0 +1,87 @@
+﻿# Cold War Project: HIV and AIDS. Design: docs/agents/areas/epidemics-hiv.md. Added by cwp_ep_hiv_try_notice (script),
+# so it declares neither is_shown_when_inactive nor possible. Shape: a slow epidemic already years old when it is seen;
+# three condition lists, one of which records what was lost before the government acted. No bar.
+
+je_cwp_ep_hiv = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_crises
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_ep_hiv_campaign_button
+	scripted_button = cwp_ep_hiv_patent_button
+	scripted_button = cwp_ep_hiv_generic_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_ep_hiv_status_treated
+				trigger = { cwp_ep_hiv_treats = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_ep_hiv_status_campaign
+				trigger = { has_variable = cwp_ep_hiv_campaign }
+			}
+			desc = je_cwp_ep_hiv_status_silent
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_hiv_contained_header
+		effect_header = je_cwp_ep_hiv_contained_effect_header
+		conclusion_desc = je_cwp_ep_hiv_contained_desc
+		color = "gold_positive"
+		trigger = {
+			cwp_ep_hiv_held_down = yes
+			custom_tooltip = {
+				text = cwp_ep_hiv_loss_small_tt
+				var:cwp_ep_hiv_loss < 5
+			}
+			custom_tooltip = {
+				text = cwp_ep_hiv_not_treated_5_tt
+				NOT = { cwp_ep_hiv_treated_5 = yes }
+			}
+		}
+		effect = {
+			cwp_ep_hiv_conclude = { END = contained MODIFIER = cwp_ep_hiv_contained YEARS = 10 }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_hiv_treated_header
+		effect_header = je_cwp_ep_hiv_treated_effect_header
+		conclusion_desc = je_cwp_ep_hiv_treated_desc
+		color = "gold_positive"
+		trigger = {
+			cwp_ep_hiv_treated_5 = yes
+			custom_tooltip = {
+				text = cwp_ep_hiv_loss_small_tt
+				var:cwp_ep_hiv_loss < 5
+			}
+		}
+		effect = {
+			cwp_ep_hiv_conclude = { END = treated MODIFIER = cwp_ep_hiv_patients_live YEARS = 5 }
+			custom_tooltip = cwp_ep_hiv_treatment_goes_on_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_hiv_generation_lost_header
+		effect_header = je_cwp_ep_hiv_generation_lost_effect_header
+		conclusion_desc = je_cwp_ep_hiv_generation_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ep_hiv_loss_large_tt
+				var:cwp_ep_hiv_loss >= 5
+			}
+			OR = {
+				cwp_ep_hiv_treated_5 = yes
+				cwp_ep_hiv_held_down = yes
+			}
+		}
+		effect = {
+			cwp_ep_hiv_conclude = { END = generation_lost MODIFIER = cwp_ep_hiv_orphans YEARS = 10 }
+		}
+	}
+}

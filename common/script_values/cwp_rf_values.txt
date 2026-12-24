@@ -1,0 +1,136 @@
+﻿# Cold War Project: war refugees, thresholds and formulas (docs/agents/areas/refugees-and-kin.md has the arithmetic).
+
+# Home states with refugees at once, in the world.
+cwp_rf_state_cap = 40
+
+# Devastation from this war (0-1): people leave at unsafe (1% a month), more at heavy (2%) and grave (4%).
+cwp_rf_damage_unsafe = 0.1
+cwp_rf_damage_heavy = 0.25
+cwp_rf_damage_grave = 0.5
+
+# State scope: devastation less the part that is older than the war.
+cwp_rf_fresh_damage = {
+	value = devastation
+	if = {
+		limit = { has_variable = cwp_rf_old_d }
+		subtract = var:cwp_rf_old_d
+	}
+	min = 0
+}
+
+# State scope; reads scope:cwp_rf_cu_s: civilians of the culture that flees.
+cwp_rf_people_here = {
+	value = 0
+	every_scope_pop = {
+		limit = { cwp_rf_flees = yes }
+		add = total_size
+	}
+}
+
+# The same, without groups under 500 people: moving a share of those only makes tiny pops, which cost the game time.
+cwp_rf_people_leaving = {
+	value = 0
+	every_scope_pop = {
+		limit = {
+			cwp_rf_flees = yes
+			total_size >= 500
+		}
+		add = total_size
+	}
+}
+
+# State scope of the home: at most 40% of its people flee (two thirds of those still there).
+cwp_rf_most_leave = {
+	value = state_population
+	multiply = 0.67
+}
+
+# State scope of the home; reads scope:cwp_rf_hst: people who go home this month.
+cwp_rf_return_people = {
+	value = var:cwp_rf_n
+	if = {
+		limit = { scope:cwp_rf_hst = { var:cwp_rf_policy ?= 2 } }
+		multiply = 0.02
+	}
+	else_if = {
+		limit = { var:cwp_rf_m < 24 }
+		multiply = 0.2
+	}
+	else = {
+		multiply = 0.05
+	}
+	min = 1000
+	max = var:cwp_rf_n
+}
+
+# State scope, a possible destination; reads scope:cwp_rf_cu_s: living standard, room (1 point per million
+# people of the owner, at most 20), and kin across the border.
+cwp_rf_dest_score = {
+	value = owner.average_sol
+	add = {
+		value = owner.total_population
+		divide = 1000000
+		max = 20
+	}
+	if = {
+		limit = {
+			culture_percent_state = {
+				target = scope:cwp_rf_cu_s
+				value >= 0.05
+			}
+		}
+		add = 10
+	}
+}
+
+# Country scope = the host: refugees come until they are 2% of its people, and at most 0.5% of its people in a month.
+cwp_rf_host_cap = {
+	value = total_population
+	multiply = 0.02
+}
+
+# Country scope = a possible host: how many more it takes in all.
+cwp_rf_host_left = {
+	value = cwp_rf_host_cap
+	if = {
+		limit = { has_variable = cwp_rf_total }
+		subtract = var:cwp_rf_total
+		subtract = var:cwp_rf_in_m
+	}
+	min = 0
+}
+
+# Reads scope:cwp_rf_s, the home state: the room that a host should have, 5% of its people.
+cwp_rf_room_needed = {
+	value = scope:cwp_rf_s.state_population
+	multiply = 0.05
+}
+
+cwp_rf_host_monthly = {
+	value = total_population
+	multiply = 0.005
+	subtract = var:cwp_rf_in_m
+}
+
+# Country scope = the host with cwp_rf_total: how many more can come this month.
+cwp_rf_host_room = {
+	value = cwp_rf_host_cap
+	subtract = var:cwp_rf_total
+	subtract = var:cwp_rf_in_m
+	max = cwp_rf_host_monthly
+	min = 0
+}
+
+# Country scope = the host: refugees enough for a decision, 0.5% of its people, at most 50,000.
+cwp_rf_many = {
+	value = total_population
+	multiply = 0.005
+	max = 50000
+	min = 5000
+}
+
+# Country scope = the host: half of the most it takes.
+cwp_rf_half_full = {
+	value = cwp_rf_host_cap
+	multiply = 0.5
+}

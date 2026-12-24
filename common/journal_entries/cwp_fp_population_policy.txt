@@ -1,0 +1,275 @@
+﻿# Cold War Project: Population Policy (docs/agents/areas/population-policy.md).
+# Opened by cwp_fp_yearly (common/scripted_effects/cwp_fp_effects.txt), so it declares no opening conditions. No bar: the
+# number to watch is the country's births, in the status line. It stays open while a policy is in force.
+je_cwp_population_policy = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_fp_clinics_button
+	scripted_button = cwp_fp_quotas_button
+	scripted_button = cwp_fp_allowances_button
+	scripted_button = cwp_fp_ban_button
+
+	on_monthly_pulse = {
+		effect = { cwp_fp_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_population_policy_status_clinics
+				trigger = { cwp_fp_clinics_open = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_population_policy_status_quotas
+				trigger = { cwp_fp_policy_is = { N = 2 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_population_policy_status_allowances
+				trigger = { cwp_fp_allowances_paid = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_population_policy_status_ban
+				trigger = { cwp_fp_policy_is = { N = 4 } }
+			}
+			desc = je_cwp_population_policy_status_none
+		}
+	}
+
+	# Families are small, and a policy helped.
+	outcome = {
+		header = je_cwp_population_policy_fell_header
+		effect_header = je_cwp_population_policy_fell_effect_header
+		conclusion_desc = je_cwp_population_policy_fell_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_births_20_tt
+				cwp_fp_case_is = { N = 1 }
+				has_variable = cwp_fp_births
+				var:cwp_fp_births <= 20
+			}
+			custom_tooltip = {
+				text = cwp_fp_had_policy_tt
+				has_variable = cwp_fp_had_policy
+			}
+			custom_tooltip = {
+				text = cwp_fp_never_coercion_tt
+				NOT = { has_variable = cwp_fp_had_coercion }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = births_fell }
+			add_modifier = { name = cwp_fp_smaller_classes years = 10 }
+			custom_tooltip = cwp_fp_clinics_stay_tt
+			hidden_effect = {
+				if = {
+					limit = { cwp_fp_policy_is = { N = 1 } }
+					cwp_fp_close = { KEEP = 5 }
+				}
+				else = { cwp_fp_close = { KEEP = 0 } }
+			}
+		}
+	}
+
+	# Families are small without any policy: schools, towns and wages did it.
+	outcome = {
+		header = je_cwp_population_policy_unaided_header
+		effect_header = je_cwp_population_policy_unaided_effect_header
+		conclusion_desc = je_cwp_population_policy_unaided_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_births_20_tt
+				cwp_fp_case_is = { N = 1 }
+				has_variable = cwp_fp_births
+				var:cwp_fp_births <= 20
+			}
+			custom_tooltip = {
+				text = cwp_fp_never_policy_tt
+				NOT = { has_variable = cwp_fp_had_policy }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = births_fell_unaided }
+			add_modifier = { name = cwp_fp_smaller_classes years = 5 }
+			hidden_effect = { cwp_fp_close = { KEEP = 0 } }
+		}
+	}
+
+	# Families are small, and coercion was part of it.
+	outcome = {
+		header = je_cwp_population_policy_forced_header
+		effect_header = je_cwp_population_policy_forced_effect_header
+		conclusion_desc = je_cwp_population_policy_forced_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_births_20_tt
+				cwp_fp_case_is = { N = 1 }
+				has_variable = cwp_fp_births
+				var:cwp_fp_births <= 20
+			}
+			custom_tooltip = {
+				text = cwp_fp_had_coercion_tt
+				has_variable = cwp_fp_had_coercion
+			}
+			custom_tooltip = {
+				text = cwp_fp_no_coercion_tt
+				cwp_fp_coercion_in_force = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = births_forced_down }
+			add_modifier = { name = cwp_fp_abuses_exposed years = 5 }
+			custom_tooltip = cwp_fp_clinics_stay_tt
+			hidden_effect = {
+				if = {
+					limit = { cwp_fp_policy_is = { N = 1 } }
+					cwp_fp_close = { KEEP = 5 }
+				}
+				else = { cwp_fp_close = { KEEP = 0 } }
+			}
+		}
+	}
+
+	# Low births rose again or allowances answered them for ten years, without a ban.
+	outcome = {
+		header = je_cwp_population_policy_recovered_header
+		effect_header = je_cwp_population_policy_recovered_effect_header
+		conclusion_desc = je_cwp_population_policy_recovered_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_up_years_tt
+				has_variable = cwp_fp_up_years
+				var:cwp_fp_up_years >= 10
+			}
+			custom_tooltip = {
+				text = cwp_fp_no_coercion_tt
+				cwp_fp_coercion_in_force = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = births_recovered }
+			custom_tooltip = cwp_fp_allowances_stay_tt
+			hidden_effect = {
+				if = {
+					limit = { cwp_fp_policy_is = { N = 3 } }
+					cwp_fp_close = { KEEP = 6 }
+				}
+				else = { cwp_fp_close = { KEEP = 0 } }
+			}
+		}
+	}
+
+	# Quotas or the ban come down.
+	outcome = {
+		header = je_cwp_population_policy_collapsed_header
+		effect_header = je_cwp_population_policy_collapsed_effect_header
+		conclusion_desc = je_cwp_population_policy_collapsed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_coercion_tt
+				cwp_fp_coercion_in_force = yes
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_fp_voted_out_tt
+					has_variable = cwp_fp_voted_out
+				}
+				custom_tooltip = {
+					text = cwp_fp_unrest_tt
+					has_variable = cwp_fp_unrest_months
+					var:cwp_fp_unrest_months >= 12
+				}
+				custom_tooltip = {
+					text = cwp_fp_speech_free_tt
+					cwp_fp_speech_unfree = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = coercion_collapsed }
+			add_modifier = { name = cwp_fp_abuses_exposed years = 5 }
+			custom_tooltip = cwp_fp_collapse_tt
+			hidden_effect = { cwp_fp_collapse = yes }
+		}
+	}
+
+	# The government gave up its policy and chose no other.
+	outcome = {
+		header = je_cwp_population_policy_dropped_header
+		effect_header = je_cwp_population_policy_dropped_effect_header
+		conclusion_desc = je_cwp_population_policy_dropped_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_dropped_tt
+				has_variable = cwp_fp_dropped
+				NOT = { has_variable = cwp_fp_drop_wait }
+				cwp_fp_policy_in_force = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = policy_dropped }
+			custom_tooltip = cwp_fp_closed_tt
+			hidden_effect = { cwp_fp_close = { KEEP = 0 } }
+		}
+	}
+
+	# Low births, and nobody did anything about them for 15 years.
+	outcome = {
+		header = je_cwp_population_policy_accepted_header
+		effect_header = je_cwp_population_policy_accepted_effect_header
+		conclusion_desc = je_cwp_population_policy_accepted_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fp_accepted_tt
+				cwp_fp_case_is = { N = 2 }
+				NOT = { has_variable = cwp_fp_accept_wait }
+			}
+			custom_tooltip = {
+				text = cwp_fp_never_policy_tt
+				NOT = { has_variable = cwp_fp_had_policy }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = small_families_accepted }
+			custom_tooltip = cwp_fp_accepted_result_tt
+			hidden_effect = {
+				cwp_fp_close = { KEEP = 0 }
+				set_variable = { name = cwp_fp_accepted years = 30 }
+			}
+		}
+	}
+
+	# The question went away: new land, or another country governs here.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				cwp_fp_governs_itself = no
+				AND = {
+					has_variable = cwp_fp_land_years
+					var:cwp_fp_land_years >= 5
+					cwp_fp_policy_in_force = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = population_policy END = void }
+			hidden_effect = { cwp_fp_close = { KEEP = 0 } }
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

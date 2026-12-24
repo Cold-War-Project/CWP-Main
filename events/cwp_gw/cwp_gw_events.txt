@@ -1,0 +1,294 @@
+﻿namespace = cwp_gw
+
+# Cold War Project: guest workers (docs/agents/areas/guest-workers.md). Fired by common/scripted_effects/
+# cwp_gw_effects.txt. The options only set the decision; cwp_gw_monthly moves the people, so that the popup's tooltip
+# evaluation never runs the pop loops.
+
+# The host: six months of a slump, or ended agreements, with many guests in the country.
+cwp_gw.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_gw.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_gw.1.d_ended
+				trigger = { var:cwp_gw_cause ?= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_gw.1.d_sponsor
+				trigger = { cwp_gw_sponsorship = yes }
+			}
+			desc = cwp_gw.1.d
+		}
+	}
+	flavor = cwp_gw.1.f
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_gw_host
+		NOT = { has_variable = cwp_gw_policy }
+	}
+
+	immediate = {
+		save_scope_as = cwp_gw_self
+	}
+
+	option = {
+		name = cwp_gw.1.a
+		custom_tooltip = cwp_gw_home_tt
+		add_modifier = {
+			name = cwp_gw_sent_home_support
+			months = 24
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_gw_decision_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+			set_variable = { name = cwp_gw_policy value = 1 }
+			set_variable = { name = cwp_gw_left value = 24 }
+			every_in_list = {
+				variable = cwp_gw_senders
+				limit = { is_country_alive = yes }
+				change_relations = {
+					country = scope:cwp_gw_self
+					value = -20
+				}
+			}
+		}
+		cwp_record_ending = { JE = guest_workers END = sent_home }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_gw_sponsorship = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { cwp_gw_unemployment >= cwp_gw_unemployment_high }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_gw.1.b
+		trigger = { cwp_gw_sponsorship = no }
+		custom_tooltip = cwp_gw_families_tt
+		add_modifier = {
+			name = cwp_gw_families_join
+			months = 60
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_gw_decision_cost
+				months = 36
+				multiplier = cwp_cost_s
+			}
+			set_variable = { name = cwp_gw_policy value = 2 }
+			set_variable = { name = cwp_gw_left value = 36 }
+		}
+		cwp_record_ending = { JE = guest_workers END = families_joined }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_multicultural }
+				add = 20
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_gw.1.c
+		default_option = yes
+		custom_tooltip = cwp_gw_stay_tt
+		add_radicals = {
+			value = 0.05
+			strata = lower
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_gw_policy value = 3 }
+			set_variable = { name = cwp_gw_left value = 36 }
+		}
+		cwp_record_ending = { JE = guest_workers END = stayed }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# The sender: remittances were 5% of GDP or more and have halved.
+cwp_gw.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_gw.2.t
+	desc = cwp_gw.2.d
+	flavor = cwp_gw.2.f
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_gw.2.a
+		add_modifier = {
+			name = cwp_gw_public_works
+			months = 24
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_gw_works_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_gw.2.b
+		default_option = yes
+		add_radicals = {
+			value = 0.05
+			strata = lower
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+# ---- debug (console: event cwp_gw.9N TAG) ------------------------------------------------------------------------
+
+# Logs TAG's host and sender variables.
+cwp_gw.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_gw debug 90: guest workers of this country (scopes below)"
+		debug_log_scopes = yes
+		if = {
+			limit = { has_variable = cwp_gw_host }
+			debug_log = "cwp_gw debug 90: guests [THIS.GetCountry.MakeScope.Var('cwp_gw_guests').GetValue|0], slump months [THIS.GetCountry.MakeScope.Var('cwp_gw_slump').GetValue|0], senders below"
+			debug_log_scopes = no
+			every_in_list = {
+				variable = cwp_gw_senders
+				debug_log = "cwp_gw debug 90: sender [THIS.GetCountry.GetNameNoFormatting]"
+				debug_log_scopes = no
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_gw_in }
+			debug_log = "cwp_gw debug 90: sender, money home a year [THIS.GetCountry.MakeScope.Var('cwp_gw_in').GetValue|0], units [THIS.GetCountry.MakeScope.Var('cwp_gw_units').GetValue|2], peak percent [THIS.GetCountry.MakeScope.Var('cwp_gw_peak').GetValue|1]"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Signs a recruitment agreement: TAG recruits in the most populous country that may send.
+cwp_gw.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = other_country
+		ordered_country = {
+			limit = {
+				NOT = { this = scope:other_country }
+				NOT = { has_law_or_variant = law_type:law_closed_borders }
+				NOT = { has_war_with = scope:other_country }
+				cwp_gw_pair_allowed = yes
+				cwp_gw_sol_gap <= -3
+			}
+			order_by = total_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_gw_dbg
+		}
+		if = {
+			limit = { exists = scope:cwp_gw_dbg }
+			create_treaty = {
+				first_country = scope:other_country
+				second_country = scope:cwp_gw_dbg
+				is_draft = no
+				articles_to_create = {
+					{
+						article = cwp_gw_labor_recruitment
+						source_country = scope:other_country
+						target_country = scope:cwp_gw_dbg
+					}
+				}
+			}
+			debug_log = "cwp_gw debug 91: agreement signed (scopes below)"
+		}
+		else = {
+			debug_log = "cwp_gw debug 91: no country may send"
+		}
+		debug_log_scopes = yes
+	}
+}
+
+# TAG must have run at least one month as a host: opens the decision.
+cwp_gw.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_gw_host }
+
+	immediate = {
+		set_variable = { name = cwp_gw_cause value = 1 }
+		trigger_event = { id = cwp_gw.1 popup = yes }
+	}
+}
+
+# The same with the text for ended agreements.
+cwp_gw.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_gw_host }
+
+	immediate = {
+		set_variable = { name = cwp_gw_cause value = 2 }
+		trigger_event = { id = cwp_gw.1 popup = yes }
+	}
+}
+
+# TAG as a sender: opens the event about lost remittances.
+cwp_gw.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_gw.2 popup = yes }
+	}
+}

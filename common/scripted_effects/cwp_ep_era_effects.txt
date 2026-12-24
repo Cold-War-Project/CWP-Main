@@ -1,0 +1,378 @@
+﻿# Cold War Project: eradicating a disease with the rival camp. Design and numbers: docs/agents/areas/epidemics-eradication.md.
+# D = pox (smallpox) or mal (malaria).
+#
+# Global variables
+#   cwp_ep_$D$_started     a camp leader has pledged; the endemic countries are marked
+#   cwp_ep_$D$_offered     months on offer without a donor
+#   cwp_ep_$D$_months      months the campaign has been paid for
+#   cwp_ep_$D$_idle        months in a row that nobody has paid
+#   cwp_ep_$D$_pledges     camp leaders that pay now (0 to 2)
+#   cwp_ep_$D$_left        endemic countries left
+#   cwp_ep_$D$_closed      the campaign is over, with one of: _eradicated, _broken, _stalled, _lapsed (never began)
+# Country variables
+#   cwp_stance_ep_$D$      a camp leader that pays
+#   cwp_ep_$D$_paid        months this camp leader has paid
+#   cwp_ep_$D$_seen        checked once for the disease
+#   cwp_ep_$D$_endemic     has the disease
+#   cwp_ep_$D$_was         had it when it was checked
+#   cwp_ep_$D$_admitted    lets the health teams in
+#   cwp_ep_$D$_asked       waits before the question is put again
+#   cwp_ep_mal_cleared     rid of malaria, which may return
+# State variables
+#   cwp_ep_$D$_focus       on the capital of an endemic country: whoever takes the state takes the disease
+
+# No scope, once a month. MONTHS = how long the donors keep trying.
+cwp_ep_era_world_month = {
+	# On offer: count the months. It lapses quietly when no country has the disease, or after 20 years without a donor.
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_ep_$D$_started }
+			cwp_ep_era_camps_ready = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { any_country = { cwp_ep_$D$_is_endemic_here = yes } }
+					AND = {
+						has_global_variable = cwp_ep_$D$_offered
+						global_var:cwp_ep_$D$_offered >= 240
+						NOT = { any_country = { has_variable = cwp_stance_ep_$D$ } }
+					}
+				}
+			}
+			cwp_ep_era_end = { D = $D$ END = lapsed }
+		}
+		else_if = {
+			limit = { has_global_variable = cwp_ep_$D$_offered }
+			change_global_variable = { name = cwp_ep_$D$_offered add = 1 }
+		}
+		else = {
+			set_global_variable = { name = cwp_ep_$D$_offered value = 1 }
+		}
+	}
+	# Offer the campaign to each camp leader while the other camp has one.
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_ep_$D$_closed }
+			OR = {
+				has_global_variable = cwp_ep_$D$_started
+				cwp_ep_era_camps_ready = yes
+			}
+			cwp_ep_era_leaders_at_war = no
+		}
+		every_country = {
+			limit = {
+				cwp_ep_era_is_camp_leader = yes
+				has_technology_researched = mass_vaccination
+				NOT = { has_journal_entry = je_cwp_ep_$D$ }
+			}
+			add_journal_entry = { type = je_cwp_ep_$D$ }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_ep_$D$_closed }
+			NOT = { has_global_variable = cwp_ep_$D$_started }
+			any_country = { has_variable = cwp_stance_ep_$D$ }
+		}
+		set_global_variable = cwp_ep_$D$_started
+		set_global_variable = { name = cwp_ep_$D$_months value = 0 }
+		set_global_variable = { name = cwp_ep_$D$_idle value = 0 }
+		every_country = {
+			cwp_ep_era_mark = { D = $D$ EVENT = $EVENT$ }
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_ep_$D$_started }
+		cwp_ep_era_count = { D = $D$ }
+		if = {
+			limit = { global_var:cwp_ep_$D$_pledges >= 1 }
+			change_global_variable = { name = cwp_ep_$D$_months add = 1 }
+			set_global_variable = { name = cwp_ep_$D$_idle value = 0 }
+		}
+		else = {
+			change_global_variable = { name = cwp_ep_$D$_idle add = 1 }
+		}
+		# The teams search for hidden cases until the campaign is 3 years old.
+		if = {
+			limit = {
+				global_var:cwp_ep_$D$_left <= 0
+				global_var:cwp_ep_$D$_months >= 36
+			}
+			cwp_ep_era_eradicate = { D = $D$ }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					cwp_ep_era_leaders_at_war = yes
+					global_var:cwp_ep_$D$_idle >= 24
+				}
+			}
+			cwp_ep_era_end = { D = $D$ END = broken }
+		}
+		else_if = {
+			limit = { global_var:cwp_ep_$D$_months >= $MONTHS$ }
+			cwp_ep_era_end = { D = $D$ END = stalled }
+		}
+	}
+}
+
+# No scope: count endemic countries and donors.
+cwp_ep_era_count = {
+	set_global_variable = { name = cwp_ep_$D$_left value = 0 }
+	set_global_variable = { name = cwp_ep_$D$_pledges value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_ep_$D$_endemic }
+		change_global_variable = { name = cwp_ep_$D$_left add = 1 }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_ep_$D$ }
+		change_global_variable = { name = cwp_ep_$D$_pledges add = 1 }
+	}
+}
+
+# No scope.
+cwp_ep_era_end = {
+	set_global_variable = cwp_ep_$D$_closed
+	set_global_variable = cwp_ep_$D$_$END$
+	cwp_record_ending_global = { JE = ep_$D$ END = $END$ }
+}
+
+cwp_ep_era_eradicate = {
+	cwp_ep_era_end = { D = $D$ END = eradicated }
+	every_country = {
+		limit = { has_variable = cwp_ep_$D$_was }
+		add_modifier = { name = cwp_ep_$D$_free }
+	}
+	# Two donors at the end: warmer relations
+	if = {
+		limit = { global_var:cwp_ep_$D$_pledges >= 2 }
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = {
+					has_variable = cwp_stance_ep_$D$
+					exists = global_var:cwp_cw_east_leader
+				}
+				change_relations = { country = global_var:cwp_cw_east_leader value = 30 }
+			}
+		}
+	}
+}
+
+# Country scope: check once whether the disease is endemic here, and ask to send in health teams.
+cwp_ep_era_mark = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_$D$_seen } }
+		set_variable = cwp_ep_$D$_seen
+		if = {
+			limit = { cwp_ep_$D$_is_endemic_here = yes }
+			cwp_ep_era_infect = { D = $D$ }
+			cwp_ep_era_ask = { D = $D$ EVENT = $EVENT$ }
+		}
+	}
+}
+
+# Country scope: the country has the disease. Its capital carries the mark, so a conqueror takes over the disease.
+cwp_ep_era_infect = {
+	set_variable = cwp_ep_$D$_endemic
+	set_variable = cwp_ep_$D$_was
+	capital ?= { set_variable = cwp_ep_$D$_focus }
+}
+
+# Country scope: the teams have ended the disease here.
+cwp_ep_era_clear = {
+	remove_variable = cwp_ep_$D$_endemic
+	every_scope_state = {
+		limit = { has_variable = cwp_ep_$D$_focus }
+		remove_variable = cwp_ep_$D$_focus
+	}
+	cwp_ep_$D$_on_cleared = yes
+}
+
+# State scope: the capital of an endemic country has a new owner, who catches the disease unless its own health
+# services stop it.
+cwp_ep_era_focus_moved = {
+	remove_variable = cwp_ep_$D$_focus
+	owner ?= {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_ep_$D$_endemic }
+				cwp_ep_$D$_own_services = no
+			}
+			set_variable = cwp_ep_$D$_seen
+			cwp_ep_era_infect = { D = $D$ }
+			cwp_ep_era_ask = { D = $D$ EVENT = $EVENT$ }
+		}
+		else_if = {
+			limit = { has_variable = cwp_ep_$D$_endemic }
+			capital ?= { set_variable = cwp_ep_$D$_focus }
+		}
+	}
+}
+
+cwp_ep_era_ask = {
+	set_variable = { name = cwp_ep_$D$_asked months = 60 }
+	trigger_event = { id = $EVENT$ popup = yes }
+}
+
+# Country scope, once a month while the campaign runs. Root = the country.
+cwp_ep_era_country_month = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_$D$_seen } }
+		# A new country has the disease only if a neighbour still does.
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_ep_$D$_endemic
+					is_adjacent_to_country = root
+				}
+			}
+			cwp_ep_era_mark = { D = $D$ EVENT = $EVENT$ }
+		}
+		else = {
+			set_variable = cwp_ep_$D$_seen
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ep_$D$_endemic }
+		if = {
+			limit = { has_variable = cwp_ep_$D$_admitted }
+			# War keeps the teams out.
+			if = {
+				limit = { is_at_war = no }
+				random = {
+					chance = cwp_ep_$D$_clear_chance
+					cwp_ep_era_clear = { D = $D$ }
+				}
+			}
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_ep_$D$_asked } }
+			cwp_ep_era_ask = { D = $D$ EVENT = $EVENT$ }
+		}
+	}
+}
+
+# Country scope: a country is rid of the disease; its consent lapses with it.
+cwp_ep_pox_on_cleared = {
+	if = {
+		limit = { has_variable = cwp_ep_pox_admitted }
+		remove_variable = cwp_ep_pox_admitted
+	}
+}
+cwp_ep_mal_on_cleared = {
+	if = {
+		limit = { has_variable = cwp_ep_mal_admitted }
+		remove_variable = cwp_ep_mal_admitted
+	}
+	set_variable = cwp_ep_mal_cleared
+	add_modifier = { name = cwp_ep_mal_fields years = 10 }
+}
+
+# No scope: the malaria campaign ended unfinished. The countries that are rid of malaria stay rid of it.
+cwp_ep_mal_keep_gains = {
+	every_country = {
+		limit = {
+			has_variable = cwp_ep_mal_was
+			NOT = { has_variable = cwp_ep_mal_endemic }
+		}
+		add_modifier = { name = cwp_ep_mal_free }
+	}
+}
+
+# Country scope, once a month: malaria returns to a country with a weak health system once mosquitoes are resistant.
+cwp_ep_mal_relapse_month = {
+	if = {
+		limit = {
+			has_variable = cwp_ep_mal_cleared
+			has_global_variable = cwp_ep_mal_months
+			global_var:cwp_ep_mal_months >= 96
+			NOT = {
+				institution_investment_level = {
+					institution = institution_health_system
+					value >= 2
+				}
+			}
+		}
+		random_list = {
+			998 = { }
+			2 = {
+				remove_variable = cwp_ep_mal_cleared
+				cwp_ep_era_infect = { D = mal }
+				if = {
+					limit = { has_modifier = cwp_ep_mal_fields }
+					remove_modifier = cwp_ep_mal_fields
+				}
+			}
+		}
+	}
+}
+
+# Country scope (a camp leader), from the journal entry's monthly pulse: the price at today's revenue.
+cwp_ep_era_pledge_month = {
+	if = {
+		limit = { has_variable = cwp_stance_ep_$D$ }
+		if = {
+			limit = { in_default = yes }
+			cwp_ep_era_unpledge = { D = $D$ }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_ep_$D$_pledge_cost TIER = cwp_cost_s }
+			if = {
+				limit = { NOT = { has_variable = cwp_ep_$D$_paid } }
+				set_variable = { name = cwp_ep_$D$_paid value = 0 }
+			}
+			change_variable = { name = cwp_ep_$D$_paid add = 1 }
+		}
+	}
+}
+
+cwp_ep_era_unpledge = {
+	if = {
+		limit = { has_variable = cwp_stance_ep_$D$ }
+		cwp_stance_close = { X = ep_$D$ COST = cwp_ep_$D$_pledge_cost }
+	}
+}
+
+# Country scope: the donor's reward for eradication: only for a donor that has paid for 3 years.
+cwp_ep_era_reward = {
+	if = {
+		limit = { cwp_ep_era_has_paid = { D = $D$ } }
+		add_modifier = { name = cwp_ep_$D$_glory years = 10 }
+		custom_tooltip = cwp_ep_$D$_savings_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_ep_$D$_savings months = 120 multiplier = cwp_cost_s }
+		}
+	}
+	else = {
+		custom_tooltip = cwp_ep_$D$_reward_36_tt
+	}
+	custom_tooltip = cwp_ep_$D$_free_tt
+	hidden_effect = { cwp_ep_era_unpledge = { D = $D$ } }
+}
+
+# Country scope: the malaria campaign stalled. A donor that has paid for 3 years keeps the credit for the countries it
+# helped. Root = the donor.
+cwp_ep_mal_partial_reward = {
+	if = {
+		limit = { cwp_ep_era_has_paid = { D = mal } }
+		add_modifier = { name = cwp_ep_mal_partial years = 10 }
+		custom_tooltip = cwp_ep_mal_thanks_tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					has_variable = cwp_ep_mal_was
+					NOT = { has_variable = cwp_ep_mal_endemic }
+				}
+				change_relations = { country = root value = 10 }
+			}
+		}
+	}
+	else = {
+		custom_tooltip = cwp_ep_mal_partial_36_tt
+	}
+	custom_tooltip = cwp_ep_mal_gains_tt
+	custom_tooltip = cwp_ep_era_payments_end_tt
+	hidden_effect = { cwp_ep_era_unpledge = { D = mal } }
+}
