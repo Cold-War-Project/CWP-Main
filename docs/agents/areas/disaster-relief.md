@@ -84,7 +84,7 @@ Not needed by this branch; one link commit then keeps one famine to one story:
 2. That branch stubs vanilla's famine events; the trigger on `famine_yearly_events` is then idle.
 3. Let its Emergency Relief AI weight also count a drought in the warning season.
 
-With the mass campaign (`cwp_camp`), whose trigger sits on the same line of `famine_yearly_events`: keep all conditions in one trigger, and add `NOT = { has_variable = cwp_camp_active }` to `cwp_dis_dr_check`.
+**With the mass campaign (`cwp_camp`).** No drought story opens while a campaign runs or for 24 months after it (`cwp_dis_dr_check`), and no campaign can be ordered while the drought entry is open (`cwp_camp_eligible`, shown in the decision). On `famine_yearly_events` both features share one trigger: keep all four conditions.
 
 ## A launch must check
 No new error.log lines, above all from `scope:area.type` and `scope:intensity` in `cwp_dis_check`. Screens: the four popups' text and tooltips. Console:
