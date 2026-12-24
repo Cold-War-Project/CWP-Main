@@ -1,0 +1,436 @@
+﻿# Cold War Project: the World Bank, events. Effects: common/scripted_effects/cwp_wb_effects.txt.
+namespace = cwp_wb
+
+# Which project? Root = a member that asked for a loan.
+cwp_wb.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "middleeast_engineer_blueprint"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_wb.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_wb.1.d_ida
+				trigger = { cwp_wb_gets_ida_terms = yes }
+			}
+			triggered_desc = {
+				desc = cwp_wb.1.d_rebuilding
+				trigger = { has_variable = cwp_wb_rebuilding }
+			}
+			desc = cwp_wb.1.d
+		}
+	}
+	flavor = cwp_wb.1.f
+
+	duration = 3
+
+	option = {
+		name = cwp_wb.1.power
+		trigger = { cwp_wb_lacks_power = yes }
+		custom_tooltip = cwp_wb.1.power.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 1 SIZE = 800 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					any_scope_building = {
+						is_building_type = building_combustion_plant
+						is_under_construction = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.railway
+		trigger = { cwp_wb_lacks_railway = yes }
+		custom_tooltip = cwp_wb.1.railway.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 2 SIZE = 800 } }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					any_scope_building = {
+						is_building_type = building_railway
+						is_under_construction = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.port
+		trigger = { cwp_wb_lacks_port = yes }
+		custom_tooltip = cwp_wb.1.port.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 3 SIZE = 400 } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					any_scope_building = {
+						is_building_type = building_port
+						is_under_construction = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.dam
+		trigger = { cwp_wb_lacks_dam = yes }
+		custom_tooltip = cwp_wb.1.dam.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 4 SIZE = 800 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					any_scope_building = {
+						is_building_type = building_hydroelectric_power_plant
+						is_under_construction = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.farm
+		trigger = { cwp_wb_lacks_farm = yes }
+		custom_tooltip = cwp_wb.1.farm.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 5 SIZE = 200 } }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.school
+		trigger = { cwp_wb_lacks_school = yes }
+		custom_tooltip = cwp_wb.1.school.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 6 SIZE = social } }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.health
+		trigger = { cwp_wb_lacks_health = yes }
+		custom_tooltip = cwp_wb.1.health.tt
+		hidden_effect = { cwp_wb_apply = { KIND = 7 SIZE = social } }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_wb.1.none
+		default_option = yes
+		custom_tooltip = cwp_wb.1.none.tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_wb_invited }
+				remove_variable = cwp_wb_invited
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A borrower the largest shareholder has reason to refuse. Root = the largest shareholder; scope:cwp_wb_borrower.
+cwp_wb.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_wb.2.t
+	desc = cwp_wb.2.d
+
+	duration = 3
+
+	option = {
+		name = cwp_wb.2.a
+		custom_tooltip = cwp_wb.2.a.tt
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = -10 }
+			hidden_effect = {
+				cwp_wb_refuse = { WHY = shareholder YEARS = 3 }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scope:cwp_wb_borrower ?= { cwp_wb_in_rival_camp = yes } }
+				add = 60
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.2.b
+		default_option = yes
+		custom_tooltip = cwp_wb.2.b.tt
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = 10 }
+			hidden_effect = { cwp_wb_approve = yes }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# A borrower has turned to the other camp. Root = the largest shareholder; scope:cwp_wb_borrower.
+cwp_wb.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_wb.3.t
+	desc = cwp_wb.3.d
+
+	duration = 3
+
+	option = {
+		name = cwp_wb.3.a
+		custom_tooltip = cwp_wb.3.a.tt
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = -20 }
+			hidden_effect = { cwp_wb_withdraw = yes }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_wb_borrower ?= { cwp_wb_in_rival_camp = yes } }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.3.b
+		default_option = yes
+		custom_tooltip = cwp_wb.3.b.tt
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = 10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The Bank has refused a loan. Root = the applicant; country variable cwp_wb_notice = shareholder / credit.
+cwp_wb.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_wb.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_wb.4.d_shareholder
+				trigger = {
+					var:cwp_wb_notice ?= flag:shareholder
+					exists = global_var:cwp_wb_leader
+				}
+			}
+			desc = cwp_wb.4.d_credit
+		}
+	}
+
+	duration = 3
+
+	option = {
+		name = cwp_wb.4.a
+		default_option = yes
+		if = {
+			limit = { var:cwp_wb_notice ?= flag:shareholder }
+			custom_tooltip = cwp_wb.4.a.tt
+		}
+		else = { custom_tooltip = cwp_wb.4.a_credit.tt }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_wb.4.b
+		trigger = {
+			var:cwp_wb_notice ?= flag:shareholder
+			exists = global_var:cwp_wb_leader
+		}
+		add_modifier = { name = cwp_wb_defiance_modifier years = 2 }
+		global_var:cwp_wb_leader ?= {
+			change_relations = { country = root value = -10 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The largest shareholder has withdrawn our loan. Root = the borrower; scope:cwp_wb_rival_leader may exist.
+cwp_wb.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_wb.5.t
+	desc = cwp_wb.5.d
+
+	duration = 3
+
+	immediate = {
+		hidden_effect = {
+			save_scope_as = cwp_wb_borrower
+			cwp_wb_save_rival = yes
+		}
+	}
+
+	option = {
+		name = cwp_wb.5.a
+		trigger = {
+			exists = scope:cwp_wb_rival_leader
+			has_variable = cwp_wb_withdrawn
+		}
+		custom_tooltip = cwp_wb.5.a.tt
+		hidden_effect = {
+			scope:cwp_wb_rival_leader ?= {
+				trigger_event = { id = cwp_wb.6 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_wb.5.b
+		default_option = yes
+		custom_tooltip = cwp_wb.5.b.tt
+		global_var:cwp_wb_leader ?= {
+			change_relations = { country = root value = 10 }
+		}
+		hidden_effect = { cwp_wb_stop_waiting = yes }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_wb.5.c
+		custom_tooltip = cwp_wb.5.b.tt
+		add_modifier = { name = cwp_wb_defiance_modifier years = 2 }
+		global_var:cwp_wb_leader ?= {
+			change_relations = { country = root value = -10 }
+		}
+		hidden_effect = { cwp_wb_stop_waiting = yes }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# A country whose loan was withdrawn asks us to pay instead. Root = the rival camp's leader; scope:cwp_wb_borrower.
+cwp_wb.6 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_wb.6.t
+	desc = cwp_wb.6.d
+
+	duration = 3
+
+	option = {
+		name = cwp_wb.6.a
+		trigger = {
+			scope:cwp_wb_borrower ?= {
+				has_variable = cwp_wb_withdrawn
+				has_variable = cwp_wb_rest_week
+			}
+			NOT = { has_modifier = cwp_wb_rival_cost_modifier }
+		}
+		custom_tooltip = cwp_wb.6.a.tt
+		add_modifier = { name = cwp_wb_rival_standing_modifier years = 5 }
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = 30 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:cwp_wb_borrower ?= { has_variable = cwp_wb_rest_week } }
+				add_modifier = {
+					name = cwp_wb_rival_cost_modifier
+					months = 24
+					multiplier = scope:cwp_wb_borrower.var:cwp_wb_rest_week
+				}
+			}
+			cwp_wb_take_over = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { scope:cwp_wb_borrower ?= { relations:root >= relations_threshold:cordial } }
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						net_total_income < 0
+						scaled_debt > 0.5
+					}
+				}
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_wb.6.b
+		default_option = yes
+		custom_tooltip = cwp_wb.6.b.tt
+		scope:cwp_wb_borrower ?= {
+			change_relations = { country = root value = -10 }
+			hidden_effect = { cwp_wb_stop_waiting = yes }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}

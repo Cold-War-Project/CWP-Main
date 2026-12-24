@@ -1,0 +1,178 @@
+﻿# Cold War Project: the World Bank (IBRD), conditions. Country scope unless noted. Variables: cwp_wb_effects.txt.
+
+# No scope. The Bank opened its doors on 25 June 1946.
+cwp_wb_is_open = {
+	game_date >= 1946.6.25
+}
+
+# Damaged by war in the last five years, or GDP per capita under half of the largest shareholder's.
+cwp_wb_in_need = {
+	NOT = { global_var:cwp_wb_leader ?= this }
+	OR = {
+		has_variable = cwp_wb_rebuilding
+		AND = {
+			has_variable = cwp_wb_income
+			var:cwp_wb_income < 50
+		}
+	}
+}
+
+# The International Development Association: no interest for the poorest, from 1960.
+cwp_wb_gets_ida_terms = {
+	game_date >= 1960.9.24
+	has_variable = cwp_wb_income
+	var:cwp_wb_income < 10
+}
+
+cwp_wb_creditworthy = {
+	in_default = no
+	scaled_debt < 0.5
+	NOT = { has_journal_entry = je_cwp_imf_programme }
+}
+
+cwp_wb_free_to_borrow = {
+	NOT = { has_variable = cwp_wb_kind }
+	NOT = { has_variable = cwp_wb_invited }
+	NOT = { has_variable = cwp_wb_grace }
+}
+
+# What the economy lacks: each project the Bank would consider.
+cwp_wb_electricity_is_short = {
+	has_technology_researched = mass_electrification
+	NOT = { has_law_or_variant = law_type:law_industry_banned }
+	OR = {
+		has_variable = cwp_wb_rebuilding
+		market ?= { mg:electricity ?= { market_goods_pricier > 0.1 } }
+	}
+}
+
+cwp_wb_lacks_power = {
+	cwp_wb_electricity_is_short = yes
+	OR = {
+		has_variable = cwp_wb_rebuilding
+		cwp_wb_gets_ida_terms = no
+	}
+}
+
+cwp_wb_lacks_dam = {
+	NOT = { has_variable = cwp_wb_rebuilding }
+	cwp_wb_electricity_is_short = yes
+	any_scope_state = { can_construct_building = building_hydroelectric_power_plant }
+}
+
+cwp_wb_lacks_railway = {
+	has_technology_researched = railway_system
+	OR = {
+		has_variable = cwp_wb_rebuilding
+		any_scope_state = { relative_infrastructure < 1 }
+	}
+}
+
+cwp_wb_lacks_port = {
+	is_coastal = yes
+	OR = {
+		has_variable = cwp_wb_rebuilding
+		market ?= { mg:merchant_marine ?= { market_goods_pricier > 0.1 } }
+	}
+}
+
+cwp_wb_lacks_farm = {
+	market ?= { mg:grain ?= { market_goods_pricier > 0.1 } }
+}
+
+cwp_wb_lacks_school = {
+	cwp_wb_gets_ida_terms = yes
+	has_institution = institution_schools
+	literacy_rate < 0.5
+	institution_investment_level = { institution = institution_schools value < 5 }
+}
+
+cwp_wb_lacks_health = {
+	cwp_wb_gets_ida_terms = yes
+	cwp_wb_lacks_school = no
+	has_institution = institution_health_system
+	institution_investment_level = { institution = institution_health_system value < 4 }
+}
+
+cwp_wb_lacks_something = {
+	OR = {
+		cwp_wb_lacks_power = yes
+		cwp_wb_lacks_railway = yes
+		cwp_wb_lacks_port = yes
+		cwp_wb_lacks_dam = yes
+		cwp_wb_lacks_farm = yes
+		cwp_wb_lacks_school = yes
+		cwp_wb_lacks_health = yes
+	}
+}
+
+# The largest shareholder's reasons against a borrower.
+cwp_wb_in_rival_camp = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = no }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = yes }
+		}
+	}
+}
+
+# A treaty with the rival camp's leader that carries an alliance, a defensive pact or military assistance.
+cwp_wb_treaty_with_rival = {
+	OR = {
+		AND = {
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = no }
+			exists = global_var:cwp_cw_east_leader
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_east_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+						has_type = military_assistance
+					}
+				}
+			}
+		}
+		AND = {
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = yes }
+			exists = global_var:cwp_cw_west_leader
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_west_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+						has_type = military_assistance
+					}
+				}
+			}
+		}
+	}
+}
+
+# Scope: the rival camp's leader, entered from the borrower (PREV): may it be asked to pay for the project?
+cwp_wb_could_step_in = {
+	NOT = { this = prev }
+	NOT = { has_war_with = prev }
+	relations:prev > relations_threshold:poor
+	in_default = no
+	NOT = { has_modifier = cwp_wb_rival_cost_modifier }
+}
+
+cwp_wb_poor_relations_with_leader = {
+	global_var:cwp_wb_leader ?= { relations:prev <= relations_threshold:poor }
+}
+
+cwp_wb_leader_objects = {
+	exists = global_var:cwp_wb_leader
+	NOT = { global_var:cwp_wb_leader ?= this }
+	OR = {
+		cwp_wb_in_rival_camp = yes
+		cwp_wb_treaty_with_rival = yes
+		cwp_wb_poor_relations_with_leader = yes
+	}
+}

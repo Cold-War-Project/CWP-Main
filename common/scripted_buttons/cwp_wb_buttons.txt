@@ -1,0 +1,69 @@
+﻿# Cold War Project: the World Bank's button. Root = the member pressing it; the AI presses it through ai_chance.
+
+cwp_wb_request_button = {
+	name = "cwp_wb_request_button"
+	desc = "cwp_wb_request_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = wb }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_wb_open_tt
+			cwp_wb_is_open = yes
+		}
+		custom_tooltip = {
+			text = cwp_wb_need_tt
+			cwp_wb_in_need = yes
+		}
+		custom_tooltip = {
+			text = cwp_wb_shortage_tt
+			cwp_wb_lacks_something = yes
+		}
+		custom_tooltip = {
+			text = cwp_wb_solvent_tt
+			in_default = no
+			scaled_debt < 0.5
+		}
+		custom_tooltip = {
+			text = cwp_wb_no_program_tt
+			NOT = { has_journal_entry = je_cwp_imf_programme }
+		}
+		custom_tooltip = {
+			text = cwp_wb_one_loan_tt
+			cwp_wb_free_to_borrow = yes
+		}
+		custom_tooltip = {
+			text = cwp_wb_not_refused_tt
+			NOT = { has_variable = cwp_wb_refused }
+		}
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_wb_request_tt
+		hidden_effect = {
+			set_variable = { name = cwp_wb_invited months = 4 }
+			trigger_event = { id = cwp_wb.1 popup = yes }
+		}
+	}
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { has_variable = cwp_wb_rebuilding }
+			add = 15
+		}
+		if = {
+			limit = { cwp_wb_gets_ida_terms = yes }
+			add = 10
+		}
+		if = {
+			# Pointless while the largest shareholder is sure to object.
+			limit = { cwp_wb_leader_objects = yes }
+			multiply = 0.2
+		}
+	}
+}

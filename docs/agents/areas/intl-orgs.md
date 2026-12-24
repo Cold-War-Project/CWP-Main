@@ -108,7 +108,7 @@ Each organization's founding has its own shape (Jack's team, 2026-11-18: not eve
 | `je_cwp_imf_loan` | A stand-by arrangement for a member in default, with debt at half its ceiling or under a year from bankruptcy. If the weighted vote passes, the borrower gets 2% of its GDP (`cwp_imf_standby_amount`) and a programme. |
 | `je_cwp_imf_programme` | Country JE on the borrower, **conditions, not a bar**: conditionality (lower government and military wages, cheaper credit) while it runs. Completed after the two-year review if out of default with debt under a quarter of the ceiling (credit restored for five years); suspended if still in default after the grace year (dearer credit, prestige loss); otherwise expires after five years. No leaving the Fund meanwhile. |
 
-Not yet: repayment of stand-by loans; quota reviews; the World Bank.
+Not yet: repayment of stand-by loans; quota reviews.
 
 ## The OAS (23 December 2026, untested in game)
 
@@ -127,9 +127,12 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - AI voting events `un_ai_voting.*` (several "TODO" weights): replaced by button `ai_chance`.
 - Korea resolution: waits for the Korea work (#775).
 
+## Organizations with their own document
+- [world-bank.md](world-bank.md): the World Bank (`wb`), loans for one building project at a time per country
+
 ## Next slices
 
-Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, the Secretary-General, World Bank, GATT, Organization of African Unity, Arab League, Comecon, and France's half-way status in NATO.
+Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, and France's half-way status in NATO.
 
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
