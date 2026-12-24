@@ -114,7 +114,7 @@ Native bar (pattern 11) on `var:cwp_isr_jewish_now` (`root.var:` form), goal twi
 
 ### The camps (a chapter of `je_cwp_isr_ingathering`; until 24 Dec 2026 the entry Immigrant Absorption)
 
-Pattern 9 (pressure with a cost) plus 1 and 3. An arrival after the story has ended opens the entry again (`cwp_isr_note_arrival`). Monthly (`cwp_isr_absorption_monthly`): an Israeli state with `cwp_isr_arrivals` and 10%+ unemployment and no relief decree (`decree_emergency_relief`, `decree_cwp_public_housing`) gets `cwp_isr_maabarot` (SoL -2, mortality +5%), or `cwp_isr_maabarot_housing` (SoL -1) while `cwp_isr_amidar` runs; removed when unemployment is under 10% or a relief decree is in force. First camps: `.50` The Transit Camps (a free; b permanent housing, `cwp_cost_m` 12 m, `cwp_isr_amidar` 12 m). Status: camps in N states / none. Map: camps red, other arrival states orange.
+Pattern 9 (pressure with a cost) plus 1 and 3. A later wave that fills transit camps opens the entry again (`cwp_isr_late_wave`). Monthly (`cwp_isr_absorption_monthly`): an Israeli state with `cwp_isr_arrivals` and 10%+ unemployment and no relief decree (`decree_emergency_relief`, `decree_cwp_public_housing`) gets `cwp_isr_maabarot` (SoL -2, mortality +5%), or `cwp_isr_maabarot_housing` (SoL -1) while `cwp_isr_amidar` runs; removed when unemployment is under 10% or a relief decree is in force. First camps: `.50` The Transit Camps (a free; b permanent housing, `cwp_cost_m` 12 m, `cwp_isr_amidar` 12 m). Status: camps in N states / none. Map: camps red, other arrival states orange.
 
 | Button | Possible (+cd) | Price | Benefit | JE line |
 |---|---|---|---|---|
@@ -124,7 +124,7 @@ Pattern 9 (pressure with a cost) plus 1 and 3. An arrival after the story has en
 | Accept German Reparations | `c:GER` exists and is the FRG or not a subject, no war, relations neutral+; once, a refusal closes it (`cwp_isr_reparations_refused`) | legitimacy -5 24 m (`cwp_isr_herut_protest`) | `.51` to Germany: a sign (payer `cwp_cost_s` 60 m, +20 Israel and USA; Israel saves `cwp_cost_m` 60 m), b decline (-10); AI 60 (+20 cordial with the USA) / 40 | The German government is offered an agreement |
 | Build the National Water Carrier | holds the coastal plain, at peace, 1.5M+ people; once | `cwp_cost_m` 48 m | agriculture throughput +0.15, 240 m | Our neighbors will object (global `cwp_isr_water_dispute` 36 m) |
 
-Exit: no camps, no state at 10%+ unemployment, `average_sol >= 10`, no austerity, three months in a row: `cwp_isr.55`, legitimacy +5 60 m, back to the gates. Five years in the chapter: the newcomers march (`cwp_isr.54`, once).
+Exit: no camps, no arrival state at 10%+ unemployment, `average_sol >= 10`, no austerity, three months in a row: back to the gates, the first time with `cwp_isr.55` (legitimacy +5 60 m). Five years in the chapter: the newcomers march (`cwp_isr.54`, once).
 
 **Folded vanilla actions (no JE button; 18 Dec rule).** Yearly (`cwp_isr_national_values`, from `cwp_isr_after_founding`, `cwp_isr_values_cd` 9-15 m staggered): in each Israeli state with `decree_promote_national_values`, 10% of Jewish pops of other cultures take Ashkenazi (European heritage group) or Sephardi culture (`change_pop_culture`, tooltip "Promoting national values teaches newcomers Hebrew"). Arrivals go to `cwp_isr_save_dest`: the most populous Israeli state with `decree_greener_grass_campaign`, else the capital (tooltip "Newcomers settle where we run a migration campaign"); transit camps are still cleared by `decree_emergency_relief` / `decree_cwp_public_housing`.
 
@@ -212,7 +212,6 @@ Nation-building hand checks: (1) `.93` then `.83 IRQ`: Iraq's Jewish pops fall a
 Nation-building (build spec of 18 Dec 2026):
 - `.45` a uses `cwp_isr_wave_cost`, not the airlift button's `cwp_isr_airlift_cost`, so a wave does not block the airlift button for a year. Two waves within 12 months refresh one cost modifier instead of stacking it.
 - `.30` and `.31` are scheduled only for the Palestine founding, not for alternative sites.
-- Immigrant Absorption's gold outcome also waits a year after the entry opens (`cwp_isr_absorption_young`), so it cannot close in the month it opens, before the newcomers are counted.
 - `.36` b's savings need `cwp_save_s_24m_tt`, a second new key in `cwp_event_choices_l_english.yml` beside `cwp_save_m_60m_tt`.
 - The reparations button's JE line names "the German government", not the country (no variable holds it). The Israeli savings line (`cwp_save_m_60m_tt`) is shown on the button, where the viewer is Israel, so the amount is Israel's.
 - Border Security's `_reason` does not mention armistice lines, which do not exist until the first war ends. Status lines still use "armistice lines" as the spec does; they read wrong before the first war.
