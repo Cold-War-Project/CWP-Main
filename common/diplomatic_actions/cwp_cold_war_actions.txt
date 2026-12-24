@@ -215,9 +215,15 @@ cwp_cw_fraternal_support = {
 	selectable = {
 		NOT = { is_country_type = decentralized }
 		is_revolutionary = no
-		cwp_cw_in_east = yes
 		is_subject = no
-		country_rank >= rank_value:major_power
+		# The Eastern great and major powers, and a victorious revolution that chose to export itself (cwp_rvp).
+		OR = {
+			AND = {
+				cwp_cw_in_east = yes
+				country_rank >= rank_value:major_power
+			}
+			has_variable = cwp_rvp_export
+		}
 	}
 
 	potential = {
@@ -234,6 +240,7 @@ cwp_cw_fraternal_support = {
 				any_political_movement = { cwp_cw_is_communist_movement = yes }
 			}
 		}
+		cwp_rvp_fraternal_target_ok = yes
 	}
 
 	pact = {
@@ -254,6 +261,20 @@ cwp_cw_fraternal_support = {
 			}
 		}
 
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_rvp_pact_maintain_tt
+					OR = {
+						AND = {
+							cwp_cw_in_east = yes
+							country_rank >= rank_value:major_power
+						}
+						has_variable = cwp_rvp_export
+					}
+				}
+			}
+		}
 		requirement_to_maintain = {
 			trigger = {
 				custom_tooltip = {
@@ -280,6 +301,10 @@ cwp_cw_fraternal_support = {
 				limit = { cwp_cw_is_east_leader = yes }
 				add = 0.3
 			}
+			if = {
+				limit = { has_variable = cwp_rvp_export }
+				add = 0.15
+			}
 		}
 		propose_score = {
 			value = 10
@@ -299,7 +324,10 @@ cwp_cw_fraternal_support = {
 			scope:target = {
 				cwp_cw_communist_movement_support = { VALUE = 0.15 }
 				NOT = { is_subject_of = root }
-				country_rank < root.country_rank
+				OR = {
+					country_rank < root.country_rank
+					root = { has_variable = cwp_rvp_export }
+				}
 			}
 		}
 		will_break = {
