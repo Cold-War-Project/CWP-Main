@@ -30,31 +30,23 @@ cwp_company_founded_chain = {
 	}
 }
 
-# Every slot taken and a firm of a later age waiting: the AI makes room itself, a player decides. Once in five years.
-# Not before 1951, because every start company is still in its first five years. The player is asked only when there is
-# something to decide: a firm that could give way, or room left to add.
+# AI countries only; a player's companies are never touched. Every slot taken and a firm of a later age waiting: the least
+# prosperous old firm gives way, one in five years. Not before 1951: every start company is in its first five years.
 cwp_company_newcomer_chain = {
 	trigger = {
+		is_player = no
 		num_companies > 0
 		num_companies = max_num_companies
 		game_date >= 1951.2.1
 		NOT = { has_variable = cwp_company_newcomer_cooldown }
-		OR = {
-			NOT = { has_variable = cwp_company_room }
-			var:cwp_company_room < 4
-			any_company = { cwp_company_can_give_way = yes }
-		}
 		cwp_company_newcomer_waiting = yes
 	}
 	effect = {
-		set_variable = { name = cwp_company_newcomer_cooldown value = 1 days = 1825 }
+		cwp_company_pick_weakest = yes
 		if = {
-			limit = { is_player = yes }
-			trigger_event = { id = cwp_company_newcomer.1 }
-		}
-		else = {
-			cwp_company_pick_weakest = yes
-			cwp_company_make_room = yes
+			limit = { exists = scope:cwp_company_old_firm }
+			set_variable = { name = cwp_company_newcomer_cooldown value = 1 days = 1825 }
+			remove_company = scope:cwp_company_old_firm.type
 		}
 	}
 }

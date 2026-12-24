@@ -1,10 +1,10 @@
 ﻿# Cold War Project: room for newcomers among companies (docs/agents/areas/companies.md).
 
-# Country scope. Saves the firm that would give way as scope:cwp_company_old_firm, or nothing if every firm thrives.
-# Order: struggling generic companies, then struggling real firms, then any other generic company. The later firms
-# themselves are never picked, nor is any firm in its first five years
-# (it needs them to build up prosperity). Struggling = prosperity under 75, where the engine stops a firm's prosperity
-# bonus. Each step takes the least prosperous firm. cwp_company_can_give_way is the same test for one firm.
+# Country scope. Saves the firm that would give way as scope:cwp_company_old_firm, or nothing.
+# Order: struggling generic companies, then struggling real firms, then any other generic company, then a thriving real
+# firm, but only while fewer than four later firms stand, so that the old names never all go. The later firms themselves
+# are never picked, nor is any firm in its first five years (it needs them to build up prosperity). Struggling =
+# prosperity under 75, where the engine stops a firm's prosperity bonus. Each step takes the least prosperous firm.
 cwp_company_pick_weakest = {
 	if = {
 		limit = {
@@ -39,30 +39,21 @@ cwp_company_pick_weakest = {
 			save_scope_as = cwp_company_old_firm
 		}
 	}
-}
-
-# Country scope, after cwp_company_pick_weakest. The weakest firm gives way; where every firm thrives, the economy has
-# outgrown its old limit and carries one company more, up to four times.
-cwp_company_make_room = {
-	if = {
-		limit = { exists = scope:cwp_company_old_firm }
-		remove_company = scope:cwp_company_old_firm.type
-	}
-	else = {
-		cwp_company_add_room = yes
-	}
-}
-
-cwp_company_add_room = {
-	if = {
-		limit = { NOT = { has_variable = cwp_company_room } }
-		set_variable = { name = cwp_company_room value = 1 }
-		add_modifier = { name = cwp_company_room multiplier = var:cwp_company_room }
-	}
 	else_if = {
-		limit = { var:cwp_company_room < 4 }
-		change_variable = { name = cwp_company_room add = 1 }
-		remove_modifier = cwp_company_room
-		add_modifier = { name = cwp_company_room multiplier = var:cwp_company_room }
+		limit = {
+			any_company = { NOT = { has_variable = cwp_company_young } cwp_company_is_newcomer = no }
+			NOT = {
+				any_company = {
+					count >= 4
+					cwp_company_is_newcomer = yes
+				}
+			}
+		}
+		ordered_company = {
+			limit = { NOT = { has_variable = cwp_company_young } cwp_company_is_newcomer = no }
+			order_by = cwp_company_weakness
+			position = 0
+			save_scope_as = cwp_company_old_firm
+		}
 	}
 }
