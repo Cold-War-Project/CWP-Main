@@ -51,7 +51,11 @@ timed.
   investment (`AUTONOMOUS_INVESTMENT_UPDATE_COUNT_DIVISOR`; vanilla warns that a low value costs performance), at least one per
   country. Our budgets are about 100 times vanilla's. Worked out from the saves that is 138 a tick worldwide in 1947, 131 in 1962,
   288 in 1991 and 476 in 2002. The construction queues each decision may look through grew from 680 entries (1947) to 4,850 (1991) and
-  6,770 (2002). A divisor of 10 million would bring 2002 back to about 140. To be timed.
+  6,770 (2002). A divisor of 10 million brings 2002 back to about 140. **Timed: 6.75 minutes against 7.37, 8% faster**, with as many
+  pops as before. In the end save, 13 months later, the world had gained about 21,500 productive levels a year, against 26,300 in the
+  plain run and 24,500 in the hiring limit's run; world GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much between runs
+  anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps nearly all of
+  the drop and lets rich countries decide twice as often. That value has not been timed.
 - A profile of a 1947 save (another build, 534ce2ec7) fits this. The functions that value a possible building, count the construction
   queue and work out free arable land are among the largest of the simulation thread in 2002 and missing from the 1947 list.
   Everything else shown there grew two to seven times per game week.
