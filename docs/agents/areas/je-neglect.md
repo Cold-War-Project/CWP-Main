@@ -75,4 +75,5 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 - The `_reason` text of the entries above still fits the panel; the longest are the Portuguese revolution, the Royal Question and Ending the Occupation.
 - Outcome shares: Kenya, Gold Coast, `usa_civil_rights`, `ebloc_stagnation` and `tmpl_army_vs_communists` now lose legitimacy, authority or liberty desire when the AI is slow. Compare the next observer runs with `outcome-targets.tsv`.
 - `check_content.py` lists `cwp_neglect_$X$` as undefined and the `cwp_neglect_*` modifiers as unused: false positives from the parameter.
+- The plan's Infrastructure Program raises construction points by about 15% of what the sectors produce when switched on.
 - How often the AI misses its development plan at 15% in five years and 75% in ten.
