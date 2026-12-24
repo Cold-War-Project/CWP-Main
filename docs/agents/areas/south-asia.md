@@ -101,3 +101,11 @@ Nothing here has run in the game yet.
 Added to the Asian selectors (`cwp_asia_tmpl.txt`): the Himalayan frontier with either China (`dt`), emergency rule in
 Pakistan and Burma (`er`), bi-tarafi for Afghanistan (`na`), army and communists in Burma (`ac`), the Shan and Kachin
 states (`sr`). Text only.
+
+## Emergency rule and palace rule (`cwp_sa_regime`)
+
+- Events 1 to 3 hang on the shared emergency entry (`er`) in former colonies, about one every 20 months: the veteran, the
+  quotas, the censored press. They change nothing in the entry itself.
+- Events 4 and 5 reach poor monarchies without elections and with a crown of their own (Nepal once independent,
+  Afghanistan, also Arab kingdoms; not while `je_cwp_mena_reform` is open). The constitution option only makes laws
+  easier to enact; the law itself is the player's.
