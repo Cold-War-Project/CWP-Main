@@ -71,6 +71,15 @@ Against the targets (coup states 10-20%, Western democracies and the Soviet Unio
 2. Administration's -64: the biggest single lever between weak and strong states.
 3. The base attraction of 25 in `cwp_armed_forces.txt`, if the Soviet Union, Britain and the dominions stay too high.
 
+## Civilian Supremacy
+
+`cwp_amendment_civilian_control` (`common/amendments/cwp_army_weight_amendments.txt`, draft): an amendment on the army model law. Armed Forces group strength -25%, attraction -50% (this is what reaches the civilians who support the group), approval -1, coup resistance +0.25. Without it the Western armies would keep about their old clout (USA 7%, Britain 12% in July 1946).
+
+- **Who can have it:** a country with a vote or under a communist leadership, not within five years of a coup, and not next to Military Guardianship: each blocks the other. The Intelligentsia, Trade Unions and Bureaucrats sponsor it. The AI revokes it when neither the vote nor the party rules.
+- **Start holders by condition** (`cwp_army_weight_start_1946`, called from `cwp_amendments_1946.txt`): the long-established democracies (`cwp_coup_established_democracy`), and a communist state with Home Affairs at level 4 or more, which in 1946 is the Soviet Union.
+- **A successful coup** (`cwp_coup_on_succeeded`, own on_action file) repeals it and adds Praetorian Politics for five years: officers +160.
+- **Seam:** the coup redesign has a modifier `cwp_coup_civilian_control` ("Civilian Control of the Military"). It is a different thing, a reward for surviving a plot.
+
 ## Not built
 
 - The -5% tradition after 20 years without a coup. Civilian Supremacy does that work.
