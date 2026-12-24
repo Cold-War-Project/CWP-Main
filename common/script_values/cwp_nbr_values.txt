@@ -57,3 +57,85 @@ cwp_nbr_army_ratio = {
 		}
 	}
 }
+
+# ---- the settlement ----
+# Months the terms of a settlement bind both sides; the modifiers cwp_nbr_p* run as long.
+cwp_nbr_pact_months = 120
+
+# Country scope (the side that is asked): how it takes an offer. It accepts at 0 or more (cwp_nbr_accept_1 to _3 below;
+# the terms event shows the number). Its strength, relations, the price of the quarrel so far and what each side did.
+cwp_nbr_accept_common = {
+	value = 0
+	if = {
+		limit = { cwp_nbr_army_ratio >= 2 }
+		add = 25
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio >= 1.25 }
+		add = 10
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio <= 0.5 }
+		add = -25
+	}
+	else_if = {
+		limit = { cwp_nbr_army_ratio <= 0.8 }
+		add = -10
+	}
+	if = {
+		limit = { cwp_nbr_relations_from = { V = 0 } }
+		add = 10
+	}
+	if = {
+		limit = { NOT = { cwp_nbr_relations_from = { V = -50 } } }
+		add = -15
+	}
+	if = {
+		limit = { NOT = { cwp_nbr_relations_from = { V = -80 } } }
+		add = -10
+	}
+	if = {
+		limit = { var:cwp_nbr_stage ?= 2 }
+		add = 10
+	}
+	if = {
+		limit = { var:cwp_nbr_stage ?= 3 }
+		add = 20
+	}
+	if = {
+		limit = { scaled_debt > 0.75 }
+		add = 10
+	}
+	# The other side let local people cross the closed frontier.
+	if = {
+		limit = { var:cwp_nbr_other ?= { has_modifier = cwp_nbr_stage_crossings } }
+		add = 10
+	}
+	# We have roused our own people.
+	if = {
+		limit = { has_modifier = cwp_nbr_national_outcry }
+		add = -10
+	}
+}
+
+# Terms 1 favor the side with the complaint (it has cwp_nbr_host), 2 are shared, 3 favor the accused side.
+cwp_nbr_accept_1 = {
+	value = cwp_nbr_accept_common
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		add = 30
+	}
+	else = { add = -35 }
+}
+cwp_nbr_accept_2 = {
+	value = cwp_nbr_accept_common
+	add = -5
+}
+cwp_nbr_accept_3 = {
+	value = cwp_nbr_accept_common
+	if = {
+		limit = { has_variable = cwp_nbr_host }
+		add = -35
+	}
+	else = { add = 30 }
+}

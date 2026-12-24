@@ -9,6 +9,7 @@ cwp_nbr_prefilter = {
 	country_rank < rank_value:great_power
 	NOT = { has_variable = cwp_nbr_quarrel }
 	NOT = { has_variable = cwp_nbr_stage }
+	NOT = { has_variable = cwp_nbr_pact }
 	NOT = { has_variable = cwp_nbr_cd }
 	# An expulsion of the mass migration system (cwp_mig.4) in the last five years.
 	NOT = { has_variable = cwp_mig_expel_cd }
@@ -82,6 +83,7 @@ cwp_nbr_home_basic = {
 	is_adjacent_to_country = scope:cwp_nbr_h
 	NOT = { has_variable = cwp_nbr_quarrel }
 	NOT = { has_variable = cwp_nbr_stage }
+	NOT = { has_variable = cwp_nbr_pact }
 	NOT = { cwp_is_divided_nation_pair = { TARGET = scope:cwp_nbr_h } }
 	NOT = { has_treaty_alliance_with = { TARGET = scope:cwp_nbr_h } }
 	NOT = { has_treaty_defensive_pact_with = { TARGET = scope:cwp_nbr_h } }
@@ -93,7 +95,22 @@ cwp_nbr_home_full = {
 	cwp_nbr_home_basic = yes
 	total_population <= cwp_nbr_size_limit
 	average_sol < scope:cwp_nbr_h.average_sol
+	cwp_nbr_bad_blood = yes
+}
+
+# Country scope (reads scope:cwp_nbr_h): relations bad enough for a quarrel. Two countries that once kept a settlement
+# for its full term quarrel again only when relations are cold (below -50).
+cwp_nbr_bad_blood = {
 	"relations(scope:cwp_nbr_h)" < relations_threshold:cordial
+	OR = {
+		NOT = {
+			is_target_in_variable_list = {
+				name = cwp_nbr_kept_with
+				target = scope:cwp_nbr_h
+			}
+		}
+		"relations(scope:cwp_nbr_h)" < -50
+	}
 }
 
 cwp_nbr_home_has_community = {
@@ -196,5 +213,56 @@ cwp_nbr_je_live = {
 		is_country_alive = yes
 		has_variable = cwp_nbr_stage
 		NOT = { has_war_with = prev }
+	}
+}
+
+# Country scope (one side of a quarrel or settlement): relations with the other side are V or better.
+cwp_nbr_relations_from = {
+	save_temporary_scope_as = cwp_nbr_self
+	var:cwp_nbr_other ?= { "relations(scope:cwp_nbr_self)" >= $V$ }
+}
+
+# Country scope: this side accepts the terms in its own var:cwp_nbr_offer (what the AI does).
+cwp_nbr_accepts_offer = {
+	OR = {
+		AND = {
+			var:cwp_nbr_offer ?= 1
+			cwp_nbr_accept_1 >= 0
+		}
+		AND = {
+			var:cwp_nbr_offer ?= 2
+			cwp_nbr_accept_2 >= 0
+		}
+		AND = {
+			var:cwp_nbr_offer ?= 3
+			cwp_nbr_accept_3 >= 0
+		}
+	}
+}
+
+# Country scope: a running expulsion (cwp_mig, kind 4) toward the partner that the settlement does not cover.
+cwp_nbr_expels_partner = {
+	save_temporary_scope_as = cwp_nbr_self
+	any_scope_state = {
+		var:cwp_mig_kind ?= 4
+		NOT = { has_variable = cwp_nbr_agreed_flow }
+		var:cwp_mig_dest_c ?= { this = scope:cwp_nbr_self.var:cwp_nbr_pact }
+	}
+}
+
+# Country scope: attacker's war leader in a war with the partner.
+cwp_nbr_attacks_partner = {
+	save_temporary_scope_as = cwp_nbr_self
+	any_scope_war = {
+		attacker_warleader ?= { this = scope:cwp_nbr_self }
+		is_war_participant = scope:cwp_nbr_self.var:cwp_nbr_pact
+	}
+}
+
+cwp_nbr_embargoes_partner = {
+	has_diplomatic_pact = {
+		who = var:cwp_nbr_pact
+		type = embargo
+		is_initiator = yes
 	}
 }

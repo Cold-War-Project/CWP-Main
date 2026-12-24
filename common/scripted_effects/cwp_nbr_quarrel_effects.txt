@@ -2,9 +2,10 @@
 #
 # VARIABLES (both sides, while je_cwp_nbr_quarrel runs, unless noted)
 # cwp_nbr_stage 1-3, cwp_nbr_left (months to the next step), cwp_nbr_other (country, kept afterwards for texts),
-# cwp_nbr_kind (1 a foreign community, 2 settlers of the same people), cwp_nbr_pending (4 months, an answer is awaited;
+# cwp_nbr_kind (1 a foreign community, 2 settlers of the same people), cwp_nbr_pending (6 months, an answer is awaited;
 # the clock stops), cwp_nbr_arb (country that could mediate), cwp_nbr_arb_used, cwp_nbr_note (2 months, what the last
-# answer was), cwp_nbr_pressed (this side forced a step), cwp_nbr_end (1 direct talks,
+# answer was: 1 the third country declined, 2 they refused, 3 we refused, 4 an award was rejected), cwp_nbr_pressed (this side forced a step), cwp_nbr_offered (this side made
+# its offer in this step), cwp_nbr_offer (terms on the table, 1-3), cwp_nbr_end (1 direct talks,
 # 2 through a third country, 3 the host drops it, 4 the home country drops it, 5 frozen, 6 war, 7 one side gone).
 # Host only: cwp_nbr_home. Home country only: cwp_nbr_host.
 
@@ -98,6 +99,8 @@ cwp_nbr_je_flags_clear = {
 	cwp_nbr_rm = { V = cwp_nbr_arb }
 	cwp_nbr_rm = { V = cwp_nbr_arb_used }
 	cwp_nbr_rm = { V = cwp_nbr_pressed }
+	cwp_nbr_rm = { V = cwp_nbr_offered }
+	cwp_nbr_rm = { V = cwp_nbr_offer }
 	cwp_nbr_rm = { V = cwp_nbr_incident }
 	cwp_nbr_rm = { V = cwp_nbr_end }
 }
@@ -144,13 +147,13 @@ cwp_nbr_drop_run = {
 	}
 }
 
-# Both sides: an answer is awaited, at most 4 months.
+# Both sides: an answer is awaited, at most 6 months.
 cwp_nbr_pending_start = {
-	scope:cwp_nbr_h = { set_variable = { name = cwp_nbr_pending months = 4 } }
-	scope:cwp_nbr_n = { set_variable = { name = cwp_nbr_pending months = 4 } }
+	scope:cwp_nbr_h = { set_variable = { name = cwp_nbr_pending months = 6 } }
+	scope:cwp_nbr_n = { set_variable = { name = cwp_nbr_pending months = 6 } }
 }
 
-# Both sides: talks are over, N says how (1 the third country declined).
+# Both sides: talks are over, N says how (see cwp_nbr_note).
 cwp_nbr_pending_end = {
 	scope:cwp_nbr_h = {
 		cwp_nbr_rm = { V = cwp_nbr_pending }
@@ -168,6 +171,7 @@ cwp_nbr_pending_end = {
 cwp_nbr_set_stage = {
 	set_variable = { name = cwp_nbr_stage value = $S$ }
 	set_variable = { name = cwp_nbr_left value = cwp_nbr_stage_months }
+	cwp_nbr_rm = { V = cwp_nbr_offered }
 	cwp_nbr_stage_modifier = yes
 }
 
@@ -401,12 +405,19 @@ cwp_nbr_arbiter_check = {
 	}
 }
 
-# Country scope (the side that asks): the third country gets the request (cwp_nbr.5).
-cwp_nbr_ask_run = {
+# Country scope (the side that asks): the other side must consent first (cwp_nbr.22).
+cwp_nbr_propose_arb_run = {
 	cwp_nbr_load = yes
 	cwp_nbr_pending_start = yes
 	scope:cwp_nbr_h = { set_variable = cwp_nbr_arb_used }
 	scope:cwp_nbr_n = { set_variable = cwp_nbr_arb_used }
+	scope:cwp_nbr_o = { trigger_event = { id = cwp_nbr.22 days = 7 popup = yes } }
+}
+
+# Country scope (the side that consents): the third country gets the request (cwp_nbr.5).
+cwp_nbr_ask_run = {
+	cwp_nbr_load = yes
+	cwp_nbr_pending_start = yes
 	var:cwp_nbr_arb ?= {
 		set_variable = { name = cwp_nbr_med_for value = root months = 12 }
 		trigger_event = { id = cwp_nbr.5 days = 7 popup = yes }

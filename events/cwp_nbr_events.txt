@@ -2,7 +2,7 @@
 # Cold War Project: quarrel with the neighbours (docs/agents/areas/neighbour-quarrel.md). scope:cwp_nbr_h is the host,
 # cwp_nbr_n the home country of the settlers, cwp_nbr_s the host state, cwp_nbr_cu their culture (not set in the
 # shared-culture variant, marked by cwp_nbr_settlers on the host). In the journal
-# entry cwp_nbr_o is the other side. Debug: event cwp_nbr.90 to cwp_nbr.93 TAG.
+# entry cwp_nbr_o is the other side. Debug: event cwp_nbr.90 to cwp_nbr.95 TAG.
 
 # ---- .1 the host's choice ----
 cwp_nbr.1 = {
@@ -436,7 +436,7 @@ cwp_nbr.4 = {
 			NOT = { has_variable = cwp_nbr_arb_used }
 			NOT = { has_variable = cwp_nbr_pending }
 		}
-		custom_tooltip = cwp_nbr_mediate_tt
+		custom_tooltip = cwp_nbr_arbitrate_tt
 		hidden_effect = { trigger_event = { id = cwp_nbr.14 } }
 		ai_chance = {
 			base = 45
@@ -481,7 +481,7 @@ cwp_nbr.4 = {
 	}
 }
 
-# ---- .5 the third country ----
+# ---- .5 the arbitrator ----
 cwp_nbr.5 = {
 	type = country_event
 	placement = root
@@ -496,7 +496,7 @@ cwp_nbr.5 = {
 	}
 	immediate = {
 		var:cwp_nbr_med_for ?= {
-			cwp_nbr_load = yes
+			cwp_nbr_load_terms = yes
 			save_scope_as = cwp_nbr_asker
 		}
 	}
@@ -506,36 +506,95 @@ cwp_nbr.5 = {
 	option = {
 		name = cwp_nbr.5.a
 		default_option = yes
+		custom_tooltip = cwp_nbr_award_shared_tt
 		add_modifier = {
 			name = cwp_nbr_mediator
 			months = 36
 		}
-		custom_tooltip = cwp_nbr_mediation_tt
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = 10
+		}
+		change_relations = {
+			country = scope:cwp_nbr_h
+			value = 10
+		}
 		hidden_effect = {
 			scope:cwp_nbr_n = {
-				change_relations = {
-					country = scope:cwp_nbr_h
-					value = 30
-				}
+				set_variable = { name = cwp_nbr_offer value = 2 }
 				trigger_event = { id = cwp_nbr.13 days = 14 }
 			}
 		}
 		ai_chance = {
-			base = 75
-			modifier = {
-				trigger = { "relations(scope:cwp_nbr_asker)" <= relations_threshold:cold }
-				add = -40
-			}
+			base = 45
 		}
 	}
 	option = {
 		name = cwp_nbr.5.b
+		custom_tooltip = cwp_nbr_award_home_tt
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = 20
+		}
+		change_relations = {
+			country = scope:cwp_nbr_h
+			value = -20
+		}
+		hidden_effect = {
+			scope:cwp_nbr_h = {
+				set_variable = { name = cwp_nbr_offer value = 1 }
+				trigger_event = { id = cwp_nbr.24 days = 14 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_n)" >= relations_threshold:cordial }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_h)" >= relations_threshold:cordial }
+				add = -10
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.5.c
+		custom_tooltip = cwp_nbr_award_host_tt
+		change_relations = {
+			country = scope:cwp_nbr_h
+			value = 20
+		}
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = -20
+		}
+		hidden_effect = {
+			scope:cwp_nbr_n = {
+				set_variable = { name = cwp_nbr_offer value = 3 }
+				trigger_event = { id = cwp_nbr.24 days = 14 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_h)" >= relations_threshold:cordial }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_n)" >= relations_threshold:cordial }
+				add = -10
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.5.e
 		custom_tooltip = cwp_nbr_decline_tt
 		hidden_effect = {
 			cwp_nbr_pending_end = { N = 1 }
 		}
 		ai_chance = {
-			base = 25
+			base = 15
 		}
 	}
 }
@@ -578,8 +637,7 @@ cwp_nbr.13 = {
 	hidden = yes
 	trigger = { cwp_nbr_je_live = yes }
 	immediate = {
-		cwp_nbr_load = yes
-		cwp_nbr_finish = { E = 2 END = arbitrated }
+		cwp_nbr_settle_run = { E = 2 END = arbitrated }
 	}
 }
 
@@ -587,7 +645,7 @@ cwp_nbr.14 = {
 	type = country_event
 	hidden = yes
 	immediate = {
-		cwp_nbr_ask_run = yes
+		cwp_nbr_propose_arb_run = yes
 	}
 }
 
@@ -596,6 +654,54 @@ cwp_nbr.15 = {
 	hidden = yes
 	immediate = {
 		cwp_nbr_embargo_run = yes
+	}
+}
+
+cwp_nbr.16 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_offer_run = yes
+	}
+}
+
+cwp_nbr.17 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_settle_run = { E = 1 END = settled }
+	}
+}
+
+cwp_nbr.18 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_refuse_offer_run = yes
+	}
+}
+
+cwp_nbr.19 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_ask_run = yes
+	}
+}
+
+cwp_nbr.33 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_pact_break_by_me = yes
+	}
+}
+
+cwp_nbr.34 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_reopen_run = yes
 	}
 }
 
@@ -712,6 +818,493 @@ cwp_nbr.10 = {
 	}
 }
 
+# ---- .20 the terms we offer ----
+cwp_nbr.20 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.20.t
+	desc = cwp_nbr.20.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		cwp_nbr_je_live = yes
+		NOT = { has_variable = cwp_nbr_pending }
+	}
+	immediate = {
+		cwp_nbr_load_terms = yes
+	}
+	option = {
+		name = cwp_nbr.20.a
+		cwp_nbr_predict = { T = 1 }
+		cwp_nbr_show_terms = { T = 1 }
+		hidden_effect = {
+			set_variable = { name = cwp_nbr_offer value = 1 }
+			trigger_event = { id = cwp_nbr.16 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					has_variable = cwp_nbr_host
+					scope:cwp_nbr_o = { cwp_nbr_accept_1 >= 0 }
+				}
+				add = 60
+			}
+			modifier = {
+				trigger = {
+					NOT = { has_variable = cwp_nbr_host }
+					cwp_nbr_accept_1 >= 0
+				}
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.20.b
+		cwp_nbr_predict = { T = 2 }
+		cwp_nbr_show_terms = { T = 2 }
+		hidden_effect = {
+			set_variable = { name = cwp_nbr_offer value = 2 }
+			trigger_event = { id = cwp_nbr.16 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_nbr_o = { cwp_nbr_accept_2 >= 0 } }
+				add = 50
+			}
+			modifier = {
+				trigger = { scope:cwp_nbr_o = { is_player = yes } }
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.20.c
+		cwp_nbr_predict = { T = 3 }
+		cwp_nbr_show_terms = { T = 3 }
+		hidden_effect = {
+			set_variable = { name = cwp_nbr_offer value = 3 }
+			trigger_event = { id = cwp_nbr.16 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					NOT = { has_variable = cwp_nbr_host }
+					scope:cwp_nbr_o = { cwp_nbr_accept_3 >= 0 }
+				}
+				add = 60
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_nbr_host
+					cwp_nbr_accept_3 >= 0
+				}
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.20.e
+		default_option = yes
+		custom_tooltip = cwp_nbr_no_offer_tt
+		# The AI lets the step pass, so that it does not open these terms again every month.
+		hidden_effect = {
+			if = {
+				limit = { is_player = no }
+				set_variable = cwp_nbr_offered
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# ---- .21 an offer from the other side ----
+cwp_nbr.21 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.21.t
+	desc = cwp_nbr.21.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		cwp_nbr_je_live = yes
+		has_variable = cwp_nbr_offer
+	}
+	immediate = {
+		cwp_nbr_load_terms = yes
+	}
+	option = {
+		name = cwp_nbr.21.a
+		if = {
+			limit = { var:cwp_nbr_offer ?= 1 }
+			cwp_nbr_show_terms = { T = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_nbr_offer ?= 2 }
+			cwp_nbr_show_terms = { T = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_nbr_offer ?= 3 }
+			cwp_nbr_show_terms = { T = 3 }
+		}
+		change_relations = {
+			country = scope:cwp_nbr_o
+			value = 10
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.17 } }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { cwp_nbr_accepts_offer = yes }
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.21.b
+		trigger = {
+			NOT = { var:cwp_nbr_offer ?= 2 }
+			NOT = { has_variable = cwp_nbr_offered }
+		}
+		cwp_nbr_predict = { T = 2 }
+		cwp_nbr_show_terms = { T = 2 }
+		hidden_effect = {
+			set_variable = { name = cwp_nbr_offer value = 2 }
+			trigger_event = { id = cwp_nbr.16 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					NOT = { cwp_nbr_accepts_offer = yes }
+					cwp_nbr_accept_2 >= 0
+				}
+				add = 200
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.21.c
+		default_option = yes
+		custom_tooltip = cwp_nbr_goes_on_tt
+		change_relations = {
+			country = scope:cwp_nbr_o
+			value = -5
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.18 } }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { NOT = { cwp_nbr_accepts_offer = yes } }
+				add = 100
+			}
+		}
+	}
+}
+
+# ---- .22 consent to arbitration ----
+cwp_nbr.22 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.22.t
+	desc = cwp_nbr.22.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		cwp_nbr_je_live = yes
+		var:cwp_nbr_arb ?= { is_country_alive = yes }
+	}
+	immediate = {
+		cwp_nbr_load = yes
+		var:cwp_nbr_arb ?= { save_scope_as = cwp_nbr_med }
+	}
+	option = {
+		name = cwp_nbr.22.a
+		custom_tooltip = cwp_nbr_consent_tt
+		hidden_effect = { trigger_event = { id = cwp_nbr.19 } }
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 1.25 }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_nbr_army_ratio <= 0.5 }
+				add = -35
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.22.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_nbr_refused_arbitration
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_nbr_med
+			value = -10
+		}
+		custom_tooltip = cwp_nbr_goes_on_tt
+		hidden_effect = { trigger_event = { id = cwp_nbr.18 } }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# ---- .24 an award against us ----
+cwp_nbr.24 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.24.t
+	desc = cwp_nbr.24.d
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		cwp_nbr_je_live = yes
+		has_variable = cwp_nbr_offer
+	}
+	immediate = {
+		cwp_nbr_load_terms = yes
+		var:cwp_nbr_arb ?= { save_scope_as = cwp_nbr_med }
+	}
+	option = {
+		name = cwp_nbr.24.a
+		default_option = yes
+		if = {
+			limit = { var:cwp_nbr_offer ?= 1 }
+			cwp_nbr_show_terms = { T = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_nbr_offer ?= 2 }
+			cwp_nbr_show_terms = { T = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_nbr_offer ?= 3 }
+			cwp_nbr_show_terms = { T = 3 }
+		}
+		custom_tooltip = cwp_nbr_award_owed_tt
+		hidden_effect = {
+			scope:cwp_nbr_med ?= {
+				if = {
+					limit = { is_country_alive = yes }
+					scope:cwp_nbr_o = {
+						set_owes_obligation_to = {
+							country = scope:cwp_nbr_med
+							setting = yes
+						}
+					}
+				}
+			}
+			trigger_event = { id = cwp_nbr.13 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 1.25 }
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.24.b
+		add_modifier = {
+			name = cwp_nbr_defied_award
+			months = 60
+		}
+		change_infamy = 5
+		scope:cwp_nbr_o = {
+			add_modifier = {
+				name = cwp_nbr_award_holder
+				months = 36
+			}
+		}
+		custom_tooltip = cwp_nbr_goes_on_tt
+		hidden_effect = {
+			cwp_nbr_pending_end = { N = 4 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_nbr_army_ratio <= 0.5 }
+				add = 35
+			}
+		}
+	}
+}
+
+# ---- .30 the settlement is tested, once, after 4 years ----
+cwp_nbr.30 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.30.t
+	desc = cwp_nbr.30.d
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+	trigger = {
+		has_variable = cwp_nbr_strain
+		var:cwp_nbr_pact ?= { is_country_alive = yes }
+	}
+	immediate = {
+		var:cwp_nbr_pact ?= { save_scope_as = cwp_nbr_o }
+	}
+	after = {
+		cwp_nbr_rm = { V = cwp_nbr_strain }
+	}
+	option = {
+		name = cwp_nbr.30.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_nbr_held_line
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_nbr_o
+			value = 15
+		}
+		ai_chance = {
+			base = 75
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_o)" >= relations_threshold:cordial }
+				add = 15
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.30.b
+		add_modifier = {
+			name = cwp_nbr_hardliners
+			months = 60
+		}
+		custom_tooltip = cwp_nbr_break_tt
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_nbr_broke_word
+				months = 60
+			}
+			change_infamy = 5
+			change_relations = {
+				country = scope:cwp_nbr_o
+				value = -40
+			}
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.33 } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_o)" <= relations_threshold:poor }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_mig_harsh_citizenship = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# ---- .31 a settlement kept for 10 years ----
+cwp_nbr.31 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.31.t
+	desc = cwp_nbr.31.d
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		var:cwp_nbr_other ?= { is_country_alive = yes }
+	}
+	immediate = {
+		var:cwp_nbr_other ?= { save_scope_as = cwp_nbr_o }
+	}
+	option = {
+		name = cwp_nbr.31.a
+		default_option = yes
+		custom_tooltip = cwp_nbr_kept_tt
+		add_modifier = {
+			name = cwp_nbr_kept_trade
+			months = 60
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
+		name = cwp_nbr.31.b
+		custom_tooltip = cwp_nbr_kept_tt
+		add_modifier = {
+			name = cwp_nbr_kept_home
+			months = 60
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# ---- .32 the other side breaks the settlement ----
+cwp_nbr.32 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.32.t
+	desc = cwp_nbr.32.d
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+	trigger = {
+		var:cwp_nbr_other ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+	}
+	immediate = {
+		var:cwp_nbr_other ?= { save_scope_as = cwp_nbr_o }
+	}
+	option = {
+		name = cwp_nbr.32.a
+		custom_tooltip = cwp_nbr_reopen_tt
+		show_as_tooltip = { add_modifier = { name = cwp_nbr_stage_closed } }
+		hidden_effect = { trigger_event = { id = cwp_nbr.34 } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 2 }
+				add = -25
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.32.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_nbr_wronged
+			months = 36
+		}
+		scope:cwp_nbr_o = { change_infamy = 5 }
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
 # ---- debug (console): open a quarrel with TAG as host, ignoring the roll and most conditions ----
 cwp_nbr.90 = {
 	type = country_event
@@ -748,5 +1341,30 @@ cwp_nbr.93 = {
 	orphan = yes
 	immediate = {
 		cwp_nbr_debug_step = yes
+	}
+}
+
+# TAG's quarrel is settled at once on shared terms.
+cwp_nbr.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = { name = cwp_nbr_offer value = 2 }
+		cwp_nbr_settle_run = { E = 1 END = settled }
+	}
+}
+
+# TAG's settlement is tested now (cwp_nbr.30, to TAG).
+cwp_nbr.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nbr_pact }
+			set_variable = cwp_nbr_strain
+			trigger_event = { id = cwp_nbr.30 popup = yes }
+		}
 	}
 }
