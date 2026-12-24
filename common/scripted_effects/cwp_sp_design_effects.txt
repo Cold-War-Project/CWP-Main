@@ -1,0 +1,31 @@
+﻿# Cold War Project: the mission designer (docs/agents/areas/space.md, "Mission designer"). Country scope.
+# Three parts, three choices each: cwp_sp_design_body, _engine, _payload = 1, 2, 3; no variable means 2, the standard.
+# The choice counts for every mission that starts after it. The AI never chooses.
+
+# The mission KEY has just been put into hall S. Its work is already right: cwp_sp_need_<key> reads the parts.
+cwp_sp_design_apply = {
+	change_variable = { name = cwp_sp_s$S$_mass multiply = cwp_sp_design_mass }
+	if = {
+		limit = { var:cwp_sp_s$S$_odds < 100 }
+		change_variable = { name = cwp_sp_s$S$_odds add = cwp_sp_design_odds }
+		clamp_variable = { name = cwp_sp_s$S$_odds min = 5 max = 95 }
+	}
+	# 100 means a routine flight, without dice. With worse odds it is routine no longer.
+	else_if = {
+		limit = { cwp_sp_design_odds < 0 }
+		set_variable = { name = cwp_sp_s$S$_odds value = 80 }
+	}
+	# Only for missions whose bonus follows the payload (PAYLOAD in tools/space/gen_space.py). cwp_sp_size_<key> reads it.
+	if = {
+		limit = { cwp_sp_design_scales_$KEY$ = yes }
+		change_variable = { name = cwp_sp_s$S$_mass multiply = cwp_sp_design_mass_payload }
+		set_variable = { name = cwp_sp_pay_$KEY$ value = cwp_sp_design_size }
+	}
+}
+
+# The AI may take over a country from a player: standard parts again.
+cwp_sp_design_standard = {
+	remove_variable = cwp_sp_design_body
+	remove_variable = cwp_sp_design_engine
+	remove_variable = cwp_sp_design_payload
+}

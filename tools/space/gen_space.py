@@ -43,6 +43,9 @@ HOOKS_EFFECTS = [("cwp_sp_crew_stranded", 4), ("cwp_sp_set_cargo", 5), ("cwp_sp_
 	("cwp_sp_sunshade_spread", 5), ("cwp_sp_ai_strike", 6), ("cwp_sp_treaty_count", 6), ("cwp_sp_asteroid_yearly_world", 7)]
 HOOKS_TRIGGERS = [("cwp_sp_crew_can_be_stranded", 4), ("cwp_sp_rescues_exist", 4), ("cwp_sp_mines_metal", 5), ("cwp_sp_rival_armed", 6),
 	("cwp_sp_ai_armed", 6)]
+# Mission designer: missions whose bonus grows and shrinks with the payload. The rest always carry the standard one,
+# because their effect cannot be halved (a shield, a mine, the first crew).
+PAYLOAD = "weather survey station factory netsat monitor telecom broadcast telescope habitat base farside lunarcity marsbase marscity".split()
 
 
 def table(name):
@@ -238,6 +241,9 @@ class Space:
 		for r in self.m:
 			t(f"has_variable = cwp_sp_on_{r['key']}")
 		t("}\n}")
+		t("\n# Mission designer: does the bonus follow the payload?")
+		for r in self.m:
+			t(f"cwp_sp_design_scales_{r['key']} = {{ always = {'yes' if r['key'] in PAYLOAD else 'no'} }}")
 		later = [r["key"] for r in table("missions") if int(r["commit"]) > self.stage]
 		stubs = [n for n, c in HOOKS_TRIGGERS if c > self.stage] + [f"cwp_sp_runs_{k}" for k in later]
 		if stubs:
@@ -271,13 +277,15 @@ class Space:
 			v(f"\n# {r['name']}")
 			v(f"cwp_sp_need_{k} = {{\nvalue = {r['work']}")
 			v(f"if = {{\nlimit = {{\nOR = {{\nhas_variable = cwp_sp_try_{k}\nhas_variable = cwp_sp_did_{k}\n}}\n}}\nmultiply = 0.6\n}}")
+			v("multiply = cwp_sp_design_work" + ("\nmultiply = cwp_sp_design_work_payload" if k in PAYLOAD else ""))
 			if k == "moon":
 				v("if = {\nlimit = { has_variable = cwp_space_split }\nmultiply = 1.2\n}")
 			if k == "orbit":
 				v("if = {\nlimit = {\nhas_variable = cwp_space_mil\nNOT = { has_variable = cwp_sp_try_orbit }\n}\nmultiply = 0.6\n}")
 			v("}")
 			v(f"cwp_sp_build_{k} = {{\nvalue = cwp_sp_need_{k}\ndivide = cwp_sp_share\nceiling = yes\nmin = {r['min_months']}\nmax = 999\n}}")
-			v(f"cwp_sp_loading_{k} = {{\nvalue = {r['mass']}\nmultiply = cwp_sp_factor_{r['destination']}\ndivide = cwp_sp_free_at_least_one\nceiling = yes\nmax = 999\n}}")
+			payload = "\nmultiply = cwp_sp_design_mass_payload" if k in PAYLOAD else ""
+			v(f"cwp_sp_loading_{k} = {{\nvalue = {r['mass']}\nmultiply = cwp_sp_design_mass{payload}\nmultiply = cwp_sp_factor_{r['destination']}\ndivide = cwp_sp_free_at_least_one\nceiling = yes\nmax = 999\n}}")
 			if r["kind"] == "count":
 				v(f"cwp_sp_n_{k}_now = {{\nvalue = 0\nif = {{\nlimit = {{ has_variable = cwp_sp_n_{k} }}\nadd = var:cwp_sp_n_{k}\n}}\n}}")
 			if r["runs"]:
@@ -290,7 +298,11 @@ class Space:
 				if k == "marscity":
 					v("if = {\nlimit = { has_variable = cwp_sp_home_rule }\nvalue = 0\n}")
 				v("}")
-				v(f"cwp_sp_size_{k} = {{\nvalue = {'cwp_sp_n_' + k + '_now' if r['kind'] == 'count' else 1}\n}}")
+				size = f"\nif = {{\nlimit = {{ has_variable = cwp_sp_pay_{k} }}\nvalue = var:cwp_sp_pay_{k}\n}}" if k in PAYLOAD else ""
+				if k in PAYLOAD:
+					v(f"# For the card: the real size, or that of the payload we would choose now.\ncwp_sp_shown_{k} = {{\nvalue = cwp_sp_design_size\n"
+					  f"if = {{\nlimit = {{\nOR = {{\nhas_variable = cwp_sp_on_{k}\ncwp_sp_afoot_{k} = yes\n}}\n}}\nvalue = cwp_sp_size_{k}\n}}\n}}")
+				v(f"cwp_sp_size_{k} = {{\nvalue = {'cwp_sp_n_' + k + '_now' if r['kind'] == 'count' else 1}{size}\n}}")
 			v(f"# 0 something is missing, 1 may be planned, 2 under construction or under way, 3 in service or done, 4 dark")
 			v(f"cwp_sp_state_{k} = {{\nvalue = 0")
 			v(f"if = {{\nlimit = {{ cwp_sp_afoot_{k} = yes }}\nvalue = 2\n}}")
@@ -298,6 +310,9 @@ class Space:
 			v(f"else_if = {{\nlimit = {{ has_variable = cwp_sp_on_{k} }}\nvalue = 3\n}}")
 			v(f"else_if = {{\nlimit = {{ cwp_sp_open_{k} = yes }}\nvalue = 1\n}}")
 			v("}")
+		v("\n# Odds before testing, with the parts that the designer has chosen.")
+		for odds in sorted({r["odds"] for r in self.m if r["risky"]}, key=int):
+			v(f"cwp_sp_design_risk_{odds} = {{\nvalue = {odds}\nadd = cwp_sp_design_odds\nmax = 95\n}}")
 		v("\n# Numbers of the missions, for notifications (variable cwp_sp_last).")
 		for r in self.m:
 			v(f"cwp_sp_id_{r['key']} = {{ value = {r['id']} }}")
@@ -550,8 +565,13 @@ class Space:
 			s(f"custom_tooltip = cwp_sp_goods_{r['recipe']}_tt")
 			if r["risky"]:
 				s(f"custom_tooltip = cwp_sp_risk_{r['odds']}_tt")
-				self.loc[f"cwp_sp_risk_{r['odds']}_tt"] = (f"We start with #v {r['odds']}%#! odds. Each month of testing on the pad adds #v 5#! points, "
+				self.loc[f"cwp_sp_risk_{r['odds']}_tt"] = (f"We start with #v [GetPlayer.MakeScope.ScriptValue('cwp_sp_design_risk_{r['odds']}')|0]%#! odds. Each month of testing on the pad adds #v 5#! points, "
 					"#v 30#! at most. Each risky flight we have made adds #v 2#!, #v 20#! at most.")
+			else:
+				s("if = {\nlimit = { cwp_sp_design_odds < 0 }\ncustom_tooltip = cwp_sp_design_routine_tt\n}")
+				self.loc["cwp_sp_design_routine_tt"] = ("The advanced engine makes this flight risky, and it waits for our order. We start with #v 80%#! odds. "
+					"Each month of testing on the pad adds #v 5#! points, #v 30#! at most. Each risky flight we have made adds #v 2#!, #v 20#! at most.")
+				self.loc["cwp_sp_design_payload_list"] = ", ".join(f"$cwp_sp_name_{x}$" for x in PAYLOAD if x in self.keys)
 			s(f"cwp_sp_say_missing_{k} = yes\n}}")
 			s(f"hidden_effect = {{ cwp_sp_start_{k} = yes }}\n}}\n}}")
 			if r["runs"]:
@@ -566,7 +586,8 @@ class Space:
 		if r["runs"]:
 			name = {"recon": "cwp_space_reconnaissance"}.get(k) or (f"cwp_sp_mod_{k}" if self.mods(r) else None)
 			if name:
-				s(f"show_as_tooltip = {{\nadd_modifier = {{ name = {name} }}\n}}")
+				size = f" multiplier = cwp_sp_shown_{k}" if k in PAYLOAD else ""
+				s(f"show_as_tooltip = {{\nadd_modifier = {{ name = {name}{size} }}\n}}")
 			if int(r["upkeep_lift"]):
 				key = f"cwp_sp_upkeep_{r['upkeep_lift']}_tt"
 				s(f"custom_tooltip = {key}")
