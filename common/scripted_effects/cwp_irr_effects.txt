@@ -1,8 +1,9 @@
 ﻿# Cold War Project: irregular war (docs/agents/areas/irregular-war-and-draft.md). ROOT = the country, monthly.
-# Both modifiers are timed and renewed by the pulse, so they lapse by themselves when their cause is gone.
+# All three modifiers are timed and renewed by the pulse, so they lapse by themselves when their cause is gone.
 
 cwp_irr_update = {
 	cwp_irr_update_rebels = yes
+	cwp_irr_update_partisans = yes
 	cwp_irr_update_road_bound = yes
 }
 
@@ -53,6 +54,36 @@ cwp_irr_update_rebels = {
 	else_if = {
 		limit = { has_modifier = cwp_irregular_war }
 		remove_modifier = cwp_irregular_war
+	}
+}
+
+# A country that an invader has beaten in the field fights on.
+cwp_irr_update_partisans = {
+	if = {
+		limit = {
+			has_modifier = cwp_irr_partisan_war
+			is_at_war = yes
+			cwp_irr_keeps_partisan_war = yes
+		}
+		remove_modifier = cwp_irr_partisan_war
+		add_modifier = { name = cwp_irr_partisan_war months = 3 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_irr_partisan_war }
+		remove_modifier = cwp_irr_partisan_war
+	}
+	else_if = {
+		limit = {
+			is_at_war = yes
+			cwp_irr_may_begin_partisan_war = yes
+		}
+		add_modifier = { name = cwp_irr_partisan_war months = 3 }
+		save_scope_as = cwp_irr_partisans
+		post_notification = cwp_irr_partisans_ours
+		every_enemy_in_war = {
+			limit = { has_war_with = root }
+			post_notification = cwp_irr_partisans_theirs
+		}
 	}
 }
 
