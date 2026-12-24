@@ -14,14 +14,11 @@ types cwp_nw_board_types {
 		size = { 44 44 }
 		block "choice_do" {}
 
-		widget = {
-			block "choice_on" { visible = no }
-			size = { 100% 100% }
-			alwaystransparent = yes
-			background = { using = entry_bg_fancy }
-		}
-
 		block "choice_face" {}
+
+		cwp_ui_chosen = {
+			block "choice_on" { visible = no }
+		}
 	}
 
 	### Marks on the map, drawn over each other in the middle of a region
@@ -45,31 +42,18 @@ types cwp_nw_board_types {
 	}
 
 	### Left of the map lens bar: the red button. Placed by the main interface file.
-	type cwp_ui_hud_nuclear = button {
-		visible = "[GetScriptedGui('cwp_nw_has_window_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-		size = { 48 48 }
-		onclick = "[GetScriptedGui('cwp_nw_open_board_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-		onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
-		onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
-		onclick = "[GetVariableSystem.Set('cwp_window', 'nuclear')]"
-		tooltip = "cwp_nw_window"
-		icon = {
-			size = { 48 48 }
-			texture = "gfx/interface/cwp_nw/button_dark.dds"
-			alwaystransparent = yes
+	type cwp_ui_hud_nuclear = cwp_ui_hud_red_button {
+		blockoverride "hud_visible" { visible = "[GetScriptedGui('cwp_nw_has_window_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+		blockoverride "hud_do" {
+			onclick = "[GetScriptedGui('cwp_nw_open_board_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
+			onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
+			onclick = "[GetVariableSystem.Set('cwp_window', 'nuclear')]"
 		}
-		icon = {
-			visible = "[GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-			size = { 48 48 }
-			texture = "gfx/interface/cwp_nw/cover_shut.dds"
-			alwaystransparent = yes
-		}
-		icon = {
-			visible = "[GetScriptedGui('cwp_nw_cover_open_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-			size = { 48 48 }
-			texture = "gfx/interface/cwp_nw/button_lit.dds"
-			alwaystransparent = yes
-		}
+		blockoverride "hud_tooltip" { tooltip = "cwp_nw_window" }
+		# Dull in peace, red under its cover when we can release nuclear weapons, open once we have
+		blockoverride "hud_ready" { visible = "[GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+		blockoverride "hud_open" { visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" }
 	}
 
 	### The window
@@ -462,13 +446,48 @@ types cwp_nw_board_types {
 			### Cover, keys, button
 			widget = {
 				position = { 960 534 }
-				size = { 240 200 }
+				size = { 240 226 }
 				icon = {
-					size = { 240 200 }
+					size = { 240 226 }
 					texture = "gfx/interface/cwp_nw/console.dds"
 				}
+				### The lamp: amber in the two weeks of notice, green when we can turn the keys
+				cwp_ui_lamp = {
+					position = { 26 20 }
+					blockoverride "lamp_amber" { visible = "[GetScriptedGui('cwp_nw_cover_waiting_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					blockoverride "lamp_green" { visible = "[GetScriptedGui('cwp_nw_cover_open_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+				}
+				### The button under its cover, from the shared pieces
+				icon = {
+					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
+					position = { 20 0 }
+					size = { 200 200 }
+					texture = "gfx/interface/cwp_ui/button/big_off.dds"
+					alwaystransparent = yes
+				}
+				icon = {
+					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					position = { 20 0 }
+					size = { 200 200 }
+					texture = "gfx/interface/cwp_ui/button/big_closed.dds"
+					alwaystransparent = yes
+				}
+				icon = {
+					visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					position = { 20 0 }
+					size = { 200 200 }
+					texture = "gfx/interface/cwp_ui/button/big_open.dds"
+					alwaystransparent = yes
+				}
+				icon = {
+					visible = "[And(GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2')))]"
+					position = { 20 0 }
+					size = { 200 200 }
+					texture = "gfx/interface/cwp_ui/button/big_glow.dds"
+					alwaystransparent = yes
+				}
 				button = {
-					position = { 2 54 }
+					position = { 4 87 }
 					size = { 44 62 }
 					enabled = "[GetScriptedGui('cwp_nw_cover_open_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 					onclick = "[GetVariableSystem.Toggle('cwp_nw_key_1')]"
@@ -488,7 +507,7 @@ types cwp_nw_board_types {
 					}
 				}
 				button = {
-					position = { 194 54 }
+					position = { 192 87 }
 					size = { 44 62 }
 					enabled = "[GetScriptedGui('cwp_nw_cover_open_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 					onclick = "[GetVariableSystem.Toggle('cwp_nw_key_2')]"
@@ -508,74 +527,38 @@ types cwp_nw_board_types {
 					}
 				}
 				button = {
-					position = { 60 25 }
-					size = { 120 120 }
+					visible = "[GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					position = { 48 72 }
+					size = { 144 124 }
+					onclick = "[GetScriptedGui('cwp_nw_lift_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
+					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
+					enabled = "[GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					tooltip = "[GetScriptedGui('cwp_nw_lift_cover_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+				button = {
+					visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					position = { 72 2 }
+					size = { 96 74 }
+					onclick = "[GetScriptedGui('cwp_nw_lower_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
+					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
+					enabled = "[GetScriptedGui('cwp_nw_lower_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					tooltip = "[GetScriptedGui('cwp_nw_lower_cover_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+				button = {
+					visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					position = { 82 84 }
+					size = { 76 76 }
 					enabled = "[And(GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2')))]"
 					onclick = "[GetScriptedGui('cwp_nw_fire_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
 					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
 					clicksound = "event:/SFX/UI/Popups/war_breaking_out"
 					tooltip = "[GetScriptedGui('cwp_nw_fire_tip_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					icon = {
-						visible = "[Not(And(GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2'))))]"
-						size = { 120 120 }
-						texture = "gfx/interface/cwp_nw/button_dark.dds"
-						alwaystransparent = yes
-					}
-					icon = {
-						visible = "[And(GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2')))]"
-						size = { 120 120 }
-						texture = "gfx/interface/cwp_nw/button_lit.dds"
-						alwaystransparent = yes
-					}
-				}
-				button = {
-					visible = "[GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					position = { 45 8 }
-					size = { 150 155 }
-					onclick = "[GetScriptedGui('cwp_nw_lift_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
-					enabled = "[GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					tooltip = "[GetScriptedGui('cwp_nw_lift_cover_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					icon = {
-						size = { 150 155 }
-						texture = "gfx/interface/cwp_nw/cover_shut.dds"
-						alwaystransparent = yes
-					}
-				}
-				button = {
-					visible = "[GetScriptedGui('cwp_nw_cover_waiting_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					position = { 45 8 }
-					size = { 150 72 }
-					onclick = "[GetScriptedGui('cwp_nw_lower_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
-					enabled = "[GetScriptedGui('cwp_nw_lower_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					tooltip = "[GetScriptedGui('cwp_nw_lower_cover_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					icon = {
-						size = { 150 155 }
-						texture = "gfx/interface/cwp_nw/cover_half.dds"
-						alwaystransparent = yes
-					}
-				}
-				button = {
-					visible = "[GetScriptedGui('cwp_nw_cover_open_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					position = { 45 8 }
-					size = { 150 18 }
-					onclick = "[GetScriptedGui('cwp_nw_lower_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
-					onclick = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
-					enabled = "[GetScriptedGui('cwp_nw_lower_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					tooltip = "[GetScriptedGui('cwp_nw_lower_cover_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					icon = {
-						size = { 150 155 }
-						texture = "gfx/interface/cwp_nw/cover_open.dds"
-						alwaystransparent = yes
-					}
 				}
 				widget = {
-					position = { 75 167 }
+					position = { 75 199 }
 					size = { 90 22 }
 					tooltip = "cwp_nw_order_tt"
 					icon = {
