@@ -8,7 +8,7 @@ Jack, 24 December 2026: "Lets make sure that journal entries have proper consequ
 
 `cwp_neglect = { X = <key> GRACE = <months> }` (`common/scripted_effects/cwp_neglect_effects.txt`), called from the entry's monthly pulse in the scope of the country that pays. While `cwp_neglect_<key>_when` (`common/scripted_triggers/cwp_neglect_triggers.txt`) holds, months are counted. After the grace period `cwp_neglect_<key>` applies, twice as strong after another year and three times after two. Acting, or ending the condition, removes it that month. Modifier and count are renewed monthly and lapse within two or three months when the entry closes, so outcomes need no cleanup. It applies to the AI as well.
 
-A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (it is multiplied by up to 3), its name and `_desc` in `localization/english/cwp/journal/cwp_neglect_l_english.yml`, the call in the pulse and the sentence in `_reason`. The trigger must turn false when the player does what the entry asks, and must be false while the country has no step open to it (button gates, lockouts, an answer that is still pending or belongs to someone else). One false month resets the count.
+A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (it is multiplied by up to 3), its name and `_desc` in `localization/english/cwp/journal/cwp_neglect_l_english.yml` (the `_desc` says what ends it, naming the buttons, because the game shows only the two months until the next renewal), the call in the pulse and the sentence in `_reason`. The trigger must turn false when the player does what the entry asks, and must be false while the country has no step open to it (button gates, lockouts, an answer that is still pending or belongs to someone else). One false month resets the count.
 
 | Entry | Who pays | Condition | Grace (months) | Base cost |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 |---|---|---|
 | `je_cwp_tmpl_developmental_state` | GDP up less than 15% after five years, or target missed after ten | legitimacy -5 for 5 years, Business Interests -2 for 2 years |
 | `je_cwp_sh_power_transition` | standoff after 15 years | both powers: military goods cost +5%, influence -5% for 10 years |
-| `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand |
+| `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand; nothing once the Cold War has ended |
 | `je_cwp_eur_cold_war_election` | stalemate after three elections | legitimacy -5 for 3 years |
 | `je_cwp_eur_prec` | stalemate after four years | legitimacy -5 for 5 years |
 | `je_cwp_tmpl_nonaligned_leader` | the country takes a side | legitimacy -5 for 2 years |
@@ -66,7 +66,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 
 ## Laissez-faire
 
-`je_cwp_tmpl_developmental_state` cannot be adopted under laissez-faire, and a running plan ends the moment the law is in force through a hidden invalid outcome (`cwp_tmpl_ds_void`): no reward, no penalty, its industry bonus and policies go, and a later government may adopt a new plan at once. The National Plan from the government instability entry also ends (`common/on_actions/cwp_neglect_on_actions.txt`), with its cost.
+`je_cwp_tmpl_developmental_state` cannot be adopted under laissez-faire, and a running plan ends the moment the law is in force through the entry's hidden invalid outcome (`cwp_tmpl_ds_void`; the engine allows one invalid outcome per entry, so a subject's plan ends in the same one): no reward, no penalty, its industry bonus and policies go, and a later government may adopt a new plan at once. The National Plan from the government instability entry also ends (`common/on_actions/cwp_neglect_on_actions.txt`), with its cost.
 
 ## Left without a cost, on purpose
 

@@ -55,7 +55,7 @@ je_cwp_example = {
 		effect_header = je_standard_on_completion_header
 		conclusion_desc = je_cwp_example_completed_desc
 		color = "gold_positive"
-		flags = { }                          # hidden / timeout / invalid_outcome (must also be hidden) / fails_subgoal / historical
+		flags = { }                          # hidden / timeout / invalid_outcome (must also be hidden) / fails_subgoal / historical; at most one timeout and one invalid_outcome per entry
 		trigger = { }                        # required unless timeout
 		effect = { }
 	}
