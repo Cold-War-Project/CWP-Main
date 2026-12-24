@@ -31,7 +31,17 @@ Leave one out only together with those after it. `--stage n` writes the generate
 | 7 | An asteroid on course, once at most in a game |
 | 8 | Good `advanced_materials`, made in aircraft plants |
 
-The mission designer is on a branch of its own. Its seam is the empty effect `cwp_sp_design_apply`.
+## Mission designer (this branch only)
+
+Nine picture buttons in the head of the window: structure, engine, payload, three choices each (`cwp_sp_design_body`, `_engine`, `_payload` = 1 or 3; no variable means standard). A choice counts for every mission that starts after it, and the months on the cards change at once. Missions in the halls keep their numbers. The AI never chooses.
+
+| Part | Less | More |
+|---|---|---|
+| Structure | light: weight -25%, work +25% | sturdy: weight +35%, odds +10 |
+| Engine | proven: odds +5, weight +10% | advanced: weight -25%, odds -10; a routine flight becomes risky (80% before tests, red button, counts as a risky flight) unless the structure is sturdy |
+| Payload | small: work -40%, half the bonus | large: work +50%, weight +50%, bonus +50% |
+
+Payload counts only for the 15 missions whose bonus can be scaled (`PAYLOAD` in the generator). `cwp_sp_pay_<key>` remembers the size of a system. Files: `cwp_sp_design_*`, `design_*.dds`, `tools/space/art/design_icons.py`. To take the designer out, revert its commit.
 
 ## How a mission is built
 
