@@ -8,7 +8,7 @@ A base is a right in one state of a sovereign country: asked for, paid for, and 
 
 | Part | How it works |
 |---|---|
-| Article | Host = source, power = target (major power or more, pays 25 influence). Input: any one state. Rent: see below. At most one base a state and four a host |
+| Article | Host = source, power = target (major power or more, pays 10 influence). Input: any one state. Rent: see below. At most one base a state and four a host |
 | Effects | Host: +3% army defense a base. State: `cwp_foreign_base` (+5 infrastructure, +0.25 standard of living, +10% radicals from movements). Power: up to 1,500 involvement in the region (the engaged tier starts at 1,000) |
 | AI power asks | `cwp_basing_ai_seek`, yearly, great powers only, at most 4 bases (a camp leader 10): one country, one state that faces an enemy or rival or lies in the region of `cwp_air_wants_base`. The host answers in `cwp_basing.1`: sign, ask for twice the rent (`cwp_basing.2`), or refuse (no AI asks again for five years) |
 | AI host offers | Through the treaty AI (`offer`), when it is threatened, on good terms with the power, and the power needs the state. It adds the rent with vanilla's money transfer |
