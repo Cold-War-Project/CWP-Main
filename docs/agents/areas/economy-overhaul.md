@@ -16,6 +16,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 | [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |
 | [economy-overhaul-health.md](economy-overhaul-health.md) | village health workers, disease outbreaks |
 | [economy-overhaul-development.md](economy-overhaul-development.md) | development strategies, land reform, commodity swings |
+| [economy-overhaul-poor-giants.md](economy-overhaul-poor-giants.md) | why China and India do not grow: Traditionalism, landlords, idle savings, development planning |
 | [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md) | Latin American start wages, pensions and taxes; Britain against the USA; values for the new living standards scale |
 
 ## A. Births slow where farmland runs out
@@ -45,7 +46,7 @@ Austria and North Vietnam (`DAI`) held 33-39% with about a fifth of their income
 
 **What did not hold India back:** it had 43 fully staffed construction sectors and no idle builders; a point cost 11% more than at base prices, so materials were there; and 257 million of its people of working age were peasants.
 
-**What the repair does not fix: what India builds.** From January 1950 to February 1958 it built about 79,000 points: telecommunications 21%, railways 16%, government offices 12% (94 of them), skyscrapers 9%, universities 5%. Factories, power plants, mines and plantations got about a quarter. Textile mills stayed at 104 and food plants at 76. More builders shorten the queue and make places in it (5% of points), but India will not leap from this alone. The mix is a separate question.
+**What the repair does not fix: what India builds.** From January 1950 to February 1958 it built about 79,000 points: telecommunications 21%, railways 16%, government offices 12% (94 of them), skyscrapers 9%, universities 5%. Factories, power plants, mines and plantations got about a quarter. Textile mills stayed at 104 and food plants at 76. More builders shorten the queue and make places in it (5% of points), but India will not leap from this alone. The mix is the subject of [economy-overhaul-poor-giants.md](economy-overhaul-poor-giants.md).
 
 - **Pass:** by 1958 India, Indonesia and Egypt each leave under 15% of income unspent (the monthly sector stops at about 10%) and build at least a third more than in the table; India's GDP per head in 1970 at least 15% above the baseline with no overlap; at most one more country in default by 1970; the USA, Britain, France and Germany within 5%. Treasuries should settle near 1.5 times the limit, about 30% of GDP, not at the limit.
 - **Launch check:** no error lines on `modifier:country_construction_add` in the strategy file; within a year of reaching 1.5 times the limit, India has a construction sector in its government queue.
