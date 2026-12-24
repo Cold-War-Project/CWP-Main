@@ -77,7 +77,7 @@ Unverified engine points the funding rule depends on, to check on the first save
 
 ## The currency link
 
-The currency branch reads the deposits price per market against base (cheap at 25% or more below, dear at 25% above, very dear at 50% above) and only where a bank exists. It switches its funding term on from its own start-up effect (`cwp_fx_funding_live`, which exists only on that branch) once this change has landed and the first-month measure shows every market with a bank inside 0.75 to 1.25. This change sets no flag of its own.
+None. The money system (`currency.md`) reads banking laws and the central bank, not the price of deposits.
 
 ## Tools and regeneration
 

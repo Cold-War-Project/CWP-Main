@@ -1,0 +1,275 @@
+﻿# Cold War Project: money, part 4: exchange rates (docs/agents/areas/currency.md).
+#
+# Country variables: cwp_fx_mis (-40 to 60: how far the currency stands above its par value in percent; only
+#   parities and managed floats have one), cwp_fx_run_months (0-12, exists only during a run on the currency),
+#   cwp_fx_defend (flag: the central bank defends the par value or its gold), cwp_fx_supported (timed, 12 months:
+#   the anchor lends), cwp_fx_run_over (timed, 24 months: no new run), cwp_fx_devalued (timed, ten years),
+#   cwp_fx_dear_imports (1 or 2 points of inflation at the next January after a
+#   devaluation), cwp_fx_defend_lock (timed: a defense lasts at least three months).
+
+# Country scope (an authority), each January: the rate follows the difference in inflation.
+cwp_fx_rate_year = {
+	if = {
+		limit = { cwp_fx_rate_can_drift = yes }
+		change_variable = { name = cwp_fx_mis add = cwp_fx_drift }
+		if = {	# a managed float gives way before the gap grows
+			limit = { cwp_fx_has_parity = no }
+			change_variable = { name = cwp_fx_mis multiply = 0.5 }
+			round_variable = { name = cwp_fx_mis nearest = 1 }
+		}
+		clamp_variable = { name = cwp_fx_mis min = -40 max = 60 }
+	}
+	else = {
+		set_variable = { name = cwp_fx_mis value = 0 }
+	}
+}
+
+# Country scope (an authority), each month.
+cwp_fx_run_month = {
+	if = {	# a defense only stands on tight money, and only where there is something to defend
+		limit = {
+			has_variable = cwp_fx_defend
+			cwp_fx_can_defend = no
+		}
+		cwp_fx_drop_defense = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fx_defend
+			cwp_fx_is_key = no
+		}
+		change_variable = { name = cwp_fx_mis add = -1 }
+	}
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		if = {
+			limit = { cwp_fx_run_ends = yes }
+			cwp_fx_close_run = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_fx_defend }
+				NOT = { has_variable = cwp_fx_supported }
+			}
+			change_variable = { name = cwp_fx_run_months add = 1 }
+			if = {
+				limit = { var:cwp_fx_run_months >= 12 }
+				cwp_fx_forced_float = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { cwp_fx_run_opens = yes }
+		cwp_fx_open_run = yes
+	}
+}
+
+cwp_fx_open_run = {
+	set_variable = { name = cwp_fx_run_months value = 0 }
+	if = {	# the anchor is asked for a loan, once per run
+		limit = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = {
+				in_default = no
+				NOT = { has_modifier = cwp_fx_support_cost }
+			}
+		}
+		save_scope_as = cwp_fx_follower
+		var:cwp_fx_anchor = {
+			trigger_event = { id = cwp_fx.1 }
+		}
+	}
+}
+
+cwp_fx_close_run = {
+	remove_variable = cwp_fx_run_months
+	set_variable = { name = cwp_fx_run_over value = yes months = 24 }
+	if = {
+		limit = {
+			has_variable = cwp_fx_defend
+			cwp_fx_is_key = no
+		}
+		cwp_fx_drop_defense = yes
+	}
+}
+
+# ---- Answers ------------------------------------------------------------------------------------------------
+
+cwp_fx_drop_defense = {
+	if = {
+		limit = { has_variable = cwp_fx_defend }
+		remove_variable = cwp_fx_defend
+	}
+	if = {
+		limit = { has_variable = cwp_fx_defend_lock }
+		remove_variable = cwp_fx_defend_lock
+	}
+}
+
+cwp_fx_do_defend = {
+	if = {
+		limit = { has_variable = cwp_fx_defend }
+		remove_variable = cwp_fx_defend
+	}
+	else = {
+		set_variable = cwp_fx_defend
+		set_variable = { name = cwp_fx_defend_lock value = yes months = 3 }
+	}
+	cwp_fx_sync = yes
+}
+
+# A devaluation: the par value goes 10% under today's prices.
+cwp_fx_do_devalue = {
+	cwp_fx_dearer_imports = yes
+	cwp_fx_price_of_retreat = yes
+	cwp_fx_shake_others = yes
+	set_variable = { name = cwp_fx_mis value = -10 }
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		cwp_fx_close_run = yes
+	}
+	cwp_fx_sync = yes
+}
+
+# Leaving the par value by choice. The rules of leaving run from the law change.
+cwp_fx_do_float = {
+	cwp_fx_price_of_retreat = yes
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+}
+
+cwp_fx_forced_float = {
+	add_modifier = { name = cwp_fx_forced_exit months = 24 }
+	set_variable = { name = cwp_fx_devalued value = yes months = 120 }
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+	if = {
+		limit = { is_player = yes }
+		trigger_event = { id = cwp_fx.5 }
+	}
+}
+
+# Imports cost more until the next January count: 1 point of inflation, 2 if the currency stood 40% too high or more.
+cwp_fx_dearer_imports = {
+	if = {
+		limit = { var:cwp_fx_mis >= 10 }
+		cwp_fx_foreign_debt_grows = yes
+	}
+	if = {
+		limit = { var:cwp_fx_mis >= 40 }
+		set_variable = { name = cwp_fx_dear_imports value = 2 }
+	}
+	else_if = {
+		limit = { var:cwp_fx_mis >= 10 }
+		set_variable = { name = cwp_fx_dear_imports value = 1 }
+	}
+}
+
+cwp_fx_price_of_retreat = {
+	if = {
+		limit = { has_variable = cwp_fx_devalued }
+		add_modifier = { name = cwp_fx_parity_change_repeat months = 24 }
+	}
+	else = {
+		add_modifier = { name = cwp_fx_parity_change months = 24 }
+	}
+	set_variable = { name = cwp_fx_devalued value = yes months = 120 }
+}
+
+# Currency crises spread: every overvalued parity with the same anchor may come under suspicion.
+cwp_fx_shake_others = {
+	if = {
+		limit = {
+			var:cwp_fx_mis >= 25
+			exists = var:cwp_fx_anchor
+		}
+		save_scope_as = cwp_fx_fallen
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_fx_fallen }
+				cwp_fx_is_authority = yes
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_mis
+				var:cwp_fx_mis >= 15
+				exists = var:cwp_fx_anchor
+				var:cwp_fx_anchor = scope:cwp_fx_fallen.var:cwp_fx_anchor
+			}
+			random = {
+				chance = 25
+				change_variable = { name = cwp_fx_mis add = 10 }
+				clamp_variable = { name = cwp_fx_mis min = -40 max = 60 }
+			}
+		}
+	}
+}
+
+# Country scope. From cwp_fx_after_law_change, before the new code is stored.
+cwp_fx_leave_parity_rules = {
+	if = {
+		limit = {
+			var:cwp_fx_law_code <= 3
+			cwp_fx_has_parity = no
+		}
+		cwp_fx_dearer_imports = yes
+		cwp_fx_shake_others = yes
+		set_variable = { name = cwp_fx_devalued value = yes months = 120 }
+		set_variable = { name = cwp_fx_mis value = 0 }
+		if = {
+			limit = { has_variable = cwp_fx_run_months }
+			cwp_fx_close_run = yes
+		}
+	}
+}
+
+# ---- The AI in a run ----------------------------------------------------------------------------------------
+
+cwp_fx_ai_run_month = {
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		if = {
+			limit = {
+				cwp_fx_has_own_policy = yes
+				NOT = { var:cwp_fx_policy = 1 }
+			}
+			cwp_fx_set_policy = { POLICY = 1 }
+		}
+		if = {	# a solvent government with a small gap holds on
+			limit = {
+				NOT = { has_variable = cwp_fx_defend }
+				cwp_fx_can_defend = yes
+				taking_loans = no
+				var:cwp_fx_mis < 32
+			}
+			cwp_fx_do_defend = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_fx_defend }
+				NOT = { has_variable = cwp_fx_supported }
+			}
+			random_list = {
+				15 = {
+					if = {
+						limit = { cwp_fx_can_devalue = yes }
+						cwp_fx_do_devalue = yes
+					}
+					else_if = {
+						limit = { cwp_fx_can_float = yes }
+						cwp_fx_do_float = yes
+					}
+				}
+				85 = { }
+			}
+		}
+	}
+	else_if = {	# the calm way out, before a run
+		limit = {
+			cwp_fx_can_devalue = yes
+			var:cwp_fx_mis >= 20
+		}
+		random = {
+			chance = 2
+			cwp_fx_do_devalue = yes
+		}
+	}
+}

@@ -376,6 +376,7 @@ cwp_fd_ai_agrees_cut = {
 # Banks that lend abroad on their own account.
 cwp_fd_has_banks = {
 	NOT = { has_law_or_variant = law_type:law_command_economy }
+	cwp_fx_has_liberalized_banks = yes
 	has_building = building_banks
 }
 
@@ -388,18 +389,42 @@ cwp_fd_owes_banks = {
 	}
 }
 
-# A leading market economy in stagflation: its banks raise their rates, and raise them again once it chooses tight money.
+# High inflation in the country of the key currency, or a leading market economy in stagflation: banks raise their rates,
+# and raise them again while either keeps money tight.
 cwp_fd_world_inflation = {
 	any_country = {
-		country_rank >= rank_value:great_power
-		has_journal_entry = je_cwp_usa_stagflation
+		OR = {
+			AND = {
+				cwp_fx_is_key = yes
+				cwp_fx_high_inflation = yes
+			}
+			AND = {
+				country_rank >= rank_value:great_power
+				has_journal_entry = je_cwp_usa_stagflation
+			}
+		}
 	}
 }
 cwp_fd_world_tight_money = {
 	any_country = {
-		country_rank >= rank_value:great_power
-		has_journal_entry = je_cwp_usa_stagflation
-		has_variable = cwp_usa_sf_tight_money_var
+		OR = {
+			AND = {
+				cwp_fx_is_key = yes
+				has_variable = cwp_fx_policy
+				var:cwp_fx_policy = 1
+			}
+			AND = {
+				country_rank >= rank_value:great_power
+				has_journal_entry = je_cwp_usa_stagflation
+				OR = {
+					has_variable = cwp_usa_sf_tight_money_var
+					AND = {
+						has_variable = cwp_fx_policy
+						var:cwp_fx_policy = 1
+					}
+				}
+			}
+		}
 	}
 }
 

@@ -1,0 +1,408 @@
+﻿# Cold War Project: money (docs/agents/areas/currency.md). Country scope unless noted.
+# Other content may read these: cwp_fx_high_inflation, cwp_fx_hyperinflation, cwp_fx_in_banking_crisis,
+# cwp_fx_in_run.
+
+# ---- Regimes ------------------------------------------------------------------------------------------------
+
+# Runs its own currency: not a subject, or a subject with its own market. A subject inside its overlord's market
+# uses the overlord's currency.
+cwp_fx_is_authority = {
+	OR = {
+		is_subject = no
+		AND = {
+			exists = market.owner
+			market.owner = this
+		}
+	}
+}
+
+cwp_fx_is_inconvertible = {
+	has_law_or_variant = law_type:law_cwp_inconvertible_currency
+}
+
+# Holds a parity against gold or another currency.
+cwp_fx_has_parity = {
+	OR = {
+		has_law_or_variant = law_type:law_cwp_gold_convertibility
+		has_law_or_variant = law_type:law_cwp_adjustable_peg
+		has_law_or_variant = law_type:law_cwp_hard_peg
+	}
+}
+
+# The key currency country (marked by cwp_fx_pick_key; global_var:cwp_fx_key points at it).
+cwp_fx_is_key = {
+	has_variable = cwp_fx_key_var
+}
+
+cwp_fx_is_key_on_gold = {
+	cwp_fx_is_key = yes
+	has_law_or_variant = law_type:law_cwp_gold_convertibility
+}
+
+# Any scope. The par value system is in force: the key currency is convertible into gold.
+cwp_fx_par_value_system_in_force = {
+	has_global_variable = cwp_fx_par_value_system
+}
+
+# Would $WHO$ do as this country's anchor? Not itself, not pegged to it, and convertible.
+cwp_fx_anchor_fits = {
+	exists = $WHO$
+	$WHO$ = {
+		NOT = { this = prev }
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_inconvertible = no
+		NOT = {
+			AND = {
+				exists = var:cwp_fx_anchor
+				var:cwp_fx_anchor = prev
+			}
+		}
+	}
+}
+
+# A country that cannot hold a parity.
+cwp_fx_cannot_hold_parity = {
+	OR = {
+		is_country_type = unrecognized
+		is_revolutionary = yes
+		is_secessionist = yes
+		has_revolution = yes
+		in_default = yes
+		AND = {
+			has_variable = cwp_fx_inf
+			var:cwp_fx_inf >= 3
+		}
+	}
+}
+
+cwp_fx_has_planned_economy = {
+	OR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_council_republic
+	}
+}
+
+# A Fund member on an adjustable peg to the key currency while that is on gold.
+cwp_fx_is_par_value_member = {
+	has_law_or_variant = law_type:law_cwp_adjustable_peg
+	cwp_io_is_member = { ORG = imf }
+	cwp_fx_par_value_system_in_force = yes
+	cwp_fx_is_key = no
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = { cwp_fx_is_key = yes }
+}
+
+# Pegs to the key currency directly or through one anchor.
+cwp_fx_pegs_to_key = {
+	NOT = { is_country_type = decentralized }
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = {
+		OR = {
+			cwp_fx_is_key = yes
+			AND = {
+				exists = var:cwp_fx_anchor
+				var:cwp_fx_anchor = { cwp_fx_is_key = yes }
+			}
+		}
+	}
+}
+
+# ---- Prices -------------------------------------------------------------------------------------------------
+
+cwp_fx_high_inflation = {
+	has_variable = cwp_fx_inf
+	var:cwp_fx_inf >= 2
+}
+
+cwp_fx_hyperinflation = {
+	has_variable = cwp_fx_inf
+	var:cwp_fx_inf >= 3
+}
+
+cwp_fx_prices_1 = {
+	cwp_fx_has_planned_economy = no
+	var:cwp_fx_inf = 1
+}
+cwp_fx_prices_2 = {
+	cwp_fx_has_planned_economy = no
+	var:cwp_fx_inf = 2
+}
+cwp_fx_prices_3 = {
+	cwp_fx_has_planned_economy = no
+	var:cwp_fx_inf = 3
+}
+
+# A planned economy fixes its prices: the same excess of money becomes empty shelves.
+cwp_fx_queues_1 = {
+	cwp_fx_has_planned_economy = yes
+	var:cwp_fx_inf = 1
+}
+cwp_fx_queues_2 = {
+	cwp_fx_has_planned_economy = yes
+	var:cwp_fx_inf = 2
+}
+cwp_fx_queues_3 = {
+	cwp_fx_has_planned_economy = yes
+	var:cwp_fx_inf = 3
+}
+
+# ---- Central bank -------------------------------------------------------------------------------------------
+
+# Sets its own policy: runs its own currency and is not on a hard peg.
+cwp_fx_has_own_policy = {
+	NOT = { is_country_type = decentralized }
+	cwp_fx_is_authority = yes
+	NOT = { has_law_or_variant = law_type:law_cwp_hard_peg }
+	has_variable = cwp_fx_policy
+	has_variable = cwp_fx_inf
+}
+
+cwp_fx_policy_is_tight = {
+	var:cwp_fx_policy = 1
+}
+cwp_fx_policy_is_easy = {
+	var:cwp_fx_policy = -1
+}
+cwp_fx_prints_itself = {
+	cwp_fx_is_authority = yes
+	var:cwp_fx_policy = -2
+}
+
+# A new policy may be chosen: the last one is six months old.
+cwp_fx_policy_free = {
+	NOT = { has_variable = cwp_fx_policy_lock }
+}
+
+# Hardly anyone lends to this government any more.
+cwp_fx_broke = {
+	OR = {
+		in_default = yes
+		weeks_until_bankruptcy < 26
+	}
+}
+
+# Gold and the Fund's programmes rule out easy money and the printing press.
+cwp_fx_law_allows_easy = {
+	NOT = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+	NOT = { has_law_or_variant = law_type:law_cwp_hard_peg }
+	NOT = { has_journal_entry = je_cwp_imf_programme }
+}
+
+cwp_fx_can_print = {
+	cwp_fx_has_own_policy = yes
+	cwp_fx_law_allows_easy = yes
+}
+
+cwp_fx_freeze_on = {
+	has_variable = cwp_fx_freeze
+}
+
+cwp_fx_can_freeze = {
+	cwp_fx_is_authority = yes
+	cwp_fx_has_planned_economy = no
+	has_variable = cwp_fx_inf
+	var:cwp_fx_inf = 2
+	NOT = { has_variable = cwp_fx_freeze }
+	NOT = { has_variable = cwp_fx_freeze_used }
+}
+
+cwp_fx_can_reform = {
+	cwp_fx_is_authority = yes
+	cwp_fx_hyperinflation = yes
+	is_at_war = no
+	has_variable = cwp_fx_policy
+	var:cwp_fx_policy = 1
+	cwp_fx_policy_free = yes	# tight for at least six months
+}
+
+# ---- Banks --------------------------------------------------------------------------------------------------
+
+cwp_fx_has_liberalized_banks = {
+	has_law_or_variant = law_type:law_cwp_liberalized_banking
+}
+
+# January. Half a year of tight money that has not been counted for the banks before.
+cwp_fx_tight_calms_banks = {
+	var:cwp_fx_m_tight >= 6
+	NOT = { has_variable = cwp_fx_tight_banked }
+}
+
+cwp_fx_in_banking_crisis = {
+	has_variable = cwp_fx_bank_crisis
+}
+
+# January. A default at home that has not been counted yet.
+cwp_fx_new_default = {
+	in_default = yes
+	NOT = { has_variable = cwp_fx_default_seen }
+}
+
+# January. What can bring down banks that have lent too much.
+cwp_fx_bank_shock = {
+	OR = {
+		cwp_fx_new_default = yes
+		var:cwp_fx_m_tight >= 9
+		has_global_variable = cwp_fx_world_panic
+		has_variable = cwp_fx_run_months
+	}
+}
+
+cwp_fx_bank_crisis_due = {
+	NOT = { has_variable = cwp_fx_bank_crisis }
+	NOT = { has_law_or_variant = law_type:law_cwp_state_banking }
+	OR = {
+		cwp_fx_new_default = yes
+		AND = {
+			cwp_fx_has_liberalized_banks = yes
+			OR = {
+				var:cwp_fx_fragility >= 5
+				AND = {
+					var:cwp_fx_fragility >= 3
+					cwp_fx_bank_shock = yes
+				}
+			}
+		}
+	}
+}
+
+cwp_fx_can_rescue = {
+	has_variable = cwp_fx_bank_crisis
+	in_default = no
+}
+
+# ---- Exchange rates -----------------------------------------------------------------------------------------
+
+# The gap to the par value moves: a parity or a managed float, and not the key currency.
+cwp_fx_rate_can_drift = {
+	cwp_fx_is_key = no
+	OR = {
+		cwp_fx_has_parity = yes
+		has_law_or_variant = law_type:law_cwp_managed_float
+	}
+}
+
+cwp_fx_rate_over_1 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 10
+	var:cwp_fx_mis < 25
+}
+cwp_fx_rate_over_2 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 25
+}
+cwp_fx_rate_under_1 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis <= -10
+	var:cwp_fx_mis > -25
+}
+cwp_fx_rate_under_2 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis <= -25
+}
+
+cwp_fx_in_run = {
+	has_variable = cwp_fx_run_months
+}
+
+cwp_fx_run_opens = {
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	has_variable = cwp_fx_mis
+	NOT = { has_variable = cwp_fx_run_over }
+	OR = {
+		var:cwp_fx_mis >= 40
+		AND = {
+			var:cwp_fx_mis >= 25
+			taking_loans = yes
+		}
+	}
+}
+
+cwp_fx_run_ends = {
+	OR = {
+		var:cwp_fx_mis < 20
+		cwp_fx_has_parity = no
+		cwp_fx_is_key = yes
+	}
+}
+
+cwp_fx_run_drains = {
+	has_variable = cwp_fx_run_months
+	NOT = { has_variable = cwp_fx_defend }
+	NOT = { has_variable = cwp_fx_supported }
+}
+
+cwp_fx_is_defending = {
+	has_variable = cwp_fx_defend
+}
+
+# There is something to defend: a par value in a run, or gold that covers less than half.
+cwp_fx_needs_defense = {
+	OR = {
+		has_variable = cwp_fx_run_months
+		AND = {
+			cwp_fx_is_key_on_gold = yes
+			has_global_variable = cwp_fx_cover
+			global_var:cwp_fx_cover < 50
+		}
+	}
+}
+
+cwp_fx_can_defend = {
+	cwp_fx_is_authority = yes
+	cwp_fx_needs_defense = yes
+	has_variable = cwp_fx_policy
+	var:cwp_fx_policy = 1
+}
+
+cwp_fx_can_devalue = {
+	cwp_fx_is_authority = yes
+	cwp_fx_is_key = no
+	has_law_or_variant = law_type:law_cwp_adjustable_peg
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 10
+}
+
+cwp_fx_can_float = {
+	cwp_fx_is_authority = yes
+	cwp_fx_is_key = no
+	cwp_fx_has_parity = yes
+	has_variable = cwp_fx_run_months
+}
+
+# ---- Gold ---------------------------------------------------------------------------------------------------
+
+cwp_fx_gold_thin = {
+	cwp_fx_is_key_on_gold = yes
+	has_global_variable = cwp_fx_cover
+	global_var:cwp_fx_cover < 50
+}
+
+cwp_fx_in_gold_run = {
+	cwp_fx_gold_thin = yes
+	global_var:cwp_fx_cover < 25
+}
+
+cwp_fx_gold_drains = {
+	cwp_fx_in_gold_run = yes
+	NOT = { has_variable = cwp_fx_defend }
+}
+
+# ---- The tab ------------------------------------------------------------------------------------------------
+
+# The country uses the money of $TAG$: its own, or its overlord's inside that country's market.
+cwp_fx_money_of = {
+	OR = {
+		AND = {
+			cwp_fx_is_authority = yes
+			c:$TAG$ ?= this
+		}
+		AND = {
+			cwp_fx_is_authority = no
+			exists = market.owner
+			c:$TAG$ ?= market.owner
+		}
+	}
+}

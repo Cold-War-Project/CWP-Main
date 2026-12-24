@@ -1,0 +1,256 @@
+﻿namespace = cwp_fx
+
+# Cold War Project: money (docs/agents/areas/currency.md). The event pictures are vanilla stand-ins.
+# cwp_fx.1   to the anchor, on the day a run opens on a follower's currency (cwp_fx_open_run); scope:cwp_fx_follower
+# cwp_fx.5   to a player whose par value has fallen
+# cwp_fx.3   to every country pegged to the key currency, on the day it leaves gold or loses that role (cwp_fx_call_followers)
+# cwp_fx.10  to a player, in the January in which inflation becomes high (cwp_fx_prices_year)
+# cwp_fx.11  halfway through a price freeze (cwp_fx_freeze_month)
+
+cwp_fx.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.1.t
+	desc = cwp_fx.1.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fx_follower
+	}
+
+	option = {
+		name = cwp_fx.1.a
+		default_option = yes
+		trigger = {	# tested again on the day: two followers may ask at once
+			in_default = no
+			NOT = { has_modifier = cwp_fx_support_cost }
+			scope:cwp_fx_follower = { has_variable = cwp_fx_run_months }
+		}
+		custom_tooltip = cwp_fx.1.a.tt
+		add_modifier = { name = cwp_fx_support_cost months = 12 multiplier = cwp_cost_m }
+		change_relations = { country = scope:cwp_fx_follower value = 20 }
+		hidden_effect = {
+			scope:cwp_fx_follower = {
+				set_variable = { name = cwp_fx_supported value = yes months = 12 }
+				cwp_fx_sync = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					taking_loans = no
+					scope:cwp_fx_follower = {
+						OR = {
+							is_subject_of = root
+							is_in_same_power_bloc = root
+							gdp >= {
+								value = root.gdp
+								multiply = 0.05
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.1.b
+		change_relations = { country = scope:cwp_fx_follower value = -10 }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The par value has already fallen: one option, which reports the outcome.
+cwp_fx.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {	# only a key currency can be forced off gold
+				desc = cwp_fx.5.d_gold
+				trigger = { cwp_fx_is_key = yes }
+			}
+			desc = cwp_fx.5.d
+		}
+	}
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.5.a
+		default_option = yes
+		if = {
+			limit = { cwp_fx_is_key = yes }
+			custom_tooltip = cwp_fx.5.a.gold_tt
+		}
+		else = {
+			custom_tooltip = cwp_fx.5.a.tt
+		}
+	}
+}
+
+# The key currency has left gold: each country pegged to it decides for itself.
+cwp_fx.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.3.t
+	desc = cwp_fx.3.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fx_leaver
+		cwp_fx_has_parity = yes
+	}
+
+	option = {
+		name = cwp_fx.3.a
+		default_option = yes
+		custom_tooltip = cwp_fx.3.a.tt
+		ai_chance = {
+			base = 20
+			modifier = {	# poorer countries need the anchor more
+				trigger = {
+					has_variable = cwp_fx_tier
+					var:cwp_fx_tier >= 3
+				}
+				add = 60
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.3.b
+		custom_tooltip = cwp_fx.3.b.tt
+		hidden_effect = {
+			activate_law = law_type:law_cwp_managed_float
+			cwp_fx_after_law_change = yes
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					has_variable = cwp_fx_tier
+					var:cwp_fx_tier <= 2
+				}
+				add = 40
+			}
+		}
+	}
+}
+
+# Savers queue at the banks.
+cwp_fx.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.10.t
+	desc = cwp_fx.10.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.10.a
+		default_option = yes
+		trigger = {
+			cwp_fx_has_own_policy = yes
+			NOT = { var:cwp_fx_policy = 1 }
+		}
+		custom_tooltip = cwp_fx.10.a.tt
+		hidden_effect = {
+			cwp_fx_set_policy = { POLICY = 1 }
+		}
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_fx.10.b
+		add_modifier = { name = cwp_fx_withdrawal_limits months = 12 }
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_fx.10.c
+		add_radicals = { value = 0.05 strata = middle }
+		ai_chance = { base = 1 }
+	}
+}
+
+# Shops empty under the price freeze.
+cwp_fx.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.11.t
+	desc = cwp_fx.11.d
+
+	event_image = { video = "unspecific_vandalized_storefront" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_fx_freeze
+	}
+
+	option = {
+		name = cwp_fx.11.a
+		default_option = yes
+		add_modifier = { name = cwp_fx_price_inspectors months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+	option = {
+		name = cwp_fx.11.b
+		add_modifier = { name = cwp_fx_price_subsidies months = 12 multiplier = cwp_cost_m }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { taking_loans = yes }
+				add = -40
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.11.c
+		trigger = { NOT = { has_modifier = cwp_latam_heterodox_shock } }	# the debt crisis entry runs that freeze to its end
+		custom_tooltip = cwp_fx.11.c.tt
+		hidden_effect = {
+			remove_variable = cwp_fx_freeze
+			if = {
+				limit = { has_variable = cwp_fx_freeze_broken }
+				remove_variable = cwp_fx_freeze_broken
+			}
+			change_variable = { name = cwp_fx_inf add = 1 }
+			clamp_variable = { name = cwp_fx_inf min = 0 max = 3 }
+			cwp_fx_sync = yes
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}

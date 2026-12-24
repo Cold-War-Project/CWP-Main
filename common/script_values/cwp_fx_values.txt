@@ -1,0 +1,525 @@
+﻿# Cold War Project: money (docs/agents/areas/currency.md). Country scope. The numbers of the rules are here and
+# in common/static_modifiers/cwp_fx_modifiers.txt; the numbers only the tab reads are in cwp_fx_gui_values.txt.
+
+# ---- Income tiers and regimes -------------------------------------------------------------------------------
+
+# GDP per head as a share of the key currency country's. Only read when global_var:cwp_fx_ref_gdppc is above zero.
+cwp_fx_income_ratio = {
+	value = country_gdp_per_capita
+	divide = global_var:cwp_fx_ref_gdppc
+}
+
+# 1 = rich ... 4 = poor.
+cwp_fx_tier_value = {
+	value = 4
+	if = {
+		limit = { cwp_fx_income_ratio >= 0.60 }
+		value = 1
+	}
+	else_if = {
+		limit = { cwp_fx_income_ratio >= 0.25 }
+		value = 2
+	}
+	else_if = {
+		limit = { cwp_fx_income_ratio >= 0.10 }
+		value = 3
+	}
+}
+
+# The tier, plus 10 where a state bank allocates credit: which of the eight income modifiers the country holds.
+cwp_fx_income_code = {
+	value = cwp_fx_tier_value
+	if = {
+		limit = {
+			cwp_fx_is_inconvertible = yes
+			cwp_fx_has_planned_economy = yes
+		}
+		add = 10
+	}
+}
+
+# 1 gold, 2 adjustable peg, 3 hard peg, 4 managed float, 5 free float, 6 inconvertible.
+cwp_fx_law_code_value = {
+	value = 6
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+		value = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cwp_adjustable_peg }
+		value = 2
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cwp_hard_peg }
+		value = 3
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cwp_managed_float }
+		value = 4
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cwp_free_float }
+		value = 5
+	}
+}
+
+# ---- Prices -------------------------------------------------------------------------------------------------
+
+# How many of six staples cost at least 25% more than their base price in the country's own market.
+cwp_fx_staple_count = {
+	value = 0
+	if = {
+		limit = { market = { mg:grain = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:groceries = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:clothes = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:furniture = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:meat = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:refined_fuel = { market_goods_pricier >= 0.25 } } }
+		add = 1
+	}
+}
+
+# The causes of inflation, one value each, in points. The tab shows the same values (cwp_fx_sguis.txt).
+cwp_fx_c_print = {	# the printing press this year
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				var:cwp_fx_m_print >= 1
+				cwp_fx_prints_itself = yes
+			}
+		}
+		add = 2
+		if = {
+			limit = { var:cwp_fx_m_print >= 7 }
+			add = 1
+		}
+	}
+}
+cwp_fx_c_old_print = {	# earlier years of printing
+	value = var:cwp_fx_print_years
+	max = 2
+}
+cwp_fx_c_war = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_war >= 6 }
+		add = 1
+	}
+}
+cwp_fx_c_staples = {
+	value = 0
+	if = {
+		limit = { cwp_fx_staple_count >= 5 }
+		add = 2
+	}
+	else_if = {
+		limit = { cwp_fx_staple_count >= 3 }
+		add = 1
+	}
+}
+cwp_fx_c_easy = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_easy >= 6 }
+		add = 1
+		if = {	# the second year running
+			limit = { has_variable = cwp_fx_easy_last }
+			add = 1
+		}
+	}
+}
+cwp_fx_c_tight = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_tight >= 9 }
+		add = -1
+	}
+}
+cwp_fx_c_imports = {	# a devaluation makes imports dearer
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_dear_imports }
+		add = var:cwp_fx_dear_imports
+	}
+}
+
+cwp_fx_points = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_print }
+		add = cwp_fx_c_print
+		add = cwp_fx_c_old_print
+		add = cwp_fx_c_war
+		add = cwp_fx_c_staples
+		add = cwp_fx_c_easy
+		add = cwp_fx_c_tight
+		add = cwp_fx_c_imports
+	}
+	min = 0
+}
+
+# Where the points lead: 0-1 stable, 2-3 moderate, 4-5 high, 6 and more hyperinflation, which takes a printing
+# press or a revolution as well.
+cwp_fx_target = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_points >= 6
+			OR = {
+				cwp_fx_c_print >= 1
+				has_revolution = yes
+			}
+		}
+		value = 3
+	}
+	else_if = {
+		limit = { cwp_fx_points >= 4 }
+		value = 2
+	}
+	else_if = {
+		limit = { cwp_fx_points >= 2 }
+		value = 1
+	}
+}
+
+# The start: 1 for war damage or heavy debt, 2 for both or for a civil war.
+cwp_fx_start_inf_value = {
+	value = 0
+	if = {
+		limit = { any_scope_state = { devastation >= 0.1 } }
+		add = 1
+	}
+	if = {
+		limit = { scaled_debt >= 0.5 }
+		add = 1
+	}
+	if = {
+		limit = { has_revolution = yes }
+		add = 1
+	}
+	max = 2
+}
+
+# The debt the government owes at home: all the game knows as its debt.
+cwp_fx_home_debt = {
+	value = principal
+}
+
+cwp_fx_half_home_debt = {
+	value = cwp_fx_home_debt
+	multiply = 0.5
+}
+
+# Inflation wears away 3%, 8% or 25% of it a year.
+cwp_fx_eaten_value = {
+	value = cwp_fx_home_debt
+	if = {
+		limit = { var:cwp_fx_inf >= 3 }
+		multiply = 0.25
+	}
+	else_if = {
+		limit = { var:cwp_fx_inf = 2 }
+		multiply = 0.08
+	}
+	else = {
+		multiply = 0.03
+	}
+}
+
+# ---- Banks --------------------------------------------------------------------------------------------------
+
+# January, liberalized banks: loans that go bad when something shakes them. Quiet years alone stop at 4.
+cwp_fx_next_fragility = {
+	value = var:cwp_fx_fragility
+	if = {
+		limit = { var:cwp_fx_m_easy >= 6 }
+		add = 1
+		if = {
+			limit = { has_variable = cwp_fx_bailed }
+			add = 1
+		}
+	}
+	else_if = {
+		limit = { var:cwp_fx_m_tight >= 9 }	# too much of it breaks weak banks (cwp_fx_bank_shock)
+		add = 0
+	}
+	else_if = {
+		limit = { cwp_fx_tight_calms_banks = yes }
+		add = -1
+	}
+	else_if = {
+		limit = { var:cwp_fx_calm_years >= 5 }
+		if = {
+			limit = { var:cwp_fx_fragility < 4 }
+			add = 1
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_bailed
+				var:cwp_fx_fragility < 4
+			}
+			add = 1
+		}
+	}
+	else = {
+		add = -1
+	}
+	if = {	# foreign borrowers have stopped paying
+		limit = { has_modifier = cwp_fd_bank_losses }
+		add = 1
+	}
+	min = 0
+	max = 5
+}
+
+# ---- Exchange rates -----------------------------------------------------------------------------------------
+
+# How fast prices rise at each step, in points of the exchange rate a year.
+cwp_fx_own_rise = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_inf }
+		if = {
+			limit = { var:cwp_fx_inf >= 3 }
+			value = 20
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 2 }
+			value = 8
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 1 }
+			value = 3
+		}
+	}
+}
+
+# The same for the country it is measured against: the anchor, or the key currency for a float. Gold does not rise.
+cwp_fx_reference_rise = {
+	value = 0
+	if = {
+		limit = { exists = var:cwp_fx_anchor }
+		if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 3
+				}
+			}
+			value = 20
+		}
+		else_if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 2
+				}
+			}
+			value = 8
+		}
+		else_if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 1
+				}
+			}
+			value = 3
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_fx_has_parity = no
+			has_global_variable = cwp_fx_key
+			exists = global_var:cwp_fx_key
+		}
+		if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 3
+				}
+			}
+			value = 20
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 2
+				}
+			}
+			value = 8
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 1
+				}
+			}
+			value = 3
+		}
+	}
+}
+
+cwp_fx_rise_gap = {
+	value = cwp_fx_own_rise
+	subtract = cwp_fx_reference_rise
+}
+
+# With equal inflation, trade brings the rate back to par by up to two points a year.
+cwp_fx_pull_to_par = {
+	value = 0
+	if = {
+		limit = { cwp_fx_rise_gap = 0 }
+		value = var:cwp_fx_mis
+		multiply = -1
+		min = -2
+		max = 2
+	}
+}
+
+# A year of tight money draws foreign funds and lets wages settle.
+cwp_fx_tight_pull = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_fx_m_tight >= 9
+			var:cwp_fx_mis > 0
+		}
+		value = -3
+	}
+}
+
+cwp_fx_drift = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_mis
+			cwp_fx_rate_can_drift = yes
+		}
+		add = cwp_fx_rise_gap
+		add = cwp_fx_pull_to_par
+		add = cwp_fx_tight_pull
+	}
+}
+
+# ---- Gold ---------------------------------------------------------------------------------------------------
+
+cwp_fx_gdp_millions = {
+	value = gdp
+	divide = 1000000
+}
+
+# The key currency country. January's change of its gold cover, one value per reason.
+cwp_fx_g_war = {
+	value = 1
+	if = {
+		limit = { var:cwp_fx_m_war >= 6 }
+		value = -5
+	}
+}
+cwp_fx_g_prices = {
+	value = var:cwp_fx_inf
+	multiply = -5
+}
+cwp_fx_g_debt = {
+	value = 0
+	if = {
+		limit = { scaled_debt >= 0.5 }
+		value = -3
+	}
+}
+# The more the world grows on the key currency, the more of it is held abroad against the same gold: one point
+# for every half of the country's own GDP that is pegged to it.
+cwp_fx_g_followers = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_fx_follower_gdp
+			gdp > 0
+		}
+		value = global_var:cwp_fx_follower_gdp
+		divide = cwp_fx_gdp_millions
+		multiply = 2
+		floor = yes
+		multiply = -1
+		min = -4
+	}
+}
+cwp_fx_g_tight = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_tight >= 9 }
+		value = 6
+	}
+}
+
+cwp_fx_cover_step = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		add = cwp_fx_g_war
+		add = cwp_fx_g_prices
+		add = cwp_fx_g_debt
+		add = cwp_fx_g_followers
+		add = cwp_fx_g_tight
+	}
+}
+
+# ---- AI law weights -----------------------------------------------------------------------------------------
+
+# Who may want a parity: nobody in default, in revolution or in hyperinflation; within ten years of giving one up
+# only by exception.
+cwp_fx_weight_parity = {
+	value = 0
+	if = {
+		limit = { cwp_fx_cannot_hold_parity = yes }
+		add = -300
+	}
+	if = {
+		limit = { cwp_fx_has_planned_economy = yes }
+		add = -300
+	}
+	if = {
+		limit = { cwp_fx_high_inflation = yes }
+		add = -200
+	}
+	if = {
+		limit = { has_variable = cwp_fx_devalued }
+		add = -200
+	}
+}
+
+# The key currency stays on gold while its gold lasts.
+cwp_fx_weight_leave_gold = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		value = -500
+		if = {	# under 50 the AI's own rules decide (cwp_fx_ai_gold_month)
+			limit = {
+				has_global_variable = cwp_fx_cover
+				global_var:cwp_fx_cover < 50
+			}
+			value = -200
+		}
+	}
+}

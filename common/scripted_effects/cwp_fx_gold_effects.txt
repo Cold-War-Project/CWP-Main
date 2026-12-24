@@ -1,0 +1,184 @@
+﻿# Cold War Project: money, part 5: the gold behind the key currency (docs/agents/areas/currency.md).
+#
+# Global variables: cwp_fx_cover (0-100: how much of the key currency held abroad its gold still covers),
+#   cwp_fx_follower_gdp (millions: the economies pegged to the key currency).
+# Country variable on the key currency country: cwp_fx_gold_run_months (0-24, exists only under 25).
+
+# No scope, each January before prices are counted.
+cwp_fx_gold_year = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_fx_cover } }
+		set_global_variable = { name = cwp_fx_cover value = 100 }
+	}
+	set_global_variable = { name = cwp_fx_follower_gdp value = 0 }
+	every_country = {
+		limit = { cwp_fx_pegs_to_key = yes }
+		change_global_variable = { name = cwp_fx_follower_gdp add = cwp_fx_gdp_millions }
+	}
+	random_country = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		change_global_variable = { name = cwp_fx_cover add = cwp_fx_cover_step }
+		cwp_fx_clamp_cover = yes
+	}
+}
+
+cwp_fx_clamp_cover = {
+	if = {
+		limit = { global_var:cwp_fx_cover > 100 }
+		set_global_variable = { name = cwp_fx_cover value = 100 }
+	}
+	else_if = {
+		limit = { global_var:cwp_fx_cover < 0 }
+		set_global_variable = { name = cwp_fx_cover value = 0 }
+	}
+}
+
+# The key currency country on gold, each month.
+cwp_fx_gold_month = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_fx_cover } }
+		set_global_variable = { name = cwp_fx_cover value = 100 }
+	}
+	if = {	# a defense earns a point of cover a month
+		limit = { has_variable = cwp_fx_defend }
+		change_global_variable = { name = cwp_fx_cover add = 1 }
+		cwp_fx_clamp_cover = yes
+	}
+	if = {
+		limit = { global_var:cwp_fx_cover < 25 }
+		if = {
+			limit = { NOT = { has_variable = cwp_fx_gold_run_months } }
+			set_variable = { name = cwp_fx_gold_run_months value = 0 }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_fx_defend } }
+			change_variable = { name = cwp_fx_gold_run_months add = 1 }
+			if = {
+				limit = { var:cwp_fx_gold_run_months >= 24 }
+				add_modifier = { name = cwp_fx_forced_exit months = 24 }
+				cwp_fx_leave_gold = yes
+				if = {
+					limit = { is_player = yes }
+					trigger_event = { id = cwp_fx.5 }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_gold_run_months }
+		remove_variable = cwp_fx_gold_run_months
+	}
+}
+
+# The government closes the gold window.
+cwp_fx_do_close_window = {
+	add_modifier = { name = cwp_fx_window_closed months = 60 }
+	cwp_fx_leave_gold = yes
+}
+
+cwp_fx_leave_gold = {
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+}
+
+# The key currency country leaves gold: everyone who holds a parity in its currency area chooses again.
+cwp_fx_call_followers = {
+	save_scope_as = cwp_fx_leaver
+	every_country = {
+		limit = {
+			cwp_fx_is_authority = yes
+			cwp_fx_has_parity = yes
+			NOT = { this = scope:cwp_fx_leaver }
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = {
+				OR = {
+					this = scope:cwp_fx_leaver
+					AND = {
+						exists = var:cwp_fx_anchor
+						var:cwp_fx_anchor = scope:cwp_fx_leaver
+					}
+				}
+			}
+		}
+		trigger_event = { id = cwp_fx.3 }
+	}
+}
+
+# The key currency country has gone on or off gold (cwp_fx_after_law_change).
+cwp_fx_key_law_changed = {
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		if = {	# a return to gold starts with half the trust
+			limit = {
+				has_global_variable = cwp_fx_cover
+				global_var:cwp_fx_cover < 50
+			}
+			set_global_variable = { name = cwp_fx_cover value = 50 }
+		}
+		cwp_fx_refresh_system = yes
+	}
+	else_if = {
+		limit = { cwp_fx_par_value_system_in_force = yes }
+		if = {
+			limit = { has_variable = cwp_fx_gold_run_months }
+			remove_variable = cwp_fx_gold_run_months
+		}
+		cwp_fx_drop_defense = yes
+		cwp_fx_refresh_system = yes
+		cwp_fx_call_followers = yes
+	}
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_sync = yes
+	}
+}
+
+cwp_fx_ai_gold_month = {
+	if = {
+		limit = {
+			cwp_fx_is_key_on_gold = yes
+			has_global_variable = cwp_fx_cover
+			global_var:cwp_fx_cover < 50
+		}
+		if = {
+			limit = {
+				NOT = { var:cwp_fx_policy = 1 }
+				is_at_war = no
+				global_var:cwp_fx_cover < 25
+			}
+			cwp_fx_set_policy = { POLICY = 1 }
+		}
+		if = {	# a government at peace that does not borrow buys time
+			limit = {
+				NOT = { has_variable = cwp_fx_defend }
+				cwp_fx_can_defend = yes
+				is_at_war = no
+				taking_loans = no
+				global_var:cwp_fx_cover < 25
+				has_variable = cwp_fx_gold_run_months
+				var:cwp_fx_gold_run_months >= 6
+			}
+			random = {
+				chance = 15
+				cwp_fx_do_defend = yes
+			}
+		}
+		else_if = {	# otherwise it gives up sooner or later
+			limit = {
+				cwp_fx_in_gold_run = yes
+				NOT = { has_variable = cwp_fx_defend }
+			}
+			random = {
+				chance = 6
+				cwp_fx_do_close_window = yes
+			}
+		}
+		else_if = {	# and stops defending when the cover is decent again
+			limit = {
+				has_variable = cwp_fx_defend
+				global_var:cwp_fx_cover >= 35
+			}
+			cwp_fx_do_defend = yes
+		}
+	}
+}

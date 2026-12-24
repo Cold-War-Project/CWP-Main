@@ -1,0 +1,111 @@
+﻿# Cold War Project: money, part 3: banks (docs/agents/areas/currency.md). The banking laws are in
+# common/laws/cwp_banking.txt.
+#
+# Country variables: cwp_fx_fragility (0-5), cwp_fx_calm_years (years of liberalized banking without a crisis),
+#   cwp_fx_bank_crisis (flag), cwp_fx_default_seen (flag: this default at home has had its effect),
+#   cwp_fx_bailed (timed, ten years: banks that were rescued take more risk).
+# Global variable: cwp_fx_world_panic, set only while the January count runs: the banks of a great power have failed.
+
+# No scope, each January: first what each country does to its own banks, then what a great power's crisis does to
+# the others.
+cwp_fx_banks_world_year = {
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_banks_year = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_fx_world_panic }
+		every_country = {
+			limit = {
+				NOT = { is_country_type = decentralized }
+				cwp_fx_bank_crisis_due = yes
+			}
+			cwp_fx_open_bank_crisis = yes
+		}
+		remove_global_variable = cwp_fx_world_panic
+	}
+}
+
+# Country scope, not decentralized.
+cwp_fx_banks_year = {
+	if = {
+		limit = { has_variable = cwp_fx_bank_crisis }
+		change_variable = { name = cwp_fx_fragility add = -1 }
+		if = {	# easy money heals the banks faster
+			limit = { var:cwp_fx_m_easy >= 6 }
+			change_variable = { name = cwp_fx_fragility add = -1 }
+		}
+		clamp_variable = { name = cwp_fx_fragility min = 0 max = 5 }
+		if = {
+			limit = { var:cwp_fx_fragility <= 1 }
+			cwp_fx_close_bank_crisis = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_fx_has_liberalized_banks = yes }
+		if = {	# half a year of tight money ends the boom, and the count of calm years starts again
+			limit = { cwp_fx_tight_calms_banks = yes }
+			set_variable = { name = cwp_fx_calm_years value = 0 }
+		}
+		else = {
+			change_variable = { name = cwp_fx_calm_years add = 1 }
+		}
+		set_variable = { name = cwp_fx_fragility value = cwp_fx_next_fragility }
+	}
+	else = {
+		set_variable = { name = cwp_fx_calm_years value = 0 }
+		if = {
+			limit = { var:cwp_fx_fragility > 0 }
+			change_variable = { name = cwp_fx_fragility add = -1 }
+		}
+	}
+	if = {
+		limit = { cwp_fx_bank_crisis_due = yes }
+		cwp_fx_open_bank_crisis = yes
+	}
+	if = {
+		limit = { in_default = yes }
+		set_variable = cwp_fx_default_seen
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_default_seen }
+		remove_variable = cwp_fx_default_seen
+	}
+}
+
+cwp_fx_open_bank_crisis = {
+	set_variable = cwp_fx_bank_crisis
+	set_variable = { name = cwp_fx_calm_years value = 0 }
+	if = {	# regulated banks only fail with their government, and recover sooner
+		limit = { var:cwp_fx_fragility < 3 }
+		set_variable = { name = cwp_fx_fragility value = 3 }
+	}
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		set_global_variable = { name = cwp_fx_world_panic value = yes }
+	}
+}
+
+cwp_fx_close_bank_crisis = {
+	remove_variable = cwp_fx_bank_crisis
+	cwp_fx_sync = yes
+}
+
+# The rescue: ends the crisis on the day, costs a tenth of revenue for a year, and teaches the banks to gamble.
+cwp_fx_do_rescue = {
+	add_modifier = { name = cwp_fx_bank_rescue_cost months = 12 multiplier = cwp_cost_l }
+	set_variable = { name = cwp_fx_bailed value = yes months = 120 }
+	set_variable = { name = cwp_fx_fragility value = 1 }
+	cwp_fx_close_bank_crisis = yes
+}
+
+# Country scope. The start: a planned economy banks through the state, everyone else has regulated banks.
+cwp_fx_assign_banking_by_rule = {
+	if = {
+		limit = { cwp_fx_has_planned_economy = yes }
+		cwp_fx_set_law = { LAW = law_cwp_state_banking }
+	}
+	else = {
+		cwp_fx_set_law = { LAW = law_cwp_regulated_banking }
+	}
+}

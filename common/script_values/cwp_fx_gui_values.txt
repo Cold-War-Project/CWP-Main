@@ -1,0 +1,532 @@
+﻿# Cold War Project: what the Currency tab reads (gui/cwp_fx_currency_tab.gui, written by tools/currency_desk/make_tab.py).
+# Country scope. Nothing in the rules reads these. A subject inside its overlord's market shows its owner's money.
+
+cwp_fx_gui_inf = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_inf }
+		add = var:cwp_fx_inf
+	}
+}
+
+# The step January would move to now, or -1 if prices stay where they are.
+cwp_fx_gui_next = {
+	value = -1
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+			has_variable = cwp_fx_inf
+		}
+		if = {
+			limit = {
+				cwp_fx_target > var:cwp_fx_inf
+				NOT = { has_variable = cwp_fx_freeze }
+			}
+			value = var:cwp_fx_inf
+			add = 1
+		}
+		else_if = {
+			limit = { cwp_fx_target < var:cwp_fx_inf }
+			value = var:cwp_fx_inf
+			subtract = 1
+		}
+	}
+}
+
+cwp_fx_gui_points = {
+	value = cwp_fx_points
+	max = 7
+}
+
+cwp_fx_gui_policy = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_policy }
+		add = var:cwp_fx_policy
+	}
+}
+
+# The causes, for the row of discs.
+cwp_fx_gui_c_print = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_print
+	}
+}
+cwp_fx_gui_c_old_print = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_old_print
+	}
+}
+cwp_fx_gui_c_war = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_war
+	}
+}
+cwp_fx_gui_c_staples = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_staples
+	}
+}
+cwp_fx_gui_c_easy = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_easy
+	}
+}
+cwp_fx_gui_c_tight = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_tight
+	}
+}
+cwp_fx_gui_c_imports = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_imports
+	}
+}
+
+# The share of the months a policy needs before it counts: 9 for tight money, 6 for easy money, 7 for the third
+# point of the printing press.
+cwp_fx_gui_policy_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_policy
+			has_variable = cwp_fx_m_print
+		}
+		if = {
+			limit = { var:cwp_fx_policy = 1 }
+			add = var:cwp_fx_m_tight
+			divide = 9
+		}
+		else_if = {
+			limit = { var:cwp_fx_policy = -1 }
+			add = var:cwp_fx_m_easy
+			divide = 6
+		}
+		else_if = {
+			limit = { var:cwp_fx_policy = -2 }
+			add = var:cwp_fx_m_print
+			divide = 7
+		}
+	}
+	max = 1
+}
+cwp_fx_gui_m_tight = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_tight }
+		add = var:cwp_fx_m_tight
+	}
+}
+cwp_fx_gui_m_easy = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_easy }
+		add = var:cwp_fx_m_easy
+	}
+}
+cwp_fx_gui_m_print = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_print }
+		add = var:cwp_fx_m_print
+	}
+}
+
+cwp_fx_gui_freeze = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_freeze }
+		add = var:cwp_fx_freeze
+	}
+}
+cwp_fx_gui_freeze_share = {
+	value = cwp_fx_gui_freeze
+	divide = 24
+}
+cwp_fx_gui_eaten = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_eaten }
+		add = var:cwp_fx_eaten
+	}
+}
+
+# Which picture fills the lower half of the dial: 0 plain, 1 the gold cover, 2 the exchange rate, 3 a float's water,
+# 4 the shutter of an inconvertible currency.
+cwp_fx_gui_low = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_inconvertible = yes }
+		value = 4
+	}
+	else_if = {
+		limit = { cwp_fx_has_parity = no }
+		value = 3
+	}
+	else_if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		value = 1
+	}
+	else_if = {
+		limit = { cwp_fx_is_key = no }
+		value = 2
+	}
+}
+
+# What the currency hangs on: 0 nothing, 1 a gold vault, 2 a vault in a run, 3 a chain to the anchor's flag, 4 a
+# broken chain, 5 a rod to the flag, 6 a closed shutter.
+cwp_fx_gui_moor = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				cwp_fx_is_authority = no
+				has_law_or_variant = law_type:law_cwp_hard_peg
+			}
+			exists = var:cwp_fx_anchor
+		}
+		value = 5
+	}
+	else_if = {
+		limit = { cwp_fx_is_inconvertible = yes }
+		value = 6
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+		value = 1
+		if = {
+			limit = { cwp_fx_in_gold_run = yes }
+			value = 2
+		}
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_adjustable_peg
+			exists = var:cwp_fx_anchor
+		}
+		value = 3
+	}
+	if = {
+		limit = {
+			cwp_fx_in_run = yes
+			exists = var:cwp_fx_anchor
+		}
+		value = 4
+	}
+}
+
+# The bank: 0-5 cracked columns, 6 a crisis, -1 not shown.
+cwp_fx_gui_bank = {
+	value = -1
+	if = {
+		limit = { cwp_fx_in_banking_crisis = yes }
+		value = 6
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fx_fragility
+			OR = {
+				cwp_fx_has_liberalized_banks = yes
+				var:cwp_fx_fragility > 0
+			}
+		}
+		value = var:cwp_fx_fragility
+	}
+}
+
+# The exchange rate: the figure, the place of the hand (0 at -40 to 20 at +60) and the lit zone.
+cwp_fx_gui_mis = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_mis }
+		add = var:cwp_fx_mis
+	}
+}
+cwp_fx_gui_hand = {
+	value = cwp_fx_gui_mis
+	add = 40
+	divide = 5
+	round = yes
+	min = 0
+	max = 20
+}
+cwp_fx_gui_zone = {
+	value = 0
+	if = {
+		limit = { cwp_fx_gui_mis > -10 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 10 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 25 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 40 }
+		add = 1
+	}
+}
+cwp_fx_gui_drift = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_tight }
+		add = cwp_fx_drift
+	}
+}
+
+# Months until a run, on the currency or on gold, ends the par value.
+cwp_fx_gui_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		value = 12
+		subtract = var:cwp_fx_run_months
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_gold_run_months }
+		value = 24
+		subtract = var:cwp_fx_gold_run_months
+	}
+}
+cwp_fx_gui_left_share = {
+	value = cwp_fx_gui_left
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		divide = 12
+	}
+	else = {
+		divide = 24
+	}
+}
+
+# The gold cover, its color (0 enough, 1 thin, 2 a run), January's change and its ingots beside a follower's flag.
+cwp_fx_gui_cover = {
+	value = 100
+	if = {
+		limit = { has_global_variable = cwp_fx_cover }
+		value = global_var:cwp_fx_cover
+	}
+}
+cwp_fx_gui_cover_band = {
+	value = 0
+	if = {
+		limit = { cwp_fx_gui_cover < 50 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_cover < 25 }
+		add = 1
+	}
+}
+cwp_fx_gui_ingots = {
+	value = -1
+	if = {
+		limit = {
+			cwp_fx_par_value_system_in_force = yes
+			cwp_fx_is_authority = yes
+			cwp_fx_pegs_to_key = yes
+		}
+		value = cwp_fx_gui_cover
+		divide = 20
+		ceiling = yes
+	}
+}
+cwp_fx_gui_g_step = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_war }
+		add = cwp_fx_cover_step
+	}
+}
+# The countries that would lose the par value system.
+cwp_fx_gui_followers = {
+	value = 0
+	every_country = {
+		limit = {
+			cwp_fx_is_authority = yes
+			cwp_fx_pegs_to_key = yes
+		}
+		add = 1
+	}
+}
+
+# The sign on the coin (gfx/interface/icons/cwp_currency), 0 for a country without one of its own.
+cwp_fx_gui_sign = {
+	value = 0
+	if = {
+		limit = { cwp_fx_money_of = { TAG = USA } }
+		value = 1
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = GBR } }
+		value = 2
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = RUS } }
+		value = 3
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = FRA } }
+		value = 4
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_fx_money_of = { TAG = GER }
+				cwp_fx_money_of = { TAG = DDR }
+			}
+		}
+		value = 5
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_fx_money_of = { TAG = JAP }
+				cwp_fx_money_of = { TAG = PRC }
+				cwp_fx_money_of = { TAG = ROC }
+				cwp_fx_money_of = { TAG = CHI }
+			}
+		}
+		value = 6
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = ITA } }
+		value = 7
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = SPA } }
+		value = 8
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = POL } }
+		value = 9
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = YUG } }
+		value = 10
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = TUR } }
+		value = 11
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = GRE } }
+		value = 12
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = HND } }
+		value = 13
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_fx_money_of = { TAG = STK }
+				cwp_fx_money_of = { TAG = NRK }
+				cwp_fx_money_of = { TAG = KOR }
+			}
+		}
+		value = 14
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = CAN } }
+		value = 15
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = AST } }
+		value = 16
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = NZL } }
+		value = 17
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = BRZ } }
+		value = 18
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = ARG } }
+		value = 19
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = PEU } }
+		value = 20
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = VNZ } }
+		value = 21
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_fx_money_of = { TAG = SWE }
+				cwp_fx_money_of = { TAG = NOR }
+				cwp_fx_money_of = { TAG = DEN }
+				cwp_fx_money_of = { TAG = ICL }
+			}
+		}
+		value = 22
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_fx_money_of = { TAG = MEX }
+				cwp_fx_money_of = { TAG = CHL }
+				cwp_fx_money_of = { TAG = CLM }
+				cwp_fx_money_of = { TAG = CUB }
+				cwp_fx_money_of = { TAG = URU }
+			}
+		}
+		value = 23
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = THA } }
+		value = 24
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = PER } }
+		value = 25
+	}
+	else_if = {
+		limit = { cwp_fx_money_of = { TAG = KUW } }
+		value = 26
+	}
+}

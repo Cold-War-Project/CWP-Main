@@ -1,0 +1,2229 @@
+# Cold War Project: same-name overwrite of the vanilla 1.15.3 file. Only change: the Currency tab (two marked blocks).
+# COPY-PASTED FOR NOW
+@panel_width_minus_10 = 530			# used to be 450
+@panel_width = 540  				# used to be 460
+@panel_width_half = 270				# used to be 230
+@panel_width_plus_10 = 550  		# used to be 470
+@panel_width_plus_14 = 554			# used to be 474
+@panel_width_plus_14_half = 277		# used to be 237
+@panel_width_plus_20 = 560			# used to be 480
+@panel_width_plus_30 = 570			# used to be 490
+@panel_width_plus_70 = 610			# used to be 530
+
+types budget
+{
+	type budget_panel = default_block_window {
+		name = "budget_panel"
+
+		blockoverride "animation_state_block" {
+			state = {
+				name = _show
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/budget"
+				}
+			}
+
+			state = {
+				name = _hide
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/budget_stop"
+				}
+			}
+		}
+
+		blockoverride "window_header_name" {
+			text = "BUDGET_PANEL_TITLE"
+		}
+
+		blockoverride "map_modes_button" {
+			map_modes_single_button_minimized = {
+				datacontext = "[BudgetPanel.GetMapModeList]"
+				using = map_modes_button_position
+			}
+		}
+
+		#TOP
+		blockoverride "fixed_top"
+		{
+			### TOP PART
+			top_illu = {
+				blockoverride "illu" {
+					texture = "gfx/interface/illustrations/top_illus/top_illu_budget.dds"
+				}
+
+				textbox = {
+					name = "tutorial_highlight_weekly_balance_budget"
+					parentanchor = center
+					using = fontsize_mega
+					autoresize = yes
+					align = hcenter|nobaseline
+					using = money_tooltip_with_graph
+					raw_text = "@money![AccessPlayer.PredictWeeklyBalanceWithEconomyHealthHint]"
+				}
+			}
+
+			#TABS
+			tab_buttons = {
+				blockoverride "first_button"
+				{
+					text = "BUDGET_TAB_OVERVIEW"
+				}
+				blockoverride "first_button_tooltip" {
+					tooltip = "BUDGET_TAB_OVERVIEW"
+				}
+				blockoverride "first_button_click"
+				{
+					onclick = "[InformationPanel.SelectTab('default')]"
+				}
+				blockoverride "first_button_visibility"
+				{
+					visible = "[InformationPanel.IsTabSelected('default')]"
+				}
+				blockoverride "first_button_visibility_checked"
+				{
+					visible = "[Not( InformationPanel.IsTabSelected('default') )]"
+				}
+				blockoverride "first_button_selected"
+				{
+					text = "BUDGET_TAB_OVERVIEW"
+				}
+				blockoverride "first_button_name" {
+					name = "tutorial_highlight_overview"
+				}
+
+				blockoverride "second_button"
+				{
+					text = "STATES"
+				}
+				blockoverride "second_button_tooltip" {
+					tooltip = "STATES"
+				}
+				blockoverride "second_button_click"
+				{
+					onclick = "[InformationPanel.SelectTab('states')]"
+				}
+				blockoverride "second_button_visibility"
+				{
+					visible = "[InformationPanel.IsTabSelected('states')]"
+				}
+				blockoverride "second_button_visibility_checked"
+				{
+					visible = "[Not( InformationPanel.IsTabSelected('states') )]"
+				}
+				blockoverride "second_button_selected"
+				{
+					text = "STATES"
+				}
+				blockoverride "second_button_name" {
+					name = "tutorial_highlight_states"
+				}
+
+				blockoverride "third_button"
+				{
+					text = "BUDGET_TAB_ASSETS"
+				}
+				blockoverride "third_button_tooltip" {
+					tooltip = "BUDGET_TAB_ASSETS"
+				}
+				blockoverride "third_button_click"
+				{
+					onclick = "[InformationPanel.SelectTab('assets')]"
+				}
+				blockoverride "third_button_visibility"
+				{
+					visible = "[InformationPanel.IsTabSelected('assets')]"
+				}
+				blockoverride "third_button_visibility_checked"
+				{
+					visible = "[Not( InformationPanel.IsTabSelected('assets') )]"
+				}
+				blockoverride "third_button_selected"
+				{
+					text = "BUDGET_TAB_ASSETS"
+				}
+				blockoverride "third_button_name" {
+					name = "tutorial_highlight_assets"
+				}
+				# CWP-BEGIN currency tab
+				blockoverride "fourth_button" { text = "cwp_fx_tab_name" }
+				blockoverride "fourth_button_tooltip" { tooltip = "cwp_fx_tab_name" }
+				blockoverride "fourth_button_click" { onclick = "[InformationPanel.SelectTab('cwp_currency')]" }
+				blockoverride "fourth_button_visibility" { visible = "[InformationPanel.IsTabSelected('cwp_currency')]" }
+				blockoverride "fourth_button_visibility_checked" { visible = "[Not( InformationPanel.IsTabSelected('cwp_currency') )]" }
+				blockoverride "fourth_button_selected" { text = "cwp_fx_tab_name" }
+				blockoverride "fourth_button_name" { name = "cwp_fx_tab_button" }
+				# CWP-END
+			}
+
+			widget = { size = { 1 10 }}
+		}
+
+		blockoverride "scrollarea_content"
+		{
+			### overview
+			flowcontainer = {
+				visible = "[InformationPanel.IsTabSelected('default')]"
+				using = default_content_fade
+				using = default_list_position
+				direction = vertical
+				spacing = 5
+				margin_bottom = 15
+
+				state = {
+					name = _show
+					on_start = "[BudgetPanel.GetMapModeList.SelectDefault]"
+				}
+
+				#NATIONAL REVENUE
+				flowcontainer = {
+					direction = vertical
+					parentanchor = hcenter
+
+					default_header_2texts = {
+						blockoverride "text1" {
+							text = "NATIONAL_REVENUE"
+						}
+						blockoverride "text2" {
+							raw_text = "#variable @money![GetPlayer.PredictWeeklyIncome|D+=]#!"
+							using = total_income_tooltip_with_graph
+						}
+					}
+
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						margin_bottom = 10
+
+						tax_exp_frame_coin = {
+
+							blockoverride "tutorial_highilight_name" {
+								name = "tutorial_highlight_tax_level"
+							}
+
+							blockoverride "text_upper" {
+								text = "BUDGET_TAXATION_LEVEL"
+							}
+
+							blockoverride "text_lower" {
+								datacontext = "[AccessPlayer.AccessActiveLawFromGroup('lawgroup_taxation')]"
+								text = "[Law.GetNameNoFormatting]"
+								tooltipwidget = {
+									FancyTooltip_Law = {
+
+									}
+								}
+							}
+
+							blockoverride "text_money" {
+							}
+
+							blockoverride "is_selected_visibility_1" {
+								visible = "[Not(IsValid(GetPlayer.SetTaxLevelVeryLow))]"
+							}
+							blockoverride "is_clickable_alpha_1" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetTaxLevelVeryLow))]"
+							}
+
+							blockoverride "is_selected_visibility_2" {
+								visible = "[Not(IsValid(GetPlayer.SetTaxLevelLow))]"
+							}
+							blockoverride "is_clickable_alpha_2" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetTaxLevelLow))]"
+							}
+
+							blockoverride "is_selected_visibility_3" {
+								visible = "[Not(IsValid(GetPlayer.SetTaxLevelMedium))]"
+							}
+							blockoverride "is_clickable_alpha_3" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetTaxLevelMedium))]"
+							}
+
+							blockoverride "is_selected_visibility_4" {
+								visible = "[Not(IsValid(GetPlayer.SetTaxLevelHigh))]"
+							}
+							blockoverride "is_clickable_alpha_4" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetTaxLevelHigh))]"
+							}
+
+							blockoverride "is_selected_visibility_5" {
+								visible = "[Not(IsValid(GetPlayer.SetTaxLevelVeryHigh))]"
+							}
+							blockoverride "is_clickable_alpha_5" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetTaxLevelVeryHigh))]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_INCOME_TAXES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.GetIncomeTaxIncome|D+=]"
+								using = tax_income_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetIncomeTaxIncome)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_POLL_TAXES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.GetPollTaxIncome|D+=]"
+								using = tax_poll_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetPollTaxIncome)]"
+							}
+						}
+
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_CONSUMPTION_TAXES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictConsumptionTaxes|D+=]"
+								using = consumption_tax_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictConsumptionTaxes)]"
+							}
+						}
+
+						flowcontainer = {
+							margin_bottom = 10
+
+							dynamicgridbox = {
+								flipdirection = yes
+								datamodel_wrap = 10
+								datamodel = "[BudgetPanel.AccessTaxedGoods]"
+								item = {
+									button_icon_round = {
+										size = { 35 35 }
+										onclick = "[InformationPanelBar.OpenGoodsPanel(AccessPlayer.AccessFirstMarket.Self, Goods.Self)]"
+										onrightclick = "[RightClickMenuManager.ShowForGoods(Goods.AccessSelf)]"
+										tooltip = "BUDGET_CONSUMPTION_TAX_TOOLTIP"
+										using = tooltip_se
+
+										blockoverride "icon" {
+											texture = "[Goods.GetTexture]"
+										}
+
+										blockoverride "icon_size" {
+											size = { 75% 75% }
+										}
+									}
+								}
+							}
+
+							button_icon_plus = {
+								name = "tutorial_highlight_add_consumption_tax"
+								size = { 35 35 }
+								onclick = "[BudgetPanel.ToggleAddConsumptionTaxMenu(PdxGuiWidget.AccessSelf)]"
+								enabled = "[BudgetPanel.CanTaxGoods]"
+								tooltip = "[SelectLocalization( BudgetPanel.CanTaxGoods, 'TAX_GOODS', 'NO_GOODS_TO_TAX' )]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_DIVIDENDS_TAXES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictDividendsTaxes|D+=]"
+								using = dividends_tax_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictDividendsTaxes)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_TARIFFS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictTariffs|D+=]"
+								using = tariffs_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictTariffs)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_MINTING"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictMinting|D+=]"
+								using = minting_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictMinting)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "DIVIDENDS_FROM_GOVERNMENT_SHARES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictGovernmentShareDividends|D+=]"
+								using = government_share_dividends_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictGovernmentShareDividends)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_INVESTMENT_INCOME"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.GetInvestmentIncome|D+=]"
+								using = investment_income_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetInvestmentIncome)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_DIPLOMATIC_PACTS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#variable @money![GetPlayer.PredictDiplomaticPactsIncome|D+=]#!"
+								using = diplomatic_pacts_income_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictDiplomaticPactsIncome)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_TREATIES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#variable @money![GetPlayer.PredictTreatyIncome|D+=]#!"
+								using = treaty_income_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictTreatyIncome)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_ADDITIONAL_INCOME"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.GetModifier.GetValueFor('country_tax_income_add')|D+=]"
+								using = additional_income_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetModifier.GetValueFor('country_tax_income_add'))]"
+							}
+						}
+					}
+				}
+
+				#NATIONAL EXPENSES
+				flowcontainer = {
+					name = "tutorial_highilight_national_expenses"
+					direction = vertical
+
+					default_header_2texts = {
+						blockoverride "text1" {
+							text = "NATIONAL_EXPENSES"
+						}
+						blockoverride "text2" {
+							raw_text = "#bold #N @money!-[GetPlayer.GetWeeklyExpenses|D-]#!"
+							using = total_expenses_tooltip_with_graph
+						}
+					}
+
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						margin_bottom = 10
+
+						tax_exp_frame_coin = {
+
+							blockoverride "text_upper" {
+								text = "BUDGET_CONSTRUCTION_GOODS"
+							}
+
+							blockoverride "text_money" {
+								alpha = "[TransparentIfZero(GetPlayer.GetConstructionGoodsExpenses)]"
+								raw_text = "#N @money!-[GetPlayer.GetConstructionGoodsExpenses|D-]"
+								using = construction_goods_expense_tooltip_with_graph
+							}
+
+							blockoverride "revenue_controls" {
+							}
+
+							blockoverride "divider" {
+							}
+
+							blockoverride "second_line" {
+								flowcontainer = {
+									margin_top = 5
+									margin_bottom = 10
+									flowcontainer = {
+										direction = horizontal
+										spacing = 20
+
+										flowcontainer = {
+											direction = vertical
+											parentanchor = vcenter
+
+											button = {
+												name = "tutorial_highlight_pause_all_construction"
+
+												using = default_button_action
+												size = { 210 35 }
+												text = "PAUSE_ALL_CONSTRUCTION_BUTTON"
+												onclick = "[Execute(PauseAllConstruction)]"
+												enabled = "[IsValid(PauseAllConstruction)]"
+												tooltip = "[PauseAllConstructionTooltip]"
+												visible = "[IsValid(PauseAllConstruction)]"
+												using = tooltip_above
+												using = budget_pause_all_button_sound
+											}
+
+											button = {
+												using = default_button_action
+												size = { 210 35 }
+												text = "RESUME_ALL_CONSTRUCTION_BUTTON"
+												onclick = "[Execute(ResumeAllConstruction)]"
+												enabled = "[IsValid(ResumeAllConstruction)]"
+												tooltip = "[ResumeAllConstructionTooltip]"
+												visible = "[IsValid(ResumeAllConstruction)]"
+												using = tooltip_above
+												using = budget_resume_all_button_sound
+											}
+										}
+
+										flowcontainer = {
+											direction = horizontal
+											spacing = 5
+											parentanchor = vcenter
+											datamodel = "[AccessConstructionSpeeds]"
+
+											item = {
+												widget = {
+													size = { 46 52 }
+													tooltip = "[ChangeAllConstructionSpeedTooltip(ProductionMethod.Self)]"
+													using = tooltip_above
+
+													button_icon_round_action = {
+														visible = "[Not(IsCurrentProductionMethod(ProductionMethod.Self))]"
+														size = { 46 46 }
+														onclick = "[Execute(ChangeAllConstructionSpeed(ProductionMethod.Self))]"
+														using = confirm_button_sound
+														enabled = "[IsValid(ChangeAllConstructionSpeed(ProductionMethod.Self))]"
+
+														blockoverride "icon" {
+															texture = "[ProductionMethod.GetTexture]"
+														}
+														blockoverride "icon_size" {
+															size = { 53% 53% }
+														}
+													}
+
+													#selected PM
+													widget = {
+														size = { 46 46 }
+														visible = "[IsCurrentProductionMethod(ProductionMethod.Self)]"
+														using = default_fade_in_out
+
+														icon = {
+															size = { 100% 100% }
+															using = circle_bg_simple_dark
+														}
+														icon = {
+															texture = "[ProductionMethod.GetTexture]"
+															size = { 53% 53% }
+															position = { 12 12 }
+														}
+														icon = {
+															using = highlighted_circle_selection_small
+														}
+													}
+													### ARROW BOTTOM
+													icon = {
+														texture = "gfx/interface/budget/set_level_bar_arrow.dds"
+														size = { 21 12 }
+														scale = 1.2
+														parentanchor = bottom|hcenter
+														mirror = vertical
+														visible = "[IsCurrentProductionMethod(ProductionMethod.Self)]"
+
+														state = {
+															name = _show
+															next = show_2
+															position = { 0 0 }
+															duration = 0
+															alpha = 1
+														}
+														state = {
+															name = show_2
+															next = show_3
+															position = { 0 3 }
+															duration = 0
+															alpha = 1
+														}
+														state = {
+															name = show_3
+															next = show_4
+															position = { 0 -2 }
+															duration = 0.2
+															alpha = 1
+														}
+														state = {
+															name = show_4
+															position = { 0 0 }
+															duration = 0.1
+															alpha = 1
+														}
+
+														state = {
+															name = _hide
+															position = { 0 0 }
+															duration = 0
+															alpha = 0
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+
+						tax_exp_frame = {
+							datacontext = "[GetPlayer]"
+							visible = "[GreaterThan_CFixedPoint(Country.GetMilitaryShipConstructionGoodsExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "[concept_ship_construction]"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![Negate(Country.GetMilitaryShipConstructionGoodsExpenses)|D+]"
+								tooltip = "SHIP_CONSTRUCTION_GOODS_EXPENSES_BREAKDOWN"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame_coin = {
+
+							blockoverride "tutorial_highilight_name" {
+								name = "tutorial_highlight_government_wages"
+							}
+
+							blockoverride "text_upper" {
+								text = "BUDGET_GOVERNMENT_WAGES"
+							}
+
+							blockoverride "second_line" {}
+
+							blockoverride "text_money" {
+								raw_text = "#N @money!-[GetPlayer.PredictGovernmentWagesExpenses|D-]"
+								using = government_wages_expense_tooltip_with_graph
+							}
+
+							blockoverride "button_1_click" {
+								onclick = "[Execute(GetPlayer.SetGovernmentWageLevelVeryLow)]"
+								enabled = "[GetPlayer.HasGovernmentWages]"
+							}
+
+							blockoverride "button_2_click" {
+								onclick = "[Execute(GetPlayer.SetGovernmentWageLevelLow)]"
+								enabled = "[GetPlayer.HasGovernmentWages]"
+							}
+
+							blockoverride "button_3_click" {
+								onclick = "[Execute(GetPlayer.SetGovernmentWageLevelMedium)]"
+								enabled = "[GetPlayer.HasGovernmentWages]"
+							}
+
+							blockoverride "button_4_click" {
+								onclick = "[Execute(GetPlayer.SetGovernmentWageLevelHigh)]"
+								enabled = "[GetPlayer.HasGovernmentWages]"
+							}
+
+							blockoverride "button_5_click" {
+								onclick = "[Execute(GetPlayer.SetGovernmentWageLevelVeryHigh)]"
+								enabled = "[GetPlayer.HasGovernmentWages]"
+							}
+
+							blockoverride "tooltip_1" {
+								tooltip = "[GetPlayer.GetGovernmentWageLevelDescVeryLow]"
+							}
+							blockoverride "tooltip_2" {
+								tooltip = "[GetPlayer.GetGovernmentWageLevelDescLow]"
+							}
+							blockoverride "tooltip_3" {
+								tooltip = "[GetPlayer.GetGovernmentWageLevelDescMedium]"
+							}
+							blockoverride "tooltip_4" {
+								tooltip = "[GetPlayer.GetGovernmentWageLevelDescHigh]"
+							}
+							blockoverride "tooltip_5" {
+								tooltip = "[GetPlayer.GetGovernmentWageLevelDescVeryHigh]"
+							}
+
+							blockoverride "is_selected_visibility_1" {
+								visible = "[Not(IsValid(GetPlayer.SetGovernmentWageLevelVeryLow))]"
+							}
+							blockoverride "is_clickable_alpha_1" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetGovernmentWageLevelVeryLow))]"
+							}
+
+							blockoverride "is_selected_visibility_2" {
+								visible = "[Not(IsValid(GetPlayer.SetGovernmentWageLevelLow))]"
+							}
+							blockoverride "is_clickable_alpha_2" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetGovernmentWageLevelLow))]"
+							}
+
+							blockoverride "is_selected_visibility_3" {
+								visible = "[Not(IsValid(GetPlayer.SetGovernmentWageLevelMedium))]"
+							}
+							blockoverride "is_clickable_alpha_3" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetGovernmentWageLevelMedium))]"
+							}
+
+							blockoverride "is_selected_visibility_4" {
+								visible = "[Not(IsValid(GetPlayer.SetGovernmentWageLevelHigh))]"
+							}
+							blockoverride "is_clickable_alpha_4" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetGovernmentWageLevelHigh))]"
+							}
+
+							blockoverride "is_selected_visibility_5" {
+								visible = "[Not(IsValid(GetPlayer.SetGovernmentWageLevelVeryHigh))]"
+							}
+							blockoverride "is_clickable_alpha_5" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetGovernmentWageLevelVeryHigh))]"
+							}
+						}
+
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_GOODS_FOR_GOVERNMENT_BUILDINGS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetGovernmentGoodsExpenses|D-]"
+								using = government_goods_expense_tooltip_with_graph
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetGovernmentSlavesExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_GOVERNMENT_SLAVES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetGovernmentSlavesExpenses|D-]"
+								using = government_slaves_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetGovernmentSlavesExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame_coin = {
+
+							blockoverride "tutorial_highilight_name" {
+								name = "tutorial_highlight_military_wages"
+							}
+
+							blockoverride "text_upper" {
+								text = "BUDGET_MILITARY_WAGES"
+							}
+
+							blockoverride "second_line" {}
+
+							blockoverride "text_money" {
+								raw_text = "#N @money!-[GetPlayer.PredictMilitaryWagesExpenses|D-]"
+								using = military_wages_expense_tooltip_with_graph
+							}
+
+							blockoverride "button_1_click" {
+								onclick = "[Execute(GetPlayer.SetMilitaryWageLevelVeryLow)]"
+								enabled = "[GetPlayer.HasMilitaryWages]"
+							}
+
+							blockoverride "button_2_click" {
+								onclick = "[Execute(GetPlayer.SetMilitaryWageLevelLow)]"
+								enabled = "[GetPlayer.HasMilitaryWages]"
+							}
+
+							blockoverride "button_3_click" {
+								onclick = "[Execute(GetPlayer.SetMilitaryWageLevelMedium)]"
+								enabled = "[GetPlayer.HasMilitaryWages]"
+							}
+
+							blockoverride "button_4_click" {
+								onclick = "[Execute(GetPlayer.SetMilitaryWageLevelHigh)]"
+								enabled = "[GetPlayer.HasMilitaryWages]"
+							}
+
+							blockoverride "button_5_click" {
+								onclick = "[Execute(GetPlayer.SetMilitaryWageLevelVeryHigh)]"
+								enabled = "[GetPlayer.HasMilitaryWages]"
+							}
+
+							blockoverride "tooltip_1" {
+								tooltip = "[GetPlayer.GetMilitaryWageLevelDescVeryLow]"
+							}
+							blockoverride "tooltip_2" {
+								tooltip = "[GetPlayer.GetMilitaryWageLevelDescLow]"
+							}
+							blockoverride "tooltip_3" {
+								tooltip = "[GetPlayer.GetMilitaryWageLevelDescMedium]"
+							}
+							blockoverride "tooltip_4" {
+								tooltip = "[GetPlayer.GetMilitaryWageLevelDescHigh]"
+							}
+							blockoverride "tooltip_5" {
+								tooltip = "[GetPlayer.GetMilitaryWageLevelDescVeryHigh]"
+							}
+
+							blockoverride "is_selected_visibility_1" {
+								visible = "[Not(IsValid(GetPlayer.SetMilitaryWageLevelVeryLow))]"
+							}
+							blockoverride "is_clickable_alpha_1" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetMilitaryWageLevelVeryLow))]"
+							}
+
+							blockoverride "is_selected_visibility_2" {
+								visible = "[Not(IsValid(GetPlayer.SetMilitaryWageLevelLow))]"
+							}
+							blockoverride "is_clickable_alpha_2" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetMilitaryWageLevelLow))]"
+							}
+
+							blockoverride "is_selected_visibility_3" {
+								visible = "[Not(IsValid(GetPlayer.SetMilitaryWageLevelMedium))]"
+							}
+							blockoverride "is_clickable_alpha_3" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetMilitaryWageLevelMedium))]"
+							}
+
+							blockoverride "is_selected_visibility_4" {
+								visible = "[Not(IsValid(GetPlayer.SetMilitaryWageLevelHigh))]"
+							}
+							blockoverride "is_clickable_alpha_4" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetMilitaryWageLevelHigh))]"
+							}
+
+							blockoverride "is_selected_visibility_5" {
+								visible = "[Not(IsValid(GetPlayer.SetMilitaryWageLevelVeryHigh))]"
+							}
+							blockoverride "is_clickable_alpha_5" {
+								alpha = "[TransparentIfFalse(IsValid(GetPlayer.SetMilitaryWageLevelVeryHigh))]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "[concept_budget_goods_for_military_upkeep]"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetMilitaryGoodsExpenses|D-]"
+								using = military_goods_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetMilitaryGoodsExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetMilitarySlavesExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_MILITARY_SLAVES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetMilitarySlavesExpenses|D-]"
+								using = military_slaves_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetMilitarySlavesExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetSupplyShipConstructionGoodsExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_SUPPLY_SHIP_CONSTRUCTION"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetSupplyShipConstructionGoodsExpenses|D-]"
+								alpha = "[TransparentIfZero(GetPlayer.GetSupplyShipConstructionGoodsExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetSupplyShipMaintenanceExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_SUPPLY_SHIP_MAINTENANCE"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetSupplyShipMaintenanceExpenses|D-]"
+								using = supply_ship_maintenance_expense_tooltip
+								alpha = "[TransparentIfZero(GetPlayer.GetSupplyShipMaintenanceExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetMilitaryShipMaintenanceExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_MILITARY_SHIP_MAINTENANCE"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetMilitaryShipMaintenanceExpenses|D-]"
+								using = military_ship_maintenance_expense_tooltip
+								alpha = "[TransparentIfZero(GetPlayer.GetMilitaryShipMaintenanceExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+							visible = "[GreaterThan_CFixedPoint(GetPlayer.GetPortConnectionExpenses, '(CFixedPoint)0')]"
+
+							blockoverride "text" {
+								text = "BUDGET_PORT_CONNECTION_EXPENSE"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetPortConnectionExpenses|D-]"
+								using = port_connection_expense_tooltip
+								alpha = "[TransparentIfZero(GetPlayer.GetPortConnectionExpenses)]"
+							}
+
+							blockoverride "divider" {}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_WELFARE_PAYMENTS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetWelfarePaymentsExpenses|D-]"
+								using = welfare_payments_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetWelfarePaymentsExpenses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_SUBSIDIES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetSubsidiesExpenses|D-]"
+								using = subsidies_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetSubsidiesExpenses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_SUBVENTIONS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetSubventionsExpenses|D-]"
+								using = subventions_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetSubventionsExpenses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "LOSSES_FROM_GOVERNMENT_SHARES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "@money![GetPlayer.PredictGovernmentShareLosses|D-]"
+								using = government_share_losses_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictGovernmentShareLosses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_DIPLOMATIC_PACTS"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.PredictDiplomaticPactsExpenses|D-]"
+								using = diplomatic_pacts_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictDiplomaticPactsExpenses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_TREATIES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.PredictTreatyExpenses|D-]"
+								using = treaty_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.PredictTreatyExpenses)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_INTEREST"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetInterestPayment|D-]"
+								using = interest_expense_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetInterestPayment)]"
+							}
+						}
+
+						tax_exp_frame = {
+
+							blockoverride "text" {
+								text = "BUDGET_ADDITIONAL_EXPENSES"
+							}
+
+							blockoverride "text_2" {
+								raw_text = "#N @money!-[GetPlayer.GetModifier.GetValueFor('country_expenses_add')|D-]#!"
+								using = additional_expenses_tooltip_with_graph
+								alpha = "[TransparentIfZero(GetPlayer.GetModifier.GetValueFor('country_expenses_add'))]"
+							}
+						}
+					}
+				}
+
+				flowcontainer = {
+					visible = "[GreaterThan_CFixedPoint(GetPlayer.GetUnrealizedTaxes, '(CFixedPoint)0')]"
+					direction = vertical
+					spacing = 10
+
+					default_header_2texts = {
+						blockoverride "text1" {
+							text = "[concept_unrealized_taxes]"
+						}
+						blockoverride "text2" {
+							raw_text = "@money![GetPlayer.GetUnrealizedTaxes|D-]"
+							tooltip = UNREALIZED_TAXES_BREAKDOWN
+						}
+					}
+
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+
+						widget = {
+							size = { @panel_width 30 }
+
+							hbox = {
+
+								sort_button = {
+									layoutpolicy_horizontal = expanding
+									layoutstretchfactor_horizontal = 2.2
+									size = { 0 30 }
+									onclick = "[AccessPlayer.SortUnrealizedTaxStates('name')]"
+									align = hcenter|nobaseline
+									tooltip = "SORT_BY_STATE"
+									text = "concept_state"
+								}
+
+								sort_button = {
+									layoutpolicy_horizontal = expanding
+									layoutstretchfactor_horizontal = 1
+									size = { 0 30 }
+									onclick = "[AccessPlayer.SortUnrealizedTaxStates('taxwaste')]"
+									align = hcenter|nobaseline
+									tooltip = "SORT_BY_TAX_WASTE"
+									text = "UNREALIZED_TAXES_TAX_WASTE_TITLE"
+								}
+
+								sort_button = {
+									layoutpolicy_horizontal = expanding
+									layoutstretchfactor_horizontal = 1
+									size = { 0 30 }
+									onclick = "[AccessPlayer.SortUnrealizedTaxStates('uncollected')]"
+									align = hcenter|nobaseline
+									tooltip = "SORT_BY_UNCOLLECTED_TAXES"
+									text = "UNREALIZED_TAXES_UNCOLLECTED_TITLE"
+								}
+							}
+						}
+
+						flowcontainer = {
+							direction = vertical
+							datamodel = "[AccessPlayer.AccessUnrealizedTaxStates]"
+
+							item = {
+								button = {
+									size = { @panel_width 40 }
+									onmousehierarchyenter = "[AccessHighlightManager.HighlightState(State.Self)]"
+									onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+									onclick = "[InformationPanelBar.OpenStatePanel( State.AccessSelf )]"
+									onrightclick = "[RightClickMenuManager.ShowForState(State.AccessSelf)]"
+									alwaystransparent = no
+									using = default_button
+
+									hbox = {
+										margin = { 8 0 }
+
+										textbox = {
+											layoutpolicy_horizontal = expanding
+											layoutstretchfactor_horizontal = 2.2
+											size = { 0 40 }
+											margin_left = 3
+											multiline = yes
+											align = nobaseline
+											using = tooltip_se
+											raw_text = "[AddTextIf(Not(State.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket)), State.GetMarket.GetOwner.GetFlagTextIcon)] [State.GetNameNoFormatting]"
+
+											tooltipwidget = {
+												FancyTooltip_State = {}
+											}
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutstretchfactor_horizontal = 1
+											size = { 0 30 }
+
+											textbox = {
+												size = { 80 30 }
+												parentanchor = center
+												align = nobaseline
+												alpha = "[TransparentIfZero(State.GetTaxWasteAmount)]"
+												using = tooltip_se
+												tooltip = "[State.GetTaxWasteDesc]"
+												raw_text = "@money![State.GetTaxWasteAmount|D-]"
+											}
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutstretchfactor_horizontal = 1
+											size = { 0 30 }
+
+											textbox = {
+												size = { 100% 100% }
+												align = right|nobaseline
+												alpha = "[TransparentIfZero(State.GetUncollectedTaxAmount)]"
+												using = tooltip_se
+												tooltip = "[State.GetTaxCollectionMultDesc]"
+												raw_text = "@money![State.GetUncollectedTaxAmount|D-] ([State.GetTaxCollectionMult|+%1])"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+
+			#STATES
+			container = {
+				using = default_list_position
+				visible = "[InformationPanel.IsTabSelected('states')]"
+				using = default_content_fade
+
+				state = {
+					name = _show
+					on_start = "[BudgetPanel.GetMapModeList.SelectByKey('mm_state')]"
+				}
+
+				flowcontainer = {
+					using = default_list_position
+					direction = vertical
+					spacing = 10
+
+					### sort buttons
+					widget = {
+						size = { @panel_width 30 }
+
+						hbox = {
+
+							sort_button = {
+								layoutstretchfactor_horizontal = 2.5
+								layoutpolicy_horizontal = expanding
+								size = { 0 30 }
+								onclick = "[AccessPlayer.SortStates('name')]"
+
+								text = "STATE_TITLE"
+								align = left|nobaseline
+
+								tooltip = STATE_EXPLAINER
+							}
+
+							sort_button = {
+								layoutstretchfactor_horizontal = 1
+								layoutpolicy_horizontal = expanding
+								size = { 0 30 }
+								onclick = "[AccessPlayer.SortStates('averagepopwage')]"
+
+								text = "WAGES"
+								align = right|nobaseline
+
+								tooltip = AVERAGE_POP_WAGE_EXPLAINER
+							}
+
+							sort_button = {
+								layoutstretchfactor_horizontal = 1
+								layoutpolicy_horizontal = expanding
+								size = { 0 30 }
+								onclick = "[AccessPlayer.SortStates('governmentexpenses')]"
+
+								text = "EXPENSES"
+								align = right|nobaseline
+
+								tooltip = EXPENSES_EXPLAINER
+							}
+
+							sort_button = {
+								layoutstretchfactor_horizontal = 1
+								layoutpolicy_horizontal = expanding
+								size = { 0 30 }
+								onclick = "[AccessPlayer.SortStates('taxrevenue')]"
+
+								align = right|nobaseline
+								text = "TAXES"
+
+								tooltip = STATE_INCOME_TAX_REVENUE_EXPLAINER
+							}
+						}
+					}
+
+					flowcontainer = {
+						direction = vertical
+						datamodel = "[AccessPlayer.AccessStates]"
+
+						item = {
+							button = {
+								using = default_button
+								size = { @panel_width 50 }
+								onmousehierarchyenter = "[AccessHighlightManager.HighlightState(State.Self)]"
+								onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+								onclick = "[InformationPanelBar.OpenStatePanel( State.AccessSelf )]"
+								onrightclick = "[RightClickMenuManager.ShowForState(State.AccessSelf)]"
+								alwaystransparent = no
+
+								hbox = {
+									margin = { 8 0 }
+
+									textbox = {
+										layoutstretchfactor_horizontal = 2.5
+										layoutpolicy_horizontal = expanding
+										size = { 0 50 }
+										margin_left = 3
+
+										align = left|nobaseline
+										raw_text = "#bold [State.GetNameNoFormatting]#!"
+
+										multiline = yes
+
+										tooltipwidget = {
+											FancyTooltip_State = {}
+										}
+									}
+									textbox = {
+										layoutstretchfactor_horizontal = 1
+										layoutpolicy_horizontal = expanding
+										size = { 0 40 }
+
+										align = right|nobaseline
+										raw_text = "@money![State.GetAverageAnnualWage|vD]"
+										tooltip = "[State.GetAverageAnnualWageDesc]"
+									}
+
+									textbox = {
+										layoutstretchfactor_horizontal = 1
+										layoutpolicy_horizontal = expanding
+										size = { 0 40 }
+
+										align = right|nobaseline
+										raw_text = "#variable @money![State.GetGovernmentExpenses|+d]#!"
+										using = state_government_expenses_with_table
+										alpha = "[TransparentIfZero(State.GetGovernmentExpenses)]"
+									}
+
+									textbox = {
+										layoutstretchfactor_horizontal = 1
+										layoutpolicy_horizontal = expanding
+										size = { 0 40 }
+
+										align = right|nobaseline
+										raw_text = "#variable @money![State.GetTaxationRevenue|=+D]#!"
+										alpha = "[TransparentIfZero(State.GetTaxationRevenue)]"
+
+										using = state_taxation_revenue_with_table
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+
+			### ASSETS
+			flowcontainer = {
+				visible = "[InformationPanel.IsTabSelected('assets')]"
+				using = default_content_fade
+				direction = vertical
+				using = default_list_position
+				spacing = 10
+
+				default_header = {
+					blockoverride "text" {
+						text = "[concept_gold_reserves]"
+					}
+				}
+
+				flowcontainer = {
+					spacing = 10
+					direction = vertical
+					using = default_list_position
+
+					widget = {
+						size = { @panel_width_minus_10 45 }
+						parentanchor = hcenter
+						tooltip = "[AccessPlayer.GetGoldProgressDesc]"
+
+						gold_progressbar_horizontal = {
+							parentanchor = vcenter
+							name = "gold_progressbar"
+							size = { 100% 100% }
+							blockoverride "values" {
+								value = "[FixedPointToFloat(GetPlayer.GetGoldReserveRatio )]"
+								min = 0
+								max = 1
+							}
+						}
+
+						textbox = {
+							text = "RESERVES"
+							autoresize = yes
+							align = nobaseline
+							parentanchor = vcenter
+							margin_left = 20
+							using = fontsize_large
+						}
+
+						textbox = {
+							visible = "[GreaterThan_CFixedPoint( GetPlayer.GetGoldReserveRatio, '(CFixedPoint)0' )]"
+							using = fontsize_large
+							autoresize = yes
+							raw_text = " #variable @money![GetPlayer.GetGoldReserves|K]#! ([AccessPlayer.PredictWeeklyBalanceWithEconomyHealthHint])"
+							parentanchor = right|vcenter
+							align = right|nobaseline
+							margin_right = 20
+						}
+
+						textbox = {
+							visible = "[Not(GreaterThan_CFixedPoint( GetPlayer.GetGoldReserveRatio, '(CFixedPoint)0' ))]"
+							using = fontsize_large
+							autoresize = yes
+							raw_text = " #variable @money![GetPlayer.GetGoldReserves|K]#!"
+							parentanchor = right|vcenter
+							align = right|nobaseline
+							margin_right = 20
+						}
+					}
+				}
+
+				default_header = {
+					blockoverride "text" {
+						text = "[concept_investment_pool]"
+					}
+				}
+
+				widget = {
+					size = { @panel_width 60 }
+					parentanchor = hcenter
+
+					background = {
+						using = entry_bg
+					}
+
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						raw_text = "[concept_investment_pool]:"
+						align = left|nobaseline
+						parentanchor = vcenter
+						margin_left = 20
+					}
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						raw_text = "#v @money![GetPlayer.GetInvestmentPool|D+]#! ([GetPlayer.GetInvestmentPoolChange|=+D])"
+						parentanchor = right|vcenter
+						align = right|nobaseline
+						margin_right = 20
+						using = investment_pool_tooltip_with_graph
+					}
+				}
+
+				default_header = {
+					blockoverride "text" {
+						text = "DOMESTIC_LOANS"
+					}
+				}
+
+				widget = {
+					name = "declare_bankruptcy_button"
+					size = { 250 75 }
+					parentanchor = hcenter
+
+					button = {
+						visible = "[Or(IsValid(Country.DeclareBankruptcy), Not(GetPlayer.HasTimedModifier('declared_bankruptcy')))]"
+						datacontext = "[GetPlayer]"
+						using = default_button_action
+						size = { 100% 100% }
+						onclick = "[PopupManager.AskConfirmation(Country.DeclareBankruptcy)]"
+						enabled = "[IsValid(Country.DeclareBankruptcy)]"
+						tooltip = "DECLARE_BANKRUPTCY_TOOLTIP"
+						using = tooltip_below
+						text = "DECLARE_BANKRUPTCY"
+					}
+
+					widget = {
+						visible = "[And(GetPlayer.HasTimedModifier('declared_bankruptcy'), Not(IsValid(Country.DeclareBankruptcy)))]"
+						datacontext = "[GetPlayer]"
+						size = { 100% 100% }
+						alwaystransparent = no
+						tooltip = "DECLARE_BANKRUPTCY_TOOLTIP"
+						using = tooltip_below
+
+						background = {
+							using = paper_bg
+						}
+
+						icon = {
+							size = { 100% 100% }
+							using = highlighted_selected_square_selection
+						}
+
+						textbox = {
+							parentanchor = center
+							align = hcenter|nobaseline
+							using = fontsize_large
+							text = "DECLARED_BANKRUPTCY"
+						}
+					}
+				}
+
+				flowcontainer = {
+					direction = horizontal
+					spacing = 20
+					parentanchor = hcenter
+
+					textbox = {
+						autoresize = yes
+						text = "INTEREST_RATE"
+						tooltip = "[GetPlayer.GetInterestRateTooltip]"
+						align = nobaseline
+						parentanchor = vcenter
+					}
+
+					textbox = {
+						name = "tutorial_highlight_credit_limit"
+						autoresize = yes
+						text = "CREDIT_LIMIT"
+						tooltip = "[GetPlayer.GetCreditTooltip]"
+						align = nobaseline
+						parentanchor = vcenter
+					}
+				}
+
+				widget = {
+					name = "bankruptcy_progress_bar"
+					visible = "[GetPlayer.HasTimedModifier('declared_bankruptcy')]"
+					size = { @panel_width_minus_10 45 }
+					parentanchor = hcenter
+					tooltip = "[GetPlayer.GetTimedModifier('declared_bankruptcy').GetTooltip]"
+
+					bad_progressbar_horizontal = {
+						parentanchor = vcenter
+						name = "bankruptcy_progressbar"
+						size = { 100% 100% }
+
+						blockoverride "values" {
+							value = "[GetPlayer.GetTimedModifier('declared_bankruptcy').GetPercentageRemainingDays]"
+							min = 0
+							max = 1
+						}
+					}
+
+					textbox = {
+						autoresize = yes
+						align = nobaseline
+						parentanchor = vcenter
+						margin_left = 20
+						using = fontsize_large
+						text = "BANKRUPTCY_AFFECTED_BY"
+					}
+
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						parentanchor = right|vcenter
+						align = right|nobaseline
+						margin_right = 20
+						text = "BANKRUPTCY_TIME_REMAINING"
+					}
+				}
+
+				widget = {
+					name = "tutorial_highilight_principal_bar"
+					size = { @panel_width_minus_10 45 }
+					parentanchor = hcenter
+					tooltip = "CREDIT_PROGRESS"
+					visible = "[GreaterThanOrEqualTo_CFixedPoint( GetPlayer.GetCreditRatio, '(CFixedPoint)0' )]"
+
+					bad_progressbar_horizontal = {
+						parentanchor = vcenter
+						name = "credit_progressbar"
+						size = { 100% 100% }
+						blockoverride "values" {
+							value = "[FixedPointToFloat(GetPlayer.GetCreditRatio)]"
+							min = 0
+							max = 1
+						}
+					}
+					textbox = {
+						text = "PRINCIPAL"
+						autoresize = yes
+						align = nobaseline
+						parentanchor = vcenter
+						margin_left = 20
+						using = fontsize_large
+					}
+
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						raw_text = "#variable @money![GetPlayer.GetPrincipal|K]#!"
+						parentanchor = right|vcenter
+						align = right|nobaseline
+						margin_right = 20
+					}
+				}
+
+				widget = {
+					name = "tutorial_highlight_credit_limit_bar"
+					size = { @panel_width 60 }
+					parentanchor = hcenter
+					tooltip = "[GetPlayer.GetCreditTooltip]"
+
+					background = {
+						using = entry_bg
+					}
+
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						text = "REMAINING_CREDIT"
+						tooltip = "[GetPlayer.GetCreditTooltip]"
+						align = left|nobaseline
+						parentanchor = vcenter
+						margin_left = 20
+					}
+					textbox = {
+						using = fontsize_large
+						autoresize = yes
+						raw_text = "@money!#variable [GetPlayer.GetRemainingCredit|2*]#! / [GetPlayer.GetMaxCredit|2*]"
+						parentanchor = right|vcenter
+						align = right|nobaseline
+						margin_right = 20
+					}
+				}
+			}
+			# CWP-BEGIN currency tab
+			cwp_fx_currency_tab = {}
+			# CWP-END
+		}
+	}
+
+	type tax_exp_frame_coin = container {
+		minimumsize = { @panel_width_minus_10 50 }
+
+		flowcontainer = {
+
+			parentanchor = vcenter
+			direction = vertical
+			margin_top = 3
+			margin_bottom = 3
+
+			textbox = {
+				autoresize = yes
+				fontsize_min = 12
+				max_width = 230
+				multiline = yes
+				block "text_upper" {
+					raw_text = "Upper text"
+				}
+				parentanchor = left
+				elide = right
+				align = left|nobaseline
+			}
+
+			block "second_line" {
+				textbox = {
+					autoresize = yes
+					block "text_lower" {
+						raw_text = "Lower Text"
+					}
+					using = fontsize_small
+					margin_bottom = 6
+					parentanchor = left
+					elide = right
+					align = left|nobaseline
+				}
+			}
+		}
+
+		block "revenue_controls" {
+			set_level_bar = {
+				position = { 230 0 }
+				parentanchor = vcenter
+			}
+		}
+
+		textbox = {
+			autoresize = yes
+			block "text_money" {
+				raw_text = "@money! 0"
+			}
+			parentanchor = right|vcenter
+			margin_bottom = 6
+		}
+
+		block "divider" {
+			divider_clean = {}
+		}
+	}
+
+	type tax_exp_frame = widget {
+		size = { @panel_width_minus_10 40 }
+
+		textbox = {
+			size = { 340 30 }
+			block "text" {
+				raw_text = "INSERT TYPE TEXT"
+			}
+			parentanchor = left|vcenter
+			elide = right
+			margin_bottom = 6
+		}
+
+		textbox = {
+			autoresize = yes
+			block "text_2" {
+				raw_text = "@money! 0"
+			}
+			parentanchor = right|vcenter
+			margin_bottom = 6
+		}
+
+		block "divider" {
+			divider_clean = {}
+		}
+	}
+
+	### SET LEVEL BAR ITEM
+	type set_level_bar_item = widget {
+		block "size" {
+			size = { 35 32 }
+		}
+
+		using = tooltip_se
+
+		### BUTTON
+		button = {
+			parentanchor = center
+
+			block "button_size" {
+				size = { 35 32 }
+			}
+
+			block "click" {}
+			block "is_clickable_alpha" {}
+
+			button = {
+				block "button_texture" {}
+				block "click" {}
+
+				block "texture_size" {
+					size = { 24 24 }
+				}
+
+				parentanchor = center
+			}
+		}
+
+		### SELECTED FRAME
+		widget = {
+			block "selected_frame_size" {
+				size = { 37 35 }
+			}
+			parentanchor = center
+
+			block "is_selected_visibility" {}
+
+			state = {
+				name = _show
+				duration = 0.35
+				alpha = 1
+			}
+			state = {
+				name = _hide
+				duration = 0
+				alpha = 0
+			}
+
+			icon = {
+				using = highlighted_square_selection
+			}
+		}
+
+		### SELECTED (icon)
+		button = {
+			block "button_texture" {}
+
+			block "is_selected_visibility" {}
+
+			block "selected_texture_size" {
+				size = { 28 28 }
+			}
+
+			parentanchor = center
+		}
+	}
+
+	### SET LEVEL BAR (export tariffs)
+	type set_level_bar_export_tariffs = flowcontainer {
+		using = set_level_bar_background
+
+		### Max tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportTariffsDescMax(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/max_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportTariffsMax(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportTariffsMax(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportTariffsMax(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportTariffsMax(Goods.Self)))]"
+			}
+		}
+
+		### High tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportTariffsDescHigh(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/high_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportTariffsHigh(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportTariffsHigh(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportTariffsHigh(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportTariffsHigh(Goods.Self)))]"
+			}
+		}
+
+		### Low tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportTariffsDescLow(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/low_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportTariffsLow(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportTariffsLow(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportTariffsLow(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportTariffsLow(Goods.Self)))]"
+			}
+		}
+
+		### No tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportTariffsDescNone(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/no_tariffs_no_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportTariffsNone(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportTariffsNone(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportTariffsNone(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportTariffsNone(Goods.Self)))]"
+			}
+		}
+
+		### Low subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportSubventionsDescLow(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/low_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportSubventionsLow(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportSubventionsLow(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportSubventionsLow(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportSubventionsLow(Goods.Self)))]"
+			}
+		}
+
+		### High subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportSubventionsDescHigh(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/high_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportSubventionsHigh(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportSubventionsHigh(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportSubventionsHigh(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportSubventionsHigh(Goods.Self)))]"
+			}
+		}
+
+
+		### Max subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetExportSubventionsDescMax(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/max_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetExportSubventionsMax(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetExportSubventionsMax(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasExportSubventionsMax(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetExportSubventionsMax(Goods.Self)))]"
+			}
+		}
+	}
+
+	### SET LEVEL BAR (import tariffs)
+	type set_level_bar_import_tariffs = flowcontainer {
+		using = set_level_bar_background
+
+		### Max tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportTariffsDescMax(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/max_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportTariffsMax(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportTariffsMax(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportTariffsMax(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportTariffsMax(Goods.Self)))]"
+			}
+		}
+
+		### High tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportTariffsDescHigh(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/high_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportTariffsHigh(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportTariffsHigh(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportTariffsHigh(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportTariffsHigh(Goods.Self)))]"
+			}
+		}
+
+		### Low tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportTariffsDescLow(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/low_tariffs.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportTariffsLow(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportTariffsLow(Goods.Self) )]"
+				using = decrease_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportTariffsLow(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportTariffsLow(Goods.Self)))]"
+			}
+		}
+
+		### No tariffs
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportTariffsDescNone(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/no_tariffs_no_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportTariffsNone(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportTariffsNone(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportTariffsNone(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportTariffsNone(Goods.Self)))]"
+			}
+		}
+
+		### Low subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportSubventionsDescLow(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/low_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportSubventionsLow(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportSubventionsLow(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportSubventionsLow(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportSubventionsLow(Goods.Self)))]"
+			}
+		}
+
+		### High subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportSubventionsDescHigh(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/high_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportSubventionsHigh(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportSubventionsHigh(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportSubventionsHigh(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportSubventionsHigh(Goods.Self)))]"
+			}
+		}
+
+
+		### Max subventions
+		set_level_bar_item = {
+			tooltip = "[SelectLocalization(Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket), GetPlayer.GetImportSubventionsDescMax(Goods.Self), 'NOT_PLAYER_MARKET_PRIORITY')]"
+
+			blockoverride "button_texture" {
+				texture = "gfx/interface/icons/trade_icons/max_subvention.dds"
+			}
+			blockoverride "click" {
+				enabled = "[And(IsValid( GetPlayer.SetImportSubventionsMax(Goods.Self) ), Goods.GetMarket.IsSame(GetPlayer.GetCapital.GetMarket))]"
+				onclick = "[Execute( GetPlayer.SetImportSubventionsMax(Goods.Self) )]"
+				using = increase_button_sound
+			}
+			blockoverride "is_selected_visibility" {
+				visible = "[Goods.GetMarket.GetOwner.HasImportSubventionsMax(Goods.Self)]"
+			}
+			blockoverride "is_clickable_alpha" {
+				alpha = "[TransparentIfFalse(IsValid( Goods.GetMarket.GetOwner.SetImportSubventionsMax(Goods.Self)))]"
+			}
+		}
+	}
+
+	### SET LEVEL BAR (budget tax)
+	type set_level_bar = flowcontainer {
+
+		using = set_level_bar_background
+
+		block "tutorial_highilight_name" {
+			name = "tutorial_highlight_name"
+		}
+
+		### VERY LOW
+		set_level_bar_item = {
+			block "visibility_1" {}
+
+			block "tooltip_1" {
+				tooltip = "[GetPlayer.GetTaxLevelDescVeryLow]"
+			}
+
+			blockoverride "button_texture" {
+				block "texture_1" {
+					texture = "gfx/interface/budget/budget_set_very_low.dds"
+				}
+			}
+
+			blockoverride "click" {
+				block "clicksound_1" {
+					using = budget_coins_lvl_1_button_sound
+				}
+
+				block "button_1_click" {
+					onclick = "[Execute(GetPlayer.SetTaxLevelVeryLow)]"
+					enabled = "[GetPlayer.HasAnyTaxes]"
+				}
+			}
+
+			blockoverride "is_selected_visibility" {
+				block "is_selected_visibility_1" {}
+			}
+
+			blockoverride "is_clickable_alpha" {
+				block "is_clickable_alpha_1" {}
+			}
+		}
+
+		### LOW
+		set_level_bar_item = {
+			block "visibility_2" {}
+
+			block "tooltip_2" {
+				tooltip = "[GetPlayer.GetTaxLevelDescLow]"
+			}
+
+			blockoverride "button_texture" {
+				block "texture_2" {
+					texture = "gfx/interface/budget/budget_set_low.dds"
+				}
+			}
+
+			blockoverride "click" {
+				block "clicksound_2" {
+					using = budget_coins_lvl_2_button_sound
+				}
+
+				block "button_2_click" {
+					onclick = "[Execute(GetPlayer.SetTaxLevelLow)]"
+					enabled = "[GetPlayer.HasAnyTaxes]"
+				}
+			}
+
+			blockoverride "is_selected_visibility" {
+				block "is_selected_visibility_2" {}
+			}
+
+			blockoverride "is_clickable_alpha" {
+				block "is_clickable_alpha_2" {}
+			}
+		}
+		### MEDIUM
+		set_level_bar_item = {
+			block "visibility_3" {}
+
+			block "tooltip_3" {
+				tooltip = "[GetPlayer.GetTaxLevelDescMedium]"
+			}
+
+			blockoverride "button_texture" {
+				block "texture_3" {
+					texture = "gfx/interface/budget/budget_set_medium.dds"
+				}
+			}
+
+			blockoverride "click" {
+				block "clicksound_3" {
+					using = budget_coins_lvl_3_button_sound
+				}
+
+				block "button_3_click" {
+					onclick = "[Execute(GetPlayer.SetTaxLevelMedium)]"
+					enabled = "[GetPlayer.HasAnyTaxes]"
+				}
+			}
+
+			blockoverride "is_selected_visibility" {
+				block "is_selected_visibility_3" {}
+			}
+
+			blockoverride "is_clickable_alpha" {
+				block "is_clickable_alpha_3" {}
+			}
+		}
+		### HIGH
+		set_level_bar_item = {
+			block "visibility_4" {}
+
+			block "tooltip_4" {
+				tooltip = "[GetPlayer.GetTaxLevelDescHigh]"
+			}
+
+			blockoverride "button_texture" {
+				block "texture_4" {
+					texture = "gfx/interface/budget/budget_set_high.dds"
+				}
+			}
+
+			blockoverride "click" {
+				block "clicksound_4" {
+					using = budget_coins_lvl_4_button_sound
+				}
+
+				block "button_4_click" {
+					onclick = "[Execute(GetPlayer.SetTaxLevelHigh)]"
+					enabled = "[GetPlayer.HasAnyTaxes]"
+				}
+			}
+
+			blockoverride "is_selected_visibility" {
+				block "is_selected_visibility_4" {}
+			}
+
+			blockoverride "is_clickable_alpha" {
+				block "is_clickable_alpha_4" {}
+			}
+		}
+		### VERY HIGH
+		set_level_bar_item = {
+			block "visibility_5" {}
+
+			block "tooltip_5" {
+				tooltip = "[GetPlayer.GetTaxLevelDescVeryHigh]"
+			}
+
+			blockoverride "button_texture" {
+				block "texture_5" {
+					texture = "gfx/interface/budget/budget_set_very_high.dds"
+				}
+			}
+
+			blockoverride "click" {
+				block "clicksound_5" {
+					using = budget_coins_lvl_5_button_sound
+				}
+
+				block "button_5_click" {
+					onclick = "[Execute(GetPlayer.SetTaxLevelVeryHigh)]"
+					enabled = "[GetPlayer.HasAnyTaxes]"
+				}
+			}
+
+			blockoverride "is_selected_visibility" {
+				block "is_selected_visibility_5" {}
+			}
+
+			blockoverride "is_clickable_alpha" {
+				block "is_clickable_alpha_5" {}
+			}
+		}
+	}
+}
+
+template set_level_bar_background {
+	background = {
+		using = dark_area_rounded
+		alpha = 0.3
+	}
+	margin_left = 5
+	margin_right = 5
+}

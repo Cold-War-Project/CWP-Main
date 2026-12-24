@@ -74,12 +74,14 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/reactor-accidents.md` | Reactor accidents: faults of a plant, the emergency, contaminated and uninhabitable land, how it spreads, the odds and what to check in game |
 | `areas/nuclear-forces.md` | Nuclear arsenals, deterrence, arms limits, crises and use in war: variables, monthly pulse, AI terms, what to check in game |
 | `areas/space.md` | The space race: launch complex, readiness and odds, the review event, firsts, AI, what to check in game |
+| `areas/currency.md` | Money (`cwp_fx_`): the Currency tab, inflation, the central bank, banking laws, exchange rates, gold; files, tuning targets, what a launch must check |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/reactions-second-wave.md` | Second-wave reaction events (`cwp_rx2`): new regimes, bloc changes, fallen crowns, defaults, crushed risings, annexations, and what to check in game |
 | `areas/opening-briefing.md` | The one-off opening popup (`cwp_brief`): the pressures and their priority, what start countries see, and the help entries with the files they were checked against |
 | `areas/small-state-base.md` | The fishing limits dispute (`cwp_base_`): a small ally threatens to close a base; who qualifies, numbers, what to test |
 | `areas/deals.md` | Patronage deals (corruption as a political choice): buying a vote, veto, exposure, trial, leaks, 1946 deals, AI limits, test list |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
+| `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
 | `areas/infamy.md` | What aggression costs: the territorial integrity premium and minimums, decay, the effects of each infamy level, which war goals are free on purpose, launch checks |

@@ -1,0 +1,69 @@
+# Money: prices, the central bank, banks, exchange rates and gold
+
+Status: built 24 December 2026, replaces the four-stage draft of early December (its spec and flags are gone). Never run in game. Nothing here lands before Jack has seen it. The rules are always on; there is no switch.
+
+The player's whole view is the **Currency tab** of the budget panel. The tab holds no words, only the interest rate and the months left in a run; every picture has a tooltip with exact numbers.
+
+## The rules in short
+
+| Part | What happens |
+|---|---|
+| Interest | A sum of named terms: world base 2%, income level, rank, regime, key currency, membership of the par value system, and the terms below. See [interest-rates.md](interest-rates.md) if your branch has it: no new permanent cut below zero. |
+| Prices | Causes give points: printing money 2 or 3, earlier printing up to 2, a war year 1, dear staples 1 or 2, easy money 1 (2 in its second year running), tight money -1. 2 points make inflation moderate, 4 high, 6 (with printing or a revolution) hyper. One step each January. |
+| Inflation | Hurts savers, wage earners and interest; wears away 3, 8 or 25% of the home debt a year. In a planned economy it is shortages instead: no debt relief, less throughput. |
+| Central bank | Tight (interest +1.5, construction -2.5%), neutral, easy (-1, +2.5%), printing press (10% of revenue). Gold, hard pegs and Fund programmes rule out the last two. |
+| Emergencies | A price freeze at high inflation (24 months, once in ten years; two steps back if the government prints or borrows in its last six). A new currency at hyperinflation (needs peace and six months of tight money). |
+| Banks | Laws: regulated (start of market economies), liberalized (`consumer_credit`), state banking (start of planned economies). A central bank policy stands for six months. Liberalized banks gain fragility from easy money and from more than five calm years; at 3 a shock breaks them, at 5 they break alone. Calm years alone stop at 4. |
+| Exchange rates | A parity or managed float drifts by the difference in inflation (0, 3, 8, 20 a year). At 40% too dear, or 25% while borrowing, a run begins: 12 months to devalue, defend or float. A devaluation may shake others with the same anchor. |
+| Gold | The key currency's cover, 0 to 100. War, inflation, debt and the growth of the economies pegged to it wear it down. Under 50 the government may close the gold window; under 25 a run gives it 24 months. That ends the par value system. |
+
+A subject inside its overlord's market uses the overlord's money and has no controls.
+
+## Files
+
+| What | Where |
+|---|---|
+| Regimes, key currency, anchors, start rule | `common/scripted_effects/cwp_fx_effects.txt`, `common/laws/cwp_monetary_regime.txt` |
+| Inflation, central bank, pulses, AI, `cwp_fx_sync` (every lasting modifier) | `common/scripted_effects/cwp_fx_money_effects.txt` |
+| Banks | `common/scripted_effects/cwp_fx_bank_effects.txt`, `common/laws/cwp_banking.txt` |
+| Runs, devaluation, defense | `common/scripted_effects/cwp_fx_rate_effects.txt` |
+| Gold | `common/scripted_effects/cwp_fx_gold_effects.txt` |
+| Numbers | `common/script_values/cwp_fx_values.txt`, `common/static_modifiers/cwp_fx_modifiers.txt`; what the tab reads: `cwp_fx_gui_values.txt` |
+| Tab | `tools/currency_desk/make_tab.py` writes `gui/cwp_fx_currency_tab.gui`; `draw.py` draws the pictures in `gfx/interface/cwp_currency_desk/`; `preview.py` shows the tab without the game |
+| Its place in the budget panel | `gui/budget_panel.gui`, written by `.claude/tools/make_budget_tab_override.py`, which adds 13 lines to the vanilla file: run it again after a game update |
+
+Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp_fx_in_banking_crisis`, `cwp_fx_in_run`. Do not write `cwp_fx_` variables from elsewhere.
+
+`draw.py --look war_room` draws the same pictures in gunmetal for the war room skin (`gfx/skins/cwp_war_room/cwp_currency_desk/`). The tab names no skin path.
+
+## Not certain until a launch
+
+1. The fourth tab of the budget panel opens (`InformationPanel.SelectTab('cwp_currency')`, a tab name vanilla never uses), and `open_panel = budget|cwp_currency` opens it from an alert.
+2. `GetPlayer.MakeScope.ScriptValue` inside `EqualTo_CFixedPoint` with a negative literal (`'(CFixedPoint)-1'`).
+3. The anchor's flag: `GetPlayer.MakeScope.Var('cwp_fx_anchor').GetCountry` as a datacontext. If it stays empty, show the anchor's currency sign.
+4. `market = { mg:grain = { market_goods_pricier >= 0.25 } }` from country scope.
+5. `principal` as a script value, and `add_treasury` lowering the debt of a country that owes money.
+6. `on_activate` of a law when script enacts it; the monthly step repairs it if not.
+7. `confirm_title` and `confirm_text` open a confirmation window.
+8. Tooltips on the clear areas over the dial: upper half, lower half and coin each show their own.
+9. The start: laws on day one, key currency and money by 1 February 1946.
+
+## Numbers to watch in an observer run
+
+- Countries at high inflation: about 5 to 15 at any time, more in 1946-50 and 1973-85. Hyperinflation: a handful of countries in a century, after lost wars and civil wars.
+- Devaluations: a wave between 1948 and 1952 among the war-damaged pegs, then a few a year.
+- The gold window: closes in most runs between 1960 and 1985, later or never if the key currency country keeps the peace. Never by date.
+- Banking crises: hardly any before liberalized banking spreads; afterwards one for each liberalized country every 10 to 20 years.
+
+## Foreign debts
+
+The last commit joins this with `feat/foreign-debt` (foreign-debt.md); without that branch it is left out.
+
+- A currency that falls from 10% too dear or more raises everything owed abroad by a tenth (`cwp_fx_debt_effects.txt`). The lender receives
+  the higher sum too; the game has one money, so this is the nearest thing to a debt in dollars.
+- Foreign bank loans need Liberalized Banking in the lender's country. In 1946 no major lender has it, so they start when a
+  government frees its banks.
+- Unpaid foreign bank loans add a point of fragility each January. The Fund also lends in a run or a banking crisis.
+- The price freeze of the debt crisis entry and the one in the tab are one act; the tab hides its button while the entry's
+  freeze runs. The entry's hyperinflation ending sets inflation to its highest step.
+- The tab shows no list of lenders: `je_cwp_foreign_debt` already has it.

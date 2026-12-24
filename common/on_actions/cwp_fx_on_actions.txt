@@ -1,0 +1,60 @@
+﻿# Cold War Project: money (docs/agents/areas/currency.md). Chained into the code on_actions.
+# The start rule runs twice: on the first day, and a month later when the start's debts and civil wars exist.
+
+on_game_started = {
+	on_actions = { cwp_fx_game_start }
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_fx_monthly_start }
+}
+
+on_yearly_pulse = {
+	on_actions = { cwp_fx_yearly_global }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_fx_monthly_country }
+}
+
+cwp_fx_game_start = {
+	effect = {
+		cwp_fx_try_start = yes
+	}
+}
+
+cwp_fx_monthly_start = {
+	trigger = {
+		NOT = { has_global_variable = cwp_fx_settled }
+	}
+	effect = {
+		if = {
+			limit = { has_global_variable = cwp_fx_started }
+			cwp_fx_settle = yes
+			set_global_variable = cwp_fx_settled
+		}
+		else = {
+			cwp_fx_try_start = yes
+		}
+	}
+}
+
+cwp_fx_yearly_global = {
+	trigger = {
+		has_global_variable = cwp_fx_settled
+	}
+	effect = {
+		cwp_fx_yearly_pulse = yes
+	}
+}
+
+# Country scope.
+cwp_fx_monthly_country = {
+	trigger = {
+		has_global_variable = cwp_fx_settled
+		NOT = { is_country_type = decentralized }
+	}
+	effect = {
+		cwp_fx_monthly = yes
+	}
+}
