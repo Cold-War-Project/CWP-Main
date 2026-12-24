@@ -89,6 +89,14 @@ Simulated at the target rates of 1960-79 (coups a year: Africa 2-3, Latin Americ
 
 Without the comparison to the usual rate (and a pause of nine years) the shares are 10-34%; the first version (three in four years, renewed by each coup) was permanent. The number of waves with and without the added pressure is the same, so nothing feeds back. Knobs: the count (5 instead of 4 brings Asia and the Middle East to 3-8%), the factor 0.6, the pause.
 
+### Foreign operations: open points with the espionage branch
+
+Every name in the seam holds. Three things belong to that branch and are only noted here:
+
+- **Head start.** The preparations now start at 30, not 10. Espionage adds 5-90 on top (at its next monthly pulse, not a day after the opening), so a head start of 70 means a strike within a week. Simulated strikes by head start (suspicion as evidence 20): 5: 49%, 15: 57%, 30: 68%, 45: 81%, 60: 92%. Cap it at 45, or subtract 20.
+- **The pressure floor.** `cwp_spy_can_coup` and `cwp_spy_launch_coup` should test `cwp_coup_can_be_sponsored` (or at least `cwp_coup_pressure >= 2` and no `cwp_coup_cooldown`): money lowers the grievance a plot needs, it does not replace it.
+- **Joining a warning** that the government then buys off ends the operation at once: `cwp_coup_on_uncovered` fires with `coup_sponsor` still set, so the two months' wait is not needed.
+
 ### Frequency
 
 Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
