@@ -7,69 +7,81 @@
 # VARIABLES
 # State (the home that people fled): cwp_rf_n refugees counted (fled less returned), cwp_rf_d the state that took them,
 #        cwp_rf_h that state's owner, cwp_rf_cu the culture that flees, cwp_rf_m months since the first left,
-#        cwp_rf_force (debug: counts as unsafe), cwp_rf_no_host (3 months) no neighbour takes its people, so the search
+#        cwp_rf_force (debug: counts as unsafe), cwp_rf_no_host (half a year) no neighbour takes its people, so the search
 #        rests.
-# Any state: cwp_rf_old_d devastation that is not from the present war (its level at the last month of peace, or at the
-#        start of the game, falling as the state recovers); cwp_rf_busy (2 months, renewed) people leave here or arrive
+# Any state: cwp_rf_old_d devastation that is not from the present war (its level when the war or the game began,
+#        falling as the state recovers); cwp_rf_busy (4 months, renewed) people leave here or arrive
 #        here, read by other migration systems; cwp_rf_housing (36 months) this system gave it cwp_mig_refugee_housing.
-# Host:  cwp_rf_total refugees counted here at the end of last month; cwp_rf_sum the count under way this month;
-#        cwp_rf_in_m arrivals this month; cwp_rf_asked, cwp_rf_big (once a case is big enough for a decision);
+# Host:  cwp_rf_total refugees counted here at the end of last quarter; cwp_rf_sum the count under way;
+#        cwp_rf_in_m arrivals this quarter; cwp_rf_asked, cwp_rf_big (once a case is big enough for a decision);
 #        cwp_rf_policy 1 camps, 2 settlement, 3 closed border, 4 camps dissolved into citizenship; cwp_rf_origin the
 #        country of the latest arrivals; cwp_rf_ev_cu their culture; cwp_rf_old a home state sent its first refugees ten
 #        years ago; cwp_rf_old_asked; cwp_rf_back the people of a home state went back; cwp_rf_stayed people of a home
 #        state stayed for good.
-# Any country: cwp_rf_war (2 months, renewed) it is at war, and the damage from before that war is noted.
-# Global: cwp_rf_scan (6 months) the last note of old damage in all states;
-#        cwp_rf_active home states with refugees, recounted monthly; cwp_rf_init the damage of the start is noted.
+# Any country: cwp_rf_war it is at war, and the damage from before that war is noted.
+# Global: cwp_rf_homes the list of home states with refugees; cwp_rf_active their number, recounted quarterly;
+#        cwp_rf_rest (80 days) the pause between two quarterly steps.
 
-# No scope, monthly.
+# No scope, monthly: only looks for countries whose war has begun or ended.
 cwp_rf_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_rf_war
+			is_at_war = no
+		}
+		remove_variable = cwp_rf_war
+	}
+	every_country = {
+		limit = {
+			is_at_war = yes
+			NOT = { has_variable = cwp_rf_war }
+		}
+		set_variable = cwp_rf_war
+		cwp_rf_note_old_damage = yes
+	}
+	# 80 days end between the second and the third pulse.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_rf_rest } }
+		set_global_variable = { name = cwp_rf_rest value = 1 days = 80 }
+		cwp_rf_quarter = yes
+	}
+}
+
+# No scope, every three months: people move seldom and in larger groups, because each move can leave a new pop, and the
+# number of pops is what slows the game. All rates below are for three months.
+cwp_rf_quarter = {
 	every_country = {
 		limit = { has_variable = cwp_rf_total }
 		set_variable = { name = cwp_rf_sum value = 0 }
 		set_variable = { name = cwp_rf_in_m value = 0 }
 	}
-	# All states in the first month and then twice a year; the states of countries at war monthly.
-	if = {
-		limit = { NOT = { has_global_variable = cwp_rf_scan } }
-		set_global_variable = { name = cwp_rf_scan value = 1 months = 6 }
-		every_state = {
-			limit = {
-				OR = {
-					devastation >= cwp_rf_damage_unsafe
-					has_variable = cwp_rf_old_d
-				}
-			}
-			cwp_rf_note_old_damage = yes
-		}
-		set_global_variable = { name = cwp_rf_init value = 1 }
-	}
 	every_country = {
-		limit = { is_at_war = yes }
-		# First month of a war: all the damage there is was done before it.
-		if = {
-			limit = { NOT = { has_variable = cwp_rf_war } }
-			every_scope_state = {
-				limit = { devastation >= 0.01 }
-				set_variable = { name = cwp_rf_old_d value = devastation }
-			}
-		}
-		else = {
-			every_scope_state = {
-				limit = { has_variable = cwp_rf_old_d }
-				cwp_rf_note_old_damage = yes
-			}
-		}
-		set_variable = { name = cwp_rf_war value = 1 months = 2 }
+		limit = { has_variable = cwp_rf_war }
+		cwp_rf_lower_old_damage = yes
 	}
-	# Last month's count tells whether any state has a record. Without one, no state is searched.
+	set_global_variable = { name = cwp_rf_active value = 0 }
 	if = {
-		limit = { NOT = { global_var:cwp_rf_active ?= 0 } }
-		set_global_variable = { name = cwp_rf_active value = 0 }
-		every_state = {
+		limit = { has_global_variable_list = cwp_rf_homes }
+		every_in_global_list = {
+			variable = cwp_rf_homes
 			limit = { has_variable = cwp_rf_n }
 			cwp_rf_state_step = yes
 		}
+		# The records that ended leave the list.
+		while = {
+			count = 40
+			clear_saved_scope = cwp_rf_done
+			random_in_global_list = {
+				variable = cwp_rf_homes
+				limit = { NOT = { has_variable = cwp_rf_n } }
+				save_scope_as = cwp_rf_done
+			}
+			if = {
+				limit = { exists = scope:cwp_rf_done }
+				remove_list_global_variable = { name = cwp_rf_homes target = scope:cwp_rf_done }
+			}
+		}
+		clear_saved_scope = cwp_rf_done
 	}
 	if = {
 		limit = { global_var:cwp_rf_active < cwp_rf_state_cap }
@@ -109,26 +121,25 @@ cwp_rf_monthly = {
 	}
 }
 
-# State scope, monthly: which part of the devastation is not from the present war. At peace, all of it. The world begins
-# with the damage of 1939-45, from which nobody flees any more.
+# Country scope, when its war begins: all the damage there is was done before it, and nobody flees from that.
 cwp_rf_note_old_damage = {
-	if = {
-		limit = { devastation < 0.01 }
-		if = {
-			limit = { has_variable = cwp_rf_old_d }
-			remove_variable = cwp_rf_old_d
-		}
-	}
-	else_if = {
+	every_scope_state = {
 		limit = {
 			OR = {
-				NOT = { has_global_variable = cwp_rf_init }
-				NOT = { owner ?= { is_at_war = yes } }
-				AND = {
-					has_variable = cwp_rf_old_d
-					var:cwp_rf_old_d > devastation
-				}
+				devastation >= 0.01
+				has_variable = cwp_rf_old_d
 			}
+		}
+		set_variable = { name = cwp_rf_old_d value = devastation }
+	}
+}
+
+# Country scope at war, quarterly: the old damage falls as the state recovers.
+cwp_rf_lower_old_damage = {
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_rf_old_d
+			var:cwp_rf_old_d > devastation
 		}
 		set_variable = { name = cwp_rf_old_d value = devastation }
 	}
@@ -197,10 +208,11 @@ cwp_rf_start = {
 		set_variable = { name = cwp_rf_d value = scope:cwp_rf_dst }
 		set_variable = { name = cwp_rf_h value = scope:cwp_rf_dst.owner }
 		set_variable = { name = cwp_rf_cu value = scope:cwp_rf_cu_s }
+		add_to_global_variable_list = { name = cwp_rf_homes target = this }
 		cwp_rf_state_step = yes
 	}
 	else = {
-		set_variable = { name = cwp_rf_no_host value = 1 months = 3 }
+		set_variable = { name = cwp_rf_no_host value = 1 days = 170 }
 	}
 	clear_saved_scope = cwp_rf_s
 	clear_saved_scope = cwp_rf_o
@@ -217,7 +229,7 @@ cwp_rf_state_clear = {
 	remove_variable = cwp_rf_cu
 }
 
-# State scope, monthly: people leave while it is unsafe, and go home when it is safe.
+# State scope, quarterly: people leave while it is unsafe, and go home when it is safe.
 cwp_rf_state_step = {
 	clear_saved_scope = cwp_rf_dst
 	clear_saved_scope = cwp_rf_hst
@@ -236,7 +248,7 @@ cwp_rf_state_step = {
 			scope:cwp_rf_dst = { owner ?= scope:cwp_rf_hst }
 			NOT = { owner = scope:cwp_rf_hst }
 		}
-		change_variable = { name = cwp_rf_m add = 1 }
+		change_variable = { name = cwp_rf_m add = 3 }
 		scope:cwp_rf_hst = { cwp_rf_host_open = yes }
 		save_scope_value_as = { name = cwp_rf_moved_v value = 0 }
 		save_scope_value_as = { name = cwp_rf_n_v value = var:cwp_rf_n }
@@ -299,8 +311,8 @@ cwp_rf_state_step = {
 		}
 		else = {
 			change_global_variable = { name = cwp_rf_active add = 1 }
-			set_variable = { name = cwp_rf_busy value = 1 months = 2 }
-			scope:cwp_rf_dst = { set_variable = { name = cwp_rf_busy value = 1 months = 2 } }
+			set_variable = { name = cwp_rf_busy value = 1 months = 4 }
+			scope:cwp_rf_dst = { set_variable = { name = cwp_rf_busy value = 1 months = 4 } }
 			save_scope_value_as = { name = cwp_rf_n_v value = var:cwp_rf_n }
 			scope:cwp_rf_hst = {
 				change_variable = { name = cwp_rf_sum add = scope:cwp_rf_n_v }
@@ -330,18 +342,18 @@ cwp_rf_state_step = {
 	clear_saved_scope = cwp_rf_cu_s
 }
 
-# State scope of the home: this month's flight. The rate follows the damage of this war; the host's room limits it.
+# State scope of the home: this quarter's flight. The rate follows the damage of this war; the host's room limits it.
 cwp_rf_flee = {
 	save_scope_value_as = { name = cwp_rf_pool_v value = cwp_rf_people_leaving }
 	save_scope_value_as = { name = cwp_rf_room_v value = scope:cwp_rf_hst.cwp_rf_host_room }
-	save_scope_value_as = { name = cwp_rf_rate_v value = 0.01 }
+	save_scope_value_as = { name = cwp_rf_rate_v value = 0.03 }
 	if = {
 		limit = { cwp_rf_fresh_damage >= cwp_rf_damage_grave }
-		save_scope_value_as = { name = cwp_rf_rate_v value = 0.04 }
+		save_scope_value_as = { name = cwp_rf_rate_v value = 0.12 }
 	}
 	else_if = {
 		limit = { cwp_rf_fresh_damage >= cwp_rf_damage_heavy }
-		save_scope_value_as = { name = cwp_rf_rate_v value = 0.02 }
+		save_scope_value_as = { name = cwp_rf_rate_v value = 0.06 }
 	}
 	save_scope_value_as = {
 		name = cwp_rf_share_v
@@ -355,72 +367,84 @@ cwp_rf_flee = {
 		}
 	}
 	if = {
+		limit = { scope:cwp_rf_share_v >= 0.12 }
+		cwp_rf_ship = { R = 0.12 MIN = 417 }
+	}
+	else_if = {
+		limit = { scope:cwp_rf_share_v >= 0.09 }
+		cwp_rf_ship = { R = 0.09 MIN = 556 }
+	}
+	else_if = {
+		limit = { scope:cwp_rf_share_v >= 0.06 }
+		cwp_rf_ship = { R = 0.06 MIN = 834 }
+	}
+	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.04 }
-		cwp_rf_ship = { R = 0.04 }
+		cwp_rf_ship = { R = 0.04 MIN = 1250 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.03 }
-		cwp_rf_ship = { R = 0.03 }
+		cwp_rf_ship = { R = 0.03 MIN = 1667 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.02 }
-		cwp_rf_ship = { R = 0.02 }
+		cwp_rf_ship = { R = 0.02 MIN = 2500 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.014 }
-		cwp_rf_ship = { R = 0.014 }
+		cwp_rf_ship = { R = 0.014 MIN = 3572 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.01 }
-		cwp_rf_ship = { R = 0.01 }
+		cwp_rf_ship = { R = 0.01 MIN = 5000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.007 }
-		cwp_rf_ship = { R = 0.007 }
+		cwp_rf_ship = { R = 0.007 MIN = 7143 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.005 }
-		cwp_rf_ship = { R = 0.005 }
+		cwp_rf_ship = { R = 0.005 MIN = 10000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0035 }
-		cwp_rf_ship = { R = 0.0035 }
+		cwp_rf_ship = { R = 0.0035 MIN = 14286 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0025 }
-		cwp_rf_ship = { R = 0.0025 }
+		cwp_rf_ship = { R = 0.0025 MIN = 20000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0018 }
-		cwp_rf_ship = { R = 0.0018 }
+		cwp_rf_ship = { R = 0.0018 MIN = 27778 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0013 }
-		cwp_rf_ship = { R = 0.0013 }
+		cwp_rf_ship = { R = 0.0013 MIN = 38462 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.001 }
-		cwp_rf_ship = { R = 0.001 }
+		cwp_rf_ship = { R = 0.001 MIN = 50000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0007 }
-		cwp_rf_ship = { R = 0.0007 }
+		cwp_rf_ship = { R = 0.0007 MIN = 71429 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0005 }
-		cwp_rf_ship = { R = 0.0005 }
+		cwp_rf_ship = { R = 0.0005 MIN = 100000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0003 }
-		cwp_rf_ship = { R = 0.0003 }
+		cwp_rf_ship = { R = 0.0003 MIN = 166667 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0002 }
-		cwp_rf_ship = { R = 0.0002 }
+		cwp_rf_ship = { R = 0.0002 MIN = 250000 }
 	}
 	else_if = {
 		limit = { scope:cwp_rf_share_v >= 0.0001 }
-		cwp_rf_ship = { R = 0.0001 }
+		cwp_rf_ship = { R = 0.0001 MIN = 500000 }
 	}
 	if = {
 		limit = { scope:cwp_rf_moved_v > 0 }
@@ -446,28 +470,35 @@ cwp_rf_flee = {
 	}
 }
 
-# State scope of the home. R: the share of its largest culture that leaves this month (a literal).
+# State scope of the home. R: the share of its largest culture that leaves this quarter (a literal).
 cwp_rf_ship = {
+	save_scope_value_as = {
+		name = cwp_rf_moved_v
+		value = {
+			value = 0
+			every_scope_pop = {
+				limit = {
+					cwp_rf_flees = yes
+					total_size >= $MIN$
+				}
+				add = total_size
+			}
+			multiply = $R$
+		}
+	}
 	every_scope_pop = {
 		limit = {
 			cwp_rf_flees = yes
-			total_size >= 500
+			total_size >= $MIN$
 		}
 		move_partial_pop = {
 			state = scope:cwp_rf_dst
 			population_ratio = $R$
 		}
 	}
-	save_scope_value_as = {
-		name = cwp_rf_moved_v
-		value = {
-			value = scope:cwp_rf_pool_v
-			multiply = $R$
-		}
-	}
 }
 
-# State scope of the home (reads scope:cwp_rf_dst): the month's return, 20% in the first two years and 5% later, 2% from
+# State scope of the home (reads scope:cwp_rf_dst): the quarter's return, 50% in the first two years and 15% later, 6% from
 # settlement. The host state may have had people of the same culture before, so the share is the return divided by all of
 # them.
 cwp_rf_go_back = {
@@ -498,129 +529,158 @@ cwp_rf_go_back = {
 		# The rung nearest to the share: rungs are about 1.4 times apart, thresholds 0.85 of a rung.
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.425 }
-			cwp_rf_ship_back = { R = 0.5 }
+			cwp_rf_ship_back = { R = 0.5 MIN = 100 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.2975 }
-			cwp_rf_ship_back = { R = 0.35 }
+			cwp_rf_ship_back = { R = 0.35 MIN = 143 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.2125 }
-			cwp_rf_ship_back = { R = 0.25 }
+			cwp_rf_ship_back = { R = 0.25 MIN = 200 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.153 }
-			cwp_rf_ship_back = { R = 0.18 }
+			cwp_rf_ship_back = { R = 0.18 MIN = 278 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.1105 }
-			cwp_rf_ship_back = { R = 0.13 }
+			cwp_rf_ship_back = { R = 0.13 MIN = 385 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.085 }
-			cwp_rf_ship_back = { R = 0.1 }
+			cwp_rf_ship_back = { R = 0.1 MIN = 500 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.0595 }
-			cwp_rf_ship_back = { R = 0.07 }
+			cwp_rf_ship_back = { R = 0.07 MIN = 715 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.0425 }
-			cwp_rf_ship_back = { R = 0.05 }
+			cwp_rf_ship_back = { R = 0.05 MIN = 1000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.02975 }
-			cwp_rf_ship_back = { R = 0.035 }
+			cwp_rf_ship_back = { R = 0.035 MIN = 1429 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.02125 }
-			cwp_rf_ship_back = { R = 0.025 }
+			cwp_rf_ship_back = { R = 0.025 MIN = 2000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.0153 }
-			cwp_rf_ship_back = { R = 0.018 }
+			cwp_rf_ship_back = { R = 0.018 MIN = 2778 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.01105 }
-			cwp_rf_ship_back = { R = 0.013 }
+			cwp_rf_ship_back = { R = 0.013 MIN = 3847 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.0085 }
-			cwp_rf_ship_back = { R = 0.01 }
+			cwp_rf_ship_back = { R = 0.01 MIN = 5000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00595 }
-			cwp_rf_ship_back = { R = 0.007 }
+			cwp_rf_ship_back = { R = 0.007 MIN = 7143 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00425 }
-			cwp_rf_ship_back = { R = 0.005 }
+			cwp_rf_ship_back = { R = 0.005 MIN = 10000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00297 }
-			cwp_rf_ship_back = { R = 0.0035 }
+			cwp_rf_ship_back = { R = 0.0035 MIN = 14286 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00213 }
-			cwp_rf_ship_back = { R = 0.0025 }
+			cwp_rf_ship_back = { R = 0.0025 MIN = 20000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00153 }
-			cwp_rf_ship_back = { R = 0.0018 }
+			cwp_rf_ship_back = { R = 0.0018 MIN = 27778 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.0011 }
-			cwp_rf_ship_back = { R = 0.0013 }
+			cwp_rf_ship_back = { R = 0.0013 MIN = 38462 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00085 }
-			cwp_rf_ship_back = { R = 0.001 }
+			cwp_rf_ship_back = { R = 0.001 MIN = 50000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00059 }
-			cwp_rf_ship_back = { R = 0.0007 }
+			cwp_rf_ship_back = { R = 0.0007 MIN = 71429 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00042 }
-			cwp_rf_ship_back = { R = 0.0005 }
+			cwp_rf_ship_back = { R = 0.0005 MIN = 100000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00025 }
-			cwp_rf_ship_back = { R = 0.0003 }
+			cwp_rf_ship_back = { R = 0.0003 MIN = 166667 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00017 }
-			cwp_rf_ship_back = { R = 0.0002 }
+			cwp_rf_ship_back = { R = 0.0002 MIN = 250000 }
 		}
 		else_if = {
 			limit = { scope:cwp_rf_share_v >= 0.00009 }
-			cwp_rf_ship_back = { R = 0.0001 }
+			cwp_rf_ship_back = { R = 0.0001 MIN = 500000 }
 		}
 	}
 }
 
 # State scope of the host. R: the share of the community that goes home.
 cwp_rf_ship_back = {
+	save_scope_value_as = {
+		name = cwp_rf_moved_v
+		value = {
+			value = 0
+			every_scope_pop = {
+				limit = {
+					cwp_rf_flees = yes
+					total_size >= $MIN$
+				}
+				add = total_size
+			}
+			multiply = $R$
+			multiply = -1
+		}
+	}
 	every_scope_pop = {
-		limit = { cwp_rf_flees = yes }
+		limit = {
+			cwp_rf_flees = yes
+			total_size >= $MIN$
+		}
 		move_partial_pop = {
 			state = scope:cwp_rf_s
 			population_ratio = $R$
 		}
 	}
-	save_scope_value_as = {
-		name = cwp_rf_moved_v
-		value = {
-			value = scope:cwp_rf_pool_v
-			multiply = $R$
-			multiply = -1
+	# All their groups are too small for that share: one whole group goes.
+	if = {
+		limit = { scope:cwp_rf_moved_v = 0 }
+		random_scope_pop = {
+			limit = {
+				cwp_rf_flees = yes
+				total_size >= 50
+				total_size <= scope:cwp_rf_want_v
+			}
+			save_scope_value_as = {
+				name = cwp_rf_moved_v
+				value = {
+					value = total_size
+					multiply = -1
+				}
+			}
+			move_pop = scope:cwp_rf_s
 		}
 	}
 }
 
 # ---- the host ----------------------------------------------------------------------------------------------------
 
-# Country scope with cwp_rf_total, monthly.
+# Country scope with cwp_rf_total, quarterly.
 cwp_rf_host_step = {
 	if = {
 		limit = { has_modifier = cwp_rf_camps_cost }
@@ -649,7 +709,7 @@ cwp_rf_host_step = {
 				limit = { in_default = no }
 				add_modifier = {
 					name = cwp_rf_camps_cost
-					months = 2
+					months = 4
 					multiplier = cwp_cost_s
 				}
 			}
