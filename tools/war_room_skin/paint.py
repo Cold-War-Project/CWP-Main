@@ -94,10 +94,6 @@ def cover(d):
     return clip(0.5 - d)
 
 
-def stroke(d, width):
-    return clip(width / 2 + 0.5 - np.abs(d)) if width >= 1 else clip(1 - np.abs(d)) * width
-
-
 def glow(d, radius):
     """1 at the shape and inside it, falling off outside."""
     return np.exp(-np.square(np.maximum(d, 0) / radius))
@@ -135,22 +131,6 @@ def fbm(w, h, size, seed=0, octaves=4, stretch=(1.0, 1.0), gain=0.55):
         tot += amp
         amp *= gain
     return clip(0.5 + out / tot * 1.6)
-
-
-def wrinkle(w, h, size, seed=0):
-    """Wrinkle finish of military electronics: rounded worms with thin dark valleys."""
-    a = noise(w, h, size, seed) - 0.5
-    b = noise(w, h, size * 1.35, seed + 5) - 0.5
-    v = np.abs(a) + 0.6 * np.abs(b)
-    v = v / np.percentile(v, 98)
-    return clip(v) ** 0.6
-
-
-def emboss(height, strength=1.0, light=(0.0, -1.0)):
-    """Light on a height field, 0.5 is flat. Wraps, so tileable input stays tileable."""
-    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
-    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
-    return clip(0.5 - (gx * -light[0] + gy * light[1]) * -strength)
 
 
 # --- a picture in the making ---------------------------------------------------------------------

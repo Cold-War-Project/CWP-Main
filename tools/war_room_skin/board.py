@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 import dds
+from paint import clip, smooth
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,15 +45,6 @@ PARTS = {}
 def part(f):
     PARTS[f.__name__] = f
     return f
-
-
-def clip(a, lo=0.0, hi=1.0):
-    return np.clip(a, lo, hi)
-
-
-def smooth(a, b, x):
-    t = clip((x - a) / (b - a))
-    return t * t * (3 - 2 * t)
 
 
 def light(v):

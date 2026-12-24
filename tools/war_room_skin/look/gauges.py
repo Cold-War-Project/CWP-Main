@@ -14,16 +14,11 @@ from base import (AMBER, BAIZE, CONCRETE, CORE, GREEN, LAMP, PITCH, RED_LAMP, SI
                   evenly, facing_up, halo, lamps, line, nothing, ring, seat, table)
 from build import tex
 from frames import Title, fastener
-from paint import (Tex, box, circle, clip, cut_box, ellipse, fbm, grey, noise, polygon, polyline, rgb, round_box, segment,
+from paint import (Tex, box, circle, clip, cut_box, ellipse, fbm, glow, grey, noise, polygon, polyline, rgb, round_box, segment,
                    smooth, strip)
 
 PLAY = "diplomatic_plays/escalation_"
 FLAG = "flag/"
-
-
-def soft(d, radius):
-    """Shadow or halo outside a shape."""
-    return np.exp(-np.square(np.maximum(d, 0) / radius))
 
 
 def star(t, x, y, r):
@@ -57,7 +52,7 @@ def escalation_progress(w, h, name):
             x, y = c + ORBIT * np.sin(np.radians(a)), c - ORBIT * np.cos(np.radians(a))
             b = circle(t.x, t.y, x, y, 13)
             if on:
-                t.over(color, 0.30 * soft(b, 7) * cov(t, d))
+                t.over(color, 0.30 * glow(b, 7) * cov(t, d))
                 t.over(color, cov(t, b))
                 t.over(CORE, cov(t, b) * 0.75 * np.exp(-np.square(np.hypot(t.x - x, t.y - y) / 7)))
             else:
@@ -79,7 +74,7 @@ def escalation_progress_frame(w, h, name):
     c, k = w / 2, 1 / 3.55 if small else 1.0
     inner, outer, thick = INNER * k, (OUTER + 2) * k, 2.6 if small else 5.0
     r = np.hypot(t.x - c, t.y - c)
-    t.over("#000000", 0.6 * soft(r - outer, 5 * k + 1))
+    t.over("#000000", 0.6 * glow(r - outer, 5 * k + 1))
     t.cut(cov(t, inner - r))
     up = 0.32 + 0.50 * smooth(0.2, 1, (c - t.y) / outer)
     t.over(STEEL, line(t, r - outer, thick) * up)
@@ -133,9 +128,9 @@ def stars(t, n, cx, y, r, gap):
 
 def rank_plate(t, d, n, mark):
     """Black plate, its edge lit by rank, its stars at the foot."""
-    t.over("#000000", 0.7 * soft(d, 8))
+    t.over("#000000", 0.7 * glow(d, 8))
     if n == 4:
-        t.over(LAMP, 0.28 * soft(d, 11))
+        t.over(LAMP, 0.28 * glow(d, 11))
     t.over("#131413", cov(t, d))
     t.over(LAMP, cov(t, d) * 0.06 * smooth(150, 30, t.y))
     up = smooth(0.4, 1.0, facing_up(d))
@@ -179,9 +174,9 @@ def flag_power(w, h, name):
         t = Tex(cw, ch, ss=4 if cw < 100 else 2)
         d = box(t.x, t.y, m, m, cw - m, ch - m)
         thick = 2.0 + (n == 3) + (cw > 100)
-        t.over("#000000", 0.75 * soft(d - thick, m * 0.30))
+        t.over("#000000", 0.75 * glow(d - thick, m * 0.30))
         if n == 3:
-            t.over(LAMP, 0.32 * soft(d - thick, m * 0.36))
+            t.over(LAMP, 0.32 * glow(d - thick, m * 0.36))
         t.over("#000000", cov(t, d - thick - 1))
         t.over(CORE if n == 3 else STEEL, cov(t, d - thick) * EDGES[n])
         out.append(t.cut(1 - cov(t, d)))
@@ -214,7 +209,7 @@ def budget_set(w, h, name):
     for i in range(5):
         x = 4.5 + i * 12.6
         d = box(t.x, t.y, x, 50 - i * 10.2, x + 10.2, 63)
-        t.over("#000000", 0.55 * soft(d, 2.5))
+        t.over("#000000", 0.55 * glow(d, 2.5))
         if i < n:
             t.over(LAMP, cov(t, d))
             t.over(CORE, cov(t, d) * smooth(14, 0, t.y - (50 - i * 10.2)))
@@ -228,7 +223,7 @@ def set_level_bar_arrow(w, h, name):
     """Hangs over the level that is set."""
     t = Tex(w, h, ss=4)
     d = polygon(t.x, t.y, [(5, 4), (w - 5, 4), (w / 2, h - 4)])
-    t.over("#000000", 0.6 * soft(d, 3))
+    t.over("#000000", 0.6 * glow(d, 3))
     return t.over(CORE, cov(t, d))
 
 
@@ -272,7 +267,7 @@ PRIZE = "icons/goods_icons/prestige_goods/trade_good_icon_prestige_"
 def prestige_frame(w, h, name):
     t = Tex(w, h, ss=2)
     d = circle(t.x, t.y, w / 2, h / 2, 113)
-    t.over("#000000", 0.6 * soft(np.abs(d + 5) - 5, 5))
+    t.over("#000000", 0.6 * glow(np.abs(d + 5) - 5, 5))
     t.over(LAMP, 0.25 * np.exp(-np.square((d + 5) / 11)))
     t.over("#0A0B0A", cov(t, np.abs(d + 5) - 7))
     return ring(t, d + 5, 8, 1.0, 0.72, CORE)
@@ -284,7 +279,7 @@ def prestige_ribbon(w, h, name):
     t = Tex(w, h, ss=2)
     d = star(t, 128, 222, 33)
     t.over("#0A0B0A", cov(t, d - 7))
-    t.over(LAMP, 0.25 * soft(d - 7, 5))
+    t.over(LAMP, 0.25 * glow(d - 7, 5))
     t.over("#0A0B0A", cov(t, d - 6))
     return t.over(CORE, cov(t, d))
 
@@ -301,7 +296,7 @@ def flag_pole(w, h, name):
     pole = box(x, y, 14, 40, 27, h + 20)
     ball = circle(x, y, 20.5, 26, 10.5)
     collar = round_box(x, y, 10, 36, 31, 43, 2)
-    t.over("#000000", 0.55 * soft(np.minimum(np.minimum(pole, ball), collar), 6) * away)
+    t.over("#000000", 0.55 * glow(np.minimum(np.minimum(pole, ball), collar), 6) * away)
     t.over("#2A2B2A", cov(t, pole) * away)
     t.over("#D2D0C8", cov(t, pole) * away * np.exp(-np.square((x - 18) / 2.3)) * 0.80)
     t.over("#000000", cov(t, pole) * away * smooth(22, 27, x) * 0.6)
@@ -320,8 +315,8 @@ def influential(w, h, name):
     t = Tex(w, h, ss=2)
     x = np.minimum(t.x, w - t.x)
     d = np.minimum(box(x, t.y, 9 * k, 6 * k, w, 17 * k), box(x, t.y, 9 * k, 6 * k, 19 * k, 46 * k))
-    t.over("#000000", 0.75 * soft(d, 6 * k))
-    t.over(LAMP, 0.25 * soft(d, 11 * k))
+    t.over("#000000", 0.75 * glow(d, 6 * k))
+    t.over(LAMP, 0.25 * glow(d, 11 * k))
     t.over("#000000", cov(t, d - 3 * k))
     return t.over(CORE, cov(t, d))
 
@@ -337,7 +332,7 @@ def pool(t, d, x, y, r, light=0.16):
 def trade_good_icon_bg(w, h, name):
     t = Tex(w, h, ss=2)
     d = circle(t.x, t.y, w / 2, h / 2, 76)
-    t.over("#000000", 0.6 * soft(d, 6))
+    t.over("#000000", 0.6 * glow(d, 6))
     pool(t, d, w / 2, h * 0.40, 60, 0.20)
     return ring(t, d + 2.5, 5, 0.70, 0.28)
 
@@ -346,7 +341,7 @@ def trade_good_icon_bg(w, h, name):
 def institution_icon_bg(w, h, name):
     t = Tex(w, h, ss=2)
     d = circle(t.x, t.y, w / 2, h / 2, 103)
-    t.over("#000000", 0.6 * soft(d, 7))
+    t.over("#000000", 0.6 * glow(d, 7))
     pool(t, d, w / 2, h * 0.36, 80, 0.14)
     return ring(t, d + 3.5, 7, 0.72, 0.26)
 
@@ -371,8 +366,8 @@ def institution_current_level(w, h, name):
     """Behind the number of the level that is reached."""
     t = Tex(w, h, ss=2)
     d = circle(t.x, t.y, w / 2, h / 2, 64)
-    t.over("#000000", 0.6 * soft(d, 6))
-    t.over(LAMP, 0.28 * soft(d, 11))
+    t.over("#000000", 0.6 * glow(d, 6))
+    t.over(LAMP, 0.28 * glow(d, 11))
     pool(t, d, w / 2, h * 0.40, 46, 0.18)
     return t.over(CORE, line(t, d + 3, 6) * 0.95)
 
@@ -384,7 +379,7 @@ def investment_button(w, h, name):
     for face in ("#17382A", "#2B6147", "#0F281D"):
         t = Tex(w // 3, h, ss=4)
         d = (np.hypot((t.x - 18.5) / 16.5, (t.y - 20.5) / 18.5) - 1) * 17
-        t.over("#000000", 0.6 * soft(d, 2))
+        t.over("#000000", 0.6 * glow(d, 2))
         t.over(face, cov(t, d))
         if lit:
             t.over(CORE, line(t, d + 1.6, 3.2))
@@ -400,7 +395,7 @@ def summary_arrow(w, h, name):
     t = Tex(w, h, ss=3)
     x, y, n, m = (t.y, t.x, h, w) if down else (t.x, t.y, w, h)
     d = np.minimum(segment(x, y, 6, 8, n - 8, m / 2), segment(x, y, n - 8, m / 2, 6, m - 8)) - 2.2
-    t.over("#000000", 0.6 * soft(d, 4))
+    t.over("#000000", 0.6 * glow(d, 4))
     return t.over(STEEL, cov(t, d) * 0.62)
 
 
@@ -443,7 +438,7 @@ def powerbloc_gauge(w, h, name):
     t = Tex(w, h, ss=1)
     c = w / 2
     r, d = np.hypot(t.x - c, t.y - c), circle(t.x, t.y, c, c, 408)
-    t.over("#000000", 0.65 * soft(d, 20))
+    t.over("#000000", 0.65 * glow(d, 20))
     t.over("#0D0E0D", cov(t, d))
     t.over("#1F201F", cov(t, np.abs(r - 274) - 62))
     for a in np.radians(np.arange(0, 360, 15)):
@@ -465,7 +460,7 @@ def empty_chair(w, h, name):
     foot = box(x, y, c - 1, 630, c + 17, 760)
     gone = smooth(752, 690, y)
     for d, edge in ((foot, 0.2), (arm, 0.75), (back, 0.60), (seat_, 0.42)):
-        t.over("#000000", 0.5 * soft(d, 9) * gone)
+        t.over("#000000", 0.5 * glow(d, 9) * gone)
         t.over("#151615", cov(t, d) * gone)
         t.over(LAMP, cov(t, d) * 0.10 * smooth(-90, 0, d) * smooth(560, 330, y) * gone)
         t.over(STEEL, line(t, d + 2, 4) * edge * smooth(0.5, 1.0, facing_up(d)) * gone)
@@ -491,7 +486,7 @@ def treemap_frame(w, h, name):
     """Reaches over the chart by 12 % at the sides and 5 % at the top and the foot."""
     t = Tex(w, h, ss=2)
     d = box(t.x, t.y, w * 0.12 / 1.24, h * 0.05 / 1.10, w - w * 0.12 / 1.24, h - h * 0.05 / 1.10)
-    t.over("#000000", 0.7 * soft(d - 5, 8))
+    t.over("#000000", 0.7 * glow(d - 5, 8))
     t.over(STEEL, cov(t, d - 5) * (0.34 + 0.40 * smooth(0.5, 1, facing_up(d))))
     t.over("#000000", cov(t, d - 1.5))
     return t.cut(cov(t, -d))
@@ -502,7 +497,7 @@ def pie_frame(w, h, name):
     """Reaches over the chart by 15 % at the sides and 5 % at the top and the foot."""
     t = Tex(w, h, ss=2)
     r = np.hypot((t.x - w / 2) / (w / 1.30), (t.y - h / 2) / (h / 1.10)) * 400
-    t.over("#000000", 0.7 * soft(r - 207, 9))
+    t.over("#000000", 0.7 * glow(r - 207, 9))
     t.cut(cov(t, 199 - r))
     ring(t, r - 204, 6, 0.78, 0.30)
     return t.over("#000000", line(t, r - 200, 2.5))
@@ -532,7 +527,7 @@ def bokeh(t, x, y, r, color=CORE, power=0.8):
     """A lamp out of focus: an even disc with a thin bright rim."""
     d = circle(t.x, t.y, x, y, r)
     m = cov(t, d / 3)
-    t.over(LAMP if color == CORE else color, 0.22 * power * soft(d, r * 1.3))
+    t.over(LAMP if color == CORE else color, 0.22 * power * glow(d, r * 1.3))
     return t.over(color, m * power * (0.72 + 0.28 * np.exp(-np.square((d + r * 0.14) / (r * 0.16)))))
 
 
@@ -566,7 +561,7 @@ def big_board(t, x0, y0, wide, tall, power=1.0, place=(14, 33, 268), towns=4e6):
     import pictures                     # reads the provinces of the mod: only when a board is painted
     p = pictures.light_towns(pictures.Slice(wide, tall, *place, shore=0.62, land=0.17), towns, 0.8, (0.8, 2.4)).out()
     d = box(t.x, t.y, x0, y0, x0 + wide, y0 + tall)
-    t.over("#000000", 0.7 * soft(d, 14))
+    t.over("#000000", 0.7 * glow(d, 14))
     t.over("#050606", cov(t, d - 7))
     t.over(STEEL, line(t, d - 7, 2.4) * (0.22 + 0.40 * facing_up(d)))
     whole = np.zeros((t.h, t.w, 3), np.float32)
@@ -687,7 +682,7 @@ def street(w, h):
     for x, y, bw, bh, tone in ((120, 420, 190, 260, 0.44), (322, 446, 170, 240, 0.34), (770, 400, 200, 280, 0.42),
                                (690, 700, 180, 220, 0.30), (140, 700, 180, 230, 0.32)):
         d = box(t.x, t.y, x, y, x + bw, y + bh) + tear
-        t.over("#000000", 0.4 * soft(d, 9))
+        t.over("#000000", 0.4 * glow(d, 9))
         t.over("#CFC8B6", cov(t, d / 2) * tone)
         t.over("#0B0B0A", cov(t, np.maximum(d + 26, np.abs(t.y - y - bh * 0.34) - bh * 0.10) / 2) * 0.55)
         t.over("#7A1F18", cov(t, np.maximum(d + 26, np.abs(t.y - y - bh * 0.72) - bh * 0.13) / 2) * 0.55)
@@ -855,7 +850,7 @@ def tutorial_header_frame(w, h, name):
     c, foot = w / 2, 226
     title = small_title(t, c, 586, 16, 104, 28)
     plate = polygon(t.x, t.y, [(5, foot + 8), (5, 150), (52, 104), (w - 52, 104), (w - 5, 150), (w - 5, foot + 8)])
-    t.over("#000000", 0.55 * soft(np.minimum(plate, title.ring - 10), 7) * cov(t, t.y - foot - 8))
+    t.over("#000000", 0.55 * glow(np.minimum(plate, title.ring - 10), 7) * cov(t, t.y - foot - 8))
     t.over("#101110", cov(t, plate))
     t.over(STEEL, line(t, plate + 1, 2) * 0.30 * cov(t, t.y - foot + 4))
     cloth_on(t, title, foot)
@@ -902,7 +897,7 @@ def menu_plate(t, h):
 def menu_frame_bottom(w, h, name):
     t = Tex(w, h)
     d = menu_plate(t, h)
-    t.over("#000000", 0.6 * soft(d, 8) * (d > -5))
+    t.over("#000000", 0.6 * glow(d, 8) * (d > -5))
     t.over("#0B0B0B", line(t, d + 5, 10))
     middle = np.exp(-np.square((t.x - w / 2) / 300))
     t.over(LAMP, line(t, d + 1, 2) * (0.24 + 0.40 * smooth(0.5, 1, facing_up(d)) * middle))
@@ -963,14 +958,14 @@ def graph_dot(w, h, name):
     d = circle(t.x, t.y, c, c, w * 0.30)
     if "highlighted" in name:
         d = circle(t.x, t.y, c, c, w * 0.44)
-        t.over("#000000", 0.6 * soft(d, 3))
+        t.over("#000000", 0.6 * glow(d, 3))
         t.over("#0D0E0D", cov(t, d))
         ring(t, d + 2, 4, 1.0, 0.85, CORE)
         coin = signs.SIGNS["dollar"](signs.Pen(t.x * 100 / w, t.y * 100 / h).at(50, 50, 0.56)) * 0.56 * w / 100
         return t.over(CORE, cov(t, coin))
     if name.endswith("highlight.dds"):
         return t.over(LAMP, 0.75 * np.exp(-np.square(np.hypot(t.x - c, t.y - c) / (w * 0.27))))
-    t.over("#000000", 0.8 * soft(d, 9))
+    t.over("#000000", 0.8 * glow(d, 9))
     if "dark" in name:
         t.over("#1C1D1C", cov(t, d))
         return ring(t, d + 4, 8, 0.50, 0.36)
@@ -1001,8 +996,8 @@ def supply_line_filter(w, h, name):
     d = np.full(t.x.shape, 1e9, np.float32)
     for x0, x1 in (((8, 32), (41, 65), (74, 98)) if "allies" in name else ((8, 98),)):
         d = np.minimum(d, box(t.x, t.y, x0, 44, x1, 66))
-    t.over("#000000", 0.6 * soft(d, 6))
-    t.over(color, 0.24 * soft(d, 9))
+    t.over("#000000", 0.6 * glow(d, 6))
+    t.over(color, 0.24 * glow(d, 9))
     t.over("#000000", cov(t, d - 3))
     t.over(color, cov(t, d) * 0.90)
     return t.over(CORE, cov(t, d + 4) * 0.45 * np.exp(-np.square((t.y - 52) / 7)))
@@ -1053,7 +1048,7 @@ def dec_frame(w, h, name):
             last = 0.55 if abs(i) == k and k < n - 1 else 1.0
             b = circle(t.x, t.y, w / 2 + px, 42 + 12 * (px / 215) ** 2, 3.6)
             power = last * (1 - 0.65 * smooth(90, 200, abs(px)))
-            t.over(LAMP, 0.25 * power * soft(b, 5))
+            t.over(LAMP, 0.25 * power * glow(b, 5))
             t.over(CORE, cov(t, b) * power)
         out.append(t.out())
     return np.concatenate(out, 0)

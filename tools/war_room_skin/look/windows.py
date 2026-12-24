@@ -3,10 +3,10 @@ the signs in the sidebar, the frame, the chair and the shadow of a portrait, the
 Everything else in those folders is black, white and lamps already and is used as it is."""
 import numpy as np
 
-from base import CORE, LAMP, SIGN, STEEL, bulb, cov, facing_up, line, ring
+from base import CORE, LAMP, bulb, cov, facing_up, line, ring
 from build import tex
 from paint import Tex, box, clip, cut_box, ellipse, polygon, round_box, smooth
-from signs import Pen, glyph, join, less, meet, over, padlock, register, sign, star
+from signs import glyph, join, less, meet, over, padlock, register, sign
 
 UI = "cwp_ui/"
 

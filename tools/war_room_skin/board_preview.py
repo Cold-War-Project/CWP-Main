@@ -18,6 +18,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
+from paint import clip, smooth
+
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
 BOARD = ROOT / "gfx/map/textures/cwp_war_room/cwp_board.dds"
@@ -32,7 +34,7 @@ ROWS = 3520  # of our flat map, see board.py
 REACH, INSIDE, OUTSIDE, WIDTH, EDGE, EDGE_SOFT, EDGE_MUL = 160.0, 0.8, 1.0, 0.5, 0.03, 0.005, 0.7
 
 # The curve that turns the light of the scene into the picture on the screen: tonemap_curve in
-# gfx/map/environment/environment.txt. CWP_HAZE is the light that CwpBoard() lays over everything.
+# gfx/map/environment/environment.txt. HAZE is the light that CwpBoard() lays over everything.
 CURVE, WHITE, HAZE = (0.318, 0.145, 0.148, 0.423, 0.025, 0.288), 4.20, 0.0068
 
 # What common/dynamic_country_map_colors and dynamic_country_names give by script at the start.
@@ -46,15 +48,9 @@ NAMES = {
     "VNM": "French Indochina",
 }
 
-clip = lambda a, lo=0.0, hi=1.0: np.clip(a, lo, hi)
 linear = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
 stored = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
 overlay = lambda a, b: np.where(a < 0.5, 2 * a * b, 1 - 2 * (1 - a) * (1 - b))
-
-
-def smooth(a, b, x):
-    t = clip((x - a) / (b - a))
-    return t * t * (3 - 2 * t)
 
 
 def curve(x):

@@ -10,14 +10,9 @@ import signs
 from base import (AMBER, CORE, GREEN, LAMP, PITCH, RED_LAMP, SIGN, STEEL, WEST, cov, facing_up, halo, lamps, line,
                   nothing, ring)
 from build import tex
-from paint import Tex, box, circle, polygon, round_box, segment, smooth, strip
+from paint import Tex, box, circle, glow, polygon, round_box, segment, smooth, strip
 
 MARK = "map_markers/"
-
-
-def soft(d, radius):
-    """Shadow or halo outside a shape."""
-    return np.exp(-np.square(np.maximum(d, 0) / radius))
 
 
 # --- plates -------------------------------------------------------------------------------------------
@@ -51,7 +46,7 @@ def infra(w, h, name):
     """Access to the market. A state that is cut off has a red edge, one at the sea a blue one."""
     t = Tex(w, h, ss=2)
     d = round_box(t.x, t.y, 10, 10, w - 10, h - 10, 3)
-    t.over("#000000", 0.6 * soft(d, 4))
+    t.over("#000000", 0.6 * glow(d, 4))
     t.over("#1D1E1D", cov(t, d))
     color = INFRA[name[:-4].split("_")[-1]]
     if color != STEEL:
@@ -102,8 +97,8 @@ def front_indicator(w, h, name):
         c = h / 2
         d = circle(t.x, t.y, c, c, 71)
         pin = np.minimum(d, polygon(t.x, t.y, [(c - 17, c + 66), (c + 17, c + 66), (c, c + 88)]))
-        t.over("#000000", 0.65 * soft(pin, 6))
-        t.over(color, 0.25 * soft(pin, 11))
+        t.over("#000000", 0.65 * glow(pin, 6))
+        t.over(color, 0.25 * glow(pin, 11))
         t.over("#0B0C0B", cov(t, pin))
         t.over(color, cov(t, d) * 0.20 * np.exp(-np.square((d + 6) / 20)))
         t.over(color, line(t, pin + 4.5, 7) * 0.92)
@@ -116,7 +111,7 @@ def round_seat(t, r=61):
     """Black disc with a steel collar, the ground of every round marker."""
     x, y = t.w / 2, t.h / 2
     d = circle(t.x, t.y, x, y, r)
-    t.over("#000000", 0.6 * soft(d, 5))
+    t.over("#000000", 0.6 * glow(d, 5))
     t.over("#101110", cov(t, d))
     return ring(t, d + 2, 4, 0.80, 0.26)
 
@@ -132,7 +127,7 @@ def battle_icon(w, h, name):
         d = meeting(t, 70, 70, 0.92, 22, 17)
     star = burst(t, x, y, r)
     signs.carve(t, [(SIGN, np.maximum(d, 5 - star))])
-    t.over(RED_LAMP, 0.25 * soft(star, 7))
+    t.over(RED_LAMP, 0.25 * glow(star, 7))
     t.over(RED_LAMP, cov(t, star))
     return t.over(CORE, cov(t, star) * np.exp(-np.square(np.hypot(t.x - x, t.y - y) / 9)))
 
@@ -159,7 +154,7 @@ def invasion_marker(w, h, name):
             marks = np.minimum(marks, polygon(t.x, t.y, [(p, q), (p + dx * 13 + side[0], q + dy * 13 + side[1]),
                                                          (p + dx * 13 - side[0], q + dy * 13 - side[1])]))
     outside = np.minimum(np.minimum(np.abs(d + 3) - 3, nib), marks)
-    t.over("#000000", 0.65 * soft(outside, 4))
+    t.over("#000000", 0.65 * glow(outside, 4))
     t.over("#0C0D0C", cov(t, np.minimum(np.abs(d + 3) - 3.6, nib)))
     t.over(SIGN, cov(t, marks))
     t.over(STEEL, cov(t, nib + 1.5) * 0.7)
@@ -173,7 +168,7 @@ def revolutionary_movement_frame(w, h, name):
     cx, cy = 51, 51
     d = circle(t.x, t.y, cx, cy, 47)
     nib = polygon(t.x, t.y, [(cx - 13, cy + 44), (cx + 13, cy + 44), (cx, cy + 53)])
-    t.over("#000000", 0.6 * soft(np.minimum(np.abs(d + 2) - 2, nib), 3))
+    t.over("#000000", 0.6 * glow(np.minimum(np.abs(d + 2) - 2, nib), 3))
     t.over("#0C0D0C", cov(t, np.minimum(np.abs(d + 2.5) - 3.5, nib)))
     t.over(STEEL, cov(t, nib + 1.2) * 0.75)
     return ring(t, d + 1.4, 2.8, 0.92, 0.42)
@@ -186,7 +181,7 @@ def strategic_region_map_marker(w, h, name):
     t = Tex(w, h, ss=3)
     cx, cy = 66, 63
     d = (np.abs(t.x - cx) + np.abs(t.y - cy) - 56) * np.sqrt(0.5)
-    t.over("#000000", 0.6 * soft(d, 5))
+    t.over("#000000", 0.6 * glow(d, 5))
     t.over("#121312", cov(t, d))
     t.over(LAMP, cov(t, d) * 0.07 * smooth(cy + 20, cy - 56, t.y))
     t.over(STEEL, line(t, d + 1.6, 3.2) * (0.34 + 0.46 * (t.y < cy)))
@@ -199,7 +194,7 @@ def strategic_region_map_marker(w, h, name):
 def powerbloc_small_marker(w, h, name):
     t = Tex(w, h, ss=3)
     d = polygon(t.x, t.y, [(36, 14), (104, 14), (114, 24), (114, 96), (70, 124), (26, 96), (26, 24)])
-    t.over("#000000", 0.6 * soft(d, 5))
+    t.over("#000000", 0.6 * glow(d, 5))
     t.over("#121312", cov(t, d))
     t.over(STEEL, line(t, d + 2, 4) * (0.34 + 0.44 * smooth(0.4, 1, facing_up(d))))
     return t.over(LAMP, cov(t, d + 4) * 0.08 * smooth(80, 14, t.y))
@@ -211,7 +206,7 @@ def market_frame_top(w, h, name):
     t = Tex(w, h, ss=3)
     c = w / 2
     d = polygon(t.x, t.y, [(c - 66, 10), (c + 66, 10), (c + 101, 80), (c - 101, 80)])
-    t.over("#000000", 0.6 * soft(d, 3))
+    t.over("#000000", 0.6 * glow(d, 3))
     t.over("#141514", cov(t, d))
     t.over(STEEL, line(t, d + 1.5, 3) * (0.40 + 0.35 * smooth(0.5, 1, facing_up(d))))
     bulbs = [(c + s * 76, 47, 5.5) for s in (-1, 1)]
@@ -225,7 +220,7 @@ def market_frame_bottom(w, h, name):
     t = Tex(w, h, ss=2)
     x = np.minimum(t.x, w - t.x)
     d = np.minimum(box(x, t.y, 6, 58, 70, 61), box(x, t.y, 6, 26, 9, 61))
-    t.over(LAMP, 0.25 * soft(d, 6))
+    t.over(LAMP, 0.25 * glow(d, 6))
     return t.over(CORE, cov(t, d) * 0.95 * smooth(74, 40, x) * smooth(20, 40, t.y))
 
 
@@ -238,14 +233,14 @@ def sea_node(w, h, name):
         t = Tex(h, h, ss=4)
         d = circle(t.x, t.y, 30, 30, 21)
         over, off = state == 1, state == 2
-        t.over("#000000", 0.6 * soft(d, 4))
+        t.over("#000000", 0.6 * glow(d, 4))
         if over:
-            t.over(LAMP, 0.25 * soft(d, 6))
+            t.over(LAMP, 0.25 * glow(d, 6))
         t.over("#0D0E0D", cov(t, d))
         t.over(CORE if over else SIGN, line(t, d + 2.4, 4.8) * (0.35 if off else 0.95 if over else 0.80))
         core = circle(t.x, t.y, 30, 30, 10 if supply else 5)
         if supply:
-            t.over(CORE, 0.35 * soft(core, 4) * (0.3 if off else 1) * cov(t, d + 5))
+            t.over(CORE, 0.35 * glow(core, 4) * (0.3 if off else 1) * cov(t, d + 5))
         t.over(CORE if supply else SIGN, cov(t, core) * ((0.40 if off else 1.0) if supply else (0.30 if off else 0.80)))
         out.append(t)
     return strip(out)

@@ -5,14 +5,19 @@
                                                          their corner stay in colour
     journal entries                                      cut-out photos: drawn anew as signs, see signs/icons.tsv
 
-Only pictures made for this mod are read, never the game's own. They are looked up in the repository, or in the
-folder that the environment variable CWP_ICONS names (another branch, unpacked), so that the skin can follow a
-branch that hasn't landed. A name that neither has is left out.
+The originals are looked up in the repository, or in the folder that the environment variable CWP_ICONS names
+(another branch, unpacked), so that the skin can follow a branch that hasn't landed. A name that neither has is left
+out, and its picture in the skin stays as it is. ../sources.py then writes down whose work the originals are.
+
+The game's own pictures are never repainted. So a building counts only if tools/icon_art made its picture from a
+photo, and where that picture shows goods in the game's drawing, scenes/ has the scene without them
+(<building>.<good>.webp, made by the same tool) and scenes/goods/ has goods of our own (goods_models.py).
 """
 import json
 import os
 
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 import dds
@@ -35,18 +40,21 @@ def files(folder):
     return out
 
 
-def with_goods():
-    """Names of the building pictures that show goods, from the recipes they were made by."""
+def recipes():
+    """The recipes by which tools/icon_art made the building pictures: name -> options."""
     for root in ROOTS:
-        recipes = os.path.join(root, "tools", "icon_art", "photo_options.json")
-        if os.path.exists(recipes):
-            with open(recipes, encoding="utf-8") as f:
-                return {n for n, o in json.load(f)["buildings"].items() if o.get("object")}
-    return set()
+        path = os.path.join(root, "tools", "icon_art", "photo_options.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)["buildings"]
+    return {}
 
 
-SCENES = {n: f for n, f in files("building_icons").items() if dds.read(f).shape[:2] == (256, 256)}
-GOODS = with_goods()
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OWN = {f"icons/building_icons/{f.split('.')[0]}.dds": os.path.join(HERE, "scenes", f)
+       for f in sorted(os.listdir(os.path.join(HERE, "scenes"))) if f.endswith(".webp")}
+MADE = recipes()
+SCENES = {n: f for n, f in files("building_icons").items() if os.path.basename(n)[:-4] in MADE and n not in OWN}
 OPTIONS = ("clear_and_hold", "deep_operations", "sam_belt", "territorial_defense")      # the others: signs/people.tsv
 GLYPHS = {LAW: {**files("law_icons/cwp"), **files("institution_icons/cwp")},
           100: files("diplomatic_treaties_articles_icons/cwp"),
@@ -71,24 +79,47 @@ def ivory(w, h, name):
     return carve(Tex(w, h, ss=2), [(SIGN, d / 2)])
 
 
+def picture(path, size=None, box=None):
+    image = Image.open(path).convert("RGBA")
+    return np.array(image.resize(size, Image.LANCZOS, box) if size else image, np.float32) / 255
+
+
+def lay(t, good):
+    """Lays goods into the lower right corner, three fifths as wide as the picture, with a soft shadow round them."""
+    path = os.path.join(HERE, "scenes", "goods", good + ".webp")
+    solid = picture(path)[..., 3] > 0.4
+    (top, *_, bottom), (left, *_, right) = np.nonzero(solid.any(1))[0], np.nonzero(solid.any(0))[0]
+    n = len(t)
+    side, edge = 0.6 * n / (max(bottom - top, right - left) + 1), round(n * 0.047)
+    h, w = round((bottom - top + 1) * side), round((right - left + 1) * side)
+    g = np.zeros((n, n, 4), np.float32)
+    g[n - edge - h:n - edge, n - edge - w:n - edge] = picture(path, (w, h), (left, top, right + 1, bottom + 1))
+    solid = g[..., 3:]
+    grey = g[..., :3] @ np.array([0.34, 0.50, 0.16], np.float32)
+    colour = 0.8 * g[..., :3] + 0.2 * grey[..., None]
+    shade = 1 - 0.75 * ndimage.gaussian_filter(solid[..., 0], 0.035 * n)
+    t[..., :3] = t[..., :3] * shade[..., None] * (1 - solid) + colour * solid
+    return t
+
+
 def print_(w, h, name):
     """A print from the files: warm black and white with deep shadows. Only the goods keep their colour."""
-    t = fit(dds.read(SCENES[name]), w)
+    t = fit(picture(OWN[name]) if name in OWN else dds.read(SCENES[name]), w)
     grey = t[..., :3] @ np.array([0.34, 0.50, 0.16])
     grey = clip((grey - 0.05) * 1.10)
     grey = grey * 0.55 + grey * grey * (3 - 2 * grey) * 0.45
     paper = grey[..., None] * rgb(LAMP) * 1.02
     keep = np.full((h, w, 1), 0.07)
-    if os.path.basename(name)[:-4] in GOODS:
+    if name in SCENES and MADE[os.path.basename(name)[:-4]].get("object"):
         y, x = (np.mgrid[0:h, 0:w] + 0.5) / w
         keep += 0.68 * (smooth(0.46, 0.60, x) * smooth(0.46, 0.60, y))[..., None]
     t[..., :3] = clip(paper * (1 - keep) + t[..., :3] * keep)
-    return t
+    return lay(t, os.path.basename(OWN[name]).split(".")[1]) if name in OWN else t
 
 
 for side, glyphs in GLYPHS.items():
     tex(*glyphs, size=(side, side))(ivory)
-tex(*SCENES, size=(PRINT, PRINT))(print_)
+tex(*SCENES, *OWN, size=(PRINT, PRINT))(print_)
 
 
 # --- words for the journal entries of the mod ------------------------------------------------------------
