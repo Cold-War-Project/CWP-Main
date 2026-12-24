@@ -47,6 +47,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
+| `areas/war-room-look.md` | Drawing any window, icon or map texture: the war room theme (skin and map), its switch, the rule of the look, which words were cut from the screens, what to do after a game patch |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
