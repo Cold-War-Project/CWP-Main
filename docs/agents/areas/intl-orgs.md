@@ -38,7 +38,7 @@ One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; 
 | File | Holds |
 |---|---|
 | `tools/intl_orgs/gen_window.py` | **edit this**: each page as data (`PAGES`), months per vote (`MONTHS`), and the rows |
-| `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the round button |
+| `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the sidebar place |
 | `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` (own drawings; needs Pillow) |
 | `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt` | written by the generator |
 | `common/scripted_guis/cwp_io_sguis.txt` | the vote buttons on applications |
@@ -50,11 +50,11 @@ One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; 
 - **It draws the journal entries** of `je_group_cwp_international_organizations`, so votes run the same script as in the journal, for the player, the AI and multiplayer.
 - **Who voted how**: global lists `cwp_io_<prop>_list_yes/_no/_abstain/_pending`; for applications the same lists on the applicant. Members: `cwp_io_<org>_members_list`, refreshed monthly by `cwp_io_count_members`. Display only.
 - **Interface variables** `cwp_window` (`orgs`; shared by all our windows, so opening one closes the others) and `cwp_io_tab`. Local, not saved.
-- **European Communities** votes are cast in an event, so that page has no vote buttons, no amber mark and is not in the count on the round button.
-- **Both looks.** Only vanilla frame, button and bar templates are used, so the vanilla look and a skin that replaces textures both work without a second file. When the shared sidebar lands, delete the round button and the two closing watchers from `window_frame.gui`.
+- **European Communities** votes are cast in an event, so that page has no vote buttons, no amber mark and is not in the count in the sidebar.
+- **Both looks.** Only vanilla frame, button and bar templates are used, so the vanilla look and a skin that replaces textures both work without a second file. The tab opens from the shared sidebar (`cwp_ui_slot_orgs`; screens.md).
 - **To add a vote**: call `cwp_io_list_pending` when it opens, add a row to the page and its months in `gen_window.py`, and a branch to `cwp_io_unanswered_votes`.
 
-Read from files only, so check in a launch: every page as a member, as an outsider and in observer mode; functions vanilla does not use (`GetGlobalList`, `IsAnyPanelOpen`, `Decision.GetName` compared with `Localize`, `JournalEntryType.GetKey`); the frame around our own vote; five vetoers on one row; member flags at 60 to 190; the clock and bar lines; the round button at 1080p and other interface scales; closing by another panel and by Escape; a save made during a vote.
+Read from files only, so check in a launch: every page as a member, as an outsider and in observer mode; functions vanilla does not use (`GetGlobalList`, `IsAnyPanelOpen`, `Decision.GetName` compared with `Localize`, `JournalEntryType.GetKey`); the frame around our own vote; five vetoers on one row; member flags at 60 to 190; the clock and bar lines; the sidebar place and its number; closing by another panel and by Escape; a save made during a vote.
 
 **Uncontested admissions.** Every week each new applicant to the UN that no member opposes joins (`cwp_un_joins_without_vote`; reasons: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat go to a vote. A player that is a member can ask for a vote on every applicant (`cwp_un_insist_on_vote_button`).
 

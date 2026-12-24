@@ -3308,20 +3308,6 @@ widget = {
 	layer = layer_ingame_menu
 	visible = "[And(IsInGame, GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
 
-	# Close the window when a panel of the game's own opens, as those close each other.
-	widget = {
-		state = {
-			trigger_when = "[InformationPanelBar.IsAnyPanelOpen]"
-			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
-		}
-	}
-	widget = {
-		state = {
-			trigger_when = "[MapListPanelManager.IsVisible]"
-			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
-		}
-	}
-
 	vbox = {
 		parentanchor = top|left
 		layoutpolicy_horizontal = expanding
@@ -3344,54 +3330,33 @@ widget = {
 	}
 }
 
-### The round button under the left-hand icons (vanilla's bar starts at y 200 and its background ends near y 853). It
-### goes when the shared sidebar slot is in (type cwp_ui_slot_orgs, /gui/00_cwp_ui_parts.gui of the screens branch).
-widget = {
-	name = "cwp_intl_orgs_button"
-	position = { 2 858 }
-	size = { 44 44 }
-	layer = layer_ingame_hud
-	visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
+### Our place in the sidebar (cwp_ui_slot in gui/00_cwp_ui_parts.gui). gui/cwp_ui_root.gui closes our window when a panel
+### of the game's own opens.
+types cwp_intl_orgs_slot {
+	type cwp_ui_slot_orgs = cwp_ui_slot {
+		blockoverride "slot_icon" { texture = "gfx/interface/cwp_ui/sidebar/orgs.dds" }
+		blockoverride "slot_label" { text = "je_group_cwp_international_organizations" }
+		blockoverride "slot_tooltip" { tooltip = "cwp_io_button_tt" }
+		blockoverride "slot_on" { visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]" }
+		blockoverride "slot_click" { onclick = "[GetVariableSystem.Set('cwp_window', 'orgs')]" }
 
-	button_icon_round = {
-		visible = "[Not(GetVariableSystem.HasValue('cwp_window', 'orgs'))]"
-		size = { 100% 100% }
-		tooltip = "cwp_io_button_tt"
-		onclick = "[InformationPanelBar.ClosePanel]"
-		onclick = "[MapListPanelManager.CloseCurrentPanel]"
-		onclick = "[GetVariableSystem.Set('cwp_window', 'orgs')]"
+		# Open votes we have not answered
+		blockoverride "slot_badge" {
+			textbox = {
+				datacontext = "[GetMetaPlayer.GetPlayedOrObservedCountry]"
+				visible = "[GreaterThan_CFixedPoint(Country.MakeScope.ScriptValue('cwp_io_unanswered_votes'), '(CFixedPoint)0')]"
+				parentanchor = center
+				autoresize = yes
+				alwaystransparent = yes
+				align = hcenter|nobaseline
+				using = fontsize_small
+				raw_text = "#bold [Country.MakeScope.ScriptValue('cwp_io_unanswered_votes')|0]#!"
 
-		blockoverride "icon" {
-			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"
-		}
-	}
-
-	button_icon_round = {
-		visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]"
-		size = { 100% 100% }
-		tooltip = "cwp_io_button_close_tt"
-		onclick = "[GetVariableSystem.Clear('cwp_window')]"
-
-		blockoverride "icon" {
-			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"
-		}
-	}
-
-	# Open votes we have not answered
-	textbox = {
-		datacontext = "[GetMetaPlayer.GetPlayedOrObservedCountry]"
-		visible = "[GreaterThan_CFixedPoint(Country.MakeScope.ScriptValue('cwp_io_unanswered_votes'), '(CFixedPoint)0')]"
-		parentanchor = right|top
-		position = { 4 -4 }
-		autoresize = yes
-		alwaystransparent = yes
-		align = left|nobaseline
-		using = fontsize_small
-		raw_text = "#bold [Country.MakeScope.ScriptValue('cwp_io_unanswered_votes')|0]#!"
-
-		background = {
-			using = default_background
-			margin = { 8 5 }
+				background = {
+					using = default_background
+					margin = { 6 3 }
+				}
+			}
 		}
 	}
 }
