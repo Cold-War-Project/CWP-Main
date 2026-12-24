@@ -3,6 +3,7 @@
 # Cold War Project: money (docs/agents/areas/currency.md). The event pictures are vanilla stand-ins.
 # cwp_fx.1   to the anchor, on the day a run opens on a follower's currency (cwp_fx_open_run); scope:cwp_fx_follower
 # cwp_fx.5   to a player whose par value has fallen
+# cwp_fx.3   to every country pegged to the key currency, on the day it leaves gold or loses that role (cwp_fx_call_followers)
 # cwp_fx.10  to a player, in the January in which inflation becomes high (cwp_fx_prices_year)
 # cwp_fx.11  halfway through a price freeze (cwp_fx_freeze_month)
 
@@ -77,6 +78,10 @@ cwp_fx.5 = {
 	title = cwp_fx.5.t
 	desc = {
 		first_valid = {
+			triggered_desc = {	# only a key currency can be forced off gold
+				desc = cwp_fx.5.d_gold
+				trigger = { cwp_fx_is_key = yes }
+			}
 			desc = cwp_fx.5.d
 		}
 	}
@@ -90,7 +95,67 @@ cwp_fx.5 = {
 	option = {
 		name = cwp_fx.5.a
 		default_option = yes
-		custom_tooltip = cwp_fx.5.a.tt
+		if = {
+			limit = { cwp_fx_is_key = yes }
+			custom_tooltip = cwp_fx.5.a.gold_tt
+		}
+		else = {
+			custom_tooltip = cwp_fx.5.a.tt
+		}
+	}
+}
+
+# The key currency has left gold: each country pegged to it decides for itself.
+cwp_fx.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.3.t
+	desc = cwp_fx.3.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fx_leaver
+		cwp_fx_has_parity = yes
+	}
+
+	option = {
+		name = cwp_fx.3.a
+		default_option = yes
+		custom_tooltip = cwp_fx.3.a.tt
+		ai_chance = {
+			base = 20
+			modifier = {	# poorer countries need the anchor more
+				trigger = {
+					has_variable = cwp_fx_tier
+					var:cwp_fx_tier >= 3
+				}
+				add = 60
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.3.b
+		custom_tooltip = cwp_fx.3.b.tt
+		hidden_effect = {
+			activate_law = law_type:law_cwp_managed_float
+			cwp_fx_after_law_change = yes
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					has_variable = cwp_fx_tier
+					var:cwp_fx_tier <= 2
+				}
+				add = 40
+			}
+		}
 	}
 }
 

@@ -417,6 +417,69 @@ cwp_fx_drift = {
 	}
 }
 
+# ---- Gold ---------------------------------------------------------------------------------------------------
+
+cwp_fx_gdp_millions = {
+	value = gdp
+	divide = 1000000
+}
+
+# The key currency country. January's change of its gold cover, one value per reason.
+cwp_fx_g_war = {
+	value = 1
+	if = {
+		limit = { var:cwp_fx_m_war >= 6 }
+		value = -5
+	}
+}
+cwp_fx_g_prices = {
+	value = var:cwp_fx_inf
+	multiply = -5
+}
+cwp_fx_g_debt = {
+	value = 0
+	if = {
+		limit = { scaled_debt >= 0.5 }
+		value = -3
+	}
+}
+# The more the world grows on the key currency, the more of it is held abroad against the same gold: one point
+# for every half of the country's own GDP that is pegged to it.
+cwp_fx_g_followers = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_fx_follower_gdp
+			gdp > 0
+		}
+		value = global_var:cwp_fx_follower_gdp
+		divide = cwp_fx_gdp_millions
+		multiply = 2
+		floor = yes
+		multiply = -1
+		min = -4
+	}
+}
+cwp_fx_g_tight = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_tight >= 9 }
+		value = 6
+	}
+}
+
+cwp_fx_cover_step = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		add = cwp_fx_g_war
+		add = cwp_fx_g_prices
+		add = cwp_fx_g_debt
+		add = cwp_fx_g_followers
+		add = cwp_fx_g_tight
+	}
+}
+
 # ---- AI law weights -----------------------------------------------------------------------------------------
 
 # Who may want a parity: nobody in default, in revolution or in hyperinflation; within ten years of giving one up
@@ -447,5 +510,12 @@ cwp_fx_weight_leave_gold = {
 	if = {
 		limit = { cwp_fx_is_key_on_gold = yes }
 		value = -500
+		if = {	# under 50 the AI's own rules decide (cwp_fx_ai_gold_month)
+			limit = {
+				has_global_variable = cwp_fx_cover
+				global_var:cwp_fx_cover < 50
+			}
+			value = -200
+		}
 	}
 }

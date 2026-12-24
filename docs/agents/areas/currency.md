@@ -15,6 +15,7 @@ The player's whole view is the **Currency tab** of the budget panel. The tab hol
 | Emergencies | A price freeze at high inflation (24 months, once in ten years; two steps back if the government prints or borrows in its last six). A new currency at hyperinflation (needs peace and six months of tight money). |
 | Banks | Laws: regulated (start of market economies), liberalized (`consumer_credit`), state banking (start of planned economies). A central bank policy stands for six months. Liberalized banks gain fragility from easy money and from more than five calm years; at 3 a shock breaks them, at 5 they break alone. Calm years alone stop at 4. |
 | Exchange rates | A parity or managed float drifts by the difference in inflation (0, 3, 8, 20 a year). At 40% too dear, or 25% while borrowing, a run begins: 12 months to devalue, defend or float. A devaluation may shake others with the same anchor. |
+| Gold | The key currency's cover, 0 to 100. War, inflation, debt and the growth of the economies pegged to it wear it down. Under 50 the government may close the gold window; under 25 a run gives it 24 months. That ends the par value system. |
 
 A subject inside its overlord's market uses the overlord's money and has no controls.
 
@@ -26,6 +27,7 @@ A subject inside its overlord's market uses the overlord's money and has no cont
 | Inflation, central bank, pulses, AI, `cwp_fx_sync` (every lasting modifier) | `common/scripted_effects/cwp_fx_money_effects.txt` |
 | Banks | `common/scripted_effects/cwp_fx_bank_effects.txt`, `common/laws/cwp_banking.txt` |
 | Runs, devaluation, defense | `common/scripted_effects/cwp_fx_rate_effects.txt` |
+| Gold | `common/scripted_effects/cwp_fx_gold_effects.txt` |
 | Numbers | `common/script_values/cwp_fx_values.txt`, `common/static_modifiers/cwp_fx_modifiers.txt`; what the tab reads: `cwp_fx_gui_values.txt` |
 | Tab | `tools/currency_desk/make_tab.py` writes `gui/cwp_fx_currency_tab.gui`; `draw.py` draws the pictures in `gfx/interface/cwp_currency_desk/`; `preview.py` shows the tab without the game |
 | Its place in the budget panel | `gui/budget_panel.gui`, written by `.claude/tools/make_budget_tab_override.py`, which adds 13 lines to the vanilla file: run it again after a game update |
@@ -50,4 +52,5 @@ Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp
 
 - Countries at high inflation: about 5 to 15 at any time, more in 1946-50 and 1973-85. Hyperinflation: a handful of countries in a century, after lost wars and civil wars.
 - Devaluations: a wave between 1948 and 1952 among the war-damaged pegs, then a few a year.
+- The gold window: closes in most runs between 1960 and 1985, later or never if the key currency country keeps the peace. Never by date.
 - Banking crises: hardly any before liberalized banking spreads; afterwards one for each liberalized country every 10 to 20 years.

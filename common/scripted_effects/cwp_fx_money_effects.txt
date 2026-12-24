@@ -154,6 +154,10 @@ cwp_fx_monthly = {
 			cwp_fx_ai_month = yes
 		}
 	}
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		cwp_fx_gold_month = yes
+	}
 	cwp_fx_sync = yes
 }
 
@@ -303,6 +307,7 @@ cwp_fx_yearly_pulse = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_refresh_country = yes
 	}
+	cwp_fx_gold_year = yes
 	every_country = {	# before prices move: the tab has announced this drift
 		limit = {
 			NOT = { is_country_type = decentralized }
@@ -416,6 +421,18 @@ cwp_fx_ai_year = {
 						cwp_fx_set_policy = { POLICY = 0 }
 					}
 				}
+			}
+		}
+		else_if = {	# tight money for the sake of gold is unpopular
+			limit = {
+				cwp_fx_is_key_on_gold = yes
+				has_global_variable = cwp_fx_cover
+				global_var:cwp_fx_cover < 50
+				var:cwp_fx_inf <= 1
+			}
+			random_list = {
+				40 = { cwp_fx_set_policy = { POLICY = 1 } }
+				60 = { cwp_fx_set_policy = { POLICY = 0 } }
 			}
 		}
 		else_if = {	# rich countries fight high inflation at once, poorer ones often look away
@@ -539,6 +556,12 @@ cwp_fx_ai_month = {
 			var:cwp_fx_inf = 0
 			cwp_fx_points <= 1
 			NOT = { has_variable = cwp_fx_run_months }
+			NOT = {
+				AND = {
+					cwp_fx_is_key_on_gold = yes
+					global_var:cwp_fx_cover < 50
+				}
+			}
 		}
 		cwp_fx_set_policy = { POLICY = 0 }
 	}
@@ -553,6 +576,7 @@ cwp_fx_ai_month = {
 			cwp_fx_do_rescue = yes
 		}
 	}
+	cwp_fx_ai_gold_month = yes
 }
 
 # ---- Modifiers ----------------------------------------------------------------------------------------------
@@ -614,5 +638,8 @@ cwp_fx_sync = {
 		cwp_fx_hold = { MOD = cwp_fx_run_on_currency WHEN = cwp_fx_in_run }
 		cwp_fx_hold_amount = { MOD = cwp_fx_run_drain WHEN = cwp_fx_run_drains AMOUNT = cwp_cost_m }
 		cwp_fx_hold_amount = { MOD = cwp_fx_defense_cost WHEN = cwp_fx_is_defending AMOUNT = cwp_cost_l }
+		cwp_fx_hold = { MOD = cwp_fx_cover_thin WHEN = cwp_fx_gold_thin }
+		cwp_fx_hold = { MOD = cwp_fx_cover_run WHEN = cwp_fx_in_gold_run }
+		cwp_fx_hold_amount = { MOD = cwp_fx_cover_run_drain WHEN = cwp_fx_gold_drains AMOUNT = cwp_cost_m }
 	}
 }
