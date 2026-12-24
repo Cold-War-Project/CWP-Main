@@ -254,3 +254,49 @@ cwp_ai_takes_idle_treasury_sector = {
 		}
 	}
 }
+
+# Country scope (root, as in ai_strategies secret_goal_scores) with a target country: one of the two occupied the other
+# and released it by agreement (cwp_occ_part_as_friends), and nothing has come between them since. Ends with poor
+# relations, a rivalry, a war, opposite Cold War camps, or a communist government on one side only. Not toward a player
+# the AI plays to win against (ai.md items 26 and 32).
+cwp_ai_parted_as_friends = {
+	OR = {
+		var:cwp_occ_former_occupier ?= $TARGET$
+		$TARGET$ = { var:cwp_occ_former_occupier ?= PREV }
+	}
+	"relations($TARGET$)" > relations_threshold:poor
+	NOT = { has_war_with = $TARGET$ }
+	NOT = {
+		has_diplomatic_pact = {
+			who = $TARGET$
+			type = rivalry
+		}
+	}
+	NOT = { cwp_ai_other_cold_war_camp = { TARGET = $TARGET$ } }
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$TARGET$ = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			$TARGET$ = { cwp_cw_is_communist_state = no }
+		}
+	}
+	NOT = { cwp_ai_rival_of = { TARGET = $TARGET$ } }
+}
+
+# Same scopes: the two should also keep or sign a military treaty. Not a country released as a permanent neutral.
+cwp_ai_parted_as_allies = {
+	cwp_ai_parted_as_friends = { TARGET = $TARGET$ }
+	cwp_occ_is_pledged_neutral = no
+	$TARGET$ = { cwp_occ_is_pledged_neutral = no }
+}
+
+cwp_occ_is_pledged_neutral = {
+	OR = {
+		has_modifier = cwp_occ_permanent_neutrality
+		has_modifier = cwp_at_neutrality
+		has_modifier = cwp_gq_neutral_germany
+	}
+}
