@@ -1,6 +1,6 @@
 # Opening briefing and help entries (`cwp_brief`)
 
-One popup for each human player, five days after the start: the ruler, the country, and the three highest-priority pressures with the screen or journal entry to open. No gameplay effect. Plus 11 game concepts (help entries).
+One popup for each human player, early in the second month: the ruler, the country, and the three highest-priority pressures with the screen or journal entry to open. No gameplay effect. Plus help entries (game concepts): 11 general ones, and one file pair per feature.
 
 Files (all `cwp_brief_*`): `common/on_actions`, `events/`, `common/scripted_triggers` (one per pressure, thresholds), `common/scripted_effects` (ranking), `common/customizable_localization`, `common/scripted_guis`, `gui/00_cwp_brief_button.gui`, `common/game_concepts`, `localization/english/cwp/brief`.
 
