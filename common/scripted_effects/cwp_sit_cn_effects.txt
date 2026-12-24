@@ -60,6 +60,8 @@ cwp_sit_cn_pulse = {
 	c:PRC ?= {
 		cwp_sit_stance_pulse = { X = sit_cn_crossing MOD = cwp_sit_cn_landing_drill COST = cwp_sit_army_stance_cost TIER = cwp_cost_m }
 	}
+	c:PRC ?= { cwp_sit_cn_ignored_tick = yes }
+	c:ROC ?= { cwp_sit_cn_ignored_tick = yes }
 	c:USA ?= {
 		if = {
 			limit = { has_variable = cwp_stance_sit_cn_patrol }
@@ -95,6 +97,39 @@ cwp_sit_cn_pulse = {
 				cwp_sit_cn_two_pulse = yes
 			}
 		}
+	}
+}
+
+# Country scope (PRC, ROC): a standoff that is ignored costs legitimacy from month 24 on, twice as much a year later and
+# three times as much after two. Acting ends it that month, but the count only falls month by month, so a brief gesture does not reset it.
+cwp_sit_cn_ignored_tick = {
+	cwp_sit_c_hold_tick_decay = { KEY = cn_ignored COND = cwp_sit_cn_ignored }
+	if = {
+		limit = { var:cwp_sit_cn_ignored > 48 }
+		set_variable = { name = cwp_sit_cn_ignored value = 48 }
+	}
+	if = {
+		limit = { has_modifier = cwp_sit_cn_unseated }
+		remove_modifier = cwp_sit_cn_unseated
+	}
+	if = {
+		limit = {
+			cwp_sit_cn_ignored = yes
+			cwp_sit_c_held = { KEY = cn_ignored MONTHS = 24 }
+		}
+		save_scope_value_as = {
+			name = cwp_sit_cn_ignored_step
+			value = {
+				value = var:cwp_sit_cn_ignored
+				subtract = 24
+				divide = 12
+				floor = yes
+				add = 1
+				max = 3
+			}
+		}
+		# Renewed monthly, so it also lapses by itself when the entry closes
+		add_modifier = { name = cwp_sit_cn_unseated months = 2 multiplier = scope:cwp_sit_cn_ignored_step }
 	}
 }
 

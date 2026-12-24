@@ -49,6 +49,7 @@ The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged
 - **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when The Strait opens and, in either chapter, when a Korean war breaks out or on another motive every two years.
 - **Out of The Strait:** 12 months without war under a patrol, a US pact or a PRC navy below twice the reference. **Back:** a bombardment of the offshore islands, or a fleet with no American guarantee, for 3 months.
 - **Ties:** ten years without war, an opening both accept, 12 months of neutral relations. Union can be offered after 15 years of ties between aligned governments.
+- **Ignored:** a Chinese government that does not hold China's permanent seat in the United Nations (`cwp_io_veto_un`; the Nationalists hold it until the People's Republic is admitted) pays legitimacy -2 after 24 months outside war and ties, -4 after 36 and -6 after 48. Neutral relations, the Improve Relations action toward the other, an opening (for 60 months), landing preparations or its own application to the United Nations end it at once; the count then falls month by month. If neither holds the seat, both pay. It applies to the AI too. `cwp_sit_cn_ignored_tick` uses this branch's own counter, not the shared `cwp_neglect` effect, because that effect is on another branch and this one must load alone.
 - **Endings:** `sit_cn` communist, nationalist, union, void. The civil war's own ledger is unchanged.
 
 ## Vietnam (`vn`)
@@ -73,6 +74,6 @@ In [outcome-targets.tsv](outcome-targets.tsv). Judge from ordinary runs, no dedi
 1. error.log: no new lines naming `cwp_sit`.
 2. The panels of all three entries as each participant: status line on one line with a working tooltip, the counters in it, the Korean tension bar, buttons not cut off.
 3. Korea: both halves sovereign in 1948 to 1949; a war whose goals cover every state on both sides; the US joins by event; talks, armistice and the armed truce follow. The American-led side carries "Combined Command"; it becomes "United Nations Command" only when `cwp_sit_kr_un_mandate` holds, which is never until the Security Council branch is merged and the trigger body is replaced by the two lines in its comment (then check the swap in game after a vote for the South).
-4. China: the entry opens the month after a standoff; the strait modifier appears on the PRC; the Seventh Fleet stance starts and ends.
+4. China: the entry opens the month after a standoff; the strait modifier appears on the PRC; the Seventh Fleet stance starts and ends; "Unsettled Claim to China" appears on the government without the UN seat after 24 months and goes when relations reach neutral; both long status tooltips fit the screen. Watch the `sit_cn` shares, since an AI People's Republic outside the United Nations now loses up to 6 legitimacy.
 5. Vietnam: the entry opens after a partition; Resolution 15 opens the insurgency; `state_pop_support_movement_communist_add` in a country modifier moves the southern movement (probe P14 left it open).
 6. The occupation exits of other countries (Japan) still give their pact.
