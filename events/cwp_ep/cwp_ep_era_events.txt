@@ -1,0 +1,193 @@
+﻿namespace = cwp_ep_era
+
+# Smallpox: health teams ask to enter an endemic country. Asked again after 5 years if it refuses. Root = the country.
+cwp_ep_era.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ep_era.1.t
+	desc = cwp_ep_era.1.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_ep_pox_endemic
+		NOT = { has_global_variable = cwp_ep_pox_closed }
+	}
+
+	option = {
+		name = cwp_ep_era.1.a
+		default_option = yes
+		add_modifier = { name = cwp_ep_era_teams months = 60 }
+		custom_tooltip = cwp_ep_pox_admit_tt
+		hidden_effect = { set_variable = cwp_ep_pox_admitted }
+		ai_chance = {
+			base = 90
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_closed_borders }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ep_era.1.b
+		custom_tooltip = cwp_ep_pox_refuse_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_closed_borders }
+				add = 30
+			}
+		}
+	}
+}
+
+# Malaria: health teams ask to enter an endemic country. Asked again after 5 years if it refuses. Root = the country.
+cwp_ep_era.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ep_era.2.t
+	desc = cwp_ep_era.2.d
+
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_ep_mal_endemic
+		NOT = { has_global_variable = cwp_ep_mal_closed }
+	}
+
+	option = {
+		name = cwp_ep_era.2.a
+		default_option = yes
+		add_modifier = { name = cwp_ep_era_teams months = 60 }
+		custom_tooltip = cwp_ep_mal_admit_tt
+		hidden_effect = { set_variable = cwp_ep_mal_admitted }
+		ai_chance = {
+			base = 90
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_closed_borders }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ep_era.2.b
+		custom_tooltip = cwp_ep_mal_refuse_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_closed_borders }
+				add = 30
+			}
+		}
+	}
+}
+
+# Debug (console): both camp leaders pay for the smallpox campaign now.
+cwp_ep_era.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		every_country = {
+			limit = { cwp_ep_era_is_camp_leader = yes }
+			set_variable = cwp_stance_ep_pox
+			set_variable = { name = cwp_ep_pox_paid value = 36 }
+			if = {
+				limit = { NOT = { has_journal_entry = je_cwp_ep_pox } }
+				add_journal_entry = { type = je_cwp_ep_pox }
+			}
+		}
+	}
+}
+
+# Debug: every endemic country but one is free of smallpox.
+cwp_ep_era.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_country = {
+			limit = { has_variable = cwp_ep_pox_endemic }
+			save_scope_as = cwp_ep_last
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_ep_pox_endemic
+				NOT = { this = scope:cwp_ep_last }
+			}
+			cwp_ep_era_clear = { D = pox }
+		}
+	}
+}
+
+# Debug: smallpox is gone everywhere and the campaign is 3 years old; it ends at the next month.
+cwp_ep_era.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_ep_pox_started
+				global_var:cwp_ep_pox_months < 36
+			}
+			set_global_variable = { name = cwp_ep_pox_months value = 36 }
+		}
+		every_country = {
+			limit = { has_variable = cwp_ep_pox_endemic }
+			cwp_ep_era_clear = { D = pox }
+		}
+	}
+}
+
+# Debug: the running campaigns reach their last month.
+cwp_ep_era.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_ep_pox_started }
+			set_global_variable = { name = cwp_ep_pox_months value = 299 }
+		}
+		if = {
+			limit = { has_global_variable = cwp_ep_mal_started }
+			set_global_variable = { name = cwp_ep_mal_months value = 179 }
+		}
+	}
+}
+
+# Debug: smallpox is over and both camp leaders pay for the malaria campaign.
+cwp_ep_era.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_ep_pox_closed } }
+			set_global_variable = cwp_ep_pox_closed
+			set_global_variable = cwp_ep_pox_eradicated
+		}
+		every_country = {
+			limit = { cwp_ep_era_is_camp_leader = yes }
+			set_variable = cwp_stance_ep_mal
+			set_variable = { name = cwp_ep_mal_paid value = 36 }
+			if = {
+				limit = { NOT = { has_journal_entry = je_cwp_ep_mal } }
+				add_journal_entry = { type = je_cwp_ep_mal }
+			}
+		}
+	}
+}

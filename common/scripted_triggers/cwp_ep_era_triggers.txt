@@ -1,0 +1,71 @@
+﻿# Cold War Project: eradicating a disease with the rival camp (cwp_ep_era_, cwp_ep_pox_, cwp_ep_mal_). Country scope.
+
+# Smallpox: a poor country that does not vaccinate widely itself.
+cwp_ep_pox_is_endemic_here = {
+	average_sol < 12
+	cwp_ep_pox_own_services = no
+}
+
+# A country whose own health services stop the disease when it annexes a country that has it.
+cwp_ep_pox_own_services = {
+	has_technology_researched = mass_vaccination
+	institution_investment_level = {
+		institution = institution_health_system
+		value >= 2
+	}
+}
+cwp_ep_mal_own_services = {
+	institution_investment_level = {
+		institution = institution_health_system
+		value >= 4
+	}
+}
+
+# Malaria: a poor country with its capital in the warm regions where the mosquitoes that carry it live.
+cwp_ep_mal_is_endemic_here = {
+	average_sol < 14
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_africa
+			is_in_geographic_region = geographic_region_india
+			is_in_geographic_region = geographic_region_south_east_asia
+			is_in_geographic_region = geographic_region_latin_america
+		}
+	}
+}
+
+cwp_ep_era_is_camp_leader = {
+	OR = {
+		global_var:cwp_cw_west_leader ?= this
+		global_var:cwp_cw_east_leader ?= this
+	}
+}
+
+# No scope: both camps have a leader, the two are not at war, and one of them can vaccinate whole countries.
+cwp_ep_era_camps_ready = {
+	exists = global_var:cwp_cw_west_leader
+	exists = global_var:cwp_cw_east_leader
+	cwp_ep_era_leaders_at_war = no
+	any_country = {
+		cwp_ep_era_is_camp_leader = yes
+		has_technology_researched = mass_vaccination
+	}
+}
+
+# A camp leader that pays now and has paid for 36 months in all.
+cwp_ep_era_has_paid = {
+	has_variable = cwp_stance_ep_$D$
+	has_variable = cwp_ep_$D$_paid
+	var:cwp_ep_$D$_paid >= 36
+}
+
+# No scope: the two camp leaders are at war with each other.
+cwp_ep_era_leaders_at_war = {
+	any_country = {
+		global_var:cwp_cw_west_leader ?= this
+		any_country = {
+			global_var:cwp_cw_east_leader ?= this
+			has_war_with = prev
+		}
+	}
+}
