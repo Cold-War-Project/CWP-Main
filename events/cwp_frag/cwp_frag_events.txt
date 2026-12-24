@@ -590,6 +590,7 @@ cwp_frag.21 = {
 		hidden_effect = {
 			if = {
 				limit = {
+					has_variable = cwp_frag_opened
 					exists = scope:cwp_frag_decl_c
 					scope:cwp_frag_decl_c = { cwp_frag_is_sovereign = no }
 				}
@@ -620,6 +621,7 @@ cwp_frag.21 = {
 		hidden_effect = {
 			if = {
 				limit = {
+					has_variable = cwp_frag_opened
 					exists = scope:cwp_frag_decl_c
 					scope:cwp_frag_decl_c = { cwp_frag_is_voided = no }
 				}
@@ -641,7 +643,10 @@ cwp_frag.21 = {
 				}
 				cwp_frag_set_rung = { C = scope:cwp_frag_decl_c V = 2 }
 			}
-			set_variable = cwp_frag_force_used
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				set_variable = cwp_frag_force_used
+			}
 		}
 		ai_chance = {
 			base = 10
@@ -805,7 +810,20 @@ cwp_frag.26 = {
 	placement = scope:cwp_frag_par_state
 
 	title = cwp_frag.26.t
-	desc = cwp_frag.26.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_frag.26.d_force
+				trigger = {
+					scope:cwp_frag_par_c ?= { cwp_frag_is_voided = yes }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_frag.26.d
+				trigger = { always = yes }
+			}
+		}
+	}
 	flavor = cwp_frag.26.f
 
 	event_image = { video = "unspecific_politicians_arguing" }
@@ -857,8 +875,11 @@ cwp_frag.26 = {
 		}
 		custom_tooltip = cwp_frag_arrests_tt
 		hidden_effect = {
-			cwp_frag_use_force = { C = scope:cwp_frag_par_c }
-			cwp_frag_set_rung = { C = scope:cwp_frag_par_c V = 1 }
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				cwp_frag_use_force = { C = scope:cwp_frag_par_c }
+				cwp_frag_set_rung = { C = scope:cwp_frag_par_c V = 1 }
+			}
 		}
 		ai_chance = {
 			base = 20
@@ -879,7 +900,13 @@ cwp_frag.26 = {
 	option = {
 		name = cwp_frag.26.c
 		default_option = yes
-		custom_tooltip = cwp_frag_tolerate_tt
+		if = {
+			limit = { scope:cwp_frag_par_c ?= { cwp_frag_is_voided = yes } }
+			custom_tooltip = cwp_frag_tolerate_force_tt
+		}
+		else = {
+			custom_tooltip = cwp_frag_tolerate_tt
+		}
 		ai_chance = {
 			base = 20
 		}
@@ -913,6 +940,12 @@ cwp_frag.25 = {
 		var:cwp_frag_exit_culture ?= { save_scope_as = cwp_frag_exit_c }
 		cwp_frag_find_seat = { C = scope:cwp_frag_exit_c }
 		scope:cwp_frag_seat ?= { save_scope_as = cwp_frag_exit_state }
+		# The capital of the new country, where the forecast knows it (another republic than the seat, sometimes)
+		random_in_list = {
+			variable = cwp_frag_fc_seeds
+			limit = { var:cwp_frag_fc_people ?= scope:cwp_frag_exit_c }
+			save_scope_as = cwp_frag_exit_state
+		}
 	}
 
 	# Let the republic go.
@@ -980,19 +1013,22 @@ cwp_frag.25 = {
 		custom_tooltip = cwp_frag_special_status_tt
 		hidden_effect = {
 			remove_variable = cwp_frag_exit_pending
-			add_to_variable_list = { name = cwp_frag_special_nations target = scope:cwp_frag_exit_c }
-			remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_exit_c }
-			cwp_frag_set_rung = { C = scope:cwp_frag_exit_c V = 2 }
-			scope:cwp_frag_exit_state ?= { set_variable = { name = cwp_frag_special years = 10 } }
-			every_scope_state = {
-				limit = { cwp_frag_nation_state = { C = scope:cwp_frag_exit_c } }
-				add_modifier = {
-					name = cwp_frag_special_status
-					years = 10
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				add_to_variable_list = { name = cwp_frag_special_nations target = scope:cwp_frag_exit_c }
+				remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_exit_c }
+				cwp_frag_set_rung = { C = scope:cwp_frag_exit_c V = 2 }
+				scope:cwp_frag_seat ?= { set_variable = { name = cwp_frag_special years = 10 } }
+				every_scope_state = {
+					limit = { cwp_frag_nation_state = { C = scope:cwp_frag_exit_c } }
+					add_modifier = {
+						name = cwp_frag_special_status
+						years = 10
+					}
 				}
+				cwp_frag_count_sovereign = yes
+				cwp_frag_mark_nations = yes
 			}
-			cwp_frag_count_sovereign = yes
-			cwp_frag_mark_nations = yes
 		}
 		ai_chance = {
 			base = 40
@@ -1006,17 +1042,22 @@ cwp_frag.27 = {
 	hidden = yes
 
 	immediate = {
-		cwp_frag_single_departure = { RECOGNIZED = yes }
+		# Nothing if the entry has closed since the popup appeared
 		if = {
-			limit = { has_variable = cwp_frag_exit_country }
-			var:cwp_frag_exit_country = {
+			limit = { has_variable = cwp_frag_opened }
+			cwp_frag_single_departure = { RECOGNIZED = yes }
+		}
+		if = {
+			limit = { exists = scope:cwp_frag_leaver }
+			scope:cwp_frag_leaver = {
 				change_relations = {
 					country = root
 					value = 30
 				}
 			}
 		}
-		else = {
+		else_if = {
+			limit = { has_modifier = cwp_frag_republic_left }
 			remove_modifier = cwp_frag_republic_left
 		}
 	}
@@ -1030,13 +1071,16 @@ cwp_frag.28 = {
 		var:cwp_frag_exit_culture ?= { save_scope_as = cwp_frag_fight_c }
 		# Force is recorded first, while the nation still holds its republics
 		if = {
-			limit = { exists = scope:cwp_frag_fight_c }
+			limit = {
+				has_variable = cwp_frag_opened
+				exists = scope:cwp_frag_fight_c
+			}
 			cwp_frag_use_force = { C = scope:cwp_frag_fight_c }
+			cwp_frag_single_departure = { RECOGNIZED = no }
 		}
-		cwp_frag_single_departure = { RECOGNIZED = no }
 		if = {
-			limit = { has_variable = cwp_frag_exit_country }
-			var:cwp_frag_exit_country = { cwp_frag_raise_army = yes }
+			limit = { exists = scope:cwp_frag_leaver }
+			scope:cwp_frag_leaver = { cwp_frag_raise_army = yes }
 			trigger_event = { id = cwp_frag.29 days = 3 }
 		}
 	}
@@ -1049,22 +1093,21 @@ cwp_frag.29 = {
 	immediate = {
 		if = {
 			limit = {
-				var:cwp_frag_exit_country ?= {
+				scope:cwp_frag_leaver ?= {
 					is_country_alive = yes
 					is_subject = no
 					NOT = { has_war_with = root }
 				}
 			}
-			var:cwp_frag_exit_country = { save_scope_as = cwp_frag_enemy }
 			# The war begins at once (the pattern of common/history/diplomatic_plays/kurdish_azerbaijani_breakaway.txt).
 			# We want the country back; it wants the end of our claims on its land.
 			create_diplomatic_play = {
 				name = cwp_frag_secession_war
-				target_country = scope:cwp_frag_enemy
+				target_country = scope:cwp_frag_leaver
 				type = dp_cwp_frag_secession_war
 				war = yes
 				add_war_goal = {
-					holder = scope:cwp_frag_enemy
+					holder = scope:cwp_frag_leaver
 					target_country = root
 					type = revoke_all_claims
 				}

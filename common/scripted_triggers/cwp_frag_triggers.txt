@@ -322,6 +322,11 @@ cwp_frag_signal_3 = {
 			civil_war_origin_country ?= root
 			has_war_with = root
 		}
+		# A nation that left without our consent (cwp_frag.25 b)
+		any_country = {
+			var:cwp_frag_successor ?= root
+			has_war_with = root
+		}
 	}
 }
 
@@ -436,9 +441,9 @@ cwp_frag_negotiation = {
 }
 
 # Culture scope; root = the country. A recorded nation due to declare sovereignty: still holds a homeland state, not
-# sovereign, not voided, not the culture of an open sr case, and (i) non-primary with a cultural-minority movement at
-# 20%, or one of its republics has (ii) 20% radicals of the nation or (iii) is in revolt, or (iv) it has climbed the
-# ladder (parallel institutions for 12 counted months).
+# sovereign, not voided, not the culture of an open sr case, and it has run parallel institutions for the full count of
+# months (the ladder, cwp_frag_ladder). A strong movement, 20% radicals or a revolt are grievances there, no longer a
+# declaration of their own (24 Dec 2026).
 cwp_frag_declaration_due = {
 	save_temporary_scope_as = cwp_frag_dd
 	cwp_frag_in_nations = yes
@@ -446,36 +451,11 @@ cwp_frag_declaration_due = {
 	NOT = { cwp_frag_is_sovereign = yes }
 	NOT = { cwp_frag_is_voided = yes }
 	NOT = { cwp_frag_is_sr_culture = yes }
-	OR = {
-		AND = {
-			NOT = { is_primary_culture_of = root }
-			root = {
-				any_political_movement = {
-					is_political_movement_type = movement_cultural_minority
-					culture ?= scope:cwp_frag_dd
-					political_movement_support >= 0.20
-				}
-			}
-		}
-		root = {
-			any_scope_state = {
-				cwp_frag_nation_state = { C = scope:cwp_frag_dd }
-				OR = {
-					radical_fraction = {
-						value >= 0.20
-						culture = scope:cwp_frag_dd
-					}
-					is_in_revolt = yes
-				}
-			}
-		}
-		# (iv) it has run parallel institutions for the full count of months (the ladder, cwp_frag_ladder).
-		root = {
-			any_scope_state = {
-				var:cwp_frag_seat_of ?= scope:cwp_frag_dd
-				var:cwp_frag_rung = 2
-				var:cwp_frag_up >= 12
-			}
+	root = {
+		any_scope_state = {
+			var:cwp_frag_seat_of ?= scope:cwp_frag_dd
+			var:cwp_frag_rung = 2
+			var:cwp_frag_up >= 12
 		}
 	}
 }
@@ -501,12 +481,28 @@ cwp_frag_g_radicals_10 = {
 	}
 }
 
-# Grievance: 20% or more (a second one on top of the first).
+# Grievance: open discontent. 20% or more of the nation in one of its republics are radicals, one of them is in revolt,
+# or its movement has 20% support (only a nation that is not a primary culture has one).
 cwp_frag_g_radicals_20 = {
 	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
-	radical_fraction = {
-		value >= 0.20
-		culture = scope:cwp_frag_gc
+	root = {
+		OR = {
+			any_scope_state = {
+				cwp_frag_nation_state = { C = scope:cwp_frag_gc }
+				OR = {
+					radical_fraction = {
+						value >= 0.20
+						culture = scope:cwp_frag_gc
+					}
+					is_in_revolt = yes
+				}
+			}
+			any_political_movement = {
+				is_political_movement_type = movement_cultural_minority
+				culture ?= scope:cwp_frag_gc
+				political_movement_support >= 0.20
+			}
+		}
 	}
 }
 
@@ -526,8 +522,10 @@ cwp_frag_g_force = {
 	var:cwp_frag_seat_of ?= { cwp_frag_is_voided = yes }
 }
 
-# Grievance: the example of another nation, sovereign now or gone in the last five years.
+# Grievance: the example of another nation, sovereign now or gone through cwp_frag.25 in the last five years. Only for a
+# nation with radicals of its own (10%), so one departure does not carry off content nations.
 cwp_frag_g_example = {
+	cwp_frag_g_radicals_10 = yes
 	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
 	root = {
 		OR = {
@@ -631,6 +629,7 @@ cwp_frag_secession_active = {
 cwp_frag_treaty_calm = {
 	government_legitimacy >= 50
 	cwp_frag_none_sovereign = yes
+	cwp_frag_ladder_quiet = yes
 	cwp_frag_republic_radical = no
 	cwp_frag_secession_active = no
 }
@@ -645,6 +644,7 @@ cwp_frag_force_calm = {
 	}
 	NOT = { cwp_frag_nation_movement = { V = 0.10 } }
 	cwp_frag_none_sovereign = yes
+	cwp_frag_ladder_quiet = yes
 	cwp_frag_secession_active = no
 	radical_fraction = { value < 0.15 }
 }
@@ -685,7 +685,10 @@ cwp_frag_calm = {
 cwp_frag_engine_deciding = {
 	save_temporary_scope_as = cwp_frag_ed
 	any_country = {
-		civil_war_origin_country ?= root
+		OR = {
+			civil_war_origin_country ?= root
+			var:cwp_frag_successor ?= root
+		}
 		has_war_with = root
 		country_has_primary_culture = scope:cwp_frag_ed
 	}
