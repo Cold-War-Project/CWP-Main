@@ -6,9 +6,27 @@ cwp_orb_is_active = {
 	OR = {
 		has_variable = cwp_space_cap_orbit
 		has_variable = cwp_space_program
+		has_variable = cwp_orb_contract
 	}
 }
 
+# A customer that lost its contract still loses its systems the usual way, so it stays counted until they are gone.
+cwp_orb_holds_any = {
+	OR = {
+		has_variable = cwp_orb_recon
+		has_variable = cwp_orb_recon_left
+		has_variable = cwp_orb_weather
+		has_variable = cwp_orb_weather_left
+		has_variable = cwp_orb_telecom
+		has_variable = cwp_orb_telecom_left
+		has_variable = cwp_orb_warning
+		has_variable = cwp_orb_warning_left
+		has_variable = cwp_orb_nav
+		has_variable = cwp_orb_nav_left
+		has_variable = cwp_orb_broadcast
+		has_variable = cwp_orb_broadcast_left
+	}
+}
 
 cwp_orb_has_lift = {
 	has_variable = cwp_orb_lift
@@ -19,6 +37,10 @@ cwp_orb_has_lift = {
 cwp_orb_has_access = {
 	OR = {
 		has_variable = cwp_space_cap_orbit
+		AND = {
+			has_variable = cwp_orb_bought
+			var:cwp_orb_bought >= 1
+		}
 	}
 }
 
@@ -64,6 +86,7 @@ cwp_orb_ai_wants_level = {
 	cwp_space_holds_site = yes
 	cwp_orb_preps < 2
 	cwp_orb_free_now < cwp_orb_ai_next_need
+	NOT = { has_variable = cwp_orb_pledged }
 	scaled_debt < 0.3
 	in_default = no
 	var:cwp_space_site ?= {
@@ -283,6 +306,20 @@ cwp_orb_can_broadcast = {
 
 
 
+# Who may sell on the world launch market.
+cwp_orb_may_sell = {
+	custom_tooltip = {
+		text = cwp_orb_own_rocket_tt
+		cwp_space_has_satellites = yes
+	}
+	custom_tooltip = {
+		text = cwp_orb_market_law_tt
+		OR = {
+			NOT = { has_law = law_type:law_command_economy }
+			has_technology_researched = reusable_launch_vehicles
+		}
+	}
+}
 
 
 # A place in the orbit when the system is finished: only the geostationary orbit runs out of them.

@@ -307,6 +307,14 @@ cwp_orb_bar_systems = {
 
 cwp_orb_bar_sold = {
 	value = cwp_orb_bar_systems
+	if = {
+		limit = { cwp_orb_has_lift = yes }
+		add = {
+			value = var:cwp_orb_sold
+			add = var:cwp_orb_market
+			divide = var:cwp_orb_lift
+		}
+	}
 }
 
 cwp_orb_bar_goal = {
@@ -344,6 +352,51 @@ cwp_orb_ai_level_cap = {
 	}
 }
 
+# The world launch market: what one lift earns a week. Many countries that need satellites and few sellers make it dear.
+cwp_orb_market_demand = {
+	value = 0
+	every_country = {
+		limit = {
+			has_technology_researched = satellite_communication
+			country_rank >= rank_value:minor_power
+			NOT = { has_variable = cwp_space_cap_orbit }
+		}
+		add = 1
+	}
+}
+cwp_orb_market_supply = {
+	value = 0
+	every_country = {
+		limit = { has_variable = cwp_orb_pledged }
+		add = var:cwp_orb_pledged
+	}
+	min = 1
+}
+cwp_orb_market_price = {
+	value = 3000
+	multiply = cwp_orb_market_demand
+	divide = cwp_orb_market_supply
+	min = 500
+	max = 6000
+	divide = 100
+	round = yes
+	multiply = 100
+}
+cwp_orb_price_now = {
+	value = 3000
+	if = {
+		limit = { has_global_variable = cwp_orb_price }
+		value = global_var:cwp_orb_price
+	}
+}
+cwp_orb_market_income_value = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_market }
+		add = var:cwp_orb_market
+		multiply = cwp_orb_price_now
+	}
+}
 
 
 # What the next system the AI could start needs, 0 if there is none: it builds levels until that fits.
@@ -390,6 +443,7 @@ cwp_orb_civilian_spare = {
 			}
 		}
 	}
+	subtract = cwp_orb_sold_now
 	if = {
 		limit = { has_variable = cwp_space_cap_station }
 		subtract = cwp_orb_up_station
@@ -518,5 +572,28 @@ cwp_orb_see_broadcast_left = {
 	if = {
 		limit = { has_variable = cwp_orb_broadcast_left }
 		add = var:cwp_orb_broadcast_left
+	}
+}
+cwp_orb_see_market = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_market }
+		add = var:cwp_orb_market
+	}
+}
+# 1% influence for each customer, 5% at most.
+cwp_orb_customer_influence = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_customers }
+		add = var:cwp_orb_customers
+	}
+	max = 5
+}
+cwp_orb_sold_now = {
+	value = cwp_orb_see_market
+	if = {
+		limit = { has_variable = cwp_orb_sold }
+		add = var:cwp_orb_sold
 	}
 }

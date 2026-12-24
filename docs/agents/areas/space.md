@@ -15,6 +15,7 @@ One commit each, stacked: leaving a part out means leaving out the later ones.
 | 5 Reusable and private launch | Reusable method (replaces the placeholder +5% on `reusable_launch_vehicles`), `building_commercial_spaceport` |
 | 6 Return to the Moon | Techs `orbital_refueling`, `nuclear_thermal_propulsion`; base and Mars goals, `je_cwp_space_return`, debris, anti-satellite test, falling satellite |
 | 7 Lift and orbits | Lift capacity, six satellite systems in five orbits, the orbits window |
+| 8 Selling lift | World launch market, treaty article `cwp_lift_contract`, navigation customers |
 
 ## How it works
 
@@ -41,6 +42,7 @@ All from one table (generator), so script, window and text agree: `cwp_orbit_*.t
 - **Systems** (`cwp_orb_can_<key>`, preparation lift / upkeep, months): `recon` 2/1 12, `weather` 2/1 12, `telecom` 6/2 24, `warning` 6/2 24 (nuclear powers), `nav` 10/3 36, `broadcast` 6/2 24. Two at most in preparation, 1% of revenue a week each, 15K at least. No dice.
 - **Orbits**: low is crowded (debris over 40 costs 1 more), geostationary has 12 places in the world, counted from the global lists `cwp_orb_fly_<key>` (rebuilt yearly) and rechecked at completion.
 - **AI** (`cwp_orb_ai`, every six months): the first system that fits free lift, a quarter of the time the second; builds levels, up to 3, 6 or 10 by rank, until the next system it could start fits, at low debt and with a staffed complex. It keeps heavy rockets while civilian ones could not carry what it holds (`cwp_orb_civilian_spare`).
+- **Selling**: spare lift is pledged to the world market for a year (stance `cwp_stance_orb_market`); price per lift a week `cwp_orb_market_price` = 3,000 x countries that want satellites / lift on offer, 500 to 6,000, set yearly. Command economies need reusable rockets. The treaty article supplies a fixed amount; the price is a money transfer in the same treaty; a customer needs no rocket, and stops paying after three months without delivery. A supplier signs one contract a month; to raise an amount, end the contract and sign a new one. Each customer adds 1% influence (5 at most) while `nav` runs.
 
 ## Patterns
 
@@ -66,6 +68,7 @@ Not in the model: how long the new techs take, and whether both camp leaders mak
 9. **The orbits window** (screenshots of all five orbits, the lift bar with every color, a disabled Prepare button's tooltip): the drawing and icons load, nothing overflows, flags show, the window closes when a panel of the game opens, the round button at { 2 908 } is free on small screens.
 10. `BuildTooltip` on the window's buttons shows both the effect and the missing conditions.
 11. Lift adds up: bar parts plus free equal the total; a system goes dark when levels are lost and returns.
+12. The lift contract: quantity field, AI acceptance, the buyer's lift next month, the money transfer beside it. The market's weekly income and the yearly price.
 Fallback if the window fails: one scripted button per system in the program's journal entry, calling the same `cwp_orb_start`.
 
 ## Not built
