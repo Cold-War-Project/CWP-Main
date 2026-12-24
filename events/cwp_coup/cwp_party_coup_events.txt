@@ -1,0 +1,650 @@
+﻿namespace = cwp_party_coup
+
+# Cold War Project: a leadership coup inside a communist party-state (je_cwp_party_coup): the leader, a rival in the
+# Politburo, the security apparatus and the army. The form of state never changes. .1 the showdown, .2 exposed, .3 the new
+# course, .11-.16 beats, .90 test (console only). See docs/agents/areas/coups.md, "Leadership coup".
+
+# The conspiracy is ready: the Politburo meets to remove the leader.
+cwp_party_coup.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.1.t
+	desc = cwp_party_coup.1.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_party_coup_rolling
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.1.a
+		default_option = yes
+		cwp_party_coup_leader_falls = yes
+		custom_tooltip = cwp_party_coup_retires_tt
+		hidden_effect = {
+			scope:cwp_party_coup_leader_scope ?= {
+				if = {
+					limit = { is_ruler_of_own_country = no }
+					retire_character = yes
+				}
+			}
+		}
+		add_modifier = {
+			name = cwp_party_coup_collective
+			years = 5
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.1.b
+		custom_tooltip = cwp_party_coup_appeal_tt
+		hidden_effect = {
+			random_list = {
+				35 = {
+					modifier = {
+						if = {
+							limit = { ruler ?= { popularity >= 25 } }
+							add = 25
+						}
+						if = {
+							limit = { ig:ig_bureaucrats ?= { ig_approval >= 5 } }
+							add = 25
+						}
+					}
+					cwp_party_coup_appeal_won = yes
+				}
+				50 = {
+					cwp_party_coup_appeal_lost = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { ruler ?= { popularity >= 25 } }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.1.c
+		trigger = {
+			cwp_party_coup_has_apparatus = yes
+		}
+		custom_tooltip = cwp_party_coup_troops_tt
+		hidden_effect = {
+			random_list = {
+				25 = {
+					modifier = {
+						if = {
+							limit = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+							add = 40
+						}
+						if = {
+							limit = { has_law_or_variant = law_type:law_secret_police }
+							add = 15
+						}
+					}
+					cwp_party_coup_troops_won = yes
+				}
+				50 = {
+					cwp_party_coup_troops_lost = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+				add = 1
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_party_coup_close = yes }
+	}
+}
+
+# The conspiracy is exposed.
+cwp_party_coup.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.2.t
+	desc = cwp_party_coup.2.d
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = ruler
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.2.a
+		default_option = yes
+		cwp_party_coup_rival_out = yes
+		add_modifier = {
+			name = cwp_party_coup_purge
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.2.b
+		cwp_party_coup_rival_retires = yes
+		add_modifier = {
+			name = cwp_party_coup_line
+			years = 5
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.2.c
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		custom_tooltip = cwp_party_coup_forgive_tt
+		hidden_effect = { set_variable = { name = cwp_party_coup_new_leader years = 3 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_party_coup_close = yes }
+	}
+}
+
+# A month after the change: the course of the new leadership.
+cwp_party_coup.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.3.t
+	desc = cwp_party_coup.3.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_coup_communist_party_state = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_party_coup_leader_scope }
+	}
+
+	option = {
+		name = cwp_party_coup.3.a
+		default_option = yes
+		if = {
+			limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+			activate_law = law_type:law_censorship
+		}
+		add_modifier = {
+			name = cwp_party_coup_condemned
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_reformist_communist }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { government_legitimacy < 50 }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.3.b
+		add_modifier = {
+			name = cwp_party_coup_purge
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_hardline_communist }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+				add = 1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.3.c
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_conservative_communist }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The army: both sides court the marshals.
+cwp_party_coup.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.11.t
+	desc = cwp_party_coup.11.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.11.a
+		default_option = yes
+		cwp_party_coup_move_bar = { BAR = plot KEY = down_15 VALUE = -15 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.11.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_5 VALUE = 5 }
+		cwp_party_coup_move_bar = { BAR = security KEY = up_12 VALUE = 12 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The security chief offers files on the colleagues.
+cwp_party_coup.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.12.t
+	desc = cwp_party_coup.12.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.12.a
+		default_option = yes
+		cwp_party_coup_move_bar = { BAR = security KEY = up_22 VALUE = 22 }
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 1
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.12.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_8 VALUE = 8 }
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 1
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 1
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The colleagues meet while the leader is away.
+cwp_party_coup.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.13.t
+	desc = cwp_party_coup.13.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.13.a
+		default_option = yes
+		cwp_party_coup_move_bar = { BAR = plot KEY = down_12 VALUE = -12 }
+		cwp_party_coup_move_bar = { BAR = security KEY = up_6 VALUE = 6 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.13.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_22 VALUE = 22 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Failures are laid at the leader's door.
+cwp_party_coup.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.14.t
+	desc = cwp_party_coup.14.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.14.a
+		default_option = yes
+		cwp_party_coup_move_bar = { BAR = plot KEY = down_12 VALUE = -12 }
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.14.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_10 VALUE = 10 }
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 1
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# An offer to share the offices.
+cwp_party_coup.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.15.t
+	desc = cwp_party_coup.15.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.15.a
+		default_option = yes
+		cwp_party_coup_move_bar = { BAR = plot KEY = down_22 VALUE = -22 }
+		add_modifier = {
+			name = cwp_party_coup_shared_offices
+			years = 2
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.15.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_8 VALUE = 8 }
+		cwp_party_coup_move_bar = { BAR = security KEY = up_8 VALUE = 8 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The bodyguard is changed.
+cwp_party_coup.16 = {
+	type = country_event
+	placement = root
+
+	title = cwp_party_coup.16.t
+	desc = cwp_party_coup.16.d
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_party_coup
+		cwp_party_coup_live = yes
+	}
+
+	immediate = {
+		cwp_party_coup_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_party_coup.16.a
+		default_option = yes
+		trigger = {
+			cwp_party_coup_has_apparatus = yes
+		}
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_6 VALUE = 6 }
+		cwp_party_coup_move_bar = { BAR = security KEY = up_18 VALUE = 18 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.16.b
+		cwp_party_coup_move_bar = { BAR = plot KEY = down_6 VALUE = -6 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 1
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_party_coup.16.c
+		cwp_party_coup_move_bar = { BAR = plot KEY = up_18 VALUE = 18 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Test (console only): the journal entry opens now.
+cwp_party_coup.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_party_coup_open = yes
+	}
+}

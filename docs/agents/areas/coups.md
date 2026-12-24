@@ -46,6 +46,14 @@ The coup pressure in the text has a tooltip with one line per term (`cwp_coup_te
 
 **Test events:** `event cwp_coup_order.91` restoration, `.92` rival officers, `.93` revolution, `.94` palace coup, `.95` backed by the leader of the Western camp. Each makes the leader of the Armed Forces win at once; the new rulers' event comes the next day.
 
+### Leadership coup in a party-state
+
+`je_cwp_party_coup` "Leadership Struggle in the Party" (kind 5; files `cwp_party_coup_*`). For communist party-states only (`cwp_coup_communist_party_state`), at peace, with no other plot and no `je_cwp_ebloc_perestroika` (the hardliners' putsch stays there). It has its own motive, `cwp_party_coup_pressure`, because party control takes 5 off `cwp_coup_pressure`: a leader in office for less than 3 years +2, unpopular +1/+2, legitimacy below 50 +1, a discredited government +1, Armed Forces or Bureaucrats below 0 approval +1 each, a revered leader -2. From 3 points a conspiracy forms with a chance of 3% a month, from 5 with 6%.
+
+Two bars and no buttons. Six beats (`cwp_party_coup.11`-`.16`) move them like the beats of a military plot. The rival is the leader of the strongest other group in the government. At 100 the Politburo votes (`.1`): the leader accepts, appeals to the Central Committee, or calls in the security troops (the army decides). When the security bar fills, the group is exposed (`.2`). A leader who falls is replaced by the rival; no law changes. A month later the new leadership chooses its course (`.3`): condemn, purge or silence. The Eastern Bloc's succession entry opens by itself when a leader of five years or more goes, and works as before.
+
+**Test event:** `event cwp_party_coup.90` opens the entry.
+
 ### Frequency
 
 Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
