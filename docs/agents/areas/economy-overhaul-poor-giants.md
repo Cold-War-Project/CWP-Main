@@ -47,9 +47,13 @@ In a state with over twice the infrastructure it uses, a poor farming country's 
 
 ## D. Savings buy builders
 
-`cwp_takeoff_savings_idle`, monthly, AI: investors hold a tenth of a year's GDP and all builders together could not spend it within a year; debt under 0.4 of the limit (above that the AI pauses construction); none idle; no sector under way. Then one construction sector. In the saves it applies to China in 1958 and 1962, and later to Bolivia, Ethiopia, Ecuador and, in 1991, Taiwan. Taiwan in 1970-80 stays stuck: its debt is over 50% of the limit.
+`cwp_takeoff_savings_idle`, monthly, AI: investors hold a tenth of a year's GDP and all builders together could not spend it within a year; debt under 0.4 of the limit (above that the AI pauses construction); none idle; no sector under way; the state can afford it (below). Then one construction sector.
 
-- **Pass:** China's investment pool under 20% of GDP by 1965, if it still has one (a command economy seizes it).
+- **Who pays:** the treasury buys the goods for all builders, and the pool pays back the investors' share only: 25% under Traditionalism, 50% under Interventionism or Agrarianism, 75% under Laissez-Faire. In the saves the transfer is 25% of construction spending in India (1958) and 39% in China (1958). Spending China's pool of 32.7M in a year would take 279 points, about 628,000 a week, on an income of 1.1M. The state would pay most of it.
+- **So two limits:** `cwp_ai_state_affordable` (no default, no borrowing with a quarter of the credit limit in debt), and no further sector once builders cost a third of `fixed_income` (2,250 a point, the 10 free points left out). China in 1958 spent about 18% and may roughly double its builders.
+- **In the saves** it applies to China in 1958, the Philippines in 1950, Bolivia in 1962 and 1980, Vietnam and Ethiopia in 1970, and Taiwan in 1991. China in 1962 already spends 65% of its fixed income on builders and gets none. Taiwan in 1970-80 stays stuck: its debt is over 50% of the limit.
+
+- **Pass:** no country defaults within two years of a sector from this rule. China's pool in percent of GDP is lower in 1965 than in 1958 if it has left Traditionalism for a market economy (a command economy seizes the pool). Under Traditionalism only a quarter of the builders work for investors, so the pool falls slowly or not at all.
 
 ## E. Development planning
 
