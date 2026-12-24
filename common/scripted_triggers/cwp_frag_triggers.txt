@@ -43,9 +43,19 @@ cwp_frag_not_core_region = {
 	}
 }
 
+# State scope. Large enough to be a nation's or a bloc's homeland state: not a treaty port, and 250,000 people or more
+# (Jack, 24 Dec 2026: the national question is not raised over treaty ports or tiny areas such as Aland). Decides who
+# qualifies, which states are marked, who can declare sovereignty and which peoples leave in a collapse. The territory
+# of a leaving people (cwp_frag_pocket_state) does not read it: its small states next to the seed leave with it.
+cwp_frag_sizable_state = {
+	is_treaty_port = no
+	state_population >= 250000
+}
+
 # Culture scope; root = the country. A nation of an imperial state: not the core culture, not a primary culture,
 # 0.3% or more of the country, and a majority (50%+) in an owned non-capital state of its own homeland that the
-# capital reaches overland (cwp_frag_reached, kept by the flood fill until the next measurement). Not a regional
+# capital reaches overland (cwp_frag_reached, kept by the flood fill until the next measurement) and that is large
+# enough (cwp_frag_sizable_state). Not a regional
 # people of the core nation (cwp_frag_not_core_region).
 cwp_frag_is_nation = {
 	save_temporary_scope_as = cwp_frag_nc
@@ -59,6 +69,7 @@ cwp_frag_is_nation = {
 		any_scope_state = {
 			is_capital = no
 			has_variable = cwp_frag_reached
+			cwp_frag_sizable_state = yes
 			state_region = { is_homeland = scope:cwp_frag_nc }
 			culture_percent_state = {
 				target = scope:cwp_frag_nc
@@ -90,11 +101,12 @@ cwp_frag_imperial_multi = {
 	}
 }
 
-# State scope; root = the country. A republic of nation $C$: an owned non-capital state of its homeland where it holds
-# 50% or more.
+# State scope; root = the country. A republic of nation $C$: an owned non-capital state of its homeland, large enough
+# (cwp_frag_sizable_state), where it holds 50% or more.
 cwp_frag_nation_state = {
 	owner ?= root
 	is_capital = no
+	cwp_frag_sizable_state = yes
 	state_region = { is_homeland = $C$ }
 	culture_percent_state = {
 		target = $C$
@@ -173,7 +185,7 @@ cwp_frag_breakaway_culture = {
 
 # Culture scope; root = the country. A regional bloc: not the core culture (var:cwp_frag_core, set by
 # cwp_frag_measure), 5% or more of the country, and a majority (50%+) in a non-capital state of its own homeland that
-# the country owns, and not a regional people of the core nation (cwp_frag_not_core_region). Primary status is
+# the country owns and that is large enough (cwp_frag_sizable_state), and not a regional people of the core nation (cwp_frag_not_core_region). Primary status is
 # ignored, as in vanilla's collapse.
 cwp_frag_is_bloc = {
 	save_temporary_scope_as = cwp_frag_bc
@@ -185,6 +197,7 @@ cwp_frag_is_bloc = {
 		}
 		any_scope_state = {
 			is_capital = no
+			cwp_frag_sizable_state = yes
 			state_region = { is_homeland = scope:cwp_frag_bc }
 			culture_percent_state = {
 				target = scope:cwp_frag_bc
