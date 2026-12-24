@@ -1,0 +1,168 @@
+﻿# Cold War Project: espionage (docs/agents/areas/intelligence.md). What AI countries do with their services. Root = this = the AI country.
+# Cheap by design: one look around the world in about one month out of four.
+# Knobs: the chances below. Target for the whole world, 1950 to 1989: 14 to 24 attempts to change a government a decade
+# at most in the 1950s and 1960s, a third to a half of them successful (docs/agents/areas/outcome-variance.md).
+
+cwp_spy_ai_month = {
+	cwp_spy_ai_desk = { S = 1 }
+	cwp_spy_ai_desk = { S = 2 }
+	cwp_spy_ai_desk = { S = 3 }
+	random = {
+		chance = 25
+		cwp_spy_ai_missions = yes
+	}
+	random = {
+		chance = 10
+		cwp_spy_ai_rival_operation = yes
+	}
+}
+
+# A desk of its own: go when ready, go early when the net tightens, give up what has become hopeless.
+cwp_spy_ai_desk = {
+	if = {
+		limit = {
+			has_variable = cwp_spy_s$S$_op
+			exists = var:cwp_spy_s$S$_target
+			var:cwp_spy_s$S$_stage <= 2
+		}
+		var:cwp_spy_s$S$_target = { save_scope_as = cwp_intel_rival }
+		if = {
+			limit = {
+				OR = {
+					var:cwp_spy_s$S$_stage = 2
+					AND = {
+						var:cwp_spy_s$S$_susp >= 60
+						var:cwp_spy_s$S$_work >= {
+							value = var:cwp_spy_s$S$_need
+							multiply = 0.6
+						}
+					}
+				}
+				OR = {
+					NOT = { var:cwp_spy_s$S$_op = flag:election }
+					scope:cwp_intel_rival = { in_election_campaign = yes }
+				}
+				cwp_spy_target_ready = { S = $S$ }
+			}
+			cwp_spy_launch = { S = $S$ }
+		}
+		# Neither ready nor likely to work, and the net is closing
+		else_if = {
+			limit = {
+				var:cwp_spy_s$S$_susp >= 60
+				var:cwp_spy_s$S$_odds < 15
+			}
+			cwp_spy_clear_slot = { S = $S$ }
+		}
+		else_if = {
+			limit = {
+				var:cwp_spy_s$S$_susp >= 35
+				var:cwp_spy_s$S$_stage = 1
+				NOT = { has_variable = cwp_spy_s$S$_quiet }
+			}
+			set_variable = cwp_spy_s$S$_quiet
+		}
+	}
+}
+
+# A station in a rival, then what the station can carry. Friends get a guard only if they are clients.
+cwp_spy_ai_missions = {
+	random_rival_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		save_scope_as = cwp_intel_rival
+	}
+	if = {
+		limit = { exists = scope:cwp_intel_rival }
+		if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } }
+				cwp_spy_can_station = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_station = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_science target = scope:cwp_intel_rival } }
+				cwp_spy_can_science = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_science = yes
+		}
+		else_if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_signals target = scope:cwp_intel_rival } }
+				cwp_spy_can_signals = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_signals = yes
+		}
+		else_if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_measures target = scope:cwp_intel_rival } }
+				cwp_spy_can_measures = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_measures = yes
+		}
+		else_if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				NOT = { is_target_in_variable_list = { name = cwp_spy_m_party target = scope:cwp_intel_rival } }
+				cwp_spy_can_party = yes
+				cwp_spy_ai_has_room = yes
+			}
+			cwp_spy_open_party = yes
+		}
+	}
+}
+
+cwp_spy_ai_rival_operation = {
+	random_in_list = {
+		variable = cwp_spy_m_station
+		save_scope_as = cwp_intel_rival
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_intel_rival
+			cwp_spy_open_slots > 0
+			scaled_debt < 0.5
+		}
+		random_list = {
+			30 = { }
+			30 = {
+				trigger = { cwp_spy_can_design = yes }
+				cwp_spy_begin_design = yes
+			}
+			15 = {
+				trigger = { cwp_spy_can_defector = yes }
+				cwp_spy_begin_defector = yes
+			}
+			15 = {
+				trigger = { cwp_spy_can_tap = yes }
+				cwp_spy_begin_tap = yes
+			}
+			10 = {
+				trigger = { cwp_spy_can_forged = yes }
+				cwp_spy_begin_forged = yes
+			}
+			10 = {
+				trigger = { cwp_spy_can_election = yes }
+				cwp_spy_begin_election = yes
+			}
+			4 = {
+				trigger = { cwp_spy_can_sabotage = yes }
+				cwp_spy_begin_sabotage = yes
+			}
+			10 = {
+				trigger = { cwp_spy_can_network = yes }
+				cwp_spy_begin_network = yes
+			}
+			1 = {
+				trigger = { cwp_spy_can_kill = yes }
+				cwp_spy_begin_kill = yes
+			}
+		}
+	}
+}
