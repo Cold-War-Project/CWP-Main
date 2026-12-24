@@ -3,7 +3,7 @@
 # Home states with refugees at once, in the world.
 cwp_rf_state_cap = 40
 
-# Devastation from this war (0-1): people leave at unsafe (1% a month), more at heavy (2%) and grave (4%).
+# Devastation from this war (0-1): people leave at unsafe (3% a quarter), more at heavy (6%) and grave (12%).
 cwp_rf_damage_unsafe = 0.1
 cwp_rf_damage_heavy = 0.25
 cwp_rf_damage_grave = 0.5
@@ -45,21 +45,21 @@ cwp_rf_most_leave = {
 	multiply = 0.67
 }
 
-# State scope of the home; reads scope:cwp_rf_hst: people who go home this month.
+# State scope of the home; reads scope:cwp_rf_hst: people who go home this quarter.
 cwp_rf_return_people = {
 	value = var:cwp_rf_n
 	if = {
 		limit = { scope:cwp_rf_hst = { var:cwp_rf_policy ?= 2 } }
-		multiply = 0.02
+		multiply = 0.06
 	}
 	else_if = {
 		limit = { var:cwp_rf_m < 24 }
-		multiply = 0.2
+		multiply = 0.5
 	}
 	else = {
-		multiply = 0.05
+		multiply = 0.15
 	}
-	min = 1000
+	min = 3000
 	max = var:cwp_rf_n
 }
 
@@ -83,7 +83,7 @@ cwp_rf_dest_score = {
 	}
 }
 
-# Country scope = the host: refugees come until they are 2% of its people, and at most 0.5% of its people in a month.
+# Country scope = the host: refugees come until they are 2% of its people, and at most 1.5% of its people in a quarter.
 cwp_rf_host_cap = {
 	value = total_population
 	multiply = 0.02
@@ -108,11 +108,11 @@ cwp_rf_room_needed = {
 
 cwp_rf_host_monthly = {
 	value = total_population
-	multiply = 0.005
+	multiply = 0.015
 	subtract = var:cwp_rf_in_m
 }
 
-# Country scope = the host with cwp_rf_total: how many more can come this month.
+# Country scope = the host with cwp_rf_total: how many more can come this quarter.
 cwp_rf_host_room = {
 	value = cwp_rf_host_cap
 	subtract = var:cwp_rf_total
@@ -133,4 +133,16 @@ cwp_rf_many = {
 cwp_rf_half_full = {
 	value = cwp_rf_host_cap
 	multiply = 0.5
+}
+
+# Reads scope:cwp_rf_want_v and scope:cwp_rf_moved_v (0 or less) of a return: people who still have to go, and how many are
+# missing from 70% of the number.
+cwp_rf_left_to_move = {
+	value = scope:cwp_rf_want_v
+	add = scope:cwp_rf_moved_v
+}
+cwp_rf_still_short = {
+	value = scope:cwp_rf_want_v
+	multiply = 0.7
+	add = scope:cwp_rf_moved_v
 }

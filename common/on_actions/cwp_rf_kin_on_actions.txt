@@ -16,10 +16,26 @@ cwp_rf_kin_yearly_chain = {
 	}
 }
 
-# Root = country.
+# Root = country. People move every third month (80 days end between the second and the third pulse); the cost stops in
+# the first month in which we cannot take people.
 cwp_rf_kin_monthly_chain = {
 	trigger = { has_variable = cwp_rf_kin_policy }
 	effect = {
-		cwp_rf_kin_monthly = yes
+		if = {
+			limit = { cwp_rf_kin_can_take = no }
+			if = {
+				limit = { has_modifier = cwp_rf_kin_cost }
+				remove_modifier = cwp_rf_kin_cost
+			}
+			if = {
+				limit = { has_variable = cwp_rf_kin_rest }
+				remove_variable = cwp_rf_kin_rest
+			}
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_rf_kin_rest } }
+			set_variable = { name = cwp_rf_kin_rest value = 1 days = 80 }
+			cwp_rf_kin_quarter = yes
+		}
 	}
 }

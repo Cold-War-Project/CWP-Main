@@ -14,12 +14,13 @@ This does not read `modifier:state_birth_rate_mult`, because nobody has shown th
 
 - **A new birth term must be added to `cwp_fp_law_terms`.** Find them with `grep -rn birth_rate_mult common`.
 - **Curve G (branch j3) also puts -18% on births in `base_values`.** In the combined build `cwp_fp_births_everywhere` is -18 and the low-birth limit is 9 instead of 14 (both only there; elsewhere in this file 14 stands for a branch without Curve G). The simulation has not been run again.
+- **Curve G (branch j3) also puts -18% on births in `base_values`.** Set `cwp_fp_births_everywhere` to -18 in the merge that brings it. Rich countries then start near 10 births in 1946, so the low-birth limit comes down with it by itself (`cwp_fp_low_births_limit`: 14 today, 9 then). The simulation must run again.
 - Left out on purpose: the food company's prosperity bonus (+5), the devout trait (+2.5), one amendment (-1), and what works on single states (hunger, unemployment). They come to a few births at most.
 
 **Who gets the entry**, after two yearly counts in a row (so none in 1946):
 
 - *Too many births for the land* (`cwp_fp_case` 1): 25 births or more, and 35 or fewer units of arable land a million people (`cwp_demog_transition_land_none`, the point where curve F starts to speak of a lack of land). 80 units are a million hectares. Countries that live from towns and trade stay out: an urban share (`cwp_demog_urban_share`) of 0.15 or more, where curve F's transition is complete, or of 0.08 or more where 70% or more can read.
-- *Low births* (`cwp_fp_case` 2): 14 births or fewer, and no allowances that raise them by 8% or more.
+- *Low births* (`cwp_fp_case` 2): 14 births or fewer (`cwp_fp_low_births_limit`: 14 is its value without curve G, here and below), and no allowances that raise them by 8% or more.
 
 Crowded countries that govern themselves, worked out from the saves of an observer run (build 60269e37e, January 1947, September 1948 and January 1950) with curve F's terms: Nationalist and Communist China, the Philippines, Nepal, the State of Vietnam, Indonesia, Albania, Southern Rhodesia, Yugoslavia, Egypt, Yemen, Haiti, El Salvador, Peru, Saudi Arabia, Lebanon, Guatemala and Ceylon, and the two Koreas once their occupation ends. Colonies count from independence: Vietnam, Nyasaland, Rwanda, Somalia, Sierra Leone.
 The urban share keeps out Britain (0.44), Belgium (0.39), New Zealand, Norway, the occupied Germanies, Japan (0.28), Austria, Czechoslovakia, the Netherlands (0.21), Ecuador, Israel and Hong Kong. Literacy with towns keeps out Italy (0.12, 73%), Hungary (0.10, 92%) and Cuba (0.10, 77%). India has 39 units a million people in 1947 and passes 35 at about 475M within its borders of that year; Iran (74) passes it at about 35M.
