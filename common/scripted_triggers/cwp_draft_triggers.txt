@@ -21,14 +21,36 @@ cwp_draft_country_counts = {
 	is_secessionist = no
 }
 
-# War scope, ROOT = the country: it started this war or joined it. The country the war is fought against did not choose
-# it, and a revolt at home is not a war of choice either.
+# War scope, ROOT = the country: it started this war, joined it, or fights to keep a possession overseas. The country the
+# war is fought against did not choose it, and a revolt at home is not a war of choice either.
 cwp_draft_war_was_chosen = {
-	NOT = { defender_warleader ?= root }
-	NOT = {
-		any_war_participant = {
-			civil_war_origin_country ?= root
-			has_war_with = root
+	OR = {
+		cwp_draft_war_is_overseas = yes
+		AND = {
+			NOT = { defender_warleader ?= root }
+			NOT = {
+				any_war_participant = {
+					civil_war_origin_country ?= root
+					has_war_with = root
+				}
+			}
 		}
+	}
+}
+
+# War scope, ROOT = the country: a colony or a secession in another part of the world (Algeria, Angola, Indonesia).
+cwp_draft_war_is_overseas = {
+	root = { exists = capital }
+	any_war_participant = {
+		has_war_with = root
+		OR = {
+			has_modifier = cwp_guerrilla_war
+			AND = {
+				is_secessionist = yes
+				civil_war_origin_country ?= root
+			}
+		}
+		exists = capital
+		NOT = { capital.region = root.capital.region }
 	}
 }

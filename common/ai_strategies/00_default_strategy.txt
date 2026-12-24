@@ -1647,6 +1647,14 @@ ai_strategy_default = {
 				limit = { has_technology_researched = naval_aviation }
 				subtract = 10
 			}
+			# Gun ships are obsolete (common/ship_types), and arsenal ships are not there yet
+			if = {
+				limit = {
+					has_technology_researched = guided_missiles
+					NOT = { has_technology_researched = network_centric_warfare }
+				}
+				multiply = 0
+			}
 		}
 		ai_ship_category_coastal_defense = { # No CWP ship type uses this category
 			value = 0
@@ -1880,26 +1888,47 @@ ai_strategy_default = {
 	# root = country
 	# scope:military_formation = military formation
 	combat_unit_group_weights = {
+		# Shares by era, with sources, in docs/agents/areas/military.md. Only land groups may stand here. Until December 2026
+		# the ship groups had weights too (escort ships 100), and in the observer saves of 1948 to 1991 the AI never raised a
+		# battalion that was not infantry: it probably kept choosing a group that has no battalions.
 		combat_unit_group_frontline_brigades = {
 			value = 100
 		}
 
-		# Armor: industrial economies field armored and mechanized brigades; infantry armies do not
+		# Armor: the great and major powers and rich countries field tank and mechanized brigades, others a few
 		combat_unit_group_armor = {
 			value = 0
 			if = {
-				limit = { has_technology_researched = armored_warfare }
+				limit = {
+					has_technology_researched = armored_warfare
+					in_default = no
+				}
 				if = {
-					limit = { gdp_per_capita_ranking <= 20 }
-					add = 25
+					limit = { country_rank >= rank_value:major_power }
+					add = 18
+					if = {
+						limit = { has_technology_researched = main_battle_tanks }
+						add = 10
+					}
+					if = {
+						limit = { has_technology_researched = depleted_uranium_rounds }
+						add = 5
+					}
 				}
 				else_if = {
 					limit = { gdp_per_capita_ranking <= 50 }
 					add = 10
 				}
+				else_if = {
+					limit = { country_rank >= rank_value:minor_power }
+					add = 5
+				}
 				if = {
-					limit = { has_law_or_variant = law_type:law_mass_conscription }
-					add = 10
+					limit = {
+						has_law_or_variant = law_type:law_mass_conscription
+						country_rank >= rank_value:minor_power
+					}
+					add = 5
 				}
 			}
 		}
@@ -1909,22 +1938,12 @@ ai_strategy_default = {
 
 			if = {
 				limit = { has_technology_researched = mobile_warfare }
-				add = 15
+				add = 5
 			}
 
 			if = {
 				limit = { has_technology_researched = rocketry }
 				add = 5
-			}
-
-			if = {
-				limit = { has_technology_researched = airmobile_warfare }
-				add = 10
-			}
-
-			if = {
-				limit = { has_technology_researched = tactical_ballistic_weapons }
-				add = 10
 			}
 
 			if = {
@@ -1935,83 +1954,45 @@ ai_strategy_default = {
 				limit = { has_law_or_variant = law_type:law_national_militia }
 				multiply = 0.75
 			}
-			else_if = {
-				limit = { has_law_or_variant = law_type:law_professional_army }
-				multiply = 1.25
+
+			if = {
+				limit = { in_default = yes }
+				multiply = 0
 			}
 		}
 
+		# Aircraft: few, because a wing buys 6 to 12 military aircraft and the plants of 1946 make only a third more than the
+		# armies of 1946 use
 		combat_unit_group_aviation = {
 			value = 0
 
 			if = {
-				limit = { has_technology_researched = military_aviation }
-				add = 10
+				limit = {
+					has_technology_researched = military_aviation
+					in_default = no
+					country_rank >= rank_value:minor_power
+				}
+				add = 5
+
+				if = {
+					limit = { has_technology_researched = heavy_jet_engines }
+					add = 3
+				}
+
+				if = {
+					limit = { has_technology_researched = multi_role_jets }
+					add = 2
+				}
+
+				if = {
+					limit = { has_technology_researched = stealth_aircraft }
+					add = 2
+				}
 			}
 
 			if = {
-				limit = { has_technology_researched = heavy_jet_engines }
-				add = 10
-			}
-
-			if = {
-				limit = { has_technology_researched = stealth_aircraft }
-				add = 10
-			}
-
-			if = {
-				limit = { has_law_or_variant = law_type:law_national_militia }
+				limit = { country_rank < rank_value:major_power }
 				multiply = 0.5
-			}
-			else_if = {
-				limit = { has_law_or_variant = law_type:law_professional_army }
-				multiply = 1.25
-			}
-			else_if = {
-				limit = { has_law_or_variant = law_type:law_peasant_levies }
-				multiply = 1.5
-			}
-		}
-
-		combat_unit_group_escort_ships = {
-			value = 100
-		}
-
-		combat_unit_group_capital_ship = {
-			value = 0
-
-			if = {
-				limit = { country_rank = rank_value:superpower }
-				add = 25
-			}
-
-			if = {
-				limit = { country_rank = rank_value:great_power }
-				add = 15
-			}
-
-			if = {
-				limit = { country_rank = rank_value:major_power }
-				add = 10
-			}
-		}
-
-		combat_unit_group_submarines = {
-			value = 0
-
-			if = {
-				limit = { country_rank = rank_value:superpower }
-				add = 25
-			}
-
-			if = {
-				limit = { country_rank = rank_value:great_power }
-				add = 15
-			}
-
-			if = {
-				limit = { country_rank = rank_value:major_power }
-				add = 10
 			}
 		}
 	}

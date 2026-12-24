@@ -20,10 +20,21 @@ The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear an
 
 | Option | Unit modifiers | AI weight |
 |---|---|---|
-| Territorial Defense | +20% defense, -15% offense | 8 for a militia country on the defending side, unless an enemy shares its primary culture or it is a guerrilla state (this keeps the wars in China, Korea, Indonesia and Indochina as they were tuned) |
-| Clear and Hold | +15% defense, -10% offense, -50% devastation | 8 for an armored army on a front against guerrillas ([irregular-war-and-draft.md](irregular-war-and-draft.md)). Rare, for the reason given under Deep Operations |
+| Territorial Defense | +20% defense, -15% offense | 8 on the defending side for a militia country, or for a mass conscription country with an enemy of twice its army; not if an enemy shares its primary culture or it is a colony or backed rebels (this keeps the wars in China, Korea, Indonesia and Indochina as they were tuned) |
+| Clear and Hold | +15% defense, -10% offense, -50% devastation | 8 on a front against backed rebels or partisans; in the colonial wars only for an armored army ([irregular-war-and-draft.md](irregular-war-and-draft.md)) |
 | SAM Belt | +10 defense | 12 at war with a country whose army is 0.5% or more one type of aircraft |
-| Deep Operations | terrain modifiers, which have no `ai_value` | 0: a player's tool. The AI hardly ever builds the armor it needs: one army in 191 (of four battalions or more) had 25% armor in 1958 |
+| Deep Operations | terrain modifiers, which have no `ai_value`, and +5% morale damage | 24 on the attacking side, not against guerrillas. Needs 25% armor of one type, which one AI army in 191 had in 1958; the AI builds armor again since the change in [military.md](military.md) |
+
+The sums, with vanilla's `ai_value` (10,000 per 100% of offense or defense, 100 per point, 5,000 per 100% of morale damage) and base prices. "After four" divides by 1 + 4 x 0.25, because an AI army already runs basic and extra supplies, trucks and rail:
+
+| Option | Value | Times weight | After four | Cost x 20 |
+|---|---|---|---|---|
+| Territorial Defense | 2,000 - 1,500 = 500 | 4,000 | 2,000 | 1 small arms: 1,200 |
+| Clear and Hold | 1,500 - 1,000 = 500 | 4,000 | 2,000 | 1,200 |
+| SAM Belt | 1,000 | 12,000 | 6,000 | 1 missile: 3,600 |
+| Deep Operations | 250 | 6,000 | 3,000 | 1 fuel, 1 ammunition: 2,000 |
+
+Check against the saves of 1970 to 1991: options with value over cost of 1.1 or more before the divisor were on in half to three quarters of the armies (ATGM Deployment 1.11, Napalm 1.38, depleted uranium 2.14), those below 0.95 in a few percent (recoilless rifles, field hospitals, luxurious supplies).
 
 ## Foreign suppliers (`cwp_arms_*`)
 
@@ -41,7 +52,7 @@ The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear an
 |---|---|---|
 | T1 | Do Korea, Indochina, Algeria and China stay inside their target shares with the law prices? | Lower the law values |
 | T2 | What do +10% wages do to AI budgets, army sizes and the 1946 force floor? | Drop them |
-| T3 | Do the doctrines switch cleanly? Does an invaded militia country take Territorial Defense, and a country bombed by an air force the SAM Belt? Do they stay on, or does a missile shortage switch the belt on and off? | Change the weights; halve the missile upkeep |
+| T3 | Do the doctrines switch cleanly? Does an invaded militia or conscript country take Territorial Defense, a government facing backed rebels Clear and Hold, and a country bombed by an air force the SAM Belt? Do they stay on, or does a missile shortage switch the belt on and off? | Change the weights; halve the missile upkeep |
 | T6 | Is a supplier gone from the pulse the month after its treaty ends? Do `input_quantity` and `is_enforced` read correctly? Does a frozen article still count? | Use a fixed list of article types |
 | T7 | How many assistance offers does the AI make from 1946 to 1960, and do they use up its influence? | Remove `offer` |
 | T8 | Do both `target_modifier` blocks of military assistance apply (vanilla has two as well)? | Merge them |
