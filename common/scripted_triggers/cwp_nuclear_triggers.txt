@@ -1,5 +1,7 @@
-﻿# Cold War Project: nuclear weapons. Other content (objectives, organisations, crises) should test nuclear status with this trigger.
+﻿# Cold War Project: nuclear weapons. The monthly review asks these triggers from a pulse whose root is not the country
+# (cwp_nuc_spread_monthly), so they save the country as scope:cwp_nuc_self and never use root.
 
+# Other content (objectives, organisations, crises) should test nuclear status with this trigger.
 cwp_is_nuclear_power = {
 	has_variable = cwp_nuclear_power_var
 }
@@ -16,51 +18,137 @@ cwp_nuc_can_start_programme = {
 	}
 }
 
-# Second route for a small or medium state (Israel, Pakistan, South Africa): scale is replaced by an existential
-# threat plus a minimal capacity to build. Any non-subject state can meet it; no tag, no date.
-cwp_nuc_has_existential_route = {
-	cwp_nuc_has_existential_threat = yes
-	cwp_nuc_has_minimal_capacity = yes
+# Austria: the four occupying powers would not allow a program, and Article 13 of the State Treaty forbids Austria
+# atomic weapons. The treaty modifier fades after ten years, the
+# neutrality does not: only an Austria that never pledged it, or gives it up, is free then.
+cwp_nuc_barred_by_treaty = {
+	c:AUS ?= this
+	OR = {
+		NOT = { has_global_variable = cwp_at_concluded }
+		has_modifier = cwp_at_state_treaty
+		has_modifier = cwp_at_neutrality
+	}
 }
 
-# Existential threat: at war or in rivalry with a neighbour that is nuclear or at least 3x our population, or
-# hostile rivals (war or rivalry) on two or more borders. Rivalry is mutual-or-declared either way, as in the
-# security motive. A bare bad relation does not count, so Japan, Italy and Patria Grande do not qualify without
-# an actual rivalry or war (and Japan's pacifist damper is in the AI weight).
+# Second route for a small or medium state (Israel, Pakistan, South Africa): scale is replaced by a real threat plus
+# the science and the industry for a program. Any non-subject state can meet it; no tag, no date.
+cwp_nuc_has_existential_route = {
+	cwp_nuc_has_existential_threat = yes
+	cwp_nuc_can_support_programme = yes
+}
+
+# In another country, with ours saved as scope:cwp_nuc_self: at war with us, or either has declared the other its rival.
+cwp_nuc_rival_or_foe_of_us = {
+	save_temporary_scope_as = cwp_nuc_other
+	OR = {
+		has_war_with = scope:cwp_nuc_self
+		has_diplomatic_pact = { who = scope:cwp_nuc_self type = rivalry }
+		scope:cwp_nuc_self = { has_diplomatic_pact = { who = scope:cwp_nuc_other type = rivalry } }
+	}
+}
+
+# The same: our enemy, by a war or by a rivalry on poor relations.
+cwp_nuc_enemy_of_us = {
+	NOT = { this = scope:cwp_nuc_self }
+	cwp_nuc_rival_or_foe_of_us = yes
+	OR = {
+		has_war_with = scope:cwp_nuc_self
+		"relations(scope:cwp_nuc_self)" <= relations_threshold:poor
+	}
+}
+
+# A real threat, not any rivalry. (In the run of 24 Dec 2026 a single rivalry with a neighbor of the same size passed the
+# old test, which was meant to ask for a neighbor of three times our population or for two rivals: Turkey and Iran,
+# Austria and Switzerland all built. No population ratio is computed here any more.) One of
+# - an enemy on our border that has nuclear weapons (Pakistan after the Indian test);
+# - an enemy giant on our border, and a war with a neighbor in the last fifteen years (Pakistan before it);
+# - two hostile neighbors, and a war with a neighbor in the last fifteen years (Israel);
+# - a nuclear power that is our enemy and that we fought in the last fifteen years (North Korea).
 cwp_nuc_has_existential_threat = {
 	OR = {
-		any_country = {
-			NOT = { this = root }
-			is_adjacent_to_country = root
-			OR = {
-				cwp_is_nuclear_power = yes
-				total_population >= {
-					value = root.total_population
-					multiply = 3
-				}
-			}
-			OR = {
-				has_war_with = root
-				has_diplomatic_pact = { who = root type = rivalry }
-				root = { has_diplomatic_pact = { who = prev type = rivalry } }
+		cwp_nuc_nuclear_enemy_on_border = yes
+		cwp_nuc_giant_enemy_on_border = yes
+		cwp_nuc_surrounded = yes
+		cwp_nuc_fought_nuclear_enemy = yes
+	}
+}
+
+cwp_nuc_nuclear_enemy_on_border = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		cwp_is_nuclear_power = yes
+		is_adjacent_to_country = scope:cwp_nuc_self
+		cwp_nuc_enemy_of_us = yes
+	}
+}
+
+# That enemy leads a camp, or has an arsenal of the highest level (cwp_nw_tier).
+cwp_nuc_enemy_on_border_is_superpower = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		cwp_nw_has_arsenal = yes
+		OR = {
+			is_power_bloc_leader = yes
+			AND = {
+				has_variable = cwp_nw_tier
+				var:cwp_nw_tier >= 3
 			}
 		}
-		# Surrounded: war or rivalry with at least two neighbours.
-		any_country = {
-			count >= 2
-			NOT = { this = root }
-			is_adjacent_to_country = root
-			OR = {
-				has_war_with = root
-				has_diplomatic_pact = { who = root type = rivalry }
-				root = { has_diplomatic_pact = { who = prev type = rivalry } }
-			}
+		is_adjacent_to_country = scope:cwp_nuc_self
+		cwp_nuc_enemy_of_us = yes
+	}
+}
+
+cwp_nuc_giant_enemy_on_border = {
+	has_variable = cwp_nuc_fought_neighbor
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		total_population >= 200000000
+		is_adjacent_to_country = scope:cwp_nuc_self
+		cwp_nuc_enemy_of_us = yes
+	}
+}
+
+cwp_nuc_surrounded = {
+	has_variable = cwp_nuc_fought_neighbor
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		count >= 2
+		is_adjacent_to_country = scope:cwp_nuc_self
+		cwp_nw_hostile_to = { TARGET = scope:cwp_nuc_self }
+	}
+}
+
+cwp_nuc_fought_nuclear_enemy = {
+	has_variable = cwp_nuc_fought_nuclear
+	cwp_nuc_has_nuclear_enemy = yes
+}
+
+# A program under way still has someone to point at: a hostile neighbor or a hostile nuclear power.
+cwp_nuc_threat_remains = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		cwp_nw_hostile_to = { TARGET = scope:cwp_nuc_self }
+		OR = {
+			cwp_is_nuclear_power = yes
+			is_adjacent_to_country = scope:cwp_nuc_self
 		}
 	}
 }
 
-# Minimal means to build: a civil reactor programme (cwp_civnuc_established_var), a university town for a laboratory,
-# or an economy that is not small (5M GDP is the mod's usual "not a small market" line).
+# Science (a weapons laboratory or civil reactors) and either industry or a well-schooled people.
+cwp_nuc_can_support_programme = {
+	OR = {
+		cwp_nuc_has_laboratory = yes
+		has_variable = cwp_civnuc_established_var
+	}
+	OR = {
+		gdp >= 20000000
+		literacy_rate >= 0.6
+	}
+}
+
+# Minimal means to keep weapons that already exist (cwp_nw_legacy.1): far less than it takes to build them.
 cwp_nuc_has_minimal_capacity = {
 	OR = {
 		has_variable = cwp_civnuc_established_var
@@ -80,31 +168,33 @@ cwp_nuc_is_large_state = {
 
 # A nuclear power in our bloc: its umbrella (and its non-proliferation discipline) covers us.
 cwp_nuc_in_nuclear_power_bloc = {
+	save_temporary_scope_as = cwp_nuc_self
 	is_in_power_bloc = yes
 	any_country = {
-		NOT = { this = root }
+		NOT = { this = scope:cwp_nuc_self }
 		cwp_is_nuclear_power = yes
-		is_in_same_power_bloc = root
+		is_in_same_power_bloc = scope:cwp_nuc_self
 	}
 }
 
 # Sheltered by treaty or bloc rather than by mood: an alliance, a defensive pact or a guarantee from a nuclear
 # power, or membership of its bloc. (cwp_nuc_has_nuclear_protector also counts good relations.)
 cwp_nuc_under_nuclear_protection = {
+	save_temporary_scope_as = cwp_nuc_self
 	OR = {
 		cwp_nuc_in_nuclear_power_bloc = yes
 		any_country = {
-			NOT = { this = root }
+			NOT = { this = scope:cwp_nuc_self }
 			cwp_is_nuclear_power = yes
 			any_scope_treaty = {
-				binds = root
+				binds = scope:cwp_nuc_self
 				any_scope_article = {
 					OR = {
 						has_type = alliance
 						has_type = defensive_pact
 						AND = {
 							has_type = guarantee_independence
-							NOT = { source_country = root }
+							NOT = { source_country = scope:cwp_nuc_self }
 						}
 					}
 				}
@@ -116,85 +206,94 @@ cwp_nuc_under_nuclear_protection = {
 # Why a bomb: the security motive any country can have, whatever its rank. One of
 # - at war, or in a declared rivalry, with a nuclear power;
 # - a nuclear power on our border that is not in our bloc and on bad terms;
-# - a large neighbour (a major power or a very populous state) at least 2x our size, outside our bloc, on bad terms
-#   and in rivalry or war with us: the Sino-Indian case, where the neighbour is hostile before it is nuclear;
+# - a giant (200M+) or a great power on our border, outside our bloc, on bad terms and in rivalry or war with us: the
+#   Sino-Indian case, where the neighbour is hostile before it is nuclear;
 # - a continental giant (200M+) with a nuclear power outside its bloc on bad terms, wherever that power is
 #   (China facing American nuclear threats over Korea and the Taiwan Strait);
 # - a bloc leader facing a nuclear power outside its bloc: the leader of a rival camp that will not shelter under
 #   another camp's bomb (Britain and France, the first decade of the Cold War).
 cwp_nuc_has_security_motive = {
+	save_temporary_scope_as = cwp_nuc_self
 	OR = {
-		custom_tooltip = {
-			text = cwp_nuc_motive_war_tt
-			any_country = {
-				NOT = { this = root }
-				cwp_is_nuclear_power = yes
-				OR = {
-					has_war_with = root
-					has_diplomatic_pact = { who = root type = rivalry }
-					root = { has_diplomatic_pact = { who = prev type = rivalry } }
-				}
-			}
+		any_country = {
+			NOT = { this = scope:cwp_nuc_self }
+			cwp_is_nuclear_power = yes
+			cwp_nuc_rival_or_foe_of_us = yes
 		}
-		custom_tooltip = {
-			text = cwp_nuc_motive_neighbor_tt
-			any_country = {
-				NOT = { this = root }
-				cwp_is_nuclear_power = yes
-				is_adjacent_to_country = root
-				NOT = { is_in_same_power_bloc = root }
-				relations:root <= relations_threshold:poor
-			}
+		any_country = {
+			NOT = { this = scope:cwp_nuc_self }
+			cwp_is_nuclear_power = yes
+			is_adjacent_to_country = scope:cwp_nuc_self
+			NOT = { is_in_same_power_bloc = scope:cwp_nuc_self }
+			"relations(scope:cwp_nuc_self)" <= relations_threshold:poor
 		}
-		# A large neighbour at least 2x our population, outside our bloc, on bad terms and in rivalry or war with us
-		# (bad terms alone made Bangladesh, Vietnam and Nigeria candidates; see sys_ahistoric_bomb).
-		custom_tooltip = {
-			text = cwp_nuc_motive_large_neighbor_tt
-			any_country = {
-				NOT = { this = root }
-				cwp_nuc_is_large_state = yes
-				is_adjacent_to_country = root
-				NOT = { is_in_same_power_bloc = root }
-				relations:root <= relations_threshold:poor
-				total_population >= {
-					value = root.total_population
-					multiply = 2
-				}
-				OR = {
-					has_war_with = root
-					has_diplomatic_pact = { who = root type = rivalry }
-					root = { has_diplomatic_pact = { who = prev type = rivalry } }
-				}
-			}
-		}
-		custom_tooltip = {
-			text = cwp_nuc_motive_bloc_tt
-			AND = {
-				is_power_bloc_leader = yes
-				cwp_nuc_faces_outside_nuclear_power = yes
-			}
-		}
-		custom_tooltip = {
-			text = cwp_nuc_motive_giant_tt
-			AND = {
+		# A giant or a great power on our border, outside our bloc and our enemy (bad terms alone made Bangladesh, Vietnam
+		# and Nigeria candidates; see sys_ahistoric_bomb).
+		any_country = {
+			NOT = { this = scope:cwp_nuc_self }
+			OR = {
 				total_population >= 200000000
-				any_country = {
-					NOT = { this = root }
-					cwp_is_nuclear_power = yes
-					NOT = { is_in_same_power_bloc = root }
-					relations:root <= relations_threshold:poor
-				}
+				country_rank >= rank_value:great_power
+			}
+			is_adjacent_to_country = scope:cwp_nuc_self
+			NOT = { is_in_same_power_bloc = scope:cwp_nuc_self }
+			"relations(scope:cwp_nuc_self)" <= relations_threshold:poor
+			cwp_nuc_rival_or_foe_of_us = yes
+		}
+		AND = {
+			is_power_bloc_leader = yes
+			cwp_nuc_faces_outside_nuclear_power = yes
+		}
+		AND = {
+			total_population >= 200000000
+			any_country = {
+				NOT = { this = scope:cwp_nuc_self }
+				cwp_is_nuclear_power = yes
+				NOT = { is_in_same_power_bloc = scope:cwp_nuc_self }
+				"relations(scope:cwp_nuc_self)" <= relations_threshold:poor
 			}
 		}
 	}
 }
 
+# A nuclear power outside our bloc is our declared rival, or fights us: the leader of a camp facing the other camp's bomb.
+cwp_nuc_rival_camp_has_bomb = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		NOT = { this = scope:cwp_nuc_self }
+		cwp_is_nuclear_power = yes
+		NOT = { is_in_same_power_bloc = scope:cwp_nuc_self }
+		cwp_nuc_rival_or_foe_of_us = yes
+	}
+}
+
+# An enemy, near or far, has the bomb.
+cwp_nuc_has_nuclear_enemy = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		cwp_is_nuclear_power = yes
+		cwp_nuc_enemy_of_us = yes
+	}
+}
+
+# A nuclear power on our border on bad terms with us, rival or not.
+cwp_nuc_unfriendly_nuclear_neighbor = {
+	save_temporary_scope_as = cwp_nuc_self
+	any_country = {
+		NOT = { this = scope:cwp_nuc_self }
+		cwp_is_nuclear_power = yes
+		is_adjacent_to_country = scope:cwp_nuc_self
+		"relations(scope:cwp_nuc_self)" <= relations_threshold:poor
+	}
+}
+
 # A nuclear power outside our power bloc: the threat that drives a programme (bloc rivalry, not day-to-day relations).
 cwp_nuc_faces_outside_nuclear_power = {
+	save_temporary_scope_as = cwp_nuc_self
 	any_country = {
-		NOT = { this = root }
+		NOT = { this = scope:cwp_nuc_self }
 		cwp_is_nuclear_power = yes
-		NOT = { is_in_same_power_bloc = root }
+		NOT = { is_in_same_power_bloc = scope:cwp_nuc_self }
 	}
 }
 
@@ -210,22 +309,23 @@ cwp_nuc_under_nuclear_umbrella = {
 # A friendly nuclear power stands behind us: an alliance, a defensive pact or a guarantee of our independence,
 # or relations of amicable or better. Protection, not bloc membership, is what removes the need for a bomb.
 cwp_nuc_has_nuclear_protector = {
+	save_temporary_scope_as = cwp_nuc_self
 	any_country = {
-		NOT = { this = root }
+		NOT = { this = scope:cwp_nuc_self }
 		cwp_is_nuclear_power = yes
 		OR = {
-			relations:root >= relations_threshold:amicable
+			"relations(scope:cwp_nuc_self)" >= relations_threshold:amicable
 			# Tested from the nuclear power's side: the vanilla has_treaty_*_with macros paste TARGET inside
 			# any_scope_treaty, where prev is no longer this country.
 			any_scope_treaty = {
-				binds = root
+				binds = scope:cwp_nuc_self
 				any_scope_article = {
 					OR = {
 						has_type = alliance
 						has_type = defensive_pact
 						AND = {
 							has_type = guarantee_independence
-							NOT = { source_country = root }
+							NOT = { source_country = scope:cwp_nuc_self }
 						}
 					}
 				}
@@ -253,13 +353,47 @@ cwp_nuc_has_laboratory = {
 	}
 }
 
-# The physics is done: by six years of work (France 1954-60, China 1955-64), or shortened by espionage (USSR),
-# an ally's help, or wartime work on the Manhattan Project (Britain's Tube Alloys scientists).
+# An advanced weapons complex: a laboratory of the first rank and the industry behind it. It decides how long the design
+# takes (cwp_nuc_design_complete).
+cwp_nuc_has_advanced_science = {
+	gdp >= 100000000
+	any_scope_building = {
+		is_building_type = building_university
+		level >= 7
+	}
+}
+
+# The physics is done. Six years in a country with advanced science (France 1954-60), nine elsewhere (China 1955-64).
+# Stolen designs, an ally's help or wartime work on the Manhattan Project (Britain) leave three years of engineering in a
+# country with advanced science, six elsewhere: knowing how is not the same as being able to.
 cwp_nuc_design_complete = {
+	je:je_cwp_nuclear_programme ?= {
+		OR = {
+			journal_entry_age >= 3285
+			AND = {
+				journal_entry_age >= 2190
+				owner = {
+					OR = {
+						cwp_nuc_has_advanced_science = yes
+						cwp_nuc_has_a_head_start = yes
+					}
+				}
+			}
+			AND = {
+				journal_entry_age >= 1095
+				owner = {
+					cwp_nuc_has_advanced_science = yes
+					cwp_nuc_has_a_head_start = yes
+				}
+			}
+		}
+	}
+}
+
+cwp_nuc_has_a_head_start = {
 	OR = {
 		has_variable = cwp_nuc_espionage_var
 		has_variable = cwp_nuc_foreign_help_var
 		has_variable = cwp_nuc_wartime_work_var
-		je:je_cwp_nuclear_programme ?= { journal_entry_age >= 2190 }
 	}
 }

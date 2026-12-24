@@ -1,3 +1,212 @@
-﻿# Cold War Project: nuclear weapons.
+﻿# Cold War Project: nuclear weapons. Country scope.
 
-# The programme's weekly cost is cwp_cost_m (cwp_cost_values.txt), applied in je_cwp_nuclear_programme.
+# The program's weekly cost, applied in je_cwp_nuclear_programme and again for a crash program (cwp_nuc.4). A bomb costs
+# about the same whoever builds it, so a small economy pays a larger share: 5% of weekly revenue from a GDP of 100
+# million, 10% from 25 million, 15% below that.
+cwp_nuc_cost = {
+	value = cwp_cost_m
+	if = {
+		limit = { gdp < 25000000 }
+		multiply = 3
+	}
+	else_if = {
+		limit = { gdp < 100000000 }
+		multiply = 2
+	}
+}
+
+# The chance, in tenths of a percent a year, that an AI government orders a program (cwp_nuc_spread_monthly). It is asked
+# only when the country can start one and has a motive, so an ordinary rivalry between smaller countries never gets here. AI weights may lean to
+# real history (AGENTS.md); docs/agents/areas/nuclear-forces.md gives the reasons and the simulated results.
+cwp_nuc_ai_odds = {
+	value = 0
+	# The leader of a rival camp builds at once (Moscow, 1945)
+	if = {
+		limit = {
+			is_power_bloc_leader = yes
+			cwp_nuc_rival_camp_has_bomb = yes
+		}
+		value = 1000
+	}
+	# The leader of a bloc of its own among friendly nuclear powers (London 1947, Paris 1954)
+	else_if = {
+		limit = { is_power_bloc_leader = yes }
+		value = 180
+		# Start-state fact, not a date: British scientists worked on the Manhattan Project.
+		if = {
+			limit = { c:GBR ?= this }
+			add = 250
+		}
+	}
+	# A giant, by how close the danger is: Beijing against Washington in 1955, Delhi after the Chinese test, Delhi before it
+	else_if = {
+		limit = {
+			total_population >= 200000000
+			cwp_nuc_has_nuclear_enemy = yes
+		}
+		value = 200
+	}
+	else_if = {
+		limit = {
+			total_population >= 200000000
+			cwp_nuc_unfriendly_nuclear_neighbor = yes
+		}
+		value = 50
+	}
+	else_if = {
+		limit = { total_population >= 200000000 }
+		value = 20
+	}
+	# A small or medium state in real danger. Against a superpower's arsenal a few bombs of its own help little and invite
+	# a blow, and in real life no such neighbor of Moscow tried.
+	else_if = {
+		limit = { cwp_nuc_nuclear_enemy_on_border = yes }
+		value = 80
+		if = {
+			limit = { cwp_nuc_enemy_on_border_is_superpower = yes }
+			value = 15
+		}
+	}
+	else_if = {
+		limit = { cwp_nuc_surrounded = yes }
+		value = 100
+	}
+	else_if = {
+		limit = { cwp_nuc_giant_enemy_on_border = yes }
+		value = 80
+	}
+	# A large state at odds with a distant nuclear power, or a small one that has fought one
+	else = { value = 10 }
+
+	# How good a nuclear power's protection is (cwp_nw_shield): a doubted guarantee holds fewer back. A giant or the
+	# leader of a bloc keeps its own judgment, as Beijing did under Moscow's umbrella.
+	if = {
+		limit = {
+			is_power_bloc_leader = no
+			total_population < 200000000
+			cwp_nuc_under_nuclear_protection = yes
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nw_shield
+				var:cwp_nw_shield >= 3
+			}
+			multiply = 0.05
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_nw_shield
+				var:cwp_nw_shield >= 2
+			}
+			multiply = 0.1
+		}
+		else_if = {
+			limit = { has_variable = cwp_nw_shield }
+			multiply = 0.4
+		}
+		else = { multiply = 0.7 }
+		if = {
+			limit = { has_variable = cwp_nw_host }
+			multiply = 0.5
+		}
+		if = {
+			limit = { cwp_nuc_in_nuclear_power_bloc = yes }
+			multiply = 0.3
+		}
+	}
+	# Japan's constitution; armed neutrals studied the bomb and left it (Sweden, Switzerland)
+	if = {
+		limit = { cwp_ai_motive_pacifist = yes }
+		multiply = 0.01
+	}
+	if = {
+		limit = { cwp_ai_motive_neutral = yes }
+		multiply = 0.25
+	}
+	# A promise not to build: most keep it
+	if = {
+		limit = { has_variable = cwp_nw_npt_member }
+		multiply = 0.1
+	}
+	# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954)
+	# but the leader of a bloc keeps both in hand, and one that faces a rival camp's bomb does not wait at all
+	if = {
+		limit = {
+			is_at_war = yes
+			is_power_bloc_leader = no
+		}
+		multiply = 0.1
+	}
+	else_if = {
+		limit = {
+			is_at_war = yes
+			cwp_nuc_rival_camp_has_bomb = no
+		}
+		multiply = 0.5
+	}
+	# A weapon has been used within twenty years: the threatened want one of their own (nuclear-forces.md)
+	if = {
+		limit = { has_global_variable = cwp_nw_taboo_broken }
+		multiply = 2
+	}
+	if = {
+		limit = {
+			NAND = {
+				is_power_bloc_leader = yes
+				cwp_nuc_rival_camp_has_bomb = yes
+			}
+		}
+		multiply = cwp_ai_money_factor
+	}
+	round = yes
+	# Never quite impossible
+	min = 1
+	max = 1000
+}
+
+# The same in percent, for a chance of 10% a year and more: the engine rounds a fractional chance down.
+cwp_nuc_ai_odds_percent = {
+	value = cwp_nuc_ai_odds
+	divide = 10
+	round = yes
+}
+
+# The chance in percent a year that an AI government gives its program up; bloc leaders and giants do not. Most programs ended so: Sweden, South Korea,
+# Taiwan, Brazil, Argentina.
+cwp_nuc_ai_abandon_chance = {
+	value = 0
+	if = {
+		limit = {
+			is_power_bloc_leader = no
+			total_population < 200000000
+		}
+		if = {
+			limit = { cwp_nuc_threat_remains = no }
+			add = 30
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nw_shield
+				var:cwp_nw_shield >= 2
+			}
+			add = 20
+		}
+		else_if = {
+			limit = { has_variable = cwp_nw_shield }
+			add = 8
+		}
+		if = {
+			limit = { has_variable = cwp_nw_npt_member }
+			add = 20
+		}
+		if = {
+			limit = { scaled_debt > 0.75 }
+			add = 10
+		}
+		if = {
+			limit = { in_default = yes }
+			add = 30
+		}
+	}
+	max = 90
+}

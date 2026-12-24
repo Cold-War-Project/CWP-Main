@@ -104,10 +104,10 @@ cwp_nuc.4 = {
 			add_modifier = {
 				name = cwp_nuc_crash_programme_cost
 				months = 60
-				multiplier = cwp_cost_m
+				multiplier = cwp_nuc_cost
 			}
 		}
-		custom_tooltip = cwp_cost_m_60m_tt
+		custom_tooltip = cwp_nuc_cost_60m_tt
 		custom_tooltip = cwp_nuc_fissile_bar_up_10_tt
 		je:je_cwp_nuclear_programme ?= {
 			add_progress = { value = 10 name = cwp_nuc_fissile_bar }
@@ -125,5 +125,62 @@ cwp_nuc.4 = {
 		name = cwp_nuc.4.b
 		custom_tooltip = cwp_nuc_steady_tt
 		ai_chance = { base = 10 }
+	}
+}
+
+# A friendly nuclear power has found the program out (cwp_nuc_review_programme). scope:cwp_nuc_presser = that power.
+cwp_nuc.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nuc.5.t
+	desc = cwp_nuc.5.d
+	flavor = cwp_nuc.5.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_nuc_programme_var
+		NOT = { cwp_is_nuclear_power = yes }
+		exists = scope:cwp_nuc_presser
+	}
+
+	option = { # Stop
+		name = cwp_nuc.5.a
+		custom_tooltip = {
+			text = cwp_nuc_abandon_je_tt
+			set_variable = cwp_nuc_abandoned_var
+			set_variable = { name = cwp_nuc_talked_out_of_it years = 10 }
+		}
+		change_relations = { country = scope:cwp_nuc_presser value = 30 }
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = {
+					has_variable = cwp_nw_shield
+					var:cwp_nw_shield >= 2
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_nuc_has_existential_threat = yes }
+				add = -45
+			}
+		}
+	}
+
+	option = { # Go on
+		name = cwp_nuc.5.b
+		default_option = yes
+		change_relations = { country = scope:cwp_nuc_presser value = -40 }
+		add_modifier = { name = cwp_nuc_defied years = 5 }
+		ai_chance = { base = 40 }
 	}
 }

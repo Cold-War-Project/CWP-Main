@@ -694,6 +694,8 @@ after a journal entry appears and rare later. A button the AI is meant to press 
 
 ## Who builds the bomb (19 Dec 2026)
 
+**Replaced on 24 Dec 2026** by yearly odds and real threats: see "Who builds the bomb" in [nuclear-forces.md](nuclear-forces.md). The text below is history.
+
 `cwp_nuc_start_programme_decision` (`common/decisions/cwp_nuclear_decisions.txt`, triggers in `cwp_nuclear_triggers.txt`).
 Observer runs: rank (`major_power`, `great_power`) let rich Japan, Italy and Patria Grande in and kept the PRC (minor power by
 rank with 600M-1.4B people) and India out. Now: **shown** to a non-subject large state (`cwp_nuc_is_large_state`: major power

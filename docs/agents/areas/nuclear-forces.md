@@ -2,6 +2,41 @@
 
 Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw_` (the weapons programme keeps `cwp_nuc_`). Built on its own branch, one commit per part. **Untested in game.**
 
+## Who builds the bomb
+
+The run of 24 December 2026 (build 5a096d598) had eight nuclear powers in February 1958: Turkey, Iran, Austria and Korea on top of the historical four (France came early).
+
+**Cause, from the saves.** A small country could start with one rival on its border. The rule was meant to ask for a neighbor of three times its population or for two rivals, but one rival of the same size passed: Turkey started 4 days after Iran's declaration of rivalry, Austria and Switzerland 10 and 17 days after Switzerland's. The most likely fault is the inline population ratio (`{ value = root.total_population multiply = 3 }`); the file reading does not prove it, so no ratio is computed any more. The rest made it certain: 5 million GDP was enough, an AI weight of 8 fires within a year, everyone made fissile material at the same speed, and the cost was 5% of revenue for any size.
+
+**Now** (`cwp_nuclear_triggers.txt`, `cwp_nuclear_values.txt`, `cwp_nuc_spread_effects.txt`):
+
+- **Threat.** A smaller country needs a hostile rival with the bomb on its border, or a shooting war in the last fifteen years (`cwp_nuc_fought_neighbor`, `cwp_nuc_fought_nuclear`) and enemies that are still there. For a smaller country rivalry alone does nothing; a major power that is the rival of a nuclear power gets 1% a year before the brakes.
+- **Science and industry.** A level 4 university or civil reactors, and GDP 20 million or 60% literacy. Fissile material: 0.3 a month plus GDP steps (25, 75, 200 million), a level 7 university, civil reactors, uranium, espionage. Design: 6 years with GDP 100 million and a level 7 university, otherwise 9; spies, help or wartime work save 3.
+- **Cost.** `cwp_nuc_cost`: 5%, 10% or 15% of weekly revenue, the smaller the economy the more; a crash program doubles it.
+- **AI decision.** Once a year (`cwp_nuc_spread_monthly`) with the odds in `cwp_nuc_ai_odds`, tenths of a percent. The decision's own AI weight is only 0 or 100. The engine rounds a fractional chance down, so odds under 10% are rolled in two steps.
+- **Protection and pressure.** `cwp_nw_shield` cuts the odds to 5%, 10% or 40% of their value, and makes an AI end a program (`cwp_nuc_ai_abandon_chance`). A friendly nuclear power finds a program out at 25 fissile material and asks for its end (`cwp_nuc.5`), players included; giants and bloc leaders are left alone, and debt does not make them quit.
+- **Austria** (`cwp_nuc_barred_by_treaty`): no program under occupation, under the State Treaty (its Article 13 forbids atomic weapons) or while neutral; a running one closes. The decision names the bar.
+- An AI program without a laboratory founds one after three years (a smaller university in its largest state makes way): China had no university at all in 1958.
+
+France is at war in Indochina in the simulation until mid-1954.
+
+**Expected**, from a simulation with the saves' economies and guessed rivalries and wars (4,000 runs, not a game run):
+
+| | Share of runs | Median year |
+|---|---|---|
+| Nuclear powers in February 1958 | 3 in 55%, 4 in 44%, 5 in under 1% | |
+| Soviet Union, Britain | all | 1949, 1951 |
+| France by 1991 | 99% (43% by 1958) | 1959 |
+| China by 1970 | 91% | 1964 |
+| India by 1991 | 74% | 1972 |
+| Pakistan by 1991 | 37% | 1976 |
+| Israel by 1980 | 29% (target 60 to 80) | 1973 |
+| Any other country by 1991 | 8% | |
+
+Israel stays under its target because the run gives it an economy of under 1 million and no university; that is a matter for its start, not for this rule.
+
+Watch in an observer run: variables `cwp_nuc_ai_decided`, `cwp_nuc_programme_var`, `cwp_nuc_pressed`, `cwp_nuc_talked_out_of_it`, and the start date of each `je_cwp_nuclear_programme`.
+
 ## Arsenals and deterrence
 
 - `je_cwp_nw_balance` (contextless, opened by `cwp_nw_monthly_pulse`) runs everything once a month through `cwp_nw_world_monthly`: rival, AI goal, growth, survival, level, then protection. AI terms only read stored numbers.
@@ -53,7 +88,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - Both are offered by one of the two largest arsenals to the other from `je_cwp_nw_forces`, and are self-contained: the UN branch can set or read `cwp_nw_test_ban` and `cwp_nw_npt` (global) and `cwp_nw_tb_member`, `cwp_nw_npt_member`, `cwp_nw_npt_power` (country).
 - Test ban: needs thermonuclear weapons on both sides or a shared scare. Until a power joins, its growing arsenal puts `cwp_nw_test_fallout` on its test site. Members lose that and build a quarter more slowly under superiority.
 - Infamy of tests (Jack, 24 Dec 2026). First test (`cwp_nuc.1`): 10 announced, 5 kept quiet; 5 more while others keep to a test ban, 10 more for a member of the non-proliferation treaty (`cwp_nw_first_test_breach`). Thermonuclear test: 5 at the remote site, 10 in the open air at home, 5 more against a ban. Routine tests give no monthly infamy, because nothing on screen would announce it: `cwp_nw_open_air_tests` slows its fading by 20%, `cwp_nw_open_air_defiance` by 40% under a ban. Both apply only while warheads are really added (`cwp_nw_is_testing`). The United States carries the 20% from early 1946: check in observer runs that it stays affordable.
-- Non-proliferation: needs four nuclear powers, or three once a test ban is in force. AI countries are asked every five years (`cwp_nw_npt_join_chance`), players by event and later by decision. Members have safeguards on civil reactors, and the AI weight of the weapons decision is multiplied by 0.02 (0.2 in the design; measured button weights show that 1 still fires within a few years). A member that builds leaves openly or hides it (15% a year to be found out; a test always gives it away).
+- Non-proliferation: needs four nuclear powers, or three once a test ban is in force. AI countries are asked every five years (`cwp_nw_npt_join_chance`), players by event and later by decision. Members have safeguards on civil reactors, and the yearly odds of the weapons decision are cut to a tenth. A member that builds leaves openly or hides it (15% a year to be found out; a test always gives it away).
 
 ## Giving weapons up
 
@@ -77,3 +112,4 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 9. Treaties: AI signs a test ban in most runs, but not before both sides have tested for some years; how many countries join non-proliferation; the four buttons do not crowd the forces entry; the two new lines fit in the world entry.
 10. Giving up: the entry closes, the modifier `cwp_nuclear_power` is gone, hosts lose the weapons.
 11. Accidents: about one of either kind in ten years for a superpower.
+12. Who builds: by 1960 nobody outside the USA, USSR, Britain and France; the decision text and its long tooltip fit; event `cwp_nuc.5` names the right country.
