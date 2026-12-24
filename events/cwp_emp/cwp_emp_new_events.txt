@@ -1,0 +1,214 @@
+﻿namespace = cwp_emp_new
+
+# Cold War Project: after independence (docs/agents/areas/empire-new.md)
+
+# Terms of the handover. Root = the former metropole (scope:cwp_emp_met); scope:cwp_emp_state = the new state. Asked for
+# the first colony that leaves by agreement, after ten years, and after a cabinet of the opposite leaning takes over.
+cwp_emp_new.1 = {
+	type = country_event
+	placement = scope:cwp_emp_state
+	duration = 3
+
+	title = cwp_emp_new.1.t
+	desc = cwp_emp_new.1.d
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_emp_state ?= {
+			is_country_alive = yes
+			cwp_emp_new_waits_for_terms = yes
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_met
+	}
+
+	# Cooperation treaty
+	option = {
+		name = cwp_emp_new.1.a
+		default_option = yes
+		cwp_emp_new_set_terms = { T = 1 }
+		custom_tooltip = cwp_emp_new_offer_tt
+		custom_tooltip = cwp_emp_new_offer_cost_tt
+		hidden_effect = {
+			scope:cwp_emp_state = { cwp_emp_new_offer = yes }
+		}
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 15
+			}
+		}
+	}
+
+	# Friendship without conditions
+	option = {
+		name = cwp_emp_new.1.c
+		cwp_emp_new_set_terms = { T = 3 }
+		scope:cwp_emp_state = { cwp_emp_new_friendship = yes }
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 30
+			# A crown that the new states keep (the Commonwealth)
+			modifier = {
+				trigger = {
+					has_law = law_type:law_monarchy
+					any_country = { var:cwp_shared_crown_var ?= root }
+				}
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 15
+			}
+		}
+	}
+
+	# They leave with nothing
+	option = {
+		name = cwp_emp_new.1.e
+		cwp_emp_new_set_terms = { T = 4 }
+		scope:cwp_emp_state = { cwp_emp_new_nothing = yes }
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_autocracy
+						has_law_or_variant = law_type:law_single_party_state
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# The Old Ruler's Terms. Root = the new state, about a month and a half after independence.
+cwp_emp_new.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_new.2.t
+	desc = cwp_emp_new.2.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_emp_offer
+		is_subject = no
+		var:cwp_metropole ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+	}
+
+	option = {
+		name = cwp_emp_new.2.a
+		default_option = yes
+		custom_tooltip = cwp_emp_new_treaty_full_tt
+		cwp_emp_new_record_signed = yes
+		cwp_emp_new_accept = { BASES = yes SHARE = 1 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.2.b
+		custom_tooltip = cwp_emp_new_treaty_no_bases_tt
+		cwp_emp_new_record_signed = yes
+		cwp_emp_new_accept = { BASES = no SHARE = 0.5 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.2.c
+		cwp_emp_new_refuse = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = { scope:cwp_emp_met = { relations:root < 0 } }
+				add = 20
+			}
+		}
+	}
+}
+
+### Console tests
+
+# event cwp_emp_new.90 <colony>: the colony leaves by agreement today. The metropole is asked at the next monthly pulse
+# (its old answer is forgotten).
+cwp_emp_new.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = yes
+		has_variable = cwp_metropole
+	}
+
+	immediate = {
+		overlord = {
+			save_scope_as = cwp_emp_debug_met
+			if = {
+				limit = { has_variable = cwp_emp_terms }
+				remove_variable = cwp_emp_terms
+			}
+			if = {
+				limit = { has_variable = cwp_emp_popup_cd }
+				remove_variable = cwp_emp_popup_cd
+			}
+			if = {
+				limit = { has_variable = cwp_emp_terms_asked }
+				remove_variable = cwp_emp_terms_asked
+			}
+		}
+		cwp_decolonization_negotiated_independence = { METROPOLE = scope:cwp_emp_debug_met }
+	}
+}
+
+# event cwp_emp_new.91 <former colony>: its former metropole offers cooperation now (cwp_emp_new.2).
+cwp_emp_new.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = no
+		has_variable = cwp_metropole
+		NOT = { has_modifier = cwp_emp_cooperation }
+	}
+
+	immediate = {
+		set_variable = cwp_emp_terms_done
+		set_variable = { name = cwp_emp_offer value = 1 months = 12 }
+		trigger_event = { id = cwp_emp_new.2 popup = yes }
+	}
+}
