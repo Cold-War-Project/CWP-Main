@@ -19,8 +19,8 @@ LINE = re.compile(r'^( *([\w.\-]+):\d* ")(.*)("\s*(?:#.*)?)$')
 
 def link(text, phrase, concept):
     """The text with the first free occurrence of phrase linked, or None if there is none."""
-    # Parts in [...] or $...$ are data functions and references: never touch those.
-    parts = re.split(r"(\[[^\]]*\]|\$[^$]*\$)", text)
+    # Parts in [...], $...$ and after # are data functions, references and format tags: never touch those.
+    parts = re.split(r"(\[[^\]]*\]|\$[^$]*\$|#\S+)", text)
     for i in range(0, len(parts), 2):
         if phrase in parts[i]:
             parts[i] = parts[i].replace(phrase, f"[Concept('{concept}', '{phrase}')]", 1)
@@ -52,7 +52,7 @@ def main():
             if m and m.group(2) in rows:
                 text = m.group(3)
                 for phrase, concept in rows[m.group(2)]:
-                    if concept in text:
+                    if f"'{concept}'" in text:
                         continue
                     new = link(text, phrase, concept)
                     if new is None:
