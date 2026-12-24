@@ -453,7 +453,23 @@ cwp_mig_pick_dest = {
 	if = {
 		limit = { NOT = { exists = scope:cwp_mig_dst } }
 		scope:cwp_mig_dst_c = {
-			capital ?= { save_scope_as = cwp_mig_dst }
+			if = {
+				limit = { capital ?= { cwp_rad_clean = yes } }
+				capital = { save_scope_as = cwp_mig_dst }
+			}
+			# A capital inside an exclusion zone: the largest clean state. With none, nobody moves this month.
+			else = {
+				ordered_scope_state = {
+					limit = {
+						is_incorporated = yes
+						cwp_rad_clean = yes
+					}
+					order_by = state_population
+					position = 0
+					check_range_bounds = no
+					save_scope_as = cwp_mig_dst
+				}
+			}
 		}
 	}
 }
@@ -469,7 +485,10 @@ cwp_mig_wave = {
 				$CULTURE$ = { culture_can_have_mass_migration_to_country = scope:cwp_mig_wave_h }
 			}
 			ordered_scope_state = {
-				limit = { state_is_eligible_as_mass_migration_target = yes }
+				limit = {
+					state_is_eligible_as_mass_migration_target = yes
+					cwp_rad_clean = yes
+				}
 				order_by = state_population
 				position = 0
 				check_range_bounds = no

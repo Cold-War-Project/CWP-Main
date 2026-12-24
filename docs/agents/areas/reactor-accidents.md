@@ -2,7 +2,7 @@
 
 Civilian nuclear power that can go wrong, up to a large part of a continent uninhabitable. Prefix `cwp_rad_`, event namespace `cwp_rad`. **Nothing here has been run in game.** Jack, 23 Dec 2026: "nuclear power should be able to go horribly wrong. Think rendering large portions of the map uninhabitable", in the spirit of "able to go historically, but also go a little crazy". Two independent plans and a judge; the build follows the judge.
 
-It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)). To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, the reads of `cwp_rad_clean` and `state_trait_cwp_rad_dead` in `cwp_mig_effects.txt`, `cwp_dis_effects.txt` and `cwp_space_triggers.txt`, and the rows `rad_*` in `outcome-targets.tsv`.
+It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)). To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, the reads of `cwp_rad_clean` and `state_trait_cwp_rad_dead` in `cwp_mig_effects.txt`, `cwp_dis_effects.txt`, `cwp_space_triggers.txt`, `cwp_dam_triggers.txt`, `cwp_great_dam.txt`, `cwp_nw_accidents_effects.txt` and `natural_disasters_events.txt`, and the rows `rad_*` in `outcome-targets.tsv`.
 
 ## How it works
 
