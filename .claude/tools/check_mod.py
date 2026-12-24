@@ -370,7 +370,8 @@ def main():
     if bar_files:
         check_bar_currency(bar_files, button_files)
     acts = ('events', 'common/scripted_buttons', 'common/scripted_effects', 'common/journal_entries',
-            'common/on_actions', 'common/decisions', 'common/static_modifiers')
+            'common/on_actions', 'common/decisions', 'common/diplomatic_plays',
+            'common/treaty_articles', 'common/laws', 'common/character_interactions', 'common/static_modifiers')
     if not sys.argv[1:] or any(rel(t) in ('.', 'common') or rel(t).startswith(acts) for t in targets):
         import check_modifiers
         warnings.extend(f'{p}:{l}: warning: {m}' for p, l, m in check_modifiers.run(MOD)[0])

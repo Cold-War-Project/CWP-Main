@@ -26,9 +26,7 @@ from collections import defaultdict
 MOD = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TOKEN = re.compile(r'#[^\n]*|"[^"\n]*"|[{}]|[<>!?]?=|[<>]|[^\s{}=<>!?#"]+|[!?]')
 EFFECTS = {'immediate', 'option', 'after', 'effect', 'hidden_effect', 'accept_effect', 'decline_effect',
-           'on_complete', 'on_fail', 'on_timeout', 'on_invalid', 'on_weekly_pulse', 'on_monthly_pulse',
-           'on_yearly_pulse', 'on_enact', 'on_activate', 'on_deactivate', 'immediate_all_involved',
-           'effect_all_involved', 'complete_effect'}
+           'immediate_all_involved', 'effect_all_involved', 'complete_effect', 'when_taken'}   # and every on_<something>
 SAME_SCOPE = {'hidden_effect', 'custom_tooltip', 'custom_description', 'custom_label'}
 BRANCH = {'if', 'else_if', 'else', 'switch', 'random', 'random_list', 'while'}
 SKIP = {'limit', 'trigger', 'possible', 'visible', 'ai_chance', 'show_as_tooltip', 'modifier', 'desc'}
@@ -81,7 +79,7 @@ def fill(value, args):
     return value
 
 
-def collect(block, scope, branch, args, src, effects, okay, out, depth=0):
+def collect(block, scope, branch, args, src, effects, okay, out, depth=0, path=()):
     for key, value, line in block:
         key = fill(key, args)
         if key == 'add_modifier':
@@ -93,25 +91,25 @@ def collect(block, scope, branch, args, src, effects, okay, out, depth=0):
         elif key in effects and depth < 8:
             sub, sub_src = effects[key]
             call = {k: fill(v, args) for k, v, _ in value if isinstance(v, str)} if isinstance(value, list) else {}
-            collect(sub, scope, branch, call, sub_src, effects, okay, out, depth + 1)
+            collect(sub, scope, branch, call, sub_src, effects, okay, out, depth + 1, path + (line,))
         elif key in SKIP or not isinstance(value, list):
             continue
         elif key is None or key in SAME_SCOPE:
-            collect(value, scope, branch, args, src, effects, okay, out, depth)
+            collect(value, scope, branch, args, src, effects, okay, out, depth, path)
         elif key in BRANCH or key.isdigit():
-            collect(value, scope, branch + (id(value),), args, src, effects, okay, out, depth)
+            collect(value, scope, branch + ((id(value), path),), args, src, effects, okay, out, depth, path)
         elif key in ('root', 'ROOT') and not scope:
-            collect(value, scope, branch, args, src, effects, okay, out, depth)
+            collect(value, scope, branch, args, src, effects, okay, out, depth, path)
         else:
             # an iterator or random scope is a new object each time it is written; a link is the same object
             step = f'{key}@{src}:{line}' if key.startswith(('every_', 'random_', 'ordered_')) else key
-            collect(value, scope + (step,), branch, args, src, effects, okay, out, depth)
+            collect(value, scope + (step,), branch, args, src, effects, okay, out, depth, path)
 
 
 def effect_blocks(block):
     for key, value, line in block:
         if isinstance(value, list):
-            if key in EFFECTS:
+            if key in EFFECTS or (key or '').startswith('on_'):
                 yield value, line
             elif key not in SKIP:
                 yield from effect_blocks(value)

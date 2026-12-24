@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(HERE, '..')))
 import check_modifiers  # noqa: E402
 
 STATIC = 'm_a = { x = 1 }\nm_b = { x = 1 }\nm_cost = { country_expenses_add = 1 }\n'
-EFFECTS = 'fx = { add_modifier = { name = $MOD$ years = 1 } }\n'
+EFFECTS = ('fx = { add_modifier = { name = $MOD$ years = 1 } }\n'
+           'gx = { if = { limit = { has_variable = $MOD$ } add_modifier = { name = $MOD$ years = 1 } } }\n')
 
 
 def scan(option):
@@ -34,6 +35,11 @@ B = 'add_modifier = { name = m_b years = 1 }'
 
 
 class OneModifier(unittest.TestCase):
+    def test_decision_and_play_blocks(self):
+        for key in ('when_taken', 'on_war_begins'):
+            tree = check_modifiers.parse(f'd = {{ {key} = {{ {A} {B} }} }}')
+            self.assertEqual(len(list(check_modifiers.effect_blocks(tree))), 1)
+
     def test_pair(self):
         self.assertEqual(scan(f'{A} {B}'), (1, 0))
 
@@ -57,6 +63,10 @@ class OneModifier(unittest.TestCase):
 
     def test_scripted_effect(self):
         self.assertEqual(scan(f'{A} fx = {{ MOD = m_b }}'), (1, 0))
+
+    def test_two_calls_two_ifs(self):
+        # the if inside gx is a new branch at each call
+        self.assertEqual(scan('gx = { MOD = m_a }\n gx = { MOD = m_b }'), (0, 0))
 
     def test_marked(self):
         self.assertEqual(scan(f'{A}\n# cwp-mods-ok: test\n{B}'), (0, 0))
