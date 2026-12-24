@@ -22,11 +22,17 @@ cwp_nw_hostile_to = {
 	}
 }
 
-# Land-based missiles: the technology and any munitions plant. Missile production methods are not asked for: in
-# observer runs neither superpower makes missiles before the 1960s.
+# Land-based missiles: a manned missile field. In the first year (cwp_nw_sites_new) the fields are still hiring, and the
+# technology is enough.
 cwp_nw_has_missiles = {
 	has_technology_researched = intercontinental_missiles
-	any_scope_building = { is_building_type = building_munitions_plants }
+	OR = {
+		has_variable = cwp_nw_sites_new
+		AND = {
+			has_variable = cwp_nw_places_m
+			var:cwp_nw_places_m > 0
+		}
+	}
 }
 
 # Four nuclear-powered submarines keep one on patrol at all times.
@@ -53,33 +59,19 @@ cwp_nw_has_reconnaissance = {
 }
 
 # Can our weapons reach that country? Missiles and submarines reach everything, and so do the heavy bombers of a
-# power that pays for superiority. Otherwise aircraft need a base next to the target: our own land, a subject, a bloc
-# partner or a host of our weapons. (military_reach measures an army's route and is not used.)
+# power that pays for superiority. Other bombers must cover its capital from a base of ours, a subject, a bloc partner or
+# a host of our weapons, or the country is our neighbor. (military_reach measures an army's route and is not used.)
 cwp_nw_can_reach = {
 	cwp_nw_has_arsenal = yes
 	OR = {
 		cwp_nw_has_missiles = yes
 		cwp_nw_has_submarines = yes
+		cwp_nw_flies_anywhere = yes
 		AND = {
-			has_technology_researched = heavy_jet_engines
-			has_variable = cwp_nw_goal
-			var:cwp_nw_goal >= 3
+			cwp_nw_flies = yes
+			is_adjacent_to_country = $TARGET$
 		}
-		is_adjacent_to_country = $TARGET$
-		any_subject_or_below = { is_adjacent_to_country = $TARGET$ }
-		AND = {
-			save_temporary_scope_as = cwp_nw_reach_power
-			any_country = {
-				is_adjacent_to_country = $TARGET$
-				OR = {
-					is_in_same_power_bloc = scope:cwp_nw_reach_power
-					AND = {
-						has_variable = cwp_nw_host
-						var:cwp_nw_host = scope:cwp_nw_reach_power
-					}
-				}
-			}
-		}
+		cwp_nw_bombers_reach = { TARGET = $TARGET$ }
 	}
 }
 

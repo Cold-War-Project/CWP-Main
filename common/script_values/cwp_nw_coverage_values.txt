@@ -1,0 +1,57 @@
+﻿# Cold War Project: bomber range and air defense (docs/agents/areas/nuclear-forces.md, "Coverage").
+
+# Country scope, km there and back: B-29, B-47, B-52 with tankers, cruise missiles.
+cwp_nw_bomber_range = {
+	value = 3000
+	if = {
+		limit = { has_technology_researched = cruise_missiles }
+		add = 7000
+	}
+	else_if = {
+		limit = { has_technology_researched = cargo_jets }
+		add = 4000
+	}
+	else_if = {
+		limit = { has_technology_researched = heavy_jet_engines }
+		add = 2000
+	}
+}
+
+# Country scope = the defender: the share of bombers shot down, against scope:cwp_nw_att. Stealth aircraft and cruise
+# missiles halve it.
+cwp_nw_air_defense = {
+	value = 0.1
+	if = {
+		limit = { has_technology_researched = integrated_air_defense }
+		add = 0.4
+	}
+	else_if = {
+		limit = { has_technology_researched = guided_missiles }
+		add = 0.2
+	}
+	if = {
+		limit = {
+			scope:cwp_nw_att ?= {
+				OR = {
+					has_technology_researched = stealth_aircraft
+					has_technology_researched = cruise_missiles
+				}
+			}
+		}
+		divide = 2
+	}
+}
+
+# State scope: the share of bombers of scope:cwp_nw_att that get through to this state. Heavy bombers with tankers
+# (superiority) reach any place, a quarter of them at least.
+cwp_nw_bombers_through = {
+	value = cwp_nw_reach_here
+	if = {
+		limit = { scope:cwp_nw_att = { cwp_nw_flies_anywhere = yes } }
+		min = 0.25
+	}
+	multiply = {
+		value = 1
+		subtract = owner.cwp_nw_air_defense
+	}
+}

@@ -79,11 +79,8 @@ cwp_nw_use_weekly = {
 cwp_nw_strike_state = {
 	cwp_nw_begin_strike = { KIND = $KIND$ SIZE = $SIZE$ }
 	scope:cwp_nw_state = {
-		if = {
-			limit = { scope:cwp_nw_att = { var:cwp_nw_hits > 0 } }
-			set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_hits }
-			cwp_nw_hit_state = yes
-		}
+		set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_launched }
+		cwp_nw_arrive_here = yes
 	}
 	cwp_nw_finish_strike = yes
 }
@@ -96,6 +93,12 @@ cwp_nw_strike_general = {
 		every_scope_state = {
 			set_variable = { name = cwp_nw_n value = state_population }
 			change_variable = { name = cwp_nw_n divide = scope:cwp_nw_vic.var:cwp_nw_people }
+			change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+			# Everything that arrives here, for the arsenal on the ground and the soot
+			set_variable = { name = cwp_nw_arrived value = var:cwp_nw_n }
+			change_variable = { name = cwp_nw_arrived multiply = scope:cwp_nw_att.var:cwp_nw_launched }
+			scope:cwp_nw_att = { change_variable = { name = cwp_nw_hits add = prev.var:cwp_nw_arrived } }
+			remove_variable = cwp_nw_arrived
 			change_variable = { name = cwp_nw_n multiply = scope:cwp_nw_att.var:cwp_nw_city }
 			if = {
 				limit = { var:cwp_nw_n >= 0.02 }
@@ -113,10 +116,14 @@ cwp_nw_begin_strike = {
 	save_scope_as = cwp_nw_att
 	set_variable = { name = cwp_nw_launched value = $SIZE$ }
 	if = {
-		limit = { var:cwp_nw_launched > var:cwp_nw_warheads }
-		set_variable = { name = cwp_nw_launched value = var:cwp_nw_warheads }
+		limit = { var:cwp_nw_launched > cwp_nw_loaded }
+		set_variable = { name = cwp_nw_launched value = cwp_nw_loaded }
 	}
-	set_variable = { name = cwp_nw_hits value = cwp_nw_arriving }
+	cwp_nw_draw_arms = yes
+	cwp_nw_spend_arms = yes
+	set_variable = { name = cwp_nw_hits value = 0 }
+	set_variable = { name = cwp_nw_clouds value = 8 }
+	set_variable = { name = cwp_nw_told_lost value = 0 }
 	change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_launched }
 	set_variable = { name = cwp_nw_strike_cd days = 30 }
 	# Rounds of the exchange: the answer to a strike is one more than the strike, a fresh order starts again at one
@@ -150,6 +157,89 @@ cwp_nw_begin_strike = {
 	}
 }
 
+# State scope: var:cwp_nw_n weapons are on their way here. Whole weapons arrive; the rest is a matter of luck.
+cwp_nw_arrive_here = {
+	change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+	set_variable = { name = cwp_nw_whole value = cwp_nw_whole_weapons }
+	random = {
+		chance = cwp_nw_one_more_percent
+		change_variable = { name = cwp_nw_whole add = 1 }
+	}
+	set_variable = { name = cwp_nw_n value = var:cwp_nw_whole }
+	remove_variable = cwp_nw_whole
+	scope:cwp_nw_att = { change_variable = { name = cwp_nw_hits add = prev.var:cwp_nw_n } }
+	if = {
+		limit = { var:cwp_nw_n > 0 }
+		set_variable = { name = cwp_nw_here value = var:cwp_nw_n }
+		cwp_nw_hit_state = yes
+		if = {
+			limit = { scope:cwp_nw_att = { has_variable = cwp_nw_order_aim } }
+			cwp_nw_wreck_target = yes
+		}
+		remove_variable = cwp_nw_here
+	}
+	else = { remove_variable = cwp_nw_n }
+}
+
+# Country scope: which arms carry the var:cwp_nw_launched weapons of an order against scope:cwp_nw_vic. Submarines first,
+# then missiles, then bombers. Sets cwp_nw_shot_s / _m / _b and what gets through.
+cwp_nw_draw_arms = {
+	set_variable = { name = cwp_nw_draw value = var:cwp_nw_launched }
+	cwp_nw_draw_arm = { ARM = s }
+	cwp_nw_draw_arm = { ARM = m }
+	set_variable = { name = cwp_nw_shot_b value = var:cwp_nw_draw }
+	remove_variable = cwp_nw_draw
+	set_variable = { name = cwp_nw_part_m value = cwp_nw_missile_part }
+	set_variable = { name = cwp_nw_part_b value = cwp_nw_bomber_part }
+}
+cwp_nw_draw_arm = {
+	set_variable = { name = cwp_nw_shot_$ARM$ value = 0 }
+	if = {
+		limit = { has_variable = cwp_nw_load_$ARM$ }
+		set_variable = { name = cwp_nw_shot_$ARM$ value = var:cwp_nw_load_$ARM$ }
+		if = {
+			limit = { var:cwp_nw_shot_$ARM$ > var:cwp_nw_draw }
+			set_variable = { name = cwp_nw_shot_$ARM$ value = var:cwp_nw_draw }
+		}
+		change_variable = { name = cwp_nw_draw subtract = var:cwp_nw_shot_$ARM$ }
+	}
+}
+cwp_nw_spend_arms = {
+	if = {
+		limit = { has_variable = cwp_nw_load_s }
+		change_variable = { name = cwp_nw_load_s subtract = var:cwp_nw_shot_s }
+		change_variable = { name = cwp_nw_load_m subtract = var:cwp_nw_shot_m }
+		change_variable = { name = cwp_nw_load_b subtract = var:cwp_nw_shot_b }
+	}
+}
+
+# Country scope: what var:cwp_nw_lost warheads caught on the ground cost each arm. The share lost is the share of all
+# that could be lost.
+cwp_nw_lose_loads = {
+	set_variable = { name = cwp_nw_exposed value = var:cwp_nw_warheads }
+	change_variable = { name = cwp_nw_exposed subtract = var:cwp_nw_survivors }
+	set_variable = { name = cwp_nw_caught value = var:cwp_nw_lost }
+	change_variable = { name = cwp_nw_caught divide = var:cwp_nw_exposed }
+	cwp_nw_lose_load = { ARM = s }
+	cwp_nw_lose_load = { ARM = m }
+	cwp_nw_lose_load = { ARM = b }
+	remove_variable = cwp_nw_exposed
+	remove_variable = cwp_nw_caught
+}
+cwp_nw_lose_load = {
+	if = {
+		limit = { has_variable = cwp_nw_load_$ARM$ }
+		# Percent of this arm that cannot survive a surprise attack
+		set_variable = { name = cwp_nw_loss value = 100 }
+		change_variable = { name = cwp_nw_loss subtract = cwp_nw_survive_$ARM$ }
+		change_variable = { name = cwp_nw_loss divide = 100 }
+		change_variable = { name = cwp_nw_loss multiply = var:cwp_nw_caught }
+		change_variable = { name = cwp_nw_loss multiply = var:cwp_nw_load_$ARM$ }
+		change_variable = { name = cwp_nw_load_$ARM$ subtract = var:cwp_nw_loss }
+		remove_variable = cwp_nw_loss
+	}
+}
+
 # State scope: one step, if it does not overshoot.
 cwp_nw_kill_step = {
 	set_variable = { name = cwp_nw_next value = var:cwp_nw_alive }
@@ -163,10 +253,27 @@ cwp_nw_kill_step = {
 	remove_variable = cwp_nw_next
 }
 
+# State scope: a mushroom cloud on the map, for at most eight states of one order.
+cwp_nw_show_explosion = {
+	if = {
+		limit = {
+			scope:cwp_nw_att = { has_variable = cwp_nw_clouds var:cwp_nw_clouds > 0 }
+		}
+		scope:cwp_nw_att = { change_variable = { name = cwp_nw_clouds subtract = 1 } }
+		state_region = {
+			spawn_entity_effect = {
+				name = "cwp_nw_explosion"
+				duration = 40
+			}
+		}
+	}
+}
+
 # State scope: var:cwp_nw_n weapons arrive. The dead are taken in fixed steps, because
 # kill_population_percent_in_state is documented with a plain decimal only.
 cwp_nw_hit_state = {
 	set_variable = { name = cwp_nw_pct value = cwp_nw_hit_percent }
+	cwp_nw_show_explosion = yes
 	owner = {
 		change_variable = { name = cwp_nw_dead_now add = prev.cwp_nw_hit_dead }
 	}
@@ -202,17 +309,23 @@ cwp_nw_hit_state = {
 
 cwp_nw_finish_strike = {
 	scope:cwp_nw_vic = {
-		# Weapons caught on the ground: one for each that arrives, never below what survives a surprise attack
+		# Weapons caught on the ground: one for each that arrives (a quarter if it was aimed at cities or industry), never
+		# below what survives a surprise attack
 		if = {
 			limit = { cwp_nw_has_arsenal = yes has_variable = cwp_nw_survivors }
 			set_variable = { name = cwp_nw_lost value = var:cwp_nw_warheads }
 			change_variable = { name = cwp_nw_lost subtract = var:cwp_nw_survivors }
+			set_variable = { name = cwp_nw_killed value = scope:cwp_nw_att.var:cwp_nw_hits }
+			change_variable = { name = cwp_nw_killed multiply = scope:cwp_nw_att.cwp_nw_kills_each }
 			if = {
-				limit = { var:cwp_nw_lost > scope:cwp_nw_att.var:cwp_nw_hits }
-				set_variable = { name = cwp_nw_lost value = scope:cwp_nw_att.var:cwp_nw_hits }
+				limit = { var:cwp_nw_lost > var:cwp_nw_killed }
+				set_variable = { name = cwp_nw_lost value = var:cwp_nw_killed }
 			}
+			remove_variable = cwp_nw_killed
 			if = {
 				limit = { var:cwp_nw_lost > 0 }
+				cwp_nw_lose_loads = yes
+				scope:cwp_nw_att = { set_variable = { name = cwp_nw_told_lost value = prev.var:cwp_nw_lost } }
 				change_variable = { name = cwp_nw_warheads subtract = var:cwp_nw_lost }
 			}
 			remove_variable = cwp_nw_lost
@@ -282,6 +395,15 @@ cwp_nw_finish_strike = {
 		}
 		trigger_event = { id = cwp_nw_use.8 days = 1 popup = yes }
 	}
+	# What the reconnaissance flights saw, for a player
+	remove_variable = cwp_nw_clouds
+	if = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_nw_told_sent value = var:cwp_nw_launched }
+		set_variable = { name = cwp_nw_told_hits value = var:cwp_nw_hits }
+		set_variable = { name = cwp_nw_told_dead value = scope:cwp_nw_vic.var:cwp_nw_dead_now }
+		trigger_event = { id = cwp_nw_use.12 days = 1 popup = yes }
+	}
 	# Both peoples have lost a tenth: each leader is offered an armistice
 	if = {
 		limit = {
@@ -296,6 +418,7 @@ cwp_nw_finish_strike = {
 	remove_variable = cwp_nw_replying
 	remove_variable = cwp_nw_in_exchange
 	remove_variable = cwp_nw_hits
+	remove_variable = cwp_nw_order_aim
 }
 
 # Country scope = the attacker.
@@ -374,20 +497,27 @@ cwp_nw_add_soot = {
 
 # Country scope answers scope:cwp_nw_answer_to. A government that has been struck needs no two weeks of notice.
 cwp_nw_answer = {
-	set_variable = cwp_nw_replying
-	set_variable = cwp_nw_in_exchange
+	if = {
+		limit = { cwp_nw_loaded >= 1 }
+		set_variable = cwp_nw_replying
+		set_variable = cwp_nw_in_exchange
+		cwp_nw_open_release_at_once = yes
+		scope:cwp_nw_answer_to = { save_scope_as = cwp_nw_vic }
+		cwp_nw_strike_$HOW$ = yes
+	}
+}
+# A government that has been struck may order weapons at once.
+cwp_nw_open_release_at_once = {
 	if = {
 		limit = { NOT = { has_variable = cwp_nw_release } }
 		set_variable = cwp_nw_release
 		add_modifier = { name = cwp_nw_release_cost multiplier = cwp_cost_m }
 	}
 	remove_variable = cwp_nw_release_wait
-	scope:cwp_nw_answer_to = { save_scope_as = cwp_nw_vic }
-	cwp_nw_strike_$HOW$ = yes
 }
 cwp_nw_strike_limited_reply = {
-	cwp_nw_pick_largest_state = yes
-	cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+	cwp_nw_ai_aim = { DIAL = 1 COUNT = 5 }
+	cwp_nw_fire_plan = yes
 }
 # The protector's answer is as large as the strike it answers.
 cwp_nw_strike_protector_reply = {
@@ -402,18 +532,6 @@ cwp_nw_strike_protector_reply = {
 }
 cwp_nw_strike_general_reply = {
 	cwp_nw_strike_general = { SIZE = cwp_nw_reply_size }
-}
-
-# The largest state of scope:cwp_nw_vic.
-cwp_nw_pick_largest_state = {
-	scope:cwp_nw_vic = {
-		ordered_scope_state = {
-			order_by = state_population
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_nw_state
-		}
-	}
 }
 
 # Country scope joins the war between FOR and AGAINST, on FOR's side.
@@ -457,7 +575,7 @@ cwp_nw_ai_war_monthly = {
 				cwp_nw_release_in_force = yes
 				NOT = { has_variable = cwp_nw_use_checked }
 				NOT = { has_variable = cwp_nw_strike_cd }
-				var:cwp_nw_warheads >= 2
+				cwp_nw_loaded >= 2
 			}
 			set_variable = { name = cwp_nw_use_checked days = 90 }
 			save_scope_as = cwp_nw_att
@@ -478,10 +596,15 @@ cwp_nw_ai_war_monthly = {
 				random_list = {
 					0 = {
 						modifier = { add = cwp_nw_first_use_chance }
-						cwp_nw_pick_largest_state = yes
 						random_list = {
-							4 = { cwp_nw_strike_state = { KIND = 1 SIZE = 1 } }
-							1 = { cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size } }
+							4 = {
+								cwp_nw_ai_aim = { DIAL = 1 COUNT = 1 }
+								cwp_nw_fire_plan = yes
+							}
+							1 = {
+								cwp_nw_ai_aim = { DIAL = 1 COUNT = 5 }
+								cwp_nw_fire_plan = yes
+							}
 						}
 					}
 					0 = {
@@ -516,9 +639,10 @@ cwp_nw_thermonuclear_monthly = {
 cwp_nw_expect = {
 	root = {
 		set_variable = { name = cwp_nw_launched value = $NUMBER$ }
-		set_variable = { name = cwp_nw_hits value = cwp_nw_arriving }
+		cwp_nw_draw_arms = yes
 	}
-	set_variable = { name = cwp_nw_n value = root.var:cwp_nw_hits }
+	set_variable = { name = cwp_nw_n value = root.var:cwp_nw_launched }
+	change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
 	root = { set_variable = { name = cwp_nw_expect_$NAME$ value = prev.cwp_nw_hit_dead } }
 	remove_variable = cwp_nw_n
 }
@@ -526,6 +650,7 @@ cwp_nw_expect = {
 # Country scope = root: expected dead of a general strike on scope:cwp_nw_vic.
 cwp_nw_expect_general_strike = {
 	set_variable = { name = cwp_nw_launched value = cwp_nw_general_size }
+	cwp_nw_draw_arms = yes
 	set_variable = { name = cwp_nw_city value = cwp_nw_city_weapons }
 	set_variable = { name = cwp_nw_expect_general value = 0 }
 	scope:cwp_nw_vic = {
@@ -533,6 +658,7 @@ cwp_nw_expect_general_strike = {
 		every_scope_state = {
 			set_variable = { name = cwp_nw_n value = state_population }
 			change_variable = { name = cwp_nw_n divide = scope:cwp_nw_vic.var:cwp_nw_people }
+			change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
 			change_variable = { name = cwp_nw_n multiply = root.var:cwp_nw_city }
 			root = { change_variable = { name = cwp_nw_expect_general add = prev.cwp_nw_hit_dead } }
 			remove_variable = cwp_nw_n

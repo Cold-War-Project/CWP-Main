@@ -1,0 +1,366 @@
+﻿# Cold War Project: weapons plants, strategic air bases and missile fields as numbers (docs/agents/areas/nuclear-forces.md,
+# "Buildings"). Country scope unless noted.
+
+# ---- One site. Building scope.
+
+# Staff: full, half, or nobody to speak of.
+cwp_nw_site_staffed = {
+	value = 0
+	if = {
+		limit = { occupancy >= 0.5 }
+		add = 1
+	}
+	else_if = {
+		limit = { occupancy >= 0.25 }
+		add = 0.5
+	}
+}
+
+# What an attack on the forces has left of it.
+cwp_nw_site_left = {
+	value = 1
+	if = {
+		limit = {
+			state = { has_variable = cwp_nw_site_hit }
+		}
+		subtract = state.var:cwp_nw_site_hit
+	}
+	min = 0
+}
+
+# Warheads a month. A plant short of goods makes half, unless only the ore could be missing and that is under contract.
+cwp_nw_site_output = {
+	value = this.level
+	if = {
+		limit = { has_active_production_method = pm_cwp_nw_separation_plant }
+		multiply = 2
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_serial_production }
+		multiply = 10
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_plant_closed }
+		multiply = 0
+	}
+	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
+	if = {
+		limit = {
+			building_has_goods_shortage = yes
+			owner = { NOT = { has_variable = cwp_nw_ore } }
+		}
+		multiply = 0.5
+	}
+}
+
+# Places to launch a warhead from.
+cwp_nw_site_places = {
+	value = this.level
+	if = {
+		limit = { has_active_production_method = pm_cwp_nw_propeller_bombers }
+		multiply = 45
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_jet_bombers }
+		multiply = 90
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_cruise_missile_carriers }
+		multiply = 270
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_single_warheads }
+		multiply = 50
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_multiple_warheads }
+		multiply = 150
+	}
+	else = { multiply = 0 }
+	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
+	if = {
+		limit = { building_has_goods_shortage = yes }
+		multiply = 0.5
+	}
+}
+
+# Interceptors here, KIND 1 or 2 by the active method.
+cwp_nw_site_interceptors = {
+	value = this.level
+	if = {
+		limit = { has_active_production_method = pm_cwp_nw_glide_defense }
+		multiply = 30
+	}
+	else_if = {
+		limit = { has_active_production_method = pm_cwp_nw_site_defense }
+		multiply = 10
+	}
+	else = { multiply = 0 }
+	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
+	if = {
+		limit = { building_has_goods_shortage = yes }
+		multiply = 0.5
+	}
+}
+
+# Country scope: all interceptors. While a signed limit is in force, no more than twenty of each kind (one site).
+cwp_nw_screen = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_screen_2 }
+		add = var:cwp_nw_screen_1
+		add = var:cwp_nw_screen_2
+	}
+}
+
+# ---- The three arms
+
+# Four submarines keep one on patrol at all times; each carries sixteen missiles, later with eight warheads each.
+cwp_nw_submarine_places = {
+	value = 0
+	if = {
+		limit = { cwp_nw_has_submarines = yes }
+		every_scope_ship = {
+			limit = {
+				OR = {
+					is_ship_type = ship_type:ship_type_nuclear_attack_submarine
+					is_ship_type = ship_type:ship_type_cruise_missile_submarine
+				}
+			}
+			add = 16
+		}
+		if = {
+			limit = { has_technology_researched = electronic_command_and_control }
+			multiply = 8
+		}
+	}
+}
+
+cwp_nw_places = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_places_s }
+		add = var:cwp_nw_places_s
+		add = var:cwp_nw_places_m
+		add = var:cwp_nw_places_b
+	}
+}
+
+# Warheads that can really be launched. The rest wait in store.
+cwp_nw_loaded = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_load_s }
+		add = var:cwp_nw_load_s
+		add = var:cwp_nw_load_m
+		add = var:cwp_nw_load_b
+	}
+	# Counted at the next monthly pulse
+	else_if = {
+		limit = { cwp_nw_has_arsenal = yes }
+		add = var:cwp_nw_warheads
+	}
+}
+cwp_nw_stored = {
+	value = 0
+	if = {
+		limit = { cwp_nw_has_arsenal = yes }
+		add = var:cwp_nw_warheads
+		subtract = cwp_nw_loaded
+		min = 0
+	}
+}
+
+# Percent of each arm that survives a surprise attack.
+cwp_nw_survive_s = { value = 50 }
+cwp_nw_survive_m = {
+	value = 15
+	if = {
+		limit = { cwp_nw_has_warning = yes }
+		add = 10
+	}
+	if = {
+		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
+		add = 10
+	}
+}
+cwp_nw_survive_b = {
+	value = 5
+	if = {
+		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
+		add = 10
+	}
+}
+
+# Warheads that would not survive one.
+cwp_nw_in_the_open = {
+	value = cwp_nw_loaded
+	subtract = var:cwp_nw_survivors
+	min = 0
+}
+
+# ---- What an AI government wants
+
+# New warheads a month its goal would build, whatever the plants can do.
+cwp_nw_plants_wanted_output = {
+	value = 0
+	if = {
+		limit = { var:cwp_nw_warheads < cwp_nw_ceiling }
+		add = cwp_nw_growth_wanted
+		multiply = 1.2
+	}
+}
+
+# Places for every warhead up to a thousand and for one in seven of the rest: the others are for battlefields and stores.
+cwp_nw_places_wanted = {
+	value = cwp_nw_growth_wanted
+	multiply = 12
+	add = var:cwp_nw_warheads
+	max = 1000
+	if = {
+		limit = { var:cwp_nw_warheads > 1000 }
+		add = {
+			value = var:cwp_nw_warheads
+			subtract = 1000
+			multiply = 0.15
+		}
+	}
+}
+
+cwp_nw_places_without_bombers = {
+	value = var:cwp_nw_places_m
+	add = var:cwp_nw_places_s
+}
+
+# Most levels of each kind: 35 plants, 30 bases and 25 fields for the largest economy that seeks superiority.
+cwp_nw_most_plants = {
+	value = 3
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		multiply = 0
+		add = {
+			value = cwp_nw_economy_share
+			multiply = 35
+			min = 8
+		}
+	}
+}
+cwp_nw_most_bases = {
+	value = 3
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		multiply = 0
+		add = {
+			value = cwp_nw_economy_share
+			multiply = 30
+			min = 8
+		}
+	}
+}
+cwp_nw_most_fields = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal = 2 }
+		add = 1
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		multiply = 0
+		add = {
+			value = cwp_nw_economy_share
+			multiply = 25
+			min = 6
+		}
+	}
+}
+
+# State scope: where a site goes. Up to five levels in one place, then empty country, but not where too few people live
+# to staff it. In thousands of people.
+cwp_nw_plant_site_worth = {
+	value = state_population
+	divide = -1000
+	if = {
+		limit = { has_building = building_cwp_nw_weapons_plant }
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_weapons_plant }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
+	}
+}
+cwp_nw_field_site_worth = {
+	value = state_population
+	divide = -1000
+	if = {
+		limit = { is_coastal = no }
+		add = 1000000
+	}
+	if = {
+		limit = { has_building = building_cwp_nw_missile_field }
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_missile_field }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
+	}
+}
+cwp_nw_base_site_worth = {
+	value = state_population
+	divide = -1000
+	if = {
+		limit = { has_building = building_cwp_nw_air_base }
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_air_base }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
+	}
+}
+
+cwp_nw_weapons_plant_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_nw_weapons_plant }
+		add = this.level
+	}
+}
+
+cwp_nw_air_base_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_nw_air_base }
+		add = this.level
+	}
+}
+
+cwp_nw_missile_field_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_nw_missile_field }
+		add = this.level
+	}
+}

@@ -1,0 +1,120 @@
+﻿# Cold War Project: protest against nuclear weapons, and raids on a nuclear program (docs/agents/areas/nuclear-forces.md,
+# "At home and before the bomb").
+
+# No scope, monthly, from cwp_nw_world_monthly. One protest for each cause: weapons on our soil (1), a nuclear crisis (2),
+# tests in the open air (3).
+cwp_nw_protests_monthly = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_nw_host
+				has_variable = cwp_nw_warheads
+				has_variable = cwp_nw_protested_1
+			}
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nw_protested_1
+				NOT = { has_variable = cwp_nw_host }
+			}
+			remove_variable = cwp_nw_protested_1
+		}
+		if = {
+			limit = {
+				cwp_nw_people_may_protest = yes
+				NOT = { has_variable = cwp_nw_protest_cause }
+				NOT = { has_variable = cwp_nw_protest_pause }
+			}
+			random = {
+				chance = 8
+				if = {
+					limit = {
+						has_variable = cwp_nw_host
+						NOT = { has_variable = cwp_nw_protested_1 }
+					}
+					set_variable = cwp_nw_protested_1
+					cwp_nw_begin_protest = { CAUSE = 1 }
+				}
+				else_if = {
+					limit = {
+						has_variable = cwp_nw_warheads
+						has_variable = cwp_nw_scared
+						NOT = { has_variable = cwp_nw_protested_2 }
+					}
+					set_variable = { name = cwp_nw_protested_2 years = 10 }
+					cwp_nw_begin_protest = { CAUSE = 2 }
+				}
+				else_if = {
+					limit = {
+						has_variable = cwp_nw_warheads
+						var:cwp_nw_warheads >= 50
+						cwp_nw_is_testing = yes
+						NOT = { has_variable = cwp_nw_protested_3 }
+					}
+					set_variable = cwp_nw_protested_3
+					cwp_nw_begin_protest = { CAUSE = 3 }
+				}
+			}
+		}
+	}
+}
+cwp_nw_begin_protest = {
+	set_variable = { name = cwp_nw_protest_cause value = $CAUSE$ months = 3 }
+	set_variable = { name = cwp_nw_protest_pause years = 3 }
+	trigger_event = { id = cwp_nw_home.1 popup = yes }
+}
+
+# No scope, monthly: the strongest hostile neighbor of a well advanced program thinks of bombing it, at most every two years
+# and until one raid has flown (Osirak 1981, Al Kibar 2007; Moscow about Lop Nor 1969).
+cwp_nw_raids_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_nuc_programme_var
+			NOT = { has_variable = cwp_nuc_raided }
+			NOT = { has_variable = cwp_nuc_raid_considered }
+			je:je_cwp_nuclear_programme ?= {
+				"scripted_bar_progress(cwp_nuc_fissile_bar)" >= 40
+			}
+		}
+		save_scope_as = cwp_nw_builder
+		random = {
+			chance = 5
+			ordered_country = {
+				limit = { cwp_nw_may_raid = { TARGET = scope:cwp_nw_builder } }
+				order_by = gdp
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_nw_raider
+				scope:cwp_nw_builder = { set_variable = { name = cwp_nuc_raid_considered years = 2 } }
+				trigger_event = { id = cwp_nw_home.2 popup = yes }
+			}
+		}
+	}
+}
+
+# Country scope = the raider.
+cwp_nw_raid = {
+	scope:cwp_nw_builder = { set_variable = cwp_nuc_raided }
+	change_infamy = 15
+	change_relations = { country = scope:cwp_nw_builder value = -50 }
+	remove_variable = cwp_nw_raid_hit
+	random = {
+		chance = cwp_nw_raid_chance
+		set_variable = { name = cwp_nw_raid_hit months = 1 }
+	}
+	if = {
+		limit = { has_variable = cwp_nw_raid_hit }
+		scope:cwp_nw_builder = {
+			set_variable = { name = cwp_nuc_raid_hit months = 1 }
+			je:je_cwp_nuclear_programme ?= {
+				add_progress = { value = -50 name = cwp_nuc_fissile_bar }
+			}
+		}
+		cwp_record_ending = { JE = nw_raid END = destroyed }
+	}
+	else = {
+		cwp_record_ending = { JE = nw_raid END = failed }
+	}
+	scope:cwp_nw_builder = { trigger_event = { id = cwp_nw_home.3 days = 1 popup = yes } }
+	trigger_event = { id = cwp_nw_home.4 days = 1 popup = yes }
+}

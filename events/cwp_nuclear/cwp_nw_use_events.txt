@@ -66,7 +66,7 @@ cwp_nw_use.2 = {
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
 	trigger = {
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		cwp_nw_has_valid_enemy = yes
 	}
 
@@ -194,7 +194,7 @@ cwp_nw_use.3 = {
 
 	trigger = {
 		exists = var:cwp_nw_aim
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		has_war_with = var:cwp_nw_aim
 	}
 
@@ -278,7 +278,10 @@ cwp_nw_use.3 = {
 	}
 	option = {
 		name = cwp_nw_use.3.g
-		trigger = { NOT = { has_variable = cwp_nw_general_cd } }
+		trigger = {
+			cwp_nw_may_order = yes
+			NOT = { has_variable = cwp_nw_general_cd }
+		}
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -290,7 +293,10 @@ cwp_nw_use.3 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_general_tt
-			cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
@@ -318,7 +324,7 @@ cwp_nw_use.4 = {
 	trigger = {
 		exists = var:cwp_nw_aim
 		exists = var:cwp_nw_aim_state
-		cwp_nw_release_in_force = yes
+		cwp_nw_may_order = yes
 		has_war_with = var:cwp_nw_aim
 	}
 
@@ -345,6 +351,7 @@ cwp_nw_use.4 = {
 
 	option = {
 		name = cwp_nw_use.4.a
+		trigger = { cwp_nw_may_order = yes }
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -356,13 +363,19 @@ cwp_nw_use.4 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_one_tt
-			cwp_nw_strike_state = { KIND = 1 SIZE = 1 }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_state = { KIND = 1 SIZE = 1 }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
 	option = {
 		name = cwp_nw_use.4.b
-		trigger = { var:cwp_nw_warheads >= 2 }
+		trigger = {
+			cwp_nw_may_order = yes
+			cwp_nw_loaded >= 2
+		}
 		if = {
 			limit = { has_variable = cwp_nw_first_user }
 			custom_tooltip = cwp_nw_price_again_tt
@@ -374,7 +387,10 @@ cwp_nw_use.4 = {
 		else = { custom_tooltip = cwp_nw_price_first_tt }
 		custom_tooltip = {
 			text = cwp_nw_five_tt
-			cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+			if = {
+				limit = { cwp_nw_may_order = yes }
+				cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+			}
 		}
 		ai_chance = { base = 1 }
 	}
@@ -402,17 +418,20 @@ cwp_nw_use.5 = {
 	trigger = {
 		exists = scope:cwp_nw_att
 		cwp_nw_has_arsenal = yes
-		var:cwp_nw_warheads >= 1
+		cwp_nw_loaded >= 1
 		cwp_nw_valid_enemy = { TARGET = scope:cwp_nw_att }
 	}
 
 	immediate = {
 		scope:cwp_nw_att = { save_scope_as = cwp_nw_answer_to }
 		scope:cwp_nw_vic = { save_scope_as = cwp_nw_hit_country }
+		# An answer does not wait for the month between two orders
+		remove_variable = cwp_nw_strike_cd
 	}
 
 	option = {
 		name = cwp_nw_use.5.a
+		trigger = { cwp_nw_may_answer = yes }
 		custom_tooltip = {
 			text = cwp_nw_answer_limited_tt
 			cwp_nw_answer = { HOW = limited_reply }
@@ -427,7 +446,10 @@ cwp_nw_use.5 = {
 	}
 	option = {
 		name = cwp_nw_use.5.b
-		trigger = { NOT = { has_variable = cwp_nw_general_cd } }
+		trigger = {
+			cwp_nw_may_answer = yes
+			NOT = { has_variable = cwp_nw_general_cd }
+		}
 		custom_tooltip = {
 			text = cwp_nw_answer_general_tt
 			cwp_nw_answer = { HOW = general_reply }
@@ -439,6 +461,23 @@ cwp_nw_use.5 = {
 				add = 80
 			}
 		}
+	}
+	option = {
+		name = cwp_nw_use.5.e
+		trigger = {
+			is_player = yes
+			cwp_nw_may_answer = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_answer_window_tt
+			cwp_nw_open_release_at_once = yes
+			set_variable = { name = cwp_nw_in_exchange days = 30 }
+			set_variable = { name = cwp_nw_plan_foe value = scope:cwp_nw_answer_to }
+			clear_variable_list = cwp_nw_plan
+			cwp_nw_fill_drawer = yes
+			cwp_nw_refresh_board = yes
+		}
+		ai_chance = { base = 0 }
 	}
 	option = {
 		name = cwp_nw_use.5.c
@@ -481,7 +520,10 @@ cwp_nw_use.6 = {
 
 	option = {
 		name = cwp_nw_use.6.a
-		trigger = { cwp_nw_can_reach = { TARGET = scope:cwp_nw_att } }
+		trigger = {
+			cwp_nw_loaded >= 1
+			cwp_nw_can_reach = { TARGET = scope:cwp_nw_att }
+		}
 		custom_tooltip = {
 			text = cwp_nw_protect_nuclear_tt
 			cwp_nw_join_war_for = { FOR = scope:cwp_nw_hit_country AGAINST = scope:cwp_nw_answer_to }
@@ -589,7 +631,7 @@ cwp_nw_use.8 = {
 	desc = cwp_nw_use.8.d
 	flavor = cwp_nw_use.8.f
 
-	event_image = { video = "atomic_bomb" }
+	event_image = { video = "nuclear_strike" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
@@ -725,6 +767,44 @@ cwp_nw_use.11 = {
 		ig:ig_intelligentsia ?= {
 			add_modifier = { name = cwp_choice_concession years = 2 }
 		}
+		ai_chance = { base = 1 }
+	}
+}
+
+# What our strike did
+cwp_nw_use.12 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_use.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { var:cwp_nw_told_lost >= 1 }
+				desc = cwp_nw_use.12.d_warheads
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_nw_use.12.d
+			}
+		}
+	}
+	flavor = cwp_nw_use.12.f
+
+	event_image = { video = "nuclear_strike" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_vic
+		has_variable = cwp_nw_told_dead
+	}
+
+	option = {
+		name = cwp_nw_use.12.a
+		default_option = yes
+		custom_tooltip = cwp_nw_say_nothing_tt
 		ai_chance = { base = 1 }
 	}
 }

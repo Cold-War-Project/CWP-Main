@@ -1,0 +1,68 @@
+﻿# Cold War Project: the target plan (docs/agents/areas/nuclear-forces.md, "Target plan").
+
+# Country scope, scope:cwp_nw_planner = who plans: an enemy in war, or in peace a hostile country with nuclear weapons.
+cwp_nw_worth_planning = {
+	NOT = { this = scope:cwp_nw_planner }
+	OR = {
+		has_war_with = scope:cwp_nw_planner
+		AND = {
+			scope:cwp_nw_planner = { cwp_nw_has_valid_enemy = no }
+			cwp_nw_has_arsenal = yes
+			cwp_nw_hostile_to = { TARGET = scope:cwp_nw_planner }
+		}
+	}
+}
+
+# State scope: weapons of scope:cwp_nw_att can hit this state.
+cwp_nw_state_in_reach = {
+	OR = {
+		scope:cwp_nw_att = { cwp_nw_has_missiles = yes }
+		scope:cwp_nw_att = { cwp_nw_has_submarines = yes }
+		cwp_nw_bombers_through > 0
+	}
+}
+
+# Country scope: twenty or more of its warheads would not survive a surprise attack.
+cwp_nw_stands_open = {
+	cwp_nw_has_arsenal = yes
+	has_variable = cwp_nw_survivors
+	cwp_nw_in_the_open >= 20
+}
+
+# Country scope: an order can be given at this moment. Events ask again when an option is picked, because the window may
+# have given an order while they were open.
+cwp_nw_may_order = {
+	cwp_nw_release_in_force = yes
+	NOT = { has_variable = cwp_nw_strike_cd }
+	cwp_nw_loaded >= 1
+}
+
+# Country scope, struck: it has not answered through the window while the event was open.
+cwp_nw_may_answer = {
+	NOT = { has_variable = cwp_nw_strike_cd }
+	cwp_nw_loaded >= 1
+}
+
+# Country scope: everything an order needs. The window's lamps show the same lines one by one.
+cwp_nw_may_fire = {
+	cwp_nw_may_order = yes
+	exists = var:cwp_nw_plan_foe
+	cwp_nw_plan_foe_is_valid = yes
+	has_variable = cwp_nw_plan_count
+	OR = {
+		var:cwp_nw_plan_count > 0
+		var:cwp_nw_plan_dial = 0
+	}
+	# A year between general strikes
+	OR = {
+		NOT = { has_variable = cwp_nw_general_cd }
+		cwp_nw_plan_size <= 25
+	}
+}
+cwp_nw_plan_foe_is_valid = {
+	save_temporary_scope_as = cwp_nw_planner
+	var:cwp_nw_plan_foe ?= {
+		save_temporary_scope_as = cwp_nw_enemy
+		scope:cwp_nw_planner = { cwp_nw_valid_enemy = { TARGET = scope:cwp_nw_enemy } }
+	}
+}

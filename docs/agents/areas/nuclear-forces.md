@@ -46,9 +46,60 @@ Watch in an observer run: variables `cwp_nuc_ai_decided`, `cwp_nuc_programme_var
 - Exempt (`cwp_nw_deterrence_exempt`): the halves of a divided nation (the shared template, and by name Korea, China and Vietnam, whose own entries do not use it), and rebels against their government. Without this the American guarantee would switch off the Korean War.
 - Nothing may depend on Cold War camp leaders alone: `cwp_cw_*_leader` freeze when `je_cwp_cold_war` closes. Use `cwp_nw_rival`.
 - An AI government in default leaves superiority at once (`cwp_nw_ai_retrench`) and takes it up again only when its debt is under three quarters of its limit.
-- Aircraft reach is read from neighbors, subjects, bloc partners and hosts (`cwp_nw_can_reach`), not from `military_reach`, which measures an army's route.
+- Aircraft reach is the bomber coverage below (`cwp_nw_can_reach`), not `military_reach`, which measures an army's route.
 - Old saves: a nuclear power without `cwp_nw_warheads` gets a stock from `cwp_nw_setup` on the first pulse.
 - Technology `intercontinental_missiles` (era 3) is shared with the space design.
+
+## Buildings
+
+Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear powers (`common/buildings/cwp_nw_buildings.txt`, `cwp_nw_sites_*`):
+
+| Building | One level | Later methods |
+|---|---|---|
+| Nuclear Weapons Plant | 1 warhead a month | 2, then 10 with `guided_missiles` |
+| Strategic Air Base | 45 warheads on bombers | 90 `heavy_jet_engines`, 270 `cruise_missiles` |
+| Missile Field (`intercontinental_missiles`) | 50 warheads on missiles | 150 `electronic_command_and_control` |
+
+- The force goal says how many warheads a government wants, the plants how many it gets: growth is the smaller of `cwp_nw_growth_wanted` and `cwp_nw_output`. Every site has a "Closed" method.
+- **Loaded** is what can be launched: submarines first (16 each), then fields, then bombers; the rest waits in store. No order is larger than `cwp_nw_loaded`. Survivors of a surprise attack are counted arm by arm: 50% of submarines, 15 to 35% of missiles, 5 to 15% of bombers.
+- The goal costs 1, 2 or 5% of revenue (it was 2, 5 and 10); the buildings pay their own wages and goods.
+- A new nuclear power is given one plant and one base (`cwp_nw_found_sites`, once); for a year, while they hire, all warheads count as loaded. The United States of 1946 gets plants in Tennessee and Washington and a base in New Mexico at the first monthly pulse.
+- The AI orders sites itself every three months (`cwp_nw_ai_order_sites`): `ai_value` is 0 so that nothing else does. Up to five levels stand in one state, never by choice where fewer than 500,000 people live, and no new level is ordered while one lacks half its staff. `cwp_nw_ai_idle_sites` closes plants while the arsenal is full, frozen or too expensive, bases for half a year in default and for two years once missiles and submarines carry enough, and orders none meanwhile.
+- To check in a launch: whether the game's own choice of methods for an AI undoes the script's ("Closed", interceptors), and whether variables on buildings work in `cwp_nw_count_sites` (look for `cwp_nw_output` in a save).
+- The buildings close with the arsenal (`cwp_nw_clear`), and `cwp_nw_dismantle_lost_sites` removes captured ones.
+- Expected from a paper simulation of the script's numbers (history in brackets): United States 235 in 1950 (299), 1,900 in 1955 (2,400), 9,700 in 1960 (18,600), 31,900 in 1970 (26,000); Soviet Union 230 in 1955 (200), 1,350 in 1960 (1,600), 12,800 in 1970 (11,600). Survivors pass 200, the third level, in 1965 and 1967.
+
+## Coverage
+
+- `tools/nuclear/coverage.py` measures the distances between the 36 strategic regions on land (`region_distances.tsv`) and writes two generated files. Run it with `--measure` after a change of state or strategic regions, and with `--check` to see whether the files are current.
+- Range: 3,000 km, 5,000 with `heavy_jet_engines`, 7,000 with `cargo_jets` (tankers), 10,000 with `cruise_missiles`. A region in range counts 1, one up to a quarter beyond 0.5.
+- Bombers start from states with a manned Strategic Air Base and from the capitals of subjects and hosts (`cwp_nw_host`); from the capitals of bloc partners they count half. So stationing weapons in an ally's country, or a partner leaving the bloc, moves the edge of the map.
+- Each nuclear power carries `cwp_nw_r_<region>` (0 to 1), counted monthly by `cwp_nw_measure_coverage`. Read a state's value with `cwp_nw_reach_here` (state scope, `scope:cwp_nw_att` = the bombers' owner).
+- What arrives: missiles and submarines always, less the interceptors; bombers by coverage and air defense (`cwp_nw_air_defense`: 10, 30 or 50% shot down, half as many against stealth aircraft and cruise missiles). Heavy jets under superiority reach everywhere, a quarter of them at least.
+- `cwp_nw_can_reach`: missiles, submarines, heavy jets under superiority, neighbors, or bombers that cover the target's capital by half or more.
+- Interceptors stand in missile fields (second group of methods): 10 a level with `ballistic_missile_defense`, 30 with `glide_phase_interception`; each stops one missile of an order. `hypersonic_missiles` pass the first kind. Under a signed limit 20 of each kind count. The AI switches them on when its rival has fewer than 350 warheads and off again at 900, and sufficiency aims higher against a rival with 10 or more.
+- An order takes warheads from submarines first, then missiles, then bombers (`cwp_nw_draw_arms`).
+
+## Target plan
+
+- A plan (`cwp_nw_plan_effects.txt`) belongs to one country and names up to ten states of one enemy (list `cwp_nw_plan`), an aim and a number of weapons for each state (1, 3, 10, or everything at every state). The window and the AI fire it the same way, with `cwp_nw_fire_plan`.
+- Aims: **cities** (all the dead); **forces** (a quarter of the dead, twice the fallout, one warhead destroyed on the ground for each that arrives, 100 places there out of action for two years through the state variable `cwp_nw_site_hit`, a share from 0 to 1); **industry** (half the dead, manufacturing at half throughput, fading over five years). Cities and industry destroy a quarter of a warhead each.
+- More than 25 weapons count as a general strike (once a year).
+- The AI aims at forces when 20 or more enemy warheads would not survive (`cwp_nw_stands_open`), otherwise at cities.
+- `cwp_nw_order_aim` exists only while an order is carried out or counted; without it the old rules hold (all the dead, one warhead for one weapon).
+- The event chain `cwp_nw_use.2` to `.4` stays as a second way to give an order, for as long as the window is untested.
+
+## The window
+
+- `gui/cwp_nw_board.gui`, scripted guis `cwp_nw_board_sguis.txt`; the map's shapes and spots are generated by `tools/nuclear/coverage.py`; pictures are `tools/nuclear/art/*.svg`, drawn to `gfx/interface/cwp_nw` by `tools/nuclear/draw_board.mjs`. It needs the shared pieces (`cwp_ui_board`, `cwp_ui_world`, `cwp_ui_lamp`) of the screens branch.
+- Order of acts: lift the cover (`cwp_nw_authorize_release`, public, two weeks), turn both keys (interface variables only), press. The tooltip of each says what is missing.
+- `cwp_nw_refresh_board` counts everything the window shows: monthly for players, on opening and after every click.
+- Words on the screen: the title and names of states. Everything else is a picture, a number or a tooltip.
+
+## At home and before the bomb
+
+- Peace marches (`cwp_nw_home.1`): once for each cause (weapons of another country on our soil, a nuclear crisis, tests in the open air), three years apart, only with right of assembly or protected speech. Giving in sends the weapons home, or stops building and testing for three years (`cwp_nw_freeze`).
+- Air raid on a program (`cwp_nw_home.2`): a hostile country with heavy jets next door, in the same strategic region or with nuclear bombers in reach is asked once the program has 40% of its fissile material. Chance 80% times what air defense lets through; a hit takes 50 points. Once in each program; publishing the evidence also ends the danger. Expected: tried by an AI in 10 to 25% of runs by 1991.
 
 ## Agreements
 
@@ -69,7 +120,7 @@ Watch in an observer run: variables `cwp_nuc_ai_decided`, `cwp_nuc_programme_var
 
 ## Use in war
 
-- Two acts: **release** (`cwp_nw_release_button`, public, 5% of revenue, two weeks, at once from readiness 3), then an **order** (`cwp_nw_strike_button`: country, state, size in events `cwp_nw_use.2` to `.4`; one a month; a general strike once a year). Release ends when no foreign enemy is left in reach, and for an AI when its homeland is no longer overrun. The target is picked in events because it is not known whether a diplomatic action with a target state is offered against a country at war with us.
+- Two acts: **release** (`cwp_nw_release_button`, public, 5% of revenue, two weeks, at once from readiness 3), then an **order** (the window, or `cwp_nw_strike_button`: country, state, size in events `cwp_nw_use.2` to `.4`; one a month; a general strike once a year). Release ends when no foreign enemy is left in reach, and for an AI when its homeland is no longer overrun. The target is picked in events because it is not known whether a diplomatic action with a target state is offered against a country at war with us.
 - Damage: `cwp_nw_hit_percent` in `cwp_nw_use_values.txt`. The dead are taken in fixed steps (`cwp_nw_hit_state`), because `kill_population_percent_in_state` is documented with a plain decimal only.
 - Answers after 3, 6 and 9 days (`cwp_nw_use.5` to `.7`), three rounds at most.
 - AI first use only when a foreign enemy holds a quarter of the country, by `cwp_nw_ai_war_monthly`; game rules `cwp_nw_ai_first_use` and `cwp_nw_hunger`.

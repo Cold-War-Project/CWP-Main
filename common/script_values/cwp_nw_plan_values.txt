@@ -1,0 +1,117 @@
+﻿# Cold War Project: the target plan in numbers (docs/agents/areas/nuclear-forces.md, "Target plan").
+
+# Country scope: weapons in the whole order, never more than are loaded.
+cwp_nw_plan_size = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_plan_dial var:cwp_nw_plan_dial = 0 }
+		add = cwp_nw_reply_size
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_plan_dial has_variable = cwp_nw_plan_count }
+		add = var:cwp_nw_plan_dial
+		multiply = var:cwp_nw_plan_count
+		max = cwp_nw_loaded
+		floor = yes
+	}
+}
+# How much an aim kills, and how dirty it is: bursts on the ground against silos raise more dust.
+cwp_nw_aim_deaths = {
+	value = 1
+	if = {
+		limit = {
+			scope:cwp_nw_att ?= { has_variable = cwp_nw_order_aim var:cwp_nw_order_aim = 2 }
+		}
+		multiply = 0.25
+	}
+	else_if = {
+		limit = {
+			scope:cwp_nw_att ?= { has_variable = cwp_nw_order_aim var:cwp_nw_order_aim = 3 }
+		}
+		multiply = 0.5
+	}
+}
+cwp_nw_aim_dust = {
+	value = 1
+	if = {
+		limit = {
+			scope:cwp_nw_att ?= { has_variable = cwp_nw_order_aim var:cwp_nw_order_aim = 2 }
+		}
+		multiply = 2
+	}
+}
+
+# Country scope = the attacker: warheads on the ground lost for each weapon that arrives.
+cwp_nw_kills_each = {
+	value = 1
+	if = {
+		limit = {
+			has_variable = cwp_nw_order_aim
+			NOT = { var:cwp_nw_order_aim = 2 }
+		}
+		multiply = 0.25
+	}
+}
+
+# Country scope = the attacker, scope:cwp_nw_vic: loaded warheads the enemy has left after this plan. As in
+# cwp_nw_lose_loads, the losses are shared by everything that could be lost, warheads in store included.
+cwp_nw_left_to_answer = {
+	value = var:cwp_nw_plan_arrive
+	multiply = cwp_nw_kills_each
+	divide = {
+		value = scope:cwp_nw_vic.var:cwp_nw_warheads
+		subtract = scope:cwp_nw_vic.var:cwp_nw_survivors
+		min = 1
+	}
+	max = 1
+	multiply = scope:cwp_nw_vic.cwp_nw_in_the_open
+	multiply = -1
+	add = scope:cwp_nw_vic.cwp_nw_loaded
+	round = yes
+}
+
+# State scope: a weapon aimed at the forces takes out a hundred places. var:cwp_nw_here weapons arrived.
+cwp_nw_share_wrecked = {
+	value = var:cwp_nw_here
+	multiply = 100
+	divide = {
+		value = var:cwp_nw_places_here
+		min = 1
+	}
+	if = {
+		limit = { has_variable = cwp_nw_site_hit }
+		add = var:cwp_nw_site_hit
+	}
+	max = 1
+}
+
+# State scope: worth as a target of scope:cwp_nw_att under its aim. In millions of people, warheads, or economy.
+cwp_nw_target_worth = {
+	value = state_population
+	divide = 1000000
+	if = {
+		limit = {
+			scope:cwp_nw_att ?= { has_variable = cwp_nw_plan_aim var:cwp_nw_plan_aim = 2 }
+		}
+		divide = 1000
+		if = {
+			limit = { has_variable = cwp_nw_places_here }
+			add = var:cwp_nw_places_here
+		}
+		every_scope_building = {
+			limit = { is_building_type = building_barrack }
+			add = {
+				value = this.level
+				divide = 10
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			scope:cwp_nw_att ?= { has_variable = cwp_nw_plan_aim var:cwp_nw_plan_aim = 3 }
+		}
+		multiply = 0
+		add = gdp
+		divide = 1000000
+	}
+}

@@ -1,0 +1,366 @@
+﻿# Cold War Project: the nuclear window (gui/cwp_nw_board.gui; docs/agents/areas/nuclear-forces.md, "The window"). A tooltip
+# shows what the effect says (ExecuteTooltip), so conditions that are not met stand in the effect as text. AI governments
+# draw and fire their plans in script.
+
+# ---- Shown or not
+
+cwp_nw_has_window_sgui = {
+	scope = country
+	is_shown = {
+		cwp_nw_has_arsenal = yes
+		# Set by the first monthly count
+		has_variable = cwp_nw_r_russia
+	}
+	is_valid = { cwp_nw_has_arsenal = yes }
+}
+# The cover: shut, lifted with the two weeks of notice running, fully open
+cwp_nw_cover_shut_sgui = {
+	scope = country
+	is_valid = { NOT = { has_variable = cwp_nw_release } }
+}
+cwp_nw_cover_waiting_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_release
+		cwp_nw_release_in_force = no
+	}
+}
+cwp_nw_cover_open_sgui = {
+	scope = country
+	is_valid = { cwp_nw_release_in_force = yes }
+}
+cwp_nw_may_fire_sgui = {
+	scope = country
+	is_valid = { cwp_nw_may_fire = yes }
+}
+cwp_nw_has_foe_sgui = {
+	scope = country
+	is_valid = { exists = var:cwp_nw_plan_foe }
+}
+cwp_nw_rival_has_map_sgui = {
+	scope = country
+	is_valid = {
+		var:cwp_nw_rival ?= { has_variable = cwp_nw_r_russia }
+	}
+}
+cwp_nw_foe_armed_sgui = {
+	scope = country
+	is_valid = {
+		var:cwp_nw_plan_foe ?= { cwp_nw_has_arsenal = yes }
+	}
+}
+cwp_nw_readiness_1_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_readiness
+		var:cwp_nw_readiness >= 1
+	}
+}
+cwp_nw_readiness_2_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_readiness
+		var:cwp_nw_readiness >= 2
+	}
+}
+cwp_nw_readiness_3_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_readiness
+		var:cwp_nw_readiness >= 3
+	}
+}
+cwp_nw_arm_s_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_load_s
+		var:cwp_nw_load_s >= 1
+	}
+}
+cwp_nw_arm_m_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_load_m
+		var:cwp_nw_load_m >= 1
+	}
+}
+cwp_nw_arm_b_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_load_b
+		var:cwp_nw_load_b >= 1
+	}
+}
+
+# ---- Chosen or not. Kept apart from the acts, whose own is_valid must hold when they are used
+cwp_nw_aim_cities_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_aim
+		var:cwp_nw_plan_aim = 1
+		NOT = { var:cwp_nw_plan_dial = 0 }
+	}
+}
+cwp_nw_aim_forces_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_aim
+		var:cwp_nw_plan_aim = 2
+		NOT = { var:cwp_nw_plan_dial = 0 }
+	}
+}
+cwp_nw_aim_industry_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_aim
+		var:cwp_nw_plan_aim = 3
+		NOT = { var:cwp_nw_plan_dial = 0 }
+	}
+}
+cwp_nw_dial_1_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_dial
+		var:cwp_nw_plan_dial = 1
+	}
+}
+cwp_nw_dial_3_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_dial
+		var:cwp_nw_plan_dial = 3
+	}
+}
+cwp_nw_dial_10_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_dial
+		var:cwp_nw_plan_dial = 10
+	}
+}
+cwp_nw_dial_0_on_sgui = {
+	scope = country
+	is_valid = {
+		has_variable = cwp_nw_plan_dial
+		var:cwp_nw_plan_dial = 0
+	}
+}
+cwp_nw_target_on_sgui = {
+	scope = state
+	saved_scopes = { cwp_nw_planner }
+	is_valid = {
+		scope:cwp_nw_planner = {
+			is_target_in_variable_list = { name = cwp_nw_plan target = root }
+		}
+	}
+}
+
+# ---- The plan
+
+cwp_nw_open_board_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		cwp_nw_refresh_board = yes
+	}
+}
+cwp_nw_next_foe_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_next_foe_tt
+		hidden_effect = {
+			cwp_nw_next_foe = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_draw_plan_sgui = {
+	scope = country
+	is_valid = { exists = var:cwp_nw_plan_foe }
+	effect = {
+		custom_tooltip = cwp_nw_draw_plan_tt
+		hidden_effect = {
+			cwp_nw_draw_plan = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+# Root = the state clicked
+cwp_nw_target_sgui = {
+	scope = state
+	saved_scopes = { cwp_nw_planner }
+	is_valid = { exists = scope:cwp_nw_planner }
+	effect = {
+		save_scope_as = cwp_nw_pick
+		custom_tooltip = cwp_nw_target_tt
+		hidden_effect = {
+			scope:cwp_nw_planner = {
+				cwp_nw_toggle_target = yes
+				cwp_nw_refresh_board = yes
+			}
+		}
+	}
+}
+cwp_nw_aim_cities_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_aim_cities_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_aim value = 1 }
+			cwp_nw_fill_drawer = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_aim_forces_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_aim_forces_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_aim value = 2 }
+			cwp_nw_fill_drawer = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_aim_industry_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_aim_industry_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_aim value = 3 }
+			cwp_nw_fill_drawer = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_dial_1_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_dial_1_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_dial value = 1 }
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_dial_3_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_dial_3_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_dial value = 3 }
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_dial_10_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_dial_10_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_dial value = 10 }
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+cwp_nw_dial_0_sgui = {
+	scope = country
+	is_valid = { cwp_nw_has_arsenal = yes }
+	effect = {
+		custom_tooltip = cwp_nw_dial_0_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_plan_dial value = 0 }
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
+
+# ---- Cover and button
+
+cwp_nw_lift_cover_sgui = {
+	scope = country
+	is_valid = {
+		cwp_nw_has_valid_enemy = yes
+		NOT = { has_variable = cwp_nw_release }
+	}
+	effect = {
+		custom_tooltip = cwp_nw_release_tt
+		custom_tooltip = cwp_cost_m_standing_tt
+		if = {
+			limit = { cwp_nw_has_valid_enemy = no }
+			custom_tooltip = cwp_nw_missing_enemy_tt
+		}
+		hidden_effect = { cwp_nw_authorize_release = yes }
+	}
+}
+cwp_nw_lower_cover_sgui = {
+	scope = country
+	is_valid = { has_variable = cwp_nw_release }
+	effect = {
+		custom_tooltip = cwp_nw_rescind_tt
+		hidden_effect = { cwp_nw_end_release = yes }
+	}
+}
+cwp_nw_fire_sgui = {
+	scope = country
+	is_valid = { cwp_nw_may_fire = yes }
+	effect = {
+		if = {
+			limit = { has_variable = cwp_nw_plan_dial var:cwp_nw_plan_dial = 0 }
+			custom_tooltip = cwp_nw_fire_all_tt
+		}
+		else = { custom_tooltip = cwp_nw_fire_tt }
+		if = {
+			limit = { has_variable = cwp_nw_first_user }
+			custom_tooltip = cwp_nw_price_again_tt
+		}
+		else_if = {
+			limit = {
+				exists = var:cwp_nw_plan_foe
+				save_temporary_scope_as = cwp_nw_planner
+				var:cwp_nw_plan_foe = {
+					save_temporary_scope_as = cwp_nw_enemy
+					scope:cwp_nw_planner = { cwp_nw_is_answering = { TARGET = scope:cwp_nw_enemy } }
+				}
+			}
+			custom_tooltip = cwp_nw_price_answer_tt
+		}
+		else = { custom_tooltip = cwp_nw_price_first_tt }
+		if = {
+			limit = { cwp_nw_release_in_force = no }
+			custom_tooltip = cwp_nw_missing_release_tt
+		}
+		if = {
+			limit = { has_variable = cwp_nw_strike_cd }
+			custom_tooltip = cwp_nw_missing_month_tt
+		}
+		if = {
+			limit = { cwp_nw_loaded < 1 }
+			custom_tooltip = cwp_nw_missing_weapons_tt
+		}
+		if = {
+			limit = { cwp_nw_plan_foe_is_valid = no }
+			custom_tooltip = cwp_nw_missing_war_tt
+		}
+		if = {
+			limit = { has_variable = cwp_nw_plan_count var:cwp_nw_plan_count < 1 NOT = { var:cwp_nw_plan_dial = 0 } }
+			custom_tooltip = cwp_nw_missing_target_tt
+		}
+		if = {
+			limit = { has_variable = cwp_nw_general_cd cwp_nw_plan_size > 25 }
+			custom_tooltip = cwp_nw_missing_year_tt
+		}
+		hidden_effect = {
+			cwp_nw_fire_plan = yes
+			cwp_nw_refresh_board = yes
+		}
+	}
+}
