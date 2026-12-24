@@ -8,20 +8,23 @@
 # deliveries arrive while the plants still work, or long enough for stopped plants to hire again.
 
 # Country scope. GOOD = a good that buildings use and trade centers trade; STATE = the state trigger for who takes it.
-# For six months, one lot whenever the good is absent at the monthly check; then none for a year.
+# LOT = its traded_quantity (common/goods). Starts when the good is absent. For six months the monthly check brings the
+# supply up to 60% of the orders, four lots a month and eight in all at most; then nothing for a year.
 cwp_first_delivery_of = {
 	if = {
 		limit = {
 			local_var:cwp_first_delivery_room >= 1
 			OR = {
 				has_variable = cwp_first_delivery_$GOOD$
-				NOT = { has_variable = cwp_first_delivery_wait_$GOOD$ }
-			}
-			market = {
-				mg:$GOOD$ ?= {
-					# ordered, but nobody in the market makes, imports or sells it
-					market_goods_buy_orders > 0
-					market_goods_sell_orders < 1
+				AND = {
+					NOT = { has_variable = cwp_first_delivery_wait_$GOOD$ }
+					market = {
+						mg:$GOOD$ ?= {
+							# ordered, but nobody in the market makes, imports or sells it
+							market_goods_buy_orders > 0
+							market_goods_sell_orders < 1
+						}
+					}
 				}
 			}
 			any_scope_state = { $STATE$ = yes }
@@ -30,22 +33,51 @@ cwp_first_delivery_of = {
 			limit = { NOT = { has_variable = cwp_first_delivery_$GOOD$ } }
 			set_variable = { name = cwp_first_delivery_$GOOD$ days = 180 }
 			set_variable = { name = cwp_first_delivery_wait_$GOOD$ days = 545 }
+			set_variable = { name = cwp_first_delivery_count_$GOOD$ value = 0 }
 		}
-		# the trading state that wants it most
-		ordered_scope_state = {
-			limit = { $STATE$ = yes }
-			order_by = {
-				value = 0
-				if = {
-					limit = { exists = sg:$GOOD$ }
-					add = sg:$GOOD$.state_goods_consumption
+		# How many lots bring the supply to 60% of the orders. A good under half of its orders still costs the plants up to
+		# half of their output (GOODS_SHORTAGE_PENALTY_THRESHOLD), so a single lot saved nobody: in January 1947 Israel
+		# got 10 iron for plants that ordered several times as much.
+		set_local_variable = { name = cwp_first_delivery_lots value = 0 }
+		market = {
+			mg:$GOOD$ ?= {
+				set_local_variable = {
+					name = cwp_first_delivery_lots
+					value = {
+						value = market_goods_buy_orders
+						multiply = 0.6
+						subtract = market_goods_sell_orders
+						divide = $LOT$
+						max = 4
+					}
 				}
 			}
-			position = 0
-			check_range_bounds = no
-			sg:$GOOD$ ?= { add_imports = 1 }
 		}
-		change_local_variable = { name = cwp_first_delivery_room subtract = 1 }
+		while = {
+			limit = {
+				has_variable = cwp_first_delivery_count_$GOOD$
+				local_var:cwp_first_delivery_lots > 0
+				var:cwp_first_delivery_count_$GOOD$ < 8
+				local_var:cwp_first_delivery_room >= 1
+			}
+			# the trading state that wants it most
+			ordered_scope_state = {
+				limit = { $STATE$ = yes }
+				order_by = {
+					value = 0
+					if = {
+						limit = { exists = sg:$GOOD$ }
+						add = sg:$GOOD$.state_goods_consumption
+					}
+				}
+				position = 0
+				check_range_bounds = no
+				sg:$GOOD$ ?= { add_imports = 1 }
+			}
+			change_variable = { name = cwp_first_delivery_count_$GOOD$ add = 1 }
+			change_local_variable = { name = cwp_first_delivery_lots subtract = 1 }
+			change_local_variable = { name = cwp_first_delivery_room subtract = 1 }
+		}
 	}
 }
 
@@ -59,9 +91,9 @@ cwp_first_delivery_monthly = {
 			NOT = { has_law_or_variant = law_type:law_isolationism }
 			any_scope_building = { building_has_goods_shortage = yes }
 		}
-		# Merchant ships first: trade centers use them, and without them stop working too.
+		# Merchant ships first: trade centers use them, and without them stop working too. One lot a month.
 		set_local_variable = { name = cwp_first_delivery_room value = 1 }
-		cwp_first_delivery_of = { GOOD = merchant_marine STATE = cwp_has_open_trade_center }
+		cwp_first_delivery_of = { GOOD = merchant_marine LOT = 10 STATE = cwp_has_open_trade_center }
 		# At most half of what the working trade centers can carry (10 trades a staffed level), so that the deliveries
 		# don't push out all of the country's other trade.
 		set_local_variable = {
@@ -75,37 +107,37 @@ cwp_first_delivery_monthly = {
 			}
 		}
 		# Industrial inputs. Goods that households mostly buy are left out: their orders bring imports by themselves.
-		cwp_first_delivery_of = { GOOD = iron STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = coal STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = steel STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = copper STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = lead STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = sulfur STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = engines STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = tools STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = cement STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = chemicals STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = glass STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = ferroalloys STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = refined_fuel STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = oil STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = natural_gas STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = electronics STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = aluminum STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = bauxite STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = plastics STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = explosives STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = paper STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = wood STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = fabric STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = sugar STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = professional_services STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = clippers STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = computers STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = semiconductors STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = rare_earth_elements STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = uranium STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = lithium STATE = cwp_has_working_trade_center }
-		cwp_first_delivery_of = { GOOD = commercial_aircraft STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = iron LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = coal LOT = 13 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = steel LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = copper LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = lead LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = sulfur LOT = 8 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = engines LOT = 12 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = tools LOT = 13 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = cement LOT = 17 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = chemicals LOT = 17 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = glass LOT = 13 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = ferroalloys LOT = 8 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = refined_fuel LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = oil LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = natural_gas LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = electronics LOT = 12 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = aluminum LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = bauxite LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = plastics LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = explosives LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = paper LOT = 17 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = wood LOT = 20 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = fabric LOT = 20 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = sugar LOT = 13 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = professional_services LOT = 11 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = clippers LOT = 8 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = computers LOT = 8 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = semiconductors LOT = 6 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = rare_earth_elements LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = uranium LOT = 10 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = lithium LOT = 8 STATE = cwp_has_working_trade_center }
+		cwp_first_delivery_of = { GOOD = commercial_aircraft LOT = 4 STATE = cwp_has_working_trade_center }
 	}
 }
