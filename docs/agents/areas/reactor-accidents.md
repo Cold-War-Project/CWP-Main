@@ -54,7 +54,7 @@ Strikes on reactors as a war goal, waste accidents (weapons content has one), a 
 
 Content that picks a state must not pick land people are leaving: `cwp_rad_clean = yes` (no exclusion zone, not uninhabitable), or `NOT = { has_state_trait = state_trait_cwp_rad_dead }` where an exclusion zone is fine.
 
-Done here: destinations of the mass migrations (`cwp_mig_effects.txt`), the immigration and the airlift to Israel (`cwp_isr_effects.txt`), small earthquakes, floods and the like (`natural_disasters_events.txt`), and nuclear waste accidents (`cwp_nw_accidents_effects.txt`, only where the weapons content is present; a commit of its own).
+Done here: destinations of the mass migrations (`cwp_mig_effects.txt`), the immigration and the airlift to Israel (`cwp_isr_land_is_clean` in `cwp_isr_triggers.txt`), small earthquakes, floods and the like (`natural_disasters_events.txt`), and nuclear waste accidents (`cwp_nw_accidents_effects.txt`, only where the weapons content is present; a commit of its own).
 
 Needed once these land too (written in the trial build `claude/project-thread-j3kjr3`, commits eb5dbf16e, 6a6c2b63b and dd0352653):
 
