@@ -716,10 +716,19 @@ cwp_chron_snapshot = {
 			if = {
 				limit = { NOT = { has_variable = cwp_chron_sovereign } }
 				set_variable = cwp_chron_sovereign
+				# The end of an occupation is not the birth of a state
 				if = {
+					limit = {
+						has_global_variable = cwp_chron_init
+						has_variable = cwp_chron_occupied
+					}
+					set_variable = cwp_chron_restored
+				}
+				else_if = {
 					limit = { has_global_variable = cwp_chron_init }
 					set_variable = cwp_chron_new
 				}
+				remove_variable = cwp_chron_occupied
 			}
 			if = {
 				limit = {
@@ -735,7 +744,22 @@ cwp_chron_snapshot = {
 			remove_variable = cwp_chron_side
 			remove_variable = cwp_chron_sovereign
 			remove_variable = cwp_chron_new
+			remove_variable = cwp_chron_restored
 			remove_variable = cwp_chron_how
+			if = {
+				limit = {
+					OR = {
+						is_subject_type = subject_type_military_occupation
+						is_subject_type = subject_type_occupation_statute
+						is_subject_type = subject_type_soviet_control_commission
+					}
+					cwp_qualifies_as_colony = no # Libya and Somalia: a former colony that goes free is a new state
+				}
+				set_variable = cwp_chron_occupied
+			}
+			else = {
+				remove_variable = cwp_chron_occupied
+			}
 			set_variable = { name = cwp_chron_lord value = top_overlord }
 		}
 		if = {
@@ -1217,7 +1241,7 @@ cwp_chron_own_story = {
 # Country scope (a player). Its biggest story of the decade. Codes: 1 independence by war, 2 independence, 3 revolution,
 # 4 communist revolution, 5 coup, 6 civil war survived, 7 war lost, 8 war won, 9 one won and one lost, 10 default,
 # 11 joined the West, 12 became communist, 13 left the West, 14 ended communist rule, 15 economy climbed, 16 economy
-# slipped, 17 economy grew, 18 economy shrank, 20 a story from another feature.
+# slipped, 17 economy grew, 18 economy shrank, 19 the end of an occupation, 20 a story from another feature.
 cwp_chron_write_own_story = {
 	if = {
 		limit = {
@@ -1233,6 +1257,13 @@ cwp_chron_write_own_story = {
 			cwp_chron_own_story = { CODE = 1 RANK = 3 }
 		}
 		cwp_chron_own_story = { CODE = 2 RANK = 3 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_chron_restored
+			is_subject = no
+		}
+		cwp_chron_own_story = { CODE = 19 RANK = 3 }
 	}
 	if = {
 		limit = { var:cwp_chron_d_revolution ?= 2 }
@@ -1471,6 +1502,7 @@ cwp_chron_start_decade = {
 		remove_variable = cwp_chron_listed
 		remove_variable = cwp_chron_moved
 		remove_variable = cwp_chron_new
+		remove_variable = cwp_chron_restored
 		remove_variable = cwp_chron_camp
 		remove_variable = cwp_chron_side_why
 		remove_variable = cwp_chron_side_who
