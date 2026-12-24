@@ -550,17 +550,18 @@ cwp_two_germanies.9 = {
 		name = cwp_two_germanies.9.b
 		c:RUS ?= { change_relations = { country = root value = 10 } }
 		c:GER ?= { change_relations = { country = root value = -10 } }
-		hidden_effect = {
-			if = {
-				limit = {
-					OR = {
-						c:USA ?= this
-						AND = {
-							c:GBR ?= this
-							NOT = { exists = c:USA }
-						}
+		if = {
+			limit = {
+				OR = {
+					c:USA ?= this
+					AND = {
+						c:GBR ?= this
+						NOT = { exists = c:USA }
 					}
 				}
+			}
+			custom_tooltip = cwp_tg_berlin_talks_tt
+			hidden_effect = {
 				set_global_variable = { name = cwp_tg_berlin_talks months = 24 }
 				c:RUS ?= { trigger_event = { id = cwp_two_germanies.10 days = 30 popup = yes } }
 			}
@@ -616,12 +617,15 @@ cwp_two_germanies.10 = {
 		name = cwp_two_germanies.10.a
 		default_option = yes
 		if = {
-			limit = { c:DDR = { is_player = no } }
+			limit = {
+				c:DDR ?= { is_player = no }
+				has_global_variable = cwp_tg_berlin_crisis_on
+			}
 			cwp_tg_build_wall = yes
 		}
 		else = {
 			custom_tooltip = cwp_tg_berlin_gdr_decides_tt
-			hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+			cwp_tg_berlin_crisis_settled = { RESULT = gdr_decides }
 		}
 		ai_chance = {
 			base = 55
@@ -643,7 +647,7 @@ cwp_two_germanies.10 = {
 			name = cwp_tg_berlin_backed_down
 			days = normal_modifier_time
 		}
-		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		cwp_tg_berlin_crisis_settled = { RESULT = dropped }
 		ai_chance = {
 			base = 25
 		}
@@ -656,7 +660,7 @@ cwp_two_germanies.10 = {
 		}
 		c:USA ?= { change_relations = { country = root value = 20 } }
 		cwp_tg_shift_legitimacy = { VALUE = -3 TT = cwp_tg_legitimacy_down_3_tt }
-		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		cwp_tg_berlin_crisis_settled = { RESULT = talks }
 		ai_chance = {
 			base = 35
 		}
@@ -676,9 +680,47 @@ cwp_two_germanies.10 = {
 		}
 		c:DDR = { change_relations = { country = root value = 20 } }
 		cwp_tg_shift_legitimacy = { VALUE = 5 TT = cwp_tg_legitimacy_up_5_tt }
-		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		cwp_tg_berlin_crisis_settled = { RESULT = peace }
 		ai_chance = {
 			base = 10
 		}
+	}
+}
+
+# Moscow has decided and the Wall did not go up: how the Berlin crisis ended, for the other parties
+# (cwp_tg_berlin_crisis_settled)
+cwp_two_germanies.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.11.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_two_germanies.11.d_talks
+				trigger = { global_var:cwp_tg_berlin_result ?= flag:talks }
+			}
+			triggered_desc = {
+				desc = cwp_two_germanies.11.d_peace
+				trigger = { global_var:cwp_tg_berlin_result ?= flag:peace }
+			}
+			triggered_desc = {
+				desc = cwp_two_germanies.11.d_gdr
+				trigger = { global_var:cwp_tg_berlin_result ?= flag:gdr_decides }
+			}
+			desc = cwp_two_germanies.11.d
+		}
+	}
+	flavor = cwp_two_germanies.11.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_two_germanies.11.a
+		default_option = yes
 	}
 }

@@ -19,7 +19,7 @@ Total: 109 events in 24 namespaces (the three `cwp_ideo` drift events were retir
 | `cwp_cold_war` | `events/cwp_cold_war/cwp_cold_war_events.txt` | 1, 2, 3, 4 | 4 |
 | `cwp_algeria` | `events/cwp_decolonization/cwp_algeria_events.txt` | 1, 10, 12, 13 | 4 |
 | `cwp_intl_org_imf` | `events/cwp_intl_orgs/cwp_intl_org_imf_events.txt` | 1, 2, 3, 4 | 4 |
-| `cwp_two_germanies` | `events/cwp_two_germanies_events.txt` | 4, 7 | 2 |
+| `cwp_two_germanies` | `events/cwp_two_germanies_events.txt` | 4, 7, 11 | 3 |
 | `cwp_indonesia` | `events/cwp_decolonization/cwp_indonesia_events.txt` | 1, 10, 11 | 3 |
 | `cwp_rs` | `events/cwp_red_scare_events.txt` | 1, 20, 21 | 3 |
 | `cwp_decolonization` | `events/cwp_decolonization/cwp_decolonization_events.txt` | 3, 4 | 2 |

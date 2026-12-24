@@ -92,7 +92,7 @@ In the Hallstein chapter Moscow can demand, once per game, that the western powe
 - **The West** (`cwp_two_germanies.9`) stands firm (a garrison cost, Bonn +10) or offers talks (Moscow +10, Bonn −10). Only the USA can give the city up: prestige −20 for the three powers, Bonn −40, and the GDR closes the border.
 - **Moscow** (`.10`), a month after Washington's answer, lets the GDR build the Wall, drops the demand (prestige −15, or no prestige loss if talks were offered; USA +20), or signs a separate peace (−20 with all three, GDR +20).
 
-The Wall at any moment ends the crisis. The mod has no tension meter: US-Soviet relations are the measure, as in the other Cold War areas.
+The Wall at any moment ends the crisis, and all parties hear of it (`.2`). If it ends otherwise, `.11` tells the two German states and the western powers how. The mod has no tension meter: US-Soviet relations are the measure, as in the other Cold War areas.
 
 ### Testing
 
