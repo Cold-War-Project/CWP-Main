@@ -1,0 +1,162 @@
+﻿namespace = cwp_space
+
+# Cold War Project: space program, rescue of a stranded crew (docs/agents/areas/space.md). No event is tied to a country or a date.
+
+# Fired by cwp_sp_crew_stranded: the crew lives, but cannot come home alone.
+cwp_space.60 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.60.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_space.60.d1
+				trigger = { has_variable = cwp_sp_stranded_on_moon }
+			}
+			desc = cwp_space.60.d2
+		}
+	}
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	immediate = {
+		save_scope_as = cwp_sp_stranded
+		ordered_country = {
+			limit = { cwp_sp_can_rescue = yes }
+			order_by = cwp_space_standing
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sp_helper
+		}
+	}
+
+	option = {
+		name = cwp_space.60.a
+		# A ship is in work that can be stripped and sent.
+		trigger = { cwp_sp_any_hall_has_work = yes }
+		if = {
+			limit = { cwp_sp_runs_station = yes }
+			custom_tooltip = cwp_space.60.a_station_tt
+		}
+		else = { custom_tooltip = cwp_space.60.a_tt }
+		custom_tooltip = cwp_space.60.lost_tt
+		hidden_effect = {
+			cwp_sp_hall_loses = { SHARE = 0.5 }
+			random_list = {
+				60 = {
+					modifier = {
+						if = {
+							limit = { cwp_sp_runs_station = yes }
+							add = 15
+						}
+					}
+					cwp_sp_crew_saved = yes
+				}
+				40 = {
+					modifier = {
+						if = {
+							limit = { cwp_sp_runs_station = yes }
+							add = -15
+						}
+					}
+					cwp_sp_crew_not_saved = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+	option = {
+		name = cwp_space.60.b
+		trigger = {
+			exists = scope:cwp_sp_helper
+		}
+		custom_tooltip = cwp_space.60.b_tt
+		custom_tooltip = cwp_space.60.lost_tt
+		hidden_effect = {
+			scope:cwp_sp_helper = { trigger_event = { id = cwp_space.61 days = 1 popup = yes } }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					scope:cwp_sp_helper ?= { relations:root <= relations_threshold:hostile }
+				}
+				add = -15
+			}
+		}
+	}
+	option = {
+		name = cwp_space.60.c
+		default_option = yes
+		custom_tooltip = cwp_space.60.c_tt
+		add_modifier = { name = cwp_sp_truth_mod years = 2 }
+		cwp_sp_crew_not_saved = yes
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+# The rival's answer.
+cwp_space.61 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.61.t
+	desc = cwp_space.61.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sp_stranded
+	}
+
+	option = {
+		name = cwp_space.61.a
+		default_option = yes
+		custom_tooltip = cwp_space.61.a_tt
+		add_modifier = { name = cwp_sp_rescue_mod years = 10 }
+		hidden_effect = {
+			change_relations = { country = scope:cwp_sp_stranded value = 30 }
+			scope:cwp_sp_stranded = { cwp_sp_crew_saved = yes }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = {
+					scope:cwp_sp_stranded = { relations:root <= relations_threshold:hostile }
+				}
+				add = -30
+			}
+		}
+	}
+	option = {
+		name = cwp_space.61.b
+		custom_tooltip = cwp_space.61.b_tt
+		change_infamy = 5
+		hidden_effect = {
+			change_relations = { country = scope:cwp_sp_stranded value = -20 }
+			scope:cwp_sp_stranded = { cwp_sp_crew_not_saved = yes }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					scope:cwp_sp_stranded = { relations:root <= relations_threshold:hostile }
+				}
+				add = 30
+			}
+		}
+	}
+}

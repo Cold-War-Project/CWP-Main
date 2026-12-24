@@ -1,0 +1,257 @@
+﻿# Cold War Project: space program, mines, giant projects and the colony (docs/agents/areas/space.md). Country scope unless noted.
+# The cwp_sp_once_* effects run when their mission is delivered (cwp_sp_gen_effects.txt).
+
+# --- Asteroid Prospector: one asteroid in four is rubble ---
+cwp_sp_once_prospect = {
+	random_list = {
+		75 = { set_variable = cwp_sp_metal }
+		25 = {
+			remove_variable = cwp_sp_did_prospect
+			cwp_sp_prospect_again = yes
+			set_variable = cwp_sp_try_prospect
+			if = {
+				limit = { is_ai = no }
+				post_notification = cwp_sp_msg_rubble
+			}
+		}
+	}
+}
+# The mission may be planned again.
+cwp_sp_prospect_again = {
+	remove_variable = cwp_sp_on_prospect
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_sp_fly_prospect target = this } }
+		remove_list_global_variable = { name = cwp_sp_fly_prospect target = this }
+	}
+}
+
+# --- Mines and their cargo ---
+cwp_sp_once_cargo_port_moon = {
+	cwp_sp_set_cargo = yes
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_lunar_mine } }
+		set_variable = cwp_sp_told_lunar_mine
+		cwp_record_ending = { JE = space_orbits END = lunar_mine }
+	}
+	cwp_sp_ask_who_owns = yes
+}
+# A mine uses up the asteroid that the last probe found: the next one needs another probe.
+cwp_sp_once_cargo_port_belt = {
+	remove_variable = cwp_sp_metal
+	cwp_sp_prospect_again = yes
+	cwp_sp_set_cargo = yes
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_asteroid_mine } }
+		set_variable = cwp_sp_told_asteroid_mine
+		cwp_record_ending = { JE = space_orbits END = asteroid_mine }
+	}
+	cwp_sp_ask_who_owns = yes
+}
+cwp_sp_once_cargo_port_belt_two = {
+	cwp_sp_set_cargo = yes
+	cwp_sp_ask_who_owns = yes
+}
+cwp_sp_ask_who_owns = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_metal_asked } }
+		set_variable = cwp_sp_metal_asked
+		trigger_event = { id = cwp_space.65 days = 3 popup = yes }
+	}
+}
+
+# The Space Cargo Port stands in the launch site's state and works by the methods that fit the mines in service. Safe to
+# call every month: it touches the port only if something has changed.
+cwp_sp_set_cargo = {
+	# The launch site was moved or lost: the old port goes.
+	if = {
+		limit = {
+			has_variable = cwp_sp_port
+			cwp_sp_port_at_home = no
+		}
+		var:cwp_sp_port ?= {
+			if = {
+				limit = { any_scope_building = { is_building_type = building_cwp_sp_cargo_port } }
+				remove_building = building_cwp_sp_cargo_port
+			}
+		}
+		remove_variable = cwp_sp_port
+	}
+	if = {
+		limit = {
+			cwp_sp_mines_metal = yes
+			cwp_space_holds_site = yes
+			var:cwp_space_site ?= {
+				NOT = { any_scope_building = { is_building_type = building_cwp_sp_cargo_port } }
+			}
+		}
+		save_scope_as = cwp_sp_port_owner
+		var:cwp_space_site ?= {
+			save_scope_as = cwp_sp_port_state
+			# Untested; the fallback is level = 1 in place of add_ownership.
+			create_building = {
+				building = building_cwp_sp_cargo_port
+				activate_production_methods = { pm_cwp_sp_cargo_crews pm_cwp_sp_cargo_moon_0 pm_cwp_sp_cargo_belt_0 }
+				add_ownership = {
+					country = {
+						country = scope:cwp_sp_port_owner
+						levels = 1
+					}
+				}
+				reserves = 1
+			}
+		}
+		set_variable = { name = cwp_sp_port value = scope:cwp_sp_port_state }
+	}
+	if = {
+		limit = { has_variable = cwp_sp_port }
+		cwp_sp_set_cargo_methods = yes
+	}
+}
+cwp_sp_set_cargo_methods = {
+	if = {
+		limit = { cwp_sp_cargo_moon_step >= 3 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_moon_3 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_moon_step >= 2 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_moon_2 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_moon_step >= 1 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_moon_1 }
+	}
+	else = { cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_moon_0 } }
+	if = {
+		limit = { cwp_sp_cargo_belt_step >= 5 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_5 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_belt_step >= 4 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_4 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_belt_step >= 3 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_3 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_belt_step >= 2 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_2 }
+	}
+	else_if = {
+		limit = { cwp_sp_cargo_belt_step >= 1 }
+		cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_1 }
+	}
+	else = { cwp_sp_cargo_method = { PM = pm_cwp_sp_cargo_belt_0 } }
+}
+cwp_sp_cargo_method = {
+	var:cwp_sp_port ?= {
+		if = {
+			limit = {
+				any_scope_building = {
+					is_building_type = building_cwp_sp_cargo_port
+					NOT = { has_active_production_method = $PM$ }
+				}
+			}
+			activate_production_method = {
+				building_type = building_cwp_sp_cargo_port
+				production_method = $PM$
+			}
+		}
+	}
+}
+
+# --- Sunshade: every country in the world gains, for as long as one stands ---
+cwp_sp_once_sunshade = { cwp_sp_sunshade_spread = yes }
+
+# No scope needed. Also for the yearly world pulse, so that countries founded later get it too.
+cwp_sp_sunshade_spread = {
+	if = {
+		limit = { any_country = { has_variable = cwp_sp_on_sunshade } }
+		every_country = {
+			limit = { NOT = { has_modifier = cwp_sp_sunshade_mod } }
+			add_modifier = { name = cwp_sp_sunshade_mod }
+		}
+	}
+}
+cwp_sp_sunshade_gone = {
+	if = {
+		limit = { NOT = { any_country = { has_variable = cwp_sp_on_sunshade } } }
+		every_country = {
+			limit = { has_modifier = cwp_sp_sunshade_mod }
+			remove_modifier = cwp_sp_sunshade_mod
+		}
+	}
+}
+
+# --- The finished Nuclear Pulse Ship reaches the pad (place 0) ---
+cwp_sp_pulse_ready = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_pulse_asked } }
+		set_variable = { name = cwp_sp_pulse_asked months = 12 }
+		trigger_event = { id = cwp_space.64 days = 1 popup = yes }
+	}
+}
+
+# --- Mars Colony ---
+# cwp_sp_colony_young keeps the question of a colony that was lost from being asked of the one that followed it.
+cwp_sp_once_colony = {
+	remove_variable = cwp_sp_colony_asked
+	set_variable = { name = cwp_sp_colony_young months = 238 }
+	trigger_event = { id = cwp_space.67 years = 20 popup = yes }
+}
+cwp_sp_grant_home_rule = {
+	add_modifier = { name = cwp_sp_home_rule_mod }
+	hidden_effect = {
+		set_variable = cwp_sp_home_rule
+		remove_variable = cwp_sp_governor
+		remove_variable = cwp_sp_strike
+		remove_variable = cwp_sp_vote_promised
+	}
+}
+# Yearly for every country that has or had a colony.
+cwp_sp_colony_yearly = {
+	if = {
+		limit = { has_variable = cwp_sp_on_marscity }
+		if = {
+			limit = { has_variable = cwp_sp_governor }
+			random = {
+				chance = 5
+				# Eleven months: the colony is lost after twelve dark months in a row.
+				set_variable = { name = cwp_sp_strike months = 11 }
+				if = {
+					limit = { is_ai = no }
+					post_notification = cwp_sp_msg_strike
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_sp_vote_promised
+				NOT = { has_variable = cwp_sp_vote_wait }
+			}
+			cwp_sp_grant_home_rule = yes
+			if = {
+				limit = { is_ai = no }
+				post_notification = cwp_sp_msg_home_rule
+			}
+		}
+	}
+	# The colony is gone, and its politics with it.
+	else_if = {
+		limit = {
+			OR = {
+				has_variable = cwp_sp_home_rule
+				has_variable = cwp_sp_governor
+				has_variable = cwp_sp_vote_promised
+			}
+		}
+		remove_variable = cwp_sp_home_rule
+		remove_variable = cwp_sp_governor
+		remove_variable = cwp_sp_vote_promised
+		remove_variable = cwp_sp_strike
+		if = {
+			limit = { has_modifier = cwp_sp_home_rule_mod }
+			remove_modifier = cwp_sp_home_rule_mod
+		}
+	}
+}

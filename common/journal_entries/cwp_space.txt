@@ -1,6 +1,6 @@
 ﻿# Cold War Project: the space race. Design and tuning: docs/agents/areas/space.md.
-# je_cwp_space_program   One country's program (pattern: build it, then a decision under uncertainty; the review event
-#                        cwp_space.4 is the twist: launch now at the odds shown, or test on while a rival may go first).
+# je_cwp_space_program   One country's political promise: keep it on the Moon, or show ten years of steady work in orbit.
+#                        Missions, halls and rockets are in the space window (cwp_sp_effects.txt) and run on without it.
 # je_cwp_space_race      The world's board: who was first at what. Contextless, never closes, no buttons.
 
 je_cwp_space_program = {
@@ -9,16 +9,7 @@ je_cwp_space_program = {
 
 	activation_description = { always = yes }
 
-	scripted_progress_bar = cwp_space_readiness_bar
-	scripted_button = cwp_space_priority_button
 	scripted_button = cwp_space_end_button
-
-	immediate = {
-		cwp_stance_renew_cost = { COST = cwp_space_program_cost TIER = cwp_space_program_cost_value }
-		scope:journal_entry ?= {
-			set_bar_progress = { name = cwp_space_readiness_bar value = root.var:cwp_space_readiness }
-		}
-	}
 
 	on_monthly_pulse = {
 		effect = {
@@ -33,58 +24,18 @@ je_cwp_space_program = {
 				trigger = { has_variable = cwp_space_pads_closed }
 			}
 			triggered_desc = {
-				desc = je_cwp_space_program_status_need_crew_tech
-				trigger = {
-					var:cwp_space_goal ?= 2
-					NOT = { has_technology_researched = crewed_spaceflight }
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_need_heavy_tech
-				trigger = {
-					var:cwp_space_goal ?= 3
-					NOT = { has_technology_researched = heavy_lift_rockets }
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_need_station_tech
-				trigger = {
-					var:cwp_space_goal ?= 4
-					NOT = { has_technology_researched = orbital_stations }
-				}
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_need_rocket
-				trigger = {
-					NOT = { has_technology_researched = intercontinental_missiles }
-					NOT = { has_technology_researched = space_launch_vehicles }
-				}
+				desc = je_cwp_space_program_status_pad
+				trigger = { has_variable = cwp_sp_s0_type }
 			}
 			triggered_desc = {
 				desc = je_cwp_space_program_status_idle
-				trigger = { cwp_space_goal_running = no }
+				trigger = {
+					NOT = { has_variable = cwp_sp_s1_type }
+					NOT = { has_variable = cwp_sp_s2_type }
+					NOT = { has_variable = cwp_sp_s3_type }
+				}
 			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_2
-				trigger = { var:cwp_space_goal ?= 2 }
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_3
-				trigger = { var:cwp_space_goal ?= 3 }
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_4
-				trigger = { var:cwp_space_goal ?= 4 }
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_5
-				trigger = { var:cwp_space_goal ?= 5 }
-			}
-			triggered_desc = {
-				desc = je_cwp_space_program_status_6
-				trigger = { var:cwp_space_goal ?= 6 }
-			}
-			desc = je_cwp_space_program_status_1
+			desc = je_cwp_space_program_status_support
 		}
 	}
 
@@ -102,10 +53,7 @@ je_cwp_space_program = {
 				text = cwp_space_settled_tt
 				has_variable = cwp_space_done
 			}
-			hidden_trigger = {
-				var:cwp_space_goal ?= 3
-				NOT = { has_variable = cwp_space_end }
-			}
+			hidden_trigger = { NOT = { has_variable = cwp_space_end } }
 		}
 		effect = {
 			hidden_effect = {
@@ -127,19 +75,25 @@ je_cwp_space_program = {
 		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_space_in_orbit_tt
-				has_variable = cwp_space_cap_orbit
+				text = cwp_space_orbit_years_tt
+				has_variable = cwp_sp_orbit_years
+				var:cwp_sp_orbit_years >= 10
 			}
 			custom_tooltip = {
-				text = cwp_space_settled_tt
-				has_variable = cwp_space_done
+				text = cwp_space_systems_tt
+				cwp_sp_systems >= 5
 			}
-			hidden_trigger = { NOT = { has_variable = cwp_space_end } }
+			custom_tooltip = {
+				text = cwp_space_no_promise_tt
+				NOT = { has_variable = cwp_space_committed }
+			}
+			# A landing that waits for its event (cwp_space.11) counts as a landing.
 			hidden_trigger = {
+				NOT = { has_variable = cwp_space_end }
 				NOT = {
 					AND = {
-						var:cwp_space_goal ?= 3
 						has_variable = cwp_space_cap_moon
+						has_variable = cwp_space_done
 					}
 				}
 			}
@@ -175,8 +129,6 @@ je_cwp_space_program = {
 			hidden_effect = {
 				cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
 				cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
-				change_variable = { name = cwp_space_flights multiply = 0.5 }
-				change_variable = { name = cwp_space_readiness multiply = 0.5 }
 				if = {
 					limit = { has_variable = cwp_space_committed }
 					add_modifier = { name = cwp_space_commitment_lost years = 5 is_decaying = yes }
@@ -323,21 +275,24 @@ je_cwp_space_race = {
 	}
 }
 
-# Staying up: five years of a crewed, supplied station, with a guest crew. No bar: a checklist.
+# Staying up: five years of a crewed, supplied station, with a guest crew. No bar: a checklist. The engine sets
+# cwp_space_station_lost when the station itself is gone (cwp_sp_lose_station).
 je_cwp_space_station = {
 	icon = "gfx/interface/icons/event_icons/cwp_space_station.dds"
 	group = je_group_technology
 
 	activation_description = { always = yes }
 
-	immediate = { set_variable = { name = cwp_space_station_years value = 0 } }
+	immediate = {
+		set_variable = { name = cwp_space_station_years value = 0 }
+		remove_variable = cwp_space_station_lost
+	}
 
 	on_yearly_pulse = {
 		effect = {
 			if = {
 				limit = { cwp_space_station_supplied = yes }
 				change_variable = { name = cwp_space_station_years add = 1 }
-				remove_variable = cwp_space_station_empty
 				if = {
 					limit = {
 						NOT = { has_variable = cwp_space_station_guests }
@@ -346,13 +301,6 @@ je_cwp_space_station = {
 					set_variable = { name = cwp_space_guest_offer_recent years = 2 }
 					trigger_event = { id = cwp_space.31 popup = yes }
 				}
-			}
-			else = {
-				if = {
-					limit = { has_variable = cwp_space_station_empty }
-					set_variable = cwp_space_station_lost
-				}
-				else = { set_variable = cwp_space_station_empty }
 			}
 		}
 	}
@@ -407,14 +355,8 @@ je_cwp_space_station = {
 			cwp_record_ending = { JE = space_station END = abandoned }
 			add_modifier = { name = cwp_space_launch_failure years = 2 }
 			hidden_effect = {
-				remove_variable = cwp_space_cap_station
 				remove_variable = cwp_space_station_guests
 				remove_variable = cwp_space_station_lost
-				remove_variable = cwp_space_station_empty
-				if = {
-					limit = { has_modifier = cwp_space_station }
-					remove_modifier = cwp_space_station
-				}
 			}
 		}
 	}
@@ -431,14 +373,16 @@ je_cwp_space_return = {
 
 	activation_description = { always = yes }
 
-	immediate = { set_variable = { name = cwp_space_base_years value = 0 } }
+	immediate = {
+		set_variable = { name = cwp_space_base_years value = 0 }
+		remove_variable = cwp_space_base_lost
+	}
 
 	on_yearly_pulse = {
 		effect = {
 			if = {
 				limit = { cwp_space_base_supplied = yes }
 				change_variable = { name = cwp_space_base_years add = 1 }
-				remove_variable = cwp_space_base_empty
 				# A place for a partner is offered every second year until somebody takes it.
 				if = {
 					limit = {
@@ -448,13 +392,6 @@ je_cwp_space_return = {
 					set_variable = { name = cwp_space_base_offer_recent years = 2 }
 					trigger_event = { id = cwp_space.44 popup = yes }
 				}
-			}
-			else = {
-				if = {
-					limit = { has_variable = cwp_space_base_empty }
-					set_variable = cwp_space_base_lost
-				}
-				else = { set_variable = cwp_space_base_empty }
 			}
 		}
 	}
@@ -528,13 +465,7 @@ je_cwp_space_return = {
 			cwp_record_ending = { JE = space_return END = abandoned }
 			add_modifier = { name = cwp_space_launch_failure years = 2 }
 			hidden_effect = {
-				remove_variable = cwp_space_cap_base
 				remove_variable = cwp_space_base_lost
-				remove_variable = cwp_space_base_empty
-				if = {
-					limit = { has_modifier = cwp_space_lunar_base }
-					remove_modifier = cwp_space_lunar_base
-				}
 			}
 		}
 	}

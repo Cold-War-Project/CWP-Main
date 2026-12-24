@@ -1,0 +1,1138 @@
+﻿# Cold War Project: the space program's engine (docs/agents/areas/space.md). Country scope.
+# Shape: /docs/agents/areas/space.md, "How a mission is built". The mission table is tools/space/missions.tsv; everything
+# that differs from mission to mission is in cwp_sp_gen_effects.txt.
+#
+# Places: 1, 2, 3 are the assembly halls, 0 is the launch pad, 9 is used only while two rockets change places.
+# Variables of place S: cwp_sp_sS_type (id of the mission), _dest, _rec, _need, _work, _age, _min, _mass, _load, _test, _odds,
+# _upk, _crew. An empty hall may help another: cwp_sp_sS_for = number of the helped hall.
+
+# --- The month ---
+
+cwp_sp_monthly = {
+	cwp_sp_count = yes
+	set_variable = { name = cwp_sp_cap value = cwp_sp_capacity }
+	set_variable = { name = cwp_sp_lift value = cwp_sp_lift_own }
+	cwp_orb_count_contracts = yes
+	set_variable = { name = cwp_sp_free value = var:cwp_sp_lift }
+
+	# Lift: what flies already, then contracts, then the rocket on the pad, then the market.
+	cwp_sp_upkeep = yes
+	set_variable = { name = cwp_sp_up value = var:cwp_sp_lift }
+	change_variable = { name = cwp_sp_up subtract = var:cwp_sp_free }
+	cwp_orb_serve_sales = yes
+	set_variable = { name = cwp_sp_loading value = 0 }
+	cwp_sp_pad_month = yes
+	cwp_orb_market_month = yes
+
+	# Work.
+	cwp_sp_hall_month = { S = 1 }
+	cwp_sp_hall_month = { S = 2 }
+	cwp_sp_hall_month = { S = 3 }
+	cwp_sp_travel = yes
+	cwp_sp_set_cargo = yes
+	cwp_sp_heritage = yes
+	cwp_sp_site_levels = yes
+	cwp_sp_look_ahead = yes
+	cwp_sp_bonuses = yes
+
+	# Private launchers have become a business: does the state use them?
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_orb_private_asked }
+			has_variable = cwp_space_cap_orbit
+			NOT = { has_law = law_type:law_command_economy }
+			cwp_sp_lift_private >= 12
+		}
+		set_variable = { name = cwp_orb_private_asked years = 10 }
+		trigger_event = { id = cwp_space.51 popup = yes }
+	}
+	if = {
+		limit = { is_ai = yes }
+		cwp_sp_ai = yes
+		cwp_sp_ai_strike = yes
+	}
+	cwp_sp_set_methods = yes
+}
+
+# What the window and the AI read all month long, counted once.
+cwp_sp_count = {
+	set_variable = { name = cwp_sp_support value = cwp_space_support_count }
+	set_variable = { name = cwp_sp_works value = cwp_sp_works_count }
+	set_variable = { name = cwp_sp_pads value = cwp_sp_pads_count }
+}
+
+# --- Halls ---
+
+# Puts mission KEY into an empty hall, first into one that helps nobody. The numbers come from the table; from here on
+# only the hall's own variables are read, so that they can be changed (cwp_sp_design_apply).
+cwp_sp_take_hall = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_s1_type }
+			NOT = { has_variable = cwp_sp_s1_for }
+		}
+		cwp_sp_fill = { S = 1 KEY = $KEY$ ID = $ID$ DEST = $DEST$ REC = $REC$ MIN = $MIN$ MASS = $MASS$ ODDS = $ODDS$ UPK = $UPK$ CREW = $CREW$ }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_s2_type }
+			NOT = { has_variable = cwp_sp_s2_for }
+		}
+		cwp_sp_fill = { S = 2 KEY = $KEY$ ID = $ID$ DEST = $DEST$ REC = $REC$ MIN = $MIN$ MASS = $MASS$ ODDS = $ODDS$ UPK = $UPK$ CREW = $CREW$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s3_type } }
+		cwp_sp_fill = { S = 3 KEY = $KEY$ ID = $ID$ DEST = $DEST$ REC = $REC$ MIN = $MIN$ MASS = $MASS$ ODDS = $ODDS$ UPK = $UPK$ CREW = $CREW$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s2_type } }
+		cwp_sp_fill = { S = 2 KEY = $KEY$ ID = $ID$ DEST = $DEST$ REC = $REC$ MIN = $MIN$ MASS = $MASS$ ODDS = $ODDS$ UPK = $UPK$ CREW = $CREW$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_s1_type } }
+		cwp_sp_fill = { S = 1 KEY = $KEY$ ID = $ID$ DEST = $DEST$ REC = $REC$ MIN = $MIN$ MASS = $MASS$ ODDS = $ODDS$ UPK = $UPK$ CREW = $CREW$ }
+	}
+}
+
+cwp_sp_fill = {
+	remove_variable = cwp_sp_s$S$_for
+	set_variable = { name = cwp_sp_s$S$_need value = cwp_sp_need_$KEY$ }
+	set_variable = { name = cwp_sp_s$S$_type value = $ID$ }
+	set_variable = { name = cwp_sp_s$S$_dest value = $DEST$ }
+	set_variable = { name = cwp_sp_s$S$_rec value = $REC$ }
+	set_variable = { name = cwp_sp_s$S$_min value = $MIN$ }
+	set_variable = { name = cwp_sp_s$S$_mass value = $MASS$ }
+	set_variable = { name = cwp_sp_s$S$_odds value = $ODDS$ }
+	set_variable = { name = cwp_sp_s$S$_upk value = $UPK$ }
+	set_variable = { name = cwp_sp_s$S$_crew value = $CREW$ }
+	set_variable = { name = cwp_sp_s$S$_work value = 0 }
+	set_variable = { name = cwp_sp_s$S$_age value = 0 }
+	set_variable = { name = cwp_sp_s$S$_load value = 0 }
+	set_variable = { name = cwp_sp_s$S$_test value = 0 }
+	cwp_sp_design_apply = { S = $S$ KEY = $KEY$ }
+}
+
+# Seam for the mission designer (its own branch): changes work, mass, odds and upkeep of the mission in hall S.
+cwp_sp_design_apply = { }
+
+# One hall's month: a third of the capacity, another third for each hall that helps, half of it while a good is scarce.
+cwp_sp_hall_month = {
+	if = {
+		limit = { has_variable = cwp_sp_s$S$_type }
+		change_variable = { name = cwp_sp_s$S$_age add = 1 }
+		remove_variable = cwp_sp_s$S$_off
+		remove_variable = cwp_sp_s$S$_short
+		if = {
+			limit = {
+				is_ai = no
+				NOT = { cwp_sp_hall_right = { S = $S$ H = $S$ } }
+			}
+			set_variable = cwp_sp_s$S$_off
+		}
+		if = {
+			limit = { cwp_sp_hall_short = { S = $S$ } }
+			set_variable = cwp_sp_s$S$_short
+		}
+		if = {
+			limit = {
+				var:cwp_sp_s$S$_work < var:cwp_sp_s$S$_need
+				var:cwp_sp_cap >= 1
+				NOT = { cwp_sp_hall_is_off = { S = $S$ } }
+			}
+			set_variable = { name = cwp_sp_gain value = cwp_sp_share }
+			if = {
+				limit = {
+					var:cwp_sp_s1_for ?= $S$
+					OR = {
+						is_ai = yes
+						cwp_sp_hall_right = { S = $S$ H = 1 }
+					}
+				}
+				change_variable = { name = cwp_sp_gain add = cwp_sp_share }
+			}
+			if = {
+				limit = {
+					var:cwp_sp_s2_for ?= $S$
+					OR = {
+						is_ai = yes
+						cwp_sp_hall_right = { S = $S$ H = 2 }
+					}
+				}
+				change_variable = { name = cwp_sp_gain add = cwp_sp_share }
+			}
+			if = {
+				limit = {
+					var:cwp_sp_s3_for ?= $S$
+					OR = {
+						is_ai = yes
+						cwp_sp_hall_right = { S = $S$ H = 3 }
+					}
+				}
+				change_variable = { name = cwp_sp_gain add = cwp_sp_share }
+			}
+			if = {
+				limit = { cwp_sp_hall_is_short = { S = $S$ } }
+				change_variable = { name = cwp_sp_gain multiply = 0.5 }
+			}
+			change_variable = { name = cwp_sp_s$S$_work add = var:cwp_sp_gain }
+			remove_variable = cwp_sp_gain
+			if = {
+				limit = { var:cwp_sp_s$S$_work > var:cwp_sp_s$S$_need }
+				set_variable = { name = cwp_sp_s$S$_work value = var:cwp_sp_s$S$_need }
+			}
+		}
+		if = {
+			limit = {
+				cwp_sp_hall_done = { S = $S$ }
+				NOT = { has_variable = cwp_sp_s0_type }
+			}
+			cwp_sp_free_helpers = { S = $S$ }
+			cwp_sp_move = { FROM = $S$ TO = 0 }
+			cwp_sp_tell_ready = yes
+		}
+	}
+}
+
+cwp_sp_free_helpers = {
+	if = {
+		limit = { var:cwp_sp_s1_for ?= $S$ }
+		remove_variable = cwp_sp_s1_for
+	}
+	if = {
+		limit = { var:cwp_sp_s2_for ?= $S$ }
+		remove_variable = cwp_sp_s2_for
+	}
+	if = {
+		limit = { var:cwp_sp_s3_for ?= $S$ }
+		remove_variable = cwp_sp_s3_for
+	}
+}
+
+# Hall S gives up its mission; its work is lost.
+cwp_sp_cancel = {
+	if = {
+		limit = { has_variable = cwp_sp_s$S$_type }
+		cwp_sp_free_helpers = { S = $S$ }
+		cwp_sp_clear = { S = $S$ }
+	}
+}
+
+# The hall with the most work done loses SHARE of it.
+cwp_sp_hall_loses = {
+	set_variable = { name = cwp_sp_most value = 0 }
+	set_variable = { name = cwp_sp_worst value = 0 }
+	cwp_sp_hall_most = { S = 1 }
+	cwp_sp_hall_most = { S = 2 }
+	cwp_sp_hall_most = { S = 3 }
+	cwp_sp_hall_cut = { S = 1 SHARE = $SHARE$ }
+	cwp_sp_hall_cut = { S = 2 SHARE = $SHARE$ }
+	cwp_sp_hall_cut = { S = 3 SHARE = $SHARE$ }
+	remove_variable = cwp_sp_most
+	remove_variable = cwp_sp_worst
+}
+cwp_sp_hall_most = {
+	if = {
+		limit = {
+			has_variable = cwp_sp_s$S$_type
+			var:cwp_sp_s$S$_work > var:cwp_sp_most
+		}
+		set_variable = { name = cwp_sp_most value = var:cwp_sp_s$S$_work }
+		set_variable = { name = cwp_sp_worst value = $S$ }
+	}
+}
+cwp_sp_hall_cut = {
+	if = {
+		limit = { var:cwp_sp_worst ?= $S$ }
+		set_variable = { name = cwp_sp_left value = var:cwp_sp_s$S$_work }
+		change_variable = { name = cwp_sp_left multiply = $SHARE$ }
+		change_variable = { name = cwp_sp_s$S$_work subtract = var:cwp_sp_left }
+		remove_variable = cwp_sp_left
+	}
+}
+
+# An empty hall S lends its people and goods to the hall with the most work left; pressed again, it stops.
+cwp_sp_lend = {
+	if = {
+		limit = { has_variable = cwp_sp_s$S$_for }
+		remove_variable = cwp_sp_s$S$_for
+	}
+	else_if = {
+		limit = { cwp_sp_can_lend = { S = $S$ } }
+		set_variable = { name = cwp_sp_most value = 0 }
+		cwp_sp_lend_to = { S = $S$ H = 1 }
+		cwp_sp_lend_to = { S = $S$ H = 2 }
+		cwp_sp_lend_to = { S = $S$ H = 3 }
+		remove_variable = cwp_sp_most
+		remove_variable = cwp_sp_left
+	}
+}
+cwp_sp_lend_to = {
+	if = {
+		limit = {
+			has_variable = cwp_sp_s$H$_type
+			var:cwp_sp_s$H$_work < var:cwp_sp_s$H$_need
+		}
+		set_variable = { name = cwp_sp_left value = var:cwp_sp_s$H$_need }
+		change_variable = { name = cwp_sp_left subtract = var:cwp_sp_s$H$_work }
+		if = {
+			limit = { var:cwp_sp_left > var:cwp_sp_most }
+			set_variable = { name = cwp_sp_most value = var:cwp_sp_left }
+			set_variable = { name = cwp_sp_s$S$_for value = $H$ }
+		}
+	}
+}
+
+# --- A place's variables, moved together ---
+
+cwp_sp_copy = {
+	if = {
+		limit = { has_variable = cwp_sp_s$FROM$_$V$ }
+		set_variable = { name = cwp_sp_s$TO$_$V$ value = var:cwp_sp_s$FROM$_$V$ }
+	}
+	else = { remove_variable = cwp_sp_s$TO$_$V$ }
+}
+cwp_sp_move = {
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = type }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = dest }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = rec }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = need }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = work }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = age }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = min }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = mass }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = load }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = test }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = odds }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = upk }
+	cwp_sp_copy = { FROM = $FROM$ TO = $TO$ V = crew }
+	cwp_sp_clear = { S = $FROM$ }
+}
+cwp_sp_clear = {
+	remove_variable = cwp_sp_s$S$_type
+	remove_variable = cwp_sp_s$S$_dest
+	remove_variable = cwp_sp_s$S$_rec
+	remove_variable = cwp_sp_s$S$_need
+	remove_variable = cwp_sp_s$S$_work
+	remove_variable = cwp_sp_s$S$_age
+	remove_variable = cwp_sp_s$S$_min
+	remove_variable = cwp_sp_s$S$_mass
+	remove_variable = cwp_sp_s$S$_load
+	remove_variable = cwp_sp_s$S$_test
+	remove_variable = cwp_sp_s$S$_odds
+	remove_variable = cwp_sp_s$S$_upk
+	remove_variable = cwp_sp_s$S$_crew
+	remove_variable = cwp_sp_s$S$_short
+	remove_variable = cwp_sp_s$S$_off
+}
+
+# The finished rocket of hall S and the one on the pad change places, with their fuel and their tests.
+cwp_sp_swap = {
+	if = {
+		limit = {
+			cwp_sp_hall_done = { S = $S$ }
+			has_variable = cwp_sp_s0_type
+		}
+		cwp_sp_move = { FROM = 0 TO = 9 }
+		cwp_sp_move = { FROM = $S$ TO = 0 }
+		cwp_sp_move = { FROM = 9 TO = $S$ }
+	}
+}
+
+# The works switch to what the halls build. Only a hall whose method is wrong is touched.
+cwp_sp_set_methods = {
+	cwp_sp_set_hall_method = { S = 1 }
+	cwp_sp_set_hall_method = { S = 2 }
+	cwp_sp_set_hall_method = { S = 3 }
+	remove_variable = cwp_sp_want
+}
+cwp_sp_set_hall_method = {
+	set_variable = { name = cwp_sp_want value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_sp_s$S$_type
+			var:cwp_sp_s$S$_work < var:cwp_sp_s$S$_need
+		}
+		set_variable = { name = cwp_sp_want value = var:cwp_sp_s$S$_rec }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_s$S$_for }
+		cwp_sp_want_of_helped = { S = $S$ H = 1 }
+		cwp_sp_want_of_helped = { S = $S$ H = 2 }
+		cwp_sp_want_of_helped = { S = $S$ H = 3 }
+	}
+	cwp_sp_set_hall = { S = $S$ }
+}
+cwp_sp_want_of_helped = {
+	if = {
+		limit = {
+			var:cwp_sp_s$S$_for ?= $H$
+			has_variable = cwp_sp_s$H$_type
+			var:cwp_sp_s$H$_work < var:cwp_sp_s$H$_need
+		}
+		set_variable = { name = cwp_sp_want value = var:cwp_sp_s$H$_rec }
+	}
+}
+
+# --- The pad ---
+
+cwp_sp_pad_month = {
+	if = {
+		limit = { has_variable = cwp_sp_s0_type }
+		if = {
+			limit = { var:cwp_sp_s0_load < cwp_sp_pad_need }
+			set_variable = { name = cwp_sp_loading value = cwp_sp_pad_need }
+			change_variable = { name = cwp_sp_loading subtract = var:cwp_sp_s0_load }
+			if = {
+				limit = { var:cwp_sp_loading > var:cwp_sp_free }
+				set_variable = { name = cwp_sp_loading value = var:cwp_sp_free }
+			}
+			change_variable = { name = cwp_sp_s0_load add = var:cwp_sp_loading }
+			change_variable = { name = cwp_sp_free subtract = var:cwp_sp_loading }
+			if = {
+				limit = {
+					cwp_sp_pad_loaded = yes
+					cwp_sp_pad_risky = yes
+					is_ai = no
+				}
+				cwp_sp_tell_loaded = yes
+			}
+		}
+		else_if = {
+			limit = {
+				cwp_sp_pad_risky = yes
+				var:cwp_sp_s0_test < 6
+			}
+			change_variable = { name = cwp_sp_s0_test add = 1 }
+		}
+		# Nothing can go wrong with a routine flight, so nobody has to press a button for it.
+		if = {
+			limit = {
+				cwp_sp_may_launch = yes
+				cwp_sp_pad_risky = no
+			}
+			cwp_sp_launch = yes
+		}
+	}
+}
+
+# The dice fall now; the news comes on arrival. Rolls exactly the odds the red button shows.
+cwp_sp_launch = {
+	if = {
+		limit = { cwp_sp_may_launch = yes }
+		remove_variable = cwp_sp_fate
+		if = {
+			limit = { cwp_sp_pad_risky = no }
+			set_variable = cwp_sp_fate
+		}
+		else = {
+			set_variable = { name = cwp_sp_rolled value = cwp_sp_odds }
+			random_list = {
+				1 = {
+					modifier = {
+						add = {
+							value = root.var:cwp_sp_rolled
+							subtract = 1
+						}
+					}
+					set_variable = cwp_sp_fate
+				}
+				1 = {
+					modifier = {
+						add = {
+							value = 99
+							subtract = root.var:cwp_sp_rolled
+						}
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_sp_flights } }
+				set_variable = { name = cwp_sp_flights value = 0 }
+			}
+			change_variable = { name = cwp_sp_flights add = 1 }
+		}
+		cwp_sp_send = yes
+		remove_variable = cwp_sp_fate
+		cwp_sp_clear = { S = 0 }
+	}
+}
+
+# The pad's rocket is mission KEY and travels MONTHS.
+cwp_sp_depart = {
+	set_variable = { name = cwp_sp_trip_$KEY$ value = $MONTHS$ }
+	set_variable = { name = cwp_sp_spent_$KEY$ value = var:cwp_sp_s0_need }
+	set_variable = { name = cwp_sp_upk_$KEY$ value = var:cwp_sp_s0_upk }
+	if = {
+		limit = { has_variable = cwp_sp_fate }
+		set_variable = cwp_sp_fate_$KEY$
+	}
+	if = {
+		limit = { var:cwp_sp_trip_$KEY$ < 1 }
+		cwp_sp_arrive_$KEY$ = yes
+	}
+}
+cwp_sp_travel_one = {
+	if = {
+		limit = { has_variable = cwp_sp_trip_$KEY$ }
+		change_variable = { name = cwp_sp_trip_$KEY$ subtract = 1 }
+		if = {
+			limit = { var:cwp_sp_trip_$KEY$ < 1 }
+			cwp_sp_arrive_$KEY$ = yes
+		}
+	}
+}
+
+# --- Success ---
+
+cwp_sp_deliver = {
+	if = {
+		limit = { has_variable = cwp_sp_did_$KEY$ }
+		set_variable = cwp_sp_again
+	}
+	set_variable = cwp_sp_on_$KEY$
+	set_variable = cwp_sp_did_$KEY$
+	remove_variable = cwp_sp_dark_$KEY$
+	remove_variable = cwp_sp_try_$KEY$
+	if = {
+		limit = { has_variable = cwp_sp_spent_$KEY$ }
+		cwp_sp_learn = { AMOUNT = var:cwp_sp_spent_$KEY$ }
+	}
+	if = {
+		limit = { NOT = { is_target_in_global_variable_list = { name = cwp_sp_fly_$KEY$ target = this } } }
+		add_to_global_variable_list = { name = cwp_sp_fly_$KEY$ target = this }
+	}
+	if = {
+		limit = { NOT = { is_target_in_global_variable_list = { name = cwp_sp_at_$DEST$ target = this } } }
+		add_to_global_variable_list = { name = cwp_sp_at_$DEST$ target = this }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_sp_first_$KEY$ } }
+		set_global_variable = { name = cwp_sp_first_$KEY$ value = this }
+		add_to_global_variable_list = { name = cwp_sp_one_$KEY$ target = this }
+		set_variable = cwp_sp_is_first
+	}
+}
+
+# Each mission has a modifier of its own, because a modifier that is added again replaces the old one. FIRST for the first
+# country in the world, LATER for one that follows, nothing for a second copy. cwp_sp_prestige_first: LATER is 0.
+cwp_sp_prestige = {
+	if = {
+		limit = { has_variable = cwp_sp_is_first }
+		add_modifier = { name = cwp_sp_flown_$KEY$ multiplier = $FIRST$ years = 10 is_decaying = yes }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_sp_again } }
+		add_modifier = { name = cwp_sp_flown_$KEY$ multiplier = $LATER$ years = 10 is_decaying = yes }
+	}
+}
+cwp_sp_prestige_first = {
+	if = {
+		limit = { has_variable = cwp_sp_is_first }
+		add_modifier = { name = cwp_sp_flown_$KEY$ multiplier = $FIRST$ years = 10 is_decaying = yes }
+	}
+}
+
+# --- Failure ---
+
+cwp_sp_fail = {
+	set_variable = cwp_sp_try_$KEY$
+	remove_variable = cwp_sp_upk_$KEY$
+	if = {
+		limit = { has_variable = cwp_sp_spent_$KEY$ }
+		set_variable = { name = cwp_sp_half value = var:cwp_sp_spent_$KEY$ }
+		change_variable = { name = cwp_sp_half multiply = 0.5 }
+		cwp_sp_learn = { AMOUNT = var:cwp_sp_half }
+		remove_variable = cwp_sp_half
+	}
+}
+
+# No crew aboard.
+cwp_sp_flight_fails = {
+	trigger_event = { id = cwp_space.6 days = 1 popup = yes }
+}
+
+# DEST = where the crew was. Near the Earth most crews come home; from Mars and beyond nobody can be fetched.
+cwp_sp_crew_fails = {
+	set_variable = cwp_sp_lost_at_$DEST$
+	random_list = {
+		30 = {
+			modifier = {
+				if = {
+					limit = { cwp_sp_crew_was_far = yes }
+					add = 20
+				}
+			}
+			set_variable = { name = cwp_space_pads_closed months = 12 }
+			set_variable = { name = cwp_sp_mourning years = 2 }
+			trigger_event = { id = cwp_space.12 days = 1 popup = yes }
+		}
+		40 = {
+			modifier = {
+				if = {
+					limit = { cwp_sp_crew_was_far = yes }
+					add = 10
+				}
+				if = {
+					limit = { has_variable = cwp_sp_lost_at_low }
+					add = 30
+				}
+			}
+			set_variable = { name = cwp_space_pads_closed months = 3 }
+			trigger_event = { id = cwp_space.6 days = 1 popup = yes }
+		}
+		30 = {
+			trigger = { cwp_sp_crew_can_be_stranded = yes }
+			cwp_sp_crew_stranded = yes
+		}
+	}
+	remove_variable = cwp_sp_lost_at_$DEST$
+}
+
+# --- Upkeep, dark and lost ---
+
+cwp_sp_serve = {
+	change_variable = { name = cwp_sp_free subtract = cwp_sp_up_$KEY$ }
+	remove_variable = cwp_sp_dark_$KEY$
+}
+cwp_sp_darken = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_dark_$KEY$ } }
+		set_variable = { name = cwp_sp_dark_$KEY$ value = 1 }
+		cwp_sp_report = { MSG = cwp_sp_msg_dark KEY = $KEY$ }
+	}
+	else_if = {
+		limit = { var:cwp_sp_dark_$KEY$ < $LIMIT$ }
+		change_variable = { name = cwp_sp_dark_$KEY$ add = 1 }
+	}
+	else = {
+		cwp_sp_report = { MSG = cwp_sp_msg_lost KEY = $KEY$ }
+		cwp_sp_lose_$KEY$ = yes
+	}
+}
+cwp_sp_lose = {
+	remove_variable = cwp_sp_on_$KEY$
+	remove_variable = cwp_sp_dark_$KEY$
+	set_variable = cwp_sp_try_$KEY$
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_sp_fly_$KEY$ target = this } }
+		remove_list_global_variable = { name = cwp_sp_fly_$KEY$ target = this }
+	}
+}
+cwp_sp_keep_bonus = {
+	if = {
+		limit = {
+			cwp_sp_runs_$KEY$ = yes
+			NOT = { has_modifier = cwp_sp_mod_$KEY$ }
+		}
+		add_modifier = { name = cwp_sp_mod_$KEY$ multiplier = cwp_sp_size_$KEY$ }
+	}
+	else_if = {
+		limit = {
+			cwp_sp_runs_$KEY$ = no
+			has_modifier = cwp_sp_mod_$KEY$
+		}
+		remove_modifier = cwp_sp_mod_$KEY$
+	}
+}
+# --- Flight heritage: work already flown teaches the next technology, which is how money buys the future ---
+
+cwp_sp_learn = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_flown } }
+		set_variable = { name = cwp_sp_flown value = 0 }
+	}
+	change_variable = { name = cwp_sp_flown add = $AMOUNT$ }
+}
+cwp_sp_heritage = {
+	# Sounding rockets: engineers learn before anything reaches orbit.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_did_orbit }
+			var:cwp_sp_cap >= 1
+		}
+		cwp_sp_learn = { AMOUNT = cwp_sp_sounding }
+	}
+	if = {
+		limit = { has_variable = cwp_sp_flown }
+		cwp_sp_prove_all = yes
+	}
+}
+cwp_sp_prove = {
+	if = {
+		limit = {
+			var:cwp_sp_flown >= $AT$
+			NOT = { has_technology_researched = $TECH$ }
+		}
+		add_technology_researched = $TECH$
+		if = {
+			limit = { is_ai = no }
+			set_variable = { name = cwp_sp_last_tech value = $AT$ }
+			save_scope_as = cwp_sp_us
+			post_notification = cwp_sp_msg_proven
+		}
+	}
+}
+
+# The launch site grows with the rockets: 10 levels from the site itself, 60 more by technology.
+cwp_sp_site_levels = {
+	cwp_sp_site_level = { TECH = heavy_lift_rockets N = 2 }
+	cwp_sp_site_level = { TECH = orbital_stations N = 3 }
+	cwp_sp_site_level = { TECH = reusable_launch_vehicles N = 4 }
+	cwp_sp_site_level = { TECH = orbital_refueling N = 5 }
+}
+cwp_sp_site_level = {
+	if = {
+		limit = { has_technology_researched = $TECH$ }
+		var:cwp_space_site ?= {
+			if = {
+				limit = {
+					owner ?= prev
+					NOT = { has_modifier = cwp_sp_site_$N$ }
+				}
+				add_modifier = { name = cwp_sp_site_$N$ }
+			}
+		}
+	}
+}
+
+# --- What we are heading for: read by rivals, by the race board and by the journal entry ---
+# cwp_space_goal is the furthest of the six great goals that stands in a hall or on the pad, cwp_space_readiness how far its
+# work is, cwp_sp_aim the furthest place a risky mission is meant for.
+cwp_sp_look_ahead = {
+	set_variable = { name = cwp_sp_g value = 0 }
+	set_variable = { name = cwp_sp_a value = 0 }
+	set_variable = { name = cwp_sp_r value = 0 }
+	cwp_sp_look = { S = 0 }
+	cwp_sp_look = { S = 1 }
+	cwp_sp_look = { S = 2 }
+	cwp_sp_look = { S = 3 }
+	if = {
+		limit = { var:cwp_sp_g > 0 }
+		set_variable = { name = cwp_space_goal value = var:cwp_sp_g }
+		set_variable = { name = cwp_space_readiness value = var:cwp_sp_r }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_space_committed
+			NOT = { has_variable = cwp_space_cap_moon }
+		}
+		set_variable = { name = cwp_space_goal value = 3 }
+		set_variable = { name = cwp_space_readiness value = 0 }
+	}
+	else = {
+		remove_variable = cwp_space_goal
+		remove_variable = cwp_space_readiness
+	}
+	if = {
+		limit = { var:cwp_sp_a > 0 }
+		set_variable = { name = cwp_sp_aim value = var:cwp_sp_a }
+	}
+	else = { remove_variable = cwp_sp_aim }
+	remove_variable = cwp_sp_g
+	remove_variable = cwp_sp_a
+	remove_variable = cwp_sp_r
+}
+cwp_sp_look = {
+	if = {
+		limit = {
+			has_variable = cwp_sp_s$S$_type
+			var:cwp_sp_s$S$_odds < 100
+		}
+		if = {
+			limit = { var:cwp_sp_s$S$_dest > var:cwp_sp_a }
+			set_variable = { name = cwp_sp_a value = var:cwp_sp_s$S$_dest }
+		}
+		cwp_sp_look_goal = { S = $S$ ID = 1 GOAL = 1 }
+		cwp_sp_look_goal = { S = $S$ ID = 4 GOAL = 2 }
+		cwp_sp_look_goal = { S = $S$ ID = 28 GOAL = 3 }
+		cwp_sp_look_goal = { S = $S$ ID = 8 GOAL = 4 }
+		cwp_sp_look_goal = { S = $S$ ID = 29 GOAL = 5 }
+		cwp_sp_look_goal = { S = $S$ ID = 35 GOAL = 6 }
+	}
+}
+cwp_sp_look_goal = {
+	if = {
+		limit = {
+			var:cwp_sp_s$S$_type ?= $ID$
+			var:cwp_sp_g < $GOAL$
+		}
+		set_variable = { name = cwp_sp_g value = $GOAL$ }
+		set_variable = { name = cwp_sp_r value = var:cwp_sp_s$S$_work }
+		change_variable = { name = cwp_sp_r divide = var:cwp_sp_s$S$_need }
+		change_variable = { name = cwp_sp_r multiply = 100 }
+	}
+}
+
+# --- What every mission lacks, for tooltips: only text ---
+cwp_sp_say_missing = {
+	if = {
+		limit = { cwp_sp_has_works = no }
+		custom_tooltip = cwp_sp_miss_works_tt
+	}
+	else_if = {
+		limit = { cwp_sp_hall_unused = no }
+		custom_tooltip = cwp_sp_miss_hall_tt
+	}
+	if = {
+		limit = { cwp_sp_has_way_up = no }
+		custom_tooltip = cwp_sp_miss_site_tt
+	}
+	if = {
+		limit = { in_default = yes }
+		custom_tooltip = cwp_sp_miss_default_tt
+	}
+}
+
+# Why the plus on the empty pad is dead: only text.
+cwp_sp_say_missing_site = {
+	if = {
+		limit = { NOT = { has_technology_researched = rocketry } }
+		custom_tooltip = cwp_sp_miss_rocketry_tt
+	}
+	if = {
+		limit = {
+			NOT = {
+				any_scope_building = {
+					is_building_type = building_university
+					level >= 1
+				}
+			}
+		}
+		custom_tooltip = cwp_sp_miss_university_tt
+	}
+	if = {
+		limit = { cwp_space_may_have_program = no }
+		custom_tooltip = cwp_sp_miss_independent_tt
+	}
+	if = {
+		limit = { has_variable = cwp_space_program }
+		custom_tooltip = cwp_sp_miss_program_tt
+	}
+	if = {
+		limit = { has_variable = cwp_space_refound_cd }
+		custom_tooltip = cwp_sp_miss_refound_tt
+	}
+	if = {
+		limit = { has_modifier = cwp_space_dependent }
+		custom_tooltip = cwp_sp_miss_dependent_tt
+	}
+	if = {
+		limit = { NOT = { any_scope_state = { cwp_space_site_candidate = yes } } }
+		custom_tooltip = cwp_sp_miss_state_tt
+	}
+	if = {
+		limit = { in_default = yes }
+		custom_tooltip = cwp_sp_miss_default_tt
+	}
+}
+
+# --- Notifications ---
+
+# KEY's name is found through the variable cwp_sp_last (custom localization cwp_sp_last_name).
+cwp_sp_report = {
+	if = {
+		limit = { is_ai = no }
+		set_variable = { name = cwp_sp_last value = cwp_sp_id_$KEY$ }
+		save_scope_as = cwp_sp_us
+		post_notification = $MSG$
+	}
+}
+# A finished ship stands on the pad. The pulse ship asks how it may leave the ground.
+cwp_sp_tell_ready = {
+	if = {
+		limit = { var:cwp_sp_s0_type ?= 43 }
+		cwp_sp_pulse_ready = yes
+	}
+}
+cwp_sp_tell_loaded = {
+	set_variable = { name = cwp_sp_last value = var:cwp_sp_s0_type }
+	save_scope_as = cwp_sp_us
+	post_notification = cwp_sp_msg_loaded
+}
+
+# The country that landed first hears of it, if we are rivals.
+cwp_sp_tell_first_lander = {
+	remove_variable = cwp_space_committed
+	save_scope_as = cwp_space_late_lander
+	global_var:cwp_space_first_moon ?= {
+		if = {
+			limit = {
+				NOT = { this = scope:cwp_space_late_lander }
+				cwp_rx_is_rival_of = { WHO = cwp_space_late_lander }
+			}
+			set_variable = { name = cwp_space_rival_landed value = scope:cwp_space_late_lander years = 5 }
+		}
+	}
+}
+
+# --- Building levels: the crane buttons of the window and the AI ---
+
+# In a state that has works and room for more, or else in the most populous state that can have them.
+cwp_sp_build_works = {
+	if = {
+		limit = {
+			any_scope_state = {
+				any_scope_building = { is_building_type = building_cwp_sp_works }
+				can_construct_building = building_cwp_sp_works
+			}
+		}
+		random_scope_state = {
+			limit = {
+				any_scope_building = { is_building_type = building_cwp_sp_works }
+				can_construct_building = building_cwp_sp_works
+			}
+			start_building_construction = building_cwp_sp_works
+		}
+	}
+	else = {
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				can_construct_building = building_cwp_sp_works
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_cwp_sp_works
+		}
+	}
+}
+cwp_sp_build_pad = {
+	var:cwp_space_site ?= {
+		if = {
+			limit = { can_construct_building = building_space_launch_complex }
+			start_building_construction = building_space_launch_complex
+		}
+	}
+}
+
+# --- AI ---
+
+cwp_sp_ai = {
+	# Money: too much debt stops new missions. Far too much, or works for a race that is over, closes the works.
+	if = {
+		limit = { cwp_sp_ai_solvent = yes }
+		cwp_sp_ai_missions = yes
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sp_ai_term }
+				scaled_debt < 0.3
+			}
+			set_variable = { name = cwp_sp_ai_term months = 6 }
+			cwp_sp_ai_levels = yes
+			cwp_sp_ai_market = yes
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_ai_cut_recent }
+			OR = {
+				AND = {
+					scaled_debt > 0.75
+					cwp_sp_works_now >= 2
+				}
+				cwp_sp_works_now > cwp_sp_works_too_many
+			}
+		}
+		cwp_sp_ai_cut = yes
+	}
+	cwp_sp_ai_launch = yes
+	cwp_sp_ai_pick_method = yes
+}
+
+# The government closes its works and starts again small. What flies stays: it needs lift, not works.
+cwp_sp_ai_cut = {
+	set_variable = { name = cwp_sp_ai_cut_recent years = 5 }
+	every_scope_state = {
+		limit = { any_scope_building = { is_building_type = building_cwp_sp_works } }
+		remove_building = building_cwp_sp_works
+	}
+	set_variable = { name = cwp_sp_works value = 0 }
+	set_variable = { name = cwp_sp_cap value = 0 }
+}
+
+# One new mission a month at most; one time in four the second choice, so that no two countries fly alike.
+cwp_sp_ai_missions = {
+	if = {
+		limit = { cwp_sp_hall_unused = yes }
+		random_list = {
+			3 = { }
+			1 = { set_variable = cwp_sp_ai_skip }
+		}
+		if = {
+			limit = { has_global_variable = cwp_sp_asteroid_left }
+			cwp_sp_ai_list_earth = yes
+		}
+		if = {
+			limit = { cwp_sp_ai_armed = yes }
+			cwp_sp_ai_list_weapons = yes
+		}
+		if = {
+			limit = { cwp_sp_ai_races = yes }
+			cwp_sp_ai_list_race = yes
+			cwp_sp_ai_list_frontier = yes
+			cwp_sp_ai_list_cold = yes
+		}
+		else_if = {
+			limit = { cwp_space_is_camp_leader = yes }
+			cwp_sp_ai_list_cold = yes
+			cwp_sp_ai_list_frontier = yes
+		}
+		else_if = {
+			limit = { cwp_is_nuclear_power = yes }
+			cwp_sp_ai_list_armed = yes
+			cwp_sp_ai_list_civil = yes
+		}
+		else = { cwp_sp_ai_list_civil = yes }
+		# Nothing new to start: the empty hall helps, if a rival is heading for the same goal.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sp_ai_done }
+				cwp_sp_ai_races = yes
+			}
+			cwp_sp_ai_lend = { S = 1 }
+			cwp_sp_ai_lend = { S = 2 }
+			cwp_sp_ai_lend = { S = 3 }
+		}
+		remove_variable = cwp_sp_ai_done
+		remove_variable = cwp_sp_ai_skip
+	}
+}
+cwp_sp_ai_lend = {
+	if = {
+		limit = {
+			cwp_sp_can_lend = { S = $S$ }
+			NOT = { has_variable = cwp_sp_s$S$_for }
+		}
+		cwp_sp_lend = { S = $S$ }
+	}
+}
+cwp_sp_ai_try = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_ai_done }
+			cwp_sp_can_$KEY$ = yes
+			cwp_sp_build_$KEY$ <= 120
+			cwp_sp_loading_$KEY$ <= 48
+			cwp_sp_ai_room >= $UP$
+		}
+		if = {
+			limit = { has_variable = cwp_sp_ai_skip }
+			remove_variable = cwp_sp_ai_skip
+		}
+		else = {
+			set_variable = cwp_sp_ai_done
+			cwp_sp_start_$KEY$ = yes
+		}
+	}
+}
+
+# One level of what is missing most. A works or a pad under construction, or without staff, comes first.
+cwp_sp_ai_levels = {
+	if = {
+		limit = {
+			cwp_sp_works_now < cwp_sp_works_wanted
+			NOT = {
+				any_scope_building = {
+					is_building_type = building_cwp_sp_works
+					OR = {
+						is_under_construction = yes
+						occupancy < 0.8
+					}
+				}
+			}
+		}
+		cwp_sp_build_works = yes
+	}
+	if = {
+		limit = {
+			cwp_space_holds_site = yes
+			cwp_sp_pads_now < cwp_sp_pads_wanted
+			NOT = {
+				any_scope_building = {
+					is_building_type = building_space_launch_complex
+					OR = {
+						is_under_construction = yes
+						occupancy < 0.8
+					}
+				}
+			}
+		}
+		cwp_sp_build_pad = yes
+	}
+}
+
+cwp_sp_ai_launch = {
+	if = {
+		limit = {
+			cwp_sp_may_launch = yes
+			cwp_sp_pad_risky = yes
+			OR = {
+				cwp_sp_odds >= cwp_sp_ai_threshold
+				var:cwp_sp_s0_test >= 6
+			}
+		}
+		cwp_sp_launch = yes
+	}
+	# A rocket for Mars that waits for the road makes room for one that can leave.
+	else_if = {
+		limit = {
+			var:cwp_sp_s0_dest ?= 6
+			cwp_sp_mars_open = no
+			has_global_variable = cwp_sp_mars_month
+			global_var:cwp_sp_mars_month < 20
+		}
+		cwp_sp_ai_swap = { S = 1 }
+		cwp_sp_ai_swap = { S = 2 }
+		cwp_sp_ai_swap = { S = 3 }
+	}
+}
+cwp_sp_ai_swap = {
+	if = {
+		limit = {
+			var:cwp_sp_s0_dest ?= 6
+			cwp_sp_hall_done = { S = $S$ }
+			NOT = { var:cwp_sp_s$S$_dest ?= 6 }
+		}
+		cwp_sp_swap = { S = $S$ }
+	}
+}
+
+# Sells what is left over while more than a third of the lift is free.
+cwp_sp_ai_market = {
+	if = {
+		limit = {
+			cwp_orb_may_sell = yes
+			cwp_sp_free_third = yes
+		}
+		set_variable = cwp_stance_orb_market
+	}
+	else = { remove_variable = cwp_stance_orb_market }
+}
+
+# The best rocket it knows: each one lifts more than the one before.
+cwp_sp_ai_pick_method = {
+	if = {
+		limit = { has_technology_researched = orbital_refueling }
+		cwp_space_set_method = { PM = pm_cwp_sp_refueled_ship }
+	}
+	else_if = {
+		limit = { has_technology_researched = reusable_launch_vehicles }
+		cwp_space_set_method = { PM = pm_space_reusable_launcher }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = heavy_lift_rockets
+			cwp_sp_ai_needs_heavy = yes
+		}
+		cwp_space_set_method = { PM = pm_space_heavy_lift }
+	}
+	else_if = {
+		limit = { has_technology_researched = space_launch_vehicles }
+		cwp_space_set_method = { PM = pm_space_civilian_launcher }
+	}
+	else_if = {
+		limit = { has_technology_researched = intercontinental_missiles }
+		cwp_space_set_method = { PM = pm_space_converted_missile }
+	}
+}

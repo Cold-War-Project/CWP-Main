@@ -1,0 +1,197 @@
+﻿# Cold War Project: selling lift, political support and rivals of the space program (docs/agents/areas/space.md). Country scope.
+
+# Lift we could promise, for buttons and the AI: free at the last count, or sold to private customers, who come last.
+cwp_orb_free_now = {
+	value = cwp_orb_see_market
+	if = {
+		limit = { has_variable = cwp_sp_free }
+		add = var:cwp_sp_free
+	}
+}
+
+# The world launch market: what one lift earns a week. Many countries that need satellites and few sellers make it dear.
+cwp_orb_demand_count = {
+	value = 0
+	every_country = {
+		limit = {
+			has_technology_researched = satellite_communication
+			country_rank >= rank_value:minor_power
+			NOT = { has_variable = cwp_space_cap_orbit }
+		}
+		add = 1
+	}
+}
+
+cwp_orb_market_supply = {
+	value = 0
+	every_country = {
+		limit = { has_variable = cwp_orb_market }
+		add = var:cwp_orb_market
+	}
+	min = 1
+}
+
+# Five lift a month for each country that needs a rocket, shared among all who sell.
+cwp_orb_sellers_count = {
+	value = 0
+	every_country = {
+		limit = { has_variable = cwp_stance_orb_market }
+		add = 1
+	}
+	min = 1
+}
+# Both counts are taken once a year for the whole world (cwp_space_yearly_pulse_world).
+cwp_orb_market_share = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_orb_demand
+			has_global_variable = cwp_orb_sellers
+		}
+		add = global_var:cwp_orb_demand
+		multiply = 5
+		divide = global_var:cwp_orb_sellers
+	}
+	floor = yes
+}
+
+cwp_orb_market_price = {
+	value = 3000
+	multiply = cwp_orb_demand_count
+	divide = cwp_orb_market_supply
+	min = 500
+	max = 6000
+	divide = 100
+	round = yes
+	multiply = 100
+}
+
+cwp_orb_price_now = {
+	value = 3000
+	if = {
+		limit = { has_global_variable = cwp_orb_price }
+		value = global_var:cwp_orb_price
+	}
+}
+
+cwp_orb_market_income_value = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_market }
+		add = var:cwp_orb_market
+		multiply = cwp_orb_price_now
+	}
+}
+
+# Political support for the space program, 0 to 100: what keeps a race hot or lets it cool. The rival is the strongest one
+# at the last half-yearly estimate. Counted once a month (cwp_sp_count). The causes are listed in the window (cwp_space_cause_*).
+cwp_space_support = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_sp_support }
+		add = var:cwp_sp_support
+	}
+}
+cwp_space_support_count = {
+	value = 0
+	if = {
+		limit = { cwp_space_cause_rival = yes }
+		add = 30
+	}
+	if = {
+		limit = { cwp_space_cause_beaten = yes }
+		add = 25
+	}
+	if = {
+		limit = { cwp_space_cause_close = yes }
+		add = 20
+	}
+	if = {
+		limit = { cwp_space_cause_rival_priority = yes }
+		add = 15
+	}
+	if = {
+		limit = { cwp_space_cause_same_goal = yes }
+		add = 10
+	}
+	if = {
+		limit = { cwp_space_cause_reusable = yes }
+		add = 30
+	}
+	if = {
+		limit = { cwp_sp_mines_metal = yes }
+		add = 10
+	}
+	if = {
+		limit = { cwp_sp_rival_armed = yes }
+		add = 20
+	}
+	if = {
+		limit = { has_variable = cwp_sp_mourning }
+		add = -15
+	}
+	if = {
+		limit = { has_variable = cwp_sp_cooled }
+		add = -15
+	}
+	if = {
+		limit = { cwp_space_cause_war = yes }
+		add = -20
+	}
+	if = {
+		limit = { cwp_space_cause_debt = yes }
+		add = -30
+	}
+	if = {
+		limit = { cwp_space_cause_thaw = yes }
+		add = -25
+	}
+	if = {
+		limit = { cwp_space_cause_lost_moon = yes }
+		add = -30
+	}
+	min = 0
+	max = 100
+}
+
+# Our lead over the rival (cwp_space_standing: a goal is worth 100).
+cwp_space_gap = {
+	value = cwp_space_standing
+	if = {
+		limit = { has_variable = cwp_space_rival }
+		var:cwp_space_rival ?= { subtract = cwp_space_standing }
+	}
+}
+
+cwp_orb_see_market = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_market }
+		add = var:cwp_orb_market
+	}
+}
+
+# 1% influence for each customer, 5% at most.
+cwp_orb_customer_influence = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_customers }
+		add = var:cwp_orb_customers
+	}
+	max = 5
+}
+
+cwp_orb_contracts_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_sold }
+		add = var:cwp_orb_sold
+	}
+}
+cwp_orb_sold_now = {
+	value = cwp_orb_see_market
+	if = {
+		limit = { has_variable = cwp_orb_sold }
+		add = var:cwp_orb_sold
+	}
+}

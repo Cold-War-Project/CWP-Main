@@ -1,0 +1,98 @@
+﻿# Cold War Project: space program, an asteroid on course for the Earth (docs/agents/areas/space.md). No scope needed unless noted.
+# Global variables: cwp_sp_asteroid_seen (once in a campaign), cwp_sp_asteroid_left (years until it arrives).
+
+# World pulse, yearly.
+cwp_sp_asteroid_yearly_world = {
+	if = {
+		limit = { has_global_variable = cwp_sp_asteroid_left }
+		change_global_variable = { name = cwp_sp_asteroid_left subtract = 1 }
+		if = {
+			limit = { any_country = { cwp_sp_guards_earth = yes } }
+			cwp_sp_asteroid_deflected = yes
+		}
+		else_if = {
+			limit = { global_var:cwp_sp_asteroid_left <= 0 }
+			cwp_sp_asteroid_falls = yes
+		}
+	}
+	# Without modern computers nobody finds it in time.
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_sp_asteroid_seen }
+			any_country = { has_technology_researched = fourth_generation_computers }
+		}
+		random = {
+			chance = 1
+			cwp_sp_asteroid_found = yes
+		}
+	}
+}
+
+cwp_sp_asteroid_found = {
+	set_global_variable = cwp_sp_asteroid_seen
+	if = {
+		limit = { any_country = { cwp_sp_guards_earth = yes } }
+		cwp_sp_asteroid_deflected = yes
+	}
+	else = {
+		set_global_variable = { name = cwp_sp_asteroid_left value = 10 }
+		ordered_country = {
+			limit = {
+				has_variable = cwp_space_cap_orbit
+				cwp_space_holds_site = yes
+			}
+			order_by = cwp_space_standing
+			position = 0
+			check_range_bounds = no
+			trigger_event = { id = cwp_space.66 days = 3 popup = yes }
+		}
+	}
+}
+
+cwp_sp_asteroid_deflected = {
+	remove_global_variable = cwp_sp_asteroid_left
+	ordered_country = {
+		limit = { cwp_sp_guards_earth = yes }
+		order_by = cwp_space_standing
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_sp_savior
+		add_modifier = { name = cwp_sp_saved_earth_mod years = 10 }
+		if = {
+			limit = { is_ai = no }
+			post_notification = cwp_sp_msg_asteroid_ours
+		}
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_sp_savior }
+				NOT = { is_country_type = decentralized }
+			}
+			change_relations = { country = scope:cwp_sp_savior value = 20 }
+			if = {
+				limit = { is_ai = no }
+				post_notification = cwp_sp_msg_asteroid_deflected
+			}
+		}
+	}
+}
+
+cwp_sp_asteroid_falls = {
+	remove_global_variable = cwp_sp_asteroid_left
+	random_list = {
+		70 = { cwp_sp_asteroid_tell = { MSG = cwp_sp_msg_asteroid_ocean } }
+		30 = {
+			random_state = {
+				limit = { owner ?= { NOT = { is_country_type = decentralized } } }
+				save_scope_as = cwp_sp_impact
+				add_devastation = 50
+				cwp_sp_asteroid_tell = { MSG = cwp_sp_msg_asteroid_land }
+			}
+		}
+	}
+}
+cwp_sp_asteroid_tell = {
+	every_country = {
+		limit = { is_ai = no }
+		post_notification = $MSG$
+	}
+}

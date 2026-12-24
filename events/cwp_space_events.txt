@@ -1,7 +1,7 @@
 ﻿namespace = cwp_space
 
-# Cold War Project: the space race (docs/agents/areas/space.md). Fired by cwp_space_effects.txt and the space journal
-# entries. No event is tied to a country or a date.
+# Cold War Project: the space race (docs/agents/areas/space.md). Fired by cwp_space_effects.txt, cwp_sp_effects.txt and the
+# space journal entries. Later pieces have files of their own: cwp_space_events_<piece>.txt. No event is tied to a country or a date.
 
 # Where to build. One site a country, chosen once.
 cwp_space.1 = {
@@ -182,6 +182,7 @@ cwp_space.2 = {
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
 		hidden_effect = {
 			remove_variable = cwp_space_mil
+			cwp_sp_learn = { AMOUNT = 10 }
 			if = {
 				limit = { has_technology_researched = space_launch_vehicles }
 				cwp_space_set_method = { PM = pm_space_civilian_launcher }
@@ -240,7 +241,7 @@ cwp_space.3 = {
 		custom_tooltip = cwp_space.3.a_tt
 		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_overruled }
 		hidden_effect = {
-			change_variable = { name = cwp_space_readiness add = 15 }
+			cwp_sp_learn = { AMOUNT = 20 }
 			change_relations = { country = scope:cwp_space_subject value = -20 }
 		}
 		ai_chance = {
@@ -251,89 +252,11 @@ cwp_space.3 = {
 		name = cwp_space.3.b
 		custom_tooltip = cwp_space.3.b_tt
 		hidden_effect = {
-			change_variable = { name = cwp_space_readiness add = 5 }
+			cwp_sp_learn = { AMOUNT = 8 }
 			change_relations = { country = scope:cwp_space_subject value = 10 }
 		}
 		ai_chance = {
 			base = 40
-		}
-	}
-}
-
-# The heart of the program: launch at the odds shown, or test on while a rival may go first.
-cwp_space.4 = {
-	type = country_event
-	placement = root
-
-	title = cwp_space.4.t
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_space.4.d1
-				trigger = { var:cwp_space_goal ?= 2 }
-			}
-			triggered_desc = {
-				desc = cwp_space.4.d2
-				trigger = { var:cwp_space_goal ?= 3 }
-			}
-			triggered_desc = {
-				desc = cwp_space.4.d3
-				trigger = { var:cwp_space_goal ?= 4 }
-			}
-			triggered_desc = {
-				desc = cwp_space.4.d4
-				trigger = { var:cwp_space_goal ?= 5 }
-			}
-			triggered_desc = {
-				desc = cwp_space.4.d5
-				trigger = { var:cwp_space_goal ?= 6 }
-			}
-			desc = cwp_space.4.d6
-		}
-	}
-
-	event_image = { video = "middleeast_engineer_blueprint" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_industry.dds"
-
-	duration = 3
-
-	trigger = {
-		has_variable = cwp_space_program
-		has_variable = cwp_space_goal
-	}
-
-	immediate = {
-		set_variable = { name = cwp_space_shown_odds value = cwp_space_odds }
-	}
-
-	option = {
-		name = cwp_space.4.a
-		custom_tooltip = cwp_space.4.a_tt
-		hidden_effect = {
-			cwp_space_launch = yes
-		}
-		ai_chance = {
-			base = 0
-			modifier = {
-				trigger = { var:cwp_space_shown_odds >= cwp_space_ai_threshold }
-				add = 100
-			}
-			modifier = {
-				trigger = { var:cwp_space_readiness >= 100 }
-				add = 100
-			}
-		}
-	}
-	option = {
-		name = cwp_space.4.b
-		default_option = yes
-		custom_tooltip = cwp_space.4.b_tt
-		hidden_effect = {
-			cwp_space_keep_testing = yes
-		}
-		ai_chance = {
-			base = 1
 		}
 	}
 }
@@ -360,38 +283,27 @@ cwp_space.5 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.5.a
-		trigger = {
-			cwp_space_can_aim_crew = yes
-		}
+		default_option = yes
 		custom_tooltip = cwp_space.5.a_tt
 		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 2 }
+			set_variable = cwp_sp_try_crew
 		}
 		ai_chance = {
-			base = 10
+			base = 40
 			modifier = {
 				trigger = { cwp_space_is_camp_leader = yes }
-				add = 500
-			}
-			modifier = {
-				trigger = { country_rank >= rank_value:great_power }
-				add = 40
+				add = 60
 			}
 		}
 	}
 	option = {
 		name = cwp_space.5.b
-		default_option = yes
 		custom_tooltip = cwp_space.5.b_tt
-		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
 		hidden_effect = {
-			set_variable = cwp_space_done
+			set_variable = cwp_sp_try_recon
 		}
 		ai_chance = {
 			base = 30
@@ -400,12 +312,12 @@ cwp_space.5 = {
 	option = {
 		name = cwp_space.5.c
 		custom_tooltip = cwp_space.5.c_tt
-		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
 		hidden_effect = {
-			set_variable = cwp_space_done
+			set_variable = cwp_sp_try_weather
 		}
 		ai_chance = {
-			base = 20
+			base = 30
 		}
 	}
 }
@@ -428,9 +340,20 @@ cwp_space.6 = {
 		name = cwp_space.6.a
 		default_option = yes
 		custom_tooltip = cwp_space.6.a_tt
+		if = {
+			limit = { has_variable = cwp_space_pads_closed }
+			custom_tooltip = cwp_sp_no_crews_tt
+		}
 		add_modifier = { name = cwp_space_launch_failure years = 2 is_decaying = yes }
 		hidden_effect = {
-			set_variable = cwp_space_lessons
+			# An inquiry teaches as much as a twentieth of all that we have flown.
+			if = {
+				limit = { has_variable = cwp_sp_flown }
+				set_variable = { name = cwp_sp_lesson value = var:cwp_sp_flown }
+				change_variable = { name = cwp_sp_lesson multiply = 0.05 }
+				cwp_sp_learn = { AMOUNT = var:cwp_sp_lesson }
+				remove_variable = cwp_sp_lesson
+			}
 		}
 		ai_chance = {
 			base = 50
@@ -438,6 +361,10 @@ cwp_space.6 = {
 	}
 	option = {
 		name = cwp_space.6.b
+		if = {
+			limit = { has_variable = cwp_space_pads_closed }
+			custom_tooltip = cwp_sp_no_crews_tt
+		}
 		add_modifier = { name = cwp_space_launch_failure years = 1 is_decaying = yes }
 		cwp_rx_ig_mood = { IG = ig_industrialists MOD = cwp_rx_ig_overruled }
 		ai_chance = {
@@ -450,6 +377,10 @@ cwp_space.6 = {
 			cwp_space_can_hide_failure = yes
 		}
 		custom_tooltip = cwp_space.6.c_tt
+		if = {
+			limit = { has_variable = cwp_space_pads_closed }
+			custom_tooltip = cwp_sp_no_crews_tt
+		}
 		hidden_effect = {
 			random_list = {
 				3 = { }
@@ -508,7 +439,13 @@ cwp_space.7 = {
 		name = cwp_space.7.a
 		trigger = {
 			NOT = { has_global_variable = cwp_space_first_moon }
-			cwp_space_can_aim_moon = yes
+			has_variable = cwp_space_cap_crew
+			NOT = { has_variable = cwp_space_cap_moon }
+			OR = {
+				is_ai = no
+				cwp_space_is_camp_leader = yes
+				has_technology_researched = heavy_lift_rockets
+			}
 			cwp_space_holds_site = yes
 			NOT = { has_variable = cwp_space_committed }
 			OR = {
@@ -531,16 +468,13 @@ cwp_space.7 = {
 	option = {
 		name = cwp_space.7.b
 		trigger = {
-			has_variable = cwp_space_program
-			NOT = { has_variable = cwp_stance_space_priority }
+			cwp_space_holds_site = yes
+			NOT = { has_variable = cwp_sp_surge }
 		}
 		custom_tooltip = cwp_space.7.b_tt
+		add_modifier = { name = cwp_sp_surge_mod months = 36 }
 		hidden_effect = {
-			set_variable = cwp_stance_space_priority
-			if = {
-				limit = { is_ai = yes }
-				set_variable = { name = cwp_space_ai_priority_recent years = 3 }
-			}
+			set_variable = { name = cwp_sp_surge months = 36 }
 		}
 		ai_chance = {
 			base = 30
@@ -646,15 +580,17 @@ cwp_space.10 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.10.a
 		trigger = {
-			cwp_space_can_aim_moon = yes
 			NOT = { has_global_variable = cwp_space_first_moon }
+			has_variable = cwp_space_cap_crew
+			NOT = { has_variable = cwp_space_cap_moon }
+			OR = {
+				is_ai = no
+				cwp_space_is_camp_leader = yes
+				has_technology_researched = heavy_lift_rockets
+			}
 		}
 		custom_tooltip = cwp_space.10.a_tt
 		hidden_effect = {
@@ -674,39 +610,21 @@ cwp_space.10 = {
 	}
 	option = {
 		name = cwp_space.10.b
-		trigger = {
-			cwp_space_can_aim_moon = yes
-			has_global_variable = cwp_space_first_moon
-		}
+		default_option = yes
 		custom_tooltip = cwp_space.10.b_tt
 		hidden_effect = {
-			cwp_space_commit_to_moon = yes
-		}
-		ai_chance = {
-			base = 3
-		}
-	}
-	option = {
-		name = cwp_space.10.c
-		trigger = {
-			has_technology_researched = orbital_stations
-			NOT = { has_variable = cwp_space_cap_station }
-		}
-		custom_tooltip = cwp_space.10.c_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 4 }
+			set_variable = cwp_sp_try_station
 		}
 		ai_chance = {
 			base = 40
 		}
 	}
 	option = {
-		name = cwp_space.10.e
-		default_option = yes
-		custom_tooltip = cwp_space.10.e_tt
-		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		name = cwp_space.10.c
+		custom_tooltip = cwp_space.10.c_tt
 		hidden_effect = {
-			set_variable = cwp_space_done
+			set_variable = { name = cwp_sp_cooled years = 5 }
+			set_variable = cwp_sp_try_telecom
 		}
 		ai_chance = {
 			base = 40
@@ -736,60 +654,55 @@ cwp_space.11 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.11.a
 		trigger = {
-			NOT = { has_variable = cwp_space_cap_station }
-			cwp_space_may_plan = { TECH = orbital_stations }
+			NOT = { has_variable = cwp_space_cap_base }
 		}
 		custom_tooltip = cwp_space.11.a_tt
 		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 4 }
+			set_variable = cwp_sp_try_base
+			if = {
+				limit = { has_variable = cwp_space_program }
+				set_variable = cwp_space_done
+			}
 		}
 		ai_chance = {
-			base = 40
+			base = 15
+			modifier = {
+				trigger = { cwp_space_support_high = yes }
+				add = 100
+			}
 		}
 	}
 	option = {
 		name = cwp_space.11.b
 		trigger = {
-			cwp_space_can_aim_base = yes
+			NOT = { has_variable = cwp_space_cap_station }
 		}
 		custom_tooltip = cwp_space.11.b_tt
 		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 5 }
+			set_variable = cwp_sp_try_station
+			if = {
+				limit = { has_variable = cwp_space_program }
+				set_variable = cwp_space_done
+			}
 		}
 		ai_chance = {
-			base = 5
-			modifier = {
-				trigger = { cwp_space_support_high = yes }
-				add = 150
-			}
+			base = 40
 		}
 	}
 	option = {
 		name = cwp_space.11.c
 		default_option = yes
 		custom_tooltip = cwp_space.11.c_tt
-		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			set_variable = cwp_space_done
-		}
-		ai_chance = {
-			base = 40
-		}
-	}
-	option = {
-		name = cwp_space.11.e
-		custom_tooltip = cwp_space.11.e_tt
 		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_heeded }
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
 		hidden_effect = {
-			set_variable = cwp_space_done
+			if = {
+				limit = { has_variable = cwp_space_program }
+				set_variable = cwp_space_done
+			}
 		}
 		ai_chance = {
 			base = 30
@@ -815,10 +728,6 @@ cwp_space.12 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.12.a
 		default_option = yes
@@ -826,7 +735,14 @@ cwp_space.12 = {
 		add_modifier = { name = cwp_space_crew_lost years = 3 is_decaying = yes }
 		hidden_effect = {
 			set_variable = { name = cwp_space_pads_closed months = 12 }
-			set_variable = cwp_space_lessons
+			# An inquiry teaches as much as a twentieth of all that we have flown.
+			if = {
+				limit = { has_variable = cwp_sp_flown }
+				set_variable = { name = cwp_sp_lesson value = var:cwp_sp_flown }
+				change_variable = { name = cwp_sp_lesson multiply = 0.05 }
+				cwp_sp_learn = { AMOUNT = var:cwp_sp_lesson }
+				remove_variable = cwp_sp_lesson
+			}
 		}
 		ai_chance = {
 			base = 60
@@ -839,7 +755,6 @@ cwp_space.12 = {
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
 		hidden_effect = {
 			set_variable = { name = cwp_space_pads_closed months = 3 }
-			set_variable = cwp_space_haste
 		}
 		ai_chance = {
 			base = 20
@@ -855,7 +770,7 @@ cwp_space.12 = {
 		add_modifier = { name = cwp_space_launch_failure years = 2 is_decaying = yes }
 		hidden_effect = {
 			cwp_space_drop_commitment = yes
-			set_variable = cwp_space_done
+			set_variable = { name = cwp_space_pads_closed months = 60 }
 		}
 		ai_chance = {
 			base = 8
@@ -903,7 +818,7 @@ cwp_space.13 = {
 	}
 }
 
-# War, debt or a lost race: is the Moon worth it?
+# War, debt or two years without friends in politics: is the promise of the Moon worth it?
 cwp_space.14 = {
 	type = country_event
 	placement = root
@@ -911,10 +826,6 @@ cwp_space.14 = {
 	title = cwp_space.14.t
 	desc = {
 		first_valid = {
-			triggered_desc = {
-				desc = cwp_space.14.d1
-				trigger = { has_global_variable = cwp_space_first_moon NOT = { has_variable = cwp_space_cap_moon } }
-			}
 			triggered_desc = {
 				desc = cwp_space.14.d2
 				trigger = { is_at_war = yes }
@@ -935,7 +846,7 @@ cwp_space.14 = {
 
 	trigger = {
 		has_variable = cwp_space_program
-		var:cwp_space_goal ?= 3
+		has_variable = cwp_space_committed
 	}
 
 	option = {
@@ -955,37 +866,14 @@ cwp_space.14 = {
 		custom_tooltip = cwp_space.14.b_tt
 		hidden_effect = {
 			cwp_space_drop_commitment = yes
-			set_variable = cwp_space_done
 		}
 		ai_chance = {
 			base = 10
-			modifier = {
-				trigger = { has_global_variable = cwp_space_first_moon }
-				add = 60
-			}
 		}
 	}
 	option = {
 		name = cwp_space.14.c
-		trigger = {
-			has_global_variable = cwp_space_first_moon
-			cwp_space_can_aim_base = yes
-		}
 		custom_tooltip = cwp_space.14.c_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 5 }
-		}
-		ai_chance = {
-			base = 0
-			modifier = {
-				trigger = { cwp_space_support_high = yes }
-				add = 150
-			}
-		}
-	}
-	option = {
-		name = cwp_space.14.e
-		custom_tooltip = cwp_space.14.e_tt
 		cwp_rx_ig_mood = { IG = ig_trade_unions MOD = cwp_rx_ig_heeded }
 		hidden_effect = {
 			set_variable = cwp_space_end
@@ -1028,199 +916,10 @@ cwp_space.15 = {
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
 		hidden_effect = {
-			change_variable = { name = cwp_space_readiness subtract = 10 }
-			clamp_variable = { name = cwp_space_readiness min = 0 max = 100 }
+			cwp_sp_hall_loses = { SHARE = 0.1 }
 		}
 		ai_chance = {
 			base = 40
-		}
-	}
-}
-
-# A robotic probe trades time for odds.
-cwp_space.16 = {
-	type = country_event
-	placement = root
-
-	title = cwp_space.16.t
-	desc = cwp_space.16.d
-
-	event_image = { video = "middleeast_engineer_blueprint" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_industry.dds"
-
-	duration = 3
-
-	trigger = {
-		has_variable = cwp_space_program
-		var:cwp_space_goal ?= 3
-	}
-
-	option = {
-		name = cwp_space.16.a
-		default_option = yes
-		custom_tooltip = cwp_space.16.a_tt
-		hidden_effect = {
-			change_variable = { name = cwp_space_readiness subtract = 10 }
-			set_variable = cwp_space_probe
-		}
-		ai_chance = {
-			base = 70
-		}
-	}
-	option = {
-		name = cwp_space.16.b
-		custom_tooltip = cwp_space.16.b_tt
-		ai_chance = {
-			base = 20
-			modifier = {
-				trigger = { cwp_space_is_racing = yes }
-				add = 20
-			}
-		}
-	}
-}
-
-# A country that already flies picks a new goal (decision, or the AI's yearly check).
-cwp_space.17 = {
-	type = country_event
-	placement = root
-
-	title = cwp_space.17.t
-	desc = cwp_space.17.d
-
-	event_image = { video = "unspecific_politicians_arguing" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_map.dds"
-
-	duration = 3
-
-	trigger = {
-		NOT = { has_variable = cwp_space_program }
-	}
-
-	option = {
-		name = cwp_space.17.a
-		trigger = {
-			cwp_space_can_aim_crew = yes
-		}
-		custom_tooltip = cwp_space.17.a_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 2 }
-		}
-		ai_chance = {
-			base = 50
-		}
-	}
-	option = {
-		name = cwp_space.17.b
-		trigger = {
-			cwp_space_can_aim_moon = yes
-			NOT = { has_global_variable = cwp_space_first_moon }
-		}
-		custom_tooltip = cwp_space.17.b_tt
-		hidden_effect = {
-			cwp_space_commit_to_moon = yes
-		}
-		ai_chance = {
-			base = 20
-			modifier = {
-				trigger = { cwp_space_is_camp_leader = yes }
-				add = 60
-			}
-			modifier = {
-				trigger = { NOT = { country_rank >= rank_value:great_power } }
-				add = -20
-			}
-		}
-	}
-	option = {
-		name = cwp_space.17.c
-		trigger = {
-			cwp_space_can_aim_moon = yes
-			has_global_variable = cwp_space_first_moon
-		}
-		custom_tooltip = cwp_space.17.c_tt
-		hidden_effect = {
-			cwp_space_commit_to_moon = yes
-		}
-		ai_chance = {
-			base = 20
-			modifier = {
-				trigger = { NOT = { country_rank >= rank_value:great_power } }
-				add = -20
-			}
-		}
-	}
-	option = {
-		name = cwp_space.17.e
-		trigger = {
-			cwp_space_can_aim_station = yes
-		}
-		custom_tooltip = cwp_space.17.e_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 4 }
-		}
-		ai_chance = {
-			base = 50
-		}
-	}
-	option = {
-		name = cwp_space.17.g
-		trigger = {
-			cwp_space_can_aim_base = yes
-		}
-		custom_tooltip = cwp_space.17.g_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 5 }
-		}
-		ai_chance = {
-			base = 100
-			modifier = {
-				trigger = { cwp_space_support_high = no }
-				add = -95
-			}
-			modifier = {
-				trigger = { cwp_space_support_high = yes }
-				add = 100
-			}
-			modifier = {
-				trigger = { cwp_space_uses_reusable = yes }
-				add = 60
-			}
-		}
-	}
-	option = {
-		name = cwp_space.17.h
-		trigger = {
-			cwp_space_can_aim_mars = yes
-		}
-		custom_tooltip = cwp_space.17.h_tt
-		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 6 }
-		}
-		ai_chance = {
-			base = 60
-			modifier = {
-				trigger = { cwp_space_support_high = no }
-				add = -55
-			}
-			modifier = {
-				trigger = { cwp_space_support_high = yes }
-				add = 140
-			}
-			modifier = {
-				trigger = { cwp_space_uses_reusable = yes }
-				add = 40
-			}
-		}
-	}
-	option = {
-		name = cwp_space.17.i
-		default_option = yes
-		custom_tooltip = cwp_space.17.i_tt
-		ai_chance = {
-			base = 20
 		}
 	}
 }
@@ -1269,8 +968,8 @@ cwp_space.18 = {
 	}
 	option = {
 		name = cwp_space.18.b
-		custom_tooltip = cwp_space.18.b_tt
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
 		ai_chance = {
 			base = 50
 		}
@@ -1414,18 +1113,11 @@ cwp_space.30 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.30.a
 		default_option = yes
 		custom_tooltip = cwp_space.30.a_tt
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			set_variable = cwp_space_done
-		}
 		ai_chance = {
 			base = 50
 		}
@@ -1434,9 +1126,6 @@ cwp_space.30 = {
 		name = cwp_space.30.b
 		custom_tooltip = cwp_space.30.b_tt
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			set_variable = cwp_space_done
-		}
 		ai_chance = {
 			base = 30
 		}
@@ -1515,10 +1204,12 @@ cwp_space.32 = {
 		first_valid = {
 			triggered_desc = {
 				desc = cwp_space.32.d1
-				trigger = { scope:cwp_space_host = {
-	has_variable = cwp_space_base_invite
-	NOT = { has_variable = cwp_space_cap_base }
-} }
+				trigger = {
+					scope:cwp_space_host = {
+						has_variable = cwp_space_base_invite
+						NOT = { has_variable = cwp_space_cap_base }
+					}
+				}
 			}
 			triggered_desc = {
 				desc = cwp_space.32.d2
@@ -1653,7 +1344,7 @@ cwp_space.50 = {
 		}
 		custom_tooltip = cwp_space.50.a_tt
 		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 5 }
+			set_variable = cwp_sp_try_base
 		}
 		ai_chance = {
 			base = 70
@@ -1670,7 +1361,7 @@ cwp_space.50 = {
 		}
 		custom_tooltip = cwp_space.50.b_tt
 		hidden_effect = {
-			cwp_space_take_goal = { GOAL = 5 }
+			set_variable = cwp_sp_try_base
 			set_variable = { name = cwp_space_base_invite months = 3 }
 			save_scope_as = cwp_space_host
 			scope:cwp_space_second_lander = { trigger_event = { id = cwp_space.32 days = 7 popup = yes } }
@@ -1694,7 +1385,7 @@ cwp_space.50 = {
 	}
 }
 
-# State or private launchers, once.
+# State or private launchers; the question comes back after 10 years.
 cwp_space.51 = {
 	type = country_event
 	placement = root
@@ -1723,7 +1414,7 @@ cwp_space.51 = {
 		ai_chance = {
 			base = 50
 			modifier = {
-				trigger = { has_variable = cwp_space_goal var:cwp_space_goal >= 3 }
+				trigger = { has_variable = cwp_space_committed }
 				add = -40
 			}
 			modifier = {
@@ -1737,6 +1428,9 @@ cwp_space.51 = {
 		default_option = yes
 		custom_tooltip = cwp_space.51.b_tt
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			remove_variable = cwp_orb_buys_private
+		}
 		ai_chance = {
 			base = 50
 		}
@@ -1757,16 +1451,11 @@ cwp_space.40 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.40.a
 		default_option = yes
 		custom_tooltip = cwp_space.40.a_tt
 		hidden_effect = {
-			set_variable = cwp_space_done
 			set_variable = { name = cwp_space_base_offer_recent years = 2 }
 			trigger_event = { id = cwp_space.44 days = 30 popup = yes }
 		}
@@ -1778,9 +1467,6 @@ cwp_space.40 = {
 		name = cwp_space.40.b
 		custom_tooltip = cwp_space.40.b_tt
 		cwp_rx_ig_mood = { IG = ig_petty_bourgeoisie MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			set_variable = cwp_space_done
-		}
 		ai_chance = {
 			base = 20
 		}
@@ -1801,18 +1487,10 @@ cwp_space.41 = {
 
 	duration = 3
 
-	trigger = {
-		has_variable = cwp_space_program
-	}
-
 	option = {
 		name = cwp_space.41.a
 		default_option = yes
-		custom_tooltip = cwp_space.41.a_tt
 		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			set_variable = cwp_space_done
-		}
 		ai_chance = {
 			base = 50
 		}
@@ -1821,7 +1499,6 @@ cwp_space.41 = {
 		name = cwp_space.41.b
 		custom_tooltip = cwp_space.41.b_tt
 		hidden_effect = {
-			set_variable = cwp_space_done
 			every_country = {
 				limit = {
 					country_rank >= rank_value:great_power
@@ -1836,65 +1513,6 @@ cwp_space.41 = {
 	}
 }
 
-# An anti-satellite test.
-cwp_space.42 = {
-	type = country_event
-	placement = root
-
-	title = cwp_space.42.t
-	desc = cwp_space.42.d
-
-	event_image = { video = "unspecific_politicians_arguing" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-	duration = 3
-
-	trigger = {
-		cwp_space_has_satellites = yes
-	}
-
-	option = {
-		name = cwp_space.42.a
-		custom_tooltip = cwp_space.42.a_tt
-		add_modifier = { name = cwp_space_asat years = 5 }
-		add_modifier = { name = cwp_space_debris_owner years = 3 }
-		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
-		hidden_effect = {
-			cwp_space_add_debris = { AMOUNT = 15 }
-			set_global_variable = { name = cwp_space_debris_cause value = this years = 15 }
-		}
-		ai_chance = {
-			base = 15
-			modifier = {
-				trigger = { cwp_space_is_camp_leader = yes }
-				add = 10
-			}
-			modifier = {
-				trigger = { is_at_war = yes }
-				add = 20
-			}
-		}
-	}
-	option = {
-		name = cwp_space.42.b
-		default_option = yes
-		custom_tooltip = cwp_space.42.b_tt
-		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
-		hidden_effect = {
-			every_country = {
-				limit = {
-					has_variable = cwp_space_cap_orbit
-					NOT = { this = root }
-				}
-				change_relations = { country = root value = 10 }
-			}
-		}
-		ai_chance = {
-			base = 60
-		}
-	}
-}
 
 # A nuclear-powered satellite comes down on somebody else.
 cwp_space.43 = {

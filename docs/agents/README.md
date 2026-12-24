@@ -96,6 +96,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/nuclear-forces.md` | Nuclear arsenals, deterrence, arms limits, crises and use in war: variables, monthly pulse, AI terms, what to check in game |
 | `areas/space.md` | The space race: launch complex, readiness and odds, the review event, firsts, AI, what to check in game |
 | `areas/currency.md` | Money (`cwp_fx_`): the Currency tab, inflation, the central bank, banking laws, exchange rates, gold; files, tuning targets, what a launch must check |
+| `areas/space.md` | The space program: missions, halls and lift, the window, the generator and its tables, AI, what to check in game |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/reactions-second-wave.md` | Second-wave reaction events (`cwp_rx2`): new regimes, bloc changes, fallen crowns, defaults, crushed risings, annexations, and what to check in game |
 | `areas/opening-briefing.md` | The one-off opening popup (`cwp_brief`): the pressures and their priority, what start countries see, and the help entries with the files they were checked against |

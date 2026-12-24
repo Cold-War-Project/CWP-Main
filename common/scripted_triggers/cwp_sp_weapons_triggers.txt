@@ -1,0 +1,128 @@
+﻿# Cold War Project: space program, weapons and the Outer Space Treaty (docs/agents/areas/space.md). Country scope unless noted.
+
+# --- For other systems ---
+cwp_sp_has_shield = {
+	OR = {
+		cwp_sp_runs_shield = yes
+		cwp_sp_runs_laser = yes
+	}
+}
+cwp_sp_has_bombardment = { cwp_sp_runs_bombard = yes }
+cwp_sp_has_interceptors = {
+	cwp_sp_runs_asat = yes
+	NOT = { has_variable = cwp_sp_asat_spent }
+}
+cwp_sp_sees_tests = { cwp_sp_runs_monitor = yes }
+cwp_sp_signed_treaty = {
+	is_target_in_global_variable_list = { name = cwp_sp_treaty_signers target = this }
+}
+
+# --- Who has weapons over our heads ---
+cwp_sp_armed_in_orbit = {
+	OR = {
+		has_variable = cwp_sp_on_shield
+		has_variable = cwp_sp_on_bombard
+		has_variable = cwp_sp_on_laser
+	}
+}
+cwp_sp_rival_armed = {
+	# Nobody has ever put a weapon into orbit: no need to look.
+	OR = {
+		has_global_variable = cwp_sp_first_shield
+		has_global_variable = cwp_sp_first_bombard
+		has_global_variable = cwp_sp_first_laser
+	}
+	save_temporary_scope_as = cwp_sp_watcher
+	any_country = {
+		cwp_sp_armed_in_orbit = yes
+		cwp_rx_is_rival_of = { WHO = cwp_sp_watcher }
+	}
+}
+# The AI builds weapons if a rival has them, or if its government wants them anyway (rolled in cwp_sp_ai_strike).
+cwp_sp_ai_armed = {
+	OR = {
+		has_variable = cwp_sp_hawk
+		cwp_sp_rival_armed = yes
+	}
+}
+# We could build what scope:cwp_sp_armer has built first.
+cwp_sp_can_match = {
+	OR = {
+		AND = {
+			has_technology_researched = fourth_generation_computers
+			scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_shield }
+		}
+		AND = {
+			has_technology_researched = heavy_lift_rockets
+			scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_bombard }
+		}
+		AND = {
+			has_technology_researched = directed_energy_weapons
+			scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_laser }
+		}
+	}
+}
+
+# --- The strike ---
+# A system in low or medium orbit, within reach of interceptors.
+cwp_sp_low_target = {
+	OR = {
+		has_variable = cwp_sp_on_recon
+		has_variable = cwp_sp_on_nav
+		has_variable = cwp_sp_on_bombard
+		has_variable = cwp_sp_on_shield
+		has_variable = cwp_sp_on_laser
+		has_variable = cwp_sp_on_station
+		has_variable = cwp_sp_on_netsat
+		has_variable = cwp_sp_on_monitor
+		has_variable = cwp_sp_on_survey
+		has_variable = cwp_sp_on_weather
+		has_variable = cwp_sp_on_factory
+		has_variable = cwp_sp_on_cleaner
+	}
+}
+cwp_sp_can_strike = {
+	is_at_war = yes
+	cwp_sp_has_interceptors = yes
+	any_enemy_in_war = { cwp_sp_low_target = yes }
+}
+
+# --- The treaty ---
+cwp_sp_space_power = {
+	has_variable = cwp_space_cap_orbit
+	cwp_space_holds_site = yes
+}
+cwp_sp_treaty_possible = {
+	NOT = { has_global_variable = cwp_sp_treaty_in_force }
+	NOT = { has_global_variable = cwp_sp_treaty_talks }
+	NOT = { has_global_variable = cwp_sp_treaty_recent }
+}
+# A weapon in orbit, or two rivals who can both shoot satellites down.
+cwp_sp_space_is_armed = {
+	OR = {
+		any_country = { cwp_sp_armed_in_orbit = yes }
+		any_country = {
+			has_variable = cwp_sp_on_asat
+			save_temporary_scope_as = cwp_sp_hunter
+			any_country = {
+				has_variable = cwp_sp_on_asat
+				cwp_rx_is_rival_of = { WHO = cwp_sp_hunter }
+			}
+		}
+	}
+}
+# No scope needed: both camp leaders, or three countries.
+cwp_sp_treaty_has_enough = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			has_global_variable = cwp_cw_east_leader
+			global_var:cwp_cw_west_leader ?= { cwp_sp_signed_treaty = yes }
+			global_var:cwp_cw_east_leader ?= { cwp_sp_signed_treaty = yes }
+		}
+		any_country = {
+			count >= 3
+			cwp_sp_signed_treaty = yes
+		}
+	}
+}
