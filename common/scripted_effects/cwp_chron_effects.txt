@@ -24,7 +24,8 @@ cwp_chron_take = {
 	}
 }
 
-# No scope. Unlikely endings first, then the rest, each group in order of weight.
+# No scope. Unlikely endings first, then the rest, each group in order of weight. A story reported by another feature
+# (cwp_chron_report) stands between the two if it is a major event, and last if it is not.
 cwp_chron_take_stories = {
 	cwp_chron_take = { JE = cold_war END = east_win }
 	cwp_chron_take = { JE = chinese_civil_war END = communist_win }
@@ -44,6 +45,7 @@ cwp_chron_take_stories = {
 	cwp_chron_take = { JE = indonesian_revolution END = restoration }
 	cwp_chron_take = { JE = union_WAU END = proclaimed }
 	cwp_chron_take = { JE = union_EAU END = proclaimed }
+	cwp_chron_take_report = { MIN = 2 }
 	cwp_chron_take = { JE = cold_war END = west_win }
 	cwp_chron_take = { JE = chinese_civil_war END = standoff }
 	cwp_chron_take = { JE = german_question END = two_states }
@@ -77,6 +79,7 @@ cwp_chron_take_stories = {
 	cwp_chron_take = { JE = royal_question END = king_returns }
 	cwp_chron_take = { JE = royal_question END = stood_firm }
 	cwp_chron_take = { JE = winds_of_change END = all_gone }
+	cwp_chron_take_report = { MIN = 1 }
 }
 
 # No scope, monthly. Facts that the journal entries remove again when they end, remembered for the causes below.
@@ -719,6 +722,10 @@ cwp_chron_initialise = {
 	set_global_variable = { name = cwp_chron_w_stories value = 3 }
 	cwp_chron_take_stories = yes
 	cwp_chron_snapshot = yes
+	every_country = {
+		limit = { cwp_is_nuclear_power = yes }
+		set_variable = cwp_chron_nuclear
+	}
 	set_global_variable = cwp_chron_init
 }
 
@@ -1115,11 +1122,13 @@ cwp_chron_write_home = {
 	}
 }
 
-# Country scope (a player), parameter CODE. Sets the country's own story unless one is set already: call the weightiest first.
+# Country scope (a player), parameters CODE and RANK (3 the government fell or the state was born, 2 wars, civil wars
+# and defaults, 1 the rest). Sets the country's own story unless one is set already: call the weightiest first.
 cwp_chron_own_story = {
 	if = {
 		limit = { NOT = { has_variable = cwp_chron_o_story } }
 		set_variable = { name = cwp_chron_o_story value = $CODE$ }
+		set_variable = { name = cwp_chron_o_rank value = $RANK$ }
 	}
 }
 
@@ -1139,25 +1148,25 @@ cwp_chron_write_own_story = {
 		}
 		if = {
 			limit = { var:cwp_chron_how ?= 2 }
-			cwp_chron_own_story = { CODE = 1 }
+			cwp_chron_own_story = { CODE = 1 RANK = 3 }
 		}
-		cwp_chron_own_story = { CODE = 2 }
+		cwp_chron_own_story = { CODE = 2 RANK = 3 }
 	}
 	if = {
 		limit = { var:cwp_chron_d_revolution ?= 2 }
-		cwp_chron_own_story = { CODE = 4 }
+		cwp_chron_own_story = { CODE = 4 RANK = 3 }
 	}
 	if = {
 		limit = { has_variable = cwp_chron_d_revolution }
-		cwp_chron_own_story = { CODE = 3 }
+		cwp_chron_own_story = { CODE = 3 RANK = 3 }
 	}
 	if = {
 		limit = { has_variable = cwp_chron_d_coup }
-		cwp_chron_own_story = { CODE = 5 }
+		cwp_chron_own_story = { CODE = 5 RANK = 3 }
 	}
 	if = {
 		limit = { has_variable = cwp_chron_d_crushed }
-		cwp_chron_own_story = { CODE = 6 }
+		cwp_chron_own_story = { CODE = 6 RANK = 2 }
 	}
 	if = {
 		limit = {
@@ -1171,9 +1180,9 @@ cwp_chron_write_own_story = {
 				NOT = { var:cwp_chron_d_beat = var:cwp_chron_d_lost_to }
 			}
 			set_variable = { name = cwp_chron_o_whom value = var:cwp_chron_d_beat }
-			cwp_chron_own_story = { CODE = 9 }
+			cwp_chron_own_story = { CODE = 9 RANK = 2 }
 		}
-		cwp_chron_own_story = { CODE = 7 }
+		cwp_chron_own_story = { CODE = 7 RANK = 2 }
 	}
 	if = {
 		limit = {
@@ -1181,11 +1190,11 @@ cwp_chron_write_own_story = {
 			var:cwp_chron_d_beat ?= { is_country_alive = yes }
 		}
 		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_beat }
-		cwp_chron_own_story = { CODE = 8 }
+		cwp_chron_own_story = { CODE = 8 RANK = 2 }
 	}
 	if = {
 		limit = { has_variable = cwp_chron_d_default }
-		cwp_chron_own_story = { CODE = 10 }
+		cwp_chron_own_story = { CODE = 10 RANK = 2 }
 	}
 	if = {
 		limit = {
@@ -1198,17 +1207,17 @@ cwp_chron_write_own_story = {
 		}
 		if = {
 			limit = { has_variable = cwp_cw_east }
-			cwp_chron_own_story = { CODE = 12 }
+			cwp_chron_own_story = { CODE = 12 RANK = 2 }
 		}
 		if = {
 			limit = { var:cwp_chron_camp = 2 }
-			cwp_chron_own_story = { CODE = 14 }
+			cwp_chron_own_story = { CODE = 14 RANK = 2 }
 		}
 		if = {
 			limit = { has_variable = cwp_cw_west }
-			cwp_chron_own_story = { CODE = 11 }
+			cwp_chron_own_story = { CODE = 11 RANK = 2 }
 		}
-		cwp_chron_own_story = { CODE = 13 }
+		cwp_chron_own_story = { CODE = 13 RANK = 2 }
 	}
 	if = {
 		limit = {
@@ -1239,7 +1248,7 @@ cwp_chron_write_own_story = {
 			}
 			set_variable = { name = cwp_chron_o_from value = var:cwp_chron_place }
 			set_variable = { name = cwp_chron_o_to value = gdp_ranking }
-			cwp_chron_own_story = { CODE = 15 }
+			cwp_chron_own_story = { CODE = 15 RANK = 1 }
 		}
 		if = {
 			limit = {
@@ -1251,15 +1260,15 @@ cwp_chron_write_own_story = {
 			}
 			set_variable = { name = cwp_chron_o_from value = var:cwp_chron_place }
 			set_variable = { name = cwp_chron_o_to value = gdp_ranking }
-			cwp_chron_own_story = { CODE = 16 }
+			cwp_chron_own_story = { CODE = 16 RANK = 1 }
 		}
 		if = {
 			limit = { var:cwp_chron_growth > 0 }
-			cwp_chron_own_story = { CODE = 17 }
+			cwp_chron_own_story = { CODE = 17 RANK = 1 }
 		}
 		if = {
 			limit = { var:cwp_chron_growth < 0 }
-			cwp_chron_own_story = { CODE = 18 }
+			cwp_chron_own_story = { CODE = 18 RANK = 1 }
 		}
 	}
 }
@@ -1329,6 +1338,20 @@ cwp_chron_write_own = {
 	cwp_chron_write_home = yes
 	cwp_chron_write_own_story = yes
 	cwp_chron_write_record = yes
+	# A story from another feature stands unless the country's own is weightier.
+	if = {
+		limit = {
+			has_variable = cwp_chron_oq
+			OR = {
+				NOT = { has_variable = cwp_chron_o_rank }
+				var:cwp_chron_oq_rank >= var:cwp_chron_o_rank
+			}
+		}
+		remove_variable = cwp_chron_o_why
+		set_variable = { name = cwp_chron_o_story value = 20 }
+		set_variable = { name = cwp_chron_o_key value = var:cwp_chron_oq }
+		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_oq_who }
+	}
 }
 
 # No scope. Writes the page of global cwp_chron_decade, keeps it, and starts the next decade.
@@ -1373,7 +1396,14 @@ cwp_chron_compile = {
 		remove_variable = cwp_chron_place
 		remove_variable = cwp_chron_d_coup
 		remove_variable = cwp_chron_d_beat
+		remove_variable = cwp_chron_o_rank
+		remove_variable = cwp_chron_oq
+		remove_variable = cwp_chron_oq_who
+		remove_variable = cwp_chron_oq_rank
 	}
+	remove_global_variable = cwp_chron_q
+	remove_global_variable = cwp_chron_q_who
+	remove_global_variable = cwp_chron_q_rank
 }
 
 # ---- Keeping and reading pages -------------------------------------------------------------------------------------
@@ -1401,6 +1431,8 @@ cwp_chron_clear_page = {
 	remove_global_variable = cwp_chron_w_west
 	remove_global_variable = cwp_chron_w_east
 	remove_global_variable = cwp_chron_w_stories
+	remove_global_variable = cwp_chron_w_report
+	remove_global_variable = cwp_chron_w_report_who
 }
 
 # Country scope.
@@ -1417,6 +1449,8 @@ cwp_chron_clear_own = {
 	remove_variable = cwp_chron_o_to
 	remove_variable = cwp_chron_o_record
 	remove_variable = cwp_chron_o_still
+	remove_variable = cwp_chron_o_key
+	remove_variable = cwp_chron_o_rank
 }
 
 # No scope. Files one field of the page just written under number $N$.
@@ -1460,6 +1494,8 @@ cwp_chron_file_page_as = {
 	cwp_chron_file_field = { N = $N$ F = west }
 	cwp_chron_file_field = { N = $N$ F = east }
 	cwp_chron_file_field = { N = $N$ F = stories }
+	cwp_chron_file_field = { N = $N$ F = report }
+	cwp_chron_file_field = { N = $N$ F = report_who }
 	every_country = {
 		limit = { is_player = yes }
 		cwp_chron_file_own_field = { N = $N$ F = home }
@@ -1474,6 +1510,7 @@ cwp_chron_file_page_as = {
 		cwp_chron_file_own_field = { N = $N$ F = to }
 		cwp_chron_file_own_field = { N = $N$ F = record }
 		cwp_chron_file_own_field = { N = $N$ F = still }
+		cwp_chron_file_own_field = { N = $N$ F = key }
 	}
 }
 
@@ -1534,6 +1571,8 @@ cwp_chron_load_page = {
 	cwp_chron_load_country = { N = $N$ F = west }
 	cwp_chron_load_country = { N = $N$ F = east }
 	cwp_chron_load_value = { N = $N$ F = stories }
+	cwp_chron_load_value = { N = $N$ F = report }
+	cwp_chron_load_country = { N = $N$ F = report_who }
 	cwp_chron_load_own_value = { N = $N$ F = home }
 	cwp_chron_load_own_value = { N = $N$ F = homewhy }
 	cwp_chron_load_own_value = { N = $N$ F = homen }
@@ -1546,6 +1585,7 @@ cwp_chron_load_page = {
 	cwp_chron_load_own_value = { N = $N$ F = to }
 	cwp_chron_load_own_value = { N = $N$ F = record }
 	cwp_chron_load_own_value = { N = $N$ F = still }
+	cwp_chron_load_own_value = { N = $N$ F = key }
 }
 
 # No scope. Files the page just written under its number, and every player's own lines with it.
@@ -1697,6 +1737,7 @@ cwp_chron_repoint_page = {
 	cwp_chron_repoint_field = { N = $N$ F = lord }
 	cwp_chron_repoint_field = { N = $N$ F = west }
 	cwp_chron_repoint_field = { N = $N$ F = east }
+	cwp_chron_repoint_field = { N = $N$ F = report_who }
 }
 
 cwp_chron_repoint_field = {
@@ -1741,6 +1782,112 @@ cwp_chron_hand_over_page = {
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_to }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_record }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_still }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_key }
+}
+
+# ---- For other features (docs/agents/areas/decade-chronicle.md, "Interface") ---------------------------------------
+
+# No scope needed. Offers a story for the next page. KEY: the id of a text entry in cwp_chron_reported. WHO: the country
+# it is about (this, scope:x, c:TAG). RANK: 3 changes the world, 2 a major event, 1 worth a line if there is room. One
+# reported story per page: the highest rank, the first among equals.
+cwp_chron_report = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_global_variable = cwp_chron_q }
+				global_var:cwp_chron_q_rank < $RANK$
+			}
+		}
+		set_global_variable = { name = cwp_chron_q value = flag:$KEY$ }
+		set_global_variable = { name = cwp_chron_q_who value = $WHO$ }
+		set_global_variable = { name = cwp_chron_q_rank value = $RANK$ }
+	}
+}
+
+# Country scope. Offers a story for this country's own paragraph. KEY: the id of a text entry in cwp_chron_own_reported.
+# WHO: another country the text names, or this. RANK: 3 the government fell or the state was born, 2 a war, a crisis or
+# a triumph, 1 above the plain growth figure. It replaces the country's own story of the same or a lower rank.
+cwp_chron_report_own = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_chron_oq }
+				var:cwp_chron_oq_rank < $RANK$
+			}
+		}
+		set_variable = { name = cwp_chron_oq value = flag:$KEY$ }
+		set_variable = { name = cwp_chron_oq_who value = $WHO$ }
+		set_variable = { name = cwp_chron_oq_rank value = $RANK$ }
+	}
+}
+
+# No scope. Puts the reported story on this page if there is room and its rank is at least $MIN$.
+cwp_chron_take_report = {
+	if = {
+		limit = {
+			has_global_variable = cwp_chron_q
+			NOT = { has_global_variable = cwp_chron_w_report }
+			global_var:cwp_chron_q_rank >= $MIN$
+			global_var:cwp_chron_w_stories < 3
+		}
+		set_global_variable = { name = cwp_chron_w_report value = global_var:cwp_chron_q }
+		set_global_variable = { name = cwp_chron_w_report_who value = global_var:cwp_chron_q_who }
+		change_global_variable = { name = cwp_chron_w_stories add = 1 }
+	}
+}
+
+# Country scope (a player). For the story of the century: fills cwp_chron_v_century_top (the country that had the
+# largest economy on most pages), _tops (on how many) and _pages (of how many). Text: GetCustom('cwp_chron_century') and
+# GetCustom('cwp_chron_century_economy').
+cwp_chron_count_century = {
+	remove_variable = cwp_chron_v_century_top
+	set_variable = { name = cwp_chron_v_century_pages value = 0 }
+	cwp_chron_count_century_page = { N = 1 }
+	cwp_chron_count_century_page = { N = 2 }
+	cwp_chron_count_century_page = { N = 3 }
+	cwp_chron_count_century_page = { N = 4 }
+	cwp_chron_count_century_page = { N = 5 }
+	cwp_chron_count_century_page = { N = 6 }
+	cwp_chron_count_century_page = { N = 7 }
+	cwp_chron_count_century_page = { N = 8 }
+	cwp_chron_count_century_page = { N = 9 }
+	cwp_chron_count_century_page = { N = 10 }
+	ordered_country = {
+		position = 0
+		check_range_bounds = no
+		limit = { has_variable = cwp_chron_tops }
+		order_by = {
+			value = var:cwp_chron_tops
+		}
+		save_scope_as = cwp_chron_century_top
+	}
+	if = {
+		limit = { exists = scope:cwp_chron_century_top }
+		set_variable = { name = cwp_chron_v_century_top value = scope:cwp_chron_century_top }
+		set_variable = { name = cwp_chron_v_century_tops value = scope:cwp_chron_century_top.var:cwp_chron_tops }
+	}
+	every_country = {
+		limit = { has_variable = cwp_chron_tops }
+		remove_variable = cwp_chron_tops
+	}
+}
+
+# Country scope (a player).
+cwp_chron_count_century_page = {
+	if = {
+		limit = { has_global_variable = cwp_chron_p$N$_topwhy }
+		change_variable = { name = cwp_chron_v_century_pages add = 1 }
+		if = {
+			limit = { global_var:cwp_chron_p$N$_top ?= { is_country_alive = yes } }
+			global_var:cwp_chron_p$N$_top = {
+				if = {
+					limit = { NOT = { has_variable = cwp_chron_tops } }
+					set_variable = { name = cwp_chron_tops value = 0 }
+				}
+				change_variable = { name = cwp_chron_tops add = 1 }
+			}
+		}
+	}
 }
 
 # ---- Debug (events cwp_chron.2 and cwp_chron.90) --------------------------------------------------------------------
@@ -1855,6 +2002,8 @@ cwp_chron_debug_pages = {
 	set_global_variable = { name = cwp_chron_why_chinese_civil_war value = 1 }
 	set_global_variable = { name = cwp_chron_show_india_transfer_of_power__partition value = 2 }
 	set_global_variable = { name = cwp_chron_why_india value = 1 }
+	set_global_variable = { name = cwp_chron_w_report value = flag:great_default }
+	c:ARG ?= { set_global_variable = { name = cwp_chron_w_report_who value = this } }
 	set_variable = { name = cwp_chron_o_home value = 2 }
 	set_variable = { name = cwp_chron_o_homewhy value = 4 }
 	set_variable = { name = cwp_chron_o_story value = 7 }

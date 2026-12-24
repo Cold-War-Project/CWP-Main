@@ -104,6 +104,15 @@ cwp_chron_monthly = {
 			}
 			set_variable = cwp_chron_d_famine
 		}
+		every_country = {
+			limit = {
+				cwp_is_nuclear_power = yes
+				NOT = { has_variable = cwp_chron_nuclear }
+			}
+			set_variable = cwp_chron_nuclear
+			cwp_chron_report = { KEY = bomb WHO = this RANK = 1 }
+			cwp_chron_report_own = { KEY = bomb WHO = this RANK = 2 }
+		}
 	}
 }
 
@@ -135,6 +144,10 @@ cwp_chron_on_revolution_start = {
 			cwp_chron_hand_over = { VAR = cwp_chron_d_coup }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_beat }
 			cwp_chron_hand_over = { VAR = cwp_chron_last_record }
+			cwp_chron_hand_over = { VAR = cwp_chron_nuclear }
+			cwp_chron_hand_over = { VAR = cwp_chron_oq }
+			cwp_chron_hand_over = { VAR = cwp_chron_oq_who }
+			cwp_chron_hand_over = { VAR = cwp_chron_oq_rank }
 			set_variable = cwp_chron_rebel
 			set_variable = { name = cwp_chron_origin value = root }
 		}
@@ -170,6 +183,10 @@ cwp_chron_on_civil_war_won = {
 			}
 			set_variable = { name = cwp_chron_ev_revolution months = 12 value = yes }
 			cwp_chron_repoint = yes
+			if = {
+				limit = { country_rank >= rank_value:great_power }
+				cwp_chron_report = { KEY = great_revolution WHO = this RANK = 3 }
+			}
 		}
 		else_if = {
 			limit = {
@@ -265,6 +282,13 @@ cwp_chron_on_lost_war = {
 			}
 			set_variable = { name = cwp_chron_d_lost_to value = scope:enemy_country }
 		}
+		if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				scope:enemy_country = { country_rank >= rank_value:great_power }
+			}
+			cwp_chron_report = { KEY = great_defeat WHO = scope:enemy_country RANK = 3 }
+		}
 	}
 }
 
@@ -272,6 +296,13 @@ cwp_chron_on_lost_war = {
 cwp_chron_on_default = {
 	effect = {
 		set_variable = cwp_chron_d_default
+		if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				is_revolutionary = no
+			}
+			cwp_chron_report = { KEY = great_default WHO = this RANK = 2 }
+		}
 	}
 }
 

@@ -17,7 +17,7 @@ The first yearly pulse on or after 1 January 1950, 1960, ... 2040. This is a dat
 
 ## How a page is kept
 
-`cwp_chron_compile` writes the page into globals `cwp_chron_w_<field>`, then files them as `cwp_chron_p<N>_<field>` (N: 1 = the 1940s ... 10 = the 2030s); a player's own lines go to country variables `cwp_chron_o<N>_<field>`. To show page N, `cwp_chron_load` copies it to country variables `cwp_chron_v_<field>` of the player who looks, and the text reads only those. So players in one game can look at different pages. A story is told once, so `cwp_chron_show_<JE>__<END>` simply holds the number of its page. At most 10 pages of 22 fields. A new field goes into every list between "Keeping and reading pages" and `cwp_chron_file_page`, and, if it names a country, into `cwp_chron_repoint_page`.
+`cwp_chron_compile` writes the page into globals `cwp_chron_w_<field>`, then files them as `cwp_chron_p<N>_<field>` (N: 1 = the 1940s ... 10 = the 2030s); a player's own lines go to country variables `cwp_chron_o<N>_<field>`. To show page N, `cwp_chron_load` copies it to country variables `cwp_chron_v_<field>` of the player who looks, and the text reads only those. So players in one game can look at different pages. A story is told once, so `cwp_chron_show_<JE>__<END>` simply holds the number of its page. At most 10 pages of 24 fields. A new field goes into every list between "Keeping and reading pages" and `cwp_chron_file_page`, and, if it names a country, into `cwp_chron_repoint_page`.
 
 A country that is no longer on the map is not loaded, and the text falls back to a sentence without its name ("The country it overtook has since fallen"). A country shows its present name on old pages.
 
@@ -59,6 +59,28 @@ Priority: endings with a target ceiling (`hi` in `outcome-targets.tsv`) under 20
 
 Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` ending, in the past tense. With a cause `<n>` the key is `..._w<n>`, which repeats the plain sentence. A new such ending needs a `cwp_chron_take` line, a custom-loc branch and a sentence; a new journal entry also needs its `GetCustom` call in `cwp_chron.1.d`.
 
+## Interface: stories from other features
+
+**World story**, any scope:
+
+    cwp_chron_report = { KEY = my_story WHO = this RANK = 2 }
+
+**Own story**, in the country's scope; shown only if a player holds the country at the end of the decade:
+
+    cwp_chron_report_own = { KEY = my_story WHO = scope:other RANK = 2 }
+
+- All three parameters are needed. `WHO` is a country (`this`, `scope:x`, `c:TAG`) that exists; pass `this` if the text names nobody. No spaces inside a value.
+- `RANK` 3: changes the world / the government fell; 2: a major event; 1: worth a line if there is room. One reported world story per page: highest rank, first come among equals. Rank 2 and 3 go before the likely journal entry endings, rank 1 after them. An own story replaces the country's own if its rank is the same or higher (independence, revolution and coup are 3; wars, default and a change of camp 2; economy 1).
+- Text, two lines in this feature's files: a `text` block in the custom localization `cwp_chron_reported` (trigger `var:cwp_chron_v_report ?= flag:my_story`) or `cwp_chron_own_reported` (triggers `var:cwp_chron_v_own_story ?= 20 var:cwp_chron_v_own_key ?= flag:my_story`), and the key `cwp_chron_r_my_story` or `cwp_chron_o_my_story`. At most 12 words, past tense, a full stop and a space at the end; own stories say "we". The country: `[ROOT.GetCountry.MakeScope.Var('cwp_chron_v_report_who').GetCountry.GetNameNoFlag]`, for own stories `cwp_chron_v_own_who`. A key without a text block shows nothing.
+- Report a fact when it happens, in the feature's own effect. It cannot be taken back.
+- Built in, as examples: `great_revolution`, `great_defeat` (WHO = the victor), `great_default`, `bomb` (world and own).
+
+**The last page.** From a player's country scope, for example in the `immediate` of `cwp_sh_world.4`:
+
+    cwp_chron_count_century = yes
+
+Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the century in one sentence (the end of the Cold War, else the weightiest ending of the run, unlikely ones first), and `[ROOT.GetCountry.GetCustom('cwp_chron_century_economy')]` says which country had the largest economy at the end of most decades (nothing before the first page). `cwp_chron_open_last = yes` opens the archive, in a `hidden_effect` of an option; ask for `has_global_variable = cwp_chron_last` first.
+
 ## To tune
 
 | What | Value | Where |
@@ -77,6 +99,7 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 - Observe past 1 January 1950 or use `event cwp_chron.90` (writes the next page at once from real facts). Causes plausible; `error.log` clean.
 - That `on_civil_war_won` has the winner as root and that rebels keep the variables given at `on_revolution_start`, also `cwp_chron_rebel` (the government's side carries `cwp_chron_government`; a winner with both is not reported).
 - That a country variable or global that points to an annexed country fails `?=` quietly.
+- `event cwp_chron.91` after a page: the two sentences of the story of the century.
 
 ## Not built
 
