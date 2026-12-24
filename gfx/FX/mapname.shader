@@ -50,13 +50,13 @@ PixelShader =
 		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
 		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616 or 3624). Asking for the
 		// size reads no texture, and all other themes skip every branch marked CWP. The game itself never
-		// uses the flat map here: should it not supply it, the size is 0, and names are white in every
-		// theme, because black ones can't be read at all on the dark map.
+		// uses the flat map here. Should it not supply it, the size is 0 or that of some small stand-in,
+		// and names are white in every theme, because black ones can't be read at all on the dark map.
 		bool CwpWarRoom()
 		{
 			float2 Size;
 			PdxTex2DSize( FlatmapTexture, Size );
-			return Size.x > 2.3f * Size.y || Size.y < 1.0f;
+			return Size.x > 2.3f * Size.y || Size.x < 2.0f * Size.y || Size.y < 1.0f;
 		}
 	]]
 
