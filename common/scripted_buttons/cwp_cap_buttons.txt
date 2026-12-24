@@ -1,0 +1,100 @@
+﻿# Cold War Project: the new capital (docs/agents/areas/cwp_cap.md).
+
+# The reward: the city is built, so the government moves. Fires once.
+cwp_cap_inaugurate_button = {
+	name = "cwp_cap_inaugurate_button"
+	desc = "cwp_cap_inaugurate_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_cap_stopped }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_cap_offices_tt
+			cwp_cap_offices_done = yes
+		}
+		custom_tooltip = {
+			text = cwp_cap_link_tt
+			cwp_cap_link_done = yes
+		}
+		custom_tooltip = {
+			text = cwp_cap_builders_tt
+			cwp_cap_builders_done = yes
+		}
+		custom_tooltip = {
+			text = cwp_cap_site_held_tt
+			cwp_cap_site_held = yes
+		}
+		custom_tooltip = {
+			text = cwp_cap_not_inaugurated_tt
+			NOT = { has_variable = cwp_cap_inaugurated }
+		}
+	}
+
+	effect = {
+		# set_capital takes only a literal state-region key.
+		if = {
+			limit = { var:cwp_cap_site ?= { state_region = s:STATE_GOIAS } }
+			set_capital = STATE_GOIAS
+		}
+		else_if = {
+			limit = { var:cwp_cap_site ?= { state_region = s:STATE_RIO_NEGRO } }
+			set_capital = STATE_RIO_NEGRO
+		}
+		else_if = {
+			limit = { var:cwp_cap_site ?= { state_region = s:STATE_MANDALAY } }
+			set_capital = STATE_MANDALAY
+		}
+		else_if = {
+			limit = { var:cwp_cap_site ?= { state_region = s:STATE_EAST_BORNEO } }
+			set_capital = STATE_EAST_BORNEO
+		}
+		var:cwp_cap_site ?= {
+			add_modifier = { name = cwp_cap_boom years = 10 }
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		hidden_effect = { set_variable = cwp_cap_inaugurated }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# The government gives up. Fires once and ends the entry, so that a player is never tied to twelve years of bills.
+cwp_cap_abandon_button = {
+	name = "cwp_cap_abandon_button"
+	desc = "cwp_cap_abandon_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_cap_inaugurated }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_cap_not_stopped_tt
+			NOT = { has_variable = cwp_cap_stopped }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_cap_stop_tt
+		hidden_effect = { set_variable = cwp_cap_stopped }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt > 0.75
+				}
+			}
+			add = 5
+		}
+	}
+}

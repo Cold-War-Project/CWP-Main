@@ -1,0 +1,115 @@
+﻿namespace = cwp_cap
+
+# Cold War Project: the new capital (docs/agents/areas/cwp_cap.md).
+
+# The founder no longer rules. Fired once by cwp_cap_monthly.
+cwp_cap.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_cap.1.t
+	desc = cwp_cap.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_cap_capital
+	}
+
+	# Finish it
+	option = {
+		name = cwp_cap.1.a
+		default_option = yes
+		custom_tooltip = cwp_cap_finish_tt
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Stop the work
+	option = {
+		name = cwp_cap.1.b
+		custom_tooltip = cwp_cap_stop_tt
+		hidden_effect = {
+			if = {
+				limit = { has_journal_entry = je_cwp_cap_capital }
+				set_variable = cwp_cap_stopped
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The debt reaches two fifths of the limit. Fired once by cwp_cap_monthly.
+cwp_cap.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_cap.2.t
+	desc = cwp_cap.2.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_cap_capital
+	}
+
+	# Print the difference
+	option = {
+		name = cwp_cap.2.a
+		default_option = yes
+		custom_tooltip = cwp_cap_print_tt
+		add_modifier = { name = cwp_cap_printed_money months = 60 }
+		hidden_effect = {
+			if = {
+				limit = { has_journal_entry = je_cwp_cap_capital }
+				set_variable = { name = cwp_cap_printing months = 24 }
+				cwp_cap_end_cost = yes
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	# Slow down
+	option = {
+		name = cwp_cap.2.b
+		custom_tooltip = cwp_cap_slow_tt
+		var:cwp_cap_site ?= {
+			add_modifier = { name = cwp_cap_slow_works months = 36 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_journal_entry = je_cwp_cap_capital }
+				set_variable = { name = cwp_cap_slowed months = 36 }
+				cwp_stance_renew_cost = { COST = cwp_cap_cost TIER = cwp_cost_s }
+			}
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+}
+
+# Debug only: "event cwp_cap.90 BRZ" founds the capital with the decision's conditions skipped (the capital must still
+# stand in one of the four states). Nothing in the mod fires it.
+cwp_cap.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_cap_open = yes
+	}
+}
