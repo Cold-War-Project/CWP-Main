@@ -18,7 +18,7 @@ Opens at 5% support for the civil rights movement. Phase pointer `cwp_sit_mr_pha
 
 **Endings, checked before any phase exit:** majority rule by law; the vote still restricted 36 months after the color bar fell, in Talks (`no_vote_order`); ruling cultures half the people for 6 months (`civil_rights`); hidden: put under colonial administration (`void`). They exclude each other.
 
-**No dead end.** Entrenched and Siege can last, but the law, a neighbor's independence and the player's or AI's own talks always lead out. In a Siege prisoners can be released after 12 months whatever the embargoes, so that the talks button opens. An AI of the Landowners or Armed Forces breaks talks off after a year without an enactment. A country without a phase (civil war winner) starts in Entrenched. If the color bar returns after an ending, the monthly pulse removes `cwp_afr_minority_rule_done` and the entry can open again.
+**No dead end.** Entrenched and Siege can last, but the law, a neighbor's independence and the player's or AI's own talks always lead out. In a Siege prisoners can be released after 12 months whatever the embargoes, so that the talks button opens. An AI of the Landowners or Armed Forces breaks talks off after a year without an enactment. A country without a phase (civil war winner) starts in Entrenched. If the color bar returns after an ending, the monthly pulse removes `cwp_afr_minority_rule_done` and adds the entry again (`cwp_emp_set_mr_returns`): the engine opens a country entry by itself only once.
 
 Isolation: Industrialists -1 per 3 embargoes, at most 3, one step less with a **lifeline** (a settler-ruled neighbor or a colony that does not embargo us). In Talks each enactment of the vote or of a citizenship law without a color bar gets +0.10 once. The AI pushes these laws in Siege and Talks only, and the vote also after the color bar fell.
 
@@ -54,8 +54,9 @@ Opens at majority rule while the ruling cultures are a minority, also where Mino
 4. `.1` comes after `cwp_recognition.1`; no `.1` after a release or `.2` a; and `on_country_released_as_independent` does not fire at the end of an independence play.
 5. A dominion that enacts a republic: which ruler, one event.
 6. `on_impose_law` runs for the vote and citizenship laws and passes `scope:law` to a chained on_action.
-7. Screens: bar caption for a subject and an independent regime, four status lines and their tooltips, Reconstruction open and on paper, `.11` with option a closed.
+7. After `.93` and then `.98`: Minority Rule is back within two months, without "already has a journal entry" in the log.
+8. Screens: bar caption for a subject and an independent regime, four status lines and their tooltips, Reconstruction open and on paper, `.11` with option a closed.
 
 **If it goes wrong:** no AI declarations: 5% to 10%. Embargoes do not hold: -30 to -50. Drop first: `.4`, then `.13` and `.14`, then the subject half of the bar.
 
-Console: `event cwp_emp_set.90` Siege, `.91` business, `.92` neighbor under siege, `.93` majority rule by law, `.94` declaration, `.95` republic, `.96` sanctions round, `.97` independence without agreement, each with the country's tag.
+Console: `event cwp_emp_set.90` Siege, `.91` business, `.92` neighbor under siege, `.93` majority rule by law, `.94` declaration, `.95` republic, `.96` sanctions round, `.97` independence without agreement, `.98` the color bar returns, each with the country's tag.
