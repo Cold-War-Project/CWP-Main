@@ -433,8 +433,8 @@ cwp_purge.3 = {
 	}
 }
 
-# A conspirator we let go acts, a year and a half later: at the head of a plot if the coup system allows one, otherwise
-# at the head of the interest group. We refuse, or buy the person off.
+# A conspirator we let go acts, a year and a half later: at the head of a plot if the coup system allows one, else as
+# the rival in a leadership struggle, else at the head of the group and a political movement. We refuse, or buy the person off.
 cwp_purge.4 = {
 	type = country_event
 	placement = root
@@ -444,6 +444,10 @@ cwp_purge.4 = {
 			triggered_desc = {
 				desc = cwp_purge.4.d_plot
 				trigger = { cwp_purge_spared_plots = yes }
+			}
+			triggered_desc = {
+				desc = cwp_purge.4.d_leadership
+				trigger = { cwp_line_spared_challenges = yes }
 			}
 			desc = cwp_purge.4.d
 		}
@@ -464,6 +468,7 @@ cwp_purge.4 = {
 		random_scope_character = {
 			limit = { cwp_purge_spared_conspirator = yes }
 			save_scope_as = cwp_purge_target
+			save_scope_as = cwp_line_rival	# read by cwp_line_losers_movement
 			interest_group ?= { save_scope_as = cwp_purge_ig }
 		}
 		ruler = { save_scope_as = cwp_purge_leader }
@@ -488,9 +493,17 @@ cwp_purge.4 = {
 			custom_tooltip = cwp_purge_spared_plot_tt
 			hidden_effect = { create_coup_from_character = { CHARACTER = scope:cwp_purge_target } }
 		}
+		else_if = {
+			limit = { cwp_line_spared_challenges = yes }
+			custom_tooltip = cwp_purge_spared_challenge_tt
+			hidden_effect = {
+				scope:cwp_purge_target = { set_variable = { name = cwp_line_named_rival days = 2 } }
+				cwp_line_open = yes
+			}
+		}
 		else = {
 			scope:cwp_purge_ig ?= { add_modifier = { name = cwp_purge_ig_defiant years = 5 } }
-			add_radicals = { value = medium_radicals }
+			cwp_line_losers_movement = yes
 		}
 	}
 	option = {
