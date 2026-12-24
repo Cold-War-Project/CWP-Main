@@ -1,0 +1,522 @@
+﻿# Cold War Project: lift and orbits (docs/agents/areas/space.md, "Lift and orbits"). Generated from one table.
+# Country scope. A capacity, not a stockpile: every month it is served to systems, sales, the goal and preparation, in
+# that order (cwp_orb_monthly).
+
+# What the launch complex can lift: levels times the rocket's lift, halved while goods are short, nothing when it is
+# understaffed.
+cwp_orb_lift_own = {
+	value = 0
+	if = {
+		limit = { cwp_space_holds_site = yes }
+		var:cwp_space_site ?= {
+			every_scope_building = {
+				limit = {
+					is_building_type = building_space_launch_complex
+					occupancy >= 0.5
+				}
+				if = {
+					limit = { has_active_production_method = pm_space_converted_missile }
+					add = this.level
+				}
+				if = {
+					limit = { has_active_production_method = pm_space_civilian_launcher }
+					add = {
+						value = this.level
+						multiply = 2
+					}
+				}
+				if = {
+					limit = { has_active_production_method = pm_space_heavy_lift }
+					add = {
+						value = this.level
+						multiply = 5
+					}
+				}
+				if = {
+					limit = { has_active_production_method = pm_space_reusable_launcher }
+					add = {
+						value = this.level
+						multiply = 10
+					}
+				}
+			}
+		}
+	}
+	if = {
+		limit = { cwp_space_has_shortage = yes }
+		multiply = 0.5
+	}
+	round = yes
+}
+
+
+# Free lift at the last count, for buttons and the AI.
+cwp_orb_free_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_free }
+		add = var:cwp_orb_free
+	}
+}
+
+# What the program's current goal needs a month.
+cwp_orb_goal_need = {
+	value = 0
+	if = {
+		limit = { var:cwp_space_goal ?= 1 }
+		value = 1
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 2 }
+		value = 4
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 3 }
+		value = 20
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 4 }
+		value = 6
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 5 }
+		value = cwp_orb_need_base
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 6 }
+		value = cwp_orb_need_landing
+	}
+}
+cwp_orb_need_base = {
+	value = 25
+	if = {
+		limit = { cwp_orb_fuels_in_space = yes }
+		subtract = 10
+	}
+}
+cwp_orb_need_landing = {
+	value = 40
+	if = {
+		limit = { cwp_orb_fuels_in_space = yes }
+		subtract = 10
+	}
+}
+
+# How much of that the goal received, 0 to 1.
+cwp_orb_goal_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_orb_goal
+			cwp_orb_goal_need >= 1
+		}
+		add = var:cwp_orb_goal
+		divide = cwp_orb_goal_need
+	}
+	max = 1
+}
+
+# Crowded low orbits: a station needs one more supply flight.
+cwp_orb_up_station = {
+	value = 3
+	if = {
+		limit = { cwp_orb_low_orbit_crowded = yes }
+		add = 1
+	}
+}
+
+cwp_orb_up_base = { value = 10 }
+
+cwp_orb_need_recon = {
+	value = 2
+}
+cwp_orb_up_recon = {
+	value = 1
+}
+cwp_orb_months_recon = { value = 12 }
+
+cwp_orb_need_weather = {
+	value = 2
+}
+cwp_orb_up_weather = {
+	value = 1
+}
+cwp_orb_months_weather = { value = 12 }
+
+cwp_orb_need_telecom = {
+	value = 6
+}
+cwp_orb_up_telecom = {
+	value = 2
+}
+cwp_orb_months_telecom = { value = 24 }
+
+cwp_orb_need_warning = {
+	value = 6
+}
+cwp_orb_up_warning = {
+	value = 2
+}
+cwp_orb_months_warning = { value = 24 }
+
+cwp_orb_need_nav = {
+	value = 10
+}
+cwp_orb_up_nav = {
+	value = 3
+}
+cwp_orb_months_nav = { value = 36 }
+
+cwp_orb_need_broadcast = {
+	value = 6
+}
+cwp_orb_up_broadcast = {
+	value = 2
+}
+cwp_orb_months_broadcast = { value = 24 }
+
+
+
+
+
+# Systems in preparation (two at most).
+cwp_orb_preps = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_recon_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_weather_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_telecom_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_warning_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_nav_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_broadcast_left }
+		add = 1
+	}
+}
+
+# Places taken in the geostationary orbit, of 12 in the world.
+cwp_orb_geo_taken = {
+	value = 0
+	if = {
+		limit = { has_global_variable_list = cwp_orb_fly_telecom }
+		every_in_global_list = {
+			variable = cwp_orb_fly_telecom
+			add = 1
+		}
+	}
+	if = {
+		limit = { has_global_variable_list = cwp_orb_fly_warning }
+		every_in_global_list = {
+			variable = cwp_orb_fly_warning
+			add = 1
+		}
+	}
+	if = {
+		limit = { has_global_variable_list = cwp_orb_fly_broadcast }
+		every_in_global_list = {
+			variable = cwp_orb_fly_broadcast
+			add = 1
+		}
+	}
+}
+
+# Systems at work in each orbit, for the window.
+cwp_orb_count_low = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_cap_station }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_recon = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_weather = yes }
+		add = 1
+	}
+}
+
+cwp_orb_count_medium = {
+	value = 0
+	if = {
+		limit = { cwp_orb_runs_nav = yes }
+		add = 1
+	}
+}
+
+cwp_orb_count_geo = {
+	value = 0
+	if = {
+		limit = { cwp_orb_runs_telecom = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_warning = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_broadcast = yes }
+		add = 1
+	}
+}
+
+cwp_orb_count_moon = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_cap_base }
+		add = 1
+	}
+}
+
+cwp_orb_count_mars = {
+	value = 0
+}
+
+# Each system in preparation costs 1% of revenue a week, 15K at least.
+cwp_orb_prep_cost_value = {
+	value = cwp_cost_s
+	divide = 2
+	min = 15000
+	multiply = cwp_orb_preps
+}
+
+# The lift bar: shares of all lift, each including the ones before it.
+cwp_orb_bar_systems = {
+	value = 0
+	if = {
+		limit = { cwp_orb_has_lift = yes }
+		add = var:cwp_orb_systems
+		divide = var:cwp_orb_lift
+	}
+}
+
+cwp_orb_bar_sold = {
+	value = cwp_orb_bar_systems
+}
+
+cwp_orb_bar_goal = {
+	value = cwp_orb_bar_sold
+	if = {
+		limit = { cwp_orb_has_lift = yes }
+		add = {
+			value = var:cwp_orb_goal
+			divide = var:cwp_orb_lift
+		}
+	}
+}
+
+cwp_orb_bar_preparing = {
+	value = cwp_orb_bar_goal
+	if = {
+		limit = { cwp_orb_has_lift = yes }
+		add = {
+			value = var:cwp_orb_preparing
+			divide = var:cwp_orb_lift
+		}
+	}
+}
+
+# Levels the AI builds up to for its systems when no goal asks for more.
+cwp_orb_ai_level_cap = {
+	value = 3
+	if = {
+		limit = { country_rank >= rank_value:major_power }
+		value = 6
+	}
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		value = 10
+	}
+}
+
+
+
+# What the next system the AI could start needs, 0 if there is none: it builds levels until that fits.
+cwp_orb_ai_next_need = {
+	value = 0
+	if = {
+		limit = { cwp_orb_open_recon = yes }
+		value = cwp_orb_need_recon
+	}
+	else_if = {
+		limit = { cwp_orb_open_weather = yes }
+		value = cwp_orb_need_weather
+	}
+	else_if = {
+		limit = { cwp_orb_open_telecom = yes }
+		value = cwp_orb_need_telecom
+	}
+	else_if = {
+		limit = { cwp_orb_open_warning = yes }
+		value = cwp_orb_need_warning
+	}
+	else_if = {
+		limit = { cwp_orb_open_nav = yes }
+		value = cwp_orb_need_nav
+	}
+	else_if = {
+		limit = { cwp_orb_open_broadcast = yes }
+		value = cwp_orb_need_broadcast
+	}
+}
+
+# Lift left if the complex flew civilian launchers, after everything that we hold and prepare, with a margin of 2.
+cwp_orb_civilian_spare = {
+	value = -2
+	if = {
+		limit = { cwp_space_holds_site = yes }
+		var:cwp_space_site ?= {
+			every_scope_building = {
+				limit = { is_building_type = building_space_launch_complex }
+				add = {
+					value = this.level
+					multiply = 2
+				}
+			}
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_space_cap_station }
+		subtract = cwp_orb_up_station
+	}
+	if = {
+		limit = { has_variable = cwp_space_cap_base }
+		subtract = cwp_orb_up_base
+	}
+	if = {
+		limit = { has_variable = cwp_orb_recon }
+		subtract = cwp_orb_up_recon
+	}
+	if = {
+		limit = { has_variable = cwp_orb_recon_left }
+		subtract = cwp_orb_need_recon
+	}
+	if = {
+		limit = { has_variable = cwp_orb_weather }
+		subtract = cwp_orb_up_weather
+	}
+	if = {
+		limit = { has_variable = cwp_orb_weather_left }
+		subtract = cwp_orb_need_weather
+	}
+	if = {
+		limit = { has_variable = cwp_orb_telecom }
+		subtract = cwp_orb_up_telecom
+	}
+	if = {
+		limit = { has_variable = cwp_orb_telecom_left }
+		subtract = cwp_orb_need_telecom
+	}
+	if = {
+		limit = { has_variable = cwp_orb_warning }
+		subtract = cwp_orb_up_warning
+	}
+	if = {
+		limit = { has_variable = cwp_orb_warning_left }
+		subtract = cwp_orb_need_warning
+	}
+	if = {
+		limit = { has_variable = cwp_orb_nav }
+		subtract = cwp_orb_up_nav
+	}
+	if = {
+		limit = { has_variable = cwp_orb_nav_left }
+		subtract = cwp_orb_need_nav
+	}
+	if = {
+		limit = { has_variable = cwp_orb_broadcast }
+		subtract = cwp_orb_up_broadcast
+	}
+	if = {
+		limit = { has_variable = cwp_orb_broadcast_left }
+		subtract = cwp_orb_need_broadcast
+	}
+}
+
+
+# What the window reads: a variable, or 0 while the country has none.
+cwp_orb_see_lift = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_lift }
+		add = var:cwp_orb_lift
+	}
+}
+cwp_orb_see_systems = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_systems }
+		add = var:cwp_orb_systems
+	}
+}
+cwp_orb_see_goal = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_goal }
+		add = var:cwp_orb_goal
+	}
+}
+cwp_orb_see_preparing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_preparing }
+		add = var:cwp_orb_preparing
+	}
+}
+cwp_orb_see_recon_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_recon_left }
+		add = var:cwp_orb_recon_left
+	}
+}
+cwp_orb_see_weather_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_weather_left }
+		add = var:cwp_orb_weather_left
+	}
+}
+cwp_orb_see_telecom_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_telecom_left }
+		add = var:cwp_orb_telecom_left
+	}
+}
+cwp_orb_see_warning_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_warning_left }
+		add = var:cwp_orb_warning_left
+	}
+}
+cwp_orb_see_nav_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_nav_left }
+		add = var:cwp_orb_nav_left
+	}
+}
+cwp_orb_see_broadcast_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_broadcast_left }
+		add = var:cwp_orb_broadcast_left
+	}
+}

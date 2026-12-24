@@ -1,0 +1,294 @@
+﻿# Cold War Project: lift and orbits (docs/agents/areas/space.md, "Lift and orbits"). Generated from one table.
+# Country scope.
+
+# Countries whose lift is counted every month.
+cwp_orb_is_active = {
+	OR = {
+		has_variable = cwp_space_cap_orbit
+		has_variable = cwp_space_program
+	}
+}
+
+
+cwp_orb_has_lift = {
+	has_variable = cwp_orb_lift
+	var:cwp_orb_lift >= 1
+}
+
+# A country that can put systems of its own into orbit.
+cwp_orb_has_access = {
+	OR = {
+		has_variable = cwp_space_cap_orbit
+	}
+}
+
+cwp_orb_low_orbit_crowded = {
+	has_global_variable = cwp_space_debris
+	global_var:cwp_space_debris >= 40
+}
+
+# Tankers in orbit or propellant made on the Moon: distant goals need less lift.
+cwp_orb_fuels_in_space = {
+	OR = {
+		has_technology_researched = orbital_refueling
+	}
+}
+
+# The program's goal gets all it needs, or there is no program.
+cwp_orb_goal_fully_served = {
+	OR = {
+		NOT = { has_variable = cwp_space_program }
+		cwp_orb_goal_share >= 1
+	}
+}
+
+# The AI flies heavy rockets when civilian ones could not carry what we hold and prepare, or when the complex has all
+# its levels and the next system still does not fit.
+cwp_orb_civilian_falls_short = {
+	OR = {
+		cwp_orb_civilian_spare < 0
+		AND = {
+			cwp_orb_ai_next_need > cwp_orb_civilian_spare
+			cwp_space_holds_site = yes
+			var:cwp_space_site ?= {
+				any_scope_building = {
+					is_building_type = building_space_launch_complex
+					level >= owner.cwp_orb_ai_level_cap
+				}
+			}
+		}
+	}
+}
+
+cwp_orb_ai_wants_level = {
+	cwp_space_holds_site = yes
+	cwp_orb_preps < 2
+	cwp_orb_free_now < cwp_orb_ai_next_need
+	scaled_debt < 0.3
+	in_default = no
+	var:cwp_space_site ?= {
+		NOT = {
+			any_scope_building = {
+				is_building_type = building_space_launch_complex
+				OR = {
+					is_under_construction = yes
+					level >= owner.cwp_orb_ai_level_cap
+					occupancy < 0.5
+				}
+			}
+		}
+	}
+}
+
+cwp_orb_runs_recon = {
+	has_variable = cwp_orb_recon
+	NOT = { has_variable = cwp_orb_recon_dark }
+}
+cwp_orb_open_recon = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	OR = {
+		has_technology_researched = space_launch_vehicles
+		has_technology_researched = intercontinental_missiles
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_recon }
+		NOT = { has_variable = cwp_orb_recon_left }
+	}
+}
+cwp_orb_can_recon = {
+	cwp_orb_open_recon = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_recon_tt
+		cwp_orb_free_now >= cwp_orb_need_recon
+	}
+}
+
+cwp_orb_runs_weather = {
+	has_variable = cwp_orb_weather
+	NOT = { has_variable = cwp_orb_weather_dark }
+}
+cwp_orb_open_weather = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = space_launch_vehicles
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_weather }
+		NOT = { has_variable = cwp_orb_weather_left }
+	}
+}
+cwp_orb_can_weather = {
+	cwp_orb_open_weather = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_weather_tt
+		cwp_orb_free_now >= cwp_orb_need_weather
+	}
+}
+
+cwp_orb_runs_telecom = {
+	has_variable = cwp_orb_telecom
+	NOT = { has_variable = cwp_orb_telecom_dark }
+}
+cwp_orb_open_telecom = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = satellite_communication
+	custom_tooltip = {
+		text = cwp_orb_place_tt
+		cwp_orb_geo_taken < 12
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_telecom }
+		NOT = { has_variable = cwp_orb_telecom_left }
+	}
+}
+cwp_orb_can_telecom = {
+	cwp_orb_open_telecom = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_telecom_tt
+		cwp_orb_free_now >= cwp_orb_need_telecom
+	}
+}
+
+cwp_orb_runs_warning = {
+	has_variable = cwp_orb_warning
+	NOT = { has_variable = cwp_orb_warning_dark }
+}
+cwp_orb_open_warning = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = integrated_air_defense
+	custom_tooltip = {
+		text = cwp_orb_place_tt
+		cwp_orb_geo_taken < 12
+	}
+	custom_tooltip = {
+		text = cwp_orb_run_recon_tt
+		cwp_orb_runs_recon = yes
+	}
+	custom_tooltip = {
+		text = cwp_orb_nuclear_tt
+		cwp_is_nuclear_power = yes
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_warning }
+		NOT = { has_variable = cwp_orb_warning_left }
+	}
+}
+cwp_orb_can_warning = {
+	cwp_orb_open_warning = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_warning_tt
+		cwp_orb_free_now >= cwp_orb_need_warning
+	}
+}
+
+cwp_orb_runs_nav = {
+	has_variable = cwp_orb_nav
+	NOT = { has_variable = cwp_orb_nav_dark }
+}
+cwp_orb_open_nav = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = satellite_navigation
+	custom_tooltip = {
+		text = cwp_orb_run_recon_tt
+		cwp_orb_runs_recon = yes
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_nav }
+		NOT = { has_variable = cwp_orb_nav_left }
+	}
+}
+cwp_orb_can_nav = {
+	cwp_orb_open_nav = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_nav_tt
+		cwp_orb_free_now >= cwp_orb_need_nav
+	}
+}
+
+cwp_orb_runs_broadcast = {
+	has_variable = cwp_orb_broadcast
+	NOT = { has_variable = cwp_orb_broadcast_dark }
+}
+cwp_orb_open_broadcast = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = packet_switching
+	custom_tooltip = {
+		text = cwp_orb_place_tt
+		cwp_orb_geo_taken < 12
+	}
+	custom_tooltip = {
+		text = cwp_orb_run_telecom_tt
+		cwp_orb_runs_telecom = yes
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_broadcast }
+		NOT = { has_variable = cwp_orb_broadcast_left }
+	}
+}
+cwp_orb_can_broadcast = {
+	cwp_orb_open_broadcast = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_broadcast_tt
+		cwp_orb_free_now >= cwp_orb_need_broadcast
+	}
+}
+
+
+
+
+
+
+
+# A place in the orbit when the system is finished: only the geostationary orbit runs out of them.
+cwp_orb_place_free_recon = { always = yes }
+cwp_orb_place_free_weather = { always = yes }
+cwp_orb_place_free_telecom = { cwp_orb_geo_taken < 12 }
+cwp_orb_place_free_warning = { cwp_orb_geo_taken < 12 }
+cwp_orb_place_free_nav = { always = yes }
+cwp_orb_place_free_broadcast = { cwp_orb_geo_taken < 12 }

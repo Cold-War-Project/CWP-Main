@@ -1,0 +1,260 @@
+﻿# Cold War Project: lift and orbits (docs/agents/areas/space.md, "Lift and orbits"). Generated from one table.
+# Country scope.
+
+# --- The monthly count (cwp_space_monthly_pulse_country) ---
+# Lift is served in a fixed order: systems at work, sales, the program's goal, preparation. What does not fit waits.
+cwp_orb_monthly = {
+	set_variable = { name = cwp_orb_lift value = cwp_orb_lift_own }
+	set_variable = { name = cwp_orb_free value = var:cwp_orb_lift }
+	set_variable = { name = cwp_orb_systems value = 0 }
+	set_variable = { name = cwp_orb_goal value = 0 }
+	set_variable = { name = cwp_orb_preparing value = 0 }
+
+	# 1. Systems at work, the oldest needs first.
+	cwp_orb_serve = { KEY = recon }
+	cwp_orb_serve = { KEY = weather }
+	cwp_orb_serve = { KEY = telecom }
+	cwp_orb_serve = { KEY = warning }
+	cwp_orb_serve = { KEY = nav }
+	cwp_orb_serve = { KEY = broadcast }
+	cwp_orb_serve_outpost = { KEY = station }
+	cwp_orb_serve_outpost = { KEY = base }
+
+	# 3. The goal.
+	if = {
+		limit = { has_variable = cwp_space_program }
+		set_variable = { name = cwp_orb_goal value = cwp_orb_goal_need }
+		if = {
+			limit = { var:cwp_orb_goal > var:cwp_orb_free }
+			set_variable = { name = cwp_orb_goal value = var:cwp_orb_free }
+		}
+		change_variable = { name = cwp_orb_free subtract = var:cwp_orb_goal }
+	}
+
+	# 4. Systems in preparation.
+	cwp_orb_prepare = { KEY = recon }
+	cwp_orb_prepare = { KEY = weather }
+	cwp_orb_prepare = { KEY = telecom }
+	cwp_orb_prepare = { KEY = warning }
+	cwp_orb_prepare = { KEY = nav }
+	cwp_orb_prepare = { KEY = broadcast }
+	cwp_orb_renew_prep_cost = yes
+
+
+	# The bonuses follow the systems.
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_weather MOD = cwp_orb_mod_weather }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_telecom MOD = cwp_orb_mod_telecom }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_warning MOD = cwp_orb_mod_warning }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_nav MOD = cwp_orb_mod_nav }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_broadcast MOD = cwp_orb_mod_broadcast }
+
+	if = {
+		limit = { is_ai = yes }
+		cwp_orb_ai = yes
+	}
+}
+
+# One system at work: served, or dark. Two years in the dark and it is lost.
+cwp_orb_serve = {
+	if = {
+		limit = { has_variable = cwp_orb_$KEY$ }
+		if = {
+			limit = { var:cwp_orb_free >= cwp_orb_up_$KEY$ }
+			change_variable = { name = cwp_orb_free subtract = cwp_orb_up_$KEY$ }
+			change_variable = { name = cwp_orb_systems add = cwp_orb_up_$KEY$ }
+			remove_variable = cwp_orb_$KEY$_dark
+		}
+		else = { cwp_orb_darken = { KEY = $KEY$ } }
+	}
+}
+cwp_orb_darken = {
+	if = {
+		limit = { NOT = { has_variable = cwp_orb_$KEY$_dark } }
+		set_variable = { name = cwp_orb_$KEY$_dark value = 1 }
+	}
+	else_if = {
+		limit = { var:cwp_orb_$KEY$_dark < 24 }
+		change_variable = { name = cwp_orb_$KEY$_dark add = 1 }
+	}
+	else = { cwp_orb_lose = { KEY = $KEY$ } }
+}
+
+# The station and the lunar base keep their own journal entries; here they only receive their supplies.
+cwp_orb_serve_outpost = {
+	if = {
+		limit = {
+			has_variable = cwp_space_cap_$KEY$
+			var:cwp_orb_free >= cwp_orb_up_$KEY$
+		}
+		change_variable = { name = cwp_orb_free subtract = cwp_orb_up_$KEY$ }
+		change_variable = { name = cwp_orb_systems add = cwp_orb_up_$KEY$ }
+		set_variable = cwp_orb_$KEY$_served
+	}
+	else = { remove_variable = cwp_orb_$KEY$_served }
+}
+
+# One system in preparation: a month's work if its lift is there.
+cwp_orb_prepare = {
+	if = {
+		limit = {
+			has_variable = cwp_orb_$KEY$_left
+			var:cwp_orb_free >= cwp_orb_need_$KEY$
+		}
+		change_variable = { name = cwp_orb_free subtract = cwp_orb_need_$KEY$ }
+		change_variable = { name = cwp_orb_preparing add = cwp_orb_need_$KEY$ }
+		if = {
+			limit = { var:cwp_orb_$KEY$_left > 1 }
+			change_variable = { name = cwp_orb_$KEY$_left subtract = 1 }
+		}
+		else_if = {
+			limit = { cwp_orb_place_free_$KEY$ = yes }
+			cwp_orb_finish = { KEY = $KEY$ }
+		}
+		# No place left: a player may wait, the AI gives up.
+		else_if = {
+			limit = { is_ai = yes }
+			cwp_orb_lose = { KEY = $KEY$ }
+		}
+		remove_variable = cwp_orb_$KEY$_dark
+	}
+	# No lift for it: two years of waiting and it is given up.
+	else_if = {
+		limit = { has_variable = cwp_orb_$KEY$_left }
+		cwp_orb_darken = { KEY = $KEY$ }
+	}
+}
+
+cwp_orb_finish = {
+	remove_variable = cwp_orb_$KEY$_left
+	set_variable = cwp_orb_$KEY$
+	add_to_global_variable_list = { name = cwp_orb_fly_$KEY$ target = this }
+	cwp_orb_first_$KEY$ = yes
+}
+
+# Ends or loses a system, at work or in preparation.
+cwp_orb_lose = {
+	remove_variable = cwp_orb_$KEY$
+	remove_variable = cwp_orb_$KEY$_left
+	remove_variable = cwp_orb_$KEY$_dark
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_orb_fly_$KEY$ target = this } }
+		remove_list_global_variable = { name = cwp_orb_fly_$KEY$ target = this }
+	}
+}
+
+# From the window's button and from the AI.
+cwp_orb_start = {
+	set_variable = { name = cwp_orb_$KEY$_left value = cwp_orb_months_$KEY$ }
+	if = {
+		limit = { has_variable = cwp_orb_free }
+		change_variable = { name = cwp_orb_free subtract = cwp_orb_need_$KEY$ }
+	}
+	if = {
+		limit = { has_variable = cwp_orb_preparing }
+		change_variable = { name = cwp_orb_preparing add = cwp_orb_need_$KEY$ }
+	}
+	cwp_orb_renew_prep_cost = yes
+}
+
+cwp_orb_renew_prep_cost = {
+	if = {
+		limit = { cwp_orb_preps >= 1 }
+		cwp_stance_renew_cost = { COST = cwp_orb_prep_cost TIER = cwp_orb_prep_cost_value }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_orb_prep_cost }
+		remove_modifier = cwp_orb_prep_cost
+	}
+}
+
+# Yearly, from the world pulse: countries that have disappeared leave the lists.
+cwp_orb_rebuild_lists = {
+	cwp_orb_rebuild_list = { KEY = recon }
+	cwp_orb_rebuild_list = { KEY = weather }
+	cwp_orb_rebuild_list = { KEY = telecom }
+	cwp_orb_rebuild_list = { KEY = warning }
+	cwp_orb_rebuild_list = { KEY = nav }
+	cwp_orb_rebuild_list = { KEY = broadcast }
+}
+cwp_orb_rebuild_list = {
+	clear_global_variable_list = cwp_orb_fly_$KEY$
+	every_country = {
+		limit = { has_variable = cwp_orb_$KEY$ }
+		add_to_global_variable_list = { name = cwp_orb_fly_$KEY$ target = this }
+	}
+}
+
+# --- AI ---
+
+# Twice a year: one new system if money and lift allow, and another level if they are what is missing.
+cwp_orb_ai = {
+	if = {
+		limit = { NOT = { has_variable = cwp_orb_ai_recent } }
+		set_variable = { name = cwp_orb_ai_recent months = 6 }
+		if = {
+			limit = {
+				scaled_debt < 0.5
+				cwp_orb_goal_fully_served = yes
+			}
+			# Now and then the second choice, so that no two countries build alike.
+			random_list = {
+				3 = { }
+				1 = { set_variable = cwp_orb_ai_skip }
+			}
+			cwp_orb_ai_try = { KEY = recon }
+			cwp_orb_ai_try = { KEY = weather }
+			cwp_orb_ai_try = { KEY = telecom }
+			cwp_orb_ai_try = { KEY = warning }
+			cwp_orb_ai_try = { KEY = nav }
+			cwp_orb_ai_try = { KEY = broadcast }
+			remove_variable = cwp_orb_ai_done
+			remove_variable = cwp_orb_ai_skip
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_space_program }
+				cwp_orb_ai_wants_level = yes
+			}
+			var:cwp_space_site ?= { start_building_construction = building_space_launch_complex }
+		}
+	}
+}
+
+cwp_orb_ai_try = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_orb_ai_done }
+			cwp_orb_can_$KEY$ = yes
+		}
+		if = {
+			limit = { has_variable = cwp_orb_ai_skip }
+			remove_variable = cwp_orb_ai_skip
+		}
+		else = {
+			set_variable = cwp_orb_ai_done
+			cwp_orb_start = { KEY = $KEY$ }
+		}
+	}
+}
+
+# The first country in the world to run a system.
+cwp_orb_first_recon = { }
+cwp_orb_first_weather = { }
+cwp_orb_first_telecom = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_orb_first_telecom } }
+		set_global_variable = { name = cwp_orb_first_telecom value = this }
+		add_modifier = { name = cwp_orb_first_system years = 10 is_decaying = yes }
+	}
+}
+cwp_orb_first_warning = { }
+cwp_orb_first_nav = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_orb_first_nav } }
+		set_global_variable = { name = cwp_orb_first_nav value = this }
+		add_modifier = { name = cwp_orb_first_system years = 10 is_decaying = yes }
+	}
+}
+cwp_orb_first_broadcast = { }
+
+

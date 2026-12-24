@@ -11,7 +11,7 @@ cwp_space_open_program = {
 	# A launch site that somebody else holds now is forgotten; a new one is chosen.
 	if = {
 		limit = { cwp_space_holds_site = no }
-		remove_variable = cwp_space_site
+		cwp_space_forget_site = yes
 		remove_variable = cwp_space_goal
 		remove_variable = cwp_space_vehicle_chosen
 	}
@@ -59,6 +59,36 @@ cwp_space_close_program = {
 	remove_variable = cwp_space_rival
 	remove_variable = cwp_space_review_open
 	remove_variable = cwp_space_called_off
+}
+
+# Country scope: the launch site is lost. On our own land (a reactor accident emptied it) the state's marks go too, so
+# that the old site is not open again beside a new one once the land has recovered.
+cwp_space_forget_site = {
+	if = {
+		limit = { has_variable = cwp_space_site }
+		var:cwp_space_site ?= {
+			if = {
+				limit = { owner ?= prev }
+				if = {
+					limit = { has_variable = cwp_space_site_var }
+					remove_variable = cwp_space_site_var
+				}
+				if = {
+					limit = { has_modifier = cwp_space_site_coast }
+					remove_modifier = cwp_space_site_coast
+				}
+				if = {
+					limit = { has_modifier = cwp_space_site_interior }
+					remove_modifier = cwp_space_site_interior
+				}
+				if = {
+					limit = { has_modifier = cwp_space_site_industrial }
+					remove_modifier = cwp_space_site_industrial
+				}
+			}
+		}
+	}
+	remove_variable = cwp_space_site
 }
 
 # State scope: turns this state into the launch site; the site event adds the site modifier (level cap).
@@ -529,7 +559,12 @@ cwp_space_ai_pick_method = {
 	}
 	else_if = {
 		limit = {
-			var:cwp_space_goal ?= 3
+			OR = {
+				var:cwp_space_goal ?= 3
+				var:cwp_space_goal ?= 5
+				var:cwp_space_goal ?= 6
+				cwp_orb_civilian_falls_short = yes
+			}
 			has_technology_researched = heavy_lift_rockets
 		}
 		cwp_space_set_method = { PM = pm_space_heavy_lift }
@@ -615,7 +650,16 @@ cwp_space_ai_yearly = {
 # --- The journal entry's bookkeeping ---
 
 # A new goal: the program takes it up, or reopens with it. GOAL = the goal's number.
+# At most 40 points of readiness carry over to another goal.
 cwp_space_take_goal = {
+	if = {
+		limit = {
+			has_variable = cwp_space_readiness
+			NOT = { var:cwp_space_goal ?= $GOAL$ }
+			var:cwp_space_readiness > 40
+		}
+		set_variable = { name = cwp_space_readiness value = 40 }
+	}
 	set_variable = { name = cwp_space_goal value = $GOAL$ }
 	set_variable = { name = cwp_space_next_review value = 0 }
 	if = {
