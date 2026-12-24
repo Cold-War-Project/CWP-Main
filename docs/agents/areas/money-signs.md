@@ -19,18 +19,27 @@ and every country showed the dollar.
   `own_money_only` shows the ruler's sign until it leaves the ruler's market.
 - **Euro**: the country `EUR` has it, and every country for which `cwp_money_sign_has_euro` is true. Where the common
   currency of the second half exists, that trigger's line becomes `cwp_sh_eu_in_currency = yes`.
-- **Not covered**: prices, wages, GDP and building sums keep `@money!`. They would need about 500 more vanilla texts and
-  a copy of about 25 more vanilla windows. The foreign debt texts name other countries' sums and keep it too.
+- **Prices, wages, buildings, companies, trade**: `python3 tools/money_signs/prices.py GAME_DIR`, run after `make.py`,
+  writes the other 450 or so vanilla texts and copies of 23 vanilla windows in which only the sign differs, and replaces
+  `@money!` in the mod's own texts. It is a commit of its own. After a game update run it again; it names any new window
+  that shows money. Merging a branch that adds texts with `@money!`: run it once more.
+- **Not covered, on purpose**: GDP keeps the general dollar, because its figures are in dollars for every country. Texts that
+  mention GDP keep it whole, so the market's balance and a state's tax revenue in two mixed tooltips, and the goods
+  dependence texts, still show the dollar; so do the breakdowns of a building's income and poll tax. The
+  price tags on the map (`map_markers.gui`) keep it too: there is one per state and the map reads them all the time. So does
+  one column of the building list in the map list, a window that is otherwise about GDP.
 - **War room look**: the signs are ordinary pictures under `gfx/interface/icons/cwp_currency/`; a skin that
   only changes `icons/topbar/income_power_icon.dds` no longer changes the top bar's sign, it needs its own version of these.
 
 **Running cost**: one pass over all countries on the first day, then once a month for players' countries and those without
 a sign yet; one question a month for the others. The top bar
-reads one stored variable more than vanilla's.
+reads one stored variable more than vanilla's. In a window every visible amount of money reads the same variable once, so
+it costs nothing while the window is closed. The outliner is always open: one read for each pinned good, building or company.
 
-**A launch must check**: the sign in the top bar sits where the dollar sat and has its size; the treasury tooltip shows
+**A launch must check**: with the building list, the market and a building open, the frame rate with and without the prices
+commit; the sign in the top bar sits where the dollar sat and has its size; the treasury tooltip shows
 the picture, not `cwp_sign_usd` or `@cwp_sign_usd!`; a country with a two- or three-letter sign (Finland, Czechoslovakia,
-New Zealand) does not push into the number; a colony shows its ruler's sign; no new error lines in observer mode, where
-`GetPlayer` may be empty. **First of all**: that
+New Zealand) does not push into the number; a colony shows its ruler's sign; in observer mode and while picking a country
+`GetPlayer` may be empty: amounts then show no sign, and no error line may repeat. **First of all**: that
 `GetFlagName` still returns the flag's text and the game draws the picture in it (it did in 2024). Also the loan buttons and
 the tax level tooltip, whose vanilla texts had no function in them.
