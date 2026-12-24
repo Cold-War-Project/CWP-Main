@@ -1,0 +1,700 @@
+﻿# Cold War Project: Comecon, on the organization template (cwp_intl_org_effects.txt, ORG = cmea).
+# Its own mechanic: a joint plan (PROP = cmea_plan) binds only the members that take part. Yes = takes part, no = stands
+# aside. <plan> = spec (specialization), pipeline (the leader's oil), grid (a common power grid).
+#
+#   global cwp_cmea_founded, cwp_cmea_leader, cwp_cmea_cooldown (timed: not founded again yet)
+#   global cwp_cmea_plan (flag: the plan before the members), cwp_cmea_plan_cooldown (timed)
+#   global cwp_cmea_<plan>_on (in force), global list cwp_cmea_<plan>_list (who takes part; rebuilt monthly, for display)
+#   global cwp_cmea_plans (plans in force), cwp_cmea_total_heavy/_light/_farm/_mine (levels of all members)
+#   country cwp_cmea_in_<plan>, cwp_cmea_quit_<plan> (timed), cwp_cmea_profile (flag heavy/light/farm/mine: what it
+#   would specialize in), cwp_cmea_lv_* / _sh_* (its levels and its share of the total, percent)
+#   country cwp_cmea_why (flag: main consideration, cwp_cmea_reason), cwp_cmea_notice (flag adopted/dropped),
+#   cwp_cmea_former (timed: belonged when the council dissolved)
+
+# Country scope (the caller).
+cwp_cmea_found = {
+	save_scope_as = cwp_cmea_caller
+	set_global_variable = cwp_cmea_founded
+	set_global_variable = { name = cwp_cmea_leader value = this }
+	set_global_variable = { name = cwp_cmea_plans value = 0 }
+	cwp_io_add_member = { ORG = cmea }
+	every_country = {
+		limit = {
+			cwp_cmea_eligible = { LEADER = scope:cwp_cmea_caller }
+			cwp_cmea_on_continent_of = { LEADER = scope:cwp_cmea_caller }
+			scope:cwp_cmea_caller = { relations:prev > relations_threshold:poor }
+		}
+		cwp_io_add_member = { ORG = cmea }
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = cwp_cmea.1 popup = yes }
+		}
+	}
+	cwp_cmea_assign_profiles = yes
+}
+
+# Country scope (the leader): put a joint plan to the members.
+cwp_cmea_table_plan = {
+	save_scope_as = cwp_cmea_sponsor
+	set_global_variable = { name = cwp_cmea_plan value = flag:$PLAN$ }
+	set_global_variable = { name = cwp_cmea_plan_cooldown years = 3 }
+	every_country = {
+		limit = { has_variable = cwp_cmea_why }
+		remove_variable = cwp_cmea_why
+	}
+	cwp_cmea_assign_profiles = yes
+	cwp_io_open_proposal = { PROP = cmea_plan }
+	cwp_io_cast_vote = { PROP = cmea_plan VOTE = yes }
+	set_variable = { name = cwp_cmea_why value = flag:leader }
+	cwp_io_list_pending = { ORG = cmea PROP = cmea_plan }
+	every_country = {
+		limit = {
+			is_ai = no
+			cwp_io_can_vote = { ORG = cmea PROP = cmea_plan }
+		}
+		cwp_cmea_weigh = yes
+		trigger_event = { id = cwp_cmea.2 popup = yes }
+	}
+}
+
+cwp_cmea_share_group = {
+	set_variable = {
+		name = cwp_cmea_sh_$K$
+		value = {
+			value = var:cwp_cmea_lv_$K$
+			multiply = 100
+			divide = {
+				value = global_var:cwp_cmea_total_$K$
+				min = 1
+			}
+		}
+	}
+}
+
+# No scope: what each member would specialize in: the industry in which it has the largest share of the members' total.
+# A member already bound by the plan keeps its part.
+cwp_cmea_assign_profiles = {
+	set_global_variable = { name = cwp_cmea_total_heavy value = 0 }
+	set_global_variable = { name = cwp_cmea_total_light value = 0 }
+	set_global_variable = { name = cwp_cmea_total_farm value = 0 }
+	set_global_variable = { name = cwp_cmea_total_mine value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_io_member_cmea }
+		set_variable = { name = cwp_cmea_lv_heavy value = "country_has_building_group_levels(bg_heavy_industry)" }
+		change_global_variable = { name = cwp_cmea_total_heavy add = var:cwp_cmea_lv_heavy }
+		set_variable = { name = cwp_cmea_lv_light value = "country_has_building_group_levels(bg_light_industry)" }
+		change_global_variable = { name = cwp_cmea_total_light add = var:cwp_cmea_lv_light }
+		set_variable = { name = cwp_cmea_lv_farm value = "country_has_building_group_levels(bg_agriculture)" }
+		change_global_variable = { name = cwp_cmea_total_farm add = var:cwp_cmea_lv_farm }
+		set_variable = { name = cwp_cmea_lv_mine value = "country_has_building_group_levels(bg_extraction)" }
+		change_global_variable = { name = cwp_cmea_total_mine add = var:cwp_cmea_lv_mine }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_cmea
+			NOT = { has_variable = cwp_cmea_in_spec }
+		}
+		cwp_cmea_share_group = { K = heavy }
+		cwp_cmea_share_group = { K = light }
+		cwp_cmea_share_group = { K = farm }
+		cwp_cmea_share_group = { K = mine }
+		if = {
+			limit = {
+				var:cwp_cmea_sh_heavy > 0
+				var:cwp_cmea_sh_heavy >= var:cwp_cmea_sh_light
+				var:cwp_cmea_sh_heavy >= var:cwp_cmea_sh_farm
+				var:cwp_cmea_sh_heavy >= var:cwp_cmea_sh_mine
+			}
+			set_variable = { name = cwp_cmea_profile value = flag:heavy }
+		}
+		else_if = {
+			limit = {
+				var:cwp_cmea_sh_light > 0
+				var:cwp_cmea_sh_light >= var:cwp_cmea_sh_farm
+				var:cwp_cmea_sh_light >= var:cwp_cmea_sh_mine
+			}
+			set_variable = { name = cwp_cmea_profile value = flag:light }
+		}
+		else_if = {
+			limit = {
+				var:cwp_cmea_sh_mine > 0
+				var:cwp_cmea_sh_mine >= var:cwp_cmea_sh_farm
+			}
+			set_variable = { name = cwp_cmea_profile value = flag:mine }
+		}
+		else = {
+			set_variable = { name = cwp_cmea_profile value = flag:farm }
+		}
+	}
+}
+
+# Country scope: the main consideration on the open plan; the first rule that fits decides.
+cwp_cmea_weigh = {
+	if = {
+		limit = { cwp_cmea_strained = yes }
+		set_variable = { name = cwp_cmea_why value = flag:strained }
+	}
+	else_if = {
+		limit = { cwp_cmea_restive = yes }
+		set_variable = { name = cwp_cmea_why value = flag:restive }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_cmea_plan ?= flag:pipeline
+			country_has_building_group_levels = { type = bg_oil_rig value >= 10 }
+		}
+		set_variable = { name = cwp_cmea_why value = flag:own_oil }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_cmea_plan ?= flag:spec
+			var:cwp_cmea_profile ?= flag:farm
+		}
+		set_variable = { name = cwp_cmea_why value = flag:farming }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_subject = yes
+				global_var:cwp_cmea_leader ?= { relations:prev >= relations_threshold:cordial }
+			}
+		}
+		set_variable = { name = cwp_cmea_why value = flag:loyal }
+	}
+	else = {
+		set_variable = { name = cwp_cmea_why value = flag:trade }
+	}
+}
+
+# Country scope, AI
+cwp_cmea_roll = {
+	random_list = {
+		$YES$ = { cwp_io_cast_vote = { PROP = cmea_plan VOTE = yes } }
+		$NO$ = { cwp_io_cast_vote = { PROP = cmea_plan VOTE = no } }
+	}
+}
+cwp_cmea_ai_answers = {
+	cwp_cmea_weigh = yes
+	if = {
+		limit = { var:cwp_cmea_why = flag:strained }
+		cwp_cmea_roll = { YES = 10 NO = 90 }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_why = flag:restive }
+		cwp_cmea_roll = { YES = 35 NO = 65 }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_why = flag:own_oil }
+		cwp_cmea_roll = { YES = 25 NO = 75 }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_why = flag:farming }
+		cwp_cmea_roll = { YES = 50 NO = 50 }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_why = flag:loyal }
+		cwp_cmea_roll = { YES = 95 NO = 5 }
+	}
+	else = {
+		cwp_cmea_roll = { YES = 85 NO = 15 }
+	}
+}
+
+# Country scope
+cwp_cmea_drop_modifier = {
+	if = {
+		limit = { has_modifier = $M$ }
+		remove_modifier = $M$
+	}
+}
+
+# Country scope: take part in a plan. Called again when the leadership passes, so it clears the old modifier first.
+cwp_cmea_enter_spec = {
+	set_variable = cwp_cmea_in_spec
+	cwp_cmea_clear_spec = yes
+	cwp_cmea_apply_spec = yes
+}
+
+cwp_cmea_enter_pipeline = {
+	set_variable = cwp_cmea_in_pipeline
+	cwp_cmea_clear_pipeline = yes
+	cwp_cmea_apply_pipeline = yes
+}
+
+cwp_cmea_enter_grid = {
+	set_variable = cwp_cmea_in_grid
+	cwp_cmea_clear_grid = yes
+	cwp_cmea_apply_grid = yes
+}
+cwp_cmea_exit_spec = {
+	if = {
+		limit = { has_variable = cwp_cmea_in_spec }
+		remove_variable = cwp_cmea_in_spec
+	}
+	cwp_cmea_clear_spec = yes
+}
+
+cwp_cmea_exit_pipeline = {
+	if = {
+		limit = { has_variable = cwp_cmea_in_pipeline }
+		remove_variable = cwp_cmea_in_pipeline
+	}
+	cwp_cmea_clear_pipeline = yes
+}
+
+cwp_cmea_exit_grid = {
+	if = {
+		limit = { has_variable = cwp_cmea_in_grid }
+		remove_variable = cwp_cmea_in_grid
+	}
+	cwp_cmea_clear_grid = yes
+}
+cwp_cmea_clear_spec = {
+	cwp_cmea_drop_modifier = { M = cwp_cmea_spec_heavy_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_spec_light_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_spec_farm_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_spec_mine_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_spec_leader_modifier }
+}
+cwp_cmea_clear_pipeline = {
+	cwp_cmea_drop_modifier = { M = cwp_cmea_pipeline_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_pipeline_leader_modifier }
+}
+cwp_cmea_clear_grid = {
+	cwp_cmea_drop_modifier = { M = cwp_cmea_grid_modifier }
+	cwp_cmea_drop_modifier = { M = cwp_cmea_grid_leader_modifier }
+}
+cwp_cmea_apply_spec = {
+	if = {
+		limit = { cwp_cmea_is_leader = yes }
+		add_modifier = { name = cwp_cmea_spec_leader_modifier }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_profile ?= flag:heavy }
+		add_modifier = { name = cwp_cmea_spec_heavy_modifier }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_profile ?= flag:light }
+		add_modifier = { name = cwp_cmea_spec_light_modifier }
+	}
+	else_if = {
+		limit = { var:cwp_cmea_profile ?= flag:mine }
+		add_modifier = { name = cwp_cmea_spec_mine_modifier }
+	}
+	else = {
+		set_variable = { name = cwp_cmea_profile value = flag:farm }
+		add_modifier = { name = cwp_cmea_spec_farm_modifier }
+	}
+}
+cwp_cmea_apply_pipeline = {
+	if = {
+		limit = { cwp_cmea_is_leader = yes }
+		add_modifier = { name = cwp_cmea_pipeline_leader_modifier }
+	}
+	else = {
+		add_modifier = { name = cwp_cmea_pipeline_modifier }
+	}
+}
+cwp_cmea_apply_grid = {
+	if = {
+		limit = { cwp_cmea_is_leader = yes }
+		add_modifier = { name = cwp_cmea_grid_leader_modifier }
+	}
+	else = {
+		add_modifier = { name = cwp_cmea_grid_modifier }
+	}
+}
+
+# Country scope: leave the council and every plan.
+cwp_cmea_remove_member = {
+	cwp_cmea_exit_spec = yes
+	cwp_cmea_exit_pipeline = yes
+	cwp_cmea_exit_grid = yes
+	if = {
+		limit = { has_variable = cwp_io_vote_cmea_plan }
+		remove_variable = cwp_io_vote_cmea_plan
+	}
+	cwp_io_remove_member = { ORG = cmea }
+}
+
+# Country scope: the member has left a plan or the council by choice; the leader decides how to answer (cwp_cmea.5).
+cwp_cmea_quit = {
+	save_scope_as = cwp_cmea_quitter
+	global_var:cwp_cmea_leader ?= {
+		change_relations = { country = scope:cwp_cmea_quitter value = -15 }
+		trigger_event = { id = cwp_cmea.5 popup = yes }
+	}
+}
+
+# Effect tooltip: what taking part in the open plan means. Shared by the button and the event.
+cwp_cmea_open_plan_tt = {
+	if = {
+		limit = { global_var:cwp_cmea_plan ?= flag:spec }
+		custom_tooltip = cwp_cmea_terms_spec_tt
+	}
+	else_if = {
+		limit = { global_var:cwp_cmea_plan ?= flag:pipeline }
+		custom_tooltip = cwp_cmea_terms_pipeline_tt
+	}
+	else = {
+		custom_tooltip = cwp_cmea_terms_grid_tt
+	}
+}
+
+# No scope: the members have answered.
+cwp_cmea_settle_plan_spec = {
+	if = {
+		limit = { global_var:cwp_io_cmea_plan_yes >= 3 }
+		set_global_variable = cwp_cmea_spec_on
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_io_member_cmea
+					NOT = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				}
+			}
+			cwp_record_ending_global = { JE = cmea_plan END = some_aside }
+		}
+		else = {
+			cwp_record_ending_global = { JE = cmea_plan END = all_joined }
+		}
+		every_country = {
+			limit = { has_variable = cwp_io_member_cmea }
+			if = {
+				limit = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				cwp_cmea_enter_spec = yes
+			}
+			else = {
+				# Silence is an answer too: it stands aside.
+				save_scope_as = cwp_cmea_aside
+				add_modifier = { name = cwp_cmea_own_course_modifier months = 36 }
+				global_var:cwp_cmea_leader ?= { change_relations = { country = scope:cwp_cmea_aside value = -10 } }
+			}
+		}
+		cwp_cmea_notify = { RESULT = adopted }
+	}
+	else = {
+		cwp_record_ending_global = { JE = cmea_plan END = dropped }
+		cwp_cmea_notify = { RESULT = dropped }
+	}
+}
+
+cwp_cmea_settle_plan_pipeline = {
+	if = {
+		limit = { global_var:cwp_io_cmea_plan_yes >= 3 }
+		set_global_variable = cwp_cmea_pipeline_on
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_io_member_cmea
+					NOT = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				}
+			}
+			cwp_record_ending_global = { JE = cmea_plan END = some_aside }
+		}
+		else = {
+			cwp_record_ending_global = { JE = cmea_plan END = all_joined }
+		}
+		every_country = {
+			limit = { has_variable = cwp_io_member_cmea }
+			if = {
+				limit = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				cwp_cmea_enter_pipeline = yes
+			}
+			else = {
+				# Silence is an answer too: it stands aside.
+				save_scope_as = cwp_cmea_aside
+				add_modifier = { name = cwp_cmea_own_course_modifier months = 36 }
+				global_var:cwp_cmea_leader ?= { change_relations = { country = scope:cwp_cmea_aside value = -10 } }
+			}
+		}
+		cwp_cmea_notify = { RESULT = adopted }
+	}
+	else = {
+		cwp_record_ending_global = { JE = cmea_plan END = dropped }
+		cwp_cmea_notify = { RESULT = dropped }
+	}
+}
+
+cwp_cmea_settle_plan_grid = {
+	if = {
+		limit = { global_var:cwp_io_cmea_plan_yes >= 3 }
+		set_global_variable = cwp_cmea_grid_on
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_io_member_cmea
+					NOT = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				}
+			}
+			cwp_record_ending_global = { JE = cmea_plan END = some_aside }
+		}
+		else = {
+			cwp_record_ending_global = { JE = cmea_plan END = all_joined }
+		}
+		every_country = {
+			limit = { has_variable = cwp_io_member_cmea }
+			if = {
+				limit = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+				cwp_cmea_enter_grid = yes
+			}
+			else = {
+				# Silence is an answer too: it stands aside.
+				save_scope_as = cwp_cmea_aside
+				add_modifier = { name = cwp_cmea_own_course_modifier months = 36 }
+				global_var:cwp_cmea_leader ?= { change_relations = { country = scope:cwp_cmea_aside value = -10 } }
+			}
+		}
+		cwp_cmea_notify = { RESULT = adopted }
+	}
+	else = {
+		cwp_record_ending_global = { JE = cmea_plan END = dropped }
+		cwp_cmea_notify = { RESULT = dropped }
+	}
+}
+
+# No scope
+cwp_cmea_notify = {
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_io_member_cmea
+		}
+		set_variable = { name = cwp_cmea_notice value = flag:$RESULT$ }
+		trigger_event = { id = cwp_cmea.3 popup = yes }
+	}
+}
+
+# No scope: the participants of a plan in force, for display. A plan lapses when only the leader is left in it.
+cwp_cmea_refresh_plan_spec = {
+	clear_global_variable_list = cwp_cmea_spec_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_spec_on }
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_cmea_in_spec
+					cwp_cmea_is_leader = no
+				}
+			}
+			change_global_variable = { name = cwp_cmea_plans add = 1 }
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_spec }
+				add_to_global_variable_list = { name = cwp_cmea_spec_list target = this }
+			}
+		}
+		else = {
+			remove_global_variable = cwp_cmea_spec_on
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_spec }
+				cwp_cmea_exit_spec = yes
+			}
+		}
+	}
+}
+
+cwp_cmea_refresh_plan_pipeline = {
+	clear_global_variable_list = cwp_cmea_pipeline_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_pipeline_on }
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_cmea_in_pipeline
+					cwp_cmea_is_leader = no
+				}
+			}
+			change_global_variable = { name = cwp_cmea_plans add = 1 }
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_pipeline }
+				add_to_global_variable_list = { name = cwp_cmea_pipeline_list target = this }
+			}
+		}
+		else = {
+			remove_global_variable = cwp_cmea_pipeline_on
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_pipeline }
+				cwp_cmea_exit_pipeline = yes
+			}
+		}
+	}
+}
+
+cwp_cmea_refresh_plan_grid = {
+	clear_global_variable_list = cwp_cmea_grid_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_grid_on }
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_cmea_in_grid
+					cwp_cmea_is_leader = no
+				}
+			}
+			change_global_variable = { name = cwp_cmea_plans add = 1 }
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_grid }
+				add_to_global_variable_list = { name = cwp_cmea_grid_list target = this }
+			}
+		}
+		else = {
+			remove_global_variable = cwp_cmea_grid_on
+			every_country = {
+				limit = { has_variable = cwp_cmea_in_grid }
+				cwp_cmea_exit_grid = yes
+			}
+		}
+	}
+}
+
+# No scope: the council dissolves. END = leader_changed (its leader is no council republic, or is gone) / members_left
+cwp_cmea_dissolve = {
+	cwp_record_ending_global = { JE = cmea END = $END$ }
+	if = {
+		limit = { has_global_variable = cwp_io_cmea_plan_open }
+		cwp_io_close_proposal = { PROP = cmea_plan }
+	}
+	every_country = {
+		limit = { has_variable = cwp_io_member_cmea }
+		cwp_cmea_remove_member = yes
+		set_variable = { name = cwp_cmea_former years = 1 }
+		add_modifier = { name = cwp_cmea_dissolved_modifier months = 24 }
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = cwp_cmea.4 popup = yes }
+		}
+	}
+	cwp_io_count_members = { ORG = cmea }
+	clear_global_variable_list = cwp_cmea_spec_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_spec_on }
+		remove_global_variable = cwp_cmea_spec_on
+	}
+	clear_global_variable_list = cwp_cmea_pipeline_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_pipeline_on }
+		remove_global_variable = cwp_cmea_pipeline_on
+	}
+	clear_global_variable_list = cwp_cmea_grid_list
+	if = {
+		limit = { has_global_variable = cwp_cmea_grid_on }
+		remove_global_variable = cwp_cmea_grid_on
+	}
+	set_global_variable = { name = cwp_cmea_cooldown years = 10 }
+	remove_global_variable = cwp_cmea_leader
+	remove_global_variable = cwp_cmea_founded
+}
+
+# No scope: the leader is a member with a council republic. If it is gone, the most prestigious member that leads a
+# power bloc and is a council republic takes over.
+cwp_cmea_refresh_leader = {
+	if = {
+		limit = { NOT = { global_var:cwp_cmea_leader ?= { has_variable = cwp_io_member_cmea } } }
+		ordered_country = {
+			limit = {
+				has_variable = cwp_io_member_cmea
+				is_power_bloc_leader = yes
+				has_law_or_variant = law_type:law_council_republic
+			}
+			order_by = prestige
+			position = 0
+			set_global_variable = { name = cwp_cmea_leader value = this }
+			if = {
+				limit = { has_variable = cwp_cmea_in_spec }
+				cwp_cmea_enter_spec = yes
+			}
+			if = {
+				limit = { has_variable = cwp_cmea_in_pipeline }
+				cwp_cmea_enter_pipeline = yes
+			}
+			if = {
+				limit = { has_variable = cwp_cmea_in_grid }
+				cwp_cmea_enter_grid = yes
+			}
+		}
+	}
+}
+
+# No scope, monthly from je_cwp_cmea.
+cwp_cmea_monthly = {
+	cwp_cmea_refresh_leader = yes
+	# A member that became another country's subject has left.
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_cmea
+			is_subject = yes
+			cwp_cmea_is_leader = no
+			NOT = {
+				AND = {
+					exists = global_var:cwp_cmea_leader
+					is_subject_of = global_var:cwp_cmea_leader
+				}
+			}
+		}
+		cwp_cmea_remove_member = yes
+	}
+	cwp_io_count_members = { ORG = cmea }
+	if = {
+		limit = {
+			NOT = {
+				global_var:cwp_cmea_leader ?= {
+					has_variable = cwp_io_member_cmea
+					has_law_or_variant = law_type:law_council_republic
+				}
+			}
+		}
+		cwp_cmea_dissolve = { END = leader_changed }
+	}
+	else_if = {
+		limit = { global_var:cwp_io_cmea_members < 3 }
+		cwp_cmea_dissolve = { END = members_left }
+	}
+	else = {
+		cwp_io_sync_involved = { ORG = cmea JE = je_cwp_cmea }
+		cwp_cmea_assign_profiles = yes
+		if = {
+			limit = { has_global_variable = cwp_io_cmea_plan_open }
+			change_global_variable = { name = cwp_io_cmea_plan_months add = 1 }
+			every_country = {
+				limit = {
+					is_ai = yes
+					cwp_io_can_vote = { ORG = cmea PROP = cmea_plan }
+				}
+				cwp_cmea_ai_answers = yes
+			}
+			every_country = {
+				limit = {
+					is_ai = no
+					cwp_io_can_vote = { ORG = cmea PROP = cmea_plan }
+				}
+				cwp_cmea_weigh = yes
+			}
+			cwp_io_tally_votes = { ORG = cmea PROP = cmea_plan VETO = cwp_io_no_veto_check }
+			# Three months to answer, or less if everyone has.
+			if = {
+				limit = {
+					OR = {
+						global_var:cwp_io_cmea_plan_months >= 3
+						NOT = { any_country = { cwp_io_can_vote = { ORG = cmea PROP = cmea_plan } } }
+					}
+				}
+				if = {
+					limit = { global_var:cwp_cmea_plan ?= flag:spec }
+					cwp_cmea_settle_plan_spec = yes
+				}
+				else_if = {
+					limit = { global_var:cwp_cmea_plan ?= flag:pipeline }
+					cwp_cmea_settle_plan_pipeline = yes
+				}
+				else = {
+					cwp_cmea_settle_plan_grid = yes
+				}
+				cwp_io_close_proposal = { PROP = cmea_plan }
+			}
+		}
+		set_global_variable = { name = cwp_cmea_plans value = 0 }
+		cwp_cmea_refresh_plan_spec = yes
+		cwp_cmea_refresh_plan_pipeline = yes
+		cwp_cmea_refresh_plan_grid = yes
+	}
+}

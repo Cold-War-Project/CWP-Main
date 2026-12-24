@@ -3,10 +3,10 @@
 #
 # je_cwp_nato_founding   a founding conference, opened by a decision; invitees sign or decline
 # je_cwp_nato            the alliance; involved = members; unanimity; rotating presidency; Article 5
-# je_cwp_nato_admission  an accession vote on one applicant (unanimity)
+# je_cwp_nato_admission  the applications a player still has to vote on, or its own (unanimity)
 # je_cwp_wp_founding     the Eastern answer, possible once a North Atlantic alliance has grown
 # je_cwp_wp              the Warsaw Pact; votes weighted by economic weight
-# je_cwp_wp_admission    an accession vote on one applicant
+# je_cwp_wp_admission    the same for the Pact
 #
 # Nothing here is founded by date: a country must call the conference, enough invitees must
 # sign, and the Warsaw Pact can only answer a Western alliance that has expanded.
@@ -143,6 +143,13 @@ je_cwp_nato = {
 		cwp_io_rotate_presidency = { ORG = nato }
 	}
 
+	# Every open application is counted, and decided after four weeks (cwp_io_join_effects.txt).
+	on_weekly_pulse = {
+		effect = {
+			cwp_nato_applications_weekly = yes
+		}
+	}
+
 	on_monthly_pulse = {
 		effect = {
 			# Before Article 5 below: a member that attacks another must be outside the treaty when it is invoked.
@@ -159,8 +166,6 @@ je_cwp_nato = {
 			cwp_io_count_members = { ORG = nato }
 			cwp_io_sync_involved = { ORG = nato JE = je_cwp_nato }
 			cwp_nhw_monthly = yes
-			cwp_io_queue_admission = { ORG = nato PROP = nato_admission TARGET = cwp_nato_admission_target }
-			cwp_io_list_pending_if_open = { ORG = nato PROP = nato_admission }
 			# Article 5: a member that is the target of a war by a non-member asks the others for help.
 			# One call is one war; it ends with that war.
 			if = {
@@ -268,42 +273,26 @@ je_cwp_nato_admission = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_io_nato_admission_open }
-	possible = {
-		has_global_variable = cwp_io_nato_admission_open
-		exists = global_var:cwp_nato_admission_target
-	}
+	# Active while a player can vote on an application or has its own before the members (cwp_app_refresh_entry). Each player sees the application in its
+	# own cwp_app_nato_next. A contextless JE activates only when is_shown_when_inactive and possible both hold.
+	is_shown_when_inactive = { has_global_variable = cwp_app_nato_entry }
+	possible = { has_global_variable = cwp_app_nato_entry }
 	can_deactivate = yes
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = nato }
 	}
 	should_show_when_not_involved = {
-		global_var:cwp_nato_admission_target ?= this
+		has_variable = cwp_app_nato_open
 	}
 
 	scripted_button = cwp_nato_admission_vote_yes_button
 	scripted_button = cwp_nato_admission_vote_no_button
 	scripted_button = cwp_nato_admission_vote_abstain_button
-	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_vote_period_bar
 
-	on_monthly_pulse = {
+	on_weekly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = nato JE = je_cwp_nato_admission }
-			cwp_io_advance_proposal = { ORG = nato PROP = nato_admission VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
-			scope:journal_entry = {
-				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_nato_admission_share }
-				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_nato_admission_months }
-			}
-			cwp_io_settle_admission = {
-				ORG = nato PROP = nato_admission TARGET = cwp_nato_admission_target JE = je_cwp_nato
-				EVENT_YES = cwp_intl_org_nato.1 EVENT_NO = cwp_intl_org_nato.2
-			}
-			if = {
-				limit = { cwp_io_proposal_passed = { PROP = nato_admission } }
-				change_global_variable = { name = cwp_nato_enlargements add = 1 }
-			}
 		}
 	}
 
@@ -414,6 +403,13 @@ je_cwp_wp = {
 		cwp_io_count_members = { ORG = wp }
 	}
 
+	# Every open application is counted, and decided after four weeks (cwp_io_join_effects.txt).
+	on_weekly_pulse = {
+		effect = {
+			cwp_wp_applications_weekly = yes
+		}
+	}
+
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_note_prior_wars = { ORG = wp }
@@ -423,8 +419,6 @@ je_cwp_wp = {
 			}
 			cwp_io_count_members = { ORG = wp }
 			cwp_io_sync_involved = { ORG = wp JE = je_cwp_wp }
-			cwp_io_queue_admission = { ORG = wp PROP = wp_admission TARGET = cwp_wp_admission_target }
-			cwp_io_list_pending_if_open = { ORG = wp PROP = wp_admission }
 		}
 	}
 
@@ -466,38 +460,26 @@ je_cwp_wp_admission = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_io_wp_admission_open }
-	possible = {
-		has_global_variable = cwp_io_wp_admission_open
-		exists = global_var:cwp_wp_admission_target
-	}
+	# Active while a player can vote on an application or has its own before the members (cwp_app_refresh_entry). Each player sees the application in its
+	# own cwp_app_wp_next. A contextless JE activates only when is_shown_when_inactive and possible both hold.
+	is_shown_when_inactive = { has_global_variable = cwp_app_wp_entry }
+	possible = { has_global_variable = cwp_app_wp_entry }
 	can_deactivate = yes
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = wp }
 	}
 	should_show_when_not_involved = {
-		global_var:cwp_wp_admission_target ?= this
+		has_variable = cwp_app_wp_open
 	}
 
 	scripted_button = cwp_wp_admission_vote_yes_button
 	scripted_button = cwp_wp_admission_vote_no_button
 	scripted_button = cwp_wp_admission_vote_abstain_button
-	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_vote_period_bar
 
-	on_monthly_pulse = {
+	on_weekly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = wp JE = je_cwp_wp_admission }
-			cwp_io_advance_proposal = { ORG = wp PROP = wp_admission VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
-			scope:journal_entry = {
-				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_wp_admission_share }
-				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_wp_admission_months }
-			}
-			cwp_io_settle_admission = {
-				ORG = wp PROP = wp_admission TARGET = cwp_wp_admission_target JE = je_cwp_wp
-				EVENT_YES = cwp_intl_org_nato.3 EVENT_NO = cwp_intl_org_nato.4
-			}
 		}
 	}
 

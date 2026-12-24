@@ -46,13 +46,13 @@ cwp_intl_org_un.2 = {
 			}
 			triggered_desc = {
 				desc = cwp_intl_org_un.2.d_china
-				trigger = { has_variable = cwp_un_vote_on_credentials }
+				trigger = { has_variable = cwp_app_un_majority }
 			}
 			triggered_desc = {
 				desc = cwp_intl_org_un.2.d_votes
 				trigger = {
-					has_variable = cwp_io_last_yes_un
-					has_variable = cwp_io_last_no_un
+					has_variable = cwp_app_un_yes
+					has_variable = cwp_app_un_no
 				}
 			}
 			desc = cwp_intl_org_un.2.d
@@ -69,12 +69,47 @@ cwp_intl_org_un.2 = {
 	}
 }
 
-# Hidden. A player has applied: open the vote now if none is under way, and tell the player when to expect the decision.
-# An event, so that the decision's tooltip does not evaluate the vote. Root = the applicant.
+# Hidden. A player has applied: open its ballot today, unless no member opposes it. An event, so that the decision's
+# tooltip does not evaluate the vote. Root = the applicant.
 cwp_intl_org_un.20 = {
 	type = country_event
 	hidden = yes
 	immediate = {
-		cwp_un_bring_to_vote = yes
+		cwp_un_take_up_application = yes
+	}
+}
+
+# Hidden. A player has voted on an application (to any organization, or for an IMF loan): count again, so that the texts
+# are right at once, and show the next application. Root = the player; scope:cwp_app_applicant = the applicant.
+cwp_intl_org_un.21 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		scope:cwp_app_applicant ?= {
+			if = {
+				limit = { has_variable = cwp_app_un_open }
+				cwp_app_tally = { APP = un ORG = un VETO = cwp_un_admission_veto_check }
+			}
+			if = {
+				limit = { has_variable = cwp_app_nato_open }
+				cwp_app_tally = { APP = nato ORG = nato VETO = cwp_nato_note_opponent }
+			}
+			if = {
+				limit = { has_variable = cwp_app_wp_open }
+				cwp_app_tally = { APP = wp ORG = wp VETO = cwp_wp_note_opponent }
+			}
+			if = {
+				limit = { has_variable = cwp_app_imf_open }
+				cwp_app_tally = { APP = imf ORG = imf VETO = cwp_imf_note_largest_no }
+			}
+			if = {
+				limit = { has_variable = cwp_app_imf_loan_open }
+				cwp_app_tally = { APP = imf_loan ORG = imf VETO = cwp_app_no_veto }
+			}
+		}
+		cwp_app_refresh_entry = { APP = un ORG = un }
+		cwp_app_refresh_entry = { APP = nato ORG = nato }
+		cwp_app_refresh_entry = { APP = wp ORG = wp }
+		cwp_imf_refresh_ballots = yes # the Fund's two entries (cwp_imf_effects.txt)
 	}
 }

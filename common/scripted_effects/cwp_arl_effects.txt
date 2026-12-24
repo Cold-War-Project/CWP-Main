@@ -1,0 +1,805 @@
+﻿# Cold War Project: the Arab League, on the organization template (cwp_intl_org_effects.txt, ORG = arl).
+# Its own mechanic: a resolution (PROP = arl_res) binds only the members that vote for it (Pact, Art. 7).
+#
+#   global cwp_arl_kind (flag boycott/support/suspend), cwp_arl_target (whom the open question is about),
+#   cwp_arl_sponsor, cwp_arl_cooldown (timed), cwp_arl_seat (the country that hosts the League)
+#   global cwp_arl_next_boycott/_support/_suspend     whom a member could propose it for now; the buttons name them
+#   global cwp_arl_boycotted, cwp_arl_supported       the resolutions in force, and whom they are about
+#   global cwp_arl_bound_count, cwp_arl_helper_count, global lists cwp_arl_bound_list, cwp_arl_helper_list (display)
+#   country cwp_arl_bound (bound by the boycott), cwp_arl_helper (supports the member under attack)
+#   country cwp_arl_broke_ranks (timed: ended its part in a boycott still in force: a separate peace)
+#   country cwp_arl_suspended, cwp_arl_suspended_recent (timed), cwp_arl_hosted (hosted the League when suspended)
+#   country cwp_arl_left (timed: left by choice, cannot join again yet)
+#   country cwp_arl_spared (timed, after a lost vote), cwp_arl_why (flag: main consideration, cwp_arl_reason),
+#   cwp_arl_notice (flag adopted/rejected/lapsed)
+
+# No scope, once, from je_cwp_arl's immediate: the seven signatories of 1945. Transjordan signed while under British
+# mandate, so a protectorate keeps its seat.
+cwp_arl_setup = {
+	cwp_io_setup_org = { ORG = arl THRESHOLD = 66.6 ROTATING_PRESIDENCY = 0 }
+	c:EGY ?= { cwp_io_add_member = { ORG = arl } }
+	c:IRQ ?= { cwp_io_add_member = { ORG = arl } }
+	c:EOT ?= { cwp_io_add_member = { ORG = arl } }
+	c:LEB ?= { cwp_io_add_member = { ORG = arl } }
+	c:NEJ ?= { cwp_io_add_member = { ORG = arl } }
+	c:SYR ?= { cwp_io_add_member = { ORG = arl } }
+	c:YEM ?= { cwp_io_add_member = { ORG = arl } }
+	set_global_variable = { name = cwp_arl_bound_count value = 0 }
+	set_global_variable = { name = cwp_arl_helper_count value = 0 }
+	c:EGY ?= { cwp_arl_take_seat = yes }
+}
+
+# Country scope: host the League.
+cwp_arl_take_seat = {
+	set_global_variable = { name = cwp_arl_seat value = this }
+	add_modifier = { name = cwp_arl_seat_modifier }
+}
+
+# Country scope
+cwp_arl_drop_modifier = {
+	if = {
+		limit = { has_modifier = $M$ }
+		remove_modifier = $M$
+	}
+}
+
+# No scope: if the host is no longer a member, the seat passes to the most prestigious independent member at peace.
+cwp_arl_check_seat = {
+	if = {
+		limit = { NOT = { global_var:cwp_arl_seat ?= { has_variable = cwp_io_member_arl } } }
+		every_country = {
+			limit = { has_modifier = cwp_arl_seat_modifier }
+			remove_modifier = cwp_arl_seat_modifier
+		}
+		ordered_country = {
+			limit = {
+				has_variable = cwp_io_member_arl
+				is_subject = no
+				is_at_war = no
+			}
+			order_by = prestige
+			position = 0
+			cwp_arl_take_seat = yes
+		}
+	}
+}
+
+# Country scope (the sponsor): put a resolution to the vote. KIND = boycott / support / suspend
+cwp_arl_table = {
+	save_scope_as = cwp_arl_proposer
+	set_global_variable = { name = cwp_arl_sponsor value = this }
+	set_global_variable = { name = cwp_arl_kind value = flag:$KIND$ }
+	global_var:cwp_arl_next_$KIND$ ?= {
+		set_global_variable = { name = cwp_arl_target value = this }
+		save_scope_as = cwp_arl_subject
+	}
+	set_global_variable = { name = cwp_arl_cooldown months = 12 }
+	every_country = {
+		limit = { has_variable = cwp_arl_why }
+		remove_variable = cwp_arl_why
+	}
+	cwp_io_open_proposal = { PROP = arl_res }
+	if = {
+		limit = { cwp_arl_can_bind = yes }
+		cwp_io_cast_vote = { PROP = arl_res VOTE = yes }
+		set_variable = { name = cwp_arl_why value = flag:sponsor }
+	}
+	cwp_io_list_pending = { ORG = arl PROP = arl_res }
+	every_country = {
+		limit = {
+			is_ai = no
+			cwp_io_can_vote = { ORG = arl PROP = arl_res }
+		}
+		cwp_arl_weigh = yes
+		trigger_event = { id = cwp_arl.1 popup = yes }
+	}
+}
+
+# Country scope: the main consideration on the open question; the first rule that fits decides.
+cwp_arl_weigh = {
+	if = {
+		limit = { is_subject = yes }
+		set_variable = { name = cwp_arl_why value = flag:subject }
+	}
+	else_if = {
+		limit = { global_var:cwp_arl_target ?= this }
+		set_variable = { name = cwp_arl_why value = flag:target }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:boycott
+			exists = global_var:cwp_arl_target
+			has_war_with = global_var:cwp_arl_target
+		}
+		set_variable = { name = cwp_arl_why value = flag:enemy }
+	}
+	else_if = {
+		limit = { cwp_unq_is_friend_of = { TARGET = cwp_arl_target } }
+		set_variable = { name = cwp_arl_why value = flag:friend }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:boycott
+			cwp_arl_leader_is_friend_of = { TARGET = cwp_arl_target }
+		}
+		set_variable = { name = cwp_arl_why value = flag:bloc }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:suspend
+			cwp_arl_leader_is_friend_of = { TARGET = cwp_arl_boycotted }
+		}
+		set_variable = { name = cwp_arl_why value = flag:bloc_peace }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:suspend
+			has_variable = cwp_arl_bound
+		}
+		set_variable = { name = cwp_arl_why value = flag:bound }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_target ?= { relations:prev <= relations_threshold:poor }
+		}
+		set_variable = { name = cwp_arl_why value = flag:hostile }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:support
+			OR = {
+				in_default = yes
+				scaled_debt > 0.75
+			}
+		}
+		set_variable = { name = cwp_arl_why value = flag:poor }
+	}
+	else_if = {
+		limit = {
+			NOT = { global_var:cwp_arl_kind ?= flag:suspend }
+			cwp_pannat_arab_in_power = yes
+		}
+		set_variable = { name = cwp_arl_why value = flag:nationalist }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_arl_kind ?= flag:boycott
+			global_var:cwp_arl_target ?= { cwp_arl_holds_palestine = yes }
+		}
+		set_variable = { name = cwp_arl_why value = flag:palestine }
+	}
+	else_if = {
+		limit = { global_var:cwp_arl_kind ?= flag:suspend }
+		set_variable = { name = cwp_arl_why value = flag:unbound }
+	}
+	else = {
+		set_variable = { name = cwp_arl_why value = flag:solidarity }
+	}
+}
+
+# Country scope, AI
+cwp_arl_roll = {
+	random_list = {
+		$YES$ = { cwp_io_cast_vote = { PROP = arl_res VOTE = yes } }
+		$NO$ = { cwp_io_cast_vote = { PROP = arl_res VOTE = no } }
+		$ABSTAIN$ = { cwp_io_cast_vote = { PROP = arl_res VOTE = abstain } }
+	}
+}
+cwp_arl_ai_votes = {
+	cwp_arl_weigh = yes
+	if = {
+		limit = { var:cwp_arl_why = flag:subject }
+		cwp_io_cast_vote = { PROP = arl_res VOTE = abstain }
+	}
+	else_if = {
+		# The country the question is about: against its own suspension, for its own support.
+		limit = { var:cwp_arl_why = flag:target }
+		if = {
+			limit = { global_var:cwp_arl_kind ?= flag:suspend }
+			cwp_io_cast_vote = { PROP = arl_res VOTE = no }
+		}
+		else = {
+			cwp_io_cast_vote = { PROP = arl_res VOTE = yes }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_arl_why = flag:enemy }
+		cwp_io_cast_vote = { PROP = arl_res VOTE = yes }
+	}
+	else_if = {
+		limit = { var:cwp_arl_why = flag:friend }
+		if = {
+			limit = { global_var:cwp_arl_kind ?= flag:support }
+			cwp_arl_roll = { YES = 85 NO = 0 ABSTAIN = 15 }
+		}
+		else = {
+			cwp_arl_roll = { YES = 0 NO = 60 ABSTAIN = 40 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_arl_why = flag:hostile }
+		if = {
+			limit = { global_var:cwp_arl_kind ?= flag:support }
+			cwp_arl_roll = { YES = 5 NO = 45 ABSTAIN = 50 }
+		}
+		else = {
+			cwp_arl_roll = { YES = 85 NO = 0 ABSTAIN = 15 }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_arl_why = flag:bloc
+				var:cwp_arl_why = flag:bloc_peace
+			}
+		}
+		cwp_arl_roll = { YES = 40 NO = 25 ABSTAIN = 35 }
+	}
+	else_if = {
+		limit = { var:cwp_arl_why = flag:poor }
+		cwp_arl_roll = { YES = 5 NO = 10 ABSTAIN = 85 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_arl_why = flag:nationalist
+				var:cwp_arl_why = flag:palestine
+				var:cwp_arl_why = flag:bound
+			}
+		}
+		cwp_arl_roll = { YES = 90 NO = 2 ABSTAIN = 8 }
+	}
+	else_if = {
+		limit = { var:cwp_arl_why = flag:unbound }
+		cwp_arl_roll = { YES = 35 NO = 25 ABSTAIN = 40 }
+	}
+	else = {
+		cwp_arl_roll = { YES = 60 NO = 10 ABSTAIN = 30 }
+	}
+}
+
+# Country scope: take the boycott in force upon itself.
+cwp_arl_bind = {
+	set_variable = cwp_arl_bound
+	add_modifier = { name = cwp_arl_boycott_modifier }
+	save_scope_as = cwp_arl_binder
+	global_var:cwp_arl_boycotted ?= { change_relations = { country = scope:cwp_arl_binder value = -20 } }
+	if = {
+		limit = { has_variable = cwp_arl_broke_ranks }
+		remove_variable = cwp_arl_broke_ranks
+	}
+}
+
+# Country scope: no longer bound (the boycott is over, or see cwp_arl_break_ranks).
+cwp_arl_release = {
+	if = {
+		limit = { has_variable = cwp_arl_bound }
+		remove_variable = cwp_arl_bound
+	}
+	cwp_arl_drop_modifier = { M = cwp_arl_boycott_modifier }
+}
+
+# Country scope: a separate peace: ends its part in a boycott that is still in force.
+cwp_arl_break_ranks = {
+	cwp_arl_release = yes
+	set_variable = { name = cwp_arl_broke_ranks years = 5 }
+	save_scope_as = cwp_arl_breaker
+	global_var:cwp_arl_boycotted ?= { change_relations = { country = scope:cwp_arl_breaker value = 20 } }
+	every_country = {
+		limit = { has_variable = cwp_arl_bound }
+		change_relations = { country = scope:cwp_arl_breaker value = -15 }
+	}
+}
+
+# No scope: the boycott ends for everyone.
+cwp_arl_end_boycott = {
+	every_country = {
+		limit = { has_variable = cwp_arl_bound }
+		cwp_arl_release = yes
+	}
+	every_country = {
+		limit = { has_modifier = cwp_arl_boycotted_modifier }
+		remove_modifier = cwp_arl_boycotted_modifier
+	}
+	# Nobody can be suspended for having left a boycott that is over.
+	every_country = {
+		limit = { has_variable = cwp_arl_broke_ranks }
+		remove_variable = cwp_arl_broke_ranks
+	}
+	clear_global_variable_list = cwp_arl_bound_list
+	set_global_variable = { name = cwp_arl_bound_count value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_arl_boycotted }
+		remove_global_variable = cwp_arl_boycotted
+	}
+}
+
+# Country scope: stop supporting the member under attack.
+cwp_arl_stop_helping = {
+	if = {
+		limit = { has_variable = cwp_arl_helper }
+		remove_variable = cwp_arl_helper
+	}
+	cwp_arl_drop_modifier = { M = cwp_arl_support_cost }
+}
+
+cwp_arl_end_support = {
+	every_country = {
+		limit = { has_variable = cwp_arl_helper }
+		cwp_arl_stop_helping = yes
+	}
+	every_country = {
+		limit = { has_modifier = cwp_arl_supported_modifier }
+		remove_modifier = cwp_arl_supported_modifier
+	}
+	clear_global_variable_list = cwp_arl_helper_list
+	set_global_variable = { name = cwp_arl_helper_count value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_arl_supported }
+		remove_global_variable = cwp_arl_supported
+	}
+}
+
+# Country scope: leave the League with every obligation.
+cwp_arl_remove_member = {
+	cwp_arl_release = yes
+	cwp_arl_stop_helping = yes
+	if = {
+		limit = { has_variable = cwp_io_vote_arl_res }
+		remove_variable = cwp_io_vote_arl_res
+	}
+	cwp_io_remove_member = { ORG = arl }
+}
+
+# Country scope: leave by choice. Leaving while bound is a separate peace too.
+cwp_arl_withdraw = {
+	if = {
+		limit = { has_variable = cwp_arl_bound }
+		cwp_arl_break_ranks = yes
+	}
+	cwp_arl_remove_member = yes
+	set_variable = { name = cwp_arl_left years = 5 }
+}
+
+# No scope, monthly: who is bound, and what it does to the other side.
+cwp_arl_upkeep = {
+	if = {
+		limit = { has_global_variable = cwp_arl_boycotted }
+		# A bound member that allies with the boycotted country or joins its bloc has broken with the boycott.
+		every_country = {
+			limit = {
+				has_variable = cwp_arl_bound
+				cwp_arl_is_tied_to = { TARGET = cwp_arl_boycotted }
+			}
+			cwp_arl_break_ranks = yes
+		}
+		# AI: a separate peace is rare without good relations: about one chance in nine each year.
+		every_country = {
+			limit = {
+				has_variable = cwp_arl_bound
+				is_ai = yes
+				is_at_war = no
+				cwp_arl_leader_is_friend_of = { TARGET = cwp_arl_boycotted }
+			}
+			random = {
+				chance = 1
+				cwp_arl_break_ranks = yes
+			}
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_arl_bound
+				is_ai = yes
+				global_var:cwp_arl_boycotted ?= { relations:prev >= relations_threshold:cordial }
+			}
+			random = {
+				chance = 10
+				cwp_arl_break_ranks = yes
+			}
+		}
+		set_global_variable = { name = cwp_arl_bound_count value = 0 }
+		clear_global_variable_list = cwp_arl_bound_list
+		every_country = {
+			limit = { has_variable = cwp_arl_bound }
+			change_global_variable = { name = cwp_arl_bound_count add = 1 }
+			add_to_global_variable_list = { name = cwp_arl_bound_list target = this }
+		}
+		if = {
+			limit = {
+				global_var:cwp_arl_boycotted ?= { cwp_arl_boycott_ground = yes }
+				global_var:cwp_arl_bound_count >= 1
+			}
+			save_scope_value_as = {
+				name = cwp_arl_weight
+				value = {
+					value = global_var:cwp_arl_bound_count
+					max = 10
+				}
+			}
+			global_var:cwp_arl_boycotted ?= {
+				cwp_arl_drop_modifier = { M = cwp_arl_boycotted_modifier }
+				add_modifier = { name = cwp_arl_boycotted_modifier multiplier = scope:cwp_arl_weight }
+			}
+		}
+		else = {
+			cwp_arl_end_boycott = yes
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_arl_supported }
+		every_country = {
+			limit = {
+				has_variable = cwp_arl_helper
+				in_default = yes
+			}
+			cwp_arl_stop_helping = yes
+		}
+		set_global_variable = { name = cwp_arl_helper_count value = 0 }
+		clear_global_variable_list = cwp_arl_helper_list
+		every_country = {
+			limit = { has_variable = cwp_arl_helper }
+			change_global_variable = { name = cwp_arl_helper_count add = 1 }
+			add_to_global_variable_list = { name = cwp_arl_helper_list target = this }
+			cwp_stance_renew_cost = { COST = cwp_arl_support_cost TIER = cwp_cost_s }
+		}
+		if = {
+			limit = {
+				global_var:cwp_arl_supported ?= { cwp_arl_under_attack = yes }
+				global_var:cwp_arl_helper_count >= 1
+			}
+			save_scope_value_as = {
+				name = cwp_arl_weight
+				value = {
+					value = global_var:cwp_arl_helper_count
+					max = 10
+				}
+			}
+			global_var:cwp_arl_supported ?= {
+				cwp_arl_drop_modifier = { M = cwp_arl_supported_modifier }
+				add_modifier = { name = cwp_arl_supported_modifier multiplier = scope:cwp_arl_weight }
+			}
+		}
+		else = {
+			cwp_arl_end_support = yes
+		}
+	}
+}
+
+# No scope: the members that bound themselves think less of those that did not.
+cwp_arl_standing = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_arl
+			cwp_io_voted = { PROP = arl_res VOTE = yes }
+		}
+		save_scope_as = cwp_arl_binder
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_arl
+				is_subject = no
+				NOT = { global_var:cwp_arl_target ?= this }
+				NOT = { cwp_io_voted = { PROP = arl_res VOTE = yes } }
+			}
+			if = {
+				limit = { cwp_io_voted = { PROP = arl_res VOTE = no } }
+				change_relations = { country = scope:cwp_arl_binder value = -10 }
+			}
+			else = {
+				change_relations = { country = scope:cwp_arl_binder value = -5 }
+			}
+		}
+	}
+}
+
+# No scope: tell players among the members how the vote ended. scope:cwp_arl_subject = the country it was about.
+cwp_arl_notify = {
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_io_member_arl
+		}
+		set_variable = { name = cwp_arl_notice value = flag:$RESULT$ }
+		trigger_event = { id = cwp_arl.2 popup = yes }
+	}
+}
+
+# No scope: the vote is over.
+cwp_arl_settle = {
+	global_var:cwp_arl_target ?= { save_scope_as = cwp_arl_subject }
+	if = {
+		limit = { global_var:cwp_arl_kind ?= flag:suspend }
+		if = {
+			limit = { cwp_io_proposal_would_pass = { ORG = arl PROP = arl_res } }
+			cwp_record_ending_global = { JE = arl_suspension END = suspended }
+			global_var:cwp_arl_target ?= {
+				if = {
+					limit = { global_var:cwp_arl_seat ?= this }
+					set_variable = cwp_arl_hosted
+				}
+				cwp_arl_remove_member = yes
+				je:je_cwp_arl ?= { remove_involved_country = PREV }
+				set_variable = cwp_arl_suspended
+				set_variable = { name = cwp_arl_suspended_recent years = 5 }
+				add_modifier = { name = cwp_arl_suspended_modifier }
+				if = {
+					limit = { is_ai = no }
+					trigger_event = { id = cwp_arl.3 popup = yes }
+				}
+			}
+			# Only the members that voted for it break off relations.
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_arl
+					cwp_io_voted = { PROP = arl_res VOTE = yes }
+					exists = global_var:cwp_arl_target
+				}
+				change_relations = { country = global_var:cwp_arl_target value = -30 }
+			}
+			cwp_arl_check_seat = yes
+			cwp_arl_notify = { RESULT = adopted }
+		}
+		else = {
+			cwp_record_ending_global = { JE = arl_suspension END = kept }
+			global_var:cwp_arl_target ?= { set_variable = { name = cwp_arl_spared years = 5 } }
+			cwp_arl_notify = { RESULT = rejected }
+		}
+	}
+	else_if = {
+		limit = { global_var:cwp_io_arl_res_yes >= 2 }
+		if = {
+			limit = { global_var:cwp_arl_kind ?= flag:boycott }
+			cwp_record_ending_global = { JE = arl_boycott END = adopted }
+			set_global_variable = { name = cwp_arl_boycotted value = global_var:cwp_arl_target }
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_arl
+					cwp_io_voted = { PROP = arl_res VOTE = yes }
+				}
+				cwp_arl_bind = yes
+			}
+		}
+		else = {
+			cwp_record_ending_global = { JE = arl_support END = adopted }
+			set_global_variable = { name = cwp_arl_supported value = global_var:cwp_arl_target }
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_arl
+					cwp_io_voted = { PROP = arl_res VOTE = yes }
+					NOT = { global_var:cwp_arl_target ?= this }
+				}
+				set_variable = cwp_arl_helper
+				save_scope_as = cwp_arl_giver
+				global_var:cwp_arl_target ?= { change_relations = { country = scope:cwp_arl_giver value = 15 } }
+			}
+		}
+		cwp_arl_standing = yes
+		cwp_arl_notify = { RESULT = adopted }
+	}
+	else = {
+		if = {
+			limit = { global_var:cwp_arl_kind ?= flag:boycott }
+			cwp_record_ending_global = { JE = arl_boycott END = rejected }
+		}
+		else = {
+			cwp_record_ending_global = { JE = arl_support END = rejected }
+		}
+		global_var:cwp_arl_target ?= { set_variable = { name = cwp_arl_spared years = 3 } }
+		cwp_arl_notify = { RESULT = rejected }
+	}
+}
+
+# No scope: does the open question still make sense?
+# KIND's own trigger must still hold for the country it is about; otherwise the question lapses.
+cwp_arl_check_open = {
+	if = {
+		limit = {
+			NOT = {
+				global_var:cwp_arl_target ?= {
+					OR = {
+						AND = {
+							global_var:cwp_arl_kind ?= flag:boycott
+							cwp_arl_boycott_target = yes
+						}
+						AND = {
+							global_var:cwp_arl_kind ?= flag:support
+							cwp_arl_under_attack = yes
+						}
+						AND = {
+							global_var:cwp_arl_kind ?= flag:suspend
+							cwp_arl_may_be_suspended = yes
+						}
+					}
+				}
+			}
+		}
+		global_var:cwp_arl_target ?= { save_scope_as = cwp_arl_subject }
+		cwp_arl_notify = { RESULT = lapsed }
+		cwp_io_close_proposal = { PROP = arl_res }
+	}
+}
+
+# No scope: whom the buttons could name now. A Jewish state in Palestine comes before a country at war with a member.
+cwp_arl_refresh_next = {
+	if = {
+		limit = { NOT = { global_var:cwp_arl_next_boycott ?= { cwp_arl_boycott_target = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_arl_next_boycott }
+			remove_global_variable = cwp_arl_next_boycott
+		}
+		if = {
+			limit = {
+				any_country = {
+					cwp_isr_is_jewish_state = yes
+					cwp_arl_boycott_target = yes
+				}
+			}
+			random_country = {
+				limit = {
+					cwp_isr_is_jewish_state = yes
+					cwp_arl_boycott_target = yes
+				}
+				set_global_variable = { name = cwp_arl_next_boycott value = this }
+			}
+		}
+		else = {
+			random_country = {
+				limit = {
+					is_at_war = yes
+					cwp_arl_boycott_target = yes
+				}
+				set_global_variable = { name = cwp_arl_next_boycott value = this }
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { global_var:cwp_arl_next_support ?= { cwp_arl_under_attack = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_arl_next_support }
+			remove_global_variable = cwp_arl_next_support
+		}
+		random_country = {
+			limit = {
+				has_variable = cwp_io_member_arl
+				NOT = { has_variable = cwp_arl_spared }
+				cwp_arl_under_attack = yes
+			}
+			set_global_variable = { name = cwp_arl_next_support value = this }
+		}
+	}
+	if = {
+		limit = { NOT = { global_var:cwp_arl_next_suspend ?= { cwp_arl_may_be_suspended = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_arl_next_suspend }
+			remove_global_variable = cwp_arl_next_suspend
+		}
+		random_country = {
+			limit = {
+				has_variable = cwp_arl_broke_ranks
+				cwp_arl_may_be_suspended = yes
+			}
+			set_global_variable = { name = cwp_arl_next_suspend value = this }
+		}
+	}
+}
+
+# No scope: a suspended country returns when the boycott it broke is over, or after five years once at least half of the
+# members have relations with it that are better than poor. It gets the seat back if it was the host.
+cwp_arl_readmit = {
+	every_country = {
+		limit = {
+			has_variable = cwp_arl_suspended
+			is_subject = no
+		}
+		save_scope_as = cwp_arl_returning
+		set_global_variable = { name = cwp_arl_opposed value = 0 }
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_arl
+				scope:cwp_arl_returning = { relations:prev <= relations_threshold:poor }
+			}
+			change_global_variable = { name = cwp_arl_opposed add = 2 }
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_global_variable = cwp_arl_boycotted }
+					AND = {
+						NOT = { has_variable = cwp_arl_suspended_recent }
+						global_var:cwp_arl_opposed <= global_var:cwp_io_arl_members
+					}
+				}
+			}
+			cwp_record_ending_global = { JE = arl_suspension END = readmitted }
+			remove_variable = cwp_arl_suspended
+			if = {
+				limit = { has_variable = cwp_arl_broke_ranks }
+				remove_variable = cwp_arl_broke_ranks
+			}
+			cwp_arl_drop_modifier = { M = cwp_arl_suspended_modifier }
+			cwp_io_add_member = { ORG = arl }
+			if = {
+				limit = { has_variable = cwp_arl_hosted }
+				remove_variable = cwp_arl_hosted
+				global_var:cwp_arl_seat ?= { cwp_arl_drop_modifier = { M = cwp_arl_seat_modifier } }
+				cwp_arl_take_seat = yes
+			}
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = cwp_arl.4 popup = yes }
+			}
+		}
+	}
+}
+
+# No scope, monthly from je_cwp_arl.
+cwp_arl_monthly = {
+	cwp_io_count_members = { ORG = arl }
+	cwp_arl_upkeep = yes
+	cwp_arl_check_seat = yes
+	cwp_arl_readmit = yes
+	cwp_io_sync_involved = { ORG = arl JE = je_cwp_arl }
+	cwp_arl_refresh_next = yes
+	if = {
+		limit = { has_global_variable = cwp_io_arl_res_open }
+		cwp_arl_check_open = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_io_arl_res_open }
+		change_global_variable = { name = cwp_io_arl_res_months add = 1 }
+		every_country = {
+			limit = {
+				is_ai = yes
+				cwp_io_can_vote = { ORG = arl PROP = arl_res }
+			}
+			cwp_arl_ai_votes = yes
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				cwp_io_can_vote = { ORG = arl PROP = arl_res }
+			}
+			cwp_arl_weigh = yes
+		}
+		cwp_io_tally_votes = { ORG = arl PROP = arl_res VETO = cwp_io_no_veto_check }
+		# Two months, or less if everyone has voted.
+		if = {
+			limit = {
+				OR = {
+					global_var:cwp_io_arl_res_months >= 2
+					NOT = { any_country = { cwp_io_can_vote = { ORG = arl PROP = arl_res } } }
+				}
+			}
+			cwp_arl_settle = yes
+			cwp_io_close_proposal = { PROP = arl_res }
+		}
+	}
+}
+
+# Effect tooltip: what voting for the open question means. Shared by the button and the event.
+cwp_arl_yes_tt = {
+	if = {
+		limit = { global_var:cwp_arl_kind ?= flag:boycott }
+		custom_tooltip = cwp_arl_terms_boycott_tt
+	}
+	else_if = {
+		limit = { global_var:cwp_arl_kind ?= flag:support }
+		custom_tooltip = cwp_arl_terms_support_tt
+	}
+	else = {
+		custom_tooltip = cwp_arl_terms_suspend_tt
+	}
+}
+cwp_arl_no_tt = {
+	custom_tooltip = cwp_unsc_vote_no_tt
+	if = {
+		limit = { NOT = { global_var:cwp_arl_kind ?= flag:suspend } }
+		custom_tooltip = cwp_arl_standing_no_tt
+	}
+}
+cwp_arl_abstain_tt = {
+	custom_tooltip = cwp_unsc_vote_abstain_tt
+	if = {
+		limit = { NOT = { global_var:cwp_arl_kind ?= flag:suspend } }
+		custom_tooltip = cwp_arl_standing_abstain_tt
+	}
+}

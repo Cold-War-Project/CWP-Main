@@ -1,0 +1,200 @@
+﻿# Cold War Project: package deals on UN admissions and bloc discipline. State: cwp_pkg_effects.txt.
+
+# No scope. STAGE = terms / vote
+cwp_pkg_stage_is = { global_var:cwp_pkg_stage ?= flag:$STAGE$ }
+
+# Country scope: turned down by a veto or for want of two thirds, still outside and able to join. A government that
+# claims China's seat is decided by a simple majority without a veto, so it takes no part in a package.
+cwp_pkg_is_blocked = {
+	has_variable = cwp_un_rejections # goes when the country is admitted
+	NOT = { has_variable = cwp_io_member_un }
+	is_subject = no
+	is_revolutionary = no
+	NOT = { cwp_un_china_seat_claimant = yes }
+}
+
+# No scope: both sides have applicants to trade.
+cwp_pkg_deadlock = {
+	custom_tooltip = {
+		text = cwp_pkg_deadlock_east_tt
+		trigger_if = {
+			limit = { has_global_variable = cwp_pkg_blocked_east }
+			global_var:cwp_pkg_blocked_east >= 2
+		}
+		trigger_else = { always = no }
+	}
+	custom_tooltip = {
+		text = cwp_pkg_deadlock_west_tt
+		trigger_if = {
+			limit = { has_global_variable = cwp_pkg_blocked_west }
+			global_var:cwp_pkg_blocked_west >= 2
+		}
+		trigger_else = { always = no }
+	}
+}
+
+# No scope: an open package still has two applicants of each side.
+cwp_pkg_holds = {
+	global_var:cwp_pkg_in_east >= 2
+	global_var:cwp_pkg_in_west >= 2
+}
+
+# Country scope (an applicant in the package): without it its side has fewer than two.
+cwp_pkg_strike_ends_package = {
+	OR = {
+		AND = {
+			var:cwp_pkg_camp ?= flag:east
+			global_var:cwp_pkg_in_east <= 2
+		}
+		AND = {
+			var:cwp_pkg_camp ?= flag:west
+			global_var:cwp_pkg_in_west <= 2
+		}
+	}
+}
+
+# Country scope (a permanent member): its side gains from the package, with three new members or as many as the other.
+cwp_pkg_camp_gains = {
+	OR = {
+		AND = {
+			cwp_io_in_eastern_camp = yes
+			OR = {
+				global_var:cwp_pkg_in_east >= 3
+				global_var:cwp_pkg_in_east >= global_var:cwp_pkg_in_west
+			}
+		}
+		AND = {
+			NOT = { cwp_io_in_eastern_camp = yes }
+			OR = {
+				global_var:cwp_pkg_in_west >= 3
+				global_var:cwp_pkg_in_west >= global_var:cwp_pkg_in_east
+			}
+		}
+	}
+}
+
+# Country scope (an applicant), scope:cwp_pkg_judge = a member. One trigger per reason, so that the player can be told
+# which one applies.
+cwp_pkg_objects_war = { has_war_with = scope:cwp_pkg_judge }
+
+# Its former colony or province, whose independence it does not recognize.
+cwp_pkg_objects_province = {
+	var:cwp_former_sovereign ?= scope:cwp_pkg_judge
+	NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = scope:cwp_pkg_judge } }
+}
+
+cwp_pkg_objects_claim = {
+	any_scope_state = { has_claim_by = scope:cwp_pkg_judge }
+}
+
+# The judge holds China's seat, and the applicant sides with the other government that claims it.
+cwp_pkg_objects_seat = {
+	scope:cwp_pkg_judge = {
+		has_variable = cwp_io_veto_un
+		cwp_un_china_seat_claimant = yes
+	}
+	any_country = {
+		cwp_un_china_seat_claimant = yes
+		NOT = { this = scope:cwp_pkg_judge }
+		OR = {
+			relations:prev >= relations_threshold:cordial
+			is_in_same_power_bloc = prev
+		}
+	}
+}
+
+cwp_pkg_objects_hostile = {
+	"relations(scope:cwp_pkg_judge)" <= relations_threshold:hostile
+}
+
+# Reasons that a gain for the judge's own side does not outweigh.
+cwp_pkg_objects_strongly = {
+	OR = {
+		cwp_pkg_objects_war = yes
+		cwp_pkg_objects_province = yes
+		cwp_pkg_objects_claim = yes
+	}
+}
+
+# Country scope (an applicant), scope:cwp_pkg_judge = an AI permanent member: it cannot accept this applicant.
+cwp_pkg_unacceptable = {
+	OR = {
+		cwp_pkg_objects_strongly = yes
+		cwp_pkg_objects_seat = yes
+		AND = {
+			cwp_pkg_objects_hostile = yes
+			scope:cwp_pkg_judge = { NOT = { cwp_pkg_camp_gains = yes } }
+		}
+	}
+}
+
+# Country scope (a permanent member), scope:cwp_pkg_seeker = an applicant struck by scope:cwp_pkg_striker: it is on the
+# applicant's side.
+cwp_pkg_may_be_patron = {
+	has_variable = cwp_io_veto_un
+	NOT = { this = scope:cwp_pkg_striker }
+	OR = {
+		AND = {
+			cwp_io_in_eastern_camp = yes
+			scope:cwp_pkg_seeker = { var:cwp_pkg_camp ?= flag:east }
+		}
+		AND = {
+			NOT = { cwp_io_in_eastern_camp = yes }
+			scope:cwp_pkg_seeker = { NOT = { var:cwp_pkg_camp ?= flag:east } }
+		}
+	}
+}
+
+# Country scope (an applicant), scope:cwp_pkg_victim = the one struck first: it is in the package, on the other side.
+cwp_pkg_may_be_struck_in_return = {
+	var:cwp_pkg_status ?= flag:in
+	OR = {
+		AND = {
+			var:cwp_pkg_camp ?= flag:west
+			scope:cwp_pkg_victim = { var:cwp_pkg_camp ?= flag:east }
+		}
+		AND = {
+			var:cwp_pkg_camp ?= flag:east
+			scope:cwp_pkg_victim = { var:cwp_pkg_camp ?= flag:west }
+		}
+	}
+}
+
+########## Bloc discipline ##########
+
+# Country scope (a member), scope:cwp_app_applicant = an applicant whose ballot is open: its vote against follows its
+# leader's, so the member does not take it back for want of a reason of its own (cwp_app_reconsider).
+cwp_pkg_follows_vote_against = {
+	cwp_pkg_is_whipped = yes
+	power_bloc ?= {
+		power_bloc_leader ?= { cwp_app_voted = { APP = un VOTE = no } }
+	}
+}
+
+# Country scope: leads a power bloc with another member in the United Nations.
+cwp_pkg_may_whip = {
+	has_variable = cwp_io_member_un
+	is_power_bloc_leader = yes
+	save_temporary_scope_as = cwp_pkg_whip_asked
+	power_bloc ?= {
+		any_power_bloc_member = {
+			NOT = { this = scope:cwp_pkg_whip_asked }
+			has_variable = cwp_io_member_un
+			NOT = { has_variable = cwp_io_veto_un }
+		}
+	}
+}
+
+# Country scope (a member of the UN): its bloc leader calls for discipline. Permanent members decide for themselves.
+cwp_pkg_is_whipped = {
+	has_variable = cwp_io_member_un
+	NOT = { has_variable = cwp_io_veto_un }
+	is_in_power_bloc = yes
+	is_power_bloc_leader = no
+	power_bloc ?= {
+		power_bloc_leader ?= {
+			has_variable = cwp_pkg_whip
+			has_variable = cwp_io_member_un
+		}
+	}
+}

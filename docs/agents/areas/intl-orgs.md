@@ -12,6 +12,8 @@ Every organization is a **contextless journal entry** whose involved countries a
 | `common/scripted_triggers/cwp_intl_org_triggers.txt` | membership, can vote, proposal can open / would pass / passed |
 | `common/script_values/cwp_intl_org_values.txt` | per-organization vote weight `cwp_io_vote_weight_<org>`, Arkady's GDP plus prestige weight, "resolution in force" values |
 | `common/scripted_progress_bars/cwp_intl_org_bars.txt` | two bars reused by every proposal JE: the support tally and the voting period (`cwp_io_vote_period_bar`, 0 to 6 months; replaced the native bar on 2026-12-12, je-gui-purposes.md 7h). Both are set on the JE's monthly pulse, so a reopened vote shows the last vote's values for up to a month |
+| `cwp_io_app_effects.txt`, `_triggers.txt`, `_values.txt`; `common/scripted_guis/cwp_io_sguis.txt` | the ballots on applications, and the window's vote buttons |
+| `common/scripted_effects/cwp_io_join_effects.txt` (and `_triggers`, `_values`) | UN, NATO and Warsaw Pact applications: how the AI votes, what admission and refusal do |
 | `common/journal_entry_groups/cwp_intl_org_groups.txt` | the "International Organizations" group |
 
 An organization is data:
@@ -21,56 +23,95 @@ An organization is data:
 - **Veto**: country variable `cwp_io_veto_<org>`. Each proposal says whether a veto applies (`VETO = yes/no`), because the UN Security Council's veto covers admissions and Council decisions, not General Assembly resolutions.
 - **Presidency**: `ROTATING_PRESIDENCY = 0 / 1` is stored now; the rotation itself comes with NATO, whose North Atlantic Council presidency rotated yearly.
 
+**Applications** (membership, IMF loans) are not proposals: each is a ballot of its own on the applicant (Applications run side by side, below). The European Communities still vote on one applicant at a time as a proposal.
+
 A **proposal** is its own contextless JE, active only while its vote is open (`possible` reads `cwp_io_<prop>_open`, `can_deactivate = yes`). So several proposals run at once, votes are stored per proposal (`cwp_io_vote_<prop>` = `flag:yes/no/abstain`), and the tally is recomputed once a month in the JE's pulse, never from the UI. A proposal that fails is closed and gets a cooldown; a resolution that passes concludes its JE, and its effect is a `scaling_modifiers_while_active` on the organization JE, so it follows membership.
 
 **AI** (except in the Security Council, un-security-council.md, where script casts its votes) acts only through scripted buttons (`ai_chance`): tabling proposals, voting, applying (a decision). There are no hidden AI voting events. Weights read laws, relations, war and power blocs, never tags.
 
-**UI**: the vanilla JE panel, and one window over every organization (next section). No vanilla GUI file is overwritten (crash-fix rule R9).
+**UI**: the vanilla JE panel, and one tab over every organization (next section). No vanilla GUI file is overwritten (crash-fix rule R9).
 
-## The organizations window (23 December 2026, untested in game)
+## The organizations tab (24 December 2026, untested in game)
 
-A round button under the left-hand icons, with the number of votes we can still cast, opens a window with a tab for the UN, NATO, the Warsaw Pact, the IMF, the Americas and Europe. Each organization's journal entry has an "Open the organizations window" button too.
+One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; IMF, World Bank, GATT, Comecon, Europe, ASEAN. The bar at the top holds emblems and no words: dim while we are not a member, an amber mark while a vote of ours is due. GATT shows only where the trade rounds of the economy branch exist (`cwp_trade_rounds_held`).
 
 | File | Holds |
 |---|---|
-| `gui/scripted_widgets/cwp_scripted_widgets.txt` | tells the game to create the two widgets at startup |
-| `gui/cwp_intl_orgs_window.gui` | the window, the round button, and the pieces an entry is drawn from |
-| `gui/cwp_intl_orgs_je_widgets.gui` | the button inside the journal entries (JE field `widget`) |
+| `tools/intl_orgs/gen_window.py` | **edit this**: each page as data (`PAGES`), months per vote (`MONTHS`), and the rows |
+| `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the round button |
+| `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` (own drawings; needs Pillow) |
+| `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt` | written by the generator |
+| `common/scripted_guis/cwp_io_sguis.txt` | the vote buttons on applications |
+| `gui/cwp_intl_orgs_je_widgets.gui`, `gui/scripted_widgets/cwp_scripted_widgets.txt` | the button inside the journal entries; startup registration |
 
-- **It draws the journal entries** of `je_group_cwp_international_organizations`: name, status, bars and scripted buttons. Votes cast there run the same script as in the journal, for the player, the AI and multiplayer.
-- **Who voted how** comes from four global variable lists per proposal, `cwp_io_<prop>_list_yes/_no/_abstain/_pending`. `cwp_io_cast_vote` updates them, `cwp_io_tally_votes` rebuilds them monthly, opening and closing clears them. They are for display only. A save from before them fills in at the next monthly tally.
-- **Interface variables** `cwp_io_window` and `cwp_io_tab` (GetVariableSystem) hold the open state and the tab. They are local and not saved.
-- **European Communities** votes are cast in an event, so that page has no vote buttons.
-- **To add a vote**: call `cwp_io_list_pending` when it opens, add a `cwp_io_vote_entry` to the page in the window file, and a branch to `cwp_io_unanswered_votes`.
+- **A page**, from the top: the condition for founding (only before it exists), where we stand (UN and IMF, only outside), decisions (found, apply), one row per open application, open votes, the organization's own entry with its members and buttons. A country outside also gets a card with the members, because a journal entry is not shown to countries that cannot join.
+- **Words** are left only where nothing else works: names of entries, decisions and actions, founding conditions, where we stand. Votes are colored marks, months a clock, seats and chairs icons with flags. Reasons are tooltips on the flags. Before adding a label, try a mark with a tooltip.
+- **Vote or action.** A scripted button with an `icon` is drawn as a mark, one without as a button with its name. So a new vote button needs `icon = "gfx/interface/cwp_orgs/vote_yes.dds"` (or `_no`, `_abstain`).
+- **It draws the journal entries** of `je_group_cwp_international_organizations`, so votes run the same script as in the journal, for the player, the AI and multiplayer.
+- **Who voted how**: global lists `cwp_io_<prop>_list_yes/_no/_abstain/_pending`; for applications the same lists on the applicant. Members: `cwp_io_<org>_members_list`, refreshed monthly by `cwp_io_count_members`. Display only.
+- **Interface variables** `cwp_window` (`orgs`; shared by all our windows, so opening one closes the others) and `cwp_io_tab`. Local, not saved.
+- **European Communities** votes are cast in an event, so that page has no vote buttons, no amber mark and is not in the count on the round button.
+- **Both looks.** Only vanilla frame, button and bar templates are used, so the vanilla look and a skin that replaces textures both work without a second file. When the shared sidebar lands, delete the round button and the two closing watchers from `window_frame.gui`.
+- **To add a vote**: call `cwp_io_list_pending` when it opens, add a row to the page and its months in `gen_window.py`, and a branch to `cwp_io_unanswered_votes`.
 
-Read from files only, so check in a launch: the button's position at 1080p and under other interface scales; the window closing when another panel opens and with Escape; `JournalEntryType.GetKey` comparisons (used by the Community Mod Framework, not by vanilla); flags wrapping at 60 to 190 members; the JE `widget` container; observer mode; a save made in the middle of a vote.
+Read from files only, so check in a launch: every page as a member, as an outsider and in observer mode; functions vanilla does not use (`GetGlobalList`, `IsAnyPanelOpen`, `Decision.GetName` compared with `Localize`, `JournalEntryType.GetKey`); the frame around our own vote; five vetoers on one row; member flags at 60 to 190; the clock and bar lines; the round button at 1080p and other interface scales; closing by another panel and by Escape; a save made during a vote.
 
-**Uncontested admissions.** Once a month `cwp_un_admit_unopposed` admits every applicant to the UN that no member opposes (`cwp_un_voter_opposes_applicant`: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat, go to a vote (Joining, below). Reason: one vote at a time admitted about two states a year, so decolonization left a long queue. The player can bring the vote back for every applicant with a standing stance (`cwp_un_insist_on_vote_button`).
+**Uncontested admissions.** Every week each new applicant to the UN that no member opposes joins (`cwp_un_joins_without_vote`; reasons: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat go to a vote. A player that is a member can ask for a vote on every applicant (`cwp_un_insist_on_vote_button`).
 
 ## Joining (24 December 2026, untested in game)
 
-Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, waiting and how many come first, being voted on, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
+Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, joins within a week, being voted on with the votes so far and the weeks left, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
 
 - Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
 - The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) are the ones the AI votes on (`cwp_un_roll_vote`).
-- **Vetoes.** While a vote is counted, `cwp_un_note_admission_vetoes` stores on the applicant which permanent members vetoed it and why, as it stood when they voted. The event names them (in its title too, if there was one), and the UN entry and decision keep naming them until the country can apply again.
+- **Vetoes.** With every count, `cwp_un_admission_veto_check` stores on the applicant which permanent members veto it and why (`cwp_un_vetoer_1` to `_5`, `cwp_un_vetoed_1` to `_5`, `cwp_un_veto_count`), so any number of applicants keep their own. The event names them (in its title too, if there was one). They stay until the next application.
 - **Permanent members** are listed by name in the UN entry, for members and outsiders, and in the decision. When China's seat changes hands every player gets a toast and the entry says so for five years.
-- **Speed** (Jack: "waiting in a queue that you can't see is no fun"). An applicant no member objects to joins at the next monthly pulse, unless a player that is a member has asked for a vote on every applicant (`cwp_un_insist_on_vote_button`). A contested application by a player opens its vote on the day of the application, or next if another vote is under way, and the vote lasts two months instead of six. Contested applications of AI countries are settled together each month by the same rules (`cwp_un_settle_ai_applications`), unless a player is a member and has a vote to cast; then they get open votes, players first, then the longest wait. The IMF keeps one vote at a time, two months each, players first. The entry shows the place in line and the months until the decision (`cwp_io_update_expected`).
-- The AI members vote on the day a vote opens (`cwp_un_ai_members_vote`, `cwp_imf_ai_members_vote`), with about the odds their buttons had; their admission buttons have `ai_chance` 0.
+- **Speed** (the lead developer, 24 December: "it's taking way too long to get into the UN or the IMF"). There is no line to wait in: see the next section. A refused country can apply again after one year, as in the 2024 version (three years in NATO and the Warsaw Pact).
+- **Deadlock.** With yearly applications the old odds of a veto (93, 83, 68 percent) would have ended a deadlock in a third of the time. Now they fall by 1 per refusal, to 87 at the lowest (`cwp_un_vote_against_chance`). With one permanent member against, the chance to be still outside after 3 / 6 / 9 / 12 years is about 71 / 51 / 35 / 24 percent (before: 77 / 53 / 36 / 24). From the seventh refusal on, a member that objects only to the applicant's bloc or camp gives way: 10 less per refusal, to 20 at the lowest, so about 20 percent are still outside after 9 years and 2 after 12. War, poor relations and an unrecognized secession count in full. Without this the camp rule kept Eastern applicants out for good. Several permanent members against still keep a country out for longer: with three on camp grounds, about half after 12 refusals, before the two-thirds rule.
 - A permanent member's AI votes against only for one of the listed reasons. In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
 - **Recent aggression** (Jack, 24 December: Spain annexed Portugal and was still a plausible applicant). No rule read an applicant's conquests before; no law, universal suffrage included, plays a part in admission, except that a council republic and the other camp's permanent members object to each other. Now an applicant with 15 infamy or more (`cwp_un_aggressor_infamy`) never joins without a vote. Of the members without cordial relations or a shared bloc, a third vote against and a third for, so about three members in ten must be friends for the vote to pass; permanent members abstain, because their vote against would be a veto. Infamy weighs what was taken, already knows claims and unifications, and falls by about 5 a year. Giving a country its independence back does not lower infamy, so it does not clear this sooner.
 - A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
 - The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
-- The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes still join within a month, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
+- The organizations tab shows only where we stand and who objects (`cwp_io_un_outside`, `cwp_io_imf_outside`); the steps are in the entry and the decision. Applicants nobody opposes join within a week, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
 
-Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider; the vote opening on the day a player applies; the place in line; the toast when China's seat passes; no error lines from the decisions' tooltips; a 0.3.0 save with an admission vote in progress (its entry was made with the six-month bar).
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider; the vote opening on the day a player applies; the toast when China's seat passes; no error lines from the decisions' tooltips.
+
+## Applications run side by side (24 December 2026, untested in game)
+
+Each application is a ballot stored on the applicant, so any number run at once. Layout in the header of `cwp_io_app_effects.txt`. `APP` = the kind of application (`un`, `nato`, `wp`, `imf`, `imf_loan`), `ORG` = the organization whose members vote.
+
+**State** on the applicant: `cwp_app_<app>_open`, `_weeks`, `_weeks_left`, `_yes`, `_no`, `_share`, `_vetoed`, `_majority` and four variable lists `_list_yes/_no/_abstain/_pending`. Globally: the list `cwp_app_<app>_applicants`. The counts stay after the ballot closes, for the texts.
+
+**Timing**
+
+1. A player's application opens its ballot the same day (hidden events `cwp_intl_org_un.20`, `cwp_intl_org_nato.20` and `.21`), an AI country's at the next weekly pulse of the organization's journal entry. An applicant to the UN that nobody opposes gets no ballot and joins at that pulse.
+2. All AI members vote on the day it opens. Every week the votes are counted again, new members are asked, and an AI member that votes against but no longer has a reason to votes again (`cwp_app_reconsider`; the UN, NATO and the Warsaw Pact only, a member of the IMF keeps its vote).
+3. The ballot closes after 4 weeks, or after 8 while a player that is a member has not voted. A member without votes (in arrears to the IMF) holds nobody up. A player may change its vote until then.
+
+**How the AI votes.** In script, with no button chances. UN: `cwp_un_roll_vote`. NATO and the Warsaw Pact: `cwp_<org>_applicant_is_opposed` (war, poor relations, the wrong camp) gives 85 percent against and 15 abstaining. Nobody else votes against: 90 percent of friends and 75 percent of the others vote in favor, the rest abstain. The old 2-in-42 chance of a vote against without a reason is gone, because one such vote blocked an applicant to NATO and nobody could see why.
+
+**China.** `cwp_un_admission_veto_check` sets `cwp_app_un_majority` on the applicant: simple majority, no veto.
+
+**The admission entries** (`je_cwp_<org>_admission`) work without the window. They are active while a player can vote on an application or has its own open (global `cwp_app_<org>_entry`). Each player sees one application, `cwp_app_<org>_next`: the oldest that waits for its vote, else its own, else the oldest, so that it can still change its vote. After a vote the entry moves on at once (`cwp_intl_org_un.21` counts again and calls `cwp_app_refresh_entry`). The IMF's two entries work the same way (`cwp_imf_refresh_ballots`).
+
+**0.3.0 saves.** Nothing reads the old vote any more, so it ends by itself; the applicant keeps `cwp_io_applicant_<org>` and gets a ballot at the next weekly pulse. Earlier refusals are not counted toward the lower odds of a veto.
+
+**To add an organization**
+
+1. An `AI_VOTE` effect (a member's scope, `scope:cwp_app_applicant` = the applicant) that calls `cwp_app_cast`; `PASS` and `FAIL` effects (the applicant's scope), of which `FAIL` must remove `cwp_io_applicant_<app>`; a `VETO` effect, or `cwp_app_no_veto`. `cwp_app_note_opponent` stores the weightiest member against and why.
+2. From the organization's `on_weekly_pulse`, in this order: `cwp_app_reconsider`, `cwp_app_weekly`, `cwp_app_open_new`, `cwp_app_refresh_entry` (model: `cwp_wp_applications_weekly`).
+3. The decision calls `cwp_io_apply`; for a player it also fires a hidden event that calls `cwp_app_open` and `cwp_app_refresh_entry`.
+4. A script value `cwp_io_vote_weight_<org>` and `cwp_io_setup_org` for the threshold.
+5. A branch in `cwp_app_unanswered` and in `cwp_intl_org_un.21`, three scripted GUIs, the entry with its three buttons, and the texts `cwp_app_<app>_*`.
+
+Check in a launch: three applications open at once as the United States, the entry moving on after each vote, the tooltips of the three buttons naming the applicant, a veto undone by a second vote, an applicant's entry with votes, vetoes and weeks left, the number on the organizations button, no error lines about variable lists, a 0.3.0 save made in the middle of an admission vote (its entry closes).
 
 ## The United Nations (first slice)
 
 | JE | What |
 |---|---|
 | `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC (China's veto follows the seat, below). Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
-| `je_cwp_un_admission` | Contested applications only (see Uncontested admissions), one applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Two-month vote, two thirds, P5 veto (Joining, above). Rejected applicants wait three years. |
+| `je_cwp_un_admission` | The applications a player still has to vote on, one shown at a time, or its own (Applications run side by side, above). Four weeks, two thirds, P5 veto. Refused applicants wait one year. |
 | `je_cwp_un_res_human_rights` | Universal Declaration of Human Rights: tabled from June 1948, when the Commission on Human Rights finished its draft, two thirds, no veto. Abstentions come from council republics, segregationist and ethnostate laws, and absolute religious monarchies, the reasons behind 1948's eight abstentions. |
 | `je_cwp_un_res_law_of_the_sea` | Geneva Conventions on the Law of the Sea: tabled from 1956, when the International Law Commission finished its draft articles, coastal states for, landlocked states abstain. Fishing +10% and oil rig +5% throughput for members. |
 
@@ -80,7 +121,7 @@ Historical results are likely, not forced: nothing fires on a date, the AI must 
 
 AAR 1991 run b66e35e3d: the P5 veto was set once on USA, RUS, GBR, FRA, ROC, and the PRC never got China's seat. The seat belongs to the state, not to one government: `cwp_un_sync_china_seat` (`cwp_intl_org_effects.txt`, run monthly from `je_cwp_un`) gives `cwp_io_veto_un` to one claimant (`cwp_un_china_seat_claimant`: ROC, PRC or the formable CHI) and removes it from the others. Order: a member whose capital is on the mainland (`cwp_ccw_is_mainland_state`), the current holder first; else the current holder; else any member claimant; if no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership and the seat. So the Nationalists keep the seat on Taiwan until the People's Republic is admitted by vote, and then it passes to Beijing (as in 1971; the ROC stays a member without the veto, unlike Resolution 2758). Membership is the country variable `cwp_io_member_un`; there is no separate seat record. A breakaway's former sovereign stops opposing its admission after ten years of effective control (decolonization.md, "Recognition").
 
-Second review (AAR 1991 fixes): a claimant's application while another claimant holds the seat is a question of credentials, as the 1971 vote was: `cwp_un_admission_veto_check` (the admission JE's VETO) skips the P5 veto and sets `cwp_io_un_admission_majority`, so `cwp_io_proposal_would_pass` accepts a simple majority (over 50% of yes plus no) instead of the two-thirds threshold (`cwp_un_admission_is_credentials`). Step 2 (no claimant is a member) no longer seats a claimant whose admission vote is open or that was rejected recently (`cwp_io_rejected_un`; `cwp_un_china_seat_may_succeed`). The removal step also takes the veto from any holder outside the current P5: the four other permanent seats carry the country variable `cwp_un_p5_seat_var` (set in `je_cwp_un`'s immediate for USA, RUS, GBR and FRA), which a revolution that takes over the country inherits like the veto.
+Second review (AAR 1991 fixes): a claimant's application while another claimant holds the seat is a question of credentials, as the 1971 vote was: `cwp_un_admission_veto_check` (the ballot's VETO) skips the P5 veto and sets `cwp_app_un_majority`, so `cwp_app_would_pass` accepts a simple majority (over 50% of yes plus no) instead of the two-thirds threshold (`cwp_un_would_be_credentials`). Step 2 (no claimant is a member) no longer seats a claimant whose admission vote is open or that was rejected recently (`cwp_io_rejected_un`; `cwp_un_china_seat_may_succeed`). The removal step also takes the veto from any holder outside the current P5: the four other permanent seats carry the country variable `cwp_un_p5_seat_var` (set in `je_cwp_un`'s immediate for USA, RUS, GBR and FRA), which a revolution that takes over the country inherits like the veto.
 
 ## NATO and the Warsaw Pact (second slice, branch `feat/intl-orgs-nato`)
 
@@ -88,10 +129,10 @@ Second review (AAR 1991 fixes): a claimant's application while another claimant 
 |---|---|
 | `je_cwp_nato_founding` | A founding conference, opened by `cwp_nato_call_conference_decision`: possible from 1948 (the Brussels Treaty) for a major power in Europe or North America (dominions included, for Canada) outside the eastern camp, when an eastern-camp bloc leader is cold or hostile to it. Every eligible country signs or declines within six months. **No bar: a checklist** (`cwp_nato_conf_succeeds`): at least five signatures, most of those answering signed, a North American signatory, a European great power. If it fails but three Europeans signed, they form a **Western Union** instead (`cwp_weu_member_modifier`), and NATO can be tried again after two years. Neutrals outside any power bloc tend to decline. |
 | `je_cwp_nato` | The alliance. Consensus rule (`THRESHOLD = 100`: one vote against blocks, abstentions don't), rotating North Atlantic Council chair (`cwp_io_rotate_presidency`, yearly, fewest terms first), `cwp_nato_member_modifier`. **Article 5**: when a non-member starts a war against a member (`cwp_nato_under_attack`), the JE notes the invocation (`cwp_nato_article5_victim` and `cwp_nato_article5_attacker`, 180 days); each member decides as the treaty says. One call is one war: the button joins only that war, and the call ends with it (`cwp_nato_call_stands`). Wars the member started, wars it joined for someone else, civil wars, wars of independence, wars on its subject countries or to free one of its possessions, wars over land that aim at its overseas colonies only, `dp_contain_threat` coalitions and wars in which another member fights on the attacker's side do not invoke it (`cwp_nato_article5_triggers.txt`). The **Honor Article 5 button stays** (`cwp_nato_article5_button`): it is not a duplicate, because the game has no action to join a war that is already running (no pact or call to arms reaches a war that has started), so the button's `join_war` is the only way in for the player and the AI (`ai_chance`). NATO membership is a variable, not an engine pact. A dup-sweep fold-in that only rewarded members already fighting on the victim's side was reverted, so there is no second reward. Withdrawal button. |
-| `je_cwp_nato_admission` | Accession votes, one applicant at a time, applicants from `cwp_nato_apply_decision`. Members of the eastern camp are voted down. Each enlargement counts in `cwp_nato_enlargements`. |
+| `je_cwp_nato_admission` | Accession votes, any number at once, four weeks each; applicants from `cwp_nato_apply_decision`. Members of the eastern camp are voted down. Each enlargement counts in `cwp_nato_enlargements`. |
 | `je_cwp_wp_founding` | The eastern answer: `cwp_wp_call_conference_decision` for a power bloc leader of the eastern camp, only once NATO exists **and has enlarged** (historically the FRG in 1955). Eastern-camp countries in Europe are invited. **The caller proclaims the treaty** with a button once four have signed and most of those answering signed; the conference lapses after a year. |
 | `je_cwp_wp` | The Pact. Votes weighted by `cwp_io_economic_weight`, majority 51%, so the strongest member decides. Withdrawal button (Hungary 1956, Albania 1968): AI leaves only after moving away from council-republic rule or falling out with the bloc leader. |
-| `je_cwp_wp_admission` | Accession votes. |
+| `je_cwp_wp_admission` | Accession votes, the same way. |
 
 "Eastern camp" (`cwp_io_in_eastern_camp`) is read from laws and power blocs, never from tags: a council republic, or a member of a power bloc led by one. Power blocs stay the camps; the organizations sit on top of them and can cut across them (Britain and France lead their own blocs and can still sign the North Atlantic Treaty).
 
@@ -138,15 +179,26 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 
 ## Not ported from master, and why
 
-- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 window is new files only.
+- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 tab is new files only.
 - `effect_un_member` calls in country history: history is the history thread's; membership is set in the UN JE instead. Master also listed Indonesia, both Koreas, Vietnam and Portugal as founders, which they were not.
 - The single global `pending_resolution` and per-country `is_supporting` flag: replaced by per-proposal JEs and votes.
 - AI voting events `un_ai_voting.*` (several "TODO" weights): replaced by button `ai_chance`.
 - Korea resolution: waits for the Korea work (#775).
 
+## Organizations with their own document
+- [world-bank.md](world-bank.md): the World Bank (`wb`), loans for one building project at a time per country
+- [oau.md](oau.md): the Organization of African Unity (`oau`)
+- [asean.md](asean.md): the Association of Southeast Asian Nations (`asean`)
+- [comecon.md](comecon.md): the Council for Mutual Economic Assistance (`cmea`)
+- [arab-league.md](arab-league.md): the Arab League (`arl`)
+- [un-secretary-general.md](un-secretary-general.md): the Secretary-General of the UN
+- [un-observers-elections.md](un-observers-elections.md): observers, the seat of the UN, elections in a divided country
+- [imf.md](imf.md): the International Monetary Fund (`imf`): quotas, loans, arrears
+- [un-package-deals.md](un-package-deals.md): package deals on UN admissions, bloc discipline
+
 ## Next slices
 
-Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, the Secretary-General, World Bank, GATT, Organization of African Unity, Arab League, Comecon, and France's half-way status in NATO.
+Built in December 2026: the tab, and every organization in the table above. Still open from the design: France's half-way status in NATO.
 
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
@@ -170,7 +222,7 @@ Built in December 2026: the window, the Security Council (un-security-council.md
 
 ## Staging findings (observer 16ccecae3, 1946-1960)
 
-- The UN admitted nobody in 14 years: some permanent member vetoed every applicant. Fixed: the ideology veto now applies only to applicants already inside a rival power bloc, and each failed application makes a veto less likely (`cwp_io_un_rejected_before` / `_twice`), which is how the 1955 package deal broke the real deadlock.
+- The UN admitted nobody in 14 years: some permanent member vetoed every applicant. Fixed: the ideology veto now applies only to applicants already inside a rival power bloc, and each failed application makes a veto less likely (`cwp_un_rejections` since December 2026), a stand-in for the 1955 package deal that broke the real deadlock.
 - No NATO conference was called (USA and USSR relations never fell to "cold"). The threat condition is now "no better than neutral" toward an eastern-camp bloc leader.
 - The IMF grew from 29 to 46 members by 1960; a stand-by programme ran.
 

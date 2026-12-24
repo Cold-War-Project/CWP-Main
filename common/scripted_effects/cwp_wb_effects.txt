@@ -1,0 +1,663 @@
+﻿# Cold War Project: the World Bank (International Bank for Reconstruction and Development). Members = the IMF's members.
+# Design: docs/agents/areas/world-bank.md.
+#
+#   global cwp_wb_leader (largest shareholder), cwp_wb_leader_income, cwp_wb_weight_total, cwp_wb_projects (under way),
+#          cwp_wb_lent (total paid out), cwp_wb_year_in / _year_out / _months (the yearly settlement)
+#   global lists cwp_wb_shareholders (five largest, in order), cwp_wb_borrowers (projects under way)
+#   country cwp_io_member_wb
+#     cwp_wb_rank (1-5), cwp_wb_share (percent of the money the five supply)
+#     cwp_wb_income (GDP per capita, percent of the largest shareholder's), cwp_wb_rebuilding (timed, war damage)
+#     cwp_wb_kind: 1 power plants, 2 railways, 3 ports, 4 dams, 5 grain farms, 6 schools, 7 hospitals
+#     cwp_wb_soft (IDA terms), cwp_wb_target (levels), cwp_wb_credit (money promised)
+#     cwp_wb_appraisal (months until the Bank decides), then while the project runs:
+#     cwp_wb_start, cwp_wb_built, cwp_wb_paid, cwp_wb_due (paid by the Bank), cwp_wb_states, cwp_wb_active (timed)
+#     cwp_wb_watched (timed), cwp_wb_withdrawn, cwp_wb_frozen (timed), cwp_wb_rest_week, cwp_wb_rival (who pays instead)
+#     cwp_wb_grace (timed), cwp_wb_pending (a new loan to add), cwp_wb_weekly, cwp_wb_owed, cwp_wb_term (weeks): repayment
+#     cwp_wb_invited (timed), cwp_wb_refused (timed), cwp_wb_notice (flag: why, for cwp_wb.4)
+
+# Country scope: ask for a loan. KIND as above, SIZE = the script values that size it.
+cwp_wb_apply = {
+	if = {
+		limit = { NOT = { has_variable = cwp_wb_kind } }
+		set_variable = { name = cwp_wb_kind value = $KIND$ }
+		set_variable = { name = cwp_wb_target value = cwp_wb_levels_$SIZE$ }
+		set_variable = { name = cwp_wb_credit value = cwp_wb_loan_$SIZE$ }
+		set_variable = { name = cwp_wb_appraisal value = 3 }
+		if = {
+			limit = { cwp_wb_gets_ida_terms = yes }
+			set_variable = cwp_wb_soft
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_wb_invited }
+		remove_variable = cwp_wb_invited
+	}
+}
+
+# Country scope: forget the application or the project; what has been paid out must be booked first.
+cwp_wb_clear_project = {
+	remove_variable = cwp_wb_kind
+	remove_variable = cwp_wb_target
+	remove_variable = cwp_wb_credit
+	if = {
+		limit = { has_variable = cwp_wb_soft }
+		remove_variable = cwp_wb_soft
+	}
+	if = {
+		limit = { has_variable = cwp_wb_appraisal }
+		remove_variable = cwp_wb_appraisal
+	}
+	if = {
+		limit = { has_variable = cwp_wb_built }
+		remove_variable = cwp_wb_built
+		remove_variable = cwp_wb_start
+		remove_variable = cwp_wb_paid
+		remove_variable = cwp_wb_due
+		remove_variable = cwp_wb_states
+	}
+	if = {
+		limit = { has_variable = cwp_wb_active }
+		remove_variable = cwp_wb_active
+	}
+	if = {
+		limit = { has_variable = cwp_wb_watched }
+		remove_variable = cwp_wb_watched
+	}
+	if = {
+		limit = { has_variable = cwp_wb_withdrawn }
+		remove_variable = cwp_wb_withdrawn
+	}
+	if = {
+		limit = { has_variable = cwp_wb_frozen }
+		remove_variable = cwp_wb_frozen
+	}
+	if = {
+		limit = { has_variable = cwp_wb_rest_week }
+		remove_variable = cwp_wb_rest_week
+	}
+	if = {
+		limit = { has_variable = cwp_wb_rival }
+		remove_variable = cwp_wb_rival
+	}
+	if = {
+		limit = {
+			is_target_in_global_variable_list = { name = cwp_wb_borrowers target = this }
+		}
+		remove_list_global_variable = { name = cwp_wb_borrowers target = this }
+	}
+}
+
+# Country scope: turn what the Bank has paid out into a debt, repaid from three years on.
+# The Bank: 140% over 15 years (780 weeks). IDA: 100% over 30 years (1,560 weeks). The whole debt takes the newest
+# loan's term.
+cwp_wb_book_debt = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_due
+			var:cwp_wb_due > 0
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_wb_owed } }
+			set_variable = { name = cwp_wb_owed value = 0 }
+		}
+		set_variable = cwp_wb_pending
+		if = {
+			limit = { has_variable = cwp_wb_soft }
+			change_variable = { name = cwp_wb_owed add = var:cwp_wb_due }
+			set_variable = { name = cwp_wb_term value = 1560 }
+		}
+		else = {
+			change_variable = {
+				name = cwp_wb_owed
+				add = {
+					value = var:cwp_wb_due
+					multiply = 1.4
+				}
+			}
+			set_variable = { name = cwp_wb_term value = 780 }
+		}
+		set_variable = { name = cwp_wb_due value = 0 }
+		set_variable = { name = cwp_wb_grace years = 3 }
+	}
+}
+
+cwp_wb_close_project = {
+	cwp_wb_book_debt = yes
+	cwp_wb_clear_project = yes
+}
+
+# Country scope: the Bank agrees.
+cwp_wb_approve = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_kind
+			has_variable = cwp_wb_appraisal
+		}
+		remove_variable = cwp_wb_appraisal
+		set_variable = { name = cwp_wb_start value = cwp_wb_levels_now }
+		set_variable = { name = cwp_wb_built value = 0 }
+		set_variable = { name = cwp_wb_paid value = 0 }
+		set_variable = { name = cwp_wb_due value = 0 }
+		set_variable = { name = cwp_wb_states value = num_states }
+		set_variable = { name = cwp_wb_active years = 2 }
+		if = {
+			# The largest shareholder has let it through knowingly: do not ask again for two years.
+			limit = { cwp_wb_leader_objects = yes }
+			set_variable = { name = cwp_wb_watched years = 2 }
+		}
+		add_to_global_variable_list = { name = cwp_wb_borrowers target = this }
+		add_journal_entry = { type = je_cwp_wb_project }
+		cwp_wb_ai_build = yes
+	}
+}
+
+# Country scope: the Bank refuses. WHY = shareholder / credit, YEARS until the next request.
+cwp_wb_refuse = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_kind
+			has_variable = cwp_wb_appraisal
+		}
+		cwp_wb_clear_project = yes
+		set_variable = { name = cwp_wb_refused years = $YEARS$ }
+		set_variable = { name = cwp_wb_notice value = flag:$WHY$ }
+		trigger_event = { id = cwp_wb.4 popup = yes }
+	}
+}
+
+# Country scope: the rival camp's leader, as scope:cwp_wb_rival_leader, if it could pay for this country's project.
+cwp_wb_save_rival = {
+	if = {
+		limit = {
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = no }
+			global_var:cwp_cw_east_leader ?= { cwp_wb_could_step_in = yes }
+		}
+		global_var:cwp_cw_east_leader = { save_scope_as = cwp_wb_rival_leader }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_wb_leader ?= { cwp_cw_in_east = yes }
+			global_var:cwp_cw_west_leader ?= { cwp_wb_could_step_in = yes }
+		}
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_wb_rival_leader }
+	}
+}
+
+# Country scope: an AI borrower keeps one level of its project under construction, unless something else already is.
+cwp_wb_ai_build_one = {
+	if = {
+		limit = {
+			NOT = {
+				any_scope_building = {
+					is_building_type = $BUILDING$
+					is_under_construction = yes
+				}
+			}
+			any_scope_state = { can_construct_building = $BUILDING$ }
+		}
+		ordered_scope_state = {
+			limit = { can_construct_building = $BUILDING$ }
+			order_by = $ORDER$
+			position = 0
+			check_range_bounds = no
+			start_building_construction = $BUILDING$
+		}
+	}
+}
+
+cwp_wb_ai_build = {
+	if = {
+		limit = {
+			is_ai = yes
+			in_default = no
+			has_variable = cwp_wb_kind
+		}
+		if = {
+			limit = { var:cwp_wb_kind = 1 }
+			cwp_wb_ai_build_one = { BUILDING = building_combustion_plant ORDER = state_population }
+		}
+		else_if = {
+			limit = { var:cwp_wb_kind = 2 }
+			cwp_wb_ai_build_one = { BUILDING = building_railway ORDER = infrastructure_usage }
+		}
+		else_if = {
+			limit = { var:cwp_wb_kind = 3 }
+			cwp_wb_ai_build_one = { BUILDING = building_port ORDER = state_population }
+		}
+		else_if = {
+			limit = { var:cwp_wb_kind = 4 }
+			cwp_wb_ai_build_one = { BUILDING = building_hydroelectric_power_plant ORDER = state_population }
+		}
+		else_if = {
+			# The grain that some state can grow.
+			limit = { var:cwp_wb_kind = 5 }
+			if = {
+				limit = { any_scope_state = { can_construct_building = building_wheat_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_wheat_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_rice_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_rice_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_rye_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_rye_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_maize_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_maize_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_millet_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_millet_farm ORDER = state_population }
+			}
+		}
+	}
+}
+
+# Country scope, monthly from je_cwp_wb_project: pay for the levels finished since the last look.
+cwp_wb_project_monthly = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_built
+			has_variable = cwp_wb_kind
+		}
+		# States gained or lost bring or take buildings: start counting again from here.
+		if = {
+			limit = { NOT = { var:cwp_wb_states = num_states } }
+			set_variable = {
+				name = cwp_wb_start
+				value = {
+					value = cwp_wb_levels_now
+					subtract = var:cwp_wb_built
+				}
+			}
+			set_variable = { name = cwp_wb_states value = num_states }
+		}
+		set_local_variable = {
+			name = cwp_wb_new
+			value = {
+				value = cwp_wb_levels_now
+				subtract = var:cwp_wb_start
+				subtract = var:cwp_wb_built
+				min = 0
+				max = {
+					value = var:cwp_wb_target
+					subtract = var:cwp_wb_built
+				}
+			}
+		}
+		if = {
+			limit = {
+				local_var:cwp_wb_new > 0
+				NOT = { has_variable = cwp_wb_withdrawn }
+			}
+			set_local_variable = {
+				name = cwp_wb_part
+				value = {
+					value = var:cwp_wb_credit
+					divide = var:cwp_wb_target
+					multiply = local_var:cwp_wb_new
+					round = yes
+				}
+			}
+			add_treasury = local_var:cwp_wb_part
+			change_variable = { name = cwp_wb_built add = local_var:cwp_wb_new }
+			change_variable = { name = cwp_wb_paid add = local_var:cwp_wb_part }
+			set_variable = { name = cwp_wb_active years = 2 }
+			if = {
+				limit = { NOT = { has_variable = cwp_wb_rival } }
+				change_variable = { name = cwp_wb_due add = local_var:cwp_wb_part }
+				change_global_variable = { name = cwp_wb_year_out add = local_var:cwp_wb_part }
+				change_global_variable = { name = cwp_wb_lent add = local_var:cwp_wb_part }
+			}
+		}
+		if = {
+			limit = {
+				var:cwp_wb_built < var:cwp_wb_target
+				NOT = { has_variable = cwp_wb_withdrawn }
+			}
+			cwp_wb_ai_build = yes
+		}
+	}
+}
+
+# Country scope (a borrower): the largest shareholder withdraws the loan. Payments stop at once.
+cwp_wb_withdraw = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_built
+			NOT = { has_variable = cwp_wb_withdrawn }
+			NOT = { has_variable = cwp_wb_rival }
+		}
+		set_variable = cwp_wb_withdrawn
+		set_variable = { name = cwp_wb_frozen months = 6 }
+		set_variable = {
+			name = cwp_wb_rest_week
+			value = {
+				value = var:cwp_wb_credit
+				subtract = var:cwp_wb_paid
+				divide = 104
+				round = yes
+				min = 1
+			}
+		}
+		save_scope_as = cwp_wb_borrower
+		trigger_event = { id = cwp_wb.5 popup = yes }
+	}
+}
+
+# Country scope (a borrower whose loan was withdrawn): nobody else pays, so je_cwp_wb_project ends.
+cwp_wb_stop_waiting = {
+	if = {
+		limit = { has_variable = cwp_wb_frozen }
+		remove_variable = cwp_wb_frozen
+	}
+}
+
+# Country scope (the rival camp's leader); scope:cwp_wb_borrower = the country whose project it takes over.
+cwp_wb_take_over = {
+	save_scope_as = cwp_wb_new_backer
+	scope:cwp_wb_borrower ?= {
+		if = {
+			limit = {
+				has_variable = cwp_wb_withdrawn
+				has_variable = cwp_wb_built
+			}
+			cwp_wb_book_debt = yes
+			remove_variable = cwp_wb_withdrawn
+			if = {
+				limit = { has_variable = cwp_wb_frozen }
+				remove_variable = cwp_wb_frozen
+			}
+			set_variable = { name = cwp_wb_rival value = scope:cwp_wb_new_backer }
+			set_variable = { name = cwp_wb_active years = 2 }
+		}
+	}
+}
+
+# Country scope, monthly: repayment of finished loans.
+cwp_wb_repay = {
+	if = {
+		limit = {
+			has_variable = cwp_wb_pending
+			NOT = { has_variable = cwp_wb_grace }
+		}
+		# The whole debt, earlier loans included, is spread over the newest loan's term.
+		set_variable = {
+			name = cwp_wb_weekly
+			value = {
+				value = var:cwp_wb_owed
+				divide = var:cwp_wb_term
+				ceiling = yes
+			}
+		}
+		remove_variable = cwp_wb_pending
+		if = {
+			limit = { has_modifier = cwp_wb_service_modifier }
+			remove_modifier = cwp_wb_service_modifier
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_wb_weekly }
+		if = {
+			limit = { NOT = { has_modifier = cwp_wb_service_modifier } }
+			add_modifier = {
+				name = cwp_wb_service_modifier
+				multiplier = var:cwp_wb_weekly
+			}
+		}
+		set_local_variable = {
+			name = cwp_wb_month
+			value = {
+				value = var:cwp_wb_weekly
+				multiply = 52
+				divide = 12
+			}
+		}
+		change_variable = { name = cwp_wb_owed subtract = local_var:cwp_wb_month }
+		change_global_variable = { name = cwp_wb_year_in add = local_var:cwp_wb_month }
+		if = {
+			limit = { var:cwp_wb_owed <= 0 }
+			remove_modifier = cwp_wb_service_modifier
+			remove_variable = cwp_wb_weekly
+			remove_variable = cwp_wb_owed
+			remove_variable = cwp_wb_term
+			if = {
+				limit = { has_variable = cwp_wb_pending }
+				remove_variable = cwp_wb_pending
+			}
+		}
+	}
+}
+
+# No scope. POSITION from 0, RANK from 1.
+cwp_wb_rank_shareholder = {
+	ordered_country = {
+		limit = { has_variable = cwp_io_member_wb }
+		order_by = cwp_io_economic_weight
+		position = $POSITION$
+		check_range_bounds = no
+		set_variable = { name = cwp_wb_rank value = $RANK$ }
+		change_global_variable = { name = cwp_wb_weight_total add = cwp_io_economic_weight }
+		add_to_global_variable_list = { name = cwp_wb_shareholders target = this }
+	}
+}
+
+# No scope, monthly: who supplies the money.
+cwp_wb_rank_shareholders = {
+	every_country = {
+		limit = { has_variable = cwp_wb_rank }
+		remove_variable = cwp_wb_rank
+		if = {
+			limit = { has_variable = cwp_wb_share }
+			remove_variable = cwp_wb_share
+		}
+	}
+	clear_global_variable_list = cwp_wb_shareholders
+	set_global_variable = { name = cwp_wb_weight_total value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_wb_leader }
+		remove_global_variable = cwp_wb_leader
+	}
+	cwp_wb_rank_shareholder = { POSITION = 0 RANK = 1 }
+	cwp_wb_rank_shareholder = { POSITION = 1 RANK = 2 }
+	cwp_wb_rank_shareholder = { POSITION = 2 RANK = 3 }
+	cwp_wb_rank_shareholder = { POSITION = 3 RANK = 4 }
+	cwp_wb_rank_shareholder = { POSITION = 4 RANK = 5 }
+	every_country = {
+		limit = { has_variable = cwp_wb_rank }
+		set_variable = {
+			name = cwp_wb_share
+			value = {
+				value = cwp_io_economic_weight
+				multiply = 100
+				divide = {
+					value = global_var:cwp_wb_weight_total
+					min = 1
+				}
+			}
+		}
+		if = {
+			limit = { var:cwp_wb_rank = 1 }
+			set_global_variable = { name = cwp_wb_leader value = this }
+			set_global_variable = { name = cwp_wb_leader_income value = cwp_wb_gdp_per_thousand }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_wb_shareholder_modifier } }
+			add_modifier = { name = cwp_wb_shareholder_modifier }
+		}
+	}
+	every_country = {
+		limit = {
+			has_modifier = cwp_wb_shareholder_modifier
+			NOT = { has_variable = cwp_wb_rank }
+		}
+		remove_modifier = cwp_wb_shareholder_modifier
+	}
+}
+
+# No scope, monthly: the largest shareholder's influence follows the number of projects.
+cwp_wb_refresh_leader_modifier = {
+	every_country = {
+		limit = { has_modifier = cwp_wb_leader_modifier }
+		remove_modifier = cwp_wb_leader_modifier
+	}
+	if = {
+		limit = { global_var:cwp_wb_projects > 0 }
+		global_var:cwp_wb_leader ?= {
+			add_modifier = {
+				name = cwp_wb_leader_modifier
+				multiplier = cwp_wb_leader_projects
+			}
+		}
+	}
+}
+
+# No scope, once a year: the five largest shareholders pay in what the Bank lent beyond its repayments, or share the
+# surplus.
+cwp_wb_settle_year = {
+	every_country = {
+		limit = { has_variable = cwp_wb_rank }
+		if = {
+			limit = { has_modifier = cwp_wb_capital_modifier }
+			remove_modifier = cwp_wb_capital_modifier
+		}
+		if = {
+			limit = { has_modifier = cwp_wb_interest_modifier }
+			remove_modifier = cwp_wb_interest_modifier
+		}
+		if = {
+			limit = { cwp_wb_yearly_result <= -1 }
+			add_modifier = {
+				name = cwp_wb_capital_modifier
+				months = 12
+				multiplier = cwp_wb_yearly_cost
+			}
+		}
+		else_if = {
+			limit = { cwp_wb_yearly_result >= 1 }
+			add_modifier = {
+				name = cwp_wb_interest_modifier
+				months = 12
+				multiplier = cwp_wb_yearly_result
+			}
+		}
+	}
+	set_global_variable = { name = cwp_wb_months value = 0 }
+	set_global_variable = { name = cwp_wb_year_in value = 0 }
+	set_global_variable = { name = cwp_wb_year_out value = 0 }
+}
+
+# No scope: the IMF's members are the Bank's members.
+cwp_wb_sync_members = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_imf
+			NOT = { has_variable = cwp_io_member_wb }
+		}
+		set_variable = cwp_io_member_wb
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_wb
+			NOT = { has_variable = cwp_io_member_imf }
+		}
+		remove_variable = cwp_io_member_wb
+		if = {
+			limit = { has_variable = cwp_wb_income }
+			remove_variable = cwp_wb_income
+		}
+	}
+	cwp_io_count_members = { ORG = wb }
+	cwp_io_sync_involved = { ORG = wb JE = je_cwp_wb }
+}
+
+# No scope, from je_cwp_wb's immediate.
+cwp_wb_set_up = {
+	set_global_variable = { name = cwp_wb_months value = 0 }
+	set_global_variable = { name = cwp_wb_year_in value = 0 }
+	set_global_variable = { name = cwp_wb_year_out value = 0 }
+	set_global_variable = { name = cwp_wb_lent value = 0 }
+	set_global_variable = { name = cwp_wb_projects value = 0 }
+}
+
+# No scope, monthly from je_cwp_wb.
+cwp_wb_monthly = {
+	cwp_wb_sync_members = yes
+	cwp_wb_rank_shareholders = yes
+	every_country = {
+		limit = { has_variable = cwp_io_member_wb }
+		set_variable = { name = cwp_wb_income value = cwp_wb_income_share }
+		if = {
+			limit = { average_devastation >= 0.1 }
+			set_variable = { name = cwp_wb_rebuilding years = 5 }
+		}
+	}
+	# Former members repay too.
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_wb_weekly
+				has_variable = cwp_wb_pending
+			}
+		}
+		cwp_wb_repay = yes
+	}
+	# Every application is on its own clock; none waits for another.
+	every_country = {
+		limit = { has_variable = cwp_wb_appraisal }
+		change_variable = { name = cwp_wb_appraisal subtract = 1 }
+		if = {
+			limit = { NOT = { has_variable = cwp_io_member_wb } }
+			cwp_wb_clear_project = yes
+		}
+		else_if = {
+			limit = { var:cwp_wb_appraisal = 0 }
+			if = {
+				limit = { cwp_wb_creditworthy = no }
+				cwp_wb_refuse = { WHY = credit YEARS = 1 }
+			}
+			else_if = {
+				limit = { cwp_wb_leader_objects = yes }
+				save_scope_as = cwp_wb_borrower
+				global_var:cwp_wb_leader ?= {
+					trigger_event = { id = cwp_wb.2 popup = yes }
+				}
+			}
+			else = { cwp_wb_approve = yes }
+		}
+		else_if = {
+			# The largest shareholder never answered.
+			limit = { var:cwp_wb_appraisal <= -5 }
+			cwp_wb_approve = yes
+		}
+	}
+	# The list is rebuilt, so that a country that has ceased to exist drops out.
+	clear_global_variable_list = cwp_wb_borrowers
+	set_global_variable = { name = cwp_wb_projects value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_wb_built }
+		add_to_global_variable_list = { name = cwp_wb_borrowers target = this }
+		change_global_variable = { name = cwp_wb_projects add = 1 }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_wb_watched }
+				NOT = { has_variable = cwp_wb_withdrawn }
+				NOT = { has_variable = cwp_wb_rival }
+				cwp_wb_leader_objects = yes
+			}
+			set_variable = { name = cwp_wb_watched years = 2 }
+			save_scope_as = cwp_wb_borrower
+			global_var:cwp_wb_leader ?= {
+				trigger_event = { id = cwp_wb.3 popup = yes }
+			}
+		}
+	}
+	cwp_wb_refresh_leader_modifier = yes
+	change_global_variable = { name = cwp_wb_months add = 1 }
+	if = {
+		limit = { global_var:cwp_wb_months >= 12 }
+		cwp_wb_settle_year = yes
+	}
+}

@@ -356,8 +356,11 @@ def check_bar_currency(bar_files, button_files):
 
 
 def _reopens(clean, i, key):
-    """The add_journal_entry at i follows a check of a cwp_..._closed variable and of the entry not being open."""
-    before = clean[max(0, i - 700):i].rpartition("add_journal_entry")[2]
+    """The add_journal_entry at i first checks that the country holds no copy: a cwp_..._closed variable that the ending
+    sets, or has_inactive_journal_entry (also inside a scripted trigger)."""
+    before = clean[max(0, i - 1500):i].rpartition('add_journal_entry')[2]
+    if re.search(r'\bhas_inactive_journal_entry\s*=\s*' + key + r'\b', _expand(before, _script_defs())):
+        return True
     return bool(re.search(r'\bhas_(?:global_)?variable\s*=\s*\w+_closed\b', before)
                 and re.search(r'\bhas_journal_entry\s*=\s*' + key + r'\b', before))
 

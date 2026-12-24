@@ -1,0 +1,202 @@
+﻿# Cold War Project: the World Bank (International Bank for Reconstruction and Development).
+# Design: docs/agents/areas/world-bank.md.
+#
+# je_cwp_wb          the Bank; involved = members, who are the IMF's members; its monthly pulse drives everything
+# je_cwp_wb_project  one country's loan for one project, paid level by level; any number run at once
+
+je_cwp_wb = {
+	icon = "gfx/interface/cwp_orgs/world_bank.dds"
+	group = je_group_cwp_international_organizations
+	widget = {
+		gui = "gui/cwp_intl_orgs_je_widgets.gui"
+		name = "widget_cwp_io_open_wb"
+		container = "custom_widget_container_3"
+	}
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = yes }
+	possible = { always = yes }
+
+	should_be_involved = {
+		cwp_io_is_member = { ORG = wb }
+	}
+	should_show_when_not_involved = {
+		always = yes
+	}
+
+	scripted_button = cwp_wb_request_button
+
+	immediate = {
+		cwp_wb_set_up = yes
+		cwp_wb_sync_members = yes
+		cwp_wb_rank_shareholders = yes
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_wb_monthly = yes
+		}
+	}
+
+	status_desc = je_cwp_wb_status
+
+	weight = 44
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}
+
+je_cwp_wb_project = {
+	icon = "gfx/interface/cwp_orgs/world_bank.dds"
+	group = je_group_cwp_international_organizations
+	context = country
+
+	activation_description = { always = yes }
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_wb_project_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_wb_project_status_withdrawn
+				trigger = { has_variable = cwp_wb_withdrawn }
+			}
+			triggered_desc = {
+				desc = je_cwp_wb_project_status_rival
+				trigger = {
+					has_variable = cwp_wb_built
+					has_variable = cwp_wb_rival
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_wb_project_status
+				trigger = { has_variable = cwp_wb_built }
+			}
+			desc = je_cwp_wb_project_status_none
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_wb_project_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wb_all_built_tt
+				has_variable = cwp_wb_built
+				has_variable = cwp_wb_target
+				var:cwp_wb_built >= var:cwp_wb_target
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_wb_project_done_modifier years = 5 }
+			if = {
+				limit = { has_variable = cwp_wb_rival }
+				cwp_record_ending = { JE = wb_project END = rival }
+			}
+			else = {
+				if = {
+					limit = { has_variable = cwp_wb_soft }
+					custom_tooltip = cwp_wb_repay_ida_tt
+				}
+				else = { custom_tooltip = cwp_wb_repay_tt }
+				cwp_record_ending = { JE = wb_project END = completed }
+			}
+			hidden_effect = { cwp_wb_close_project = yes }
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_wb_project_lapsed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wb_idle_tt
+				has_variable = cwp_wb_built
+				NOT = { has_variable = cwp_wb_active }
+				NOT = { has_variable = cwp_wb_withdrawn }
+			}
+		}
+		effect = {
+			if = {
+				# Nothing to repay to the Bank for what a rival paid; the Bank's part is already booked.
+				limit = { NOT = { has_variable = cwp_wb_rival } }
+				if = {
+					limit = { has_variable = cwp_wb_soft }
+					custom_tooltip = cwp_wb_repay_ida_tt
+				}
+				else = { custom_tooltip = cwp_wb_repay_tt }
+			}
+			custom_tooltip = cwp_wb_lapsed_tt
+			cwp_record_ending = { JE = wb_project END = lapsed }
+			hidden_effect = {
+				cwp_wb_close_project = yes
+				set_variable = { name = cwp_wb_refused years = 5 }
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_wb_project_withdrawn_header
+		effect_header = je_cwp_wb_project_on_withdrawn_header
+		conclusion_desc = je_cwp_wb_project_withdrawn_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wb_withdrawn_tt
+				has_variable = cwp_wb_withdrawn
+				NOT = { has_variable = cwp_wb_frozen }
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_wb_soft }
+				custom_tooltip = cwp_wb_repay_ida_tt
+			}
+			else = { custom_tooltip = cwp_wb_repay_tt }
+			custom_tooltip = cwp_wb_barred_tt
+			cwp_record_ending = { JE = wb_project END = withdrawn }
+			hidden_effect = {
+				cwp_wb_close_project = yes
+				set_variable = { name = cwp_wb_refused years = 3 }
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_wb_left_tt
+				OR = {
+					NOT = { has_variable = cwp_wb_built }
+					AND = {
+						NOT = { has_variable = cwp_io_member_wb }
+						NOT = { has_variable = cwp_wb_rival }
+					}
+				}
+			}
+		}
+		effect = {
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_wb_built }
+					cwp_wb_close_project = yes
+				}
+			}
+		}
+	}
+
+	weight = 80
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

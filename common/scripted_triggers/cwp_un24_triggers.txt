@@ -1,0 +1,157 @@
+﻿# Cold War Project: UN observers, elections in a divided nation, the headquarters. State layout:
+# common/scripted_effects/cwp_un24_effects.txt.
+
+########## Observers ##########
+
+# Country scope: may send a permanent observer: any independent state that is not a member.
+cwp_un24_can_observe = {
+	NOT = { has_variable = cwp_io_member_un }
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { is_country_type = decentralized }
+}
+
+########## Elections in a divided nation ##########
+
+# Country scope: half of a nation with two governments. Two independent governments, or two zones under different
+# occupiers who have not agreed for a year. OTHER = the other half, a saved scope.
+cwp_un24_pair_fits = {
+	# The governments of China have their own question at the United Nations.
+	cwp_un_china_seat_claimant = no
+	is_at_war = no
+	NOT = { has_variable = cwp_un24_spared }
+	$OTHER$ ?= {
+		cwp_un_china_seat_claimant = no
+		is_at_war = no
+		NOT = { has_variable = cwp_un24_spared }
+	}
+	OR = {
+		AND = {
+			is_subject = no
+			$OTHER$ ?= { is_subject = no }
+			OR = {
+				AND = {
+					# cwp_tmpl_dn_other outlives the division; cwp_tmpl_dn_opened does not.
+					has_variable = cwp_tmpl_dn_opened
+					var:cwp_tmpl_dn_other ?= { this = $OTHER$ }
+					$OTHER$ ?= { has_variable = cwp_tmpl_dn_opened }
+				}
+				AND = {
+					is_involved_in_journal_entry = je_cwp_two_germanies
+					c:GER ?= this
+					c:DDR ?= { this = $OTHER$ }
+					NOT = { is_involved_in_journal_entry = je_cwp_die_wende }
+				}
+			}
+		}
+		AND = {
+			cwp_un24_is_zone = yes
+			$OTHER$ ?= { cwp_un24_is_zone = yes }
+			cwp_un24_zones_belong_together = { OTHER = $OTHER$ }
+		}
+	}
+}
+
+# Country scope: a zone occupied for a year or more.
+cwp_un24_is_zone = {
+	is_subject_type = subject_type_military_occupation
+	je:je_cwp_ending_the_occupation ?= { journal_entry_age >= 365 }
+	NOT = { is_involved_in_journal_entry = je_cwp_german_question }
+}
+
+# Country scope: one nation, two occupiers, and those do not get on.
+cwp_un24_zones_belong_together = {
+	any_primary_culture = { is_primary_culture_of = $OTHER$ }
+	overlord ?= {
+		save_temporary_scope_as = cwp_un24_occupier
+		NOT = { $OTHER$ ?= { overlord ?= { this = scope:cwp_un24_occupier } } }
+	}
+	$OTHER$ ?= {
+		overlord ?= { "relations(scope:cwp_un24_occupier)" < relations_threshold:cordial }
+	}
+	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = $OTHER$ } }
+}
+
+# No scope: the Assembly is free for the question.
+cwp_un24_can_table = {
+	NOT = { has_global_variable = cwp_io_un24_elections_open }
+	NOT = { has_global_variable = cwp_un24_answering }
+	NOT = { has_global_variable = cwp_un24_rest }
+	NOT = { has_global_variable = cwp_io_un_question_open }
+	NOT = { has_global_variable = cwp_unq_agenda }
+}
+
+# Country scope: stands behind the government in HALF: is that government, occupies it, or is its ally or in its camp.
+cwp_un24_backs = {
+	exists = $HALF$
+	save_temporary_scope_as = cwp_un24_backer
+	OR = {
+		$HALF$ ?= this
+		$HALF$ ?= { overlord ?= { this = scope:cwp_un24_backer } }
+		is_in_same_power_bloc = $HALF$
+		cwp_ai_has_pact_with = { ALLY = $HALF$ }
+		AND = {
+			cwp_io_in_eastern_camp = yes
+			$HALF$ ?= {
+				OR = {
+					cwp_io_in_eastern_camp = yes
+					overlord ?= { cwp_io_in_eastern_camp = yes }
+				}
+			}
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			$HALF$ ?= {
+				OR = {
+					cwp_cw_in_west = yes
+					overlord ?= { cwp_cw_in_west = yes }
+				}
+			}
+		}
+	}
+}
+
+########## Headquarters ##########
+
+# Country scope: may offer a site.
+cwp_un24_can_host = {
+	has_variable = cwp_io_member_un
+	is_subject = no
+	is_revolutionary = no
+	is_at_war = no
+}
+
+# Country scope
+cwp_un24_same_continent = {
+	OR = {
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_africa }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_africa } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_asia }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_asia } }
+		}
+		AND = {
+			capital ?= {
+				OR = {
+					is_in_geographic_region = geographic_region_north_america
+					is_in_geographic_region = geographic_region_south_america
+				}
+			}
+			$OTHER$ ?= {
+				capital ?= {
+					OR = {
+						is_in_geographic_region = geographic_region_north_america
+						is_in_geographic_region = geographic_region_south_america
+					}
+				}
+			}
+		}
+	}
+}

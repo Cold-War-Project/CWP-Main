@@ -1,0 +1,343 @@
+﻿# Cold War Project: Arab League buttons. Effects: common/scripted_effects/cwp_arl_effects.txt.
+
+cwp_arl_table_boycott_button = {
+	name = "cwp_arl_table_boycott_button"
+	desc = "cwp_arl_table_boycott_button_desc"
+	# cwp-grind-ok: each press answers one occurrence (a war, an occupation, a separate peace) and names its target.
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			global_var:cwp_arl_next_boycott ?= { cwp_arl_boycott_target = yes }
+			NOT = { has_global_variable = cwp_arl_boycotted }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_arl_can_table_tt
+			NOT = { has_global_variable = cwp_io_arl_res_open }
+			NOT = { has_global_variable = cwp_arl_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_table_boycott_tt
+		add_modifier = { name = cwp_arl_sponsor_modifier months = 12 }
+		hidden_effect = { cwp_arl_table = { KIND = boycott } }
+	}
+	ai_chance = {
+		value = 1
+		if = {
+			limit = {
+				exists = global_var:cwp_arl_next_boycott
+				has_war_with = global_var:cwp_arl_next_boycott
+			}
+			add = 8
+		}
+		if = {
+			limit = { cwp_pannat_arab_in_power = yes }
+			add = 4
+		}
+		if = {
+			limit = {
+				OR = {
+					is_subject = yes
+					cwp_unq_is_friend_of = { TARGET = cwp_arl_next_boycott }
+					cwp_arl_leader_is_friend_of = { TARGET = cwp_arl_next_boycott }
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+cwp_arl_table_support_button = {
+	name = "cwp_arl_table_support_button"
+	desc = "cwp_arl_table_support_button_desc"
+	# cwp-grind-ok: each press answers one occurrence (a war, an occupation, a separate peace) and names its target.
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			global_var:cwp_arl_next_support ?= { cwp_arl_under_attack = yes }
+			NOT = { has_global_variable = cwp_arl_supported }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_arl_can_table_tt
+			NOT = { has_global_variable = cwp_io_arl_res_open }
+			NOT = { has_global_variable = cwp_arl_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_table_support_tt
+		add_modifier = { name = cwp_arl_sponsor_modifier months = 12 }
+		hidden_effect = { cwp_arl_table = { KIND = support } }
+	}
+	ai_chance = {
+		value = 3
+		if = {
+			limit = { global_var:cwp_arl_next_support ?= this }
+			add = 15
+		}
+		if = {
+			limit = {
+				NOT = { global_var:cwp_arl_next_support ?= this }
+				global_var:cwp_arl_next_support ?= { relations:prev <= relations_threshold:poor }
+			}
+			multiply = 0
+		}
+	}
+}
+
+cwp_arl_table_suspend_button = {
+	name = "cwp_arl_table_suspend_button"
+	desc = "cwp_arl_table_suspend_button_desc"
+	# cwp-grind-ok: each press answers one occurrence (a war, an occupation, a separate peace) and names its target.
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			global_var:cwp_arl_next_suspend ?= { cwp_arl_may_be_suspended = yes }
+			NOT = { global_var:cwp_arl_next_suspend ?= this }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_arl_can_table_tt
+			NOT = { has_global_variable = cwp_io_arl_res_open }
+			NOT = { has_global_variable = cwp_arl_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_table_suspend_tt
+		add_modifier = { name = cwp_arl_sponsor_modifier months = 12 }
+		hidden_effect = { cwp_arl_table = { KIND = suspend } }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_arl_bound }
+			add = 5
+		}
+		if = {
+			limit = {
+				OR = {
+					is_subject = yes
+					cwp_unq_is_friend_of = { TARGET = cwp_arl_next_suspend }
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+cwp_arl_join_boycott_button = {
+	name = "cwp_arl_join_boycott_button"
+	desc = "cwp_arl_join_boycott_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			has_global_variable = cwp_arl_boycotted
+			NOT = { has_variable = cwp_arl_bound }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_arl_not_tied_tt
+			NOT = { cwp_arl_is_tied_to = { TARGET = cwp_arl_boycotted } }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_terms_boycott_tt
+		hidden_effect = { cwp_arl_bind = yes }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_variable = cwp_arl_broke_ranks }
+				NOT = { cwp_unq_is_friend_of = { TARGET = cwp_arl_boycotted } }
+				NOT = { cwp_arl_leader_is_friend_of = { TARGET = cwp_arl_boycotted } }
+			}
+			add = 3
+		}
+	}
+}
+
+cwp_arl_end_boycott_button = {
+	name = "cwp_arl_end_boycott_button"
+	desc = "cwp_arl_end_boycott_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			has_global_variable = cwp_arl_boycotted
+			has_variable = cwp_arl_bound
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_arl_at_peace_tt
+			exists = global_var:cwp_arl_boycotted
+			NOT = { has_war_with = global_var:cwp_arl_boycotted }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_end_boycott_tt
+		hidden_effect = { cwp_arl_break_ranks = yes }
+	}
+	ai_chance = {
+		value = 0 # cwp_arl_upkeep decides for the AI
+	}
+}
+
+cwp_arl_withdraw_button = {
+	name = "cwp_arl_withdraw_button"
+	desc = "cwp_arl_withdraw_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_oas_not_on_trial_tt
+			NAND = {
+				has_global_variable = cwp_io_arl_res_open
+				global_var:cwp_arl_kind ?= flag:suspend
+				global_var:cwp_arl_target ?= this
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_arl_withdraw_tt
+		if = {
+			limit = {
+				has_variable = cwp_arl_bound
+				exists = global_var:cwp_arl_boycotted
+			}
+			custom_tooltip = cwp_arl_withdraw_bound_tt
+		}
+		hidden_effect = {
+			cwp_arl_withdraw = yes
+			je:je_cwp_arl ?= { remove_involved_country = ROOT }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}
+
+cwp_arl_vote_yes_button = {
+	name = "cwp_unsc_vote_yes_button"
+	desc = "cwp_arl_vote_desc"
+	icon = "gfx/interface/cwp_orgs/vote_yes.dds"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			has_global_variable = cwp_io_arl_res_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = arl_res VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_arl_can_bind_tt
+			cwp_arl_can_bind = yes
+		}
+	}
+	effect = {
+		cwp_arl_yes_tt = yes
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = arl_res VOTE = yes }
+			set_variable = { name = cwp_arl_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_arl_monthly casts the AI's votes
+	}
+}
+
+cwp_arl_vote_no_button = {
+	name = "cwp_unsc_vote_no_button"
+	desc = "cwp_arl_vote_desc"
+	icon = "gfx/interface/cwp_orgs/vote_no.dds"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			has_global_variable = cwp_io_arl_res_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = arl_res VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = arl PROP = arl_res }
+		}
+	}
+	effect = {
+		cwp_arl_no_tt = yes
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = arl_res VOTE = no }
+			set_variable = { name = cwp_arl_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_arl_monthly casts the AI's votes
+	}
+}
+
+cwp_arl_vote_abstain_button = {
+	name = "cwp_unsc_vote_abstain_button"
+	desc = "cwp_arl_vote_desc"
+	icon = "gfx/interface/cwp_orgs/vote_abstain.dds"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = arl }
+			has_global_variable = cwp_io_arl_res_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = arl_res VOTE = abstain } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = arl PROP = arl_res }
+		}
+	}
+	effect = {
+		cwp_arl_abstain_tt = yes
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = arl_res VOTE = abstain }
+			set_variable = { name = cwp_arl_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_arl_monthly casts the AI's votes
+	}
+}

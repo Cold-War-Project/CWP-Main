@@ -1,0 +1,73 @@
+﻿# Cold War Project: elections in a divided nation before the UN General Assembly. Design:
+# docs/agents/areas/un-observers-elections.md. Mechanics: common/scripted_effects/cwp_un24_effects.txt. The entry is
+# there while a member could bring up a divided nation, while the vote is open and while the two governments answer.
+je_cwp_un24_elections = {
+	icon = "gfx/interface/icons/cwp_icons/united_nations.dds"
+	group = je_group_cwp_international_organizations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		OR = {
+			has_global_variable = cwp_un24_next_first
+			has_global_variable = cwp_un24_first
+		}
+	}
+	possible = {
+		OR = {
+			has_global_variable = cwp_un24_next_first
+			has_global_variable = cwp_un24_first
+		}
+	}
+	can_deactivate = yes
+
+	should_be_involved = {
+		cwp_io_is_member = { ORG = un }
+	}
+	should_show_when_not_involved = {
+		OR = {
+			global_var:cwp_un24_first ?= this
+			global_var:cwp_un24_second ?= this
+		}
+	}
+
+	scripted_button = cwp_un24_table_elections_button
+	scripted_button = cwp_un24_vote_yes_button
+	scripted_button = cwp_un24_vote_no_button
+	scripted_button = cwp_un24_vote_abstain_button
+	scripted_progress_bar = cwp_io_support_bar
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_io_sync_involved = { ORG = un JE = je_cwp_un24_elections }
+			if = {
+				limit = { has_global_variable = cwp_io_un24_elections_share }
+				scope:journal_entry = {
+					set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_un24_elections_share }
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_un24_elections_status_vote
+				trigger = { has_global_variable = cwp_io_un24_elections_open }
+			}
+			triggered_desc = {
+				desc = je_cwp_un24_elections_status_answer
+				trigger = { has_global_variable = cwp_un24_answering }
+			}
+			triggered_desc = {
+				desc = je_cwp_un24_elections_status
+				trigger = { exists = global_var:cwp_un24_next_first }
+			}
+			desc = je_cwp_un24_elections_status_none
+		}
+	}
+
+	weight = 64
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

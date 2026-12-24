@@ -1,0 +1,400 @@
+﻿# Cold War Project: applications to an organization. Each application is its own ballot, so any number run at once.
+# Design: docs/agents/areas/intl-orgs.md, "Applications run side by side".
+#
+# APP = the kind of application: un / imf / nato / wp / imf_loan. ORG = the organization whose members vote.
+# The ballot is stored on the applicant:
+#   country var   cwp_app_$APP$_open       the members are voting on this country
+#   country var   cwp_app_$APP$_weeks      weeks the vote has been open; _weeks_left = weeks until it closes, at most
+#   country var   cwp_app_$APP$_yes/_no    weight of the votes; _share = percent of yes among yes and no
+#   country var   cwp_app_$APP$_vetoed     1 = a permanent member votes against (UN only)
+#   country var   cwp_app_$APP$_majority   a simple majority decides and nobody has a veto (who represents China)
+#   variable list cwp_app_$APP$_list_yes/_no/_abstain/_pending    the members, by how they voted
+#   global list   cwp_app_$APP$_applicants the countries whose ballot is open, rebuilt weekly
+# On a player's country, for the admission journal entry and the window:
+#   country var   cwp_app_$APP$_next       the application the entry shows: the oldest that waits for this country's
+#                                          vote, else its own, else the oldest
+#   country var   cwp_app_$APP$_others     how many more wait for this country's vote
+#   global var    cwp_app_$APP$_entry      some player has an application to show (_next): the entry is active, so
+#                                          that a player can still change its vote after the last one is cast
+# Script that is not a button changes a vote with cwp_app_cast. A button also fires cwp_intl_org_un.21, which counts
+# again: the interface evaluates a button's effect for its tooltip, and an event keeps the count out of that.
+# The older single vote (cwp_io_queue_admission) is no longer used for applications.
+
+# Country scope (the applicant): open the ballot. AI_VOTE = effect in which one AI member (scope) votes on
+# scope:cwp_app_applicant. VETO = effect in the applicant's scope that sets cwp_app_$APP$_vetoed and _majority.
+cwp_app_open = {
+	save_scope_as = cwp_app_applicant
+	set_variable = cwp_app_$APP$_open
+	set_variable = { name = cwp_app_$APP$_weeks value = 0 }
+	set_variable = { name = cwp_app_$APP$_vetoed value = 0 }
+	cwp_app_clear_lists = { APP = $APP$ }
+	if = {
+		limit = {
+			NOT = { is_target_in_global_variable_list = { name = cwp_app_$APP$_applicants target = this } }
+		}
+		add_to_global_variable_list = { name = cwp_app_$APP$_applicants target = this }
+	}
+	cwp_app_ai_members_vote = { APP = $APP$ ORG = $ORG$ AI_VOTE = $AI_VOTE$ }
+	cwp_app_tally = { APP = $APP$ ORG = $ORG$ VETO = $VETO$ }
+}
+
+# Country scope (the applicant): take the application off the table. Leaves the share and the vetoes for the texts.
+cwp_app_close = {
+	if = {
+		limit = { has_variable = cwp_app_$APP$_open }
+		remove_variable = cwp_app_$APP$_open
+	}
+	if = {
+		limit = { is_target_in_global_variable_list = { name = cwp_app_$APP$_applicants target = this } }
+		remove_list_global_variable = { name = cwp_app_$APP$_applicants target = this }
+	}
+	cwp_app_clear_lists = { APP = $APP$ }
+}
+
+# Country scope (the applicant)
+cwp_app_clear_lists = {
+	clear_variable_list = cwp_app_$APP$_list_yes
+	clear_variable_list = cwp_app_$APP$_list_no
+	clear_variable_list = cwp_app_$APP$_list_abstain
+	clear_variable_list = cwp_app_$APP$_list_pending
+}
+
+# Country scope (a member), scope:cwp_app_applicant = the applicant. VOTE = yes / no / abstain. A member may change
+# its vote until the ballot closes.
+cwp_app_cast = {
+	save_temporary_scope_as = cwp_app_voter
+	scope:cwp_app_applicant = {
+		cwp_app_strike = { APP = $APP$ LIST = yes }
+		cwp_app_strike = { APP = $APP$ LIST = no }
+		cwp_app_strike = { APP = $APP$ LIST = abstain }
+		cwp_app_strike = { APP = $APP$ LIST = pending }
+		add_to_variable_list = { name = cwp_app_$APP$_list_$VOTE$ target = scope:cwp_app_voter }
+	}
+}
+
+# Country scope (the applicant), scope:cwp_app_voter = a member: take the member off one list.
+cwp_app_strike = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_app_$APP$_list_$LIST$ target = scope:cwp_app_voter } }
+		remove_list_variable = { name = cwp_app_$APP$_list_$LIST$ target = scope:cwp_app_voter }
+	}
+}
+
+# Country scope (the applicant): the AI members that have not voted vote now.
+cwp_app_ai_members_vote = {
+	save_scope_as = cwp_app_applicant
+	every_country = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_io_member_$ORG$
+			NOT = { this = scope:cwp_app_applicant }
+			NOT = { cwp_app_has_voted = { APP = $APP$ } }
+		}
+		$AI_VOTE$ = yes
+	}
+}
+
+# Country scope (the applicant): count the votes. A member that left the organization no longer counts. Abstentions do
+# not count toward the share, as in the UN's "present and voting" rule.
+cwp_app_tally = {
+	save_scope_as = cwp_app_applicant
+	set_global_variable = { name = cwp_app_sum_yes value = 0 }
+	set_global_variable = { name = cwp_app_sum_no value = 0 }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_$ORG$
+			NOT = { this = scope:cwp_app_applicant }
+		}
+		if = {
+			limit = { cwp_app_voted = { APP = $APP$ VOTE = yes } }
+			set_variable = { name = cwp_app_ballot value = flag:yes }
+			change_global_variable = { name = cwp_app_sum_yes add = cwp_io_vote_weight_$ORG$ }
+		}
+		else_if = {
+			limit = { cwp_app_voted = { APP = $APP$ VOTE = no } }
+			set_variable = { name = cwp_app_ballot value = flag:no }
+			change_global_variable = { name = cwp_app_sum_no add = cwp_io_vote_weight_$ORG$ }
+		}
+		else_if = {
+			limit = { cwp_app_voted = { APP = $APP$ VOTE = abstain } }
+			set_variable = { name = cwp_app_ballot value = flag:abstain }
+		}
+		else = {
+			set_variable = { name = cwp_app_ballot value = flag:pending }
+		}
+	}
+	# Build the lists again, so that a member that left or was annexed drops out of them.
+	cwp_app_clear_lists = { APP = $APP$ }
+	every_country = {
+		limit = { has_variable = cwp_app_ballot }
+		save_temporary_scope_as = cwp_app_voter
+		if = {
+			limit = { var:cwp_app_ballot = flag:yes }
+			scope:cwp_app_applicant = {
+				add_to_variable_list = { name = cwp_app_$APP$_list_yes target = scope:cwp_app_voter }
+			}
+		}
+		else_if = {
+			limit = { var:cwp_app_ballot = flag:no }
+			scope:cwp_app_applicant = {
+				add_to_variable_list = { name = cwp_app_$APP$_list_no target = scope:cwp_app_voter }
+			}
+		}
+		else_if = {
+			limit = { var:cwp_app_ballot = flag:abstain }
+			scope:cwp_app_applicant = {
+				add_to_variable_list = { name = cwp_app_$APP$_list_abstain target = scope:cwp_app_voter }
+			}
+		}
+		else = {
+			scope:cwp_app_applicant = {
+				add_to_variable_list = { name = cwp_app_$APP$_list_pending target = scope:cwp_app_voter }
+			}
+		}
+		remove_variable = cwp_app_ballot
+	}
+	set_variable = { name = cwp_app_$APP$_yes value = global_var:cwp_app_sum_yes }
+	set_variable = { name = cwp_app_$APP$_no value = global_var:cwp_app_sum_no }
+	set_variable = { name = cwp_app_$APP$_share value = 0 }
+	if = {
+		limit = { global_var:cwp_app_sum_yes > 0 }
+		set_variable = {
+			name = cwp_app_$APP$_share
+			value = {
+				value = global_var:cwp_app_sum_yes
+				multiply = 100
+				divide = {
+					value = global_var:cwp_app_sum_yes
+					add = global_var:cwp_app_sum_no
+				}
+			}
+		}
+	}
+	# Weeks left, for the texts: the vote closes after four weeks, or after eight while a player has not voted.
+	if = {
+		limit = { cwp_app_waits_for_player = { APP = $APP$ ORG = $ORG$ } }
+		set_variable = {
+			name = cwp_app_$APP$_weeks_left
+			value = {
+				value = cwp_app_longest_vote
+				subtract = var:cwp_app_$APP$_weeks
+				min = 1
+			}
+		}
+	}
+	else = {
+		set_variable = {
+			name = cwp_app_$APP$_weeks_left
+			value = {
+				value = cwp_app_shortest_vote
+				subtract = var:cwp_app_$APP$_weeks
+				min = 1
+			}
+		}
+	}
+	set_variable = { name = cwp_app_$APP$_vetoed value = 0 }
+	$VETO$ = yes
+}
+
+# Country scope (the applicant): the VETO argument for organizations without a veto.
+cwp_app_no_veto = {
+	save_scope_as = cwp_app_applicant
+}
+
+# No scope, weekly: every open ballot moves on together. A ballot closes after four weeks, or after eight while a
+# player has not voted yet. PASS / FAIL = effects in the applicant's scope; they may read the counts.
+cwp_app_weekly = {
+	# Built again below, so that an applicant that was annexed drops out.
+	clear_global_variable_list = cwp_app_$APP$_applicants
+	every_country = {
+		limit = { has_variable = cwp_app_$APP$_open }
+		if = {
+			# Withdrawn, or already a member by another way.
+			limit = { NOT = { has_variable = cwp_io_applicant_$APP$ } }
+			cwp_app_close = { APP = $APP$ }
+		}
+		else = {
+			change_variable = { name = cwp_app_$APP$_weeks add = 1 }
+			cwp_app_ai_members_vote = { APP = $APP$ ORG = $ORG$ AI_VOTE = $AI_VOTE$ }
+			cwp_app_tally = { APP = $APP$ ORG = $ORG$ VETO = $VETO$ }
+			if = {
+				limit = { cwp_app_vote_is_over = { APP = $APP$ ORG = $ORG$ } }
+				if = {
+					limit = { cwp_app_would_pass = { APP = $APP$ ORG = $ORG$ } }
+					$PASS$ = yes
+				}
+				else = {
+					$FAIL$ = yes
+				}
+				cwp_app_close = { APP = $APP$ }
+			}
+			else = {
+				add_to_global_variable_list = { name = cwp_app_$APP$_applicants target = this }
+			}
+		}
+	}
+}
+
+# No scope, weekly, before cwp_app_weekly: an AI member that votes against but no longer has a reason to votes again.
+# OPPOSES = trigger in the member's scope that reads scope:cwp_app_applicant.
+cwp_app_reconsider = {
+	every_country = {
+		limit = { has_variable = cwp_app_$APP$_open }
+		save_scope_as = cwp_app_applicant
+		every_country = {
+			limit = {
+				is_ai = yes
+				has_variable = cwp_io_member_$ORG$
+				cwp_app_voted = { APP = $APP$ VOTE = no }
+				NOT = { $OPPOSES$ = yes }
+			}
+			save_temporary_scope_as = cwp_app_voter
+			scope:cwp_app_applicant = { cwp_app_strike = { APP = $APP$ LIST = no } }
+		}
+	}
+}
+
+# No scope, weekly, after cwp_app_weekly: every application without a ballot gets one. The UN has its own version
+# (cwp_un_take_up_application), since applicants nobody opposes join it without a vote.
+cwp_app_open_new = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_applicant_$APP$
+			NOT = { has_variable = cwp_app_$APP$_open }
+		}
+		cwp_app_open = { APP = $APP$ ORG = $ORG$ AI_VOTE = $AI_VOTE$ VETO = $VETO$ }
+	}
+}
+
+# No scope, weekly and after a player votes or applies: which application each player's entry shows, and whether the
+# entry is needed at all.
+cwp_app_refresh_entry = {
+	every_country = {
+		limit = {
+			OR = {
+				is_ai = no
+				has_variable = cwp_app_$APP$_next
+			}
+		}
+		cwp_app_pick_next = { APP = $APP$ ORG = $ORG$ }
+	}
+	if = {
+		limit = {
+			any_country = {
+				is_ai = no
+				has_variable = cwp_app_$APP$_next
+			}
+		}
+		set_global_variable = cwp_app_$APP$_entry
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_app_$APP$_entry }
+		remove_global_variable = cwp_app_$APP$_entry
+	}
+}
+
+# Country scope (a player's, or one the AI has taken over)
+cwp_app_pick_next = {
+	save_temporary_scope_as = cwp_app_debtor
+	if = {
+		limit = { has_variable = cwp_app_$APP$_next }
+		remove_variable = cwp_app_$APP$_next
+	}
+	set_variable = { name = cwp_app_$APP$_others value = 0 }
+	if = {
+		limit = {
+			is_ai = no
+			cwp_app_owes_vote = { APP = $APP$ ORG = $ORG$ }
+		}
+		ordered_in_global_list = {
+			variable = cwp_app_$APP$_applicants
+			limit = { cwp_app_waits_for_debtor = { APP = $APP$ ORG = $ORG$ } }
+			order_by = { value = var:cwp_app_$APP$_weeks }
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_app_shown
+		}
+		set_variable = { name = cwp_app_$APP$_next value = scope:cwp_app_shown }
+		every_in_global_list = {
+			variable = cwp_app_$APP$_applicants
+			limit = {
+				cwp_app_waits_for_debtor = { APP = $APP$ ORG = $ORG$ }
+				NOT = { this = scope:cwp_app_shown }
+			}
+			scope:cwp_app_debtor = { change_variable = { name = cwp_app_$APP$_others add = 1 } }
+		}
+	}
+	else_if = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_app_$APP$_open
+		}
+		set_variable = { name = cwp_app_$APP$_next value = this }
+	}
+	else_if = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_io_member_$ORG$
+			has_global_variable_list = cwp_app_$APP$_applicants
+			any_in_global_list = {
+				variable = cwp_app_$APP$_applicants
+				has_variable = cwp_app_$APP$_open
+			}
+		}
+		ordered_in_global_list = {
+			variable = cwp_app_$APP$_applicants
+			limit = { has_variable = cwp_app_$APP$_open }
+			order_by = { value = var:cwp_app_$APP$_weeks }
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_app_shown
+		}
+		set_variable = { name = cwp_app_$APP$_next value = scope:cwp_app_shown }
+	}
+}
+
+# Country scope (the applicant), a VETO argument for organizations without a veto: remember the weightiest member that
+# votes against and why, for the texts. cwp_$APP$_opponent; cwp_$APP$_opponent_reason: 1 war, 2 relations, 3 camp, 0 a
+# player's vote or not known. CAMP = trigger in the applicant's scope.
+cwp_app_note_opponent = {
+	save_scope_as = cwp_app_applicant
+	if = {
+		limit = { has_variable = cwp_$APP$_opponent }
+		remove_variable = cwp_$APP$_opponent
+	}
+	set_variable = { name = cwp_$APP$_opponent_reason value = 0 }
+	ordered_country = {
+		limit = {
+			has_variable = cwp_io_member_$ORG$
+			cwp_app_voted = { APP = $APP$ VOTE = no }
+		}
+		order_by = cwp_io_economic_weight
+		position = 0
+		check_range_bounds = no
+		save_temporary_scope_as = cwp_un_voter
+		scope:cwp_app_applicant = {
+			set_variable = { name = cwp_$APP$_opponent value = scope:cwp_un_voter }
+			if = {
+				limit = {
+					scope:cwp_un_voter = { is_ai = yes }
+					cwp_un_objects_war = yes
+				}
+				set_variable = { name = cwp_$APP$_opponent_reason value = 1 }
+			}
+			else_if = {
+				limit = {
+					scope:cwp_un_voter = { is_ai = yes }
+					cwp_un_objects_relations = yes
+				}
+				set_variable = { name = cwp_$APP$_opponent_reason value = 2 }
+			}
+			else_if = {
+				limit = {
+					scope:cwp_un_voter = { is_ai = yes }
+					$CAMP$ = yes
+				}
+				set_variable = { name = cwp_$APP$_opponent_reason value = 3 }
+			}
+		}
+	}
+}

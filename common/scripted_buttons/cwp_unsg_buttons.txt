@@ -1,0 +1,131 @@
+﻿# Cold War Project: buttons of je_cwp_unsg. Effects: common/scripted_effects/cwp_unsg_effects.txt.
+
+# Put a national forward while names are being collected. AI governments need no button: the Council ranks them all.
+cwp_unsg_nominate_button = {
+	name = "cwp_unsg_nominate_button"
+	desc = "cwp_unsg_nominate_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			NOT = { has_variable = cwp_io_veto_un }
+			cwp_unsg_stage_is = { STAGE = names }
+			NOT = { has_variable = cwp_unsg_nominated }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unsg_can_be_named_tt
+			cwp_unsg_can_be_named = yes
+		}
+	}
+	effect = { cwp_unsg_nominate = yes }
+	ai_chance = {
+		value = 0
+	}
+}
+
+cwp_unsg_ask_button = {
+	name = "cwp_unsg_ask_button"
+	desc = "cwp_unsg_ask_button_desc"
+	# cwp-grind-ok: a request within one dispute; the timer only drops a request that found no use, and it buys nothing
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_unsg_in_office = yes
+			cwp_unsg_can_ask = yes
+			NOT = { has_variable = cwp_unsg_asked }
+			NOT = { has_global_variable = cwp_unsg_offer }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unsg_room_tt
+			trigger_if = {
+				limit = { has_global_variable = cwp_unsg_room }
+				global_var:cwp_unsg_room >= 30
+			}
+			trigger_else = { always = no }
+		}
+		custom_tooltip = {
+			text = cwp_unsg_rest_tt
+			NOT = { has_global_variable = cwp_unsg_offices_rest }
+			NOT = { has_variable = cwp_unsg_left_alone }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsg_ask_tt
+		hidden_effect = { set_variable = { name = cwp_unsg_asked months = 3 } }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				any_scope_war = { has_war_support = { target = root value < 30 } }
+			}
+			add = 20
+		}
+	}
+}
+
+cwp_unsg_boycott_button = {
+	name = "cwp_unsg_boycott_button"
+	desc = "cwp_unsg_boycott_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_veto_un
+			cwp_unsg_in_office = yes
+			NOT = { has_variable = cwp_unsg_shun }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unsg_lost_confidence_tt
+			cwp_unsg_confidence_below = { VALUE = 40 }
+		}
+		custom_tooltip = {
+			text = cwp_unsg_shun_rest_tt
+			NOT = { has_variable = cwp_unsg_shun_rest }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsg_boycott_tt
+		show_as_tooltip = { add_modifier = { name = cwp_unsg_boycott_modifier } }
+		hidden_effect = { cwp_unsg_start_boycott = yes }
+	}
+	# The AI decides monthly in cwp_unsg_boycotts.
+	ai_chance = {
+		value = 0
+	}
+}
+
+cwp_unsg_end_boycott_button = {
+	name = "cwp_unsg_end_boycott_button"
+	desc = "cwp_unsg_end_boycott_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_unsg_shun
+		}
+		trigger_else = { always = no }
+	}
+	possible = { always = yes }
+	effect = {
+		custom_tooltip = cwp_unsg_end_boycott_tt
+		hidden_effect = {
+			cwp_unsg_end_boycott = yes
+			set_variable = { name = cwp_unsg_shun_rest months = 12 }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}

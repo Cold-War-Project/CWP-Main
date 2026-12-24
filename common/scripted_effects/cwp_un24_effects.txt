@@ -1,0 +1,736 @@
+﻿# Cold War Project: UN observers, elections in a divided nation, the headquarters. Design:
+# docs/agents/areas/un-observers-elections.md. Runs monthly from common/on_actions/cwp_un24_on_actions.txt.
+#
+# Observers
+#   country var cwp_un24_observer            sends a permanent observer
+#   list cwp_un24_observers_list             all observers (shown on the page)
+#   global cwp_un24_new_observer             the last one (texts)
+# Elections under United Nations supervision. The vote is a proposal on the organization template, PROP = un24_elections.
+#   global cwp_un24_next_first, _next_second the divided nation a member could bring up now; first = the more populous half
+#   global cwp_un24_first, _second           the same, while the question is open or being answered
+#   global cwp_un24_sponsor                  who tabled it
+#   global cwp_un24_answering                months since the Assembly adopted it; the two governments are answering
+#   global cwp_un24_rest                     timed, after a question
+#   global cwp_un24_winner, _accepter, _refuser   the outcome (texts)
+#   country var cwp_un24_why                 flag: the main reason behind a member's vote
+#   country var cwp_un24_answer              on a half: flag:yes / flag:no
+#   country var cwp_un24_spared              timed, on both halves after a question
+# Headquarters
+#   global cwp_un24_host                     the host country
+#   global cwp_un24_seat_months              months since the seat became open
+#   global cwp_un24_offer_1 to _3            the offers before the members
+#   country var cwp_un24_offer               this country offers a site; cwp_un24_seat_votes its votes
+#   country var cwp_un24_seat_choice         the offer a player's country prefers
+
+cwp_un24_monthly = {
+	cwp_un24_keep_observers = yes
+	cwp_un24_keep_elections = yes
+	cwp_un24_keep_seat = yes
+}
+
+# A toast to every player whose country is a member or an observer.
+cwp_un24_tell = {
+	every_country = {
+		limit = {
+			is_player = yes
+			OR = {
+				has_variable = cwp_io_member_un
+				has_variable = cwp_un24_observer
+			}
+		}
+		post_notification = cwp_un24_$TOAST$_toast
+	}
+}
+
+########## Observers ##########
+
+# Country scope
+cwp_un24_become_observer = {
+	add_modifier = { name = cwp_un24_observer_modifier }
+	hidden_effect = {
+		set_variable = cwp_un24_observer
+		if = {
+			limit = { NOT = { is_target_in_global_variable_list = { name = cwp_un24_observers_list target = this } } }
+			add_to_global_variable_list = { name = cwp_un24_observers_list target = this }
+		}
+		set_global_variable = { name = cwp_un24_new_observer value = this }
+		if = {
+			limit = { exists = global_var:cwp_un24_new_observer }
+			cwp_un24_tell = { TOAST = observer }
+		}
+	}
+}
+
+# Observer status ends on admission, or when the country loses its independence.
+cwp_un24_keep_observers = {
+	every_country = {
+		limit = {
+			has_variable = cwp_un24_observer
+			OR = {
+				has_variable = cwp_io_member_un
+				is_subject = yes
+			}
+		}
+		remove_variable = cwp_un24_observer
+		if = {
+			limit = { has_modifier = cwp_un24_observer_modifier }
+			remove_modifier = cwp_un24_observer_modifier
+		}
+	}
+	# Rebuilt, so that a country that has ceased to exist drops out.
+	clear_global_variable_list = cwp_un24_observers_list
+	every_country = {
+		limit = { has_variable = cwp_un24_observer }
+		add_to_global_variable_list = { name = cwp_un24_observers_list target = this }
+	}
+}
+
+########## Elections in a divided nation ##########
+
+cwp_un24_keep_elections = {
+	if = {
+		limit = { has_global_variable = cwp_io_un24_elections_open }
+		cwp_un24_vote_month = yes
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_un24_answering }
+		cwp_un24_answer_month = yes
+	}
+	else = { cwp_un24_pick_pair = yes }
+}
+
+# Once a month: which divided nation a member could bring before the Assembly.
+cwp_un24_pick_pair = {
+	if = {
+		limit = { has_global_variable = cwp_un24_next_first }
+		remove_global_variable = cwp_un24_next_first
+	}
+	if = {
+		limit = { has_global_variable = cwp_un24_next_second }
+		remove_global_variable = cwp_un24_next_second
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_un24_rest } }
+		every_country = {
+			limit = {
+				NOT = { has_global_variable = cwp_un24_next_first }
+				is_at_war = no
+				OR = {
+					has_variable = cwp_tmpl_dn_other
+					c:GER ?= this
+					is_subject_type = subject_type_military_occupation
+				}
+			}
+			save_scope_as = cwp_un24_one
+			random_country = {
+				limit = {
+					NOT = { this = scope:cwp_un24_one }
+					OR = {
+						has_variable = cwp_tmpl_dn_other
+						c:DDR ?= this
+						is_subject_type = subject_type_military_occupation
+					}
+					save_temporary_scope_as = cwp_un24_two
+					scope:cwp_un24_one = { cwp_un24_pair_fits = { OTHER = scope:cwp_un24_two } }
+				}
+				if = {
+					limit = { total_population > scope:cwp_un24_one.total_population }
+					set_global_variable = { name = cwp_un24_next_first value = this }
+					set_global_variable = { name = cwp_un24_next_second value = scope:cwp_un24_one }
+				}
+				else = {
+					set_global_variable = { name = cwp_un24_next_first value = scope:cwp_un24_one }
+					set_global_variable = { name = cwp_un24_next_second value = this }
+				}
+			}
+		}
+	}
+}
+
+# Country scope (the sponsor)
+cwp_un24_table = {
+	add_modifier = {
+		name = cwp_un_resolution_sponsor
+		months = 12
+	}
+	hidden_effect = {
+		set_global_variable = { name = cwp_un24_sponsor value = this }
+		global_var:cwp_un24_next_first ?= { set_global_variable = { name = cwp_un24_first value = this } }
+		global_var:cwp_un24_next_second ?= { set_global_variable = { name = cwp_un24_second value = this } }
+		# No other question comes up in the Assembly meanwhile.
+		set_global_variable = { name = cwp_unq_agenda months = 8 }
+		every_country = {
+			limit = { has_variable = cwp_un24_why }
+			remove_variable = cwp_un24_why
+		}
+		cwp_io_open_proposal = { PROP = un24_elections }
+		cwp_io_list_pending = { ORG = un PROP = un24_elections }
+		every_country = {
+			limit = {
+				is_ai = no
+				cwp_io_is_member = { ORG = un }
+			}
+			cwp_un24_weigh = yes
+			trigger_event = { id = cwp_un24.1 popup = yes }
+		}
+	}
+}
+
+# Country scope: the one main reason for this country's vote; the first rule that fits decides. The backers of the more
+# populous half expect to win elections, those of the smaller half to lose them.
+cwp_un24_weigh = {
+	save_scope_as = cwp_un24_voter
+	if = {
+		limit = { global_var:cwp_un24_sponsor ?= this }
+		set_variable = { name = cwp_un24_why value = flag:sponsor }
+	}
+	else_if = {
+		limit = {
+			cwp_un24_backs = { HALF = global_var:cwp_un24_second }
+			NOT = { cwp_un24_backs = { HALF = global_var:cwp_un24_first } }
+		}
+		set_variable = { name = cwp_un24_why value = flag:backs_second }
+	}
+	else_if = {
+		limit = {
+			cwp_un24_backs = { HALF = global_var:cwp_un24_first }
+			NOT = { cwp_un24_backs = { HALF = global_var:cwp_un24_second } }
+		}
+		set_variable = { name = cwp_un24_why value = flag:backs_first }
+	}
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				power_bloc_leader ?= {
+					NOT = { this = scope:cwp_un24_voter }
+					cwp_io_voted = { PROP = un24_elections VOTE = yes }
+				}
+			}
+		}
+		set_variable = { name = cwp_un24_why value = flag:leader_yes }
+	}
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				power_bloc_leader ?= {
+					NOT = { this = scope:cwp_un24_voter }
+					cwp_io_voted = { PROP = un24_elections VOTE = no }
+				}
+			}
+		}
+		set_variable = { name = cwp_un24_why value = flag:leader_no }
+	}
+	else = {
+		set_variable = { name = cwp_un24_why value = flag:unity }
+	}
+}
+
+# Country scope, AI
+cwp_un24_ai_votes = {
+	if = {
+		limit = { cwp_io_can_vote = { ORG = un PROP = un24_elections } }
+		cwp_un24_weigh = yes
+		if = {
+			limit = { var:cwp_un24_why = flag:sponsor }
+			cwp_io_cast_vote = { PROP = un24_elections VOTE = yes }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_un24_why = flag:backs_first
+					var:cwp_un24_why = flag:leader_yes
+				}
+			}
+			random_list = {
+				92 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = yes } }
+				8 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_un24_why = flag:backs_second
+					var:cwp_un24_why = flag:leader_no
+				}
+			}
+			random_list = {
+				75 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = no } }
+				25 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = abstain } }
+			}
+		}
+		else = {
+			random_list = {
+				65 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = yes } }
+				35 = { cwp_io_cast_vote = { PROP = un24_elections VOTE = abstain } }
+			}
+		}
+	}
+}
+
+# Bloc leaders and permanent members vote in the first month, the others in the second; the vote closes in the fourth.
+cwp_un24_vote_month = {
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					exists = global_var:cwp_un24_first
+					exists = global_var:cwp_un24_second
+				}
+			}
+		}
+		# One of the two governments is gone.
+		cwp_io_close_proposal = { PROP = un24_elections }
+		cwp_un24_finish = yes
+	}
+	else = {
+		change_global_variable = { name = cwp_io_un24_elections_months add = 1 }
+		if = {
+			limit = { global_var:cwp_io_un24_elections_months = 1 }
+			every_country = {
+				limit = {
+					is_ai = yes
+					cwp_io_is_member = { ORG = un }
+					OR = {
+						is_power_bloc_leader = yes
+						has_variable = cwp_io_veto_un
+					}
+				}
+				cwp_un24_ai_votes = yes
+			}
+		}
+		else = {
+			every_country = {
+				limit = {
+					is_ai = yes
+					cwp_io_is_member = { ORG = un }
+				}
+				cwp_un24_ai_votes = yes
+			}
+		}
+		# Players who have not voted read the reasons as they stand now.
+		every_country = {
+			limit = {
+				is_ai = no
+				cwp_io_can_vote = { ORG = un PROP = un24_elections }
+			}
+			cwp_un24_weigh = yes
+		}
+		cwp_io_tally_votes = { ORG = un PROP = un24_elections VETO = cwp_io_no_veto_check }
+		if = {
+			limit = { global_var:cwp_io_un24_elections_months >= 4 }
+			if = {
+				limit = { cwp_io_proposal_would_pass = { ORG = un PROP = un24_elections } }
+				cwp_io_close_proposal = { PROP = un24_elections }
+				cwp_un24_adopt = yes
+			}
+			else = {
+				cwp_record_ending_global = { JE = un24_elections END = rejected }
+				cwp_un24_tell = { TOAST = rejected }
+				cwp_io_close_proposal = { PROP = un24_elections }
+				cwp_un24_finish = yes
+			}
+		}
+	}
+}
+
+# The Assembly calls for elections: whoever governs each half answers. An AI zone's occupier answers for it; a player
+# answers for their own country.
+cwp_un24_adopt = {
+	set_global_variable = { name = cwp_un24_answering value = 0 }
+	set_global_variable = { name = cwp_unq_agenda months = 4 }
+	cwp_un24_tell = { TOAST = adopted }
+	cwp_un24_ask_half = { HALF = first }
+	cwp_un24_ask_half = { HALF = second }
+}
+
+cwp_un24_ask_half = {
+	global_var:cwp_un24_$HALF$ ?= {
+		if = {
+			limit = { has_variable = cwp_un24_answer }
+			remove_variable = cwp_un24_answer
+		}
+		if = {
+			limit = {
+				is_subject = yes
+				is_ai = yes
+			}
+			overlord ?= { trigger_event = { id = cwp_un24.2 popup = yes } }
+		}
+		else = { trigger_event = { id = cwp_un24.2 popup = yes } }
+	}
+}
+
+cwp_un24_answer_month = {
+	change_global_variable = { name = cwp_un24_answering add = 1 }
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					exists = global_var:cwp_un24_first
+					exists = global_var:cwp_un24_second
+				}
+			}
+		}
+		cwp_un24_finish = yes
+	}
+	else_if = {
+		# Nobody votes in a war.
+		limit = {
+			OR = {
+				global_var:cwp_un24_first ?= { is_at_war = yes }
+				global_var:cwp_un24_second ?= { is_at_war = yes }
+			}
+		}
+		cwp_record_ending_global = { JE = un24_elections END = war }
+		cwp_un24_tell = { TOAST = war }
+		cwp_un24_finish = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				global_var:cwp_un24_answering >= 2
+				AND = {
+					global_var:cwp_un24_first ?= { has_variable = cwp_un24_answer }
+					global_var:cwp_un24_second ?= { has_variable = cwp_un24_answer }
+				}
+			}
+		}
+		if = {
+			limit = {
+				global_var:cwp_un24_first ?= { var:cwp_un24_answer ?= flag:yes }
+				global_var:cwp_un24_second ?= { var:cwp_un24_answer ?= flag:yes }
+			}
+			cwp_un24_hold_elections = yes
+		}
+		else_if = {
+			limit = { global_var:cwp_un24_first ?= { var:cwp_un24_answer ?= flag:yes } }
+			cwp_un24_one_side = { YES = first NO = second }
+		}
+		else_if = {
+			limit = { global_var:cwp_un24_second ?= { var:cwp_un24_answer ?= flag:yes } }
+			cwp_un24_one_side = { YES = second NO = first }
+		}
+		else = {
+			cwp_record_ending_global = { JE = un24_elections END = refused }
+			cwp_un24_hold_responsible = { NO = first }
+			cwp_un24_hold_responsible = { NO = second }
+			cwp_un24_tell = { TOAST = refused }
+		}
+		cwp_un24_finish = yes
+	}
+}
+
+# Both accept: one election, one government.
+cwp_un24_hold_elections = {
+	cwp_record_ending_global = { JE = un24_elections END = united }
+	global_var:cwp_un24_first ?= { save_scope_as = cwp_un24_half_first }
+	global_var:cwp_un24_second ?= { save_scope_as = cwp_un24_half_second }
+	if = {
+		limit = { has_global_variable = cwp_un24_winner }
+		remove_global_variable = cwp_un24_winner
+	}
+	random = {
+		chance = cwp_un24_first_wins_chance
+		set_global_variable = { name = cwp_un24_winner value = scope:cwp_un24_half_first }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_un24_winner } }
+		set_global_variable = { name = cwp_un24_winner value = scope:cwp_un24_half_second }
+	}
+	cwp_un24_free_half = { HALF = first }
+	cwp_un24_free_half = { HALF = second }
+	if = {
+		limit = { scope:cwp_un24_half_first ?= { global_var:cwp_un24_winner ?= this } }
+		scope:cwp_un24_half_first = { annex_with_incorporation = scope:cwp_un24_half_second }
+	}
+	else = {
+		scope:cwp_un24_half_second = { annex_with_incorporation = scope:cwp_un24_half_first }
+	}
+	global_var:cwp_un24_winner ?= {
+		add_modifier = {
+			name = cwp_un24_elected_modifier
+			years = 10
+		}
+	}
+	if = {
+		limit = { exists = global_var:cwp_un24_winner }
+		cwp_un24_tell = { TOAST = united }
+	}
+}
+
+# The occupier withdraws; both governments part on good terms (cwp_occ_release).
+cwp_un24_free_half = {
+	global_var:cwp_un24_$HALF$ ?= {
+		if = {
+			limit = { is_subject_type = subject_type_military_occupation }
+			save_scope_as = cwp_occ_subject
+			overlord ?= { cwp_occ_release = yes }
+		}
+	}
+}
+
+# One side accepts, and the United Nations recognizes its government as the lawful one.
+cwp_un24_one_side = {
+	cwp_record_ending_global = { JE = un24_elections END = one_side }
+	set_global_variable = { name = cwp_un24_accepter value = global_var:cwp_un24_$YES$ }
+	set_global_variable = { name = cwp_un24_refuser value = global_var:cwp_un24_$NO$ }
+	cwp_un24_free_half = { HALF = $YES$ }
+	global_var:cwp_un24_$YES$ ?= {
+		add_modifier = {
+			name = cwp_un24_recognized_modifier
+			years = 10
+		}
+	}
+	cwp_un24_hold_responsible = { NO = $NO$ }
+	if = {
+		limit = {
+			exists = global_var:cwp_un24_accepter
+			exists = global_var:cwp_un24_refuser
+		}
+		cwp_un24_tell = { TOAST = one_side }
+	}
+}
+
+# Whoever answered for the half that refused pays for it (cwp_un24_ask_half).
+cwp_un24_hold_responsible = {
+	global_var:cwp_un24_$NO$ ?= {
+		if = {
+			limit = { c:DDR ?= this }
+			cwp_tg_shift_bar = { BAR = cwp_tg_legitimacy_bar VALUE = -10 }
+		}
+		if = {
+			limit = {
+				is_subject = yes
+				is_ai = yes
+			}
+			overlord ?= {
+				add_modifier = {
+					name = cwp_un24_refused_modifier
+					years = 3
+				}
+			}
+		}
+		else = {
+			add_modifier = {
+				name = cwp_un24_refused_modifier
+				years = 3
+			}
+		}
+	}
+}
+
+cwp_un24_finish = {
+	set_global_variable = { name = cwp_un24_rest years = 2 }
+	cwp_un24_forget_half = { HALF = first }
+	cwp_un24_forget_half = { HALF = second }
+	if = {
+		limit = { has_global_variable = cwp_un24_answering }
+		remove_global_variable = cwp_un24_answering
+	}
+	if = {
+		limit = { has_global_variable = cwp_un24_next_first }
+		remove_global_variable = cwp_un24_next_first
+	}
+	if = {
+		limit = { has_global_variable = cwp_un24_next_second }
+		remove_global_variable = cwp_un24_next_second
+	}
+}
+
+cwp_un24_forget_half = {
+	global_var:cwp_un24_$HALF$ ?= {
+		set_variable = { name = cwp_un24_spared years = 10 }
+		if = {
+			limit = { has_variable = cwp_un24_answer }
+			remove_variable = cwp_un24_answer
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_un24_$HALF$ }
+		remove_global_variable = cwp_un24_$HALF$
+	}
+}
+
+########## Headquarters ##########
+
+cwp_un24_keep_seat = {
+	if = {
+		# Never chosen, or the host is gone or has left the United Nations.
+		limit = {
+			NOT = { has_global_variable = cwp_un24_seat_months }
+			NOT = { global_var:cwp_un24_host ?= { has_variable = cwp_io_member_un } }
+		}
+		cwp_un24_open_seat = yes
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_un24_seat_months }
+		change_global_variable = { name = cwp_un24_seat_months add = 1 }
+		if = {
+			limit = { global_var:cwp_un24_seat_months = 1 }
+			cwp_un24_ai_offers = yes
+		}
+		if = {
+			limit = { global_var:cwp_un24_seat_months = 4 }
+			cwp_un24_list_offers = yes
+		}
+		if = {
+			limit = { global_var:cwp_un24_seat_months >= 6 }
+			cwp_un24_choose_seat = yes
+		}
+	}
+}
+
+cwp_un24_open_seat = {
+	if = {
+		limit = { has_global_variable = cwp_un24_host }
+		remove_global_variable = cwp_un24_host
+	}
+	every_country = {
+		limit = { has_modifier = cwp_un24_host_modifier }
+		remove_modifier = cwp_un24_host_modifier
+	}
+	set_global_variable = { name = cwp_un24_seat_months value = 0 }
+	cwp_un24_tell = { TOAST = seat_open }
+}
+
+# A superpower that wants the United Nations close, as the United States did in 1945 and 1946, offers almost always;
+# others sometimes.
+cwp_un24_ai_offers = {
+	every_country = {
+		limit = {
+			is_ai = yes
+			cwp_un24_can_host = yes
+			country_rank >= rank_value:minor_power
+		}
+		if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				cwp_io_in_eastern_camp = no
+			}
+			random = {
+				chance = 50
+				set_variable = cwp_un24_offer
+			}
+			if = {
+				limit = {
+					country_rank >= rank_value:superpower
+					NOT = { has_variable = cwp_un24_offer }
+				}
+				random = {
+					chance = 85
+					set_variable = cwp_un24_offer
+				}
+			}
+		}
+		else = {
+			random = {
+				chance = 5
+				set_variable = cwp_un24_offer
+			}
+		}
+	}
+}
+
+# At most three offers come before the members.
+cwp_un24_list_offers = {
+	cwp_un24_list_offer = { N = 1 }
+	cwp_un24_list_offer = { N = 2 }
+	cwp_un24_list_offer = { N = 3 }
+	if = {
+		limit = {
+			exists = global_var:cwp_un24_offer_1
+			exists = global_var:cwp_un24_offer_2
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				cwp_io_is_member = { ORG = un }
+			}
+			trigger_event = { id = cwp_un24.3 popup = yes }
+		}
+	}
+}
+
+cwp_un24_list_offer = {
+	ordered_country = {
+		limit = {
+			has_variable = cwp_un24_offer
+			cwp_un24_can_host = yes
+			NOT = { global_var:cwp_un24_offer_1 ?= this }
+			NOT = { global_var:cwp_un24_offer_2 ?= this }
+		}
+		order_by = cwp_un24_offer_rank
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_un24_offer_$N$ value = this }
+		set_variable = { name = cwp_un24_seat_votes value = 0 }
+	}
+}
+
+# Each member backs one offer; most votes win.
+cwp_un24_choose_seat = {
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_un24_seat_votes
+				cwp_un24_can_host = yes
+			}
+		}
+		every_country = {
+			limit = { has_variable = cwp_io_member_un }
+			save_scope_as = cwp_un24_voter
+			if = {
+				limit = { var:cwp_un24_seat_choice ?= { has_variable = cwp_un24_seat_votes } }
+				var:cwp_un24_seat_choice ?= { change_variable = { name = cwp_un24_seat_votes add = 1 } }
+			}
+			else = {
+				ordered_country = {
+					limit = { has_variable = cwp_un24_seat_votes }
+					order_by = cwp_un24_seat_rank
+					position = 0
+					check_range_bounds = no
+					change_variable = { name = cwp_un24_seat_votes add = 1 }
+				}
+			}
+		}
+		ordered_country = {
+			limit = {
+				has_variable = cwp_un24_seat_votes
+				cwp_un24_can_host = yes
+			}
+			order_by = cwp_un24_seat_votes_rank
+			position = 0
+			check_range_bounds = no
+			set_global_variable = { name = cwp_un24_host value = this }
+			add_modifier = { name = cwp_un24_host_modifier }
+		}
+		remove_global_variable = cwp_un24_seat_months
+		cwp_un24_tell = { TOAST = seat }
+	}
+	else = {
+		# No offers: governments are asked again.
+		set_global_variable = { name = cwp_un24_seat_months value = 0 }
+	}
+	every_country = {
+		limit = { has_variable = cwp_un24_offer }
+		remove_variable = cwp_un24_offer
+	}
+	every_country = {
+		limit = { has_variable = cwp_un24_seat_votes }
+		remove_variable = cwp_un24_seat_votes
+	}
+	every_country = {
+		limit = { has_variable = cwp_un24_seat_choice }
+		remove_variable = cwp_un24_seat_choice
+	}
+	cwp_un24_drop_offer = { N = 1 }
+	cwp_un24_drop_offer = { N = 2 }
+	cwp_un24_drop_offer = { N = 3 }
+}
+
+cwp_un24_drop_offer = {
+	if = {
+		limit = { has_global_variable = cwp_un24_offer_$N$ }
+		remove_global_variable = cwp_un24_offer_$N$
+	}
+}

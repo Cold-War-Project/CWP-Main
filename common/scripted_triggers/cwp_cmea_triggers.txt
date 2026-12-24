@@ -1,0 +1,67 @@
+﻿# Cold War Project: Comecon. Design: docs/agents/areas/comecon.md.
+
+# Country scope: a council republic that may belong to the council: independent, or a subject of its leader.
+# LEADER = the leading country (root, a saved scope or global_var:cwp_cmea_leader; must exist).
+cwp_cmea_eligible = {
+	has_law_or_variant = law_type:law_council_republic
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { this = $LEADER$ }
+	OR = {
+		is_subject = no
+		is_subject_of = $LEADER$
+	}
+}
+
+# Country scope: its capital is on the same continent as the leader's.
+cwp_cmea_on_continent_of = {
+	OR = {
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			$LEADER$ = { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_asia }
+			$LEADER$ = { capital ?= { is_in_geographic_region = geographic_region_asia } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_africa }
+			$LEADER$ = { capital ?= { is_in_geographic_region = geographic_region_africa } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_americas }
+			$LEADER$ = { capital ?= { is_in_geographic_region = geographic_region_americas } }
+		}
+	}
+}
+
+# Country scope: leads the council.
+cwp_cmea_is_leader = {
+	has_variable = cwp_io_member_cmea
+	global_var:cwp_cmea_leader ?= this
+}
+
+# No scope: a joint plan is in force.
+cwp_cmea_any_plan = {
+	OR = {
+		has_global_variable = cwp_cmea_spec_on
+		has_global_variable = cwp_cmea_pipeline_on
+		has_global_variable = cwp_cmea_grid_on
+	}
+}
+
+# Country scope: relations with the leader are poor or worse.
+cwp_cmea_strained = {
+	global_var:cwp_cmea_leader ?= { relations:prev <= relations_threshold:poor }
+}
+
+# Country scope: wants more room from the leader.
+cwp_cmea_restive = {
+	OR = {
+		has_variable = cwp_ebloc_independent_course_var
+		AND = {
+			is_subject = yes
+			liberty_desire >= 40
+		}
+	}
+}

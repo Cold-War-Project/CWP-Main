@@ -1,0 +1,344 @@
+﻿# Cold War Project: the International Monetary Fund, numbers. Design: docs/agents/areas/imf.md.
+# Everything here is read in the scope of the country it is about.
+
+# ---- Quota
+
+# 1 low, 2 standard, 3 high. Members of an older save have no level yet: standard.
+cwp_imf_level = {
+	value = 2
+	if = {
+		limit = { has_variable = cwp_imf_quota_level }
+		value = var:cwp_imf_quota_level
+	}
+}
+
+# The level an AI member wants.
+cwp_imf_wanted_level = {
+	value = 2
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				cwp_io_in_eastern_camp = yes
+			}
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			country_rank >= rank_value:major_power
+			scaled_debt < 0.25
+		}
+		value = 3
+	}
+}
+
+cwp_imf_unit_raw = {
+	value = gdp
+	multiply = 0.01
+}
+
+# 1% of GDP, two significant figures. Every sum of the Fund is a round multiple of it.
+cwp_imf_unit = {
+	value = cwp_imf_unit_raw
+	if = {
+		limit = { cwp_imf_unit_raw >= 100000000 }
+		divide = 10000000
+		round = yes
+		multiply = 10000000
+	}
+	else_if = {
+		limit = { cwp_imf_unit_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_imf_unit_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_imf_unit_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_imf_unit_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+# The quota: 1%, 2% or 3% of GDP.
+cwp_imf_quota_now = {
+	value = cwp_imf_unit
+	multiply = cwp_imf_level
+}
+
+cwp_imf_quota_up = {
+	value = cwp_imf_level
+	add = 1
+	multiply = cwp_imf_unit
+}
+
+cwp_imf_quota_down = {
+	value = cwp_imf_level
+	subtract = 1
+	min = 1
+	multiply = cwp_imf_unit
+}
+
+# The subscription: 0.25% of weekly revenue for each level.
+cwp_imf_dues_unit = {
+	value = cwp_revenue_week
+	multiply = 0.0025
+}
+
+cwp_imf_dues_now = {
+	value = cwp_imf_dues_unit
+	multiply = cwp_imf_level
+	round = yes
+	min = 1
+}
+
+cwp_imf_dues_up = {
+	value = cwp_imf_level
+	add = 1
+	multiply = cwp_imf_dues_unit
+	round = yes
+	min = 1
+}
+
+cwp_imf_dues_down = {
+	value = cwp_imf_level
+	subtract = 1
+	min = 1
+	multiply = cwp_imf_dues_unit
+	round = yes
+	min = 1
+}
+
+# Votes: one for each 100,000 of quota, as in the Articles of Agreement, and one basic vote. None while in arrears.
+# cwp_io_vote_weight_imf (cwp_intl_org_values.txt) returns this.
+cwp_imf_votes = {
+	value = 0
+	if = {
+		limit = { NOT = { has_variable = cwp_imf_arrears } }
+		if = {
+			limit = { has_variable = cwp_imf_quota }
+			add = var:cwp_imf_quota
+		}
+		else = { add = cwp_imf_quota_now }
+		divide = 100000
+		add = 1
+	}
+}
+
+# ---- Loans
+
+cwp_imf_owed_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_imf_owed }
+		add = var:cwp_imf_owed
+	}
+}
+
+# Half a quota, without a vote.
+cwp_imf_amount_small = {
+	value = cwp_imf_quota_now
+	divide = 2
+}
+
+# One quota, with a program.
+cwp_imf_amount_standby = {
+	value = cwp_imf_quota_now
+}
+
+# As much as brings the debt to two quotas, with a program and austerity; half at once, half after a year.
+cwp_imf_amount_large = {
+	value = cwp_imf_quota_now
+	multiply = 2
+	subtract = cwp_imf_owed_now
+	round = yes
+	min = 0
+}
+
+cwp_imf_amount_large_half = {
+	value = cwp_imf_amount_large
+	divide = 2
+	round = yes
+}
+
+# Payments to the Fund never take more than a tenth of revenue.
+cwp_imf_service_cap = {
+	value = cwp_revenue_week
+	multiply = 0.1
+	round = yes
+	min = 1
+}
+
+# What we would pay each week on what we owe plus the new loan.
+cwp_imf_service_small = {
+	value = cwp_imf_owed_now
+	add = cwp_imf_amount_small
+	if = {
+		limit = { cwp_imf_is_poor = yes }
+		divide = 520
+	}
+	else = {
+		multiply = 1.2
+		divide = 260
+	}
+	round = yes
+	min = 1
+	max = cwp_imf_service_cap
+}
+
+cwp_imf_service_standby = {
+	value = cwp_imf_owed_now
+	add = cwp_imf_amount_standby
+	if = {
+		limit = { cwp_imf_is_poor = yes }
+		divide = 520
+	}
+	else = {
+		multiply = 1.2
+		divide = 260
+	}
+	round = yes
+	min = 1
+	max = cwp_imf_service_cap
+}
+
+cwp_imf_service_large = {
+	value = cwp_imf_owed_now
+	add = cwp_imf_amount_large
+	if = {
+		limit = { cwp_imf_is_poor = yes }
+		divide = 520
+	}
+	else = {
+		multiply = 1.2
+		divide = 260
+	}
+	round = yes
+	min = 1
+	max = cwp_imf_service_cap
+}
+
+# This month's weekly payment: the installment, a fifth on top as interest unless the terms are concessional, at most a
+# tenth of revenue and at most what is still owed.
+cwp_imf_payment = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_imf_owed
+			has_variable = cwp_imf_part
+		}
+		add = var:cwp_imf_part
+		max = {
+			value = var:cwp_imf_owed
+			multiply = 12
+			divide = 52
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_imf_soft } }
+			multiply = 1.2
+		}
+		max = cwp_imf_service_cap
+		ceiling = yes
+		min = 1
+	}
+}
+
+# The debt paid off by one month of the present payment, without the interest.
+cwp_imf_month_paid = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_imf_weekly }
+		add = var:cwp_imf_weekly
+		multiply = 52
+		divide = 12
+		if = {
+			limit = { NOT = { has_variable = cwp_imf_soft } }
+			divide = 1.2
+		}
+	}
+}
+
+# The part of the weekly payment that is interest: it goes to the members that owe nothing.
+cwp_imf_interest_paid = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_imf_weekly
+			NOT = { has_variable = cwp_imf_soft }
+		}
+		add = var:cwp_imf_weekly
+		divide = 6
+	}
+}
+
+# A creditor's share of that interest, by quota.
+cwp_imf_return_now = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_imf_quota
+			has_global_variable = cwp_imf_creditor_quotas
+			global_var:cwp_imf_creditor_quotas > 0
+			has_global_variable = cwp_imf_interest
+		}
+		add = var:cwp_imf_quota
+		divide = global_var:cwp_imf_creditor_quotas
+		multiply = global_var:cwp_imf_interest
+	}
+	round = yes
+}
+
+# Asking for more time: a tenth more to repay, half the installment.
+cwp_imf_owed_extended = {
+	value = cwp_imf_owed_now
+	multiply = 1.1
+	round = yes
+}
+
+cwp_imf_service_extended = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_imf_part }
+		add = var:cwp_imf_part
+		if = {
+			limit = { NOT = { has_variable = cwp_imf_soft } }
+			multiply = 1.32
+		}
+		else = { multiply = 1.1 }
+		divide = 2
+		max = cwp_imf_service_cap
+	}
+	round = yes
+	min = 1
+}
+
+# 1 while a larger stand-by's austerity applies (je_cwp_imf_programme).
+cwp_imf_austerity_in_force = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_imf_programme_kind
+			var:cwp_imf_programme_kind = 3
+		}
+		value = 1
+	}
+}

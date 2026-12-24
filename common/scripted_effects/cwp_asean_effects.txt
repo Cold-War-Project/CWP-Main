@@ -1,0 +1,493 @@
+﻿# Cold War Project: the Association of Southeast Asian Nations, on the organization template (cwp_intl_org_effects.txt,
+# ORG = asean). It never votes: quarrels between members are frozen, and it takes one common position at a time, only
+# when no member objects. Design: docs/agents/areas/asean.md.
+#
+#   global cwp_asean_founded, cwp_asean_new (two years, timed), cwp_asean_young (ten years, timed)
+#          cwp_asean_question_open, cwp_asean_kind = flag:neutrality / neighbor / opening / free_trade, cwp_asean_sponsor
+#          cwp_asean_months, cwp_asean_agreed_months, cwp_asean_objections (count), cwp_asean_objector (the strongest)
+#          cwp_asean_rest_<kind>: timed, after a proposal that found no consensus
+#          cwp_asean_position_<kind>: the position is in force
+#          cwp_asean_victim, cwp_asean_occupier: the occupied neighbor and who occupies it, monthly
+#          cwp_asean_victim_home: the state region of the victim's capital, monthly (who annexed it?)
+#          cwp_asean_former_enemies: council republics of the region at peace, counted monthly
+#          lists cwp_io_asean_question_list_yes / _no: who agrees and who objects, for the organizations window
+#   country cwp_asean_view = flag:yes / flag:no, cwp_asean_why (flag, shown by cwp_asean_reason),
+#          cwp_asean_own (a player's own choice), cwp_asean_paired (only inside cwp_asean_freeze_quarrels),
+#          cwp_asean_notice (flag: the result cwp_asean.3 reports), cwp_asean_condemned, cwp_asean_supported
+
+# Country scope (the host)
+cwp_asean_found = {
+	save_scope_as = cwp_asean_caller
+	set_global_variable = cwp_asean_founded
+	set_global_variable = { name = cwp_asean_new years = 2 }
+	set_global_variable = { name = cwp_asean_young years = 10 }
+	set_global_variable = { name = cwp_asean_former_enemies value = 0 }
+	cwp_record_ending_global = { JE = asean_founding END = founded }
+	every_country = {
+		limit = { cwp_asean_is_founder_for_caller = yes }
+		cwp_io_add_member = { ORG = asean }
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = cwp_asean.1 popup = yes }
+		}
+	}
+	cwp_io_add_member = { ORG = asean }
+	# The truces begin at once.
+	cwp_asean_freeze_quarrels = yes
+}
+
+# Country scope
+cwp_asean_leave = {
+	cwp_io_remove_member = { ORG = asean }
+	cwp_asean_forget_view = yes
+}
+
+# Country scope
+cwp_asean_forget_view = {
+	if = {
+		limit = { has_variable = cwp_asean_view }
+		remove_variable = cwp_asean_view
+	}
+	if = {
+		limit = { has_variable = cwp_asean_why }
+		remove_variable = cwp_asean_why
+	}
+	if = {
+		limit = { has_variable = cwp_asean_own }
+		remove_variable = cwp_asean_own
+	}
+}
+
+# No scope, monthly from je_cwp_asean.
+cwp_asean_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_asean
+			is_subject = yes
+		}
+		cwp_asean_leave = yes
+	}
+	cwp_asean_freeze_quarrels = yes
+	cwp_asean_watch_region = yes
+	if = {
+		limit = { has_global_variable = cwp_asean_question_open }
+		cwp_asean_question_monthly = yes
+	}
+	cwp_io_count_members = { ORG = asean }
+	cwp_io_sync_involved = { ORG = asean JE = je_cwp_asean }
+}
+
+# --- Non-interference -------------------------------------------------------------------------------------------------
+
+# No scope: each pair of members keeps a truce, so claims rest, and relations below cordial improve by 1 a month.
+cwp_asean_freeze_quarrels = {
+	every_country = {
+		limit = { has_variable = cwp_io_member_asean }
+		set_variable = cwp_asean_paired
+		save_scope_as = cwp_asean_first
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_asean
+				NOT = { has_variable = cwp_asean_paired }
+				NOT = { has_war_with = scope:cwp_asean_first }
+			}
+			if = {
+				limit = { NOT = { has_truce_with = scope:cwp_asean_first } }
+				create_bidirectional_truce = {
+					country = scope:cwp_asean_first
+					months = 24
+				}
+			}
+			if = {
+				limit = { scope:cwp_asean_first = { relations:prev < relations_threshold:cordial } }
+				change_relations = { country = scope:cwp_asean_first value = 1 }
+			}
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_asean_paired }
+		remove_variable = cwp_asean_paired
+	}
+}
+
+# --- The region -------------------------------------------------------------------------------------------------------
+
+cwp_asean_watch_region = {
+	set_global_variable = { name = cwp_asean_former_enemies value = 0 }
+	every_country = {
+		limit = { cwp_asean_is_former_enemy = yes }
+		change_global_variable = { name = cwp_asean_former_enemies add = 1 }
+	}
+	if = {
+		limit = { cwp_asean_victim_was_annexed = yes }
+		global_var:cwp_asean_occupier ?= { cwp_asean_prolong_condemnation = yes }
+	}
+	if = {
+		limit = { NOT = { global_var:cwp_asean_victim ?= { cwp_asean_is_occupied_neighbor = yes } } }
+		cwp_asean_end_neighbor_position = yes
+		if = {
+			limit = { has_global_variable = cwp_asean_victim }
+			remove_global_variable = cwp_asean_victim
+		}
+		if = {
+			limit = { has_global_variable = cwp_asean_occupier }
+			remove_global_variable = cwp_asean_occupier
+		}
+		if = {
+			limit = { has_global_variable = cwp_asean_victim_home }
+			remove_global_variable = cwp_asean_victim_home
+		}
+		random_country = {
+			limit = { cwp_asean_is_occupied_neighbor = yes }
+			set_global_variable = { name = cwp_asean_victim value = this }
+		}
+	}
+	# A client's occupier is its overlord; otherwise it is the country that invaded it.
+	global_var:cwp_asean_victim ?= {
+		if = {
+			limit = { exists = capital }
+			set_global_variable = { name = cwp_asean_victim_home value = capital.state_region }
+		}
+		if = {
+			limit = { cwp_asean_is_client = yes }
+			overlord = { set_global_variable = { name = cwp_asean_occupier value = this } }
+		}
+		else = {
+			save_scope_as = cwp_asean_invaded
+			random_scope_war = {
+				limit = { cwp_asean_war_is_invasion = yes }
+				diplomatic_play ?= {
+					initiator ?= { set_global_variable = { name = cwp_asean_occupier value = this } }
+				}
+			}
+		}
+	}
+	cwp_asean_apply_neighbor_position = yes
+}
+
+# No scope: the position on the occupied neighbor follows the occupier and the victim.
+cwp_asean_apply_neighbor_position = {
+	if = {
+		limit = { has_global_variable = cwp_asean_position_neighbor }
+		every_country = {
+			limit = {
+				has_variable = cwp_asean_condemned
+				NOT = { global_var:cwp_asean_occupier ?= this }
+			}
+			cwp_asean_drop_neighbor_modifiers = yes
+		}
+		global_var:cwp_asean_occupier ?= {
+			if = {
+				limit = { NOT = { has_variable = cwp_asean_condemned } }
+				set_variable = cwp_asean_condemned
+				# It may still have the one for a neighbor it annexed.
+				if = {
+					limit = { has_modifier = cwp_asean_occupier_modifier }
+					remove_modifier = cwp_asean_occupier_modifier
+				}
+				add_modifier = { name = cwp_asean_occupier_modifier }
+			}
+		}
+		global_var:cwp_asean_victim ?= {
+			set_variable = cwp_asean_supported
+			if = {
+				limit = { NOT = { has_modifier = cwp_asean_occupied_modifier } }
+				add_modifier = { name = cwp_asean_occupied_modifier }
+			}
+		}
+	}
+}
+
+# Country scope (the occupier): it has annexed the victim. The position ends, but the condemnation lasts five more years.
+cwp_asean_prolong_condemnation = {
+	remove_variable = cwp_asean_condemned
+	if = {
+		limit = { has_modifier = cwp_asean_occupier_modifier }
+		remove_modifier = cwp_asean_occupier_modifier
+	}
+	add_modifier = {
+		name = cwp_asean_occupier_modifier
+		years = 5
+	}
+}
+
+# Country scope
+cwp_asean_drop_neighbor_modifiers = {
+	if = {
+		limit = { has_variable = cwp_asean_condemned }
+		remove_variable = cwp_asean_condemned
+	}
+	if = {
+		limit = { has_variable = cwp_asean_supported }
+		remove_variable = cwp_asean_supported
+	}
+	if = {
+		limit = { has_modifier = cwp_asean_occupier_modifier }
+		remove_modifier = cwp_asean_occupier_modifier
+	}
+	if = {
+		limit = { has_modifier = cwp_asean_occupied_modifier }
+		remove_modifier = cwp_asean_occupied_modifier
+	}
+}
+
+# No scope: the neighbor is free, or gone.
+cwp_asean_end_neighbor_position = {
+	if = {
+		limit = { has_global_variable = cwp_asean_position_neighbor }
+		remove_global_variable = cwp_asean_position_neighbor
+		every_country = {
+			limit = {
+				OR = {
+					has_variable = cwp_asean_condemned
+					has_variable = cwp_asean_supported
+				}
+			}
+			cwp_asean_drop_neighbor_modifiers = yes
+		}
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_asean_question_open
+			cwp_asean_kind_is = { KIND = neighbor }
+		}
+		cwp_asean_close_question = yes
+	}
+}
+
+# --- The common position ----------------------------------------------------------------------------------------------
+
+# Country scope (the sponsor). KIND = neutrality / neighbor / opening / free_trade
+cwp_asean_raise = {
+	save_scope_as = cwp_asean_raiser
+	set_global_variable = cwp_asean_question_open
+	set_global_variable = { name = cwp_asean_kind value = flag:$KIND$ }
+	set_global_variable = { name = cwp_asean_sponsor value = this }
+	set_global_variable = { name = cwp_asean_months value = 0 }
+	set_global_variable = { name = cwp_asean_agreed_months value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_io_member_asean }
+		cwp_asean_forget_view = yes
+	}
+	cwp_asean_hear_members = yes
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_asean
+			is_ai = no
+			NOT = { this = scope:cwp_asean_raiser }
+		}
+		trigger_event = { id = cwp_asean.2 popup = yes }
+	}
+}
+
+# No scope: every member's view, the number of objections and the strongest objector.
+cwp_asean_hear_members = {
+	set_global_variable = { name = cwp_asean_objections value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_asean_objector }
+		remove_global_variable = cwp_asean_objector
+	}
+	cwp_io_clear_vote_lists = { PROP = asean_question }
+	every_country = {
+		limit = { has_variable = cwp_io_member_asean }
+		cwp_asean_weigh = yes
+		if = {
+			limit = { cwp_asean_objects = yes }
+			change_global_variable = { name = cwp_asean_objections add = 1 }
+			cwp_io_add_to_vote_list = { PROP = asean_question LIST = no }
+		}
+		else = {
+			cwp_io_add_to_vote_list = { PROP = asean_question LIST = yes }
+		}
+	}
+	if = {
+		limit = { global_var:cwp_asean_objections > 0 }
+		ordered_country = {
+			limit = {
+				has_variable = cwp_io_member_asean
+				cwp_asean_objects = yes
+			}
+			order_by = prestige
+			position = 0
+			set_global_variable = { name = cwp_asean_objector value = this }
+		}
+	}
+}
+
+# Country scope: does this member agree, and why? The first rule that fits decides. A player agrees until it says no.
+cwp_asean_weigh = {
+	save_scope_as = cwp_asean_voice
+	set_variable = { name = cwp_asean_view value = flag:yes }
+	set_variable = { name = cwp_asean_why value = flag:no_objection }
+	if = {
+		limit = { global_var:cwp_asean_sponsor ?= this }
+		set_variable = { name = cwp_asean_why value = flag:sponsor }
+	}
+	else_if = {
+		limit = { is_ai = no }
+		set_variable = { name = cwp_asean_why value = flag:own_choice }
+		if = {
+			limit = { var:cwp_asean_own ?= flag:no }
+			set_variable = { name = cwp_asean_view value = flag:no }
+		}
+	}
+	else_if = {
+		limit = { global_var:cwp_asean_sponsor ?= { relations:prev >= relations_threshold:amicable } }
+		set_variable = { name = cwp_asean_why value = flag:friend }
+	}
+	else_if = {
+		limit = {
+			cwp_asean_kind_is = { KIND = neutrality }
+			cwp_asean_follows_outside_power = yes
+			cwp_asean_camps_relaxed = no
+		}
+		cwp_asean_object = { WHY = bloc }
+	}
+	else_if = {
+		limit = {
+			cwp_asean_kind_is = { KIND = neighbor }
+			global_var:cwp_asean_occupier ?= { relations:prev >= relations_threshold:cordial }
+		}
+		cwp_asean_object = { WHY = occupier }
+	}
+	else_if = {
+		limit = {
+			cwp_asean_kind_is = { KIND = opening }
+			any_country = {
+				cwp_asean_is_former_enemy = yes
+				scope:cwp_asean_voice = { relations:prev <= relations_threshold:poor }
+			}
+		}
+		cwp_asean_object = { WHY = old_enemy }
+	}
+	else_if = {
+		limit = {
+			cwp_asean_kind_is = { KIND = free_trade }
+			cwp_asean_protects_its_market = yes
+		}
+		cwp_asean_object = { WHY = protection }
+	}
+}
+
+# Country scope
+cwp_asean_object = {
+	set_variable = { name = cwp_asean_view value = flag:no }
+	set_variable = { name = cwp_asean_why value = flag:$WHY$ }
+}
+
+# No scope: after three months without an objection the position is taken; after two years the proposal lapses.
+cwp_asean_question_monthly = {
+	change_global_variable = { name = cwp_asean_months add = 1 }
+	cwp_asean_hear_members = yes
+	if = {
+		limit = { global_var:cwp_asean_objections = 0 }
+		change_global_variable = { name = cwp_asean_agreed_months add = 1 }
+	}
+	else = {
+		set_global_variable = { name = cwp_asean_agreed_months value = 0 }
+	}
+	if = {
+		limit = { cwp_asean_question_is_moot = yes }
+		cwp_asean_close_question = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_asean_agreed_months >= 3 }
+		cwp_asean_take_position = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_asean_months >= 24 }
+		cwp_record_ending_global = { JE = asean_question END = no_consensus }
+		if = {
+			limit = { cwp_asean_kind_is = { KIND = neutrality } }
+			set_global_variable = { name = cwp_asean_rest_neutrality years = 5 }
+		}
+		else_if = {
+			limit = { cwp_asean_kind_is = { KIND = neighbor } }
+			set_global_variable = { name = cwp_asean_rest_neighbor years = 5 }
+		}
+		else_if = {
+			limit = { cwp_asean_kind_is = { KIND = opening } }
+			set_global_variable = { name = cwp_asean_rest_opening years = 5 }
+		}
+		else = {
+			set_global_variable = { name = cwp_asean_rest_free_trade years = 5 }
+		}
+		global_var:cwp_asean_objector ?= { save_scope_as = cwp_asean_blocker }
+		cwp_asean_notify = { RESULT = no_consensus }
+		cwp_asean_close_question = yes
+	}
+}
+
+# No scope
+cwp_asean_take_position = {
+	if = {
+		limit = { cwp_asean_kind_is = { KIND = neutrality } }
+		set_global_variable = cwp_asean_position_neutrality
+		cwp_record_ending_global = { JE = asean_question END = neutrality }
+		cwp_asean_notify = { RESULT = neutrality }
+	}
+	else_if = {
+		limit = { cwp_asean_kind_is = { KIND = neighbor } }
+		set_global_variable = cwp_asean_position_neighbor
+		cwp_record_ending_global = { JE = asean_question END = neighbor }
+		cwp_asean_apply_neighbor_position = yes
+		cwp_asean_notify = { RESULT = neighbor }
+	}
+	else_if = {
+		limit = { cwp_asean_kind_is = { KIND = opening } }
+		set_global_variable = cwp_asean_position_opening
+		cwp_record_ending_global = { JE = asean_question END = opening }
+		every_country = {
+			limit = { cwp_asean_is_former_enemy = yes }
+			save_scope_as = cwp_asean_opened_to
+			every_country = {
+				limit = { has_variable = cwp_io_member_asean }
+				change_relations = { country = scope:cwp_asean_opened_to value = 20 }
+			}
+		}
+		cwp_asean_notify = { RESULT = opening }
+	}
+	else = {
+		set_global_variable = cwp_asean_position_free_trade
+		cwp_record_ending_global = { JE = asean_question END = free_trade }
+		cwp_asean_notify = { RESULT = free_trade }
+	}
+	global_var:cwp_asean_sponsor ?= {
+		add_modifier = {
+			name = cwp_asean_consensus_modifier
+			years = 2
+		}
+	}
+	cwp_asean_close_question = yes
+}
+
+# No scope: tell the players among the members. The occupier travels as a scope.
+cwp_asean_notify = {
+	global_var:cwp_asean_occupier ?= { save_scope_as = cwp_asean_occupying }
+	global_var:cwp_asean_victim ?= { save_scope_as = cwp_asean_occupied }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_asean
+			is_ai = no
+		}
+		set_variable = { name = cwp_asean_notice value = flag:$RESULT$ }
+		trigger_event = { id = cwp_asean.3 popup = yes }
+	}
+}
+
+# No scope: close the open question. Its kind stays for texts that are still on screen.
+cwp_asean_close_question = {
+	if = {
+		limit = { has_global_variable = cwp_asean_question_open }
+		remove_global_variable = cwp_asean_question_open
+	}
+	if = {
+		limit = { has_global_variable = cwp_asean_objector }
+		remove_global_variable = cwp_asean_objector
+	}
+	every_country = {
+		limit = { has_variable = cwp_asean_view }
+		cwp_asean_forget_view = yes
+	}
+	cwp_io_clear_vote_lists = { PROP = asean_question }
+}

@@ -1,24 +1,22 @@
-﻿# Cold War Project: the organizations window and the round button that opens it.
-# Design and checks: docs/agents/areas/intl-orgs.md, "The organizations window".
+﻿# Cold War Project: the organizations tab. Written by tools/intl_orgs/gen_window.py from tools/intl_orgs/*.gui: edit
+# those files, not this one. Design and checks: docs/agents/areas/intl-orgs.md, "The organizations tab".
 #
 # Created by gui/scripted_widgets/cwp_scripted_widgets.txt, so no vanilla interface file is changed (crash-fix rule R9).
-# The window draws the journal entries of je_group_cwp_international_organizations: their status, bars and scripted
-# buttons, plus the global lists of who voted how (common/scripted_effects/cwp_intl_org_effects.txt, "global list").
+# Frames, buttons and bars are vanilla templates only, so an interface skin changes them with everything else.
+# Words on it: the organization's name, the text of an open question, names of buttons and decisions, numbers. Every
+# vote is a colored mark: green for, red against, gray abstains, amber has not voted.
 #
 # Interface variables (GetVariableSystem, local to each player, never saved):
-#   cwp_io_window   set while the window is open
-#   cwp_io_tab      un / nato / wp / imf / oas / europe
-#
-# To add a vote: one cwp_io_vote_entry in its organization's page, naming the journal entry and the proposal's lists.
-# To add an organization: a cwp_io_tab_button and a page.
+#   cwp_window      'orgs' while the tab is open; shared by all of our windows, so opening one closes the others
+#   cwp_io_tab      which organization
 
 @cwp_io_width = 540
 @cwp_io_width_inner = 516
 
 types cwp_intl_orgs_window_types {
-	### One organization in the bar at the top
+	### One emblem in the bar at the top. Dim while we are not a member; an amber mark while our vote is due.
 	type cwp_io_tab_button = widget {
-		size = { 86 74 }
+		size = { 84 62 }
 
 		button = {
 			block "tab_not_selected" {}
@@ -37,47 +35,52 @@ types cwp_intl_orgs_window_types {
 		}
 
 		icon = {
-			parentanchor = top|hcenter
-			position = { 0 6 }
-			size = { 42 42 }
+			block "tab_icon_member" {}
+			parentanchor = center
+			size = { 50 50 }
 			alwaystransparent = yes
-			block "tab_icon" {}
 		}
 
-		textbox = {
-			parentanchor = bottom|hcenter
-			position = { 0 -5 }
-			size = { 82 20 }
-			align = hcenter|nobaseline
-			elide = right
-			fontsize_min = 12
+		icon = {
+			block "tab_icon_outside" {}
+			parentanchor = center
+			size = { 50 50 }
+			alpha = 0.35
 			alwaystransparent = yes
-			block "tab_text" {}
+		}
+
+		icon = {
+			block "tab_due" { visible = no }
+			parentanchor = top|right
+			position = { -3 3 }
+			size = { 20 20 }
+			texture = "gfx/interface/cwp_orgs/vote_wait.dds"
+			alwaystransparent = yes
 		}
 	}
 
-	### Countries that voted one way
-	type cwp_io_vote_row = flowcontainer {
+	### Countries in one row of flags, with a mark and their number
+	type cwp_io_flag_row = flowcontainer {
 		block "row_visible" {}
-		direction = vertical
+		direction = horizontal
 		parentanchor = hcenter
 		minimumsize = { @cwp_io_width_inner -1 }
-		margin_bottom = 6
-		spacing = 4
+		spacing = 6
 
 		flowcontainer = {
 			direction = horizontal
-			spacing = 6
+			minimumsize = { 62 28 }
+			spacing = 4
+			block "row_label" {}
 
-			textbox = {
-				autoresize = yes
-				align = left|nobaseline
-				default_format = "#title"
-				block "row_label" {}
+			icon = {
+				size = { 24 24 }
+				block "row_mark" {}
 			}
 
 			textbox = {
 				autoresize = yes
+				parentanchor = vcenter
 				align = left|nobaseline
 				block "row_count" {}
 			}
@@ -85,7 +88,7 @@ types cwp_intl_orgs_window_types {
 
 		dynamicgridbox = {
 			block "row_countries" {}
-			datamodel_wrap = 14
+			datamodel_wrap = 12
 			flipdirection = yes
 
 			item = {
@@ -109,42 +112,269 @@ types cwp_intl_orgs_window_types {
 		}
 	}
 
-	### Name of the entry, with a button to its own panel
-	type cwp_io_entry_header = widget {
-		size = { @cwp_io_width 44 }
+	### Share of the votes in favor, with a line at the share that is needed
+	type cwp_io_share_bar = widget {
+		parentanchor = hcenter
+		size = { 500 18 }
 
-		background = {
-			using = default_header_bg
+		green_progressbar_horizontal = {
+			size = { 500 14 }
+			block "bar_tooltip" {}
+			blockoverride "values" {
+				block "bar_value" {}
+				min = 0
+				max = 100
+			}
+		}
+	}
+
+	type cwp_io_share_bar_small = widget {
+		size = { 240 18 }
+
+		green_progressbar_horizontal = {
+			size = { 240 14 }
+			block "bar_tooltip" {}
+			blockoverride "values" {
+				block "bar_value" {}
+				min = 0
+				max = 100
+			}
+		}
+	}
+
+	### One of our three votes on an application
+	type cwp_io_ballot_button = widget {
+		size = { 40 40 }
+
+		button = {
+			block "ballot_do" {}
+			using = default_button
+			size = { 100% 100% }
+
+			icon = {
+				parentanchor = center
+				size = { 26 26 }
+				alwaystransparent = yes
+				block "ballot_icon" {}
+			}
 		}
 
 		icon = {
+			block "ballot_chosen" {}
+			size = { 100% 100% }
+			using = highlighted_square_selection
+			alwaystransparent = yes
+		}
+	}
+
+	type cwp_io_vetoer = widget {
+		size = { 34 26 }
+
+		tiny_flag_no_interact = {
+			block "vetoer" {}
+			parentanchor = center
+		}
+
+		icon = {
+			parentanchor = bottom|right
+			size = { 14 14 }
+			texture = "gfx/interface/cwp_orgs/vote_no.dds"
+			alwaystransparent = yes
+		}
+	}
+
+	### One open application: flag, share of the votes, who vetoes, weeks left, our vote. Hover for who voted how.
+	type cwp_io_application = widget {
+		datacontext = "[Scope.GetCountry]"
+		visible = "[Country.IsValid]"
+		size = { @cwp_io_width 72 }
+
+		background = {
+			using = entry_bg_simple
+		}
+
+		small_flag = {
 			parentanchor = left|vcenter
-			position = { 6 0 }
-			size = { 34 34 }
+			position = { 12 0 }
+		}
+
+		flowcontainer = {
+			direction = vertical
+			parentanchor = left|vcenter
+			position = { 74 0 }
+			ignoreinvisible = yes
+			spacing = 4
+
+			tooltipwidget = {
+				RegularTooltip = {
+					blockoverride "text" {
+						raw_text = "[Country.GetName]"
+					}
+					blockoverride "tooltip_content_after" {
+						flowcontainer = {
+							direction = vertical
+							ignoreinvisible = yes
+							spacing = 4
+							block "app_lists" {}
+						}
+					}
+				}
+			}
+
+			block "app_bar" {}
+
+			flowcontainer = {
+				direction = horizontal
+				ignoreinvisible = yes
+				spacing = 6
+
+				icon = {
+					parentanchor = vcenter
+					size = { 20 20 }
+					texture = "gfx/interface/icons/generic_icons/clock.dds"
+				}
+
+				textbox = {
+					parentanchor = vcenter
+					autoresize = yes
+					align = left|nobaseline
+					block "app_weeks" {}
+				}
+
+				block "app_marks" {}
+			}
+		}
+
+		flowcontainer = {
+			direction = horizontal
+			parentanchor = right|vcenter
+			position = { -12 0 }
+			spacing = 6
+			block "app_buttons" {}
+		}
+	}
+
+	### Months a vote has been open, of the months it lasts
+	type cwp_io_vote_clock = flowcontainer {
+		block "clock_visible" {}
+		direction = horizontal
+		parentanchor = hcenter
+		spacing = 6
+		tooltip = "cwp_io_vote_clock_tt"
+
+		icon = {
+			parentanchor = vcenter
+			size = { 20 20 }
+			texture = "gfx/interface/icons/generic_icons/clock.dds"
+		}
+
+		textbox = {
+			parentanchor = vcenter
+			autoresize = yes
+			align = left|nobaseline
+			block "clock_text" {}
+		}
+	}
+
+	type cwp_io_number = flowcontainer {
+		direction = horizontal
+		ignoreinvisible = yes
+		spacing = 5
+
+		icon = {
+			parentanchor = vcenter
+			size = { 28 28 }
+			block "number_icon" {}
+		}
+
+		textbox = {
+			parentanchor = vcenter
+			autoresize = yes
+			align = left|nobaseline
+			block "number_text" {}
+		}
+	}
+
+	### A member with its share of the votes under the flag
+	type cwp_io_share_flag = flowcontainer {
+		direction = vertical
+		ignoreinvisible = yes
+		tooltip = "cwp_io_imf_top_tt"
+
+		tiny_flag = {
+			parentanchor = hcenter
+		}
+
+		textbox = {
+			parentanchor = hcenter
+			autoresize = yes
+			align = hcenter|nobaseline
+			using = fontsize_small
+			raw_text = "#v [Country.MakeScope.Var('cwp_imf_vote_share').GetValue|0]%#!"
+		}
+	}
+
+	type cwp_io_card = flowcontainer {
+		direction = vertical
+		parentanchor = hcenter
+		ignoreinvisible = yes
+		minimumsize = { @cwp_io_width -1 }
+		margin = { 0 10 }
+		spacing = 6
+
+		background = {
+			using = entry_bg_simple
+		}
+
+		block "card_content" {}
+	}
+
+	### Founding, joining, applying: the decision itself, so it is on this page and in the journal alike
+	type cwp_io_decision_button = button {
+		block "decision_visible" {}
+		size = { @cwp_io_width 46 }
+		using = default_button_action
+		tooltip = "[Decision.GetTooltip( GetPlayer )]"
+		enabled = "[IsValid( Decision.TakeDecision( GetPlayer ) )]"
+		onclick = "[Execute( Decision.TakeDecision( GetPlayer ) )]"
+
+		textbox = {
+			parentanchor = center
+			autoresize = yes
+			max_width = 500
+			elide = right
+			align = nobaseline
+			fontsize_min = 14
+			text = "[Decision.GetName]"
+		}
+	}
+
+	### Name of the entry; a click opens its own panel
+	type cwp_io_entry_header = button {
+		size = { @cwp_io_width 40 }
+		using = default_button
+		tooltip = "[JournalEntry.GetReason]"
+		onclick = "[GetVariableSystem.Clear('cwp_window')]"
+		onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+
+		icon = {
+			parentanchor = left|vcenter
+			position = { 8 0 }
+			size = { 30 30 }
 			texture = "[JournalEntry.GetIcon]"
+			alwaystransparent = yes
 		}
 
 		textbox = {
 			parentanchor = left|vcenter
 			position = { 48 0 }
-			size = { 400 40 }
+			size = { 480 36 }
 			align = left|nobaseline
 			default_format = "#header"
-			using = fontsize_large
 			fontsize_min = 14
 			elide = right
 			text = "[JournalEntry.GetName]"
-		}
-
-		button = {
-			parentanchor = right|vcenter
-			position = { -6 0 }
-			size = { 80 32 }
-			using = default_button
-			text = "cwp_io_open_entry"
-			tooltip = "cwp_io_open_entry_tt"
-			onclick = "[GetVariableSystem.Clear('cwp_io_window')]"
-			onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+			alwaystransparent = yes
 		}
 	}
 
@@ -157,10 +387,10 @@ types cwp_intl_orgs_window_types {
 		minimumsize = { @cwp_io_width_inner -1 }
 		maximumsize = { @cwp_io_width_inner -1 }
 		align = hcenter|nobaseline
-		margin = { 10 8 }
+		margin = { 10 4 }
 	}
 
-	### The entry's scripted bars and buttons, drawn as vanilla's journal entry panel draws them (gui/journal_entry.gui)
+	### The entry's own bars, drawn as vanilla's journal entry panel draws them (gui/journal_entry.gui)
 	type cwp_io_entry_bars = flowcontainer {
 		visible = "[Not(IsDataModelEmpty(JournalEntry.GetScriptedProgressBars))]"
 		parentanchor = hcenter
@@ -172,7 +402,7 @@ types cwp_intl_orgs_window_types {
 			container = {
 				default_progressbar_horizontal = {
 					visible = "[ScriptedProgressBar.IsDefault]"
-					size = { 504 30 }
+					size = { 504 26 }
 					blockoverride "values" {
 						value = "[JournalEntry.GetCurrentBarProgress(ScriptedProgressBar.Self)]"
 						min = 0
@@ -190,7 +420,7 @@ types cwp_intl_orgs_window_types {
 
 				green_progressbar_horizontal = {
 					visible = "[ScriptedProgressBar.IsDefaultGreen]"
-					size = { 504 30 }
+					size = { 504 26 }
 					blockoverride "values" {
 						value = "[JournalEntry.GetCurrentBarProgress(ScriptedProgressBar.Self)]"
 						min = 0
@@ -204,14 +434,6 @@ types cwp_intl_orgs_window_types {
 						margin_left = 10
 						parentanchor = vcenter
 					}
-
-					textbox = {
-						text = "[ScriptedProgressBar.GetSecondDesc]"
-						autoresize = yes
-						align = right|nobaseline
-						margin_right = 10
-						parentanchor = right|vcenter
-					}
 				}
 			}
 		}
@@ -223,7 +445,7 @@ types cwp_intl_orgs_window_types {
 		parentanchor = hcenter
 
 		default_progressbar_horizontal = {
-			size = { 504 30 }
+			size = { 504 26 }
 			blockoverride "values" {
 				value = "[FixedPointToFloat(JournalEntry.GetGoalProgressPercent)]"
 				min = 0
@@ -233,7 +455,7 @@ types cwp_intl_orgs_window_types {
 			textbox = {
 				visible = "[JournalEntry.ShowProgressbarAsMonths]"
 				text = "JOURNAL_ENTRY_PROGRESSBAR_MONTHS"
-				size = { 504 30 }
+				size = { 504 26 }
 				align = nobaseline
 				margin_left = 10
 				parentanchor = vcenter
@@ -241,39 +463,108 @@ types cwp_intl_orgs_window_types {
 		}
 	}
 
-	type cwp_io_entry_buttons = dynamicgridbox {
+	### The entry's buttons: a vote is a mark, any other action has its name (the script gives votes an icon)
+	type cwp_io_entry_buttons = flowcontainer {
 		visible = "[Not(IsDataModelEmpty(JournalEntry.GetScriptedButtons))]"
 		parentanchor = hcenter
-		datamodel = "[JournalEntry.GetScriptedButtons]"
-		datamodel_wrap = 2
-		flipdirection = yes
+		direction = vertical
+		ignoreinvisible = yes
+		spacing = 4
 
-		item = {
-			widget = {
-				size = { 260 60 }
+		flowcontainer = {
+			parentanchor = hcenter
+			direction = horizontal
+			ignoreinvisible = yes
+			spacing = 10
+			datamodel = "[JournalEntry.GetScriptedButtons]"
 
-				scripted_journal_entry_button = {
-					parentanchor = center
+			item = {
+				button = {
+					visible = "[ScriptedButton.HasIcon]"
+					size = { 72 44 }
+					using = default_button
+					tooltip = "SCRIPTED_ACTION_TOOLTIP"
+					enabled = "[IsValid( ScriptedButton.ExecuteEffect )]"
+					onclick = "[Execute( ScriptedButton.ExecuteEffect )]"
+
+					icon = {
+						visible = "[ScriptedButton.IsSelected]"
+						size = { 100% 100% }
+						using = highlighted_square_selection
+						alwaystransparent = yes
+					}
+
+					icon = {
+						parentanchor = center
+						size = { 30 30 }
+						texture = "[ScriptedButton.GetIcon]"
+						alwaystransparent = yes
+					}
+				}
+			}
+		}
+
+		flowcontainer = {
+			parentanchor = hcenter
+			direction = vertical
+			ignoreinvisible = yes
+			spacing = 4
+			datamodel = "[JournalEntry.GetScriptedButtons]"
+
+			item = {
+				button = {
+					visible = "[Not(ScriptedButton.HasIcon)]"
+					size = { 504 38 }
+					using = default_button_action
+					tooltip = "SCRIPTED_ACTION_TOOLTIP"
+					enabled = "[IsValid( ScriptedButton.ExecuteEffect )]"
+					onclick = "[Execute( ScriptedButton.ExecuteEffect )]"
+
+					textbox = {
+						parentanchor = center
+						align = nobaseline
+						autoresize = yes
+						max_width = 460
+						elide = right
+						fontsize_min = 14
+						text = "[ScriptedButton.GetName]"
+					}
+
+					icon = {
+						visible = "[ScriptedButton.IsSelected]"
+						size = { 100% 100% }
+						using = highlighted_square_selection
+						alwaystransparent = yes
+					}
 				}
 			}
 		}
 	}
 
-	### An open vote
+	### An open vote, or any entry that is not the organization itself
 	type cwp_io_vote_entry = flowcontainer {
 		block "entry_visible" {}
 		direction = vertical
+		ignoreinvisible = yes
 		minimumsize = { @cwp_io_width -1 }
-		margin_bottom = 10
-		spacing = 6
+		margin_bottom = 8
+		spacing = 5
 
 		background = {
 			using = entry_bg_fancy_dark
 		}
 
-		cwp_io_entry_header = {}
-		cwp_io_entry_status = {}
-		cwp_io_entry_bars = {}
+		block "entry_head" {
+			cwp_io_entry_header = {}
+		}
+		block "entry_status" {
+			cwp_io_entry_status = {}
+		}
+		block "vote_clock" {}
+
+		block "vote_bar" {
+			cwp_io_entry_bars = {}
+		}
 		cwp_io_entry_countdown = {}
 
 		block "vote_rows" {}
@@ -283,43 +574,44 @@ types cwp_intl_orgs_window_types {
 		}
 	}
 
-	### The organization itself: status, its own buttons, members
+	### The organization itself: seats, members, its own buttons
 	type cwp_io_org_entry = flowcontainer {
 		block "entry_visible" {}
 		direction = vertical
+		ignoreinvisible = yes
 		minimumsize = { @cwp_io_width -1 }
-		margin_bottom = 10
-		spacing = 6
+		margin_bottom = 8
+		spacing = 5
 
 		background = {
 			using = entry_bg_fancy_dark
 		}
 
 		cwp_io_entry_header = {}
-		cwp_io_entry_status = {}
-		cwp_io_entry_buttons = {}
+		block "org_status" {}
 
 		block "org_rows" {}
 
 		flowcontainer = {
 			visible = "[Not(IsDataModelEmpty(JournalEntry.GetInvolvedCountries))]"
-			direction = vertical
+			direction = horizontal
 			parentanchor = hcenter
 			minimumsize = { @cwp_io_width_inner -1 }
-			spacing = 4
+			spacing = 6
 
 			flowcontainer = {
 				direction = horizontal
-				spacing = 6
+				minimumsize = { 62 28 }
+				spacing = 4
+				tooltip = "cwp_io_list_members"
 
-				textbox = {
-					autoresize = yes
-					align = left|nobaseline
-					default_format = "#title"
-					text = "cwp_io_list_members"
+				icon = {
+					size = { 24 24 }
+					texture = "[JournalEntry.GetIcon]"
 				}
 
 				textbox = {
+					parentanchor = vcenter
 					autoresize = yes
 					align = left|nobaseline
 					raw_text = "#v [GetDataModelSize(JournalEntry.GetInvolvedCountries)]#!"
@@ -328,7 +620,7 @@ types cwp_intl_orgs_window_types {
 
 			dynamicgridbox = {
 				datamodel = "[JournalEntry.GetInvolvedCountries]"
-				datamodel_wrap = 14
+				datamodel_wrap = 12
 				flipdirection = yes
 
 				item = {
@@ -342,9 +634,23 @@ types cwp_intl_orgs_window_types {
 				}
 			}
 		}
+
+		cwp_io_entry_buttons = {}
 	}
 
-	### How an outsider joins, on the UN and IMF tabs (common/customizable_localization/cwp_io_join_texts.txt)
+	### Line of text about our own standing or the organization's work
+	type cwp_io_line = textbox {
+		parentanchor = hcenter
+		autoresize = yes
+		multiline = yes
+		minimumsize = { @cwp_io_width_inner -1 }
+		maximumsize = { @cwp_io_width_inner -1 }
+		align = hcenter|nobaseline
+		margin = { 10 4 }
+		block "line_text" {}
+	}
+
+	### How an outsider joins, on the UN and IMF pages (common/customizable_localization/cwp_io_join_texts.txt)
 	type cwp_io_join_steps = flowcontainer {
 		block "steps_visible" {}
 		direction = vertical
@@ -352,7 +658,7 @@ types cwp_intl_orgs_window_types {
 		minimumsize = { @cwp_io_width -1 }
 
 		background = {
-			using = entry_bg_fancy_dark
+			using = entry_bg_simple
 		}
 
 		textbox = {
@@ -362,7 +668,7 @@ types cwp_intl_orgs_window_types {
 			minimumsize = { @cwp_io_width_inner -1 }
 			maximumsize = { @cwp_io_width_inner -1 }
 			align = left|nobaseline
-			margin = { 10 12 }
+			margin = { 10 10 }
 			block "steps_text" {}
 		}
 	}
@@ -378,12 +684,13 @@ types cwp_intl_orgs_window_types {
 		margin = { 10 10 }
 		block "note_text" {}
 	}
+}
 
-	### The window
+types cwp_intl_orgs_window_frame_types {
 	type cwp_intl_orgs_window = default_block_window {
 		name = "cwp_intl_orgs_window"
 		datacontext = "[AccessPlayer]"
-		visible = "[GetVariableSystem.Exists('cwp_io_window')]"
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]"
 
 		blockoverride "animation_state_block" {
 			state = {
@@ -407,65 +714,150 @@ types cwp_intl_orgs_window_types {
 		blockoverride "entire_back_button" {}
 
 		blockoverride "header_close_button" {
-			onclick = "[GetVariableSystem.Clear('cwp_io_window')]"
+			onclick = "[GetVariableSystem.Clear('cwp_window')]"
 		}
 
 		blockoverride "fixed_top" {
 			widget = {
-				size = { @cwp_io_width 80 }
+				size = { @cwp_io_width 138 }
 
 				flowcontainer = {
 					parentanchor = center
-					direction = horizontal
+					direction = vertical
 					spacing = 4
 
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_un_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'un'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'un')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'un')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/cwp_icons/united_nations.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_un" }
+					flowcontainer = {
+						direction = horizontal
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_un_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(Or(GetVariableSystem.HasValue('cwp_io_tab', 'un'), Not(GetVariableSystem.Exists('cwp_io_tab'))))]" }
+							blockoverride "tab_selected" { visible = "[Or(GetVariableSystem.HasValue('cwp_io_tab', 'un'), Not(GetVariableSystem.Exists('cwp_io_tab')))]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'un')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_un').IsSet]" texture = "gfx/interface/icons/cwp_icons/united_nations.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_un').IsSet)]" texture = "gfx/interface/icons/cwp_icons/united_nations.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_un_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_nato_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'nato'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'nato')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'nato')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_nato').IsSet]" texture = "gfx/interface/icons/cwp_icons/nato.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_nato').IsSet)]" texture = "gfx/interface/icons/cwp_icons/nato.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_nato_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_wp_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'wp'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'wp')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'wp')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_wp').IsSet]" texture = "gfx/interface/icons/cwp_icons/warsaw_pact.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_wp').IsSet)]" texture = "gfx/interface/icons/cwp_icons/warsaw_pact.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_wp_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_oas_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'oas'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'oas')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'oas')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_oas').IsSet]" texture = "gfx/interface/cwp_orgs/oas.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_oas').IsSet)]" texture = "gfx/interface/cwp_orgs/oas.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_oas_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_oau_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'oau'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'oau')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'oau')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_oau').IsSet]" texture = "gfx/interface/cwp_orgs/oau.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_oau').IsSet)]" texture = "gfx/interface/cwp_orgs/oau.dds" }
+
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_arl_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'arl'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'arl')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'arl')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_arl').IsSet]" texture = "gfx/interface/cwp_orgs/arab_league.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_arl').IsSet)]" texture = "gfx/interface/cwp_orgs/arab_league.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_arl_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
 					}
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_nato_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'nato'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'nato')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'nato')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/cwp_icons/nato.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_nato" }
-					}
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_wp_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'wp'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'wp')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'wp')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/cwp_icons/warsaw_pact.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_wp" }
-					}
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_imf_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'imf'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'imf')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'imf')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/cwp_icons/imf.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_imf" }
-					}
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_oas_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'oas'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'oas')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'oas')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/event_icons/event_scales.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_oas" }
-					}
-					cwp_io_tab_button = {
-						tooltip = "cwp_io_tab_europe_tt"
-						blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'europe'))]" }
-						blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'europe')]" }
-						blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'europe')]" }
-						blockoverride "tab_icon" { texture = "gfx/interface/icons/event_icons/event_industry.dds" }
-						blockoverride "tab_text" { text = "cwp_io_tab_europe" }
+
+					flowcontainer = {
+						direction = horizontal
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_imf_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'imf'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'imf')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'imf')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet]" texture = "gfx/interface/icons/cwp_icons/imf.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet)]" texture = "gfx/interface/icons/cwp_icons/imf.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_imf_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_wb_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'wb'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'wb')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'wb')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_wb').IsSet]" texture = "gfx/interface/cwp_orgs/world_bank.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_wb').IsSet)]" texture = "gfx/interface/cwp_orgs/world_bank.dds" }
+
+						}
+						cwp_io_tab_button = {
+							visible = "[GetGlobalVariable('cwp_trade_rounds_held').IsSet]"
+							tooltip = "cwp_io_tab_gatt_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'gatt'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'gatt')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'gatt')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_gatt').IsSet]" texture = "gfx/interface/cwp_orgs/trade.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_gatt').IsSet)]" texture = "gfx/interface/cwp_orgs/trade.dds" }
+
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_cmea_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'cmea'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'cmea')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'cmea')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_cmea').IsSet]" texture = "gfx/interface/cwp_orgs/comecon.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_cmea').IsSet)]" texture = "gfx/interface/cwp_orgs/comecon.dds" }
+							blockoverride "tab_due" { visible = "[GetScriptedGui('cwp_io_due_cmea_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_europe_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'europe'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'europe')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'europe')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_ec').IsSet]" texture = "gfx/interface/cwp_orgs/europe.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_ec').IsSet)]" texture = "gfx/interface/cwp_orgs/europe.dds" }
+
+						}
+						cwp_io_tab_button = {
+
+							tooltip = "cwp_io_tab_asean_tt"
+							blockoverride "tab_not_selected" { visible = "[Not(GetVariableSystem.HasValue('cwp_io_tab', 'asean'))]" }
+							blockoverride "tab_selected" { visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'asean')]" }
+							blockoverride "tab_click" { onclick = "[GetVariableSystem.Set('cwp_io_tab', 'asean')]" }
+							blockoverride "tab_icon_member" { visible = "[GetPlayer.MakeScope.Var('cwp_io_member_asean').IsSet]" texture = "gfx/interface/cwp_orgs/asean.dds" }
+							blockoverride "tab_icon_outside" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_asean').IsSet)]" texture = "gfx/interface/cwp_orgs/asean.dds" }
+
+						}
 					}
 				}
 			}
@@ -478,20 +870,182 @@ types cwp_intl_orgs_window_types {
 				ignoreinvisible = yes
 				margin_top = 5
 				margin_bottom = 10
-
 				### un
 				flowcontainer = {
-					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'un')]"
+					visible = "[Or(GetVariableSystem.HasValue('cwp_io_tab', 'un'), Not(GetVariableSystem.Exists('cwp_io_tab')))]"
 					direction = vertical
 					parentanchor = hcenter
 					ignoreinvisible = yes
-					spacing = 5
+					spacing = 6
 
 					cwp_io_join_steps = {
 						blockoverride "steps_visible" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_un').IsSet)]" }
-						blockoverride "steps_text" { text = "cwp_un_join_steps" }
+						blockoverride "steps_text" { text = "cwp_io_un_outside" }
 					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
 
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_un_apply_for_membership_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_un24_observer_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_un24_offer_seat_decision'))]" }
+								}
+							}
+						}
+					}
+					flowcontainer = {
+						visible = "[DataModelHasItems(GetGlobalList('cwp_app_un_applicants'))]"
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						datamodel = "[GetGlobalList('cwp_app_un_applicants')]"
+
+						item = {
+							cwp_io_application = {
+								blockoverride "app_bar" {
+									cwp_io_share_bar_small = {
+										blockoverride "bar_tooltip" { raw_tooltip = "#v [Country.MakeScope.Var('cwp_app_un_share').GetValue|0]%#! / 66.6%" }
+										blockoverride "bar_value" { value = "[FixedPointToFloat(Country.MakeScope.Var('cwp_app_un_share').GetValue)]" }
+										icon = {
+											visible = "[Not(Country.MakeScope.Var('cwp_app_un_majority').IsSet)]"
+											position = { 158 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+										icon = {
+											visible = "[Country.MakeScope.Var('cwp_app_un_majority').IsSet]"
+											position = { 118 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+									}
+								}
+								blockoverride "app_weeks" { raw_text = "#v [Country.MakeScope.Var('cwp_app_un_weeks_left').GetValue|0]#!" }
+								blockoverride "app_marks" {
+									cwp_io_vetoer = {
+										visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_1').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_app_un_vetoed').GetValue, '(CFixedPoint)1'))]"
+										tooltip = "cwp_io_vetoer_1_tt"
+										blockoverride "vetoer" { datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_1').GetCountry]" }
+									}
+									cwp_io_vetoer = {
+										visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_2').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_app_un_vetoed').GetValue, '(CFixedPoint)1'))]"
+										tooltip = "cwp_io_vetoer_2_tt"
+										blockoverride "vetoer" { datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_2').GetCountry]" }
+									}
+									cwp_io_vetoer = {
+										visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_3').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_app_un_vetoed').GetValue, '(CFixedPoint)1'))]"
+										tooltip = "cwp_io_vetoer_3_tt"
+										blockoverride "vetoer" { datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_3').GetCountry]" }
+									}
+									cwp_io_vetoer = {
+										visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_4').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_app_un_vetoed').GetValue, '(CFixedPoint)1'))]"
+										tooltip = "cwp_io_vetoer_4_tt"
+										blockoverride "vetoer" { datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_4').GetCountry]" }
+									}
+									cwp_io_vetoer = {
+										visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_5').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_app_un_vetoed').GetValue, '(CFixedPoint)1'))]"
+										tooltip = "cwp_io_vetoer_5_tt"
+										blockoverride "vetoer" { datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_5').GetCountry]" }
+									}
+
+								}
+								blockoverride "app_buttons" {
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_un_yes_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_un_yes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_un_yes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_un_yes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_un_yes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_un_no_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_un_no_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_un_no_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_un_no_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_un_no_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_un_abstain_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_un_abstain_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_un_abstain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_un_abstain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_un_abstain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+									}
+								}
+								blockoverride "app_lists" {
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_un_list_yes'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_un_list_yes'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_un_list_yes')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_un_list_no'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_un_list_no'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_un_list_no')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_un_list_abstain'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_un_list_abstain'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_un_list_abstain')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_un_list_pending'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_un_list_pending'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_un_list_pending')]" }
+
+									}
+								}
+							}
+						}
+					}
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_un_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_un').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/united_nations.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_members_list')]" }
+
+							}
+						}
+					}
 					flowcontainer = {
 						direction = vertical
 						ignoreinvisible = yes
@@ -509,199 +1063,472 @@ types cwp_intl_orgs_window_types {
 										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
 										direction = vertical
 										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un_package')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_un_package_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_un_package_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_un_package_months').GetValue|0]#!/3" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_un_package_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_un_package_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_un_package_share').GetValue)]" }
+													icon = {
 
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
+											blockoverride "vote_rows" {
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_pkg_list_east'))]" }
+													blockoverride "row_label" { tooltip = "cwp_pkg_list_east" }
+													blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/warsaw_pact.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_pkg_list_east'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_pkg_list_east')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_pkg_list_west'))]" }
+													blockoverride "row_label" { tooltip = "cwp_pkg_list_west" }
+													blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/nato.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_pkg_list_west'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_pkg_list_west')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_pkg_list_struck'))]" }
+													blockoverride "row_label" { tooltip = "cwp_pkg_list_struck" }
+													blockoverride "row_mark" { texture = "gfx/interface/icons/generic_icons/red_cross.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_pkg_list_struck'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_pkg_list_struck')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_pkg_struck_reason_tt" }
+												}
+
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_package_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_package_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_package_list_yes')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_pkg_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_package_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_package_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_package_list_no')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_pkg_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_package_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_package_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_package_list_abstain')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_pkg_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_package_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_package_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_package_list_pending')]" }
+
+												}
+											}
+										}
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_unsc_case')]" }
+
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_yes')]" }
-													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_no')]" }
-													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_abstain')]" }
-													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_pending')]" }
-												}
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_ga_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_ga_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_ga_list_yes')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_ga_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_ga_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_ga_list_no')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_ga_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_ga_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_ga_list_abstain')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_ga_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_ga_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_ga_list_pending')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_yes')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_no')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_abstain')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_unsc_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_unsc_case_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_unsc_case_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_unsc_case_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un_question')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_un_question_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_un_question_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_un_question_months').GetValue|0]#!/4" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_un_question_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_un_question_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_un_question_share').GetValue)]" }
+													icon = {
+
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_question_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_question_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_question_list_yes')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unq_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_question_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_question_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_question_list_no')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unq_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_question_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_question_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_question_list_abstain')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_unq_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_question_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_question_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_question_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un_admission')]" }
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un24_elections')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_un24_elections_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_un24_elections_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_un24_elections_months').GetValue|0]#!/4" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_un24_elections_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_un24_elections_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_un24_elections_share').GetValue)]" }
+													icon = {
+
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_admission_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_admission_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_admission_list_yes')]" }
+
+												flowcontainer = {
+													visible = "[GetGlobalVariable('cwp_un24_first').IsSet]"
+													direction = horizontal
+													parentanchor = hcenter
+													spacing = 20
+
+													small_flag = {
+														datacontext = "[GetGlobalVariable('cwp_un24_first').GetCountry]"
+														visible = "[Country.IsValid]"
+													}
+													small_flag = {
+														visible = "[GetGlobalVariable('cwp_un24_second').IsSet]"
+														datacontext = "[GetGlobalVariable('cwp_un24_second').GetCountry]"
+													}
 												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_admission_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_admission_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_admission_list_no')]" }
+
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un24_elections_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un24_elections_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un24_elections_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_admission_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_admission_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_admission_list_abstain')]" }
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un24_elections_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un24_elections_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un24_elections_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_admission_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_admission_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_admission_list_pending')]" }
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un24_elections_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un24_elections_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un24_elections_list_abstain')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un24_elections_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un24_elections_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un24_elections_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un_res_human_rights')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_un_human_rights_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_un_human_rights_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_un_human_rights_months').GetValue|0]#!/6" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_un_human_rights_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_un_human_rights_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_un_human_rights_share').GetValue)]" }
+													icon = {
+
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_human_rights_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_human_rights_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_human_rights_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_human_rights_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_human_rights_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_human_rights_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_human_rights_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_human_rights_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_human_rights_list_abstain')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_human_rights_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_human_rights_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_human_rights_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un_res_law_of_the_sea')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_un_law_of_the_sea_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_un_law_of_the_sea_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_un_law_of_the_sea_months').GetValue|0]#!/6" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_un_law_of_the_sea_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_un_law_of_the_sea_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_un_law_of_the_sea_share').GetValue)]" }
+													icon = {
+
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_law_of_the_sea_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_law_of_the_sea_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_law_of_the_sea_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_law_of_the_sea_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_law_of_the_sea_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_law_of_the_sea_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_law_of_the_sea_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_law_of_the_sea_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_law_of_the_sea_list_abstain')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_un_law_of_the_sea_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_un_law_of_the_sea_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_un_law_of_the_sea_list_pending')]" }
+
 												}
 											}
 										}
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_unsg')]" }
+										}
 										cwp_io_org_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_un')]" }
+											blockoverride "org_status" {  }
 											blockoverride "org_rows" {
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_unsc_list_permanent'))]" }
-													blockoverride "row_label" { text = "cwp_unsc_permanent_members" }
+													blockoverride "row_label" { tooltip = "cwp_unsc_permanent_members" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/seat_permanent.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_unsc_list_permanent'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_unsc_list_permanent')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_unsc_list_elected'))]" }
-													blockoverride "row_label" { text = "cwp_unsc_elected_members" }
+													blockoverride "row_label" { tooltip = "cwp_unsc_elected_members" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/seat_elected.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_unsc_list_elected'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_unsc_list_elected')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_un24_observers_list'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_observers_tt" }
+													blockoverride "row_mark" { texture = "gfx/interface/icons/generic_icons/observer_mode_icon.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_un24_observers_list'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_un24_observers_list')]" }
+
 												}
 											}
 										}
@@ -711,24 +1538,146 @@ types cwp_intl_orgs_window_types {
 						}
 					}
 				}
-
 				### nato
 				flowcontainer = {
 					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'nato')]"
 					direction = vertical
 					parentanchor = hcenter
 					ignoreinvisible = yes
-					spacing = 5
+					spacing = 6
 
 					cwp_io_note = {
 						blockoverride "note_visible" { visible = "[Not(Or(GetGlobalVariable('cwp_nato_founded').IsSet, GetGlobalVariable('cwp_io_nato_conf_open').IsSet))]" }
 						blockoverride "note_text" { text = "cwp_io_tab_nato_not_founded" }
 					}
-					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[And(GetGlobalVariable('cwp_nato_founded').IsSet, Not(GetPlayer.MakeScope.Var('cwp_io_member_nato').IsSet))]" }
-						blockoverride "note_text" { text = "cwp_io_not_a_member" }
-					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
 
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_nato_call_conference_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_nato_apply_decision'))]" }
+								}
+							}
+						}
+					}
+					flowcontainer = {
+						visible = "[DataModelHasItems(GetGlobalList('cwp_app_nato_applicants'))]"
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						datamodel = "[GetGlobalList('cwp_app_nato_applicants')]"
+
+						item = {
+							cwp_io_application = {
+								blockoverride "app_bar" {
+									cwp_io_share_bar_small = {
+										blockoverride "bar_tooltip" { raw_tooltip = "#v [Country.MakeScope.Var('cwp_app_nato_share').GetValue|0]%#! / 100%" }
+										blockoverride "bar_value" { value = "[FixedPointToFloat(Country.MakeScope.Var('cwp_app_nato_share').GetValue)]" }
+										icon = {
+
+											position = { 238 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+									}
+								}
+								blockoverride "app_weeks" { raw_text = "#v [Country.MakeScope.Var('cwp_app_nato_weeks_left').GetValue|0]#!" }
+								blockoverride "app_marks" {
+
+								}
+								blockoverride "app_buttons" {
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_nato_yes_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_nato_yes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_nato_yes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_nato_yes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_nato_yes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_nato_no_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_nato_no_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_nato_no_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_nato_no_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_nato_no_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_nato_abstain_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_nato_abstain_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_nato_abstain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_nato_abstain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_nato_abstain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+									}
+								}
+								blockoverride "app_lists" {
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_nato_list_yes'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_nato_list_yes'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_nato_list_yes')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_nato_list_no'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_nato_list_no'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_nato_list_no')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_nato_list_abstain'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_nato_list_abstain'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_nato_list_abstain')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_nato_list_pending'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_nato_list_pending'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_nato_list_pending')]" }
+
+									}
+								}
+							}
+						}
+					}
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_nato_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_nato').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/nato.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_members_list')]" }
+
+							}
+						}
+					}
 					flowcontainer = {
 						direction = vertical
 						ignoreinvisible = yes
@@ -746,67 +1695,78 @@ types cwp_intl_orgs_window_types {
 										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
 										direction = vertical
 										ignoreinvisible = yes
-
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_nato_founding')]" }
+
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_conf_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_conf_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_conf_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_conf_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_conf_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_conf_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_conf_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_conf_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_conf_list_abstain')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_conf_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_conf_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_conf_list_pending')]" }
-												}
-											}
-										}
-										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_nato_admission')]" }
-											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_admission_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_admission_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_admission_list_yes')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_admission_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_admission_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_admission_list_no')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_admission_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_admission_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_admission_list_abstain')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_nato_admission_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_nato_admission_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_nato_admission_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_org_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_nato')]" }
+											blockoverride "org_status" { flowcontainer = {
+													visible = "[GetGlobalVariable('cwp_nato_article5_attacker').IsSet]"
+													cwp_io_entry_status = {}
+												} }
+											blockoverride "org_rows" {
+												flowcontainer = {
+													visible = "[GetGlobalVariable('cwp_io_nato_president').IsSet]"
+													direction = horizontal
+													parentanchor = hcenter
+													minimumsize = { @cwp_io_width_inner -1 }
+													spacing = 6
+
+													widget = {
+														size = { 62 28 }
+														tooltip = "cwp_io_chair_tt"
+
+														icon = {
+															size = { 24 24 }
+															texture = "gfx/interface/icons/generic_icons/prestige.dds"
+														}
+													}
+													widget = {
+														size = { 36 28 }
+														tiny_flag = {
+															datacontext = "[GetGlobalVariable('cwp_io_nato_president').GetCountry]"
+															visible = "[Country.IsValid]"
+															parentanchor = center
+														}
+													}
+												}
+											}
 										}
 									}
 								}
@@ -814,24 +1774,146 @@ types cwp_intl_orgs_window_types {
 						}
 					}
 				}
-
 				### wp
 				flowcontainer = {
 					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'wp')]"
 					direction = vertical
 					parentanchor = hcenter
 					ignoreinvisible = yes
-					spacing = 5
+					spacing = 6
 
 					cwp_io_note = {
 						blockoverride "note_visible" { visible = "[Not(Or(GetGlobalVariable('cwp_wp_founded').IsSet, GetGlobalVariable('cwp_io_wp_conf_open').IsSet))]" }
 						blockoverride "note_text" { text = "cwp_io_tab_wp_not_founded" }
 					}
-					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[And(GetGlobalVariable('cwp_wp_founded').IsSet, Not(GetPlayer.MakeScope.Var('cwp_io_member_wp').IsSet))]" }
-						blockoverride "note_text" { text = "cwp_io_not_a_member" }
-					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
 
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_wp_call_conference_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_wp_apply_decision'))]" }
+								}
+							}
+						}
+					}
+					flowcontainer = {
+						visible = "[DataModelHasItems(GetGlobalList('cwp_app_wp_applicants'))]"
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						datamodel = "[GetGlobalList('cwp_app_wp_applicants')]"
+
+						item = {
+							cwp_io_application = {
+								blockoverride "app_bar" {
+									cwp_io_share_bar_small = {
+										blockoverride "bar_tooltip" { raw_tooltip = "#v [Country.MakeScope.Var('cwp_app_wp_share').GetValue|0]%#! / 100%" }
+										blockoverride "bar_value" { value = "[FixedPointToFloat(Country.MakeScope.Var('cwp_app_wp_share').GetValue)]" }
+										icon = {
+
+											position = { 238 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+									}
+								}
+								blockoverride "app_weeks" { raw_text = "#v [Country.MakeScope.Var('cwp_app_wp_weeks_left').GetValue|0]#!" }
+								blockoverride "app_marks" {
+
+								}
+								blockoverride "app_buttons" {
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_wp_yes_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_wp_yes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_wp_yes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_wp_yes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_wp_yes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_wp_no_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_wp_no_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_wp_no_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_wp_no_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_wp_no_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_wp_abstain_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_wp_abstain_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_wp_abstain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_wp_abstain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_wp_abstain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+									}
+								}
+								blockoverride "app_lists" {
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_wp_list_yes'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_wp_list_yes'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_wp_list_yes')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_wp_list_no'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_wp_list_no'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_wp_list_no')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_wp_list_abstain'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_wp_list_abstain'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_wp_list_abstain')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_wp_list_pending'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_wp_list_pending'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_wp_list_pending')]" }
+
+									}
+								}
+							}
+						}
+					}
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_wp_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_wp').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/warsaw_pact.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_members_list')]" }
+
+							}
+						}
+					}
 					flowcontainer = {
 						direction = vertical
 						ignoreinvisible = yes
@@ -849,67 +1931,51 @@ types cwp_intl_orgs_window_types {
 										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
 										direction = vertical
 										ignoreinvisible = yes
-
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_wp_founding')]" }
+
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_conf_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_conf_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_conf_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_conf_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_conf_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_conf_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_conf_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_conf_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_conf_list_abstain')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_conf_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_conf_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_conf_list_pending')]" }
-												}
-											}
-										}
-										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_wp_admission')]" }
-											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_admission_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_admission_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_admission_list_yes')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_admission_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_admission_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_admission_list_no')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_admission_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_admission_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_admission_list_abstain')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wp_admission_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wp_admission_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wp_admission_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_org_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_wp')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+
+											}
 										}
 									}
 								}
@@ -917,123 +1983,50 @@ types cwp_intl_orgs_window_types {
 						}
 					}
 				}
-
-				### imf
-				flowcontainer = {
-					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'imf')]"
-					direction = vertical
-					parentanchor = hcenter
-					ignoreinvisible = yes
-					spacing = 5
-
-					cwp_io_join_steps = {
-						blockoverride "steps_visible" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet)]" }
-						blockoverride "steps_text" { text = "cwp_imf_join_steps" }
-					}
-
-					flowcontainer = {
-						direction = vertical
-						ignoreinvisible = yes
-						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
-
-						item = {
-							flowcontainer = {
-								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
-								direction = vertical
-								ignoreinvisible = yes
-								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
-
-								item = {
-									flowcontainer = {
-										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
-										direction = vertical
-										ignoreinvisible = yes
-
-										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_imf_admission')]" }
-											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_admission_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_admission_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_admission_list_yes')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_admission_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_admission_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_admission_list_no')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_admission_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_admission_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_admission_list_abstain')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_admission_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_admission_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_admission_list_pending')]" }
-												}
-											}
-										}
-										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_imf_loan')]" }
-											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_loan_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_loan_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_loan_list_yes')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_loan_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_loan_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_loan_list_no')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_loan_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_loan_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_loan_list_abstain')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_loan_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_loan_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_loan_list_pending')]" }
-												}
-											}
-										}
-										cwp_io_org_entry = {
-											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_imf')]" }
-										}
-									}
-								}
-							}
-						}
-					}
-				}
-
 				### oas
 				flowcontainer = {
 					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'oas')]"
 					direction = vertical
 					parentanchor = hcenter
 					ignoreinvisible = yes
-					spacing = 5
+					spacing = 6
 
 					cwp_io_note = {
 						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_oas_founded').IsSet)]" }
 						blockoverride "note_text" { text = "cwp_io_tab_oas_not_founded" }
 					}
-					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[And(GetGlobalVariable('cwp_oas_founded').IsSet, Not(GetPlayer.MakeScope.Var('cwp_io_member_oas').IsSet))]" }
-						blockoverride "note_text" { text = "cwp_io_not_a_member" }
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_oas_found_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_oas_join_decision'))]" }
+								}
+							}
+						}
 					}
 
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_oas_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_oas').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oas_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/oas.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oas_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oas_members_list')]" }
+
+							}
+						}
+					}
 					flowcontainer = {
 						direction = vertical
 						ignoreinvisible = yes
@@ -1051,41 +2044,77 @@ types cwp_intl_orgs_window_types {
 										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
 										direction = vertical
 										ignoreinvisible = yes
-
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_oas_suspension')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_oas_suspend_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_oas_suspend_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_oas_suspend_months').GetValue|0]#!/3" }
+												}
+											}
+											blockoverride "vote_bar" {
+												cwp_io_share_bar = {
+													visible = "[GetGlobalVariable('cwp_io_oas_suspend_open').IsSet]"
+													blockoverride "bar_tooltip" { raw_tooltip = "#v [GetGlobalVariable('cwp_io_oas_suspend_share').GetValue|0]%#! / 66.6%" }
+													blockoverride "bar_value" { value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_oas_suspend_share').GetValue)]" }
+													icon = {
+
+														position = { 331 -4 }
+														size = { 3 22 }
+														texture = "gfx/interface/backgrounds/white.dds"
+														color = { 0.95 0.8 0.45 1 }
+														alwaystransparent = yes
+													}
+												}
+											}
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oas_suspend_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oas_suspend_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oas_suspend_list_yes')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_oas_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oas_suspend_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oas_suspend_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oas_suspend_list_no')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_oas_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oas_suspend_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oas_suspend_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oas_suspend_list_abstain')]" }
 													blockoverride "row_tooltip" { tooltip = "cwp_oas_vote_reason_tt" }
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oas_suspend_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oas_suspend_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oas_suspend_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_org_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_oas')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+
+											}
 										}
 									}
 								}
@@ -1093,24 +2122,50 @@ types cwp_intl_orgs_window_types {
 						}
 					}
 				}
-
-				### europe
+				### oau
 				flowcontainer = {
-					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'europe')]"
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'oau')]"
 					direction = vertical
 					parentanchor = hcenter
 					ignoreinvisible = yes
-					spacing = 5
+					spacing = 6
 
 					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_eur_ec_founded').IsSet)]" }
-						blockoverride "note_text" { text = "cwp_io_tab_europe_not_founded" }
+						blockoverride "note_visible" { visible = "[Not(Or(GetGlobalVariable('cwp_oau_founded').IsSet, GetGlobalVariable('cwp_oau_conference_open').IsSet))]" }
+						blockoverride "note_text" { text = "cwp_io_tab_oau_not_founded" }
 					}
-					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[And(GetGlobalVariable('cwp_eur_ec_founded').IsSet, Not(GetPlayer.MakeScope.Var('cwp_io_member_ec').IsSet))]" }
-						blockoverride "note_text" { text = "cwp_io_not_a_member" }
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_oau_call_conference_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_oau_join_decision'))]" }
+								}
+							}
+						}
 					}
 
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_oau_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_oau').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_oau_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/oau.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_oau_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_oau_members_list')]" }
+
+							}
+						}
+					}
 					flowcontainer = {
 						direction = vertical
 						ignoreinvisible = yes
@@ -1128,73 +2183,1112 @@ types cwp_intl_orgs_window_types {
 										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
 										direction = vertical
 										ignoreinvisible = yes
-
 										cwp_io_vote_entry = {
-											blockoverride "entry_visible" { visible = "[And(EqualTo_string(JournalEntryType.GetKey, 'je_cwp_eur_communities'), GetGlobalVariable('cwp_io_ec_admission_open').IsSet)]" }
-											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_yes'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_yes')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_no'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_no')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_abstain'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_abstain')]" }
-												}
-												cwp_io_vote_row = {
-													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
-													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_pending'))]#!" }
-													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_pending')]" }
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_oau_founding')]" }
+										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_oau')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### arl
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'arl')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_arl_join_decision'))]" }
+								}
+							}
+						}
+					}
+
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_arl_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_arl').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_arl_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/arab_league.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_arl_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_arl_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_arl_resolution')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_arl_res_open').IsSet)]"
+													cwp_io_entry_status = {}
 												}
 											}
-											# These votes are cast in an event (cwp_eur_int.4), not with buttons.
-											blockoverride "vote_buttons" {
-												cwp_io_note = {
-													blockoverride "note_text" { text = "cwp_io_votes_by_event" }
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_arl_res_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_arl_res_months').GetValue|0]#!/2" }
+												}
+											}
+
+											blockoverride "vote_rows" {
+
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_arl_res_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_arl_res_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_arl_res_list_yes')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_arl_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_arl_res_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_arl_res_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_arl_res_list_no')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_arl_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_arl_res_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_arl_res_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_arl_res_list_abstain')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_arl_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_arl_res_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_arl_res_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_arl_res_list_pending')]" }
+
 												}
 											}
 										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_arl')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+												flowcontainer = {
+													visible = "[GetGlobalVariable('cwp_arl_seat').IsSet]"
+													direction = horizontal
+													parentanchor = hcenter
+													minimumsize = { @cwp_io_width_inner -1 }
+													spacing = 6
+
+													widget = {
+														size = { 62 28 }
+														tooltip = "cwp_io_seat_tt"
+
+														icon = {
+															size = { 24 24 }
+															texture = "gfx/interface/icons/state_status_icons/state_capital_icon.dds"
+														}
+													}
+													widget = {
+														size = { 36 28 }
+														tiny_flag = {
+															datacontext = "[GetGlobalVariable('cwp_arl_seat').GetCountry]"
+															visible = "[Country.IsValid]"
+															parentanchor = center
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### imf
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'imf')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_join_steps = {
+						blockoverride "steps_visible" { visible = "[Not(GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet)]" }
+						blockoverride "steps_text" { text = "cwp_io_imf_outside" }
+					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_imf_apply_decision'))]" }
+								}
+							}
+						}
+					}
+					cwp_io_card = {
+						blockoverride "card_content" {
+							flowcontainer = {
+								direction = horizontal
+								parentanchor = hcenter
+								ignoreinvisible = yes
+								spacing = 18
+								cwp_io_number = {
+									visible = "[GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet]"
+									tooltip = "cwp_io_imf_votes_tt"
+									blockoverride "number_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.Var('cwp_imf_my_votes').GetValue|0]%#!" }
+								}
+								cwp_io_number = {
+									visible = "[GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet]"
+									tooltip = "cwp_io_imf_quota_tt"
+									blockoverride "number_icon" { texture = "gfx/interface/icons/generic_icons/money.dds" }
+									blockoverride "number_text" { raw_text = "#v [GetPlayer.MakeScope.Var('cwp_imf_quota').GetValue|D]#!" }
+								}
+								cwp_io_number = {
+
+									tooltip = "cwp_io_imf_reserves_tt"
+									blockoverride "number_icon" { texture = "gfx/interface/icons/cwp_icons/central_bank.dds" }
+									blockoverride "number_text" { raw_text = "#v [GetGlobalVariable('cwp_imf_reserves').GetValue|D]#!" }
+								}
+								cwp_io_number = {
+									visible = "[GetPlayer.MakeScope.Var('cwp_imf_owed').IsSet]"
+									tooltip = "cwp_io_imf_owed_tt"
+									blockoverride "number_icon" { texture = "gfx/interface/icons/generic_icons/red_cross.dds" }
+									blockoverride "number_text" { raw_text = "#n [GetPlayer.MakeScope.Var('cwp_imf_owed').GetValue|D]#!" }
+								}
+							}
+							flowcontainer = {
+								direction = horizontal
+								parentanchor = hcenter
+								ignoreinvisible = yes
+								spacing = 14
+								margin_top = 4
+								cwp_io_share_flag = {
+									visible = "[GetGlobalVariable('cwp_imf_top_1').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_imf_top_1').GetCountry]"
+								}
+								cwp_io_share_flag = {
+									visible = "[GetGlobalVariable('cwp_imf_top_2').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_imf_top_2').GetCountry]"
+								}
+								cwp_io_share_flag = {
+									visible = "[GetGlobalVariable('cwp_imf_top_3').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_imf_top_3').GetCountry]"
+								}
+								cwp_io_share_flag = {
+									visible = "[GetGlobalVariable('cwp_imf_top_4').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_imf_top_4').GetCountry]"
+								}
+								cwp_io_share_flag = {
+									visible = "[GetGlobalVariable('cwp_imf_top_5').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_imf_top_5').GetCountry]"
+								}
+							}
+							flowcontainer = {
+								visible = "[DataModelHasItems(GetGlobalList('cwp_imf_borrowers'))]"
+								direction = horizontal
+								parentanchor = hcenter
+								ignoreinvisible = yes
+								spacing = 6
+								tooltip = "cwp_io_imf_borrowers_tt"
+
+								icon = {
+									size = { 26 26 }
+									texture = "gfx/interface/icons/generic_icons/red_cross.dds"
+								}
+
+								dynamicgridbox = {
+									datamodel = "[GetGlobalList('cwp_imf_borrowers')]"
+									datamodel_wrap = 6
+									flipdirection = yes
+
+									item = {
+										flowcontainer = {
+											datacontext = "[Scope.GetCountry]"
+											direction = horizontal
+											minimumsize = { 78 26 }
+											spacing = 3
+
+											tiny_flag = { parentanchor = vcenter }
+											textbox = {
+												autoresize = yes
+												align = left|nobaseline
+												using = fontsize_small
+												raw_text = "[Country.MakeScope.Var('cwp_imf_owed').GetValue|D]"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					flowcontainer = {
+						visible = "[DataModelHasItems(GetGlobalList('cwp_app_imf_applicants'))]"
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						datamodel = "[GetGlobalList('cwp_app_imf_applicants')]"
+
+						item = {
+							cwp_io_application = {
+								blockoverride "app_bar" {
+									cwp_io_share_bar_small = {
+										blockoverride "bar_tooltip" { raw_tooltip = "#v [Country.MakeScope.Var('cwp_app_imf_share').GetValue|0]%#! / 50.1%" }
+										blockoverride "bar_value" { value = "[FixedPointToFloat(Country.MakeScope.Var('cwp_app_imf_share').GetValue)]" }
+										icon = {
+
+											position = { 118 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+									}
+								}
+								blockoverride "app_weeks" { raw_text = "#v [Country.MakeScope.Var('cwp_app_imf_weeks_left').GetValue|0]#!" }
+								blockoverride "app_marks" {
+
+								}
+								blockoverride "app_buttons" {
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_yes_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_yes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_yes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_yes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_yes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_no_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_no_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_no_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_no_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_no_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_abstain_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_abstain_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_abstain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_abstain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_abstain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+									}
+								}
+								blockoverride "app_lists" {
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_list_yes'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_list_yes'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_list_yes')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_list_no'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_list_no'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_list_no')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_list_abstain'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_list_abstain'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_list_abstain')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_list_pending'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_list_pending'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_list_pending')]" }
+
+									}
+								}
+							}
+						}
+					}
+					flowcontainer = {
+						visible = "[DataModelHasItems(GetGlobalList('cwp_app_imf_loan_applicants'))]"
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						spacing = 4
+						datamodel = "[GetGlobalList('cwp_app_imf_loan_applicants')]"
+
+						item = {
+							cwp_io_application = {
+								blockoverride "app_bar" {
+									cwp_io_share_bar_small = {
+										blockoverride "bar_tooltip" { raw_tooltip = "#v [Country.MakeScope.Var('cwp_app_imf_loan_share').GetValue|0]%#! / 50.1%" }
+										blockoverride "bar_value" { value = "[FixedPointToFloat(Country.MakeScope.Var('cwp_app_imf_loan_share').GetValue)]" }
+										icon = {
+
+											position = { 118 -4 }
+											size = { 3 22 }
+											texture = "gfx/interface/backgrounds/white.dds"
+											color = { 0.95 0.8 0.45 1 }
+											alwaystransparent = yes
+										}
+									}
+								}
+								blockoverride "app_weeks" { raw_text = "#v [Country.MakeScope.Var('cwp_app_imf_loan_weeks_left').GetValue|0]#!" }
+								blockoverride "app_marks" {
+
+									textbox = {
+										autoresize = yes
+										align = left|nobaseline
+										raw_text = "@money!#v [Country.MakeScope.Var('cwp_imf_request').GetValue|D]#!"
+									}
+								}
+								blockoverride "app_buttons" {
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_loan_yes_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_loan_yes_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_loan_yes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_loan_yes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_loan_yes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_loan_no_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_loan_no_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_loan_no_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_loan_no_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_loan_no_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+									}
+									cwp_io_ballot_button = {
+										blockoverride "ballot_chosen" { visible = "[GetScriptedGui('cwp_app_imf_loan_abstain_cast_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]" }
+										blockoverride "ballot_do" {
+											visible = "[GetScriptedGui('cwp_app_imf_loan_abstain_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											enabled = "[GetScriptedGui('cwp_app_imf_loan_abstain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('cwp_app_imf_loan_abstain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+											onclick = "[GetScriptedGui('cwp_app_imf_loan_abstain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_app_applicant', Country.MakeScope).End)]"
+										}
+										blockoverride "ballot_icon" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+									}
+								}
+								blockoverride "app_lists" {
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_loan_list_yes'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_loan_list_yes'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_loan_list_yes')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_loan_list_no'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_loan_list_no'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_loan_list_no')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_loan_list_abstain'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_loan_list_abstain'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_loan_list_abstain')]" }
+
+									}
+									cwp_io_flag_row = {
+										blockoverride "row_visible" { visible = "[DataModelHasItems(Country.MakeScope.GetList('cwp_app_imf_loan_list_pending'))]" }
+										blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+										blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+										blockoverride "row_count" { raw_text = "#v [GetDataModelSize(Country.MakeScope.GetList('cwp_app_imf_loan_list_pending'))]#!" }
+										blockoverride "row_countries" { datamodel = "[Country.MakeScope.GetList('cwp_app_imf_loan_list_pending')]" }
+
+									}
+								}
+							}
+						}
+					}
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_imf_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_imf').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_imf_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/icons/cwp_icons/imf.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_imf_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_imf_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_imf_programme')]" }
+										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_imf')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### wb
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'wb')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_wb_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_wb').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_wb_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/world_bank.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_wb_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_wb_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_wb_project')]" }
+										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_wb')]" }
+											blockoverride "org_status" { cwp_io_entry_status = {} }
+											blockoverride "org_rows" {
+
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### gatt
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'gatt')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_card = {
+						blockoverride "card_content" {
+							flowcontainer = {
+								visible = "[GetPlayer.MakeScope.Var('cwp_io_member_gatt').IsSet]"
+								direction = horizontal
+								parentanchor = hcenter
+								ignoreinvisible = yes
+								spacing = 8
+								tooltip = "cwp_io_gatt_rounds_tt"
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)1')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)1')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)2')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)2')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)3')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)3')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)4')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)4')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)5')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)5')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)6')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)6')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)7')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)7')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_yes.dds"
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)8')]"
+								}
+								icon = {
+									size = { 34 34 }
+									texture = "gfx/interface/cwp_orgs/vote_abstain.dds"
+									visible = "[LessThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_trade_rounds_signed').GetValue, '(CFixedPoint)8')]"
+								}
+							}
+							flowcontainer = {
+								visible = "[GetGlobalVariable('cwp_io_gatt_round_open').IsSet]"
+								direction = horizontal
+								parentanchor = hcenter
+								ignoreinvisible = yes
+								spacing = 10
+								margin_top = 6
+								tooltip = "cwp_io_gatt_open_tt"
+
+								icon = {
+									size = { 30 30 }
+									texture = "gfx/interface/cwp_orgs/vote_wait.dds"
+								}
+								tiny_flag = {
+									visible = "[GetGlobalVariable('cwp_trade_round_sponsor').IsSet]"
+									datacontext = "[GetGlobalVariable('cwp_trade_round_sponsor').GetCountry]"
+									parentanchor = vcenter
+								}
+							}
+						}
+					}
+
+				}
+				### cmea
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'cmea')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_note = {
+						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_cmea_founded').IsSet)]" }
+						blockoverride "note_text" { text = "cwp_io_tab_cmea_not_founded" }
+					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_cmea_found_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_cmea_join_decision'))]" }
+								}
+							}
+						}
+					}
+
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_cmea_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_cmea').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_cmea_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/comecon.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_cmea_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_cmea_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_cmea_plan')]" }
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_cmea_plan_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_cmea_plan_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_cmea_plan_months').GetValue|0]#!/3" }
+												}
+											}
+
+											blockoverride "vote_rows" {
+
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_cmea_plan_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_cmea_plan_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_cmea_plan_list_yes')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_cmea_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_cmea_plan_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_cmea_plan_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_cmea_plan_list_no')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_cmea_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_cmea_plan_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_cmea_plan_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_cmea_plan_list_abstain')]" }
+													blockoverride "row_tooltip" { tooltip = "cwp_cmea_vote_reason_tt" }
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_cmea_plan_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_cmea_plan_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_cmea_plan_list_pending')]" }
+
+												}
+											}
+										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_cmea')]" }
+											blockoverride "org_status" { cwp_io_line = { blockoverride "line_text" { text = "cwp_io_cmea_plans" } } }
+											blockoverride "org_rows" {
+
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### europe
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'europe')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_note = {
+						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_eur_ec_founded').IsSet)]" }
+						blockoverride "note_text" { text = "cwp_io_tab_europe_not_founded" }
+					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_eur_schuman_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_eur_ec_apply_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_eur_csce_call_decision'))]" }
+								}
+							}
+						}
+					}
+
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_ec_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_ec').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/europe.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[And(EqualTo_string(JournalEntryType.GetKey, 'je_cwp_eur_communities'), GetGlobalVariable('cwp_io_ec_admission_open').IsSet)]" }
+											blockoverride "entry_head" {
+												small_flag = {
+													datacontext = "[GetGlobalVariable('cwp_eur_ec_applicant').GetCountry]"
+													parentanchor = hcenter
+												}
+											}
+											blockoverride "entry_status" {
+												flowcontainer = {
+													visible = "[Not(GetGlobalVariable('cwp_io_ec_admission_open').IsSet)]"
+													cwp_io_entry_status = {}
+												}
+											}
+											blockoverride "vote_clock" {
+												cwp_io_vote_clock = {
+													blockoverride "clock_visible" { visible = "[GetGlobalVariable('cwp_io_ec_admission_open').IsSet]" }
+													blockoverride "clock_text" { raw_text = "#v [GetGlobalVariable('cwp_io_ec_admission_months').GetValue|0]#!/6" }
+												}
+											}
+											blockoverride "vote_bar" {}
+											blockoverride "vote_rows" {
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_yes')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_no')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_abstain')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_ec_admission_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_ec_admission_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_ec_admission_list_pending')]" }
+
+												}
+											}
+											blockoverride "vote_buttons" {}
+										}
 										cwp_io_vote_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_eur_csce')]" }
+
 											blockoverride "vote_rows" {
-												cwp_io_vote_row = {
+
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_csce_conf_list_yes'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_yes" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_csce_conf_list_yes'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_csce_conf_list_yes')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_csce_conf_list_no'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_no" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_csce_conf_list_no'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_csce_conf_list_no')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_csce_conf_list_abstain'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_abstain" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_csce_conf_list_abstain'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_csce_conf_list_abstain')]" }
+
 												}
-												cwp_io_vote_row = {
+												cwp_io_flag_row = {
 													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_csce_conf_list_pending'))]" }
-													blockoverride "row_label" { text = "cwp_io_list_pending" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
 													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_csce_conf_list_pending'))]#!" }
 													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_csce_conf_list_pending')]" }
+
 												}
 											}
 										}
 										cwp_io_org_entry = {
 											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_eur_communities')]" }
+											blockoverride "org_status" { cwp_io_entry_status = {} }
+											blockoverride "org_rows" {
+
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				### asean
+				flowcontainer = {
+					visible = "[GetVariableSystem.HasValue('cwp_io_tab', 'asean')]"
+					direction = vertical
+					parentanchor = hcenter
+					ignoreinvisible = yes
+					spacing = 6
+
+					cwp_io_note = {
+						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_asean_founded').IsSet)]" }
+						blockoverride "note_text" { text = "cwp_io_tab_asean_not_founded" }
+					}
+					flowcontainer = {
+						direction = vertical
+						parentanchor = hcenter
+						ignoreinvisible = yes
+						datamodel = "[GetPlayer.GetDecisions]"
+
+						item = {
+							flowcontainer = {
+								ignoreinvisible = yes
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_asean_found_decision'))]" }
+								}
+								cwp_io_decision_button = {
+									blockoverride "decision_visible" { visible = "[EqualTo_string(Decision.GetName, Localize('cwp_asean_join_decision'))]" }
+								}
+							}
+						}
+					}
+
+					cwp_io_card = {
+						visible = "[And(DataModelHasItems(GetGlobalList('cwp_io_asean_members_list')), Not(GetPlayer.MakeScope.Var('cwp_io_member_asean').IsSet))]"
+						blockoverride "card_content" {
+							cwp_io_flag_row = {
+								blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_asean_members_list'))]" }
+								blockoverride "row_label" { tooltip = "cwp_io_list_members" }
+								blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/asean.dds" }
+								blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_asean_members_list'))]#!" }
+								blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_asean_members_list')]" }
+
+							}
+						}
+					}
+					flowcontainer = {
+						direction = vertical
+						ignoreinvisible = yes
+						datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+
+						item = {
+							flowcontainer = {
+								visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_cwp_international_organizations').Self)]"
+								direction = vertical
+								ignoreinvisible = yes
+								datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+
+								item = {
+									flowcontainer = {
+										datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+										direction = vertical
+										ignoreinvisible = yes
+										cwp_io_vote_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_asean_question')]" }
+
+											blockoverride "vote_rows" {
+
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_asean_question_list_yes'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_yes" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_yes.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_asean_question_list_yes'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_asean_question_list_yes')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_asean_question_list_no'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_no" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_no.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_asean_question_list_no'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_asean_question_list_no')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_asean_question_list_abstain'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_abstain" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_abstain.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_asean_question_list_abstain'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_asean_question_list_abstain')]" }
+
+												}
+												cwp_io_flag_row = {
+													blockoverride "row_visible" { visible = "[DataModelHasItems(GetGlobalList('cwp_io_asean_question_list_pending'))]" }
+													blockoverride "row_label" { tooltip = "cwp_io_list_pending" }
+													blockoverride "row_mark" { texture = "gfx/interface/cwp_orgs/vote_wait.dds" }
+													blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_io_asean_question_list_pending'))]#!" }
+													blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_io_asean_question_list_pending')]" }
+
+												}
+											}
+										}
+										cwp_io_org_entry = {
+											blockoverride "entry_visible" { visible = "[EqualTo_string(JournalEntryType.GetKey, 'je_cwp_asean')]" }
+											blockoverride "org_status" {  }
+											blockoverride "org_rows" {
+
+											}
 										}
 									}
 								}
@@ -1218,13 +3312,13 @@ widget = {
 	widget = {
 		state = {
 			trigger_when = "[InformationPanelBar.IsAnyPanelOpen]"
-			on_finish = "[GetVariableSystem.Clear('cwp_io_window')]"
+			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
 		}
 	}
 	widget = {
 		state = {
 			trigger_when = "[MapListPanelManager.IsVisible]"
-			on_finish = "[GetVariableSystem.Clear('cwp_io_window')]"
+			on_finish = "[GetVariableSystem.Clear('cwp_window')]"
 		}
 	}
 
@@ -1250,7 +3344,8 @@ widget = {
 	}
 }
 
-### The round button under the left-hand icons (vanilla's bar starts at y 200 and its background ends near y 853)
+### The round button under the left-hand icons (vanilla's bar starts at y 200 and its background ends near y 853). It
+### goes when the shared sidebar slot is in (type cwp_ui_slot_orgs, /gui/00_cwp_ui_parts.gui of the screens branch).
 widget = {
 	name = "cwp_intl_orgs_button"
 	position = { 2 858 }
@@ -1259,14 +3354,12 @@ widget = {
 	visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
 
 	button_icon_round = {
-		visible = "[Not(GetVariableSystem.Exists('cwp_io_window'))]"
+		visible = "[Not(GetVariableSystem.HasValue('cwp_window', 'orgs'))]"
 		size = { 100% 100% }
 		tooltip = "cwp_io_button_tt"
 		onclick = "[InformationPanelBar.ClosePanel]"
 		onclick = "[MapListPanelManager.CloseCurrentPanel]"
-		onclick = "[GetVariableSystem.Clear('cwp_orb_window')]"
-		onclick = "[GetVariableSystem.Set('cwp_io_tab', 'un')]"
-		onclick = "[GetVariableSystem.Set('cwp_io_window', 'open')]"
+		onclick = "[GetVariableSystem.Set('cwp_window', 'orgs')]"
 
 		blockoverride "icon" {
 			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"
@@ -1274,10 +3367,10 @@ widget = {
 	}
 
 	button_icon_round = {
-		visible = "[GetVariableSystem.Exists('cwp_io_window')]"
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'orgs')]"
 		size = { 100% 100% }
 		tooltip = "cwp_io_button_close_tt"
-		onclick = "[GetVariableSystem.Clear('cwp_io_window')]"
+		onclick = "[GetVariableSystem.Clear('cwp_window')]"
 
 		blockoverride "icon" {
 			texture = "gfx/interface/icons/cwp_icons/united_nations.dds"

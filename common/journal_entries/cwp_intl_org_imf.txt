@@ -1,9 +1,10 @@
 ﻿# Cold War Project: the International Monetary Fund on the international organization template.
-# Design: docs/agents/areas/intl-orgs.md.
+# Design: docs/agents/areas/imf.md; the template: docs/agents/areas/intl-orgs.md.
 #
-# je_cwp_imf            the Fund; involved = members; votes weighted by economic weight (quota)
-# je_cwp_imf_admission  a membership vote on one applicant
-# je_cwp_imf_loan       a stand-by arrangement for one member in payment difficulties
+# je_cwp_imf            the Fund; involved = members; its pulses run every vote, quota and loan
+# je_cwp_imf_admission  players only: the application for membership that waits for our vote, or our own
+# je_cwp_imf_loan       players only: the same for requests for a loan
+# je_cwp_imf_programme  a borrower's program
 
 je_cwp_imf = {
 	icon = "gfx/interface/icons/cwp_icons/imf.dds"
@@ -26,12 +27,17 @@ je_cwp_imf = {
 		always = yes
 	}
 
+	scripted_button = cwp_imf_raise_quota_button
+	scripted_button = cwp_imf_lower_quota_button
+	scripted_button = cwp_imf_draw_button
 	scripted_button = cwp_imf_request_standby_button
+	scripted_button = cwp_imf_request_larger_button
+	scripted_button = cwp_imf_repay_button
+	scripted_button = cwp_imf_extend_button
 	scripted_button = cwp_imf_withdraw_button
 
 	immediate = {
-		# Votes weighted by quota, approximated by economic weight; ordinary decisions by a
-		# majority of the votes cast. No rotating chair (the Managing Director is not a member).
+		# Votes weighted by quota; ordinary decisions by a majority of the votes cast. No rotating chair (the Managing Director is not a member).
 		cwp_io_setup_org = { ORG = imf THRESHOLD = 50.1 ROTATING_PRESIDENCY = 0 }
 
 		# The members at the Fund's inaugural on 27 December 1945 that exist at the 1946 start.
@@ -68,18 +74,22 @@ je_cwp_imf = {
 
 		cwp_io_count_members = { ORG = imf }
 		cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf }
-		cwp_imf_number_largest_members = yes
+		cwp_imf_monthly_accounts = yes
+	}
+
+	# Every application is a ballot of its own (cwp_io_app_effects.txt).
+	on_weekly_pulse = {
+		effect = {
+			cwp_imf_weekly_votes = yes
+		}
 	}
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_count_members = { ORG = imf }
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf }
-			cwp_imf_number_largest_members = yes   # for the texts (cwp_io_join_effects.txt)
 			cwp_io_monthly_applications = { ORG = imf }
-			cwp_imf_bring_to_vote = yes   # the next application (cwp_io_join_effects.txt)
-			cwp_io_queue_admission = { ORG = imf_loan PROP = imf_loan TARGET = cwp_imf_loan_target }
-			cwp_io_list_pending_if_open = { ORG = imf PROP = imf_loan }
+			cwp_imf_monthly_accounts = yes
 		}
 	}
 
@@ -104,46 +114,26 @@ je_cwp_imf_admission = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_io_imf_admission_open }
-	possible = {
-		has_global_variable = cwp_io_imf_admission_open
-		exists = global_var:cwp_imf_admission_target
-	}
+	# Active while a player can vote on an application or has its own before the members (cwp_app_refresh_entry). Each player sees the application in its
+	# own cwp_app_imf_next. A contextless JE activates only when is_shown_when_inactive and possible both hold.
+	is_shown_when_inactive = { has_global_variable = cwp_app_imf_entry }
+	possible = { has_global_variable = cwp_app_imf_entry }
 	can_deactivate = yes
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = imf }
 	}
 	should_show_when_not_involved = {
-		global_var:cwp_imf_admission_target ?= this
+		has_variable = cwp_app_imf_open
 	}
 
 	scripted_button = cwp_imf_admission_vote_yes_button
 	scripted_button = cwp_imf_admission_vote_no_button
 	scripted_button = cwp_imf_admission_vote_abstain_button
-	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_short_vote_period_bar
 
-	on_monthly_pulse = {
+	on_weekly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf_admission }
-			cwp_imf_ai_members_vote = yes   # members that joined or passed to the AI since the vote opened
-			cwp_io_advance_proposal = { ORG = imf PROP = imf_admission VETO = cwp_imf_note_opponent MONTHS = 2 COOLDOWN = 1 }
-			scope:journal_entry = {
-				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_imf_admission_share }
-				set_bar_progress = { name = cwp_io_short_vote_period_bar value = global_var:cwp_io_imf_admission_months }
-			}
-			if = {
-				limit = { global_var:cwp_io_imf_admission_result ?= flag:failed }
-				global_var:cwp_imf_admission_target ?= {
-					set_variable = { name = cwp_imf_last_share value = global_var:cwp_io_imf_admission_share }
-					set_variable = { name = cwp_io_wait_imf value = 36 }
-				}
-			}
-			cwp_io_settle_admission = {
-				ORG = imf PROP = imf_admission TARGET = cwp_imf_admission_target JE = je_cwp_imf
-				EVENT_YES = cwp_intl_org_imf.1 EVENT_NO = cwp_intl_org_imf.2
-			}
 		}
 	}
 
@@ -160,81 +150,24 @@ je_cwp_imf_loan = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_io_imf_loan_open }
-	possible = {
-		has_global_variable = cwp_io_imf_loan_open
-		exists = global_var:cwp_imf_loan_target
-	}
+	is_shown_when_inactive = { has_global_variable = cwp_app_imf_loan_entry }
+	possible = { has_global_variable = cwp_app_imf_loan_entry }
 	can_deactivate = yes
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = imf }
 	}
 	should_show_when_not_involved = {
-		global_var:cwp_imf_loan_target ?= this
+		has_variable = cwp_app_imf_loan_open
 	}
 
 	scripted_button = cwp_imf_loan_vote_yes_button
 	scripted_button = cwp_imf_loan_vote_no_button
 	scripted_button = cwp_imf_loan_vote_abstain_button
-	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_vote_period_bar
 
-	on_monthly_pulse = {
+	on_weekly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf_loan }
-			# Granted in the third month unless one of the five largest members votes against it; an objection leaves it to
-			# the full weighted vote after six (docs/agents/areas/foreign-debt.md).
-			if = {
-				limit = {
-					global_var:cwp_io_imf_loan_months >= 2
-					NOT = {
-						any_country = {
-							cwp_io_voted = { PROP = imf_loan VOTE = no }
-							cwp_fd_is_large_fund_member = yes
-						}
-					}
-				}
-				set_global_variable = { name = cwp_io_imf_loan_result value = flag:passed }
-			}
-			else = {
-				cwp_io_advance_proposal = { ORG = imf PROP = imf_loan VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
-			}
-			scope:journal_entry = {
-				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_imf_loan_share }
-				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_imf_loan_months }
-			}
-			if = {
-				limit = { cwp_io_proposal_passed = { PROP = imf_loan } }
-				global_var:cwp_imf_loan_target ?= {
-					remove_variable = cwp_io_applicant_imf_loan
-					# The loan lapses if the borrower has left the Fund or turned to its own plan since it asked
-					if = {
-						limit = {
-							cwp_io_is_member = { ORG = imf }
-							NOT = { has_journal_entry = je_cwp_fd_stabilization }
-						}
-						cwp_fd_fund_start = yes
-						set_variable = { name = cwp_io_rejected_imf_loan years = 5 }
-						add_journal_entry = { type = je_cwp_imf_programme }
-						trigger_event = { id = cwp_intl_org_imf.3 popup = yes }
-					}
-				}
-				cwp_io_close_proposal = { PROP = imf_loan }
-			}
-			else_if = {
-				limit = { global_var:cwp_io_imf_loan_result ?= flag:failed }
-				global_var:cwp_imf_loan_target ?= {
-					remove_variable = cwp_io_applicant_imf_loan
-					set_variable = { name = cwp_io_rejected_imf_loan years = 2 }
-					if = {
-						# A foreign debt crisis cannot wait two years for the next request
-						limit = { cwp_fd_crisis_due = yes }
-						set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
-					}
-					trigger_event = { id = cwp_intl_org_imf.4 popup = yes }
-				}
-			}
 		}
 	}
 
@@ -246,7 +179,7 @@ je_cwp_imf_loan = {
 }
 
 # The borrower's side of a stand-by arrangement: a programme with conditions, not a bar.
-# Success after two years, out of default: the debt brought down, or all four parts paid. Home debt still at 20% of the
+# Success after two years, out of default: the debt brought down, or the whole loan paid out and some home debt paid off. Home debt still at 20% of the
 # credit limit can then be settled (cwp_fd_offer_settlement).
 # Failure: still in default after the grace year. Timeout: the arrangement simply expires.
 je_cwp_imf_programme = {
@@ -259,32 +192,35 @@ je_cwp_imf_programme = {
 	immediate = {
 		set_variable = { name = cwp_imf_programme_review days = 730 }
 		set_variable = { name = cwp_imf_programme_grace days = 365 }
-		cwp_fd_fund_welfare = yes
 		cwp_fd_drop_good_credit = yes
 	}
 
 	modifiers_while_active = {
 		cwp_imf_conditionality_modifier
 	}
+	# A larger stand-by: 1 or 0 (cwp_imf_programme_kind).
+	scaling_modifiers_while_active = {
+		modifier = cwp_imf_austerity_modifier
+		value = cwp_imf_austerity_in_force
+	}
 
 	on_monthly_pulse = {
-		effect = { cwp_fd_fund_review = yes }
+		effect = {
+			cwp_imf_programme_month = yes
+		}
 	}
 
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_imf_programme_status_missed
-				trigger = {
-					has_variable = cwp_fd_fund_missed
-					var:cwp_fd_fund_missed >= 1
-				}
+				desc = je_cwp_imf_programme_status_half
+				trigger = { has_variable = cwp_imf_tranche }
 			}
 			triggered_desc = {
-				desc = je_cwp_imf_programme_status_parts
-				trigger = { has_variable = cwp_fd_fund_parts }
+				desc = je_cwp_imf_programme_status_owed
+				trigger = { has_variable = cwp_imf_owed }
 			}
-			desc = je_cwp_imf_programme_status_paid
+			desc = je_cwp_imf_programme_status
 		}
 	}
 
@@ -304,7 +240,7 @@ je_cwp_imf_programme = {
 				OR = {
 					scaled_debt < 0.25
 					AND = {
-						NOT = { has_variable = cwp_fd_fund_parts }
+						NOT = { has_variable = cwp_imf_tranche }
 						cwp_fd_paid_down = yes
 					}
 				}
@@ -327,7 +263,9 @@ je_cwp_imf_programme = {
 			else = {
 				add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
 			}
-			hidden_effect = { cwp_fd_fund_end = yes }
+			custom_tooltip = cwp_imf_rest_begins_tt
+			cwp_record_ending = { JE = imf_programme END = completed }
+			hidden_effect = { cwp_imf_programme_over = yes }
 		}
 	}
 
@@ -337,24 +275,38 @@ je_cwp_imf_programme = {
 		conclusion_desc = je_cwp_imf_programme_failed_desc
 		color = "blue_negative"
 		trigger = {
-			OR = {
-				AND = {
-					custom_tooltip = {
-						text = cwp_imf_programme_grace_tt
-						NOT = { has_variable = cwp_imf_programme_grace }
-					}
-					in_default = yes
-				}
-				custom_tooltip = {
-					text = cwp_imf_programme_missed_tt
-					has_variable = cwp_fd_fund_missed
-					var:cwp_fd_fund_missed >= 2
-				}
+			custom_tooltip = {
+				text = cwp_imf_programme_grace_tt
+				NOT = { has_variable = cwp_imf_programme_grace }
 			}
+			in_default = yes
 		}
 		effect = {
 			add_modifier = { name = cwp_imf_programme_suspended_modifier years = 5 }
-			hidden_effect = { cwp_fd_fund_end = yes }
+			custom_tooltip = cwp_imf_rest_begins_tt
+			cwp_record_ending = { JE = imf_programme END = suspended }
+			hidden_effect = { cwp_imf_programme_over = yes }
+		}
+	}
+
+	# Loans made since loans are repaid: a program without a debt has no more reason to go on. No reward.
+	outcome = {
+		header = je_cwp_imf_programme_repaid_header
+		effect_header = je_cwp_imf_programme_on_repaid_header
+		conclusion_desc = je_cwp_imf_programme_repaid_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_imf_programme_repaid_tt
+				has_variable = cwp_imf_programme_kind
+				NOT = { has_variable = cwp_imf_owed }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_imf_programme_expired_tt
+			custom_tooltip = cwp_imf_rest_begins_tt
+			cwp_record_ending = { JE = imf_programme END = repaid }
+			hidden_effect = { cwp_imf_programme_over = yes }
 		}
 	}
 
@@ -365,7 +317,9 @@ je_cwp_imf_programme = {
 		flags = { timeout }
 		effect = {
 			custom_tooltip = cwp_imf_programme_expired_tt
-			hidden_effect = { cwp_fd_fund_end = yes }
+			custom_tooltip = cwp_imf_rest_begins_tt
+			cwp_record_ending = { JE = imf_programme END = expired }
+			hidden_effect = { cwp_imf_programme_over = yes }
 		}
 	}
 

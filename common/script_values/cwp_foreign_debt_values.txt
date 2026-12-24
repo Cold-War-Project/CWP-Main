@@ -104,32 +104,11 @@ cwp_fd_due_3 = {
 	}
 }
 
-# This month's payment to the Fund: equal parts plus 3% a year, once its money has stopped coming and not in default.
-cwp_fd_fund_due = {
-	value = 0
-	if = {
-		limit = { cwp_fd_fund_repaying = yes }
-		add = {
-			value = var:cwp_fd_fund_b
-			divide = {
-				value = var:cwp_fd_fund_m
-				min = 1
-			}
-		}
-		add = {
-			value = var:cwp_fd_fund_b
-			multiply = 0.03
-			divide = 12
-		}
-	}
-}
-
-# This month's payments on all foreign debt.
+# This month's payments to foreign governments and banks. The Fund collects its own (cwp_imf_service_modifier).
 cwp_fd_due = {
 	value = cwp_fd_due_1
 	add = cwp_fd_due_2
 	add = cwp_fd_due_3
-	add = cwp_fd_fund_due
 }
 
 # Owed to governments and banks (not to the Fund), and the part of it whose lenders accept the terms on the table.
@@ -185,20 +164,13 @@ cwp_fd_agreed_share = {
 	}
 }
 
-# One of the four half-yearly parts of a stand-by arrangement.
-cwp_fd_fund_part = {
-	value = cwp_imf_standby_amount
-	divide = 4
-	round = yes
-}
-
 # The same as a weekly expense.
 cwp_fd_due_week = {
 	value = cwp_fd_due
 	multiply = cwp_fd_month_to_week
 }
 
-# Payments now, in percent of weekly revenue.
+# Payments now, the Fund's included, in percent of weekly revenue.
 cwp_fd_share = {
 	value = cwp_fd_due
 	# What a rationing country pays ahead of time is its own choice, not a strain
@@ -206,6 +178,10 @@ cwp_fd_share = {
 	subtract = cwp_fd_principal_2
 	subtract = cwp_fd_principal_3
 	multiply = cwp_fd_month_to_week
+	if = {
+		limit = { has_variable = cwp_imf_weekly }
+		add = var:cwp_imf_weekly
+	}
 	multiply = 100
 	divide = {
 		value = cwp_fd_revenue_week

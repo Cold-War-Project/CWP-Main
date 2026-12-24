@@ -1,0 +1,273 @@
+﻿# Cold War Project: Organization of African Unity buttons. Effects: common/scripted_effects/cwp_oau_effects.txt.
+
+cwp_oau_support_union_button = {
+	name = "cwp_oau_support_union_button"
+	desc = "cwp_oau_support_union_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau_conf
+		}
+		trigger_else = { always = no }
+	}
+	selected = { var:cwp_oau_side ?= flag:union }
+	possible = {
+		custom_tooltip = {
+			text = cwp_oau_not_union_yet_tt
+			NOT = { var:cwp_oau_side ?= flag:union }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oau_support_union_tt
+		hidden_effect = { set_variable = { name = cwp_oau_side value = flag:union } }
+	}
+	ai_chance = {
+		value = 0 # cwp_oau_choose_side decides for the AI
+	}
+}
+
+cwp_oau_support_cooperation_button = {
+	name = "cwp_oau_support_cooperation_button"
+	desc = "cwp_oau_support_cooperation_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau_conf
+		}
+		trigger_else = { always = no }
+	}
+	selected = { var:cwp_oau_side ?= flag:cooperation }
+	possible = {
+		custom_tooltip = {
+			text = cwp_oau_not_cooperation_yet_tt
+			NOT = { var:cwp_oau_side ?= flag:cooperation }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oau_support_cooperation_tt
+		hidden_effect = { set_variable = { name = cwp_oau_side value = flag:cooperation } }
+	}
+	ai_chance = {
+		value = 0 # cwp_oau_choose_side decides for the AI
+	}
+}
+
+cwp_oau_summit_button = {
+	name = "cwp_oau_summit_button"
+	desc = "cwp_oau_summit_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau_conf
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+		in_default = no
+		custom_tooltip = {
+			text = cwp_oau_enough_states_tt
+			cwp_oau_enough_states = yes
+		}
+		custom_tooltip = {
+			text = cwp_oau_settled_tt
+			cwp_oau_program_is_settled = yes
+		}
+		custom_tooltip = {
+			text = cwp_oau_reconciled_tt
+			cwp_oau_groups_are_reconciled = yes
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oau_summit_tt
+		add_modifier = {
+			name = cwp_oau_host_modifier
+			years = 5
+		}
+		hidden_effect = { cwp_oau_found = yes }
+	}
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { is_power_bloc_leader = yes }
+			add = 5
+		}
+	}
+}
+
+cwp_oau_borders_button = {
+	name = "cwp_oau_borders_button"
+	desc = "cwp_oau_borders_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau
+			NOT = { has_global_variable = cwp_oau_borders }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_oau_year_old_tt
+			NOT = { has_global_variable = cwp_oau_new }
+		}
+		custom_tooltip = {
+			text = cwp_oau_few_claims_tt
+			has_global_variable = cwp_oau_claimants
+			cwp_oau_claimants_are_few = yes
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oau_borders_tt
+		hidden_effect = {
+			set_global_variable = cwp_oau_borders
+			cwp_record_ending_global = { JE = oau_borders END = adopted }
+		}
+	}
+	ai_chance = {
+		value = 10
+	}
+}
+
+cwp_oau_contribute_button = {
+	name = "cwp_oau_contribute_button"
+	desc = "cwp_oau_contribute_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau
+			NOT = { has_variable = cwp_oau_contributor }
+			has_global_variable = cwp_oau_targets
+			global_var:cwp_oau_targets > 0
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		in_default = no
+	}
+	effect = {
+		custom_tooltip = cwp_oau_contribute_tt
+		hidden_effect = { cwp_oau_start_contributing = yes }
+	}
+	ai_chance = {
+		value = 2
+		if = {
+			limit = { cwp_oau_leans_union = yes }
+			add = 6
+		}
+		if = {
+			limit = {
+				OR = {
+					net_total_income < 0
+					scaled_debt > 0.5
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+cwp_oau_stop_contributing_button = {
+	name = "cwp_oau_stop_contributing_button"
+	desc = "cwp_oau_stop_contributing_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau
+			has_variable = cwp_oau_contributor
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		always = yes
+	}
+	effect = {
+		custom_tooltip = cwp_oau_stop_contributing_tt
+		hidden_effect = { cwp_oau_stop_contributing = yes }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt > 0.75
+				}
+			}
+			add = 10
+		}
+	}
+}
+
+cwp_oau_reform_button = {
+	name = "cwp_oau_reform_button"
+	desc = "cwp_oau_reform_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau
+			NOT = { has_global_variable = cwp_oau_reformed }
+			NOT = { has_global_variable = cwp_oau_early }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_oau_no_targets_tt
+			has_global_variable = cwp_oau_targets
+			global_var:cwp_oau_targets = 0
+		}
+		custom_tooltip = {
+			text = cwp_oau_third_elected_tt
+			cwp_oau_elected_are_a_third = yes
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oau_reform_tt
+		hidden_effect = { cwp_oau_reform = yes }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_oau_elects_government = yes }
+			add = 5
+		}
+	}
+}
+
+cwp_oau_withdraw_button = {
+	name = "cwp_oau_withdraw_button"
+	desc = "cwp_oau_withdraw_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			has_variable = cwp_io_member_oau
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_oau_withdraw_tt
+		hidden_effect = {
+			cwp_oau_leave = yes
+			je:je_cwp_oau ?= { remove_involved_country = ROOT }
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_oau_condemned }
+			add = 1
+		}
+	}
+}

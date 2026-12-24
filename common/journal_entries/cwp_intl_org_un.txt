@@ -2,7 +2,8 @@
 # Design: docs/agents/areas/intl-orgs.md. Machinery: cwp_intl_org_effects.txt / _triggers.txt.
 #
 # je_cwp_un                    the organization itself; involved countries = members
-# je_cwp_un_admission          an admission vote on one applicant (Security Council veto applies)
+# je_cwp_un_admission          the applications a player still has to vote on, or its own, one shown at a time (Security
+#                              Council veto applies). The votes run in cwp_io_app_effects.txt, with or without it
 # je_cwp_un_res_human_rights   General Assembly resolution: Universal Declaration of Human Rights
 # je_cwp_un_res_law_of_the_sea General Assembly resolution: Geneva Conventions on the Law of the Sea
 #
@@ -42,6 +43,7 @@ je_cwp_un = {
 	scripted_button = cwp_unq_table_ceasefire_button
 	scripted_button = cwp_unq_force_button
 	scripted_button = cwp_un_insist_on_vote_button
+	scripted_button = cwp_pkg_whip_button
 	scripted_button = cwp_un_withdraw_button
 
 	modifiers_while_active = {
@@ -131,23 +133,22 @@ je_cwp_un = {
 		cwp_un_number_permanent_members = yes
 	}
 
-	# The Security Council's cases move in weeks (cwp_unsc_effects.txt).
+	# The Security Council's cases (cwp_unsc_effects.txt) and the applications (cwp_io_join_effects.txt) move in weeks.
 	on_weekly_pulse = {
 		effect = {
 			cwp_unsc_weekly = yes
+			cwp_un_applications_weekly = yes
 		}
 	}
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_un_sync_china_seat = yes   # China's veto follows the seat (cwp_intl_org_effects.txt)
-			cwp_un_admit_unopposed = yes   # before the count and before the next contested vote is picked
-			cwp_un_settle_ai_applications = yes
 			cwp_un_number_permanent_members = yes   # for the texts (cwp_io_join_effects.txt)
+			cwp_pkg_monthly = yes   # refused applicants and package deals (cwp_pkg_effects.txt)
 			cwp_io_monthly_applications = { ORG = un }
 			cwp_io_count_members = { ORG = un }
 			cwp_io_sync_involved = { ORG = un JE = je_cwp_un }
-			cwp_un_bring_to_vote = yes   # the next contested application (cwp_io_join_effects.txt)
 			cwp_unsc_monthly = yes
 			cwp_unq_monthly = yes
 		}
@@ -174,58 +175,30 @@ je_cwp_un_admission = {
 
 	activation_description = { always = yes }
 
-	# A contextless JE activates only when is_shown_when_inactive and possible both hold.
-	is_shown_when_inactive = { has_global_variable = cwp_io_un_admission_open }
-	possible = {
-		has_global_variable = cwp_io_un_admission_open
-		exists = global_var:cwp_un_admission_target
-	}
+	# Active while a player can vote on an application or has its own before the members (cwp_app_refresh_entry). Each player sees the application in its
+	# own cwp_app_un_next. A contextless JE activates only when is_shown_when_inactive and possible both hold.
+	is_shown_when_inactive = { has_global_variable = cwp_app_un_entry }
+	possible = { has_global_variable = cwp_app_un_entry }
 	can_deactivate = yes
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = un }
 	}
 	should_show_when_not_involved = {
-		global_var:cwp_un_admission_target ?= this
+		has_variable = cwp_app_un_open
 	}
 
 	scripted_button = cwp_un_admission_vote_yes_button
 	scripted_button = cwp_un_admission_vote_no_button
 	scripted_button = cwp_un_admission_vote_abstain_button
-	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_short_vote_period_bar
 
-	on_monthly_pulse = {
+	on_weekly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = un JE = je_cwp_un_admission }
-			cwp_un_ai_members_vote = yes   # members that joined or passed to the AI since the vote opened
-			cwp_io_advance_proposal = { ORG = un PROP = un_admission VETO = cwp_un_admission_veto_check MONTHS = 2 COOLDOWN = 1 }
-			scope:journal_entry = {
-				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_un_admission_share }
-				set_bar_progress = { name = cwp_io_short_vote_period_bar value = global_var:cwp_io_un_admission_months }
-			}
-			# The admission JE never concludes: it settles each applicant and closes the vote.
-			if = {
-				limit = { cwp_io_proposal_passed = { PROP = un_admission } }
-				global_var:cwp_un_admission_target ?= { cwp_un_admit_applicant = yes }
-				cwp_io_close_proposal = { PROP = un_admission }
-			}
-			else_if = {
-				limit = { global_var:cwp_io_un_admission_result ?= flag:failed }
-				global_var:cwp_un_admission_target ?= { cwp_un_reject_applicant = yes }
-			}
 		}
 	}
 
-	status_desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = je_cwp_un_admission_status_vetoed
-				trigger = { global_var:cwp_io_un_admission_vetoed ?= 1 }
-			}
-			desc = je_cwp_un_admission_status
-		}
-	}
+	status_desc = je_cwp_un_admission_status
 
 	weight = 60
 	transferable = no

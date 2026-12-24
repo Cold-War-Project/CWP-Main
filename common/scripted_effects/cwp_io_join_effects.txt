@@ -1,26 +1,23 @@
-﻿# Cold War Project: joining the UN and the IMF, the bookkeeping behind the texts. Design: docs/agents/areas/intl-orgs.md,
-# "Joining", and how the AI votes on applications.
+﻿# Cold War Project: joining the UN, NATO, the Warsaw Pact and the IMF: how the AI votes, what admission and refusal do, and
+# the bookkeeping behind the texts. Every application is a ballot of its own (cwp_io_app_effects.txt). Design:
+# docs/agents/areas/intl-orgs.md, "Joining" and "Applications run side by side".
 #
 # Global variables
 #   cwp_un_seat_passed        timed: China's permanent seat changed hands
-#   cwp_un_p5_1 .. _5         the permanent members of the Security Council, refreshed monthly so texts can name them
+#   cwp_un_p5_1 .. _5         the permanent members of the Security Council, refreshed weekly so texts can name them
 #   cwp_imf_top_1 .. _5       the five members of the IMF with the most votes; cwp_imf_vote_total all votes
 # Country variables
 #   cwp_io_wait_<org>         months until the country can apply again (beside the timed cwp_io_rejected_<org>)
-#   cwp_io_waited_<org>       months an application has waited; the longest wait is voted on next
-#   cwp_io_place_<org>        players only: place in line, 1 = next
-#   cwp_io_expect_<org>       players only: months until the decision, at most
-#   cwp_un_joins_next_month   players only: no member objects, so there is no vote
-#   cwp_un_vetoer_1 .. _5     the permanent members that vetoed the last application, by number as above
-#   cwp_un_vetoed_1 .. _5     why: 1 war, 2 relations, 3 its former colony or province, 4 bloc, 5 camp, 0 not known
-#   cwp_un_veto_count, cwp_un_sole_vetoer   how many vetoed it; the last of them, named in the event's title
-#   cwp_un_vote_reason        on a member: why it voted against the open application, numbered as above
+#   cwp_un_joins_next_week    players only: no member objects, so there is no vote
+#   cwp_un_vetoer_1 .. _5     the permanent members that veto the application, by number as above. They stay after a
+#                             refusal, until the next application
+#   cwp_un_vetoed_1 .. _5     why: 1 war, 2 relations, 3 its former colony or province, 4 bloc, 5 camp, 0 a player's vote
+#   cwp_un_veto_count, cwp_un_sole_vetoer   how many veto it; the last of them, named in the event's title
+#   cwp_un_rejections         how many applications to the UN the members have turned down
 #   cwp_un_roll               an AI member's choice, for a moment
-#   cwp_un_vote_on_credentials   the last application was about who represents China: simple majority, no veto
-#   cwp_io_last_yes_un, cwp_io_last_no_un   the votes on the last application, kept for the event
+#   cwp_nato_opponent, cwp_wp_opponent (and _reason)   the weightiest member against the application, and why
 #   cwp_imf_vote_share        on the five largest members: percent of the votes
 #   cwp_imf_opposed_share     players outside the IMF: percent of the votes held by members with poor relations
-#   cwp_imf_top_opponent, cwp_imf_last_share   the last failed application: largest vote against, percent in favor
 
 # No scope, monthly. ORG = un / imf
 cwp_io_monthly_applications = {
@@ -38,143 +35,86 @@ cwp_io_monthly_applications = {
 			remove_variable = cwp_io_wait_$ORG$
 		}
 	}
-	every_country = {
-		limit = {
-			has_variable = cwp_io_waited_$ORG$
-			NOT = { has_variable = cwp_io_applicant_$ORG$ }
-		}
-		remove_variable = cwp_io_waited_$ORG$
+}
+
+########## The United Nations ##########
+
+# No scope, weekly from je_cwp_un: the open ballots, then the new applications.
+cwp_un_applications_weekly = {
+	cwp_un_number_permanent_members = yes
+	cwp_app_reconsider = { APP = un ORG = un OPPOSES = cwp_un_member_opposes }
+	cwp_app_weekly = {
+		APP = un ORG = un
+		AI_VOTE = cwp_un_ai_vote VETO = cwp_un_admission_veto_check
+		PASS = cwp_un_admit_applicant FAIL = cwp_un_reject_applicant
 	}
 	every_country = {
-		limit = { has_variable = cwp_io_applicant_$ORG$ }
+		limit = {
+			has_variable = cwp_io_applicant_un
+			NOT = { has_variable = cwp_io_member_un }
+			NOT = { has_variable = cwp_app_un_open }
+		}
 		if = {
-			limit = { has_variable = cwp_io_waited_$ORG$ }
-			change_variable = { name = cwp_io_waited_$ORG$ add = 1 }
+			limit = { cwp_un_joins_without_vote = yes }
+			cwp_un_admit_applicant = yes
 		}
 		else = {
-			set_variable = { name = cwp_io_waited_$ORG$ value = 0 }
+			cwp_un_open_ballot = yes
 		}
 	}
+	cwp_app_refresh_entry = { APP = un ORG = un }
 }
 
-# No scope, monthly and when a player applies: open the next vote, players first and then the longest wait. The AI
-# members vote at once, so the applicant sees the count from the first day. AI_VOTE = effect in which they vote.
-cwp_io_queue_longest_waiting = {
+# Country scope: a player has just applied (event cwp_intl_org_un.20). Its ballot opens the same day, unless no member
+# opposes it: then it joins at the next weekly pulse, like an AI country.
+cwp_un_take_up_application = {
 	if = {
-		limit = {
-			has_global_variable = cwp_io_$PROP$_open
-			NOT = { exists = global_var:$TARGET$ }
-		}
-		cwp_io_close_proposal = { PROP = $PROP$ }
+		limit = { cwp_un_joins_without_vote = yes }
+		set_variable = cwp_un_joins_next_week
 	}
-	if = {
-		limit = {
-			NOT = { has_global_variable = cwp_io_$PROP$_open }
-			NOT = { has_global_variable = cwp_io_$PROP$_cooldown }
-			any_country = { $CANDIDATE$ = yes }
-		}
-		ordered_country = {
-			limit = { $CANDIDATE$ = yes }
-			order_by = cwp_io_queue_order_$ORG$
-			position = 0
-			check_range_bounds = no
-			set_global_variable = { name = $TARGET$ value = this }
-		}
-		cwp_io_open_proposal = { PROP = $PROP$ }
-		$AI_VOTE$ = yes
-		cwp_io_tally_votes = { ORG = $ORG$ PROP = $PROP$ VETO = $VETO$ }
+	else = {
+		cwp_un_open_ballot = yes
 	}
+	cwp_app_refresh_entry = { APP = un ORG = un }
 }
 
-# No scope, after the queue: tell each player that has applied its place in line and when to expect the decision.
-# A vote takes two months and the next one opens within a month. ORG = un / imf
-cwp_io_update_expected = {
-	every_country = {
-		limit = { has_variable = cwp_io_expect_$ORG$ }
-		remove_variable = cwp_io_expect_$ORG$
-		if = {
-			limit = { has_variable = cwp_io_place_$ORG$ }
-			remove_variable = cwp_io_place_$ORG$
-		}
+# Country scope (the applicant)
+cwp_un_open_ballot = {
+	if = {
+		limit = { has_variable = cwp_un_joins_next_week }
+		remove_variable = cwp_un_joins_next_week
 	}
-	set_global_variable = { name = cwp_io_line_$ORG$ value = 0 }
-	ordered_country = {
-		limit = {
-			is_ai = no
-			$CANDIDATE$ = yes
-		}
-		order_by = cwp_io_queue_order_$ORG$
-		max = 50
-		check_range_bounds = no
+	cwp_app_open = { APP = un ORG = un AI_VOTE = cwp_un_ai_vote VETO = cwp_un_admission_veto_check }
+}
+
+# Country scope (an AI member), scope:cwp_app_applicant = the applicant: vote on it.
+cwp_un_ai_vote = {
+	cwp_pkg_follow_leader_vote = yes   # bloc discipline (cwp_pkg_effects.txt)
+	if = {
+		limit = { NOT = { has_variable = cwp_pkg_whipped } }
+		cwp_un_roll_vote = yes
 		if = {
-			limit = { NOT = { cwp_io_is_being_voted_on = { ORG = $ORG$ } } }
-			change_global_variable = { name = cwp_io_line_$ORG$ add = 1 }
-			set_variable = { name = cwp_io_place_$ORG$ value = global_var:cwp_io_line_$ORG$ }
+			limit = { var:cwp_un_roll = flag:yes }
+			cwp_app_cast = { APP = un VOTE = yes }
 		}
-		if = {
-			limit = { cwp_io_is_being_voted_on = { ORG = $ORG$ } }
-			set_variable = {
-				name = cwp_io_expect_$ORG$
-				value = {
-					value = 2
-					subtract = global_var:cwp_io_$ORG$_admission_months
-					min = 1
-				}
-			}
+		else_if = {
+			limit = { var:cwp_un_roll = flag:no }
+			cwp_app_cast = { APP = un VOTE = no }
 		}
 		else = {
-			set_variable = {
-				name = cwp_io_expect_$ORG$
-				value = {
-					value = var:cwp_io_place_$ORG$
-					multiply = 3
-				}
-			}
-			if = {
-				limit = { has_global_variable = cwp_io_$ORG$_admission_open }
-				change_variable = { name = cwp_io_expect_$ORG$ add = 2 }
-				change_variable = { name = cwp_io_expect_$ORG$ subtract = global_var:cwp_io_$ORG$_admission_months }
-			}
+			cwp_app_cast = { APP = un VOTE = abstain }
 		}
+		remove_variable = cwp_un_roll
 	}
 }
 
-# No scope: open the next contested vote in the United Nations (cwp_un_needs_open_vote).
-cwp_un_bring_to_vote = {
-	cwp_io_queue_longest_waiting = {
-		ORG = un PROP = un_admission TARGET = cwp_un_admission_target
-		CANDIDATE = cwp_un_needs_open_vote AI_VOTE = cwp_un_ai_members_vote VETO = cwp_un_admission_veto_check
-	}
-	every_country = {
-		limit = { has_variable = cwp_un_joins_next_month }
-		remove_variable = cwp_un_joins_next_month
-	}
-	every_country = {
-		limit = {
-			is_ai = no
-			cwp_un_joins_without_vote = yes
-		}
-		set_variable = cwp_un_joins_next_month
-	}
-	cwp_io_update_expected = { ORG = un CANDIDATE = cwp_un_needs_open_vote }
-}
-
-# No scope: the same for the International Monetary Fund.
-cwp_imf_bring_to_vote = {
-	cwp_io_queue_longest_waiting = {
-		ORG = imf PROP = imf_admission TARGET = cwp_imf_admission_target
-		CANDIDATE = cwp_imf_is_applicant AI_VOTE = cwp_imf_ai_members_vote VETO = cwp_imf_note_opponent
-	}
-	cwp_io_update_expected = { ORG = imf CANDIDATE = cwp_imf_is_applicant }
-}
-
-# Country scope (an AI member of the UN): choose how to vote on scope:cwp_un_vote_applicant, into cwp_un_roll.
+# Country scope (an AI member of the UN): choose how to vote on scope:cwp_app_applicant, into cwp_un_roll.
 # A permanent member votes against only for a reason the player can read (cwp_io_join_triggers.txt).
 cwp_un_roll_vote = {
 	save_temporary_scope_as = cwp_un_voter
 	set_variable = { name = cwp_un_roll value = flag:abstain }
 	if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_any = yes } }
+		limit = { scope:cwp_app_applicant = { cwp_un_objects_any = yes } }
 		random = {
 			chance = cwp_un_vote_against_chance
 			set_variable = { name = cwp_un_roll value = flag:no }
@@ -182,7 +122,7 @@ cwp_un_roll_vote = {
 	}
 	# Recent aggression: a permanent member abstains, a third of the others vote against and a third for.
 	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_aggression = yes } }
+		limit = { scope:cwp_app_applicant = { cwp_un_objects_aggression = yes } }
 		if = {
 			limit = { NOT = { has_variable = cwp_io_veto_un } }
 			random_list = {
@@ -193,7 +133,7 @@ cwp_un_roll_vote = {
 		}
 	}
 	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_voter_is_friendly = yes } }
+		limit = { scope:cwp_app_applicant = { cwp_un_voter_is_friendly = yes } }
 		random = {
 			chance = 90
 			set_variable = { name = cwp_un_roll value = flag:yes }
@@ -213,117 +153,23 @@ cwp_un_roll_vote = {
 	}
 }
 
-# No scope: the AI members that have not voted cast their votes on the open UN application.
-cwp_un_ai_members_vote = {
-	if = {
-		limit = { exists = global_var:cwp_un_admission_target }
-		global_var:cwp_un_admission_target = { save_scope_as = cwp_un_vote_applicant }
-		every_country = {
-			limit = {
-				is_ai = yes
-				cwp_io_can_vote = { ORG = un PROP = un_admission }
-				NOT = { this = scope:cwp_un_vote_applicant }
-			}
-			cwp_un_roll_vote = yes
-			if = {
-				limit = { var:cwp_un_roll = flag:yes }
-				cwp_io_cast_vote = { PROP = un_admission VOTE = yes }
-			}
-			else_if = {
-				limit = { var:cwp_un_roll = flag:no }
-				cwp_io_cast_vote = { PROP = un_admission VOTE = no }
-				cwp_un_note_vote_reason = yes
-			}
-			else = {
-				cwp_io_cast_vote = { PROP = un_admission VOTE = abstain }
-			}
-			remove_variable = cwp_un_roll
-		}
-	}
-}
-
-# Country scope (an AI member that has just voted against scope:cwp_un_vote_applicant): remember why.
-cwp_un_note_vote_reason = {
-	save_temporary_scope_as = cwp_un_voter
-	set_variable = { name = cwp_un_vote_reason value = 0 }
-	if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_war = yes } }
-		set_variable = { name = cwp_un_vote_reason value = 1 }
-	}
-	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_relations = yes } }
-		set_variable = { name = cwp_un_vote_reason value = 2 }
-	}
-	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_sovereign = yes } }
-		set_variable = { name = cwp_un_vote_reason value = 3 }
-	}
-	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_bloc = yes } }
-		set_variable = { name = cwp_un_vote_reason value = 4 }
-	}
-	else_if = {
-		limit = { scope:cwp_un_vote_applicant = { cwp_un_objects_camp = yes } }
-		set_variable = { name = cwp_un_vote_reason value = 5 }
-	}
-}
-
-# No scope, monthly: the members settle every contested application of an AI country at once, by the same votes, veto
-# and two thirds, when no player is a member and so nobody has to be asked (cwp_un_needs_open_vote).
-cwp_un_settle_ai_applications = {
-	every_country = {
-		limit = {
-			has_variable = cwp_io_applicant_un
-			NOT = { has_variable = cwp_io_member_un }
-			NOT = { cwp_io_is_being_voted_on = { ORG = un } }
-			NOT = { cwp_un_needs_open_vote = yes }
-		}
-		save_scope_as = cwp_un_vote_applicant
-		cwp_un_forget_vetoes = yes
-		set_variable = { name = cwp_io_last_yes_un value = 0 }
-		set_variable = { name = cwp_io_last_no_un value = 0 }
-		set_variable = { name = cwp_un_veto_count value = 0 }
-		every_country = {
-			limit = { has_variable = cwp_io_member_un }
-			cwp_un_roll_vote = yes
-			if = {
-				limit = { var:cwp_un_roll = flag:yes }
-				scope:cwp_un_vote_applicant = { change_variable = { name = cwp_io_last_yes_un add = 1 } }
-			}
-			else_if = {
-				limit = { var:cwp_un_roll = flag:no }
-				if = {
-					limit = { has_variable = cwp_io_veto_un }
-					scope:cwp_un_vote_applicant = { change_variable = { name = cwp_un_veto_count add = 1 } }
-				}
-				scope:cwp_un_vote_applicant = {
-					change_variable = { name = cwp_io_last_no_un add = 1 }
-				}
-			}
-			remove_variable = cwp_un_roll
-		}
-		# Two thirds: at least twice as many for as against.
-		if = {
-			limit = {
-				var:cwp_un_veto_count = 0
-				var:cwp_io_last_yes_un > 0
-				var:cwp_io_last_yes_un >= {
-					value = var:cwp_io_last_no_un
-					multiply = 2
-				}
-			}
-			cwp_un_admit_applicant = yes
-		}
-		else = {
-			cwp_un_reject_applicant = yes
-			cwp_un_forget_vetoes = yes # an AI country's: nobody reads who vetoed it
-		}
-	}
-}
-
-# Country scope: the applicant is admitted / turned down.
+# Country scope: the applicant is admitted / turned down. Both also close its ballot, so other script may call them at
+# any time (a package deal); follow with cwp_app_refresh_entry = { APP = un ORG = un }.
 cwp_un_admit_applicant = {
+	cwp_pkg_check_ranks = yes   # before the ballot closes
 	cwp_io_add_member = { ORG = un }
+	if = {
+		limit = { has_variable = cwp_app_un_open }
+		cwp_app_close = { APP = un }
+	}
+	if = {
+		limit = { has_variable = cwp_un_joins_next_week }
+		remove_variable = cwp_un_joins_next_week
+	}
+	if = {
+		limit = { has_variable = cwp_un_rejections }
+		remove_variable = cwp_un_rejections
+	}
 	cwp_un_forget_vetoes = yes
 	if = {
 		limit = { NOT = { is_involved_in_journal_entry = je_cwp_un } }
@@ -333,47 +179,25 @@ cwp_un_admit_applicant = {
 }
 
 cwp_un_reject_applicant = {
+	cwp_pkg_check_ranks = yes   # before the ballot closes
 	remove_variable = cwp_io_applicant_un
-	set_variable = { name = cwp_io_rejected_un years = 3 }
-	set_variable = { name = cwp_io_wait_un value = 36 }
 	if = {
-		limit = { has_variable = cwp_io_un_rejected_before }
-		set_variable = cwp_io_un_rejected_twice
+		limit = { has_variable = cwp_app_un_open }
+		cwp_app_close = { APP = un }
 	}
-	set_variable = cwp_io_un_rejected_before
+	set_variable = { name = cwp_io_rejected_un years = 1 }
+	set_variable = { name = cwp_io_wait_un value = 12 }
+	if = {
+		limit = { has_variable = cwp_un_rejections }
+		change_variable = { name = cwp_un_rejections add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_un_rejections value = 1 }
+	}
 	trigger_event = { id = cwp_intl_org_un.2 popup = yes }
 }
 
-# No scope: the AI members of the IMF that have not voted cast their votes on the open application.
-cwp_imf_ai_members_vote = {
-	if = {
-		limit = { exists = global_var:cwp_imf_admission_target }
-		global_var:cwp_imf_admission_target = { save_scope_as = cwp_imf_vote_applicant }
-		every_country = {
-			limit = {
-				is_ai = yes
-				cwp_io_can_vote = { ORG = imf PROP = imf_admission }
-				NOT = { this = scope:cwp_imf_vote_applicant }
-			}
-			if = {
-				limit = { scope:cwp_imf_vote_applicant = { relations:prev <= relations_threshold:poor } }
-				random_list = {
-					85 = { cwp_io_cast_vote = { PROP = imf_admission VOTE = no } }
-					15 = { cwp_io_cast_vote = { PROP = imf_admission VOTE = abstain } }
-				}
-			}
-			else = {
-				random_list = {
-					80 = { cwp_io_cast_vote = { PROP = imf_admission VOTE = yes } }
-					16 = { cwp_io_cast_vote = { PROP = imf_admission VOTE = abstain } }
-					4 = { cwp_io_cast_vote = { PROP = imf_admission VOTE = no } }
-				}
-			}
-		}
-	}
-}
-
-# No scope, monthly, after cwp_un_sync_china_seat: number the permanent members.
+# No scope, weekly, and monthly after cwp_un_sync_china_seat: number the permanent members.
 cwp_un_number_permanent_members = {
 	if = {
 		limit = { has_global_variable = cwp_un_p5_1 }
@@ -420,66 +244,47 @@ cwp_un_number_permanent_members = {
 	}
 }
 
-# No scope, with every count of an admission vote (cwp_un_admission_veto_check): remember on the applicant who vetoes
-# it and why. The votes themselves are cleared when the vote closes.
-cwp_un_note_admission_vetoes = {
-	cwp_un_number_permanent_members = yes
-	global_var:cwp_un_admission_target ?= {
-		save_scope_as = cwp_un_noted_applicant
-		cwp_un_forget_vetoes = yes
-		set_variable = { name = cwp_un_veto_count value = 0 }
-		set_variable = { name = cwp_io_last_yes_un value = global_var:cwp_io_un_admission_yes }
-		set_variable = { name = cwp_io_last_no_un value = global_var:cwp_io_un_admission_no }
-	}
-	if = {
-		limit = {
-			exists = scope:cwp_un_noted_applicant
-			NOT = { cwp_un_admission_is_credentials = yes }
-		}
-		cwp_un_note_veto = { N = 1 }
-		cwp_un_note_veto = { N = 2 }
-		cwp_un_note_veto = { N = 3 }
-		cwp_un_note_veto = { N = 4 }
-		cwp_un_note_veto = { N = 5 }
-	}
-	if = {
-		limit = {
-			exists = scope:cwp_un_noted_applicant
-			cwp_un_admission_is_credentials = yes
-		}
-		scope:cwp_un_noted_applicant = { set_variable = cwp_un_vote_on_credentials }
-	}
-	else_if = {
-		limit = { scope:cwp_un_noted_applicant ?= { has_variable = cwp_un_vote_on_credentials } }
-		scope:cwp_un_noted_applicant = { remove_variable = cwp_un_vote_on_credentials }
-	}
-}
-
-# scope:cwp_un_noted_applicant = the applicant. N = the number of a permanent member.
+# Country scope (the applicant): does permanent member number N veto it, and why? For cwp_un_admission_veto_check.
 cwp_un_note_veto = {
 	if = {
-		limit = { global_var:cwp_un_p5_$N$ ?= { cwp_io_voted = { PROP = un_admission VOTE = no } } }
+		limit = {
+			exists = global_var:cwp_un_p5_$N$
+			is_target_in_variable_list = { name = cwp_app_un_list_no target = global_var:cwp_un_p5_$N$ }
+		}
 		global_var:cwp_un_p5_$N$ = { save_temporary_scope_as = cwp_un_voter }
-		scope:cwp_un_noted_applicant = {
-			change_variable = { name = cwp_un_veto_count add = 1 }
-			set_variable = { name = cwp_un_sole_vetoer value = scope:cwp_un_voter }
-			set_variable = { name = cwp_un_vetoer_$N$ value = scope:cwp_un_voter }
-			set_variable = { name = cwp_un_vetoed_$N$ value = 0 }
-			# The reason the AI had when it voted. A player's reasons are its own: 0.
+		change_variable = { name = cwp_un_veto_count add = 1 }
+		set_variable = { name = cwp_un_sole_vetoer value = scope:cwp_un_voter }
+		set_variable = { name = cwp_un_vetoer_$N$ value = scope:cwp_un_voter }
+		# A player's reasons are its own: 0. An AI member that has no reason left votes again before the count
+		# (cwp_app_reconsider), so its present objection is the reason for its vote.
+		set_variable = { name = cwp_un_vetoed_$N$ value = 0 }
+		if = {
+			limit = { scope:cwp_un_voter = { is_ai = yes } }
 			if = {
-				limit = {
-					scope:cwp_un_voter = {
-						is_ai = yes
-						has_variable = cwp_un_vote_reason
-					}
-				}
-				set_variable = { name = cwp_un_vetoed_$N$ value = scope:cwp_un_voter.var:cwp_un_vote_reason }
+				limit = { cwp_un_objects_war = yes }
+				set_variable = { name = cwp_un_vetoed_$N$ value = 1 }
+			}
+			else_if = {
+				limit = { cwp_un_objects_relations = yes }
+				set_variable = { name = cwp_un_vetoed_$N$ value = 2 }
+			}
+			else_if = {
+				limit = { cwp_un_objects_sovereign = yes }
+				set_variable = { name = cwp_un_vetoed_$N$ value = 3 }
+			}
+			else_if = {
+				limit = { cwp_un_objects_bloc = yes }
+				set_variable = { name = cwp_un_vetoed_$N$ value = 4 }
+			}
+			else_if = {
+				limit = { cwp_un_objects_camp = yes }
+				set_variable = { name = cwp_un_vetoed_$N$ value = 5 }
 			}
 		}
 	}
 }
 
-# Country scope: forget who vetoed the last application.
+# Country scope: forget who vetoes the application.
 cwp_un_forget_vetoes = {
 	cwp_un_forget_veto = { N = 1 }
 	cwp_un_forget_veto = { N = 2 }
@@ -515,6 +320,163 @@ cwp_un_announce_china_seat = {
 		post_notification = cwp_un_seat_passed_toast
 	}
 }
+
+########## NATO and the Warsaw Pact ##########
+
+# No scope, weekly from je_cwp_nato. NATO: one vote against blocks the application.
+cwp_nato_applications_weekly = {
+	cwp_app_reconsider = { APP = nato ORG = nato OPPOSES = cwp_nato_applicant_is_opposed }
+	cwp_app_weekly = {
+		APP = nato ORG = nato
+		AI_VOTE = cwp_nato_ai_vote VETO = cwp_nato_note_opponent
+		PASS = cwp_nato_admit_applicant FAIL = cwp_nato_reject_applicant
+	}
+	cwp_app_open_new = { APP = nato ORG = nato AI_VOTE = cwp_nato_ai_vote VETO = cwp_nato_note_opponent }
+	cwp_app_refresh_entry = { APP = nato ORG = nato }
+}
+
+# Country scope: a player has just applied (event cwp_intl_org_nato.20): the ballot opens the same day.
+cwp_nato_take_up_application = {
+	cwp_app_open = { APP = nato ORG = nato AI_VOTE = cwp_nato_ai_vote VETO = cwp_nato_note_opponent }
+	cwp_app_refresh_entry = { APP = nato ORG = nato }
+}
+
+# Country scope (the applicant), the VETO argument. Nobody has a veto here; the texts name who votes against.
+cwp_nato_note_opponent = {
+	cwp_app_note_opponent = { APP = nato ORG = nato CAMP = cwp_io_in_eastern_camp }
+}
+
+# Country scope (an AI member), scope:cwp_app_applicant = the applicant. A vote against always has a reason.
+cwp_nato_ai_vote = {
+	if = {
+		limit = { cwp_nato_applicant_is_opposed = yes }
+		random_list = {
+			85 = { cwp_app_cast = { APP = nato VOTE = no } }
+			15 = { cwp_app_cast = { APP = nato VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:cwp_app_applicant = { relations:prev >= relations_threshold:cordial }
+				is_in_same_power_bloc = scope:cwp_app_applicant
+			}
+		}
+		random_list = {
+			90 = { cwp_app_cast = { APP = nato VOTE = yes } }
+			10 = { cwp_app_cast = { APP = nato VOTE = abstain } }
+		}
+	}
+	else = {
+		random_list = {
+			75 = { cwp_app_cast = { APP = nato VOTE = yes } }
+			25 = { cwp_app_cast = { APP = nato VOTE = abstain } }
+		}
+	}
+}
+
+# Country scope: the applicant is admitted / turned down. Both also close its ballot.
+cwp_nato_admit_applicant = {
+	cwp_io_add_member = { ORG = nato }
+	if = {
+		limit = { has_variable = cwp_app_nato_open }
+		cwp_app_close = { APP = nato }
+	}
+	if = {
+		limit = { NOT = { is_involved_in_journal_entry = je_cwp_nato } }
+		je:je_cwp_nato ?= { add_involved_country = PREV }
+	}
+	change_global_variable = { name = cwp_nato_enlargements add = 1 } # the Warsaw Treaty answers NATO's growth
+	trigger_event = { id = cwp_intl_org_nato.1 popup = yes }
+}
+
+cwp_nato_reject_applicant = {
+	remove_variable = cwp_io_applicant_nato
+	if = {
+		limit = { has_variable = cwp_app_nato_open }
+		cwp_app_close = { APP = nato }
+	}
+	set_variable = { name = cwp_io_rejected_nato years = 3 }
+	trigger_event = { id = cwp_intl_org_nato.2 popup = yes }
+}
+
+# No scope, weekly from je_cwp_wp. The Warsaw Pact: a majority by economic weight.
+cwp_wp_applications_weekly = {
+	cwp_app_reconsider = { APP = wp ORG = wp OPPOSES = cwp_wp_applicant_is_opposed }
+	cwp_app_weekly = {
+		APP = wp ORG = wp
+		AI_VOTE = cwp_wp_ai_vote VETO = cwp_wp_note_opponent
+		PASS = cwp_wp_admit_applicant FAIL = cwp_wp_reject_applicant
+	}
+	cwp_app_open_new = { APP = wp ORG = wp AI_VOTE = cwp_wp_ai_vote VETO = cwp_wp_note_opponent }
+	cwp_app_refresh_entry = { APP = wp ORG = wp }
+}
+
+# Country scope: a player has just applied (event cwp_intl_org_nato.21): the ballot opens the same day.
+cwp_wp_take_up_application = {
+	cwp_app_open = { APP = wp ORG = wp AI_VOTE = cwp_wp_ai_vote VETO = cwp_wp_note_opponent }
+	cwp_app_refresh_entry = { APP = wp ORG = wp }
+}
+
+# Country scope (the applicant), the VETO argument. Nobody has a veto here; the texts name who votes against.
+cwp_wp_note_opponent = {
+	cwp_app_note_opponent = { APP = wp ORG = wp CAMP = cwp_io_outside_eastern_camp }
+}
+
+# Country scope (an AI member), scope:cwp_app_applicant = the applicant. A vote against always has a reason.
+cwp_wp_ai_vote = {
+	if = {
+		limit = { cwp_wp_applicant_is_opposed = yes }
+		random_list = {
+			85 = { cwp_app_cast = { APP = wp VOTE = no } }
+			15 = { cwp_app_cast = { APP = wp VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:cwp_app_applicant = { relations:prev >= relations_threshold:cordial }
+				is_in_same_power_bloc = scope:cwp_app_applicant
+			}
+		}
+		random_list = {
+			90 = { cwp_app_cast = { APP = wp VOTE = yes } }
+			10 = { cwp_app_cast = { APP = wp VOTE = abstain } }
+		}
+	}
+	else = {
+		random_list = {
+			75 = { cwp_app_cast = { APP = wp VOTE = yes } }
+			25 = { cwp_app_cast = { APP = wp VOTE = abstain } }
+		}
+	}
+}
+
+# Country scope: the applicant is admitted / turned down. Both also close its ballot.
+cwp_wp_admit_applicant = {
+	cwp_io_add_member = { ORG = wp }
+	if = {
+		limit = { has_variable = cwp_app_wp_open }
+		cwp_app_close = { APP = wp }
+	}
+	if = {
+		limit = { NOT = { is_involved_in_journal_entry = je_cwp_wp } }
+		je:je_cwp_wp ?= { add_involved_country = PREV }
+	}
+	trigger_event = { id = cwp_intl_org_nato.3 popup = yes }
+}
+
+cwp_wp_reject_applicant = {
+	remove_variable = cwp_io_applicant_wp
+	if = {
+		limit = { has_variable = cwp_app_wp_open }
+		cwp_app_close = { APP = wp }
+	}
+	set_variable = { name = cwp_io_rejected_wp years = 3 }
+	trigger_event = { id = cwp_intl_org_nato.4 popup = yes }
+}
+
+########## The International Monetary Fund ##########
 
 # No scope, monthly: the votes in the IMF, for the texts.
 cwp_imf_number_largest_members = {
@@ -589,30 +551,5 @@ cwp_imf_number_largest_members = {
 			NOT = { has_variable = cwp_io_member_imf }
 		}
 		set_variable = { name = cwp_imf_opposed_share value = cwp_imf_share_opposed_to_us }
-	}
-}
-
-# No scope: the VETO argument of an IMF admission vote. Nobody has a veto; it notes the largest vote against.
-cwp_imf_note_opponent = {
-	cwp_io_no_veto_check = { PROP = $PROP$ }
-	global_var:cwp_imf_admission_target ?= {
-		save_scope_as = cwp_imf_noted_applicant
-		if = {
-			limit = { has_variable = cwp_imf_top_opponent }
-			remove_variable = cwp_imf_top_opponent
-		}
-	}
-	ordered_country = {
-		limit = {
-			has_variable = cwp_io_member_imf
-			cwp_io_voted = { PROP = $PROP$ VOTE = no }
-		}
-		order_by = cwp_io_vote_weight_imf
-		position = 0
-		check_range_bounds = no
-		save_scope_as = cwp_imf_noted_opponent
-		scope:cwp_imf_noted_applicant ?= {
-			set_variable = { name = cwp_imf_top_opponent value = scope:cwp_imf_noted_opponent }
-		}
 	}
 }

@@ -1,0 +1,1015 @@
+﻿# Cold War Project: the Secretary-General of the United Nations. Design: docs/agents/areas/un-secretary-general.md.
+# Everything runs from je_cwp_unsg: cwp_unsg_weekly (elections, answers to an offer) and cwp_unsg_monthly (standing,
+# good offices, boycotts). Nothing outside the cwp_unsg files calls it, so the files can be removed together.
+#
+# Global variables
+#   cwp_unsg_country     the country whose national holds the post; not set while it is vacant
+#   cwp_unsg_holder      the Secretary-General, a character
+#   cwp_unsg_term        1 or 2 (an extension by the Assembly counts as the second)
+#   cwp_unsg_months_left months to the end of the term
+#   cwp_unsg_west, _east 0 to 100: standing with the Western and the Soviet-led camp; both start at 50
+#   cwp_unsg_room        room to act: the lower of the two, halved while a permanent member boycotts the office
+#   cwp_unsg_stage       flag:names (two weeks to put nationals forward), then flag:council (one name a week)
+#   cwp_unsg_weeks       weeks in the present stage, or since players were asked about a name
+#   cwp_unsg_names       names the Council has considered
+#   cwp_unsg_candidate, cwp_unsg_person   the name before the Council: country, and the person if one is known
+#   cwp_unsg_objector    a permanent member has objected to that name
+#   cwp_unsg_denied      the permanent member that vetoed a second term in this election
+#   cwp_unsg_struck, cwp_unsg_struck_by   the last name vetoed and by whom (texts)
+#   cwp_unsg_shunned_by  the permanent member that began the last boycott (texts)
+#   cwp_unsg_last_country   the home country of the last holder (rotation between continents, texts)
+#   cwp_unsg_offer       flag:war / crisis / division: good offices have been offered, waiting for answers
+#   cwp_unsg_first, _second   the two sides; cwp_unsg_offer_weeks how long; cwp_unsg_offices_rest timed, after an offer
+#   cwp_unsg_msg_first, _second   the two sides of the last offer (texts)
+#   list cwp_unsg_list_vetoed   countries whose candidates were vetoed in this election (shown on the page)
+# Country variables
+#   cwp_unsg_score       the Council's ranking in this election
+#   cwp_unsg_nominated   the government put a national forward
+#   cwp_unsg_vetoed_by   its candidate was vetoed, by whom
+#   cwp_unsg_why         on a permanent member: flag, the reason for its last veto
+#   cwp_unsg_accepts     a permanent member under a player accepts the name before the Council
+#   cwp_unsg_held        timed: a national held the post in the last 25 years
+#   cwp_unsg_shun        a permanent member boycotts the office; cwp_unsg_shun_months for how long;
+#   cwp_unsg_shun_rest   timed: it ended a boycott
+#   cwp_unsg_counted, _counted_assembly, _counted_force   this condemnation is already in the standing
+#   cwp_unsg_asked       timed: asked for good offices
+#   cwp_unsg_answer      flag:yes / flag:no to an offer; cwp_unsg_left_alone timed, on both sides after an offer
+
+########## Weekly ##########
+
+cwp_unsg_weekly = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_unsg_west } }
+		cwp_unsg_reset_standing = yes
+		cwp_unsg_open_election = yes
+	}
+	if = {
+		limit = { cwp_unsg_has_fallen_vacant = yes }
+		cwp_unsg_leave_office = yes
+		cwp_unsg_tell = { TOAST = vacant }
+		cwp_unsg_drop_offer = yes
+		if = {
+			limit = { has_global_variable = cwp_unsg_stage }
+			# A name for a second term is void; the search goes on.
+			if = {
+				limit = { global_var:cwp_unsg_candidate ?= { global_var:cwp_unsg_last_country ?= this } }
+				cwp_unsg_clear_name = yes
+			}
+		}
+		else = { cwp_unsg_open_election = yes }
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_stage }
+		cwp_unsg_election_week = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_offer }
+		cwp_unsg_offer_week = yes
+	}
+}
+
+########## Election ##########
+
+cwp_unsg_open_election = {
+	set_global_variable = { name = cwp_unsg_stage value = flag:names }
+	set_global_variable = { name = cwp_unsg_weeks value = 0 }
+	set_global_variable = { name = cwp_unsg_names value = 0 }
+	cwp_unsg_clear_name = yes
+	cwp_unsg_clear_vetoes = yes
+	if = {
+		limit = { has_global_variable = cwp_unsg_denied }
+		remove_global_variable = cwp_unsg_denied
+	}
+	every_country = {
+		limit = {
+			is_ai = no
+			cwp_unsg_can_be_named = yes
+		}
+		trigger_event = { id = cwp_unsg.1 popup = yes }
+	}
+}
+
+cwp_unsg_clear_name = {
+	if = {
+		limit = { has_global_variable = cwp_unsg_candidate }
+		remove_global_variable = cwp_unsg_candidate
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_person }
+		remove_global_variable = cwp_unsg_person
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_objector }
+		remove_global_variable = cwp_unsg_objector
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsg_accepts }
+		remove_variable = cwp_unsg_accepts
+	}
+}
+
+cwp_unsg_clear_vetoes = {
+	every_country = {
+		limit = { has_variable = cwp_unsg_vetoed_by }
+		remove_variable = cwp_unsg_vetoed_by
+	}
+	clear_global_variable_list = cwp_unsg_list_vetoed
+}
+
+cwp_unsg_close_election = {
+	cwp_unsg_clear_name = yes
+	cwp_unsg_clear_vetoes = yes
+	if = {
+		limit = { has_global_variable = cwp_unsg_stage }
+		remove_global_variable = cwp_unsg_stage
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_denied }
+		remove_global_variable = cwp_unsg_denied
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsg_nominated }
+		remove_variable = cwp_unsg_nominated
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsg_score }
+		remove_variable = cwp_unsg_score
+	}
+}
+
+cwp_unsg_election_week = {
+	change_global_variable = { name = cwp_unsg_weeks add = 1 }
+	if = {
+		limit = { cwp_unsg_stage_is = { STAGE = names } }
+		if = {
+			limit = { global_var:cwp_unsg_weeks >= 2 }
+			set_global_variable = { name = cwp_unsg_stage value = flag:council }
+			cwp_unsg_score_countries = yes
+			if = {
+				limit = { cwp_unsg_can_stand_again = yes }
+				cwp_unsg_name_incumbent = yes
+			}
+			else = { cwp_unsg_next_name = yes }
+		}
+	}
+	else_if = {
+		limit = { NOT = { exists = global_var:cwp_unsg_candidate } }
+		cwp_unsg_next_name = yes
+	}
+	else = {
+		# Players among the permanent members were asked.
+		if = {
+			limit = { has_global_variable = cwp_unsg_objector }
+			cwp_unsg_strike_name = yes
+		}
+		else_if = {
+			limit = {
+				OR = {
+					global_var:cwp_unsg_weeks >= 4
+					NOT = {
+						any_country = {
+							has_variable = cwp_io_veto_un
+							is_ai = no
+							NOT = { has_variable = cwp_unsg_accepts }
+						}
+					}
+				}
+			}
+			cwp_unsg_appoint = yes
+		}
+	}
+}
+
+# How the governments rank as homes for the next Secretary-General: on good terms with the permanent members of both
+# sides, small, with a diplomat to offer, and from another continent than the last one.
+cwp_unsg_score_countries = {
+	every_country = {
+		limit = { cwp_unsg_can_be_named = yes }
+		set_variable = { name = cwp_unsg_score value = 100 }
+		save_scope_as = cwp_unsg_name
+		every_country = {
+			limit = { has_variable = cwp_io_veto_un }
+			save_scope_as = cwp_unsg_pm
+			scope:cwp_unsg_name = {
+				change_variable = {
+					name = cwp_unsg_score
+					add = {
+						value = "relations(scope:cwp_unsg_pm)"
+						divide = 4
+					}
+				}
+				if = {
+					limit = { "relations(scope:cwp_unsg_pm)" <= relations_threshold:poor }
+					change_variable = { name = cwp_unsg_score subtract = 25 }
+				}
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					is_in_power_bloc = no
+					power_bloc ?= { power_bloc_leader ?= { NOT = { has_variable = cwp_io_veto_un } } }
+				}
+			}
+			change_variable = { name = cwp_unsg_score add = 10 }
+		}
+		# Next door to a great power of the other side: used to living with both, as Norway and Finland are.
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						cwp_io_in_eastern_camp = no
+						any_country = {
+							has_variable = cwp_io_veto_un
+							cwp_io_in_eastern_camp = yes
+							is_adjacent_to_country = scope:cwp_unsg_name
+						}
+					}
+					AND = {
+						cwp_io_in_eastern_camp = yes
+						any_country = {
+							has_variable = cwp_io_veto_un
+							cwp_io_in_eastern_camp = no
+							is_adjacent_to_country = scope:cwp_unsg_name
+						}
+					}
+				}
+			}
+			change_variable = { name = cwp_unsg_score add = 15 }
+		}
+		if = {
+			limit = {
+				any_scope_character = {
+					cwp_unsg_person_fits = yes
+					cwp_unsg_is_diplomat = yes
+				}
+			}
+			change_variable = { name = cwp_unsg_score add = 20 }
+		}
+		if = {
+			limit = { has_variable = cwp_unsg_nominated }
+			change_variable = { name = cwp_unsg_score add = 20 }
+		}
+		if = {
+			limit = {
+				exists = global_var:cwp_unsg_last_country
+				NOT = { cwp_unsg_same_continent = { OTHER = global_var:cwp_unsg_last_country } }
+			}
+			change_variable = { name = cwp_unsg_score add = 20 }
+		}
+		if = {
+			limit = { has_variable = cwp_unsg_held }
+			change_variable = { name = cwp_unsg_score subtract = 60 }
+		}
+		random_list = {
+			1 = { }
+			1 = { change_variable = { name = cwp_unsg_score add = 6 } }
+			1 = { change_variable = { name = cwp_unsg_score add = 12 } }
+			1 = { change_variable = { name = cwp_unsg_score add = 18 } }
+			1 = { change_variable = { name = cwp_unsg_score add = 24 } }
+		}
+	}
+}
+
+# The Secretary-General in office asks for a second term.
+cwp_unsg_name_incumbent = {
+	set_global_variable = { name = cwp_unsg_candidate value = global_var:cwp_unsg_country }
+	if = {
+		limit = { exists = global_var:cwp_unsg_holder }
+		set_global_variable = { name = cwp_unsg_person value = global_var:cwp_unsg_holder }
+	}
+	cwp_unsg_put_name = yes
+}
+
+cwp_unsg_next_name = {
+	# Nothing of the last name may stick to the next: a candidate without a known person, an old objection.
+	cwp_unsg_clear_name = yes
+	if = {
+		# A second term was vetoed and nobody else is accepted: the Assembly keeps the Secretary-General for three more
+		# years, as it did in November 1950.
+		limit = {
+			has_global_variable = cwp_unsg_denied
+			global_var:cwp_unsg_names >= 5
+			cwp_unsg_can_stand_again = yes
+		}
+		cwp_unsg_extend_term = yes
+	}
+	else_if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_unsg_score
+				cwp_unsg_can_be_named = yes
+			}
+		}
+		ordered_country = {
+			limit = {
+				has_variable = cwp_unsg_score
+				cwp_unsg_can_be_named = yes
+			}
+			order_by = cwp_unsg_score_rank
+			position = 0
+			check_range_bounds = no
+			set_global_variable = { name = cwp_unsg_candidate value = this }
+			ordered_scope_character = {
+				limit = { cwp_unsg_person_fits = yes }
+				order_by = cwp_unsg_person_rank
+				position = 0
+				check_range_bounds = no
+				set_global_variable = { name = cwp_unsg_person value = this }
+			}
+		}
+		cwp_unsg_put_name = yes
+	}
+	else = {
+		# Every name has been tried: the Council starts again, and minds less with each name it hears.
+		cwp_unsg_clear_vetoes = yes
+		cwp_unsg_score_countries = yes
+	}
+}
+
+# The permanent members look at the name before the Council. Governments under the AI decide at once; players are asked
+# only if none of those objects.
+cwp_unsg_put_name = {
+	change_global_variable = { name = cwp_unsg_names add = 1 }
+	set_global_variable = { name = cwp_unsg_weeks value = 0 }
+	global_var:cwp_unsg_candidate ?= { save_scope_as = cwp_unsg_name }
+	every_country = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_io_veto_un
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_unsg_objector } }
+			cwp_unsg_consider = yes
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_objector }
+		cwp_unsg_strike_name = yes
+	}
+	else_if = {
+		limit = {
+			any_country = {
+				is_ai = no
+				has_variable = cwp_io_veto_un
+			}
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				has_variable = cwp_io_veto_un
+			}
+			trigger_event = { id = cwp_unsg.2 popup = yes }
+		}
+	}
+	else = { cwp_unsg_appoint = yes }
+}
+
+# Country scope (a permanent member under the AI), scope:cwp_unsg_name = the candidate's country.
+cwp_unsg_consider = {
+	save_scope_as = cwp_unsg_pm
+	if = {
+		limit = { has_war_with = scope:cwp_unsg_name }
+		cwp_unsg_object = { WHY = war }
+	}
+	else_if = {
+		limit = { scope:cwp_unsg_name ?= { global_var:cwp_unsg_country ?= this } }
+		# A second term turns on the record in office, not on the home country.
+		if = {
+			limit = { cwp_unsg_confidence_below = { VALUE = 30 } }
+			cwp_unsg_object = { WHY = confidence }
+		}
+	}
+	else_if = {
+		limit = { "relations(scope:cwp_unsg_name)" <= relations_threshold:cold }
+		cwp_unsg_object = { WHY = relations }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_unsg_names < 8
+			"relations(scope:cwp_unsg_name)" <= relations_threshold:poor
+		}
+		cwp_unsg_object = { WHY = relations }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_unsg_names < 8
+			cwp_unsg_is_in_rival_bloc = yes
+		}
+		cwp_unsg_object = { WHY = bloc }
+	}
+	else_if = {
+		# Another power vetoed a second term, but this one's camp was content: it holds on to the Secretary-General.
+		limit = {
+			has_global_variable = cwp_unsg_denied
+			cwp_unsg_can_stand_again = yes
+			NOT = { cwp_unsg_confidence_below = { VALUE = 50 } }
+		}
+		random = {
+			chance = 50
+			cwp_unsg_object = { WHY = stands_by }
+		}
+	}
+	else_if = {
+		limit = { "relations(scope:cwp_unsg_name)" < relations_threshold:cordial }
+		random = {
+			chance = cwp_unsg_objection_chance
+			cwp_unsg_object = { WHY = other }
+		}
+	}
+}
+
+# Country scope (a permanent member)
+cwp_unsg_object = {
+	set_variable = { name = cwp_unsg_why value = flag:$WHY$ }
+	set_global_variable = { name = cwp_unsg_objector value = this }
+}
+
+# A veto: the name is off the table.
+cwp_unsg_strike_name = {
+	if = {
+		limit = {
+			exists = global_var:cwp_unsg_candidate
+			exists = global_var:cwp_unsg_objector
+		}
+		set_global_variable = { name = cwp_unsg_struck value = global_var:cwp_unsg_candidate }
+		set_global_variable = { name = cwp_unsg_struck_by value = global_var:cwp_unsg_objector }
+		global_var:cwp_unsg_objector ?= { save_scope_as = cwp_unsg_pm }
+		global_var:cwp_unsg_candidate ?= {
+			set_variable = { name = cwp_unsg_vetoed_by value = scope:cwp_unsg_pm }
+			if = {
+				limit = { NOT = { is_target_in_global_variable_list = { name = cwp_unsg_list_vetoed target = this } } }
+				add_to_global_variable_list = { name = cwp_unsg_list_vetoed target = this }
+			}
+			change_relations = { country = scope:cwp_unsg_pm value = -10 }
+		}
+		if = {
+			limit = { global_var:cwp_unsg_country ?= { global_var:cwp_unsg_candidate ?= this } }
+			set_global_variable = { name = cwp_unsg_denied value = global_var:cwp_unsg_objector }
+			cwp_record_ending_global = { JE = unsg END = refused_second_term }
+		}
+		cwp_unsg_tell = { TOAST = struck }
+	}
+	cwp_unsg_clear_name = yes
+	set_global_variable = { name = cwp_unsg_weeks value = 0 }
+}
+
+# The Council recommends, the Assembly appoints.
+cwp_unsg_appoint = {
+	if = {
+		limit = { global_var:cwp_unsg_country ?= { global_var:cwp_unsg_candidate ?= this } }
+		set_global_variable = { name = cwp_unsg_term value = 2 }
+		set_global_variable = { name = cwp_unsg_months_left value = 60 }
+		cwp_record_ending_global = { JE = unsg END = second_term }
+		cwp_unsg_tell = { TOAST = second_term }
+	}
+	else = {
+		cwp_unsg_leave_office = yes
+		cwp_unsg_drop_offer = yes
+		cwp_unsg_reset_standing = yes
+		set_global_variable = { name = cwp_unsg_country value = global_var:cwp_unsg_candidate }
+		set_global_variable = { name = cwp_unsg_last_country value = global_var:cwp_unsg_candidate }
+		set_global_variable = { name = cwp_unsg_term value = 1 }
+		set_global_variable = { name = cwp_unsg_months_left value = 60 }
+		cwp_record_ending_global = { JE = unsg END = appointed }
+		global_var:cwp_unsg_country ?= {
+			set_variable = { name = cwp_unsg_held years = 25 }
+			if = {
+				limit = { global_var:cwp_unsg_person ?= { cwp_unsg_person_fits = yes } }
+				global_var:cwp_unsg_person ?= { cwp_unsg_take_office = yes }
+			}
+			else = {
+				create_character = {
+					age = 52
+					ideology = ideology_moderate
+					interest_group = ig_intelligentsia
+					on_created = { cwp_unsg_take_office = yes }
+				}
+			}
+			trigger_event = { id = cwp_unsg.3 popup = yes }
+		}
+		cwp_unsg_tell = { TOAST = appointed }
+	}
+	cwp_unsg_close_election = yes
+}
+
+# Character scope
+cwp_unsg_take_office = {
+	add_character_role = character_role_cwp_secretary_general
+	set_global_variable = { name = cwp_unsg_holder value = this }
+}
+
+cwp_unsg_extend_term = {
+	set_global_variable = { name = cwp_unsg_term value = 2 }
+	set_global_variable = { name = cwp_unsg_months_left value = 36 }
+	cwp_record_ending_global = { JE = unsg END = term_extended }
+	# The government whose veto was passed over no longer recognizes the holder. A player decides that alone.
+	global_var:cwp_unsg_denied ?= {
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = { has_variable = cwp_unsg_shun }
+			}
+			cwp_unsg_start_boycott = yes
+		}
+	}
+	cwp_unsg_tell = { TOAST = extended }
+	cwp_unsg_close_election = yes
+}
+
+# The holder leaves the post, for whatever reason.
+cwp_unsg_leave_office = {
+	global_var:cwp_unsg_holder ?= {
+		if = {
+			limit = {
+				is_character_alive = yes
+				has_role = character_role_cwp_secretary_general
+			}
+			if = {
+				limit = { NOT = { has_role = character_role_politician } }
+				add_character_role = character_role_politician
+			}
+			remove_character_role = character_role_cwp_secretary_general
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_holder }
+		remove_global_variable = cwp_unsg_holder
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_country }
+		remove_global_variable = cwp_unsg_country
+	}
+	set_global_variable = { name = cwp_unsg_term value = 0 }
+	set_global_variable = { name = cwp_unsg_months_left value = 0 }
+	every_country = {
+		limit = { has_modifier = cwp_unsg_home_modifier }
+		remove_modifier = cwp_unsg_home_modifier
+	}
+	every_country = {
+		limit = { has_modifier = cwp_unsg_home_lean_modifier }
+		remove_modifier = cwp_unsg_home_lean_modifier
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsg_shun }
+		cwp_unsg_end_boycott = yes
+	}
+}
+
+cwp_unsg_reset_standing = {
+	set_global_variable = { name = cwp_unsg_west value = 50 }
+	set_global_variable = { name = cwp_unsg_east value = 50 }
+	set_global_variable = { name = cwp_unsg_room value = 50 }
+}
+
+########## Standing ##########
+
+# CAMP = west / east
+cwp_unsg_change_standing = {
+	change_global_variable = { name = cwp_unsg_$CAMP$ add = $VALUE$ }
+	clamp_global_variable = { name = cwp_unsg_$CAMP$ min = 0 max = 100 }
+}
+
+cwp_unsg_refresh_room = {
+	if = {
+		limit = { global_var:cwp_unsg_west < global_var:cwp_unsg_east }
+		set_global_variable = { name = cwp_unsg_room value = global_var:cwp_unsg_west }
+	}
+	else = {
+		set_global_variable = { name = cwp_unsg_room value = global_var:cwp_unsg_east }
+	}
+	if = {
+		limit = { any_country = { has_variable = cwp_unsg_shun } }
+		change_global_variable = { name = cwp_unsg_room multiply = 0.5 }
+	}
+}
+
+# Country scope: a country the United Nations acted against. The camp it belongs to holds that against the
+# Secretary-General; a country of neither camp changes nothing.
+cwp_unsg_hold_against = {
+	if = {
+		limit = { cwp_io_in_eastern_camp = yes }
+		cwp_unsg_change_standing = { CAMP = east VALUE = $VALUE$ }
+	}
+	else_if = {
+		limit = { cwp_cw_in_west = yes }
+		cwp_unsg_change_standing = { CAMP = west VALUE = $VALUE$ }
+	}
+}
+
+cwp_unsg_monthly = {
+	if = {
+		limit = { has_global_variable = cwp_unsg_west }
+		cwp_io_sync_involved = { ORG = un JE = je_cwp_unsg }
+		cwp_unsg_read_record = yes
+		if = {
+			limit = { cwp_unsg_in_office = yes }
+			if = {
+				limit = { global_var:cwp_unsg_months_left > 0 }
+				change_global_variable = { name = cwp_unsg_months_left subtract = 1 }
+			}
+			if = {
+				limit = {
+					global_var:cwp_unsg_months_left <= 3
+					NOT = { has_global_variable = cwp_unsg_stage }
+				}
+				cwp_unsg_open_election = yes
+			}
+			cwp_unsg_drift = yes
+			cwp_unsg_boycotts = yes
+			cwp_unsg_refresh_room = yes
+			cwp_unsg_seek_dispute = yes
+		}
+	}
+}
+
+# What the United Nations did since last month, read from the Security Council's marks on the countries concerned.
+cwp_unsg_read_record = {
+	every_country = {
+		limit = {
+			has_variable = cwp_unsg_counted
+			NOT = { has_variable = cwp_unsc_condemned }
+		}
+		remove_variable = cwp_unsg_counted
+		if = {
+			limit = { has_variable = cwp_unsg_counted_assembly }
+			remove_variable = cwp_unsg_counted_assembly
+		}
+		if = {
+			limit = { has_variable = cwp_unsg_counted_force }
+			remove_variable = cwp_unsg_counted_force
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsc_condemned }
+		if = {
+			limit = { NOT = { has_variable = cwp_unsg_counted } }
+			set_variable = cwp_unsg_counted
+			cwp_unsg_hold_against = { VALUE = -15 }
+			# The aggressor is the holder's own country: both camps doubt the office.
+			if = {
+				limit = { global_var:cwp_unsg_country ?= this }
+				cwp_unsg_change_standing = { CAMP = west VALUE = -15 }
+				cwp_unsg_change_standing = { CAMP = east VALUE = -15 }
+			}
+		}
+		if = {
+			# A veto was overridden in the Assembly.
+			limit = {
+				has_variable = cwp_unsc_condemned_by_assembly
+				NOT = { has_variable = cwp_unsg_counted_assembly }
+			}
+			set_variable = cwp_unsg_counted_assembly
+			cwp_unsg_hold_against = { VALUE = -10 }
+		}
+		if = {
+			# Forces are fighting under the United Nations flag.
+			limit = {
+				has_global_variable = cwp_unsc_contingents
+				global_var:cwp_unsc_contingents > 0
+				NOT = { has_variable = cwp_unsg_counted_force }
+			}
+			set_variable = cwp_unsg_counted_force
+			cwp_unsg_hold_against = { VALUE = -10 }
+		}
+	}
+}
+
+# Half a point a month back toward 50.
+cwp_unsg_drift = {
+	cwp_unsg_drift_camp = { CAMP = west }
+	cwp_unsg_drift_camp = { CAMP = east }
+}
+
+cwp_unsg_drift_camp = {
+	if = {
+		limit = { global_var:cwp_unsg_$CAMP$ <= 49.5 }
+		change_global_variable = { name = cwp_unsg_$CAMP$ add = 0.5 }
+	}
+	else_if = {
+		limit = { global_var:cwp_unsg_$CAMP$ >= 50.5 }
+		change_global_variable = { name = cwp_unsg_$CAMP$ subtract = 0.5 }
+	}
+}
+
+########## Boycott ##########
+
+# Country scope (a permanent member)
+cwp_unsg_start_boycott = {
+	set_variable = { name = cwp_unsg_shun_months value = 0 }
+	set_variable = cwp_unsg_shun
+	add_modifier = { name = cwp_unsg_boycott_modifier }
+	set_global_variable = { name = cwp_unsg_shunned_by value = this }
+	if = {
+		limit = { exists = global_var:cwp_unsg_shunned_by }
+		cwp_unsg_tell = { TOAST = boycott }
+	}
+}
+
+# Country scope (a permanent member)
+cwp_unsg_end_boycott = {
+	if = {
+		limit = { has_variable = cwp_unsg_shun }
+		remove_variable = cwp_unsg_shun
+	}
+	if = {
+		limit = { has_variable = cwp_unsg_shun_months }
+		remove_variable = cwp_unsg_shun_months
+	}
+	if = {
+		limit = { has_modifier = cwp_unsg_boycott_modifier }
+		remove_modifier = cwp_unsg_boycott_modifier
+	}
+}
+
+cwp_unsg_boycotts = {
+	every_country = {
+		limit = { has_variable = cwp_unsg_shun }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_io_veto_un }
+					AND = {
+						is_ai = yes
+						NOT = { cwp_unsg_confidence_below = { VALUE = 40 } }
+					}
+				}
+			}
+			cwp_unsg_end_boycott = yes
+		}
+		else = { change_variable = { name = cwp_unsg_shun_months add = 1 } }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_veto_un
+			is_ai = yes
+			NOT = { has_variable = cwp_unsg_shun }
+			cwp_unsg_confidence_below = { VALUE = 25 }
+		}
+		random = {
+			chance = 15
+			cwp_unsg_start_boycott = yes
+		}
+	}
+	# After two years of it the Secretary-General may resign, as Trygve Lie did in November 1952.
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_unsg_stage }
+			any_country = {
+				has_variable = cwp_unsg_shun_months
+				var:cwp_unsg_shun_months >= 24
+			}
+		}
+		random = {
+			chance = 5
+			cwp_record_ending_global = { JE = unsg END = resigned }
+			cwp_unsg_leave_office = yes
+			cwp_unsg_drop_offer = yes
+			cwp_unsg_tell = { TOAST = vacant }
+			cwp_unsg_open_election = yes
+		}
+	}
+}
+
+########## Good offices ##########
+
+# A dispute whose sides asked comes first; otherwise the Secretary-General acts more often the more room there is.
+cwp_unsg_seek_dispute = {
+	if = {
+		limit = {
+			cwp_unsg_in_office = yes
+			global_var:cwp_unsg_room >= 30
+			NOT = { has_global_variable = cwp_unsg_offer }
+			NOT = { has_global_variable = cwp_unsg_offices_rest }
+		}
+		random_diplomatic_play = {
+			limit = {
+				cwp_unsg_side_asked = yes
+				OR = {
+					cwp_unsg_war_fits = yes
+					cwp_unsg_crisis_fits = yes
+				}
+			}
+			cwp_unsg_offer_in_play = yes
+		}
+		random_country = {
+			limit = {
+				NOT = { has_global_variable = cwp_unsg_offer }
+				has_variable = cwp_unsg_asked
+				cwp_unsg_division_fits = yes
+			}
+			cwp_unsg_offer_in_division = yes
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_unsg_offer } }
+			random = {
+				chance = cwp_unsg_offices_chance
+				random_diplomatic_play = {
+					limit = {
+						OR = {
+							cwp_unsg_war_fits = yes
+							cwp_unsg_crisis_fits = yes
+						}
+					}
+					cwp_unsg_offer_in_play = yes
+				}
+				random_country = {
+					limit = {
+						NOT = { has_global_variable = cwp_unsg_offer }
+						cwp_unsg_division_fits = yes
+					}
+					cwp_unsg_offer_in_division = yes
+				}
+			}
+		}
+	}
+}
+
+# Diplomatic play scope
+cwp_unsg_offer_in_play = {
+	if = {
+		limit = { is_war = yes }
+		war ?= {
+			attacker_warleader ?= { set_global_variable = { name = cwp_unsg_first value = this } }
+			defender_warleader ?= { set_global_variable = { name = cwp_unsg_second value = this } }
+		}
+		set_global_variable = { name = cwp_unsg_offer value = flag:war }
+	}
+	else = {
+		initiator ?= { set_global_variable = { name = cwp_unsg_first value = this } }
+		target ?= { set_global_variable = { name = cwp_unsg_second value = this } }
+		set_global_variable = { name = cwp_unsg_offer value = flag:crisis }
+	}
+	cwp_unsg_send_offer = yes
+}
+
+# Country scope
+cwp_unsg_offer_in_division = {
+	set_global_variable = { name = cwp_unsg_first value = this }
+	var:cwp_tmpl_dn_other ?= { set_global_variable = { name = cwp_unsg_second value = this } }
+	set_global_variable = { name = cwp_unsg_offer value = flag:division }
+	cwp_unsg_send_offer = yes
+}
+
+cwp_unsg_send_offer = {
+	set_global_variable = { name = cwp_unsg_offer_weeks value = 0 }
+	set_global_variable = { name = cwp_unsg_offices_rest months = 12 }
+	set_global_variable = { name = cwp_unsg_msg_first value = global_var:cwp_unsg_first }
+	set_global_variable = { name = cwp_unsg_msg_second value = global_var:cwp_unsg_second }
+	every_country = {
+		limit = { has_variable = cwp_unsg_answer }
+		remove_variable = cwp_unsg_answer
+	}
+	global_var:cwp_unsg_first ?= { trigger_event = { id = cwp_unsg.4 popup = yes } }
+	global_var:cwp_unsg_second ?= { trigger_event = { id = cwp_unsg.4 popup = yes } }
+}
+
+# Both sides have four weeks to answer.
+cwp_unsg_offer_week = {
+	change_global_variable = { name = cwp_unsg_offer_weeks add = 1 }
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = global_var:cwp_unsg_first }
+				NOT = { exists = global_var:cwp_unsg_second }
+				AND = {
+					NOT = { cwp_unsg_offer_is = { KIND = division } }
+					NOT = { any_diplomatic_play = { cwp_unsg_is_the_dispute = yes } }
+				}
+			}
+		}
+		# The dispute ended by itself.
+		cwp_unsg_drop_offer = yes
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_unsg_first ?= { var:cwp_unsg_answer ?= flag:yes }
+			global_var:cwp_unsg_second ?= { var:cwp_unsg_answer ?= flag:yes }
+		}
+		cwp_unsg_settle = yes
+		cwp_unsg_drop_offer = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				global_var:cwp_unsg_offer_weeks >= 4
+				global_var:cwp_unsg_first ?= { var:cwp_unsg_answer ?= flag:no }
+				global_var:cwp_unsg_second ?= { var:cwp_unsg_answer ?= flag:no }
+			}
+		}
+		cwp_record_ending_global = { JE = unsg END = mediation_refused }
+		global_var:cwp_unsg_first ?= { set_variable = { name = cwp_unsg_left_alone months = 24 } }
+		global_var:cwp_unsg_second ?= { set_variable = { name = cwp_unsg_left_alone months = 24 } }
+		if = {
+			limit = {
+				exists = global_var:cwp_unsg_msg_first
+				exists = global_var:cwp_unsg_msg_second
+			}
+			cwp_unsg_tell = { TOAST = refused }
+		}
+		cwp_unsg_drop_offer = yes
+	}
+}
+
+# Both sides accepted.
+cwp_unsg_settle = {
+	cwp_record_ending_global = { JE = unsg END = mediation_accepted }
+	if = {
+		limit = { cwp_unsg_offer_is = { KIND = division } }
+		global_var:cwp_unsg_first ?= { cwp_unsg_calm_division = yes }
+		global_var:cwp_unsg_second ?= { cwp_unsg_calm_division = yes }
+	}
+	else = {
+		random_diplomatic_play = {
+			limit = { cwp_unsg_is_the_dispute = yes }
+			end_play = yes
+		}
+		global_var:cwp_unsg_first ?= {
+			create_bidirectional_truce = {
+				country = global_var:cwp_unsg_second
+				months = 60
+			}
+		}
+		# After a war an emergency force stands between the armies; members send troops from the United Nations entry.
+		if = {
+			limit = {
+				cwp_unsg_offer_is = { KIND = war }
+				NOT = { has_global_variable = cwp_unq_force_open }
+			}
+			set_global_variable = { name = cwp_unq_force_open months = 12 }
+			set_global_variable = { name = cwp_unq_force_size value = 0 }
+			global_var:cwp_unsg_first ?= { set_variable = { name = cwp_unq_force_party months = 12 } }
+			global_var:cwp_unsg_second ?= { set_variable = { name = cwp_unq_force_party months = 12 } }
+		}
+	}
+	global_var:cwp_unsg_first ?= { set_variable = { name = cwp_unsg_left_alone months = 60 } }
+	global_var:cwp_unsg_second ?= { set_variable = { name = cwp_unsg_left_alone months = 60 } }
+	cwp_unsg_change_standing = { CAMP = west VALUE = 10 }
+	cwp_unsg_change_standing = { CAMP = east VALUE = 10 }
+	cwp_unsg_refresh_room = yes
+	if = {
+		limit = {
+			exists = global_var:cwp_unsg_msg_first
+			exists = global_var:cwp_unsg_msg_second
+		}
+		cwp_unsg_tell = { TOAST = settled }
+	}
+}
+
+# Country scope: half of a divided nation.
+cwp_unsg_calm_division = {
+	if = {
+		limit = { has_variable = cwp_tmpl_dn_tension }
+		change_variable = { name = cwp_tmpl_dn_tension subtract = 25 }
+		clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+	}
+}
+
+cwp_unsg_drop_offer = {
+	if = {
+		limit = { has_global_variable = cwp_unsg_offer }
+		remove_global_variable = cwp_unsg_offer
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_first }
+		remove_global_variable = cwp_unsg_first
+	}
+	if = {
+		limit = { has_global_variable = cwp_unsg_second }
+		remove_global_variable = cwp_unsg_second
+	}
+	every_country = {
+		limit = { has_variable = cwp_unsg_answer }
+		remove_variable = cwp_unsg_answer
+	}
+}
+
+########## Notices ##########
+
+# A toast to every player whose country is a member. TOAST = the middle of a key in common/messages/cwp_unsg_messages.txt
+cwp_unsg_tell = {
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_io_member_un
+		}
+		post_notification = cwp_unsg_$TOAST$_toast
+	}
+}
+
+# Country scope: put a national forward (button and cwp_unsg.1).
+cwp_unsg_nominate = {
+	custom_tooltip = cwp_unsg_nominate_tt
+	add_modifier = {
+		name = cwp_unsg_campaign_modifier
+		months = 6
+	}
+	hidden_effect = {
+		set_variable = cwp_unsg_nominated
+		# Put forward after the Council has begun.
+		if = {
+			limit = { has_variable = cwp_unsg_score }
+			change_variable = { name = cwp_unsg_score add = 20 }
+		}
+	}
+}

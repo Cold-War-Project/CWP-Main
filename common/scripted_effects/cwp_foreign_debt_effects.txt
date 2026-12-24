@@ -22,7 +22,6 @@ cwp_fd_update = {
 		cwp_fd_slot_month = { N = 1 }
 		cwp_fd_slot_month = { N = 2 }
 		cwp_fd_slot_month = { N = 3 }
-		cwp_fd_fund_month = yes
 	}
 	cwp_fd_refresh = yes
 	cwp_fd_lender_month = yes
@@ -64,14 +63,6 @@ cwp_fd_track_credit = {
 			limit = { has_modifier = cwp_fd_home_settlement_fund }
 			remove_modifier = cwp_fd_home_settlement_fund
 		}
-	}
-	# The program's journal entry can end without an outcome (a revolution, a new tag): its welfare cut ends with it
-	if = {
-		limit = {
-			has_modifier = cwp_imf_welfare_cut_modifier
-			NOT = { has_journal_entry = je_cwp_imf_programme }
-		}
-		remove_modifier = cwp_imf_welfare_cut_modifier
 	}
 	# Months caught in home debt. The AI stops building at 40% of the credit limit and starts again only under 20% (vanilla
 	# defines CONSTRUCTION_DEBT_PAUSE and _RESUME), so the count opens and closes at the same two marks.
@@ -1378,148 +1369,10 @@ cwp_fd_cut_debt_slot = {
 	}
 }
 
-# ---- The Fund's loan (je_cwp_imf_programme): four half-yearly parts, each after a review, then repaid over five years
-# ahead of everyone. cwp_fd_fund_b owed, cwp_fd_fund_m months left, cwp_fd_fund_parts parts still to come.
-
-# Borrower scope: the arrangement is approved, the first part comes at once.
-cwp_fd_fund_start = {
-	if = {
-		limit = { NOT = { has_variable = cwp_fd_fund_b } }
-		set_variable = { name = cwp_fd_fund_b value = 0 }
-	}
-	set_variable = { name = cwp_fd_fund_size value = cwp_fd_fund_part }
-	set_variable = { name = cwp_fd_fund_parts value = 4 }
-	set_variable = { name = cwp_fd_fund_m value = 60 }
-	set_variable = { name = cwp_fd_fund_clock value = 0 }
-	set_variable = { name = cwp_fd_fund_borrowed value = 0 }
-	set_variable = { name = cwp_fd_fund_missed value = 0 }
+# ---- The Fund's loan (je_cwp_imf_programme) is the Fund's own business (cwp_imf_effects.txt). Here only the mark from which a
+# settlement of home debt is measured.
+cwp_fd_fund_begin = {
 	set_variable = { name = cwp_fd_debt_start value = principal }
-	cwp_fd_fund_pay_part = yes
-	cwp_fd_open_journal = yes
-}
-cwp_fd_fund_pay_part = {
-	add_treasury = var:cwp_fd_fund_size
-	cwp_fd_not_paid_off = { SUM = var:cwp_fd_fund_size }
-	change_variable = { name = cwp_fd_fund_b add = var:cwp_fd_fund_size }
-	change_variable = { name = cwp_fd_fund_parts subtract = 1 }
-	if = {
-		limit = { var:cwp_fd_fund_parts <= 0 }
-		cwp_fd_fund_stop_parts = yes
-	}
-}
-cwp_fd_fund_stop_parts = {
-	if = {
-		limit = { has_variable = cwp_fd_fund_parts }
-		remove_variable = cwp_fd_fund_parts
-		remove_variable = cwp_fd_fund_size
-		remove_variable = cwp_fd_fund_clock
-		remove_variable = cwp_fd_fund_borrowed
-	}
-}
-
-# The programme halves welfare payments, unless a bankruptcy or an earlier settlement already cuts them: together they
-# would pass -100%.
-cwp_fd_fund_welfare = {
-	if = {
-		limit = {
-			OR = {
-				has_modifier = declared_bankruptcy
-				has_modifier = cwp_fd_home_settlement
-				has_modifier = cwp_fd_home_settlement_fund
-			}
-		}
-		if = {
-			limit = { has_modifier = cwp_imf_welfare_cut_modifier }
-			remove_modifier = cwp_imf_welfare_cut_modifier
-		}
-	}
-	else_if = {
-		limit = { NOT = { has_modifier = cwp_imf_welfare_cut_modifier } }
-		add_modifier = { name = cwp_imf_welfare_cut_modifier }
-	}
-}
-
-# Monthly pulse of the programme: every six months a review. More than two months of borrowing at home, or a default,
-# withholds the part; a second miss in a row suspends the programme (an ending of its journal entry).
-cwp_fd_fund_review = {
-	cwp_fd_fund_welfare = yes
-	if = {
-		limit = { has_variable = cwp_fd_fund_parts }
-		change_variable = { name = cwp_fd_fund_clock add = 1 }
-		if = {
-			limit = {
-				OR = {
-					taking_loans = yes
-					in_default = yes
-				}
-			}
-			change_variable = { name = cwp_fd_fund_borrowed add = 1 }
-		}
-		if = {
-			limit = { var:cwp_fd_fund_clock >= 6 }
-			if = {
-				limit = { var:cwp_fd_fund_borrowed <= 2 }
-				set_variable = { name = cwp_fd_fund_missed value = 0 }
-				set_variable = { name = cwp_fd_fund_clock value = 0 }
-				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
-				cwp_fd_fund_pay_part = yes
-			}
-			else = {
-				change_variable = { name = cwp_fd_fund_missed add = 1 }
-				set_variable = { name = cwp_fd_fund_clock value = 0 }
-				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
-			}
-		}
-	}
-}
-
-# Every ending of the programme: no more parts.
-cwp_fd_fund_end = {
-	cwp_fd_fund_stop_parts = yes
-	if = {
-		limit = { has_modifier = cwp_imf_welfare_cut_modifier }
-		remove_modifier = cwp_imf_welfare_cut_modifier
-	}
-	cwp_fd_forget_start = yes
-	# The next request waits a year from here, not five from the last approval
-	set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
-	if = {
-		limit = { has_variable = cwp_fd_fund_missed }
-		remove_variable = cwp_fd_fund_missed
-	}
-}
-
-# A month of repayment to the Fund.
-cwp_fd_fund_month = {
-	if = {
-		limit = { cwp_fd_fund_repaying = yes }
-		if = {
-			limit = { NOT = { has_variable = cwp_fd_paid } }
-			set_variable = { name = cwp_fd_paid value = 0 }
-		}
-		change_variable = { name = cwp_fd_paid add = cwp_fd_fund_due }
-		change_variable = {
-			name = cwp_fd_fund_b
-			subtract = {
-				value = var:cwp_fd_fund_b
-				divide = {
-					value = var:cwp_fd_fund_m
-					min = 1
-				}
-			}
-		}
-		change_variable = { name = cwp_fd_fund_m subtract = 1 }
-		if = {
-			limit = {
-				OR = {
-					var:cwp_fd_fund_m <= 0
-					var:cwp_fd_fund_b < 1
-				}
-			}
-			remove_variable = cwp_fd_fund_b
-			remove_variable = cwp_fd_fund_m
-		}
-	}
 }
 
 # ---- Foreign bank loans (kind 2)
@@ -1686,10 +1539,7 @@ cwp_fd_sign_bank_loan = {
 # Opens the stabilization plan: 24 months, counted by cwp_fd_plan_month.
 cwp_fd_plan_start = {
 	# A country still waiting for the Fund's vote gives up its place
-	if = {
-		limit = { has_variable = cwp_io_applicant_imf_loan }
-		remove_variable = cwp_io_applicant_imf_loan
-	}
+	cwp_imf_drop_request = yes
 	set_variable = { name = cwp_fd_plan_months value = 0 }
 	set_variable = { name = cwp_fd_plan_borrowed value = 0 }
 	set_variable = { name = cwp_fd_debt_start value = principal }

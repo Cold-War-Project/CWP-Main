@@ -1,0 +1,568 @@
+﻿# Cold War Project: the Organization of African Unity, on the organization template (cwp_intl_org_effects.txt,
+# ORG = oau; ORG = oau_conf is the founding conference). Design: docs/agents/areas/oau.md.
+#
+#   global cwp_oau_conference_open, cwp_oau_caller, cwp_oau_months: the founding conference
+#          cwp_oau_taking_part, cwp_oau_for_union, cwp_oau_for_cooperation: counts, monthly
+#          cwp_oau_union_leader, cwp_oau_cooperation_leader: the spokesman of each program, monthly
+#          cwp_oau_settled = flag:union / flag:cooperation: the program a summit would adopt now
+#          cwp_oau_founded, cwp_oau_host, cwp_oau_union_charter, cwp_oau_new (one year, timed), cwp_oau_early (twenty years)
+#          cwp_oau_claimants: members that claim land from another member, counted until cwp_oau_borders is set
+#          cwp_oau_targets, cwp_oau_contributors, cwp_oau_applied: Liberation Committee, monthly
+#          cwp_oau_elected: members whose voters choose the government, monthly; cwp_oau_reformed: the African Union
+#          cwp_oau_reform_ready: a third of the members do and no colony or minority rule is left, monthly
+#   country cwp_oau_side = flag:union / flag:cooperation; cwp_oau_target (the committee's modifier is on it)
+#          cwp_oau_condemned (five years), cwp_oau_mediation (its war's end ends the condemnation)
+#          cwp_oau_contributor; cwp_oau_suspended, cwp_oau_suspension_term (timed), cwp_oau_coup_seen (timed)
+
+# --- The founding conference ------------------------------------------------------------------------------------------
+
+# Country scope (the caller)
+cwp_oau_call_conference = {
+	save_scope_as = cwp_oau_caller
+	set_global_variable = cwp_oau_conference_open
+	set_global_variable = { name = cwp_oau_caller value = this }
+	set_global_variable = { name = cwp_oau_months value = 0 }
+	set_global_variable = { name = cwp_oau_taking_part value = 0 }
+	set_global_variable = { name = cwp_oau_for_union value = 0 }
+	set_global_variable = { name = cwp_oau_for_cooperation value = 0 }
+	cwp_oau_update_sides = yes
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oau_conf
+			is_ai = no
+		}
+		trigger_event = { id = cwp_oau.1 popup = yes }
+	}
+}
+
+# No scope, monthly from je_cwp_oau_founding.
+cwp_oau_conference_monthly = {
+	change_global_variable = { name = cwp_oau_months add = 1 }
+	cwp_oau_update_sides = yes
+	cwp_io_sync_involved = { ORG = oau_conf JE = je_cwp_oau_founding }
+}
+
+# No scope: who takes part, which program each supports, who speaks for each program.
+cwp_oau_update_sides = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oau_conf
+			cwp_oau_eligible = no
+		}
+		cwp_oau_leave_conference = yes
+	}
+	every_country = {
+		limit = { cwp_oau_eligible = yes }
+		set_variable = cwp_io_member_oau_conf
+		if = {
+			limit = {
+				OR = {
+					is_ai = yes
+					NOT = { has_variable = cwp_oau_side }
+				}
+			}
+			cwp_oau_choose_side = yes
+		}
+	}
+	cwp_oau_pick_spokesman = { SIDE = union }
+	cwp_oau_pick_spokesman = { SIDE = cooperation }
+	set_global_variable = { name = cwp_oau_taking_part value = 0 }
+	set_global_variable = { name = cwp_oau_for_union value = 0 }
+	set_global_variable = { name = cwp_oau_for_cooperation value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_io_member_oau_conf }
+		change_global_variable = { name = cwp_oau_taking_part add = 1 }
+		if = {
+			limit = { cwp_oau_supports_union = yes }
+			change_global_variable = { name = cwp_oau_for_union add = 1 }
+		}
+		else = {
+			change_global_variable = { name = cwp_oau_for_cooperation add = 1 }
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_oau_settled }
+		remove_global_variable = cwp_oau_settled
+	}
+	if = {
+		limit = { cwp_oau_union_share >= 66.6 }
+		set_global_variable = { name = cwp_oau_settled value = flag:union }
+	}
+	else_if = {
+		limit = { cwp_oau_union_share <= 33.4 }
+		set_global_variable = { name = cwp_oau_settled value = flag:cooperation }
+	}
+	else_if = {
+		# After five years the larger group's program is enough for a charter.
+		limit = { global_var:cwp_oau_months >= 60 }
+		if = {
+			limit = { cwp_oau_union_share > 50 }
+			set_global_variable = { name = cwp_oau_settled value = flag:union }
+		}
+		else = {
+			set_global_variable = { name = cwp_oau_settled value = flag:cooperation }
+		}
+	}
+}
+
+# Country scope: a government follows the spokesman it is on good terms with; with neither or both, its own program.
+cwp_oau_choose_side = {
+	if = {
+		limit = {
+			OR = {
+				global_var:cwp_oau_union_leader ?= this
+				global_var:cwp_oau_cooperation_leader ?= this
+			}
+		}
+		cwp_oau_take_own_side = yes
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_oau_union_leader ?= { relations:prev >= relations_threshold:cordial }
+			NOT = { global_var:cwp_oau_cooperation_leader ?= { relations:prev >= relations_threshold:cordial } }
+		}
+		set_variable = { name = cwp_oau_side value = flag:union }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_oau_cooperation_leader ?= { relations:prev >= relations_threshold:cordial }
+			NOT = { global_var:cwp_oau_union_leader ?= { relations:prev >= relations_threshold:cordial } }
+		}
+		set_variable = { name = cwp_oau_side value = flag:cooperation }
+	}
+	else = {
+		cwp_oau_take_own_side = yes
+	}
+}
+
+# Country scope
+cwp_oau_take_own_side = {
+	if = {
+		limit = { cwp_oau_leans_union = yes }
+		set_variable = { name = cwp_oau_side value = flag:union }
+	}
+	else = {
+		set_variable = { name = cwp_oau_side value = flag:cooperation }
+	}
+}
+
+# No scope: the country that called the conference speaks for its program, then a player's country, then the most
+# prestigious state (cwp_oau_spokesman_weight).
+cwp_oau_pick_spokesman = {
+	if = {
+		limit = { has_global_variable = cwp_oau_$SIDE$_leader }
+		remove_global_variable = cwp_oau_$SIDE$_leader
+	}
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_io_member_oau_conf
+				var:cwp_oau_side ?= flag:$SIDE$
+			}
+		}
+		ordered_country = {
+			limit = {
+				has_variable = cwp_io_member_oau_conf
+				var:cwp_oau_side ?= flag:$SIDE$
+			}
+			order_by = cwp_oau_spokesman_weight
+			position = 0
+			set_global_variable = { name = cwp_oau_$SIDE$_leader value = this }
+		}
+	}
+}
+
+# Country scope
+cwp_oau_leave_conference = {
+	remove_variable = cwp_io_member_oau_conf
+	if = {
+		limit = { has_variable = cwp_oau_side }
+		remove_variable = cwp_oau_side
+	}
+}
+
+# Country scope (the host): the summit adopts the charter of the settled program.
+cwp_oau_found = {
+	save_scope_as = cwp_oau_host_country
+	set_global_variable = { name = cwp_oau_host value = this }
+	if = {
+		limit = { global_var:cwp_oau_settled ?= flag:union }
+		set_global_variable = cwp_oau_union_charter
+		cwp_record_ending_global = { JE = oau_founding END = union }
+	}
+	else = {
+		cwp_record_ending_global = { JE = oau_founding END = cooperation }
+	}
+	set_global_variable = cwp_oau_founded
+	set_global_variable = { name = cwp_oau_new years = 1 }
+	set_global_variable = { name = cwp_oau_early years = 20 }
+	set_global_variable = { name = cwp_oau_claimants value = 0 }
+	set_global_variable = { name = cwp_oau_targets value = 0 }
+	set_global_variable = { name = cwp_oau_contributors value = 0 }
+	set_global_variable = { name = cwp_oau_applied value = 0 }
+	set_global_variable = { name = cwp_oau_elected value = 0 }
+	cwp_io_add_member = { ORG = oau }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oau_conf
+			NOT = { this = scope:cwp_oau_host_country }
+			scope:cwp_oau_host_country = { relations:prev > relations_threshold:poor }
+		}
+		cwp_io_add_member = { ORG = oau }
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = cwp_oau.2 popup = yes }
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_io_member_oau_conf }
+		cwp_oau_leave_conference = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_oau_union_leader }
+		remove_global_variable = cwp_oau_union_leader
+	}
+	if = {
+		limit = { has_global_variable = cwp_oau_cooperation_leader }
+		remove_global_variable = cwp_oau_cooperation_leader
+	}
+	remove_global_variable = cwp_oau_conference_open
+}
+
+# --- The organization -------------------------------------------------------------------------------------------------
+
+# No scope, monthly from je_cwp_oau.
+cwp_oau_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oau
+			OR = {
+				is_subject = yes
+				cwp_afr_is_minority_rule = yes
+			}
+		}
+		cwp_oau_leave = yes
+	}
+	cwp_oau_borders_monthly = yes
+	cwp_oau_liberation_monthly = yes
+	cwp_oau_reform_monthly = yes
+	cwp_io_count_members = { ORG = oau }
+	cwp_io_sync_involved = { ORG = oau JE = je_cwp_oau }
+}
+
+# Country scope: give up membership and what comes with it. A condemnation stays.
+cwp_oau_leave = {
+	cwp_io_remove_member = { ORG = oau }
+	cwp_oau_stop_contributing = yes
+	if = {
+		limit = { has_modifier = cwp_oau_backed_modifier }
+		remove_modifier = cwp_oau_backed_modifier
+	}
+}
+
+# --- (a) Inherited borders --------------------------------------------------------------------------------------------
+
+cwp_oau_borders_monthly = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_oau_borders } }
+		# Until the pledge is made: how many members claim land that another member holds.
+		set_global_variable = { name = cwp_oau_claimants value = 0 }
+		every_country = {
+			limit = { has_variable = cwp_io_member_oau }
+			save_scope_as = cwp_oau_claimant
+			if = {
+				limit = {
+					any_country = {
+						has_variable = cwp_io_member_oau
+						NOT = { this = scope:cwp_oau_claimant }
+						any_scope_state = { has_claim_by = scope:cwp_oau_claimant }
+					}
+				}
+				change_global_variable = { name = cwp_oau_claimants add = 1 }
+			}
+		}
+	}
+	else = {
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_oau
+				is_at_war = yes
+				NOT = { has_variable = cwp_oau_condemned }
+				cwp_oau_breaks_borders = yes
+			}
+			cwp_oau_condemn = yes
+		}
+		# A condemned government that accepted mediation is forgiven when its war is over.
+		every_country = {
+			limit = {
+				has_variable = cwp_oau_mediation
+				cwp_oau_breaks_borders = no
+			}
+			remove_variable = cwp_oau_mediation
+			if = {
+				limit = { has_variable = cwp_oau_condemned }
+				remove_variable = cwp_oau_condemned
+			}
+			if = {
+				limit = { has_modifier = cwp_oau_condemned_modifier }
+				remove_modifier = cwp_oau_condemned_modifier
+			}
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_oau_borders }
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_oau
+				is_at_war = yes
+				NOT = { has_modifier = cwp_oau_backed_modifier }
+				cwp_oau_faces_secession = yes
+			}
+			add_modifier = { name = cwp_oau_backed_modifier }
+		}
+	}
+	every_country = {
+		limit = {
+			has_modifier = cwp_oau_backed_modifier
+			cwp_oau_faces_secession = no
+		}
+		remove_modifier = cwp_oau_backed_modifier
+	}
+}
+
+# Country scope: a member that attacked another over land.
+cwp_oau_condemn = {
+	save_scope_as = cwp_oau_accused
+	set_variable = { name = cwp_oau_condemned years = 5 }
+	add_modifier = {
+		name = cwp_oau_condemned_modifier
+		years = 5
+	}
+	cwp_record_ending_global = { JE = oau_borders END = condemned }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oau
+			NOT = { this = scope:cwp_oau_accused }
+		}
+		change_relations = { country = scope:cwp_oau_accused value = -20 }
+	}
+	if = {
+		limit = { is_ai = no }
+		trigger_event = { id = cwp_oau.3 popup = yes }
+	}
+}
+
+# --- (b) The Liberation Committee -------------------------------------------------------------------------------------
+
+# Country scope
+cwp_oau_start_contributing = {
+	set_variable = cwp_oau_contributor
+	add_modifier = {
+		name = cwp_oau_contribution_cost
+		months = 12
+		multiplier = cwp_cost_s
+	}
+}
+
+cwp_oau_stop_contributing = {
+	if = {
+		limit = { has_variable = cwp_oau_contributor }
+		remove_variable = cwp_oau_contributor
+	}
+	if = {
+		limit = { has_modifier = cwp_oau_contribution_cost }
+		remove_modifier = cwp_oau_contribution_cost
+	}
+}
+
+cwp_oau_liberation_monthly = {
+	# Countries that are no longer a colony or under minority rule. The committee's contributors share the credit for a
+	# state that is free; a colony that turned into a minority-ruled state stays a target.
+	every_country = {
+		limit = {
+			has_variable = cwp_oau_target
+			cwp_oau_is_liberation_target = no
+		}
+		remove_variable = cwp_oau_target
+		cwp_oau_drop_target_modifiers = yes
+		if = {
+			limit = { is_subject = no }
+			save_scope_as = cwp_oau_freed
+			every_country = {
+				limit = {
+					has_variable = cwp_oau_contributor
+					NOT = { this = scope:cwp_oau_freed }
+				}
+				change_relations = { country = scope:cwp_oau_freed value = 10 }
+				if = {
+					limit = { NOT = { has_modifier = cwp_oau_liberation_credit_modifier } }
+					add_modifier = {
+						name = cwp_oau_liberation_credit_modifier
+						months = 24
+					}
+				}
+			}
+		}
+	}
+	# Contributions are set anew each year from the revenue of the contributor.
+	set_global_variable = { name = cwp_oau_contributors value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_oau_contributor }
+		change_global_variable = { name = cwp_oau_contributors add = 1 }
+		if = {
+			limit = { NOT = { has_modifier = cwp_oau_contribution_cost } }
+			cwp_oau_start_contributing = yes
+		}
+	}
+	# The help grows with the number of contributors, up to ten.
+	if = {
+		limit = { NOT = { global_var:cwp_oau_applied = cwp_oau_committee_strength } }
+		every_country = {
+			limit = { has_variable = cwp_oau_target }
+			cwp_oau_drop_target_modifiers = yes
+		}
+		set_global_variable = { name = cwp_oau_applied value = cwp_oau_committee_strength }
+	}
+	set_global_variable = { name = cwp_oau_targets value = 0 }
+	every_country = {
+		limit = { cwp_oau_is_liberation_target = yes }
+		change_global_variable = { name = cwp_oau_targets add = 1 }
+		set_variable = cwp_oau_target
+		if = {
+			limit = { global_var:cwp_oau_applied > 0 }
+			if = {
+				limit = { cwp_is_tracked_colony = yes }
+				if = {
+					limit = { NOT = { has_modifier = cwp_oau_liberation_colony_modifier } }
+					cwp_oau_drop_target_modifiers = yes
+					add_modifier = {
+						name = cwp_oau_liberation_colony_modifier
+						multiplier = global_var:cwp_oau_applied
+					}
+				}
+			}
+			else_if = {
+				limit = { NOT = { has_modifier = cwp_oau_liberation_state_modifier } }
+				cwp_oau_drop_target_modifiers = yes
+				add_modifier = {
+					name = cwp_oau_liberation_state_modifier
+					multiplier = global_var:cwp_oau_applied
+				}
+			}
+		}
+	}
+	# No colony and no minority rule left: the committee is dissolved.
+	if = {
+		limit = {
+			global_var:cwp_oau_targets = 0
+			global_var:cwp_oau_contributors > 0
+		}
+		cwp_record_ending_global = { JE = oau_liberation END = completed }
+		every_country = {
+			limit = { has_variable = cwp_oau_contributor }
+			cwp_oau_stop_contributing = yes
+		}
+		set_global_variable = { name = cwp_oau_contributors value = 0 }
+		set_global_variable = { name = cwp_oau_applied value = 0 }
+	}
+}
+
+# Country scope
+cwp_oau_drop_target_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_oau_liberation_colony_modifier }
+		remove_modifier = cwp_oau_liberation_colony_modifier
+	}
+	if = {
+		limit = { has_modifier = cwp_oau_liberation_state_modifier }
+		remove_modifier = cwp_oau_liberation_state_modifier
+	}
+}
+
+# --- The African Union ------------------------------------------------------------------------------------------------
+
+cwp_oau_reform_monthly = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_oau_reformed } }
+		set_global_variable = { name = cwp_oau_elected value = 0 }
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_oau
+				cwp_oau_elects_government = yes
+			}
+			change_global_variable = { name = cwp_oau_elected add = 1 }
+		}
+	}
+	else = {
+		# A member whose government came to power by a coup is suspended.
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_oau
+				has_variable = cwp_coup_recent
+				NOT = { has_variable = cwp_oau_coup_seen }
+			}
+			cwp_oau_suspend = yes
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_oau_suspended
+			OR = {
+				NOT = { has_variable = cwp_oau_suspension_term }
+				AND = {
+					NOT = { has_variable = cwp_coup_recent }
+					cwp_oau_elects_government = yes
+				}
+			}
+		}
+		remove_variable = cwp_oau_suspended
+		if = {
+			limit = { has_variable = cwp_oau_suspension_term }
+			remove_variable = cwp_oau_suspension_term
+		}
+		if = {
+			limit = { has_modifier = cwp_oau_suspended_modifier }
+			remove_modifier = cwp_oau_suspended_modifier
+		}
+		if = {
+			limit = { cwp_oau_eligible = yes }
+			cwp_io_add_member = { ORG = oau }
+		}
+	}
+}
+
+# Country scope
+cwp_oau_suspend = {
+	cwp_oau_leave = yes
+	set_variable = cwp_oau_suspended
+	set_variable = { name = cwp_oau_suspension_term years = 5 }
+	set_variable = { name = cwp_oau_coup_seen years = 2 }
+	add_modifier = { name = cwp_oau_suspended_modifier }
+	cwp_record_ending_global = { JE = oau_reform END = coup_suspended }
+	if = {
+		limit = { is_ai = no }
+		trigger_event = { id = cwp_oau.5 popup = yes }
+	}
+}
+
+# Country scope (the member that proposes it)
+cwp_oau_reform = {
+	save_scope_as = cwp_oau_reformer
+	set_global_variable = cwp_oau_reformed
+	cwp_record_ending_global = { JE = oau_reform END = african_union }
+	every_country = {
+		limit = { has_variable = cwp_io_member_oau }
+		# Coups from before the Constitutive Act are not punished.
+		if = {
+			limit = { has_variable = cwp_coup_recent }
+			set_variable = { name = cwp_oau_coup_seen years = 2 }
+		}
+		if = {
+			limit = {
+				is_ai = no
+				NOT = { this = scope:cwp_oau_reformer }
+			}
+			trigger_event = { id = cwp_oau.4 popup = yes }
+		}
+	}
+}

@@ -1,0 +1,239 @@
+﻿# Cold War Project: the Secretary-General of the United Nations. Design: docs/agents/areas/un-secretary-general.md.
+namespace = cwp_unsg
+
+# The post is open. Root = a member (a player) whose national could hold it.
+cwp_unsg.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_unsg.1.t
+	desc = cwp_unsg.1.d
+
+	duration = 1
+
+	trigger = { cwp_unsg_can_be_named = yes }
+
+	option = {
+		name = cwp_unsg.1.a
+		cwp_unsg_nominate = yes
+	}
+
+	option = {
+		name = cwp_unsg.1.b
+		default_option = yes
+		custom_tooltip = cwp_unsg.1.b.tt
+	}
+}
+
+# A name before the Council. Root = a permanent member (a player).
+cwp_unsg.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_unsg.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_unsg.2.d_second
+				trigger = {
+					has_global_variable = cwp_unsg_candidate
+					global_var:cwp_unsg_country ?= { global_var:cwp_unsg_candidate ?= this }
+				}
+			}
+			desc = cwp_unsg.2.d
+		}
+	}
+
+	duration = 3
+
+	immediate = {
+		global_var:cwp_unsg_candidate ?= { save_scope_as = cwp_unsg_name }
+	}
+
+	option = {
+		name = cwp_unsg.2.a
+		default_option = yes
+		custom_tooltip = cwp_unsg.2.a.tt
+		hidden_effect = {
+			if = {
+				limit = { scope:cwp_unsg_name ?= { global_var:cwp_unsg_candidate ?= this } }
+				set_variable = cwp_unsg_accepts
+			}
+		}
+	}
+
+	option = {
+		name = cwp_unsg.2.b
+		custom_tooltip = cwp_unsg.2.b.tt
+		hidden_effect = {
+			if = {
+				# The name may have been struck by another power meanwhile.
+				limit = {
+					scope:cwp_unsg_name ?= { global_var:cwp_unsg_candidate ?= this }
+					cwp_unsg_stage_is = { STAGE = council }
+					NOT = { has_global_variable = cwp_unsg_objector }
+				}
+				cwp_unsg_object = { WHY = other }
+			}
+		}
+	}
+}
+
+# A national has been appointed. Root = the home country.
+cwp_unsg.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	title = cwp_unsg.3.t
+	desc = cwp_unsg.3.d
+	flavor = cwp_unsg.3.f
+
+	duration = 3
+
+	trigger = { global_var:cwp_unsg_country ?= this }
+
+	option = {
+		name = cwp_unsg.3.a
+		default_option = yes
+		custom_tooltip = cwp_unsg.3.a.tt
+		if = {
+			# The holder may have left office while the event was open.
+			limit = { global_var:cwp_unsg_country ?= this }
+			add_modifier = { name = cwp_unsg_home_modifier }
+		}
+		ai_chance = {
+			base = 90
+		}
+	}
+
+	option = {
+		name = cwp_unsg.3.b
+		custom_tooltip = cwp_unsg.3.b.tt
+		if = {
+			limit = { global_var:cwp_unsg_country ?= this }
+			add_modifier = { name = cwp_unsg_home_lean_modifier }
+			hidden_effect = {
+				if = {
+					limit = { cwp_io_in_eastern_camp = yes }
+					cwp_unsg_change_standing = { CAMP = west VALUE = -20 }
+				}
+				else_if = {
+					limit = { cwp_cw_in_west = yes }
+					cwp_unsg_change_standing = { CAMP = east VALUE = -20 }
+				}
+				else = {
+					cwp_unsg_change_standing = { CAMP = west VALUE = -10 }
+					cwp_unsg_change_standing = { CAMP = east VALUE = -10 }
+				}
+				cwp_unsg_refresh_room = yes
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# The Secretary-General offers good offices. Root = one side; scope:cwp_unsg_opponent = the other.
+cwp_unsg.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_unsg.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_unsg.4.d_war
+				trigger = { cwp_unsg_offer_is = { KIND = war } }
+			}
+			triggered_desc = {
+				desc = cwp_unsg.4.d_crisis
+				trigger = { cwp_unsg_offer_is = { KIND = crisis } }
+			}
+			desc = cwp_unsg.4.d_division
+		}
+	}
+
+	duration = 1
+
+	trigger = { has_global_variable = cwp_unsg_offer }
+
+	immediate = {
+		if = {
+			limit = { global_var:cwp_unsg_first ?= this }
+			global_var:cwp_unsg_second ?= { save_scope_as = cwp_unsg_opponent }
+		}
+		else = {
+			global_var:cwp_unsg_first ?= { save_scope_as = cwp_unsg_opponent }
+		}
+	}
+
+	option = {
+		name = cwp_unsg.4.a
+		custom_tooltip = cwp_unsg.4.a.tt
+		hidden_effect = { set_variable = { name = cwp_unsg_answer value = flag:yes } }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { has_variable = cwp_unsg_asked }
+				add = 100
+			}
+			modifier = {
+				trigger = {
+					any_scope_war = { has_war_support = { target = root value < 25 } }
+				}
+				add = 60
+			}
+			modifier = {
+				trigger = {
+					global_var:cwp_unsg_room >= 50
+				}
+				add = 20
+			}
+			modifier = {
+				# A holder in the other camp's pocket is no honest broker.
+				trigger = { cwp_unsg_confidence_below = { VALUE = 40 } }
+				add = -15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_unsg.4.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_unsg_refused_modifier
+			months = 12
+		}
+		hidden_effect = { set_variable = { name = cwp_unsg_answer value = flag:no } }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = {
+					any_scope_war = { has_war_support = { target = root value > 60 } }
+				}
+				add = 40
+			}
+		}
+	}
+}

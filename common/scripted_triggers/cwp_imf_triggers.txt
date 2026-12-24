@@ -1,0 +1,41 @@
+﻿# Cold War Project: the International Monetary Fund. State: common/scripted_effects/cwp_imf_effects.txt.
+
+# Country scope: concessional terms, for a GDP per capita under a tenth of the largest shareholder's in the World Bank.
+cwp_imf_is_poor = { cwp_wb_income_share < 10 }
+
+# Country scope: balance-of-payments difficulties, in which a member may ask for a stand-by arrangement.
+cwp_imf_in_difficulty = {
+	OR = {
+		in_default = yes
+		scaled_debt >= 0.4
+		cwp_fd_is_stuck = yes
+		weeks_until_bankruptcy < 52
+		cwp_fd_crisis_due = yes
+		cwp_fd_share >= 20
+		cwp_fx_in_run = yes
+		cwp_fx_in_banking_crisis = yes
+	}
+}
+
+# Country scope: no request is before the members, none was refused in the last year, and in the last two years no program
+# ended and the country did not repay everything at once (cwp_imf_rest).
+cwp_imf_may_ask = {
+	NOT = { has_variable = cwp_io_applicant_imf_loan }
+	NOT = { has_variable = cwp_io_rejected_imf_loan }
+	NOT = { has_variable = cwp_imf_rest }
+	NOT = { has_journal_entry = je_cwp_fd_stabilization }
+}
+
+# Country scope (an applicant): a member has poor relations with us, so there is a vote.
+cwp_imf_is_opposed = {
+	any_country = {
+		has_variable = cwp_io_member_imf
+		relations:prev <= relations_threshold:poor
+	}
+}
+
+# No scope: the Fund has at least this much left to lend. AMOUNT = script value of the country asked about.
+cwp_imf_can_lend = {
+	has_global_variable = cwp_imf_reserves
+	global_var:cwp_imf_reserves >= $AMOUNT$
+}

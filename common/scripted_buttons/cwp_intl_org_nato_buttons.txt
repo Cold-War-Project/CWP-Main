@@ -6,6 +6,7 @@
 cwp_nato_conf_sign_button = {
 	name = "cwp_nato_conf_sign_button"
 	desc = "cwp_nato_conf_sign_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_yes.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
@@ -58,6 +59,7 @@ cwp_nato_conf_sign_button = {
 cwp_nato_conf_decline_button = {
 	name = "cwp_nato_conf_decline_button"
 	desc = "cwp_nato_conf_decline_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_no.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
@@ -86,6 +88,7 @@ cwp_nato_conf_decline_button = {
 cwp_wp_conf_sign_button = {
 	name = "cwp_wp_conf_sign_button"
 	desc = "cwp_wp_conf_sign_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_yes.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
@@ -121,6 +124,7 @@ cwp_wp_conf_sign_button = {
 cwp_wp_conf_decline_button = {
 	name = "cwp_wp_conf_decline_button"
 	desc = "cwp_wp_conf_decline_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_no.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
@@ -341,181 +345,221 @@ cwp_wp_withdraw_button = {
 cwp_nato_admission_vote_yes_button = {
 	name = "cwp_nato_admission_vote_yes_button"
 	desc = "cwp_nato_admission_vote_yes_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_yes.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = nato }
+			has_variable = cwp_app_nato_next
+			cwp_app_may_vote_on_next = { APP = nato ORG = nato }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = nato_admission VOTE = yes } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = nato VOTE = yes }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = nato PROP = nato_admission }
+			text = cwp_app_not_voted_yes_tt
+			NOT = { cwp_app_voted_on_next = { APP = nato VOTE = yes } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = nato_admission VOTE = yes } }
-	ai_chance = {
-		value = 30
+	effect = {
 		if = {
-			limit = {
-				global_var:cwp_nato_admission_target ?= {
-					OR = {
-						relations:root >= relations_threshold:cordial
-						is_in_same_power_bloc = root
-					}
-				}
+			limit = { has_variable = cwp_app_nato_next }
+			var:cwp_app_nato_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_nato_yes_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = nato VOTE = yes }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
 			}
-			add = 50
-		}
-		if = {
-			limit = { cwp_nato_applicant_is_opposed = yes }
-			multiply = 0
 		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_nato_ai_vote)
 }
 
 cwp_nato_admission_vote_no_button = {
 	name = "cwp_nato_admission_vote_no_button"
 	desc = "cwp_nato_admission_vote_no_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_no.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = nato }
+			has_variable = cwp_app_nato_next
+			cwp_app_may_vote_on_next = { APP = nato ORG = nato }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = nato_admission VOTE = no } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = nato VOTE = no }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = nato PROP = nato_admission }
+			text = cwp_app_not_voted_no_tt
+			NOT = { cwp_app_voted_on_next = { APP = nato VOTE = no } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = nato_admission VOTE = no } }
-	ai_chance = {
-		value = 2
+	effect = {
 		if = {
-			limit = { cwp_nato_applicant_is_opposed = yes }
-			add = 80
+			limit = { has_variable = cwp_app_nato_next }
+			var:cwp_app_nato_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_nato_no_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = nato VOTE = no }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
+			}
 		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_nato_ai_vote)
 }
 
 cwp_nato_admission_vote_abstain_button = {
 	name = "cwp_nato_admission_vote_abstain_button"
 	desc = "cwp_nato_admission_vote_abstain_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_abstain.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = nato }
+			has_variable = cwp_app_nato_next
+			cwp_app_may_vote_on_next = { APP = nato ORG = nato }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = nato_admission VOTE = abstain } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = nato VOTE = abstain }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = nato PROP = nato_admission }
+			text = cwp_app_not_voted_abstain_tt
+			NOT = { cwp_app_voted_on_next = { APP = nato VOTE = abstain } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = nato_admission VOTE = abstain } }
-	ai_chance = {
-		value = 10
+	effect = {
+		if = {
+			limit = { has_variable = cwp_app_nato_next }
+			var:cwp_app_nato_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_nato_abstain_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = nato VOTE = abstain }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
+			}
+		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_nato_ai_vote)
 }
 
 cwp_wp_admission_vote_yes_button = {
 	name = "cwp_wp_admission_vote_yes_button"
 	desc = "cwp_wp_admission_vote_yes_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_yes.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = wp }
+			has_variable = cwp_app_wp_next
+			cwp_app_may_vote_on_next = { APP = wp ORG = wp }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = wp_admission VOTE = yes } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = wp VOTE = yes }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = wp PROP = wp_admission }
+			text = cwp_app_not_voted_yes_tt
+			NOT = { cwp_app_voted_on_next = { APP = wp VOTE = yes } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = wp_admission VOTE = yes } }
-	ai_chance = {
-		value = 30
+	effect = {
 		if = {
-			limit = {
-				global_var:cwp_wp_admission_target ?= {
-					OR = {
-						relations:root >= relations_threshold:cordial
-						is_in_same_power_bloc = root
-					}
-				}
+			limit = { has_variable = cwp_app_wp_next }
+			var:cwp_app_wp_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_wp_yes_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = wp VOTE = yes }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
 			}
-			add = 50
-		}
-		if = {
-			limit = { cwp_wp_applicant_is_opposed = yes }
-			multiply = 0
 		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_wp_ai_vote)
 }
 
 cwp_wp_admission_vote_no_button = {
 	name = "cwp_wp_admission_vote_no_button"
 	desc = "cwp_wp_admission_vote_no_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_no.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = wp }
+			has_variable = cwp_app_wp_next
+			cwp_app_may_vote_on_next = { APP = wp ORG = wp }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = wp_admission VOTE = no } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = wp VOTE = no }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = wp PROP = wp_admission }
+			text = cwp_app_not_voted_no_tt
+			NOT = { cwp_app_voted_on_next = { APP = wp VOTE = no } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = wp_admission VOTE = no } }
-	ai_chance = {
-		value = 2
+	effect = {
 		if = {
-			limit = { cwp_wp_applicant_is_opposed = yes }
-			add = 80
+			limit = { has_variable = cwp_app_wp_next }
+			var:cwp_app_wp_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_wp_no_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = wp VOTE = no }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
+			}
 		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_wp_ai_vote)
 }
 
 cwp_wp_admission_vote_abstain_button = {
 	name = "cwp_wp_admission_vote_abstain_button"
 	desc = "cwp_wp_admission_vote_abstain_button_desc"
+	icon = "gfx/interface/cwp_orgs/vote_abstain.dds"
 	visible = {
 		# The UI evaluates this with no country while observing: guard the scope.
 		trigger_if = {
 			limit = { exists = root }
-			cwp_io_is_member = { ORG = wp }
+			has_variable = cwp_app_wp_next
+			cwp_app_may_vote_on_next = { APP = wp ORG = wp }
 		}
 		trigger_else = { always = no }
 	}
-	selected = { cwp_io_voted = { PROP = wp_admission VOTE = abstain } }
+	selected = {
+		exists = root
+		cwp_app_voted_on_next = { APP = wp VOTE = abstain }
+	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_io_can_vote_tt
-			cwp_io_can_vote = { ORG = wp PROP = wp_admission }
+			text = cwp_app_not_voted_abstain_tt
+			NOT = { cwp_app_voted_on_next = { APP = wp VOTE = abstain } }
 		}
 	}
-	effect = { cwp_io_cast_vote = { PROP = wp_admission VOTE = abstain } }
-	ai_chance = {
-		value = 10
+	effect = {
+		if = {
+			limit = { has_variable = cwp_app_wp_next }
+			var:cwp_app_wp_next = { save_scope_as = cwp_app_applicant }
+			custom_tooltip = cwp_app_wp_abstain_tt
+			hidden_effect = {
+				cwp_app_cast = { APP = wp VOTE = abstain }
+				trigger_event = { id = cwp_intl_org_un.21 } # counts again and shows the next application
+			}
+		}
 	}
+	ai_chance = { value = 0 } # the AI votes in script (cwp_wp_ai_vote)
 }
