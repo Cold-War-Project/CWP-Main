@@ -4,7 +4,7 @@ Part of the [economy overhaul](economy-overhaul.md). **Nothing here has run in g
 
 ## A. Development strategies
 
-A strategy is a reading of choices a country has already made. Once a year `cwp_dev_strategy_update` reads tariffs, subventions, schools and exports, names the strategy and applies one modifier. There is no button and no journal entry. The first match counts:
+A strategy is a reading of choices a country has already made. Once a year `cwp_dev_strategy_update` reads tariffs, subventions, schools and exports, names the strategy and applies one modifier. There is no button and no journal entry. A country has one strategy at a time: the first match in this order counts, choices before endowments:
 
 | Strategy | Conditions | Effect |
 |---|---|---|
@@ -20,6 +20,23 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 - **Imports are not required.** The first version counted only goods that are still imported, so a tariff that worked ended its own strategy.
 - **The 30% test on import substitution** is not in the draft. Without it the USA could take +10% factory output for three tariffs. With it the strategy belongs to countries that export raw goods, which is what it was.
 - **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced and not exported on balance.
+
+### Who would have which strategy
+
+The rules laid over the saves, countries by GDP. The tariffs and subventions in the saves are the game AI's, so the first two rows show whom **our AI would choose them for**; the reading follows a year later.
+
+| Strategy | January 1950 (5a096d598) | February 1958 (5a096d598) | June 1970 (a8a767bc6) |
+|---|---|---|---|
+| Planned | 6: USSR, East Germany, Yugoslavia, North Korea, Albania, Mongolia | 13: USSR, East Germany, Hungary, Romania, Bulgaria, Cuba, ... | 8: USSR, Poland, Hungary, Yugoslavia, ... |
+| Export-led | 9: France, Italy, Netherlands, Mexico, Colombia, Czechoslovakia, Denmark, Norway, Ireland | 7: France, Czechoslovakia, Colombia, Norway, Finland, Ireland, Syria | 6: Japan, Switzerland, Sweden, South Korea, Ireland, Finland |
+| Import substitution | 7: India, Brazil, Spain, Portugal, Pakistan, Guatemala, Vietnam | 16: Japan, Italy, Brazil, Spain, Turkey, Belgium, Indonesia, Pakistan, ... | 18: Italy, India, Spain, Colombia, Turkey, Indonesia, Portugal, ... |
+| Oil state | 1: Venezuela | 1: Iraq | 2: Angola, West Papua (tags OVM, WPP) |
+| Laissez-faire | 9: Chile, Tunisia, Singapore and small countries | 6: Chile, Sudan and small countries | 4: Singapore, Hong Kong, Macau, Malta |
+| Dependence | 14 | 22, India (grain) the largest | 9 |
+
+- **Rough.** Exports are those of the country's own states, so subjects and bloc members are blurred. A save doesn't hold the years already spent on protection, so the 1970 column overstates import substitution: countries that began in the 1940s and 50s would have stopped by then.
+- **No tag is read.** India and Brazil protect because they are large and sell raw goods; South Korea starts as a tobacco exporter and turns export-led when it is schooled and sells manufactures.
+- **Oil states are few** because crude is seldom half of a country's exports while the game's Gulf fields are small: Iraq sells 46% oil in 1950. In 1980 it would be Iran, Venezuela and one more, in 1991 six. By 1958 Venezuela has industrialists in government and protects its factories instead.
 
 ### Planned economy
 
@@ -39,7 +56,7 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 - **Not the cartel's test.** The cartel asks how large the oil surplus is in GDP ([oil](economy-overhaul-oil.md), section 3), this asks what the country exports. The cartel gives no modifier to its members for living off oil, and a concession's payment is money from the investor, so nothing is paid twice.
 - **Minting** stands in for royalties, which the budget has no line for. It was 18-42% of Venezuela's revenue, 8-26% of Iraq's and 13-15% of Iran's in the saves of 1950 and 1958 and the older run's 1980, so +20% is worth 2-8% of revenue and the slump costs another 1-4%. The technologies give +10% each.
 - **Factories -5%** is the "Dutch disease", as large as the gain of an export-led country.
-- **The price slump** compares crude in the country's own market with its average of recent years, not with the base price: an exporter's crude is always cheap at home. The world price moved from 83% of base in 1950 to 69% in 1958 in the combined run and stayed within 10% for years at a time elsewhere, so a slump is a rare event.
+- **The price slump** compares crude in the country's own market with its average of recent years, not with the base price: an exporter's crude is always cheap at home. World crude fell from 83% of base in 1950 to 69% in 1958 in the combined run, and hardly moved within the last four years of any save, so a slump should be rare.
 - **The way out** is a choice: import substitution or an export drive goes first in the order, as Venezuela's "sowing the oil" (*sembrar el petróleo*, 1936) proposed.
 
 **What script can read** (all documented in the reference; the first two have no use in vanilla script):
@@ -51,9 +68,9 @@ A strategy is a reading of choices a country has already made. Once a year `cwp_
 | Value | `base_price` of the good, so a price fall does not change the reading. |
 | Exports as a share of GDP | weekly exports x 52 / `gdp` |
 
-The market owner sets the tariffs of the whole market, so only market owners can have the first two strategies. Goods moved by treaty are not counted. Raw goods, manufactures and the goods that count only in the total are the three lists in `cwp_dev_strategy_update`; a new good needs a line there, and a raw one also a `cwp_dev_dependence_<good>` modifier with its text.
+The market owner sets the tariffs of the whole market, so only market owners can have the export-led and import substitution strategies. Goods moved by treaty are not counted. Raw goods, manufactures and the goods that count only in the total are the three lists in `cwp_dev_strategy_update`; a new good needs a line there, and a raw one also a `cwp_dev_dependence_<good>` modifier with its text.
 
-**Where a player learns of it:** a notification when the reading changes, the modifier texts, and one paragraph in the Tariffs and Subventions concepts.
+**Where a player learns of it:** a notification when the reading changes (and when an oil state's price slumps), the modifier texts, the concept *Development Strategies* (`common/game_concepts/cwp_dev_concepts.txt`), and one paragraph in the Tariffs and Subventions concepts.
 
 ### How the AI chooses tariffs and export support
 
@@ -66,27 +83,29 @@ The market owner sets the tariffs of the whole market, so only market owners can
 | neutral | low tariff | low tariff |
 
 - It moves one step at a time, looks again about once a week, and **puts a level back** when the stance that called for it is gone: of 73 subventions on goods whose stance turned neutral between the two saves, 71 were gone in the second.
-- It never sets an import tariff above "low". Under Free Trade and Isolationism it changes nothing.
+- It sets no import tariff above "low" (2 goods in seven saves). Under Free Trade and Isolationism it changes nothing.
 - So no country could reach import substitution, and none was export-led: of 250 export subventions in 1950, 2 were on a good that the country exported (1980: 3 of 295).
 
-**How ours lives with it.** `cwp_ai_trade_*` chooses a plan once a year and sets only the goods of that plan, a few materials and, in a famine, food. All other goods stay with the game's AI. Because that AI will put a "high" tariff back to "low", a monthly pulse sets again what has slipped. How long a level survives is unknown; `TARIFF_LEVEL_COOLDOWN_MONTHS` (3) suggests most of the year.
+**How ours lives with it.** `cwp_ai_trade_*` chooses a plan once a year and sets only the goods of that plan, a few materials and, when it is scarce, food. All other goods stay with the game's AI. Because that AI will put a "high" tariff back to "low", a monthly pulse sets again what has slipped. How long a level survives is unknown; `TARIFF_LEVEL_COOLDOWN_MONTHS` (3) suggests most of the year.
 
 | Choice | Who | What it sets | How long |
 |---|---|---|---|
 | **Protect** | market owner under Protectionism or Mercantilism, outside the 15 richest per head, manufactures at most 30% of exports, score of 25 | "high" (or "maximum") import tariff on up to 5 manufactures: consumer goods it makes for at least a quarter of its imports, then factory materials it makes twice as much of as it imports | at least 8 years; ends after 12 years of protection, 18 with industrialists or unions in government |
-| **Export** | same laws and rank, Schools at level 2, literacy 50%, debt under half of the limit, manufactures 30% of exports (15% once protection is worn out), estate owners not governing alone | "low" export subvention on its 5 largest manufactured exports | at least 8 years; ends at debt of 75% of the limit or among the 10 richest |
+| **Export** | same laws and rank, Schools at level 2, literacy 50%, debt under half of the limit, manufactures 30% of exports (15% once protection is worn out), estate owners not governing alone | "low" export subvention on 5 manufactured exports, the largest first | at least 8 years; ends at debt of 75% of the limit or among the 10 richest |
 | **Export duty** | debt of 40% of the limit, one raw good is half of exports | "high" export tariff on it, never on grain, meat or fruit | 5 years, or until debt is under 20% |
 | **Food relief** | famine, or grain 25% above base at home | no import tariff and no export subvention on grain, meat, fruit and groceries | 2 years after the last bad month |
 
-- **The score for protection** (`cwp_ai_trade_protection_score`): Protectionism 20, Mercantilism 10; people over 5, 20 or 50 million 10, 20, 30; main export at least 25% under base price 10; industrialists or unions in government 10 each; petty bourgeoisie, intelligentsia, armed forces 5 each; landowners or rural folk -10 each. Large countries can therefore try import substitution and small ones rarely, and a land reform or a new cabinet changes the answer. No tag is read.
+- **The score for protection** (`cwp_ai_trade_protection_score`): Protectionism 20, Mercantilism 10; people over 5, 20 or 50 million 10, 20, 30; main export at least 25% under base price 10; industrialists or unions in government 10 each; petty bourgeoisie, intelligentsia, armed forces 5 each; landowners or rural folk -10 each; an oil state -15, because oil pays for the imports. Large countries can therefore try import substitution and small ones rarely, and a land reform or a new cabinet changes the answer. No tag is read.
 - **Both plans let foreign tools, engines, chemicals, steel and electronics in free** while more is imported than made at home, unless the export duty runs.
 - **No flipping:** 8 years a plan, 3 years between plans, and protection never starts again once worn out.
 - **Promises:** nothing is set on a good that a *No Tariffs* or *No Subventions* article covers. Tariff rounds lower the ceiling; at a cut of 60 points protection ends. Members of a customs union, Command Economy and Laissez-Faire have no plan.
 - **Left alone on purpose:** `common/ai_strategies`. A `wants_export` stance on manufactures would not do: the subvention goes as soon as the good sells, and the stance also steers what the AI builds.
 
+**The static check** is not in the repository: a script that reads each country's laws, exports, production and cabinet from the saves and applies the rules above.
+
 **Files:** `cwp_dev_strategy_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers, messages), the AI's choice in `cwp_ai_trade_*` (on_actions, scripted_effects, scripted_triggers, script_values); `localization/english/cwp/economy/cwp_dev_strategy_l_english.yml`, `localization/english/replace/interface/cwp_dev_concepts_l_english.yml`.
 
-**Pass:** dependence named in 20 to 45 countries at any date to 1990 (22 to 40 of the larger exporters were in the test saves); no country changes its reading more than 5 times in 20 years.
+**Pass:** dependence or oil state named in 10 to 35 countries at any date to 1990; import substitution in 5 to 20 to 1965 and fewer afterwards; export-led in 3 to 12; no country changes its reading more than 5 times in 20 years.
 
 **Launch checks**
 

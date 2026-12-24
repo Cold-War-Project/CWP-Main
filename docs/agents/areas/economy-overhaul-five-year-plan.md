@@ -8,7 +8,7 @@
 
 **Who orders factories** (`cwp_plan_ministry`, human players only, off at first, reversible at any time). With the ministry on, the AI's monthly planner `cwp_ai_planned_economy` runs for the player, with the same gates, caps and `start_building_construction`. It needs a GDP of 2M, as for the AI. It orders no construction sectors or offices: those are separate AI effects.
 
-**Priority** (`cwp_plan_priority`: 0 or unset balanced, 1 heavy industry, 2 consumer goods). Each choice stands for at least five years (`cwp_plan_priority_term`); only an idle treasury lets the AI change earlier. A player can choose only while the ministry orders, because the priority steers nothing else. If the ministry is switched off, the priority waits for its return.
+**Priority** (`cwp_plan_priority`: 0 or unset balanced, 1 heavy industry, 2 consumer goods). Each choice stands for at least five years (`cwp_plan_priority_term`); only an idle treasury lets the AI change earlier. A player can choose only while the ministry orders, because the priority steers little else (consumer goods first also ends the heavy industry preference of a [planned economy](economy-overhaul-development.md)). If the ministry is switched off, the priority waits for its return.
 
 | Priority | What the planner does each month |
 |---|---|
