@@ -106,6 +106,7 @@ cwp_air_front_update = {
 	# No aircraft on either side: nothing to win or to deny
 	if = {
 		limit = {
+			any_scope_state = { always = yes }
 			OR = {
 				local_var:cwp_air_up_a > 0
 				local_var:cwp_air_up_d > 0
@@ -241,15 +242,15 @@ cwp_air_count_suppression = {
 # State scope: one air base, if it reaches the front. A base works for the war side of its owner, else of its owner's
 # overlord; a rented one (basing rights) lends only its runways, because the host is not at war.
 cwp_air_count_base = {
-	save_scope_as = cwp_air_base
 	region = { save_scope_as = cwp_air_region }
-	owner = { save_scope_as = cwp_air_owner }
 	if = {
 		limit = { has_variable = cwp_air_side }
 		remove_variable = cwp_air_side
 	}
 	if = {
 		limit = { is_target_in_global_variable_list = { name = cwp_air_near target = scope:cwp_air_region } }
+		save_scope_as = cwp_air_base
+		owner = { save_scope_as = cwp_air_owner }
 		if = {
 			limit = { scope:cwp_air_war = { is_war_participant = scope:cwp_air_owner } }
 			cwp_air_count_base_for = { USER = scope:cwp_air_owner }
@@ -305,20 +306,22 @@ cwp_air_add_base = {
 		limit = { is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_region } }
 		change_local_variable = { name = cwp_air_ad_$S$ add = var:cwp_air_ad }
 	}
-	scope:cwp_air_owner = { cwp_air_count_suppression = { S = $S$ } }
+	if = {
+		limit = { var:cwp_air_wg > 0 }
+		scope:cwp_air_owner = { cwp_air_count_suppression = { S = $S$ } }
+	}
 }
 
-# Front scope: a carrier is the runway nobody has to rent. 2 points each, shared among the coastal fronts of the war
+# Front scope: a carrier is the runway nobody has to rent. Its points are shared among the coastal fronts of the war
 cwp_air_count_carriers = {
 	every_in_global_list = {
 		variable = cwp_air_owners
-		limit = { cwp_air_carriers > 0 }
+		limit = { cwp_air_deck_points > 0 }
 		save_scope_as = cwp_air_owner
 		set_local_variable = {
 			name = cwp_air_deck
 			value = {
-				value = cwp_air_carriers
-				multiply = 2
+				value = cwp_air_deck_points
 				divide = { value = local_var:cwp_air_coasts min = 1 }
 			}
 		}
@@ -557,11 +560,12 @@ cwp_air_store_sector = {
 	scope:cwp_air_sector ?= {
 		set_variable = { name = cwp_air_s_a_leader value = scope:cwp_air_leader months = 2 }
 		scope:cwp_air_war = {
-			defender_warleader ?= { save_scope_as = cwp_air_defender }
-		}
-		if = {
-			limit = { exists = scope:cwp_air_defender }
-			set_variable = { name = cwp_air_s_d_leader value = scope:cwp_air_defender months = 2 }
+			defender_warleader ?= {
+				save_scope_as = cwp_air_defender
+				scope:cwp_air_sector = {
+					set_variable = { name = cwp_air_s_d_leader value = scope:cwp_air_defender months = 2 }
+				}
+			}
 		}
 		cwp_air_store_side = { S = a }
 		cwp_air_store_side = { S = d }
