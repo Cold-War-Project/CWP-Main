@@ -7,13 +7,15 @@
 #           cwp_cwb_fresh           the data are from today
 #           cwp_cwb_west, _east     lists: the governments of each camp, largest economy first
 # Country:  cwp_wb_west, _east, _contested   how brightly its land is lit on the map, 0 to 1 (gui/cwp_ui_world_camps.gui)
-#           cwp_cwb_w, cwp_cwb_e    how close it stands to each camp's leader, -100 to 100
+#           cwp_cwb_w, cwp_cwb_e    influence of each camp's leader there, 0 to 100 (cwp_th_w, cwp_th_e)
+#           cwp_wb_alert            the crisis between the superpowers is about this country
 #           cwp_cwb_lead            by how much one of them is ahead there, 50 (West) to -50 (East): its place in the field.
 #                                   Only for the countries in the list below and for the player's own
 # Player:   cwp_cwb_rows            list: the countries outside both camps that both camps pull at most, from West to East
 #           cwp_cwb_watching        this player opened the window within the last year
 #           cwp_cwb_was             the balance of forces to compare with, from the last look
 #           cwp_cwb_seen, _lately   the balance at this look, and that it was less than half a year ago
+#           cwp_cwb_tension_was, _tension_seen   the same for world tension: the faint hand of the clock
 
 # Player scope: the window has just been opened, has been open for a year, or a crisis has begun. Several of these can
 # come at once, and a player may open the window again and again: once a day is enough.
@@ -51,6 +53,14 @@ cwp_cwb_remember_balance = {
 			set_variable = { name = cwp_cwb_was value = global_var:cwp_cw_correlation }
 		}
 		set_variable = { name = cwp_cwb_seen value = global_var:cwp_cw_correlation years = 20 }
+		if = {
+			limit = { has_global_variable = cwp_th_tension }
+			if = {
+				limit = { has_variable = cwp_cwb_tension_seen }
+				set_variable = { name = cwp_cwb_tension_was value = var:cwp_cwb_tension_seen }
+			}
+			set_variable = { name = cwp_cwb_tension_seen value = global_var:cwp_th_tension years = 20 }
+		}
 		set_variable = { name = cwp_cwb_lately value = yes months = 6 }
 	}
 }
@@ -58,12 +68,11 @@ cwp_cwb_remember_balance = {
 # No scope.
 cwp_cwb_refresh = {
 	set_global_variable = { name = cwp_cwb_fresh value = yes days = 1 }
-	global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_cwb_west_leader }
-	global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_cwb_east_leader }
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_cwb_light_country = yes
 	}
+	global_var:cwp_th_crisis ?= { set_variable = cwp_wb_alert }
 	clear_global_variable_list = cwp_cwb_west
 	ordered_country = {
 		limit = {
@@ -100,6 +109,7 @@ cwp_cwb_light_country = {
 	remove_variable = cwp_wb_west
 	remove_variable = cwp_wb_east
 	remove_variable = cwp_wb_contested
+	remove_variable = cwp_wb_alert
 	remove_variable = cwp_cwb_lead
 	set_variable = { name = cwp_cwb_w value = cwp_cwb_pull_west }
 	set_variable = { name = cwp_cwb_e value = cwp_cwb_pull_east }
@@ -127,6 +137,15 @@ cwp_cwb_light_country = {
 			set_variable = { name = cwp_wb_east value = 0.55 }
 		}
 	}
+	# Outside both camps, but on the side of one of them in its region
+	else_if = {
+		limit = { cwp_th_on_west_side = yes }
+		set_variable = { name = cwp_wb_west value = 0.45 }
+	}
+	else_if = {
+		limit = { cwp_th_on_east_side = yes }
+		set_variable = { name = cwp_wb_east value = 0.45 }
+	}
 	else_if = {
 		limit = {
 			var:cwp_cwb_w >= 10
@@ -144,7 +163,7 @@ cwp_cwb_refresh_rows = {
 	if = {
 		limit = {
 			cwp_cwb_leads_a_camp = no
-			has_variable = cwp_cwb_w
+			has_variable = cwp_th_w
 		}
 		change_variable = { name = cwp_cwb_room subtract = 1 }
 		set_variable = { name = cwp_cwb_lead value = cwp_cwb_ahead }
@@ -153,10 +172,12 @@ cwp_cwb_refresh_rows = {
 	ordered_country = {
 		limit = {
 			is_subject = no
-			has_variable = cwp_cwb_w
+			has_variable = cwp_th_w
 			NOR = {
 				has_variable = cwp_cw_west
 				has_variable = cwp_cw_east
+				cwp_th_on_west_side = yes
+				cwp_th_on_east_side = yes
 				this = scope:cwp_cwb_viewer
 				is_revolutionary = yes
 			}
@@ -203,6 +224,8 @@ cwp_cwb_forget = {
 		cwp_ui_drop = { V = cwp_cwb_e }
 		cwp_ui_drop = { V = cwp_cwb_lead }
 		cwp_ui_drop = { V = cwp_cwb_was }
+		cwp_ui_drop = { V = cwp_cwb_tension_was }
+		cwp_ui_drop = { V = cwp_wb_alert }
 		cwp_ui_drop_list = { V = cwp_cwb_rows }
 	}
 }

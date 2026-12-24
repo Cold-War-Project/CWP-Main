@@ -3,8 +3,8 @@
 # Runs when a player opens the window, and once a month for a year after that (cwp_bal_on_actions.txt). While nobody
 # looks, nothing runs and nothing is stored.
 #
-# K = men, tanks, air, ships, subs. men, tanks and air are battalions and together the whole army; ships are carriers,
-# large warships and escorts.
+# K = nukes, men, tanks, air, ships, subs. nukes are warheads, as others believe (cwp_nw_estimate); men, tanks and air
+# are battalions and together the whole army; ships are carriers, large warships and escorts.
 # Global:   cwp_bal_open            months the window is still kept up to date
 #           cwp_bal_fresh           the data are from today
 #           cwp_bal_K_w, _e         how many each camp has
@@ -18,6 +18,7 @@
 #           cwp_bal_wars            list: the wars of the world, those of the strongest countries first
 #           cwp_bal_war_places      list: the state regions that carry cwp_bal_war
 # State region: cwp_bal_war         the war that is fought there
+#           cwp_bal_bomb            the country with nuclear weapons whose capital is there; list cwp_bal_bomb_places
 # Country:  cwp_bal_K, cwp_bal_power, cwp_bal_army (all battalions)
 #           cwp_bal_land_w, _e, _n  how brightly its land is lit, 0 to 1, by its strength (west, east, neither)
 # Player:   cwp_bal_K_own_w, _e     how many figures of each camp are its own
@@ -48,6 +49,7 @@ cwp_bal_open_window = {
 # No scope.
 cwp_bal_refresh = {
 	set_global_variable = { name = cwp_bal_fresh value = yes days = 1 }
+	cwp_bal_reset_kind = { K = nukes }
 	cwp_bal_reset_kind = { K = men }
 	cwp_bal_reset_kind = { K = tanks }
 	cwp_bal_reset_kind = { K = air }
@@ -56,10 +58,12 @@ cwp_bal_refresh = {
 	cwp_bal_reset_kind = { K = power }
 	cwp_bal_reset_kind = { K = money }
 	set_global_variable = { name = cwp_bal_power_max value = 1 }
+	cwp_bal_clear_bombs = yes
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_bal_count_country = yes
 	}
+	cwp_bal_draw_rank = { K = nukes SLOTS = 20 }
 	cwp_bal_draw_rank = { K = men SLOTS = 20 }
 	cwp_bal_draw_rank = { K = tanks SLOTS = 10 }
 	cwp_bal_draw_rank = { K = air SLOTS = 10 }
@@ -124,6 +128,11 @@ cwp_bal_count_country = {
 	set_variable = { name = cwp_bal_men value = cwp_bal_men_now }
 	set_variable = { name = cwp_bal_ships value = cwp_bal_ships_now }
 	set_variable = { name = cwp_bal_subs value = "num_ships_of_group(ship_group:ship_group_submarines)" }
+	set_variable = { name = cwp_bal_nukes value = cwp_nw_estimate }
+	if = {
+		limit = { var:cwp_bal_nukes > 0 }
+		cwp_bal_mark_bomb = yes
+	}
 	set_variable = { name = cwp_bal_power value = cwp_bal_power_now }
 	if = {
 		limit = { var:cwp_bal_power > global_var:cwp_bal_power_max }
@@ -137,6 +146,25 @@ cwp_bal_count_country = {
 		limit = { has_variable = cwp_cw_east }
 		cwp_bal_add_country = { C = e }
 	}
+}
+
+# Country scope: the sign of the bomb on its capital.
+cwp_bal_mark_bomb = {
+	save_scope_as = cwp_bal_bomb_owner
+	capital ?= {
+		state_region = {
+			set_variable = { name = cwp_bal_bomb value = scope:cwp_bal_bomb_owner }
+			add_to_global_variable_list = { name = cwp_bal_bomb_places target = this }
+		}
+	}
+}
+
+cwp_bal_clear_bombs = {
+	every_in_global_list = {
+		variable = cwp_bal_bomb_places
+		cwp_ui_drop = { V = cwp_bal_bomb }
+	}
+	clear_global_variable_list = cwp_bal_bomb_places
 }
 
 # Country scope: adds the battalions of one kind of unit, from the middle of the step its share of the army falls into.
@@ -188,6 +216,7 @@ cwp_bal_measure = {
 
 # Country scope. C = w or e
 cwp_bal_add_country = {
+	change_global_variable = { name = cwp_bal_nukes_$C$ add = var:cwp_bal_nukes }
 	change_global_variable = { name = cwp_bal_men_$C$ add = var:cwp_bal_men }
 	change_global_variable = { name = cwp_bal_tanks_$C$ add = var:cwp_bal_tanks }
 	change_global_variable = { name = cwp_bal_air_$C$ add = var:cwp_bal_air }
@@ -290,6 +319,7 @@ cwp_bal_choose_looks = {
 	set_global_variable = { name = cwp_bal_look_air_$C$ value = 1 } # propeller aircraft
 	set_global_variable = { name = cwp_bal_look_tanks_$C$ value = 1 } # tanks of the Second World War
 	set_global_variable = { name = cwp_bal_look_ships_$C$ value = 1 } # guns
+	set_global_variable = { name = cwp_bal_look_nukes_$C$ value = 1 } # bombs
 	global_var:$LEADER$ ?= {
 		if = {
 			limit = { has_technology_researched = stealth_aircraft }
@@ -310,6 +340,10 @@ cwp_bal_choose_looks = {
 		if = {
 			limit = { has_technology_researched = anti_ship_missile }
 			set_global_variable = { name = cwp_bal_look_ships_$C$ value = 2 } # missiles
+		}
+		if = {
+			limit = { has_technology_researched = intercontinental_missiles }
+			set_global_variable = { name = cwp_bal_look_nukes_$C$ value = 2 } # missiles
 		}
 	}
 }
@@ -389,6 +423,7 @@ cwp_bal_clear_war_places = {
 # Player scope.
 cwp_bal_refresh_player = {
 	save_scope_as = cwp_bal_viewer
+	cwp_bal_count_own_figures = { K = nukes }
 	cwp_bal_count_own_figures = { K = men }
 	cwp_bal_count_own_figures = { K = tanks }
 	cwp_bal_count_own_figures = { K = air }
@@ -490,6 +525,7 @@ cwp_bal_forget = {
 	cwp_ui_drop_global = { V = cwp_bal_open }
 	cwp_ui_drop_global = { V = cwp_bal_power_share }
 	cwp_ui_drop_global = { V = cwp_bal_power_max }
+	cwp_bal_forget_kind = { K = nukes }
 	cwp_bal_forget_kind = { K = men }
 	cwp_bal_forget_kind = { K = tanks }
 	cwp_bal_forget_kind = { K = air }
@@ -509,9 +545,13 @@ cwp_bal_forget = {
 	cwp_ui_drop_global = { V = cwp_bal_look_tanks_e }
 	cwp_ui_drop_global = { V = cwp_bal_look_ships_w }
 	cwp_ui_drop_global = { V = cwp_bal_look_ships_e }
+	cwp_ui_drop_global = { V = cwp_bal_look_nukes_w }
+	cwp_ui_drop_global = { V = cwp_bal_look_nukes_e }
+	cwp_bal_clear_bombs = yes
 	every_country = {
 		limit = { has_variable = cwp_bal_army }
 		cwp_ui_drop = { V = cwp_bal_army }
+		cwp_ui_drop = { V = cwp_bal_nukes }
 		cwp_ui_drop = { V = cwp_bal_men }
 		cwp_ui_drop = { V = cwp_bal_tanks }
 		cwp_ui_drop = { V = cwp_bal_air }
@@ -521,6 +561,8 @@ cwp_bal_forget = {
 		cwp_ui_drop = { V = cwp_bal_land_w }
 		cwp_ui_drop = { V = cwp_bal_land_e }
 		cwp_ui_drop = { V = cwp_bal_land_n }
+		cwp_ui_drop = { V = cwp_bal_nukes_own_w }
+		cwp_ui_drop = { V = cwp_bal_nukes_own_e }
 		cwp_ui_drop = { V = cwp_bal_men_own_w }
 		cwp_ui_drop = { V = cwp_bal_men_own_e }
 		cwp_ui_drop = { V = cwp_bal_tanks_own_w }
