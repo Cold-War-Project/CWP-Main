@@ -138,15 +138,30 @@ cwp_asean_follows_outside_power = {
 	}
 }
 
-# No scope: the leaders of the two Cold War camps are not on cold terms.
+# No scope: the leaders of the two Cold War camps are not on cold terms, or a camp has no leader.
 cwp_asean_camps_relaxed = {
-	exists = global_var:cwp_cw_west_leader
-	exists = global_var:cwp_cw_east_leader
-	global_var:cwp_cw_west_leader ?= {
-		save_temporary_scope_as = cwp_asean_west_leader
+	OR = {
+		NOT = { exists = global_var:cwp_cw_west_leader }
+		NOT = { exists = global_var:cwp_cw_east_leader }
+		AND = {
+			global_var:cwp_cw_west_leader ?= {
+				save_temporary_scope_as = cwp_asean_west_leader
+			}
+			global_var:cwp_cw_east_leader ?= {
+				scope:cwp_asean_west_leader = { relations:prev > relations_threshold:cold }
+			}
+		}
 	}
-	global_var:cwp_cw_east_leader ?= {
-		scope:cwp_asean_west_leader = { relations:prev > relations_threshold:cold }
+}
+
+# No scope: a condemned occupier has annexed its victim: the victim is gone, and the occupier holds its capital's region.
+cwp_asean_victim_was_annexed = {
+	has_global_variable = cwp_asean_position_neighbor
+	NOT = { exists = global_var:cwp_asean_victim }
+	exists = global_var:cwp_asean_victim_home
+	global_var:cwp_asean_occupier ?= {
+		has_variable = cwp_asean_condemned
+		any_scope_state = { state_region = global_var:cwp_asean_victim_home }
 	}
 }
 

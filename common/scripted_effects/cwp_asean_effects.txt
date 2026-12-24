@@ -8,6 +8,7 @@
 #          cwp_asean_rest_<kind>: timed, after a proposal that found no consensus
 #          cwp_asean_position_<kind>: the position is in force
 #          cwp_asean_victim, cwp_asean_occupier: the occupied neighbor and who occupies it, monthly
+#          cwp_asean_victim_home: the state region of the victim's capital, monthly (who annexed it?)
 #          cwp_asean_former_enemies: council republics of the region at peace, counted monthly
 #          lists cwp_io_asean_question_list_yes / _no: who agrees and who objects, for the organizations window
 #   country cwp_asean_view = flag:yes / flag:no, cwp_asean_why (flag, shown by cwp_asean_reason),
@@ -31,6 +32,8 @@ cwp_asean_found = {
 		}
 	}
 	cwp_io_add_member = { ORG = asean }
+	# The truces begin at once.
+	cwp_asean_freeze_quarrels = yes
 }
 
 # Country scope
@@ -116,6 +119,10 @@ cwp_asean_watch_region = {
 		change_global_variable = { name = cwp_asean_former_enemies add = 1 }
 	}
 	if = {
+		limit = { cwp_asean_victim_was_annexed = yes }
+		global_var:cwp_asean_occupier ?= { cwp_asean_prolong_condemnation = yes }
+	}
+	if = {
 		limit = { NOT = { global_var:cwp_asean_victim ?= { cwp_asean_is_occupied_neighbor = yes } } }
 		cwp_asean_end_neighbor_position = yes
 		if = {
@@ -126,6 +133,10 @@ cwp_asean_watch_region = {
 			limit = { has_global_variable = cwp_asean_occupier }
 			remove_global_variable = cwp_asean_occupier
 		}
+		if = {
+			limit = { has_global_variable = cwp_asean_victim_home }
+			remove_global_variable = cwp_asean_victim_home
+		}
 		random_country = {
 			limit = { cwp_asean_is_occupied_neighbor = yes }
 			set_global_variable = { name = cwp_asean_victim value = this }
@@ -133,6 +144,10 @@ cwp_asean_watch_region = {
 	}
 	# A client's occupier is its overlord; otherwise it is the country that invaded it.
 	global_var:cwp_asean_victim ?= {
+		if = {
+			limit = { exists = capital }
+			set_global_variable = { name = cwp_asean_victim_home value = capital.state_region }
+		}
 		if = {
 			limit = { cwp_asean_is_client = yes }
 			overlord = { set_global_variable = { name = cwp_asean_occupier value = this } }
@@ -165,6 +180,11 @@ cwp_asean_apply_neighbor_position = {
 			if = {
 				limit = { NOT = { has_variable = cwp_asean_condemned } }
 				set_variable = cwp_asean_condemned
+				# It may still have the one for a neighbor it annexed.
+				if = {
+					limit = { has_modifier = cwp_asean_occupier_modifier }
+					remove_modifier = cwp_asean_occupier_modifier
+				}
 				add_modifier = { name = cwp_asean_occupier_modifier }
 			}
 		}
@@ -175,6 +195,19 @@ cwp_asean_apply_neighbor_position = {
 				add_modifier = { name = cwp_asean_occupied_modifier }
 			}
 		}
+	}
+}
+
+# Country scope (the occupier): it has annexed the victim. The position ends, but the condemnation lasts five more years.
+cwp_asean_prolong_condemnation = {
+	remove_variable = cwp_asean_condemned
+	if = {
+		limit = { has_modifier = cwp_asean_occupier_modifier }
+		remove_modifier = cwp_asean_occupier_modifier
+	}
+	add_modifier = {
+		name = cwp_asean_occupier_modifier
+		years = 5
 	}
 }
 
