@@ -232,3 +232,7 @@ econ_bench reads them as `peasant_radicals_share` and `subs_peasant_radicals_sha
 without the recorder give None (n/a in the report). `REPORT.md` has a "Peasant radicals and proxy" table for HND, PRC,
 YUG and IDS: the two recorder shares, then the proxy rows kept from before, the country `radicals_share` next to the
 subsistence peasants' `peasant_sol` and `sol_over_wealth`.
+
+## Peasants in rich countries
+
+Free arable land takes everyone without a job, so in a rich country the number of peasants measures missing jobs, not farming. Causes, numbers and repairs: [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md), "Rich countries that turn into peasant countries".

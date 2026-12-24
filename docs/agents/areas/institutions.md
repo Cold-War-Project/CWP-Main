@@ -22,7 +22,7 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Corporate Affairs | corporate_affairs | +0.5 company slot and +0.5 free charter per level (each corporate-affairs law adds a flat +1 slot and +1 charter: +1 at level 1, +3 at full; fractions floor), economy of scale cap +5. See [companies.md](companies.md) |
 | Land Reform | land_reform | subsistence arable minimum -0.05; decides whether a land reform pays ([economy-overhaul-development.md](economy-overhaul-development.md), B) |
 | Schools | education_system | innovation +10, tech spread +5 |
-| Health System | health_system | working adult ratio +2% |
+| Health System | health_system | working adult ratio +1% |
 | Workplace Safety | labor_rights | working conditions -20% |
 | Social Security | welfare | welfare payments +0.2, food security +2% |
 | Border Control | migration | migration restrictiveness +2 |
