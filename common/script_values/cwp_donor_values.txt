@@ -1,0 +1,70 @@
+﻿# Cold War Project: one shared check on aid donors (docs/agents/areas/economy-overhaul-food.md, "Donors").
+# A commitment is a slot on the donor (cwp_donor_amt_N, _to_N, _kind_N): variables that expire on their own, so a release
+# that never comes cannot block a donor. Country scope = the donor.
+
+cwp_donor_cap_share = 0.06		# all promised aid together, as a share of weekly revenue
+
+cwp_donor_cap = {
+	value = cwp_revenue_week
+	multiply = cwp_donor_cap_share
+}
+
+# Weekly amount of every open commitment, goods gifts included.
+cwp_donor_promised = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_donor_amt_1 }
+		add = var:cwp_donor_amt_1
+	}
+	if = {
+		limit = { has_variable = cwp_donor_amt_2 }
+		add = var:cwp_donor_amt_2
+	}
+	if = {
+		limit = { has_variable = cwp_donor_amt_3 }
+		add = var:cwp_donor_amt_3
+	}
+	if = {
+		limit = { has_variable = cwp_donor_amt_4 }
+		add = var:cwp_donor_amt_4
+	}
+}
+
+# The part paid as money, by the modifier cwp_donor_aid_promised.
+cwp_donor_paid = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_donor_amt_1
+			NOT = { has_variable = cwp_donor_in_kind_1 }
+		}
+		add = var:cwp_donor_amt_1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_amt_2
+			NOT = { has_variable = cwp_donor_in_kind_2 }
+		}
+		add = var:cwp_donor_amt_2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_amt_3
+			NOT = { has_variable = cwp_donor_in_kind_3 }
+		}
+		add = var:cwp_donor_amt_3
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_amt_4
+			NOT = { has_variable = cwp_donor_in_kind_4 }
+		}
+		add = var:cwp_donor_amt_4
+	}
+}
+
+# What is left under the cap.
+cwp_donor_room = {
+	value = cwp_donor_cap
+	subtract = cwp_donor_promised
+}
