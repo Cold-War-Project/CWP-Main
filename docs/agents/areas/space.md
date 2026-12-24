@@ -73,7 +73,7 @@ Not in the model: how long the new techs take, and whether both camp leaders mak
 8. AI aims for the Moon: does the complex stay on heavy lift from month to month?
 
 9. **The orbits window** (screenshots of all five orbits, the lift bar with every color, a disabled Prepare button's tooltip): the drawing and icons load, nothing overflows, flags show, the window closes when a panel of the game opens, the round button at { 2 908 } is free on small screens.
-10. `BuildTooltip` on the window's buttons shows both the effect and the missing conditions.
+10. The tooltips of the window's buttons show the effect and, on a disabled button, the missing conditions. They use `ExecuteTooltip`, as vanilla does; `BuildTooltip` showed nothing in the launch of 24 Dec 2026. The missing conditions are text in the effect (`cwp_orb_say_missing`), so a new condition needs a line there too.
 11. Lift adds up: bar parts plus free equal the total; a system goes dark when levels are lost and returns.
 12. The lift contract: quantity field, AI acceptance, the buyer's lift next month, the money transfer beside it. The market's weekly income and the yearly price.
 13. Does support move between hot and cool in an observer run? How many countries stand at 60, and when is the first base and Mars landing?
