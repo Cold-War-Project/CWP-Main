@@ -19,13 +19,11 @@ cwp_sh_ag_open_door = {
 	}
 }
 
-# The state can pay: no pension law, or taxes that grow with income.
+# The state pays its pensions from taxes that grow with income.
 cwp_sh_ag_paid_for = {
 	in_default = no
-	OR = {
-		NOT = { has_law_or_variant = law_type:law_old_age_pension }
-		has_law_or_variant = law_type:law_graduated_taxation
-	}
+	has_law_or_variant = law_type:law_old_age_pension
+	has_law_or_variant = law_type:law_graduated_taxation
 }
 
 # Building scope: runs on programmable robots or better.
@@ -82,4 +80,28 @@ cwp_sh_cl_candidate = {
 cwp_sh_cl_is_oil_state = {
 	cwp_sh_oil_levels >= 20
 	cwp_sh_oil_levels >= cwp_sh_country_factories
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): the old have no pension, and neither newcomers nor machines take over
+# the work. With a pension law the pensions themselves are the cost.
+cwp_neglect_sh_ageing_when = {
+	NOT = { has_law_or_variant = law_type:law_old_age_pension }
+	cwp_sh_ag_open_door = no
+	NOT = { is_enacting_law = law_type:law_old_age_pension }
+	NOT = { is_enacting_law = law_type:law_no_migration_controls }
+	NOT = { is_enacting_law = law_type:law_encourage_migration }
+	has_variable = cwp_sh_ag_robots
+	var:cwp_sh_ag_robots < 33
+}
+
+# Read by cwp_neglect: the climate already does damage, and the country neither prepares, nor is bound by the accord, nor
+# runs half its power stations clean. The year's lockout after stopping the preparations is shorter than the grace period.
+cwp_neglect_sh_climate_when = {
+	has_global_variable = cwp_sh_heat
+	global_var:cwp_sh_heat >= 1
+	in_default = no
+	NOT = { has_variable = cwp_sh_cl_adapt }
+	NOT = { var:cwp_sh_cl_accord ?= 1 }
+	has_variable = cwp_sh_cl_clean
+	var:cwp_sh_cl_clean < 50
 }

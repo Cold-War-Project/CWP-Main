@@ -39,6 +39,12 @@ A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (i
 | `je_cwp_usa_civil_rights` | the owner | `cwp_neglect_civil_rights_when` | 24 | legitimacy -2, turmoil effects +5% |
 | `je_cwp_usa_great_society` | the owner | `cwp_neglect_great_society_when` | 48 | legitimacy -2 |
 | `je_cwp_usa_arms_control` | the owner | `cwp_neglect_arms_race_when` | 36 | military goods cost +5% |
+| `je_cwp_sh_backsliding` | the owner | `cwp_neglect_sh_backsliding_when` | 12 | legitimacy -2; the populist's interest group gains 10% strength and 5% attraction |
+| `je_cwp_sh_power_transition` | the leading power | `cwp_neglect_sh_power_transition_when` | 24 | influence -5%, and +5% for the challenger |
+| `je_cwp_sh_ageing` | the owner | `cwp_neglect_sh_ageing_when` | 24 | standard of living -0.25, legitimacy -1 |
+| `je_cwp_sh_climate` | the owner | `cwp_neglect_sh_climate_when` | 24 | infrastructure -3%, legitimacy -1 |
+
+The four `je_cwp_sh_` entries keep their triggers, modifiers and texts in the `cwp_sh_` files ([second-half.md](second-half.md)).
 
 While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty desire a month.
 
@@ -47,6 +53,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 | Entry | When | Cost |
 |---|---|---|
 | `je_cwp_tmpl_developmental_state` | GDP up less than 15% after five years, or target missed after ten | legitimacy -5 for 5 years, Business Interests -2 for 2 years |
+| `je_cwp_sh_power_transition` | standoff after 15 years | both powers: military goods cost +5%, influence -5% for 10 years |
 | `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand |
 | `je_cwp_eur_cold_war_election` | stalemate after three elections | legitimacy -5 for 3 years |
 | `je_cwp_eur_prec` | stalemate after four years | legitimacy -5 for 5 years |
