@@ -40,3 +40,44 @@ With rule 1 Turkey should stop near twice its room: 600 to 1,000 points, 50 to 9
 - **Pass:** by 1962 Turkey under 120 levels, Egypt under 40, Indonesia under 80; the five rich countries above within 5% of the run without these rules.
 - **Launch check:** no error lines naming `cwp_builders`, `can_build_government` or `remove_building`. In an observer run a country with `cwp_idle_builders_var` of 3 or more gains no sector level (checks that the AI obeys the block), and one at 24 loses the sectors of its smallest state.
 - **Not confirmed:** that the engine's AI ignores its target, and that `construction_queue_num_queued_levels` works as a value (documented as a comparison). If it reads 0, rule 2 still keeps 5 points per million of GDP.
+
+## B. Idle treasuries
+
+India and China had the opposite problem: every builder at work, 15 to 55 projects waiting, and money piling up. Every condition of the old rule, read from the saves:
+
+| | India 1950 | India 1955 | India 1958 | India 1962 | China 1955 | China 1958 | China 1962 |
+|---|---|---|---|---|---|---|---|
+| Treasury / GDP | 37% | 55% | 58% | 69% | 16% | 53% | 66% |
+| Treasury / limit (1.5 needed) | 1.8 | 2.7 | 2.9 | 3.4 | **0.8** | 2.7 | 3.3 |
+| Left over / fixed income (10% needed) | **9.7%** | 40% | 37% | 48% | 60% | 45% | 44% |
+| Government levels queued (under 60 needed) | 47 | 57 | **68** | **72** | 18 | 30 | 37 |
+| Points made / used | 485 / 485 | 563 / 562 | 671 / 659 | 709 / 717 | 187 / 188 | 277 / 271 | 349 / 354 |
+| Sectors under way (under 3 needed) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Projects waiting for builders | 26 | 34 | 41 | 55 | 15 | 20 | 27 |
+| Sector levels | 63 | 70 | 78 | 97 | 30 | 39 | 48 |
+
+Both had interventionism in 1958, no debt, no patrimonial elite and 24 or more incorporated states with over 250,000 people (China 32).
+
+- **India, 1958 and 1962:** the limit of 60 queued levels blocks. It was meant for planners, but in India a long queue is the sign that builders are missing.
+- **China, and India in 1955:** everything readable passes, yet the most populous states gained 1 to 3 levels in years, where a sector a month was due. By elimination `has_wasted_construction` blocks: it seems to be true even while projects wait. It can't be read from a save. The same test switched off the floor under the AI's target.
+- **The AI's own queue** was full (68 government levels in India against 1 + 5% of its points = 35), so it added no sectors either.
+- **Later pieces of this branch don't solve it.** Investors' savings (`cwp_takeoff_savings_idle`) need a pool of a tenth of GDP; India's and China's held 0 to 4%. Development planning adds projects to a queue that is too long already. China had left Traditionalism by itself in this run. Turkey is no poor farming country, so none of these reach it.
+
+**Rule** (`cwp_builders_spend_idle_treasury`, monthly, AI market economies; replaces the market half of `cwp_ai_idle_treasury_construction_backstop`): from 1.5 times the reserve limit, with a tenth of the income left over and room for half as many points again, the country orders a batch of sectors. Its size is what the surplus above that tenth pays for (22,500 a week for each sector), at most a tenth more points and 20 sectors, one for each state, the most populous first. The next batch waits until this one stands, and at least six months. The floor under the target and `cwp_takeoff_savings_idle` use the same test of room instead of `has_wasted_construction`.
+
+**Replayed on the saves** (sectors ordered):
+
+| Save | Orders |
+|---|---|
+| 1950 | Turkey 4 |
+| 1955 | India 12 |
+| 1958 | India 14, China 6 |
+| 1962 | India 15, China 7 (USA 13, if an AI ran it) |
+
+Nobody else qualifies: Britain, West Germany, Japan, Canada and France held under half their limit in 1958. In 1958 India's surplus above the tenth would pay for about 400 points, four to five batches, so two to three years. Then the hoard shrinks by itself: in these saves the money above the limit decayed by nearly its own size each year, so with a tenth of income left over India settles near 30% of GDP and China near 29%.
+
+- **Pass:** India and China under 40% of GDP in the treasury by five years after they first pass 1.5 times the limit, with under 15% of income left over; India at least 150 sector levels in 1962 and China 80, over 80% used; neither in default.
+- **Launch check:** within a month of passing 1.5 times its limit India has several sectors in its government queue, in different states, and gets no second batch while they wait.
+- **Watch:** construction goods. India would buy half as much again; if a point costs over 3,000 a week, the batches are too large.
+- **Not confirmed:** `max` in `ordered_scope_state` with a computed number (documented, not used elsewhere in the mod), and that `is_under_construction` counts a sector that still waits in the queue. If it doesn't, the six months are the only brake.
+- **Left as it was:** `has_wasted_construction` in the planner of command economies, in `cwp_ai_construction_backstop` (a change would speed up Japan) and in `cwp_takeoff_plan_points`. There it gives India's planning commission all of the construction instead of its share if the trigger is true too often; a year of work in the queue still stops it.

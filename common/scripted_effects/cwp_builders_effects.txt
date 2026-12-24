@@ -86,3 +86,61 @@ cwp_builders_close_idle_sectors = {
 		}
 	}
 }
+
+# Country scope, monthly, AI. A market economy with more than 1.5 times its reserve limit, a tenth of its income left over and more
+# work queued than its builders can do orders construction sectors, in as many states as the surplus pays for: a sector makes about 10
+# points, a point costs about 2250 a week. At most a tenth more points at a time (5 a level, the least a sector makes), at
+# most 20 sectors, one for each state, the most populous first. The next order waits until these stand and at least six months,
+# because new sectors queue behind the projects already waiting. An elite that keeps the treasury for itself does not build. The floor in
+# wanted_construction_output (common/ai_strategies/00_default_strategy.txt) keeps the AI from cutting them.
+cwp_builders_spend_idle_treasury = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_builders_order_cooldown_var }
+			gdp >= 2000000
+			in_default = no
+			scaled_gold_reserves >= 1.5
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { cwp_ai_motive_patrimonial = yes }
+			net_total_income >= {
+				value = fixed_income
+				divide = 10
+			}
+			cwp_builders_are_short = yes
+			# the last order is built, or its cost would not show in the budget yet
+			NOT = {
+				any_scope_building = {
+					is_building_type = building_construction_sector
+					is_under_construction = yes
+				}
+			}
+			any_scope_state = { cwp_builders_take_sector = yes }
+		}
+		set_local_variable = {
+			name = cwp_sector_order
+			value = {
+				value = net_total_income
+				subtract = {
+					value = fixed_income
+					divide = 10
+				}
+				divide = 22500
+				max = {
+					value = modifier:country_construction_add
+					divide = 50
+				}
+				max = 20
+				ceiling = yes
+				min = 1
+			}
+		}
+		ordered_scope_state = {
+			limit = { cwp_builders_take_sector = yes }
+			order_by = state_population
+			max = local_var:cwp_sector_order
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
+		}
+		set_variable = { name = cwp_builders_order_cooldown_var months = 6 }
+	}
+}
