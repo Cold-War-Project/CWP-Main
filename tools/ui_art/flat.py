@@ -93,6 +93,7 @@ def chosen(size=88):
 
 
 WEST, EAST, PLAIN = (0.31, 0.64, 0.85), (0.90, 0.22, 0.18), (0.91, 0.95, 0.93)
+WEST_NEW, EAST_NEW = (0.72, 0.91, 1.0), (1.0, 0.66, 0.58)    # what one side has gained lately
 TRACK = (0.200, 0.226, 0.236)    # light enough to see on the slate cloth and on black how long the full bar is
 
 
@@ -134,7 +135,8 @@ def main():
     dds.write(str(out / 'world/chosen.dds'), chosen())
     dds.write(str(out / 'sidebar/blank.dds'), blank())
     (out / 'bars').mkdir(exist_ok=True)
-    for name, colour in (('west', WEST), ('east', EAST), ('white', PLAIN), ('track', TRACK)):
+    for name, colour in (('west', WEST), ('east', EAST), ('west_new', WEST_NEW), ('east_new', EAST_NEW), ('white', PLAIN),
+                         ('track', TRACK)):
         dds.write(str(out / f'bars/bar_{name}.dds'), bar(colour))
     # The red ring lies below and shows both shares together, the blue one on top shows only its own
     dds.write(str(out / 'bars/ring_east.dds'), ring(EAST, TRACK))

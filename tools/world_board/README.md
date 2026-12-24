@@ -12,6 +12,7 @@ From the mod root. Needs numpy, scipy, opencv and Pillow; takes about 20 seconds
 | `... --vanilla <game folder>` | Reads the strategic regions again (the game folder is the one with `common/` in it) and renews `regions.tsv`. Only needed when a strategic region changed |
 | `... --table <file>` | Also writes boxes and middles of regions and areas to a file, for people who draw on the board |
 | `... --preview <folder>` | Also writes two pictures: regions coloured as around 1960, and states coloured by their number |
+| `python3 tools/world_board/tracks.py [folder for a preview]` | Draws the lines of the window "Cold War": from its dials to the parts of the world, and the bomber tracks. Two seconds; run it when a dial moves |
 | `python3 tools/world_board/check.py <folder>` | Draws the same two pictures from the `.gui` files and textures alone and compares them. Run it after every change |
 
 Run it again when `map_data` changes. Don't edit the generated files by hand.
@@ -21,6 +22,7 @@ Run it again when `map_data` changes. Don't edit the generated files by hand.
 | File | Content |
 |---|---|
 | `gfx/interface/cwp_ui/world/sea.dds`, `land.dds`, `borders.dds`, `coast.dds`, `grid.dds` | The layers of the board, from bottom to top. Lit shapes lie between land and borders |
+| `gfx/interface/cwp_ui/world/leads.dds`, `tracks_west_1..3.dds`, `tracks_east_1..3.dds` | White lines over the whole board, from `tracks.py`. The three pictures of a side show the same dots a third of a step apart, so lights run along the tracks when a window shows them in turn |
 | `gfx/interface/cwp_ui/world/region/`, `area/`, `state/` | White shapes, coloured in the `.gui` file |
 | `gui/cwp_ui_world_types.gui` | The board, regions, areas, places to click |
 | `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners. Blocks `camp_west` ... let a window light the land by other variables |
