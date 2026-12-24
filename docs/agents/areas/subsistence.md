@@ -26,12 +26,34 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 4. **Peasants' SoL is their wealth.** No own-produce bonus since 24 Dec 2026.
 5. **A pop type starts at its income-implied wealth.** Peasants `start_quality_of_life` 5 -> 3, and countries start 1946 at
    their settled steps, so peasants do not slide through the first year.
+   keep 3, Jack's D2), except collectivized agriculture: collective farms 2.7, state farms 3. Check: `python3 -I tools/subsistence/check_income.py`.
+4. **Own produce counts toward SoL, and more so the deeper the cut.** Peasants in subsistence buildings get
+   +3 SoL (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`)
+   plus the wealth levels their state's ceiling steps cost them at equilibrium, as a whole-level table
+   (`cwp_subsistence_sol_levels`, stored on the state as `cwp_subs_sol` and applied as the multiplier of
+   `cwp_subsistence_own_produce`, +1 SoL a unit):
+   | steps | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | levels, round(-ln(1 - 0.05 s) / ln 1.085) | 1 | 1 | 2 | 3 | 4 | 4 | 5 | 6 | 7 | 8 | 10 | 11 | 13 | 15 |
+   So own-produce SoL is 3 + table(steps), and at equilibrium the cut lowers peasant wealth but leaves their SoL
+   within half a level of where the land law's income put it, if the 8.5%-a-level model holds (coordinator, 3 Dec,
+   second round). This is the radical counter. Everything is a whole number because the engine drops the fraction
+   of a pop's SoL: in the fix-pop saves SoL - wealth was exactly floor(3.5 + 0.6 x steps), so the earlier base 3.5
+   acted as 3 and the linear +0.6 a step gave +2 at 4 steps and fell 2.5-2.8 levels short at 10-11 (review of
+   fix-pop, F1). A step costs 0.63 levels at 0 steps but 1.9 at 13 -> 14, hence a table, not a slope. **First
+   lever:** if the observer run shows peasant radicals rising in the deep-cut countries, raise the base 3 -> 4. It
+   is SoL only: hiring compares wages, so it does not hold peasants on the land.
+5. **A pop type starts at its income-implied wealth.** Peasants `start_quality_of_life` 5 -> 3, so start SoL is
+   3 + 3 = 6 where the cap does not bind. Where it binds, wealth falls in 1946 (2-3 months behind each cut;
+   7-11 steps, -4 to -10 levels, in the poorest countries) while the table's SoL arrives with the step: peasant SoL
+   first rises by the table value, then falls back toward the no-ceiling level as wealth answers. Not measured
+   yet: the observer run to 1949 (FIX-pop.md) is the check.
 
 ## Numbers
 
 | | CWP2 before | This branch |
 |---|---|---|
-| Income units: tenant, commercialized, collectivized | 3 (base PM) | 3 (`pm_serfdom_no`) |
+| Income units: tenant, commercialized, collectivized | 3 (base PM) | 3 (`pm_serfdom_no`; collectivized since then 2.7 or 3) |
 | Homesteading | 3 + 4 = 7 | 4 |
 | Serfdom, manorialism, latifundias, expanded latifundias, peasant proprietorship | 3 (base PM; land-law PMG empty) | P0-3's PM: 3 / 3 / 3 / 3 / 4 |
 | Income where the cap binds | land law's | cut until P <= max(W_low - 1, 6), at most -70% (14 steps of 5%) |
@@ -167,10 +189,10 @@ expected SoL) and migration pull, read by econ_bench as `cwp_stat_*`.
   `building_subsistence_output_add` in `unscaled`, for serfdom, manorialism, latifundias and expanded latifundias
   (value 3) and peasant proprietorship (value 4). This branch lands with or after P0-3; alone it drops those five
   laws to zero income. `check_income.py` lists the 25 missing (building, law) pairs until then.
-- **Collective farms:** the household-plot PM under `law_collectivized_agriculture` must set an **absolute**
-  `building_subsistence_output_add = 3` (not a delta such as -2.7, which assumed the 3 in the base PM and would now
-  go negative). Once the collective organisation PMs exist, exclude buildings running them from
-  `cwp_subsistence_wage_job_building` (judge's D7), so the ceiling does not chase kolkhoz wealth down.
+- **Collective farms** ([collective-farms.md](collective-farms.md)): built. Under `law_collectivized_agriculture` the land-law
+  group offers two PMs with absolute incomes, collective farms 2.7 and state farms 3. They run on the subsistence
+  buildings, so their members count in P and `cwp_subsistence_wage_job_building` needs no exclusion (judge's D7). Household
+  contracting adds `building_subsistence_output_mult = 0.3`, which adds to the ceiling's steps.
 - **P0-1 (land tax):** peasant income in poor markets falls 30-60%; re-run its revenue estimate on this build.
 - **P1-12 (crop prices):** tune after this rule; higher grain prices raise wages and the cap follows.
 

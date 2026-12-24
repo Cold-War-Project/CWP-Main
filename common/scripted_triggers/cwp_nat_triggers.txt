@@ -1,0 +1,284 @@
+﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md). Country scope unless noted. Conditions only: no
+# tags, no dates.
+
+# ---- Who can have a dispute
+
+# Hook for other content that handles a country's dispute itself (a canal or oil crisis of its own): set the country
+# variable cwp_nat_exempt on the host and this system leaves it alone.
+cwp_nat_eligible = {
+	cwp_latam_is_eligible_country = yes
+	NOT = { has_variable = cwp_nat_exempt }
+	NOT = { has_variable = cwp_nat_cd }
+	NOT = { has_journal_entry = je_cwp_nationalization }
+}
+
+# Foreigners own at least $VALUE$ of the economy (cwp_foreign_owned_share, read once a year).
+cwp_nat_foreign_share = {
+	has_variable = cwp_foreign_owned_share
+	var:cwp_foreign_owned_share >= $VALUE$
+}
+
+# Deregulated corporate affairs forbid nationalization (country_disable_nationalization_bool).
+cwp_nat_law_forbids = {
+	has_law_or_variant = law_type:law_corporate_deregulation
+}
+
+# Host scope, both parties saved: the third Foreign Investment principle of our common power bloc lets a member
+# of higher rank invest here, which blocks nationalization. No treaty of ours can lift that.
+cwp_nat_bloc_rights = {
+	is_in_power_bloc = yes
+	is_in_same_power_bloc = scope:cwp_nat_investor
+	power_bloc ?= { has_principle = principle:principle_foreign_investment_3 }
+	scope:cwp_nat_investor.country_rank > scope:cwp_nat_host.country_rank
+}
+
+# Host scope, both parties saved, dispute open: we could take the holdings over.
+cwp_nat_can_take_over = {
+	cwp_nat_law_forbids = no
+	cwp_nat_bloc_rights = no
+	has_variable = cwp_nat_levels_start
+	var:cwp_nat_levels_start >= 1
+}
+
+# Special terms are running.
+cwp_nat_has_terms = {
+	OR = {
+		has_modifier = cwp_nat_purchase_terms
+		has_modifier = cwp_nat_purchase_terms_bloc
+		has_modifier = cwp_nat_decree_terms
+		has_modifier = cwp_nat_decree_terms_bloc
+		has_modifier = cwp_nat_ai_terms
+	}
+}
+
+# Host scope, both parties saved: a Force Nationalization demand can be opened and settled at once. A script
+# skips the "possible" block of dp_force_nationalization, so its conditions stand here, except that cordial relations do
+# not stop a dispute. An older truce would be lost, and allies or bloc partners don't make such demands: for them the
+# marked states do it.
+cwp_nat_can_transfer = {
+	cwp_nat_can_take_over = yes
+	aggressive_diplomatic_plays_permitted = yes
+	NOT = { is_subject_of = scope:cwp_nat_investor }
+	scope:cwp_nat_investor = {
+		NOT = { is_subject_of = scope:cwp_nat_host }
+	}
+	NAND = {
+		is_in_power_bloc = yes
+		is_in_same_power_bloc = scope:cwp_nat_investor
+	}
+	is_diplomatic_play_committed_participant = no
+	NOT = { is_diplomatic_play_involved_with = scope:cwp_nat_investor }
+	NOT = { has_war_with = scope:cwp_nat_investor }
+	NOT = { has_truce_with = scope:cwp_nat_investor }
+	NOT = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+	NOT = { cwp_nat_investor_has_rights = { WHO = scope:cwp_nat_investor HOST = scope:cwp_nat_host } }
+}
+
+# Treaty scope, scope:cwp_nat_host saved: the host grants foreign investment rights and no resource concession.
+cwp_nat_is_plain_investment_treaty = {
+	binds = scope:cwp_nat_host
+	any_scope_article = {
+		has_type = foreign_investment_rights
+		source_country = scope:cwp_nat_host
+	}
+	NOT = { any_scope_article = { cwp_is_concession = yes } }
+}
+
+# ---- Politics
+
+# The ruler comes from a current that wants industry in national hands: economic nationalists of the right and the
+# left, anticolonial leaders and communists.
+cwp_nat_ruler_wants_it = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_corporatist_leader
+			has_ideology = ideology:ideology_sovereignist_leader
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_social_democrat
+			has_ideology = ideology:ideology_cwp_gaullist
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_cwp_maoist
+			has_ideology = ideology:ideology_cwp_democratic_socialist
+			has_ideology = ideology:ideology_cwp_arab_socialist
+			has_ideology = ideology:ideology_cwp_african_socialist
+			has_ideology = ideology:ideology_cwp_baathist
+			has_ideology = ideology:ideology_cwp_kemalist
+			has_ideology = ideology:ideology_cwp_pan_africanist
+			has_ideology = ideology:ideology_cwp_liberation_theologist
+			has_ideology = ideology:ideology_cwp_agrarian_reformer
+		}
+	}
+}
+
+cwp_nat_unions_or_peasants_govern = {
+	OR = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_rural_folk ?= { is_in_government = yes }
+	}
+}
+
+cwp_nat_owners_lead_government = {
+	OR = {
+		ig:ig_industrialists ?= {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+		ig:ig_landowners ?= {
+			is_in_government = yes
+			is_strongest_ig_in_government = yes
+		}
+	}
+}
+
+# A mass movement that asks for national control of the economy.
+cwp_nat_movement_wants_it = {
+	any_political_movement = {
+		OR = {
+			cwp_cw_is_communist_movement = yes
+			is_political_movement_type = movement_cwp_national_development
+			is_political_movement_type = movement_cwp_national_populist
+			is_political_movement_type = movement_cwp_democratic_socialist
+			is_political_movement_type = movement_socialist
+			is_political_movement_type = movement_labor
+		}
+		political_movement_support >= 0.10
+	}
+}
+
+# Somebody with power carries the demand.
+cwp_nat_politics_carry_it = {
+	OR = {
+		cwp_nat_unions_or_peasants_govern = yes
+		cwp_nat_ruler_wants_it = yes
+		cwp_nat_movement_wants_it = yes
+	}
+}
+
+# ---- Commanding sectors. Building scope.
+
+cwp_nat_sector_oil = { is_building_group = bg_fossil_fuels }
+cwp_nat_sector_mines = { is_building_group = bg_mining }
+cwp_nat_sector_plantations = { is_building_group = bg_plantations }
+cwp_nat_sector_transport = {
+	OR = {
+		is_building_type = building_railway
+		is_building_type = building_port
+		is_building_type = building_airport
+		is_building_group = bg_canals
+	}
+}
+cwp_nat_sector_power = { is_building_group = bg_power }
+cwp_nat_sector_telephones = { is_building_group = bg_telecommunications }
+
+# What the profit levy covers.
+cwp_nat_sector_any = {
+	OR = {
+		cwp_nat_sector_oil = yes
+		cwp_nat_sector_mines = yes
+		cwp_nat_sector_plantations = yes
+		cwp_nat_sector_transport = yes
+		cwp_nat_sector_power = yes
+		cwp_nat_sector_telephones = yes
+	}
+}
+
+# ---- The two sides
+
+# Host scope: $WHO$ (the investor) and the host are allies.
+cwp_nat_allied_with = {
+	any_scope_treaty = {
+		binds = $WHO$
+		any_scope_article = { has_type = alliance }
+	}
+}
+
+# Host scope: a treaty gives $WHO$ investment rights here, so the engine blocks nationalizing what its investors own.
+# $HOST$ = this country as a saved scope.
+cwp_nat_investor_has_rights = {
+	any_scope_treaty = {
+		binds = $WHO$
+		any_scope_article = {
+			OR = {
+				cwp_is_concession = yes
+				has_type = foreign_investment_rights
+			}
+			source_country = $HOST$
+		}
+	}
+}
+
+# Host scope, scope:cwp_nat_host and scope:cwp_nat_investor saved: the investor's companies run mines or wells here and
+# leave us less than half of the profit (1946 terms, or no concession treaty at all).
+cwp_nat_poor_concession_terms = {
+	any_scope_building = {
+		cwp_concession_covers_building = yes
+		levels_owned_by_country = {
+			target = scope:cwp_nat_investor
+			value > 0
+		}
+	}
+	NOT = {
+		any_scope_treaty = {
+			binds = scope:cwp_nat_investor
+			any_scope_article = {
+				OR = {
+					has_type = cwp_concession_equal_split
+					has_type = cwp_concession_participation
+				}
+				source_country = scope:cwp_nat_host
+			}
+		}
+	}
+}
+
+# Host scope: a new deposit was let to foreign companies (cwp_mining.1, option a).
+cwp_nat_deposit_let_out = {
+	any_scope_state = { has_modifier = cwp_mining_foreign_concession }
+}
+
+# Host scope, scope:cwp_nat_investor saved: the investor's companies own part of a commanding sector.
+cwp_nat_levy_has_base = {
+	any_scope_building = {
+		cwp_nat_sector_any = yes
+		levels_owned_by_country = {
+			target = scope:cwp_nat_investor
+			value > 0
+		}
+	}
+}
+
+# Host scope, scope:cwp_nat_investor saved: the investor belongs to one camp, and the other has a leader who is not us.
+cwp_nat_investor_has_rival = {
+	OR = {
+		AND = {
+			scope:cwp_nat_investor = { cwp_cw_in_west = yes }
+			global_var:cwp_cw_east_leader ?= { NOT = { this = scope:cwp_nat_host } }
+		}
+		AND = {
+			scope:cwp_nat_investor = { cwp_cw_in_east = yes }
+			global_var:cwp_cw_west_leader ?= { NOT = { this = scope:cwp_nat_host } }
+		}
+	}
+}
+
+# ---- Hooks to read from other content
+
+# Host scope: foreign holdings have been seized in a dispute and the owners' claims are unsettled. Stays for five years
+# after the journal entry ends without a settlement. A camp leader's intervention file reads it (cwp_latam_int_threat).
+# Estates seized in a land reform are a quarrel of their own (cwp_latam_expropriated).
+cwp_nat_claims_unsettled = { has_variable = cwp_nat_claims }
+
+# Host scope: a dispute with $WHO$ is running (for coups, covert pressure, wars).
+cwp_nat_dispute_with = {
+	has_journal_entry = je_cwp_nationalization
+	var:cwp_nat_investor ?= $WHO$
+}
+
+# Host scope: the investor's government is squeezing us.
+cwp_nat_under_pressure = {
+	OR = {
+		has_modifier = cwp_nat_credit_freeze
+		has_modifier = cwp_nat_boycott
+	}
+}

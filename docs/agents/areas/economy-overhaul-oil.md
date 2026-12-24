@@ -24,6 +24,8 @@ Mexico and Argentina keep national oil. Bahrain's refinery (American in fact) st
 
 **The money** (`cwp_concession_monthly_payments`): on the first of the month each host gets share x `weekly_profit` x the fraction the investor's country owns, x 4.33 weeks, for each mine, well and platform in profit. The investor carries the same sum as a weekly expense (`cwp_concession_paid`). Loss-making buildings count as 0; an investor in default pays nothing and can be dropped without a relations penalty. Dividends are private, so script can't take the share from them. Refineries pay no share.
 
+**Disputes.** Poor terms on mines and wells feed the demand to nationalize, and a dispute can end in an equal split or a profit levy booked with these payments ([nationalization.md](nationalization.md)).
+
 **To widen it** to all foreign investment: `cwp_concession_covers_building` (what pays) and `cwp_concession_has_resources` (who can sign).
 
 ### Start data and regeneration

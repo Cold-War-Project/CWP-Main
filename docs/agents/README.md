@@ -46,6 +46,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/ig-ideology-shifts.md` | Interest-group ideology shifts: the 1946 start baseline, law-hook shifts, new IG ideologies, phase plan |
 | `areas/economy-ladders.md` | PM ladder rules and `check_ladders.py`: same-tech rungs, backward rungs, add-on give-ups, decade gates; what the P0 fixes changed and what is still open |
 | `areas/economy-overhaul.md` | Economy overhaul of 23 Dec 2026 (untested): the five repairs, and an index of its pages on planning, oil, trade, food, health and development |
+| `areas/collective-farms.md` | Collectivized Agriculture: collective or state farms per state, the forced or gradual drive, household contracting, breakup losses; numbers and launch checks |
 | `areas/pm-number-rounding.md` | The PM number rounding rule (whole below 10, 5s to 1,000, 100s to 10,000), profit-safe goods rounding, `tools/round_pm.py`, which generators call it, leftover exceptions |
 | `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods rung of the automation groups, script thresholds |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
@@ -69,6 +70,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/cwp_apt.md` | The way out of military rule (`cwp_apt_`): how juntas outside Western Europe use the Transition to Democracy entry |
 | `areas/cwp_reg.md` | The Outer Regions (`cwp_reg_`): army councils in neglected export regions far from the capital |
 | `areas/cwp_own_voices.md` | Country text for the shared `cwp_tmpl_` entries in Latin America and Southeast Asia: gates, keys, how to add a voice |
+| `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/proxy-wars.md` | Grievances and revolts (`cwp_rc_`), backers of civil wars (`cwp_px_`), regional wars over claims (`cwp_rw_`), the revolutionary situation entry (`cwp_rsit_`): design, levers, launch checks |
 | `areas/reactor-accidents.md` | Reactor accidents: faults of a plant, the emergency, contaminated and uninhabitable land, how it spreads, the odds and what to check in game |
@@ -80,6 +82,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/opening-briefing.md` | The one-off opening popup (`cwp_brief`): the pressures and their priority, what start countries see, and the help entries with the files they were checked against |
 | `areas/small-state-base.md` | The fishing limits dispute (`cwp_base_`): a small ally threatens to close a base; who qualifies, numbers, what to test |
 | `areas/deals.md` | Patronage deals (corruption as a political choice): buying a vote, veto, exposure, trial, leaks, 1946 deals, AI limits, test list |
+| `areas/nationalization.md` | Nationalization disputes worldwide: when foreign owners meet a demand, the answers on both sides, endings, hooks for coups and canal or oil crises |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |

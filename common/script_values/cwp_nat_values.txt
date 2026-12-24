@@ -1,0 +1,189 @@
+﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md). Country scope: the host.
+
+# Percent of the economy that foreigners own, for texts.
+cwp_nat_share_percent = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_foreign_owned_share }
+		add = var:cwp_foreign_owned_share
+	}
+	multiply = 100
+	round = yes
+}
+
+# How strongly the case stands against the foreign owners; scope:cwp_nat_investor = the largest of them,
+# scope:cwp_nat_host = this country. The demand
+# comes from 5. Read once a year, and only where foreigners own a tenth of the economy.
+cwp_nat_grievance = {
+	value = 0
+	# What foreigners own
+	if = {
+		limit = { cwp_nat_foreign_share = { VALUE = 0.40 } }
+		add = 3
+	}
+	else_if = {
+		limit = { cwp_nat_foreign_share = { VALUE = 0.25 } }
+		add = 2
+	}
+	else = { add = 1 }
+	if = {
+		limit = { has_variable = cwp_nat_sector }
+		add = 2
+	}
+	# Who governs, and who pushes
+	if = {
+		limit = { cwp_nat_ruler_wants_it = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_nat_unions_or_peasants_govern = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_nat_movement_wants_it = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		add = 2
+	}
+	# What the mines and wells leave us
+	if = {
+		limit = { cwp_nat_poor_concession_terms = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_nat_deposit_let_out = yes }
+		add = 1
+	}
+	# Another country has taken over foreign holdings in the last ten years
+	if = {
+		limit = { has_global_variable = cwp_nat_precedent }
+		add = 1
+	}
+	# What holds it back
+	if = {
+		limit = { country_gdp_per_capita >= scope:cwp_nat_investor.country_gdp_per_capita }
+		subtract = 2
+	}
+	if = {
+		limit = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+		subtract = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_laissez_faire }
+		subtract = 2
+	}
+}
+
+# Chance in a year, in percent, that the demand reaches the government: 10 at a grievance of 5, 50 from 9.
+cwp_nat_demand_chance = {
+	value = cwp_nat_grievance
+	subtract = 4
+	multiply = 10
+	min = 0
+	max = 50
+}
+
+# Building levels here that scope:cwp_nat_investor's companies and private owners hold and that we could nationalize:
+# not what a foreign state owns, nor building types under a monopoly. scope:cwp_nat_host = this country.
+cwp_nat_levels_held = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			levels_owned_by_country = {
+				target = scope:cwp_nat_investor
+				value > 0
+			}
+			NOT = {
+				scope:cwp_nat_host = { country_has_building_type_monopoly = prev.type }
+			}
+		}
+		add = {
+			value = "levels_owned_by_country(scope:cwp_nat_investor)"
+			max = cwp_nat_levels_not_state_owned
+		}
+	}
+}
+
+# Building scope: levels that no government owns.
+cwp_nat_levels_not_state_owned = {
+	value = 1
+	subtract = country_ownership_fraction
+	multiply = level
+	round = yes
+}
+
+# Levels to take over: half of what the investor held at the start. A company keeps its last levels in any case, so more
+# than that may be out of reach.
+cwp_nat_levels_half = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nat_levels_start }
+		add = var:cwp_nat_levels_start
+	}
+	multiply = 0.5
+	ceiling = yes
+	min = 1
+}
+
+# The host's share of the profit under a levy.
+cwp_nat_levy_share = {
+	value = 0.25
+}
+
+# Host scope; scope:cwp_concession_investor. The weekly profit of what the investor's country owns in the commanding
+# sectors. A building that loses money counts as 0.
+cwp_nat_levy_base = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			cwp_nat_sector_any = yes
+			weekly_profit > 0
+			levels_owned_by_country = {
+				target = scope:cwp_concession_investor
+				value > 0
+			}
+		}
+		add = {
+			value = weekly_profit
+			multiply = "fraction_of_levels_owned_by_country(scope:cwp_concession_investor)"
+		}
+	}
+}
+
+# What laws, amendments and principles leave of the nationalization price: 1 = the full price. The multiplier of the
+# special terms. The surcharge of Traditionalism is waived while they run (cwp_nat_surcharge_waived), so it doesn't
+# count. For owners outside our power bloc:
+cwp_nat_price_left = {
+	value = cwp_nat_price_left_unclamped
+	add = modifier:country_nationalization_cost_non_members_mult
+	min = 0
+}
+
+# For owners in our power bloc:
+cwp_nat_price_left_bloc = {
+	value = cwp_nat_price_left_unclamped
+	min = 0
+}
+
+cwp_nat_price_left_unclamped = {
+	value = 1
+	add = modifier:building_nationalization_cost_mult
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_traditionalism
+			NOT = { has_modifier = cwp_nat_surcharge_waived }
+		}
+		subtract = 1
+	}
+}
+
+# Multiplier of cwp_nat_ai_terms (-25%): what is left after the 75% that recently_liberated_state takes off.
+cwp_nat_ai_terms_size = {
+	value = cwp_nat_price_left
+	subtract = 0.75
+	multiply = 4
+	min = 0
+	max = 1
+}

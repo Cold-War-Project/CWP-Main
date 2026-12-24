@@ -1,6 +1,6 @@
-﻿# CWP proposed fix: patch for vanilla common/treaty_articles/25_trade_privilege.txt
-# Each block below is a copy of the vanilla top-level block with the removed/invalid 1836-era references repaired.
-# REPLACE: swaps the vanilla block of the same name (this file loads last because of the zz_ prefix).
+﻿# Cold War Project: trade preferences between two countries (docs/agents/areas/economy-overhaul-trade.md, section H).
+# Changed from the vanilla article. The 1836-era references are repaired too.
+# The cut to the giver's tariff ceiling is in cwp_trade_ceiling_cut_value, not in a modifier here, so that it is capped.
 
 REPLACE:trade_privilege = {
     kind = directed
@@ -61,6 +61,18 @@ REPLACE:trade_privilege = {
         }
     }
 
+	# A preference inside one market or customs union would be a second cut: the article ends.
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = cwp_trade_pref_separate_markets_tt
+				scope:source_country = {
+					NOT = { cwp_trade_share_market = { PARTNER = scope:target_country } }
+				}
+			}
+		}
+	}
+
     can_ratify = {
 		scope:source_country = { is_junior_in_customs_union = no }
 		scope:target_country = { is_junior_in_customs_union = no }
@@ -88,12 +100,16 @@ REPLACE:trade_privilege = {
     }
 
     on_entry_into_force = {
-		add_lobby_appeasement_from_diplomacy_bidirectional = {
-			FIRST = scope:article_options.source_country
-			SECOND = scope:article_options.target_country
-			PRO_AMOUNT = 1
-			ANTI_AMOUNT = -1
-			FACTOR = appeasement_trade_agreement_formed
+		scope:article_options.source_country = { cwp_trade_prefs_update = yes }
+		if = {
+			limit = { NOT = { exists = scope:is_renegotiation } }
+			add_lobby_appeasement_from_diplomacy_bidirectional = {
+				FIRST = scope:article_options.source_country
+				SECOND = scope:article_options.target_country
+				PRO_AMOUNT = 1
+				ANTI_AMOUNT = -1
+				FACTOR = appeasement_trade_agreement_formed
+			}
 		}
 	}
 
@@ -119,8 +135,18 @@ REPLACE:trade_privilege = {
 			value = 0.1
 		}
 
+		# A country also offers its own preference, in exchange for the other one.
 		article_ai_usage = {
 			request
+			offer
+		}
+
+		proposal_weight = {
+			value = 1
+			if = {
+				limit = { is_adjacent_to_country = scope:other_country }
+				add = 1
+			}
 		}
 
 		inherent_accept_score = {
@@ -131,6 +157,7 @@ REPLACE:trade_privilege = {
 				# We are doing this to be able to reuse loc across treaties and diplomatic actions
 				scope:source_country = { save_temporary_scope_as = target }
 				scope:target_country = { save_temporary_scope_as = actor }
+				scope:target_country = { save_temporary_scope_as = cwp_pref_partner }
 
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
@@ -199,11 +226,11 @@ REPLACE:trade_privilege = {
 						limit = {
 							OR = {
 								AND = {
-									scope:target_country = { has_radical_leftist_economy = no }
+									has_radical_leftist_economy = no
 									scope:target_country = { has_radical_leftist_economy = yes }
 								}
 								AND = {
-									scope:target_country = { has_radical_leftist_economy = yes }
+									has_radical_leftist_economy = yes
 									scope:target_country = { has_radical_leftist_economy = no }
 								}
 							}
@@ -215,6 +242,7 @@ REPLACE:trade_privilege = {
 			else = {
 				scope:source_country = { save_temporary_scope_as = actor }
 				scope:target_country = { save_temporary_scope_as = target }
+				scope:source_country = { save_temporary_scope_as = cwp_pref_partner }
 
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
@@ -275,12 +303,12 @@ REPLACE:trade_privilege = {
 						limit = {
 							OR = {
 								AND = {
-									scope:source_country = { has_radical_leftist_economy = no }
-									scope:target_country = { has_radical_leftist_economy = yes }
+									has_radical_leftist_economy = no
+									scope:source_country = { has_radical_leftist_economy = yes }
 								}
 								AND = {
-									scope:source_country = { has_radical_leftist_economy = yes }
-									scope:target_country = { has_radical_leftist_economy = no }
+									has_radical_leftist_economy = yes
+									scope:source_country = { has_radical_leftist_economy = no }
 								}
 							}
 						}
@@ -288,10 +316,137 @@ REPLACE:trade_privilege = {
 					}
 				}
 			}
+
+			# Reasons to favor this partner. They count for the giver only: in a treaty with one preference each way both countries are
+			# givers once, so every reason counts once for each.
+			if = {
+				limit = {
+					scope:source_country ?= this
+					is_adjacent_to_country = scope:cwp_pref_partner
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_neighbor"
+					value = 8
+				}
+			}
+			# An industrial economy and a primary producer have more to sell each other.
+			if = {
+				limit = {
+					scope:source_country ?= this
+					OR = {
+						AND = {
+							cwp_trade_weak_industry = yes
+							scope:cwp_pref_partner = { cwp_trade_weak_industry = no }
+						}
+						AND = {
+							cwp_trade_weak_industry = no
+							scope:cwp_pref_partner = { cwp_trade_weak_industry = yes }
+						}
+					}
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_complementary"
+					value = 4
+				}
+			}
+			if = {
+				limit = {
+					scope:source_country ?= this
+					is_in_same_power_bloc = scope:cwp_pref_partner
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_bloc"
+					value = 5
+				}
+			}
+			# Reasons against, for the giver and the receiver.
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							cwp_io_in_eastern_camp = yes
+							scope:cwp_pref_partner = {
+								cwp_io_in_eastern_camp = no
+								is_in_power_bloc = yes
+							}
+						}
+						AND = {
+							cwp_io_in_eastern_camp = no
+							is_in_power_bloc = yes
+							scope:cwp_pref_partner = { cwp_io_in_eastern_camp = yes }
+						}
+					}
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_camps"
+					value = -30
+				}
+			}
+			if = {
+				limit = { has_diplomatic_pact = { who = scope:cwp_pref_partner type = rivalry } }
+				add = {
+					desc = "cwp_trade_pref_acc_rivals"
+					value = -50
+				}
+			}
+			# Only the giver pays with protection.
+			if = {
+				limit = {
+					scope:source_country ?= this
+					cwp_trade_law_has_ceiling = yes
+				}
+				if = {
+					limit = { cwp_trade_protectionist_cabinet = yes }
+					add = {
+						desc = "cwp_trade_pref_acc_protection"
+						value = -8
+					}
+				}
+				if = {
+					limit = { cwp_trade_high_unemployment = yes }
+					add = {
+						desc = "cwp_trade_pref_acc_unemployment"
+						value = -8
+					}
+				}
+			}
+			# A preference given to everyone is a preference to nobody: -20 for the fourth, 10 more for each after it. Every reason above
+			# and the preference in return together give 27.
+			if = {
+				limit = {
+					scope:source_country ?= this
+					NOT = { exists = scope:is_treaty_active }
+					has_variable = cwp_trade_prefs
+					var:cwp_trade_prefs >= 3
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_many"
+					value = var:cwp_trade_prefs
+					subtract = 1
+					multiply = -10
+				}
+			}
 		}
 
 		contextual_accept_score = {
 			value = 0
+
+			# Reciprocity: the same treaty also gives the preference the other way. For the giver of this article, so once for each country.
+			if = {
+				limit = {
+					scope:source_country ?= this
+					scope:treaty ?= {
+						any_scope_article_option = {
+							has_type = trade_privilege
+							source_country = scope:article.target_country
+						}
+					}
+				}
+				add = {
+					desc = "cwp_trade_pref_acc_mutual"
+					value = 10
+				}
+			}
 
 			if = {
 				limit = {

@@ -1,0 +1,477 @@
+﻿# Cold War Project: the AI's tariffs and export support (docs/agents/areas/economy-overhaul-development.md, section A).
+#
+# The game's own AI only moves between low tariffs, none and low subventions, by the goods stances of its strategy, and it
+# puts a level it did not choose back. So the choice is made once a year and held every month.
+#   country var   cwp_ai_trade_plan              flag:protect or flag:export; unset if none
+#   country list  cwp_ai_trade_goods             the goods the plan covers, chosen once when it starts
+#   country var   cwp_ai_trade_term              timed, 8 years; the plan is not weighed again before
+#   country var   cwp_ai_trade_pause             timed, 3 years after a plan ended
+#   country var   cwp_ai_trade_protected_years   years under flag:protect so far; never reset
+#   country var   cwp_ai_trade_levy              timed, 5 years: the raw good that is taxed on export
+#   country var   cwp_ai_trade_food_relief       timed, 2 years: food comes in free
+
+# Country scope, yearly, at the end of cwp_dev_strategy_update, whose local variables it reads.
+cwp_ai_trade_choose = {
+	set_local_variable = { name = cwp_ai_trade_slump value = 0 }
+	cwp_ai_trade_read_slump = { GOOD = grain }
+	cwp_ai_trade_read_slump = { GOOD = wood }
+	cwp_ai_trade_read_slump = { GOOD = fabric }
+	cwp_ai_trade_read_slump = { GOOD = meat }
+	cwp_ai_trade_read_slump = { GOOD = fruit }
+	cwp_ai_trade_read_slump = { GOOD = sugar }
+	cwp_ai_trade_read_slump = { GOOD = coffee }
+	cwp_ai_trade_read_slump = { GOOD = tea }
+	cwp_ai_trade_read_slump = { GOOD = tobacco }
+	cwp_ai_trade_read_slump = { GOOD = iron }
+	cwp_ai_trade_read_slump = { GOOD = copper }
+	cwp_ai_trade_read_slump = { GOOD = bauxite }
+	cwp_ai_trade_read_slump = { GOOD = lead }
+	cwp_ai_trade_read_slump = { GOOD = sulfur }
+	cwp_ai_trade_read_slump = { GOOD = ferroalloys }
+	cwp_ai_trade_read_slump = { GOOD = rare_earth_elements }
+	cwp_ai_trade_read_slump = { GOOD = uranium }
+	cwp_ai_trade_read_slump = { GOOD = lithium }
+	cwp_ai_trade_read_slump = { GOOD = coal }
+	cwp_ai_trade_read_slump = { GOOD = oil }
+	cwp_ai_trade_read_slump = { GOOD = natural_gas }
+	if = {
+		limit = { var:cwp_ai_trade_plan ?= flag:protect }
+		if = {
+			limit = { has_variable = cwp_ai_trade_protected_years }
+			change_variable = { name = cwp_ai_trade_protected_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_ai_trade_protected_years value = 1 }
+		}
+	}
+	cwp_ai_trade_review = yes
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ai_trade_plan }
+			cwp_ai_trade_sets_tariffs = yes
+		}
+		if = {
+			limit = {
+				cwp_ai_trade_wants_exports = yes
+				OR = {
+					NOT = { has_variable = cwp_ai_trade_pause }
+					cwp_ai_trade_protection_worn_out = yes
+				}
+			}
+			cwp_ai_trade_start_exports = yes
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_ai_trade_plan }
+				NOT = { has_variable = cwp_ai_trade_pause }
+				cwp_ai_trade_wants_protection = yes
+			}
+			cwp_ai_trade_start_protection = yes
+		}
+	}
+	cwp_ai_trade_review_levy = yes
+	if = {
+		limit = { cwp_ai_trade_sets_tariffs = yes }
+		cwp_ai_trade_hold = yes
+	}
+}
+
+# The main raw export fetches at least a quarter less than its base price at home.
+cwp_ai_trade_read_slump = {
+	if = {
+		limit = {
+			var:cwp_dev_main_export ?= g:$GOOD$
+			market ?= { mg:$GOOD$ ?= { market_goods_cheaper >= 0.25 } }
+		}
+		set_local_variable = { name = cwp_ai_trade_slump value = 1 }
+	}
+}
+
+# Ends a plan that the law, an agreement or the treasury no longer allows at once, and one that no longer fits after its term.
+cwp_ai_trade_review = {
+	if = {
+		limit = {
+			var:cwp_ai_trade_plan ?= flag:protect
+			OR = {
+				cwp_ai_trade_sets_tariffs = no
+				cwp_ai_trade_may_protect = no
+				AND = {
+					NOT = { has_variable = cwp_ai_trade_term }
+					OR = {
+						cwp_ai_trade_protection_score <= 10
+						local_var:cwp_dev_manufactures > { value = local_var:cwp_dev_exports multiply = 0.4 }
+					}
+				}
+			}
+		}
+		cwp_ai_trade_end = yes
+	}
+	else_if = {
+		limit = {
+			var:cwp_ai_trade_plan ?= flag:export
+			OR = {
+				cwp_ai_trade_sets_tariffs = no
+				cwp_ai_trade_may_subsidize = no
+				AND = {
+					NOT = { has_variable = cwp_ai_trade_term }
+					OR = {
+						# Rich enough to do without.
+						gdp_per_capita_ranking <= 10
+						local_var:cwp_dev_manufactures < { value = local_var:cwp_dev_exports multiply = 0.15 }
+					}
+				}
+			}
+		}
+		cwp_ai_trade_end = yes
+	}
+}
+
+cwp_ai_trade_start_protection = {
+	clear_variable_list = cwp_ai_trade_goods
+	set_local_variable = { name = cwp_ai_trade_picked value = 0 }
+	# Consumer goods first, the easy stage. No tariff on food while bread is dear.
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_ai_trade_food_relief }
+			cwp_ai_trade_food_dear = no
+		}
+		cwp_ai_trade_pick_shelter = { GOOD = groceries SHARE = 0.25 }
+	}
+	cwp_ai_trade_pick_shelter = { GOOD = clothes SHARE = 0.25 }
+	cwp_ai_trade_pick_shelter = { GOOD = furniture SHARE = 0.25 }
+	cwp_ai_trade_pick_shelter = { GOOD = paper SHARE = 0.25 }
+	cwp_ai_trade_pick_shelter = { GOOD = glass SHARE = 0.25 }
+	cwp_ai_trade_pick_shelter = { GOOD = consumer_electronics SHARE = 0.25 }
+	cwp_ai_trade_pick_shelter = { GOOD = automobiles SHARE = 0.25 }
+	# What factories buy, only where home plants already make most of it.
+	cwp_ai_trade_pick_shelter = { GOOD = cement SHARE = 2 }
+	cwp_ai_trade_pick_shelter = { GOOD = steel SHARE = 2 }
+	cwp_ai_trade_pick_shelter = { GOOD = tools SHARE = 2 }
+	cwp_ai_trade_pick_shelter = { GOOD = chemicals SHARE = 2 }
+	cwp_ai_trade_pick_shelter = { GOOD = engines SHARE = 2 }
+	cwp_ai_trade_pick_shelter = { GOOD = plastics SHARE = 2 }
+	cwp_ai_trade_adopt = { PLAN = protect }
+}
+
+cwp_ai_trade_pick_shelter = {
+	if = {
+		limit = {
+			local_var:cwp_ai_trade_picked < 5
+			cwp_ai_trade_can_shelter = { GOOD = $GOOD$ SHARE = $SHARE$ }
+		}
+		add_to_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ }
+		change_local_variable = { name = cwp_ai_trade_picked add = 1 }
+	}
+}
+
+# The largest manufactured exports first: those above a fifth of them all, above a twentieth, then any.
+cwp_ai_trade_start_exports = {
+	clear_variable_list = cwp_ai_trade_goods
+	set_local_variable = { name = cwp_ai_trade_picked value = 0 }
+	cwp_ai_trade_pick_exports = { SHARE = 0.2 }
+	cwp_ai_trade_pick_exports = { SHARE = 0.05 }
+	cwp_ai_trade_pick_exports = { SHARE = 0 }
+	cwp_ai_trade_adopt = { PLAN = export }
+}
+
+cwp_ai_trade_pick_exports = {
+	cwp_ai_trade_pick_export = { GOOD = groceries SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = clothes SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = furniture SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = paper SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = glass SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = cement SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = chemicals SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = plastics SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = pharmaceuticals SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = explosives SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = steel SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = aluminum SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = tools SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = engines SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = electronics SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = semiconductors SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = computers SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = consumer_electronics SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = automobiles SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = commercial_aircraft SHARE = $SHARE$ }
+	cwp_ai_trade_pick_export = { GOOD = clippers SHARE = $SHARE$ }
+}
+
+cwp_ai_trade_pick_export = {
+	if = {
+		limit = {
+			local_var:cwp_ai_trade_picked < 5
+			NOT = { is_target_in_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ } }
+			market ?= {
+				mg:$GOOD$ ?= {
+					market_goods_exports > 0
+					market_goods_exports >= {
+						value = local_var:cwp_dev_manufactures
+						multiply = $SHARE$
+						divide = g:$GOOD$.base_price
+					}
+				}
+			}
+			NOT = { cwp_ai_trade_promised = { ARTICLE = no_subventions GOOD = $GOOD$ } }
+		}
+		add_to_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ }
+		change_local_variable = { name = cwp_ai_trade_picked add = 1 }
+	}
+}
+
+# Fewer than three goods are no strategy.
+cwp_ai_trade_adopt = {
+	if = {
+		limit = { local_var:cwp_ai_trade_picked >= 3 }
+		set_variable = { name = cwp_ai_trade_plan value = flag:$PLAN$ }
+		set_variable = { name = cwp_ai_trade_term years = 8 }
+	}
+	else = {
+		clear_variable_list = cwp_ai_trade_goods
+	}
+}
+
+# Puts the goods back to the levels the game's AI starts from. A plan under a law without tariffs would otherwise stay.
+cwp_ai_trade_end = {
+	cwp_ai_trade_release = { GOOD = groceries }
+	cwp_ai_trade_release = { GOOD = clothes }
+	cwp_ai_trade_release = { GOOD = furniture }
+	cwp_ai_trade_release = { GOOD = paper }
+	cwp_ai_trade_release = { GOOD = glass }
+	cwp_ai_trade_release = { GOOD = cement }
+	cwp_ai_trade_release = { GOOD = chemicals }
+	cwp_ai_trade_release = { GOOD = plastics }
+	cwp_ai_trade_release = { GOOD = pharmaceuticals }
+	cwp_ai_trade_release = { GOOD = explosives }
+	cwp_ai_trade_release = { GOOD = steel }
+	cwp_ai_trade_release = { GOOD = aluminum }
+	cwp_ai_trade_release = { GOOD = tools }
+	cwp_ai_trade_release = { GOOD = engines }
+	cwp_ai_trade_release = { GOOD = electronics }
+	cwp_ai_trade_release = { GOOD = semiconductors }
+	cwp_ai_trade_release = { GOOD = computers }
+	cwp_ai_trade_release = { GOOD = consumer_electronics }
+	cwp_ai_trade_release = { GOOD = automobiles }
+	cwp_ai_trade_release = { GOOD = commercial_aircraft }
+	cwp_ai_trade_release = { GOOD = clippers }
+	clear_variable_list = cwp_ai_trade_goods
+	remove_variable = cwp_ai_trade_plan
+	if = {
+		limit = { has_variable = cwp_ai_trade_term }
+		remove_variable = cwp_ai_trade_term
+	}
+	set_variable = { name = cwp_ai_trade_pause years = 3 }
+}
+
+cwp_ai_trade_release = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ } }
+		if = {
+			limit = { var:cwp_ai_trade_plan ?= flag:protect }
+			set_import_tariff_level = { goods = g:$GOOD$ level = low_tariffs }
+		}
+		else = {
+			set_export_tariff_level = { goods = g:$GOOD$ level = no_tariffs_or_subventions }
+		}
+	}
+}
+
+# A government deep in debt taxes its main raw export, as marketing boards did. Never food.
+cwp_ai_trade_review_levy = {
+	if = {
+		limit = {
+			has_variable = cwp_ai_trade_levy
+			OR = {
+				scaled_debt < 0.2
+				cwp_ai_trade_sets_tariffs = no
+			}
+		}
+		remove_variable = cwp_ai_trade_levy
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_ai_trade_levy }
+			has_variable = cwp_dev_main_export
+			scaled_debt >= 0.4
+			cwp_ai_trade_sets_tariffs = yes
+			NOR = {
+				var:cwp_dev_main_export = g:grain
+				var:cwp_dev_main_export = g:meat
+				var:cwp_dev_main_export = g:fruit
+			}
+		}
+		set_variable = { name = cwp_ai_trade_levy value = var:cwp_dev_main_export years = 5 }
+	}
+}
+
+# Country scope, monthly: sets whatever level has slipped, and nothing else.
+cwp_ai_trade_hold = {
+	if = {
+		limit = { cwp_ai_trade_food_dear = yes }
+		set_variable = { name = cwp_ai_trade_food_relief years = 2 }
+	}
+	if = {
+		limit = { var:cwp_ai_trade_plan ?= flag:protect }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_trade_food_relief } }
+			cwp_ai_trade_hold_tariff = { GOOD = groceries }
+		}
+		cwp_ai_trade_hold_tariff = { GOOD = clothes }
+		cwp_ai_trade_hold_tariff = { GOOD = furniture }
+		cwp_ai_trade_hold_tariff = { GOOD = paper }
+		cwp_ai_trade_hold_tariff = { GOOD = glass }
+		cwp_ai_trade_hold_tariff = { GOOD = consumer_electronics }
+		cwp_ai_trade_hold_tariff = { GOOD = automobiles }
+		cwp_ai_trade_hold_tariff = { GOOD = cement }
+		cwp_ai_trade_hold_tariff = { GOOD = steel }
+		cwp_ai_trade_hold_tariff = { GOOD = tools }
+		cwp_ai_trade_hold_tariff = { GOOD = chemicals }
+		cwp_ai_trade_hold_tariff = { GOOD = engines }
+		cwp_ai_trade_hold_tariff = { GOOD = plastics }
+	}
+	else_if = {
+		limit = { var:cwp_ai_trade_plan ?= flag:export }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_trade_food_relief } }
+			cwp_ai_trade_hold_subvention = { GOOD = groceries }
+		}
+		cwp_ai_trade_hold_subvention = { GOOD = clothes }
+		cwp_ai_trade_hold_subvention = { GOOD = furniture }
+		cwp_ai_trade_hold_subvention = { GOOD = paper }
+		cwp_ai_trade_hold_subvention = { GOOD = glass }
+		cwp_ai_trade_hold_subvention = { GOOD = cement }
+		cwp_ai_trade_hold_subvention = { GOOD = chemicals }
+		cwp_ai_trade_hold_subvention = { GOOD = plastics }
+		cwp_ai_trade_hold_subvention = { GOOD = pharmaceuticals }
+		cwp_ai_trade_hold_subvention = { GOOD = explosives }
+		cwp_ai_trade_hold_subvention = { GOOD = steel }
+		cwp_ai_trade_hold_subvention = { GOOD = aluminum }
+		cwp_ai_trade_hold_subvention = { GOOD = tools }
+		cwp_ai_trade_hold_subvention = { GOOD = engines }
+		cwp_ai_trade_hold_subvention = { GOOD = electronics }
+		cwp_ai_trade_hold_subvention = { GOOD = semiconductors }
+		cwp_ai_trade_hold_subvention = { GOOD = computers }
+		cwp_ai_trade_hold_subvention = { GOOD = consumer_electronics }
+		cwp_ai_trade_hold_subvention = { GOOD = automobiles }
+		cwp_ai_trade_hold_subvention = { GOOD = commercial_aircraft }
+		cwp_ai_trade_hold_subvention = { GOOD = clippers }
+	}
+	# Factories under either plan get foreign machines and materials free of duty, unless the treasury needs the money:
+	# a government deep in debt (the levy's threshold) or with an export duty running grants no exemption.
+	if = {
+		limit = {
+			has_variable = cwp_ai_trade_plan
+			scaled_debt < 0.4
+			NOT = { has_variable = cwp_ai_trade_levy }
+		}
+		cwp_ai_trade_exempt = { GOOD = tools }
+		cwp_ai_trade_exempt = { GOOD = engines }
+		cwp_ai_trade_exempt = { GOOD = chemicals }
+		cwp_ai_trade_exempt = { GOOD = steel }
+		cwp_ai_trade_exempt = { GOOD = electronics }
+	}
+	if = {
+		limit = { has_variable = cwp_ai_trade_food_relief }
+		cwp_ai_trade_feed = { GOOD = grain }
+		cwp_ai_trade_feed = { GOOD = meat }
+		cwp_ai_trade_feed = { GOOD = fruit }
+		cwp_ai_trade_feed = { GOOD = groceries }
+	}
+	if = {
+		limit = { has_variable = cwp_ai_trade_levy }
+		cwp_ai_trade_hold_levy = { GOOD = wood }
+		cwp_ai_trade_hold_levy = { GOOD = fabric }
+		cwp_ai_trade_hold_levy = { GOOD = sugar }
+		cwp_ai_trade_hold_levy = { GOOD = coffee }
+		cwp_ai_trade_hold_levy = { GOOD = tea }
+		cwp_ai_trade_hold_levy = { GOOD = tobacco }
+		cwp_ai_trade_hold_levy = { GOOD = iron }
+		cwp_ai_trade_hold_levy = { GOOD = copper }
+		cwp_ai_trade_hold_levy = { GOOD = bauxite }
+		cwp_ai_trade_hold_levy = { GOOD = lead }
+		cwp_ai_trade_hold_levy = { GOOD = sulfur }
+		cwp_ai_trade_hold_levy = { GOOD = ferroalloys }
+		cwp_ai_trade_hold_levy = { GOOD = rare_earth_elements }
+		cwp_ai_trade_hold_levy = { GOOD = uranium }
+		cwp_ai_trade_hold_levy = { GOOD = lithium }
+		cwp_ai_trade_hold_levy = { GOOD = coal }
+		cwp_ai_trade_hold_levy = { GOOD = oil }
+		cwp_ai_trade_hold_levy = { GOOD = natural_gas }
+	}
+}
+
+# "High" is half of the ceiling. Once agreements have taken 40 points off it, only "maximum" is above 20%.
+cwp_ai_trade_hold_tariff = {
+	if = {
+		limit = {
+			is_target_in_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ }
+			NOT = { cwp_ai_trade_promised = { ARTICLE = no_tariffs GOOD = $GOOD$ } }
+		}
+		if = {
+			limit = {
+				cwp_trade_ceiling_cut_value < 40
+				NOT = { cwp_ai_trade_level_is = { SIDE = import GOOD = $GOOD$ LEVEL = high_tariffs } }
+			}
+			set_import_tariff_level = { goods = g:$GOOD$ level = high_tariffs }
+		}
+		else_if = {
+			limit = {
+				cwp_trade_ceiling_cut_value >= 40
+				NOT = { cwp_ai_trade_level_is = { SIDE = import GOOD = $GOOD$ LEVEL = max_tariffs } }
+			}
+			set_import_tariff_level = { goods = g:$GOOD$ level = max_tariffs }
+		}
+	}
+}
+
+cwp_ai_trade_hold_subvention = {
+	if = {
+		limit = {
+			is_target_in_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ }
+			NOT = { cwp_dev_subsidizes_exports_of = { GOOD = $GOOD$ } }
+			NOT = { cwp_ai_trade_promised = { ARTICLE = no_subventions GOOD = $GOOD$ } }
+		}
+		set_export_tariff_level = { goods = g:$GOOD$ level = low_subventions }
+	}
+}
+
+# A material that comes mostly from abroad.
+cwp_ai_trade_exempt = {
+	if = {
+		limit = {
+			NOT = { is_target_in_variable_list = { name = cwp_ai_trade_goods target = g:$GOOD$ } }
+			cwp_ai_trade_import_is_taxed = { GOOD = $GOOD$ }
+			market ?= {
+				mg:$GOOD$ ?= {
+					market_goods_imports > 0
+					market_goods_production <= { value = market_goods_imports }
+				}
+			}
+		}
+		set_import_tariff_level = { goods = g:$GOOD$ level = no_tariffs_or_subventions }
+	}
+}
+
+# No duty on food from abroad and no money for sending it there.
+cwp_ai_trade_feed = {
+	if = {
+		limit = { cwp_ai_trade_import_is_taxed = { GOOD = $GOOD$ } }
+		set_import_tariff_level = { goods = g:$GOOD$ level = no_tariffs_or_subventions }
+	}
+	if = {
+		limit = { cwp_dev_subsidizes_exports_of = { GOOD = $GOOD$ } }
+		set_export_tariff_level = { goods = g:$GOOD$ level = no_tariffs_or_subventions }
+	}
+}
+
+cwp_ai_trade_hold_levy = {
+	if = {
+		limit = {
+			var:cwp_ai_trade_levy ?= g:$GOOD$
+			NOT = { cwp_ai_trade_level_is = { SIDE = export GOOD = $GOOD$ LEVEL = high_tariffs } }
+			NOT = { cwp_ai_trade_promised = { ARTICLE = no_tariffs GOOD = $GOOD$ } }
+		}
+		set_export_tariff_level = { goods = g:$GOOD$ level = high_tariffs }
+	}
+}

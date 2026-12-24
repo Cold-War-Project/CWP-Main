@@ -115,7 +115,7 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         cid, law = field(b, "country"), field(b, "law")
         if cid in subs and law and "lawgroup_land_reform" == _law_group(law):
             subs[cid]["land_law"] = law
-            subs[cid]["units"] = 4 if law in FOUR_UNIT_LAWS else 3
+            subs[cid]["units"] = 4 if law in FOUR_UNIT_LAWS else 2.7 if law == "law_collectivized_agriculture" else 3
 
     # The controller's view: the country's own variables (per-country rule).
     script = {}

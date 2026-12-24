@@ -81,7 +81,8 @@ Once a year each country reads how much of its economy is owned from abroad (`cw
 The technology gain needs literacy of 50%. Resentment does not.
 
 - **The trigger.** `gdp_ownership_ratio` (triggers.md; used the same way in vanilla's achievement effects) gives the share of a country's GDP that one other country owns. The share is the sum over all others. An overlord counts as foreign. It measures GDP, not building levels, and may leave out levels owned by companies.
-- **Not built:** a demand for nationalization over 40%, the effects in the investors' home country, and the investment article without DLC (it is to be shared with the oil part).
+- **Not built:** the effects in the investors' home country, and the investment article without DLC (it is to be shared with the oil part).
+- **Built elsewhere:** the demand to nationalize foreign holdings ([nationalization.md](nationalization.md)).
 - **Pass:** 8-15% of building levels foreign-owned worldwide in 1991; no country leaves the top band and returns more than twice in ten years.
 - **Launch checks:** compare `cwp_foreign_owned_share` in a save with the building ownership of a heavily invested country (Chile had 61% of levels in 1991) and of one without foreign owners (0). No slower yearly tick: the reading is one pass over all countries per country and year.
 
@@ -164,3 +165,18 @@ A country whose founding gives it another tax law keeps it, so Israel's own foun
 
 - **Pass:** no country on consumption taxes alone in 1950 or 1958; Laos and Cambodia out of debt within five years of founding.
 - **Launch check:** Cambodia has land-based taxation the month after it appears. Dynamic countries keep traditional or other laws the engine gave them; only the tax law changes.
+
+## H. Trade preferences between two countries
+
+**What the engine offers (1.15).** No tariff has a partner: the trade law sets one ceiling, each good one level. The one bilateral lever is an article with the flag `is_trade_privilege`. Its receiver gets more trade advantage (`TRADE_CENTER_ADVANTAGE_TRADE_AGREEMENT_FACTOR` 100) and trade with the giver is preferred (`TRADE_CENTER_PREFERENCE_TRADE_AGREEMENT_MULTIPLIER` 4.0, added for each agreement between the two). No modifier type names a partner. `no_tariffs` zeroes one good's tariffs against everyone. So the existing `trade_privilege` is extended, shown as **Trade Preference**, and no article is added. Bilateral agreements and free trade areas (EFTA, LAFTA, ASEAN) are pairs of these.
+
+- **The giver pays:** import tariff ceiling -4 points per country it gives a preference to, at most -12, on imports from everyone (part of `cwp_trade_ceiling_cut_value`, so the development strategy reading stays right). Nothing under Free Trade or Isolationism. Rounds (up to -64), a customs union (-20) and preferences share the floor of zero.
+- **The receiver gets** the engine's two effects above.
+- **One market or customs union:** the article ends, and cannot be signed, when both share a market or are both in a customs union (`cwp_trade_share_market`).
+- **A group** is several pairs. The preference weight is relative, so a country that gives one to everybody favours nobody. A treaty of nothing but two preferences, one each way, is named "Reciprocal Trade Agreement".
+- **AI:** offers as well as asks. Added to the giver's score: preference in return +10, neighbors +8, industrial with primary producer +4, same power bloc +5; protected industry in the cabinet -8, high unemployment -8, a fourth preference -20 and 10 more for each after it. In a treaty with one preference each way both countries are givers, so each reason counts once for each (at most +27). For giver and receiver: rival camps -30, rivalry -50, once per article. Neighbors are also proposed more often. The vanilla penalty for incompatible economic systems could never apply (it asked one country to be both) and now does.
+- **Count:** `cwp_trade_prefs` (country), recounted monthly for countries in such a treaty.
+- **Files:** `common/treaty_articles/zz_vanilla_treaty_article_trade_privilege.txt`, `cwp_trade_pref_triggers.txt`, `common/dynamic_treaty_names/cwp_trade_treaty_names.txt`, and additions to the `cwp_trade_*` files.
+- **Baseline:** saves of earlier builds hold 7 such articles in 1950, 31 in 1958 and 63 in 1991 (an older build).
+- **Pass:** 1.5 to 3 times as many preferences in 1970 as the baseline, some of them reciprocal between neighbors; hardly any between rival camps; no country with more than about eight.
+- **Launch checks:** **first**, the article is called Trade Preference and shows in the treaty lens. Sign one as a protectionist country: within a month "Trade Agreements" takes 4 points off the maximum import tariff; withdraw: they return. A fourth changes nothing. The acceptance breakdown names the new terms. A treaty with one each way is named Reciprocal Trade Agreement. After the Treaties of Rome, preferences among members end. Compare mutual trade before and a year after signing.

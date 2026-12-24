@@ -1,0 +1,219 @@
+﻿# Cold War Project: one shared check on aid donors (docs/agents/areas/economy-overhaul-food.md, "Donors").
+# Scope = the donor country, except cwp_donor_pick.
+#
+#	cwp_donor_pick = { LIMIT = <caller's trigger> ORDER = <script value> AMOUNT = <weekly> BY = <asker> SAVE = <scope> }
+#	cwp_donor_note_ask = yes			when an appeal is put to the donor
+#	cwp_donor_note_refusal = { BY = <asker> }	when it says no
+#	cwp_donor_book = { TO = <recipient> AMOUNT = <weekly> MONTHS = <n> KIND = <name> }	pays AMOUNT a week
+#	cwp_donor_book_in_kind = { same }		counts against the cap; the caller moves the goods
+#	cwp_donor_release = { TO = <recipient> KIND = <name> }	only to end a commitment early
+# Check cwp_donor_can_pay right before booking: a slot or the room may have gone since the appeal.
+
+# Saves the best donor that passes LIMIT as scope:SAVE. A donor that is full is passed over, so the next one takes it.
+cwp_donor_pick = {
+	ordered_country = {
+		limit = {
+			$LIMIT$ = yes
+			cwp_donor_can_give = { AMOUNT = $AMOUNT$ BY = $BY$ }
+		}
+		order_by = $ORDER$
+		position = 0
+		check_range_bounds = no
+		save_scope_as = $SAVE$
+	}
+}
+
+cwp_donor_note_ask = {
+	if = {
+		limit = { NOT = { has_variable = cwp_donor_ask_1 } }
+		set_variable = { name = cwp_donor_ask_1 value = yes months = 12 }
+	}
+	else = {
+		set_variable = { name = cwp_donor_ask_2 value = yes months = 12 }
+	}
+}
+
+cwp_donor_note_refusal = {
+	if = {
+		limit = { NOT = { has_variable = cwp_donor_no_1 } }
+		set_variable = { name = cwp_donor_no_1 value = $BY$ months = 12 }
+	}
+	else = {
+		set_variable = { name = cwp_donor_no_2 value = $BY$ months = 12 }
+	}
+}
+
+cwp_donor_book = {
+	if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_1 } }
+		set_variable = { name = cwp_donor_amt_1 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_1 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_1 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		if = {
+			limit = { has_variable = cwp_donor_in_kind_1 }
+			remove_variable = cwp_donor_in_kind_1
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_2 } }
+		set_variable = { name = cwp_donor_amt_2 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_2 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_2 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		if = {
+			limit = { has_variable = cwp_donor_in_kind_2 }
+			remove_variable = cwp_donor_in_kind_2
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_3 } }
+		set_variable = { name = cwp_donor_amt_3 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_3 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_3 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		if = {
+			limit = { has_variable = cwp_donor_in_kind_3 }
+			remove_variable = cwp_donor_in_kind_3
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_4 } }
+		set_variable = { name = cwp_donor_amt_4 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_4 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_4 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		if = {
+			limit = { has_variable = cwp_donor_in_kind_4 }
+			remove_variable = cwp_donor_in_kind_4
+		}
+	}
+	cwp_donor_refresh = yes
+}
+
+cwp_donor_book_in_kind = {
+	if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_1 } }
+		set_variable = { name = cwp_donor_amt_1 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_1 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_1 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		set_variable = { name = cwp_donor_in_kind_1 value = yes months = $MONTHS$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_2 } }
+		set_variable = { name = cwp_donor_amt_2 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_2 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_2 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		set_variable = { name = cwp_donor_in_kind_2 value = yes months = $MONTHS$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_3 } }
+		set_variable = { name = cwp_donor_amt_3 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_3 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_3 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		set_variable = { name = cwp_donor_in_kind_3 value = yes months = $MONTHS$ }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_donor_amt_4 } }
+		set_variable = { name = cwp_donor_amt_4 value = $AMOUNT$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_to_4 value = $TO$ months = $MONTHS$ }
+		set_variable = { name = cwp_donor_kind_4 value = flag:$KIND$ months = $MONTHS$ }
+		set_variable = cwp_donor_active
+		set_variable = { name = cwp_donor_in_kind_4 value = yes months = $MONTHS$ }
+	}
+	cwp_donor_refresh = yes
+}
+
+cwp_donor_release = {
+	if = {
+		limit = {
+			has_variable = cwp_donor_kind_1
+			var:cwp_donor_kind_1 = flag:$KIND$
+			var:cwp_donor_to_1 ?= $TO$
+		}
+		cwp_donor_clear_slot = { N = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_kind_2
+			var:cwp_donor_kind_2 = flag:$KIND$
+			var:cwp_donor_to_2 ?= $TO$
+		}
+		cwp_donor_clear_slot = { N = 2 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_kind_3
+			var:cwp_donor_kind_3 = flag:$KIND$
+			var:cwp_donor_to_3 ?= $TO$
+		}
+		cwp_donor_clear_slot = { N = 3 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_donor_kind_4
+			var:cwp_donor_kind_4 = flag:$KIND$
+			var:cwp_donor_to_4 ?= $TO$
+		}
+		cwp_donor_clear_slot = { N = 4 }
+	}
+	cwp_donor_refresh = yes
+}
+
+cwp_donor_clear_slot = {
+	if = {
+		limit = { has_variable = cwp_donor_amt_$N$ }
+		remove_variable = cwp_donor_amt_$N$
+	}
+	if = {
+		limit = { has_variable = cwp_donor_to_$N$ }
+		remove_variable = cwp_donor_to_$N$
+	}
+	if = {
+		limit = { has_variable = cwp_donor_kind_$N$ }
+		remove_variable = cwp_donor_kind_$N$
+	}
+	if = {
+		limit = { has_variable = cwp_donor_in_kind_$N$ }
+		remove_variable = cwp_donor_in_kind_$N$
+	}
+}
+
+# A recipient that is gone gets nothing more.
+cwp_donor_check_slot = {
+	if = {
+		limit = {
+			has_variable = cwp_donor_amt_$N$
+			NOT = { var:cwp_donor_to_$N$ ?= { is_country_alive = yes } }
+		}
+		cwp_donor_clear_slot = { N = $N$ }
+	}
+}
+
+# Recounts the slots and pays their sum through one modifier. Run at every booking and release, and monthly.
+cwp_donor_refresh = {
+	cwp_donor_check_slot = { N = 1 }
+	cwp_donor_check_slot = { N = 2 }
+	cwp_donor_check_slot = { N = 3 }
+	cwp_donor_check_slot = { N = 4 }
+	if = {
+		limit = { has_modifier = cwp_donor_aid_promised }
+		remove_modifier = cwp_donor_aid_promised
+	}
+	if = {
+		limit = { cwp_donor_paid > 0 }
+		add_modifier = { name = cwp_donor_aid_promised multiplier = cwp_donor_paid }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_donor_amt_1 }
+			NOT = { has_variable = cwp_donor_amt_2 }
+			NOT = { has_variable = cwp_donor_amt_3 }
+			NOT = { has_variable = cwp_donor_amt_4 }
+		}
+		remove_variable = cwp_donor_active
+	}
+}

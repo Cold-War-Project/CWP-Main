@@ -64,6 +64,9 @@ To check in game: whether an exiled preacher comes home with the agitator role.
 ## Safe Haven (`cwp_ter_`)
 
 A hijacking needs a cause in the victim's own politics (`cwp_ter_has_cause`): an armed New Left, a secessionist region, or a suppressed or protesting national minority. The host is a country with bad relations, never of the victim's camp, a rival three times as likely. Sheltering is the only thing that opens the entry; its cost grows with the number of groups (`cwp_ter_guests`, 1 to 4), and at three the haven must fight, sign or hand them over. A government with elections never shelters under the AI.
+- Flavor for the worldwide [nationalization disputes](nationalization.md): canal nationalization by a canal-owning state, oil nationalization through a national oil company or a consortium.
+- Emergency rule: martial law and rule by decree under a regent or officers' council. Dominant party: the Arab socialist party-state, controlled multipartyism. Developmental state: five-year plans, land reform, high dams. Divided nation or a union template: pan-Arab union projects.
+- The Arab-Israeli wars, Suez, the Iran-Iraq War and the Palestine question now come only from normal diplomacy and claims; their texture belongs in the disputed-territory flavor once the template lands.
 
 ## Open points
 

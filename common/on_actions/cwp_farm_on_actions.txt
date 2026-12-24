@@ -1,0 +1,86 @@
+﻿# Cold War Project: collective and state farms (docs/agents/areas/collective-farms.md). Chained into the code on_actions.
+on_yearly_pulse_country = {
+	on_actions = { cwp_farm_yearly }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_farm_monthly }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_farm_on_enactment_started }
+}
+
+on_law_activated = {
+	on_actions = { cwp_farm_on_collectivized cwp_farm_on_left }
+}
+
+# Root = country
+cwp_farm_yearly = {
+	trigger = {
+		OR = {
+			cwp_farm_collectivized = yes
+			cwp_land_owner_farming = yes
+		}
+	}
+	effect = {
+		cwp_farm_yearly_effect = yes
+	}
+}
+
+# Root = country. Takes back the food shock of a forced drive in the month its two years end.
+cwp_farm_monthly = {
+	trigger = {
+		has_variable = cwp_farm_drive_shock
+		NOT = { has_variable = cwp_farm_drive }
+	}
+	effect = {
+		cwp_farm_end_shock = yes
+	}
+}
+
+# Root = country. The old law is gone when on_law_activated runs, so it is recorded here and by the yearly pulse.
+cwp_farm_on_enactment_started = {
+	effect = {
+		cwp_farm_record = yes
+	}
+}
+
+# Root = law, owner = country. Not during the 1946 setup: a country that starts with the law has long collectivized.
+cwp_farm_on_collectivized = {
+	trigger = {
+		game_date > 1946.1.2
+		type = law_type:law_collectivized_agriculture
+		owner = { NOT = { has_variable = cwp_farm_years } }
+	}
+	effect = {
+		owner = {
+			set_variable = { name = cwp_farm_years value = 0 }
+			if = {
+				limit = { has_modifier = cwp_farm_breakup }
+				remove_modifier = cwp_farm_breakup
+			}
+			trigger_event = { id = cwp_farm.1 popup = yes }
+		}
+	}
+}
+
+# Root = law, owner = country.
+cwp_farm_on_left = {
+	trigger = {
+		owner = { has_variable = cwp_farm_years }
+		OR = {
+			type = law_type:law_serfdom
+			type = law_type:law_manorialism
+			type = law_type:law_tenant_farmers
+			type = law_type:law_latifundias
+			type = law_type:law_expanded_latifundias
+			type = law_type:law_commercialized_agriculture
+			type = law_type:law_peasant_proprietorship
+			type = law_type:law_homesteading
+		}
+	}
+	effect = {
+		owner = { cwp_farm_leave = yes }
+	}
+}

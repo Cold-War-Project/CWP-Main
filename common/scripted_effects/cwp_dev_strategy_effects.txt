@@ -2,9 +2,13 @@
 #
 # A strategy is a reading of tariffs, subventions, schools and exports that the country already has. Once a year it is
 # named, and one modifier follows.
-#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution or flag:dependence; unset if none
+#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution, flag:oil_state, flag:planned, flag:laissez_faire or
+#                                      flag:dependence;
+#                                      unset if none
 #   country var  cwp_dev_main_export   the raw good the country depends on; also set under another strategy
 #   country var  cwp_dev_isi_years	 years of import substitution so far; never reset
+#   country var  cwp_dev_oil_average   oil states only: the oil price at home, average of recent years (1 = base price)
+#   country var  cwp_dev_oil_slump	 oil states only: the price is well below that average
 
 # Country scope, yearly.
 cwp_dev_strategy_update = {
@@ -14,6 +18,7 @@ cwp_dev_strategy_update = {
 	set_local_variable = { name = cwp_dev_subsidized value = 0 }
 	set_local_variable = { name = cwp_dev_subsidized_value value = 0 }
 	set_local_variable = { name = cwp_dev_protected value = 0 }
+	set_local_variable = { name = cwp_dev_oil_exports value = 0 }
 	cwp_dev_read_raw = { GOOD = grain }
 	cwp_dev_read_raw = { GOOD = wood }
 	cwp_dev_read_raw = { GOOD = fabric }
@@ -34,7 +39,9 @@ cwp_dev_strategy_update = {
 	cwp_dev_read_raw = { GOOD = lithium }
 	cwp_dev_read_raw = { GOOD = coal }
 	cwp_dev_read_raw = { GOOD = oil }
+	change_local_variable = { name = cwp_dev_oil_exports add = local_var:cwp_dev_value }
 	cwp_dev_read_raw = { GOOD = natural_gas }
+	change_local_variable = { name = cwp_dev_oil_exports add = local_var:cwp_dev_value }
 	cwp_dev_read_manufacture = { GOOD = groceries }
 	cwp_dev_read_manufacture = { GOOD = clothes }
 	cwp_dev_read_manufacture = { GOOD = furniture }
@@ -60,6 +67,7 @@ cwp_dev_strategy_update = {
 	cwp_dev_read_exports = { GOOD = liquor }
 	cwp_dev_read_exports = { GOOD = wine }
 	cwp_dev_read_exports = { GOOD = refined_fuel }
+	change_local_variable = { name = cwp_dev_oil_exports add = local_var:cwp_dev_value }
 	cwp_dev_read_exports = { GOOD = media }
 	cwp_dev_read_exports = { GOOD = merchant_marine }
 	cwp_dev_read_exports = { GOOD = tourism }
@@ -82,6 +90,10 @@ cwp_dev_strategy_update = {
 	}
 
 	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		cwp_dev_name_strategy = { STRATEGY = planned }
+	}
+	else_if = {
 		limit = { cwp_dev_is_export_led = yes }
 		cwp_dev_name_strategy = { STRATEGY = export_led }
 	}
@@ -97,6 +109,14 @@ cwp_dev_strategy_update = {
 		cwp_dev_name_strategy = { STRATEGY = import_substitution }
 	}
 	else_if = {
+		limit = { cwp_dev_is_oil_state = yes }
+		cwp_dev_name_strategy = { STRATEGY = oil_state }
+	}
+	else_if = {
+		limit = { cwp_dev_is_laissez_faire = yes }
+		cwp_dev_name_strategy = { STRATEGY = laissez_faire }
+	}
+	else_if = {
 		limit = { has_variable = cwp_dev_main_export }
 		cwp_dev_name_strategy = { STRATEGY = dependence }
 	}
@@ -104,7 +124,12 @@ cwp_dev_strategy_update = {
 		limit = { has_variable = cwp_dev_strategy }
 		remove_variable = cwp_dev_strategy
 	}
+	cwp_dev_read_oil_price = yes
 	cwp_dev_apply_strategy = yes
+	if = {
+		limit = { is_ai = yes }
+		cwp_ai_trade_choose = yes
+	}
 }
 
 # Country scope: weekly value at base price of the country's exports of $GOOD$ to the world market, into
@@ -185,10 +210,66 @@ cwp_dev_name_strategy = {
 	}
 }
 
+# Oil states: is the price at home at least 15% below its average of recent years? The average follows it by a fifth of
+# the gap each year, so a lasting fall hurts for about four years and a small one not at all.
+cwp_dev_read_oil_price = {
+	if = {
+		limit = { var:cwp_dev_strategy ?= flag:oil_state }
+		set_local_variable = { name = cwp_dev_oil_price value = cwp_dev_oil_price_now }
+		if = {
+			limit = {
+				has_variable = cwp_dev_oil_average
+				local_var:cwp_dev_oil_price <= { value = var:cwp_dev_oil_average multiply = 0.85 }
+			}
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_dev_oil_slump }
+					is_player = yes
+				}
+				post_notification = cwp_dev_oil_slump_began
+			}
+			set_variable = cwp_dev_oil_slump
+		}
+		else_if = {
+			limit = { has_variable = cwp_dev_oil_slump }
+			remove_variable = cwp_dev_oil_slump
+		}
+		if = {
+			limit = { has_variable = cwp_dev_oil_average }
+			set_variable = {
+				name = cwp_dev_oil_average
+				value = {
+					value = var:cwp_dev_oil_average
+					multiply = 0.8
+					add = { value = local_var:cwp_dev_oil_price multiply = 0.2 }
+				}
+			}
+		}
+		else = {
+			set_variable = { name = cwp_dev_oil_average value = local_var:cwp_dev_oil_price }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_dev_oil_average }
+			remove_variable = cwp_dev_oil_average
+		}
+		if = {
+			limit = { has_variable = cwp_dev_oil_slump }
+			remove_variable = cwp_dev_oil_slump
+		}
+	}
+}
+
 cwp_dev_apply_strategy = {
 	cwp_dev_remove = { MODIFIER = cwp_dev_export_led }
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_gain }
 	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_loss }
+	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state }
+	cwp_dev_remove = { MODIFIER = cwp_dev_laissez_faire }
+	cwp_dev_remove = { MODIFIER = cwp_dev_planned_heavy }
+	cwp_dev_remove = { MODIFIER = cwp_dev_planned_consumer }
+	cwp_dev_remove = { MODIFIER = cwp_dev_oil_state_slump }
 	cwp_dev_apply_dependence = { GOOD = grain }
 	cwp_dev_apply_dependence = { GOOD = wood }
 	cwp_dev_apply_dependence = { GOOD = fabric }
@@ -208,8 +289,6 @@ cwp_dev_apply_strategy = {
 	cwp_dev_apply_dependence = { GOOD = uranium }
 	cwp_dev_apply_dependence = { GOOD = lithium }
 	cwp_dev_apply_dependence = { GOOD = coal }
-	cwp_dev_apply_dependence = { GOOD = oil }
-	cwp_dev_apply_dependence = { GOOD = natural_gas }
 	if = {
 		limit = { var:cwp_dev_strategy ?= flag:export_led }
 		add_modifier = { name = cwp_dev_export_led }
@@ -222,6 +301,34 @@ cwp_dev_apply_strategy = {
 		}
 		else = {
 			add_modifier = { name = cwp_dev_import_substitution_loss multiplier = cwp_dev_isi_loss }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:planned }
+		# The Five-Year Plan's priority: 2 is consumer goods.
+		if = {
+			limit = {
+				has_variable = cwp_plan_priority
+				var:cwp_plan_priority = 2
+			}
+			add_modifier = { name = cwp_dev_planned_consumer }
+		}
+		else = {
+			add_modifier = { name = cwp_dev_planned_heavy }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:laissez_faire }
+		add_modifier = { name = cwp_dev_laissez_faire }
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:oil_state }
+		if = {
+			limit = { has_variable = cwp_dev_oil_slump }
+			add_modifier = { name = cwp_dev_oil_state_slump }
+		}
+		else = {
+			add_modifier = { name = cwp_dev_oil_state }
 		}
 	}
 }

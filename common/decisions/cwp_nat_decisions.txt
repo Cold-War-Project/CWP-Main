@@ -1,0 +1,81 @@
+﻿# Cold War Project: a government raises the question of foreign holdings itself (docs/agents/areas/nationalization.md). For players; an
+# AI government is moved by the yearly demand (cwp_nat_yearly).
+
+cwp_nat_raise_question_decision = {
+	is_shown = {
+		cwp_nat_foreign_share = { VALUE = 0.10 }
+		cwp_nat_eligible = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nat_politics_tt
+			OR = {
+				cwp_nat_ruler_wants_it = yes
+				cwp_nat_unions_or_peasants_govern = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_nat_law_allows_tt
+			cwp_nat_law_forbids = no
+		}
+		custom_tooltip = {
+			text = cwp_nat_large_investor_tt
+			any_country = {
+				NOT = { this = root }
+				root = { "gdp_ownership_ratio(prev)" >= 0.03 }
+			}
+		}
+	}
+
+	when_taken = {
+		custom_tooltip = cwp_nat_raise_question_tt
+		hidden_effect = {
+			save_scope_as = cwp_nat_host
+			cwp_nat_find_sector = yes
+			cwp_nat_find_investor = yes
+			if = {
+				limit = { exists = scope:cwp_nat_investor }
+				cwp_nat_open = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+	}
+}
+
+# The entry has closed with open claims: they can still be settled for as long as they stand.
+cwp_nat_pay_owners_decision = {
+	is_shown = {
+		cwp_nat_claims_unsettled = yes
+		NOT = { has_journal_entry = je_cwp_nationalization }
+	}
+
+	possible = {
+		in_default = no
+	}
+
+	when_taken = {
+		hidden_effect = { cwp_nat_save_parties = yes }
+		cwp_nat_settle_claims = { MONTHS = 60 BONDS = cwp_cost_m }
+		custom_tooltip = cwp_cost_m_60m_tt
+		var:cwp_nat_investor ?= {
+			change_relations = { country = root value = 30 }
+		}
+	}
+
+	ai_chance = {
+		value = 1
+		if = {
+			limit = { cwp_nat_under_pressure = yes }
+			add = 3
+		}
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			multiply = 0.2
+		}
+		multiply = cwp_ai_money_factor
+	}
+}

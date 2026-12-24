@@ -1,0 +1,81 @@
+﻿# Cold War Project: the AI's tariffs and export support (docs/agents/areas/economy-overhaul-development.md, section A).
+
+# Country scope: how much a government wants to protect its factories. It starts at 25 and stays above 10. Reads the local
+# variable cwp_ai_trade_slump of cwp_ai_trade_choose.
+cwp_ai_trade_protection_score = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_protectionism }
+		add = 20
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_mercantilism }
+		add = 10
+	}
+	# A home market large enough for modern plants.
+	if = {
+		limit = { total_population >= 50000000 }
+		add = 30
+	}
+	else_if = {
+		limit = { total_population >= 20000000 }
+		add = 20
+	}
+	else_if = {
+		limit = { total_population >= 5000000 }
+		add = 10
+	}
+	# The export good sells badly: the argument of Prebisch and Singer.
+	if = {
+		limit = { local_var:cwp_ai_trade_slump = 1 }
+		add = 10
+	}
+	# Oil pays for the imports.
+	if = {
+		limit = { cwp_dev_is_oil_state = yes }
+		subtract = 15
+	}
+	# Who gains from tariffs, and who sells abroad and buys from there.
+	if = {
+		limit = { ig:ig_industrialists ?= { is_in_government = yes } }
+		add = 10
+	}
+	if = {
+		limit = { ig:ig_trade_unions ?= { is_in_government = yes } }
+		add = 10
+	}
+	if = {
+		limit = { ig:ig_petty_bourgeoisie ?= { is_in_government = yes } }
+		add = 5
+	}
+	if = {
+		limit = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+		add = 5
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		add = 5
+	}
+	if = {
+		limit = { ig:ig_landowners ?= { is_in_government = yes } }
+		subtract = 10
+	}
+	if = {
+		limit = { ig:ig_rural_folk ?= { is_in_government = yes } }
+		subtract = 10
+	}
+}
+
+# Country scope: years of protection after which it no longer pays. Those it shelters hold on to it longer when they govern.
+cwp_ai_trade_protection_limit = {
+	value = 12
+	if = {
+		limit = {
+			OR = {
+				ig:ig_industrialists ?= { is_in_government = yes }
+				ig:ig_trade_unions ?= { is_in_government = yes }
+			}
+		}
+		add = 6
+	}
+}

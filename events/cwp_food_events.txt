@@ -44,6 +44,7 @@ cwp_food.1 = {
 	immediate = {
 		set_variable = { name = cwp_food_event_recent value = 1 years = 5 }
 		save_scope_as = cwp_food_recipient
+		save_scope_value_as = { name = cwp_food_hungry_count value = cwp_food_hungry_people }
 		ordered_scope_state = {
 			limit = {
 				has_famine = yes
@@ -54,13 +55,7 @@ cwp_food.1 = {
 			check_range_bounds = no
 			save_scope_as = cwp_food_state
 		}
-		ordered_country = {
-			limit = { cwp_food_can_donate = yes }
-			order_by = cwp_food_donor_order
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_food_donor
-		}
+		cwp_donor_pick = { LIMIT = cwp_food_can_donate ORDER = cwp_food_donor_order AMOUNT = cwp_food_aid_cost BY = root SAVE = cwp_food_donor }
 	}
 
 	# Lower the grain deliveries (only where the state collects the harvest)
@@ -109,6 +104,7 @@ cwp_food.1 = {
 		add_modifier = { name = cwp_food_aid_appeal years = 2 }
 		cwp_food_remember = { SIZE = cwp_food_memory_relief }
 		scope:cwp_food_donor = {
+			hidden_effect = { cwp_donor_note_ask = yes }
 			trigger_event = { id = cwp_food.2 days = 5 popup = yes }
 		}
 		ai_chance = {
@@ -162,7 +158,18 @@ cwp_food.2 = {
 	placement = scope:cwp_food_state
 
 	title = cwp_food.2.t
-	desc = cwp_food.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_food.2.d
+				trigger = { cwp_donor_can_pay = { AMOUNT = cwp_food_aid_cost } }
+			}
+			triggered_desc = {
+				desc = cwp_food.2.d_no_money
+				trigger = { always = yes }
+			}
+		}
+	}
 
 	event_image = { video = "unspecific_steam_ship" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -173,14 +180,23 @@ cwp_food.2 = {
 	trigger = {
 		exists = scope:cwp_food_recipient
 		exists = scope:cwp_food_state
-		NOT = { has_modifier = cwp_food_aid_sent }
+	}
+
+	immediate = {
+		# Outlives the event (3 months). Not removed at the answer: a second appeal may still be open and read it.
+		set_variable = { name = cwp_food_offer value = cwp_food_aid_cost years = 1 }
 	}
 
 	option = {
 		name = cwp_food.2.a
 		default_option = yes
+		# A slot or the room under the cap may have gone to somebody else since the appeal.
+		trigger = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } }
 		custom_tooltip = cwp_food.2.a.tt
-		add_modifier = { name = cwp_food_aid_sent years = 2 multiplier = cwp_food_aid_cost }
+		custom_tooltip = cwp_food.2.a.cost_tt
+		hidden_effect = {
+			cwp_donor_book = { TO = scope:cwp_food_recipient AMOUNT = var:cwp_food_offer MONTHS = 24 KIND = food }
+		}
 		change_relations = { country = scope:cwp_food_recipient value = 30 }
 		scope:cwp_food_recipient = {
 			add_modifier = { name = cwp_food_aid_received years = 2 }
@@ -195,7 +211,9 @@ cwp_food.2 = {
 	}
 	option = {
 		name = cwp_food.2.b
+		trigger = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } }
 		change_relations = { country = scope:cwp_food_recipient value = -15 }
+		hidden_effect = { cwp_donor_note_refusal = { BY = scope:cwp_food_recipient } }
 		scope:cwp_food_recipient = {
 			hidden_effect = { post_notification = cwp_food_aid_refused }
 		}
@@ -205,6 +223,19 @@ cwp_food.2 = {
 				trigger = { scope:cwp_food_recipient = { relations:root < 0 } }
 				add = 6
 			}
+		}
+	}
+	# There is nothing left to promise, so this is no choice and costs nothing.
+	option = {
+		name = cwp_food.2.c
+		trigger = { NOT = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } } }
+		custom_tooltip = cwp_food.2.c.tt
+		hidden_effect = { cwp_donor_note_refusal = { BY = scope:cwp_food_recipient } }
+		scope:cwp_food_recipient = {
+			hidden_effect = { post_notification = cwp_food_aid_refused }
+		}
+		ai_chance = {
+			base = 1
 		}
 	}
 }

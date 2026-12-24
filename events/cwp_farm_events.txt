@@ -1,0 +1,75 @@
+﻿namespace = cwp_farm
+
+# Cold War Project: a country has passed Collectivized Agriculture (docs/agents/areas/collective-farms.md). Fired by
+# cwp_farm_on_collectivized. The question is how fast, not whether: the law is already in force.
+cwp_farm.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_farm.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_farm.1.d_owners
+				trigger = { has_variable = cwp_farm_owners }
+			}
+			triggered_desc = {
+				desc = cwp_farm.1.d
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_farm_collectivized = yes
+		"pop_type_percent_country(pop_type:peasants)" > 0.05
+	}
+
+	# Force everybody in at once
+	option = {
+		name = cwp_farm.1.a
+		custom_tooltip = cwp_farm.1.a.tt
+		add_treasury = cwp_farm_confiscation_value
+		add_modifier = { name = cwp_farm_forced_drive years = 3 multiplier = cwp_farm_resistance_value }
+		add_radicals = {
+			value = cwp_farm_drive_radicals_value
+			pop_type = pop_type:peasants
+		}
+		hidden_effect = { cwp_farm_begin_shock = yes }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_outlawed_dissent
+						has_law_or_variant = law_type:law_secret_police
+					}
+				}
+				add = 2
+			}
+			modifier = {
+				trigger = { cwp_farm_resistance_value >= 50 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 0
+			}
+		}
+	}
+	# Village by village
+	option = {
+		name = cwp_farm.1.b
+		default_option = yes
+		add_modifier = { name = cwp_farm_gradual_drive years = 6 }
+		ai_chance = {
+			base = 4
+		}
+	}
+}

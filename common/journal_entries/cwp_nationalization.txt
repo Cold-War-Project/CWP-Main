@@ -1,0 +1,272 @@
+﻿# Cold War Project: nationalization disputes, worldwide (docs/agents/areas/nationalization.md). Replaces je_cwp_latam_nationalization.
+# Pattern 2 (competing lists of conditions) with a choice at the start: vanilla 05_danubian_federation. No bar.
+# Added only by script (cwp_nat_open), with target = the country whose investors own most here. The first event
+# (cwp_nat.1) sets the policy; a purchase or a seizure is then carried out with the game's own building
+# nationalization, which the entry makes cheap and counts (cwp_nat_count); an AI host does it in cwp_nat_ai_carry_out.
+# Endings that an event option decides on the spot (split, levy, contracts upheld) are hidden, because an outcome has
+# no visibility trigger and the player learns of them in that option.
+je_cwp_nationalization = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	immediate = {
+		# A coup that happened before the dispute began does not end it.
+		if = {
+			limit = { has_variable = cwp_coup_recent }
+			set_variable = { name = cwp_nat_prior_coup years = 2 }
+		}
+		trigger_event = { id = cwp_nat.1 popup = yes }
+	}
+
+	scripted_button = cwp_nat_settle_button
+
+	modifiers_while_active = {
+		cwp_nat_privatization_suspended
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					has_variable = cwp_nat_policy
+					exists = var:cwp_nat_investor
+				}
+				cwp_nat_count = yes
+				cwp_nat_sync_surcharge = yes
+				if = {
+					limit = {
+						is_player = no
+						NOT = { has_variable = cwp_nat_answer_pending }
+						var:cwp_nat_levels_taken < cwp_nat_levels_half
+					}
+					cwp_nat_ai_carry_out = yes
+					cwp_nat_count = yes
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nationalization_status_bought
+				trigger = {
+					has_variable = cwp_nat_policy
+					var:cwp_nat_policy = flag:purchase
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_nationalization_status_seized_pressure
+				trigger = {
+					has_variable = cwp_nat_policy
+					cwp_nat_under_pressure = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_nationalization_status_seized
+				trigger = { has_variable = cwp_nat_policy }
+			}
+			triggered_desc = {
+				desc = je_cwp_nationalization_status_waiting
+				trigger = { has_variable = cwp_nat_waiting }
+			}
+			desc = je_cwp_nationalization_status_cabinet
+		}
+	}
+
+	# Bought: the investor's government agreed to sell, and half of the holdings have changed hands.
+	outcome = {
+		header = je_cwp_nationalization_bought_header
+		effect_header = je_cwp_nationalization_bought_effect_header
+		conclusion_desc = je_cwp_nationalization_bought_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nat_agreed_to_sell_tt
+				has_variable = cwp_nat_policy
+				var:cwp_nat_policy = flag:purchase
+			}
+			custom_tooltip = {
+				text = cwp_nat_half_taken_tt
+				var:cwp_nat_levels_taken >= cwp_nat_levels_half
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = bought_out }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
+			hidden_effect = {
+				cwp_nat_set_precedent = yes
+				cwp_nat_cleanup = yes
+			}
+		}
+	}
+
+	# Seized, and the former owners were paid in the end.
+	outcome = {
+		header = je_cwp_nationalization_settled_header
+		effect_header = je_cwp_nationalization_settled_effect_header
+		conclusion_desc = je_cwp_nationalization_settled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nat_seized_by_decree_tt
+				has_variable = cwp_nat_policy
+				var:cwp_nat_policy = flag:decree
+			}
+			custom_tooltip = {
+				text = cwp_nat_claims_are_settled_tt
+				cwp_nat_claims_unsettled = no
+			}
+			custom_tooltip = {
+				text = cwp_nat_half_taken_tt
+				var:cwp_nat_levels_taken >= cwp_nat_levels_half
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = settled }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
+			hidden_effect = {
+				cwp_nat_set_precedent = yes
+				cwp_nat_cleanup = yes
+			}
+		}
+	}
+
+	# Seized, and the claims stay open.
+	outcome = {
+		header = je_cwp_nationalization_seized_header
+		effect_header = je_cwp_nationalization_seized_effect_header
+		conclusion_desc = je_cwp_nationalization_seized_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nat_seized_by_decree_tt
+				has_variable = cwp_nat_policy
+				var:cwp_nat_policy = flag:decree
+			}
+			custom_tooltip = {
+				text = cwp_nat_claims_are_unsettled_tt
+				cwp_nat_claims_unsettled = yes
+			}
+			custom_tooltip = {
+				text = cwp_nat_investor_answered_tt
+				NOT = { has_variable = cwp_nat_answer_pending }
+			}
+			custom_tooltip = {
+				text = cwp_nat_half_taken_tt
+				var:cwp_nat_levels_taken >= cwp_nat_levels_half
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = expropriated }
+			add_modifier = { name = cwp_nat_economic_sovereignty months = 60 }
+			custom_tooltip = cwp_nat_claims_stay_tt
+			hidden_effect = {
+				cwp_nat_set_precedent = yes
+				cwp_nat_cleanup = yes
+			}
+		}
+	}
+
+	# Renegotiated: the owners stay and share the profit equally.
+	outcome = {
+		conclusion_desc = je_cwp_nationalization_split_desc
+		flags = { hidden }
+		trigger = {
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:renegotiated
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = renegotiated }
+			cwp_nat_cleanup = yes
+		}
+	}
+
+	# Regulated: the owners stay and pay a levy.
+	outcome = {
+		conclusion_desc = je_cwp_nationalization_levy_desc
+		flags = { hidden }
+		trigger = {
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:regulated
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = regulated }
+			cwp_nat_cleanup = yes
+		}
+	}
+
+	# The owners keep their holdings: the government stood by them, or gave way after a refusal.
+	outcome = {
+		conclusion_desc = je_cwp_nationalization_defended_desc
+		flags = { hidden }
+		trigger = {
+			has_variable = cwp_nat_closed
+			var:cwp_nat_closed = flag:defended
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = defended }
+			cwp_nat_cleanup = yes
+		}
+	}
+
+	# A coup during the dispute.
+	outcome = {
+		header = je_cwp_nationalization_reversed_header
+		effect_header = je_cwp_nationalization_reversed_effect_header
+		conclusion_desc = je_cwp_nationalization_reversed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nat_couped_tt
+				has_variable = cwp_coup_recent
+				NOT = { has_variable = cwp_nat_prior_coup }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = reversed }
+			custom_tooltip = {
+				text = cwp_nat_reversed_result_tt
+				cwp_nat_drop_claims = yes
+			}
+			hidden_effect = { cwp_nat_cleanup = yes }
+		}
+	}
+
+	# Five years without a result.
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		conclusion_desc = je_cwp_nationalization_timeout_desc
+		flags = { timeout }
+		effect = {
+			cwp_record_ending = { JE = nationalization END = lapsed }
+			custom_tooltip = cwp_nat_question_closed_tt
+			hidden_effect = { cwp_nat_cleanup = yes }
+		}
+	}
+
+	# The investor state is gone, or we are no longer sovereign.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = {
+				NOT = { exists = scope:target }
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nationalization END = void }
+			cwp_nat_cleanup = yes
+		}
+	}
+
+	timeout = 1825
+	weight = 300
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,52 @@
+﻿# Cold War Project: one shared check on aid donors (docs/agents/areas/economy-overhaul-food.md, "Donors").
+# Country scope = the donor. Who may be asked at all (relations, war, camp, self) is the caller's to say.
+
+# Could pay AMOUNT a week (a number, a script value or a variable) on top of what it has promised.
+cwp_donor_can_pay = {
+	NOT = { is_country_type = decentralized }
+	in_default = no
+	scaled_debt < 0.5
+	has_famine = no
+	OR = {
+		NOT = { has_variable = cwp_donor_amt_1 }
+		NOT = { has_variable = cwp_donor_amt_2 }
+		NOT = { has_variable = cwp_donor_amt_3 }
+		NOT = { has_variable = cwp_donor_amt_4 }
+	}
+	cwp_donor_room >= $AMOUNT$
+}
+
+# May be asked by the country BY: at most two appeals a year reach a donor, and none from a country it turned down in the
+# last year.
+cwp_donor_can_be_asked = {
+	NOT = {
+		AND = {
+			has_variable = cwp_donor_ask_1
+			has_variable = cwp_donor_ask_2
+		}
+	}
+	NOT = {
+		AND = {
+			has_variable = cwp_donor_no_1
+			var:cwp_donor_no_1 = $BY$
+		}
+	}
+	NOT = {
+		AND = {
+			has_variable = cwp_donor_no_2
+			var:cwp_donor_no_2 = $BY$
+		}
+	}
+}
+
+cwp_donor_can_give = {
+	cwp_donor_can_be_asked = { BY = $BY$ }
+	cwp_donor_can_pay = { AMOUNT = $AMOUNT$ }
+}
+
+# For gifts of grain: it is not dear at home.
+cwp_donor_has_spare_grain = {
+	market ?= {
+		mg:grain ?= { market_goods_pricier < 0.1 }
+	}
+}
