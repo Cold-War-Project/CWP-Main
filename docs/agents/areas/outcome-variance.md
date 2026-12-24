@@ -39,4 +39,4 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 ## Drought (`drought`, 24 Dec 2026)
 
-`je_cwp_drought` (disaster-relief.md) records `avoided`, `relieved`, `unrelieved` or `void`; a country can have several in a run (8 years apart), so shares are of concluded cases. The ranges are the feature's proposal. Levers: preparations needed, warning months, AI weights of `cwp_dis.10`, `cwp_dis.11` and the buttons.
+`je_cwp_drought` (disaster-relief.md) records `avoided`, `relieved`, `unrelieved`, `denied` or `void`; a country can have several in a run (8 years apart), so shares are of concluded cases. The ranges are the feature's proposal. Levers: preparations needed, warning months, AI weights of `cwp_dis.10`, `cwp_dis.11` and the buttons.

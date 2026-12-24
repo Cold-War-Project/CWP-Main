@@ -136,7 +136,15 @@ cwp_dis.2 = {
 	placement = root
 
 	title = cwp_dis.2.t
-	desc = cwp_dis.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.2.d_drought
+				trigger = { scope:cwp_dis_victim ?= { has_journal_entry = je_cwp_drought } }
+			}
+			desc = cwp_dis.2.d
+		}
+	}
 
 	duration = 3
 
@@ -150,7 +158,13 @@ cwp_dis.2 = {
 
 	option = {
 		name = cwp_dis.2.a
-		custom_tooltip = cwp_dis.2.a_tt
+		if = {
+			limit = { scope:cwp_dis_victim ?= { has_journal_entry = je_cwp_drought } }
+			custom_tooltip = cwp_dis.2.a_drought_tt
+		}
+		else = {
+			custom_tooltip = cwp_dis.2.a_tt
+		}
 		custom_tooltip = cwp_cost_s_12m_tt
 		hidden_effect = {
 			if = {
@@ -258,31 +272,7 @@ cwp_dis.3 = {
 	immediate = {
 		save_scope_as = cwp_dis_victim
 		var:cwp_dis_state ?= { save_scope_as = cwp_dis_state }
-		# An offer lapses if the donor is gone, at war with us or now our subject.
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_w
-				NOT = { var:cwp_dis_offer_w ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_w
-		}
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_e
-				NOT = { var:cwp_dis_offer_e ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_e
-		}
-		if = {
-			limit = {
-				has_variable = cwp_dis_offer_n
-				NOT = { var:cwp_dis_offer_n ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
-			}
-			remove_variable = cwp_dis_offer_n
-		}
-		var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
-		var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
-		var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
+		cwp_dis_check_offers = yes
 	}
 
 	option = {
@@ -507,7 +497,13 @@ cwp_dis.5 = {
 				trigger_event = { id = cwp_dis.2 popup = yes }
 			}
 		}
-		trigger_event = { id = cwp_dis.3 days = 60 popup = yes }
+		if = {
+			limit = { has_journal_entry = je_cwp_drought }
+			trigger_event = { id = cwp_dis.12 days = 60 popup = yes }
+		}
+		else = {
+			trigger_event = { id = cwp_dis.3 days = 60 popup = yes }
+		}
 	}
 }
 
@@ -557,7 +553,15 @@ cwp_dis.10 = {
 	placement = scope:cwp_dis_dr_state
 
 	title = cwp_dis.10.t
-	desc = cwp_dis.10.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.10.d_press
+				trigger = { cwp_dis_press_free = yes }
+			}
+			desc = cwp_dis.10.d_silenced
+		}
+	}
 
 	duration = 3
 
@@ -579,7 +583,7 @@ cwp_dis.10 = {
 		ai_chance = {
 			base = 10
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = yes }
+				trigger = { cwp_dis_press_free = yes }
 				add = 10
 			}
 			modifier = {
@@ -597,7 +601,7 @@ cwp_dis.10 = {
 		ai_chance = {
 			base = 15
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = yes }
+				trigger = { cwp_dis_press_free = yes }
 				add = 10
 			}
 		}
@@ -614,11 +618,11 @@ cwp_dis.10 = {
 				add = 10
 			}
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = no }
+				trigger = { cwp_dis_press_silenced = yes }
 				add = 5
 			}
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = yes }
+				trigger = { cwp_dis_press_free = yes }
 				factor = 0.3
 			}
 		}
@@ -672,7 +676,7 @@ cwp_dis.11 = {
 		ai_chance = {
 			base = 10
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = yes }
+				trigger = { cwp_dis_press_free = yes }
 				add = 20
 			}
 			modifier = {
@@ -696,9 +700,58 @@ cwp_dis.11 = {
 		}
 	}
 
-	# Leave it to charity.
+	# Appeal abroad.
+	option = {
+		name = cwp_dis.11.c
+		trigger = {
+			cwp_dis_dr_can_appeal = yes
+			NOT = { has_law_or_variant = law_type:law_isolationism }
+		}
+		cwp_dis_dr_appeal = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 5
+			}
+		}
+	}
+
+	# Deny it, where the press is silenced.
+	option = {
+		name = cwp_dis.11.deny
+		trigger = {
+			cwp_dis_press_silenced = yes
+			NOT = { has_variable = cwp_dis_dr_admitted }
+		}
+		cwp_dis_dr_deny = yes
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+				add = 8
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 5
+			}
+		}
+	}
+
+	# Leave it to charity, where the press may report.
 	option = {
 		name = cwp_dis.11.e
+		trigger = {
+			OR = {
+				cwp_dis_press_free = yes
+				has_variable = cwp_dis_dr_admitted
+			}
+		}
+		add_modifier = { name = cwp_dis_dr_press_campaign months = 12 }
 		custom_tooltip = cwp_dis.11.e_tt
 		ai_chance = {
 			base = 5
@@ -707,9 +760,279 @@ cwp_dis.11 = {
 				add = 10
 			}
 			modifier = {
-				trigger = { cwp_country_is_established_democracy = yes }
+				trigger = { cwp_dis_press_free = yes }
 				factor = 0.3
 			}
+		}
+	}
+}
+
+# The answer to an appeal for grain. ROOT = the country with the drought.
+cwp_dis.12 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.12.d_both
+				trigger = {
+					has_variable = cwp_dis_offer_w
+					has_variable = cwp_dis_offer_e
+				}
+			}
+			triggered_desc = {
+				desc = cwp_dis.12.d_one
+				trigger = {
+					OR = {
+						has_variable = cwp_dis_offer_w
+						has_variable = cwp_dis_offer_e
+						has_variable = cwp_dis_offer_n
+					}
+				}
+			}
+			desc = cwp_dis.12.d_none
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_variable = cwp_dis_waiting
+		has_journal_entry = je_cwp_drought
+	}
+
+	immediate = {
+		save_scope_as = cwp_dis_victim
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+		cwp_dis_check_offers = yes
+	}
+
+	option = {
+		name = cwp_dis.12.a
+		trigger = { has_variable = cwp_dis_offer_w }
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_w }
+		if = {
+			limit = { exists = scope:cwp_dis_donor_e }
+			change_relations = { country = scope:cwp_dis_donor_e value = -10 }
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.b
+		trigger = { has_variable = cwp_dis_offer_e }
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_e }
+		if = {
+			limit = { exists = scope:cwp_dis_donor_w }
+			change_relations = { country = scope:cwp_dis_donor_w value = -10 }
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.c
+		trigger = { has_variable = cwp_dis_offer_n }
+		cwp_dis_dr_accept_grain = { DONOR = scope:cwp_dis_donor_n }
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 30 }
+	}
+
+	# Both camps want the credit, and the country belongs to neither: it owes neither of them.
+	option = {
+		name = cwp_dis.12.d
+		trigger = {
+			has_variable = cwp_dis_offer_w
+			has_variable = cwp_dis_offer_e
+			NOR = {
+				has_variable = cwp_cw_west
+				has_variable = cwp_cw_east
+			}
+		}
+		custom_tooltip = cwp_dis.12.d_tt
+		scope:cwp_dis_donor_w ?= {
+			change_relations = { country = root value = 10 }
+			cwp_dis_donor_cost = yes
+		}
+		scope:cwp_dis_donor_e ?= {
+			change_relations = { country = root value = 10 }
+			cwp_dis_donor_cost = yes
+		}
+		cwp_dis_dr_aid_arrives = yes
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 30 }
+	}
+
+	# Buy it instead.
+	option = {
+		name = cwp_dis.12.f
+		trigger = {
+			NOT = { has_variable = cwp_dis_dr_grain }
+			cwp_dis_dr_can_buy_grain = yes
+		}
+		cwp_dis_dr_buy_grain = yes
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.12.g
+		default_option = yes
+		custom_tooltip = cwp_dis.12.g_tt
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 2 }
+	}
+}
+
+# The hidden famine comes out.
+cwp_dis.13 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.13.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.13.d_new_ruler
+				trigger = { cwp_dis_dr_new_ruler = yes }
+			}
+			desc = cwp_dis.13.d
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "ep1_printing_press" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_variable = cwp_dis_dr_secret
+		var:cwp_dis_dr_state ?= { owner = root }
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# Publish everything.
+	option = {
+		name = cwp_dis.13.a
+		default_option = yes
+		add_modifier = { name = cwp_dis_dr_report_published months = 24 }
+		scope:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_dis_press_free = yes }
+				add = 25
+			}
+		}
+	}
+
+	# Blame the officials: the strongest group in government pays.
+	option = {
+		name = cwp_dis.13.b
+		trigger = {
+			any_interest_group = { is_in_government = yes }
+		}
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			add_modifier = { name = cwp_dis_prosecuted years = 3 }
+		}
+		scope:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 10 }
+	}
+
+	# Blame the ruler who denied it.
+	option = {
+		name = cwp_dis.13.c
+		trigger = { cwp_dis_dr_new_ruler = yes }
+		add_modifier = { name = cwp_dis_dr_predecessor_blamed months = 24 }
+		every_political_movement = {
+			add_modifier = { name = cwp_dis_scandal years = 2 }
+		}
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 20 }
+	}
+
+	# Suppress the report, where that is still possible.
+	option = {
+		name = cwp_dis.13.d_suppress
+		trigger = { cwp_dis_press_silenced = yes }
+		scope:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.2 } }
+		every_political_movement = {
+			add_modifier = { name = cwp_dis_scandal years = 2 }
+		}
+		hidden_effect = { cwp_dis_dr_forget_secret = yes }
+		ai_chance = { base = 10 }
+	}
+}
+
+# Yearly, four times at most: does the hidden famine come out?
+cwp_dis.14 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_dis_dr_secret
+		var:cwp_dis_dr_state ?= { owner = root }
+	}
+
+	immediate = {
+		change_variable = { name = cwp_dis_dr_secret add = 1 }
+		random = {
+			chance = cwp_dis_dr_exposure
+			set_variable = { name = cwp_dis_dr_secret value = 9 }
+			trigger_event = { id = cwp_dis.13 popup = yes }
+		}
+		if = {
+			limit = { var:cwp_dis_dr_secret < 4 }
+			trigger_event = { id = cwp_dis.14 days = 365 }
+		}
+		else_if = {
+			limit = { var:cwp_dis_dr_secret = 4 }
+			# It stays hidden; the survivors know.
+			var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.05 } }
+			cwp_dis_dr_forget_secret = yes
 		}
 	}
 }
@@ -833,5 +1156,16 @@ cwp_dis.96 = {
 
 	immediate = {
 		set_variable = { name = cwp_dis_dr_months value = 1 }
+	}
+}
+
+# Brings a hidden famine out now (after a denied famine has ended).
+cwp_dis.97 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_dis.13 popup = yes }
 	}
 }

@@ -91,13 +91,20 @@ cwp_dis_pay_relief = {
 	add_modifier = { name = cwp_dis_response years = 1 }
 }
 
-# Country (root = the country that was hit): takes the aid offered by $DONOR$.
-cwp_dis_accept_aid = {
+# Donor country, inside an effect of the country that was hit. The tier is saved in this scope first: a bare script value
+# in add_modifier may read the effect's root (cwp_stance_effects.txt).
+cwp_dis_donor_cost = {
+	hidden_effect = {
+		save_scope_value_as = { name = cwp_dis_donor_price value = cwp_cost_s }
+		add_modifier = { name = cwp_dis_aid_cost months = 12 multiplier = scope:cwp_dis_donor_price }
+	}
+}
+
+# Country (root = the country that was hit): what $DONOR$ pays and gains. Shared with cwp_dis_dr_accept_grain.
+cwp_dis_donor_pays = {
 	$DONOR$ ?= {
 		custom_tooltip = cwp_dis_aid_accept_tt
-		hidden_effect = {
-			add_modifier = { name = cwp_dis_aid_cost months = 12 multiplier = cwp_cost_s }
-		}
+		cwp_dis_donor_cost = yes
 		change_relations = { country = root value = 15 }
 		if = {
 			limit = {
@@ -109,6 +116,11 @@ cwp_dis_accept_aid = {
 			}
 		}
 	}
+}
+
+# Country (root = the country that was hit): takes the aid offered by $DONOR$.
+cwp_dis_accept_aid = {
+	cwp_dis_donor_pays = { DONOR = $DONOR$ }
 	# Without leverage to give, the country pays a share of the work instead.
 	if = {
 		limit = {
@@ -140,4 +152,34 @@ cwp_dis_close_appeal = {
 cwp_dis_close_graft = {
 	remove_variable = cwp_dis_graft
 	remove_variable = cwp_dis_ig
+}
+
+# ROOT = the country that was hit. Drops the offers of donors who are gone, at war with us or now our subjects, and saves
+# the others as scopes for the event.
+cwp_dis_check_offers = {
+	# An offer lapses if the donor is gone, at war with us or now our subject.
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_w
+			NOT = { var:cwp_dis_offer_w ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_w
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_e
+			NOT = { var:cwp_dis_offer_e ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_e
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_offer_n
+			NOT = { var:cwp_dis_offer_n ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+		}
+		remove_variable = cwp_dis_offer_n
+	}
+	var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
+	var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
+	var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
 }

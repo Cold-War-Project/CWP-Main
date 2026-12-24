@@ -9,6 +9,45 @@ cwp_dis_dr_peasants = {
 	}
 }
 
+# Country: how long before the lean season the capital learns of the drought. Reporters tell it early; officials who
+# fear for their posts tell it late.
+cwp_dis_dr_warning_months = {
+	value = 6
+	if = {
+		limit = { has_law_or_variant = law_type:law_protected_speech }
+		add = 3
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_right_of_assembly }
+		add = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_censorship }
+		subtract = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		subtract = 3
+	}
+}
+
+# Country: chance in percent that a hidden famine comes out in a year (cwp_dis.14).
+cwp_dis_dr_exposure = {
+	value = 25
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		subtract = 10
+	}
+	if = {
+		limit = { cwp_dis_press_free = yes }
+		add = 35
+	}
+	if = {
+		limit = { cwp_dis_dr_new_ruler = yes }
+		add = 20
+	}
+}
+
 # Country: preparations that hold now (the journal entry's list).
 cwp_dis_dr_ready = {
 	value = 0
@@ -59,7 +98,7 @@ cwp_dis_dr_people = {
 	}
 }
 
-# Country: severity of the hunger, 0 to 4. Deaths by the harvest among the poor of the state:
+# Country: severity of the hunger, 0 to 4. Deaths among the poor of the state if it holds from the start to the harvest:
 # 0 none, 1 = 0.3%, 2 = 0.9%, 3 = 2.4%, 4 = 3.6% (three passes of cwp_dis_dr_deaths).
 cwp_dis_dr_severity = {
 	value = 0
@@ -79,6 +118,14 @@ cwp_dis_dr_severity = {
 		limit = { has_variable = cwp_dis_dr_grain }
 		subtract = 1
 	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_aid }
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_denied }
+		add = 1
+	}
 	min = 0
 	max = 4
 }
@@ -95,55 +142,10 @@ cwp_dis_dr_severity_less_2 = {
 	min = 0
 }
 
-# Country: percent of the state's poor who will have died by the harvest at the present severity.
-cwp_dis_dr_forecast = {
-	value = 0
-	if = {
-		limit = { cwp_dis_dr_severity = 1 }
-		add = 0.3
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity = 2 }
-		add = 0.9
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity = 3 }
-		add = 2.4
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity >= 4 }
-		add = 3.6
-	}
-}
-
-# The same with relief works or a grain purchase.
-cwp_dis_dr_forecast_less_1 = {
-	value = 0
-	if = {
-		limit = { cwp_dis_dr_severity_less_1 = 1 }
-		add = 0.3
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity_less_1 = 2 }
-		add = 0.9
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity_less_1 >= 3 }
-		add = 2.4
-	}
-}
-
-# The same with free kitchens.
-cwp_dis_dr_forecast_less_2 = {
-	value = 0
-	if = {
-		limit = { cwp_dis_dr_severity_less_2 = 1 }
-		add = 0.3
-	}
-	else_if = {
-		limit = { cwp_dis_dr_severity_less_2 >= 2 }
-		add = 0.9
-	}
+cwp_dis_dr_severity_denied = {
+	value = cwp_dis_dr_severity
+	add = 1
+	max = 4
 }
 
 # Country: percent of the poor who have died so far.
@@ -159,4 +161,116 @@ cwp_dis_dr_toll_share = {
 		divide = var:cwp_dis_dr_poor
 		multiply = 100
 	}
+}
+
+# Country: death passes still to come (cwp_dis_dr_month: at 6, 3 and 0 months to the harvest).
+cwp_dis_dr_passes_left = {
+	value = 3
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_months
+			var:cwp_dis_dr_months <= 6
+		}
+		subtract = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_months
+			var:cwp_dis_dr_months <= 3
+		}
+		subtract = 1
+	}
+}
+
+# Country: percent of the state's poor who will have died by the harvest: the dead so far and the passes to come at the
+# present severity. The rates are those of cwp_dis_dr_deaths.
+cwp_dis_dr_forecast = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity = 1 }
+		add = 0.1
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 2 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 3 }
+		add = 0.8
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity >= 4 }
+		add = 1.2
+	}
+	multiply = cwp_dis_dr_passes_left
+	add = cwp_dis_dr_toll_share
+}
+
+# The same with relief works or a grain purchase.
+cwp_dis_dr_forecast_less_1 = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity_less_1 = 1 }
+		add = 0.1
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_1 = 2 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_1 = 3 }
+		add = 0.8
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_1 >= 4 }
+		add = 1.2
+	}
+	multiply = cwp_dis_dr_passes_left
+	add = cwp_dis_dr_toll_share
+}
+
+# The same with free kitchens or foreign aid.
+cwp_dis_dr_forecast_less_2 = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity_less_2 = 1 }
+		add = 0.1
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_2 = 2 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_2 = 3 }
+		add = 0.8
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_2 >= 4 }
+		add = 1.2
+	}
+	multiply = cwp_dis_dr_passes_left
+	add = cwp_dis_dr_toll_share
+}
+
+# The same if the government denies the famine.
+cwp_dis_dr_forecast_denied = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity_denied = 1 }
+		add = 0.1
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_denied = 2 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_denied = 3 }
+		add = 0.8
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_denied >= 4 }
+		add = 1.2
+	}
+	multiply = cwp_dis_dr_passes_left
+	add = cwp_dis_dr_toll_share
 }

@@ -3,7 +3,9 @@
 # On the country: cwp_dis_dr_state (the stricken state), cwp_dis_dr_phase (1 warning season, 2 lean season),
 # cwp_dis_dr_months (left in the phase), cwp_dis_dr_need (preparations needed), cwp_dis_dr_grain, cwp_dis_dr_works,
 # cwp_dis_dr_export, cwp_dis_dr_kitchens (choices made), cwp_dis_dr_base (2 hunger, 3 famine: lean season only),
+# cwp_dis_dr_appealed (asked abroad), cwp_dis_dr_aid (grain from donors), cwp_dis_dr_denied, cwp_dis_dr_admitted,
 # cwp_dis_dr_poor and cwp_dis_dr_toll (people), cwp_dis_dr_cooldown.
+# After a famine was hidden: cwp_dis_dr_secret (yearly checks so far), cwp_dis_dr_secret_ruler.
 
 # Country (from on_harvest_condition_started_in_country): decides whether a drought story opens.
 # Frequency: arithmetic in the area doc.
@@ -53,7 +55,7 @@ cwp_dis_dr_start = {
 	set_variable = { name = cwp_dis_dr_state value = scope:state }
 	set_variable = { name = cwp_dis_dr_need value = $NEED$ }
 	set_variable = { name = cwp_dis_dr_phase value = 1 }
-	set_variable = { name = cwp_dis_dr_months value = 6 }
+	set_variable = { name = cwp_dis_dr_months value = cwp_dis_dr_warning_months }
 	every_scope_state = {
 		limit = { state_region = { has_harvest_condition = drought } }
 		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
@@ -67,10 +69,14 @@ cwp_dis_dr_start = {
 
 cwp_dis_dr_buy_grain = {
 	custom_tooltip = cwp_cost_m_12m_tt
-	custom_tooltip = {
-		text = cwp_dis_dr_buy_grain_tt
-		set_variable = cwp_dis_dr_grain
+	if = {
+		limit = { cwp_dis_dr_hungry = yes }
+		custom_tooltip = cwp_dis_dr_fewer_deaths_tt
 	}
+	else = {
+		custom_tooltip = cwp_dis_dr_preparation_tt
+	}
+	hidden_effect = { set_variable = cwp_dis_dr_grain }
 	hidden_effect = {
 		add_modifier = { name = cwp_dis_dr_grain_cost months = 12 multiplier = cwp_cost_m }
 	}
@@ -79,10 +85,14 @@ cwp_dis_dr_buy_grain = {
 
 cwp_dis_dr_open_works = {
 	custom_tooltip = cwp_cost_s_12m_tt
-	custom_tooltip = {
-		text = cwp_dis_dr_open_works_tt
-		set_variable = cwp_dis_dr_works
+	if = {
+		limit = { cwp_dis_dr_hungry = yes }
+		custom_tooltip = cwp_dis_dr_fewer_deaths_tt
 	}
+	else = {
+		custom_tooltip = cwp_dis_dr_preparation_tt
+	}
+	hidden_effect = { set_variable = cwp_dis_dr_works }
 	hidden_effect = {
 		add_modifier = { name = cwp_dis_dr_works_cost months = 12 multiplier = cwp_cost_s }
 	}
@@ -126,6 +136,71 @@ cwp_dis_dr_open_kitchens = {
 	hidden_effect = {
 		add_modifier = { name = cwp_dis_dr_kitchens_cost months = 12 multiplier = cwp_cost_m }
 	}
+}
+
+# Asks abroad for grain (cwp_dis.5 asks the donors, cwp_dis.12 brings the answer two months later).
+cwp_dis_dr_appeal = {
+	custom_tooltip = cwp_dis_dr_appeal_tt
+	hidden_effect = {
+		set_variable = cwp_dis_dr_appealed
+		set_variable = { name = cwp_dis_waiting days = 120 }
+		trigger_event = { id = cwp_dis.5 }
+	}
+}
+
+# Root = the country with the drought. Grain from one donor, with strings: an obligation, and leverage as after any
+# disaster (cwp_dis_donor_pays).
+cwp_dis_dr_accept_grain = {
+	cwp_dis_donor_pays = { DONOR = $DONOR$ }
+	set_owes_obligation_to = { country = $DONOR$ setting = yes }
+	cwp_dis_dr_aid_arrives = yes
+}
+
+cwp_dis_dr_aid_arrives = {
+	if = {
+		limit = { cwp_dis_dr_hungry = yes }
+		custom_tooltip = cwp_dis_dr_open_kitchens_tt
+	}
+	else = {
+		custom_tooltip = cwp_dis_dr_preparation_tt
+	}
+	hidden_effect = { set_variable = cwp_dis_dr_aid }
+}
+
+cwp_dis_dr_deny = {
+	custom_tooltip = {
+		text = cwp_dis_dr_deny_tt
+		set_variable = cwp_dis_dr_denied
+	}
+	custom_tooltip = cwp_dis_dr_deny_scandal_tt
+}
+
+# Ends the denial and puts the choices of the lean season back on the table.
+cwp_dis_dr_admit = {
+	add_modifier = { name = cwp_dis_dr_admitted_late months = 12 }
+	custom_tooltip = {
+		text = cwp_dis_dr_admit_tt
+		remove_variable = cwp_dis_dr_denied
+		set_variable = cwp_dis_dr_admitted
+		trigger_event = { id = cwp_dis.11 popup = yes }
+	}
+}
+
+# A famine was hidden to the end: a yearly check decides whether it comes out.
+cwp_dis_dr_keep_secret = {
+	hidden_effect = {
+		set_variable = { name = cwp_dis_dr_secret value = 0 }
+		if = {
+			limit = { exists = ruler }
+			set_variable = { name = cwp_dis_dr_secret_ruler value = ruler }
+		}
+		trigger_event = { id = cwp_dis.14 days = 365 }
+	}
+}
+
+cwp_dis_dr_forget_secret = {
+	remove_variable = cwp_dis_dr_secret
+	remove_variable = cwp_dis_dr_secret_ruler
 }
 
 # --- The course of the drought. Monthly, from je_cwp_drought. ---
@@ -235,6 +310,7 @@ cwp_dis_dr_close = {
 			}
 		}
 		cwp_dis_dr_stop_exports = yes
+		cwp_dis_close_appeal = yes
 		cwp_dis_dr_clear = yes
 		if = {
 			limit = { exists = scope:cwp_dis_dr_last_state }
@@ -253,6 +329,10 @@ cwp_dis_dr_clear = {
 	remove_variable = cwp_dis_dr_works
 	remove_variable = cwp_dis_dr_export
 	remove_variable = cwp_dis_dr_kitchens
+	remove_variable = cwp_dis_dr_appealed
+	remove_variable = cwp_dis_dr_aid
+	remove_variable = cwp_dis_dr_denied
+	remove_variable = cwp_dis_dr_admitted
 	remove_variable = cwp_dis_dr_base
 	remove_variable = cwp_dis_dr_poor
 	remove_variable = cwp_dis_dr_toll
