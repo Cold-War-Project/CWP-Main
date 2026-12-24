@@ -159,6 +159,7 @@ cwp_rr.2 = {
 				}
 			}
 		}
+		else = { custom_tooltip = cwp_rr_mourning_ends_tt }
 		ai_chance = {
 			base = 3
 		}
@@ -307,15 +308,33 @@ cwp_rr.4 = {
 		}
 		custom_tooltip = cwp_rr_revolution_tt
 		hidden_effect = {
+			set_variable = { name = keep_current_ruler_var days = 7 } # the new government type must not seat someone else
 			if = {
 				limit = { has_law_or_variant = law_type:law_monarchy }
-				cwp_crown_depose = yes
+				cwp_crown_save_monarch_scope = { NAME = cwp_rr_old_monarch }
 			}
 			cwp_rr_cleric_returns = yes
 		}
 		activate_law = law_type:law_theocracy
 		ig:ig_devout ?= { add_ruling_interest_group = yes }
 		scope:cwp_rr_cleric = { set_character_as_ruler = yes }
+		# After the cleric is seated, as in cwp_coup.1: a monarch who governed has left the throne by now.
+		hidden_effect = {
+			if = {
+				limit = { exists = scope:cwp_rr_old_monarch }
+				cwp_crown_depose = yes
+				if = {
+					limit = {
+						scope:cwp_rr_old_monarch = {
+							is_ruler_of_own_country = no
+							is_in_exile_pool = no
+						}
+					}
+					set_variable = { name = cwp_crown_pretender_var value = scope:cwp_rr_old_monarch }
+					scope:cwp_rr_old_monarch = { exile_character = yes }
+				}
+			}
+		}
 		ai_chance = {
 			base = 2
 		}
