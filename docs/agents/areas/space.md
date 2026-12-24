@@ -53,7 +53,7 @@ All from one table (generator), so script, window and text agree: `cwp_orbit_*.t
 
 ## Patterns
 
-Program: build it, then a decision under uncertainty (patterns 5 and 3); one bar, because readiness has no game value. Board: contextless race (10). Station: checklist (1). Return: competing lists (2).
+Program: build it, then a decision under uncertainty (patterns 5 and 3); one bar, because readiness has no game value; its right end names the goal (`cwp_space_goal_line`), the numbers are in its tooltip. Board: contextless race (10). Station: checklist (1). Return: competing lists (2).
 
 ## Tuning
 
