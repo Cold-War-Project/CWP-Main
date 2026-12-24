@@ -1,0 +1,383 @@
+﻿# Cold War Project: quarrel with the neighbours (docs/agents/areas/neighbour-quarrel.md).
+# The host is saved as scope:cwp_nbr_h by the caller.
+
+# Country scope: cheap test before anything looks at states or neighbours.
+cwp_nbr_prefilter = {
+	is_country_alive = yes
+	is_subject = no
+	is_at_war = no
+	country_rank < rank_value:great_power
+	NOT = { has_variable = cwp_nbr_quarrel }
+	NOT = { has_variable = cwp_nbr_stage }
+	NOT = { has_variable = cwp_nbr_pact }
+	NOT = { has_variable = cwp_nbr_cd }
+	# An expulsion of the mass migration system (cwp_mig.4) in the last five years.
+	NOT = { has_variable = cwp_mig_expel_cd }
+}
+
+# Country scope: a law of the host that is itself a reason for a quarrel.
+cwp_nbr_land_reform_pending = {
+	OR = {
+		has_variable = cwp_nbr_land_reform
+		is_enacting_law = law_type:law_tenant_farmers
+		is_enacting_law = law_type:law_commercialized_agriculture
+		is_enacting_law = law_type:law_peasant_proprietorship
+		is_enacting_law = law_type:law_homesteading
+		is_enacting_law = law_type:law_collectivized_agriculture
+	}
+}
+
+# State scope (reads scope:cwp_nbr_h): a settled state of the host with no migration business open (cwp_mig variables:
+# listed for cwp_mig.4, a running flow, or a recent change of owner).
+cwp_nbr_state_open = {
+	owner ?= scope:cwp_nbr_h
+	is_incorporated = yes
+	NOT = { has_variable = cwp_mig_listed }
+	NOT = { has_variable = cwp_mig_flow }
+	NOT = { has_variable = cwp_mig_fresh }
+}
+
+# State scope (reads scope:cwp_nbr_h): pressure on land or work, from the country's laws or the state itself.
+cwp_nbr_state_pressed = {
+	OR = {
+		scope:cwp_nbr_h = {
+			OR = {
+				cwp_nbr_land_reform_pending = yes
+				cwp_mig_exclusionary_citizenship = yes
+			}
+		}
+		state_unemployment_rate >= cwp_nbr_unemployment_hot
+		turmoil >= cwp_mig_turmoil_hot
+	}
+}
+
+# Culture scope (reads scope:cwp_nbr_h): a culture that is not the host's and forms a community in a host state that
+# is not its homeland (a native minority is not a community of settlers). The thresholds are those of the mass
+# migration system.
+cwp_nbr_culture_fits = {
+	NOT = { is_primary_culture_of = scope:cwp_nbr_h }
+	save_temporary_scope_as = cwp_nbr_cand
+	scope:cwp_nbr_h = {
+		any_scope_state = {
+			cwp_nbr_state_open = yes
+			cwp_nbr_state_pressed = yes
+			state_region = { NOT = { is_homeland = scope:cwp_nbr_cand } }
+			culture_percent_state = {
+				target = scope:cwp_nbr_cand
+				value >= cwp_mig_minority_share
+			}
+			population_by_culture = {
+				target = scope:cwp_nbr_cand
+				value >= cwp_mig_minority_people
+			}
+		}
+	}
+}
+
+# Country scope (reads scope:cwp_nbr_h): a neighbour that could be the other side at all.
+cwp_nbr_home_basic = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_nbr_h }
+	is_subject = no
+	is_at_war = no
+	is_adjacent_to_country = scope:cwp_nbr_h
+	NOT = { has_variable = cwp_nbr_quarrel }
+	NOT = { has_variable = cwp_nbr_stage }
+	NOT = { has_variable = cwp_nbr_pact }
+	NOT = { cwp_is_divided_nation_pair = { TARGET = scope:cwp_nbr_h } }
+	NOT = { has_treaty_alliance_with = { TARGET = scope:cwp_nbr_h } }
+	NOT = { has_treaty_defensive_pact_with = { TARGET = scope:cwp_nbr_h } }
+	NOT = { is_in_same_power_bloc = scope:cwp_nbr_h }
+}
+
+# Country scope (reads scope:cwp_nbr_h): the conditions on the neighbour for a real quarrel.
+cwp_nbr_home_full = {
+	cwp_nbr_home_basic = yes
+	total_population <= cwp_nbr_size_limit
+	average_sol < scope:cwp_nbr_h.average_sol
+	cwp_nbr_bad_blood = yes
+}
+
+# Country scope (reads scope:cwp_nbr_h): relations bad enough for a quarrel. Two countries that once kept a settlement
+# for its full term quarrel again only when relations are cold (below -50).
+cwp_nbr_bad_blood = {
+	"relations(scope:cwp_nbr_h)" < relations_threshold:cordial
+	OR = {
+		NOT = {
+			is_target_in_variable_list = {
+				name = cwp_nbr_kept_with
+				target = scope:cwp_nbr_h
+			}
+		}
+		"relations(scope:cwp_nbr_h)" < -50
+	}
+}
+
+cwp_nbr_home_has_community = {
+	any_primary_culture = { cwp_nbr_culture_fits = yes }
+}
+
+# Country scope (reads scope:cwp_nbr_h): the neighbour shares a primary culture, is short of land or work, and the host
+# has land to quarrel over.
+cwp_nbr_home_has_settlers = {
+	any_primary_culture = { is_primary_culture_of = scope:cwp_nbr_h }
+	OR = {
+		AND = {
+			cwp_nbr_free_land >= 1
+			scope:cwp_nbr_h = { cwp_nbr_free_land >= 1 }
+			cwp_nbr_crowding >= cwp_nbr_crowding_limit
+		}
+		# No free land at home at all: crowded if the host has land to spare.
+		AND = {
+			cwp_nbr_free_land < 1
+			scope:cwp_nbr_h = { cwp_nbr_free_land >= cwp_nbr_free_land_min }
+		}
+		AND = {
+			any_scope_state = {
+				is_incorporated = yes
+				state_unemployment_rate >= cwp_nbr_unemployment_hot
+			}
+			scope:cwp_nbr_h = {
+				NOT = {
+					any_scope_state = {
+						is_incorporated = yes
+						state_unemployment_rate >= cwp_nbr_unemployment_hot
+					}
+				}
+			}
+		}
+	}
+	scope:cwp_nbr_h = {
+		any_scope_state = { cwp_nbr_state_open = yes }
+		OR = {
+			cwp_nbr_land_reform_pending = yes
+			any_scope_state = {
+				cwp_nbr_state_open = yes
+				free_arable_land >= cwp_nbr_free_land_min
+			}
+		}
+	}
+}
+
+# Country scope (reads scope:cwp_nbr_h): a neighbour with a quarrel over people, over exiles or over smuggling.
+cwp_nbr_home_any = {
+	cwp_nbr_home_basic = yes
+	OR = {
+		cwp_nbr_home_people = yes
+		cwp_nbr_home_exiles = yes
+		cwp_nbr_home_smuggling = yes
+	}
+}
+
+cwp_nbr_home_people = {
+	cwp_nbr_home_full = yes
+	OR = {
+		cwp_nbr_home_has_community = yes
+		cwp_nbr_home_has_settlers = yes
+	}
+}
+
+# Country scope (reads scope:cwp_nbr_h): what the two newer kinds ask beside cwp_nbr_home_basic.
+cwp_nbr_home_other_basic = {
+	country_rank < rank_value:great_power
+	NOT = { has_variable = cwp_nbr_complaint_cd }
+	cwp_nbr_bad_blood = yes
+}
+
+# The host shelters this country's opposition: an agitator from here lives there, or the two regimes are opposed and a
+# radical movement here has somewhere to flee to.
+cwp_nbr_home_exiles = {
+	cwp_nbr_home_other_basic = yes
+	OR = {
+		cwp_nbr_home_has_named_exile = yes
+		AND = {
+			cwp_nbr_regimes_opposed = yes
+			any_political_movement = {
+				political_movement_support >= cwp_nbr_exile_support
+				political_movement_radicalism >= cwp_nbr_exile_radicalism
+			}
+		}
+	}
+}
+
+cwp_nbr_home_has_named_exile = {
+	save_temporary_scope_as = cwp_nbr_self
+	scope:cwp_nbr_h = {
+		any_scope_character = { cwp_nbr_is_exile_from_self = yes }
+	}
+}
+
+# Character scope (reads scope:cwp_nbr_self, a country).
+cwp_nbr_is_exile_from_self = {
+	has_role_of_type = agitator
+	exists = home_country
+	home_country = { this = scope:cwp_nbr_self }
+}
+
+cwp_nbr_regimes_opposed = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			scope:cwp_nbr_h = { cwp_cw_is_communist_state = no }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			scope:cwp_nbr_h = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_nbr_h = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_nbr_h = { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+# Goods come over the border from the host, where they are cheap, to this country, where they are dear.
+cwp_nbr_home_smuggling = {
+	cwp_nbr_home_other_basic = yes
+	NOT = { market_capital.market = scope:cwp_nbr_h.market_capital.market }
+	OR = {
+		cwp_nbr_gap_in = { G = clothes }
+		cwp_nbr_gap_in = { G = consumer_electronics }
+		cwp_nbr_gap_in = { G = coffee }
+		cwp_nbr_gap_in = { G = tobacco }
+		cwp_nbr_gap_in = { G = liquor }
+		cwp_nbr_gap_in = { G = refined_fuel }
+		cwp_nbr_gap_in = { G = sugar }
+	}
+}
+
+# G: a good. Country scope (reads scope:cwp_nbr_h).
+cwp_nbr_gap_in = {
+	market ?= { mg:$G$ ?= { market_goods_pricier >= cwp_nbr_price_gap } }
+	scope:cwp_nbr_h = {
+		market ?= {
+			mg:$G$ ?= {
+				market_goods_sell_orders > 0
+				NOT = { market_goods_pricier > 0 }
+			}
+		}
+	}
+}
+
+# Country scope: a host with some neighbour to quarrel with.
+cwp_nbr_host_ok = {
+	save_temporary_scope_as = cwp_nbr_h
+	any_country = { cwp_nbr_home_any = yes }
+}
+
+# Debug (cwp_nbr.90 and .91): the neighbour test without the pressure, relations, size and living standard tests.
+cwp_nbr_debug_community = {
+	cwp_nbr_home_basic = yes
+	any_primary_culture = {
+		NOT = { is_primary_culture_of = scope:cwp_nbr_h }
+		save_temporary_scope_as = cwp_nbr_cand
+		scope:cwp_nbr_h = {
+			any_scope_state = {
+				culture_percent_state = {
+					target = scope:cwp_nbr_cand
+					value >= 0.01
+				}
+			}
+		}
+	}
+}
+
+cwp_nbr_debug_settlers = {
+	cwp_nbr_home_basic = yes
+	any_primary_culture = { is_primary_culture_of = scope:cwp_nbr_h }
+}
+
+# Country scope (reads scope:cwp_nbr_h and scope:cwp_nbr_n): a third country both sides can live with.
+cwp_nbr_can_arbitrate = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_nbr_h }
+	NOT = { this = scope:cwp_nbr_n }
+	is_subject = no
+	is_at_war = no
+	NOT = { has_variable = cwp_nbr_med_for }
+	"relations(scope:cwp_nbr_h)" >= relations_threshold:poor
+	"relations(scope:cwp_nbr_n)" >= relations_threshold:poor
+}
+
+# Country scope: one side of a running journal entry whose other side is there and not at war with it.
+cwp_nbr_je_live = {
+	has_variable = cwp_nbr_stage
+	NOT = { has_variable = cwp_nbr_end }
+	var:cwp_nbr_other ?= {
+		is_country_alive = yes
+		has_variable = cwp_nbr_stage
+		NOT = { has_war_with = prev }
+	}
+}
+
+# Country scope: this side accepts the terms in its own var:cwp_nbr_offer (what the AI does).
+cwp_nbr_accepts_offer = {
+	OR = {
+		AND = {
+			var:cwp_nbr_offer ?= 1
+			cwp_nbr_accept_1 >= 0
+		}
+		AND = {
+			var:cwp_nbr_offer ?= 2
+			cwp_nbr_accept_2 >= 0
+		}
+		AND = {
+			var:cwp_nbr_offer ?= 3
+			cwp_nbr_accept_3 >= 0
+		}
+	}
+}
+
+# Country scope: a running expulsion (cwp_mig, kind 4) toward the partner that the settlement does not cover.
+cwp_nbr_expels_partner = {
+	save_temporary_scope_as = cwp_nbr_self
+	any_scope_state = {
+		var:cwp_mig_kind ?= 4
+		NOT = { has_variable = cwp_nbr_agreed_flow }
+		var:cwp_mig_dest_c ?= { this = scope:cwp_nbr_self.var:cwp_nbr_pact }
+	}
+}
+
+# Country scope: attacker's war leader in a war with the partner.
+cwp_nbr_attacks_partner = {
+	save_temporary_scope_as = cwp_nbr_self
+	any_scope_war = {
+		attacker_warleader ?= { this = scope:cwp_nbr_self }
+		is_war_participant = scope:cwp_nbr_self.var:cwp_nbr_pact
+	}
+}
+
+cwp_nbr_embargoes_partner = {
+	cwp_nbr_embargoes = { WHO = var:cwp_nbr_pact }
+}
+
+cwp_nbr_embargoes = {
+	has_diplomatic_pact = {
+		who = $WHO$
+		type = embargo
+		is_initiator = yes
+	}
+}
+
+# Country scope: an act that breaks its settlement if it does not stop (cwp_nbr.35 asks once).
+cwp_nbr_in_breach = {
+	OR = {
+		cwp_nbr_embargoes_partner = yes
+		cwp_nbr_expels_partner = yes
+	}
+}
+
+# Country scope (the host, reads scope:cwp_nbr_n): an expulsion (cwp_mig, kind 4) toward the home country is under way.
+cwp_nbr_expels_n = {
+	any_scope_state = { cwp_nbr_flow_to_n = yes }
+}
+
+# State scope (reads scope:cwp_nbr_n).
+cwp_nbr_flow_to_n = {
+	var:cwp_mig_kind ?= 4
+	var:cwp_mig_dest_c ?= { this = scope:cwp_nbr_n }
+}

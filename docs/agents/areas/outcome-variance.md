@@ -25,6 +25,10 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 **A new mainline journal entry, or a new ending, adds a `cwp_record_ending` call and a row in `outcome-targets.tsv` in the same branch.**
 
+## Quarrel with the neighbours (`nbr_quarrel`, `nbr_settlement`)
+
+Not mainline: a repeatable entry on both sides of a quarrel. `cwp_nbr_finish` records one ending for the pair with the global form, so there is no country variable. A quarrel that ends `settled` or `arbitrated` starts a settlement, which records its own ending (`nbr_settlement`) up to 10 years later. Shares are of concluded quarrels, pooled across runs, and a first guess until observer runs count them ([neighbour-quarrel.md](neighbour-quarrel.md)).
+
 ## Measuring
 
 `tools/aar` (branch `tools/aar-ending-counts`) reads the counters into `facts.json`, keeps `~/forge/runs/aar/ending-counts.csv` across runs, and writes digest section 11 with each ending's running share flagged `low` / `high` beyond 1.64 standard errors of its range. No dedicated calibration batches (Jack, 19 Dec): ordinary AAR and backfill runs accumulate, and owners dial levers in by eye. An ending outside its range is a tuning bug: move levers, AI weights and thresholds, never force a result.
