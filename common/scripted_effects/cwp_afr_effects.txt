@@ -150,3 +150,41 @@ cwp_afr_pw_stances_pulse = {
 cwp_afr_pw_stances_end = {
 	if = { limit = { has_variable = cwp_stance_afr_offensive } cwp_afr_offensive_stance_end = yes }
 }
+
+### Settler states (docs/agents/areas/minority-rule.md)
+
+# Country scope, monthly and at game start; also the first step of cwp_handover_check, which reads the flag. Safe to
+# run twice. cwp_settler_state_var: set while settler self-government holds, kept through the aftermath of majority
+# rule, removed otherwise. While it is set, independence does not swap the primary cultures for the local ones.
+# cwp_afr_mr_majority_reached: a settler state has majority rule by law, but the majority's culture is not primary yet.
+cwp_afr_settler_state_update = {
+	if = {
+		limit = { cwp_afr_settler_self_government = yes }
+		remove_variable = cwp_afr_mr_majority_reached
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_settler_state_var }
+				# A colony that has just become independent takes its local cultures first (cwp_handover_check still
+				# has to act on cwp_handover_administered_var): an overlord's culture imposed until the last day
+				# does not make it a settler state.
+				NAND = {
+					is_subject = no
+					has_variable = cwp_handover_administered_var
+				}
+			}
+			set_variable = cwp_settler_state_var
+			debug_log = "cwp_afr settler state begins in [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+	else_if = {
+		limit = { cwp_afr_settler_aftermath = yes }
+		if = {
+			limit = { cwp_afr_is_majority_rule = yes }
+			set_variable = cwp_afr_mr_majority_reached
+		}
+	}
+	else = {
+		remove_variable = cwp_settler_state_var
+		remove_variable = cwp_afr_mr_majority_reached
+	}
+}

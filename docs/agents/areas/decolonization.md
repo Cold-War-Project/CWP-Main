@@ -80,6 +80,10 @@ Saves of four builds agree: tracked colonies start at liberty desire 50 and drif
 - A rough simulation (not the engine; 100 runs, with the AI's later press rate assumed at half its measured first-year rate) gave these medians: Libya 1950, Morocco 1953, Ceylon 1956, Gold Coast 1957, Tunisia 1957, Malaya 1961, Sudan 1962, Burma 1963, each with a spread of 6 to 17 years; about 34 dependencies left in 1958 and 22 in 1962. At the full press rate the medians come one to four years earlier (Burma 1961) and 15 are left in 1962. Without the change it left 46 and 45. If a run shows the late end, raise the x0.5 weight first.
 - Measure: independence dates for MYM SRI MYY GLC SDN LBY MOR TUN, the tide and dependencies in 1950, 1955, 1960 and 1962, India's date, partition share and government type.
 
+## Settler-ruled colonies are left out by rule (24 Dec 2026, untested in game)
+
+- `cwp_is_long_holdout_colony` no longer names MTB and NAM. `cwp_colony_waits_for_handover` (so Transfer Power and the AI weights that count waiting colonies) excludes any colony under settler self-government ([minority-rule.md](minority-rule.md)). The 1946 result is the same; once the colour bar falls, Transfer Power can pick the colony.
+
 ## DRV war of independence starts as a war (2026-11-21)
 
 Run r22 (7830ccc5e): the DRV sat at liberty desire 100 as a French dominion from 1947, then became a puppet in 1948 with no FRA-DAI war. The accords event's dp_independence play was a plain play; the DRV AI backed down and France's reduce_autonomy war goal was enforced without a shot. The play now has `war = yes`, as the independent-DRV branch of the same event already had (branch fix/indochina-war-yes). After an independent review the option also checks `can_start_play_against_overlord` and peace, and a DRV already reduced to a puppet (which vanilla `dp_independence` refuses while `can_increase_autonomy` holds) first fights a `dp_increase_autonomy` war, so the struggle can resume after a lost round.
