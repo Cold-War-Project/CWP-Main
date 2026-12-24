@@ -43,7 +43,55 @@ The democratic socialist movement now only approves of insurance, so it presses 
 
 ## 1946 start laws
 
-Added with their sources in the commit "1946 health laws as practised"; see below.
+A start law describes what people met in 1946, not what a new act promised ([start-laws.md](start-laws.md)). In order:
+
+1. **National Health Service**: the state runs hospitals from taxes and any resident may use them.
+2. **Statutory insurance**: a compulsory scheme with medical care in operation for the wage earners of the country or its main cities, or sick clubs that a pension rule makes near compulsory.
+3. **Private insurance**: voluntary insurance and fees pay for most care.
+4. **Charity**: hospitals of churches, missions, charities, welfare boards or the state treat the poor; no insured right.
+5. **None**: most people have no hospital in reach, or (tag comments "could not fund") the start-situation work took the institution away for want of money.
+
+A cash benefit alone (Ireland) or a maternity scheme alone (Turkey, Cuba) is not insurance. A scheme in one district (Mexico, Venezuela 1944) is not either.
+
+| Tag | 1946 law | Before | Why | Source |
+|---|---|---|---|---|
+| GBR | insurance | private | Act of 1911, insured workers. The 1946 Act is not in force | [A], [D] |
+| FRA | insurance | private | reorganized in 1945; the fund repays 80% | [B] |
+| BEL | insurance | private | compulsory by the orders of December 1944 | [A], [B] |
+| NET | insurance | private | decree of 1 July 1941, 3.4M compulsorily insured in 1942, kept after 1945 | [E] |
+| LUX | insurance | private | 1901 | [C], [B] |
+| NOR | insurance | private | 1909; compulsory, employer pays a share | [C], [B] |
+| DEN | insurance | private | voluntary in law, over 80% insured because pensions require it | [B] |
+| ITA | insurance | private | unified system from the Act of 1943 | [B] |
+| GRE | insurance | private | general social insurance institute | [B] |
+| SPA | insurance | charity | Act of 1942, in operation | [A], [B] |
+| AOZ, BOZ, FOZ, DDR, AUS | insurance | same | sickness funds since 1883 and 1888, restored after the war | [C], [B] |
+| CZH, HUN, POL, YUG, BUL, ROM | insurance | same | 1919, 1891, 1920, 1922, 1924, 1912 | [C] |
+| JAP | insurance | same | 1922 for firms, 1938 for communities, about 40M members in the war | [B], [C] |
+| CHL | insurance | charity | 1924, all manual workers, farm and domestic workers included | [A], [C] |
+| PEU | insurance | charity | 1936, manual workers, farm workers included | [A] |
+| COS | insurance | charity | 1941, six leading cities | [A] |
+| RUS | service | insurance | free state care for all persons, run by the health departments | [B] |
+| NZL | service | private | 1938; hospital care for every resident without an income test | [A], [F] |
+| MGL | service | none | Soviet model, national budget, free and universal | [G] |
+| USA, CAN | private | same | no national health insurance | [A], [B] |
+| AST, SAF | private | same | Australian acts of 1938 and 1944 not in force; South African service only planned | [A] |
+| SWE, ICL | private | same | voluntary subsidized funds | [B] |
+| FIN | private | same | no health insurance | [B] |
+| SWI | private | insurance | voluntary subsidized funds, compulsory in some cantons only | [B] |
+| IRE | charity | private | national insurance pays mainly cash | [B] |
+| TUR | charity | insurance | only maternity insurance from 1945 | [B] |
+| SRI | charity | none | about 250 public institutions by 1948; fees until 1951 | [H] |
+| URU | charity | same | law 9202 of 1934: free only in "notorious poverty" | [I] |
+| ARG, BRZ, CUB, CLM, MEX, POR, PRG | charity | same | insurance planned, partial or for one district or trade | [A], [B] |
+| ECU, PNM | none | same | insurance for industry, commerce and officials existed; the institution was taken away for want of money | [A] |
+| HND, ALB, NRK, others | none | same | Indian health insurance is of 1948, Albanian of 1947 | [B] |
+
+Sources: [A] [Social Security Bulletin, August 1945](https://www.ssa.gov/policy/docs/ssb/v8n8/v8n8p27.pdf). [B] [Social Security Bulletin, March 1950](https://ssa.gov/policy/docs/ssb/v13n3/v13n3p3.pdf). [C] [ILO, Studies and Reports, Series M no. 6](https://zenodo.org/records/3582818/files/ILO-SR_M6_engl.pdf.txt?download=1). [D] [Social Security Administration, programs before 1935](https://www.ssa.gov/history/pre1935table2.html). [E] [Dutch sickness funds, Erasmus University](https://repub.eur.nl/pub/22116/Medical-wage-slave-or-worthy-professional.pdf). [F] [Social Security Bulletin, September 1945](https://www.ssa.gov/policy/docs/ssb/v8n9/v8n9p3.pdf). [G] [Asian Development Bank, Mongolia](https://www.adb.org/sites/default/files/publication/936456/evolution-mongolia-health-care-system.pdf) (no dates for single hospitals). [H] [Globalization and Health 2019](https://globalizationandhealth.biomedcentral.com/articles/10.1186/s12992-019-0522-6). [I] [Uruguay, law 9202](https://www.impo.com.uy/bases/leyes/9202-1934). The sources were read through a summarizing reader, not page by page. Colonies keep their package's law (charity in most colonies, none in protectorates); no source was checked for them.
+
+What the changed laws do on day one: insurance gives +0.5 standard of living a level, so the nine countries that leave private for it gain 1.5 (Luxembourg 1), Spain 1.5, Chile, Peru and Costa Rica 1; Switzerland loses 2.5 and Turkey 1.5. The service gives the lower strata another +0.5 in the USSR, less in New Zealand and Mongolia (0.1 a level). Mongolia and Ceylon gain an institution: 24 and 90 bureaucracy a week (12.5 a level per million people). If the start offices are resized, rerun `start-admin` (institutions.md).
+
+A console check in game: Britain shows Statutory Health Insurance at level 3, the USSR the National Health Service at level 5, India no health system.
 
 ## What a launch must check
 
