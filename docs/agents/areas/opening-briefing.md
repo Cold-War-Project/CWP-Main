@@ -61,3 +61,7 @@ One pair of files per feature that can be landed or dropped alone: `common/game_
 - When a feature changes a rule, change its entry in the same commit.
 
 Known gaps: a country divided without a war between its halves (two Germanies, two Koreas) gets no "divided" line. The button works once a window defines the empty slot `cwp_ui_slot_brief`; until then use `event cwp_brief.1`.
+
+## Icons for decrees and features
+
+[`../feature-icons.tsv`](../feature-icons.tsv) gives decrees, new journal entries, laws, treaty articles and alerts a picture of their own (embossed game-icons.net glyphs, CC BY 3.0). After merging a feature run `.claude/tools/point_icons.py --write`: it sets the icon lines of the keys that are in the tree and whose picture exists. `--draw` makes pictures and needs `tools/icon_art/`, which comes with the icon branch; if `credits.txt` or `icon_sources.csv` conflict with it, keep the rows of both in the csv and run `tools/icon_art/sources.py`.
