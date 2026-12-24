@@ -1,0 +1,73 @@
+﻿# Cold War Project: Africa after independence, the colonial boundary (docs/agents/areas/africa-after-independence.md).
+# No tags, cultures or dates: any former colony with its own people across the border qualifies.
+
+# State scope; root = the possible claimant. A neighbour's state where one of our primary cultures has its homeland.
+cwp_afr_frontier_state = {
+	is_capital = no
+	is_treaty_port = no
+	owner ?= {
+		NOT = { this = root }
+		is_subject = no
+		country_rank < rank_value:great_power
+	}
+	is_homeland_of_country_cultures = root
+	NOT = { has_claim_by = root }
+	any_neighbouring_state = { owner ?= root }
+	save_temporary_scope_as = cwp_afr_fs
+	root = {
+		any_primary_culture = {
+			save_temporary_scope_as = cwp_afr_fc
+			scope:cwp_afr_fs = { culture_percent_state = { target = scope:cwp_afr_fc value >= 0.3 } }
+		}
+	}
+}
+
+# Country scope: new enough and free enough to be asked about its border, once.
+cwp_afr_frontier_open = {
+	has_variable = cwp_former_colony
+	is_subject = no
+	is_at_war = no
+	NOT = { has_variable = cwp_afr_frontier_asked }
+}
+
+# Country scope: soldiers or a single party rule. Such governments are likelier to press a claim.
+cwp_afr_ruled_without_opposition = {
+	OR = {
+		cwp_coup_army_rules = yes
+		has_law_or_variant = law_type:law_single_party_state
+		country_has_voting_franchise = no
+	}
+}
+
+# Country scope; $FOE$ = the other side. The two lead a war against each other and neither is a rebel of the other.
+cwp_afr_two_sided_war_with = {
+	has_war_with = $FOE$
+	is_revolutionary = no
+	is_secessionist = no
+	$FOE$ = {
+		is_revolutionary = no
+		is_secessionist = no
+		is_subject = no
+		has_variable = cwp_former_colony
+	}
+	any_scope_war = { is_warleader = prev is_warleader = $FOE$ }
+	# The ceasefire ends this play, so it must be theirs.
+	save_temporary_scope_as = cwp_afr_side
+	any_diplomatic_play = {
+		OR = {
+			AND = { initiator_is = scope:cwp_afr_side target_is = $FOE$ }
+			AND = { initiator_is = $FOE$ target_is = scope:cwp_afr_side }
+		}
+	}
+}
+
+# Country scope: may offer its good offices to root and $FOE$: at peace with both, on decent terms with both.
+cwp_afr_can_mediate = {
+	NOT = { this = root }
+	NOT = { this = $FOE$ }
+	is_subject = no
+	is_at_war = no
+	has_variable = cwp_former_colony
+	"relations(root)" >= 0
+	"relations($FOE$)" >= 0
+}
