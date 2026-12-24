@@ -38,6 +38,10 @@ Checks
      events/: the game wants the parent there and logs an error each time. Use has_law for one variant.
  13. Calls of a scripted effect or trigger that leave out one of its $PARAMETERS$, when the targets include common/ or
      events/ (a merge can add a parameter that a caller on another branch never heard of). Only cwp_ definitions.
+ 14. Journal entries that wait for a cooldown before they open again, but have no script that adds them, a WARNING only.
+     The engine gives each country one inactive copy at the start; once it has concluded, the entry never opens by
+     itself again. The entry's ending sets a cwp_..._closed variable, and a monthly on_action adds the entry once its
+     conditions hold (example: cwp_eur_reopen_entries). Rule 11 lets such a call pass.
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -351,6 +355,13 @@ def check_bar_currency(bar_files, button_files):
         report(bars[b][0], bars[b][1], f"bar '{b}' is moved only by buttons")
 
 
+def _reopens(clean, i, key):
+    """The add_journal_entry at i follows a check of a cwp_..._closed variable and of the entry not being open."""
+    before = clean[max(0, i - 700):i]
+    return bool(re.search(r'\bhas_(?:global_)?variable\s*=\s*\w+_closed\b', before)
+                and re.search(r'\bhas_journal_entry\s*=\s*' + key + r'\b', before))
+
+
 def check_je_openers(root=MOD):
     """A country journal entry has one way to open: its own conditions, or add_journal_entry (rule 11)."""
     declared, added = {}, defaultdict(list)
@@ -367,7 +378,8 @@ def check_je_openers(root=MOD):
                 clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
                 for m in re.finditer(r'\badd_journal_entry\s*=\s*\{([^{}]*)\}', clean):
                     key = re.search(r'\btype\s*=\s*(\w+)', m.group(1))
-                    if key:
+                    # an entry that has concluded is gone, so script may add it again: limit with a ..._closed marker
+                    if key and not _reopens(clean, m.start(), key.group(1)):
                         added[key.group(1)].append(f"{rel(path)}:{clean.count(chr(10), 0, m.start()) + 1}")
                 if not in_je:
                     continue
@@ -390,6 +402,36 @@ def check_je_openers(root=MOD):
         if clash:
             report(path, line, f"journal entry '{key}' declares is_shown_when_inactive but {added[key][0]} adds it: "
                                f"add_journal_entry fails, the entry already exists inactive")
+
+
+def check_je_reopen(root=MOD, defs=None):
+    """An entry that opens by itself never comes back, so a cooldown in its conditions does nothing (rule 14)."""
+    defs = _script_defs() if defs is None else defs
+    timed, added, entries = set(), set(), {}
+    for sub in ('common', 'events'):
+        for dp, _, fn in os.walk(os.path.join(root, sub)):
+            for f in sorted(fn):
+                if not f.endswith('.txt'):
+                    continue
+                path = os.path.join(dp, f)
+                _, text = read(path)
+                clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+                added |= set(re.findall(r'\badd_(?:contextless_)?journal_entry\s*=\s*\{[^{}]*?\btype\s*=\s*(\w+)', clean))
+                for m in re.finditer(r'\bset_(?:global_)?variable\s*=\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}', clean):
+                    name = re.search(r'\bname\s*=\s*(\w+)', m.group(1))
+                    if name and re.search(r'\b(days|weeks|months|years)\s*=', m.group(1)):
+                        timed.add(name.group(1))
+                if os.path.basename(dp) == 'journal_entries':
+                    for name, a, b in _top_blocks(clean):
+                        entries[KEYWORD.sub('', name)] = (path, clean.count('\n', 0, a) + 1, clean[a:b])
+    for key, (path, line, body) in sorted(entries.items()):
+        if not key.startswith('je_cwp_') or key in added or not _inner(body, 'is_shown_when_inactive'):
+            continue
+        conditions = _expand(_inner(body, 'possible') + ' ' + _inner(body, 'is_shown_when_inactive'), defs)
+        waits = set(re.findall(r'\bNO[TR]\s*=\s*\{\s*has_(?:global_)?variable\s*=\s*(\w+)', conditions)) & timed
+        if waits:
+            warn(path, line, f"journal entry '{key}' waits for {', '.join(sorted(waits))} to run out, but an entry that "
+                             f"has concluded never opens by itself again: script must add it (see cwp_eur_reopen_entries)")
 
 
 def check_law_variants(root=MOD):
@@ -590,6 +632,7 @@ def main():
         check_build_tabs()
     if script_seen:
         check_je_openers()
+        check_je_reopen()
         check_law_variants()
         check_call_parameters()
     for f in findings + warnings:
