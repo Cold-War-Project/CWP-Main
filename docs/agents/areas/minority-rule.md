@@ -64,7 +64,7 @@ The liberty desire breakdown lines; the colony's "Minority Rule" modifier; `cwp_
 - **Partition**: no partition variable is written; the culture rule never seats the stored minority, nor a would-be minority by the largest-culture step; no crisis while the partition escalation cooldown runs. Edge (script review S7): step 1 (restore) guards only the *stored* minority, so a grant made before the yearly partition opener has run can bring back a pre-imposition primary that the tracker would later have stored. That returns the colony to its own baseline (the culture was primary while it governed itself), so it does not breach MENA constraint 2; Palestine is safe on the current map (1946 primary Arab only). MENA to confirm this restore-before-partition-opens edge.
 - **Handover**: one culture rule (above), applied 24 Dec 2026.
 - **Settler minority rule** (`je_cwp_afr_minority_rule`): the definition reuses `cwp_afr_ruling_cultures_are_minority`; nothing else shared.
-- **Fragmentation**: regional groups not seated stay non-primary and keep their engine secession movements.
+- **Fragmentation**: `cwp_frag_gate` keeps both of its entries closed while `je_cwp_afr_minority_rule` is open (24 Dec 2026); an entry already open stays open. Regional groups not seated stay non-primary and keep their engine secession movements.
 
 ## Asks to other threads
 
