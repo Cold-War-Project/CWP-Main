@@ -42,9 +42,14 @@ A new one needs: the trigger, a small modifier in `cwp_neglect_modifiers.txt` (i
 | `je_cwp_sh_backsliding` | the owner | `cwp_neglect_sh_backsliding_when` | 12 | legitimacy -2; the populist's interest group gains 10% strength and 5% attraction |
 | `je_cwp_sh_power_transition` | the leading power | `cwp_neglect_sh_power_transition_when` | 24 | influence -5%, and +5% for the challenger |
 | `je_cwp_sh_ageing` | the owner | `cwp_neglect_sh_ageing_when` | 24 | standard of living -0.25, legitimacy -1 |
+| `je_cwp_sh_greens` | the owner | `cwp_neglect_sh_greens_when` | 24 | turmoil effects +3% |
+| `je_cwp_sh_state_building` | the owner | `cwp_neglect_sh_state_building_when` | 24 | taxation capacity -3% |
+| `je_cwp_sh_ai` | the owner | `cwp_neglect_sh_ai_when` | 24 | legitimacy -2 |
+| `je_cwp_sh_dividend` | the owner | `cwp_neglect_sh_dividend_when` | 36 | radicals from movements +5% |
+| `je_cwp_sh_after_oil` | the owner | `cwp_neglect_sh_after_oil_when` | 36 | legitimacy -2 |
 | `je_cwp_sh_climate` | the owner | `cwp_neglect_sh_climate_when` | 24 | infrastructure -3%, legitimacy -1 |
 
-The four `je_cwp_sh_` entries keep their triggers, modifiers and texts in the `cwp_sh_` files ([second-half.md](second-half.md)).
+The `je_cwp_sh_` entries keep their triggers, modifiers and texts in the `cwp_sh_` files ([second-half.md](second-half.md)).
 
 While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty desire a month.
 
