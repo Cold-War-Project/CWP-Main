@@ -19,3 +19,19 @@ The design asked for "peasants under 35%" and "population under 90% of the start
 **Seam:** when `je_cwp_eur_isolation` is on the same branch, add `NOT = { has_journal_entry = je_cwp_eur_isolation }` to `cwp_cs_no_plan_tt` in `cwp_cs_can_open` and name it in the text.
 
 **Check in game:** the three regions and their colors on the map; the status line's tooltip (names and numbers of three states); the two-line title of the longest names; that migration attraction really moves the population share.
+
+## The Pits and the Mills: `je_cwp_eur_coalfields`
+
+Pattern: competing checklists over marked states. Up to three coalfields, one decision each, half a year apart; the labor market shows afterwards what the decision was worth. No bar, no buttons. It leaves unions, strikes and wages to other entries.
+
+- **Opens once** (`cwp_coal_can_open`): no command economy, not communist, not a subject, two incorporated states with 10 levels of coal mines and 15 together with steelworks, no energy crisis entry open, and coal has not paid for 12 months. "Does not pay" is coal 20% under its base price in our market, or two coalfields whose mines run at a loss. A country on_action counts the months; a good month takes one off.
+- **Decision** (`cwp_coal.1`, largest coalfield first; ignored = the market): keep the pits (game subsidies plus `cwp_cost_s` for 10 years), close them in order (mines -60% throughput and construction +15% for 3 years, `cwp_cost_m`, or `cwp_cost_s` for a member of the Communities), let the market decide (mines -40% for 5 years, so the coal price decides which survive).
+- **A coalfield settles** once its decision is made: 60% of its mining jobs left and unemployment under 8% = new work; 60% left and 12% or more = closed down; 10 years later with 80% of its mine levels = kept. Between 8 and 12% it waits.
+- **Endings:** two coalfields the same way, or 15 years without that (counts as closed down).
+- **For later content:** `cwp_coal_region_closed` stays on every state whose pits closed with nothing in their place.
+
+**Why these numbers.** In both saves every large coal mine makes a profit and has full reserves, so subsidies alone cost nothing and mines never shrink by themselves: hence the price for keeping, and the throughput cuts for closing. Losses empty a mine's reserves, then it dismisses people, then the game removes empty levels. Coal against its base price in 1950 and 1958: Britain -16% and -19%, West Germany +2% and -24%, Japan +2% and -27%, South Africa -16% and -19%, the United States +2% and +11%, France +11% and +20%. At the design's 25% only Japan would qualify in 1958; at 20% West Germany and Japan do, with Britain at the door. The pool of countries with two coalfields is Britain, West Germany, Japan and the United States, with South Africa and Colombia close and the eastern bloc if it leaves the command economy. So 3 to 6 openings by 1985 is a guess, not a measurement.
+
+**Tuning:** the price in `cwp_coal_does_not_pay`, the field size in `cwp_coal_is_field`, the settling numbers in `cwp_coal_measure_state`, the cuts in `cwp_eur_coalfields_modifiers.txt`. Each number also stands in the texts.
+
+**Check in game:** that a cut of 60% really shrinks the mines within three years; that `set_subsidized` works (used here for the first time); the status tooltip with two and with three coalfields; the national coal and steel supply while three coalfields close.

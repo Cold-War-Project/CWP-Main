@@ -1,0 +1,61 @@
+﻿# Cold War Project: The Pits and the Mills (je_cwp_eur_coalfields, cwp_coal_). Design: docs/agents/areas/countryside-and-coalfields.md.
+
+# State scope: a coalfield. At least 10 levels of coal mines, and 15 with the steelworks.
+cwp_coal_is_field = {
+	is_incorporated = yes
+	state_has_building_type_levels = {
+		target = bt:building_coal_mine
+		value >= 10
+	}
+	cwp_coal_levels >= 15
+}
+
+# Country scope: coal does not pay. The month counter (cwp_coal_months, common/on_actions/cwp_eur_coalfields_on_actions.txt)
+# reads this.
+cwp_coal_does_not_pay = {
+	OR = {
+		market_capital ?= {
+			market = {
+				mg:coal = { market_goods_cheaper >= 0.2 }
+			}
+		}
+		any_scope_state = {
+			count >= 2
+			cwp_coal_is_field = yes
+			b:building_coal_mine ?= { weekly_profit < 0 }
+		}
+	}
+}
+
+# Country scope. One tooltip line per condition.
+cwp_coal_can_open = {
+	custom_tooltip = {
+		text = cwp_coal_market_economy_tt
+		NOT = { has_law = law_type:law_command_economy }
+		cwp_cw_is_communist_state = no
+	}
+	is_subject = no
+	custom_tooltip = {
+		text = cwp_coal_two_fields_tt
+		any_scope_state = {
+			count >= 2
+			cwp_coal_is_field = yes
+		}
+	}
+	custom_tooltip = {
+		text = cwp_coal_twelve_months_tt
+		has_variable = cwp_coal_months
+		var:cwp_coal_months >= 12
+	}
+	# Dear fuel makes coal pay
+	custom_tooltip = {
+		text = cwp_coal_no_energy_crisis_tt
+		NOT = { has_journal_entry = je_cwp_energy_crisis }
+	}
+}
+
+# State scope: settled one way or another (cwp_coal_result: 1 = new work, 2 = pits kept, 3 = closed down).
+cwp_coal_result_is = {
+	has_variable = cwp_coal_result
+	var:cwp_coal_result = $R$
+}

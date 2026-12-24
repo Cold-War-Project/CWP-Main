@@ -1,0 +1,242 @@
+﻿# Cold War Project: The Pits and the Mills (je_cwp_eur_coalfields, cwp_coal_). Design: docs/agents/areas/countryside-and-coalfields.md.
+# Country scope unless noted. On the country: cwp_coal_s<N> (the coalfield), cwp_coal_jobs_<N>, cwp_coal_unemp_<N>
+# (what the texts show), cwp_coal_n_work / _kept / _closed / _open. On a coalfield: cwp_coal_mark (1 to 3),
+# cwp_coal_start_jobs, cwp_coal_start_levels, cwp_coal_choice (1 keep, 2 close, 3 market), cwp_coal_clock (ten years
+# from the decision), cwp_coal_result (1 new work, 2 kept, 3 closed down).
+# cwp_coal_region_closed STAYS on a coalfield whose pits closed with nothing in their place: later content about lost
+# industry may read it.
+
+cwp_coal_mark_state = {
+	ordered_scope_state = {
+		limit = {
+			cwp_coal_is_field = yes
+			NOT = { has_variable = cwp_coal_mark }
+		}
+		order_by = cwp_coal_levels
+		position = 0
+		check_range_bounds = no
+		set_variable = { name = cwp_coal_mark value = $N$ }
+		set_variable = { name = cwp_coal_start_jobs value = cwp_coal_jobs }
+		set_variable = { name = cwp_coal_start_levels value = cwp_coal_mine_levels }
+		save_scope_as = cwp_coal_new_$N$
+	}
+	if = {
+		limit = { exists = scope:cwp_coal_new_$N$ }
+		set_variable = { name = cwp_coal_s$N$ value = scope:cwp_coal_new_$N$ }
+	}
+}
+
+cwp_coal_open = {
+	cwp_coal_clear_states = yes
+	set_variable = cwp_coal_opened
+	cwp_coal_mark_state = { N = 1 }
+	cwp_coal_mark_state = { N = 2 }
+	cwp_coal_mark_state = { N = 3 }
+	cwp_coal_measure = yes
+}
+
+cwp_coal_measure_state = {
+	random_scope_state = {
+		limit = {
+			has_variable = cwp_coal_mark
+			var:cwp_coal_mark = $N$
+		}
+		set_variable = { name = cwp_coal_jobs_pct value = cwp_coal_jobs_now }
+		set_variable = { name = cwp_coal_unemp_pct value = cwp_coal_unemployment_now }
+		save_scope_as = cwp_coal_read_$N$
+		owner = {
+			set_variable = { name = cwp_coal_jobs_$N$ value = scope:cwp_coal_read_$N$.var:cwp_coal_jobs_pct }
+			set_variable = { name = cwp_coal_unemp_$N$ value = scope:cwp_coal_read_$N$.var:cwp_coal_unemp_pct }
+		}
+		# A coalfield settles once, and only after its decision.
+		if = {
+			limit = {
+				has_variable = cwp_coal_choice
+				NOT = { has_variable = cwp_coal_result }
+			}
+			if = {
+				limit = {
+					var:cwp_coal_jobs_pct <= 60
+					state_unemployment_rate < 0.08
+				}
+				set_variable = { name = cwp_coal_result value = 1 }
+			}
+			else_if = {
+				limit = {
+					var:cwp_coal_jobs_pct <= 60
+					state_unemployment_rate >= 0.12
+				}
+				set_variable = { name = cwp_coal_result value = 3 }
+			}
+			else_if = {
+				limit = {
+					NOT = { has_variable = cwp_coal_clock }
+					cwp_coal_levels_now >= 80
+				}
+				set_variable = { name = cwp_coal_result value = 2 }
+			}
+		}
+	}
+}
+
+cwp_coal_measure = {
+	cwp_coal_measure_state = { N = 1 }
+	cwp_coal_measure_state = { N = 2 }
+	cwp_coal_measure_state = { N = 3 }
+	set_variable = { name = cwp_coal_n_work value = 0 }
+	set_variable = { name = cwp_coal_n_kept value = 0 }
+	set_variable = { name = cwp_coal_n_closed value = 0 }
+	set_variable = { name = cwp_coal_n_open value = 0 }
+	every_scope_state = {
+		limit = { has_variable = cwp_coal_mark }
+		if = {
+			limit = { cwp_coal_result_is = { R = 1 } }
+			owner = { change_variable = { name = cwp_coal_n_work add = 1 } }
+		}
+		else_if = {
+			limit = { cwp_coal_result_is = { R = 2 } }
+			owner = { change_variable = { name = cwp_coal_n_kept add = 1 } }
+		}
+		else_if = {
+			limit = { cwp_coal_result_is = { R = 3 } }
+			owner = { change_variable = { name = cwp_coal_n_closed add = 1 } }
+		}
+		else = {
+			owner = { change_variable = { name = cwp_coal_n_open add = 1 } }
+		}
+	}
+}
+
+# ---- The decision on scope:cwp_coal_field (event cwp_coal.1) ----
+
+# Keep the pits: the game's own subsidies, plus state aid for ten years. The saves show coal mines in profit even where
+# coal is 20% under its base price, so the subsidies alone would cost nothing.
+cwp_coal_decide_keep = {
+	custom_tooltip = cwp_coal_keep_tt
+	custom_tooltip = cwp_coal_cost_s_120m_tt
+	hidden_effect = {
+		scope:cwp_coal_field = {
+			set_variable = { name = cwp_coal_choice value = 1 }
+			set_variable = { name = cwp_coal_clock months = 120 }
+			b:building_coal_mine ?= { set_subsidized = yes }
+			b:building_steelworks ?= { set_subsidized = yes }
+		}
+		cwp_coal_pay = { TIER = cwp_cost_s MONTHS = 120 }
+	}
+}
+
+# Close them in order. A member of the European Communities pays one size less: their coal and steel fund pays part.
+cwp_coal_decide_close = {
+	scope:cwp_coal_field = {
+		add_modifier = {
+			name = cwp_coal_closing
+			years = 3
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_io_member_ec }
+		custom_tooltip = cwp_coal_ec_pays_tt
+		custom_tooltip = cwp_cost_s_36m_tt
+	}
+	else = { custom_tooltip = cwp_cost_m_36m_tt }
+	hidden_effect = {
+		scope:cwp_coal_field = {
+			set_variable = { name = cwp_coal_choice value = 2 }
+			set_variable = { name = cwp_coal_clock months = 120 }
+		}
+		if = {
+			limit = { has_variable = cwp_io_member_ec }
+			cwp_coal_pay = { TIER = cwp_cost_s MONTHS = 36 }
+		}
+		else = {
+			cwp_coal_pay = { TIER = cwp_cost_m MONTHS = 36 }
+		}
+	}
+}
+
+cwp_coal_decide_market = {
+	scope:cwp_coal_field = {
+		add_modifier = {
+			name = cwp_coal_market
+			years = 5
+		}
+	}
+	ig:ig_trade_unions ?= {
+		add_modifier = {
+			name = cwp_choice_grievance
+			years = 2
+		}
+	}
+	hidden_effect = {
+		scope:cwp_coal_field = {
+			set_variable = { name = cwp_coal_choice value = 3 }
+			set_variable = { name = cwp_coal_clock months = 120 }
+		}
+	}
+}
+
+# One price modifier per coalfield, so that three decisions cost three times.
+cwp_coal_pay = {
+	if = {
+		limit = { scope:cwp_coal_field.var:cwp_coal_mark = 1 }
+		add_modifier = { name = cwp_coal_cost_1 months = $MONTHS$ multiplier = $TIER$ }
+	}
+	else_if = {
+		limit = { scope:cwp_coal_field.var:cwp_coal_mark = 2 }
+		add_modifier = { name = cwp_coal_cost_2 months = $MONTHS$ multiplier = $TIER$ }
+	}
+	else = {
+		add_modifier = { name = cwp_coal_cost_3 months = $MONTHS$ multiplier = $TIER$ }
+	}
+}
+
+# ---- The end ----
+
+# The coalfields where nothing took the pits' place: closed down, or never settled.
+cwp_coal_mark_closed = {
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_coal_mark
+			NOT = { cwp_coal_result_is = { R = 1 } }
+			NOT = { cwp_coal_result_is = { R = 2 } }
+		}
+		add_modifier = {
+			name = cwp_coal_closed_down
+			years = 10
+		}
+		add_radicals_in_state = { value = medium_radicals }
+		hidden_effect = { set_variable = cwp_coal_region_closed }
+	}
+}
+
+cwp_coal_clear_states = {
+	every_scope_state = {
+		limit = { has_variable = cwp_coal_mark }
+		remove_variable = cwp_coal_mark
+		remove_variable = cwp_coal_start_jobs
+		remove_variable = cwp_coal_start_levels
+		if = {
+			limit = { has_variable = cwp_coal_jobs_pct }
+			remove_variable = cwp_coal_jobs_pct
+			remove_variable = cwp_coal_unemp_pct
+		}
+		if = {
+			limit = { has_variable = cwp_coal_choice }
+			remove_variable = cwp_coal_choice
+		}
+		if = {
+			limit = { has_variable = cwp_coal_clock }
+			remove_variable = cwp_coal_clock
+		}
+		if = {
+			limit = { has_variable = cwp_coal_result }
+			remove_variable = cwp_coal_result
+		}
+	}
+}
+
+# Called last in every ending. The names and numbers stay on the country: the closed entry still shows them. Prices and
+# aid already agreed run to their end.
+cwp_coal_conclude = {
+	cwp_coal_clear_states = yes
+}
