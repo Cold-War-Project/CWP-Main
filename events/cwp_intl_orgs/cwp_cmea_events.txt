@@ -1,0 +1,183 @@
+﻿# Cold War Project: Comecon events.
+namespace = cwp_cmea
+
+# The council is founded. Root = an invited state (a player); scope:cwp_cmea_caller = the leader.
+cwp_cmea.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_cmea.1.t
+	desc = cwp_cmea.1.d
+
+	duration = 3
+
+	option = {
+		name = cwp_cmea.1.a
+		default_option = yes
+		custom_tooltip = cwp_cmea.1.a.tt
+	}
+
+	option = {
+		name = cwp_cmea.1.b
+		custom_tooltip = cwp_cmea.1.b.tt
+		scope:cwp_cmea_caller ?= { change_relations = { country = root value = -20 } }
+		hidden_effect = {
+			cwp_cmea_remove_member = yes
+			je:je_cwp_cmea ?= { remove_involved_country = ROOT }
+		}
+	}
+}
+
+# A joint plan is before the members. Root = a member (a player); scope:cwp_cmea_sponsor = the leader.
+cwp_cmea.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_gears_pistons"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_cmea.2.t
+	desc = cwp_cmea.2.d
+
+	duration = 3
+
+	option = {
+		name = cwp_cmea.2.a
+		trigger = { cwp_io_can_vote = { ORG = cmea PROP = cmea_plan } }
+		cwp_cmea_open_plan_tt = yes
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = cmea_plan VOTE = yes }
+			set_variable = { name = cwp_cmea_why value = flag:own_choice }
+		}
+	}
+
+	option = {
+		name = cwp_cmea.2.b
+		trigger = { cwp_io_can_vote = { ORG = cmea PROP = cmea_plan } }
+		custom_tooltip = cwp_cmea_aside_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = cmea_plan VOTE = no }
+			set_variable = { name = cwp_cmea_why value = flag:own_choice }
+		}
+	}
+
+	option = {
+		name = cwp_cmea.2.c
+		default_option = yes
+		custom_tooltip = cwp_cmea.2.c.tt
+	}
+}
+
+# The members have answered. Root = a member (a player); country variable cwp_cmea_notice = adopted / dropped.
+cwp_cmea.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "ip5_soviet_deliberation"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_cmea.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_cmea.3.d_adopted
+				trigger = { var:cwp_cmea_notice ?= flag:adopted }
+			}
+			desc = cwp_cmea.3.d_dropped
+		}
+	}
+
+	duration = 3
+
+	option = {
+		name = cwp_cmea.3.a
+		default_option = yes
+		custom_tooltip = cwp_cmea.3.a.tt
+	}
+}
+
+# The council has dissolved. Root = a former member (a player).
+cwp_cmea.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_factory_closed"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_cmea.4.t
+	desc = cwp_cmea.4.d
+
+	duration = 3
+
+	option = {
+		name = cwp_cmea.4.a
+		default_option = yes
+		custom_tooltip = cwp_cmea.4.a.tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					has_variable = cwp_cmea_former
+					NOT = { this = root }
+				}
+				change_relations = { country = root value = 15 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_cmea.4.b
+		add_modifier = { name = cwp_cmea_world_market_modifier months = 24 }
+	}
+}
+
+# A member has left a joint plan or the council. Root = the leader; scope:cwp_cmea_quitter = that country.
+cwp_cmea.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_cmea.5.t
+	desc = cwp_cmea.5.d
+
+	duration = 3
+
+	option = {
+		name = cwp_cmea.5.a
+		default_option = yes
+		change_relations = { country = scope:cwp_cmea_quitter value = 10 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_cmea.5.b
+		add_modifier = { name = cwp_cmea_pressure_modifier months = 24 }
+		change_relations = { country = scope:cwp_cmea_quitter value = -20 }
+		scope:cwp_cmea_quitter = {
+			add_modifier = { name = cwp_cmea_cut_off_modifier months = 24 }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_cmea_quitter ?= { relations:root <= relations_threshold:poor } }
+				add = 40
+			}
+		}
+	}
+}

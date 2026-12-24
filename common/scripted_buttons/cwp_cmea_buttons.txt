@@ -1,0 +1,409 @@
+﻿# Cold War Project: Comecon buttons. Effects: common/scripted_effects/cwp_cmea_effects.txt.
+
+cwp_cmea_propose_spec_button = {
+	name = "cwp_cmea_propose_spec_button"
+	desc = "cwp_cmea_propose_spec_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_cmea_is_leader = yes
+			NOT = { has_global_variable = cwp_cmea_spec_on }
+		}
+		trigger_else = { always = no }
+	}
+	# cwp-grind-ok: a plan is proposed once; only one that found too few takers can be proposed again.
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_five_members_tt
+			has_global_variable = cwp_io_cmea_members
+			global_var:cwp_io_cmea_members >= 5
+		}
+		custom_tooltip = {
+			text = cwp_cmea_can_propose_tt
+			NOT = { has_global_variable = cwp_io_cmea_plan_open }
+			NOT = { has_global_variable = cwp_cmea_plan_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_propose_spec_tt
+		custom_tooltip = cwp_cmea_propose_tt
+		hidden_effect = { cwp_cmea_table_plan = { PLAN = spec } }
+	}
+	ai_chance = {
+		value = 5
+	}
+}
+
+cwp_cmea_propose_pipeline_button = {
+	name = "cwp_cmea_propose_pipeline_button"
+	desc = "cwp_cmea_propose_pipeline_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_cmea_is_leader = yes
+			NOT = { has_global_variable = cwp_cmea_pipeline_on }
+		}
+		trigger_else = { always = no }
+	}
+	# cwp-grind-ok: a plan is proposed once; only one that found too few takers can be proposed again.
+	possible = {
+		has_technology_researched = long_distance_pipelines
+		custom_tooltip = {
+			text = cwp_cmea_oil_levels_tt
+			country_has_building_group_levels = { type = bg_oil_rig value >= 20 }
+		}
+		custom_tooltip = {
+			text = cwp_cmea_can_propose_tt
+			NOT = { has_global_variable = cwp_io_cmea_plan_open }
+			NOT = { has_global_variable = cwp_cmea_plan_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_propose_pipeline_tt
+		custom_tooltip = cwp_cmea_propose_tt
+		hidden_effect = { cwp_cmea_table_plan = { PLAN = pipeline } }
+	}
+	ai_chance = {
+		value = 5
+	}
+}
+
+cwp_cmea_propose_grid_button = {
+	name = "cwp_cmea_propose_grid_button"
+	desc = "cwp_cmea_propose_grid_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_cmea_is_leader = yes
+			NOT = { has_global_variable = cwp_cmea_grid_on }
+		}
+		trigger_else = { always = no }
+	}
+	# cwp-grind-ok: a plan is proposed once; only one that found too few takers can be proposed again.
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_power_levels_tt
+			country_has_building_group_levels = { type = bg_power value >= 20 }
+		}
+		custom_tooltip = {
+			text = cwp_cmea_grid_partners_tt
+			any_country = {
+				count >= 3
+				has_variable = cwp_io_member_cmea
+				NOT = { this = root }
+				country_has_building_group_levels = { type = bg_power value >= 5 }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_cmea_can_propose_tt
+			NOT = { has_global_variable = cwp_io_cmea_plan_open }
+			NOT = { has_global_variable = cwp_cmea_plan_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_propose_grid_tt
+		custom_tooltip = cwp_cmea_propose_tt
+		hidden_effect = { cwp_cmea_table_plan = { PLAN = grid } }
+	}
+	ai_chance = {
+		value = 5
+	}
+}
+
+cwp_cmea_join_spec_button = {
+	name = "cwp_cmea_join_spec_button"
+	desc = "cwp_cmea_join_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			has_global_variable = cwp_cmea_spec_on
+			NOT = { has_variable = cwp_cmea_in_spec }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_not_quit_tt
+			NOT = { has_variable = cwp_cmea_quit_spec }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_terms_spec_tt
+		hidden_effect = {
+			cwp_cmea_enter_spec = yes
+			cwp_cmea_drop_modifier = { M = cwp_cmea_own_course_modifier }
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_takes_part
+	}
+}
+
+cwp_cmea_quit_spec_button = {
+	name = "cwp_cmea_quit_spec_button"
+	desc = "cwp_cmea_quit_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			cwp_cmea_is_leader = no
+			has_variable = cwp_cmea_in_spec
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_quit_tt
+		add_modifier = { name = cwp_cmea_quit_modifier months = 24 }
+		hidden_effect = {
+			cwp_cmea_exit_spec = yes
+			set_variable = { name = cwp_cmea_quit_spec years = 5 }
+			cwp_cmea_quit = yes
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_leaves
+	}
+}
+
+cwp_cmea_join_pipeline_button = {
+	name = "cwp_cmea_join_pipeline_button"
+	desc = "cwp_cmea_join_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			has_global_variable = cwp_cmea_pipeline_on
+			NOT = { has_variable = cwp_cmea_in_pipeline }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_not_quit_tt
+			NOT = { has_variable = cwp_cmea_quit_pipeline }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_terms_pipeline_tt
+		hidden_effect = {
+			cwp_cmea_enter_pipeline = yes
+			cwp_cmea_drop_modifier = { M = cwp_cmea_own_course_modifier }
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_takes_part
+	}
+}
+
+cwp_cmea_quit_pipeline_button = {
+	name = "cwp_cmea_quit_pipeline_button"
+	desc = "cwp_cmea_quit_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			cwp_cmea_is_leader = no
+			has_variable = cwp_cmea_in_pipeline
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_quit_tt
+		add_modifier = { name = cwp_cmea_quit_modifier months = 24 }
+		hidden_effect = {
+			cwp_cmea_exit_pipeline = yes
+			set_variable = { name = cwp_cmea_quit_pipeline years = 5 }
+			cwp_cmea_quit = yes
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_leaves
+	}
+}
+
+cwp_cmea_join_grid_button = {
+	name = "cwp_cmea_join_grid_button"
+	desc = "cwp_cmea_join_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			has_global_variable = cwp_cmea_grid_on
+			NOT = { has_variable = cwp_cmea_in_grid }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_not_quit_tt
+			NOT = { has_variable = cwp_cmea_quit_grid }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_terms_grid_tt
+		hidden_effect = {
+			cwp_cmea_enter_grid = yes
+			cwp_cmea_drop_modifier = { M = cwp_cmea_own_course_modifier }
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_takes_part
+	}
+}
+
+cwp_cmea_quit_grid_button = {
+	name = "cwp_cmea_quit_grid_button"
+	desc = "cwp_cmea_quit_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			cwp_cmea_is_leader = no
+			has_variable = cwp_cmea_in_grid
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_quit_tt
+		add_modifier = { name = cwp_cmea_quit_modifier months = 24 }
+		hidden_effect = {
+			cwp_cmea_exit_grid = yes
+			set_variable = { name = cwp_cmea_quit_grid years = 5 }
+			cwp_cmea_quit = yes
+		}
+	}
+	ai_chance = {
+		value = cwp_cmea_ai_leaves
+	}
+}
+
+cwp_cmea_withdraw_button = {
+	name = "cwp_cmea_withdraw_button"
+	desc = "cwp_cmea_withdraw_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			cwp_cmea_is_leader = no
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_withdraw_tt
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_cmea_in_spec
+					has_variable = cwp_cmea_in_pipeline
+					has_variable = cwp_cmea_in_grid
+				}
+			}
+			add_modifier = { name = cwp_cmea_quit_modifier months = 24 }
+		}
+		hidden_effect = {
+			cwp_cmea_remove_member = yes
+			set_variable = { name = cwp_cmea_left years = 5 }
+			je:je_cwp_cmea ?= { remove_involved_country = ROOT }
+			cwp_cmea_quit = yes
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					cwp_cmea_strained = yes
+					NOT = { has_law_or_variant = law_type:law_council_republic }
+				}
+			}
+			add = 3
+		}
+	}
+}
+
+cwp_cmea_answer_yes_button = {
+	name = "cwp_cmea_answer_yes_button"
+	desc = "cwp_cmea_answer_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			has_global_variable = cwp_io_cmea_plan_open
+			cwp_cmea_is_leader = no
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = cmea_plan VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_can_answer_tt
+			cwp_io_can_vote = { ORG = cmea PROP = cmea_plan }
+		}
+	}
+	effect = {
+		cwp_cmea_open_plan_tt = yes
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = cmea_plan VOTE = yes }
+			set_variable = { name = cwp_cmea_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_cmea_monthly gives the AI's answers
+	}
+}
+
+cwp_cmea_answer_no_button = {
+	name = "cwp_cmea_answer_no_button"
+	desc = "cwp_cmea_answer_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = cmea }
+			has_global_variable = cwp_io_cmea_plan_open
+			cwp_cmea_is_leader = no
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = cmea_plan VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_can_answer_tt
+			cwp_io_can_vote = { ORG = cmea PROP = cmea_plan }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_cmea_aside_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = cmea_plan VOTE = no }
+			set_variable = { name = cwp_cmea_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_cmea_monthly gives the AI's answers
+	}
+}

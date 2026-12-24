@@ -131,6 +131,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - [world-bank.md](world-bank.md): the World Bank (`wb`), loans for one building project at a time per country
 - [oau.md](oau.md): the Organization of African Unity (`oau`)
 - [asean.md](asean.md): the Association of Southeast Asian Nations (`asean`)
+- [comecon.md](comecon.md): the Council for Mutual Economic Assistance (`cmea`)
 
 ## Next slices
 

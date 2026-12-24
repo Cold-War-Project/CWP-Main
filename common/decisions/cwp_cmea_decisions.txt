@@ -1,0 +1,76 @@
+﻿# Cold War Project: founding and joining Comecon.
+
+cwp_cmea_found_decision = {
+	is_shown = {
+		NOT = { has_global_variable = cwp_cmea_founded }
+		is_power_bloc_leader = yes
+		is_subject = no
+		has_law_or_variant = law_type:law_council_republic
+	}
+	possible = {
+		game_date >= 1949.1.1
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_cmea_not_dissolved_tt
+			NOT = { has_global_variable = cwp_cmea_cooldown }
+		}
+		custom_tooltip = {
+			text = cwp_cmea_partners_tt
+			any_country = {
+				count >= 3
+				cwp_cmea_eligible = { LEADER = root }
+				cwp_cmea_on_continent_of = { LEADER = root }
+				relations:root > relations_threshold:poor
+			}
+		}
+	}
+	when_taken = {
+		custom_tooltip = cwp_cmea_found_tt
+		hidden_effect = { cwp_cmea_found = yes }
+	}
+	ai_chance = {
+		value = 20
+	}
+}
+
+cwp_cmea_join_decision = {
+	is_shown = {
+		has_global_variable = cwp_cmea_founded
+		exists = global_var:cwp_cmea_leader
+		NOT = { cwp_io_is_member = { ORG = cmea } }
+		cwp_cmea_eligible = { LEADER = global_var:cwp_cmea_leader }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_cmea_good_terms_tt
+			cwp_cmea_strained = no
+		}
+		custom_tooltip = {
+			text = cwp_cmea_near_or_plan_tt
+			OR = {
+				cwp_cmea_on_continent_of = { LEADER = global_var:cwp_cmea_leader }
+				cwp_cmea_any_plan = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_cmea_not_left_tt
+			NOT = { has_variable = cwp_cmea_left }
+		}
+	}
+	when_taken = {
+		custom_tooltip = cwp_cmea_join_tt
+		hidden_effect = { cwp_io_add_member = { ORG = cmea } }
+	}
+	ai_chance = {
+		value = 10
+		if = {
+			# A state that leads its own bloc keeps out, as China did.
+			limit = { is_power_bloc_leader = yes }
+			multiply = 0
+		}
+		if = {
+			limit = { cwp_cmea_restive = yes }
+			multiply = 0.2
+		}
+	}
+}
