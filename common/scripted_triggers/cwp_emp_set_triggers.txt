@@ -95,6 +95,7 @@ cwp_emp_set_ruling_majority = {
 	cwp_afr_ruling_cultures_are_minority = no
 }
 
+### Exits of the phases. Two exits of one phase never hold together: each later one excludes the earlier ones, and
 ### the pulse (cwp_emp_set_phase_pulse) takes one exit a month. Majority rule comes before all of them (an outcome).
 
 cwp_emp_set_edge_entrenched_talks = {
@@ -298,4 +299,62 @@ cwp_emp_set_left_unasked = {
 	is_subject = no
 	cwp_afr_settler_self_government = yes
 	NOT = { has_variable = cwp_emp_set_let_go }
+}
+
+### Reconstruction (je_cwp_emp_reconstruction)
+
+cwp_emp_set_recon_can_open = {
+	cwp_afr_is_majority_rule = yes
+	cwp_afr_ruling_cultures_are_minority = yes
+	NOT = { cwp_mr_is_colonial_administration = yes }
+	NOT = { has_variable = cwp_emp_set_recon_done }
+	NOT = { has_journal_entry = je_cwp_emp_reconstruction }
+}
+
+# The popups: the first 144 months, one every 18 months at most.
+cwp_emp_set_recon_popup_open = {
+	has_journal_entry = je_cwp_emp_reconstruction
+	NOT = { has_variable = cwp_emp_set_recon_popup_cd }
+	NOT = { has_variable = cwp_emp_on_paper }
+}
+
+# $KEY$ (land, violence, capital, restore) has come up fewer than two times.
+cwp_emp_set_recon_popup_left = {
+	NAND = {
+		has_variable = cwp_emp_set_n_$KEY$
+		var:cwp_emp_set_n_$KEY$ >= 2
+	}
+}
+
+# The majority's culture has been accepted for two years, or became primary by another road.
+cwp_emp_set_recon_earned = {
+	has_variable = cwp_emp_accept_months
+	var:cwp_emp_accept_months >= 24
+}
+
+cwp_emp_set_recon_seated = {
+	exists = var:cwp_emp_lead
+	var:cwp_emp_lead = { is_primary_culture_of = root }
+}
+
+# Scope: a primary culture of scope:cwp_emp_set_country. It has made its peace with the new order: loyalists are 20% of
+# its people in every state where it is 5% or more.
+cwp_emp_set_culture_reconciled = {
+	save_temporary_scope_as = cwp_emp_set_tested
+	NOT = {
+		scope:cwp_emp_set_country = {
+			any_scope_state = {
+				culture_percent_state = {
+					target = scope:cwp_emp_set_tested
+					value >= 0.05
+				}
+				NOT = {
+					loyalist_fraction = {
+						culture = scope:cwp_emp_set_tested
+						value >= 0.2
+					}
+				}
+			}
+		}
+	}
 }

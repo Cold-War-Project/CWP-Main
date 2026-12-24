@@ -373,15 +373,205 @@ cwp_emp_set_declare_independence = {
 	}
 }
 
+### Reconstruction (je_cwp_emp_reconstruction)
+
+cwp_emp_set_open_reconstruction = {
+	if = {
+		limit = { cwp_emp_set_recon_can_open = yes }
+		cwp_emp_set_pick_lead = yes
+		set_variable = { name = cwp_emp_accept value = 0 }
+		set_variable = { name = cwp_emp_accept_months value = 0 }
+		set_variable = { name = cwp_emp_set_recon_months value = 0 }
+		remove_variable = cwp_emp_on_paper
+		remove_variable = cwp_emp_set_n_land
+		remove_variable = cwp_emp_set_n_violence
+		remove_variable = cwp_emp_set_n_capital
+		remove_variable = cwp_emp_set_n_restore
+		# The conference gave the settlers no guarantees: the majority starts with some trust in the settlement.
+		if = {
+			limit = { has_variable = cwp_emp_set_no_guarantees }
+			remove_variable = cwp_emp_set_no_guarantees
+			cwp_emp_set_acceptance = { VALUE = 5 }
+		}
+		cwp_emp_set_accept_measure = yes
+		add_journal_entry = { type = je_cwp_emp_reconstruction }
+	}
+}
+
+# The lead culture: the largest that is not primary.
+cwp_emp_set_pick_lead = {
+	save_scope_as = cwp_emp_set_country
+	ordered_scope_culture = {
+		limit = { NOT = { is_primary_culture_of = scope:cwp_emp_set_country } }
+		order_by = "scope:cwp_emp_set_country.culture_percent_country(this)"
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_emp_set_lead
+	}
+	set_variable = { name = cwp_emp_lead value = scope:cwp_emp_set_lead }
+}
+
+# The lead culture's acceptance everywhere in the country, for 10 years. Shown in the tooltip by the effect itself.
+cwp_emp_set_acceptance = {
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	add_culture_acceptance_modifier = {
+		culture = scope:cwp_emp_set_lead
+		years = 10
+		multiplier = $VALUE$
+	}
+}
+
+# cwp_emp_accept: the lead culture's average acceptance in steps of 5, 60 at most. The engine offers it as a trigger only.
+cwp_emp_set_accept_measure = {
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	set_variable = { name = cwp_emp_accept value = 0 }
+	cwp_emp_set_accept_step = { N = 5 }
+	cwp_emp_set_accept_step = { N = 10 }
+	cwp_emp_set_accept_step = { N = 15 }
+	cwp_emp_set_accept_step = { N = 20 }
+	cwp_emp_set_accept_step = { N = 25 }
+	cwp_emp_set_accept_step = { N = 30 }
+	cwp_emp_set_accept_step = { N = 35 }
+	cwp_emp_set_accept_step = { N = 40 }
+	cwp_emp_set_accept_step = { N = 45 }
+	cwp_emp_set_accept_step = { N = 50 }
+	cwp_emp_set_accept_step = { N = 55 }
+	cwp_emp_set_accept_step = { N = 60 }
+}
+
+cwp_emp_set_accept_step = {
+	if = {
+		limit = {
+			country_average_culture_pop_acceptance = {
+				culture = scope:cwp_emp_set_lead
+				value >= $N$
+			}
+		}
+		set_variable = { name = cwp_emp_accept value = $N$ }
+	}
+}
+
+# The entry's monthly pulse.
+cwp_emp_set_recon_pulse = {
+	# A new government that took the entry over after a civil war has no lead culture.
+	if = {
+		limit = { NOT = { exists = var:cwp_emp_lead } }
+		cwp_emp_set_pick_lead = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_accept_months } }
+		set_variable = { name = cwp_emp_accept_months value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_set_recon_months } }
+		set_variable = { name = cwp_emp_set_recon_months value = 0 }
+	}
+	cwp_emp_set_accept_measure = yes
+	if = {
+		limit = { var:cwp_emp_accept >= 60 }
+		change_variable = { name = cwp_emp_accept_months add = 1 }
+	}
+	else = {
+		change_variable = { name = cwp_emp_accept_months subtract = 2 }
+		if = {
+			limit = { var:cwp_emp_accept_months < 0 }
+			set_variable = { name = cwp_emp_accept_months value = 0 }
+		}
+	}
+	change_variable = { name = cwp_emp_set_recon_months add = 1 }
+	if = {
+		limit = {
+			var:cwp_emp_set_recon_months >= 144
+			var:cwp_emp_accept_months < 24
+			NOT = { has_variable = cwp_emp_on_paper }
+		}
+		set_variable = cwp_emp_on_paper
+		cwp_record_ending = { JE = emp_reconstruction END = on_paper }
+	}
+}
+
+# A popup of the entry has come up: the shared pause and the count of this one.
+cwp_emp_set_recon_popup = {
+	set_variable = { name = cwp_emp_set_recon_popup_cd months = 18 }
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_set_n_$KEY$ } }
+		set_variable = { name = cwp_emp_set_n_$KEY$ value = 0 }
+	}
+	change_variable = { name = cwp_emp_set_n_$KEY$ add = 1 }
+}
+
+# The lead culture becomes primary. A primary culture that has not made its peace with the new order stops being one.
+cwp_emp_set_seat_majority = {
+	save_scope_as = cwp_emp_set_country
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	if = {
+		limit = { scope:cwp_emp_set_lead = { NOT = { is_primary_culture_of = scope:cwp_emp_set_country } } }
+		add_primary_culture = scope:cwp_emp_set_lead
+	}
+	every_primary_culture = {
+		limit = {
+			NOT = { this = scope:cwp_emp_set_lead }
+			cwp_emp_set_culture_reconciled = no
+		}
+		save_temporary_scope_as = cwp_emp_set_dropped
+		scope:cwp_emp_set_country = { remove_primary_culture = scope:cwp_emp_set_dropped }
+	}
+	recalculate_pop_ig_support = yes
+}
+
+cwp_emp_set_recon_end = {
+	remove_variable = cwp_emp_lead
+	remove_variable = cwp_emp_accept
+	remove_variable = cwp_emp_accept_months
+	remove_variable = cwp_emp_on_paper
+	remove_variable = cwp_emp_set_recon_months
+	remove_variable = cwp_emp_set_recon_popup_cd
+	remove_variable = cwp_emp_set_n_land
+	remove_variable = cwp_emp_set_n_violence
+	remove_variable = cwp_emp_set_n_capital
+	remove_variable = cwp_emp_set_n_restore
+}
+
+# Radicals among the settlers: every primary culture.
+cwp_emp_set_settler_radicals = {
+	save_scope_as = cwp_emp_set_country
+	every_primary_culture = {
+		save_temporary_scope_as = cwp_emp_set_settler
+		scope:cwp_emp_set_country = {
+			add_radicals = {
+				value = 0.05
+				culture = scope:cwp_emp_set_settler
+			}
+		}
+	}
+}
+
 ### Every settler state and every realm of the shared crown
 
-# Monthly, any settler state: a color bar that comes back opens the Minority Rule entry again.
+# Monthly, any settler state: the guarantee given at the conference runs down, Reconstruction opens where the vote came
+# without the entry, and a color bar that comes back opens the Minority Rule entry again.
 cwp_emp_set_country_pulse = {
+	if = {
+		limit = { has_variable = cwp_emp_land_guarantee }
+		change_variable = { name = cwp_emp_land_guarantee subtract = 1 }
+		if = {
+			limit = { var:cwp_emp_land_guarantee <= 0 }
+			remove_variable = cwp_emp_land_guarantee
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_afr_mr_majority_reached
+			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+		}
+		cwp_emp_set_open_reconstruction = yes
+	}
 	if = {
 		limit = {
 			has_variable = cwp_afr_minority_rule_done
 			cwp_afr_settler_self_government = yes
 			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+			NOT = { has_journal_entry = je_cwp_emp_reconstruction }
 		}
 		remove_variable = cwp_afr_minority_rule_done
 	}

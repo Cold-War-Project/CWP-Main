@@ -4,6 +4,7 @@
 #   .1-.2    a settler state or dominion leaves its overlord (to the overlord)
 #   .3-.4    the neighbors of a regime under siege
 #   .5-.6    the regime: the constitutional conference, business wants a settlement
+#   .11-.14  Reconstruction (random events of je_cwp_emp_reconstruction)
 #   .90-.97  tests from the console: event <id> <TAG>
 # No event decides an ending: the entries end on laws and acceptance.
 
@@ -318,6 +319,11 @@ cwp_emp_set.5 = {
 				years = 5
 			}
 		}
+		custom_tooltip = {
+			text = cwp_emp_set.5.a.tt
+			set_variable = { name = cwp_emp_land_guarantee value = 120 }
+			remove_variable = cwp_emp_set_no_guarantees
+		}
 		ai_chance = {
 			base = 60
 		}
@@ -341,6 +347,11 @@ cwp_emp_set.5 = {
 				name = cwp_emp_conference_trust
 				years = 5
 			}
+		}
+		custom_tooltip = {
+			text = cwp_emp_set.5.b.tt
+			set_variable = cwp_emp_set_no_guarantees
+			remove_variable = cwp_emp_land_guarantee
 		}
 		ai_chance = {
 			base = 25
@@ -406,6 +417,243 @@ cwp_emp_set.6 = {
 	}
 }
 
+# Reconstruction: land and wages.
+cwp_emp_set.11 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.11.t
+	desc = cwp_emp_set.11.d
+
+	event_image = { video = "africa_prosperous_farm" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		cwp_emp_set_recon_popup_open = yes
+		cwp_emp_set_recon_popup_left = { KEY = land }
+		exists = var:cwp_emp_lead
+	}
+
+	immediate = {
+		cwp_emp_set_recon_popup = { KEY = land }
+		var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+		ordered_scope_state = {
+			limit = {
+				culture_percent_state = {
+					target = scope:cwp_emp_set_lead
+					value > 0
+				}
+			}
+			order_by = "population_by_culture(scope:cwp_emp_set_lead)"
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_emp_set_land
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.11.a
+		show_as_unavailable = { has_variable = cwp_emp_land_guarantee }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_emp_land_guarantee_open_tt
+				NOT = { has_variable = cwp_emp_land_guarantee }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_cost_m_24m_tt
+			add_modifier = {
+				name = cwp_emp_programme_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		scope:cwp_emp_set_land ?= {
+			add_acceptance = {
+				target = scope:cwp_emp_set_lead
+				value = 10
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { scaled_debt >= 0.7 }
+				factor = 0.5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.11.b
+		default_option = yes
+		add_radicals = {
+			value = 0.05
+			culture = scope:cwp_emp_set_lead
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Reconstruction: settler violence.
+cwp_emp_set.12 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.12.t
+	desc = cwp_emp_set.12.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = {
+		cwp_emp_set_recon_popup_open = yes
+		cwp_emp_set_recon_popup_left = { KEY = violence }
+	}
+
+	immediate = {
+		cwp_emp_set_recon_popup = { KEY = violence }
+		var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	}
+
+	option = {
+		name = cwp_emp_set.12.a
+		default_option = yes
+		cwp_emp_set_acceptance = { VALUE = 5 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.12.b
+		cwp_emp_set_acceptance = { VALUE = -10 }
+		add_radicals = {
+			value = 0.05
+			culture = scope:cwp_emp_set_lead
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Reconstruction: capital flight.
+cwp_emp_set.13 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.13.t
+	desc = cwp_emp_set.13.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		cwp_emp_set_recon_popup_open = yes
+		cwp_emp_set_recon_popup_left = { KEY = capital }
+	}
+
+	immediate = {
+		cwp_emp_set_recon_popup = { KEY = capital }
+		var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	}
+
+	option = {
+		name = cwp_emp_set.13.a
+		default_option = yes
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		cwp_emp_set_acceptance = { VALUE = -5 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.13.b
+		add_modifier = {
+			name = cwp_emp_capital_flight
+			years = 2
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Reconstruction: the old order returns to the cabinet.
+cwp_emp_set.14 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.14.t
+	desc = cwp_emp_set.14.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		cwp_emp_set_recon_popup_open = yes
+		cwp_emp_set_recon_popup_left = { KEY = restore }
+		cwp_emp_set_hardliners_govern = yes
+	}
+
+	immediate = {
+		cwp_emp_set_recon_popup = { KEY = restore }
+		var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	}
+
+	option = {
+		name = cwp_emp_set.14.a
+		default_option = yes
+		cwp_emp_set_acceptance = { VALUE = 5 }
+		cwp_emp_set_settler_radicals = yes
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.14.b
+		cwp_emp_set_acceptance = { VALUE = -10 }
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_emp_old_order_courted
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
 # Test: the regime (Minority Rule open) enters the Siege now; its free neighbors get cwp_emp_set.3.
 cwp_emp_set.90 = {
 	type = country_event
@@ -448,6 +696,18 @@ cwp_emp_set.92 = {
 			set_variable = { name = cwp_sit_mr_months value = 24 }
 			cwp_emp_set_ask_lifelines = yes
 		}
+	}
+}
+
+# Test: majority rule by law in a settler state. Minority Rule ends (if open) and Reconstruction opens within a month.
+cwp_emp_set.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		activate_law = law_type:law_multicultural
+		activate_law = law_type:law_universal_suffrage
 	}
 }
 
