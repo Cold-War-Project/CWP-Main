@@ -91,19 +91,15 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 
 Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the century in one sentence (the end of the Cold War, else the weightiest ending of the run, unlikely ones first), and `[ROOT.GetCountry.GetCustom('cwp_chron_century_economy')]` says which country had the largest economy at the end of more than half of the decades (nothing before the first page, if no country did, or if it is no longer on the map). `cwp_chron_open_last = yes` opens the archive, in a `hidden_effect` of an option; ask for `has_global_variable = cwp_chron_last` first.
 
+### Linked stories
+
+| Story | `KEY` | Called from | Rank world / own |
+|---|---|---|---|
+| A coup in a great or major power (the country's own story is code 5) | `coup` | `cwp_chron_on_coup` | 2 / none |
+
 ### Ready to link
 
 Not added: each needs its feature on the same branch. A link commit adds the call, the text blocks (above) and the sentences.
-
-**A famous coup** (a great or major power). In `cwp_chron_on_coup`, `common/on_actions/cwp_chron_on_actions.txt`, at the end of the `effect`; the country's own story is already there (code 5):
-
-    if = {
-    	limit = { country_rank >= rank_value:major_power }
-    	cwp_chron_report = { KEY = coup WHO = this RANK = 2 }
-    }
-
-     cwp_chron_r_coup: "A coup overthrew the government of [ROOT.GetCountry.MakeScope.Var('cwp_chron_v_report_who').GetCountry.GetNameNoFlag]. "
-     cwp_chron_r_coup_x: "A coup overthrew the government of a major power. "
 
 **A leadership struggle** (`feat/coup-variants`). In `common/scripted_effects/cwp_party_coup_effects.txt`, inside the `hidden_effect` of `cwp_party_coup_leader_falls`:
 
