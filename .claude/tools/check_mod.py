@@ -46,6 +46,8 @@ Checks
      variable_list_size, unquoted relations with a saved scope, a value block after "=" in a trigger, can_build on a
      building, a building picture that isn't there, a building group modifier without a type, a message group with
      mixed kinds, a $concept$ in quotes without |q, and an entry's _goal text that nothing shows.
+ 16. Running cost, a WARNING only: a pulse or an entry's opening conditions that read a lot, or a loop over pops every
+     week or month (running_cost.py ranks them all; docs/agents/areas/performance.md has the cheaper forms).
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -742,6 +744,8 @@ def main():
         check_law_variants()
         check_call_parameters()
         check_log_faults()
+        import running_cost
+        warnings.extend(f'{f}:1: warning: {m}' for f, m in running_cost.faults())
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
