@@ -1,0 +1,208 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Technology denial and minerals.
+#
+# VARIABLES
+#   global   cwp_sh_td_leader        the chip leader: the power with most semiconductor fabs (yearly)
+#   global   cwp_sh_td_leader_fabs   its fabs
+#   country  cwp_sh_td_pending       1 year: the leader has been asked whether to deny this country its technology
+#   country  cwp_sh_td_open          the entry is open (counted for the cap)
+#   country  cwp_sh_td_done          15 years after it ended, 10 years after the leader decided to sell
+#   country  cwp_sh_td_denier        the country that denies its technology
+#   country  cwp_sh_td_ratio         our fabs in percent of the denier's (yearly)
+#   country  cwp_sh_td_months        months since the opening
+#   country  cwp_sh_td_calm_months   months in a row without rivalry, containment or war between the two
+#   country  cwp_sh_td_way           0 none, 1 national champions, 2 third countries
+#   country  cwp_sh_td_ground        cwp_sh_td.5 was sent
+
+# No scope, yearly.
+cwp_sh_td_find_leader = {
+	if = {
+		limit = { has_global_variable = cwp_sh_td_leader }
+		remove_global_variable = cwp_sh_td_leader
+	}
+	ordered_country = {
+		limit = {
+			cwp_sh_td_is_pole = yes
+			has_technology_researched = ai_accelerators
+			cwp_sh_td_fabs >= 10
+		}
+		order_by = cwp_sh_td_fabs
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_sh_td_leader value = this }
+		set_global_variable = { name = cwp_sh_td_leader_fabs value = cwp_sh_td_fabs }
+	}
+	cwp_sh_td_drop_fences = yes # A denied country may have been annexed
+}
+
+# No scope: a country that no longer denies anyone its technology gets its influence back.
+cwp_sh_td_drop_fences = {
+	every_country = {
+		limit = { has_modifier = cwp_sh_td_fence }
+		save_scope_as = cwp_sh_td_fence_owner
+		if = {
+			limit = {
+				NOT = { any_country = { var:cwp_sh_td_denier ?= scope:cwp_sh_td_fence_owner } }
+			}
+			remove_modifier = cwp_sh_td_fence
+		}
+	}
+}
+
+# Country scope, yearly.
+cwp_sh_td_try_open = {
+	if = {
+		limit = { cwp_sh_td_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = { name = cwp_sh_td_pending years = 1 }
+			save_scope_as = cwp_sh_td_target
+			global_var:cwp_sh_td_leader ?= {
+				trigger_event = { id = cwp_sh_td.1 popup = yes }
+			}
+		}
+	}
+	if = {
+		limit = { cwp_sh_td_mineral_state = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sh_td_ground
+			trigger_event = { id = cwp_sh_td.5 popup = yes }
+		}
+	}
+}
+
+# Scope = the denied country, root = the chip leader (cwp_sh_td.1).
+cwp_sh_td_open_entry = {
+	if = {
+		limit = { has_variable = cwp_sh_td_pending }
+		remove_variable = cwp_sh_td_pending
+	}
+	set_variable = cwp_sh_td_open
+	set_variable = { name = cwp_sh_td_denier value = root }
+	set_variable = { name = cwp_sh_td_months value = 0 }
+	set_variable = { name = cwp_sh_td_calm_months value = 0 }
+	set_variable = { name = cwp_sh_td_way value = 0 }
+	cwp_sh_td_count_fabs = yes
+	cwp_sh_td_renew_denial = yes
+	add_journal_entry = { type = je_cwp_sh_tech_denial }
+	trigger_event = { id = cwp_sh_td.2 popup = yes }
+}
+
+cwp_sh_td_count_fabs = {
+	var:cwp_sh_td_denier ?= {
+		save_scope_value_as = {
+			name = cwp_sh_td_denier_fabs
+			value = { value = cwp_sh_td_fabs min = 1 }
+		}
+	}
+	if = {
+		limit = { var:cwp_sh_td_denier ?= { is_country_alive = yes } }
+		set_variable = {
+			name = cwp_sh_td_ratio
+			value = {
+				value = cwp_sh_td_fabs
+				multiply = 100
+				divide = scope:cwp_sh_td_denier_fabs
+				round = yes
+			}
+		}
+	}
+}
+
+# Containment (cwp_sh_pt_contained) already cuts technology spread by 25%: the two never apply together.
+cwp_sh_td_renew_denial = {
+	if = {
+		limit = {
+			has_modifier = cwp_sh_pt_contained
+			has_modifier = cwp_sh_td_denied
+		}
+		remove_modifier = cwp_sh_td_denied
+	}
+	else_if = {
+		limit = {
+			NOT = { has_modifier = cwp_sh_pt_contained }
+			NOT = { has_modifier = cwp_sh_td_denied }
+		}
+		add_modifier = { name = cwp_sh_td_denied }
+	}
+}
+
+# WAY = 1|2.
+cwp_sh_td_take_way = {
+	cwp_sh_td_clear_way = yes
+	set_variable = { name = cwp_sh_td_way value = $WAY$ }
+	if = {
+		limit = { var:cwp_sh_td_way ?= 1 }
+		add_modifier = { name = cwp_sh_td_champions }
+		cwp_stance_renew_cost = { COST = cwp_sh_td_champions_cost TIER = cwp_cost_m }
+	}
+	else = {
+		add_modifier = { name = cwp_sh_td_middlemen }
+	}
+}
+
+cwp_sh_td_clear_way = {
+	if = {
+		limit = { has_modifier = cwp_sh_td_champions }
+		remove_modifier = cwp_sh_td_champions
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_td_champions_cost }
+		remove_modifier = cwp_sh_td_champions_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_td_middlemen }
+		remove_modifier = cwp_sh_td_middlemen
+	}
+	set_variable = { name = cwp_sh_td_way value = 0 }
+}
+
+cwp_sh_td_monthly = {
+	change_variable = { name = cwp_sh_td_months add = 1 }
+	if = {
+		limit = {
+			OR = {
+				cwp_sh_td_hostile = { WHO = var:cwp_sh_td_denier }
+				has_war_with = var:cwp_sh_td_denier
+			}
+		}
+		set_variable = { name = cwp_sh_td_calm_months value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_sh_td_calm_months add = 1 }
+	}
+	cwp_sh_td_renew_denial = yes
+	if = {
+		limit = {
+			var:cwp_sh_td_way ?= 1
+			in_default = yes
+		}
+		cwp_sh_td_clear_way = yes # The subsidies stop when the money runs out
+	}
+	else_if = {
+		limit = { var:cwp_sh_td_way ?= 1 }
+		cwp_stance_renew_cost = { COST = cwp_sh_td_champions_cost TIER = cwp_cost_m }
+	}
+}
+
+cwp_sh_td_cleanup = {
+	cwp_sh_td_clear_way = yes
+	if = {
+		limit = { has_modifier = cwp_sh_td_denied }
+		remove_modifier = cwp_sh_td_denied
+	}
+	if = {
+		limit = { has_variable = cwp_sh_td_denier }
+		remove_variable = cwp_sh_td_denier
+	}
+	if = {
+		limit = { has_variable = cwp_sh_td_ratio }
+		remove_variable = cwp_sh_td_ratio
+	}
+	remove_variable = cwp_sh_td_open
+	remove_variable = cwp_sh_td_way
+	remove_variable = cwp_sh_td_months
+	remove_variable = cwp_sh_td_calm_months
+	set_variable = { name = cwp_sh_td_done years = 15 }
+	cwp_sh_td_drop_fences = yes
+}

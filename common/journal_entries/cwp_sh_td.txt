@@ -1,0 +1,106 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Technology denial.
+# Opened by the chip leader's answer in cwp_sh_td.1 and held by the country it denies. No buttons: the race is run with
+# factories and research, and the quarrel is settled on the diplomatic screen. The denial itself is what neglect costs.
+
+je_cwp_sh_tech_denial = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_td_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_td_count_fabs = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_tech_denial_status_no_tech
+				trigger = { NOT = { has_technology_researched = ai_accelerators } }
+			}
+			desc = je_cwp_sh_tech_denial_status_fabs
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_tech_denial_caught_up_header
+		effect_header = je_cwp_sh_tech_denial_caught_up_effect_header
+		conclusion_desc = je_cwp_sh_tech_denial_caught_up_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_td_caught_up_tt
+				cwp_sh_td_has_caught_up = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_tech_denial END = caught_up }
+			add_modifier = { name = cwp_sh_td_caught_up years = 15 }
+			custom_tooltip = cwp_sh_td_over_tt
+			hidden_effect = { cwp_sh_td_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_tech_denial_deal_header
+		effect_header = je_cwp_sh_tech_denial_deal_effect_header
+		conclusion_desc = je_cwp_sh_tech_denial_deal_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_td_calm_tt
+				has_variable = cwp_sh_td_calm_months
+				var:cwp_sh_td_calm_months >= 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_tech_denial END = deal }
+			custom_tooltip = cwp_sh_td_over_tt
+			hidden_effect = { cwp_sh_td_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_tech_denial_behind_header
+		effect_header = je_cwp_sh_tech_denial_behind_effect_header
+		conclusion_desc = je_cwp_sh_tech_denial_behind_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_td_behind_tt
+				has_variable = cwp_sh_td_months
+				var:cwp_sh_td_months >= 180
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_tech_denial END = behind }
+			add_modifier = { name = cwp_sh_td_behind years = 10 }
+			custom_tooltip = cwp_sh_td_over_tt
+			hidden_effect = { cwp_sh_td_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				NOT = { var:cwp_sh_td_denier ?= { is_country_alive = yes } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_tech_denial END = void }
+			hidden_effect = { cwp_sh_td_cleanup = yes }
+		}
+	}
+
+	weight = 110
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

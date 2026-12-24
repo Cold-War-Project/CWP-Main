@@ -1,0 +1,81 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Technology denial and minerals.
+
+# One of the three weightiest countries on the World Order page.
+cwp_sh_td_is_pole = {
+	OR = {
+		global_var:cwp_sh_pole_1 ?= this
+		global_var:cwp_sh_pole_2 ?= this
+		global_var:cwp_sh_pole_3 ?= this
+	}
+}
+
+# Country scope. WHO = a country: one of the two has declared the other a rival, or WHO contains this country (Power Transition).
+cwp_sh_td_hostile = {
+	OR = {
+		has_diplomatic_pact = { who = $WHO$ type = rivalry }
+		$WHO$ ?= { has_diplomatic_pact = { who = prev type = rivalry } }
+		AND = {
+			has_global_variable = cwp_sh_pt_open
+			cwp_sh_pt_is_challenger = yes
+			$WHO$ ?= { var:cwp_sh_pt_stance ?= 2 }
+		}
+	}
+}
+
+# Country scope: a great power, or the second or third power, behind the chip leader and at odds with it. At most two at once.
+cwp_sh_td_candidate = {
+	has_global_variable = cwp_sh_td_leader
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { global_var:cwp_sh_td_leader ?= this }
+	OR = {
+		country_rank >= rank_value:great_power
+		global_var:cwp_sh_pole_2 ?= this
+		global_var:cwp_sh_pole_3 ?= this
+	}
+	NOT = { has_variable = cwp_sh_td_open }
+	NOT = { has_variable = cwp_sh_td_pending }
+	NOT = { has_variable = cwp_sh_td_done }
+	OR = {
+		NOT = { has_technology_researched = ai_accelerators }
+		cwp_sh_td_share_of_leader <= 60
+	}
+	cwp_sh_td_hostile = { WHO = global_var:cwp_sh_td_leader }
+	NOT = { has_technology_researched = angstrom_scale_chips } # It would have caught up at once
+	OR = {
+		is_player = yes
+		NOT = {
+			any_country = {
+				count >= 2
+				OR = {
+					has_variable = cwp_sh_td_open
+					has_variable = cwp_sh_td_pending
+				}
+			}
+		}
+	}
+}
+
+cwp_sh_td_has_caught_up = {
+	OR = {
+		has_technology_researched = angstrom_scale_chips
+		AND = {
+			has_technology_researched = ai_accelerators
+			has_variable = cwp_sh_td_ratio
+			var:cwp_sh_td_ratio >= 80
+		}
+	}
+}
+
+# Country scope: a small country with lithium and rare earths, asked once, when a power makes the chips that need them.
+cwp_sh_td_mineral_state = {
+	has_global_variable = cwp_sh_td_leader
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_sh_td_ground }
+	gdp_per_capita_ranking > 20
+	cwp_sh_td_is_pole = no
+	cwp_sh_td_mines >= 3
+}
