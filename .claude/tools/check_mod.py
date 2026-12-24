@@ -41,7 +41,7 @@ Checks
  14. Journal entries that wait for a cooldown before they open again, but have no script that adds them, a WARNING only.
      The engine gives each country one inactive copy at the start; once it has concluded, the entry never opens by
      itself again. The entry's ending sets a cwp_..._closed variable, and a monthly on_action adds the entry once its
-     conditions hold (example: cwp_eur_reopen_entries). Rule 11 lets such a call pass.
+     conditions hold (example: cwp_reopen_entries). Rule 11 lets such a call pass.
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -357,7 +357,7 @@ def check_bar_currency(bar_files, button_files):
 
 def _reopens(clean, i, key):
     """The add_journal_entry at i follows a check of a cwp_..._closed variable and of the entry not being open."""
-    before = clean[max(0, i - 700):i]
+    before = clean[max(0, i - 700):i].rpartition("add_journal_entry")[2]
     return bool(re.search(r'\bhas_(?:global_)?variable\s*=\s*\w+_closed\b', before)
                 and re.search(r'\bhas_journal_entry\s*=\s*' + key + r'\b', before))
 
@@ -431,7 +431,7 @@ def check_je_reopen(root=MOD, defs=None):
         waits = set(re.findall(r'\bNO[TR]\s*=\s*\{\s*has_(?:global_)?variable\s*=\s*(\w+)', conditions)) & timed
         if waits:
             warn(path, line, f"journal entry '{key}' waits for {', '.join(sorted(waits))} to run out, but an entry that "
-                             f"has concluded never opens by itself again: script must add it (see cwp_eur_reopen_entries)")
+                             f"has concluded never opens by itself again: script must add it (see cwp_reopen_entries)")
 
 
 def check_law_variants(root=MOD):
