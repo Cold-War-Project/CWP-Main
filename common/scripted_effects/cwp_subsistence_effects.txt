@@ -170,14 +170,18 @@ cwp_subsistence_ceiling_country = {
 			}
 			if = {
 				limit = {
-					NOT = { var:cwp_subs_wait >= cwp_subsistence_settle_timeout }
 					OR = {
-						local_var:cwp_subs_moved < 0.5
 						AND = {
+							NOT = { var:cwp_subs_wait >= cwp_subsistence_settle_timeout }
+							local_var:cwp_subs_moved < 0.5
+						}
+						AND = {
+							NOT = { var:cwp_subs_wait >= cwp_subsistence_settle_moving_timeout }
 							var:cwp_subs_d < 0
 							NOT = { local_var:cwp_subs_dp > cwp_subsistence_settle_below }
 						}
 						AND = {
+							NOT = { var:cwp_subs_wait >= cwp_subsistence_settle_moving_timeout }
 							var:cwp_subs_d > 0
 							NOT = { local_var:cwp_subs_dp < cwp_subsistence_settle_levels }
 						}
@@ -376,12 +380,12 @@ cwp_subsistence_ceiling_apply = {
 }
 
 # Country scope, 1946 history only (common/history/global/cwp_subsistence_start_1946.txt): start with the ceiling where
-# the monthly runs of 1946 would take it, so pops get their settled income from the first day instead of losing it over
-# the first year. The controller takes over at the first monthly run; the settle gate is armed (cwp_subs_d, cwp_subs_wait)
-# so that it does not cut a second time before wealth has answered the start steps.
+# the monthly runs of 1946 would take it. The engine computes the wealth of setup before these steps count, so
+# cwp_subsistence_start_wealth lowers peasants' wealth to match. The settle gate is armed (cwp_subs_d) with two runs to
+# spare (cwp_subs_wait): wages need until the summer to settle, and a cut against their first level would be too deep.
 cwp_subsistence_start_steps = {
 	set_variable = { name = cwp_subs_steps value = $STEPS$ }
-	set_variable = { name = cwp_subs_wait value = 0 }
+	set_variable = { name = cwp_subs_wait value = -2 }
 	set_variable = {
 		name = cwp_subs_d
 		value = {
@@ -399,5 +403,35 @@ cwp_subsistence_start_steps = {
 	set_local_variable = { name = cwp_subs_new_step value = $STEPS$ }
 	every_scope_state = {
 		cwp_subsistence_ceiling_apply = yes
+	}
+}
+
+# No root, once at game start (cwp_subsistence_on_actions.txt): setup is done, so pop wealth is the income of a world
+# without the start ceilings. Peasants of a country with start steps move down by what the steps cost (cwp_subs_d) at once,
+# not by a level a month with radicals for every step. Every other pop keeps its wealth; it is set again so that war
+# damage and rationing, which setup leaves out of living standards, do not count as a fall in the first month.
+cwp_subsistence_start_wealth = {
+	every_country = {
+		set_local_variable = { name = cwp_subs_start_d value = 0 }
+		if = {
+			limit = { has_variable = cwp_subs_d }
+			set_local_variable = { name = cwp_subs_start_d value = var:cwp_subs_d }
+		}
+		every_scope_state = {
+			every_scope_pop = {
+				set_pop_wealth = {
+					wealth_distribution = {
+						value = wealth
+						if = {
+							limit = { cwp_subsistence_peasant_pop = yes }
+							add = local_var:cwp_subs_start_d
+						}
+						round = yes
+						min = 1
+					}
+					update_loyalties = no
+				}
+			}
+		}
 	}
 }

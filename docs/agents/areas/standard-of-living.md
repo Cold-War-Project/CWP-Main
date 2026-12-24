@@ -44,33 +44,40 @@ real saves to the new rules offline, not from a run.
 ## The start
 
 `common/history/global/cwp_subsistence_start_1946.txt` puts every country's subsistence ceiling where the monthly runs of 1946
-would take it, so peasants do not fall 5-8 levels in the first year. Unproven: whether history modifiers reach the
-wealth the engine computes at setup. If not, peasant wealth falls over the first months of 1946 as before
-(the settle gate is armed at the start, so the monthly rule does not cut a second time meanwhile).
+would take it. The first start test (1b5f2689d) showed that this is not enough: the engine computes pop wealth at setup before
+the steps count, so peasants began 5-8 levels too high and lost a level a month, still falling on 1 July. The settle gate
+opened after four months and the monthly rule cut 3-4 more steps on a fall that was not finished. World radicals went from
+0.7% to 3.8%, against 0.7% in 0.3.0. So now:
 
-Average SoL on 1 January 1946, before (measured) and after (calculated):
+- `cwp_subsistence_start_wealth` (on_game_started) lowers peasants' wealth by what their steps cost, once, without radicals;
+- the gate waits as long as wealth is still moving (up to 12 months in 1946), and the first cut cannot come before July;
+- the steps were recomputed from that test (most countries within one step of before).
 
-| Country | Before | After |
-|---|---|---|
-| World | 19 | 12 |
-| United States | 21 | 21 |
-| Sweden | 24 | 23 |
-| Britain | 24 | 19 |
-| France | 21 | 16 |
-| Italy | 21 | 17 |
-| Soviet zone of Germany | 21 | 13 |
-| Japan | 21 | 14 |
-| Soviet Union | 21 | 16 |
-| Poland | 22 | 11 |
-| Argentina | 11 | 11 |
-| Brazil | 19 | 12 |
-| Mexico | 16 | 12 |
-| Turkey | 21 | 16 |
-| Egypt | 14 | 8 |
-| India | 19 | 11 |
-| China (Nationalist) | 17 | 9 |
-| Indonesia | 15 | 6 |
-| Nigeria | 17 | 11 |
+Average SoL on 1 January 1946 in 0.3.0, on 1 July in the first start test (pops' own SoL, peasants still falling), and what
+the next test should show in February (calculated). Wages rise in the spring: about 2 more by July in Britain and the USA, 1
+elsewhere in industrial countries.
+
+| Country | 0.3.0, January | First test, July | Expected, February |
+|---|---|---|---|
+| World | 19 | 11.9 | 11 |
+| United States (USA) | 21 | 21.3 | 19 |
+| Sweden (SWE) | 24 | 22.5 | 21 |
+| Britain (GBR) | 24 | 19.0 | 16 |
+| France (FRA) | 21 | 14.8 | 14 |
+| Italy (ITA) | 21 | 17.7 | 16 |
+| Soviet zone of Germany (DDR) | 21 | 14.5 | 14 |
+| Japan (JAP) | 21 | 15.0 | 15 |
+| Soviet Union (RUS) | 21 | 18.0 | 16 |
+| Poland (POL) | 22 | 12.7 | 10 |
+| Argentina (ARG) | 11 | 12.8 | 11 |
+| Brazil (BRZ) | 19 | 10.0 | 10 |
+| Mexico (MEX) | 16 | 10.1 | 9 |
+| Turkey (TUR) | 21 | 15.3 | 14 |
+| Egypt (EGY) | 14 | 7.4 | 7 |
+| India (HND) | 19 | 9.7 | 9 |
+| China, Nationalist (ROC) | 17 | 8.0 | 8 |
+| Indonesia (IDS) | 15 | 6.9 | 6 |
+| Nigeria (SOK) | 17 | 9.2 | 9 |
 
 On vanilla's names: 5-9 struggling, 10-14 impoverished, 15-19 middling, 20-24 secure, 25-29 prosperous, 30-39 affluent.
 
@@ -91,12 +98,15 @@ Needs a new campaign. In a running one peasants lose 3-18 points at once and eve
 ## What a launch must check
 
 1. error.log clean; the birth and death terms of `base_values` show in a state's tooltip.
-2. SoL of the table above on 1 January, 1 February and 1 July 1946; no slide in the first year.
+2. SoL of the table above on 1 February, 1 July and 1 January 1947 (the 1 January 1946 save has no country averages yet; its
+   pops do); no country falls more than 1 point after February, and world radicals stay under about 1.5%.
 3. Radicals and unrest in 1946-50 in India, China, Indonesia, Egypt, Mexico and Argentina. Too many: lower
    `cwp_expect_from_demonstration` first.
    Indonesia is the lowest of the large countries (6): ruins, a war of independence.
-4. Peasants in countries with devastation: famine deaths in Indonesia, Poland, Japan, Germany.
-5. Screens: the country's SoL tooltip, a state's population tab (birth rate, death rate), the modifiers "Rising
+4. War damage fades fast: Poland's cost was 2 points in February and 1 in July 1946. If ruined countries are whole by 1947,
+   slow the recovery of devastation, not the penalty.
+5. Peasants in countries with devastation: famine deaths in Indonesia, Poland, Japan, Germany.
+6. Screens: the country's SoL tooltip, a state's population tab (birth rate, death rate), the modifiers "Rising
    Expectations" and "Postwar Rationing" in the country's modifier list.
-6. A run to 1991: population of the USA, India, China and the USSR against history; SoL of the USA about 32, Western Europe
+7. A run to 1991: population of the USA, India, China and the USSR against history; SoL of the USA about 32, Western Europe
    30-40 (Britain runs high because its income a head does; that belongs to the economy work), the USSR 17-20, India about 10.

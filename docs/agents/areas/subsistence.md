@@ -106,7 +106,9 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   stopped falling" (coordinator) after it has started. A first version that only asked "stopped falling" let
   Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
   not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 in 1946, 1 from 1947: half a year is
-  longer than the lag), so a wrong model still converges. `cwp_subs_p_prev` holds P at the last run.
+  longer than the lag), so a wrong model still converges. While P still moves in that direction the gate stays shut for up to
+  `cwp_subsistence_settle_moving_timeout` runs (12 in 1946, 1 from 1947): wealth moves a level a month at most, and in the
+  start test of 1b5f2689d the four-month limit let nearly every poor country cut 3-4 steps too deep. `cwp_subs_p_prev` holds P at the last run.
   Only moves in the same direction as the pending change wait (review of fix-pop, F2): a release while a cut is
   unanswered (or a cut while a release is) goes through at once, because the pending change can only widen that
   gap. Zanzibar sat at a gap of -3.1 with 4 steps waiting on its cut, and India's W_low rose about a level a month
