@@ -1,0 +1,43 @@
+﻿# Cold War Project: coup waves. Country scope: the country where a coup has just succeeded (cwp_coup_succeed). Costs
+# nothing between coups. See docs/agents/areas/coups.md, "Coup wave".
+
+# Mark the coup for four years and look at each area this country lies in.
+cwp_coup_wave_check = {
+	set_variable = { name = cwp_coup_wave_mark years = 4 }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_africa }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_middle_east }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_latin_america }
+	cwp_coup_wave_check_area = { AREA = cwp_coup_wave_in_asia }
+}
+
+# Three countries of the area with a coup in the last four years make a wave: for three years every independent country
+# there carries cwp_coup_wave (+1 coup pressure outside firm democracies). Another coup renews it.
+cwp_coup_wave_check_area = {
+	if = {
+		limit = {
+			$AREA$ = yes
+			any_country = {
+				count >= 3
+				has_variable = cwp_coup_wave_mark
+				$AREA$ = yes
+			}
+		}
+		every_country = {
+			limit = {
+				$AREA$ = yes
+				is_subject = no
+				NOT = { is_country_type = decentralized }
+			}
+			if = {
+				limit = {
+					is_player = yes
+					NOT = { has_variable = cwp_coup_wave }
+					NOT = { has_variable = cwp_coup_wave_mark } # It has had its coup
+					NOT = { has_journal_entry = je_cwp_coup_wave }
+				}
+				add_journal_entry = { type = je_cwp_coup_wave }
+			}
+			set_variable = { name = cwp_coup_wave years = 3 }
+		}
+	}
+}

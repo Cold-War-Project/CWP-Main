@@ -64,6 +64,10 @@ Two bars, no buttons, seven beats (`cwp_self_coup.11`-`.17`). Emergency Powers a
 
 **Test event:** `event cwp_self_coup.90` starts it whatever the conditions.
 
+### Coup wave
+
+`cwp_coup_wave_check` runs only when a coup succeeds. It marks the country for 4 years (`cwp_coup_wave_mark`) and counts the marked countries in each area it lies in (Africa, Middle East, Latin America, Asia: `cwp_coup_wave_triggers.txt`). From three on, every independent country of the area carries `cwp_coup_wave` for 3 years: +1 in `cwp_coup_pressure`, except in consolidated democracies. A player there gets `je_cwp_coup_wave` with one event (`cwp_coup_wave.1`) and, if no coup comes, legitimacy and prestige for 5 years. A country whose own coup is part of the wave gets no entry. Not counted: palace coups that another module runs without `cwp_coup_succeed`. Effect on frequency: at most one more pressure point in one region for a few years; not measured. **Test event:** `event cwp_coup_wave.90`.
+
 ### Frequency
 
 Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
@@ -147,6 +151,7 @@ je_cwp_coup (two bars, two buttons; beats cwp_coup.14-.17 and cwp_coup_beat.1-.1
 | Other | a communist insurgency, else any other revolt or secession brewing (a civil war already fought puts the country at war, which shuts the gate; the term then only feeds plots already running) | +1 |
 | Other | a new state (`cwp_coup_new_state`, 10 years after independence) | +1 |
 | Other | the army already rules (`cwp_coup_army_rules`: counter-coups) | +1 |
+| Other | a coup wave in the region (`cwp_coup_wave`), not in a consolidated democracy | +1 |
 | Damping | communist party-state: the party controls the army / not yet | -5 / -1 |
 | Damping | `cwp_coup_civilian_control` (the Coup Risk entry's reward) | -1 |
 | Damping | electoral democracy (broad franchise, no executive monarch, no coup in 20 years) at legitimacy 40-49 / 50-59 / 60+; long-established democracy at any legitimacy | -1 / -2 / -3; -3 |
