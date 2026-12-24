@@ -483,6 +483,11 @@ cwp_isr_proclaim = {
 				# One-off arrivals (Palestine only): the displaced persons camps, then the Jews of Yemen.
 				trigger_event = { id = cwp_isr.30 days = 30 popup = yes }
 				trigger_event = { id = cwp_isr.31 days = 180 popup = yes }
+				# If Israel has no usable land on that day, cwp_isr_founding_arrivals asks again (_wait: not before).
+				set_variable = cwp_isr_dps_due
+				set_variable = { name = cwp_isr_dps_wait days = 60 }
+				set_variable = cwp_isr_yemen_due
+				set_variable = { name = cwp_isr_yemen_wait days = 210 }
 				# The scheduler must not ask Yemen before cwp_isr.31 has moved its Jews.
 				if = {
 					limit = { exists = c:YEM }
@@ -736,6 +741,30 @@ cwp_isr_intervene = {
 	}
 }
 
+# Country scope (Israel), monthly: the two founding arrivals (cwp_isr.30 and .31) that found no usable land on their day.
+# The events remove the _due variables when they open.
+cwp_isr_founding_arrivals = {
+	if = {
+		limit = {
+			has_variable = cwp_isr_dps_due
+			NOT = { has_variable = cwp_isr_dps_wait }
+			cwp_isr_has_clean_land = yes
+		}
+		set_variable = { name = cwp_isr_dps_wait days = 60 }
+		trigger_event = { id = cwp_isr.30 popup = yes }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_isr_yemen_due
+			NOT = { has_variable = cwp_isr_yemen_wait }
+			exists = c:YEM
+			cwp_isr_has_clean_land = yes
+		}
+		set_variable = { name = cwp_isr_yemen_wait days = 60 }
+		trigger_event = { id = cwp_isr.31 popup = yes }
+	}
+}
+
 # No scope needed. After a Jewish state exists: the path closes if Israel is destroyed before 1965; late Arab
 # states join the war; the armistice question.
 cwp_isr_after_founding = {
@@ -783,6 +812,7 @@ cwp_isr_after_founding = {
 			cwp_isr_reserves_monthly = yes
 			if = {
 				limit = { cwp_isr_is_jewish_state = yes }
+				cwp_isr_founding_arrivals = yes
 				cwp_isr_aliyah_monthly = yes
 				cwp_isr_national_values = yes
 			}
