@@ -59,6 +59,12 @@ def effects():
            "\t\t\texists = market.owner", "\t\t\tNOT = { market.owner = this }", "\t\t}",
            "\t\tmarket.owner = { cwp_money_sign_own = yes }",
            "\t\tset_variable = {", "\t\t\tname = cwp_money_sign", "\t\t\tvalue = market.owner.var:cwp_money_sign",
+           "\t\t}", "\t}",
+           "\telse_if = {\t# a new state in the currency zone of its former ruler (cwp_emp_new_currency_effects.txt), the same",
+           "\t\tlimit = {", "\t\t\tvar:cwp_money_sign = flag:cwp_sign_none", "\t\t\thas_modifier = cwp_emp_currency_zone",
+           "\t\t\texists = var:cwp_metropole", "\t\t}",
+           "\t\tvar:cwp_metropole = { cwp_money_sign_own = yes }",
+           "\t\tset_variable = {", "\t\t\tname = cwp_money_sign", "\t\t\tvalue = var:cwp_metropole.var:cwp_money_sign",
            "\t\t}", "\t}", "}", "", "cwp_money_sign_own = {"]
     word = "if"
     for key, sign in SIGNS.items():

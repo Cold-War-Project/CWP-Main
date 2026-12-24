@@ -17,8 +17,10 @@ and every country showed the dollar.
 - **Approximations**: signs do not change with the date: the Australian dollar came in 1966, the rand in 1961, the cedi in 1965,
   and ₺ and ₹ are signs of the 2010s. A country marked
   `own_money_only` shows the ruler's sign until it leaves the ruler's market.
-- **Euro**: the country `EUR` has it, and every country for which `cwp_money_sign_has_euro` is true. Where the common
-  currency of the second half exists, that trigger's line becomes `cwp_sh_eu_in_currency = yes`.
+- **Euro**: the country `EUR` has it, and every country for which `cwp_money_sign_has_euro` is true. It reads
+  `cwp_sh_eu_in_currency`, the common currency of the second half.
+- **Currency zones**: a new state without a sign of its own that keeps its former ruler's currency
+  (`cwp_emp_currency_zone`) shows the former ruler's.
 - **Not covered**: prices, wages, GDP and building sums keep `@money!`. They would need about 500 more vanilla texts and
   a copy of about 25 more vanilla windows. The foreign debt texts name other countries' sums and keep it too.
 - **War room look**: the signs are ordinary pictures under `gfx/interface/icons/cwp_currency/`; a skin that
