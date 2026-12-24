@@ -30,7 +30,7 @@ A subject inside its overlord's market uses the overlord's money and has no cont
 | Gold | `common/scripted_effects/cwp_fx_gold_effects.txt` |
 | Numbers | `common/script_values/cwp_fx_values.txt`, `common/static_modifiers/cwp_fx_modifiers.txt`; what the tab reads: `cwp_fx_gui_values.txt`, stored by `cwp_fx_store_view` |
 | Tab | `tools/currency_desk/make_tab.py` writes `gui/cwp_fx_currency_tab.gui`; `draw.py` draws the pictures in `gfx/interface/cwp_currency_desk/`; `preview.py` shows the tab without the game |
-| Its place in the budget panel | `gui/budget_panel.gui`, written by `.claude/tools/make_budget_tab_override.py`, which adds 13 lines to the vanilla file: run it again after a game update |
+| Its place in the budget panel | `gui/budget_panel.gui`, written by `.claude/tools/make_budget_tab_override.py`, which adds 13 lines to the vanilla file and puts the country's sign ([money-signs.md](money-signs.md)) in place of `@money!`: run it again after a game update |
 
 Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp_fx_in_banking_crisis`, `cwp_fx_in_run`. Do not write `cwp_fx_` variables from elsewhere.
 

@@ -169,9 +169,6 @@ def dial():
     LAYERS["cracks"] = (f'<circle cx="{CX}" cy="{CY}" r="49" fill="#d0331c" opacity=".25"/><path d="{cr}" fill="none" '
                         f'stroke="#0b0503" stroke-width="2.8" stroke-linejoin="bevel"/><path d="{cr}" fill="none" '
                         f'stroke="#e8a06f" stroke-width=".8" opacity=".7" transform="translate(1.3 1.3)"/>')
-    LAYERS["sign_none"] = (f'<path transform="translate({CX} {CY})" d="M0 -30L8.500 -10.500 29.500 -9 13.500 4.500 18.500 '
-                           f'25.500 0 14 -18.500 25.500 -13.500 4.500 -29.500 -9 -8.500 -10.500Z" fill="{BR}" stroke="{DK}" '
-                           f'stroke-width="1.5" filter="url(#sh)"/>')
     for p in range(8):
         LAYERS[f"needle_{p}"] = needle(ua(p) + 10.5, "#f0dfb4")
     LAYERS["glass"] = (f'<circle cx="{CX}" cy="{CY}" r="126" fill="#5f6a70" opacity=".34"/><path d="M{CX-105} {CY-40}'

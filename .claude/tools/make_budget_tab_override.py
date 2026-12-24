@@ -16,6 +16,8 @@ What is inserted (docs/agents/areas/currency.md):
   1. in the tab row, after the blocks of the third tab button: the seven "fourth_button" blockoverrides;
   2. inside blockoverride "scrollarea_content", after the flowcontainer of the 'assets' tab: one line that
      instantiates the mod's tab type, cwp_fx_currency_tab = {}.
+Besides, every "@money!" becomes the stored sign of the player's currency (docs/agents/areas/money-signs.md);
+--check turns that back before it compares.
 Each insertion sits between "# CWP-BEGIN currency tab" and "# CWP-END". The first line of the output is the
 header comment that the mod's same-name-overwrite rule asks for.
 
@@ -31,12 +33,14 @@ import os
 import re
 import sys
 
+MONEY = "@money!"
+SIGN = "[GetPlayer.MakeScope.Var('cwp_money_sign').GetFlagName]"    # docs/agents/areas/money-signs.md
 BEGIN = "# CWP-BEGIN currency tab"
 END = "# CWP-END"
 HEADER = ("# Cold War Project: same-name overwrite of the vanilla {version} file. "
-          "Only change: the Currency tab (two marked blocks).")
+          "Only changes: the Currency tab (two marked blocks) and the country's money sign.")
 HEADER_RE = re.compile(r"^# Cold War Project: same-name overwrite of the vanilla (\S+) file\. "
-                       r"Only change: the Currency tab \(two marked blocks\)\.$")
+                       r"Only changes: the Currency tab \(two marked blocks\) and the country's money sign\.$")
 TAB = "cwp_currency"
 TAB_TYPE = "cwp_fx_currency_tab"
 THIRD_RE = re.compile(r'^\s*blockoverride\s+"(third_button(?:_[a-z_]+)?)"')
@@ -198,7 +202,7 @@ def build(vanilla_lines, version):
                             % (tab_end + 1, content_end + 1))
     out = [HEADER.format(version=version)]
     for i, line in enumerate(vanilla_lines):
-        out.append(line)
+        out.append(line.replace(MONEY, SIGN))
         if i == tab_end:
             out.append(tab_indent + BEGIN)
             out.extend(tab_indent + b for b in FOURTH_BUTTON)
@@ -229,7 +233,7 @@ def strip(override_lines):
                 raise OverrideError("line %d: %s without %s" % (i, END, BEGIN))
             inside = False
         elif not inside:
-            out.append(line)
+            out.append(line.replace(SIGN, MONEY))
     if inside:
         raise OverrideError("the last marked block is not closed with %s" % END)
     if blocks != 2:
@@ -269,7 +273,7 @@ def main(argv=None):
                 print("FAIL: the marked blocks of %s are not the ones this tool writes. Regenerate it with "
                       "--force." % args.out)
                 return 1
-            print("OK: %s equals vanilla outside its two marked blocks (ASCII, no BOM, LF). Its header names "
+            print("OK: %s equals vanilla outside its two marked blocks and the money sign (ASCII, no BOM, LF). Its header names "
                   "game version %s." % (args.out, HEADER_RE.match(override[0]).group(1)))
             return 0
         lines = build(vanilla, args.game_version)

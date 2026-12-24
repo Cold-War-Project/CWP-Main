@@ -20,22 +20,22 @@ TOKEN = re.compile(r'"[^"]*"|[{}=]|[^\s{}="]+')
 # name, scripted values (default 0), scripted GUIs that are shown, interest rate, flag
 CALM = {"next": -1, "bank": -1, "ingots": -1, "cover": 100}
 EXAMPLES = [
-    ("United States 1950", {"sign": 1, "points": 1, "low": 1, "cover": 88, "moor": 1, "c_war": 1},
+    ("United States 1950", {"sign": "usd", "points": 1, "low": 1, "cover": 88, "moor": 1, "c_war": 1},
      "tab key own_policy tight neutral", "2.0%", None),
-    ("Turkey 1958, a run", {"sign": 11, "inf": 2, "next": 3, "points": 6, "low": 2, "hand": 17, "zone": 4, "moor": 4,
+    ("Turkey 1958, a run", {"sign": "trl", "inf": 2, "next": 3, "points": 6, "low": 2, "hand": 17, "zone": 4, "moor": 4,
                             "ingots": 4, "c_print": 3, "c_old_print": 1, "c_staples": 2, "policy": -2,
                             "policy_share": 1, "left": 5, "left_share": .42},
      "tab own_policy tight neutral easy print freeze strip counting defend need_tight devalue float", "13.0%", "#b22234"),
-    ("South Korea 1998, bank failures", {"sign": 14, "inf": 1, "next": 0, "points": 1, "low": 3, "bank": 6,
+    ("South Korea 1998, bank failures", {"sign": "krw", "inf": 1, "next": 0, "points": 1, "low": 3, "bank": 6,
                                          "c_imports": 1, "c_old_print": 1, "c_tight": -1, "policy": 1,
                                          "policy_share": 1},
      "tab own_policy tight neutral easy print rescue", "9.5%", None),
-    ("Poland 1981, planned economy", {"sign": 9, "inf": 2, "points": 5, "low": 4, "moor": 6, "c_staples": 2,
+    ("Poland 1981, planned economy", {"sign": "pln", "inf": 2, "points": 5, "low": 4, "moor": 6, "c_staples": 2,
                                       "c_print": 2, "c_old_print": 1, "policy": -2, "policy_share": .55},
      "tab planned own_policy tight neutral easy print", "4.5%", None),
-    ("Malaya 1950, a colony", {"sign": 2, "inf": 1, "low": 2, "hand": 10, "zone": 2, "moor": 5},
+    ("Malaya 1950, a colony", {"sign": "gbp", "inf": 1, "low": 2, "hand": 10, "zone": 2, "moor": 5},
      "tab locked", "6.0%", "#26365c"),
-    ("United States 1971, thin gold", {"sign": 1, "inf": 1, "points": 3, "low": 1, "cover": 18, "cover_band": 2,
+    ("United States 1971, thin gold", {"sign": "usd", "inf": 1, "points": 3, "low": 1, "cover": 18, "cover_band": 2,
                                        "moor": 2, "bank": 3, "c_war": 1, "c_staples": 1, "c_old_print": 1,
                                        "left": 16, "left_share": .67},
      "tab key own_policy tight neutral strip counting defend need_tight close", "5.0%", None),
@@ -154,6 +154,11 @@ class Draw:
             s = round(w * .66)
             a = Image.open(os.path.join(self.art, os.path.basename(icon))).convert("RGBA").resize((2 * s, 2 * s))
             im.alpha_composite(a, (2 * x + w - s, 2 * y + h - s))
+        elif kind == "textbox" and self.get(node, "raw_text"):    # the money sign, a text icon
+            p = os.path.join(ROOT, "gfx/interface/icons/cwp_currency", self.true.values["sign"] + ".dds")
+            s = round(int(self.get(node, "fontsize")) * 104 / 95)
+            im.alpha_composite(Image.open(p).convert("RGBA").resize((2 * s, 2 * s), Image.LANCZOS), (2 * x - s, 2 * y - s))
+            return
         elif kind == "textbox":
             t = {"cwp_fx_tab_interest": self.rate, "cwp_fx_tab_left": str(self.true.values.get("left", ""))}[
                 self.get(node, "text")]
