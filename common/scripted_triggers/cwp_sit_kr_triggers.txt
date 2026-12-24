@@ -23,9 +23,32 @@ cwp_sit_kr_un_mandate = {
 	global_var:cwp_unsc_authorized_attacker ?= c:NRK
 }
 
+# "Gone" also covers a government that has lost its last state but is not removed yet: on the day of a peace the victor can
+# take its united tag while the loser still exists without land.
+cwp_sit_kr_stands = {
+	any_country = {
+		var:cwp_sit_kr_role ?= flag:$ROLE$
+		is_subject = no
+		any_scope_state = { count >= 1 }
+	}
+}
+
+# Neither side has won, but one of them is gone. Counted for two months before the entry closes, so that a peace has
+# finished moving states and tags first (cwp_sit_kr_pulse).
+cwp_sit_kr_void = {
+	cwp_sit_kr_both_exist = no
+	NAND = {
+		cwp_sit_kr_stands = { ROLE = north }
+		cwp_sit_kr_stands = { ROLE = south }
+	}
+	NOT = { has_global_variable = cwp_sit_kr_union }
+	cwp_sit_kr_north_prevails = no
+	cwp_sit_kr_south_prevails = no
+}
+
 # The united Korea: one half has gone (or answers to the other) and the other rules the rival's old capital region
 cwp_sit_kr_north_prevails = {
-	NOT = { any_country = { var:cwp_sit_kr_role ?= flag:south is_subject = no } }
+	NOT = { cwp_sit_kr_stands = { ROLE = south } }
 	any_country = {
 		var:cwp_sit_kr_role ?= flag:north
 		OR = {
@@ -36,7 +59,7 @@ cwp_sit_kr_north_prevails = {
 }
 
 cwp_sit_kr_south_prevails = {
-	NOT = { any_country = { var:cwp_sit_kr_role ?= flag:north is_subject = no } }
+	NOT = { cwp_sit_kr_stands = { ROLE = north } }
 	any_country = {
 		var:cwp_sit_kr_role ?= flag:south
 		OR = {

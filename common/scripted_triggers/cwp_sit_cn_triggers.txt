@@ -16,8 +16,31 @@ cwp_sit_cn_land_front = {
 	c:ROC = { any_scope_state = { cwp_ccw_is_mainland_state = yes } }
 }
 
+# "Gone" also covers a government that has lost its last state but is not removed yet: on the day of a peace the victor can
+# take its united tag while the loser still exists without land.
+cwp_sit_cn_stands = {
+	any_country = {
+		var:cwp_sit_cn_role ?= flag:$ROLE$
+		is_subject = no
+		any_scope_state = { count >= 1 }
+	}
+}
+
+# Neither side has won, but one of them is gone. Counted for two months before the entry closes, so that a peace has
+# finished moving states and tags first (cwp_sit_cn_pulse).
+cwp_sit_cn_void = {
+	cwp_sit_cn_both_exist = no
+	NAND = {
+		cwp_sit_cn_stands = { ROLE = communist }
+		cwp_sit_cn_stands = { ROLE = nationalist }
+	}
+	NOT = { has_global_variable = cwp_sit_cn_union }
+	cwp_sit_cn_communists_prevail = no
+	cwp_sit_cn_nationalists_prevail = no
+}
+
 cwp_sit_cn_communists_prevail = {
-	NOT = { any_country = { var:cwp_sit_cn_role ?= flag:nationalist is_subject = no } }
+	NOT = { cwp_sit_cn_stands = { ROLE = nationalist } }
 	any_country = {
 		var:cwp_sit_cn_role ?= flag:communist
 		OR = {
@@ -28,7 +51,7 @@ cwp_sit_cn_communists_prevail = {
 }
 
 cwp_sit_cn_nationalists_prevail = {
-	NOT = { any_country = { var:cwp_sit_cn_role ?= flag:communist is_subject = no } }
+	NOT = { cwp_sit_cn_stands = { ROLE = communist } }
 	any_country = {
 		var:cwp_sit_cn_role ?= flag:nationalist
 		OR = {
@@ -36,6 +59,29 @@ cwp_sit_cn_nationalists_prevail = {
 			any_direct_subject = { var:cwp_sit_cn_role ?= flag:communist }
 		}
 	}
+}
+
+# A communist party has come to power in the ROC as well: the two governments no longer differ over the system
+cwp_sit_cn_both_communist = {
+	cwp_sit_cn_both_exist = yes
+	c:PRC = { cwp_cw_is_communist_state = yes }
+	c:ROC = { cwp_cw_is_communist_state = yes }
+}
+
+# ... and can put one state on the agenda now, without fifteen years of ties
+cwp_sit_cn_can_join = {
+	cwp_sit_cn_both_communist = yes
+	cwp_sit_cn_war_running = no
+	c:PRC = { is_subject = no }
+	c:ROC = {
+		is_subject = no
+		is_at_war = no
+	}
+}
+
+cwp_sit_cn_red_question = {
+	cwp_sit_cn_can_join = yes
+	NOT = { cwp_sit_happened = { KEY = cn_red_asked } }
 }
 
 cwp_sit_cn_patrolled = {

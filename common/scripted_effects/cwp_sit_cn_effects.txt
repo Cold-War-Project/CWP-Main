@@ -9,6 +9,15 @@ cwp_sit_cn_open_effect = {
 		cwp_sit_cn_to_two = yes
 	}
 	else = {
+		# The war debt was owed on the mainland and in its currency; the gold reserve went with the government. Without
+		# this, an island carries the debt of all China into its first years.
+		c:ROC = {
+			clear_debt = yes
+			if = {
+				limit = { has_modifier = declared_bankruptcy }
+				remove_modifier = declared_bankruptcy
+			}
+		}
 		cwp_sit_cn_to_strait = { PHASE = crisis }
 		cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.1 }
 	}
@@ -55,6 +64,7 @@ cwp_sit_cn_to_war = {
 
 cwp_sit_cn_pulse = {
 	cwp_sit_month_tick = { SIT = cn }
+	cwp_sit_hold_tick = { KEY = cn_void COND = cwp_sit_cn_void }
 	cwp_sit_cn_roles = yes
 	cwp_sit_cn_steady = yes
 	c:PRC ?= {
@@ -89,6 +99,7 @@ cwp_sit_cn_pulse = {
 		}
 		else = {
 			change_global_variable = { name = cwp_sit_cn_peace_months add = 1 }
+			cwp_sit_cn_red_tick = yes
 			if = {
 				limit = { cwp_sit_in = { SIT = cn CH = strait } }
 				cwp_sit_cn_strait_pulse = yes
@@ -97,6 +108,28 @@ cwp_sit_cn_pulse = {
 				cwp_sit_cn_two_pulse = yes
 			}
 		}
+	}
+}
+
+# A communist ROC: Washington learns of it each time it happens, and the new government decides whether to join the People's Republic, at
+# most once in five years
+cwp_sit_cn_red_tick = {
+	if = {
+		limit = { cwp_sit_cn_both_communist = yes }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sit_cn_red } }
+			set_global_variable = cwp_sit_cn_red
+			c:USA ?= { trigger_event = { id = cwp_sit_cn.22 popup = yes } }
+		}
+		if = {
+			limit = { cwp_sit_cn_red_question = yes }
+			cwp_sit_happen = { KEY = cn_red_asked MONTHS = 60 }
+			c:ROC = { trigger_event = { id = cwp_sit_cn.20 popup = yes } }
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_sit_cn_red }
+		remove_global_variable = cwp_sit_cn_red
 	}
 }
 
@@ -161,13 +194,17 @@ cwp_sit_cn_steady = {
 		if = {
 			limit = {
 				cwp_sit_cn_land_front = no
+				cwp_cw_is_communist_state = no
 				NOT = { has_modifier = cwp_sit_cn_island_fortress }
 			}
 			add_modifier = { name = cwp_sit_cn_island_fortress }
 		}
 		else_if = {
 			limit = {
-				cwp_sit_cn_land_front = yes
+				OR = {
+					cwp_sit_cn_land_front = yes
+					cwp_cw_is_communist_state = yes
+				}
 				has_modifier = cwp_sit_cn_island_fortress
 			}
 			remove_modifier = cwp_sit_cn_island_fortress
@@ -199,6 +236,7 @@ cwp_sit_cn_ask_fleet = {
 			cwp_sit_cn_patrolled = no
 			cwp_sit_cn_us_pact = no
 			cwp_sit_cn_land_front = no
+			cwp_sit_cn_both_communist = no
 			OR = {
 				AND = {
 					cwp_sit_in = { SIT = cn CH = strait }
@@ -221,6 +259,7 @@ cwp_sit_cn_ask_fleet = {
 			cwp_sit_cn_patrolled = no
 			cwp_sit_cn_us_pact = no
 			cwp_sit_cn_land_front = no
+			cwp_sit_cn_both_communist = no
 			cwp_rx_korean_war_running = yes
 			NOT = { has_global_variable = cwp_sit_cn_fleet_korea }
 		}
@@ -250,6 +289,10 @@ cwp_sit_cn_ai_attack = {
 					cwp_sit_cn_patrolled = yes
 					cwp_sit_cn_us_pact = yes
 				}
+			}
+			modifier = {
+				factor = 0.1
+				cwp_sit_cn_both_communist = yes
 			}
 			cwp_sit_open_war = { A = c:PRC B = c:ROC CULTURE = cu:min NAME = cwp_sit_cn_strait_war_name }
 		}
@@ -282,6 +325,10 @@ cwp_sit_cn_ai_land_war = {
 			modifier = {
 				factor = 0.25
 				cwp_sit_cn_us_pact = yes
+			}
+			modifier = {
+				factor = 0.1
+				cwp_sit_cn_both_communist = yes
 			}
 			if = {
 				limit = { c:PRC = { army_power_projection > c:ROC.army_power_projection } }
