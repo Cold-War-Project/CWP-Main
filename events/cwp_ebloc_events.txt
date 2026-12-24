@@ -174,15 +174,31 @@ cwp_ebloc.4 = {
 	}
 }
 
-########## Crises in the satellites ##########
+########## The crisis of party rule ##########
 
-# Unrest in a communist subject becomes a political crisis.
+# The crisis opens (var:cwp_ebloc_door: reform, workers or street).
 cwp_ebloc.10 = {
 	type = country_event
 	placement = root
 
 	title = cwp_ebloc.10.t
-	desc = cwp_ebloc.10.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ebloc.10.d_reform
+				trigger = { var:cwp_ebloc_door ?= flag:reform }
+			}
+			triggered_desc = {
+				desc = cwp_ebloc.10.d_workers
+				trigger = { var:cwp_ebloc_door ?= flag:workers }
+			}
+			triggered_desc = {
+				desc = cwp_ebloc.10.d
+				trigger = { is_subject = yes }
+			}
+			desc = cwp_ebloc.10.d_alone
+		}
+	}
 	flavor = cwp_ebloc.10.f
 
 	event_image = { video = "votp_barricade" }
@@ -205,20 +221,42 @@ cwp_ebloc.10 = {
 		set_variable = cwp_ebloc_reform_course_var
 		add_modifier = { name = cwp_ebloc_reform_course years = 3 }
 		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 3 } }
-		add_liberty_desire = 10
-		custom_tooltip = cwp_ebloc_moscow_will_answer_tt
-		hidden_effect = {
-			set_variable = { name = cwp_ebloc_overlord_asked_var years = 5 }
-			overlord ?= {
-				add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
-				trigger_event = { id = cwp_ebloc.11 days = 30 popup = yes }
+		# The overlord is asked. What it says, and whether its army could act, decides how dangerous this is
+		if = {
+			limit = { cwp_ebloc_is_satellite = yes }
+			add_liberty_desire = 10
+			custom_tooltip = cwp_ebloc_moscow_will_answer_tt
+			if = {
+				limit = { overlord ?= { cwp_ebloc_intervention_renounced = yes } }
+				custom_tooltip = cwp_ebloc_stance_renounced_tt
 			}
+			else_if = {
+				limit = { overlord ?= { cwp_ebloc_intervention_prevails = no } }
+				custom_tooltip = cwp_ebloc_stance_weak_tt
+			}
+			else_if = {
+				limit = { overlord ?= { cwp_ebloc_limited_sovereignty = yes } }
+				custom_tooltip = cwp_ebloc_stance_limited_tt
+			}
+			else = { custom_tooltip = cwp_ebloc_stance_open_tt }
+			hidden_effect = { cwp_ebloc_ask_overlord = yes }
 		}
 		ai_chance = {
 			base = 5
 			modifier = {
 				trigger = { cwp_ebloc_reformer_ruler = yes }
 				add = 15
+			}
+			modifier = {
+				trigger = {
+					overlord ?= {
+						OR = {
+							cwp_ebloc_intervention_renounced = yes
+							has_variable = cwp_ebloc_precedent_var
+						}
+					}
+				}
+				add = 30
 			}
 		}
 	}
@@ -232,6 +270,28 @@ cwp_ebloc.10 = {
 			base = 10
 			modifier = {
 				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { overlord ?= { cwp_ebloc_limited_sovereignty = yes } }
+				add = 20
+			}
+		}
+	}
+
+	option = { # Fill the shops
+		name = cwp_ebloc.10.c
+		set_variable = cwp_ebloc_shops_var
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_consumer_goods_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		# Moves 5% of the people a step from radical toward loyal
+		add_loyalists = { value = 0.05 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { var:cwp_ebloc_door ?= flag:workers }
 				add = 10
 			}
 		}
@@ -266,6 +326,10 @@ cwp_ebloc.11 = {
 			save_scope_as = cwp_ebloc_satellite
 		}
 		remove_list_variable = { name = cwp_ebloc_crisis_targets target = scope:cwp_ebloc_satellite }
+	}
+
+	after = {
+		scope:cwp_ebloc_satellite ?= { remove_variable = cwp_ebloc_awaiting_overlord_var }
 	}
 
 	option = { # Intervene
@@ -479,7 +543,7 @@ cwp_ebloc.20 = {
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_labour_unrest
+		has_journal_entry = je_cwp_ebloc_bloc_crisis
 		cwp_ebloc_is_satellite = yes
 		overlord ?= { has_variable = cwp_ebloc_thaw_var }
 		NOT = { has_variable = cwp_ebloc_october_var }
@@ -523,7 +587,17 @@ cwp_ebloc.21 = {
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_labour_unrest
+		OR = {
+			AND = {
+				has_journal_entry = je_cwp_ebloc_bloc_crisis
+				var:cwp_ebloc_door ?= flag:workers
+			}
+			# Before a crisis: letting the prices stand brings the workers out (cwp_ebloc_door_workers)
+			AND = {
+				cwp_ebloc_crisis_can_open = yes
+				cwp_ebloc_sol_fall_value >= 1
+			}
+		}
 		NOT = { has_modifier = cwp_ebloc_price_rises }
 		NOT = { has_modifier = cwp_ebloc_prices_rolled_back }
 	}
@@ -542,6 +616,10 @@ cwp_ebloc.21 = {
 	option = {
 		name = cwp_ebloc.21.b
 		add_modifier = { name = cwp_ebloc_price_rises years = 2 }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis } }
+			custom_tooltip = cwp_ebloc_price_rises_crisis_tt
+		}
 		ai_chance = {
 			base = 5
 			modifier = {
@@ -569,9 +647,9 @@ cwp_ebloc.22 = {
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_labour_unrest
+		has_journal_entry = je_cwp_ebloc_bloc_crisis
+		var:cwp_ebloc_door ?= flag:workers
 		NOT = { has_variable = cwp_ebloc_union_registered_var }
-		cwp_ebloc_opposition_movement = { VALUE = 0.20 }
 	}
 
 	option = {
@@ -579,20 +657,33 @@ cwp_ebloc.22 = {
 		default_option = yes
 		set_variable = cwp_ebloc_union_registered_var
 		add_modifier = { name = cwp_ebloc_union_registered years = 3 }
-		ai_chance = { base = 10 }
+		custom_tooltip = cwp_ebloc_union_registered_effect_tt
+		# A party registers a rival only when nobody abroad would punish it
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = {
+					OR = {
+						has_variable = cwp_ebloc_reform_course_var
+						overlord ?= {
+							OR = {
+								cwp_ebloc_intervention_renounced = yes
+								has_variable = cwp_ebloc_precedent_var
+							}
+						}
+					}
+				}
+				add = 10
+			}
+		}
 	}
 
 	option = {
 		name = cwp_ebloc.22.b
 		add_modifier = { name = cwp_ebloc_union_refused years = 3 }
-		ai_chance = { base = 5 }
+		ai_chance = { base = 10 }
 	}
 }
-
-
-
-
-
 
 ########## Stagnation ##########
 
@@ -716,9 +807,6 @@ cwp_ebloc.42 = {
 		ai_chance = { base = 5 }
 	}
 }
-
-
-
 
 ########## Perestroika ##########
 
@@ -856,4 +944,37 @@ cwp_ebloc.71 = {
 		scope:cwp_ebloc_satellite = { change_relations = { country = root value = -40 } }
 		ai_chance = { base = 5 }
 	}
+}
+
+########## Test events (console) ##########
+
+# Open the crisis in this country: .90 the street, .91 the workers, .92 reform from above
+cwp_ebloc.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis } }
+
+	immediate = { cwp_ebloc_open_crisis = { DOOR = street } }
+}
+
+cwp_ebloc.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis } }
+
+	immediate = { cwp_ebloc_open_crisis = { DOOR = workers } }
+}
+
+cwp_ebloc.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis } }
+
+	immediate = { cwp_ebloc_open_crisis = { DOOR = reform } }
 }

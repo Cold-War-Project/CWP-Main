@@ -1,10 +1,35 @@
 ﻿# Cold War Project: communist states and their blocs. Country scope unless stated. General: no tags or dates.
 
-# A subject asks its overlord to decide on its crisis (cwp_ebloc.11). Subjects queue in a list on the overlord.
+# A crisis of party rule opens. DOOR = reform, workers or street.
+cwp_ebloc_open_crisis = {
+	set_variable = { name = cwp_ebloc_door value = flag:$DOOR$ }
+	add_journal_entry = { type = je_cwp_ebloc_bloc_crisis }
+}
+
+# Every ending of the crisis calls this: no new crisis for YEARS years.
+cwp_ebloc_end_crisis = {
+	hidden_effect = {
+		set_variable = { name = cwp_ebloc_crisis_cooldown_var years = $YEARS$ }
+		remove_variable = cwp_ebloc_awaiting_overlord_var
+		# An answer that is still on its way is no longer wanted
+		var:cwp_ebloc_crisis_overlord ?= {
+			if = {
+				limit = { is_target_in_variable_list = { name = cwp_ebloc_crisis_targets target = root } }
+				remove_list_variable = { name = cwp_ebloc_crisis_targets target = root }
+			}
+		}
+		remove_variable = cwp_ebloc_crisis_overlord
+	}
+}
+
+# A subject asks its overlord to decide on its crisis (cwp_ebloc.11), at most once in five years. Subjects queue in a list
+# on the overlord. The awaiting mark is timed in case the overlord's popup is lost.
 cwp_ebloc_ask_overlord = {
+	set_variable = { name = cwp_ebloc_overlord_asked_var years = 5 }
+	set_variable = { name = cwp_ebloc_awaiting_overlord_var months = 6 }
 	overlord ?= {
 		add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
-		trigger_event = { id = cwp_ebloc.11 popup = yes }
+		trigger_event = { id = cwp_ebloc.11 days = 30 popup = yes }
 	}
 }
 

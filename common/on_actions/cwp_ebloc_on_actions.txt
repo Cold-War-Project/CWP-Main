@@ -4,6 +4,37 @@ on_yearly_pulse_country = {
 	on_actions = { cwp_ebloc_yearly_pulse_country }
 }
 
+on_monthly_pulse_country = {
+	on_actions = { cwp_ebloc_monthly_pulse_country }
+}
+
+# Opens the crisis of party rule by the first door that holds. The communist test comes first and ends it for most.
+cwp_ebloc_monthly_pulse_country = {
+	trigger = { cwp_ebloc_crisis_can_open = yes }
+	effect = {
+		if = {
+			limit = { cwp_ebloc_door_reform = yes }
+			cwp_ebloc_open_crisis = { DOOR = reform }
+		}
+		else_if = {
+			limit = { cwp_ebloc_door_workers = yes }
+			cwp_ebloc_open_crisis = { DOOR = workers }
+		}
+		else_if = {
+			limit = { cwp_ebloc_door_street = yes }
+			cwp_ebloc_open_crisis = { DOOR = street }
+		}
+		# Living standards have fallen, but the workers are not organized: the state may still raise food prices
+		else_if = {
+			limit = { cwp_ebloc_sol_fall_value >= 1 }
+			random = {
+				chance = 3
+				trigger_event = { id = cwp_ebloc.21 popup = yes }
+			}
+		}
+	}
+}
+
 cwp_ebloc_yearly_pulse_country = {
 	effect = {
 		if = {
@@ -96,6 +127,18 @@ cwp_ebloc_yearly_pulse_country = {
 				}
 				set_variable = { name = cwp_ebloc_gdppc_share_base value = var:cwp_ebloc_gdppc_share }
 				set_variable = { name = cwp_ebloc_sol_gap_base value = var:cwp_ebloc_sol_gap }
+			}
+			# The peak of living standards, for the workers' door: a new peak, or five years without one, starts it again
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = cwp_ebloc_sol_peak_timer }
+						NOT = { has_variable = cwp_ebloc_sol_peak }
+						average_sol >= var:cwp_ebloc_sol_peak
+					}
+				}
+				set_variable = { name = cwp_ebloc_sol_peak value = average_sol }
+				set_variable = { name = cwp_ebloc_sol_peak_timer years = 5 }
 			}
 			# Growth tracking for a command economy: years in a row in which living standards did not rise, or rose less
 			# than the rival camp leader's (relative stagnation; strict non-increase when there is no rival leader).
