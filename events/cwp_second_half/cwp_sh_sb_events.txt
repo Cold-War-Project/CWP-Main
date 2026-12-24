@@ -1,0 +1,200 @@
+﻿namespace = cwp_sh_sb
+
+# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). State Building.
+
+# Who keeps the peace?
+cwp_sh_sb.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_sb.1.t
+	desc = cwp_sh_sb.1.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	trigger = {
+		has_variable = cwp_sh_sb_open
+	}
+
+	immediate = {
+		save_scope_as = cwp_sh_sb_client
+		ordered_country = {
+			limit = { cwp_sh_sb_could_protect_root = yes }
+			order_by = relations:root
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sh_sb_patron
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.1.a
+		default_option = yes
+		custom_tooltip = cwp_sh_sb_strongmen_road_tt
+		hidden_effect = { cwp_sh_sb_take_road = { ROAD = 1 MOD = cwp_sh_sb_road_strongmen } }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.1.b
+		trigger = { in_default = no }
+		custom_tooltip = cwp_sh_sb_officials_road_tt
+		hidden_effect = {
+			cwp_sh_sb_take_road = { ROAD = 2 MOD = cwp_sh_sb_road_officials }
+			cwp_stance_renew_cost = { COST = cwp_sh_sb_officials_cost TIER = cwp_cost_s }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.1.c
+		trigger = { exists = scope:cwp_sh_sb_patron }
+		custom_tooltip = cwp_sh_sb_protector_road_tt
+		hidden_effect = {
+			cwp_sh_sb_leave_road = yes
+			set_variable = { name = cwp_sh_sb_road value = 3 }
+			set_variable = { name = cwp_sh_sb_asked months = 3 }
+			scope:cwp_sh_sb_patron = {
+				trigger_event = { id = cwp_sh_sb.2 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# To the great power: scope:cwp_sh_sb_client asks for advisers.
+cwp_sh_sb.2 = {
+	type = country_event
+	placement = scope:cwp_sh_sb_client
+	duration = 3
+	title = cwp_sh_sb.2.t
+	desc = cwp_sh_sb.2.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_sh_sb_client ?= { has_variable = cwp_sh_sb_asked }
+	}
+
+	option = {
+		name = cwp_sh_sb.2.a
+		default_option = yes
+		custom_tooltip = cwp_sh_sb_send_advisers_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 36 multiplier = cwp_cost_s }
+			scope:cwp_sh_sb_client = {
+				cwp_sh_sb_take_road = { ROAD = 3 MOD = cwp_sh_sb_road_protector }
+				if = {
+					limit = { var:cwp_sh_sb_road ?= 3 }
+					set_variable = { name = cwp_sh_sb_protector value = root }
+				}
+			}
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		change_relations = { country = scope:cwp_sh_sb_client value = 30 }
+		add_modifier = { name = cwp_sh_sb_sent_advisers years = 5 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.2.b
+		custom_tooltip = cwp_sh_sb_decline_tt
+		hidden_effect = {
+			scope:cwp_sh_sb_client = {
+				cwp_sh_sb_take_road = { ROAD = 1 MOD = cwp_sh_sb_road_strongmen }
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The unpaid garrison.
+cwp_sh_sb.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_sb.3.t
+	desc = cwp_sh_sb.3.d
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		has_variable = cwp_sh_sb_open
+	}
+
+	option = {
+		name = cwp_sh_sb.3.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.3.b
+		add_modifier = { name = cwp_sh_sb_promoted_officers years = 3 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.3.c
+		add_modifier = { name = cwp_sh_sb_disbanded_garrison years = 2 }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The warlord's offer. Not to a country that already deals with the strongmen.
+cwp_sh_sb.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_sb.4.t
+	desc = cwp_sh_sb.4.d
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_variable = cwp_sh_sb_open
+	}
+
+	option = {
+		name = cwp_sh_sb.4.a
+		default_option = yes
+		custom_tooltip = cwp_sh_sb_switch_road_tt
+		hidden_effect = { cwp_sh_sb_take_road = { ROAD = 1 MOD = cwp_sh_sb_road_strongmen } }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sh_sb.4.b
+		add_modifier = { name = cwp_sh_sb_refused_warlord years = 3 }
+		ai_chance = {
+			base = 50
+		}
+	}
+}

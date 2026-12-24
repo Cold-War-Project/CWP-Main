@@ -1,0 +1,202 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). State Building.
+
+je_cwp_sh_state_building = {
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_sb_try_open only.
+
+	scripted_button = cwp_sh_sb_amnesty_button
+	scripted_button = cwp_sh_sb_army_button
+	scripted_button = cwp_sh_sb_army_end_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_sb_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_state_building_status_bands
+				trigger = {
+					has_variable = cwp_sh_sb_calm
+					var:cwp_sh_sb_calm < 1
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_state_building_status_patron
+				trigger = {
+					cwp_sh_sb_protector_cordial = yes
+					has_variable = cwp_sh_sb_calm
+				}
+			}
+			desc = je_cwp_sh_state_building_status_calm
+		}
+	}
+
+	# Root = state. Where the bands are, in every country that has the entry.
+	map_color = {
+		if = {
+			limit = {
+				turmoil >= 0.15
+				owner ?= { has_journal_entry = je_cwp_sh_state_building }
+			}
+			value = "red"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = {
+				turmoil >= 0.15
+				owner ?= { has_journal_entry = je_cwp_sh_state_building }
+			}
+			custom_tooltip_no_bullet = cwp_sh_sb_map_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_state_building_restored_header
+		effect_header = je_cwp_sh_state_building_restored_effect_header
+		conclusion_desc = je_cwp_sh_state_building_restored_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_sb_calm_60_tt
+				has_variable = cwp_sh_sb_calm
+				var:cwp_sh_sb_calm >= 60
+			}
+			government_legitimacy >= 50
+			custom_tooltip = {
+				text = cwp_sh_sb_not_strongmen_tt
+				has_variable = cwp_sh_sb_road
+				NOT = { var:cwp_sh_sb_road = 1 }
+			}
+			custom_tooltip = {
+				text = cwp_sh_sb_police_tt
+				NOT = { has_law_or_variant = law_type:law_no_police }
+			}
+			custom_tooltip = {
+				text = cwp_sh_sb_officials_law_tt
+				OR = {
+					has_law_or_variant = law_type:law_appointed_bureaucrats
+					has_law_or_variant = law_type:law_elected_bureaucrats
+				}
+			}
+			custom_tooltip = {
+				text = cwp_sh_sb_voice_tt
+				OR = {
+					country_has_voting_franchise = yes
+					has_law_or_variant = law_type:law_right_of_assembly
+					has_law_or_variant = law_type:law_protected_speech
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_state_building END = restored }
+			add_modifier = { name = cwp_sh_sb_restored years = 10 }
+			hidden_effect = {
+				cwp_sh_sb_end_haven = yes
+				cwp_sh_sb_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_state_building_patron_header
+		effect_header = je_cwp_sh_state_building_patron_effect_header
+		conclusion_desc = je_cwp_sh_state_building_patron_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_sb_protector_tt
+				cwp_sh_sb_protector_cordial = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_sb_calm_36_tt
+				has_variable = cwp_sh_sb_calm
+				var:cwp_sh_sb_calm >= 36
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_state_building END = patron }
+			add_modifier = { name = cwp_sh_sb_patron years = 10 }
+			hidden_effect = {
+				cwp_sh_sb_end_haven = yes
+				cwp_sh_sb_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_state_building_strongmen_header
+		effect_header = je_cwp_sh_state_building_strongmen_effect_header
+		conclusion_desc = je_cwp_sh_state_building_strongmen_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_sb_calm_60_tt
+				has_variable = cwp_sh_sb_calm
+				var:cwp_sh_sb_calm >= 60
+			}
+			government_legitimacy >= 35
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_state_building END = strongmen }
+			add_modifier = { name = cwp_sh_sb_strongmen years = 10 }
+			hidden_effect = {
+				cwp_sh_sb_end_haven = yes
+				cwp_sh_sb_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_state_building_failed_header
+		effect_header = je_cwp_sh_state_building_failed_effect_header
+		conclusion_desc = je_cwp_sh_state_building_failed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_sb_10_years_tt
+				has_variable = cwp_sh_sb_months
+				var:cwp_sh_sb_months >= 120
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_state_building END = failed }
+			add_modifier = { name = cwp_sh_sb_failed years = 10 }
+			hidden_effect = {
+				cwp_sh_sb_cleanup = yes
+				# A failed state stays a refuge for armed groups as long as the modifier lasts.
+				if = {
+					limit = { has_variable = cwp_sh_haven }
+					remove_variable = cwp_sh_haven
+					set_variable = { name = cwp_sh_haven years = 10 }
+				}
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_state_building END = void }
+			hidden_effect = {
+				cwp_sh_sb_end_haven = yes
+				cwp_sh_sb_cleanup = yes
+			}
+		}
+	}
+
+	weight = 85
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}
