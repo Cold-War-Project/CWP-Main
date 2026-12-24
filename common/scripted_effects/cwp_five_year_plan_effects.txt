@@ -38,9 +38,47 @@ cwp_plan_ai_choose_priority = {
 	}
 }
 
+# Every month from the journal entry, for players and AI alike. Months in a row in which cwp_plan_idle holds are counted; from
+# the twelfth on, cwp_plan_idle_cost costs legitimacy, twice as much after another year and three times after two. A month in
+# which the state can't afford to build is not added, but keeps the count and the cost. Only work in the queue ends it.
+# Count and modifier are renewed monthly, so both also lapse if the entry goes dormant.
+cwp_plan_count_idle = {
+	if = {
+		limit = { cwp_plan_idle = yes }
+		save_scope_value_as = {
+			name = cwp_plan_idle_count
+			value = {
+				value = 0
+				if = {
+					limit = { cwp_ai_plan_solvent = yes }
+					add = 1
+				}
+				if = {
+					limit = { has_variable = cwp_plan_idle_months }
+					add = var:cwp_plan_idle_months
+				}
+			}
+		}
+		if = { limit = { has_variable = cwp_plan_idle_months } remove_variable = cwp_plan_idle_months }
+		set_variable = { name = cwp_plan_idle_months value = scope:cwp_plan_idle_count months = 3 }
+		if = {
+			limit = { var:cwp_plan_idle_months >= 12 }
+			if = { limit = { has_modifier = cwp_plan_idle_cost } remove_modifier = cwp_plan_idle_cost }
+			add_modifier = { name = cwp_plan_idle_cost months = 2 multiplier = cwp_plan_idle_step }
+		}
+	}
+	else = { cwp_plan_clear_idle = yes }
+}
+
+cwp_plan_clear_idle = {
+	if = { limit = { has_variable = cwp_plan_idle_months } remove_variable = cwp_plan_idle_months }
+	if = { limit = { has_modifier = cwp_plan_idle_cost } remove_modifier = cwp_plan_idle_cost }
+}
+
 # The command economy is gone: nothing of the plan is kept for a later one.
 cwp_plan_clear = {
 	if = { limit = { has_variable = cwp_plan_priority } remove_variable = cwp_plan_priority }
 	if = { limit = { has_variable = cwp_plan_priority_term } remove_variable = cwp_plan_priority_term }
 	if = { limit = { has_variable = cwp_plan_ministry } remove_variable = cwp_plan_ministry }
+	cwp_plan_clear_idle = yes
 }
