@@ -63,68 +63,85 @@ The ruler of any party state (single party or council republic, `cwp_ebloc_is_pa
 Files: `common/{decisions,journal_entries,on_actions,script_values,scripted_buttons,scripted_effects,scripted_triggers,static_modifiers}/cwp_purge*`, `events/cwp_purge_events.txt`, `localization/english/cwp/camp/cwp_purge_l_english.yml`. No shared file.
 
 ## How it runs
-- **Who can be accused** (`cwp_purge_can_be_accused`): generals and admirals, leaders of non-marginal interest groups, agitators. Never the ruler or heir, never the same person twice in ten years.
-- **A threat** (`cwp_purge_is_threat`) is someone who leads a coup plot (`golpista_var`), an officer below the coup system's "uncertain" loyalty (25), the leader of a group with 12% clout that is outside the government or at approval -5 or lower, the leader of a powerful group in the government, or an agitator with popularity 30. Everyone else is harmless, and the case event says so.
-- **Course:** narrow names a threat every 4 months and ends with the last one. Broad names someone every 2 months, threats first and then the harmless; it gives +10% authority and enactment speed while it runs. The toggle changes the course at any time.
-- **Each case** (`cwp_purge.2`): expel, exile (politicians) or a distant command (officers), public trial (execution, counts double), or self-criticism. The group's modifier lasts five years.
+- **Length:** at most 36 months. It also ends when nobody is left to name, at the third dropped case, when the ruler ends it, or when it turns on its makers. Cooldown ten years, players too.
+- **Who can be accused** (`cwp_purge_can_be_accused`): generals and admirals (at most three in one purge, never in wartime), leaders of non-marginal interest groups (each group's leader once per purge, a successor included), agitators. Never the ruler or heir, never the same person twice in ten years. One case is open at a time.
+- **Real opposition** (`cwp_purge_is_threat`), all of it visible in game: leads a coup plot (`golpista_var`); a commander with loyalty below 0 whose group is at approval -5 or lower, or with loyalty -25 or lower; the leader of a group with 15% clout at approval -5 or lower; an agitator with popularity 30 from such a group.
+- **Course:** narrow names a real opponent every 4 months. Broad names anybody every 2 months, the most powerful first, and gives +10% authority and enactment speed while it runs. The toggle changes the course at any time.
+- **The truth is not shown** (`cwp_purge_open_file`). Whether the accused conspires is rolled when the file opens: 100% for a known plotter, 60% for real opposition, 20% with only a motive (group approval below 0, commander loyalty under 25), 5% otherwise. The security organs then report a conspiracy or none, by law and level of home affairs. The event shows the person's figures, the report and all three percentages; the AI weighs the same things and never reads the truth.
 
-| Counted per person | Effect, until five years after the purge |
-|---|---|
-| for cause | legitimacy +3, enactment speed +5% |
-| without cause | legitimacy -3, innovation -3% |
-| politician removed | bureaucracy -3% |
-| officer removed | offense and defense -3%, coup resistance -0.5 |
+| Security law | Finds a real conspirator | Accuses an innocent person | per level (up to 5) |
+|---|---|---|---|
+| none | 55% | 40% | |
+| National Guard | 60% | 35% | +3 / -3 points |
+| Domestic intelligence | 75% | 20% | +3 / -3 (floor 5%) |
+| Secret police | 85% | 40% | +3 / -3 (ceiling 95%) |
 
-- **It turns on its makers** (`cwp_purge.3`) at four people without cause, or two officers with the Armed Forces at approval -10. The ruler blames the security organs, or stands by the purge; then the least loyal strong officer opens a coup plot through `create_coup_from_character`. That call works for communist states too, which the coup pulse leaves out.
-- **Coup system:** read only through its public API. Loyalty follows group approval in the engine, so the approval loss of the Armed Forces makes the remaining officers less loyal by itself.
-- **AI:** 2% a year, 6% under a vanguardist or Maoist ruler, only with a threat present, not in default, not during `je_cwp_ebloc_succession`. It spares the harmless in four cases of five and ends the purge at two people without cause. Cooldown ten years, players too.
+| Choice (`cwp_purge.2`) | Was conspiring | Was innocent | Either way |
+|---|---|---|---|
+| Expel | consolidation +1 | fear +1 | group -20% strength, -2 approval; office lost |
+| Exile (politicians, agitators) | nothing | nothing | group -10% strength, -1 approval; office lost |
+| Distant command (officers) | 50% acts later | nothing | group -10% strength, -1 approval; weaker plotter |
+| Public trial | consolidation +2, fear +1 | fear +3, radicals | group -30% strength, -4 approval; office lost |
+| Drop the case | acts later | nothing | group +2 approval, fear -1, authority -5% while the purge runs |
 
-Endings: consolidated (+10% authority for five years), spent, terror, overtaken.
+Consolidation: legitimacy +3, enactment speed +5% per step, at most 3 steps. Fear: legitimacy -3, innovation -3% per point, at most 5. Office lost: bureaucracy -3% per politician (at most 4), offense and defense -3% and coup resistance -0.5 per officer (at most 3). All last until five years after the purge. A toast tells after an expulsion or trial whether the case was real.
+
+- **A conspirator let go** (`cwp_purge.4`, 18 months later) leads a coup plot if the coup system allows one, else a leadership struggle as the rival, else the group (+25% strength, -3 approval, five years) and the movement that fits. We refuse, or give in (legitimacy -5, group +15% strength and +2 approval). `cwp_purge_spared_conspirator` stays readable until then; `cwp_line_pick_rival` prefers such a person.
+- **It turns on its makers** (`cwp_purge.3`) at fear 5, or two officers with the Armed Forces at approval -10. The ruler blames the security organs (fear down by up to 2, authority -10%, Bureaucrats weaker), or stands by the purge (authority and enactment speed +10%, legitimacy -5, radicals, and a plot).
+- **Coup system:** read only through its public API; plots open through `create_coup_from_character`. They may open in a communist state (allowed by Jack), but only when `cwp_purge_coup_system_open` and the plotter-candidate test pass: no subject, no war, player switch, no caretaker, no plot running, no cooldown.
+- **AI:** 2% a year, 6% under a vanguardist or Maoist ruler, only with real opposition present, not in default, not during `je_cwp_ebloc_succession`. It ends the purge at two people removed for cause, two without (narrow purge only), 24 months, war or default. With a report and real opposition it expels in three cases of five, without either it drops six in seven; in a broad purge it expels more. A dry simulation of these weights (no game): narrow purges last 5 to 12 months and end consolidated in 35 to 60% of cases, else spent; broad ones last 9 months and end in terror in 11 to 14%.
+
+Endings: consolidated (more people for cause than without, and either two for cause or no real opponent left to accuse; +10% authority for five years), spent, terror, overtaken.
 
 ## In-game test list
-Debug: `event cwp_purge.90 TAG` starts a broad purge, `.91` opens the next case at once, `.92` makes the purge turn with the next month.
-1. The decision shows for the Soviet Union in 1946; `cwp_purge.1` counts files and threats plausibly (tune the 12% clout and popularity 30 if every country shows none or a dozen).
-2. A case for each ground; portrait and text; the group's modifier lands on the group, an officer's on the Armed Forces.
-3. An expelled leader is replaced by a new one, and the expelled politician is an agitator without errors.
+Debug: `event cwp_purge.90 TAG` starts a broad purge, `.91` opens the next case at once, `.92` makes the purge turn with the next month, `.93` makes the strongest group leader a conspirator who was let go and acts at once.
+1. The decision shows for the Soviet Union in 1946; `cwp_purge.1` counts files and opponents plausibly (tune the 15% clout, -5 approval and popularity 30 if every country shows none or a dozen).
+2. A case for a commander, a group leader and an agitator, with and without a report: percentages filled in, text fits, no tooltip gives the truth away; the toast after a removal.
+3. An expelled leader is replaced by a new one, who is not accused in this purge; the expelled politician is an agitator without errors.
 4. The status line stays on one line; both buttons; the broad toggle shows as selected.
-5. Turning, both options; the plot opens `je_cwp_coup`.
-6. Observer: purges per run (expected 10 to 25 worldwide by 1991) and their endings.
+5. Turning, both options; the plot opens `je_cwp_coup`, in a communist state too.
+6. `.93`: each of the three texts (commander, leader in government, leader outside it), both options.
+7. A war during a purge: no commander's case, open ones close. The purge ends by month 36.
+8. Observer: purges per run (expected 10 to 25 worldwide by 1991), their length (most under two years) and endings.
 
 # The leadership struggle (`cwp_line`)
 
-After a famine in the mass campaign, or a purge that turned on its makers or removed three people without cause, the strongest group leader in the government may challenge the ruler. `je_cwp_line_struggle` has no bar: it shows two standings read from the game and a vote after a year.
+After a famine in the mass campaign, or a purge that turned on its makers or left fear at three or more, the strongest group leader in the government may challenge the ruler. `je_cwp_line_struggle` has no bar: it shows two standings read from the game and a vote after a year.
 
 Files: `common/{decisions,journal_entries,on_actions,script_values,scripted_buttons,scripted_effects,scripted_triggers,static_modifiers}/cwp_line*`, `events/cwp_line_events.txt`, `localization/english/cwp/camp/cwp_line_l_english.yml`. It reuses the purge's effects for expulsions and trials, so it needs the purge.
 
 ## How it runs
-- **Opening:** `cwp_line_note_failure` starts a hidden test (`cwp_line.10`) after three months and then every six months for two years. The rival acts when the rival's standing is at least 60% of the ruler's. Not in monarchies, during a purge, or during `je_cwp_ebloc_succession`. Eight years between struggles.
-- **Ruler's standing:** half of legitimacy, half the clout of the ruler's group, Armed Forces approval x1.5 (at most 20 either way), popularity / 5, famine -15, last purge +3 per person for cause and -4 per person without, plus the youth.
+- **Opening:** `cwp_line_note_failure` starts a hidden test (`cwp_line.10`) after three months and then every six months for two years. The rival acts when the rival's standing is at least 60% of the ruler's. Only the ruler who ordered the campaign or purge answers for it (`cwp_camp_ruler`, `cwp_purge_last_ruler`); a successor does not. Not in monarchies, during a purge, or during `je_cwp_ebloc_succession`. Eight years between struggles.
+- **Ruler's standing:** half of legitimacy, half the clout of the ruler's group, Armed Forces approval x1.5 (at most 20 either way), popularity / 5, famine -15, last purge +3 per person for cause and -4 per person without (famine and purge count only against the ruler who ordered them), plus the youth.
 - **Rival's standing:** clout of the rival's group, +10 if powerful, popularity / 5, +5 per angry group (approval -5 or lower, at most 20), +10 if the Armed Forces are angry. Hovering the numbers shows the breakdown.
-- **The vote** comes at month 12, or from month 3 when one side leads by 30. The player moves it by ordinary play: legitimacy, laws the army likes, bolstering and suppressing groups. If the rival dies, is exiled or loses the group, the ruler prevails.
-- **Self-criticism:** the ruler stays as a figurehead (authority -15%, farm throughput +10%, legitimacy +5; the rival's group +20% strength), cannot order purges or mass campaigns, and after two years may return through the decision "Bring the Ruler Back".
-- **Appeal to the youth** (20% literacy, peace): +15 standing and a new year on the clock, for bureaucracy -20%, innovation -25%, radicals and five years of anger in the attacked groups. `cwp_line.5` and `.6` raise the stakes: students take away the rival's aides; armed factions fight, and the army, the villages or nobody ends it. The army backs the ruler only at approval 0 or better.
+- **The vote** comes at month 12, or from month 3 when one side leads by 30. The player moves it by ordinary play: legitimacy, laws the army likes, bolstering and suppressing groups. If the rival dies, is exiled or loses the group, the ruler prevails, even after the vote.
+- **Self-criticism:** the ruler stays as a figurehead (authority -15%, farm throughput +10%, legitimacy +5; the rival's group +20% strength), cannot order purges or mass campaigns, for eight years at most. In a communist state the ruler may return after two years through the decision "Bring the Ruler Back".
+- **Appeal to the youth** (communist states only, 20% literacy, peace): +15 standing and a new year on the clock, for bureaucracy -20%, innovation -25%, radicals and five years of anger in the attacked groups. `cwp_line.5` and `.6` raise the stakes: students take away the rival's aides; armed factions fight, and the army, the villages or nobody ends it. The army backs the ruler only at approval 0 or better.
 - **After it:** the winner decides the loser's fate; a new ruler keeps, corrects or condemns the old line (`cwp_line.4`).
-- **AI:** fights in about three cases of four; only a losing vanguardist or Maoist ruler calls on the youth, never in default; a sidelined one comes back at 8% a year.
+- **AI:** fights in about nine cases of ten, three of four when far behind; later presses self-criticism (weight 1, from month 6, behind by 10) or, as a losing vanguardist or Maoist, the youth (weight 2, never in default). `ai.md` measured 1 at about a third and 3 at half within ten months. A sidelined vanguardist or Maoist comes back at 8% a year.
 
 ## The party splits
 An ending of the same entry, not a second system. If the standings are less than 10 apart at the vote and both leaders' own groups hold 15% clout (two different groups), nobody wins and `cwp_line.7` asks:
 - **Collective leadership:** both stay; legitimacy +8 and authority -10% for eight years, both groups content.
-- **Expel the rival's camp:** authority and enactment speed +10%, legitimacy -5; the group leaves the government and the party, the rival may return as an agitator, and the losers strengthen the existing movement that fits the rival's ideology (`cwp_line_losers_*`: peasant revolutionary, orthodox communist or reform communist; else radicals). If a communist great power follows the other doctrine, the shared communist-schism entry opens with a 40% chance through `cwp_tmpl_cs_try_open_chance`.
+- **Expel the rival's camp:** authority and enactment speed +10%, legitimacy -5; the group leaves the government and the party, the rival may return as an agitator, and the losers strengthen the existing movement that fits the rival's ideology (`cwp_line_losers_*`: peasant revolutionary, orthodox communist or reform communist; else radicals). If the ruler of a communist great power shares the losers' doctrine (Maoist or Marxist-Leninist) against ours, the shared communist-schism entry opens with that country, 40% chance, through `cwp_tmpl_cs_open`.
 - **Let them leave:** the same departure without the anger and without a break abroad; the rival leads the opposition.
 
 `remove_ig_from_party` is in the script docs but no vanilla or mod script uses it: check that the group stays out of the only legal party.
 
 ## Seams
-- `cwp_camp_end` calls `cwp_line_note_failure` when people died; the purge's hook `cwp_purge_on_ended` does so after a purge that left fear.
+- **The gate:** every way of opening a struggle passes `cwp_line_can_open`; `cwp_line_open` and `cwp_line_come_back` test it themselves. A feature that must keep the struggle shut (the East Asia founder and succession entry) adds one line there.
+- **The seat:** `cwp_line_seat_ruler` is the only effect here that names a new ruler. The same feature can add its line there.
+- `cwp_camp_end` calls `cwp_line_note_failure` when people died and the ruler who ordered the campaign still rules; the purge's hook `cwp_purge_on_ended` does so after a purge that left fear.
+- While a struggle runs it holds `je_cwp_ebloc_succession` shut by setting that entry's `cwp_ebloc_succession_cooldown_var` (if not set already; mark `cwp_line_holds_succession`), and `cwp_line_cleanup` lifts it.
 - When the rival takes office in a communist state, `cwp_ebloc_succession_cooldown_var` (15 years) and `cwp_ebloc_succession_settled_var` are set, so the succession entry does not reopen the same question. Condemning the predecessor sets `cwp_ebloc_destalinized_var`, which the satellites' reform crisis reads, and lowers relations with friendly communist states, which can feed the communist-schism template.
 
 ## In-game test list
 Debug: `event cwp_line.90 TAG` opens a struggle, `.91` holds the vote next month, `.92` makes the ruler lose, `.93` starts the youth campaign, `.94` splits the party.
 1. The status line fits on one line; both hover breakdowns list their sources.
-2. Each ending. After a removal the rival is ruler and stays ruler, the old ruler still exists until `cwp_line.3`, and the group has a leader.
+2. Each ending. `cwp_line.3` and `.4` come a day later. After a removal the rival is ruler and stays ruler, the old ruler still exists until `cwp_line.3`, and the group has a leader.
 3. Self-criticism, then the decision two years later. The figurehead modifier goes when the ruler dies (yearly check).
 4. Youth campaign: both events, then no "Cultural Revolution" modifier left.
-5. `je_cwp_ebloc_succession` does not open in the 15 years after a removal.
+5. `je_cwp_ebloc_succession` does not open during a struggle (ruler over 72) or in the 15 years after a removal, and can open again after a struggle the ruler won.
 6. A split: each option; the group leaves government and party, the movement exists and is not disbanded the next week, a removed leader becomes an agitator.
 7. Observer: struggles per run (guess: 2 to 8) and their endings; tune the 60% opening ratio and the famine -15.
 
@@ -138,9 +155,9 @@ All country scope, no tags, safe to test in any country. Anything not listed is 
 | It caused deaths; how it ended | `has_variable = cwp_camp_had_deaths`; `var:cwp_camp_ending` (1 called off, 2 retreat, 3 carried through, 4 succeeded), both kept |
 | Start a mass campaign | `cwp_camp_start = yes` (test eligible first) |
 | A purge may start / is running / is broad | `cwp_purge_eligible`, `cwp_purge_running`, `cwp_purge_is_broad` |
-| A purge ended in the last three years; it left fear | `cwp_purge_ended_recently`, `cwp_purge_left_fear` (3+ removed without cause) |
+| A purge ended in the last three years; it left fear | `cwp_purge_ended_recently`, `cwp_purge_left_fear` (turned, or fear 3+); `cwp_purge_last_by_ruler` (the present ruler ordered it) |
 | Start or end a purge | `cwp_purge_start = { BROAD = yes/no }` (test eligible first), `cwp_purge_stop = yes` |
-| This person threatens the ruler (character scope) | `cwp_purge_is_threat`, `cwp_purge_can_be_accused` |
+| This person has the power and anger to threaten the ruler; can be accused; was a conspirator let go (character scope) | `cwp_purge_is_threat`, `cwp_purge_can_be_accused`, `cwp_purge_spared_conspirator` |
 | Something should happen when a purge ends | append to the on_action `cwp_purge_on_ended` |
 | A struggle can open / is running / the youth are in the streets | `cwp_line_can_open`, `cwp_line_struggle_running`, `cwp_line_youth_running` |
 | The leader is sidelined | `cwp_line_leader_sidelined` |
@@ -148,5 +165,5 @@ All country scope, no tags, safe to test in any country. Anything not listed is 
 | Ruler and rival govern together | `cwp_line_collective_leadership` |
 | The two people | `var:cwp_line_ruler`, `var:cwp_line_rival` (characters, kept until the next struggle; test `exists`) |
 | Standings | script values `cwp_line_ruler_standing`, `cwp_line_rival_standing`, `cwp_line_lead` |
-| A policy of the ruler has failed badly | `cwp_line_note_failure = yes`; or open at once with `cwp_line_open = yes` (test `cwp_line_can_open`) |
+| A policy of the ruler has failed badly | `cwp_line_note_failure = yes`; or open at once with `cwp_line_open = yes` (tests `cwp_line_can_open` itself) |
 | Something should happen when a struggle ends | append to the on_action `cwp_line_on_ended` |
