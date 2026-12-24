@@ -29,7 +29,6 @@ VertexStruct VS_OUTPUT_PDX_TERRAIN
 	float4 Position			: PDX_POSITION;
 	float3 WorldSpacePos	: TEXCOORD0;
 	float4 ShadowProj		: TEXCOORD1;
-	float CwpWarRoom		: TEXCOORD2;
 };
 
 VertexStruct VS_OUTPUT_PDX_TERRAIN_SHADOW
@@ -41,16 +40,6 @@ VertexShader =
 {
 	Code
 	[[
-		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
-		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616). Asking for the size
-		// reads no texture, and all other themes skip every branch marked CWP.
-		bool CwpWarRoom()
-		{
-			float2 Size;
-			PdxTex2DSize( FlatmapTexture, Size );
-			return Size.x > 2.3f * Size.y;
-		}
-
 		VS_OUTPUT_PDX_TERRAIN TerrainVertex( float2 WithinNodePos, float2 NodeOffset, float NodeScale, float2 LodDirection, float LodLerpFactor )
 		{
 			STerrainVertex Vertex = CalcTerrainVertex( WithinNodePos, NodeOffset, NodeScale, LodDirection, LodLerpFactor );
@@ -67,7 +56,6 @@ VertexShader =
 
 			Out.Position = FixProjectionAndMul( ViewProjectionMatrix, float4( Vertex.WorldSpacePos, 1.0 ) );
 			Out.ShadowProj = mul( ShadowMapTextureMatrix, float4( Vertex.WorldSpacePos, 1.0 ) );
-			Out.CwpWarRoom = CwpWarRoom() ? 1.0f : 0.0f; // CWP
 
 			return Out;
 		}
@@ -246,7 +234,9 @@ PixelShader =
 			return Flatmap;
 		}
 
-		// CWP: the same switch for the low quality shader, whose vertex struct belongs to lowspec_terrain.fxh
+		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
+		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616 or 3624). Asking for the
+		// size reads no texture, and all other themes skip every branch marked CWP.
 		bool CwpWarRoom()
 		{
 			float2 Size;
@@ -425,7 +415,7 @@ PixelShader =
 				// Colormap overlay
 				float3 ColorMap = PdxTex2D( ColorTexture, float2( MapCoords.x, 1.0 - MapCoords.y ) ).rgb;
 				float3 Diffuse = SoftLight( DetailDiffuse.rgb, ColorMap, ( 1 - DetailMaterial.r ) );
-				bool WarRoom = Input.CwpWarRoom > 0.5f; // CWP
+				bool WarRoom = CwpWarRoom(); // CWP
 				if ( WarRoom ) { Diffuse = CwpNight( Diffuse ); } // CWP
 
 				MATERIAL_DEBUG_TANGENT_NORMAL( DetailNormal, Normal );
@@ -605,7 +595,7 @@ PixelShader =
 
 				// Flatmap texture and style
 				float3 Flatmap = PdxTex2D( FlatmapTexture, float2( MapCoords.x, 1.0 - MapCoords.y ) ).rgb;
-				bool WarRoom = Input.CwpWarRoom > 0.5f; // CWP
+				bool WarRoom = CwpWarRoom(); // CWP
 				if ( !WarRoom ) // CWP: the board has no paper to shade
 				Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
 
