@@ -1,5 +1,5 @@
 ﻿# Cold War Project: yearly refresh of the population a state needs for a new industrial site (cwp_ai_can_open_site).
-# Country scope. Stored in a variable so that the building checks never loop over states.
+# Country scope. Stored in a variable so that the building checks never loop over states. 0 means no limit.
 
 cwp_site_update = {
 	if = {
@@ -8,9 +8,27 @@ cwp_site_update = {
 			name = cwp_site_min_population
 			value = cwp_site_min_population_value
 		}
+		# Countries whose states are of similar size: lower the bar until enough of the largest ones pass it.
+		ordered_scope_state = {
+			order_by = state_population
+			max = cwp_site_open_states
+			check_range_bounds = no
+			if = {
+				limit = { state_population < owner.var:cwp_site_min_population }
+				save_temporary_scope_as = cwp_site_state
+				owner = {
+					set_variable = {
+						name = cwp_site_min_population
+						value = scope:cwp_site_state.state_population
+					}
+				}
+			}
+		}
 	}
-	else_if = {
-		limit = { has_variable = cwp_site_min_population }
-		remove_variable = cwp_site_min_population
+	else = {
+		set_variable = {
+			name = cwp_site_min_population
+			value = 0
+		}
 	}
 }

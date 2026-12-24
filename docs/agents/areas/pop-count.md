@@ -23,8 +23,8 @@ timed.
 
 ## Timed on the test machine (24 Dec 2026, hotfix build, the 2002 save, observer, speed 5)
 
-- A game year takes 9.8 minutes (before any change on this page, with all city buildings drawn). The date stands still for about 5.4 seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19
-  Mondays). Other days take about 1.1 seconds. Mondays are 44% of the time.
+- A game year takes 9.8 minutes (before any change on this page, with all city buildings drawn). The date stands still for about 5.4
+  seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19 Mondays). Other days take about 1.1 seconds. Mondays are 44% of the time.
 - The first of the month shows no such stall, so the monthly script is not what freezes the game. A 1 January was not recorded.
 - Over 30 runs to 1991 of about 15 builds (115,000 to 169,000 pops), 10,000 more pops go with 0.8 more minutes a year. Pops explain
   about two thirds of the differences (R² 0.66); buildings, ownership records and units add nothing once pops are counted. It is a
@@ -54,16 +54,22 @@ assimilation for 27 years removes about 4,000 pops, creates up to 6,700, and lea
 
 `cwp_ai_can_open_site` (`common/scripted_triggers/cwp_site_triggers.txt`) is in the `possible` block of all industry and of banks,
 hotels, media and skyscrapers. In an AI country, government and investors open a kind of industry that a state lacks only if the state
-has at least 1.25 times the country's average state population, or 30 million people, or the country has none of it yet. Existing sites
-always expand. Player countries and countries with fewer than 4 states are exempt. The three numbers are in
-`common/script_values/cwp_site_values.txt`; `cwp_site_update` refreshes the threshold once a year and at the start.
+has at least 1.25 times the country's average state population, or 50 million people, or the country has none of it yet. The three
+largest states, and at least a quarter of all, always qualify. Existing sites always expand. Player countries and countries with fewer
+than 4 states are exempt. The numbers are in `common/script_values/cwp_site_values.txt`; `cwp_site_update` refreshes the threshold once
+a year and at the start, so new countries and old saves are exempt until their next yearly update. In 2002, 15 of 58 American, 28 of 96
+Soviet and 18 of 34 Chinese states would be open.
 
 - Local goods (power, telecommunications, services), farms, mines, transport and government buildings are left alone.
-- In the 2002 save, sites the rule would have stopped since 1947 are about 2,200, with 8% of the pops and 4% of the levels.
-  It does nothing for sites already standing, including the 4,800 one-level sites of 1947.
+- On paper, about 1,900 sites opened between 1947 and 2002 would have been stopped, with 7% of the pops. That is an upper bound:
+  their levels and workers go elsewhere. Nothing happens to sites already standing.
 - Side effects to watch: smaller states of large countries industrialize less and may have more unemployed or emigrants, big states run
   out of workers and infrastructure sooner, a company tied to a small state is formed less often by the AI, and a player investing
   abroad meets the same limit (the build tooltip says why).
+- `cwp_ai_plan_industry` (planned economies) builds one project per state and type, so fewer open states mean fewer projects at once.
+  Compare unused Soviet construction with a run without the rule.
+- Not known: whether `possible` binds private and foreign investors, and what happens to a queued site when its state drops below the
+  threshold. A launch must check both.
 - The other AI knobs (`PRODUCTION_BUILDING_STATE_RANDOM_FACTOR`, `economy_of_scale_ai_factor`) only shift odds and were left alone.
 
 ## Drawing the cities
