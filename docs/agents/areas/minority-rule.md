@@ -19,7 +19,7 @@ No scripted history. Every test reads laws, cultures, homelands, population shar
 
 ## The culture rule: `cwp_mr_take_local_culture`
 
-The single rule for self-government now and for independence once the handover thread calls it (a follow-up for their v3, kept with the design notes outside the repo, makes their effect call this one). Country scope; pass the country whose cultures are dropped as `scope:cwp_mr_former_overlord`.
+The single rule for self-government and for independence (`cwp_handover_take_local_culture` calls it since 24 Dec 2026). Country scope; pass the country whose cultures are dropped as `scope:cwp_mr_former_overlord`.
 
 1. Restore each culture on `cwp_mr_local_primaries` that is still local (so a round trip does not narrow the ruling group: review B2, Congo, Nigeria, Equatorial Africa).
 2. Add each culture with a homeland in the capital state and at least 20% of that state's people (the handover rule).
@@ -62,13 +62,13 @@ The liberty desire breakdown lines; the colony's "Minority Rule" modifier; `cwp_
 
 - **Decolonization**: reads `cwp_tide_tier` and the leaning triggers. The tide's `add_progress` needs the Winds of Change entry scope, so steps go into the global `cwp_mr_tide_pending` (and `cwp_mr_tide_total` for run metrics). This branch adds the hook itself (the decolonization thread is resolved; coordinator, 11 Dec): a progress condition on `cwp_tide_bar` adds `cwp_mr_tide_pending` (+1 a step, loc `cwp_tide_bar_minority_rule`), and `cwp_decolonization_monthly_update` resets it with the other counters and counts `cwp_mr_colonies` (countries with `cwp_mr_minority_rule`) for the Winds of Change status line (`je_cwp_winds_of_change_status_N_mr`, shown while the count is above 0).
 - **Partition**: no partition variable is written; the culture rule never seats the stored minority, nor a would-be minority by the largest-culture step; no crisis while the partition escalation cooldown runs. Edge (script review S7): step 1 (restore) guards only the *stored* minority, so a grant made before the yearly partition opener has run can bring back a pre-imposition primary that the tracker would later have stored. That returns the colony to its own baseline (the culture was primary while it governed itself), so it does not breach MENA constraint 2; Palestine is safe on the current map (1946 primary Arab only). MENA to confirm this restore-before-partition-opens edge.
-- **Handover**: one culture rule (above); the follow-up is ready.
+- **Handover**: one culture rule (above), applied 24 Dec 2026.
 - **Settler minority rule** (`je_cwp_afr_minority_rule`): the definition reuses `cwp_afr_ruling_cultures_are_minority`; nothing else shared.
 - **Fragmentation**: regional groups not seated stay non-primary and keep their engine secession movements.
 
 ## Asks to other threads
 
-- **Handover**: apply the prepared follow-up once v3 lands (their effect calls `cwp_mr_take_local_culture`). Note Congo at independence: with the plain capital rule Luba (57%) is left out; the restore step keeps it.
+- **Handover**: done (24 Dec 2026). To check in a run, Congo at independence: with the plain capital rule Luba (57%) is left out; the restore step keeps it.
 - **MENA (partition)**: confirm that the capital-homeland seat, the stored-minority guard and the would-be-minority skip meet constraints 1-3, and that skipping the crisis during `cwp_partition_escalation_cd` is the right de-stacking.
 - **Africa (usa-africa)**: add `is_subject = no` to `je_cwp_afr_minority_rule` (`is_shown_when_inactive` and `possible`), so a segregation colony made minority-ruled does not open both entries.
 - **Decolonization**: done on this branch (tide hook and status line, see Interactions). Watch the 1962 count of colonial subjects (15 or more).

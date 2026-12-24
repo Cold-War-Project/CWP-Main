@@ -126,53 +126,18 @@ cwp_handover_check = {
 
 # Country scope (saved as scope:cwp_handover_country), in the month colonial rule ends. Saves scope:cwp_handover_capital.
 # Other threads may call it in the same way (save the country as scope:cwp_handover_country first).
-# Every culture with a homeland in the capital state and at least a fifth of its population becomes primary; a primary culture of the
-# former overlord without a homeland there and under half the population stops being primary (vanilla drops the
-# colonial power's cultures the same way). Jack (11 Dec 2026): a colony takes on its local culture at independence;
-# a colonial administration may keep the metropole's culture as primary while it lasts.
+# The culture rule is shared with colonial self-government: cwp_mr_take_local_culture
+# (common/scripted_effects/cwp_mr_effects.txt, docs/agents/areas/minority-rule.md). It restores the primaries the
+# colony had while it governed itself (cwp_mr_local_primaries), adds every culture with a homeland in the capital state
+# and a fifth of its people, adds the largest local culture if no primary is larger (never a would-be partition
+# minority), drops each primary culture of the former overlord with no homeland in the capital and under half the
+# people (at least one primary stays), never seats the minority of an open partition case, and recalculates pop IG
+# support. Jack (11 Dec 2026): a colony takes on its local culture at independence; a colonial administration may keep
+# the metropole's culture as primary while it lasts.
 cwp_handover_take_local_culture = {
-	capital ?= {
-		save_scope_as = cwp_handover_capital
-		every_scope_culture = {
-			limit = {
-				has_homeland = scope:cwp_handover_capital
-				NOT = { is_primary_culture_of = scope:cwp_handover_country }
-				scope:cwp_handover_capital = {
-					culture_percent_state = {
-						target = PREV
-						value >= 0.2
-					}
-				}
-			}
-			save_temporary_scope_as = cwp_handover_culture_to_add
-			scope:cwp_handover_country = { add_primary_culture = scope:cwp_handover_culture_to_add }
-		}
-	}
-	if = {
-		limit = {
-			exists = scope:cwp_handover_capital
-			exists = var:cwp_handover_former_overlord_var
-			# At least one primary culture stays.
-			any_primary_culture = {
-				NOT = { scope:cwp_handover_country.var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = PREV } }
-			}
-		}
-		every_primary_culture = {
-			limit = {
-				scope:cwp_handover_country.var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = PREV }
-				NOT = { has_homeland = scope:cwp_handover_capital }
-				scope:cwp_handover_country = {
-					culture_percent_country = {
-						target = PREV
-						value < 0.5
-					}
-				}
-			}
-			save_temporary_scope_as = cwp_handover_culture_to_remove
-			scope:cwp_handover_country = { remove_primary_culture = scope:cwp_handover_culture_to_remove }
-		}
-	}
-	recalculate_pop_ig_support = yes
+	capital ?= { save_scope_as = cwp_handover_capital }
+	var:cwp_handover_former_overlord_var ?= { save_scope_as = cwp_mr_former_overlord }
+	cwp_mr_take_local_culture = yes
 }
 
 # Character scope: the new ruler's place in their interest group follows the engine rule for the government's
