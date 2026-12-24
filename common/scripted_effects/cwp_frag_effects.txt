@@ -122,6 +122,14 @@ cwp_frag_yearly = {
 		cwp_frag_strip_state = yes
 		cwp_frag_unseat = yes
 	}
+	# Special status (cwp_frag.25 c) ends in a state that is no longer the grantor's.
+	every_scope_state = {
+		limit = {
+			has_modifier = cwp_frag_special_status
+			NOT = { var:cwp_frag_special_owner ?= root }
+		}
+		cwp_frag_strip_left_state = yes
+	}
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_frag_opened }
@@ -662,6 +670,7 @@ cwp_frag_strip_left_state = {
 		limit = { has_modifier = cwp_frag_special_status }
 		remove_modifier = cwp_frag_special_status
 	}
+	remove_variable = cwp_frag_special_owner
 }
 
 # State scope. The state is no longer a nation's seat.
@@ -722,6 +731,15 @@ cwp_frag_find_seat = {
 				if = {
 					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_par_cd } }
 					set_variable = { name = cwp_frag_par_cd months = 60 }
+				}
+				# The concessions start again in full: the time left cannot be read.
+				if = {
+					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_rights } }
+					set_variable = { name = cwp_frag_rights months = 60 }
+				}
+				if = {
+					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_special } }
+					set_variable = { name = cwp_frag_special years = 10 }
 				}
 			}
 			cwp_frag_unseat = yes
@@ -963,6 +981,20 @@ cwp_frag_step_down = {
 
 # Root = C; needs scope:cwp_frag_seat and scope:cwp_frag_ld.
 cwp_frag_step_up = {
+	# The people of the republics that would leave with it, by the forecast (mixed states do not count).
+	set_local_variable = {
+		name = cwp_frag_np
+		value = {
+			value = 0
+			every_scope_state = {
+				limit = {
+					cwp_frag_nation_state = { C = scope:cwp_frag_ld }
+					var:cwp_frag_fc ?= { var:cwp_frag_fc_people ?= scope:cwp_frag_ld }
+				}
+				add = state_population
+			}
+		}
+	}
 	scope:cwp_frag_seat ?= {
 		if = {
 			limit = { var:cwp_frag_rung <= 1 }
@@ -980,15 +1012,10 @@ cwp_frag_step_up = {
 				}
 			}
 			# Only a nation large enough to be a country demands to be one: the forecast (cwp_frag_forecast, monthly) lists
-			# it, so it has connected republics with 500,000 people. Not one whose case the secessionist-region template owns.
+			# it, and its connected republics hold 500,000 people. Not one whose case the secessionist-region template owns.
 			if = {
 				limit = {
-					root = {
-						any_in_list = {
-							variable = cwp_frag_fc_seeds
-							var:cwp_frag_fc_people ?= scope:cwp_frag_ld
-						}
-					}
+					local_var:cwp_frag_np >= 500000
 					scope:cwp_frag_ld = { NOT = { cwp_frag_is_sr_culture = yes } }
 				}
 				set_variable = { name = cwp_frag_rung value = 4 }
