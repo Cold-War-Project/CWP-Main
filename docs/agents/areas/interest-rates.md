@@ -40,13 +40,16 @@ Unrecognized countries pay 50, 75 or 100% more than the base. Countries without 
 | `cwp_ebloc_austerity` (satellites) | -0.05 | -0.1 |
 | `cwp_guerrilla_war` + `cwp_indochina_currency_finance` (the DRV) | -0.45 + -0.35 | -0.5 + -0.5 |
 | `special_character_colonial_business` (vanilla governor trait) | -0.1 | -0.1 |
+| `cwp_sh_eu_currency`, the common currency (1991-2046 branch, not in this one) | -0.04 | - |
 | `international_monetary_policy`, `floated_exchange_rates` | -0.02 each | same; another branch (duplicate event modifiers) removes both |
 
 The law's cut is an `institution_modifier`, so it multiplies by the level: easy to miss in a grep.
 
 Not reachable, so not counted: `amendment_economic_regeneration_1` / `_2` and `amendment_zaibatsu_oligopoly_1` / `_2` (their journal entries are stubbed). Reviving either journal entry means cutting these first.
 
-**Worst cases.** Debt relief is open to superpowers too: an IMF programme counts as the program that ends a debt crisis, so the two come together. With every cut at once (rank, IMF, laissez-faire at 5, loyal Petty Bourgeoisie, Latin American debt cut, both vanilla events) a superpower has -0.95 and a great power -0.85, or -0.99 and -0.89 while the two technology mults still load. The DRV with a loyal Petty Bourgeoisie and one vanilla event has -0.95. A new cut has to fit in what is left, or replace one of these.
+**Worst cases.** Debt relief is open to superpowers too: an IMF programme counts as the program that ends a debt crisis, so the two come together. With every cut at once (rank, IMF, laissez-faire at 5, loyal Petty Bourgeoisie, Latin American debt cut, both vanilla events, common currency) a superpower has -0.99 and a great power -0.89. Without the common currency it is -0.95 and -0.85. The DRV with a loyal Petty Bourgeoisie and one vanilla event has -0.95. A new cut has to fit in what is left, or replace one of these.
+
+**Landing order.** These sums hold only once the two -0.02 technology mults are gone. With them and the common currency together a superpower reaches -1.03, so the branch that removes them lands before, or with, the 1991-2046 branch.
 
 ## What dearer debt does
 
