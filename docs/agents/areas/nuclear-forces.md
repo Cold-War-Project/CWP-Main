@@ -44,6 +44,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 ## Stranded weapons
 
 - `cwp_frag_successor_setup` marks each new state (`cwp_nw_mark_successor`); the next monthly count shares the old state's warheads by population (`cwp_nw_share_arsenal`), at least 5% of the people. Only the break-up system does this: a freed colony or a won secession gets nothing.
+- When the National Question rework lands too, carry over from the trial build (6848b6cb2): `cwp_frag_in_secession_war_with` in `cwp_nw_deterrence_exempt` and `cwp_nw_valid_enemy`, so a state does not use the weapon on a nation breaking away from it, and the check in `cwp_nw_inheritance_monthly` that nobody returns warheads to a country it is fighting. The trigger exists only there.
 - The holder has `cwp_nw_stranded` and `cwp_nw_stranded_owner` and is **not** a nuclear power. Event `cwp_nw_legacy.1`: return them (event 2 asks the old state, which pays aid and guarantees), take control (needs `cwp_nuc_has_minimal_capacity`), or bargain for two years and twice the aid.
 - Control taken: the old state may send an ultimatum (`cwp_nw_open_ultimatum` with `KIND = 4`). If the taker gives way or settles, `cwp_nw_yield_arsenal` hands the warheads back. If the ultimatum becomes a war, the war alone does not return them.
 
