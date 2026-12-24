@@ -3,7 +3,7 @@
 An opening exchange in events, then a journal entry on both sides. **Not run in game.** Files: `events/cwp_nbr_events.txt`,
 `common/journal_entries/cwp_nbr_quarrel.txt`, `common/scripted_buttons/cwp_nbr_buttons.txt`,
 `common/customizable_localization/cwp_nbr_custom_loc.txt`,
-`common/{scripted_triggers,scripted_effects,script_values,on_actions,static_modifiers}/cwp_nbr_*`,
+`common/{scripted_triggers,scripted_effects,script_values,on_actions,static_modifiers,treaty_articles}/cwp_nbr_*`,
 `localization/english/cwp/nbr/`. Quarrels are about people and traffic across a border; claims to land belong to the
 disputed-territory template (`cwp_tmpl_dt_`).
 
@@ -54,12 +54,27 @@ No bar. Both sides carry the same step (`cwp_nbr_stage`) and clock (`cwp_nbr_lef
    years), ask a mediator, protest, or let it drop.
 
 Then relations are cut: trade advantage -10% and influence -5% for 5 years on both sides. The clock stops while an
-answer is awaited (`cwp_nbr_pending`, at most 4 months).
+answer is awaited (`cwp_nbr_pending`, at most 6 months). The status line shows talks first, then the last answer with the
+next step and its countdown.
 
-Buttons: offer terms (once per step), propose arbitration (once per quarrel), close the frontier (step 2 now), move
-troops (step 3 now, `cwp_cost_s` for a year, the dead are on the other side), let the matter drop (-5 legitimacy 2
-years; the other side +5 legitimacy and prestige 3 years). Pressure works on a weaker opponent: with half our army or
-less, its AI is six times as likely to give way at step 3.
+Buttons: offer terms (once per step), propose arbitration (once per quarrel), and:
+- **Close the frontier** (step 2 now): relations -15, both sides lose the trade of step 2, and armed incidents come after
+  9 months instead of 12 (`cwp_nbr_pressed_months`). The other side's answer to any terms rises by 25 less the relations
+  lost: +22 at relations -60.
+- **Move troops** (step 3 now): relations -20, 2 infamy, `cwp_cost_s` until the quarrel ends (a year at most), and
+  relations are cut after 9 months. The dead are on the other side, which chooses in `.4`. Its answer rises by 30 less the
+  relations lost (+26 at -60); only 20 less them if its army is more than 1.25 times ours.
+The tooltip shows this net change and the answer to shared terms before and after (`cwp_nbr_shut_gain`,
+`cwp_nbr_troops_gain`); an embargo or a sealed frontier in the opening exchange counts as closing it.
+
+**Giving way** (button, or `.4`): -5 legitimacy 2 years; the other side +5 legitimacy and prestige 3 years, relations +20.
+The complaining side pays nothing more. The accused side does what it was asked, for longer than a settlement asks
+(`cwp_nbr_drop_dues`): people, the compensation for 3 years instead of 2, and "Land Freed for Citizens" ends; exiles, they
+leave (intelligentsia -2 for 3 years) and asylum and funds end; smuggling, patrols for 3 years instead of 2. So it always
+costs more than paying the claim or signing terms 1.
+
+A government that wins a revolution inherits the variables but not the entry; the monthly sweep clears it
+(`cwp_nbr_opening` protects an entry in its first month).
 
 `cwp_nbr_finish` ends both entries through `cwp_nbr_end` and records one ending per pair (key `nbr_quarrel`). No war is
 started by script; a war between the two, however it starts, ends the entry.
@@ -68,13 +83,28 @@ started by script; a war between the two, however it starts, ends the entry.
 **Talks.** `.20` offers terms 1 (guarantees: host pays compensation, acceptance of the community +10 in the state), 2
 (crossings and work permits, shared) or 3 (population agreement: the home country pays for resettlement, the community
 leaves through `cwp_mig`). `.21` the other side signs, offers terms 2 instead, or refuses. An AI answers by
-`cwp_nbr_accept_1` to `_3` (accepts at 0 or more), and the terms event shows that number: army ratio +25/+10/-10/-25,
-relations +10 (0 or more), -15 (below -50), -25 (below -80), step 2 +10, step 3 +20, debt +10, open crossings by the
-other side +10, own nation roused -10; terms in its favor +30, against it -35, shared -5.
+`cwp_nbr_accept_1` to `_3` (accepts at 0 or more). The terms event shows the number and one line for each part that is not
+zero (`cwp_nbr_predict_why`; a new factor needs its line there):
+
+| Part (value) | Points |
+|---|---|
+| Terms (`cwp_nbr_acc_terms_N`) | in its favor +45, against it -35, shared -5 |
+| Armies (`_acc_army`), ours against its | 2x +25, 1.25x +10, 0.8x -10, 0.5x -25 |
+| Relations (`_acc_relations`) | 1 for every 5, from -20 to +10 |
+| Step (`_acc_step`) | step 1 -15, step 2 0, step 3 +15 |
+| Pressure (`_acc_pressure`) | we closed the frontier +10, we moved troops +15 (+5 if its army is over 1.25x ours) |
+| Rest (`_acc_rest`) | its debt above 75% +10, we let local people cross +10, our public roused +10, its own roused -10 |
 
 For exiles the terms are: 1 the exiles leave, 2 mutual non-interference, 3 an amnesty and they go home. For smuggling: 1
-customs patrols paid by the host, 2 a border trade agreement with a real treaty (trade privilege both ways, 10 years
-binding, only if `can_create_treaty` allows it), 3 duty-free frontier trade.
+customs patrols paid by the host, 2 a border trade agreement with a real treaty, 3 duty-free frontier trade.
+
+The treaty has its own article, `cwp_border_trade` (a trade privilege each way, cost 0, no technology, visible only to the
+two countries of such a settlement). The vanilla `trade_privilege` would take 50 influence from each side. It is skipped if
+either side is isolationist or a junior customs union member, and ends with the settlement (`cwp_nbr_treaty_end`).
+
+**What stops at once** (`cwp_nbr_settle_ends`; the options list it): any embargo between the two and a roused public. People,
+terms 1 and 2: expulsions toward the partner (`cwp_mig_flow_stop`); terms 1 also "Land Freed for Citizens". Exiles: the
+money and the broadcasts; terms 1 and 3 also the asylum modifier. Smuggling, terms 2 and 3: the customs drive.
 
 **Arbitration.** `cwp_nbr_pick_arbiter`: shared camp leader, else the most prestigious neutral neighbour, else the most
 prestigious country on terms of 0 or better with both; never one below -20 with either side. `.22` the other side
@@ -84,10 +114,14 @@ award (-10 prestige, -5% influence 5 years, 5 infamy; the winner gets +10 maneuv
 
 **10 years.** Modifiers `cwp_nbr_p<term>_*` (people), `_x` (exiles), `_g` (smuggling) on both sides; any embargo between them ends; relations rise 3 a month while
 below 20; no new quarrel for either country. After 4 years `.30` tests the side that gave more: hold (-3 legitimacy 2
-years) or tear it up. Breaking it (that choice, an attack, an embargo, a new kind-4 `cwp_mig` expulsion toward the
-partner, or leaving the trade treaty): -5 legitimacy and -10 prestige 5 years, 5 infamy, relations -40; the partner (`.32`) reopens the quarrel at
-step 2 or shames the breaker (+5 more infamy). Kept to the end: `.31`, a trade or legitimacy reward for 5 years, and the
-pair (`cwp_nbr_kept_with`) quarrels again only below -50 relations.
+years) or tear it up. Breaking it (that
+choice, an attack, an embargo, a new kind-4 `cwp_mig` expulsion toward the partner, or leaving the trade treaty): -5
+legitimacy and -10 prestige 5 years, 5 infamy, relations -40; the partner (`.32`) reopens the quarrel at step 2 or shames
+the breaker (+5 more infamy). An embargo or an expulsion first brings `.35`: stop it, or let the settlement break; a second
+breach within 2 years breaks it at once. A war, the treaty or a second breach brings the breaker `.36`, which names the
+partner and the cause. If the partner disappears, becomes a subject, has a revolution, or is drawn into the other side of a
+war of others, nobody is at fault and `.37` tells whoever is left. Kept to the end: `.31`, a trade or legitimacy reward for 5 years, and
+the pair (`cwp_nbr_kept_with`) quarrels again only below -50 relations.
 
 **For other features.** Read `has_variable = cwp_nbr_pact` (its value is the partner) or `has_variable = cwp_nbr_stage`
 (a quarrel runs, `cwp_nbr_other` is the other side). Call `cwp_nbr_pact_break_by_me = yes` on a country whose act breaks
@@ -108,7 +142,26 @@ other tests (4 to 9 hosts), a decade gives about 4 to 8 quarrels, fewer than one
 for 15 years. More eligible hosts after decolonization raise it. Tune
 `cwp_nbr_year_chance` first, then `cwp_nbr_roll_chance` (values file).
 
+## Pacing (estimate, not observed)
+A Monte Carlo of the AI weights (20,000 AI pairs per kind; army ratio lognormal, sigma 0.7; an arbitrator in 80%; relations
+moved by this script only; a button's `ai_chance` read as percent a month), in percent:
+
+| Kind | Settled | Arbitrated | Gave way | Relations cut | Months | Settled before armed incidents |
+|---|---|---|---|---|---|---|
+| People | 36 | 32 | 12 | 21 | 19 | 35 |
+| Exiles | 50 | 29 | 9 | 12 | 21 | 54 |
+| Smuggling | 55 | 27 | 8 | 10 | 17 | 57 |
+Trust the direction, not the digits. Levers: `cwp_nbr_acc_step`, then `ai_chance` of the talks (10) and arbitration (1 to
+11) buttons, then `ai_chance` of `.4`.
+
 ## Check in game
+- The three pressure numbers: open the tooltip of Close the Frontier, note the shared-terms number after it, press, then
+  open Offer Terms: the number and its lines agree (unless the other side acted in between).
+- As a country with a settlement, put an embargo on the partner: `.35` at the next month, both answers do what they say.
+- Win a revolution during a quarrel and during a settlement: no variable `cwp_nbr_stage` or `cwp_nbr_pact` is left after
+  two months.
+- The treaty can be created (its `visible` reads the settlement), uses no influence, gives a trade privilege, cannot be
+  offered by anyone else, and is gone when the settlement ends.
 - `event cwp_nbr.90 TAG` (community) and `event cwp_nbr.91 TAG` (settlers), then `tag TAG` to see the popups. `.90`
   only needs a neighbour whose culture is 1% of some state.
 - `event cwp_nbr.92 TAG` opens the journal entry at once with any neighbour; `event cwp_nbr.93 TAG` moves it one step.
@@ -116,7 +169,7 @@ for 15 years. More eligible hosts after decolonization raise it. Tune
   after the end, and the other side's entry closes too.
 - Offer Terms: the three options list the modifiers of both countries and a number for the other side's answer; the AI
   does what the number says. `event cwp_nbr.94 TAG` settles at once on shared terms, `event cwp_nbr.95 TAG` fires the
-  midterm test. The 10-year timer shows on the modifier; an embargo on the partner breaks it at the next month.
+  midterm test. The 10-year timer shows on the modifier; the settlement shows its rule in the description.
 - The arbitrator's four options, the obligation after an accepted award, `add_acceptance` in the state.
 - All popups: names of countries, state and culture resolve; nothing overflows.
 - Expel in `.1`: pops actually move over the next months; no `cwp_mig.3` for the home country; no error spam while
