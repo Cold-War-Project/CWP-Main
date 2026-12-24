@@ -1,0 +1,124 @@
+﻿# Cold War Project: licensed production of arms (docs/agents/areas/bases-and-licenses.md). Treaty article
+# cwp_licensed_production: licensor = source, licensee = target. On the licensee, for each of the four goods:
+# cwp_license_by_<good> (the licensor), cwp_license_months_<good> (months with a plant), cwp_license_known_<good> (five
+# years done, for good). cwp_license_active marks a country with a license.
+
+# Goods scope: arms that can be built under license.
+cwp_license_is_arms_good = {
+	OR = {
+		this = g:military_aircraft
+		this = g:missiles
+		this = g:tanks
+		this = g:small_arms
+	}
+}
+
+# Country scope: has the plant that builds GOOD, a saved goods scope.
+cwp_license_has_plant_for = {
+	OR = {
+		AND = {
+			$GOOD$ = g:military_aircraft
+			has_building = building_aircraft_manufactories
+		}
+		AND = {
+			$GOOD$ = g:missiles
+			has_building = building_munitions_plants
+		}
+		AND = {
+			$GOOD$ = g:tanks
+			has_building = building_tank_factory
+		}
+		AND = {
+			$GOOD$ = g:small_arms
+			has_building = building_small_arms_manufactories
+		}
+	}
+}
+
+# Country scope (licensee), needs scope:cwp_license_teacher: the licensor has TECH and we do not.
+cwp_license_gap = {
+	NOT = { has_technology_researched = $TECH$ }
+	scope:cwp_license_teacher = { has_technology_researched = $TECH$ }
+}
+
+# Country scope (licensee), needs scope:cwp_license_teacher: there is something left to learn about GOOD.
+cwp_license_can_learn = {
+	OR = {
+		AND = {
+			$GOOD$ = g:military_aircraft
+			OR = {
+				cwp_license_gap = { TECH = jet_engine }
+				cwp_license_gap = { TECH = heavy_jet_engines }
+				cwp_license_gap = { TECH = multi_role_jets }
+				cwp_license_gap = { TECH = stealth_aircraft }
+				cwp_license_gap = { TECH = fifth_generation_fighters }
+				cwp_license_gap = { TECH = sixth_generation_fighters }
+			}
+		}
+		AND = {
+			$GOOD$ = g:missiles
+			OR = {
+				cwp_license_gap = { TECH = guided_missiles }
+				cwp_license_gap = { TECH = integrated_air_defense }
+				cwp_license_gap = { TECH = electronic_command_and_control }
+				cwp_license_gap = { TECH = thermal_guidance }
+				cwp_license_gap = { TECH = satellite_navigation }
+				cwp_license_gap = { TECH = hypersonic_missiles }
+			}
+		}
+		AND = {
+			$GOOD$ = g:tanks
+			OR = {
+				cwp_license_gap = { TECH = armored_warfare }
+				cwp_license_gap = { TECH = main_battle_tanks }
+				cwp_license_gap = { TECH = thermal_guidance }
+				cwp_license_gap = { TECH = depleted_uranium_rounds }
+				cwp_license_gap = { TECH = satellite_navigation }
+				cwp_license_gap = { TECH = active_protection_systems }
+			}
+		}
+		AND = {
+			$GOOD$ = g:small_arms
+			OR = {
+				cwp_license_gap = { TECH = squad_specialist_weapons }
+				cwp_license_gap = { TECH = assault_rifle }
+				cwp_license_gap = { TECH = airmobile_warfare }
+				cwp_license_gap = { TECH = carbine_assault_rifles }
+			}
+		}
+	}
+}
+
+# Country scope: a license that ran five years, and the plant still stands. Our own workshops make spare parts, so a
+# supply cut (cwp_spares_cut) is halved (cwp_arms_own_plants_factor).
+cwp_license_softens_cut = {
+	OR = {
+		AND = {
+			has_variable = cwp_license_known_military_aircraft
+			has_building = building_aircraft_manufactories
+		}
+		AND = {
+			has_variable = cwp_license_known_missiles
+			has_building = building_munitions_plants
+		}
+		AND = {
+			has_variable = cwp_license_known_tanks
+			has_building = building_tank_factory
+		}
+		AND = {
+			has_variable = cwp_license_known_small_arms
+			has_building = building_small_arms_manufactories
+		}
+	}
+}
+
+# Country scope (licensee): the license for GOOD, a goods key, is in force.
+cwp_license_in_force = {
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = cwp_licensed_production
+			target_country = scope:cwp_license_licensee
+			input_goods = g:$GOOD$
+		}
+	}
+}

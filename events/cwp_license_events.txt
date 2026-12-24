@@ -1,0 +1,131 @@
+﻿namespace = cwp_license
+
+# Licensed production of arms (docs/agents/areas/bases-and-licenses.md). Root = licensee, five years after the start with
+# a working plant. scope:cwp_license_licensor, scope:cwp_license_licensee, scope:cwp_license_good.
+cwp_license.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_license.1.t
+	desc = cwp_license.1.d
+	flavor = cwp_license.1.f
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_license_licensor
+		exists = scope:cwp_license_good
+	}
+
+	# Go on under license
+	option = {
+		name = cwp_license.1.a
+		default_option = yes
+		custom_tooltip = cwp_license.1.a.tt
+		change_relations = { country = scope:cwp_license_licensor value = 10 }
+		ai_chance = { base = 10 }
+	}
+
+	# An indigenous successor
+	option = {
+		name = cwp_license.1.b
+		custom_tooltip = {
+			text = cwp_license.1.b.tt
+			cwp_license_design_successor = yes
+			cwp_license_end = { BY = scope:cwp_license_licensee }
+		}
+		add_modifier = { name = cwp_license_successor months = 60 }
+		change_relations = { country = scope:cwp_license_licensor value = -20 }
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = { country_rank >= rank_value:major_power }
+				add = 8
+			}
+			modifier = {
+				trigger = {
+					cwp_arms_same_camp = { A = root B = scope:cwp_license_licensor }
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				factor = 0
+			}
+		}
+	}
+
+	# Copies for export
+	option = {
+		name = cwp_license.1.c
+		custom_tooltip = {
+			text = cwp_license.1.c.tt
+			scope:cwp_license_licensor = {
+				trigger_event = { id = cwp_license.2 days = 30 popup = yes }
+			}
+		}
+		add_modifier = { name = cwp_license_exports months = 60 }
+		change_relations = { country = scope:cwp_license_licensor value = -15 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = {
+					cwp_arms_same_camp = { A = root B = scope:cwp_license_licensor }
+				}
+				factor = 0
+			}
+		}
+	}
+}
+
+# Root = licensor. The licensee sells copies abroad.
+cwp_license.2 = {
+	type = country_event
+	placement = scope:cwp_license_licensee
+
+	title = cwp_license.2.t
+	desc = cwp_license.2.d
+	flavor = cwp_license.2.f
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_license_good
+		scope:cwp_license_licensee ?= { has_modifier = cwp_license_exports }
+	}
+
+	# Withdraw the license
+	option = {
+		name = cwp_license.2.a
+		custom_tooltip = {
+			text = cwp_license.2.a.tt
+			scope:cwp_license_licensee = { remove_modifier = cwp_license_exports }
+			cwp_license_end = { BY = scope:cwp_license_licensor }
+		}
+		change_relations = { country = scope:cwp_license_licensee value = -20 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_license_licensee.relations:this < relations_threshold:amicable }
+				add = 5
+			}
+		}
+	}
+
+	# Look away
+	option = {
+		name = cwp_license.2.b
+		default_option = yes
+		custom_tooltip = cwp_license.2.b.tt
+		change_relations = { country = scope:cwp_license_licensee value = 10 }
+		ai_chance = { base = 5 }
+	}
+}

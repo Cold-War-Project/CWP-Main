@@ -57,3 +57,26 @@ Not checked against a source: the exact days on which the older treaties entered
 | B5 | Does the power gain involvement in the host's region? | Turn `target_involvement_applies_to` round |
 | B6 | Observer 1946 to 1960: how many bases, how many lost, do AI hosts end treaties by themselves? | Points and caps |
 | B7 | Screens: article in the treaty screen, both state modifiers, events 1 to 5, six notifications | Shorten the text |
+
+## Licensed production (`cwp_license_*`, treaty article `cwp_licensed_production`)
+
+| Part | How it works |
+|---|---|
+| Article | Licensor = source (pays 15 influence), licensee = target. Input: small arms, tanks, military aircraft or missiles. Both need the plant, and the licensor must have a technology of that line that the licensee lacks. The fee is a `money_transfer` in the same treaty. One licensor a weapon |
+| Learning | Monthly, with a working plant: 1.5% of the cost of the first technology of the line that the licensee can research and the licensor has; 0.75% while it is the licensor's newest. Nothing on a locked technology. Sums are written out per technology in `cwp_license_learn_<good>`: change them with `common/technology/eras/` |
+| Lines | The technologies that unlock the better production methods of each plant (`common/production_methods/01_industry.txt`), in tree order |
+| Five years | `cwp_license_known_<good>` is kept for good. While the plant stands it halves a supply cut (`cwp_license_softens_cut` in `cwp_arms_own_plants_factor`), on top of the quarter for two kinds of plant |
+| The choice (`cwp_license.1`) | Once a weapon, after five years: go on under license (relations +10); design a successor (license ends, 30% of the next technology even without the licensor, +10% military research and +5% military goods cost for 5 years, relations -20); or sell copies abroad (-10% military goods cost for 5 years, relations -15) |
+| The licensor's answer (`cwp_license.2`) | To the copies: withdraw the license, or say nothing |
+| AI | Offers and asks through the treaty AI (`evaluation_chance` 0.05), only at amicable relations or better and never across the camps. A buyer that relies on a foreign supplier wants it more |
+
+**Edit in the supplier system:** five lines in `common/script_values/cwp_arms_values.txt` (`cwp_arms_own_plants_factor`).
+
+| # | Test in game | If it fails |
+|---|---|---|
+| L1 | Does the input list show only the four goods, and only those with a plant on both sides? | Loosen `goods_valid_trigger` |
+| L2 | Does progress land each month (technology screen of the licensee)? | `country_military_tech_spread_mult` +0.25 on the article |
+| L3 | Does the event come after 60 months, and only once a weapon? | Compare `cwp_license_months_<good>` in the console |
+| L4 | Does a cut after five years show half the numbers? | Read `cwp_arms_cut_strength` |
+| L5 | Observer 1946 to 1960: how many licenses, and between whom? | `evaluation_chance`, the points |
+| L6 | Screens: article in the treaty screen, both events, both modifiers | Shorten the text |
