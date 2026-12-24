@@ -31,7 +31,7 @@ Conventions: exits are checked on the entry's monthly pulse, war first; every ch
 
 ## Korea (`kr`, the pilot)
 
-Two Zones, then Two Republics (both sovereign), War (phases fighting, talks), Armed Truce (phases armed, engagement). One bar throughout: tension.
+Two Zones, then Two Republics (both sovereign), War (phases fighting, talks), Armed Truce (phases armed, engagement). One bar throughout: tension, with "Renewed war" at its full end in the armed truce and "Crisis" before it (the thresholds 30, 60 and 80 are in its tooltip).
 
 - **Release:** Korean halves ask for independence after 913 days of occupation instead of 1,460 (`cwp_occ_request_gate`), the AI occupier leans to yes (+25), and the release brings no superpower defensive pact (`cwp_occ.2`, `cwp_occ.3`).
 - **War:** in Two Republics, or in an armed truce at tension 80, the AI North weighs an attack each month (5%, times 1.6 with an army 1.5 times the South's, 1.3 after an American withdrawal, 1.3 when the Communists hold all China, 0.25 under a US pact), only with a motive: Soviet arms and a 1.2 army edge, or an American withdrawal and either. The AI South attacks at 1% with an army 1.5 times the North's.
@@ -49,6 +49,7 @@ The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged
 - **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when The Strait opens and, in either chapter, when a Korean war breaks out or on another motive every two years.
 - **Out of The Strait:** 12 months without war under a patrol, a US pact or a PRC navy below twice the reference. **Back:** a bombardment of the offshore islands, or a fleet with no American guarantee, for 3 months.
 - **Ties:** ten years without war, an opening both accept, 12 months of neutral relations. Union can be offered after 15 years of ties between aligned governments.
+- **Ignored:** a Chinese government that does not hold China's permanent seat in the United Nations (`cwp_io_veto_un`; the Nationalists hold it until the People's Republic is admitted) pays legitimacy -2 after 24 months outside war and ties, -4 after 36 and -6 after 48. Neutral relations, the Improve Relations action toward the other, an opening (for 60 months), landing preparations or its own application to the United Nations end it at once; the count then falls month by month. If neither holds the seat, both pay. It applies to the AI too. `cwp_sit_cn_ignored_tick` uses this branch's own counter, not the shared `cwp_neglect` effect, because that effect is on another branch and this one must load alone.
 - **Endings:** `sit_cn` communist, nationalist, union, void. The civil war's own ledger is unchanged.
 
 ## Vietnam (`vn`)
@@ -71,8 +72,8 @@ In [outcome-targets.tsv](outcome-targets.tsv). Judge from ordinary runs, no dedi
 ## Check in game
 
 1. error.log: no new lines naming `cwp_sit`.
-2. The panels of all three entries as each participant: status line on one line with a working tooltip, the counters in it, the Korean tension bar, buttons not cut off.
+2. The panels of all three entries as each participant: status line on one line with a working tooltip, the counters in it, the Korean tension bar (red, "Tension" on the left, "Crisis" on the right, "Renewed war" once there is a truce), buttons not cut off.
 3. Korea: both halves sovereign in 1948 to 1949; a war whose goals cover every state on both sides; the US joins by event; talks, armistice and the armed truce follow. The American-led side carries "Combined Command"; it becomes "United Nations Command" only when `cwp_sit_kr_un_mandate` holds, when the Security Council has authorized help for the South (check the swap in game after a vote).
-4. China: the entry opens the month after a standoff; the strait modifier appears on the PRC; the Seventh Fleet stance starts and ends.
+4. China: the entry opens the month after a standoff; the strait modifier appears on the PRC; the Seventh Fleet stance starts and ends; "Unsettled Claim to China" appears on the government without the UN seat after 24 months and goes when relations reach neutral; both long status tooltips fit the screen. Watch the `sit_cn` shares, since an AI People's Republic outside the United Nations now loses up to 6 legitimacy.
 5. Vietnam: the entry opens after a partition; Resolution 15 opens the insurgency; `state_pop_support_movement_communist_add` in a country modifier moves the southern movement (probe P14 left it open).
 6. The occupation exits of other countries (Japan) still give their pact.
