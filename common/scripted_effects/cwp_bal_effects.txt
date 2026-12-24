@@ -1,0 +1,505 @@
+﻿# Cold War Project: what the window "The Military Balance" shows (gui/cwp_balance_board.gui, docs/agents/areas/screens.md).
+#
+# Runs when a player opens the window, and once a month for a year after that (cwp_bal_on_actions.txt). While nobody
+# looks, nothing runs and nothing is stored.
+#
+# K = men, tanks, air, ships, subs. men, tanks and air are battalions and together the whole army; ships are carriers,
+# large warships and escorts.
+# Global:   cwp_bal_open            months the window is still kept up to date
+#           cwp_bal_K_w, _e         how many each camp has
+#           cwp_bal_K_u             what one figure stands for; not set where neither camp has any
+#           cwp_bal_K_nw, _ne       figures each camp shows; _mw, _me: how many fewer than the other side
+#           cwp_bal_power_w, _e     army and navy power projection; cwp_bal_power_share: the West's share, 0 to 100
+#           cwp_bal_power_max       that of the strongest country
+#           cwp_bal_money_w, _e     weekly military expenses
+#           cwp_bal_top_w, _e       lists: the strongest members of each camp
+#           cwp_bal_look_K_w, _e    1 to 3, which look its figures have: the technology of the camp's leader decides
+#           cwp_bal_wars            list: the wars of the world, those of the strongest countries first
+#           cwp_bal_war_places      list: the state regions that carry cwp_bal_war
+# State region: cwp_bal_war         the war that is fought there
+# Country:  cwp_bal_K, cwp_bal_power, cwp_bal_army (all battalions)
+#           cwp_bal_land_w, _e, _n  how brightly its land is lit, 0 to 1, by its strength (west, east, neither)
+# Player:   cwp_bal_K_line          its own share of a full row, 0 to 1
+#           cwp_bal_wars            list: its own wars, then those of the strongest countries
+#           cwp_bal_rivals          list: the countries it rivals or that rival it, strongest first
+#           cwp_bal_powers          list: the strongest other countries of the world
+#           cwp_bal_watching        this player opened the window within the last year
+
+# Player scope: the window has just been opened, or has been open for a year.
+cwp_bal_open_window = {
+	set_global_variable = { name = cwp_bal_open value = 12 }
+	set_variable = { name = cwp_bal_watching value = yes years = 1 }
+	cwp_bal_refresh = yes
+}
+
+# No scope.
+cwp_bal_refresh = {
+	cwp_bal_reset_kind = { K = men }
+	cwp_bal_reset_kind = { K = tanks }
+	cwp_bal_reset_kind = { K = air }
+	cwp_bal_reset_kind = { K = ships }
+	cwp_bal_reset_kind = { K = subs }
+	cwp_bal_reset_kind = { K = power }
+	cwp_bal_reset_kind = { K = money }
+	set_global_variable = { name = cwp_bal_power_max value = 1 }
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_bal_count_country = yes
+	}
+	cwp_bal_draw_rank = { K = men SLOTS = 20 }
+	cwp_bal_draw_rank = { K = tanks SLOTS = 10 }
+	cwp_bal_draw_rank = { K = air SLOTS = 10 }
+	cwp_bal_draw_rank = { K = ships SLOTS = 10 }
+	cwp_bal_draw_rank = { K = subs SLOTS = 10 }
+	set_global_variable = {
+		name = cwp_bal_power_share
+		value = {
+			value = global_var:cwp_bal_power_w
+			multiply = 100
+			divide = {
+				value = global_var:cwp_bal_power_w
+				add = global_var:cwp_bal_power_e
+				min = 1
+			}
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_bal_power }
+		cwp_bal_light_country = yes
+	}
+	cwp_bal_list_top = { C = w CAMP = cwp_cw_west }
+	cwp_bal_list_top = { C = e CAMP = cwp_cw_east }
+	cwp_bal_choose_looks = { C = w LEADER = cwp_cw_west_leader }
+	cwp_bal_choose_looks = { C = e LEADER = cwp_cw_east_leader }
+	cwp_bal_list_wars = yes
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_bal_watching
+		}
+		cwp_bal_refresh_player = yes
+	}
+}
+
+cwp_bal_reset_kind = {
+	set_global_variable = { name = cwp_bal_$K$_w value = 0 }
+	set_global_variable = { name = cwp_bal_$K$_e value = 0 }
+}
+
+# Country scope.
+cwp_bal_count_country = {
+	set_variable = { name = cwp_bal_army value = army_size_including_raised_conscripts }
+	set_variable = { name = cwp_bal_tanks value = 0 }
+	set_variable = { name = cwp_bal_air value = 0 }
+	# The game only tells whether a kind of unit makes up more than a given share of an army. Small armies are not
+	# asked: what they have disappears in the sums
+	if = {
+		limit = { var:cwp_bal_army >= 10 }
+		cwp_bal_measure = { K = tanks UNIT = combat_unit_type_armored_brigade }
+		cwp_bal_measure = { K = tanks UNIT = combat_unit_type_mechanized_brigade }
+		cwp_bal_measure = { K = tanks UNIT = combat_unit_type_mbt_brigade }
+		cwp_bal_measure = { K = tanks UNIT = combat_unit_type_heavy_armored_brigade }
+		cwp_bal_measure = { K = tanks UNIT = combat_unit_type_networked_armored_brigade }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_wartime_aircraft }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_air_superiority_fighters }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_tactical_bombers }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_fighter_bombers }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_stealth_aircraft }
+		cwp_bal_measure = { K = air UNIT = combat_unit_type_crewed_uncrewed_wing }
+	}
+	set_variable = { name = cwp_bal_men value = cwp_bal_men_now }
+	set_variable = { name = cwp_bal_ships value = cwp_bal_ships_now }
+	set_variable = { name = cwp_bal_subs value = "num_ships_of_group(ship_group:ship_group_submarines)" }
+	set_variable = { name = cwp_bal_power value = cwp_bal_power_now }
+	if = {
+		limit = { var:cwp_bal_power > global_var:cwp_bal_power_max }
+		set_global_variable = { name = cwp_bal_power_max value = var:cwp_bal_power }
+	}
+	if = {
+		limit = { has_variable = cwp_cw_west }
+		cwp_bal_add_country = { C = w }
+	}
+	else_if = {
+		limit = { has_variable = cwp_cw_east }
+		cwp_bal_add_country = { C = e }
+	}
+}
+
+# Country scope: adds the battalions of one kind of unit, from the middle of the step its share of the army falls into.
+cwp_bal_measure = {
+	if = {
+		limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value > 0 } }
+		if = {
+			limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.1 } }
+			if = {
+				limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.25 } }
+				if = {
+					limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.5 } }
+					set_local_variable = { name = cwp_bal_share value = 0.65 }
+				}
+				else_if = {
+					limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.35 } }
+					set_local_variable = { name = cwp_bal_share value = 0.42 }
+				}
+				else = {
+					set_local_variable = { name = cwp_bal_share value = 0.3 }
+				}
+			}
+			else_if = {
+				limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.18 } }
+				set_local_variable = { name = cwp_bal_share value = 0.215 }
+			}
+			else_if = {
+				limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.14 } }
+				set_local_variable = { name = cwp_bal_share value = 0.16 }
+			}
+			else = {
+				set_local_variable = { name = cwp_bal_share value = 0.12 }
+			}
+		}
+		else_if = {
+			limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.05 } }
+			set_local_variable = { name = cwp_bal_share value = 0.075 }
+		}
+		else = {
+			set_local_variable = { name = cwp_bal_share value = 0.03 }
+		}
+		change_variable = { name = cwp_bal_$K$ add = cwp_bal_share_of_army }
+	}
+}
+
+# Country scope. C = w or e
+cwp_bal_add_country = {
+	change_global_variable = { name = cwp_bal_men_$C$ add = var:cwp_bal_men }
+	change_global_variable = { name = cwp_bal_tanks_$C$ add = var:cwp_bal_tanks }
+	change_global_variable = { name = cwp_bal_air_$C$ add = var:cwp_bal_air }
+	change_global_variable = { name = cwp_bal_ships_$C$ add = var:cwp_bal_ships }
+	change_global_variable = { name = cwp_bal_subs_$C$ add = var:cwp_bal_subs }
+	change_global_variable = { name = cwp_bal_power_$C$ add = var:cwp_bal_power }
+	change_global_variable = { name = cwp_bal_money_$C$ add = military_expenses }
+}
+
+# No scope: what one figure of a row stands for, a round number, and how many figures each side shows. SLOTS = the
+# places a row has on each side
+cwp_bal_draw_rank = {
+	remove_global_variable = cwp_bal_$K$_u
+	if = {
+		limit = {
+			OR = {
+				global_var:cwp_bal_$K$_w > 0
+				global_var:cwp_bal_$K$_e > 0
+			}
+		}
+		set_local_variable = {
+			name = cwp_bal_need
+			value = {
+				value = global_var:cwp_bal_$K$_w
+				min = global_var:cwp_bal_$K$_e # the larger of the two
+				divide = $SLOTS$
+			}
+		}
+		set_global_variable = { name = cwp_bal_$K$_u value = cwp_bal_round_number }
+		set_global_variable = {
+			name = cwp_bal_$K$_nw
+			value = {
+				value = global_var:cwp_bal_$K$_w
+				divide = global_var:cwp_bal_$K$_u
+				ceiling = yes
+			}
+		}
+		set_global_variable = {
+			name = cwp_bal_$K$_ne
+			value = {
+				value = global_var:cwp_bal_$K$_e
+				divide = global_var:cwp_bal_$K$_u
+				ceiling = yes
+			}
+		}
+		set_global_variable = {
+			name = cwp_bal_$K$_mw
+			value = {
+				value = global_var:cwp_bal_$K$_ne
+				subtract = global_var:cwp_bal_$K$_nw
+				min = 0
+			}
+		}
+		set_global_variable = {
+			name = cwp_bal_$K$_me
+			value = {
+				value = global_var:cwp_bal_$K$_nw
+				subtract = global_var:cwp_bal_$K$_ne
+				min = 0
+			}
+		}
+	}
+}
+
+# Country scope.
+cwp_bal_light_country = {
+	remove_variable = cwp_bal_land_w
+	remove_variable = cwp_bal_land_e
+	remove_variable = cwp_bal_land_n
+	if = {
+		limit = { has_variable = cwp_cw_west }
+		set_variable = { name = cwp_bal_land_w value = cwp_bal_land_light }
+	}
+	else_if = {
+		limit = { has_variable = cwp_cw_east }
+		set_variable = { name = cwp_bal_land_e value = cwp_bal_land_light }
+	}
+	else = {
+		set_variable = { name = cwp_bal_land_n value = cwp_bal_land_light }
+	}
+}
+
+# No scope. C = w or e
+cwp_bal_list_top = {
+	clear_global_variable_list = cwp_bal_top_$C$
+	ordered_country = {
+		limit = {
+			has_variable = $CAMP$
+			has_variable = cwp_bal_power
+		}
+		order_by = cwp_bal_by_power
+		max = 6
+		check_range_bounds = no
+		add_to_global_variable_list = { name = cwp_bal_top_$C$ target = this }
+	}
+}
+
+# No scope: the frames of the pictures in gfx/interface/cwp_ui/figures. C = w or e
+cwp_bal_choose_looks = {
+	set_global_variable = { name = cwp_bal_look_air_$C$ value = 1 } # propeller aircraft
+	set_global_variable = { name = cwp_bal_look_tanks_$C$ value = 1 } # tanks of the Second World War
+	set_global_variable = { name = cwp_bal_look_ships_$C$ value = 1 } # guns
+	global_var:$LEADER$ ?= {
+		if = {
+			limit = { has_technology_researched = stealth_aircraft }
+			set_global_variable = { name = cwp_bal_look_air_$C$ value = 3 } # flying wings
+		}
+		else_if = {
+			limit = { has_technology_researched = jet_engine }
+			set_global_variable = { name = cwp_bal_look_air_$C$ value = 2 } # jets
+		}
+		if = {
+			limit = { has_technology_researched = depleted_uranium_rounds }
+			set_global_variable = { name = cwp_bal_look_tanks_$C$ value = 3 }
+		}
+		else_if = {
+			limit = { has_technology_researched = main_battle_tanks }
+			set_global_variable = { name = cwp_bal_look_tanks_$C$ value = 2 }
+		}
+		if = {
+			limit = { has_technology_researched = anti_ship_missile }
+			set_global_variable = { name = cwp_bal_look_ships_$C$ value = 2 } # missiles
+		}
+	}
+}
+
+# No scope.
+cwp_bal_list_wars = {
+	cwp_bal_clear_war_places = yes
+	clear_global_variable_list = cwp_bal_wars
+	ordered_country = {
+		limit = {
+			is_at_war = yes
+			has_variable = cwp_bal_power
+		}
+		order_by = cwp_bal_by_power
+		max = 100
+		check_range_bounds = no
+		save_scope_as = cwp_bal_leader
+		every_scope_war = {
+			limit = {
+				OR = {
+					attacker_warleader ?= scope:cwp_bal_leader
+					defender_warleader ?= scope:cwp_bal_leader
+				}
+				NOT = { is_target_in_global_variable_list = { name = cwp_bal_wars target = this } }
+			}
+			add_to_global_variable_list = { name = cwp_bal_wars target = this }
+			cwp_bal_place_war = yes
+		}
+	}
+}
+
+# War scope: the state region it is fought in, for its mark on the map. The longest front, there the state with the most
+# people; without a front the capital of the defender.
+cwp_bal_place_war = {
+	save_scope_as = cwp_bal_this_war
+	if = {
+		limit = { any_scope_front = { any_scope_state = { always = yes } } }
+		ordered_scope_front = {
+			limit = { any_scope_state = { always = yes } }
+			order_by = front_length
+			position = 0
+			check_range_bounds = no
+			ordered_scope_state = {
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				state_region = { cwp_bal_mark_place = yes }
+			}
+		}
+	}
+	else = {
+		defender_warleader ?= {
+			capital ?= {
+				state_region = { cwp_bal_mark_place = yes }
+			}
+		}
+	}
+}
+
+# State region scope, needs scope:cwp_bal_this_war. The first war keeps the place.
+cwp_bal_mark_place = {
+	if = {
+		limit = { NOT = { has_variable = cwp_bal_war } }
+		set_variable = { name = cwp_bal_war value = scope:cwp_bal_this_war }
+		add_to_global_variable_list = { name = cwp_bal_war_places target = this }
+	}
+}
+
+cwp_bal_clear_war_places = {
+	every_in_global_list = {
+		variable = cwp_bal_war_places
+		remove_variable = cwp_bal_war
+	}
+	clear_global_variable_list = cwp_bal_war_places
+}
+
+# Player scope.
+cwp_bal_refresh_player = {
+	save_scope_as = cwp_bal_viewer
+	cwp_bal_draw_line = { K = men SLOTS = 20 }
+	cwp_bal_draw_line = { K = tanks SLOTS = 10 }
+	cwp_bal_draw_line = { K = air SLOTS = 10 }
+	cwp_bal_draw_line = { K = ships SLOTS = 10 }
+	cwp_bal_draw_line = { K = subs SLOTS = 10 }
+
+	# The list at the side has 16 rows: ours, up to 6 wars, up to 4 rivals, and the strongest countries in the rest
+	set_local_variable = { name = cwp_bal_rows value = 6 }
+	clear_variable_list = cwp_bal_wars
+	every_scope_war = { cwp_bal_note = { LIST = cwp_bal_wars } }
+	every_in_global_list = {
+		variable = cwp_bal_wars
+		limit = { NOT = { is_war_participant = scope:cwp_bal_viewer } }
+		cwp_bal_note = { LIST = cwp_bal_wars }
+	}
+
+	change_local_variable = { name = cwp_bal_rows add = 9 }
+	clear_variable_list = cwp_bal_rivals
+	ordered_rival_country = {
+		limit = { has_variable = cwp_bal_power }
+		order_by = cwp_bal_by_power
+		max = 3
+		check_range_bounds = no
+		cwp_bal_note = { LIST = cwp_bal_rivals }
+	}
+	ordered_rivaling_country = {
+		limit = {
+			has_variable = cwp_bal_power
+			NOT = { cwp_bal_is_noted = { LIST = cwp_bal_rivals } }
+		}
+		order_by = cwp_bal_by_power
+		max = 1
+		check_range_bounds = no
+		cwp_bal_note = { LIST = cwp_bal_rivals }
+	}
+
+	clear_variable_list = cwp_bal_powers
+	ordered_country = {
+		limit = {
+			has_variable = cwp_bal_power
+			NOT = { this = scope:cwp_bal_viewer }
+			NOT = { cwp_bal_is_noted = { LIST = cwp_bal_rivals } }
+		}
+		order_by = cwp_bal_by_power
+		max = 15
+		check_range_bounds = no
+		cwp_bal_note = { LIST = cwp_bal_powers }
+	}
+}
+
+# Country or war scope: puts it on one of the lists of scope:cwp_bal_viewer while there are rows left.
+cwp_bal_note = {
+	if = {
+		limit = { local_var:cwp_bal_rows > 0 }
+		save_scope_as = cwp_bal_found
+		scope:cwp_bal_viewer = {
+			add_to_variable_list = { name = $LIST$ target = scope:cwp_bal_found }
+		}
+		change_local_variable = { name = cwp_bal_rows add = -1 }
+	}
+}
+
+# Player scope.
+cwp_bal_draw_line = {
+	if = {
+		limit = { has_global_variable = cwp_bal_$K$_u }
+		set_variable = {
+			name = cwp_bal_$K$_line
+			value = {
+				value = var:cwp_bal_$K$
+				divide = global_var:cwp_bal_$K$_u
+				divide = $SLOTS$
+				max = 1
+			}
+		}
+	}
+}
+
+# No scope: nobody has opened the window for a year.
+cwp_bal_forget = {
+	cwp_ui_drop_global = { V = cwp_bal_open }
+	cwp_ui_drop_global = { V = cwp_bal_power_share }
+	cwp_ui_drop_global = { V = cwp_bal_power_max }
+	cwp_bal_forget_kind = { K = men }
+	cwp_bal_forget_kind = { K = tanks }
+	cwp_bal_forget_kind = { K = air }
+	cwp_bal_forget_kind = { K = ships }
+	cwp_bal_forget_kind = { K = subs }
+	cwp_bal_forget_kind = { K = power }
+	cwp_bal_forget_kind = { K = money }
+	cwp_bal_clear_war_places = yes
+	cwp_ui_drop_global_list = { V = cwp_bal_wars }
+	cwp_ui_drop_global_list = { V = cwp_bal_top_w }
+	cwp_ui_drop_global_list = { V = cwp_bal_top_e }
+	cwp_ui_drop_global = { V = cwp_bal_look_air_w }
+	cwp_ui_drop_global = { V = cwp_bal_look_air_e }
+	cwp_ui_drop_global = { V = cwp_bal_look_tanks_w }
+	cwp_ui_drop_global = { V = cwp_bal_look_tanks_e }
+	cwp_ui_drop_global = { V = cwp_bal_look_ships_w }
+	cwp_ui_drop_global = { V = cwp_bal_look_ships_e }
+	every_country = {
+		limit = { has_variable = cwp_bal_army }
+		cwp_ui_drop = { V = cwp_bal_army }
+		cwp_ui_drop = { V = cwp_bal_men }
+		cwp_ui_drop = { V = cwp_bal_tanks }
+		cwp_ui_drop = { V = cwp_bal_air }
+		cwp_ui_drop = { V = cwp_bal_ships }
+		cwp_ui_drop = { V = cwp_bal_subs }
+		cwp_ui_drop = { V = cwp_bal_power }
+		cwp_ui_drop = { V = cwp_bal_land_w }
+		cwp_ui_drop = { V = cwp_bal_land_e }
+		cwp_ui_drop = { V = cwp_bal_land_n }
+		cwp_ui_drop = { V = cwp_bal_men_line }
+		cwp_ui_drop = { V = cwp_bal_tanks_line }
+		cwp_ui_drop = { V = cwp_bal_air_line }
+		cwp_ui_drop = { V = cwp_bal_ships_line }
+		cwp_ui_drop = { V = cwp_bal_subs_line }
+		cwp_ui_drop_list = { V = cwp_bal_wars }
+		cwp_ui_drop_list = { V = cwp_bal_rivals }
+		cwp_ui_drop_list = { V = cwp_bal_powers }
+	}
+}
+
+cwp_bal_forget_kind = {
+	cwp_ui_drop_global = { V = cwp_bal_$K$_w }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_e }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_u }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_nw }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_ne }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_mw }
+	cwp_ui_drop_global = { V = cwp_bal_$K$_me }
+}

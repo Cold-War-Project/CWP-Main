@@ -1,6 +1,6 @@
-# Our own screens (`cwp_ui_`, `cwp_cwb_`)
+# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, and the window "Cold War". The shared parts, the sidebar places and the nuclear button have run in the game; the Cold War window has not.
+The parts that all windows of the mod share, the places in the main interface that open them, and the windows "Cold War" and "The Military Balance". The shared parts, the sidebar places and the nuclear button have run in the game; the two windows have not.
 
 ## Files
 
@@ -8,11 +8,13 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
-| `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and the Cold War window at startup |
-| `gui/cwp_ui_world_types.gui`, `gui/cwp_ui_world_camps.gui` | World map for windows, generated: `tools/world_board/README.md` |
+| `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and both windows at startup |
+| `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
 | `gui/cwp_coldwar_board.gui` | The window "Cold War" and the clock that opens it |
+| `gui/cwp_balance_board.gui` | The window "The Military Balance" and the buttons that open it |
+| `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
 | `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
 
@@ -22,7 +24,7 @@ The parts that all windows of the mod share, the places in the main interface th
 2. **Both looks.** Frames, buttons and bars come from vanilla templates or `cwp_ui_` pieces, so that a skin changes them. Never name a `gfx/skins` path in a `.gui` file.
 3. **What waits for the player blinks amber** (`lamp_call`). Nothing else blinks amber.
 4. **A closed window asks one question.** `board_visible` is a comparison of `cwp_window`, nothing more; the game looks at nothing below a hidden widget. An open window reads stored variables, no triggers or script values that loop.
-5. **Data for a window is worked out when it opens and once a month while it is used**, and is cleared a year after the last use. Pattern: `cwp_cwb_effects.txt` and `cwp_cwb_on_actions.txt`.
+5. **Data for a window is worked out when it opens and once a month while it is used**, and is cleared a year after the last use. Pattern: `cwp_cwb_effects.txt` and `cwp_cwb_on_actions.txt`. Clear with `cwp_ui_drop`: it asks before it removes, and the game counts that as reading. Without it the error log names every variable that only the interface reads ("set but is never used").
 6. **Guard what another feature stores.** A widget with `visible = "[GetGlobalVariable('x').IsSet]"` around everything that reads `x`, and the `datacontext` one level below it. A scripted gui that is not in the build must never be asked.
 
 ## A new window
@@ -42,6 +44,7 @@ The parts that all windows of the mod share, the places in the main interface th
 - Right of the game's top bar stand its "Current Situation" button and up to ten alerts and proposals (x 720 to 1420, y 0 to 66). Free places for a button of ours: below the date (x 1346 to 1478, y 78 to 152), left of the map lenses (x 616 to 740, y 1000 to 1080). A panel of the game's own reaches to x 615.
 - `GetPlayerJournalEntry` is only known to find entries that belong to a country. For entries without one (our world-wide ones), take `AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries` and compare `JournalEntry.GetType.GetKey`.
 - `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country, `.GetLargestStateInRegion` a state.
+- `DataModelRepeatedItem(n)` is a list of n empty items: with it a widget draws a number as a row of pictures (`cwp_balance_board.gui`). `n` is an int32: `FixedPointToInt(...)`.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
 
@@ -65,3 +68,25 @@ With the regional struggles (`cwp_th_*`) in the build it also has: dials for sev
 **Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 6,000 statements a month by `running_cost.py`); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second.
 
 **Take it out.** Remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
+
+## The window "The Military Balance"
+
+Who is stronger, in what, and where. Opened by the scales on the head of the game's military panel and in the title bar of the window "Cold War"; the globe in its own title bar leads back. It exists while the Cold War lasts (`cwp_cw_active`).
+
+| Part | Shows | Source |
+|---|---|---|
+| Title bar | Army and navy power projection of both camps as one bar, and what each camp spends on them a week | `cwp_bal_power_share`, `cwp_bal_money_w`, `_e` |
+| Two armies | A row of figures per kind of weapon, West left, East right. One figure stands for a round number, the same on both sides, so that the larger side fills at least two thirds of its row. What one side has less stands there as empty outlines. The white line below is our own share; a country in neither camp sees it on both sides | `cwp_bal_<kind>_u` (one figure), `_nw`, `_ne` (figures), `_mw`, `_me` (missing), `_line` on the player |
+| Looks | The figures follow the technology of the camp's leader: propeller aircraft, jets, flying wings; three generations of tanks; ships with guns, then missiles | `cwp_bal_look_<kind>_w`, `_e`: the frame of the picture |
+| Map | Land by camp, the brighter the stronger its army and navy; countries in neither camp in white. The flags of both leaders where a war is fought | `cwp_bal_land_w`, `_e`, `_n` on each country, `cwp_bal_war` on a state region |
+| List | Wars (war support left on each side), our own strength, our rivals with a lamp (red: more than 1.5 times as strong), then the strongest countries | lists `cwp_bal_wars`, `cwp_bal_rivals`, `cwp_bal_powers` on the player |
+
+Kinds: `men` (infantry, artillery, marines), `tanks` (armored and mechanized), `air` (aircraft in the army), `ships` (carriers, large warships, escorts), `subs`. **Tanks and aircraft are estimates:** script can only ask whether a kind of unit makes up more than a given share of an army (`country_army_unit_type_fraction`), so `cwp_bal_measure` takes the middle of the step. The tooltips say "about". Armies below 10 battalions count as men.
+
+With other content in the build the same window shows more, without a patch, because it only reads: the air war over our fronts, air bases of all countries and bases abroad on the map (amber lamp: protests or a date to leave), whose license we build under between the two armies, and a red lamp when our supplier has stopped deliveries (`cwp_air_*`, `cwp_basing_*`, `cwp_license_by_*`, `cwp_arms_*`). The top row, warheads, needs a small link patch, because script has to add up `cwp_nw_warheads`; without it the row is not drawn.
+
+**Levers.** Steps of what one figure stands for: `cwp_bal_round_number`. What counts as a warship or as tanks: `cwp_bal_ships_now`, `cwp_bal_count_country`. Brightness: `cwp_bal_land_light`. Pictures: `tools/ui_art/figures.py`.
+
+**Running cost.** Like the window "Cold War": one pass over all countries when a player opens it and once a month for a year after that (about 7,300 statements a month by `running_cost.py`); nothing otherwise.
+
+**Take it out.** Remove `gui/cwp_balance_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_bal_*.txt`, `cwp_bal_l_english.yml` and `gfx/interface/cwp_ui/figures/`. Both buttons then disappear by themselves.
