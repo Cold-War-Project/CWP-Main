@@ -1,9 +1,9 @@
-﻿# Cold War Project: the German question, chapter 2 - the two Germanies.
-# Fired by je_cwp_two_germanies (common/journal_entries/cwp_two_germanies.txt) and its buttons.
+﻿# Cold War Project: events of the two Germanies in the cold chapters, Hallstein and Ostpolitik (je_cwp_two_germanies,
+# common/journal_entries/cwp_two_germanies.txt). Die Wende's events: cwp_die_wende_events.txt. Options go by role.
 
 namespace = cwp_two_germanies
 
-# Introduction for every player involved
+# The entry opens: the two states and Moscow choose where they start
 cwp_two_germanies.1 = {
 	type = country_event
 	placement = root
@@ -21,6 +21,102 @@ cwp_two_germanies.1 = {
 	option = {
 		name = cwp_two_germanies.1.a
 		default_option = yes
+		trigger = {
+			NOR = {
+				c:GER ?= this
+				c:DDR ?= this
+				c:RUS ?= this
+			}
+		}
+	}
+
+	# GDR
+	option = {
+		name = cwp_two_germanies.1.b_ddr
+		default_option = yes
+		trigger = {
+			c:DDR ?= this
+		}
+		cwp_tg_stasi_start = yes
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = {
+		name = cwp_two_germanies.1.c_ddr
+		trigger = {
+			c:DDR ?= this
+		}
+		cwp_tg_consumer_socialism_start = yes
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Federal Republic
+	option = {
+		name = cwp_two_germanies.1.b_ger
+		default_option = yes
+		trigger = {
+			c:GER ?= this
+		}
+		c:USA ?= { change_relations = { country = root value = 10 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = {
+		name = cwp_two_germanies.1.c_ger
+		trigger = {
+			c:GER ?= this
+		}
+		c:RUS ?= { change_relations = { country = root value = 10 } }
+		c:DDR ?= { change_relations = { country = root value = 10 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Soviet Union
+	option = {
+		name = cwp_two_germanies.1.b_rus
+		default_option = yes
+		trigger = {
+			c:RUS ?= this
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_gdr_support_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		c:DDR ?= { change_relations = { country = root value = 10 } }
+		cwp_tg_shift_legitimacy = { VALUE = 5 TT = cwp_tg_legitimacy_up_5_tt }
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = {
+		name = cwp_two_germanies.1.c_rus
+		trigger = {
+			c:RUS ?= this
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_gdr_pays
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_tg_gdr_pays_tt
+		c:DDR ?= { change_relations = { country = root value = -10 } }
+		cwp_tg_shift_legitimacy = { VALUE = -5 TT = cwp_tg_legitimacy_down_5_tt }
+		ai_chance = {
+			base = 1
+		}
 	}
 }
 
@@ -42,23 +138,26 @@ cwp_two_germanies.2 = {
 	option = {
 		name = cwp_two_germanies.2.a
 		default_option = yes
-	}
-	option = {
-		name = cwp_two_germanies.2.b_other
-		trigger = { NOT = { c:DDR ?= ROOT } }
-		if = { limit = { exists = c:DDR NOT = { c:DDR = ROOT } } change_relations = { country = c:DDR value = -20 } }
-		add_modifier = { name = cwp_choice_diplomatic_protest years = 1 }
 		ai_chance = {
-			base = 2
+			base = 3
 		}
 	}
+
 	option = {
-		name = cwp_two_germanies.2.b_ddr
-		trigger = { c:DDR ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_two_germanies } je:je_cwp_two_germanies = { add_progress = { value = -3 name = cwp_tg_legitimacy_bar } } }
-		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		name = cwp_two_germanies.2.b_other
+		trigger = {
+			NOR = {
+				c:DDR ?= this
+				c:RUS ?= this
+			}
+		}
+		c:DDR ?= { change_relations = { country = root value = -20 } }
+		add_modifier = {
+			name = cwp_choice_diplomatic_protest
+			years = 1
+		}
 		ai_chance = {
-			base = 1
+			base = 2
 		}
 	}
 }
@@ -81,12 +180,13 @@ cwp_two_germanies.3 = {
 	trigger = {
 		exists = c:GER
 		NOT = { has_global_variable = cwp_tg_basic_treaty }
+		cwp_sit_in = { SIT = de CH = ostpolitik }
 	}
 
 	option = {
 		name = cwp_two_germanies.3.a
 		default_option = yes
-		set_global_variable = cwp_tg_basic_treaty
+		hidden_effect = { set_global_variable = cwp_tg_basic_treaty }
 		add_modifier = {
 			name = cwp_tg_basic_treaty
 			days = long_modifier_time
@@ -97,11 +197,12 @@ cwp_two_germanies.3 = {
 				days = long_modifier_time
 			}
 		}
-		cwp_tg_shift_bar = { BAR = cwp_tg_legitimacy_bar VALUE = 10 }
+		cwp_tg_shift_legitimacy = { VALUE = 10 TT = cwp_tg_legitimacy_up_10_tt }
+		custom_tooltip = cwp_tg_basic_treaty_je_tt
 		hidden_effect = {
 			every_country = {
 				limit = {
-					cwp_tg_is_party = yes
+					cwp_dw_is_party = yes
 					NOT = { this = root }
 				}
 				trigger_event = { id = cwp_two_germanies.4 days = 1 popup = yes }
@@ -112,6 +213,8 @@ cwp_two_germanies.3 = {
 
 	option = {
 		name = cwp_two_germanies.3.b
+		c:GER ?= { change_relations = { country = root value = -10 } }
+		custom_tooltip = cwp_tg_basic_treaty_refused_tt
 		ai_chance = { base = 20 }
 	}
 }
@@ -155,23 +258,210 @@ cwp_two_germanies.5 = {
 	option = {
 		name = cwp_two_germanies.5.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+		}
 	}
+
 	option = {
 		name = cwp_two_germanies.5.b
-		if = { limit = { has_journal_entry = je_cwp_two_germanies } je:je_cwp_two_germanies = { add_progress = { value = 5 name = cwp_tg_legitimacy_bar } } }
+		if = {
+			limit = { NOT = { cwp_sit_in = { SIT = de CH = wende } } }
+			cwp_tg_shift_legitimacy = { VALUE = 5 TT = cwp_tg_legitimacy_up_5_tt }
+		}
 		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
 		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
 		ai_chance = {
 			base = 2
 		}
 	}
+
 	option = {
 		name = cwp_two_germanies.5.c
-		if = { limit = { has_journal_entry = je_cwp_two_germanies } je:je_cwp_two_germanies = { add_progress = { value = -3 name = cwp_tg_legitimacy_bar } } }
+		if = {
+			limit = { NOT = { cwp_sit_in = { SIT = de CH = wende } } }
+			cwp_tg_shift_legitimacy = { VALUE = -3 TT = cwp_tg_legitimacy_down_3_tt }
+		}
 		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
 		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
 		ai_chance = {
 			base = 2
+		}
+	}
+}
+
+# The Federal Republic drops the Hallstein Doctrine: the others answer
+cwp_two_germanies.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.6.t
+	desc = cwp_two_germanies.6.d
+	flavor = cwp_two_germanies.6.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_two_germanies.6.a
+		default_option = yes
+		trigger = {
+			NOR = {
+				c:DDR ?= this
+				c:RUS ?= this
+				c:USA ?= this
+			}
+		}
+	}
+
+	# GDR: set itself apart from the West, or take the contacts
+	option = {
+		name = cwp_two_germanies.6.b_ddr
+		default_option = yes
+		trigger = {
+			c:DDR ?= this
+		}
+		cwp_tg_shift_legitimacy = { VALUE = 3 TT = cwp_tg_legitimacy_up_3_tt }
+		c:GER ?= { change_relations = { country = root value = -10 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_two_germanies.6.c_ddr
+		trigger = {
+			c:DDR ?= this
+		}
+		c:GER ?= { change_relations = { country = root value = 10 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Soviet Union
+	option = {
+		name = cwp_two_germanies.6.b_rus
+		default_option = yes
+		trigger = {
+			c:RUS ?= this
+		}
+		c:GER ?= { change_relations = { country = root value = 10 } }
+		c:DDR ?= { change_relations = { country = root value = -5 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = {
+		name = cwp_two_germanies.6.c_rus
+		trigger = {
+			c:RUS ?= this
+		}
+		c:DDR ?= { change_relations = { country = root value = 10 } }
+		c:GER ?= { change_relations = { country = root value = -5 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# United States
+	option = {
+		name = cwp_two_germanies.6.b_usa
+		default_option = yes
+		trigger = {
+			c:USA ?= this
+		}
+		c:GER ?= { change_relations = { country = root value = 10 } }
+		c:RUS ?= { change_relations = { country = root value = 5 } }
+		ai_chance = {
+			base = 3
+		}
+	}
+	option = {
+		name = cwp_two_germanies.6.c_usa
+		trigger = {
+			c:USA ?= this
+		}
+		c:GER ?= { change_relations = { country = root value = -10 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Bonn returns to the Hallstein Doctrine: news, the change of government already decided it
+cwp_two_germanies.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.7.t
+	desc = cwp_two_germanies.7.d
+	flavor = cwp_two_germanies.7.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_two_germanies.7.a
+		default_option = yes
+	}
+}
+
+# Soviet Union: twenty years in one chapter, and the GDR still costs money
+cwp_two_germanies.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.8.t
+	desc = cwp_two_germanies.8.d
+	flavor = cwp_two_germanies.8.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:DDR
+		NOT = { has_global_variable = cwp_tg_support_withdrawn }
+		NOT = { cwp_sit_in = { SIT = de CH = wende } }
+	}
+
+	option = {
+		name = cwp_two_germanies.8.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_gdr_support_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		cwp_tg_shift_legitimacy = { VALUE = 10 TT = cwp_tg_legitimacy_up_10_tt }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	option = {
+		name = cwp_two_germanies.8.b
+		c:USA ?= { change_relations = { country = root value = 20 } }
+		cwp_tg_leave_guarantee = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { exists = c:USA average_sol < c:USA.average_sol }
+				add = 3
+			}
 		}
 	}
 }

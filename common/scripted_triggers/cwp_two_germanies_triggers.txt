@@ -1,20 +1,86 @@
-﻿# Cold War Project: triggers for the German question, chapter 2 (the two Germanies).
-# Journal entry: common/journal_entries/cwp_two_germanies.txt
+﻿# Cold War Project: triggers for the two Germanies (common/journal_entries/cwp_two_germanies.txt). No scope needed unless
+# said. Those named as COND of a counter run on the entry's monthly pulse and may read scope:journal_entry.
 
-# One of the two German states, or the superpower behind it (country scope)
-cwp_tg_is_party = {
-	OR = {
-		c:GER ?= this
-		c:DDR ?= this
-		c:USA ?= this
-		c:RUS ?= this
-	}
-}
-
-# East Germans can still leave for the West, and have a reason to (no scope needed)
+# East Germans can still leave for the West, and have a reason to
 cwp_tg_emigration_active = {
 	exists = c:DDR
 	exists = c:GER
 	NOT = { has_global_variable = cwp_tg_wall }
 	c:DDR.average_sol < c:GER.average_sol
+}
+
+# The GDR stands in Moscow's bloc, and the Soviet Union lives worse than the United States
+cwp_sit_de_patron_poorer = {
+	exists = c:RUS
+	exists = c:USA
+	c:DDR ?= { is_in_same_power_bloc = c:RUS }
+	c:RUS = { average_sol < c:USA.average_sol }
+}
+
+# COND: a hollow regime over a poorer, angrier people. A rising that failed in the last ten years blocks it.
+cwp_sit_de_unrest = {
+	NOT = { cwp_sit_happened = { KEY = de_rising_crushed } }
+	scope:journal_entry = { "scripted_bar_progress(cwp_sit_de_bar)" <= 25 }
+	c:DDR = { radical_fraction = { value >= 0.15 } }
+	c:DDR.average_sol < c:GER.average_sol
+}
+
+# COND: nothing keeps the two states apart (the divided-nation template's own test)
+cwp_sit_de_aligned = {
+	c:GER = { cwp_tmpl_dn_aligned = { OTHER = c:DDR } }
+}
+
+# COND: Bonn's coalition no longer stands behind Ostpolitik, and no Basic Treaty binds it yet
+cwp_sit_de_no_ostpolitik_majority = {
+	NOT = { has_global_variable = cwp_tg_basic_treaty }
+	c:GER = {
+		NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
+		NOT = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+	}
+}
+
+# The second of the eastern treaties is signed, or there is no Poland to sign it with
+cwp_sit_de_warsaw_settled = {
+	OR = {
+		has_global_variable = cwp_tg_warsaw_treaty
+		NOT = { exists = c:POL }
+	}
+}
+
+# COND: exactly one of the two states is left; neither is
+cwp_sit_de_one_left = {
+	OR = {
+		AND = {
+			exists = c:GER
+			NOT = { exists = c:DDR }
+		}
+		AND = {
+			exists = c:DDR
+			NOT = { exists = c:GER }
+		}
+	}
+}
+cwp_sit_de_none_left = {
+	NOT = { exists = c:GER }
+	NOT = { exists = c:DDR }
+}
+
+# Die Wende: the revolution has won, and there will still be no accession
+cwp_sit_de_unity_denied = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_dw_outcome_reformed_tt
+			cwp_sit_in = { SIT = de CH = wende }
+			cwp_sit_held = { KEY = de_hold_a MONTHS = 12 }
+		}
+		custom_tooltip = {
+			text = cwp_dw_outcome_unconsented_tt
+			cwp_sit_in = { SIT = de CH = wende }
+			cwp_sit_held = { KEY = de_hold_b MONTHS = 36 }
+		}
+		custom_tooltip = {
+			text = cwp_dw_gdr_refuses_tt
+			has_global_variable = cwp_dw_gdr_refuses
+		}
+	}
 }
