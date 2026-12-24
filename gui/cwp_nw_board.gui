@@ -53,7 +53,7 @@ types cwp_nw_board_types {
 		}
 		blockoverride "hud_tooltip" { tooltip = "cwp_nw_window" }
 		# The radiation sign in peace, the red button under its cover when we can release nuclear weapons, open once we have
-		blockoverride "hud_ready" { visible = "[GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+		blockoverride "hud_ready" { visible = "[GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 		blockoverride "hud_open" { visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" }
 
 		icon = {
@@ -61,13 +61,13 @@ types cwp_nw_board_types {
 			size = { 48 48 }
 			alwaystransparent = yes
 			texture = "gfx/interface/cwp_nw/trefoil.dds"
-			visible = "[And(Not(GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)), GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+			visible = "[And(Not(GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)), GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
 		}
 	}
 
 	### The window
 	type cwp_nw_board_window = cwp_ui_board {
-		blockoverride "board_visible" { visible = "[And(GetVariableSystem.HasValue('cwp_window', 'nuclear'), GetScriptedGui('cwp_nw_has_window_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" }
+		blockoverride "board_visible" { visible = "[And(GetVariableSystem.HasValue('cwp_window', 'nuclear'), GetScriptedGui('cwp_nw_board_ready_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" }
 		blockoverride "board_icon" { texture = "gfx/interface/cwp_nw/arm_missile.dds" }
 		blockoverride "board_title" { text = "cwp_nw_window" }
 		blockoverride "board_content" {
@@ -134,12 +134,12 @@ types cwp_nw_board_types {
 						align = left|nobaseline
 						using = fontsize_large
 						elide = right
-						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_s').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_places_s').GetValue|0]"
+						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_s').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_show_s').GetValue|0]"
 					}
 					cwp_ui_lamp = {
 						parentanchor = right|vcenter
 						position = { -8 0 }
-						blockoverride "lamp_green" { visible = "[GetScriptedGui('cwp_nw_arm_s_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "lamp_green" { visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nw_load_s').GetValue, '(CFixedPoint)1')]" }
 					}
 				}
 				widget = {
@@ -158,12 +158,12 @@ types cwp_nw_board_types {
 						align = left|nobaseline
 						using = fontsize_large
 						elide = right
-						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_m').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_places_m').GetValue|0]"
+						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_m').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_show_m').GetValue|0]"
 					}
 					cwp_ui_lamp = {
 						parentanchor = right|vcenter
 						position = { -8 0 }
-						blockoverride "lamp_green" { visible = "[GetScriptedGui('cwp_nw_arm_m_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "lamp_green" { visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nw_load_m').GetValue, '(CFixedPoint)1')]" }
 					}
 				}
 				widget = {
@@ -182,12 +182,12 @@ types cwp_nw_board_types {
 						align = left|nobaseline
 						using = fontsize_large
 						elide = right
-						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_b').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_places_b').GetValue|0]"
+						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_load_b').GetValue|0]#! / [GetPlayer.MakeScope.Var('cwp_nw_show_b').GetValue|0]"
 					}
 					cwp_ui_lamp = {
 						parentanchor = right|vcenter
 						position = { -8 0 }
-						blockoverride "lamp_green" { visible = "[GetScriptedGui('cwp_nw_arm_b_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "lamp_green" { visible = "[GreaterThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nw_load_b').GetValue, '(CFixedPoint)1')]" }
 					}
 				}
 				widget = {
@@ -207,7 +207,7 @@ types cwp_nw_board_types {
 							align = left|nobaseline
 							using = fontsize_large
 							elide = right
-							raw_text = "#v [GetPlayer.MakeScope.ScriptValue('cwp_nw_stored')|0]#!"
+							raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_show_stored').GetValue|0]#!"
 						}
 					}
 					flowcontainer = {
@@ -233,6 +233,214 @@ types cwp_nw_board_types {
 			widget = {
 				position = { 270 534 }
 				size = { 676 200 }
+				### Nothing to aim at: only the empty flag
+				widget = {
+					visible = "[GetScriptedGui('cwp_nw_has_foe_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					size = { 100% 100% }
+					cwp_nw_choice = {
+						position = { 76 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_aim_cities_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_aim_cities_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_cities_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							icon = {
+								size = { 36 36 }
+								parentanchor = center
+								texture = "gfx/interface/cwp_nw/aim_cities.dds"
+								alwaystransparent = yes
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 124 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_aim_forces_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_aim_forces_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_forces_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							icon = {
+								size = { 36 36 }
+								parentanchor = center
+								texture = "gfx/interface/cwp_nw/aim_forces.dds"
+								alwaystransparent = yes
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 172 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_aim_industry_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_aim_industry_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_industry_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							icon = {
+								size = { 36 36 }
+								parentanchor = center
+								texture = "gfx/interface/cwp_nw/aim_industry.dds"
+								alwaystransparent = yes
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 240 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_dial_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_dial_1_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_1_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							textbox = {
+								size = { 100% 100% }
+								align = center|nobaseline
+								using = fontsize_large
+								alwaystransparent = yes
+								raw_text = "1"
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 288 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_dial_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_dial_3_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_3_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							textbox = {
+								size = { 100% 100% }
+								align = center|nobaseline
+								using = fontsize_large
+								alwaystransparent = yes
+								raw_text = "3"
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 336 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_dial_10_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_dial_10_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_10_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							textbox = {
+								size = { 100% 100% }
+								align = center|nobaseline
+								using = fontsize_large
+								alwaystransparent = yes
+								raw_text = "10"
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 384 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_dial_0_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_dial_0_tt"
+						}
+						blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_0_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "choice_face" {
+							icon = {
+								size = { 36 36 }
+								parentanchor = center
+								texture = "gfx/interface/cwp_nw/dial_all.dds"
+								alwaystransparent = yes
+							}
+						}
+					}
+					cwp_nw_choice = {
+						position = { 452 0 }
+						blockoverride "choice_do" {
+							onclick = "[GetScriptedGui('cwp_nw_draw_plan_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							tooltip = "cwp_nw_draw_plan_tt"
+						}
+						blockoverride "choice_face" {
+							icon = {
+								size = { 36 36 }
+								parentanchor = center
+								texture = "gfx/interface/cwp_nw/staff_plan.dds"
+								alwaystransparent = yes
+							}
+						}
+					}
+					dynamicgridbox = {
+						position = { 0 54 }
+						datamodel = "[GetPlayer.MakeScope.GetList('cwp_nw_drawer')]"
+						datamodel_wrap = 6
+						flipdirection = yes
+						item = {
+							widget = {
+								size = { 112 34 }
+								button = {
+									using = default_button
+									size = { 108 30 }
+									onclick = "[GetScriptedGui('cwp_nw_target_sgui').Execute(GuiScope.SetRoot(Scope.GetState.MakeScope).AddScope('cwp_nw_planner', GetPlayer.MakeScope).End)]"
+									tooltip = "cwp_nw_chip_tt"
+									widget = {
+										visible = "[GetScriptedGui('cwp_nw_target_on_sgui').IsValid(GuiScope.SetRoot(Scope.GetState.MakeScope).AddScope('cwp_nw_planner', GetPlayer.MakeScope).End)]"
+										size = { 100% 100% }
+										alwaystransparent = yes
+										icon = {
+											parentanchor = left|vcenter
+											position = { 2 0 }
+											size = { 24 24 }
+											texture = "gfx/interface/cwp_nw/spot_target.dds"
+										}
+									}
+									textbox = {
+										position = { 26 0 }
+										size = { 78 30 }
+										align = left|nobaseline
+										alwaystransparent = yes
+										fontsize_min = 11
+										elide = right
+										raw_text = "[Scope.GetState.GetNameNoFormatting]"
+									}
+								}
+							}
+						}
+					}
+					widget = {
+						position = { 0 130 }
+						size = { 170 40 }
+						tooltip = "cwp_nw_plan_dead_tt"
+						icon = {
+							size = { 40 40 }
+							texture = "gfx/interface/cwp_nw/dead.dds"
+						}
+						textbox = {
+							position = { 46 0 }
+							size = { 124 40 }
+							align = left|nobaseline
+							using = fontsize_large
+							elide = right
+							raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_plan_dead').GetValue|D]#!"
+						}
+					}
+					widget = {
+						position = { 200 130 }
+						size = { 170 40 }
+						tooltip = "cwp_nw_plan_spare_tt"
+						visible = "[GetScriptedGui('cwp_nw_foe_armed_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						icon = {
+							size = { 40 40 }
+							texture = "gfx/interface/cwp_nw/answer.dds"
+						}
+						textbox = {
+							position = { 46 0 }
+							size = { 124 40 }
+							align = left|nobaseline
+							using = fontsize_large
+							elide = right
+							raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_plan_spare').GetValue|0]#!"
+						}
+					}
+				}
+				### Whom we plan against. Last, so that nothing lies over it
 				button = {
 					using = default_button
 					position = { 0 0 }
@@ -246,208 +454,6 @@ types cwp_nw_board_types {
 						alwaystransparent = yes
 						datacontext = "[GetPlayer.MakeScope.Var('cwp_nw_plan_foe').GetCountry]"
 						small_flag_no_interact = { }
-					}
-				}
-				cwp_nw_choice = {
-					position = { 76 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_aim_cities_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_aim_cities_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_cities_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						icon = {
-							size = { 36 36 }
-							parentanchor = center
-							texture = "gfx/interface/cwp_nw/aim_cities.dds"
-							alwaystransparent = yes
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 124 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_aim_forces_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_aim_forces_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_forces_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						icon = {
-							size = { 36 36 }
-							parentanchor = center
-							texture = "gfx/interface/cwp_nw/aim_forces.dds"
-							alwaystransparent = yes
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 172 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_aim_industry_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_aim_industry_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_aim_industry_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						icon = {
-							size = { 36 36 }
-							parentanchor = center
-							texture = "gfx/interface/cwp_nw/aim_industry.dds"
-							alwaystransparent = yes
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 240 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_dial_1_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_dial_1_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_1_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						textbox = {
-							size = { 100% 100% }
-							align = center|nobaseline
-							using = fontsize_large
-							alwaystransparent = yes
-							raw_text = "1"
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 288 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_dial_3_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_dial_3_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_3_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						textbox = {
-							size = { 100% 100% }
-							align = center|nobaseline
-							using = fontsize_large
-							alwaystransparent = yes
-							raw_text = "3"
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 336 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_dial_10_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_dial_10_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_10_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						textbox = {
-							size = { 100% 100% }
-							align = center|nobaseline
-							using = fontsize_large
-							alwaystransparent = yes
-							raw_text = "10"
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 384 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_dial_0_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_dial_0_tt"
-					}
-					blockoverride "choice_on" { visible = "[GetScriptedGui('cwp_nw_dial_0_on_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-					blockoverride "choice_face" {
-						icon = {
-							size = { 36 36 }
-							parentanchor = center
-							texture = "gfx/interface/cwp_nw/dial_all.dds"
-							alwaystransparent = yes
-						}
-					}
-				}
-				cwp_nw_choice = {
-					position = { 452 0 }
-					blockoverride "choice_do" {
-						onclick = "[GetScriptedGui('cwp_nw_draw_plan_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-						tooltip = "cwp_nw_draw_plan_tt"
-					}
-					blockoverride "choice_face" {
-						icon = {
-							size = { 36 36 }
-							parentanchor = center
-							texture = "gfx/interface/cwp_nw/staff_plan.dds"
-							alwaystransparent = yes
-						}
-					}
-				}
-				dynamicgridbox = {
-					position = { 0 54 }
-					datamodel = "[GetPlayer.MakeScope.GetList('cwp_nw_drawer')]"
-					datamodel_wrap = 6
-					flipdirection = yes
-					item = {
-						widget = {
-							size = { 112 34 }
-							button = {
-								using = default_button
-								size = { 108 30 }
-								onclick = "[GetScriptedGui('cwp_nw_target_sgui').Execute(GuiScope.SetRoot(Scope.GetState.MakeScope).AddScope('cwp_nw_planner', GetPlayer.MakeScope).End)]"
-								tooltip = "cwp_nw_chip_tt"
-								widget = {
-									visible = "[GetScriptedGui('cwp_nw_target_on_sgui').IsValid(GuiScope.SetRoot(Scope.GetState.MakeScope).AddScope('cwp_nw_planner', GetPlayer.MakeScope).End)]"
-									size = { 100% 100% }
-									alwaystransparent = yes
-									icon = {
-										parentanchor = left|vcenter
-										position = { 2 0 }
-										size = { 24 24 }
-										texture = "gfx/interface/cwp_nw/spot_target.dds"
-									}
-								}
-								textbox = {
-									position = { 26 0 }
-									size = { 78 30 }
-									align = left|nobaseline
-									alwaystransparent = yes
-									fontsize_min = 11
-									elide = right
-									raw_text = "[Scope.GetState.GetNameNoFormatting]"
-								}
-							}
-						}
-					}
-				}
-				widget = {
-					position = { 0 130 }
-					size = { 170 40 }
-					tooltip = "cwp_nw_plan_dead_tt"
-					icon = {
-						size = { 40 40 }
-						texture = "gfx/interface/cwp_nw/dead.dds"
-					}
-					textbox = {
-						position = { 46 0 }
-						size = { 124 40 }
-						align = left|nobaseline
-						using = fontsize_large
-						elide = right
-						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_plan_dead').GetValue|D]#!"
-					}
-				}
-				widget = {
-					position = { 200 130 }
-					size = { 170 40 }
-					tooltip = "cwp_nw_plan_spare_tt"
-					visible = "[GetScriptedGui('cwp_nw_foe_armed_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-					icon = {
-						size = { 40 40 }
-						texture = "gfx/interface/cwp_nw/answer.dds"
-					}
-					textbox = {
-						position = { 46 0 }
-						size = { 124 40 }
-						align = left|nobaseline
-						using = fontsize_large
-						elide = right
-						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_plan_spare').GetValue|0]#!"
 					}
 				}
 			}
@@ -468,14 +474,14 @@ types cwp_nw_board_types {
 				}
 				### The button under its cover, from the shared pieces
 				icon = {
-					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
+					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 					position = { 20 0 }
 					size = { 200 200 }
 					texture = "gfx/interface/cwp_ui/button/big_off.dds"
 					alwaystransparent = yes
 				}
 				icon = {
-					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_nw_lift_cover_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
 					position = { 20 0 }
 					size = { 200 200 }
 					texture = "gfx/interface/cwp_ui/button/big_closed.dds"
@@ -488,12 +494,17 @@ types cwp_nw_board_types {
 					texture = "gfx/interface/cwp_ui/button/big_open.dds"
 					alwaystransparent = yes
 				}
-				icon = {
-					visible = "[And(GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2')))]"
-					position = { 20 0 }
-					size = { 200 200 }
-					texture = "gfx/interface/cwp_ui/button/big_glow.dds"
+				widget = {
+					visible = "[And(GetVariableSystem.Exists('cwp_nw_key_1'), GetVariableSystem.Exists('cwp_nw_key_2'))]"
+					size = { 100% 100% }
 					alwaystransparent = yes
+					icon = {
+						visible = "[GetScriptedGui('cwp_nw_may_fire_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						position = { 20 0 }
+						size = { 200 200 }
+						texture = "gfx/interface/cwp_ui/button/big_glow.dds"
+						alwaystransparent = yes
+					}
 				}
 				button = {
 					position = { 4 87 }
@@ -579,7 +590,7 @@ types cwp_nw_board_types {
 						position = { 28 0 }
 						size = { 58 22 }
 						align = center|nobaseline
-						raw_text = "#v [GetPlayer.MakeScope.ScriptValue('cwp_nw_plan_size')|0]#!"
+						raw_text = "#v [GetPlayer.MakeScope.Var('cwp_nw_show_order').GetValue|0]#!"
 					}
 				}
 			}

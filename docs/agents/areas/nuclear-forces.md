@@ -96,6 +96,8 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 - The button left of the map lens bar shows the radiation sign in peace, the red button once we may lift the cover, and the open cover after that. The small dull button of the first build was overlooked in game (24 Dec 2026). A country gets it with its first monthly count: the USA on 1 February 1946.
 - Order of acts: lift the cover (`cwp_nw_authorize_release`, public, two weeks), turn both keys (interface variables only), press. The tooltip of each says what is missing.
 - `cwp_nw_refresh_board` counts everything the window shows: monthly for players, on opening and after every click.
+- Running cost: a closed window asks one question of two variables. The open one reads stored numbers (`cwp_nw_show_*`, the marks per region); each map layer has one condition; whether we may fire is asked only while the cover is open. The button on the main screen reads `cwp_nw_enemy_now`, noted weekly for players (`cwp_nw_note_enemy`), because asking for an enemy goes through every country.
+- In peace the plan starts against the rival with nuclear weapons, otherwise the largest hostile major power. With no hostile country only the empty flag shows, and the aims are hidden. Only regions with states of the country aimed at can be clicked.
 - Words on the screen: the title and names of states. Everything else is a picture, a number or a tooltip.
 
 ## At home and before the bomb
