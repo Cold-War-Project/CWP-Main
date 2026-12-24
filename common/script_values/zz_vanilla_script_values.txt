@@ -3472,12 +3472,13 @@ REPLACE:state_infamy_value = {
 	}
 
 	# Cold War Project: "territorial integrity" (UN Charter, Article 2(4)). Taking land from a state the international
-	# community recognizes costs twice as much (1.5 until 2026-12-24). A Conquer State goal on an incorporated state
-	# without a claim is worth at least 15, or 40 when it is the last state of an independent country, which ceases to
-	# exist (Kuwait, 1990); rank, technology and the game rule scale it afterwards. Subjugation and liberation goals get
-	# no minimum: only conquer_state (and the colonial claim action) saves infamy_ignores_claim. Unrecognized breakaway, warlord and rogue states get the rank discount
-	# (country_infamy_generation_against_unrecognized_mult) above instead. Not for an overlord taking from its own
-	# subject, scripted unifications or divided nations. docs/agents/areas/infamy.md has the reasoning and numbers.
+	# community recognizes costs twice as much (1.5 until 2026-12-24). Conquering (Conquer State, Annex Country) an
+	# incorporated state without a claim is worth at least 15, or 40 when it is the last state of an independent
+	# country, which ceases to exist (Kuwait, 1990); rank, technology and the game rule scale it afterwards.
+	# Subjugation and liberation goals get no minimum: they save neither of the two scopes tested below. Unrecognized
+	# breakaway, warlord and rogue states get the rank discount (country_infamy_generation_against_unrecognized_mult)
+	# above instead. Not for an overlord taking from its own subject, scripted unifications or divided nations.
+	# docs/agents/areas/infamy.md has the reasoning and numbers.
 	if = {
 		limit = {
 			scope:infamy_target_state.owner = {
@@ -3500,7 +3501,10 @@ REPLACE:state_infamy_value = {
 		if = {
 			limit = {
 				is_incorporated = yes
-				exists = scope:infamy_ignores_claim	# saved by vanilla's conquer_state
+				OR = {
+					exists = scope:infamy_ignores_claim	# saved by vanilla's conquer_state
+					exists = scope:cwp_infamy_conquest	# saved by annex_country (zz_vanilla_war_goal_types.txt)
+				}
 				NOT = { has_claim_by = root }
 			}
 			if = {
