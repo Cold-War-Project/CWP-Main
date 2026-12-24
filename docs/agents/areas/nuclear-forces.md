@@ -28,6 +28,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - Two things open a play of their own (`cwp_nw_open_ultimatum`, `dp_humiliation` at escalation 30): weapons stationed next to a rival (`cwp_nw_crisis.5`) and a protected ally losing a war (`cwp_nw_clients_monthly`).
 - `escalation` is documented as a test, so `cwp_nw_measure` reads it by testing steps of five.
 - Giving way (own move, vanilla back-down, the engine's AI back-down, or leaving the side one supports, through `on_diplo_play_back_down` and `on_diplo_play_abandon_side`) sets `cwp_nw_broken_word`: one level less protection for every ally for five years (none, if there was only one). Six months of rest follow every crisis.
+- A crisis leaves one modifier (`cwp_nw_crisis_aftermath`), and the next crisis that leaves one replaces it: `cwp_nw_withdrew`, `cwp_nw_prevailed`, either with `_scare` after increased readiness, or `cwp_nw_scare` alone when nobody gave way. Script that asks about a recent scare reads the variable `cwp_nw_scared`, not a modifier.
 - "Armistice" ends a war with `end_play` on it: no land changes hands. The game has no known way to end a war on the present front line.
 
 ## Use in war

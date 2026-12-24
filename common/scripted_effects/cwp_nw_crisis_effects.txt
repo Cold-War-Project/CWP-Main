@@ -625,8 +625,6 @@ cwp_nw_gave_way = {
 		limit = { exists = var:cwp_nw_cr_foe }
 		cwp_nw_save_principals = yes
 		cwp_nw_save_yielder = yes
-		remove_modifier = cwp_nw_withdrew
-		add_modifier = { name = cwp_nw_withdrew years = 5 }
 		set_variable = { name = cwp_nw_broken_word years = 5 }
 		if = {
 			limit = {
@@ -634,10 +632,6 @@ cwp_nw_gave_way = {
 				var:cwp_nw_cr_side = 2
 			}
 			cwp_nw_clear_doorstep = { OWNER = scope:cwp_nw_x NEIGHBOR = scope:cwp_nw_y }
-		}
-		scope:cwp_nw_y = {
-			remove_modifier = cwp_nw_prevailed
-			add_modifier = { name = cwp_nw_prevailed years = 5 }
 		}
 		cwp_nw_crisis_close = { SELF_END = 2 FOE_END = 3 }
 		cwp_nw_forget_client = yes
@@ -682,11 +676,26 @@ cwp_nw_crisis_close = {
 }
 
 cwp_nw_crisis_leave = {
+	# Lapses on its own if the entry never read it, so it can never block the next crisis
+	set_variable = { name = cwp_nw_cr_end value = $END$ months = 3 }
 	if = {
 		limit = { has_variable = cwp_nw_cr_scare }
-		remove_modifier = cwp_nw_scare
-		add_modifier = { name = cwp_nw_scare years = 5 }
+		set_variable = { name = cwp_nw_scared years = 5 }
 		set_variable = cwp_nw_hotline
+	}
+	# 2 gave way, 3 prevailed; any other end leaves a mark only if it came to a scare
+	if = {
+		limit = { var:cwp_nw_cr_end = 2 }
+		cwp_nw_crisis_aftermath = { NAME = cwp_nw_withdrew }
+	}
+	else_if = {
+		limit = { var:cwp_nw_cr_end = 3 }
+		cwp_nw_crisis_aftermath = { NAME = cwp_nw_prevailed }
+	}
+	else_if = {
+		limit = { has_variable = cwp_nw_cr_scare }
+		cwp_nw_clear_aftermath = yes
+		add_modifier = { name = cwp_nw_scare years = 5 }
 	}
 	# One record for each crisis, from the receiving side
 	if = {
@@ -703,8 +712,23 @@ cwp_nw_crisis_leave = {
 	remove_variable = cwp_nw_cr_yes
 	remove_variable = cwp_nw_cr_exchanged
 	remove_variable = cwp_nw_cr_foe
-	# Lapses on its own if the entry never read it, so it can never block the next crisis
-	set_variable = { name = cwp_nw_cr_end value = $END$ months = 3 }
+}
+
+# Country scope: one modifier for each crisis, and the latest crisis replaces the one before.
+cwp_nw_crisis_aftermath = {
+	cwp_nw_clear_aftermath = yes
+	if = {
+		limit = { has_variable = cwp_nw_cr_scare }
+		add_modifier = { name = $NAME$_scare years = 5 }
+	}
+	else = { add_modifier = { name = $NAME$ years = 5 } }
+}
+cwp_nw_clear_aftermath = {
+	remove_modifier = cwp_nw_withdrew
+	remove_modifier = cwp_nw_withdrew_scare
+	remove_modifier = cwp_nw_prevailed
+	remove_modifier = cwp_nw_prevailed_scare
+	remove_modifier = cwp_nw_scare
 }
 
 # ---- What starts a crisis
