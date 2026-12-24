@@ -8,8 +8,9 @@ cwp_coup_strength_ratio = 0.9
 # The same for a plot backed by a foreign sponsor: foreign money makes weaker officers usable.
 cwp_coup_sponsored_ratio = 0.75
 
-# The officers' grievance, ambition and the government's discredit (table in docs/agents/areas/coups.md). The gate
-# (cwp_coup_can_start_plot) needs 3; the pulse tiers compare it with literal thresholds (3 and 6). Armed Forces
+# The officers' grievance, ambition and the government's discredit (table in docs/agents/areas/coups.md). Country scope.
+# 2 = elevated risk (foreign sponsors find takers), 3 = high (the gate cwp_coup_can_start_plot), 6 = imminent. The player
+# reads it term by term in je_cwp_coup_risk: change common/customizable_localization/cwp_coup_risk_custom_loc.txt with it. Armed Forces
 # approval -5 alone (+2) plus any one aggravating term reaches 3.
 cwp_coup_pressure = {
 	value = 0
@@ -72,11 +73,13 @@ cwp_coup_pressure = {
 		limit = { radical_fraction = { value >= 0.15 } }
 		add = 1
 	}
-	# The left governs (not a grievance in a long-established democracy, where parties of the left take office by election).
+	# The left governs (not a grievance in a long-established democracy, where parties of the left take office by election,
+	# nor in a communist party-state, whose officers are party members).
 	if = {
 		limit = {
 			cwp_coup_left_in_power = yes
 			cwp_coup_established_democracy = no
+			cwp_coup_communist_party_state = no
 		}
 		add = 2
 	}
@@ -137,6 +140,21 @@ cwp_coup_pressure = {
 	if = {
 		limit = { cwp_coup_army_rules = yes }
 		add = 1
+	}
+	# Damping: the army answers to the ruling party (commissars, party cells, a political police). Strong enough that a
+	# mature party-state almost never reaches 3; a new or weak one stays open to coups.
+	if = {
+		limit = { cwp_coup_party_control = yes }
+		add = -5
+	}
+	else_if = {
+		limit = { cwp_coup_communist_party_state = yes }
+		add = -1
+	}
+	# Damping: the player brought the army under civilian control (je_cwp_coup_risk).
+	if = {
+		limit = { has_modifier = cwp_coup_civilian_control }
+		add = -1
 	}
 	# Damping: an electoral democracy (broad franchise, no successful coup in 20 years), graded by legitimacy; a
 	# long-established one (Tradition of Free Elections) takes the full damping at any legitimacy.

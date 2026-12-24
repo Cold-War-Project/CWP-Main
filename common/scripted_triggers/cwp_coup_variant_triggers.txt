@@ -1,0 +1,66 @@
+﻿# Cold War Project: which kind of coup threatens a country (cwp_coup_set_variant). Every condition reads game state.
+# See docs/agents/areas/coups.md, "Variants".
+
+# Character scope: the officer who leads the plot now running.
+cwp_coup_is_marked_plotter = {
+	has_variable = golpista_var
+}
+
+# Character scope: an officer with a programme to change the regime, not only the government: republican, nationalist
+# or socialist (the Free Officers). A royalist is never one.
+cwp_coup_revolutionary_officer = {
+	cwp_ai_approves_monarchy = no
+	OR = {
+		has_ideology = ideology:ideology_republican_leader
+		has_ideology = ideology:ideology_radical
+		has_ideology = ideology:ideology_positivist
+		has_ideology = ideology:ideology_jingoist_leader
+		has_ideology = ideology:ideology_ethno_nationalist
+		has_ideology = ideology:ideology_sovereignist_leader
+		has_ideology = ideology:ideology_cwp_kemalist
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_gaullist
+		has_ideology = ideology:ideology_cwp_pan_africanist
+		has_socialist_ideology = yes
+		cwp_ai_approves_presidential_republic = yes
+		cwp_ai_approves_parliamentary_republic = yes
+	}
+}
+
+# Counter-coup: officers seized power within ten years, and they still rule.
+cwp_coup_variant_counter = {
+	has_variable = cwp_coup_trap
+	cwp_coup_army_rules = yes
+}
+
+# Officers' revolution: a revolutionary officer against a monarch who governs or an oligarchy the army does not lead; or
+# any officer against a party-state that has lost its people (Romania 1989).
+cwp_coup_variant_revolution = {
+	OR = {
+		AND = {
+			OR = {
+				AND = {
+					cwp_coup_executive_monarchy = yes
+					cwp_crown_is_dominion_realm = no
+				}
+				AND = {
+					OR = {
+						has_law_or_variant = law_type:law_oligarchy
+						has_law_or_variant = law_type:law_landed_voting
+						has_law = law_type:law_colonial_administration
+					}
+					cwp_coup_army_rules = no
+				}
+			}
+			any_scope_character = {
+				$WHO$ = yes
+				cwp_coup_revolutionary_officer = yes
+			}
+		}
+		AND = {
+			cwp_coup_communist_party_state = yes
+			government_legitimacy < 25
+			radical_fraction = { value >= 0.2 }
+		}
+	}
+}

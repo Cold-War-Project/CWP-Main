@@ -469,9 +469,11 @@ cwp_coup.4 = {
 	}
 }
 
-# Reports of a plot reach the government. Fired by the coup pulse (common/on_actions/cwp_coup_on_actions.txt), by the
-# forwarder ip4_coup.1, and by any module that wants to start a plot (it re-checks cwp_coup_can_start_plot). Flavor 1
-# (selector cwp_coup_flavor).
+# Reports of a plot reach the government: the warning before a plot. Fired by the monthly risk roll
+# (cwp_coup_risk_roll), by the forwarder ip4_coup.1, and by any module that wants to start a plot (it re-checks
+# cwp_coup_can_start_plot). Concessions end the danger for a year; otherwise the government is warned
+# (cwp_coup_warned, 2 years) and the risk roll opens the plot, usually within a few months. Flavor 1 (selector
+# cwp_coup_flavor).
 cwp_coup.10 = {
 	type = country_event
 	placement = root
@@ -510,6 +512,10 @@ cwp_coup.10 = {
 	}
 
 	immediate = {
+		if = { # A raise given in an earlier plot does not slow this one
+			limit = { has_variable = cwp_coup_pay_slow }
+			remove_variable = cwp_coup_pay_slow
+		}
 		cwp_coup_begin_plot = yes
 	}
 
@@ -558,8 +564,8 @@ cwp_coup.10 = {
 			custom_tooltip = cwp_coup_payoff_slows_plot_tt
 			hidden_effect = {
 				set_variable = { name = cwp_coup_pay_slow value = -0.5 months = 24 }
+				cwp_coup_ignore_warning = yes
 			}
-			add_journal_entry = { type = je_cwp_coup }
 			add_modifier = { # As in option c: the raise comes on top of the watch on the officers
 				name = coup_resisted
 				days = short_modifier_time
@@ -581,11 +587,11 @@ cwp_coup.10 = {
 		}
 	}
 
-	# Have the security service watch the officers: the plot goes ahead as je_cwp_coup.
+	# Have the security service watch the officers: they go on, and a plot can open (cwp_coup_risk_roll).
 	option = {
 		name = cwp_coup_plot.c
 		default_option = yes
-		add_journal_entry = { type = je_cwp_coup }
+		hidden_effect = { cwp_coup_ignore_warning = yes }
 		add_modifier = {
 			name = coup_resisted
 			days = short_modifier_time
@@ -1917,6 +1923,29 @@ cwp_coup.6 = {
 				limit = { has_variable = cwp_coup_sponsor_of_coup }
 				remove_variable = cwp_coup_sponsor_of_coup
 			}
+		}
+	}
+}
+
+# ---- Test events (console only): event cwp_coup.90
+
+# The armed forces turn against the government: high coup risk from the next month on (je_cwp_coup_risk for a player).
+cwp_coup.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_coup_test_grievance
+				years = 5
+			}
+		}
+		set_variable = { name = recently_lost_war years = 2 }
+		if = {
+			limit = { has_variable = cwp_coup_cooldown }
+			remove_variable = cwp_coup_cooldown
 		}
 	}
 }

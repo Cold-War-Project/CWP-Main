@@ -1,14 +1,21 @@
 ﻿# Cold War Project: the worldwide coup system. Chained into the code on_actions. See docs/agents/areas/coups.md.
-# The country pulse can open an officers' plot (cwp_coup.10) in any country where cwp_coup_can_start_plot holds. The
-# rate rises with the officers' grievance (script value cwp_coup_pressure): tier base from 3, tier high from 6.
-# Weights (10 Dec 2026, arithmetic in coups.md "Frequency target"): about 13% a month in the base tier and 23% in the
-# high tier for a country that qualifies. Knobs: the two weights and the two thresholds.
+# Every month a country whose officers have a reason to plot gets a risk tier from the coup pressure
+# (cwp_coup_risk_update): the player sees it as je_cwp_coup_risk, AI countries only carry the variables. At high risk
+# the government first gets a warning (cwp_coup.10); a warning ignored lets a plot open. The odds are in
+# cwp_coup_risk_roll, the arithmetic in coups.md, "Frequency".
 
 on_monthly_pulse_country = {
-	on_actions = {
-		cwp_coup_pulse_base
-		cwp_coup_pulse_high
+	on_actions = { cwp_coup_risk_pulse }
+}
+
+cwp_coup_risk_pulse = {
+	trigger = {
+		OR = {
+			has_variable = cwp_coup_risk # To close a risk that has passed
+			cwp_coup_risk_gate = yes
+		}
 	}
+	effect = { cwp_coup_risk_update = yes }
 }
 
 # A new state is coup-prone for its first 10 years (cwp_coup_pressure). Root = the new country.
@@ -32,30 +39,6 @@ cwp_coup_on_released_as_independent = {
 		scope:target ?= {
 			set_variable = { name = cwp_coup_new_state years = 10 }
 		}
-	}
-}
-
-# Root = country. Pressure 3 to 5.
-cwp_coup_pulse_base = {
-	trigger = {
-		cwp_coup_can_start_plot = yes # The gate first: the pressure is costly
-		cwp_coup_pressure < 6
-	}
-	random_events = {
-		100 = 0
-		15 = cwp_coup.10
-	}
-}
-
-# Root = country. Pressure 6 or more.
-cwp_coup_pulse_high = {
-	trigger = {
-		cwp_coup_can_start_plot = yes # The gate first: the pressure is costly
-		cwp_coup_pressure >= 6
-	}
-	random_events = {
-		100 = 0
-		30 = cwp_coup.10
 	}
 }
 

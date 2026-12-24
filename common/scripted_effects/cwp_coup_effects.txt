@@ -70,7 +70,19 @@ cwp_coup_save_scopes = {
 	}
 }
 
-# A plot starts on its own (cwp_coup.10, immediate): a disloyal officer leads it, Armed Forces men first, then the
+# Forget the marked plotter and his interest group.
+cwp_coup_unmark_plotter = {
+	every_scope_character = {
+		limit = { has_variable = golpista_var }
+		remove_variable = golpista_var
+	}
+	every_interest_group = {
+		limit = { has_variable = golpista_ig_var }
+		remove_variable = golpista_ig_var
+	}
+}
+
+# The reports reach the government (cwp_coup.10) or a plot opens (cwp_coup_open_domestic_plot): a disloyal officer leads it, Armed Forces men first, then the
 # strongest (cwp_coup_plotter_rank). Vanilla's ip4_coup.1 immediate with the mod's candidate trigger. If cwp_coup.10 is
 # cancelled (plotter dead or exiled), its after block does not run; cwp_coup_is_under_way then ignores the stale
 # coup_event_active because no marked plotter is left.
@@ -91,19 +103,8 @@ cwp_coup_begin_plot = {
 			remove_variable = cwp_coup_rotate_done
 		}
 	}
-	if = { # A raise given in an earlier plot does not slow this one
-		limit = { has_variable = cwp_coup_pay_slow }
-		remove_variable = cwp_coup_pay_slow
-	}
 	# Stale markers from a plot whose events were cancelled must not pick the next plotter.
-	every_scope_character = {
-		limit = { has_variable = golpista_var }
-		remove_variable = golpista_var
-	}
-	every_interest_group = {
-		limit = { has_variable = golpista_ig_var }
-		remove_variable = golpista_ig_var
-	}
+	cwp_coup_unmark_plotter = yes
 	ordered_scope_character = {
 		limit = { cwp_coup_is_plotter_candidate = yes }
 		order_by = cwp_coup_plotter_rank
@@ -231,16 +232,11 @@ cwp_coup_pay_officers = {
 	}
 }
 
-# Tooltip only: which of the conditions that let a plot form on its own hold now (cwp_coup_army_disaffected and
-# cwp_coup_ambitious_army; keep in step with those triggers).
+# Tooltip only: which of the conditions that let a plot form on its own hold now (cwp_coup_channel_open; keep in step
+# with its three triggers).
 cwp_coup_show_causes = {
 	if = {
-		limit = {
-			OR = {
-				cwp_coup_army_disaffected = yes
-				cwp_coup_ambitious_army = yes
-			}
-		}
+		limit = { cwp_coup_channel_open = yes }
 		custom_tooltip = cwp_coup_causes_tt
 		if = {
 			limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
@@ -251,7 +247,12 @@ cwp_coup_show_causes = {
 			custom_tooltip = cwp_coup_cause_insurrection_tt
 		}
 		if = {
-			limit = { cwp_coup_ambitious_army = yes }
+			limit = {
+				OR = {
+					cwp_coup_ambitious_army = yes
+					cwp_coup_divided_army = yes
+				}
+			}
 			if = {
 				limit = { government_legitimacy < 40 }
 				custom_tooltip = cwp_coup_cause_legitimacy_tt

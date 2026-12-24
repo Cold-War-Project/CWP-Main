@@ -4,6 +4,39 @@ Prefix `cwp_coup_`. Built 2 December 2026 on vanilla's revived coup pipeline (br
 
 Outcomes come from game values only: the plotter's `commander_coup_strength` against the country's `country_coup_resistance` (bars and roll), the officers' grievance (`cwp_coup_pressure`), the evidence the government's services gather, and the choices of the government, the new rulers, the sponsor and the camp leaders. Nothing is gated by date, tag or region.
 
+## Home coups (task 17, 24 Dec 2026, branch feat/coup-variants, not run in game)
+
+Jack's rulings of 19 and 21 Dec 2026 on the judged redesign: the cause is visible before a coup and the consequence after it. Where older sections below disagree, this one wins.
+
+### Coup risk before a plot
+
+`cwp_coup_risk_update` (`common/scripted_effects/cwp_coup_risk_effects.txt`) runs monthly from `cwp_coup_risk_pulse`. It reads `cwp_coup_pressure` once (after the cheap gate `cwp_coup_risk_gate`) and stores `cwp_coup_pressure_now` and the tier `cwp_coup_risk`: 1 elevated (pressure 2), 2 high (3), 3 imminent (6). Every country carries the variables; only a player gets `je_cwp_coup_risk`: the kind of coup in the title (`cwp_coup_variant`), the tier in the status line, no buttons, and three condition lists.
+
+- **The danger passes:** no channel has been open for 6 months in a row (`cwp_coup_calm_months`), or concessions or a recent plot hold the officers back.
+- **Civilian control** (the reward): no cause, legitimacy 60, army approval 0, a civilian ruler, a security service, administration 3. Gives `cwp_coup_civilian_control` for 10 years: coup resistance +2, legitimacy +5, pressure -1.
+- **A plot forms:** pressure 3, an officer able to lead, a warning ignored, and the monthly roll.
+
+The coup pressure in the text has a tooltip with one line per term (`cwp_coup_term_*`, `common/customizable_localization/cwp_coup_risk_custom_loc.txt`). **Change it together with `cwp_coup_pressure`.**
+
+`cwp_coup.10` is now the warning, not the plot. Cabinet seats or a first raise end the danger for a year, as before. Otherwise `cwp_coup_warned` (2 years) lets the monthly roll open the plot (`cwp_coup_open_domestic_plot`), which picks its leader again. A second raise still slows that plot by 0.5 a week. A player sees the risk entry for a month before any warning.
+
+**Channel 3, divided officers** (`cwp_coup_divided_army`): a coup in the last ten years, an officer still rules, an army with weight, a discredited government. Rival officers below neutral loyalty can plot. Before this, a junta could fall only through channel 1.
+
+**Communist states** are no longer excluded. A communist party-state never counts the left term. It takes -1, or -5 when the party controls the army (`cwp_coup_party_control`: not a new state, secret police or home affairs 3, administration 2).
+
+**Foreign sponsors** need pressure 2 (`cwp_coup_can_be_sponsored`), not 3; at 0 or 1 nobody can be bought (Jack, Q1).
+
+### Frequency
+
+Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
+
+| Pressure | Before | Now |
+|---|---|---|
+| 3-5 | 0.151 | 0.158 |
+| 6+ | 0.215 | 0.214 |
+
+Channel 3 adds perhaps 5 to 10 qualifying countries in 1960-79, about 1 more plot a year worldwide (a guess, not measured). Runs so far undershoot the target of 4-7 successes a year, so the direction is right. Knobs: the four chances in `cwp_coup_risk_roll`.
+
 ## The design: two bars and five levers
 
 `je_cwp_coup` "Military Conspiracy" (`common/journal_entries/cwp_coup.txt`) is pattern 12 with two sides ([je-design-patterns.md](../je-design-patterns.md)): a race between two hidden continuous quantities, modelled on vanilla `je_ip4_coup` with the Ryukyu rivalry's cross-bar read.
@@ -20,8 +53,9 @@ Outcomes come from game values only: the plotter's `commander_coup_strength` aga
 
 ```
 on_monthly_pulse_country
-  -> cwp_coup_pulse_base / cwp_coup_pulse_high (cwp_coup_on_actions.txt; gate + pressure tier; weighted roll)
-       -> cwp_coup.10 reports of a plot [flavor 1]: officers into the cabinet | raise pay (a second raise -> je_cwp_coup) | watch them -> je_cwp_coup
+  -> cwp_coup_risk_pulse -> cwp_coup_risk_update (tier; je_cwp_coup_risk for a player) -> cwp_coup_risk_roll
+       -> cwp_coup.10 reports of a plot [flavor 1]: officers into the cabinet | raise pay | (second raise, or watch them) -> cwp_coup_warned
+       -> next months: cwp_coup_open_domestic_plot -> je_cwp_coup
      (ip4_coup.1 is a hidden forwarder to cwp_coup.10)
 Sponsor a Coup / JE7's covert button
   -> var:coup_sponsor on the target -> cwp_coup_begin_sponsored_plot -> create_coup_event_from_character
@@ -37,7 +71,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
   plot 0 / plotter gone / timeout -> cwp_coup.12 (if the plotter is here) or close
 ```
 
-- **Plot start (rework 10 Dec 2026, Free Officers pattern).** `cwp_coup_can_start_plot`: at peace, no caretaker promise running, eligible (`cwp_coup_country_eligible`: not a subject, not revolutionary, not decentralized, not a communist state, player switch), no plot under way, no cooldown, no free government reform, **a grievance channel**, pressure 3 or more (tested after the cheap gate; the pulse checks the gate before the tier), and a plotter candidate. `cwp_coup.10` and `ip4_coup.1` re-check it. Either channel opens the gate:
+- **Plot start (rework 10 Dec 2026, Free Officers pattern).** `cwp_coup_can_start_plot`: at peace, no caretaker promise running, eligible (`cwp_coup_country_eligible`: not a subject, not revolutionary, not decentralized, player switch), no plot under way, no cooldown, no free government reform, **a grievance channel**, pressure 3 or more (tested after the cheap gate; the pulse checks the gate before the tier), and a plotter candidate. `cwp_coup.10` and `ip4_coup.1` re-check it. Either channel opens the gate:
   - **Channel 1, disaffected army** (`cwp_coup_army_disaffected`): Armed Forces approval -5 or lower, or insurrectionary.
   - **Channel 2, ambitious army against a discredited government** (`cwp_coup_ambitious_army`): an army with weight (`cwp_coup_army_has_weight`: Armed Forces clout 5% or more, 2% or more where the regime is unelected (`cwp_coup_regime_unelected`) or an executive monarchy, 1% with a coup record, or powerful; was 10%, changed 19 Dec 2026); the ruler is not an Armed Forces man (`cwp_coup_army_rules = no`); the government is discredited (`cwp_coup_regime_discredited`: legitimacy below 40, `recently_lost_war`, default, `scaled_debt >= 0.75`, or `radical_fraction >= 0.15`); not a consolidated democracy. It works whether or not the army sits in the government (the run's Egypt: a governing army never turned on an unpopular monarchy). No falling-standard-of-living term: the engine has no cheap country-scope trigger for it (`standard_of_living` is pop scope, `average_sol_for_*` reads a level, not a trend).
   - **Democracy damping (graded).** An electoral democracy (`cwp_coup_electoral_democracy`: universal suffrage or census voting, and no successful coup in 20 years, `cwp_coup_past_coup` set by `cwp_coup_succeed`) takes pressure -1 at legitimacy 40-49, -2 at 50-59 and -3 at 60 or more. Only the top band (legitimacy 60+) and the long-established democracies (next item), together `cwp_coup_consolidated_democracy`, are shut out of Channel 2. A coalition democracy at 55 with the left in power, a 10%-clout army and 75% debt scores 2 + 1 + 1 - 2 = 2 and does not plot.
@@ -55,7 +89,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Discredit | default, else debt at 75% of the ceiling | +2, else +1 |
 | Discredit | a lost war (`recently_lost_war`, 5 years) | +2 |
 | Discredit | radicals 15% of the population or more | +1 |
-| Other | the left in power (does not open Channel 2; not in a long-established democracy) | +2 |
+| Other | the left in power (does not open Channel 2; not in a long-established democracy, not in a communist party-state) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
 | Grievance | paid off twice, and the second raise has run out (`cwp_coup_raise_2`, until 5 years after that raise) | +1 |
 | Sponsor | a foreign sponsor (`coup_sponsor`) | +2 |
@@ -63,6 +97,8 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Other | a communist insurgency, else any other revolt or secession brewing (a civil war already fought puts the country at war, which shuts the gate; the term then only feeds plots already running) | +1 |
 | Other | a new state (`cwp_coup_new_state`, 10 years after independence) | +1 |
 | Other | the army already rules (`cwp_coup_army_rules`: counter-coups) | +1 |
+| Damping | communist party-state: the party controls the army / not yet | -5 / -1 |
+| Damping | `cwp_coup_civilian_control` (the Coup Risk entry's reward) | -1 |
 | Damping | electoral democracy (broad franchise, no executive monarch, no coup in 20 years) at legitimacy 40-49 / 50-59 / 60+; long-established democracy at any legitimacy | -1 / -2 / -3; -3 |
 
   Approval -5 alone (+2) plus any one aggravating term reaches 3. Channel 2 needs clout (+1), one discredit term and one more point (a monarchy or unelected ruler, a powerful army, a second discredit term), so a strong army facing a discredited king after a lost war scores 4. A military government in a new state needs only one grievance or discredit point more (Syria 1949). Jack's rule (19 Dec 2026): terms may be added only where conditions historically led to coups; the overall rate is tuned with the pulse weights. The other half of that rule (no stricter requirement may lower coup odds anywhere) was withdrawn by Jack later the same day: where coups did not occur, conditions should discourage them.
@@ -140,7 +176,7 @@ Successful coups per year, from Powell & Thyne-type counts. Untested; tune from 
 | Worldwide, 1960-79 | 4-7 |
 | Latin America, 1960s | 1-2 |
 | Africa, 1965-80 | 2-4 |
-| Communist states | about 0 (excluded by rule) |
+| Communist states | about 0 where the party controls the army; a few in new or weak party-states |
 | Stable Western democracies | about 0 (low pressure, long-established democracies protected at any legitimacy) |
 | After 1990 | 1-3 (falls only through game state) |
 
@@ -156,6 +192,8 @@ Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. Ra
 - Not ours, reported to owners: `cwp_country_has_communist_leadership` (ruler ideology alone makes a communist state, which flips the camp and makes the country coup-proof; `cwp_amendment_triggers.txt`); the Eastern Bloc perestroika putsch fires in democracies whose ruler is Marxist-Leninist (11 of 36 successes; `cwp_ebloc.txt` ~825-865); vanilla power-bloc membership survives a regime change.
 
 ### Frequency arithmetic (10 Dec 2026)
+
+(The roll itself changed on 24 Dec 2026: see "Home coups", Frequency.)
 
 Weights: base tier (pressure 3-5) `100 = 0` / `15 = cwp_coup.10`, 13.0% a month (r = 1.57 a year, taken as 12 x the monthly chance; the hazard is slightly higher); high tier (6+) `100 = 0` / `30 = cwp_coup.10`, 23.1% a month (r = 2.77). Assumptions, not measured (legitimacy is not in the save): an angry army reaches pressure 3 with probability p_P = 0.7, a plotter passes the strength test with p_S = 0.5, a journal entry succeeds 0.30-0.37 of the time (the run's 0.37 less the evidence bar).
 
@@ -176,7 +214,7 @@ Expected: about 3-4 times the run's regular coups, close to but still under the 
 
 ## Knobs, in order
 
-1. The two pulse weights (`common/on_actions/cwp_coup_on_actions.txt`); the cooldowns (L above) and `cwp_coup.10`'s AI weights.
+1. The four chances in `cwp_coup_risk_roll` (`common/scripted_effects/cwp_coup_risk_effects.txt`); the cooldowns (L above) and `cwp_coup.10`'s AI weights.
 2. The evidence base (+1) and the police terms (`cwp_coup_bars.txt`).
 3. `cwp_coup_strength_ratio` (and `cwp_coup_sponsored_ratio`); the tier thresholds 3 and 6; the Channel 2 clout floors (0.05, and 0.02 under an unelected regime) and the democracy damping bands (-1/-2/-3).
 4. The arrest tiers (`cwp_coup_btn_arrest`).
