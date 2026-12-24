@@ -592,7 +592,7 @@ military thread (`docs/agents/areas/military.md`). One exception to repeat after
 | placement | real garrison states inside the country's own territory, by weight, capped by the army law's barracks max level (levies 25, militia 50, professional and mass conscription 100, disarmed 0) and 5% of the state's population per 1,000 jobs. Garrisons abroad are slice S12 |
 | mix | by starting military tech tier: tier 1 60% infantry, 10% armored, 10% mechanized, 15% `wartime_artillery`, 5% `wartime_aircraft`; tier 2 70/5/5/15/5; tier 3 85% infantry, 15% artillery; tiers 4-5 infantry; irregulars `asymmetrical_forces` |
 | formations | one `type = army` formation per strategic region (split at 40 units), `hq_region` that region. **Each history `combat_unit` creates its own barracks level**, so a sized country has no barracks rows left in `common/history/buildings` (only locked rows stay) and its formations alone give the planned levels; no unit is placed in a state that holds a locked barracks row |
-| locked | IDS DAI VNM GRE (theatre), ARG (military thread), ROC PRC and every state they own land in, TIB and XIN (Chinese Civil War thread), NET's Indies theatre rows (on top of NET's home army); the CCW formation file and the tech files are not touched |
+| locked | IDS DAI VNM GRE (theatre), ARG (military thread), ROC PRC and every state they own land in, TIB and XIN (Chinese Civil War thread), NET's Indies theatre rows (on top of NET's home army; 11 of the 18 levels stand in `cwp_1946_netherlands_indies_army.txt` since 2026-12-24); the CCW formation file and the tech files are not touched |
 
 Findings to carry forward:
 
