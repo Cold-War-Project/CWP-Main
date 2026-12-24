@@ -9,7 +9,9 @@
 #   cwp_emp_promise_months     value: months left to the agreed independence
 #   cwp_emp_refused            timed flag, 60 months: refused; it may fight, and does not ask again
 #   cwp_emp_demand_cd          timed flag, 60 months: given self-government, it does not ask again
-#   cwp_emp_autonomy_spent     flag, permanent: self-government was offered once
+#   cwp_emp_autonomy_spent     flag, until the overlord changes: self-government was offered once
+#   cwp_emp_overlord           country, monthly: its overlord; when it changes, the promise, the refusal and the
+#                              self-government of the last one are cleared
 # Variables on the overlord:
 #   cwp_emp_demand_colony      country: the colony of the pending cwp_emp_col.1 (removed by the event)
 #   cwp_emp_col_policy         value, human only: the last answer (1 a date, 2 self-government, 3 refusal), which
@@ -17,7 +19,9 @@
 #   cwp_emp_demand_popup_cd    timed flag, 18 months, human only; cwp_emp_popup_cd, 6 months, is shared by the empire events
 # Global: cwp_emp_col_msg_country, the colony named by a toast (saved scopes do not reach a toast)
 # Variables on the colonial power:
-#   cwp_emp_fronts             value, monthly: direct subjects with cwp_emp_front
+#   cwp_emp_fronts             value, monthly: direct subjects with cwp_emp_front, plus 1 with cwp_emp_entry_war
+#   cwp_emp_entry_war          flag, monthly: a colonial war with a journal entry of its own against a country that is not
+#                              its subject (cwp_emp_col_has_entry_war); it costs no approval here
 #   cwp_emp_war_months         value: +1 a month with a front, -1 without one, never below 0
 #   cwp_emp_army_wants_out     timed flag, 120 months: officers who took power over two fronts and 36 months of war
 
@@ -35,6 +39,7 @@ cwp_emp_col_monthly_pulse = {
 		}
 		save_scope_as = cwp_emp_col_colony
 		overlord = { save_scope_as = cwp_emp_col_metropole }
+		cwp_emp_col_check_overlord = yes
 		cwp_emp_col_count_bases = yes
 		cwp_emp_col_mark_front = yes
 		cwp_emp_col_press = yes
@@ -63,7 +68,31 @@ cwp_emp_col_clear_colony = {
 	remove_variable = cwp_emp_refused
 	remove_variable = cwp_emp_demand_cd
 	remove_variable = cwp_emp_autonomy_spent
+	remove_variable = cwp_emp_overlord
 	cwp_emp_col_unpress = yes
+}
+
+# Root and scope: a colony or dominion. A new overlord is bound by nothing the last one promised or refused, and may offer
+# self-government once itself. It counts as a colonial power as soon as it rules a tracked colony.
+cwp_emp_col_check_overlord = {
+	if = {
+		limit = {
+			has_variable = cwp_emp_overlord
+			NOT = { var:cwp_emp_overlord ?= scope:cwp_emp_col_metropole }
+		}
+		remove_variable = cwp_emp_promise_months
+		remove_variable = cwp_emp_refused
+		remove_variable = cwp_emp_autonomy_spent
+		remove_variable = cwp_emp_demand_cd
+	}
+	set_variable = { name = cwp_emp_overlord value = scope:cwp_emp_col_metropole }
+	if = {
+		limit = {
+			cwp_is_tracked_colony = yes
+			scope:cwp_emp_col_metropole = { NOT = { has_variable = cwp_colonial_power } }
+		}
+		scope:cwp_emp_col_metropole = { set_variable = cwp_colonial_power }
+	}
 }
 
 ### Colony side
@@ -319,84 +348,105 @@ cwp_emp_col_follow_policy = {
 	}
 }
 
-# The three answers. Root and scope: the overlord. Need scope:cwp_emp_col_colony and scope:cwp_emp_col_metropole.
+# The four answers. Root and scope: the overlord. Need scope:cwp_emp_col_colony and scope:cwp_emp_col_metropole. The
+# colony may have left while the event waited: then nothing happens and no ending is recorded.
 cwp_emp_col_agree = {
-	cwp_record_ending = { JE = emp_demand END = agreed }
 	if = {
-		limit = {
-			has_global_variable = cwp_tide_tier
-			global_var:cwp_tide_tier >= 3
+		limit = { cwp_emp_col_answer_counts = yes }
+		cwp_record_ending = { JE = emp_demand END = agreed }
+		if = {
+			limit = {
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 3
+			}
+			custom_tooltip = {
+				text = cwp_emp_col_promise_12_tt
+				scope:cwp_emp_col_colony ?= { set_variable = { name = cwp_emp_promise_months value = 12 } }
+			}
 		}
-		custom_tooltip = {
-			text = cwp_emp_col_promise_12_tt
-			scope:cwp_emp_col_colony ?= { set_variable = { name = cwp_emp_promise_months value = 12 } }
+		else = {
+			custom_tooltip = {
+				text = cwp_emp_col_promise_24_tt
+				scope:cwp_emp_col_colony ?= { set_variable = { name = cwp_emp_promise_months value = 24 } }
+			}
+		}
+		scope:cwp_emp_col_colony ?= { add_liberty_desire = -10 }
+		cwp_emp_col_set_policy = { ANSWER = 1 }
+		hidden_effect = {
+			cwp_emp_col_tell_colony = { KIND = agreed }
 		}
 	}
-	else = {
-		custom_tooltip = {
-			text = cwp_emp_col_promise_24_tt
-			scope:cwp_emp_col_colony ?= { set_variable = { name = cwp_emp_promise_months value = 24 } }
-		}
-	}
-	scope:cwp_emp_col_colony ?= { add_liberty_desire = -10 }
-	cwp_emp_col_set_policy = { ANSWER = 1 }
-	hidden_effect = {
-		cwp_emp_col_tell_colony = { KIND = agreed }
-	}
+	else = { custom_tooltip = cwp_emp_col_no_longer_subject_tt }
 }
 
 # A dominion already has its own parliament and government: the last legal ties go at once.
 cwp_emp_col_agree_dominion = {
-	cwp_record_ending = { JE = emp_demand END = agreed }
-	scope:cwp_emp_col_colony ?= {
-		make_independent = yes
-		change_relations = {
-			country = scope:cwp_emp_col_metropole
-			value = 30
+	if = {
+		limit = { cwp_emp_col_answer_counts = yes }
+		cwp_record_ending = { JE = emp_demand END = agreed }
+		scope:cwp_emp_col_colony ?= {
+			make_independent = yes
+			change_relations = {
+				country = scope:cwp_emp_col_metropole
+				value = 30
+			}
 		}
 	}
+	else = { custom_tooltip = cwp_emp_col_no_longer_subject_tt }
 }
 
 cwp_emp_col_offer_autonomy = {
-	cwp_record_ending = { JE = emp_demand END = autonomy }
-	scope:cwp_emp_col_colony ?= {
-		if = {
-			limit = { can_increase_autonomy = yes }
-			increase_autonomy = yes
+	if = {
+		limit = { cwp_emp_col_answer_counts = yes }
+		cwp_record_ending = { JE = emp_demand END = autonomy }
+		scope:cwp_emp_col_colony ?= {
+			if = {
+				limit = { can_increase_autonomy = yes }
+				increase_autonomy = yes
+			}
+			add_liberty_desire = -30
+			custom_tooltip = {
+				text = cwp_emp_col_autonomy_once_tt
+				set_variable = cwp_emp_autonomy_spent
+				set_variable = { name = cwp_emp_demand_cd months = 60 }
+			}
 		}
-		add_liberty_desire = -30
-		custom_tooltip = {
-			text = cwp_emp_col_autonomy_once_tt
-			set_variable = cwp_emp_autonomy_spent
-			set_variable = { name = cwp_emp_demand_cd months = 60 }
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_emp_col_reform_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+			cwp_emp_col_tell_colony = { KIND = autonomy }
 		}
+		cwp_emp_col_set_policy = { ANSWER = 2 }
 	}
-	custom_tooltip = cwp_cost_s_12m_tt
-	hidden_effect = {
-		add_modifier = {
-			name = cwp_emp_col_reform_cost
-			months = 12
-			multiplier = cwp_cost_s
-		}
-		cwp_emp_col_tell_colony = { KIND = autonomy }
-	}
-	cwp_emp_col_set_policy = { ANSWER = 2 }
+	else = { custom_tooltip = cwp_emp_col_no_longer_subject_tt }
 }
 
 cwp_emp_col_refuse = {
-	cwp_record_ending = { JE = emp_demand END = refused }
-	scope:cwp_emp_col_colony ?= {
-		add_liberty_desire = 10
-		custom_tooltip = {
-			text = cwp_emp_col_refused_tt
-			set_variable = { name = cwp_emp_refused months = 60 }
-			cwp_emp_col_open_independence_play = yes
+	if = {
+		limit = { cwp_emp_col_answer_counts = yes }
+		cwp_record_ending = { JE = emp_demand END = refused }
+		scope:cwp_emp_col_colony ?= {
+			add_liberty_desire = 10
+			if = {
+				limit = { cwp_emp_col_is_dominion = yes }
+				custom_tooltip = cwp_emp_col_refused_dominion_tt
+			}
+			else = { custom_tooltip = cwp_emp_col_refused_tt }
+			hidden_effect = {
+				set_variable = { name = cwp_emp_refused months = 60 }
+				cwp_emp_col_open_independence_play = yes
+			}
+		}
+		cwp_emp_col_set_policy = { ANSWER = 3 }
+		hidden_effect = {
+			cwp_emp_col_tell_colony = { KIND = refused_us }
 		}
 	}
-	cwp_emp_col_set_policy = { ANSWER = 3 }
-	hidden_effect = {
-		cwp_emp_col_tell_colony = { KIND = refused_us }
-	}
+	else = { custom_tooltip = cwp_emp_col_no_longer_subject_tt }
 }
 
 # Only a human's answer binds: the AI weighs each demand. A dominion's case says nothing about the small colonies.
@@ -437,6 +487,13 @@ cwp_emp_col_gauge = {
 		limit = { has_variable = cwp_emp_front }
 		scope:cwp_emp_col_power = { change_variable = { name = cwp_emp_fronts add = 1 } }
 	}
+	# Algeria, Indochina and the Indonesian Republic are fought outside the ranks of the subjects: together one front.
+	if = {
+		limit = { cwp_emp_col_has_entry_war = yes }
+		set_variable = cwp_emp_entry_war
+		change_variable = { name = cwp_emp_fronts add = 1 }
+	}
+	else = { remove_variable = cwp_emp_entry_war }
 	if = {
 		limit = { NOT = { has_variable = cwp_emp_war_months } }
 		set_variable = { name = cwp_emp_war_months value = 0 }
@@ -452,10 +509,7 @@ cwp_emp_col_gauge = {
 	# The officers: approval of the Armed Forces, for at most 3 fronts.
 	save_scope_value_as = {
 		name = cwp_emp_col_officers
-		value = {
-			value = var:cwp_emp_fronts
-			max = 3
-		}
+		value = cwp_emp_col_officer_fronts
 	}
 	ig:ig_armed_forces ?= {
 		if = {
@@ -470,17 +524,21 @@ cwp_emp_col_gauge = {
 			}
 		}
 	}
-	# The government: five years of colonial war, until the last front closes.
+	# The government: five years with a front, until the last front closes. Not on top of the defeat in Algeria.
 	if = {
 		limit = {
 			has_modifier = cwp_emp_war_weary
-			var:cwp_emp_fronts < 1
+			OR = {
+				var:cwp_emp_fronts < 1
+				has_modifier = cwp_algeria_war_weariness
+			}
 		}
 		remove_modifier = cwp_emp_war_weary
 	}
 	else_if = {
 		limit = {
 			NOT = { has_modifier = cwp_emp_war_weary }
+			NOT = { has_modifier = cwp_algeria_war_weariness }
 			var:cwp_emp_fronts > 0
 			var:cwp_emp_war_months >= 60
 		}

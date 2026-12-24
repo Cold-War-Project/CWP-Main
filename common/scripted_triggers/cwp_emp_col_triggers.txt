@@ -35,7 +35,48 @@ cwp_emp_col_at_war_with_overlord = {
 	overlord ?= { has_war_with = scope:cwp_emp_col_tw }
 }
 
+# Country scope: a colonial power whose war is not with a subject of its own, but has a journal entry: Algeria (states of
+# France in revolt), the Viet Minh and the Indonesian Republic (countries that have already declared independence).
+cwp_emp_col_has_entry_war = {
+	OR = {
+		AND = {
+			c:FRA ?= this
+			has_global_variable = cwp_algeria_active
+		}
+		AND = {
+			c:FRA ?= this
+			has_global_variable = cwp_indochina_active
+			c:DAI ?= {
+				NOT = { is_subject_of = c:FRA }
+				has_war_with = c:FRA
+			}
+		}
+		AND = {
+			c:NET ?= this
+			has_global_variable = cwp_indonesia_active
+			c:IDS ?= {
+				NOT = { is_subject_of = c:NET }
+				has_war_with = c:NET
+			}
+		}
+	}
+}
+
+# Country scope: a colonial war is being fought today, not only unrest (the status line).
+cwp_emp_col_in_colonial_war = {
+	save_temporary_scope_as = cwp_emp_col_tc
+	OR = {
+		any_direct_subject = { has_war_with = scope:cwp_emp_col_tc }
+		cwp_emp_col_has_entry_war = yes
+	}
+}
+
 ### The demand for independence
+
+# No scope: the colony of an answer is still a subject of the overlord that gives it.
+cwp_emp_col_answer_counts = {
+	scope:cwp_emp_col_colony ?= { is_subject_of = scope:cwp_emp_col_metropole }
+}
 
 # Country scope: a settler dominion or an associated state's peer, not a tracked colony: it asks for full sovereignty.
 cwp_emp_col_is_dominion = {
@@ -89,10 +130,11 @@ cwp_emp_col_policy_answers = {
 	}
 }
 
-# Country scope: a dictatorship, which does not negotiate itself out of its empire.
+# Country scope: a dictatorship, which does not negotiate itself out of its empire. The test of the Portuguese entry
+# (cwp_portugal_coup_ready).
 cwp_emp_col_dictatorship = {
 	OR = {
-		has_law_or_variant = law_type:law_autocracy
+		has_law = law_type:law_autocracy
 		has_law = law_type:law_single_party_state
 	}
 }
@@ -118,12 +160,13 @@ cwp_emp_col_fights_two_colonies = {
 	}
 }
 
-# Country scope (the colony, not a player): refused, restless and free to fight for independence this month.
+# Country scope (the colony, not a player): refused, restless and free to fight for independence this month. The engine
+# takes the war goal only from liberty desire 90 (define WAR_GOAL_INDEPENDENCE_MIN_LIBERTY_DESIRE).
 cwp_emp_col_may_fight = {
 	has_variable = cwp_emp_refused
 	is_player = no
 	cwp_is_tracked_colony = yes
-	liberty_desire >= 75
+	liberty_desire >= 90
 	is_at_war = no
 	is_diplomatic_play_committed_participant = no
 	can_start_play_against_overlord = yes
