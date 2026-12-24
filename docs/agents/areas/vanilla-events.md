@@ -51,6 +51,16 @@ vanilla for key swaps that changed meaning.
   events were swapped for existing vanilla pictures. Vanilla-only event files changed for this or for script became
   same-name overwrites with `# CWP:` marks.
 
+## Insurrection events (24 Dec 2026)
+
+- `has_revolution` is true only once the revolutionary war has started. The events of `on_revolution_checkpoint_reached`
+  fire before that, so a guard on `join_revolution` asks for `has_insurrectionary_interest_groups = yes`.
+- `movement_is_socialist`, `movement_is_liberal` and `movement_is_conservative` (`00_scripted_triggers.txt`) decide which
+  revolution events an uprising gets. A new movement goes in one of them and in the matching
+  `*_movements_list_tt` text (`localization/english/replace/cwp_vanilla_events_l_english.yml`), or in none on purpose
+  (Christian Democratic, National Development and National Popular are in none).
+- `revolution_pulse_events.12` and `.14` to `.20` (an interwar fascist takeover chain) stay switched off.
+
 ## Open
 
 - `ai_avoids_radicals` / `ai_wants_radicals` are `always = no` mod-wide (rebuild): 347 `ai_chance` uses in live events
