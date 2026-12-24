@@ -1,15 +1,12 @@
 ﻿# Cold War Project: constitutional transitions.
 
 # Abolish the monarchy after a referendum or a forced abdication. $LAW$ = the governance law that replaces it.
+# The caller adds the country modifier (cwp_iq_result_modifiers after a vote), so one act leaves one modifier.
 cwp_iq_proclaim_republic = {
 	cwp_crown_save_monarch_scope = { NAME = cwp_iq_old_monarch }
 	activate_law = law_type:$LAW$
 	cwp_crown_depose = yes # a background monarch, heir and regent go into exile (cwp_crown_effects.txt)
 	set_variable = cwp_iq_settled_var
-	add_modifier = {
-		name = cwp_iq_republic_proclaimed
-		years = 5
-	}
 	every_interest_group = {
 		limit = {
 			law_stance = {
@@ -34,16 +31,12 @@ cwp_iq_proclaim_republic = {
 	}
 }
 
-# The crown survives a referendum.
+# The crown survives a referendum. The caller adds the country modifier (cwp_iq_result_modifiers).
 cwp_iq_keep_crown = {
 	set_variable = cwp_iq_settled_var
 	if = {
 		limit = { has_variable = cwp_monarch_absent_var }
 		cwp_crown_end_regency = yes # the King returns from exile and takes up his duties (Greece, September 1946)
-	}
-	add_modifier = {
-		name = cwp_iq_crown_confirmed
-		years = 5
 	}
 	every_interest_group = {
 		limit = {
@@ -106,25 +99,36 @@ cwp_jap_adopt_constitution = {
 	}
 }
 
-# After any referendum: a narrow result leaves a doubt; a rigged one costs legitimacy and Western goodwill.
-cwp_iq_result_aftermath = {
-	if = {
-		limit = {
-			NOT = { has_variable = cwp_iq_rigged_var }
-			var:cwp_iq_result_var > 46
-			var:cwp_iq_result_var < 54
-		}
-		add_modifier = {
-			name = cwp_iq_contested_result
-			years = 2
-		}
-	}
+# The country modifier a referendum leaves, before cwp_iq_result_aftermath clears the variables. $RESULT$ =
+# cwp_iq_republic_proclaimed or cwp_iq_crown_confirmed. A rigged vote has one modifier that already nets the gain and
+# the loss, since both last five years; a narrow result leaves a doubt for the first two.
+cwp_iq_result_modifiers = {
 	if = {
 		limit = { has_variable = cwp_iq_rigged_var }
 		add_modifier = {
-			name = cwp_iq_rigged_referendum
+			name = cwp_iq_rigged_result
 			years = 5
 		}
+	}
+	else = {
+		add_modifier = {
+			name = $RESULT$
+			years = 5
+		}
+		if = {
+			limit = { cwp_iq_narrow_result = yes }
+			add_modifier = {
+				name = cwp_iq_contested_result
+				years = 2
+			}
+		}
+	}
+}
+
+# After any referendum: a rigged one costs Western goodwill. Clears the vote's variables.
+cwp_iq_result_aftermath = {
+	if = {
+		limit = { has_variable = cwp_iq_rigged_var }
 		c:USA ?= { change_relations = { country = root value = -15 } }
 		c:GBR ?= { change_relations = { country = root value = -15 } }
 	}
