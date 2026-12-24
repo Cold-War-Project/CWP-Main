@@ -18,6 +18,7 @@
 #         cwp_gw_peak        highest share of GDP from remittances (percent)
 # State:  cwp_rf_busy        read only: war refugees leave or reach this state (cwp_rf_effects.txt). It is skipped, so that
 #                            nobody is moved twice. Without war refugees in the build it is never set and nothing changes
+#         cwp_gw_hub         10 years, renewed by arrivals: guests settle here; a host has at most four such states
 # Global: cwp_gw_scan        12 months: the last search of all countries for hosts
 
 # No scope, monthly.
@@ -334,12 +335,33 @@ cwp_gw_send_out = {
 		save_scope_as = cwp_gw_from
 	}
 	scope:cwp_gw_h = {
-		ordered_scope_state = {
-			order_by = cwp_gw_jobs_here
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_gw_to
+		# Guests of all senders gather in at most four states, so that their peoples do not spread over the whole host.
+		if = {
+			limit = {
+				any_scope_state = {
+					count >= 4
+					has_variable = cwp_gw_hub
+				}
+			}
+			ordered_scope_state = {
+				limit = { has_variable = cwp_gw_hub }
+				order_by = cwp_gw_jobs_here
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_gw_to
+			}
 		}
+		else = {
+			ordered_scope_state = {
+				order_by = cwp_gw_jobs_here
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_gw_to
+			}
+		}
+	}
+	scope:cwp_gw_to ?= {
+		set_variable = { name = cwp_gw_hub value = 1 years = 10 }
 	}
 	if = {
 		limit = {
