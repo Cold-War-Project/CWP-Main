@@ -85,6 +85,11 @@ cwp_sit_de_to_wende = {
 # starts again at 40, and unrest alone cannot open the next Wende for ten years (a legitimacy of 0 still can).
 cwp_sit_de_rising_fails = {
 	cwp_record_ending_global = { JE = two_germanies END = rising_crushed }
+	# With Moscow's guarantee the bloc reads it as Moscow's work
+	if = {
+		limit = { NOT = { has_global_variable = cwp_tg_support_withdrawn } }
+		cwp_ebloc_gdr_rising_crushed = yes
+	}
 	cwp_dw_stances_end = yes
 	cwp_dw_reset = yes
 	cwp_sit_happen = { KEY = de_rising_crushed MONTHS = 120 }
@@ -530,11 +535,22 @@ cwp_tg_freikauf_stance_end = {
 # signs one counts as still standing behind the GDR. The AI Soviet Union signs the first one by chance each month, and
 # withdraws when it lives worse than the US under detente or has many radicals. After the Doctrine the AI signs nothing for
 # ten years (cwp_sit_happened de_sinatra): Soviet radicals are few in every run seen, so it would reverse itself in months.
+# The GDR's patron renouncing intervention in its whole bloc (cwp_ebloc_gdr_patron_renounced) counts as a withdrawal,
+# whatever treaties say, and nothing restores the guarantee while that holds.
 cwp_tg_support_sync = {
+	if = {
+		limit = {
+			cwp_ebloc_gdr_patron_renounced = yes
+			exists = c:RUS
+			NOT = { has_global_variable = cwp_tg_support_withdrawn }
+		}
+		cwp_tg_support_ends = yes
+	}
 	if = {
 		limit = {
 			exists = c:RUS
 			exists = c:DDR
+			cwp_ebloc_gdr_patron_renounced = no
 		}
 		if = {
 			limit = { cwp_aid_treaty_flows = { DONOR = c:RUS TARGET = c:DDR } }
@@ -619,14 +635,9 @@ cwp_tg_support_sync = {
 					has_global_variable = cwp_tg_rus_withdrew
 					NOT = { has_global_variable = cwp_tg_support_withdrawn }
 				}
-				set_global_variable = cwp_tg_support_withdrawn
-				cwp_sit_happen = { KEY = de_sinatra MONTHS = 120 }
-				c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
-				if = {
-					limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
-					set_global_variable = cwp_tg_withdraw_used
-					c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
-				}
+				cwp_tg_support_ends = yes
+				# Does that hold for the other allies too?
+				c:RUS = { trigger_event = { id = cwp_ebloc.14 days = 1 popup = yes } }
 			}
 			# The AI Soviet Union stands behind the GDR again: after the Doctrine when its radicals are few, after a
 			# treaty lost for other reasons at once (never when the GDR withdrew)
@@ -651,6 +662,18 @@ cwp_tg_support_sync = {
 		else = {
 			cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR KEY = ddr CHANCE = 25 }
 		}
+	}
+}
+
+# Moscow no longer stands behind the GDR (cwp_tg_support_sync)
+cwp_tg_support_ends = {
+	set_global_variable = cwp_tg_support_withdrawn
+	cwp_sit_happen = { KEY = de_sinatra MONTHS = 120 }
+	c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
+	if = {
+		limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
+		set_global_variable = cwp_tg_withdraw_used
+		c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
 	}
 }
 

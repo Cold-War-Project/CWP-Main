@@ -81,7 +81,7 @@ Stasi, consumer socialism, Freikauf, Round Table and crackdown are standing stan
 
 ### Moscow's guarantee
 
-The guarantee is the game's own treaty: a money transfer or military assistance article from RUS to the GDR. `cwp_tg_support_sync` reads it each month. The Sinatra Doctrine (`cwp_tg_support_withdrawn`) is Moscow's own withdrawal from it, set through `cwp_aid_treaty_on_actions.txt`; a treaty that returns ends it. Events can do the same (`cwp_tg_leave_guarantee`). The AI signs by a 25% monthly chance. It leaves by a 4% monthly chance while it lives worse than the USA under détente or has 20% radicals. After a withdrawal it does not sign again for ten years. A Soviet Union that never signed counts as standing behind the GDR.
+The guarantee is the game's own treaty: a money transfer or military assistance article from RUS to the GDR. `cwp_tg_support_sync` reads it each month. The Sinatra Doctrine (`cwp_tg_support_withdrawn`) is Moscow's own withdrawal from it, set through `cwp_aid_treaty_on_actions.txt`; a treaty that returns ends it. Events can do the same (`cwp_tg_leave_guarantee`). The AI signs by a 25% monthly chance. It leaves by a 4% monthly chance while it lives worse than the USA under détente or has 20% radicals. After a withdrawal it does not sign again for ten years. A Soviet Union that never signed counts as standing behind the GDR. If the GDR's patron renounces intervention in its whole bloc ([ebloc.md](ebloc.md)), that counts as a withdrawal and nothing restores the guarantee; if it leaves the GDR alone, `cwp_ebloc.14` asks whether that holds for all allies. A rising put down in the GDR counts as troops sent into an ally.
 
 ### The Berlin crisis
 
