@@ -18,7 +18,7 @@ on_yearly_pulse_country = {
 }
 
 on_civil_war_won = {
-	on_actions = { cwp_deal_on_regime_fell }
+	on_actions = { cwp_deal_on_civil_war_won }
 }
 
 cwp_coup_on_succeeded = {
@@ -28,6 +28,7 @@ cwp_coup_on_succeeded = {
 # Root = country
 cwp_deal_on_enactment_started = {
 	effect = {
+		cwp_deal_clear_enactment_marks = yes
 		cwp_deal_refresh_veto = yes
 		cwp_deal_ai_consider_buying = yes
 	}
@@ -36,24 +37,35 @@ cwp_deal_on_enactment_started = {
 # Root = country. The enactment modifiers go with the enactment; the deal stays, also when the law was cancelled.
 cwp_deal_on_enactment_ended = {
 	effect = {
-		every_interest_group = {
-			limit = { has_variable = cwp_deal_current }
-			remove_variable = cwp_deal_current
-		}
-		if = {
-			limit = { has_variable = cwp_deal_veto_applied }
-			remove_variable = cwp_deal_veto_applied
-		}
+		cwp_deal_clear_enactment_marks = yes
 	}
 }
 
 # Root = country
 cwp_deal_monthly_pulse_country = {
 	trigger = {
-		any_interest_group = { has_variable = cwp_deal_x }
+		any_interest_group = {
+			OR = {
+				has_variable = cwp_deal_x
+				has_variable = cwp_deal_exposure
+			}
+		}
 	}
 	effect = {
 		cwp_deal_monthly = yes
+	}
+}
+
+# Root = the winner. A government that survives keeps its deals; rebels owe nothing to the partners of the old one.
+cwp_deal_on_civil_war_won = {
+	trigger = {
+		any_interest_group = {
+			has_variable = cwp_deal_x
+			cwp_deal_signer_governs = no
+		}
+	}
+	effect = {
+		cwp_deal_end_all = yes
 	}
 }
 

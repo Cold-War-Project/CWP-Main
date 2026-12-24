@@ -1,9 +1,10 @@
 ﻿# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
 # A deal lives on the interest group that was bought:
 #   var:cwp_deal_x        points it is worth (its clout when it signed, 10 to 20)
-#   var:cwp_deal_signer   the ruler's interest group when it signed (missing: an earlier government signed it)
+#   var:cwp_deal_signer   the ruler's interest group when it signed 
 #   var:cwp_deal_current  set while the law it was bought for is being enacted
 #   var:cwp_deal_tried    for ten years after a trial
+#   var:cwp_deal_trial_pending for ten days after a trial opens, so that a second click does nothing
 #   var:cwp_deal_exposure on any group: months it has been able to expose the deals
 
 # Interest group scope. Check cwp_deal_can_buy first.
@@ -17,6 +18,22 @@ cwp_deal_buy = {
 		add_enactment_modifier = {
 			name = cwp_deal_bought_votes
 			multiplier = scope:cwp_deal_bought.var:cwp_deal_x
+		}
+			cwp_deal_refresh_secret = yes
+	}
+}
+
+# Country scope: the anger of the groups outside the government follows the number of open deals.
+cwp_deal_refresh_secret = {
+	if = {
+		limit = { has_modifier = cwp_deal_open_secret }
+		remove_modifier = cwp_deal_open_secret
+	}
+	if = {
+		limit = { cwp_deal_open_count >= 1 }
+		add_modifier = {
+			name = cwp_deal_open_secret
+			multiplier = cwp_deal_open_count
 		}
 	}
 }
@@ -45,6 +62,7 @@ cwp_deal_end = {
 			}
 		}
 	}
+	owner = { cwp_deal_refresh_secret = yes }
 }
 
 # Country scope: every deal ends.
@@ -144,15 +162,21 @@ cwp_deal_monthly = {
 					set_variable = { name = cwp_deal_exposure value = 1 }
 				}
 			}
-			else_if = {
+			else_if = { # A month of peace takes back a month
 				limit = { has_variable = cwp_deal_exposure }
-				remove_variable = cwp_deal_exposure
+				if = {
+					limit = { var:cwp_deal_exposure > 1 }
+					change_variable = { name = cwp_deal_exposure add = -1 }
+				}
+				else = {
+					remove_variable = cwp_deal_exposure
+				}
 			}
 		}
 		ordered_interest_group = {
 			limit = {
 				has_variable = cwp_deal_exposure
-				var:cwp_deal_exposure >= cwp_deal_exposure_months
+				var:cwp_deal_exposure >= owner.cwp_deal_exposure_months
 			}
 			order_by = ig_clout
 			position = 0
@@ -183,6 +207,7 @@ cwp_deal_monthly = {
 			random_interest_group = {
 				limit = {
 					has_variable = cwp_deal_x
+					NOT = { has_variable = cwp_deal_trial_pending }
 					ig_clout <= 0.30
 					cwp_deal_can_try = yes
 				}
@@ -193,35 +218,34 @@ cwp_deal_monthly = {
 }
 
 # Country scope. scope:cwp_deal_exposer is the interest group that publishes the deal.
-# An AI government that a scandal would bring down only loses its deals.
 cwp_deal_expose = {
 	cwp_deal_stop_exposure = yes
-	if = {
-		limit = {
-			is_ai = yes
-			government_legitimacy < 40
-		}
-		cwp_deal_end_all = yes
-	}
-	else = {
-		trigger_event = { id = cwp_deal.1 popup = yes }
-	}
+	trigger_event = { id = cwp_deal.1 popup = yes }
 }
 
 # Interest group scope
 cwp_deal_open_trial = {
+	set_variable = { name = cwp_deal_trial_pending value = yes days = 10 }
 	save_scope_as = cwp_deal_accused_ig
 	owner = { trigger_event = { id = cwp_deal.2 popup = yes } }
 }
 
 # Country scope, in cwp_deal.2: the deal is broken, whoever was convicted.
 cwp_deal_close_trial = {
+	if = {
+		limit = { has_modifier = cwp_deal_clean_hands }
+		remove_modifier = cwp_deal_clean_hands
+	}
 	add_modifier = { name = cwp_deal_clean_hands years = 3 }
 	custom_tooltip = cwp_deal_ends_accused_tt
 	hidden_effect = {
 		scope:cwp_deal_accused_ig = {
 			cwp_deal_end = yes
 			set_variable = { name = cwp_deal_tried years = 10 }
+		}
+		if = {
+			limit = { cwp_deal_government_is_exposed = no }
+			cwp_deal_stop_exposure = yes
 		}
 		cwp_deal_refresh_veto = yes
 	}
@@ -258,5 +282,17 @@ cwp_deal_ai_consider_leaking = {
 			}
 			cwp_deal_leak = yes
 		}
+	}
+}
+
+# Country scope: marks that belong to one enactment. The game drops the enactment modifiers themselves.
+cwp_deal_clear_enactment_marks = {
+	every_interest_group = {
+		limit = { has_variable = cwp_deal_current }
+		remove_variable = cwp_deal_current
+	}
+	if = {
+		limit = { has_variable = cwp_deal_veto_applied }
+		remove_variable = cwp_deal_veto_applied
 	}
 }

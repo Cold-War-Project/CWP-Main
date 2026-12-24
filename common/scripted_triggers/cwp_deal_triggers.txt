@@ -42,19 +42,18 @@ cwp_deal_can_buy = {
 	}
 }
 
-# Interest group scope, group with a deal: the interest group that signed it still holds the ruler's office.
-cwp_deal_signer_rules = {
+# Interest group scope, group with a deal: the interest group that signed it is still in government. A new ruler from a
+# coalition partner is not a new government.
+cwp_deal_signer_governs = {
 	has_variable = cwp_deal_signer
-	exists = owner.ruler.interest_group
-	owner.ruler.interest_group = var:cwp_deal_signer
+	var:cwp_deal_signer = { is_in_government = yes }
 }
 
 # Interest group scope, group with a deal: a new government can put it on trial.
 cwp_deal_can_try = {
 	custom_tooltip = {
 		text = cwp_deal_req_signer_gone_tt
-		cwp_deal_signer_rules = no
-		exists = owner.ruler.interest_group
+		cwp_deal_signer_governs = no
 	}
 	custom_tooltip = {
 		text = cwp_deal_req_holder_out_tt
@@ -91,16 +90,17 @@ cwp_deal_would_expose = {
 	ig_approval <= -5
 }
 
-# Country scope: at least one open deal was signed by the group that holds the ruler's office.
+# Country scope: a group that signed an open deal is still in government.
 cwp_deal_government_is_exposed = {
 	any_interest_group = {
 		has_variable = cwp_deal_x
-		cwp_deal_signer_rules = yes
+		cwp_deal_signer_governs = yes
 	}
 }
 
 # Country scope: a group is counting down to exposing the deals.
 cwp_deal_exposure_running = {
+	cwp_deal_government_is_exposed = yes
 	any_interest_group = {
 		has_variable = cwp_deal_exposure
 		var:cwp_deal_exposure >= 1
@@ -111,7 +111,7 @@ cwp_deal_exposure_running = {
 cwp_deal_can_leak = {
 	custom_tooltip = {
 		text = cwp_deal_req_leak_signer_tt
-		cwp_deal_signer_rules = yes
+		cwp_deal_signer_governs = yes
 	}
 	custom_tooltip = {
 		text = cwp_deal_req_leak_clean_tt

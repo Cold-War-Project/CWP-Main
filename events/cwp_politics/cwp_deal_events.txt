@@ -37,27 +37,35 @@ cwp_deal.1 = {
 		ordered_interest_group = {
 			limit = {
 				has_variable = cwp_deal_x
-				cwp_deal_signer_rules = yes
+				cwp_deal_signer_governs = yes
 			}
 			order_by = var:cwp_deal_x
 			position = 0
 			check_range_bounds = no
 			save_scope_as = cwp_deal_holder_ig
 		}
-		ruler = {
-			save_scope_as = cwp_deal_ruler
-			interest_group = { save_scope_as = cwp_deal_signer_ig }
+		ruler = { save_scope_as = cwp_deal_ruler }
+		scope:cwp_deal_holder_ig = {
+			var:cwp_deal_signer = { save_scope_as = cwp_deal_signer_ig }
 		}
 	}
 
 	option = { # Sit it out
 		name = cwp_deal.1.a
 		default_option = yes
+		if = {
+			limit = { has_modifier = cwp_deal_scandal }
+			remove_modifier = cwp_deal_scandal
+		}
 		add_modifier = { name = cwp_deal_scandal years = 3 }
 		custom_tooltip = cwp_deal_ends_all_tt
 		hidden_effect = { cwp_deal_end_all = yes }
 		ai_chance = {
 			base = 10
+			modifier = { # A weak government would not survive it
+				trigger = { government_legitimacy < 40 }
+				add = -9
+			}
 		}
 	}
 
@@ -67,9 +75,10 @@ cwp_deal.1 = {
 			scope:cwp_deal_ruler ?= {
 				is_ruler_of_own_country = yes
 				is_monarch = no
+				interest_group ?= scope:cwp_deal_signer_ig
 			}
 		}
-		scope:cwp_deal_ruler = { retire_character = yes }
+		scope:cwp_deal_ruler = { resign_and_retire = yes }
 		scope:cwp_deal_signer_ig = { add_modifier = { name = cwp_deal_disgraced years = 3 } }
 		custom_tooltip = cwp_deal_ends_all_tt
 		hidden_effect = { cwp_deal_end_all = yes }
@@ -82,6 +91,10 @@ cwp_deal.1 = {
 		name = cwp_deal.1.c
 		trigger = {
 			scope:cwp_deal_holder_ig ?= { is_in_government = yes }
+			any_interest_group = {
+				is_in_government = yes
+				NOT = { this = scope:cwp_deal_holder_ig }
+			}
 		}
 		scope:cwp_deal_holder_ig = {
 			remove_ruling_interest_group = yes

@@ -7,6 +7,7 @@ cwp_deal_buy_sgui = {
 	saved_scopes = { actor }
 
 	is_shown = {
+		exists = scope:actor
 		owner = scope:actor
 		exists = owner.currently_enacting_law
 		law_enactment_stance = {
@@ -38,6 +39,7 @@ cwp_deal_seal_sgui = {
 	saved_scopes = { actor }
 
 	is_shown = {
+		exists = scope:actor
 		has_variable = cwp_deal_x
 	}
 
@@ -45,6 +47,7 @@ cwp_deal_seal_sgui = {
 		trigger_if = {
 			limit = { owner = scope:actor }
 			cwp_deal_can_try = yes
+			NOT = { has_variable = cwp_deal_trial_pending }
 		}
 		trigger_else = {
 			cwp_deal_can_leak = yes
@@ -53,19 +56,13 @@ cwp_deal_seal_sgui = {
 
 	effect = {
 		save_temporary_scope_as = cwp_deal_shown
-		if = {
-			limit = { has_variable = cwp_deal_signer }
-			var:cwp_deal_signer = { save_temporary_scope_as = cwp_deal_shown_signer }
-			custom_tooltip = cwp_deal_seal_signed_tt
-		}
-		else = {
-			custom_tooltip = cwp_deal_seal_old_tt
-		}
+		var:cwp_deal_signer ?= { save_temporary_scope_as = cwp_deal_shown_signer }
+		custom_tooltip = cwp_deal_seal_signed_tt
 		if = {
 			limit = { owner = scope:actor }
 			custom_tooltip = cwp_deal_seal_veto_tt
 			if = {
-				limit = { cwp_deal_signer_rules = yes }
+				limit = { cwp_deal_signer_governs = yes }
 				custom_tooltip = cwp_deal_seal_trial_signer_tt
 			}
 			if = {
