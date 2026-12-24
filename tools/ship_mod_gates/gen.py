@@ -6,6 +6,10 @@ Every other tier gets the one tech of its (tier, slot) cell in MATRIX. Gun batte
 column, carrier air wings the air-wing column, submarine weapons T7 autonomous_swarms, and 18 utility
 mods are gated by content (UTILITY). Rerunnable: an existing unlocking_technologies line is replaced.
 
+Also writes default_modifications into the warship types (common/ship_types/cwp_*.txt), so the base design of every
+hull is buildable as soon as the hull itself is. Without it the engine fills the base design with the second mod of
+every slot (SHIP_TEMPLATE_DEFAULT_MODIFICATION_LEVEL = 2), and a base design with an unresearched mod cannot be built.
+
 Usage: python3 tools/ship_mod_gates/gen.py [--check]   (--check: assert only, write nothing)
 """
 import csv, glob, os, re, sys, collections
@@ -35,8 +39,19 @@ UTILITY = {
     'autonomous_swarms': ['unmanned_underwater_vehicle_support_bay'],
 }
 UTILITY_TECH = {'ship_mod_utility_' + k: t for t, ks in UTILITY.items() for k in ks}
-# Per-hull overrides: {(hull, slot, tier): tech or None}. Empty by default.
+# Per-hull overrides: {(hull, slot, tier): tech or None}.
 OVERRIDES = {}
+# Transports: the first two tiers of every slot are free, as in vanilla. Their base design (second tier everywhere) is then
+# buildable from the start, also in saves made before the warships got default_modifications (a save keeps its base designs).
+TRANSPORTS = ('landing_ship', 'troopship', 'underway_replenishment_ship')
+for _h in TRANSPORTS:
+    for _s in ('sensors', 'control', 'range'):
+        OVERRIDES[(_h, _s, 2)] = FREE
+# Late hulls whose lowest tier is not tier 1: that tier comes with the hull.
+LATE_HULLS = {'ultracarrier': 4, 'arsenal_ship': 5}
+for _h, _t in LATE_HULLS.items():
+    for _s in SLOTS[:-1]:
+        OVERRIDES[(_h, _s, _t)] = FREE
 
 KEY_RE = re.compile(r'^(ship_mod_(\w+?)_(armor|control|propulsion|range|sensors|weapons)_tier_(\d+)) = \{[ \t]*(?:#[ \t]*(.*?))?[ \t]*$')
 UTIL_RE = re.compile(r'^(ship_mod_utility_\w+) = \{[ \t]*(?:#[ \t]*(.*?))?[ \t]*$')
@@ -166,19 +181,85 @@ def ship_type_techs():
     return out
 
 
+def tech_ancestors():
+    """tech -> itself and every technology that must be researched before it."""
+    pre = {}
+    for f in glob.glob(os.path.join(ROOT, 'common/technology/technologies/*.txt')):
+        for m in re.finditer(r'^(\w+) = \{(.*?)^\}', read(f).lstrip('\ufeff').replace('\r', ''), re.S | re.M):
+            u = re.search(r'unlocking_technologies\s*=\s*\{([^}]*)\}', re.sub(r'#.*', '', m[2]))
+            pre[m[1]] = u[1].split() if u else []
+    out = {}
+
+    def walk(t):
+        if t not in out:
+            out[t] = {t}
+            for p in pre.get(t, []):
+                out[t] |= walk(p)
+        return out[t]
+    for t in pre:
+        walk(t)
+    return out
+
+
+def default_mods(rows, hull_tech, ancestors):
+    """hull -> [(slot key, mod key)]: per slot the highest tier that every owner of the hull tech can already build."""
+    by = collections.defaultdict(dict)
+    for r in rows:
+        if r['kind'] == 'tiered':
+            slot = KEY_RE.match(r['key'] + ' = {').group(3)
+            by[(r['hull'], slot)][r['tier']] = r
+    out, errs = collections.defaultdict(list), []
+    for (hull, slot), tiers in by.items():
+        if hull not in hull_tech:
+            continue
+        have = ancestors[hull_tech[hull]]
+        best = None
+        for t in sorted(tiers):
+            if not tiers[t]['tech'] or tiers[t]['tech'] in have:
+                best = tiers[t]
+        if hull in TRANSPORTS:  # no default_modifications: the engine takes the second mod
+            second = tiers[sorted(tiers)[1]]
+            if second['tech'] and second['tech'] not in have:
+                errs.append('base design of %s: %s needs %s, which the hull tech %s does not imply' % (hull, second['key'], second['tech'], hull_tech[hull]))
+        elif best is None:
+            errs.append('base design of %s: the lowest %s tier needs %s, which the hull tech %s does not imply' % (hull, slot, tiers[min(tiers)]['tech'], hull_tech[hull]))
+        else:
+            out[hull].append(('ship_mod_slot_' + ('supply' if slot == 'range' else slot), best['key']))
+    return out, errs
+
+
+def ship_type_files(defaults):
+    """Ship type files with a default_modifications block after the modifications block of every warship hull."""
+    files = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, 'common/ship_types/cwp_*.txt'))):
+        text = re.sub(r'\n\tdefault_modifications = \{\n.*?\n\t\}\n', '', read(f), flags=re.S)
+        out, hull, in_mods = [], None, False
+        for l in text.split('\n'):
+            out.append(l)
+            m = re.match(r'^ship_type_(\w+) = \{', l)
+            if m:
+                hull = m[1]
+            if l == '\tmodifications = {':
+                in_mods = True
+            elif in_mods and l == '\t}':
+                in_mods = False
+                if hull not in TRANSPORTS:
+                    out += ['', '\tdefault_modifications = {'] + ['\t\t%s = %s' % x for x in defaults[hull]] + ['\t}']
+        files[f] = '\n'.join(out)
+    return files
+
+
 def main():
     check_only = '--check' in sys.argv
     eras = tech_eras()
     rows, files = process()
     for r in rows:
         r['era'] = eras.get(r['tech'], '') if r['tech'] else 0
-    errs = checks(rows, eras, ship_type_techs())
-    csv_path = os.path.join(ROOT, 'tools/ship_mod_gates/gates.csv')
-    with open(csv_path, 'w', newline='') as fh:
-        w = csv.writer(fh)
-        w.writerow(['hull', 'slot', 'tier', 'key', 'loc_name', 'tech', 'tech_era'])
-        for r in rows:
-            w.writerow([r['hull'], r['slot'], r['tier'], r['key'], r['name'], r['tech'] or '(free)', r['era']])
+    hull_tech = ship_type_techs()
+    errs = checks(rows, eras, hull_tech)
+    defaults, base_errs = default_mods(rows, hull_tech, tech_ancestors())
+    errs += base_errs
+    files.update(ship_type_files(defaults))
     tiered = [r for r in rows if r['kind'] == 'tiered' and r['tech']]
     util = [r for r in rows if r['kind'] == 'utility' and r['tech']]
     print('mods: %d tiered (%d gated), %d utility (%d gated)' % (sum(r['kind'] == 'tiered' for r in rows), len(tiered), sum(r['kind'] == 'utility' for r in rows), len(util)))
@@ -192,6 +273,12 @@ def main():
         sys.exit(1)
     if check_only:
         return
+    csv_path = os.path.join(ROOT, 'tools/ship_mod_gates/gates.csv')
+    with open(csv_path, 'w', newline='') as fh:
+        w = csv.writer(fh)
+        w.writerow(['hull', 'slot', 'tier', 'key', 'loc_name', 'tech', 'tech_era'])
+        for r in rows:
+            w.writerow([r['hull'], r['slot'], r['tier'], r['key'], r['name'], r['tech'] or '(free)', r['era']])
     for f, text in files.items():
         if read(f) != text:
             open(f, 'wb').write(text.encode('utf-8'))
