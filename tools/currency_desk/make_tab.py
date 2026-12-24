@@ -22,7 +22,8 @@ SIGNS = json.load(open(os.path.join(HERE, "signs.json")))
 
 
 def sv(v):
-    return f"GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_{v}')"
+    """A value that cwp_fx_store_view wrote down for the player's country."""
+    return f"GetPlayer.MakeScope.Var('cwp_fx_v_{v}').GetValue"
 
 
 def eq(v, n):
@@ -33,7 +34,12 @@ def more(v, n):
     return f"GreaterThan_CFixedPoint( {sv(v)}, '(CFixedPoint){n}' )"
 
 
+def flag(k):
+    return eq(k, 1)
+
+
 def shown(k):
+    """A button's own question, asked while the tab is open."""
     return f"GetScriptedGui('cwp_fx_{k}_sgui').IsShown( {ME} )"
 
 
@@ -81,10 +87,12 @@ class Tab:
             self.put(f'visible = "[{visible}]"')
         self.put("}")
 
-    def button(self, key, icon, size, held=None, place="parentanchor = center"):
-        """A vanilla round button bound to the scripted GUI cwp_fx_<key>_sgui."""
-        self.put("button_icon_round_big_action = {", f"size = {{ {size} {size} }}", place,
-                 f'visible = "[{shown(key)}]"',
+    def button(self, key, icon, size, place="parentanchor = center", ask=True):
+        """A vanilla round button bound to the scripted GUI cwp_fx_<key>_sgui. ask=False: its frame already knows."""
+        self.put("button_icon_round_big_action = {", f"size = {{ {size} {size} }}", place)
+        if ask:
+            self.put(f'visible = "[{shown(key)}]"')
+        self.put(
                  f"onclick = \"[GetScriptedGui('cwp_fx_{key}_sgui').Execute( {ME} )]\"",
                  f"enabled = \"[GetScriptedGui('cwp_fx_{key}_sgui').IsValid( {ME} )]\"",
                  f'tooltip = "cwp_fx_{key}_tt"',
@@ -96,7 +104,7 @@ def desk(t, bank, fx, gold):
     t.put("", "# The desk: the dial with the national currency on its hub.",
           "widget = {", "size = { 530 318 }")
     if fx:
-        alarm = shown("counting")
+        alarm = flag("counting")
         t.layer("alarm", alarm)
     t.layer("dial")
     for z in range(4):
@@ -126,22 +134,22 @@ def desk(t, bank, fx, gold):
             t.layer(f"cell_run_{i}", both(eq("cover_band", 2), more("cover", i * 10)))
         t.put("}")
     t.put("", "# This year's points of inflation. A subject has none of its own.",
-          "widget = {", "size = { 530 318 }", f'visible = "[{f"Not( {shown("locked")} )"}]"')
+          "widget = {", "size = { 530 318 }", f'visible = "[{f"Not( {flag("locked")} )"}]"')
     for p in range(8):
         t.layer(f"needle_{p}", eq("points", p))
     t.put("}", "", "# The coin.")
-    t.layer("hub_key", shown("key"))
+    t.layer("hub_key", flag("key"))
     if fx:
-        t.layer("cracks", shown("counting"))
+        t.layer("cracks", flag("counting"))
     t.layer("sign_none", eq("sign", 0))
     for i, k in enumerate(SIGNS, 1):
         t.put("icon = {", "position = { 231 129 }", "size = { 68 68 }", f'texture = "{SIGN}{k}.dds"',
               "alwaystransparent = yes", f'visible = "[{eq("sign", i)}]"', "}")
     t.put("", "# The plaque: a price tag with arrows, or a queue where the state sets prices.")
     for z in range(4):
-        t.layer(f"prices_{z}", both(f"Not( {shown('planned')} )", eq("inf", z)))
-        t.layer(f"queue_{z}", both(shown("planned"), eq("inf", z)))
-    t.layer("glass", shown("locked"))
+        t.layer(f"prices_{z}", both(f"Not( {flag('planned')} )", eq("inf", z)))
+        t.layer(f"queue_{z}", both(flag("planned"), eq("inf", z)))
+    t.layer("glass", flag("locked"))
     t.spot(118, 16, 294, 128, "cwp_fx_prices_tt")
     t.spot(118, 180, 294, 134, "cwp_fx_abroad_tt")
     t.spot(207, 105, 116, 116, "cwp_fx_coin_tt")
@@ -155,7 +163,7 @@ def desk(t, bank, fx, gold):
           "widget = {", "position = { 426 18 }", "size = { 84 84 }")
     t.button("freeze", "snow", 68)
     t.button("reform", "newcur", 68)
-    t.put("widget = {", "size = { 100% 100% }", f'visible = "[{shown("freeze_on")}]"', 'tooltip = "cwp_fx_freeze_on_tt"')
+    t.put("widget = {", "size = { 100% 100% }", f'visible = "[{flag("freeze_on")}]"', 'tooltip = "cwp_fx_freeze_on_tt"')
     t.ring("default", "freeze_share", 76)
     t.put("icon = {", "size = { 44 44 }", "parentanchor = center", f'texture = "{ART}icon_snow.dds"',
           "alwaystransparent = yes", "}", "}", "}")
@@ -168,8 +176,8 @@ def desk(t, bank, fx, gold):
     if gold:
         t.layer("moor_vault_run", eq("moor", 2))
     t.spot(424, 196, 80, 66, "cwp_fx_abroad_tt", f"Or( {eq('moor', 1)}, Or( {eq('moor', 2)}, {eq('moor', 6)} ) )")
-    flag = f"And( {more('moor', 2)}, Not( {eq('moor', 6)} ) )"
-    t.put("widget = {", "position = { 428 200 }", "size = { 72 48 }", f'visible = "[{flag}]"',
+    on_flag = f"And( {more('moor', 2)}, Not( {eq('moor', 6)} ) )"
+    t.put("widget = {", "position = { 428 200 }", "size = { 72 48 }", f'visible = "[{on_flag}]"',
           "small_flag_no_interact = {", "datacontext = \"[GetPlayer.MakeScope.Var('cwp_fx_anchor').GetCountry]\"",
           "scale = 1.5", 'tooltip = "cwp_fx_anchor_tt"', "}", "}")
     if gold:
@@ -187,9 +195,9 @@ def desk(t, bank, fx, gold):
 
 def strip(t, gold):
     t.put("", "# A run on the currency or thin gold: the months left and the ways out.",
-          "widget = {", "size = { 530 96 }", f'visible = "[{shown("strip")}]"',
+          "widget = {", "size = { 530 96 }", f'visible = "[{flag("strip")}]"',
           "background = {", "using = entry_bg_simple", "}",
-          "widget = {", "position = { 14 6 }", "size = { 84 84 }", f'visible = "[{shown("counting")}]"',
+          "widget = {", "position = { 14 6 }", "size = { 84 84 }", f'visible = "[{flag("counting")}]"',
           'tooltip = "cwp_fx_left_tt"')
     t.ring("bad", "left_share", 80)
     t.put("textbox = {", "size = { 60 40 }", "parentanchor = center", "align = center|nobaseline",
@@ -199,11 +207,11 @@ def strip(t, gold):
     for key, icon in [("devalue", "dev"), ("defend", "shield"), ("float", "float")] + ([("close", "close")] if gold else []):
         t.put("widget = {", "size = { 76 76 }", f'visible = "[{shown(key)}]"')
         if key == "defend":
-            glow(t, shown("defending"))
-        t.button(key, icon, 66)
+            glow(t, flag("defending"))
+        t.button(key, icon, 66, ask=False)
         if key == "defend":		# what it still needs
             t.put("icon = {", "size = { 28 28 }", "parentanchor = bottom|right", f'texture = "{ART}cause_tight.dds"',
-                  f'visible = "[{shown("need_tight")}]"', 'tooltip = "cwp_fx_defend_tt"', "}")
+                  f'visible = "[{flag("need_tight")}]"', 'tooltip = "cwp_fx_defend_tt"', "}")
         t.put("}")
     t.put("}", "}")
 
@@ -239,19 +247,20 @@ def causes(t, fx):
 def lever(t):
     t.put("", "# The central bank: tight money, neutral, easy money, the printing press. The ring of the held one fills",
           "# until its next effect on prices.",
-          "widget = {", "size = { 530 88 }", f'visible = "[{shown("policy")}]"',
+          "widget = {", "size = { 530 88 }", f'visible = "[{flag("own_policy")}]"',
           "background = {", "using = entry_bg_simple", "}",
           "flowcontainer = {", "parentanchor = center", "direction = horizontal", "ignoreinvisible = yes")
     for i, (key, n) in enumerate((("tight", 1), ("neutral", 0), ("easy", -1), ("print", -2))):
+        seen = [f'visible = "[{flag("loose")}]"'] if n < 0 else []
         if i:
-            t.put("widget = {", "size = { 32 80 }", f'visible = "[{shown(key)}]"',
+            t.put("widget = {", "size = { 32 80 }", *seen,
                   "icon = {", f"size = {{ {PLACE['rail'][2]} {PLACE['rail'][3]} }}", "parentanchor = center",
                   f'texture = "{ART}rail.dds"', "}", "}")
-        t.put("widget = {", "size = { 80 80 }", f'visible = "[{shown(key)}]"')
+        t.put("widget = {", "size = { 80 80 }", *seen)
         glow(t, eq("policy", n))
         if n:
             t.ring("default" if n > 0 else "bad", "policy_share", 78, eq("policy", n))
-        t.button(key, key, 62)
+        t.button(key, key, 62, ask=False)
         t.put("}")
     t.put("}", "}")
 

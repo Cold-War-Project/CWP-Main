@@ -28,7 +28,7 @@ A subject inside its overlord's market uses the overlord's money and has no cont
 | Banks | `common/scripted_effects/cwp_fx_bank_effects.txt`, `common/laws/cwp_banking.txt` |
 | Runs, devaluation, defense | `common/scripted_effects/cwp_fx_rate_effects.txt` |
 | Gold | `common/scripted_effects/cwp_fx_gold_effects.txt` |
-| Numbers | `common/script_values/cwp_fx_values.txt`, `common/static_modifiers/cwp_fx_modifiers.txt`; what the tab reads: `cwp_fx_gui_values.txt` |
+| Numbers | `common/script_values/cwp_fx_values.txt`, `common/static_modifiers/cwp_fx_modifiers.txt`; what the tab reads: `cwp_fx_gui_values.txt`, stored by `cwp_fx_store_view` |
 | Tab | `tools/currency_desk/make_tab.py` writes `gui/cwp_fx_currency_tab.gui`; `draw.py` draws the pictures in `gfx/interface/cwp_currency_desk/`; `preview.py` shows the tab without the game |
 | Its place in the budget panel | `gui/budget_panel.gui`, written by `.claude/tools/make_budget_tab_override.py`, which adds 13 lines to the vanilla file: run it again after a game update |
 
@@ -36,10 +36,17 @@ Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp
 
 `draw.py --look war_room` draws the same pictures in gunmetal for the war room skin (`gfx/skins/cwp_war_room/cwp_currency_desk/`). The tab names no skin path.
 
+## Running cost
+
+- **Each month** a country takes a step only if something can move there (`cwp_fx_month_matters`: at war, a policy other than neutral, a run, a freeze, a bank crisis, a currency 20% too dear, hyperinflation, the key currency, a player). The question itself is a handful of `has_variable`.
+- **Twice a year** every country looks for what changed without its own doing: its overlord's money, its anchor's policy, a law that script enacted, a planned economy adopted or given up, the Fund joined or left. So these may show in its modifiers up to six months late.
+- **Modifiers** change only when `cwp_fx_state_code` changes. Anything that a lasting modifier depends on must be part of that number. `cwp_fx_resync` (January) goes through all of them. The four weekly sums that follow the revenue are priced each month, only for the countries that have one.
+- **The tab** reads variables `cwp_fx_v_*`, written for a player's country by `cwp_fx_store_view` at each `cwp_fx_sync`. After a change of country it is empty, or shows old values, until the next month. Only the buttons ask their own questions.
+
 ## Not certain until a launch
 
 1. The fourth tab of the budget panel opens (`InformationPanel.SelectTab('cwp_currency')`, a tab name vanilla never uses), and `open_panel = budget|cwp_currency` opens it from an alert.
-2. `GetPlayer.MakeScope.ScriptValue` inside `EqualTo_CFixedPoint` with a negative literal (`'(CFixedPoint)-1'`).
+2. A stored value inside `EqualTo_CFixedPoint` with a negative literal (`'(CFixedPoint)-1'`).
 3. The anchor's flag: `GetPlayer.MakeScope.Var('cwp_fx_anchor').GetCountry` as a datacontext. If it stays empty, show the anchor's currency sign.
 4. `market = { mg:grain = { market_goods_pricier >= 0.25 } }` from country scope.
 5. `principal` as a script value, and `add_treasury` lowering the debt of a country that owes money.
@@ -47,6 +54,7 @@ Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp
 7. `confirm_title` and `confirm_text` open a confirmation window.
 8. Tooltips on the clear areas over the dial: upper half, lower half and coin each show their own.
 9. The start: laws on day one, key currency and money by 1 February 1946.
+10. The tab reads `GetPlayer.MakeScope.Var('cwp_fx_v_inf').GetValue` as a fixed point number.
 
 ## Numbers to watch in an observer run
 
