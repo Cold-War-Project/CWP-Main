@@ -1,0 +1,52 @@
+﻿# Cold War Project: the princely states (je_cwp_sa_princely). A new state inherits lands under indirect rule; each ruler is dealt with in turn.
+# docs/agents/areas/south-asia.md
+
+# State scope. Lands that a colonial power governed through their own rulers (a fact about the map in 1946, not about any country):
+# the largest princely states and agencies of India, Kalat, the Shan states, Buganda and the northern Nigerian emirates.
+cwp_sa_princely_region = {
+	OR = {
+		state_region = s:STATE_HYDERABAD
+		state_region = s:STATE_KASHMIR
+		state_region = s:STATE_RAJPUTANA
+		state_region = s:STATE_MYSORE
+		state_region = s:STATE_TRAVANCORE
+		state_region = s:STATE_MALWA
+		state_region = s:STATE_BALUCHISTAN
+		state_region = s:STATE_SHAN_STATES
+		state_region = s:STATE_UGANDA
+		state_region = s:STATE_HAUSALAND
+	}
+}
+
+# Country scope. A former colony that inherited at least one such land, and is more than that land.
+cwp_sa_pr_candidate = {
+	is_subject = no
+	has_variable = cwp_former_colony
+	cwp_cw_is_communist_state = no
+	NOT = { has_variable = cwp_sa_pr_opened }
+	NOT = { has_variable = cwp_sa_pr_done }
+	any_scope_state = { count >= 2 }
+	any_scope_state = { cwp_sa_princely_region = yes }
+	cwp_tmpl_ai_cap = { JE = je_cwp_sa_princely N = 6 }
+}
+
+# State scope; root = the owner. Another country claims this land.
+cwp_sa_pr_claimed_abroad = {
+	save_temporary_scope_as = cwp_sa_pr_c
+	any_country = {
+		NOT = { this = root }
+		scope:cwp_sa_pr_c = { has_claim_by = prev }
+	}
+}
+
+# Country scope. No unsettled princely land is left in our hands.
+cwp_sa_pr_none_left = {
+	NOT = { any_scope_state = { has_variable = cwp_sa_prince } }
+}
+
+# Country scope. The army settled at least a third of the lands.
+cwp_sa_pr_mostly_forced = {
+	has_variable = cwp_sa_pr_forced
+	has_variable = cwp_sa_pr_total
+	var:cwp_sa_pr_forced >= cwp_sa_pr_third_value
+}
