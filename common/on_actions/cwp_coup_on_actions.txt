@@ -5,7 +5,7 @@
 # cwp_coup_risk_roll, the arithmetic in coups.md, "Frequency".
 
 on_monthly_pulse_country = {
-	on_actions = { cwp_coup_risk_pulse cwp_party_coup_pulse }
+	on_actions = { cwp_coup_risk_pulse cwp_coup_sponsor_pulse cwp_party_coup_pulse }
 }
 
 cwp_coup_risk_pulse = {
@@ -16,6 +16,22 @@ cwp_coup_risk_pulse = {
 		}
 	}
 	effect = { cwp_coup_risk_update = yes }
+}
+
+# coup_sponsor never outlives the plot it belongs to. A plot whose last event is still open has its plotter marked.
+cwp_coup_sponsor_pulse = {
+	trigger = {
+		has_variable = coup_sponsor
+		cwp_coup_is_under_way = no
+		NOT = { has_variable = cwp_coup_resolved }
+		NOT = {
+			any_scope_character = {
+				has_variable = golpista_var
+				is_in_exile_pool = no
+			}
+		}
+	}
+	effect = { cwp_coup_drop_orphaned_sponsor = yes }
 }
 
 # A new state is coup-prone for its first 10 years (cwp_coup_pressure). Root = the new country.
@@ -59,6 +75,7 @@ cwp_coup_on_failed = {
 # Fired once when a plot ends without a coup attempt: by cwp_coup.12 (uncovered, arrested, collapsed, timed out), by
 # cwp_coup_end_quietly and je_cwp_coup's silent close when no plotter is left, and by cwp_coup.2 when the plotter is gone
 # before the roll. Every plot fires exactly one of _on_succeeded, _on_failed and _on_uncovered. coup_sponsor is still set.
+# Also fired when a warning (cwp_coup.10) that a foreign operation had joined is bought off or lapses.
 cwp_coup_on_uncovered = {
 }
 

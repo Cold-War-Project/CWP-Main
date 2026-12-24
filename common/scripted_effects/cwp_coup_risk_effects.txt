@@ -75,6 +75,24 @@ cwp_coup_risk_clear = {
 		limit = { has_variable = cwp_coup_calm_months }
 		remove_variable = cwp_coup_calm_months
 	}
+	if = { # The preview of the kind of coup goes with the risk; a plot or a coup just resolved keeps its own
+		limit = {
+			cwp_coup_is_under_way = no
+			NOT = { has_variable = cwp_coup_resolved }
+		}
+		cwp_coup_forget_variant = yes
+	}
+}
+
+cwp_coup_forget_variant = {
+	if = {
+		limit = { has_variable = cwp_coup_variant }
+		remove_variable = cwp_coup_variant
+	}
+	if = {
+		limit = { has_variable = cwp_coup_restoration }
+		remove_variable = cwp_coup_restoration
+	}
 }
 
 # At high risk or above, with an officer able to lead: first the warning (cwp_coup.10; 25% a month, 50% at imminent risk),
@@ -123,10 +141,27 @@ cwp_coup_risk_roll = {
 }
 
 # The government lets the officers go on (cwp_coup.10 c, or b with a second raise). The plot, when it opens, picks its
-# leader again: he may have been retired or won over by then.
+# leader again: he may have been retired or won over by then. If a foreign operation joined while the warning was open
+# (coup_sponsor), the plot opens at once under the officer already marked, so that the operation has a plot to work on.
 cwp_coup_ignore_warning = {
-	set_variable = { name = cwp_coup_warned years = 2 }
-	cwp_coup_unmark_plotter = yes
+	if = {
+		limit = {
+			has_variable = coup_sponsor
+			exists = scope:golpista_general
+		}
+		cwp_coup_open_plot = { CHARACTER = scope:golpista_general }
+	}
+	else = {
+		set_variable = { name = cwp_coup_warned years = 2 }
+		cwp_coup_unmark_plotter = yes
+	}
+}
+
+# Monthly (cwp_coup_sponsor_pulse): a sponsor whose plot vanished without an ending (a cancelled cwp_coup.10, a plotter
+# who died before the entry opened) is reported to the hook and forgotten.
+cwp_coup_drop_orphaned_sponsor = {
+	trigger_event = { on_action = cwp_coup_on_uncovered }
+	remove_variable = coup_sponsor
 }
 
 # A home-grown plot opens as je_cwp_coup.
