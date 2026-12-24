@@ -9,7 +9,7 @@ looks for
   NOW      a one-time change: add_progress, set_bar_progress
   MONTHLY  a variable or modifier it sets that a progress condition of a bar tests
 Each needs a visible custom_tooltip in the choice, or in an effect it calls, that names the bar ($the_bar$ or its
-English name) and holds a digit; a MONTHLY one also says per week or month. The engine prints nothing of its own for a bar.
+English name, or the GetCustom label of its text) and holds a digit; a MONTHLY one also says per week or month. The engine prints nothing of its own for a bar.
 
 It cannot see: a change made in a follow-up event (hidden or not), a change that depends on the size of a variable, the end
 of a monthly term (a variable or modifier removed), or whether the number and its sign are right. .claude/tools/bar_tooltips_allow.txt lists reviewed exceptions: "choice bar  # reason"; a * stands for every choice.
@@ -121,11 +121,13 @@ def expand(key, loc, depth=0):
 
 def says(bar, tips, loc, monthly):
     title = loc[bar][0].lower() if bar in loc else bar
+    # a bar whose label depends on the situation: its text and the tooltip call the same custom localization
+    labels = re.findall(r"GetCustom\('\w+'\)", loc[bar + '_desc'][0]) if bar + '_desc' in loc else []
     for t in tips:
         text = expand(t, loc)
         if monthly and not re.search(r'month|week|a year', text):
             continue
-        if (f'${bar}$' in text or title in text.lower()) and re.search(r'\d', re.sub(r'\$[^$]*\$|\[[^\]]*\]', '', text)):
+        if (f'${bar}$' in text or title in text.lower() or any(l in text for l in labels)) and re.search(r'\d', re.sub(r'\$[^$]*\$|\[[^\]]*\]', '', text)):
             return True
     return False
 
