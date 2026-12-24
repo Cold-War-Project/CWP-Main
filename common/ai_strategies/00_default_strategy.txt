@@ -1579,8 +1579,8 @@ ai_strategy_default = {
 			# over spending). Ramp from nothing at 0.8 of the limit to income/16000 at 1.5x, so the target
 			# only grows on money that is truly idle (above the limit it decays) and fades well before the
 			# treasury runs low (review: income/8000 from 0.5x outran the surplus). Off while builders stand idle
-			# (the USSR held 2,067 sectors at about 10% use in 1990). Market economies have their own, later term
-			# after the GDP cap below: an all-country version of this one lowered GDP in a 1946-60 test.
+			# (the USSR held 2,067 sectors at about 10% use in 1990). Market economies have their own term
+			# at the very end: an all-country version of this one lowered GDP in a 1946-60 test.
 			if = {
 				limit = {
 					has_law_or_variant = law_type:law_command_economy
@@ -1668,29 +1668,6 @@ ai_strategy_default = {
 					divide = 1575000 # 1500000 x0.35 x3 (cost per point; same share of GDP)
 				}
 			}
-			# CWP AI: a market economy whose treasury is far over its reserve limit builds with the money, on top of
-			# the GDP cap. Above the limit most of a surplus is lost: India sat at 3-4x the limit in most samples of
-			# nine runs to 1991 and lost 24-35% of a year's GDP every year. Nothing below 2x the limit (rich
-			# economies almost never reach it), full at 3x, off while builders stand idle and in deficit; the
-			# affordability cap and the debt multipliers below still apply (docs/agents/areas/economy-overhaul.md, B).
-			if = {
-				limit = {
-					NOT = { has_law_or_variant = law_type:law_command_economy }
-					scaled_gold_reserves > 2
-					net_total_income > 0
-					has_wasted_construction = no
-				}
-				add = {
-					value = scaled_gold_reserves
-					subtract = 2
-					min = 0
-					max = 1
-					multiply = {
-						value = fixed_income
-						divide = 16800 # as the command-economy term above
-					}
-				}
-			}
 			# CWP AI: a country playing to win against a player builds more from the budget (ai.md item 26); the
 			# affordability cap below and the debt multipliers after this block still apply
 			if = {
@@ -1753,6 +1730,38 @@ ai_strategy_default = {
 				}
 				min = 0.25
 				max = 1
+			}
+		}
+		# CWP AI: a market economy with more than its reserve limit builds with the surplus. The terms above ask how much a
+		# country of this size should build, whatever it earns. The floor here is what the country builds now, plus the
+		# points its surplus would pay for (2250 a week each, as above), at most half as much again. That addition is nothing
+		# at the limit and full at 1.5 times, so building levels off as the hoard shrinks. Off in deficit, while builders
+		# stand idle, for microstates, and for an elite that keeps the treasury for itself. Works with cwp_ai_idle_treasury_construction_backstop
+		# (docs/agents/areas/economy-overhaul.md, B).
+		if = {
+			limit = {
+				NOT = { has_law_or_variant = law_type:law_command_economy }
+				NOT = { cwp_ai_motive_patrimonial = yes }
+				in_default = no
+				gdp >= 2000000
+				net_total_income > 0
+				scaled_gold_reserves > 1
+				has_wasted_construction = no
+			}
+			min = {
+				value = net_total_income
+				divide = 2250
+				max = {
+					value = modifier:country_construction_add
+					divide = 2
+				}
+				multiply = {
+					value = scaled_gold_reserves
+					subtract = 1
+					divide = 0.5
+					max = 1
+				}
+				add = modifier:country_construction_add
 			}
 		}
 		min = 2

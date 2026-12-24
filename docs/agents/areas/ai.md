@@ -48,9 +48,10 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 
 4. (branch `fix/ai-construction-backstop`, stage 2, untested) `common/scripted_effects/cwp_ai_effects.txt`
    `cwp_ai_construction_backstop`, run monthly for AI countries from `common/on_actions/cwp_ai_on_actions.txt`:
-   when `has_sufficient_construction_capacity_for_investment = no`, the private queue is over 26 weeks long,
+   when `has_sufficient_construction_capacity_for_investment = no`, the private queue holds 10 or more levels,
    the state isn't in default and debt is under 25% of the ceiling, queue a construction sector level in the most
    populous incorporated state (and the second, for countries over 40M people). At most 25 queued government levels.
+   Not while construction is wasted (24 Dec 2026, [economy-overhaul.md](economy-overhaul.md), B).
 
 5. (stage 2) `cwp_construction_workforce` state modifier (+1 construction sector max level per 400k people,
    max 40). `fix/ai-construction-workforce-cap` makes it 1 per 150k, max 100: Japan's 12 large states sat
@@ -109,9 +110,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
      in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
      now comes before them, since they use it.
    - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
-     1948. `cwp_ai_command_construction_backstop` (monthly) adds one sector level, two above 40M people, when a
+     1948. `cwp_ai_idle_treasury_construction_backstop` (monthly; `cwp_ai_command_construction_backstop` until 24 Dec 2026, when market economies with idle money joined it, see [economy-overhaul.md](economy-overhaul.md), B) adds one sector level, two above 40M people, when a
      solvent command economy (GDP 2M+) runs a surplus, holds at least 0.8 of its reserve limit, wastes no
-     construction, has fewer than 3 sector levels under way, and its government queue holds 5+ levels
+     construction, has fewer than 3 states building one, and its government queue holds 5+ levels
      estimated at 26 weeks or more.
    - Subjects at peace, other than dominions, want no naval fortifications (colonies were building them).
    Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while

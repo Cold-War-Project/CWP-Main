@@ -24,15 +24,45 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 
 ## B. Idle treasuries build
 
-`wanted_construction_output` in `common/ai_strategies/00_default_strategy.txt`. A market economy above twice its reserve limit adds up to `fixed_income / 16800` construction points on top of the GDP cap, full at three times the limit. Both this term and the command economy's older one stop while `has_wasted_construction` is true.
+Two parts, both for a market economy with more money than its reserve limit, a surplus, a GDP of at least 2 million, no idle builders and no patrimonial elite:
 
-- **Pass:** India's GDP per head in 1970 at least 15% above the baseline with no overlap; at most one more country in default by 1970; the USA, Britain, France and Germany within 5%.
-- **First run (combined build 5a096d598, February 1958):** not enough. India had 43 construction sector levels, against 32 in January 1956 and 38 in May 1962 of a run without this branch (a8a767bc6), but its treasury still held 59% of GDP and over a quarter of its income was left over. The full term is worth about 80 points for India. Next step: find what holds it down before raising it.
-- **Slow growers are mostly older than this branch.** GDP in February 1958 (millions; growth since the start), combined run against a run with no sprint feature in it (a8a767bc6): India 92.7 (+2%) against 91.9 (0%), Yugoslavia 8.5 (+10%) against 7.8 (-1%), Philippines 8.3 (+15%) against 7.0 (+3%), Finland 8.9 (+6%) against 10.5 (+25%). One run each, so chance, this branch or another sprint branch could be behind any difference.
-  - **India** loses a quarter or more of its GDP when Pakistan leaves. From then to 1958 it grew about 37% against 56%, from a higher low point, and both runs end level.
-  - **Finland** has been 10-25% lower since 1951. Compare it first in the next pair of runs.
-  - **South Vietnam's -36%** is the partition: `VNM` holds all Vietnam in 1946 and only the Mekong from 1947. From 1948 it doubles, and it ends above the other run (3.5 against 2.8).
-- **Watch:** the target may flicker, because `has_wasted_construction` changes from week to week. If sectors are built and removed in turn, replace the test with a yearly flag.
+1. **A sector each month** (two above 40 million people, never two at once in one state), queued directly by `cwp_ai_idle_treasury_construction_backstop` in `common/scripted_effects/cwp_ai_effects.txt`. From 1.5 times the limit and with at least a tenth of its income left over, no loans, debt under a quarter of its limit and fewer than 60 government levels queued. This is the older backstop for command economies, now for both.
+2. **A floor under the target**, the last step of `wanted_construction_output` in `common/ai_strategies/00_default_strategy.txt`: what the country builds now plus the points its surplus would pay for (2250 a week each), at most half as much again. The addition is zero at the limit and full at 1.5 times. It keeps the AI from cutting the added sectors while the treasury is over its limit and the budget in surplus.
+
+**Why countries hoarded** (combined build 5a096d598, February 1958; that build had the first version of this repair, which added up to `fixed_income / 16800` points to the target above twice the limit):
+
+- **The building queue had no place for a construction sector.** The vanilla AI stops queuing government buildings at 1 plus 5% of its construction output (`00_ai.txt`, `CONSTRUCTION_MAX_NUM_GOVERNMENT_BUILDING_CONSTRUCTIONS_*`), and a sector takes one of those places. The hoarders were all at that limit, with offices, barracks and universities ahead. Countries that spend their money were far below it (USA 0 of 182, Germany 1 of 35, Japan 5 of 48). A poor country has little construction, so few places, so little construction. Which buildings the engine counts is our reading.
+- **The target asked for no more.** It says how much a country of this size should build, whatever it earns, and the hoarders had reached it. So sectors had no priority for the few places.
+
+| Country | Treasury / GDP | Income left over | Builds (points) | Target (approximate) | Places used |
+|---|---|---|---|---|---|
+| Egypt | 67% | 38% | 68 | 56 | 4 of 4.4 |
+| Indonesia | 66% | 43% | 148 | 139 | 8 of 8.4 |
+| India | 59% | 29% | 240 | 242 | 14 of 13 |
+| Burma | 51% | 15% | 56 | 50 | 3 of 3.8 |
+
+Austria and North Vietnam (`DAI`) held 33-39% with about a fifth of their income left over, so the repair reaches them too. Pakistan, Colombia, Thailand and French West Africa held as much but spent nearly all their income or more. No rich country hoarded.
+
+**What did not hold India back:** it had 43 fully staffed construction sectors and no idle builders; a point cost 11% more than at base prices, so materials were there; and 257 million of its people of working age were peasants.
+
+**What the repair does not fix: what India builds.** From January 1950 to February 1958 it built about 79,000 points: telecommunications 21%, railways 16%, government offices 12% (94 of them), skyscrapers 9%, universities 5%. Factories, power plants, mines and plantations got about a quarter. Textile mills stayed at 104 and food plants at 76. More builders shorten the queue and make places in it (5% of points), but India will not leap from this alone. The mix is a separate question.
+
+- **Pass:** by 1958 India, Indonesia and Egypt each leave under 15% of income unspent (the monthly sector stops at about 10%) and build at least a third more than in the table; India's GDP per head in 1970 at least 15% above the baseline with no overlap; at most one more country in default by 1970; the USA, Britain, France and Germany within 5%. Treasuries should settle near 1.5 times the limit, about 30% of GDP, not at the limit.
+- **Launch check:** no error lines on `modifier:country_construction_add` in the strategy file; within a year of reaching 1.5 times the limit, India has a construction sector in its government queue.
+- **Watch:** the floor may flicker, because `has_wasted_construction` changes from week to week; if that trigger also counts an unused private share, it switches off both parts. If sectors are built and removed in turn, replace the test with a yearly flag.
+- **Risk: Turkey.** It went from 14 sector levels in 1950 to 239 in 1958 and used a seventh of them; Brazil had 110 and used about 60%. Without this branch Turkey had 13 in 1956 and 45 in 1962. The cause is open: most of its levels stand in small provinces, where the backstops don't build, so the engine's own AI put them there, far above its target. Turkey had 2.9 times its limit in 1950, so the first version may have started it. Both parts now stop while builders stand idle, and so does the older private-queue backstop `cwp_ai_construction_backstop`. Check Turkey and Brazil first; if they overbuild again, take out the floor and keep the monthly sector.
+
+### Slow growers in the combined run
+
+Mostly older than this branch. GDP in February 1958 (millions; growth since the start), combined run against a run with no sprint feature in it (a8a767bc6): India 92.7 (+2%) against 91.9 (0%), Yugoslavia 8.5 (+10%) against 7.8 (-1%), Philippines 8.3 (+15%) against 7.0 (+3%), Finland 8.9 (+6%) against 10.5 (+25%). One run each, so chance, this branch or another sprint branch could be behind any difference.
+
+- **India** loses a quarter or more of its GDP when Pakistan leaves. From then to 1958 it grew about 37% against 56%, from a higher low point, and both runs end level.
+- **Finland** has been 10-25% lower since 1951. The cause is open, and this branch may have a part in it. It changes nothing in Finland's start data, and it is not idle money: Finland has none.
+  - In January 1950 Finland spent 81,000 a week on construction from an income of 55,000 and went into debt. By 1958 it had lost all ten universities, three shipyards and two of its five sectors. The other run kept eight universities. The rule for schooled farming countries (below) can add only 2-3 points to its target, so it is not the main cause of that.
+  - Parts of this branch that reach Finland later: the common market no longer gives members +5% output (834c4a058), and the tariff round.
+  - From another branch: the combined build starts Finland with fewer private owners (87 levels owned from financial districts instead of 137). Poland, Czechoslovakia, Turkey and Austria lose a larger share and grow faster than in the other run, so this alone does not explain it.
+  - It may be chance. Across 57 countries the two runs differ by a factor of 0.7 to 2.2, and Norway, Portugal and Switzerland are as far down.
+- **South Vietnam's -36%** is the partition: `VNM` holds all Vietnam in 1946 and only the Mekong from 1947. From 1948 it doubles, and it ends above the other run (3.5 against 2.8).
 
 ## C. The planner builds a whole economy
 
@@ -81,4 +111,4 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 
 ## Schooled farming countries build more
 
-`wanted_construction_output`: the cap on budget-funded construction is about 14% of GDP instead of 7% while a market economy is at least half literate, over 40% peasant, solvent, with debt under 15% of its limit and no patrimonial elite. In the test runs that is Korea, Thailand and the Philippines. Expected: about one point of growth a year. **Test after B, not with it. Pass:** Korea's and Thailand's GDP per head grows 0.7 points a year faster by 1970; median debt under 0.2 of the limit.
+`wanted_construction_output`: the cap on budget-funded construction is about 14% of GDP instead of 7% while a market economy is at least half literate, over 40% peasant, solvent, with debt under 15% of its limit and no patrimonial elite. In the test runs that is Korea, Thailand and the Philippines. Expected: about one point of growth a year. **Test after B, not with it** (the combined build had both, so its numbers can't separate them). **Pass:** Korea's and Thailand's GDP per head grows 0.7 points a year faster by 1970; median debt under 0.2 of the limit.
