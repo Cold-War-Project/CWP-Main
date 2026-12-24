@@ -32,6 +32,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods rung of the automation groups, script thresholds |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
+| `areas/public-health.md` | The five health laws and which country starts 1946 under which, public hospitals and their coverage (`cwp_hl_`) |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
 | `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
