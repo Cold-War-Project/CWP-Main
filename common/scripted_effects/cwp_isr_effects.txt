@@ -51,6 +51,7 @@
 # Country variables:
 #   cwp_isr_case               the seed owner when the entry opened (permanent): the partition tracker and the
 #                              decolonization hand-over read it (flag, not tag)
+#   cwp_isr_ai_refer           the AI holder has decided to refer the question to the UN (read by the button)
 #   cwp_isr_cost_m             the holder's security cost has moved to the 5% tier
 #   cwp_isr_intervener         sent its army (cwp_isr.5 a); cwp_isr_intervener_fresh: timed, 6 months
 #   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts;
@@ -155,6 +156,10 @@ cwp_isr_mandate_close = {
 	remove_global_variable = cwp_isr_case_active
 	remove_modifier = cwp_isr_security_cost
 	remove_variable = cwp_isr_cost_m
+	if = {
+		limit = { has_variable = cwp_isr_ai_refer }
+		remove_variable = cwp_isr_ai_refer
+	}
 	cwp_sit_c_clear = { SIT = isr_pq }
 }
 
@@ -911,6 +916,7 @@ cwp_isr_after_founding = {
 		cwp_isr_tension_monthly = yes
 		c:ISR = {
 			cwp_isr_reserves_monthly = yes
+			cwp_isr_army_floor_monthly = yes
 			if = {
 				limit = { cwp_isr_is_jewish_state = yes }
 				cwp_isr_founding_arrivals = yes
@@ -1090,6 +1096,43 @@ cwp_isr_start_nation_building = {
 			NOT = { has_journal_entry = je_cwp_isr_security }
 		}
 		add_journal_entry = { type = je_cwp_isr_security }
+	}
+}
+
+# Country scope (holder), monthly, AI only. The longer the revolt lasts, the sooner it gives the question up: 5% a month
+# from month 9 of the entry, 20% from month 13, 40% once the garrison costs more (month 24).
+cwp_isr_ai_refer_monthly = {
+	if = {
+		limit = {
+			is_player = no
+			cwp_isr_months_held >= 9
+			NOT = { has_variable = cwp_isr_ai_refer }
+			NOT = { has_global_variable = cwp_isr_referred }
+		}
+		random = {
+			chance = cwp_isr_ai_refer_chance
+			set_variable = cwp_isr_ai_refer
+		}
+	}
+}
+
+# Country scope (Israel), monthly. The AI keeps a few brigades until every Arab neighbor is cordial (wanted_army_size).
+cwp_isr_army_floor_monthly = {
+	if = {
+		limit = {
+			cwp_isr_is_jewish_state = yes
+			has_global_variable = cwp_isr_site_palestine
+			any_country = {
+				cwp_isr_is_arab_state = yes
+				is_adjacent_to_country = c:ISR
+				"relations(c:ISR)" < relations_threshold:cordial
+			}
+		}
+		set_variable = { name = cwp_army_floor value = cwp_isr_standing_brigades }
+	}
+	else_if = {
+		limit = { has_variable = cwp_army_floor }
+		remove_variable = cwp_army_floor
 	}
 }
 
