@@ -1,0 +1,912 @@
+﻿namespace = cwp_tq
+
+# Cold War Project: trade quarrel (cwp_tq_). Fired by the monthly pulse of je_cwp_tq_exporter (cwp_tq_effects.txt).
+# Two kinds: to the patron (root = patron, scope:cwp_tq_x = the exporter) and to the exporter (root = exporter,
+# scope:cwp_tq_p = the patron). No tags, no dates.
+
+# Patron: the mill owners and the unions testify. Both entries are open.
+cwp_tq.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.1.t
+	desc = cwp_tq.1.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_tq_x ?= { has_variable = cwp_tq_opened }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_tq_x ?= { has_variable = cwp_tq_opened }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_p
+	}
+
+	option = { # Open an inquiry
+		name = cwp_tq.1.a
+		default_option = yes
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_tq_ig_up_2 months = 12 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = { # Tell them to modernize
+		name = cwp_tq.1.b
+		add_modifier = { name = cwp_tq_modernize months = 36 }
+		add_modifier = { name = cwp_tq_cost_modernize months = 36 multiplier = cwp_cost_s }
+		custom_tooltip = cwp_cost_s_36m_tt
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_2 months = 24 } }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = { # They hold the line for us
+		name = cwp_tq.1.c
+		trigger = {
+			scope:cwp_tq_x = { has_variable = cwp_tq_f_pact }
+		}
+		change_relations = { country = scope:cwp_tq_x value = 10 }
+		custom_tooltip = cwp_tq_ease_24_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				set_variable = { name = cwp_tq_ease months = 24 }
+			}
+		}
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_tq_ig_down_3 months = 24 } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					any_cobelligerent_in_war = { this = scope:cwp_tq_x }
+				}
+				add = 40
+			}
+		}
+	}
+}
+
+# Patron: the inquiry finds injury. At rung 5 the demand is for laws, not a quota (text only; cwp_tq.3 does it).
+cwp_tq.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tq.2.d_laws
+				trigger = {
+					scope:cwp_tq_x = {
+						cwp_tq_wants_laws = yes
+					}
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tq.2.d
+			}
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_tq_x ?= { cwp_sit_c_in = { SIT = tq CH = talks } }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_tq_x ?= { cwp_sit_c_in = { SIT = tq CH = talks } }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_p
+	}
+
+	option = { # Ask for voluntary restraint, or for structural talks
+		name = cwp_tq.2.a
+		default_option = yes
+		custom_tooltip = cwp_tq.2.a_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				cwp_tq_ask = yes
+				trigger_event = { id = cwp_tq.3 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = { # Impose duties
+		name = cwp_tq.2.b
+		custom_tooltip = cwp_tq.2.b_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				cwp_tq_duties_start = yes
+			}
+		}
+		change_relations = { country = scope:cwp_tq_x value = -15 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					scope:cwp_tq_x = {
+						has_variable = cwp_tq_loud
+						var:cwp_tq_loud >= 4
+					}
+				}
+				add = 20
+			}
+		}
+	}
+
+	option = { # Let it rest
+		name = cwp_tq.2.c
+		custom_tooltip = cwp_tq_ease_24_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				set_variable = { name = cwp_tq_ease months = 24 }
+				cwp_tq_to_complaint = yes
+			}
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_3 months = 24 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_tq_ig_down_3 months = 24 } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					scope:cwp_tq_x = { has_variable = cwp_tq_f_line }
+				}
+				add = 25
+			}
+		}
+	}
+}
+
+# Exporter: a request that is not quite a request. No answer is a refusal.
+cwp_tq.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tq.3.d_laws
+				trigger = { cwp_tq_wants_laws = yes }
+			}
+			triggered_desc = {
+				desc = cwp_tq.3.d
+			}
+		}
+	}
+
+	event_image = { video = "ep2_important_japanese_men_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = tq CH = talks }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			cwp_sit_c_in = { SIT = tq CH = talks }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Accept a four-year restraint, or at rung 5 open structural talks
+		name = cwp_tq.3.a
+		if = {
+			limit = { cwp_tq_wants_laws = yes }
+			custom_tooltip = cwp_tq.3.a_laws_tt
+			hidden_effect = { cwp_tq_open_talks = yes }
+		}
+		else = {
+			custom_tooltip = cwp_tq.3.a_tt
+			hidden_effect = { cwp_tq_restraint_start = yes }
+			ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_up_2 months = 24 } }
+		}
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = { # Offer factories instead
+		name = cwp_tq.3.b
+		custom_tooltip = cwp_tq.3.b_tt
+		hidden_effect = {
+			set_variable = cwp_tq_promise
+			set_variable = { name = cwp_tq_promise_wait months = 36 }
+			cwp_tq_to_complaint = yes
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = { # Refuse
+		name = cwp_tq.3.c
+		default_option = yes
+		custom_tooltip = cwp_tq_rung_up_tt
+		hidden_effect = {
+			cwp_tq_refuse = yes
+		}
+		change_relations = { country = scope:cwp_tq_p value = -20 }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					scope:cwp_tq_p = { relations:root < 0 }
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+# Exporter: who gets the quotas? Once, three months into the first restraint.
+cwp_tq.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.4.t
+	desc = cwp_tq.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = tq CH = restraint }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			cwp_sit_c_in = { SIT = tq CH = restraint }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # The big firms
+		name = cwp_tq.4.a
+		default_option = yes
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_up_3 months = 48 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_tq_ig_down_2 months = 48 } }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = { # The small workshops
+		name = cwp_tq.4.b
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_tq_ig_up_3 months = 48 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_2 months = 48 } }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = { # Auction them
+		name = cwp_tq.4.c
+		custom_tooltip = cwp_tq_auction_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_tq_quota_auction months = 48 multiplier = cwp_cost_s }
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_1 months = 48 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_tq_ig_down_1 months = 48 } }
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Patron: the customs figures do not match the agreement. Only when a player lifted his tariff.
+cwp_tq.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.5.t
+	desc = cwp_tq.5.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_tq_x ?= { cwp_sit_c_in = { SIT = tq CH = restraint } }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_tq_x ?= { cwp_sit_c_in = { SIT = tq CH = restraint } }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_p
+	}
+
+	option = { # Publish them
+		name = cwp_tq.5.a
+		default_option = yes
+		custom_tooltip = cwp_tq.5.a_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				cwp_tq_break_agreement = yes
+			}
+		}
+		change_relations = { country = scope:cwp_tq_x value = -15 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = { # A quiet word
+		name = cwp_tq.5.b
+		custom_tooltip = cwp_tq.5.b_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				set_variable = cwp_tq_word
+				set_variable = { name = cwp_tq_word_wait months = 3 }
+				trigger_event = { id = cwp_tq.11 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Patron, rung 4 and up, once a round: the deficit is about the currency, not the good
+cwp_tq.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.6.t
+	desc = cwp_tq.6.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_tq_x ?= {
+			OR = {
+				cwp_sit_c_in = { SIT = tq CH = duties }
+				cwp_sit_c_in = { SIT = tq CH = talks }
+			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_tq_x ?= {
+				OR = {
+					cwp_sit_c_in = { SIT = tq CH = duties }
+					cwp_sit_c_in = { SIT = tq CH = talks }
+				}
+			}
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_p
+	}
+
+	option = { # Call a conference
+		name = cwp_tq.6.a
+		default_option = yes
+		custom_tooltip = cwp_tq.6.a_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				cwp_tq_ask = yes
+				trigger_event = { id = cwp_tq.7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = { # Tie it to the bases
+		name = cwp_tq.6.b
+		trigger = {
+			scope:cwp_tq_x = { has_variable = cwp_tq_f_pact }
+		}
+		scope:cwp_tq_x = {
+			add_modifier = { name = cwp_tq_bases_bill months = 60 }
+		}
+		custom_tooltip = cwp_tq_ease_48_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				set_variable = { name = cwp_tq_ease months = 48 }
+				cwp_tq_to_complaint = yes
+			}
+		}
+		change_relations = { country = scope:cwp_tq_x value = -10 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = { # Drop it
+		name = cwp_tq.6.c
+		custom_tooltip = cwp_tq.6.c_tt
+		hidden_effect = {
+			scope:cwp_tq_x = {
+				set_variable = { name = cwp_tq_rung value = 2 }
+				cwp_tq_to_complaint = yes
+			}
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_3 months = 24 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Exporter: they want our currency to rise. No answer lets it rise a little; it never signs the accord.
+cwp_tq.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.7.t
+	desc = cwp_tq.7.d
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = tq CH = talks }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			cwp_sit_c_in = { SIT = tq CH = talks }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Sign
+		name = cwp_tq.7.a
+		custom_tooltip = cwp_tq.7.a_tt
+		hidden_effect = {
+			cwp_tq_sign_accord = yes
+		}
+		add_modifier = { name = cwp_tq_revalued months = 60 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = { # A token rise
+		name = cwp_tq.7.b
+		default_option = yes
+		custom_tooltip = cwp_tq.7.b_tt
+		hidden_effect = {
+			set_variable = { name = cwp_tq_rung value = 3 }
+			cwp_tq_to_complaint = yes
+		}
+		add_modifier = { name = cwp_tq_token_rise months = 36 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = { # We can say no
+		name = cwp_tq.7.c
+		custom_tooltip = cwp_tq.7.c_tt
+		hidden_effect = {
+			set_variable = { name = cwp_tq_rung value = 5 }
+			cwp_tq_to_complaint = yes
+		}
+		add_modifier = { name = cwp_tq_defiance months = 36 }
+		change_relations = { country = scope:cwp_tq_p value = -30 }
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+# Exporter: the strong currency hurts the export firms. Link L1 (bubble) goes into option a.
+cwp_tq.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.8.t
+	desc = cwp_tq.8.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = tq CH = accord }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			cwp_sit_c_in = { SIT = tq CH = accord }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Cheap money
+		name = cwp_tq.8.a
+		default_option = yes
+		add_modifier = { name = cwp_tq_cheap_money months = 60 }
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = { # Public works
+		name = cwp_tq.8.b
+		add_modifier = { name = cwp_tq_works months = 24 }
+		add_modifier = { name = cwp_tq_cost_works months = 24 multiplier = cwp_cost_m }
+		custom_tooltip = cwp_cost_m_24m_tt
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = { # Hold rates
+		name = cwp_tq.8.c
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_4 months = 36 } }
+		add_modifier = { name = cwp_tq_strong_currency months = 24 }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Exporter, once: a firm of ours sold precision machines to the other camp
+cwp_tq.9 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.9.t
+	desc = cwp_tq.9.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tq_opened
+		has_variable = cwp_tq_f_line
+	}
+
+	cancellation_trigger = {
+		NAND = {
+			has_variable = cwp_tq_opened
+			has_variable = cwp_tq_f_line
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Prosecute the firm
+		name = cwp_tq.9.a
+		default_option = yes
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_tq_ig_down_3 months = 36 } }
+		change_relations = { country = scope:cwp_tq_p value = 10 }
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = { # Deny it
+		name = cwp_tq.9.b
+		custom_tooltip = cwp_tq.9.b_tt
+		hidden_effect = {
+			random = {
+				chance = 50
+				set_variable = { name = cwp_tq_breach months = 36 }
+				cwp_tq_add_rung = yes
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Patron: the exporter's plant opens in a town that lost its own
+cwp_tq.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.10.t
+	desc = cwp_tq.10.d
+
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_tq_x ?= { is_country_alive = yes }
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_tq_x ?= { is_country_alive = yes }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_p
+	}
+
+	option = { # Welcome it
+		name = cwp_tq.10.a
+		default_option = yes
+		change_relations = { country = scope:cwp_tq_x value = 15 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_tq_ig_down_2 months = 24 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = { # Union shop only
+		name = cwp_tq.10.b
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_tq_ig_up_3 months = 24 } }
+		change_relations = { country = scope:cwp_tq_x value = -5 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Exporter (player): the quiet word. Three months to put the tariff back.
+cwp_tq.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.11.t
+	desc = cwp_tq.11.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_c_in = { SIT = tq CH = restraint }
+		has_variable = cwp_tq_word
+	}
+
+	cancellation_trigger = {
+		NAND = {
+			cwp_sit_c_in = { SIT = tq CH = restraint }
+			has_variable = cwp_tq_word
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Restore the tariff
+		name = cwp_tq.11.a
+		default_option = yes
+		cwp_tq_tariff_up = yes
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	option = { # Leave it as it is
+		name = cwp_tq.11.b
+		custom_tooltip = cwp_tq.11.b_tt
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Exporter (player): the four years are over, or a plant has settled the round; the tariff is ours to set again
+cwp_tq.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_tq.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tq.12.d_early
+				trigger = { has_variable = cwp_tq_early }
+			}
+			triggered_desc = {
+				desc = cwp_tq.12.d
+			}
+		}
+	}
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_tq_opened
+		has_variable = cwp_tq_good
+	}
+
+	cancellation_trigger = {
+		NAND = {
+			has_variable = cwp_tq_opened
+			has_variable = cwp_tq_good
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_tq_x
+		var:cwp_tq_patron ?= { save_scope_as = cwp_tq_p }
+	}
+
+	option = { # Lift the export tariff
+		name = cwp_tq.12.a
+		default_option = yes
+		cwp_tq_tariff_off = yes
+		hidden_effect = { remove_variable = cwp_tq_tariff_left }
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	option = { # Keep the revenue
+		name = cwp_tq.12.b
+		custom_tooltip = cwp_tq.12.b_tt
+		hidden_effect = { remove_variable = cwp_tq_tariff_left }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+########## Debug, console only: event cwp_tq.90 TAG (TAG = the exporter) ##########
+
+# Opens both entries whatever the conditions
+cwp_tq.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_open = yes
+	}
+}
+
+# A restraint of four years starts
+cwp_tq.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_open = yes
+		if = {
+			limit = { has_variable = cwp_tq_opened }
+			cwp_tq_restraint_start = yes
+		}
+	}
+}
+
+# Duties at rung 4 (cwp_tq.6 follows after 12 months)
+cwp_tq.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_open = yes
+		if = {
+			limit = { has_variable = cwp_tq_opened }
+			set_variable = { name = cwp_tq_rung value = 4 }
+			cwp_tq_duties_start = yes
+		}
+	}
+}
+
+# The currency accord is signed (cwp_tq.8 follows after 6 months)
+cwp_tq.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_open = yes
+		if = {
+			limit = { has_variable = cwp_tq_opened }
+			cwp_tq_sign_accord = yes
+			add_modifier = { name = cwp_tq_revalued months = 60 }
+		}
+	}
+}
+
+# The good in dispute becomes electronics
+cwp_tq.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_open = yes
+		if = {
+			limit = { has_variable = cwp_tq_opened }
+			set_variable = { name = cwp_tq_good value = flag:electronics }
+			cwp_tq_to_complaint = yes
+			cwp_tq_refresh = yes
+		}
+	}
+}
+
+# Writes loudness, rung, and the shares of all eight goods to debug.log
+cwp_tq.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_tq_debug_report = yes
+	}
+}
