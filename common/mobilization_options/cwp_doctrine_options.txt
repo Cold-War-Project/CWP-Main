@@ -153,9 +153,10 @@ mobilization_option_cwp_territorial_defense = {
 		unit_offense_mult = -0.15
 	}
 
-	# A militia country that is being attacked by foreigners, or a conscript army whose invader is far stronger: on an
-	# attacking army this doctrine does harm, and in a war between two governments of one nation (China, Korea) both sides
-	# must be able to win. Colonies and backed rebels have their own defense bonus. 500 x 8 = 4,000 against a cost of 1,200
+	# A militia country that is being attacked by foreigners, or a conscript army whose invader is far stronger (twice
+	# our army to take it up, larger than ours to keep it): on an attacking army this doctrine does harm, and in a war
+	# between two governments of one nation (China, Korea) both sides must be able to win. Colonies and backed rebels
+	# have their own defense bonus. 500 x 8 = 4,000 against a cost of 1,200
 	ai_weight = {
 		value = 0
 
@@ -167,8 +168,19 @@ mobilization_option_cwp_territorial_defense = {
 						has_law_or_variant = law_type:law_national_militia
 						AND = {
 							has_law_or_variant = law_type:law_mass_conscription
-							cwp_doctrine_enemy_is_far_stronger = yes
+							OR = {
+								cwp_doctrine_enemy_is_far_stronger = yes
+								AND = {
+									scope:military_formation = { has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense }
+									cwp_doctrine_enemy_is_stronger = yes
+								}
+							}
 						}
+					}
+					# Partisan War already gives 15% defense: no army takes the doctrine on top, but one that has it keeps it
+					OR = {
+						NOT = { has_modifier = cwp_irr_partisan_war }
+						scope:military_formation = { has_mobilization_option = mobilization_option:mobilization_option_cwp_territorial_defense }
 					}
 					NOR = {
 						has_modifier = cwp_guerrilla_war
@@ -255,9 +267,10 @@ mobilization_option_cwp_clear_and_hold = {
 		unit_offense_mult = -0.1
 	}
 
-	# On a front against guerrillas: every army against backed rebels and partisans. In the colonial wars, whose odds are
-	# tuned, only an armored army, because there the doctrine ends Road-bound Army (cwp_irr_effects.txt). It asks about the
-	# army and not about that modifier, or the AI would switch back and forth. 500 x 8 = 4,000 against a cost of 1,200
+	# On a front against guerrillas: every army against partisans. Against backed rebels and colonies only an armored army,
+	# because there the doctrine ends Road-bound Army (cwp_irr_effects.txt); more defense for the government would push
+	# those wars to a stalemate. It asks about the army and not about that modifier, or the AI would switch back and forth.
+	# 500 x 8 = 4,000 against a cost of 1,200
 	ai_weight = {
 		value = 0
 
@@ -269,7 +282,7 @@ mobilization_option_cwp_clear_and_hold = {
 						any_war_participant = {
 							has_war_with = scope:military_formation.owner
 							OR = {
-								cwp_irr_is_irregular_not_colonial = yes
+								has_modifier = cwp_irr_partisan_war
 								AND = {
 									cwp_irr_is_irregular = yes
 									scope:military_formation = { cwp_irr_army_is_armored = yes }
