@@ -7,11 +7,11 @@ Built 24 December 2026 on the organization template ([intl-orgs.md](intl-orgs.md
 | Part | Rule |
 |---|---|
 | Conference (`je_cwp_oau_founding`) | `cwp_oau_call_conference_decision`: 8 independent African states not under minority rule (Accra 1958 had eight). Each state backs a union government (Casablanca group) or cooperation (Monrovia group). An AI state follows the spokesman it has cordial relations with; with both or neither, its own politics (`cwp_oau_leans_union`). So a player who is spokesman wins states through relations. |
-| Founding | Any participant hosts the summit when 20 states take part, one program has two thirds (after five years a majority), and the two spokesmen are not at war or on poor terms (the reconciliation of Addis Ababa, 1963). Union charter: +10% trade advantage, +5% army defense, -5% authority for each member. |
+| Founding | Any participant hosts the summit when 15 states take part, one program has two thirds (after five years a majority), and the two spokesmen are not at war or on poor terms (the reconciliation of Addis Ababa, 1963). Union charter: +10% trade advantage, +5% army defense, -5% authority for each member. |
 | Membership | +3 prestige, +5% influence. Join by decision, leave by button. Lost by subjects and under minority rule. |
 | Borders (Cairo, AHG/Res. 16(I), 1964) | A button, once a year has passed and under a quarter of members claim land from another. Then a member that starts a war for land against another is condemned for five years (-15% prestige, -10% influence, -20 relations with every member), and a member that fights a secession gets +5 legitimacy and 10% cheaper military goods while it lasts. |
 | Liberation Committee | Members switch a contribution on and off (2% of weekly revenue, reset yearly). Per contributor, at most ten: +0.01 weekly liberty desire in African colonies tracked by the Winds of Change; -0.5 legitimacy and +2% radicals from movements in African minority-rule states. When a country is freed, contributors get +5% prestige for two years and +10 relations with it. |
-| African Union | From 20 years, no colony or minority rule left, and a third of members with elected governments: a button turns the same entry into the African Union. +1 coup resistance; a member whose government comes to power by a coup is suspended (up to five years). |
+| African Union | From 20 years, no colony or minority rule left, and a third of members with elected governments: a button turns the same entry into the African Union. +1 coup resistance; a member whose government comes to power by a coup is suspended (up to five years), and a country with a coup in the last two years cannot join. |
 
 Stacking: at most +0.1 liberty desire from the committee, beside +0.1 from the UN declaration (`cwp_unq_colony_modifier`) and +0.2 to +0.8 from the tide.
 
@@ -29,7 +29,7 @@ Do not write `cwp_oau_*` variables from other files. Full state layout: header o
 
 ## Targets (guesses, to tune)
 
-Founded by 1970 in 75 to 95% of runs, with a union charter in 5 to 15% of those; borders pledge within ten years of the founding in 80 to 95%; African Union by 2010 in 40 to 70%. Endings: `oau_founding`, `oau_borders`, `oau_liberation`, `oau_reform`. If fewer than 20 states are ever independent (French West and Equatorial Africa stay whole), the founding threshold is the lever.
+Founded by 1970 in 75 to 95% of runs, with a union charter in 5 to 15% of those; borders pledge within ten years of the founding in 80 to 95%; African Union by 2010 in 40 to 70%. Endings: `oau_founding`, `oau_borders`, `oau_liberation`, `oau_reform`. If fewer than 15 states are ever independent (French West and Equatorial Africa stay whole), the founding threshold is the lever.
 
 ## Check in a launch
 
