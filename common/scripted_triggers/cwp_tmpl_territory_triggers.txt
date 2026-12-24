@@ -104,6 +104,21 @@ cwp_tmpl_colonial_border_pair = {
 	}
 }
 
+# Country scope; $OTHER$ = another country. One was divided from the other by a partition along community lines (India and
+# Pakistan, cwp_partition_from; the partition plan of je_cwp_partition, cwp_partition_successor).
+cwp_tmpl_partitioned_pair = {
+	OR = {
+		var:cwp_partition_from ?= $OTHER$
+		var:cwp_partition_successor ?= $OTHER$
+		$OTHER$ = {
+			OR = {
+				var:cwp_partition_from ?= prev
+				var:cwp_partition_successor ?= prev
+			}
+		}
+	}
+}
+
 # ---- dt: disputed territory ----
 # State scope; scope:cwp_tmpl_claimant = the country holding the claim.
 cwp_tmpl_dt_candidate = {
@@ -123,11 +138,13 @@ cwp_tmpl_dt_candidate = {
 		}
 		# A claim between two halves of one nation belongs to the divided-nation template, except where the shared
 		# people is divided by a border that a colonial power drew (cwp_tmpl_colonial_border_pair).
+		# Two countries made by a partition are two nations, whatever peoples they share: their dispute belongs here.
 		OR = {
 			NOT = {
 				any_primary_culture = { is_primary_culture_of = scope:cwp_tmpl_claimant }
 			}
 			cwp_tmpl_colonial_border_pair = { OTHER = scope:cwp_tmpl_claimant }
+			cwp_tmpl_partitioned_pair = { OTHER = scope:cwp_tmpl_claimant }
 		}
 		NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_claimant } }
 	}
@@ -377,6 +394,7 @@ cwp_tmpl_dn_candidate = {
 	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_target } }
 	# Not two former colonies on either side of a colonial border: their claims are disputed territory (dt).
 	NOT = { cwp_tmpl_colonial_border_pair = { OTHER = scope:cwp_tmpl_target } }
+	NOT = { cwp_tmpl_partitioned_pair = { OTHER = scope:cwp_tmpl_target } }
 	# Not while either half is still fighting a civil war: the war, not this JE, decides that question.
 	cwp_tmpl_in_civil_war = no
 	scope:cwp_tmpl_target = { cwp_tmpl_in_civil_war = no }

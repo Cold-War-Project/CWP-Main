@@ -70,8 +70,8 @@ states (`sr`). Text only.
   other entries here in turn.
 - The rising is noted on `on_secession_start` in `cwp_sa_mj_rebel`, because the new state exists before war is declared. A neighbor
   that annexes the province ends the entry as `void`, not as independence.
-- If Bengalis come to share power in Pakistan, India and Pakistan share a primary culture: `dt` (Kashmir) then stays closed and
-  `dn` can open. Known and accepted; an exception belongs in the templates.
+- If Bengalis come to share power in Pakistan, India and Pakistan share a primary culture. `cwp_tmpl_partitioned_pair` keeps
+  their dispute (Kashmir) in `dt` and out of `dn` all the same.
 - If a run shows arrests but no war of secession, raise the pushes in `cwp_sa_mj_push_revolt` and `cwp_sa_mj_operation`.
 - Levers: `ai_chance` in events 4 to 6; India's entry into the war in event 7 depends on `army_power_projection`.
 
