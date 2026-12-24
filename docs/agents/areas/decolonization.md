@@ -198,16 +198,18 @@ Effects in `common/scripted_effects/cwp_decolonization_stance_effects.txt` (`cwp
 - Without votes, 270,000 aristocrats at wealth 59 outweigh 257 million peasants at wealth 8. That is vanilla's wealth curve, which Jack chose to keep.
 - Persia (universal, landowners 24% in 1950 and 44% in 1958) is no counterexample: supporters of the landowners' party cast 23% of the raw votes, and campaign momentum (x2.45) made it 56%. The next election can undo it.
 
-**What was built.** `cwp_constituent.1`, once per country, six months after `cwp_constituent_monthly_pulse` finds a new state (`cwp_new_nation`, which every road to independence sets) that is eligible (`cwp_constituent_is_eligible`). It chooses universal suffrage, census suffrage, or no national election, and calls a first election 12 months later, because votes only count from an election on. It decides nothing else: no republic, no land reform.
+**What was built.** `cwp_constituent.1`, once per country, six months after `cwp_constituent_monthly_pulse` finds a new state (`cwp_new_nation`) that is eligible (`cwp_constituent_is_eligible`: first two years of independence, no universal suffrage, no recent coup, not communist or under minority rule). Engine secessions, Katanga and countries released in a peace deal do not carry `cwp_new_nation` and get no assembly. It chooses universal suffrage, census suffrage, or no national election, and a new franchise brings a first election 12 months later, because votes only count from an election on. It decides nothing else: no republic, no land reform.
 
 AI weights (universal / limited / none), by reading the 1950 and 1958 saves with a suffrage movement assumed:
 
 | State | Weights | Universal | Limited | None |
 |---|---|---|---|---|
 | India (shared Crown, so no third option) | 165 / 15 / - | 92% | 8% | - |
-| Pakistan | 165 / 15 / 15 | 85% | 8% | 8% |
-| Indonesia | 125 / 15 / 15 | 81% | 10% | 10% |
+| Pakistan (a theocracy in that run; as India where it shares the Crown) | 165 / 15 / 15 | 85% | 8% | 8% |
+| Indonesia (won by war) | 140 / 15 / 15 | 82% | 9% | 9% |
 | Philippines (literacy test in force, most can read) | 125 / 165 / 5 | 42% | 56% | 2% |
+| Monarchy under oligarchy (Malaya, Libya) | 95 / 15 / 30 | 68% | 11% | 21% |
+| Absolute monarchy (the Gulf, Morocco), no movement, ruler against | 20 / 15 / 80 | 17% | 13% | 70% |
 
 **Expected effect** (pops' interest group support in the 1958 save, 10 votes a supporter, neutral momentum; the same model gives the raw party vote shares of Thailand, Mexico and Turkey to the point): landowners in India 66 to about 45%, Pakistan 57 to 33, Indonesia 54 to 42, Philippines 52 to 31, Cambodia 52 to 35, South Vietnam 75 to 48. Agrarian Communities rise to 17-36%. One election's momentum moves this by 10 points or more either way.
 
