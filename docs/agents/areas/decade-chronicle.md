@@ -96,27 +96,12 @@ Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the cent
 | Story | `KEY` | Called from | Rank world / own |
 |---|---|---|---|
 | A coup in a great or major power (the country's own story is code 5) | `coup` | `cwp_chron_on_coup` | 2 / none |
+| A party removes its leader, in a leadership coup or a leadership struggle (world: a great power). Not told: a leader who resigns or is sidelined | `leader_removed` | `cwp_party_coup_leader_falls`; `cwp_chron_on_line_ended` | 2 / 2 |
+| The leader defeats the rival | `leader_prevailed` | `cwp_party_coup_leader_prevails`; `cwp_chron_on_line_ended` | none / 1 |
 
 ### Ready to link
 
 Not added: each needs its feature on the same branch. A link commit adds the call, the text blocks (above) and the sentences.
-
-**A leadership struggle** (`feat/coup-variants`). In `common/scripted_effects/cwp_party_coup_effects.txt`, inside the `hidden_effect` of `cwp_party_coup_leader_falls`:
-
-    cwp_chron_report_own = { KEY = leader_removed WHO = this RANK = 2 }
-    if = {
-    	limit = { country_rank >= rank_value:great_power }
-    	cwp_chron_report = { KEY = leader_removed WHO = this RANK = 2 }
-    }
-
-and at the end of `cwp_party_coup_leader_prevails`:
-
-    hidden_effect = { cwp_chron_report_own = { KEY = leader_prevailed WHO = this RANK = 1 } }
-
-     cwp_chron_r_leader_removed: "The ruling party of [ROOT.GetCountry.MakeScope.Var('cwp_chron_v_report_who').GetCountry.GetNameNoFlag] removed its leader. "
-     cwp_chron_r_leader_removed_x: "The ruling party of a great power removed its leader. "
-     cwp_chron_o_leader_removed: "The party removed our leader. "
-     cwp_chron_o_leader_prevailed: "Our leader defeated a rival in the party. "
 
 **A famine denied** (`feat/disaster-relief`). In `common/journal_entries/cwp_drought.txt`, in the `effect` of the outcome that records `END = denied`, after `cwp_record_ending`:
 

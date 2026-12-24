@@ -60,6 +60,11 @@ cwp_coup_on_succeeded = {
 	on_actions = { cwp_chron_on_coup }
 }
 
+# The leadership struggle's hook (docs/agents/areas/mass-campaign.md), root = the country.
+cwp_line_on_ended = {
+	on_actions = { cwp_chron_on_line_ended }
+}
+
 cwp_chron_game_start = {
 	effect = {
 		cwp_chron_find_players = yes
@@ -339,6 +344,22 @@ cwp_chron_on_coup = {
 		if = {
 			limit = { country_rank >= rank_value:major_power }
 			cwp_chron_report = { KEY = coup WHO = this RANK = 2 }
+		}
+	}
+}
+
+# Root = the country. var:cwp_line_last_result: 1 the ruler prevailed, 2 the ruler was removed; the other endings are no
+# story here.
+cwp_chron_on_line_ended = {
+	trigger = { has_global_variable = cwp_chron_init }
+	effect = {
+		if = {
+			limit = { var:cwp_line_last_result ?= 2 }
+			cwp_chron_report_leader_removed = yes
+		}
+		else_if = {
+			limit = { var:cwp_line_last_result ?= 1 }
+			cwp_chron_report_own = { KEY = leader_prevailed WHO = this RANK = 1 }
 		}
 	}
 }
