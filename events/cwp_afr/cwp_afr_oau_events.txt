@@ -1,0 +1,142 @@
+﻿# Cold War Project: the Organization of African Unity as a story. docs/agents/areas/africa-after-independence.md
+
+namespace = cwp_afr_oau
+
+# The rule on borders: a member that claims another member's land gives the claim up, or enters a reservation.
+cwp_afr_oau.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_oau.1.t
+	desc = cwp_afr_oau.1.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	trigger = {
+		NOT = { has_global_variable = cwp_oau_borders }
+		cwp_afr_oau_claims_african_land = yes
+	}
+	option = {
+		name = cwp_afr_oau.1.a
+		default_option = yes
+		custom_tooltip = cwp_afr_oau_drops_claims_tt
+		hidden_effect = {
+			every_state = {
+				limit = {
+					has_claim_by = root
+					owner ?= {
+						NOT = { this = root }
+						has_variable = cwp_io_member_oau
+					}
+				}
+				state_region = { remove_claim = root }
+			}
+		}
+		add_modifier = { name = cwp_afr_oau_charter months = 120 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 55
+			modifier = { factor = 0.3 cwp_coup_army_rules = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_oau.1.b
+		custom_tooltip = cwp_afr_oau_reserves_tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_oau
+					NOT = { this = root }
+				}
+				change_relations = { country = root value = -10 }
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 45 }
+	}
+}
+
+# The seat of a government that came to power by a coup.
+cwp_afr_oau.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_oau.2.t
+	desc = cwp_afr_oau.2.d
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	trigger = {
+		has_variable = cwp_io_member_oau
+		scope:cwp_afr_oau_junta ?= { is_country_alive = yes }
+	}
+	option = {
+		name = cwp_afr_oau.2.a
+		default_option = yes
+		change_relations = { country = scope:cwp_afr_oau_junta value = 15 }
+		ai_chance = {
+			base = 65
+			modifier = { factor = 1.5 cwp_coup_army_rules = yes }
+		}
+	}
+	option = {
+		name = cwp_afr_oau.2.b
+		scope:cwp_afr_oau_junta = {
+			if = {
+				limit = { NOT = { has_modifier = cwp_afr_oau_barred } }
+				add_modifier = { name = cwp_afr_oau_barred months = 24 }
+			}
+		}
+		change_relations = { country = scope:cwp_afr_oau_junta value = -30 }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0.2 cwp_coup_army_rules = yes }
+		}
+	}
+}
+
+# An African force for a member at war with itself.
+cwp_afr_oau.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_afr_oau.3.t
+	desc = cwp_afr_oau.3.d
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	trigger = {
+		has_variable = cwp_io_member_oau
+		scope:cwp_afr_oau_torn ?= { is_country_alive = yes cwp_proxy_in_civil_war = yes }
+	}
+	option = {
+		name = cwp_afr_oau.3.a
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_oau_peacekeepers_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		scope:cwp_afr_oau_torn = {
+			if = {
+				limit = { NOT = { has_modifier = cwp_afr_oau_peacekeepers } }
+				add_modifier = { name = cwp_afr_oau_peacekeepers months = 12 }
+			}
+		}
+		change_relations = { country = scope:cwp_afr_oau_torn value = 30 }
+		add_modifier = { name = cwp_afr_oau_sent_troops months = 24 }
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0.3 scaled_debt > 0.5 }
+		}
+	}
+	option = {
+		name = cwp_afr_oau.3.b
+		default_option = yes
+		change_relations = { country = scope:cwp_afr_oau_torn value = -10 }
+		ai_chance = { base = 65 }
+	}
+}

@@ -1,0 +1,69 @@
+﻿# Cold War Project: the Organization of African Unity as a story (docs/agents/areas/africa-after-independence.md).
+
+# Root = a member. The rule on borders comes first; it closes once the members have pledged the borders (cwp_oau_borders).
+cwp_afr_oau_yearly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_afr_oau_borders_asked }
+			NOT = { has_global_variable = cwp_oau_borders }
+			cwp_afr_oau_claims_african_land = yes
+		}
+		set_variable = cwp_afr_oau_borders_asked
+		trigger_event = { id = cwp_afr_oau.1 popup = yes }
+	}
+	else = { cwp_afr_oau_member_yearly = yes }
+}
+
+# Root = a member. The members debate at most one matter a year, all of them together.
+cwp_afr_oau_member_yearly = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_afr_oau_matter_recent } }
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				has_variable = cwp_io_member_oau
+				has_variable = cwp_coup_recent
+				NOT = { has_variable = cwp_afr_oau_seat_disputed }
+			}
+			save_scope_as = cwp_afr_oau_junta
+		}
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				has_variable = cwp_io_member_oau
+				cwp_proxy_in_civil_war = yes
+				NOT = { has_variable = cwp_afr_oau_force_asked }
+			}
+			save_scope_as = cwp_afr_oau_torn
+		}
+		if = {
+			limit = { exists = scope:cwp_afr_oau_junta }
+			set_global_variable = { name = cwp_afr_oau_matter_recent months = 12 }
+			scope:cwp_afr_oau_junta = { set_variable = { name = cwp_afr_oau_seat_disputed years = 5 } }
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_oau
+					NOT = { this = scope:cwp_afr_oau_junta }
+				}
+				trigger_event = { id = cwp_afr_oau.2 popup = yes }
+			}
+		}
+		else_if = {
+			limit = { exists = scope:cwp_afr_oau_torn }
+			set_global_variable = { name = cwp_afr_oau_matter_recent months = 12 }
+			scope:cwp_afr_oau_torn = { set_variable = { name = cwp_afr_oau_force_asked years = 5 } }
+			ordered_country = {
+				limit = {
+					has_variable = cwp_io_member_oau
+					NOT = { this = scope:cwp_afr_oau_torn }
+					is_at_war = no
+					in_default = no
+				}
+				order_by = army_power_projection
+				max = 3
+				check_range_bounds = no
+				trigger_event = { id = cwp_afr_oau.3 popup = yes }
+			}
+		}
+	}
+}
