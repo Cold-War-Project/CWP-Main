@@ -23,18 +23,55 @@ timed.
 
 ## Timed on the test machine (24 Dec 2026, hotfix build, the 2002 save, observer, speed 5)
 
-- A game year takes 9.8 minutes. The date stands still for about 5.4 seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19
+- A game year takes 9.8 minutes (before any change on this page, with all city buildings drawn). The date stands still for about 5.4 seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19
   Mondays). Other days take about 1.1 seconds. Mondays are 44% of the time.
 - The first of the month shows no such stall, so the monthly script is not what freezes the game. A 1 January was not recorded.
-- Over 30 saves from 1991 (115,000 to 169,000 pops), 10,000 more pops go with 0.8 more minutes a year. Buildings, ownership records
-  and units explain nothing more once pops are counted.
-- Five months of merging took live pops from 143,200 to 138,300 (3.4%), far below the ceiling.
+- Over 30 runs to 1991 of about 15 builds (115,000 to 169,000 pops), 10,000 more pops go with 0.8 more minutes a year. Pops explain
+  about two thirds of the differences (R² 0.66); buildings, ownership records and units add nothing once pops are counted. It is a
+  correlation, so estimates in minutes on this page are rough.
+- Merging, timed: 7.23 minutes against 7.37 for 1 April to 1 January, 1.8% faster and inside the noise. Mondays were no faster. Live
+  pops were 138,300 with merging against 143,200 without it (3.4% fewer), far below the ceiling. Merging is not the answer.
+
+## What the pops are made of
+
+Pops with a job = buildings x professions per building x cultures per job x religions per culture. In January 1947: 14,981 x 2.36 x
+1.16 x 1.16 = 47,000. In the 2002 save: 23,827 x 2.44 x 1.75 x 1.29 = 132,000, plus 11,000 without a job. What goes if one factor
+alone is cut by a fifth (paper estimates on the 2002 save):
+
+| Cut | Pops gone | What moves |
+|---|---|---|
+| Buildings: the smallest fifth moved to the same type elsewhere in the country | 13% | 0.6% of levels |
+| The smallest half of the buildings | 38% | 6.6% of levels |
+| The smallest fifth of the states merged into another of the country | 4.6% | |
+| The smallest fifth of the cultures in each state | 2.3% | 0.16% of people |
+| The smallest fifth of the religions in each state | 1.3% | 0.02% of people |
+
+**Faster assimilation does not pay.** If every minority that is neither at home nor primary in its state were gone, 14% of pops would
+go. But assimilating pops only disappear below 100 people, and they first create pops of the new culture where none exists. Tripled
+assimilation for 27 years removes about 4,000 pops, creates up to 6,700, and leaves a quarter of today's assimilating minorities.
+
+## AI industry is stacked in populous states
+
+`cwp_ai_can_open_site` (`common/scripted_triggers/cwp_site_triggers.txt`) is in the `possible` block of all industry and of banks,
+hotels, media and skyscrapers. In an AI country, government and investors open a kind of industry that a state lacks only if the state
+has at least 1.25 times the country's average state population, or 30 million people, or the country has none of it yet. Existing sites
+always expand. Player countries and countries with fewer than 4 states are exempt. The three numbers are in
+`common/script_values/cwp_site_values.txt`; `cwp_site_update` refreshes the threshold once a year and at the start.
+
+- Local goods (power, telecommunications, services), farms, mines, transport and government buildings are left alone.
+- In the 2002 save, sites the rule would have stopped since 1947 are about 2,200, with 8% of the pops and 4% of the levels.
+  It does nothing for sites already standing, including the 4,800 one-level sites of 1947.
+- Side effects to watch: smaller states of large countries industrialize less and may have more unemployed or emigrants, big states run
+  out of workers and infrastructure sooner, a company tied to a small state is formed less often by the AI, and a player investing
+  abroad meets the same limit (the build tooltip says why).
+- The other AI knobs (`PRODUCTION_BUILDING_STATE_RANDOM_FACTOR`, `economy_of_scale_ai_factor`) only shift odds and were left alone.
 
 ## Drawing the cities
 
 `common/defines/cwp_graphics.txt` had switched off the limit on city buildings drawn from far away, on top of a denser city grid
 (`GRID_SCALE` 0.6, vanilla 1.1). Vanilla hides 70% of a city's buildings at a camera distance of 400 and 95% from 600; we now use its
-values again. Cities grow through the campaign, so this may weigh most on late years and weak graphics cards. Not timed yet.
+values again. Cities grow through the campaign, so this may weigh most on late years and weak graphics cards. Not timed yet. To check
+in game: a big late city at camera distances of about 300, 400 and beyond 600, by day and night, for emptiness, popping and lights.
 
 ## The settings (`common/defines/cwp_defines.txt`)
 
@@ -56,4 +93,4 @@ We merge under 100 workers, climbing to 250 when the world has 100,000 pops, fro
 - `POP_DISSOLVE_MAX_TOTAL_SIZE` (vanilla 100 people) clearly works: the number of employed pops per size nearly doubles just above it.
   Don't raise it. It turns workers into dependents, so professions with about 100 jobs a level might never stay staffed.
 - `POPS_PER_PROFESSION_LOG_BASE` (vanilla 10) caps how many pops of a profession a building hires, and group sizes in the saves fit
-  that. A higher base is the next thing to time.
+  that. Base 100 with `MIN_POPS_PER_PROFESSION` 2 would take 22 to 29% of employed pops on paper; it is being timed.
