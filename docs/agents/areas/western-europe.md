@@ -19,6 +19,8 @@ Built 2026-12-02 for Jack's "nominal but high-quality content through 1991" brie
 
 No scripted progress bars. Native bars: ERP months, CSCE months.
 
+The Marshall Plan records its endings (`eur_erp`: recovered, partial, ended, void). A conference that fails records nothing: the donor gets `cwp_eur_erp.5` and chooses a new offer in one year (price: 5% less influence for 12 months) or in two.
+
 Grind-rule notes (Dec 2026): the ERP counterpart-fund button is a standing policy (`cwp_stance_eur_erp_counterpart`) that ends when the member's aid stops, by the member, or with the programme. The referendum campaign buttons (Italian constitutional, Newfoundland, Royal Question, France) have no cooldown; each side is capped at three presses (France: two) by a press counter on the journal entry (`cwp_iq_republic_presses`, `cwp_nf_smallwood_presses` and siblings), not by the net campaign variable. Each press scales its price modifier (`multiplier = scope:cwp_press_n`, the counter after the press), so pressing three at once costs as much as three over time; the AI lets a press run its course before the next (about a year per press, slower than the old 3-4 month cooldowns: watch in the observer run). The national plan (instability JE) is once per JE (`cwp_eur_national_plan_used`). After the ERP programme starts, the counterpart policy also lapses for a member that has left the OEEC.
 
 ## Hooks for other areas
