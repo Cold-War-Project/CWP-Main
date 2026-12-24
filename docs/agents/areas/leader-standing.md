@@ -31,6 +31,7 @@ How strong a president or prime minister is, read from two values the game alrea
 | Scandal | -15 | while it is open |
 | Stagflation | -10 | while it is open |
 | Demagogue with popularity 25 or more and more than the ruler | -5 | while it lasts |
+| Red Scare: accusers faced down / a demand refused / the government accused | +10 / -5 / -15 | 24 / 6 / 36 months |
 | Equal citizenship (`cwp_pm_civil_rights_won`, set by that ending of `je_cwp_usa_civil_rights`) | +10 | 24 months |
 
 A burden sits on the ruler only: `cwp_pm_burden_leaves_former` takes it off anyone who no longer rules. A new leader has 12 months before the war and stagflation count (`cwp_pm_new_leader`), and does not inherit the months under siege. Under stagflation the first year is free in untracked countries too, and the count toward the crisis of confidence starts at 0 (`cwp_usa_sf_note_leader`). That count reads the rung only where the leader answers to the voters, and legitimacy under 30 elsewhere (`cwp_usa_sf_government_weak`).
