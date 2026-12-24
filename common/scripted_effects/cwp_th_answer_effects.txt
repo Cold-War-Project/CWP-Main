@@ -1,0 +1,460 @@
+﻿# Cold War Project: regional struggles, how a superpower answers when a country changes sides, and what the countries in between
+# do. Design: docs/agents/areas/regional-struggles.md. Called from cwp_th_influence_effects.txt and events/cwp_cold_war/cwp_th_events.txt.
+
+# ---- The loser is asked (country scope, just after the change; var:cwp_th_turned = the side it left) ----
+
+cwp_th_ask_loser = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_th_newcomer }
+			NOT = { has_variable = cwp_th_was_asked }
+			# Already settled in a crisis
+			NOT = { has_variable = cwp_th_neutralized }
+			NOT = { has_variable = cwp_th_abandoned }
+			NOT = { has_global_variable = cwp_th_first_reading }
+		}
+		save_scope_as = cwp_th_country
+		if = {
+			limit = {
+				OR = {
+					var:cwp_th_turned = flag:west
+					AND = {
+						cwp_th_on_east_side = yes
+						OR = {
+							var:cwp_th_w >= 15
+							has_variable = cwp_th_was_west
+						}
+					}
+				}
+			}
+			cwp_th_ask_leader = { CAMP = west }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_th_turned = flag:east
+					AND = {
+						cwp_th_on_west_side = yes
+						OR = {
+							var:cwp_th_e >= 15
+							has_variable = cwp_th_was_east
+						}
+					}
+				}
+			}
+			cwp_th_ask_leader = { CAMP = east }
+		}
+	}
+}
+cwp_th_ask_leader = {
+	cwp_th_ask_in = { CAMP = $CAMP$ R = me }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = se }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = la }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = af }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = eu }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = ea }
+	cwp_th_ask_in = { CAMP = $CAMP$ R = sa }
+}
+# A country that went over to the rival: one question in six months, one in 18 months per region, one in five years per country.
+# A country that only left us: a lighter matter, so that a later step to the rival can still be answered.
+cwp_th_ask_in = {
+	if = {
+		limit = {
+			cwp_th_in = { R = $R$ }
+			global_var:cwp_cw_$CAMP$_leader ?= { cwp_th_can_be_asked = { R = $R$ } }
+		}
+		if = {
+			limit = { cwp_th_uncommitted = yes }
+			if = {
+				limit = { global_var:cwp_cw_$CAMP$_leader = { NOT = { has_variable = cwp_th_left_$R$ } } }
+				set_variable = { name = cwp_th_was_asked value = yes months = 2 }
+				global_var:cwp_cw_$CAMP$_leader = {
+					set_variable = { name = cwp_th_left_$R$ value = yes months = 18 }
+					set_variable = { name = cwp_th_asked value = yes months = 2 }
+					cwp_th_ask_now = yes
+				}
+			}
+		}
+		else = {
+			set_variable = { name = cwp_th_was_asked value = yes months = 60 }
+			global_var:cwp_cw_$CAMP$_leader = {
+				set_variable = { name = cwp_th_asked_$R$ value = yes months = 18 }
+				set_variable = { name = cwp_th_asked value = yes months = 6 }
+				cwp_th_ask_now = yes
+			}
+		}
+	}
+}
+cwp_th_ask_now = {
+	set_variable = { name = cwp_th_question value = scope:cwp_th_country months = 6 }
+	trigger_event = { id = cwp_th.1 days = 5 popup = yes }
+}
+
+# Leader scope: scope:cwp_th_rival = the other superpower
+cwp_th_save_rival = {
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_th_rival }
+	}
+	else = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_th_rival }
+	}
+}
+
+# Leader scope: we stand behind the neighbors of scope:cwp_th_country for ten years
+cwp_th_draw_line = {
+	custom_tooltip = cwp_th_draw_line_tt
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		custom_tooltip = cwp_th_draw_line_west_tt
+	}
+	if = {
+		limit = {
+			cwp_cw_is_west_leader = yes
+			scope:cwp_th_country = { cwp_th_in = { R = se } }
+		}
+		custom_tooltip = cwp_th_draw_line_domino_tt
+	}
+	hidden_effect = {
+		scope:cwp_th_country = {
+			every_country = {
+				limit = { cwp_th_line_covers = yes }
+				if = {
+					limit = { root = { cwp_cw_is_west_leader = yes } }
+					set_variable = { name = cwp_th_line value = flag:west years = 10 }
+				}
+				else = {
+					set_variable = { name = cwp_th_line value = flag:east years = 10 }
+				}
+			}
+		}
+	}
+	add_modifier = { name = cwp_th_line_upkeep years = 10 }
+}
+
+# ---- A crisis between the superpowers: at most one in the world ----
+
+# Leader scope (the challenger), scope:cwp_th_country, scope:cwp_th_rival = its patron
+cwp_th_crisis_begin = {
+	custom_tooltip = cwp_th_crisis_begin_tt
+	hidden_effect = {
+		set_global_variable = { name = cwp_th_crisis_stakes value = cwp_th_stakes_value }
+		set_global_variable = { name = cwp_th_crisis value = scope:cwp_th_country }
+		set_global_variable = { name = cwp_th_challenger value = this }
+		set_global_variable = { name = cwp_th_patron value = scope:cwp_th_rival }
+		set_global_variable = { name = cwp_th_crisis_months value = 0 }
+		remove_global_variable = cwp_th_proposed
+		remove_global_variable = cwp_th_mediator
+		add_modifier = { name = cwp_th_alert }
+		scope:cwp_th_rival = {
+			add_modifier = { name = cwp_th_alert }
+			change_relations = { country = root value = -15 }
+			trigger_event = { id = cwp_th.2 days = 7 popup = yes }
+		}
+		scope:cwp_th_country = { trigger_event = { id = cwp_th.7 days = 3 popup = yes } }
+		set_global_variable = { name = cwp_th_msg_country value = scope:cwp_th_country }
+		cwp_th_toast_region = { KEY = cwp_th_crisis_begins }
+	}
+}
+
+cwp_th_crisis_raise = {
+	custom_tooltip = cwp_th_crisis_raise_tt
+	hidden_effect = {
+		if = {
+			limit = {
+				cwp_th_crisis_runs = yes
+				global_var:cwp_th_crisis_stakes < 5
+			}
+			change_global_variable = { name = cwp_th_crisis_stakes add = 1 }
+		}
+	}
+}
+
+# $TO$ = the role that is asked next (challenger or patron), $E$ = its event
+cwp_th_crisis_next = {
+	hidden_effect = {
+		if = {
+			limit = { cwp_th_crisis_runs = yes }
+			global_var:cwp_th_$TO$ = { trigger_event = { id = cwp_th.$E$ days = $DAYS$ popup = yes } }
+		}
+	}
+}
+
+# Leader scope (the one that gives in). $ROLE$ = its role, $OTHER$ = the other one
+cwp_th_crisis_back_down = {
+	custom_tooltip = cwp_th_back_down_$ROLE$_tt
+	hidden_effect = {
+		if = {
+			limit = { cwp_th_crisis_runs = yes }
+			save_scope_as = cwp_th_loser
+			global_var:cwp_th_$OTHER$ = { save_scope_as = cwp_th_winner }
+			global_var:cwp_th_crisis = { save_scope_as = cwp_th_country }
+			change_variable = { name = cwp_th_credibility add = cwp_th_back_down_credibility }
+			clamp_variable = { name = cwp_th_credibility min = 0 max = 100 }
+			add_modifier = {
+				name = cwp_th_backed_down
+				multiplier = global_var:cwp_th_crisis_stakes
+				months = 24
+				is_decaying = yes
+			}
+			# The allies draw their conclusions
+			every_country = {
+				limit = { cwp_th_is_ally_of_loser = yes }
+				change_relations = { country = scope:cwp_th_loser value = -10 }
+			}
+			scope:cwp_th_winner = {
+				cwp_th_credibility_change = { N = 8 }
+				add_modifier = { name = cwp_th_stood_firm months = 24 is_decaying = yes }
+			}
+			cwp_th_result_$ROLE$ = yes
+			set_global_variable = { name = cwp_th_msg_country value = scope:cwp_th_country }
+			set_global_variable = { name = cwp_th_msg_winner value = scope:cwp_th_winner }
+			set_global_variable = { name = cwp_th_msg_loser value = scope:cwp_th_loser }
+			cwp_th_toast_region = { KEY = cwp_th_crisis_backed_down }
+			cwp_th_crisis_close = yes
+		}
+	}
+}
+# The patron gave the country up
+cwp_th_result_patron = {
+	cwp_record_ending_global = { JE = th_crisis END = patron_let_go }
+	scope:cwp_th_country = {
+		if = {
+			limit = { scope:cwp_th_loser = { cwp_cw_is_west_leader = yes } }
+			set_variable = { name = cwp_th_abandoned value = flag:west years = 5 }
+		}
+		else = {
+			set_variable = { name = cwp_th_abandoned value = flag:east years = 5 }
+		}
+		cwp_th_leave_patron_bloc = { PATRON = scope:cwp_th_loser }
+	}
+}
+# The challenger gave in: the country keeps to the patron that stood by it
+cwp_th_result_challenger = {
+	cwp_record_ending_global = { JE = th_crisis END = challenger_stepped_back }
+	scope:cwp_th_country = {
+		if = {
+			limit = { scope:cwp_th_winner = { cwp_cw_is_west_leader = yes } }
+			set_variable = { name = cwp_th_lean value = flag:west months = 36 }
+		}
+		else = {
+			set_variable = { name = cwp_th_lean value = flag:east months = 36 }
+		}
+	}
+}
+
+# Only the bloc of $PATRON$, when it dropped this country
+cwp_th_leave_patron_bloc = {
+	if = {
+		limit = { power_bloc ?= { power_bloc_leader = $PATRON$ } }
+		cwp_th_leave_bloc = yes
+	}
+}
+# Whatever bloc it is in: a neutral country has none
+cwp_th_leave_bloc = {
+	if = {
+		limit = {
+			is_in_power_bloc = yes
+			is_power_bloc_leader = no
+			is_subject = no
+		}
+		leave_power_bloc = yes
+	}
+}
+
+# Any scope. Both agree to leave the country alone for ten years; nobody loses face.
+cwp_th_crisis_neutralize = {
+	custom_tooltip = cwp_th_neutralize_tt
+	hidden_effect = {
+		if = {
+			limit = { cwp_th_crisis_runs = yes }
+			cwp_record_ending_global = { JE = th_crisis END = neutralized }
+			global_var:cwp_th_crisis = {
+				save_scope_as = cwp_th_country
+				set_variable = { name = cwp_th_neutralized value = yes years = 10 }
+				cwp_th_leave_bloc = yes
+			}
+			global_var:cwp_th_challenger = {
+				change_relations = { country = global_var:cwp_th_patron value = 15 }
+			}
+			if = {
+				limit = { exists = global_var:cwp_th_mediator }
+				global_var:cwp_th_mediator = { add_modifier = { name = cwp_th_mediated months = 24 } }
+			}
+			set_global_variable = { name = cwp_th_msg_country value = scope:cwp_th_country }
+			cwp_th_toast_region = { KEY = cwp_th_crisis_neutralized }
+			cwp_th_crisis_close = yes
+		}
+	}
+}
+
+# Nobody gives in and nobody goes further
+cwp_th_crisis_cool = {
+	custom_tooltip = cwp_th_crisis_cool_tt
+	hidden_effect = {
+		if = {
+			limit = { cwp_th_crisis_runs = yes }
+			cwp_record_ending_global = { JE = th_crisis END = cooled }
+			# The challenger made the demand and did not get it: half the price of backing down
+			global_var:cwp_th_challenger = {
+				change_variable = { name = cwp_th_credibility add = cwp_th_cool_credibility }
+				clamp_variable = { name = cwp_th_credibility min = 0 max = 100 }
+				change_relations = { country = global_var:cwp_th_patron value = -10 }
+			}
+			global_var:cwp_th_patron = { cwp_th_credibility_change = { N = -4 } }
+			set_global_variable = { name = cwp_th_msg_country value = global_var:cwp_th_crisis }
+			global_var:cwp_th_crisis = { save_scope_as = cwp_th_country }
+			cwp_th_toast_region = { KEY = cwp_th_crisis_cooled }
+			cwp_th_crisis_close = yes
+		}
+	}
+}
+
+cwp_th_crisis_close = {
+	every_country = {
+		limit = { has_modifier = cwp_th_alert }
+		remove_modifier = cwp_th_alert
+	}
+	remove_global_variable = cwp_th_crisis
+	remove_global_variable = cwp_th_challenger
+	remove_global_variable = cwp_th_patron
+	remove_global_variable = cwp_th_crisis_stakes
+	remove_global_variable = cwp_th_crisis_months
+	remove_global_variable = cwp_th_proposed
+	remove_global_variable = cwp_th_mediator
+}
+
+# Both superpowers, the country, and everyone in its region (scope:cwp_th_country)
+cwp_th_toast_region = {
+	every_country = {
+		limit = {
+			OR = {
+				this = scope:cwp_th_country
+				cwp_th_is_leader = yes
+				is_adjacent_to_country = scope:cwp_th_country
+				AND = {
+					is_subject = no
+					country_rank >= rank_value:major_power
+				}
+			}
+		}
+		post_notification = $KEY$
+	}
+}
+
+# Monthly. A crisis that has lost its country, or that nobody has answered for ten months, is over.
+cwp_th_crisis_tick = {
+	if = {
+		limit = { has_global_variable = cwp_th_crisis_stakes }
+		if = {
+			limit = {
+				cwp_th_crisis_runs = yes
+				global_var:cwp_th_crisis = { cwp_th_counts = yes }
+				global_var:cwp_th_challenger = { cwp_th_is_leader = yes }
+				global_var:cwp_th_patron = { cwp_th_is_leader = yes }
+			}
+			change_global_variable = { name = cwp_th_crisis_months add = 1 }
+			if = {
+				limit = { global_var:cwp_th_crisis_months >= 10 }
+				cwp_th_crisis_cool = yes
+			}
+		}
+		else = {
+			cwp_th_crisis_close = yes
+		}
+	}
+}
+
+# ---- Between the camps ----
+
+# Monthly, no scope: once in three years a country that both superpowers court gets offers from them
+cwp_th_offers_tick = {
+	random_country = {
+		limit = {
+			cwp_th_counts = yes
+			has_variable = cwp_th_region
+			cwp_th_is_courted = yes
+			NOT = { has_variable = cwp_th_offers }
+			NOT = { global_var:cwp_th_crisis ?= this }
+		}
+		random = {
+			chance = 25
+			save_scope_as = cwp_th_country
+			set_variable = { name = cwp_th_offers value = yes months = 36 }
+			cwp_th_offer_from = { CAMP = west }
+			cwp_th_offer_from = { CAMP = east }
+			trigger_event = { id = cwp_th.9 days = 45 popup = yes }
+		}
+	}
+}
+cwp_th_offer_from = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		if = {
+			limit = {
+				in_default = no
+				NOT = { has_modifier = cwp_th_grant_paid_$CAMP$ }
+				NOT = { has_war_with = scope:cwp_th_country }
+			}
+			trigger_event = { id = cwp_th.8 popup = yes }
+		}
+	}
+}
+
+# Courted country scope: five percent of our revenue for two years. $BIDDER$ west or east pays all of it, or half with the other.
+cwp_th_take_grant = {
+	save_scope_value_as = { name = cwp_th_grant value = $SIZE$ }
+	add_modifier = { name = cwp_th_grant multiplier = scope:cwp_th_grant months = 24 }
+}
+cwp_th_pay_grant = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		add_modifier = { name = cwp_th_grant_paid_$CAMP$ multiplier = scope:cwp_th_grant months = 24 }
+	}
+}
+
+# Monthly, no scope: a great or major ally that attacked a country of the four regions puts its superpower on the spot (Suez)
+cwp_th_allies_war_tick = {
+	cwp_th_allies_war = { CAMP = west }
+	cwp_th_allies_war = { CAMP = east }
+}
+cwp_th_allies_war = {
+	random_country = {
+		limit = { cwp_th_attacks_region = { CAMP = $CAMP$ } }
+		set_variable = { name = cwp_th_allies_war_told value = yes months = 60 }
+		save_scope_as = cwp_th_ally
+		save_scope_as = cwp_th_attacker
+		random_scope_war = {
+			limit = { diplomatic_play ?= { cwp_th_play_attacks_region = { CAMP = $CAMP$ } } }
+			diplomatic_play ?= {
+				target ?= { save_scope_as = cwp_th_country }
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_th_country }
+			global_var:cwp_cw_$CAMP$_leader ?= { trigger_event = { id = cwp_th.10 days = 10 popup = yes } }
+		}
+	}
+}
+# $KIND$ good or bad: how the region remembers us for five years
+cwp_th_set_image = {
+	cwp_th_set_image_in = { R = me KIND = $KIND$ }
+	cwp_th_set_image_in = { R = se KIND = $KIND$ }
+	cwp_th_set_image_in = { R = la KIND = $KIND$ }
+	cwp_th_set_image_in = { R = af KIND = $KIND$ }
+}
+cwp_th_set_image_in = {
+	if = {
+		limit = {
+			scope:cwp_th_country = { cwp_th_in = { R = $R$ } }
+			cwp_cw_is_west_leader = yes
+		}
+		remove_global_variable = cwp_th_$R$_image_bad_west
+		remove_global_variable = cwp_th_$R$_image_good_west
+		set_global_variable = { name = cwp_th_$R$_image_$KIND$_west value = yes years = 5 }
+	}
+	else_if = {
+		limit = { scope:cwp_th_country = { cwp_th_in = { R = $R$ } } }
+		remove_global_variable = cwp_th_$R$_image_bad_east
+		remove_global_variable = cwp_th_$R$_image_good_east
+		set_global_variable = { name = cwp_th_$R$_image_$KIND$_east value = yes years = 5 }
+	}
+}

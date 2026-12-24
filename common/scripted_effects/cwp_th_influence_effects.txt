@@ -1,0 +1,950 @@
+﻿# Cold War Project: regional struggles, the monthly reading, chapters, policies. Design: docs/agents/areas/regional-struggles.md.
+# $R$ is the region key (me se la af, reading only: eu ea sa), $CAMP$ west or east. Everything else in the mod may read what
+# these effects write (cwp_th_triggers.txt, first section) but must not write it.
+
+# ---- Run once a month from cwp_th_monthly_pulse (no scope) ----
+
+cwp_th_tick = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_th_started } }
+		cwp_th_start = yes
+	}
+	cwp_th_leaders_tick = yes
+	cwp_th_prizes = yes
+	cwp_th_images = yes
+	set_global_variable = { name = cwp_th_turned_count value = 0 }
+	set_global_variable = { name = cwp_th_proxy_count value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_th_region NOT = { cwp_th_counts = yes } }
+		cwp_th_country_clear = yes
+	}
+	every_country = {
+		limit = { cwp_th_counts = yes }
+		cwp_th_country_tick = yes
+	}
+	cwp_th_region_tick = { R = me }
+	cwp_th_region_tick = { R = se }
+	cwp_th_region_tick = { R = la }
+	cwp_th_region_tick = { R = af }
+	cwp_th_region_tick = { R = eu }
+	cwp_th_region_tick = { R = ea }
+	cwp_th_region_tick = { R = sa }
+	cwp_th_empire_tick = { R = se REGION = south_east_asia }
+	cwp_th_empire_tick = { R = af REGION = subsaharan_africa }
+	cwp_th_chapter_tick = { R = me }
+	cwp_th_chapter_tick = { R = se }
+	cwp_th_chapter_tick = { R = la }
+	cwp_th_chapter_tick = { R = af }
+	cwp_th_chapter_tick = { R = eu }
+	cwp_th_chapter_tick = { R = ea }
+	cwp_th_chapter_tick = { R = sa }
+	cwp_th_crisis_tick = yes
+	cwp_th_contacts_tick = yes
+	cwp_th_offers_tick = yes
+	cwp_th_allies_war_tick = yes
+	cwp_th_tension_tick = yes
+}
+
+cwp_th_start = {
+	set_global_variable = cwp_th_started
+	set_global_variable = { name = cwp_th_first_reading value = yes months = 2 }
+	set_global_variable = { name = cwp_th_la_reputation value = 30 }
+	set_global_variable = { name = cwp_th_af_burden value = 0 }
+	set_global_variable = { name = cwp_th_tension value = 20 }
+	set_global_variable = { name = cwp_th_me_lead value = flag:contest }
+	set_global_variable = { name = cwp_th_se_lead value = flag:empire }
+	set_global_variable = { name = cwp_th_la_lead value = flag:contest }
+	set_global_variable = { name = cwp_th_af_lead value = flag:empire }
+	set_global_variable = { name = cwp_th_eu_lead value = flag:contest }
+	set_global_variable = { name = cwp_th_ea_lead value = flag:contest }
+	set_global_variable = { name = cwp_th_sa_lead value = flag:contest }
+}
+
+# ---- One country ----
+
+# The region follows the capital. Anything outside the seven regions (North America, Oceania) has none.
+cwp_th_set_region = {
+	remove_variable = cwp_th_region
+	if = {
+		limit = {
+			capital ?= {
+				OR = {
+					is_in_geographic_region = geographic_region_middle_east
+					is_in_geographic_region = geographic_region_north_africa_egypt
+				}
+			}
+		}
+		set_variable = { name = cwp_th_region value = flag:me }
+	}
+	else_if = {
+		limit = { capital ?= { is_in_geographic_region = geographic_region_subsaharan_africa } }
+		set_variable = { name = cwp_th_region value = flag:af }
+	}
+	else_if = {
+		limit = { capital ?= { is_in_geographic_region = geographic_region_latin_america } }
+		set_variable = { name = cwp_th_region value = flag:la }
+	}
+	else_if = {
+		limit = { capital ?= { is_in_geographic_region = geographic_region_south_east_asia } }
+		set_variable = { name = cwp_th_region value = flag:se }
+	}
+	else_if = {
+		limit = {
+			capital ?= {
+				OR = {
+					is_in_geographic_region = geographic_region_india
+					is_in_geographic_region = geographic_region_himalayas
+				}
+			}
+		}
+		set_variable = { name = cwp_th_region value = flag:sa }
+	}
+	else_if = {
+		limit = { capital ?= { is_in_geographic_region = geographic_region_east_asia } }
+		set_variable = { name = cwp_th_region value = flag:ea }
+	}
+	else_if = {
+		limit = { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		set_variable = { name = cwp_th_region value = flag:eu }
+	}
+}
+
+cwp_th_country_tick = {
+	if = {
+		limit = { NOT = { has_variable = cwp_th_region_checked } }
+		cwp_th_set_region = yes
+		set_variable = { name = cwp_th_region_checked value = yes months = 12 }
+	}
+	if = {
+		limit = { has_variable = cwp_th_region }
+		cwp_th_country_marks = yes
+		set_variable = { name = cwp_th_w value = cwp_th_west_points }
+		set_variable = { name = cwp_th_e value = cwp_th_east_points }
+		set_variable = { name = cwp_th_weight value = cwp_th_weight_value }
+		cwp_th_read_side = yes
+		cwp_th_country_modifiers = yes
+		if = {
+			limit = { has_variable = cwp_th_turned }
+			change_global_variable = { name = cwp_th_turned_count add = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_proxy_gov_aid_west
+					has_variable = cwp_proxy_gov_aid_east
+				}
+			}
+			change_global_variable = { name = cwp_th_proxy_count add = 1 }
+		}
+	}
+}
+
+# What the region's rule and our neglect depend on, before the points are added up
+cwp_th_country_marks = {
+	# Southeast Asia: is there a communist government next door, and is its revolution fresh?
+	if = {
+		limit = { cwp_th_in = { R = se } }
+		remove_variable = cwp_th_domino
+		remove_variable = cwp_th_domino_fresh
+		if = {
+			limit = {
+				NOT = { cwp_cw_is_communist_state = yes }
+				any_country = {
+					cwp_cw_is_communist_state = yes
+					is_revolutionary = no
+					is_adjacent_to_country = prev
+				}
+			}
+			set_variable = cwp_th_domino
+			if = {
+				limit = {
+					any_country = {
+						cwp_cw_is_communist_state = yes
+						is_revolutionary = no
+						OR = {
+							has_variable = cwp_th_newcomer
+							AND = {
+								cwp_th_turned_recently = yes
+								cwp_th_on_east_side = yes
+							}
+						}
+						is_adjacent_to_country = prev
+					}
+				}
+				set_variable = cwp_th_domino_fresh
+			}
+		}
+	}
+	# On a side, in danger, and the superpower neither pays nor promises anything
+	if = {
+		limit = {
+			cwp_th_is_threatened = yes
+			OR = {
+				AND = {
+					cwp_th_on_west_side = yes
+					NOT = { cwp_th_src_promise = { CAMP = west } }
+					cwp_th_src_aid_west = no
+				}
+				AND = {
+					cwp_th_on_east_side = yes
+					NOT = { cwp_th_src_promise = { CAMP = east } }
+					cwp_th_src_aid_east = no
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_th_neglect } }
+			set_variable = { name = cwp_th_neglect value = 0 }
+		}
+		change_variable = { name = cwp_th_neglect add = 1 }
+	}
+	else_if = {
+		limit = { has_variable = cwp_th_neglect }
+		remove_variable = cwp_th_neglect
+	}
+	# Africa: the first superpower to help a new state keeps the credit for ten years
+	if = {
+		limit = {
+			cwp_th_in = { R = af }
+			has_variable = cwp_th_newcomer
+			NOT = { has_variable = cwp_th_first_friend }
+		}
+		if = {
+			limit = {
+				OR = {
+					cwp_th_src_aid_east = yes
+					cwp_th_src_guarantee = { CAMP = east }
+					cwp_th_src_pact = { CAMP = east }
+				}
+			}
+			set_variable = { name = cwp_th_first_friend value = flag:east years = 10 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					cwp_th_src_aid_west = yes
+					cwp_th_src_guarantee = { CAMP = west }
+					cwp_th_src_pact = { CAMP = west }
+				}
+			}
+			set_variable = { name = cwp_th_first_friend value = flag:west years = 10 }
+		}
+	}
+}
+
+# Joins a side 20 points ahead, leaves it under 5 points, and only after three months in a row
+# (cwp_th_target, cwp_th_side_n and cwp_th_pending are numbers: 1 west, 2 east, 0 neither)
+cwp_th_read_side = {
+	set_variable = { name = cwp_th_target value = 0 }
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_th_neutralized }
+			OR = {
+				cwp_th_margin >= 20
+				AND = {
+					cwp_th_on_west_side = yes
+					cwp_th_margin >= 5
+				}
+			}
+		}
+		set_variable = { name = cwp_th_target value = 1 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_th_neutralized }
+			OR = {
+				cwp_th_margin <= -20
+				AND = {
+					cwp_th_on_east_side = yes
+					cwp_th_margin <= -5
+				}
+			}
+		}
+		set_variable = { name = cwp_th_target value = 2 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_th_side } }
+		# First reading: no news in it. A state born later is a newcomer for three years.
+		cwp_th_write_side = yes
+		if = {
+			limit = { NOT = { has_global_variable = cwp_th_first_reading } }
+			set_variable = { name = cwp_th_newcomer value = yes months = 36 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_th_side_n = var:cwp_th_target }
+		remove_variable = cwp_th_pending
+		remove_variable = cwp_th_pending_months
+	}
+	else = {
+		if = {
+			limit = {
+				has_variable = cwp_th_pending
+				has_variable = cwp_th_pending_months
+				var:cwp_th_pending = var:cwp_th_target
+			}
+			change_variable = { name = cwp_th_pending_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_th_pending value = var:cwp_th_target }
+			set_variable = { name = cwp_th_pending_months value = 1 }
+		}
+		if = {
+			limit = { var:cwp_th_pending_months >= 3 }
+			cwp_th_change_side = yes
+		}
+	}
+	remove_variable = cwp_th_target
+}
+cwp_th_write_side = {
+	set_variable = { name = cwp_th_side_n value = var:cwp_th_target }
+	if = {
+		limit = { var:cwp_th_target = 1 }
+		set_variable = { name = cwp_th_side value = flag:west }
+	}
+	else_if = {
+		limit = { var:cwp_th_target = 2 }
+		set_variable = { name = cwp_th_side value = flag:east }
+	}
+	else = {
+		set_variable = { name = cwp_th_side value = flag:none }
+	}
+}
+
+# Country scope: var:cwp_th_target is the new side
+cwp_th_change_side = {
+	if = {
+		limit = { cwp_th_on_west_side = yes }
+		set_variable = { name = cwp_th_turned value = flag:west months = 36 }
+		set_variable = { name = cwp_th_was_west value = yes months = 36 }
+	}
+	else_if = {
+		limit = { cwp_th_on_east_side = yes }
+		set_variable = { name = cwp_th_turned value = flag:east months = 36 }
+		set_variable = { name = cwp_th_was_east value = yes months = 36 }
+	}
+	else = {
+		set_variable = { name = cwp_th_turned value = flag:none months = 36 }
+	}
+	cwp_th_write_side = yes
+	remove_variable = cwp_th_pending
+	remove_variable = cwp_th_pending_months
+	if = {
+		limit = { has_variable = cwp_th_neglect }
+		remove_variable = cwp_th_neglect
+	}
+	save_scope_as = cwp_th_country
+	set_global_variable = { name = cwp_th_msg_country value = this }
+	if = {
+		limit = { cwp_th_on_west_side = yes }
+		cwp_th_toast_all = { KEY = cwp_th_side_west }
+	}
+	else_if = {
+		limit = { cwp_th_on_east_side = yes }
+		cwp_th_toast_all = { KEY = cwp_th_side_east }
+	}
+	else_if = {
+		limit = { var:cwp_th_turned = flag:west }
+		cwp_th_toast_all = { KEY = cwp_th_side_left_west }
+	}
+	else = {
+		cwp_th_toast_all = { KEY = cwp_th_side_left_east }
+	}
+	cwp_th_ask_loser = yes
+}
+
+# Told to both superpowers and to the country (scope:cwp_th_country)
+cwp_th_toast_all = {
+	scope:cwp_th_country = { post_notification = $KEY$ }
+	global_var:cwp_cw_west_leader ?= { post_notification = $KEY$ }
+	global_var:cwp_cw_east_leader ?= { post_notification = $KEY$ }
+}
+
+cwp_th_country_clear = {
+	remove_variable = cwp_th_region
+	remove_variable = cwp_th_region_checked
+	remove_variable = cwp_th_side
+	remove_variable = cwp_th_side_n
+	remove_variable = cwp_th_w
+	remove_variable = cwp_th_e
+	remove_variable = cwp_th_weight
+	remove_variable = cwp_th_pending
+	remove_variable = cwp_th_pending_months
+	remove_variable = cwp_th_neglect
+	remove_variable = cwp_th_domino
+	remove_variable = cwp_th_domino_fresh
+	cwp_th_drop = { M = cwp_th_cover }
+	cwp_th_drop = { M = cwp_th_development }
+	cwp_th_drop = { M = cwp_th_counterinsurgency }
+	cwp_th_drop = { M = cwp_th_security }
+	cwp_th_drop = { M = cwp_th_liberation }
+	cwp_th_drop = { M = cwp_th_courted }
+	cwp_th_drop = { M = cwp_th_pillar }
+}
+
+cwp_th_drop = {
+	if = {
+		limit = { has_modifier = $M$ }
+		remove_modifier = $M$
+	}
+}
+
+# ---- What the policies do in the countries of the region ----
+
+cwp_th_country_modifiers = {
+	cwp_th_keep_modifier = { M = cwp_th_cover T = cwp_th_gets_cover }
+	cwp_th_keep_modifier = { M = cwp_th_development T = cwp_th_gets_development }
+	cwp_th_keep_modifier = { M = cwp_th_counterinsurgency T = cwp_th_gets_counterinsurgency }
+	cwp_th_keep_modifier = { M = cwp_th_security T = cwp_th_gets_security }
+	cwp_th_keep_modifier = { M = cwp_th_liberation T = cwp_th_gets_liberation }
+	cwp_th_keep_modifier = { M = cwp_th_courted T = cwp_th_is_courted }
+	cwp_th_keep_modifier = { M = cwp_th_pillar T = cwp_th_gets_pillar }
+}
+
+cwp_th_keep_modifier = {
+	if = {
+		limit = { $T$ = yes }
+		if = {
+			limit = { NOT = { has_modifier = $M$ } }
+			add_modifier = { name = $M$ }
+		}
+	}
+	else = {
+		cwp_th_drop = { M = $M$ }
+	}
+}
+
+# ---- The region's rule ----
+
+# The oil wells, the canal and the strongest army of the Middle East
+cwp_th_prizes = {
+	remove_global_variable = cwp_th_prize_wells
+	remove_global_variable = cwp_th_prize_canal
+	remove_global_variable = cwp_th_prize_army
+	ordered_country = {
+		limit = {
+			cwp_th_counts = yes
+			cwp_th_in = { R = me }
+			has_variable = cwp_mena_oil_levels_var
+			var:cwp_mena_oil_levels_var > 0
+		}
+		order_by = cwp_th_oil_value
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_th_prize_wells value = this }
+	}
+	random_country = {
+		limit = {
+			cwp_th_counts = yes
+			cwp_th_in = { R = me }
+			any_scope_building = { is_building_type = building_suez_strait }
+		}
+		set_global_variable = { name = cwp_th_prize_canal value = this }
+	}
+	ordered_country = {
+		limit = {
+			cwp_th_counts = yes
+			cwp_th_in = { R = me }
+			army_size > 0
+		}
+		order_by = cwp_th_army_value
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_th_prize_army value = this }
+	}
+}
+
+# Latin America: the hegemon's reputation. Africa: colonies and minority rule under Western protection.
+cwp_th_images = {
+	global_var:cwp_cw_west_leader ?= {
+		# Coups that came out hurt for as long as the government that found out remembers them (cwp_coup_exposed_by)
+		every_country = {
+			limit = {
+				cwp_th_in = { R = la }
+				var:cwp_coup_exposed_by ?= prev
+				NOT = { has_variable = cwp_th_coup_counted }
+			}
+			set_variable = { name = cwp_th_coup_counted value = yes years = 10 }
+			change_global_variable = { name = cwp_th_la_reputation add = 15 }
+		}
+		if = {
+			limit = {
+				any_country = {
+					cwp_th_in = { R = la }
+					has_war_with = prev
+				}
+			}
+			change_global_variable = { name = cwp_th_la_reputation add = 1 }
+		}
+		if = {
+			limit = { cwp_th_has_policy = { R = la P = own } }
+			change_global_variable = { name = cwp_th_la_reputation add = 0.4 }
+		}
+		if = {
+			limit = {
+				OR = {
+					cwp_th_has_policy = { R = la P = development }
+					cwp_th_has_policy = { R = la P = restraint }
+				}
+			}
+			change_global_variable = { name = cwp_th_la_reputation add = -0.4 }
+		}
+	}
+	# It heals slowly by itself, a point in ten months, down to 20
+	if = {
+		limit = { global_var:cwp_th_la_reputation > 20 }
+		change_global_variable = { name = cwp_th_la_reputation add = -0.1 }
+	}
+	clamp_global_variable = { name = cwp_th_la_reputation min = 0 max = 100 }
+
+	# One point for every colony and three for every minority government on the Western side, 15 at most
+	set_global_variable = { name = cwp_th_af_burden value = 0 }
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			capital ?= { is_in_geographic_region = geographic_region_subsaharan_africa }
+			OR = {
+				AND = {
+					is_subject = yes
+					top_overlord ?= { has_variable = cwp_cw_west }
+				}
+				AND = {
+					cwp_afr_is_minority_rule = yes
+					OR = {
+						has_variable = cwp_cw_west
+						cwp_th_on_west_side = yes
+					}
+				}
+			}
+		}
+		if = {
+			limit = { cwp_afr_is_minority_rule = yes }
+			change_global_variable = { name = cwp_th_af_burden add = 3 }
+		}
+		else = {
+			change_global_variable = { name = cwp_th_af_burden add = 1 }
+		}
+	}
+	clamp_global_variable = { name = cwp_th_af_burden min = 0 max = 15 }
+}
+
+# ---- The regions ----
+
+# The three shares, 0 to 100, by weight
+cwp_th_region_tick = {
+	set_global_variable = { name = cwp_th_sum value = 0 }
+	set_global_variable = { name = cwp_th_sum_w value = 0 }
+	set_global_variable = { name = cwp_th_sum_e value = 0 }
+	set_global_variable = { name = cwp_th_$R$_count value = 0 }
+	every_country = {
+		limit = { cwp_th_in = { R = $R$ } has_variable = cwp_th_weight }
+		change_global_variable = { name = cwp_th_sum add = var:cwp_th_weight }
+		change_global_variable = { name = cwp_th_$R$_count add = 1 }
+		if = {
+			limit = { cwp_th_on_west_side = yes }
+			change_global_variable = { name = cwp_th_sum_w add = var:cwp_th_weight }
+		}
+		else_if = {
+			limit = { cwp_th_on_east_side = yes }
+			change_global_variable = { name = cwp_th_sum_e add = var:cwp_th_weight }
+		}
+	}
+	set_global_variable = { name = cwp_th_$R$_west value = 0 }
+	set_global_variable = { name = cwp_th_$R$_east value = 0 }
+	if = {
+		limit = { global_var:cwp_th_sum > 0 }
+		set_global_variable = {
+			name = cwp_th_$R$_west
+			value = {
+				value = global_var:cwp_th_sum_w
+				multiply = 100
+				divide = global_var:cwp_th_sum
+				round = yes
+			}
+		}
+		set_global_variable = {
+			name = cwp_th_$R$_east
+			value = {
+				value = global_var:cwp_th_sum_e
+				multiply = 100
+				divide = global_var:cwp_th_sum
+				round = yes
+			}
+		}
+	}
+	set_global_variable = {
+		name = cwp_th_$R$_none
+		value = {
+			value = 100
+			subtract = global_var:cwp_th_$R$_west
+			subtract = global_var:cwp_th_$R$_east
+			min = 0
+		}
+	}
+	remove_global_variable = cwp_th_sum
+	remove_global_variable = cwp_th_sum_w
+	remove_global_variable = cwp_th_sum_e
+}
+
+# Until half the governments of the region are sovereign, the empires are still the story
+cwp_th_empire_tick = {
+	if = {
+		limit = { cwp_th_led_by = { R = $R$ SIDE = empire } }
+		set_global_variable = { name = cwp_th_colonies value = 0 }
+		every_country = {
+			limit = {
+				is_subject = yes
+				NOT = { is_country_type = decentralized }
+				capital ?= { is_in_geographic_region = geographic_region_$REGION$ }
+			}
+			change_global_variable = { name = cwp_th_colonies add = 1 }
+		}
+		if = {
+			limit = {
+				global_var:cwp_th_$R$_count >= 3
+				global_var:cwp_th_$R$_count >= global_var:cwp_th_colonies
+			}
+			cwp_th_chapter_set = { R = $R$ SIDE = contest }
+		}
+		remove_global_variable = cwp_th_colonies
+	}
+}
+
+# A lead takes 12 months at 50% with the rival at 25% or less, and is lost after 6 months under 40%.
+# A neutral region takes 24 months with half of it uncommitted.
+cwp_th_chapter_tick = {
+	if = {
+		limit = { NOT = { cwp_th_led_by = { R = $R$ SIDE = empire } } }
+		cwp_th_hold = { R = $R$ SIDE = west MONTHS = 12 }
+		cwp_th_hold = { R = $R$ SIDE = east MONTHS = 12 }
+		cwp_th_hold = { R = $R$ SIDE = neutral MONTHS = 24 }
+		if = {
+			limit = { cwp_th_cond_lost = { R = $R$ } }
+			cwp_th_count_up = { N = cwp_th_$R$_hold_lost }
+			if = {
+				limit = { global_var:cwp_th_$R$_hold_lost >= 6 }
+				cwp_th_chapter_set = { R = $R$ SIDE = contest }
+			}
+		}
+		else = {
+			remove_global_variable = cwp_th_$R$_hold_lost
+		}
+	}
+}
+cwp_th_hold = {
+	if = {
+		limit = {
+			cwp_th_cond_$SIDE$ = { R = $R$ }
+			NOT = { cwp_th_led_by = { R = $R$ SIDE = $SIDE$ } }
+		}
+		cwp_th_count_up = { N = cwp_th_$R$_hold_$SIDE$ }
+		if = {
+			limit = { global_var:cwp_th_$R$_hold_$SIDE$ >= $MONTHS$ }
+			cwp_th_chapter_set = { R = $R$ SIDE = $SIDE$ }
+		}
+	}
+	else = {
+		remove_global_variable = cwp_th_$R$_hold_$SIDE$
+	}
+}
+cwp_th_count_up = {
+	if = {
+		limit = { NOT = { has_global_variable = $N$ } }
+		set_global_variable = { name = $N$ value = 0 }
+	}
+	change_global_variable = { name = $N$ add = 1 }
+}
+
+cwp_th_chapter_set = {
+	# The superpower that loses a region loses face
+	if = {
+		limit = { cwp_th_led_by = { R = $R$ SIDE = west } }
+		global_var:cwp_cw_west_leader ?= {
+			add_modifier = { name = cwp_th_lead_lost months = 60 is_decaying = yes }
+			cwp_th_credibility_change = { N = -5 }
+		}
+	}
+	else_if = {
+		limit = { cwp_th_led_by = { R = $R$ SIDE = east } }
+		global_var:cwp_cw_east_leader ?= {
+			add_modifier = { name = cwp_th_lead_lost months = 60 is_decaying = yes }
+			cwp_th_credibility_change = { N = -5 }
+		}
+	}
+	set_global_variable = { name = cwp_th_$R$_lead value = flag:$SIDE$ }
+	remove_global_variable = cwp_th_$R$_hold_west
+	remove_global_variable = cwp_th_$R$_hold_east
+	remove_global_variable = cwp_th_$R$_hold_neutral
+	remove_global_variable = cwp_th_$R$_hold_lost
+	every_country = {
+		limit = {
+			OR = {
+				cwp_th_is_leader = yes
+				cwp_th_in = { R = $R$ }
+			}
+		}
+		post_notification = cwp_th_$R$_$SIDE$
+	}
+}
+
+# ---- The two superpowers ----
+
+cwp_th_leaders_tick = {
+	every_country = {
+		limit = {
+			OR = {
+				cwp_th_is_leader = yes
+				has_variable = cwp_th_was_leader
+			}
+		}
+		if = {
+			limit = { cwp_th_is_leader = yes }
+			set_variable = cwp_th_was_leader
+			if = {
+				limit = { NOT = { has_variable = cwp_th_credibility } }
+				set_variable = { name = cwp_th_credibility value = 50 }
+			}
+			# Credibility drifts back to 50, a point every four months
+			if = {
+				limit = { var:cwp_th_credibility < 50 }
+				change_variable = { name = cwp_th_credibility add = 0.25 }
+			}
+			else_if = {
+				limit = { var:cwp_th_credibility > 50 }
+				change_variable = { name = cwp_th_credibility add = -0.25 }
+			}
+			cwp_th_policy_pay = yes
+			cwp_th_policy_ask = yes
+		}
+		else = {
+			remove_variable = cwp_th_was_leader
+			cwp_th_policy_end = { R = me }
+			cwp_th_policy_end = { R = se }
+			cwp_th_policy_end = { R = la }
+			cwp_th_policy_end = { R = af }
+			every_country = {
+				limit = { has_variable = cwp_th_pillar }
+				remove_variable = cwp_th_pillar
+			}
+			cwp_th_drop = { M = cwp_th_policy_cost }
+			cwp_th_drop = { M = cwp_th_doctrine_upkeep }
+			cwp_th_drop = { M = cwp_th_line_upkeep }
+		}
+		cwp_th_keep_lead = { R = me }
+		cwp_th_keep_lead = { R = se }
+		cwp_th_keep_lead = { R = la }
+		cwp_th_keep_lead = { R = af }
+	}
+}
+
+cwp_th_keep_lead = {
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					cwp_cw_is_west_leader = yes
+					cwp_th_led_by = { R = $R$ SIDE = west }
+				}
+				AND = {
+					cwp_cw_is_east_leader = yes
+					cwp_th_led_by = { R = $R$ SIDE = east }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_th_lead_$R$ } }
+			add_modifier = { name = cwp_th_lead_$R$ }
+		}
+	}
+	else = {
+		cwp_th_drop = { M = cwp_th_lead_$R$ }
+	}
+}
+
+cwp_th_credibility_change = {
+	if = {
+		limit = { NOT = { has_variable = cwp_th_credibility } }
+		set_variable = { name = cwp_th_credibility value = 50 }
+	}
+	change_variable = { name = cwp_th_credibility add = $N$ }
+	clamp_variable = { name = cwp_th_credibility min = 0 max = 100 }
+}
+
+# One weekly bill for all regional policies, and influence for each doctrine
+cwp_th_policy_pay = {
+	if = {
+		limit = { cwp_th_policy_cost_value > 0 }
+		cwp_stance_renew_cost = { COST = cwp_th_policy_cost TIER = cwp_th_policy_cost_value }
+	}
+	else = {
+		cwp_th_drop = { M = cwp_th_policy_cost }
+	}
+	cwp_th_drop = { M = cwp_th_doctrine_upkeep }
+	if = {
+		limit = { cwp_th_doctrines_value > 0 }
+		add_modifier = { name = cwp_th_doctrine_upkeep multiplier = cwp_th_doctrines_value }
+	}
+	# A government that defaults drops the policies that cost money
+	if = {
+		limit = { in_default = yes }
+		cwp_th_policy_default = { R = me }
+		cwp_th_policy_default = { R = se }
+		cwp_th_policy_default = { R = la }
+		if = {
+			limit = { NOT = { cwp_th_has_policy = { R = af P = own } } }
+			cwp_th_policy_default = { R = af }
+		}
+	}
+}
+cwp_th_policy_default = {
+	if = {
+		limit = {
+			has_variable = cwp_th_policy_$R$
+			NOT = { cwp_th_has_policy = { R = $R$ P = restraint } }
+			NOT = { cwp_th_has_policy = { R = $R$ P = coexist } }
+			NOT = { cwp_th_has_policy = { R = $R$ P = doctrine } }
+		}
+		cwp_th_policy_end = { R = $R$ }
+	}
+}
+
+# ---- Policy ----
+
+# Leader scope. Sets a policy for a region and closes the matter for two years.
+cwp_th_policy_set = {
+	custom_tooltip = cwp_th_policy_$P$_$R$_tt
+	hidden_effect = {
+		cwp_th_policy_end = { R = $R$ }
+		set_variable = { name = cwp_th_policy_$R$ value = flag:$P$ }
+		set_variable = { name = cwp_th_policy_$R$_lock value = yes months = 24 }
+	}
+}
+cwp_th_policy_end = {
+	remove_variable = cwp_th_policy_$R$
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		every_country = {
+			limit = { has_variable = cwp_th_pillar cwp_th_in = { R = $R$ } }
+			remove_variable = cwp_th_pillar
+		}
+	}
+}
+
+# The first question comes when the region matters: the Middle East and Latin America in the first year, the others when
+# they leave the empires. A government led by the AI looks at each policy again about every five years.
+cwp_th_policy_ask = {
+	cwp_th_policy_ask_region = { R = me E = 20 }
+	cwp_th_policy_ask_region = { R = se E = 21 }
+	cwp_th_policy_ask_region = { R = la E = 22 }
+	cwp_th_policy_ask_region = { R = af E = 23 }
+}
+cwp_th_policy_ask_region = {
+	if = {
+		limit = {
+			NOT = { cwp_th_led_by = { R = $R$ SIDE = empire } }
+			NOT = { has_variable = cwp_th_policy_$R$_seen }
+			NOT = { has_variable = cwp_th_asked }
+		}
+		set_variable = cwp_th_policy_$R$_seen
+		set_variable = { name = cwp_th_asked value = yes months = 3 }
+		trigger_event = { id = cwp_th.$E$ days = 20 popup = yes }
+	}
+	else_if = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_th_policy_$R$_seen
+			NOT = { has_variable = cwp_th_policy_$R$_lock }
+			NOT = { has_variable = cwp_th_policy_$R$_reviewed }
+			NOT = { has_global_variable = cwp_th_crisis }
+		}
+		random = {
+			chance = 3
+			set_variable = { name = cwp_th_policy_$R$_reviewed value = yes months = 24 }
+			trigger_event = { id = cwp_th.$E$ days = 5 }
+		}
+	}
+}
+
+# ---- World tension ----
+
+cwp_th_tension_tick = {
+	if = {
+		limit = { global_var:cwp_th_tension < cwp_th_tension_target }
+		change_global_variable = { name = cwp_th_tension add = 3 }
+		if = {
+			limit = { global_var:cwp_th_tension > cwp_th_tension_target }
+			set_global_variable = { name = cwp_th_tension value = cwp_th_tension_target }
+		}
+	}
+	else_if = {
+		limit = { global_var:cwp_th_tension > cwp_th_tension_target }
+		change_global_variable = { name = cwp_th_tension add = -1 }
+	}
+	clamp_global_variable = { name = cwp_th_tension min = 0 max = 100 }
+}
+
+# ---- The Cold War is over ----
+
+# Effect of the entry when it closes: ten years of standing for the superpower that led, or for those who stayed out
+cwp_th_end_rewards = {
+	if = {
+		limit = { cwp_th_led_by = { R = $R$ SIDE = west } }
+		global_var:cwp_cw_west_leader ?= { add_modifier = { name = cwp_th_won_$R$ years = 10 } }
+	}
+	else_if = {
+		limit = { cwp_th_led_by = { R = $R$ SIDE = east } }
+		global_var:cwp_cw_east_leader ?= { add_modifier = { name = cwp_th_won_$R$ years = 10 } }
+	}
+	else = {
+		every_country = {
+			limit = {
+				cwp_th_in = { R = $R$ }
+				cwp_th_uncommitted = yes
+			}
+			add_modifier = { name = cwp_th_kept_out years = 10 }
+		}
+	}
+}
+
+# Opens the entry of a region once it has left the empires
+cwp_th_open_entry = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_th_$R$_open }
+			has_global_variable = cwp_th_$R$_lead
+			NOT = { cwp_th_led_by = { R = $R$ SIDE = empire } }
+		}
+		set_global_variable = cwp_th_$R$_open
+		add_contextless_journal_entry = je_cwp_th_$R$
+	}
+}
+
+cwp_th_end = {
+	remove_global_variable = cwp_th_started
+	remove_global_variable = cwp_th_ending
+	cwp_th_crisis_close = yes
+	every_country = {
+		limit = { has_variable = cwp_th_region }
+		cwp_th_country_clear = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_th_was_leader }
+		remove_variable = cwp_th_was_leader
+		cwp_th_policy_end = { R = me }
+		cwp_th_policy_end = { R = se }
+		cwp_th_policy_end = { R = la }
+		cwp_th_policy_end = { R = af }
+		cwp_th_drop = { M = cwp_th_policy_cost }
+		cwp_th_drop = { M = cwp_th_doctrine_upkeep }
+		cwp_th_drop = { M = cwp_th_line_upkeep }
+		cwp_th_drop = { M = cwp_th_lead_me }
+		cwp_th_drop = { M = cwp_th_lead_se }
+		cwp_th_drop = { M = cwp_th_lead_la }
+		cwp_th_drop = { M = cwp_th_lead_af }
+	}
+	every_country = {
+		limit = { has_variable = cwp_th_pillar }
+		remove_variable = cwp_th_pillar
+	}
+	set_global_variable = { name = cwp_th_tension value = 10 }
+}

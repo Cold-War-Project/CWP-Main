@@ -1,0 +1,1751 @@
+﻿# Cold War Project: regional struggles of the Cold War. Design: docs/agents/areas/regional-struggles.md.
+# One contextless entry per region with its chapters inside (global_var:cwp_th_<r>_lead), opened by cwp_th_monthly_pulse once
+# the region has left the empires. It ends only with the Cold War, because a contextless entry can't be reopened.
+# The numbers come from cwp_th_influence_effects.txt; nothing in here is scheduled by date.
+
+je_cwp_th_me = {
+	group = je_group_cwp_cold_war
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			cwp_th_is_leader = yes
+			cwp_th_in = { R = me }
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = yes
+	}
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 9000
+	can_revolution_inherit = yes
+
+	scripted_progress_bar = cwp_th_me_bar
+	scripted_button = cwp_th_policy_me_button
+
+	immediate = {
+		set_global_variable = cwp_th_me_open
+		scope:journal_entry ?= {
+			set_bar_progress = { name = cwp_th_me_bar value = cwp_th_me_balance }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			scope:journal_entry ?= {
+				set_bar_progress = { name = cwp_th_me_bar value = cwp_th_me_balance }
+			}
+			every_country = {
+				limit = {
+					OR = {
+						cwp_th_is_leader = yes
+						cwp_th_in = { R = me }
+					}
+					NOT = { is_involved_in_journal_entry = je_cwp_th_me }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_th_me_status_west
+				trigger = { cwp_th_led_by = { R = me SIDE = west } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_me_status_east
+				trigger = { cwp_th_led_by = { R = me SIDE = east } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_me_status_neutral
+				trigger = { cwp_th_led_by = { R = me SIDE = neutral } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_me_status_contest
+			}
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_th_is_leader = yes cwp_cw_is_west_leader = yes } }
+			value = "cwp_cw_west_core"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_cw_is_east_leader = yes } }
+			value = "cwp_cw_east_core"
+		}
+		else_if = {
+			limit = { owner ?= { NOT = { cwp_th_in = { R = me } } } }
+			value = "cwp_th_outside"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_west_side = yes } }
+			value = "cwp_cw_west_outer"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_east_side = yes } }
+			value = "cwp_cw_east_outer"
+		}
+		else = {
+			value = "cwp_th_neutral"
+		}
+	}
+
+	map_color_second = {
+		if = {
+			limit = { owner ?= { global_var:cwp_th_crisis ?= this } }
+			value = "cwp_cw_revolution"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = me } cwp_th_turned_recently = yes } }
+			value = "cwp_th_turned"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = me } cwp_th_is_threatened = yes } }
+			value = "cwp_cw_red_movement"
+		}
+	}
+
+	map_tooltip = {
+		owner ?= {
+			save_scope_as = cwp_th_map
+			if = {
+				limit = { cwp_th_in = { R = me } has_variable = cwp_th_w has_variable = cwp_th_e }
+				if = {
+					limit = { cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_west
+				}
+				else_if = {
+					limit = { cwp_th_on_east_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_east
+				}
+				else = {
+					custom_tooltip_no_bullet = cwp_th_map_side_none
+				}
+				if = {
+					limit = { global_var:cwp_th_crisis ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_crisis
+				}
+				if = {
+					limit = { has_variable = cwp_th_neutralized }
+					custom_tooltip_no_bullet = cwp_th_map_neutralized
+				}
+				custom_tooltip_no_bullet = cwp_th_map_west
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_west = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_line_west
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = west }
+						NOT = { global_var:cwp_cw_west_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_west
+				}
+				custom_tooltip_no_bullet = cwp_th_map_east
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_cw_is_communist_state = yes }
+					custom_tooltip_no_bullet = cwp_th_map_comm
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_east = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_line_east
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = east }
+						NOT = { global_var:cwp_cw_east_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_east
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = me CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_west
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = me CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_west
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = me CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_east
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = me CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_east
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = me P = doctrine } cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_doctrine
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = me P = development } cwp_th_reforms = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_development
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = me P = restraint } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_restraint
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = me P = own } cwp_th_gets_pillar = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_me
+				}
+				if = {
+					limit = { global_var:cwp_th_prize_wells ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_prize_wells
+				}
+				if = {
+					limit = { global_var:cwp_th_prize_canal ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_prize_canal
+				}
+				if = {
+					limit = { global_var:cwp_th_prize_army ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_prize_army
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = me P = clients } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_clients
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = me P = liberation } cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = me P = liberation } cwp_cw_is_communist_state = no NOT = { cwp_cw_communist_movement_support = { VALUE = 0.1 } } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation_off
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = me P = coexist } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_coexist
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_west_header
+		effect_header = je_cwp_th_west_effect_header
+		conclusion_desc = je_cwp_th_me_west_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_me_west_tt
+				cwp_th_led_by = { R = me SIDE = west }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_me END = west }
+			custom_tooltip = cwp_th_end_west_tt
+			hidden_effect = { cwp_th_end_rewards = { R = me } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_east_header
+		effect_header = je_cwp_th_east_effect_header
+		conclusion_desc = je_cwp_th_me_east_desc
+		color = "red_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_me_east_tt
+				cwp_th_led_by = { R = me SIDE = east }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_me END = east }
+			custom_tooltip = cwp_th_end_east_tt
+			hidden_effect = { cwp_th_end_rewards = { R = me } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_neutral_header
+		effect_header = je_cwp_th_neutral_effect_header
+		conclusion_desc = je_cwp_th_me_neutral_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_me_neutral_tt
+				cwp_th_led_by = { R = me SIDE = neutral }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_me END = nonaligned }
+			custom_tooltip = cwp_th_end_neutral_tt
+			hidden_effect = { cwp_th_end_rewards = { R = me } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_contest_header
+		effect_header = je_cwp_th_contest_effect_header
+		conclusion_desc = je_cwp_th_me_contest_desc
+		color = "white_neutral"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_me_contest_tt
+				NOR = {
+					cwp_th_led_by = { R = me SIDE = west }
+					cwp_th_led_by = { R = me SIDE = east }
+					cwp_th_led_by = { R = me SIDE = neutral }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_me END = contested }
+			custom_tooltip = cwp_th_end_contest_tt
+			hidden_effect = { cwp_th_end_rewards = { R = me } }
+		}
+	}
+}
+
+je_cwp_th_se = {
+	group = je_group_cwp_cold_war
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			cwp_th_is_leader = yes
+			cwp_th_in = { R = se }
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = yes
+	}
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 9000
+	can_revolution_inherit = yes
+
+	scripted_progress_bar = cwp_th_se_bar
+	scripted_button = cwp_th_policy_se_button
+
+	immediate = {
+		set_global_variable = cwp_th_se_open
+		scope:journal_entry ?= {
+			set_bar_progress = { name = cwp_th_se_bar value = cwp_th_se_balance }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			scope:journal_entry ?= {
+				set_bar_progress = { name = cwp_th_se_bar value = cwp_th_se_balance }
+			}
+			every_country = {
+				limit = {
+					OR = {
+						cwp_th_is_leader = yes
+						cwp_th_in = { R = se }
+					}
+					NOT = { is_involved_in_journal_entry = je_cwp_th_se }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_th_se_status_west
+				trigger = { cwp_th_led_by = { R = se SIDE = west } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_se_status_east
+				trigger = { cwp_th_led_by = { R = se SIDE = east } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_se_status_neutral
+				trigger = { cwp_th_led_by = { R = se SIDE = neutral } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_se_status_contest
+			}
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_th_is_leader = yes cwp_cw_is_west_leader = yes } }
+			value = "cwp_cw_west_core"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_cw_is_east_leader = yes } }
+			value = "cwp_cw_east_core"
+		}
+		else_if = {
+			limit = { owner ?= { NOT = { cwp_th_in = { R = se } } } }
+			value = "cwp_th_outside"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_west_side = yes } }
+			value = "cwp_cw_west_outer"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_east_side = yes } }
+			value = "cwp_cw_east_outer"
+		}
+		else = {
+			value = "cwp_th_neutral"
+		}
+	}
+
+	map_color_second = {
+		if = {
+			limit = { owner ?= { global_var:cwp_th_crisis ?= this } }
+			value = "cwp_cw_revolution"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = se } cwp_th_turned_recently = yes } }
+			value = "cwp_th_turned"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = se } cwp_th_is_threatened = yes } }
+			value = "cwp_cw_red_movement"
+		}
+	}
+
+	map_tooltip = {
+		owner ?= {
+			save_scope_as = cwp_th_map
+			if = {
+				limit = { cwp_th_in = { R = se } has_variable = cwp_th_w has_variable = cwp_th_e }
+				if = {
+					limit = { cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_west
+				}
+				else_if = {
+					limit = { cwp_th_on_east_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_east
+				}
+				else = {
+					custom_tooltip_no_bullet = cwp_th_map_side_none
+				}
+				if = {
+					limit = { global_var:cwp_th_crisis ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_crisis
+				}
+				if = {
+					limit = { has_variable = cwp_th_neutralized }
+					custom_tooltip_no_bullet = cwp_th_map_neutralized
+				}
+				custom_tooltip_no_bullet = cwp_th_map_west
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_west = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_line_west
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = west }
+						NOT = { global_var:cwp_cw_west_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_west
+				}
+				custom_tooltip_no_bullet = cwp_th_map_east
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_cw_is_communist_state = yes }
+					custom_tooltip_no_bullet = cwp_th_map_comm
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_east = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_line_east
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = east }
+						NOT = { global_var:cwp_cw_east_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_east
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = se CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_west
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = se CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_west
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = se CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_east
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = se CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_east
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = se P = doctrine } cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_doctrine
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = se P = development } cwp_th_reforms = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_development
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = se P = restraint } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_restraint
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = se P = own } cwp_th_gets_counterinsurgency = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_se
+				}
+				if = {
+					limit = { cwp_th_domino_pushed = yes NOT = { has_variable = cwp_th_domino_fresh } }
+					custom_tooltip_no_bullet = cwp_th_map_domino
+				}
+				if = {
+					limit = { cwp_th_domino_pushed = yes has_variable = cwp_th_domino_fresh }
+					custom_tooltip_no_bullet = cwp_th_map_domino_fresh
+				}
+				if = {
+					limit = { has_variable = cwp_th_domino NOT = { cwp_th_domino_pushed = yes } }
+					custom_tooltip_no_bullet = cwp_th_map_domino_held
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = se P = clients } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_clients
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = se P = liberation } cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = se P = liberation } cwp_cw_is_communist_state = no NOT = { cwp_cw_communist_movement_support = { VALUE = 0.1 } } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation_off
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = se P = coexist } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_coexist
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_west_header
+		effect_header = je_cwp_th_west_effect_header
+		conclusion_desc = je_cwp_th_se_west_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_se_west_tt
+				cwp_th_led_by = { R = se SIDE = west }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_se END = west }
+			custom_tooltip = cwp_th_end_west_tt
+			hidden_effect = { cwp_th_end_rewards = { R = se } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_east_header
+		effect_header = je_cwp_th_east_effect_header
+		conclusion_desc = je_cwp_th_se_east_desc
+		color = "red_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_se_east_tt
+				cwp_th_led_by = { R = se SIDE = east }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_se END = east }
+			custom_tooltip = cwp_th_end_east_tt
+			hidden_effect = { cwp_th_end_rewards = { R = se } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_neutral_header
+		effect_header = je_cwp_th_neutral_effect_header
+		conclusion_desc = je_cwp_th_se_neutral_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_se_neutral_tt
+				cwp_th_led_by = { R = se SIDE = neutral }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_se END = nonaligned }
+			custom_tooltip = cwp_th_end_neutral_tt
+			hidden_effect = { cwp_th_end_rewards = { R = se } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_contest_header
+		effect_header = je_cwp_th_contest_effect_header
+		conclusion_desc = je_cwp_th_se_contest_desc
+		color = "white_neutral"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_se_contest_tt
+				NOR = {
+					cwp_th_led_by = { R = se SIDE = west }
+					cwp_th_led_by = { R = se SIDE = east }
+					cwp_th_led_by = { R = se SIDE = neutral }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_se END = contested }
+			custom_tooltip = cwp_th_end_contest_tt
+			hidden_effect = { cwp_th_end_rewards = { R = se } }
+		}
+	}
+}
+
+je_cwp_th_la = {
+	group = je_group_cwp_cold_war
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			cwp_th_is_leader = yes
+			cwp_th_in = { R = la }
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = yes
+	}
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 9000
+	can_revolution_inherit = yes
+
+	scripted_progress_bar = cwp_th_la_bar
+	scripted_progress_bar = cwp_th_la_reputation_bar
+	scripted_button = cwp_th_policy_la_button
+
+	immediate = {
+		set_global_variable = cwp_th_la_open
+		scope:journal_entry ?= {
+			set_bar_progress = { name = cwp_th_la_bar value = cwp_th_la_balance }
+			set_bar_progress = { name = cwp_th_la_reputation_bar value = global_var:cwp_th_la_reputation }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			scope:journal_entry ?= {
+				set_bar_progress = { name = cwp_th_la_bar value = cwp_th_la_balance }
+				set_bar_progress = { name = cwp_th_la_reputation_bar value = global_var:cwp_th_la_reputation }
+			}
+			every_country = {
+				limit = {
+					OR = {
+						cwp_th_is_leader = yes
+						cwp_th_in = { R = la }
+					}
+					NOT = { is_involved_in_journal_entry = je_cwp_th_la }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_th_la_status_west
+				trigger = { cwp_th_led_by = { R = la SIDE = west } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_la_status_east
+				trigger = { cwp_th_led_by = { R = la SIDE = east } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_la_status_neutral
+				trigger = { cwp_th_led_by = { R = la SIDE = neutral } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_la_status_contest
+			}
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_th_is_leader = yes cwp_cw_is_west_leader = yes } }
+			value = "cwp_cw_west_core"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_cw_is_east_leader = yes } }
+			value = "cwp_cw_east_core"
+		}
+		else_if = {
+			limit = { owner ?= { NOT = { cwp_th_in = { R = la } } } }
+			value = "cwp_th_outside"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_west_side = yes } }
+			value = "cwp_cw_west_outer"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_east_side = yes } }
+			value = "cwp_cw_east_outer"
+		}
+		else = {
+			value = "cwp_th_neutral"
+		}
+	}
+
+	map_color_second = {
+		if = {
+			limit = { owner ?= { global_var:cwp_th_crisis ?= this } }
+			value = "cwp_cw_revolution"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = la } cwp_th_turned_recently = yes } }
+			value = "cwp_th_turned"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = la } cwp_th_is_threatened = yes } }
+			value = "cwp_cw_red_movement"
+		}
+	}
+
+	map_tooltip = {
+		owner ?= {
+			save_scope_as = cwp_th_map
+			if = {
+				limit = { cwp_th_in = { R = la } has_variable = cwp_th_w has_variable = cwp_th_e }
+				if = {
+					limit = { cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_west
+				}
+				else_if = {
+					limit = { cwp_th_on_east_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_east
+				}
+				else = {
+					custom_tooltip_no_bullet = cwp_th_map_side_none
+				}
+				if = {
+					limit = { global_var:cwp_th_crisis ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_crisis
+				}
+				if = {
+					limit = { has_variable = cwp_th_neutralized }
+					custom_tooltip_no_bullet = cwp_th_map_neutralized
+				}
+				custom_tooltip_no_bullet = cwp_th_map_west
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_west = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_line_west
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = west }
+						NOT = { global_var:cwp_cw_west_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_west
+				}
+				custom_tooltip_no_bullet = cwp_th_map_east
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_cw_is_communist_state = yes }
+					custom_tooltip_no_bullet = cwp_th_map_comm
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_east = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_line_east
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = east }
+						NOT = { global_var:cwp_cw_east_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_east
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = la CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_west
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = la CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_west
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = la CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_east
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = la CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_east
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = la P = doctrine } cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_doctrine
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = la P = development } cwp_th_reforms = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_development
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = la P = restraint } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_restraint
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = la P = own } cwp_latam_military_regime = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_la
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = la P = own } country_has_voting_franchise = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_la_vote
+				}
+				if = {
+					limit = { cwp_th_la_reputation_loss > 0 }
+					custom_tooltip_no_bullet = cwp_th_map_reputation
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = la P = clients } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_clients
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = la P = liberation } cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = la P = liberation } cwp_cw_is_communist_state = no NOT = { cwp_cw_communist_movement_support = { VALUE = 0.1 } } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation_off
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = la P = coexist } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_coexist
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_west_header
+		effect_header = je_cwp_th_west_effect_header
+		conclusion_desc = je_cwp_th_la_west_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_la_west_tt
+				cwp_th_led_by = { R = la SIDE = west }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_la END = west }
+			custom_tooltip = cwp_th_end_west_tt
+			hidden_effect = { cwp_th_end_rewards = { R = la } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_east_header
+		effect_header = je_cwp_th_east_effect_header
+		conclusion_desc = je_cwp_th_la_east_desc
+		color = "red_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_la_east_tt
+				cwp_th_led_by = { R = la SIDE = east }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_la END = east }
+			custom_tooltip = cwp_th_end_east_tt
+			hidden_effect = { cwp_th_end_rewards = { R = la } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_neutral_header
+		effect_header = je_cwp_th_neutral_effect_header
+		conclusion_desc = je_cwp_th_la_neutral_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_la_neutral_tt
+				cwp_th_led_by = { R = la SIDE = neutral }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_la END = nonaligned }
+			custom_tooltip = cwp_th_end_neutral_tt
+			hidden_effect = { cwp_th_end_rewards = { R = la } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_contest_header
+		effect_header = je_cwp_th_contest_effect_header
+		conclusion_desc = je_cwp_th_la_contest_desc
+		color = "white_neutral"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_la_contest_tt
+				NOR = {
+					cwp_th_led_by = { R = la SIDE = west }
+					cwp_th_led_by = { R = la SIDE = east }
+					cwp_th_led_by = { R = la SIDE = neutral }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_la END = contested }
+			custom_tooltip = cwp_th_end_contest_tt
+			hidden_effect = { cwp_th_end_rewards = { R = la } }
+		}
+	}
+}
+
+je_cwp_th_af = {
+	group = je_group_cwp_cold_war
+	context = none
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			cwp_th_is_leader = yes
+			cwp_th_in = { R = af }
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = yes
+	}
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 9000
+	can_revolution_inherit = yes
+
+	scripted_progress_bar = cwp_th_af_bar
+	scripted_button = cwp_th_policy_af_button
+
+	immediate = {
+		set_global_variable = cwp_th_af_open
+		scope:journal_entry ?= {
+			set_bar_progress = { name = cwp_th_af_bar value = cwp_th_af_balance }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			scope:journal_entry ?= {
+				set_bar_progress = { name = cwp_th_af_bar value = cwp_th_af_balance }
+			}
+			every_country = {
+				limit = {
+					OR = {
+						cwp_th_is_leader = yes
+						cwp_th_in = { R = af }
+					}
+					NOT = { is_involved_in_journal_entry = je_cwp_th_af }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_th_af_status_west
+				trigger = { cwp_th_led_by = { R = af SIDE = west } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_af_status_east
+				trigger = { cwp_th_led_by = { R = af SIDE = east } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_af_status_neutral
+				trigger = { cwp_th_led_by = { R = af SIDE = neutral } }
+			}
+			triggered_desc = {
+				desc = je_cwp_th_af_status_contest
+			}
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_th_is_leader = yes cwp_cw_is_west_leader = yes } }
+			value = "cwp_cw_west_core"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_cw_is_east_leader = yes } }
+			value = "cwp_cw_east_core"
+		}
+		else_if = {
+			limit = { owner ?= { NOT = { cwp_th_in = { R = af } } } }
+			value = "cwp_th_outside"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_west_side = yes } }
+			value = "cwp_cw_west_outer"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_on_east_side = yes } }
+			value = "cwp_cw_east_outer"
+		}
+		else = {
+			value = "cwp_th_neutral"
+		}
+	}
+
+	map_color_second = {
+		if = {
+			limit = { owner ?= { global_var:cwp_th_crisis ?= this } }
+			value = "cwp_cw_revolution"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = af } cwp_th_turned_recently = yes } }
+			value = "cwp_th_turned"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_th_in = { R = af } cwp_th_is_threatened = yes } }
+			value = "cwp_cw_red_movement"
+		}
+	}
+
+	map_tooltip = {
+		owner ?= {
+			save_scope_as = cwp_th_map
+			if = {
+				limit = { cwp_th_in = { R = af } has_variable = cwp_th_w has_variable = cwp_th_e }
+				if = {
+					limit = { cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_west
+				}
+				else_if = {
+					limit = { cwp_th_on_east_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_side_east
+				}
+				else = {
+					custom_tooltip_no_bullet = cwp_th_map_side_none
+				}
+				if = {
+					limit = { global_var:cwp_th_crisis ?= this }
+					custom_tooltip_no_bullet = cwp_th_map_crisis
+				}
+				if = {
+					limit = { has_variable = cwp_th_neutralized }
+					custom_tooltip_no_bullet = cwp_th_map_neutralized
+				}
+				custom_tooltip_no_bullet = cwp_th_map_west
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_west = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_line_west
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = west }
+						NOT = { global_var:cwp_cw_west_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_west
+				}
+				custom_tooltip_no_bullet = cwp_th_map_east
+				if = {
+					limit = { cwp_th_src_bloc = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bloc
+				}
+				if = {
+					limit = { cwp_th_src_camp = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_camp
+				}
+				if = {
+					limit = { cwp_cw_is_communist_state = yes }
+					custom_tooltip_no_bullet = cwp_th_map_comm
+				}
+				if = {
+					limit = { cwp_th_src_pact = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_pact
+				}
+				if = {
+					limit = { cwp_th_src_guarantee = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_guarantee
+				}
+				if = {
+					limit = { cwp_th_src_aid_east = yes }
+					custom_tooltip_no_bullet = cwp_th_map_aid
+				}
+				if = {
+					limit = { cwp_th_src_arms = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_arms
+				}
+				if = {
+					limit = { cwp_th_relations_friendly = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_friendly
+				}
+				if = {
+					limit = { cwp_th_relations_amicable = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_amicable
+				}
+				if = {
+					limit = { cwp_th_relations_cordial = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cordial
+				}
+				if = {
+					limit = { cwp_th_relations_poor = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_poor
+				}
+				if = {
+					limit = { cwp_th_relations_cold = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_cold
+				}
+				if = {
+					limit = { cwp_th_src_bid = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_bid
+				}
+				if = {
+					limit = { cwp_th_behind_line = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_line_east
+				}
+				if = {
+					limit = { cwp_th_src_abandoned = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_abandoned
+				}
+				if = {
+					limit = { cwp_th_src_neglect = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_neglect
+				}
+				if = {
+					limit = {
+						cwp_th_src_promise = { CAMP = east }
+						NOT = { global_var:cwp_cw_east_leader ?= { var:cwp_th_credibility ?= 50 } }
+					}
+					custom_tooltip_no_bullet = cwp_th_map_credibility_east
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = af CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_west
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = af CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_west
+				}
+				if = {
+					limit = { cwp_th_image_bad = { R = af CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_bad_east
+				}
+				if = {
+					limit = { cwp_th_image_good = { R = af CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_image_good_east
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = af P = doctrine } cwp_th_on_west_side = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_doctrine
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = af P = development } cwp_th_reforms = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_development
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = af P = own } cwp_afr_is_minority_rule = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_af
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = af P = own } NOT = { cwp_afr_is_minority_rule = yes } }
+					custom_tooltip_no_bullet = cwp_th_map_p_own_af_others
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = west R = af P = restraint } cwp_afr_is_minority_rule = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_restraint_af
+				}
+				if = {
+					limit = { NOT = { cwp_afr_is_minority_rule = yes } has_global_variable = cwp_th_af_burden global_var:cwp_th_af_burden > 0 }
+					custom_tooltip_no_bullet = cwp_th_map_burden
+				}
+				if = {
+					limit = { cwp_th_first_friend_is = { CAMP = west } }
+					custom_tooltip_no_bullet = cwp_th_map_first_west
+				}
+				if = {
+					limit = { cwp_th_first_friend_is = { CAMP = east } }
+					custom_tooltip_no_bullet = cwp_th_map_first_east
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = af P = clients } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_clients
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = af P = liberation } cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = af P = liberation } cwp_cw_is_communist_state = no NOT = { cwp_cw_communist_movement_support = { VALUE = 0.1 } } }
+					custom_tooltip_no_bullet = cwp_th_map_p_liberation_off
+				}
+				if = {
+					limit = { cwp_th_policy_is = { CAMP = east R = af P = coexist } cwp_th_uncommitted = yes }
+					custom_tooltip_no_bullet = cwp_th_map_p_coexist
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_west_header
+		effect_header = je_cwp_th_west_effect_header
+		conclusion_desc = je_cwp_th_af_west_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_af_west_tt
+				cwp_th_led_by = { R = af SIDE = west }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_af END = west }
+			custom_tooltip = cwp_th_end_west_tt
+			hidden_effect = { cwp_th_end_rewards = { R = af } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_east_header
+		effect_header = je_cwp_th_east_effect_header
+		conclusion_desc = je_cwp_th_af_east_desc
+		color = "red_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_af_east_tt
+				cwp_th_led_by = { R = af SIDE = east }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_af END = east }
+			custom_tooltip = cwp_th_end_east_tt
+			hidden_effect = { cwp_th_end_rewards = { R = af } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_neutral_header
+		effect_header = je_cwp_th_neutral_effect_header
+		conclusion_desc = je_cwp_th_af_neutral_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_af_neutral_tt
+				cwp_th_led_by = { R = af SIDE = neutral }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_af END = nonaligned }
+			custom_tooltip = cwp_th_end_neutral_tt
+			hidden_effect = { cwp_th_end_rewards = { R = af } }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_th_contest_header
+		effect_header = je_cwp_th_contest_effect_header
+		conclusion_desc = je_cwp_th_af_contest_desc
+		color = "white_neutral"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_th_cold_war_over_tt
+				NOT = { has_global_variable = cwp_cw_active }
+			}
+			custom_tooltip = {
+				text = cwp_th_af_contest_tt
+				NOR = {
+					cwp_th_led_by = { R = af SIDE = west }
+					cwp_th_led_by = { R = af SIDE = east }
+					cwp_th_led_by = { R = af SIDE = neutral }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = th_af END = contested }
+			custom_tooltip = cwp_th_end_contest_tt
+			hidden_effect = { cwp_th_end_rewards = { R = af } }
+		}
+	}
+}

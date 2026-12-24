@@ -1,0 +1,461 @@
+﻿# Cold War Project: regional struggles of the Cold War (je_cwp_th_*). Design: docs/agents/areas/regional-struggles.md.
+# Regions ($R$): me Middle East, se Southeast Asia, la Latin America, af Africa south of the Sahara have a journal entry;
+# eu Europe, ea East Asia, sa South Asia have the monthly reading only. $CAMP$ is west or east.
+
+# ---- For other content to read (country scope unless noted) ----
+
+cwp_th_in = {
+	has_variable = cwp_th_region
+	var:cwp_th_region = flag:$R$
+}
+
+cwp_th_on_west_side = {
+	has_variable = cwp_th_side
+	var:cwp_th_side = flag:west
+}
+cwp_th_on_east_side = {
+	has_variable = cwp_th_side
+	var:cwp_th_side = flag:east
+}
+cwp_th_uncommitted = {
+	has_variable = cwp_th_side
+	var:cwp_th_side = flag:none
+}
+cwp_th_turned_recently = { has_variable = cwp_th_turned }
+
+# Uncommitted, outside any bloc, and both superpowers have a real footing here
+cwp_th_is_courted = {
+	cwp_th_uncommitted = yes
+	is_in_power_bloc = no
+	has_variable = cwp_th_w
+	has_variable = cwp_th_e
+	var:cwp_th_w >= 15
+	var:cwp_th_e >= 15
+}
+
+# Global scope. $SIDE$ = west, east, neutral, contest or empire
+cwp_th_led_by = {
+	has_global_variable = cwp_th_$R$_lead
+	global_var:cwp_th_$R$_lead = flag:$SIDE$
+}
+
+# ---- Who counts ----
+
+# A sovereign government. The two leaders are the players of the game, never its prize.
+cwp_th_counts = {
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { is_country_type = decentralized }
+	NOT = { cwp_cw_is_west_leader = yes }
+	NOT = { cwp_cw_is_east_leader = yes }
+}
+
+cwp_th_is_leader = {
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+}
+
+# ---- The sources of influence: each is read by the point values (cwp_th_values.txt) and by the map tooltip, so the two
+# can't disagree. ----
+
+cwp_th_src_bloc = {
+	this.power_bloc ?= { global_var:cwp_cw_$CAMP$_leader ?= this.power_bloc_leader }
+}
+
+cwp_th_src_camp = {
+	has_variable = cwp_cw_$CAMP$
+	NOT = { cwp_th_src_bloc = { CAMP = $CAMP$ } }
+}
+
+cwp_th_src_pact = {
+	exists = global_var:cwp_cw_$CAMP$_leader
+	any_scope_treaty = {
+		binds = global_var:cwp_cw_$CAMP$_leader
+		any_scope_article = {
+			OR = {
+				has_type = defensive_pact
+				has_type = alliance
+			}
+		}
+	}
+}
+
+cwp_th_src_guarantee = {
+	NOT = { cwp_th_src_pact = { CAMP = $CAMP$ } }
+	exists = global_var:cwp_cw_$CAMP$_leader
+	any_scope_treaty = {
+		binds = global_var:cwp_cw_$CAMP$_leader
+		any_scope_article = {
+			OR = {
+				has_type = guarantee_independence
+				has_type = military_assistance
+			}
+		}
+	}
+}
+
+# A promise of ours stands behind this country, so our credibility counts here
+cwp_th_src_promise = {
+	OR = {
+		cwp_th_src_bloc = { CAMP = $CAMP$ }
+		cwp_th_src_pact = { CAMP = $CAMP$ }
+		cwp_th_src_guarantee = { CAMP = $CAMP$ }
+	}
+}
+
+cwp_th_src_aid_west = { has_variable = cwp_cw_aid_recipient }
+cwp_th_src_aid_east = { has_variable = cwp_cw_east_client }
+
+cwp_th_src_arms = { has_variable = cwp_proxy_gov_aid_$CAMP$ }
+
+cwp_th_relations_friendly = { global_var:cwp_cw_$CAMP$_leader ?= { relations:prev >= relations_threshold:friendly } }
+cwp_th_relations_amicable = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		relations:prev >= relations_threshold:amicable
+		relations:prev < relations_threshold:friendly
+	}
+}
+cwp_th_relations_cordial = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		relations:prev >= relations_threshold:cordial
+		relations:prev < relations_threshold:amicable
+	}
+}
+cwp_th_relations_poor = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		relations:prev <= relations_threshold:poor
+		relations:prev > relations_threshold:cold
+	}
+}
+cwp_th_relations_cold = { global_var:cwp_cw_$CAMP$_leader ?= { relations:prev <= relations_threshold:cold } }
+
+# This country chose one of the two in a bidding, or its patron gave it up in a crisis
+cwp_th_src_bid = {
+	has_variable = cwp_th_lean
+	var:cwp_th_lean = flag:$CAMP$
+}
+cwp_th_src_abandoned = {
+	has_variable = cwp_th_abandoned
+	var:cwp_th_abandoned = flag:$CAMP$
+}
+
+# In danger, on our side, and we neither pay nor promise anything: 24 months of that cost us influence
+cwp_th_is_threatened = {
+	OR = {
+		cwp_cw_communist_movement_support = { VALUE = 0.15 }
+		government_legitimacy < 40
+	}
+}
+cwp_th_src_neglect = {
+	has_variable = cwp_th_neglect
+	var:cwp_th_neglect >= 24
+	var:cwp_th_side ?= flag:$CAMP$
+}
+
+# Global flags of a region, set by what the camp did there (cwp_th_effects.txt)
+cwp_th_image_bad = { has_global_variable = cwp_th_$R$_image_bad_$CAMP$ }
+cwp_th_image_good = { has_global_variable = cwp_th_$R$_image_good_$CAMP$ }
+
+# ---- The region's own rule ----
+
+# Southeast Asia. A communist government next door pushes, unless this one is sound or stands behind the line
+cwp_th_domino_pushed = {
+	has_variable = cwp_th_domino
+	NOT = { cwp_th_behind_line = { CAMP = west } }
+	NOT = {
+		AND = {
+			government_legitimacy >= 50
+			NOT = { cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+		}
+	}
+}
+
+cwp_th_first_friend_is = {
+	has_variable = cwp_th_first_friend
+	var:cwp_th_first_friend = flag:$CAMP$
+}
+
+# Development reaches governments that reform
+cwp_th_reforms = {
+	NOT = { cwp_th_on_east_side = yes }
+	NOT = { cwp_cw_is_communist_state = yes }
+	OR = {
+		cwp_latam_has_land_reform_law = yes
+		country_has_voting_franchise = yes
+	}
+}
+
+# ---- Policy of a superpower in a region ----
+
+# Leader scope
+cwp_th_has_policy = {
+	has_variable = cwp_th_policy_$R$
+	var:cwp_th_policy_$R$ = flag:$P$
+}
+# Any scope
+cwp_th_policy_is = {
+	global_var:cwp_cw_$CAMP$_leader ?= {
+		has_variable = cwp_th_policy_$R$
+		var:cwp_th_policy_$R$ = flag:$P$
+	}
+}
+# Leader scope: any region
+cwp_th_has_policy_anywhere = {
+	OR = {
+		cwp_th_has_policy = { R = me P = $P$ }
+		cwp_th_has_policy = { R = se P = $P$ }
+		cwp_th_has_policy = { R = la P = $P$ }
+		cwp_th_has_policy = { R = af P = $P$ }
+	}
+}
+
+cwp_th_can_review = {
+	custom_tooltip = {
+		text = cwp_th_review_ready_tt
+		NOT = { has_variable = cwp_th_policy_$R$_lock }
+	}
+	custom_tooltip = {
+		text = cwp_th_review_no_crisis_tt
+		NOT = { has_global_variable = cwp_th_crisis }
+	}
+}
+
+# ---- Chapters (global scope) ----
+
+cwp_th_cond_west = {
+	global_var:cwp_th_$R$_west >= 50
+	global_var:cwp_th_$R$_east <= 25
+}
+cwp_th_cond_east = {
+	global_var:cwp_th_$R$_east >= 50
+	global_var:cwp_th_$R$_west <= 25
+}
+cwp_th_cond_neutral = {
+	global_var:cwp_th_$R$_none >= 50
+	NOT = { cwp_th_cond_west = { R = $R$ } }
+	NOT = { cwp_th_cond_east = { R = $R$ } }
+}
+# The lead of the present chapter is slipping
+cwp_th_cond_lost = {
+	OR = {
+		AND = {
+			cwp_th_led_by = { R = $R$ SIDE = west }
+			global_var:cwp_th_$R$_west < 40
+		}
+		AND = {
+			cwp_th_led_by = { R = $R$ SIDE = east }
+			global_var:cwp_th_$R$_east < 40
+		}
+		AND = {
+			cwp_th_led_by = { R = $R$ SIDE = neutral }
+			global_var:cwp_th_$R$_none < 40
+		}
+	}
+}
+
+# ---- Questions and crises ----
+
+# Leader scope: free to be asked what to do about scope:cwp_th_country
+cwp_th_can_be_asked = {
+	NOT = { has_variable = cwp_th_question }
+	NOT = { has_variable = cwp_th_asked }
+	NOT = { has_variable = cwp_th_asked_$R$ }
+	NOT = { has_war_with = scope:cwp_th_country }
+	# An open intervention file on that country is an answer already
+	NOT = { var:cwp_latam_int_target ?= scope:cwp_th_country }
+}
+
+# Global scope
+cwp_th_crisis_runs = {
+	has_global_variable = cwp_th_crisis
+	exists = global_var:cwp_th_crisis
+	exists = global_var:cwp_th_challenger
+	exists = global_var:cwp_th_patron
+}
+cwp_th_crisis_in = {
+	global_var:cwp_th_crisis ?= { cwp_th_in = { R = $R$ } }
+}
+
+# Leader scope
+cwp_th_only_rival_has_bomb = {
+	cwp_is_nuclear_power = no
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			global_var:cwp_cw_east_leader ?= { cwp_is_nuclear_power = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			global_var:cwp_cw_west_leader ?= { cwp_is_nuclear_power = yes }
+		}
+	}
+}
+cwp_th_both_have_bomb = {
+	global_var:cwp_cw_west_leader ?= { cwp_is_nuclear_power = yes }
+	global_var:cwp_cw_east_leader ?= { cwp_is_nuclear_power = yes }
+}
+
+# Leader scope, any scope as the country: is it on this leader's side?
+cwp_th_on_side_of_root = {
+	OR = {
+		AND = {
+			root = { cwp_cw_is_west_leader = yes }
+			cwp_th_on_west_side = yes
+		}
+		AND = {
+			root = { cwp_cw_is_east_leader = yes }
+			cwp_th_on_east_side = yes
+		}
+	}
+}
+
+# ---- What a country of the region gets out of a policy (country scope, one modifier each: cwp_th_modifiers.txt) ----
+
+# The Western doctrine covers governments of the Western camp
+cwp_th_gets_cover = {
+	cwp_th_on_west_side = yes
+	OR = {
+		AND = { cwp_th_in = { R = me } cwp_th_policy_is = { CAMP = west R = me P = doctrine } }
+		AND = { cwp_th_in = { R = se } cwp_th_policy_is = { CAMP = west R = se P = doctrine } }
+		AND = { cwp_th_in = { R = la } cwp_th_policy_is = { CAMP = west R = la P = doctrine } }
+		AND = { cwp_th_in = { R = af } cwp_th_policy_is = { CAMP = west R = af P = doctrine } }
+	}
+}
+cwp_th_gets_development = {
+	NOT = { cwp_th_on_east_side = yes }
+	cwp_th_reforms = yes
+	OR = {
+		AND = { cwp_th_in = { R = me } cwp_th_policy_is = { CAMP = west R = me P = development } }
+		AND = { cwp_th_in = { R = se } cwp_th_policy_is = { CAMP = west R = se P = development } }
+		AND = { cwp_th_in = { R = la } cwp_th_policy_is = { CAMP = west R = la P = development } }
+		AND = { cwp_th_in = { R = af } cwp_th_policy_is = { CAMP = west R = af P = development } }
+	}
+}
+cwp_th_gets_counterinsurgency = {
+	cwp_th_in = { R = se }
+	cwp_th_policy_is = { CAMP = west R = se P = own }
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { cwp_th_on_east_side = yes }
+	cwp_cw_communist_movement_support = { VALUE = 0.1 }
+}
+cwp_th_gets_security = {
+	cwp_th_in = { R = la }
+	cwp_th_policy_is = { CAMP = west R = la P = own }
+	cwp_latam_military_regime = yes
+	NOT = { cwp_cw_is_communist_state = yes }
+}
+cwp_th_gets_pillar = {
+	cwp_th_in = { R = me }
+	cwp_th_policy_is = { CAMP = west R = me P = own }
+	has_variable = cwp_th_pillar
+	NOT = { cwp_th_on_east_side = yes }
+	NOT = { cwp_cw_is_communist_state = yes }
+}
+# Moscow backs revolution where one is already growing
+cwp_th_gets_liberation = {
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { cwp_th_on_east_side = yes }
+	OR = {
+		AND = { cwp_th_in = { R = me } cwp_th_policy_is = { CAMP = east R = me P = liberation } }
+		AND = { cwp_th_in = { R = se } cwp_th_policy_is = { CAMP = east R = se P = liberation } }
+		AND = { cwp_th_in = { R = la } cwp_th_policy_is = { CAMP = east R = la P = liberation } }
+		AND = { cwp_th_in = { R = af } cwp_th_policy_is = { CAMP = east R = af P = liberation } }
+	}
+}
+
+# A state the West can lean on in the Middle East: an army, no hostility, no Eastern ties
+cwp_th_can_be_pillar = {
+	cwp_th_in = { R = me }
+	NOT = { cwp_th_on_east_side = yes }
+	NOT = { cwp_cw_is_communist_state = yes }
+	army_size >= 5
+	global_var:cwp_cw_west_leader ?= { relations:prev > relations_threshold:poor }
+}
+
+# scope:cwp_th_country = the country that turned: its neighbors that the rival has not won, seen from a leader (root)
+cwp_th_line_covers = {
+	is_adjacent_to_country = scope:cwp_th_country
+	cwp_th_counts = yes
+	has_variable = cwp_th_side
+	trigger_if = {
+		limit = { root = { cwp_cw_is_west_leader = yes } }
+		NOT = { cwp_cw_is_communist_state = yes }
+		NOT = { cwp_th_on_east_side = yes }
+	}
+	trigger_else = {
+		NOT = { cwp_th_on_west_side = yes }
+	}
+}
+cwp_th_behind_line = {
+	has_variable = cwp_th_line
+	var:cwp_th_line = flag:$CAMP$
+}
+
+# scope:cwp_th_loser backed down: who relied on its word?
+cwp_th_is_ally_of_loser = {
+	NOT = { this = scope:cwp_th_country }
+	OR = {
+		AND = {
+			scope:cwp_th_loser = { cwp_cw_is_west_leader = yes }
+			cwp_th_src_promise = { CAMP = west }
+		}
+		AND = {
+			scope:cwp_th_loser = { cwp_cw_is_east_leader = yes }
+			cwp_th_src_promise = { CAMP = east }
+		}
+	}
+}
+
+# In an event of a crisis: it still runs, and we play this part in it
+cwp_th_crisis_role = {
+	cwp_th_crisis_runs = yes
+	global_var:cwp_th_$ROLE$ = this
+}
+
+# A member of the camp, not its leader, that attacked an uncommitted or rival country of the four regions
+cwp_th_attacks_region = {
+	has_variable = cwp_cw_$CAMP$
+	is_subject = no
+	is_revolutionary = no
+	cwp_th_is_leader = no
+	country_rank >= rank_value:major_power
+	is_at_war = yes
+	NOT = { has_variable = cwp_th_allies_war_told }
+	save_temporary_scope_as = cwp_th_attacker
+	any_scope_war = {
+		diplomatic_play ?= { cwp_th_play_attacks_region = { CAMP = $CAMP$ } }
+	}
+}
+
+# Leader scope: do our people live better than the rival's?
+cwp_th_richer_than_rival = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			average_sol > global_var:cwp_cw_east_leader.average_sol
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			average_sol > global_var:cwp_cw_west_leader.average_sol
+		}
+	}
+}
+
+# Diplomatic play scope, scope:cwp_th_attacker = the country that started it
+cwp_th_play_attacks_region = {
+	is_war = yes
+	initiator ?= scope:cwp_th_attacker
+	target ?= {
+		cwp_th_counts = yes
+		NOT = { var:cwp_th_side ?= flag:$CAMP$ }
+		OR = {
+			cwp_th_in = { R = me }
+			cwp_th_in = { R = se }
+			cwp_th_in = { R = la }
+			cwp_th_in = { R = af }
+		}
+	}
+}

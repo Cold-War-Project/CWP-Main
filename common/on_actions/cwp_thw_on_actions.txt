@@ -1,0 +1,60 @@
+﻿# Cold War Project: ordinary wars between governments in the Cold War (cwp_thw_). Chained into the code on_action.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_thw_war_pulse cwp_thw_credit_pulse cwp_thw_repay_pulse }
+}
+
+# Root = the country that started a war
+cwp_thw_war_pulse = {
+	trigger = {
+		has_global_variable = cwp_cw_active
+		NOT = { has_variable = cwp_thw_asked }
+		cwp_thw_started_war = yes
+	}
+	effect = {
+		cwp_thw_ask_broker = yes
+	}
+}
+
+# Root = a government at war that runs out of credit
+cwp_thw_credit_pulse = {
+	trigger = {
+		has_global_variable = cwp_cw_active
+		cwp_thw_needs_credit = yes
+	}
+	effect = {
+		set_variable = { name = cwp_thw_credit_asked value = yes months = 12 }
+		save_scope_as = cwp_thw_client
+		if = {
+			limit = { cwp_th_on_west_side = yes }
+			global_var:cwp_cw_west_leader ?= { trigger_event = { id = cwp_thw.6 popup = yes } }
+		}
+		else = {
+			global_var:cwp_cw_east_leader ?= { trigger_event = { id = cwp_thw.6 popup = yes } }
+		}
+	}
+}
+
+# Root = a country that owes a war credit and has been at peace since
+cwp_thw_repay_pulse = {
+	trigger = {
+		has_variable = cwp_thw_owed
+		is_at_war = no
+		NOT = { has_modifier = cwp_thw_credit }
+	}
+	effect = {
+		if = {
+			limit = {
+				var:cwp_thw_lender ?= { NOT = { is_country_type = decentralized } }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_thw_bill_sent } }
+				set_variable = { name = cwp_thw_bill_sent value = yes months = 12 }
+				trigger_event = { id = cwp_thw.7 popup = yes }
+			}
+		}
+		else = {
+			cwp_thw_credit_clear = yes
+		}
+	}
+}

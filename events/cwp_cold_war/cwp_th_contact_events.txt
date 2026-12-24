@@ -1,0 +1,214 @@
+﻿namespace = cwp_thc
+
+# Cold War Project: contacts between the superpowers (docs/agents/areas/regional-struggles.md, "Contacts").
+# .1 .2  a direct line between the capitals   .3  a private message in a crisis   .4  an exchange of exhibitions
+# Started by cwp_th_contacts_tick (common/scripted_effects/cwp_th_contact_effects.txt)
+
+cwp_thc.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thc.1.t
+	desc = cwp_thc.1.d
+
+	event_image = {
+		video = "ep1_clandestine_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		has_global_variable = cwp_cw_active
+		NOT = { has_global_variable = cwp_th_direct_line }
+	}
+
+	immediate = {
+		cwp_th_save_rival = yes
+		save_scope_as = cwp_th_country
+	}
+
+	option = {
+		name = cwp_thc.1.a
+		custom_tooltip = cwp_thc_line_offer_tt
+		hidden_effect = { scope:cwp_th_rival ?= { trigger_event = { id = cwp_thc.2 days = 10 popup = yes } } }
+		ai_chance = {
+			base = 18
+		}
+	}
+
+	option = {
+		name = cwp_thc.1.b
+		default_option = yes
+		custom_tooltip = cwp_thc_nothing_tt
+		ai_chance = {
+			base = 8
+		}
+	}
+}
+
+cwp_thc.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thc.2.t
+	desc = cwp_thc.2.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		has_global_variable = cwp_cw_active
+		NOT = { has_global_variable = cwp_th_direct_line }
+	}
+
+	immediate = {
+		cwp_th_save_rival = yes
+		save_scope_as = cwp_th_country
+	}
+
+	option = {
+		name = cwp_thc.2.a
+		default_option = yes
+		custom_tooltip = cwp_thc_line_tt
+		change_relations = { country = scope:cwp_th_rival value = 15 }
+		hidden_effect = {
+			set_global_variable = cwp_th_direct_line
+			cwp_th_toast_leaders = { KEY = cwp_th_direct_line_opened }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_thc.2.b
+		change_relations = { country = scope:cwp_th_rival value = -5 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { government_legitimacy >= 60 }
+				add = 2
+			}
+		}
+	}
+}
+
+cwp_thc.3 = {
+	type = country_event
+	placement = root
+	duration = 1
+
+	title = cwp_thc.3.t
+	desc = cwp_thc.3.d
+
+	event_image = {
+		video = "ep1_clandestine_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_th_crisis_role = { ROLE = challenger }
+	}
+
+	immediate = {
+		global_var:cwp_th_crisis ?= { save_scope_as = cwp_th_country }
+		cwp_th_save_rival = yes
+	}
+
+	option = {
+		name = cwp_thc.3.a
+		cwp_th_secret_bargain = yes
+		ai_chance = {
+			base = 16
+			modifier = {
+				trigger = { cwp_th_both_have_bomb = yes }
+				add = 12
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thc.3.b
+		default_option = yes
+		custom_tooltip = cwp_thc_unanswered_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { var:cwp_th_credibility < 35 }
+				add = 6
+			}
+		}
+	}
+}
+
+cwp_thc.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thc.4.t
+	desc = cwp_thc.4.d
+
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		has_global_variable = cwp_cw_active
+	}
+
+	immediate = {
+		cwp_th_save_rival = yes
+		save_scope_as = cwp_th_country
+	}
+
+	option = {
+		name = cwp_thc.4.a
+		if = {
+			limit = { cwp_th_richer_than_rival = yes }
+			custom_tooltip = cwp_thc_goods_good_tt
+			add_modifier = { name = cwp_th_exhibition_success months = 24 }
+			scope:cwp_th_rival ?= { add_modifier = { name = cwp_th_exhibition_envy months = 24 } }
+		}
+		else = {
+			custom_tooltip = cwp_thc_goods_bad_tt
+			add_modifier = { name = cwp_th_exhibition_failure months = 24 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_th_richer_than_rival = yes }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thc.4.b
+		add_modifier = { name = cwp_th_exhibition_machines months = 24 }
+		scope:cwp_th_rival ?= { add_modifier = { name = cwp_th_exhibition_learned months = 24 } }
+		ai_chance = {
+			base = 12
+		}
+	}
+
+	option = {
+		name = cwp_thc.4.c
+		default_option = yes
+		change_relations = { country = scope:cwp_th_rival value = 15 }
+		ai_chance = {
+			base = 8
+		}
+	}
+}
