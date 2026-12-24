@@ -22,6 +22,8 @@ Checks
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
+  8. One modifier per act, a WARNING only (check_modifiers.py): two modifiers put on the same object by the same act
+     for the same time should be one, when the targets include events or script that adds modifiers, or the whole mod
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -367,6 +369,11 @@ def main():
     apply_grind_baseline(grind_hits, full_buttons)
     if bar_files:
         check_bar_currency(bar_files, button_files)
+    acts = ('events', 'common/scripted_buttons', 'common/scripted_effects', 'common/journal_entries',
+            'common/on_actions', 'common/decisions', 'common/static_modifiers')
+    if not sys.argv[1:] or any(rel(t) in ('.', 'common') or rel(t).startswith(acts) for t in targets):
+        import check_modifiers
+        warnings.extend(f'{p}:{l}: warning: {m}' for p, l, m in check_modifiers.run(MOD)[0])
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)

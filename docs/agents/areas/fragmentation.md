@@ -18,7 +18,7 @@ Jack, 2 and 10 December 2026: outcomes come from game systems; journal entries g
 | `common/scripted_triggers/cwp_frag_triggers.txt` | `cwp_frag_is_bloc`, `_multicultural`, `_gate`, `_crisis`, `_candidate`, `_signal_1..8`, `_control_lost`, `_breakdown`, `_frozen`, `_calm`, `_engine_deciding`, `_is_sr_culture`, collapse and secession helpers |
 | `common/scripted_effects/cwp_frag_effects.txt` | `cwp_frag_yearly`, `_measure`, `_flood_fill`, `_mark_blocs`, `_open`, `_monthly`, `_engine_push`, `_cleanup`, `_collapse_effect`, `_make_successor`, `_hand_leftovers`, `_successor_setup`, `_ask_neighbors`; the variable contract is in its header |
 | `common/scripted_buttons/cwp_frag_buttons.txt` | two stage checkboxes, the two forks, revenue sharing |
-| `common/static_modifiers/cwp_frag_modifiers.txt` | prices (cost lines only) and benefits as separate modifiers of equal length, for buttons and event options; `cwp_frag_breakaway`, `cwp_frag_integrated` |
+| `common/static_modifiers/cwp_frag_modifiers.txt` | one modifier per act, price and benefit together, for buttons and event options (only the money cost is separate); `cwp_frag_breakaway`, `cwp_frag_integrated` |
 | `common/on_actions/cwp_frag_on_actions.txt` | `on_yearly_pulse_country` chained to `cwp_frag_yearly_pulse`; the coup hooks `cwp_coup_on_succeeded` / `_failed` chained to `cwp_frag_on_coup_succeeded` / `_failed` |
 | `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`, the hidden follow-ups `.7`-`.9`, debug-only console events `.85`-`.87` and `.90`-`.98` |
 | `localization/english/cwp/frag/cwp_frag_l_english.yml` | all text |
@@ -132,7 +132,7 @@ Three fresh reviews (code, scripted history, loc). Changed:
 - **Collapse safety** (H1, L2): `cwp_frag_pending` is permanent until answered; `.4` a/b re-check the breakdown and `cwp_frag_collapsed`; a collapse that creates no successor does not end the entry, give legitimacy or ask neighbors.
 - **Collapse geography** (M1, M7, M8, L3, L6, L7): claims on leftovers of unrecognized successors; size floor against pre-collapse population; terminating leftover loop; bloc marks cleared on successor states (on the successors' own states, not on every state in the world, so other open cases keep theirs); freed subjects not asked in `.5`; only a secession at war with us counts as "engine deciding".
 - **Opening and lifecycle** (M2, M3, L1, L4): yearly self-heal; `.1` keyed on the opened flag; `can_revolution_inherit = no`; no opening without a recordable bloc region.
-- **Prices** (M4, M6): both forks bureaucracy -5% for 60 months with 60-month benefits; mediation price 6 months; coalition and army split into price and benefit modifiers; National language legitimacy 40+ and AI 2/+10/+10.
+- **Prices** (M4, M6): both forks bureaucracy -5% for 60 months with 60-month benefits; mediation price 6 months; coalition and army split into price and benefit modifiers (joined again 24 December 2026); National language legitimacy 40+ and AI 2/+10/+10.
 - **Secession ending** (L5): only a country that broke away from us counts.
 - **Dead code** (L8): `cwp_frag_bloc_movement`, `cwp_frag_in_recorded_region` removed.
 - **Text**: no personification in the reason, outcome headers, stage button, button and modifier descriptions; `.3` retitled "Breakdown of Central Authority"; the failing status line is "Provinces beyond central control: N of 6 months" (the reviewer's longer wording exceeds the 60-character status limit in `docs/agents/loc-style.md`).
@@ -234,7 +234,7 @@ Knock-ons of H1: Ukrainian and Baltic fervor is 15 (movements possible from 1946
 ### Departures from the judged design
 
 - **Treaty benefit:** the union treaty also gives legitimacy +5 for 36 months (`cwp_frag_union_treaty`), because the house cost rule pairs every price with a benefit outside the JE. The void option of `.21` keeps a price only (its effect is the benefit, as martial law).
-- **`.24` b** reuses `.3` b's modifiers (`cwp_frag_army_price`, `cwp_frag_army_in_provinces`) for 24 months instead of a new price key.
+- **`.24` b** reuses `.3` b's modifier (`cwp_frag_army_in_provinces`) for 24 months instead of a new price key.
 - **"Largest republic" in withdrawals** is chosen with `ordered_scope_state` by population (effect side only).
 - **Variable names:** the nations list is `cwp_frag_nations` (the bloc list stays `cwp_frag_blocs`; each opening clears the other, and `cwp_frag_region_split` reads both). Counters `cwp_frag_sov_count` and `cwp_frag_nation_count` carry S9 and the status line.
 - **Cleanup** clears the imperial state, including `cwp_frag_reformed`, so a later entry can reform again; ending cooldowns other than 20 years go through `cwp_frag_cleanup_cooldown`.
