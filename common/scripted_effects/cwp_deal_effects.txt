@@ -1,10 +1,10 @@
 ﻿# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
 # A deal lives on the interest group that was bought:
 #   var:cwp_deal_x        points it is worth (its clout when it signed, 10 to 20)
-#   var:cwp_deal_signer   the ruler's interest group when it signed 
+#   var:cwp_deal_signer   the ruler's interest group when it signed
 #   var:cwp_deal_current  set while the law it was bought for is being enacted
 #   var:cwp_deal_tried    for ten years after a trial
-#   var:cwp_deal_trial_pending for ten days after a trial opens, so that a second click does nothing
+#   var:cwp_deal_trial_pending while a trial event waits for an answer, so that a second click does nothing
 #   var:cwp_deal_exposure on any group: months it has been able to expose the deals
 
 # Interest group scope. Check cwp_deal_can_buy first.
@@ -19,7 +19,7 @@ cwp_deal_buy = {
 			name = cwp_deal_bought_votes
 			multiplier = scope:cwp_deal_bought.var:cwp_deal_x
 		}
-			cwp_deal_refresh_secret = yes
+		cwp_deal_refresh_secret = yes
 	}
 }
 
@@ -149,30 +149,33 @@ cwp_deal_monthly = {
 		}
 		cwp_deal_end = yes
 	}
-	if = {
-		limit = { cwp_deal_government_is_exposed = yes }
-		every_interest_group = {
-			if = {
-				limit = { cwp_deal_would_expose = yes }
-				if = {
-					limit = { has_variable = cwp_deal_exposure }
-					change_variable = { name = cwp_deal_exposure add = 1 }
-				}
-				else = {
-					set_variable = { name = cwp_deal_exposure value = 1 }
-				}
+	every_interest_group = {
+		if = {
+			limit = {
+				cwp_deal_would_expose = yes
+				owner = { cwp_deal_government_is_exposed = yes }
 			}
-			else_if = { # A month of peace takes back a month
+			if = {
 				limit = { has_variable = cwp_deal_exposure }
-				if = {
-					limit = { var:cwp_deal_exposure > 1 }
-					change_variable = { name = cwp_deal_exposure add = -1 }
-				}
-				else = {
-					remove_variable = cwp_deal_exposure
-				}
+				change_variable = { name = cwp_deal_exposure add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_deal_exposure value = 1 }
 			}
 		}
+		else_if = { # A month of peace, or with the signer out of office, takes back a month
+			limit = { has_variable = cwp_deal_exposure }
+			if = {
+				limit = { var:cwp_deal_exposure > 1 }
+				change_variable = { name = cwp_deal_exposure add = -1 }
+			}
+			else = {
+				remove_variable = cwp_deal_exposure
+			}
+		}
+	}
+	if = {
+		limit = { cwp_deal_government_is_exposed = yes }
 		ordered_interest_group = {
 			limit = {
 				has_variable = cwp_deal_exposure
@@ -187,9 +190,6 @@ cwp_deal_monthly = {
 			limit = { exists = scope:cwp_deal_exposer }
 			cwp_deal_expose = yes
 		}
-	}
-	else = {
-		cwp_deal_stop_exposure = yes
 	}
 	cwp_deal_refresh_veto = yes
 	# An AI government that is able to hold a trial gets to it within a year or so.
@@ -225,7 +225,7 @@ cwp_deal_expose = {
 
 # Interest group scope
 cwp_deal_open_trial = {
-	set_variable = { name = cwp_deal_trial_pending value = yes days = 10 }
+	set_variable = { name = cwp_deal_trial_pending value = yes days = 100 }
 	save_scope_as = cwp_deal_accused_ig
 	owner = { trigger_event = { id = cwp_deal.2 popup = yes } }
 }
@@ -240,12 +240,9 @@ cwp_deal_close_trial = {
 	custom_tooltip = cwp_deal_ends_accused_tt
 	hidden_effect = {
 		scope:cwp_deal_accused_ig = {
+			remove_variable = cwp_deal_trial_pending
 			cwp_deal_end = yes
 			set_variable = { name = cwp_deal_tried years = 10 }
-		}
-		if = {
-			limit = { cwp_deal_government_is_exposed = no }
-			cwp_deal_stop_exposure = yes
 		}
 		cwp_deal_refresh_veto = yes
 	}

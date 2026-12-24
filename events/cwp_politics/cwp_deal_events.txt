@@ -79,7 +79,13 @@ cwp_deal.1 = {
 			}
 		}
 		scope:cwp_deal_ruler = { resign_and_retire = yes }
-		scope:cwp_deal_signer_ig = { add_modifier = { name = cwp_deal_disgraced years = 3 } }
+		scope:cwp_deal_signer_ig = {
+			if = {
+				limit = { has_modifier = cwp_deal_disgraced }
+				remove_modifier = cwp_deal_disgraced
+			}
+			add_modifier = { name = cwp_deal_disgraced years = 3 }
+		}
 		custom_tooltip = cwp_deal_ends_all_tt
 		hidden_effect = { cwp_deal_end_all = yes }
 		ai_chance = {
@@ -90,7 +96,10 @@ cwp_deal.1 = {
 	option = { # Drop the partner
 		name = cwp_deal.1.c
 		trigger = {
-			scope:cwp_deal_holder_ig ?= { is_in_government = yes }
+			scope:cwp_deal_holder_ig ?= {
+				is_in_government = yes
+				NOT = { owner.ruler.interest_group ?= this }
+			}
 			any_interest_group = {
 				is_in_government = yes
 				NOT = { this = scope:cwp_deal_holder_ig }
@@ -98,14 +107,25 @@ cwp_deal.1 = {
 		}
 		scope:cwp_deal_holder_ig = {
 			remove_ruling_interest_group = yes
+			if = {
+				limit = { has_modifier = cwp_deal_scapegoat }
+				remove_modifier = cwp_deal_scapegoat
+			}
 			add_modifier = { name = cwp_deal_scapegoat years = 5 }
 		}
 		custom_tooltip = cwp_deal_ends_all_tt
 		hidden_effect = { cwp_deal_end_all = yes }
 		ai_chance = {
 			base = 5
-			modifier = {
-				trigger = { government_legitimacy < 60 }
+			modifier = { # The ruler can resign instead and keep the coalition whole
+				trigger = {
+					government_legitimacy < 60
+					scope:cwp_deal_ruler ?= {
+						is_ruler_of_own_country = yes
+						is_monarch = no
+						interest_group ?= scope:cwp_deal_signer_ig
+					}
+				}
 				add = -5
 			}
 		}
@@ -184,6 +204,9 @@ cwp_deal.2 = {
 	option = { # Not now
 		name = cwp_deal.2.c
 		custom_tooltip = cwp_deal_stays_tt
+		hidden_effect = {
+			scope:cwp_deal_accused_ig = { remove_variable = cwp_deal_trial_pending }
+		}
 		ai_chance = {
 			base = 0
 		}

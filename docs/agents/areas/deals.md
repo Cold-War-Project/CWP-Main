@@ -12,8 +12,8 @@ A deal lives on the interest group (variables in the header of `common/scripted_
 |---|---|
 | Buy | While a law is being enacted, from a group that opposes it, has 10% clout and is not the ruler's. One deal per law, two open at a time. X = its clout in points, at most 20. The law gets +X% enactment success. While the deal stands the group gets +5 approval and +10% political strength, and every group outside the government gets -2 approval per open deal. Cancelling the law does not end the deal |
 | Veto | Every later law the group opposes gets -X% enactment success (at most -10% in total for the AI) |
-| Exposure | While the group that signed is in government: a group outside it with 15% clout and approval of -5 or less publishes the deals after 6 months under Protected Speech, 12 under Right of Assembly, 18 under Censorship, 24 under Outlawed Dissent. In a month without the conditions the count falls by one. The bought group can do so too. Event `cwp_deal.1`: -15 legitimacy for 3 years, or the ruler resigns, or the partner leaves the government. All deals end |
-| Trial | The signing group and the bought group are both out of government, and a governing group without a deal has more clout. Event `cwp_deal.2`: convict the group (-20% political strength, -5 approval, 5 years) or only its leader. The government gets +10 legitimacy for 3 years |
+| Exposure | While the group that signed governs (it is in government or has the ruler): a group outside it with 15% clout and approval of -5 or less publishes the deals after 6 months under Protected Speech, 12 under Right of Assembly, 18 under Censorship, 24 under Outlawed Dissent. In a month without the conditions the count falls by one. The bought group can do so too. Event `cwp_deal.1`: -15 legitimacy for 3 years, or the ruler resigns, or the partner leaves the government. All deals end |
+| Trial | The signing group is out of government and does not have the ruler, the bought group is out of government, and a governing group without a deal has more clout. Event `cwp_deal.2`: convict the group (-20% political strength, -5 approval, 5 years) or only its leader. The government gets +10 legitimacy for 3 years |
 | Leak | A country without deals publishes one in a rival, or where a lobby supports it. Same event there, relations -20, once in 10 years per target |
 | Other endings | The group falls below 5% clout; a coup succeeds; rebels win a civil war |
 
@@ -23,7 +23,7 @@ A deal lives on the interest group (variables in the header of `common/scripted_
 
 ## AI
 
-Buys only a partner it governs with, below 25% enactment success and from 50 legitimacy, with no deal open, one chance of 25% per enactment. Holds a trial within a year or so of being able to, unless the group has more than 30% clout. When a deal comes out below 40 legitimacy, the AI mostly has its ruler resign instead of taking the legitimacy loss. Leaks: 15% a year, minor powers and up, against its own rivals.
+Buys only a partner it governs with, below 25% enactment success and from 50 legitimacy, with no deal open, one chance of 25% per enactment. Holds a trial within a year or so of being able to, unless the group has more than 30% clout. When a deal comes out below 40 legitimacy, the AI has its ruler resign, or drops the partner where the ruler cannot resign, before it takes the legitimacy loss. Leaks: 15% a year, minor powers and up, against its own rivals.
 
 ## Paper test
 
