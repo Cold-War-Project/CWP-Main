@@ -1,0 +1,87 @@
+﻿# Cold War Project: what an ignored journal entry costs (docs/agents/areas/je-neglect.md). Country scope: the country that pays.
+
+# Called every month from a journal entry's pulse: cwp_neglect = { X = kenya GRACE = 12 }.
+# While cwp_neglect_<X>_when holds, months are counted. From month GRACE on, the modifier cwp_neglect_<X> applies, twice as
+# strong after another year and three times after two. When the condition stops holding, the modifier and the count go at once.
+# The modifier lasts 2 months and is renewed monthly (remove, then add: see cwp_stance_renew_cost), and the count lapses the
+# same way, so both also end by themselves when the journal entry closes: no cleanup is needed in its outcomes.
+cwp_neglect = {
+	if = {
+		limit = { cwp_neglect_$X$_when = yes }
+		save_scope_value_as = {
+			name = cwp_neglect_count
+			value = {
+				value = 1
+				if = {
+					limit = { has_variable = cwp_neglect_$X$_months }
+					add = var:cwp_neglect_$X$_months
+				}
+			}
+		}
+		remove_variable = cwp_neglect_$X$_months
+		set_variable = { name = cwp_neglect_$X$_months value = scope:cwp_neglect_count months = 3 }
+		if = {
+			limit = { var:cwp_neglect_$X$_months >= $GRACE$ }
+			save_scope_value_as = {
+				name = cwp_neglect_step
+				value = {
+					value = var:cwp_neglect_$X$_months
+					subtract = $GRACE$
+					divide = 12
+					floor = yes
+					add = 1
+					max = 3
+				}
+			}
+			if = {
+				limit = { has_modifier = cwp_neglect_$X$ }
+				remove_modifier = cwp_neglect_$X$
+			}
+			add_modifier = { name = cwp_neglect_$X$ months = 2 multiplier = scope:cwp_neglect_step }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_neglect_$X$_months }
+			remove_variable = cwp_neglect_$X$_months
+		}
+		if = {
+			limit = { has_modifier = cwp_neglect_$X$ }
+			remove_modifier = cwp_neglect_$X$
+		}
+	}
+}
+
+# Monthly, for each NATO member: an ally called under Article 5 has fought alone for five months. Charged once per two years.
+cwp_neglect_nato_check = {
+	if = {
+		limit = {
+			NOT = { has_modifier = cwp_neglect_nato }
+			exists = global_var:cwp_nato_article5_victim
+			save_temporary_scope_as = cwp_neglect_member
+			global_var:cwp_nato_article5_victim ?= {
+				NOT = { this = scope:cwp_neglect_member }
+				is_at_war = yes
+				NOT = { any_scope_war = { is_war_participant = scope:cwp_neglect_member } }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_neglect_nato_months } }
+			set_variable = { name = cwp_neglect_nato_months value = 0 }
+		}
+		change_variable = { name = cwp_neglect_nato_months add = 1 }
+		if = {
+			limit = { var:cwp_neglect_nato_months >= 5 }
+			remove_variable = cwp_neglect_nato_months
+			add_modifier = { name = cwp_neglect_nato years = 2 }
+			save_scope_as = cwp_neglect_member
+			global_var:cwp_nato_article5_victim ?= {
+				change_relations = { country = scope:cwp_neglect_member value = -20 }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_neglect_nato_months }
+		remove_variable = cwp_neglect_nato_months
+	}
+}
