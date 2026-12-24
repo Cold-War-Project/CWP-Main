@@ -7,10 +7,18 @@
 #   cwp_sh_np_months     months since the start; we pay for 96, and must finish within 120
 #   cwp_sh_np_base       levels when we started;  cwp_sh_np_added  levels added since then (2 and 3, monthly)
 #   cwp_sh_np_result     1 the reactor works, 2 it works in part, 3 it does not, 4 we stopped the project
-#   cwp_sh_np_price_seen cwp_sh_np.2 has come;  cwp_sh_np_scaled  we scaled the project down
+#   cwp_sh_np_price_seen cwp_sh_np.2 has come;  cwp_sh_np_scaled  we scaled the project down;  cwp_sh_np_paid  we paid the overrun
 
 # Root = country, yearly. The entry is added only when the country picks a project.
 cwp_sh_np_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_np_kind
+			NOT = { has_journal_entry = je_cwp_sh_project }
+		}
+		cwp_sh_np_cleanup = yes
+	}
 	if = {
 		limit = { cwp_sh_np_candidate = yes }
 		random = {
@@ -65,10 +73,25 @@ cwp_sh_np_monthly = {
 			var:cwp_sh_np_months >= 96
 			NOT = { has_variable = cwp_sh_np_result }
 		}
-		random_list = {
-			15 = { set_variable = { name = cwp_sh_np_result value = 1 } }
-			30 = { set_variable = { name = cwp_sh_np_result value = 2 } }
-			55 = { set_variable = { name = cwp_sh_np_result value = 3 } }
+		# The three sets of odds are those of cwp_sh_np_odds_full and cwp_sh_np_odds_part.
+		if = {
+			limit = { has_technology_researched = fusion_power }
+			set_variable = { name = cwp_sh_np_result value = 1 }
+		}
+		else_if = {
+			limit = { has_variable = cwp_sh_np_paid }
+			random_list = {
+				35 = { set_variable = { name = cwp_sh_np_result value = 1 } }
+				35 = { set_variable = { name = cwp_sh_np_result value = 2 } }
+				30 = { set_variable = { name = cwp_sh_np_result value = 3 } }
+			}
+		}
+		else = {
+			random_list = {
+				15 = { set_variable = { name = cwp_sh_np_result value = 1 } }
+				30 = { set_variable = { name = cwp_sh_np_result value = 2 } }
+				55 = { set_variable = { name = cwp_sh_np_result value = 3 } }
+			}
 		}
 	}
 	if = {
@@ -98,6 +121,7 @@ cwp_sh_np_pay_overrun = {
 	if = {
 		limit = { has_variable = cwp_sh_np_kind }
 		add_modifier = { name = cwp_sh_np_overrun months = 48 multiplier = cwp_cost_m }
+		set_variable = cwp_sh_np_paid
 	}
 }
 cwp_sh_np_scale_down = {
@@ -127,6 +151,10 @@ cwp_sh_np_cleanup = {
 	if = {
 		limit = { has_variable = cwp_sh_np_scaled }
 		remove_variable = cwp_sh_np_scaled
+	}
+	if = {
+		limit = { has_variable = cwp_sh_np_paid }
+		remove_variable = cwp_sh_np_paid
 	}
 	set_variable = { name = cwp_sh_np_done value = var:cwp_sh_np_kind }
 	remove_variable = cwp_sh_np_kind
