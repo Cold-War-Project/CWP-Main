@@ -29,6 +29,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/second-half.md` | The second half of the campaign (`cwp_sh_`): the Balance of Power, the Soviet question, the leading power, reform and opening, the left behind, backsliding, the union after the common market, ageing, climate, the last page |
 | `areas/decade-chronicle.md` | The decade page for players (`cwp_chron_`): what it reads, story priority, the debug event |
 | `areas/je-neglect.md` | Any journal entry: what it costs to ignore it, the shared `cwp_neglect` effect, and which entries cost nothing on purpose |
+| `areas/interest-rates.md` | Anything that changes the interest on government debt: how the rate adds up, the rule that keeps it above zero, rates by rank and decade |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
 | `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`, events only): trigger, event chain, frequency estimate, debug events |
