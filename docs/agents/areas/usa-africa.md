@@ -71,7 +71,7 @@ Only the government (the civil war's origin country) qualifies; the rebel countr
 
 **Endings** (all read game state): the civil war is over (`NOT = { cwp_proxy_in_civil_war = yes }`) and the government is in the Eastern camp (`cwp_cw_in_east`), the Western camp (`cwp_cw_in_west`) or neither. Hidden invalid: the country becomes a subject.
 
-**Decisions** (`common/decisions/cwp_afr_decisions.txt`). Targets satisfy `cwp_proxy_is_target`: independent (`is_subject = no`), fighting a civil war, not the deciding country. One target is picked at random, and the support itself can open the entry. A donor-side cooldown (`cwp_proxy_mission_cd` 48 months, `cwp_proxy_arms_cd` 24 months, checked in `possible`) keeps one cost from funding several missions. `possible` also needs `is_at_war = no`.
+**Decisions** (`common/decisions/cwp_afr_decisions.txt`). Targets satisfy `cwp_proxy_is_target`: independent (`is_subject = no`), fighting a civil war, not the deciding country. One target per decision is drawn at random every month (`cwp_proxy_draw_targets`, `common/on_actions/cwp_proxy_on_actions.txt`, global variables `cwp_proxy_pick_<east|west>_<gov|rebels>`), so the decision's texts name the country before the player decides; the support itself can open the entry. A donor-side cooldown (`cwp_proxy_mission_cd` 48 months, `cwp_proxy_arms_cd` 24 months, checked in `possible`) keeps one cost from funding several missions. `possible` also needs `is_at_war = no`.
 
 | Decision | Who | Target | On the target | Cost to the donor | Benefit to the donor |
 |---|---|---|---|---|---|
