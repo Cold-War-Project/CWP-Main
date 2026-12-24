@@ -2,7 +2,7 @@
 # "Buildings"). Country variables: cwp_nw_output (warheads a month the plants can make), cwp_nw_places_s / _m / _b (places
 # on submarines, in missile fields, on bombers), cwp_nw_load_s / _m / _b (warheads on them), cwp_nw_sites (the first sites
 # exist), cwp_nw_sites_new (a year of grace: until the first sites are staffed every warhead counts as loaded).
-# State variables: cwp_nw_places_here (bombers and missiles in this state), cwp_nw_bombers_here (it has a manned base), cwp_nw_site_hit (destroyed, two years).
+# State variables: cwp_nw_places_here (bombers and missiles in this state), cwp_nw_bombers_here (it has a manned base), cwp_nw_site_hit (share of its places destroyed, two years).
 
 # Country scope, monthly, before growth.
 cwp_nw_count_sites = {
@@ -25,10 +25,7 @@ cwp_nw_count_sites = {
 				is_building_type = building_cwp_nw_air_base
 				is_building_type = building_cwp_nw_missile_field
 			}
-			state = {
-				controller = scope:cwp_nw_counted
-				NOT = { has_variable = cwp_nw_site_hit }
-			}
+			state = { controller = scope:cwp_nw_counted }
 		}
 		if = {
 			limit = { is_building_type = building_cwp_nw_weapons_plant }
@@ -92,6 +89,15 @@ cwp_nw_load_warheads = {
 	cwp_nw_load_arm = { ARM = s }
 	cwp_nw_load_arm = { ARM = m }
 	if = {
+		# The first year: on missiles if we can build them, otherwise on bombers
+		limit = {
+			has_variable = cwp_nw_sites_new
+			has_technology_researched = intercontinental_missiles
+		}
+		change_variable = { name = cwp_nw_load_m add = var:cwp_nw_left }
+		set_variable = { name = cwp_nw_load_b value = 0 }
+	}
+	else_if = {
 		limit = { has_variable = cwp_nw_sites_new }
 		set_variable = { name = cwp_nw_load_b value = var:cwp_nw_left }
 	}
@@ -140,30 +146,30 @@ cwp_nw_found_sites = {
 	}
 	else_if = {
 		limit = { var:cwp_nw_warheads >= 5000 }
-		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 15 }
-		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 15 }
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 5 STATES = 3 }
+		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 5 STATES = 3 }
 		if = {
 			limit = { has_technology_researched = intercontinental_missiles }
-			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 15 }
+			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 5 STATES = 3 }
 		}
 	}
 	else_if = {
 		limit = { var:cwp_nw_warheads >= 500 }
-		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 5 }
-		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 10 }
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 5 STATES = 1 }
+		cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 5 STATES = 2 }
 		if = {
 			limit = { has_technology_researched = intercontinental_missiles }
-			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 5 }
+			cwp_nw_found = { SITE = missile_field WORTH = cwp_nw_field_site_worth LEVELS = 5 STATES = 1 }
 		}
 	}
 	else = {
-		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 1 }
+		cwp_nw_found = { SITE = weapons_plant WORTH = cwp_nw_plant_site_worth LEVELS = 1 STATES = 1 }
 		if = {
 			limit = { var:cwp_nw_warheads >= 90 }
-			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 3 }
+			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 3 STATES = 1 }
 		}
 		else = {
-			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 1 }
+			cwp_nw_found = { SITE = air_base WORTH = cwp_nw_base_site_worth LEVELS = 1 STATES = 1 }
 		}
 	}
 	cwp_nw_best_methods = yes
@@ -178,7 +184,7 @@ cwp_nw_found = {
 		ordered_scope_state = {
 			limit = { is_incorporated = yes }
 			order_by = $WORTH$
-			position = 0
+			max = $STATES$
 			check_range_bounds = no
 			create_building = { building = building_cwp_nw_$SITE$ level = $LEVELS$ reserves = 1 }
 		}
@@ -191,7 +197,10 @@ cwp_nw_best_methods = {
 		# The arsenal is full: guards only
 		limit = {
 			is_ai = yes
-			var:cwp_nw_warheads > cwp_nw_ceiling
+			var:cwp_nw_warheads > {
+				value = cwp_nw_ceiling
+				multiply = 1.05
+			}
 		}
 		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_plant_closed }
 	}
@@ -209,7 +218,24 @@ cwp_nw_best_methods = {
 	else = {
 		cwp_nw_use_method = { SITE = weapons_plant METHOD = pm_cwp_nw_separation_plant }
 	}
+	# An AI government in default, or one whose missiles and submarines carry enough, closes its bases for two years
 	if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_variable = cwp_nw_bases_closed }
+			has_variable = cwp_nw_places_m
+			OR = {
+				in_default = yes
+				cwp_nw_places_without_bombers >= cwp_nw_places_wanted
+			}
+		}
+		set_variable = { name = cwp_nw_bases_closed years = 2 }
+	}
+	if = {
+		limit = { has_variable = cwp_nw_bases_closed }
+		cwp_nw_use_method = { SITE = air_base METHOD = pm_cwp_nw_base_closed }
+	}
+	else_if = {
 		limit = { has_technology_researched = cruise_missiles }
 		cwp_nw_use_method = { SITE = air_base METHOD = pm_cwp_nw_cruise_missile_carriers }
 	}
@@ -275,7 +301,10 @@ cwp_nw_ai_order_sites = {
 		if = {
 			limit = {
 				var:cwp_nw_output < cwp_nw_plants_wanted_output
+				cwp_nw_weapons_plant_levels < cwp_nw_most_plants
+				NOT = { has_variable = cwp_nw_freeze }
 				cwp_nw_none_under_way = { SITE = building_cwp_nw_weapons_plant }
+				cwp_nw_all_staffed = { SITE = building_cwp_nw_weapons_plant }
 			}
 			cwp_nw_order_weapons_plant = yes
 			if = {
@@ -289,6 +318,7 @@ cwp_nw_ai_order_sites = {
 				limit = {
 					has_technology_researched = intercontinental_missiles
 					cwp_nw_none_under_way = { SITE = building_cwp_nw_missile_field }
+					cwp_nw_all_staffed = { SITE = building_cwp_nw_missile_field }
 					cwp_nw_missile_field_levels < cwp_nw_most_fields
 				}
 				cwp_nw_order_missile_field = yes
@@ -301,6 +331,7 @@ cwp_nw_ai_order_sites = {
 				limit = {
 					NOT = { has_technology_researched = intercontinental_missiles }
 					cwp_nw_none_under_way = { SITE = building_cwp_nw_air_base }
+					cwp_nw_all_staffed = { SITE = building_cwp_nw_air_base }
 					cwp_nw_air_base_levels < cwp_nw_most_bases
 				}
 				cwp_nw_order_air_base = yes
@@ -376,6 +407,7 @@ cwp_nw_close_sites = {
 	remove_variable = cwp_nw_load_m
 	remove_variable = cwp_nw_load_b
 	remove_variable = cwp_nw_screen_1
+	remove_variable = cwp_nw_bases_closed
 	remove_variable = cwp_nw_screen_2
 	cwp_nw_forget_coverage = yes
 }

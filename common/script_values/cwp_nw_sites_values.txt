@@ -16,6 +16,18 @@ cwp_nw_site_staffed = {
 	}
 }
 
+# What an attack on the forces has left of it.
+cwp_nw_site_left = {
+	value = 1
+	if = {
+		limit = {
+			state = { has_variable = cwp_nw_site_hit }
+		}
+		subtract = state.var:cwp_nw_site_hit
+	}
+	min = 0
+}
+
 # Warheads a month. A plant short of goods makes half, unless only the ore could be missing and that is under contract.
 cwp_nw_site_output = {
 	value = this.level
@@ -32,6 +44,7 @@ cwp_nw_site_output = {
 		multiply = 0
 	}
 	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
 	if = {
 		limit = {
 			building_has_goods_shortage = yes
@@ -66,6 +79,7 @@ cwp_nw_site_places = {
 	}
 	else = { multiply = 0 }
 	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
 	if = {
 		limit = { building_has_goods_shortage = yes }
 		multiply = 0.5
@@ -85,6 +99,7 @@ cwp_nw_site_interceptors = {
 	}
 	else = { multiply = 0 }
 	multiply = cwp_nw_site_staffed
+	multiply = cwp_nw_site_left
 	if = {
 		limit = { building_has_goods_shortage = yes }
 		multiply = 0.5
@@ -215,7 +230,24 @@ cwp_nw_places_wanted = {
 	}
 }
 
-# Most levels of each kind: 30 and 25 for the largest economy that seeks superiority.
+cwp_nw_places_without_bombers = {
+	value = var:cwp_nw_places_m
+	add = var:cwp_nw_places_s
+}
+
+# Most levels of each kind: 35 plants, 30 bases and 25 fields for the largest economy that seeks superiority.
+cwp_nw_most_plants = {
+	value = 3
+	if = {
+		limit = { has_variable = cwp_nw_goal var:cwp_nw_goal >= 3 }
+		multiply = 0
+		add = {
+			value = cwp_nw_economy_share
+			multiply = 35
+			min = 8
+		}
+	}
+}
 cwp_nw_most_bases = {
 	value = 3
 	if = {
@@ -245,33 +277,67 @@ cwp_nw_most_fields = {
 	}
 }
 
-# State scope: where a plant goes. Existing works first, then empty country.
+# State scope: where a site goes. Up to five levels in one place, then empty country, but not where too few people live
+# to staff it. In thousands of people.
 cwp_nw_plant_site_worth = {
 	value = state_population
-	multiply = -1
+	divide = -1000
 	if = {
 		limit = { has_building = building_cwp_nw_weapons_plant }
-		add = 1000000000
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_weapons_plant }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
 	}
 }
 cwp_nw_field_site_worth = {
 	value = state_population
-	multiply = -1
+	divide = -1000
 	if = {
 		limit = { is_coastal = no }
-		add = 100000000
+		add = 1000000
 	}
 	if = {
 		limit = { has_building = building_cwp_nw_missile_field }
-		add = 1000000000
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_missile_field }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
 	}
 }
 cwp_nw_base_site_worth = {
 	value = state_population
-	multiply = -1
+	divide = -1000
 	if = {
 		limit = { has_building = building_cwp_nw_air_base }
-		add = 1000000000
+		every_scope_building = {
+			limit = { is_building_type = building_cwp_nw_air_base }
+			if = {
+				limit = { level < 5 }
+				add = 5000000
+			}
+			else = { subtract = 5000000 }
+		}
+	}
+	if = {
+		limit = { state_population < 500000 }
+		subtract = 10000000
 	}
 }
 

@@ -23,12 +23,6 @@ cwp_nw_plan_each = {
 		min = 1
 	}
 }
-cwp_nw_plan_lost = {
-	value = cwp_nw_plan_size
-	subtract = var:cwp_nw_plan_arrive
-	min = 0
-}
-
 # How much an aim kills, and how dirty it is: bursts on the ground against silos raise more dust.
 cwp_nw_aim_deaths = {
 	value = 1
@@ -67,14 +61,36 @@ cwp_nw_kills_each = {
 	}
 }
 
-# Country scope = the attacker, scope:cwp_nw_vic: loaded warheads the enemy has left after this plan.
+# Country scope = the attacker, scope:cwp_nw_vic: loaded warheads the enemy has left after this plan. As in
+# cwp_nw_lose_loads, the losses are shared by everything that could be lost, warheads in store included.
 cwp_nw_left_to_answer = {
 	value = var:cwp_nw_plan_arrive
 	multiply = cwp_nw_kills_each
+	divide = {
+		value = scope:cwp_nw_vic.var:cwp_nw_warheads
+		subtract = scope:cwp_nw_vic.var:cwp_nw_survivors
+		min = 1
+	}
+	max = 1
+	multiply = scope:cwp_nw_vic.cwp_nw_in_the_open
 	multiply = -1
 	add = scope:cwp_nw_vic.cwp_nw_loaded
-	min = scope:cwp_nw_vic.var:cwp_nw_survivors
 	round = yes
+}
+
+# State scope: a weapon aimed at the forces takes out a hundred places. var:cwp_nw_here weapons arrived.
+cwp_nw_share_wrecked = {
+	value = var:cwp_nw_here
+	multiply = 100
+	divide = {
+		value = var:cwp_nw_places_here
+		min = 1
+	}
+	if = {
+		limit = { has_variable = cwp_nw_site_hit }
+		add = var:cwp_nw_site_hit
+	}
+	max = 1
 }
 
 # State scope: worth as a target of scope:cwp_nw_att under its aim. In millions of people, warheads, or economy.

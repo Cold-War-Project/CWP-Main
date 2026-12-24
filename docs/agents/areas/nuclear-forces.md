@@ -64,7 +64,8 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 - **Loaded** is what can be launched: submarines first (16 each), then fields, then bombers; the rest waits in store. No order is larger than `cwp_nw_loaded`. Survivors of a surprise attack are counted arm by arm: 50% of submarines, 15 to 35% of missiles, 5 to 15% of bombers.
 - The goal costs 1, 2 or 5% of revenue (it was 2, 5 and 10); the buildings pay their own wages and goods.
 - A new nuclear power is given one plant and one base (`cwp_nw_found_sites`, once); for a year, while they hire, all warheads count as loaded. The United States of 1946 gets plants in Tennessee and Washington and a base in New Mexico at the first monthly pulse.
-- The AI orders sites itself every three months (`cwp_nw_ai_order_sites`): `ai_value` is 0 so that nothing else does.
+- The AI orders sites itself every three months (`cwp_nw_ai_order_sites`): `ai_value` is 0 so that nothing else does. Up to five levels stand in one state, never by choice where fewer than 500,000 people live, and no new level is ordered while one lacks half its staff. In default, or once missiles and submarines carry enough, it closes its bases for two years.
+- To check in a launch: whether the game's own choice of methods for an AI undoes the script's ("Closed", interceptors), and whether variables on buildings work in `cwp_nw_count_sites` (look for `cwp_nw_output` in a save).
 - The buildings close with the arsenal (`cwp_nw_clear`), and `cwp_nw_dismantle_lost_sites` removes captured ones.
 - Expected from a paper simulation of the script's numbers (history in brackets): United States 235 in 1950 (299), 1,900 in 1955 (2,400), 9,700 in 1960 (18,600), 31,900 in 1970 (26,000); Soviet Union 230 in 1955 (200), 1,350 in 1960 (1,600), 12,800 in 1970 (11,600). Survivors pass 200, the third level, in 1965 and 1967.
 
@@ -82,7 +83,7 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 ## Target plan
 
 - A plan (`cwp_nw_plan_effects.txt`) belongs to one country and names up to ten states of one enemy (list `cwp_nw_plan`), an aim and a number of weapons for each state (1, 3, 10, or everything at every state). The window and the AI fire it the same way, with `cwp_nw_fire_plan`.
-- Aims: **cities** (all the dead); **forces** (a quarter of the dead, twice the fallout, one warhead destroyed on the ground for each that arrives, bases there out for two years through the state variable `cwp_nw_site_hit`); **industry** (half the dead, manufacturing at half throughput, fading over five years). Cities and industry destroy a quarter of a warhead each.
+- Aims: **cities** (all the dead); **forces** (a quarter of the dead, twice the fallout, one warhead destroyed on the ground for each that arrives, 100 places there out of action for two years through the state variable `cwp_nw_site_hit`, a share from 0 to 1); **industry** (half the dead, manufacturing at half throughput, fading over five years). Cities and industry destroy a quarter of a warhead each.
 - More than 25 weapons count as a general strike (once a year).
 - The AI aims at forces when 20 or more enemy warheads would not survive (`cwp_nw_stands_open`), otherwise at cities.
 - `cwp_nw_order_aim` exists only while an order is carried out or counted; without it the old rules hold (all the dead, one warhead for one weapon).
