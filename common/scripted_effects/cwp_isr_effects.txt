@@ -53,7 +53,8 @@
 #                              decolonization hand-over read it (flag, not tag)
 #   cwp_isr_cost_m             the holder's security cost has moved to the 5% tier
 #   cwp_isr_intervener         sent its army (cwp_isr.5 a); cwp_isr_intervener_fresh: timed, 6 months
-#   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts
+#   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts;
+#                              cwp_isr_open_failed: its play came to nothing, so it does not open again
 #   cwp_isr_offer_cd           timed, 36 months: an alternative site was offered
 #   cwp_stance_isr_white_paper on the holder: the White Paper stance is in force (see cwp_stance_effects.txt);
 #                              cwp_isr_white_paper_target: the seed owner that carries its modifier
@@ -437,6 +438,7 @@ cwp_isr_proclaim = {
 				origin = scope:cwp_isr_from
 				state = scope:cwp_isr_seed_s
 			}
+			c:ISR ?= { cwp_isr_founding_laws = yes }
 		}
 		else = {
 			scope:cwp_isr_seed_s = { set_state_owner = c:ISR }
@@ -575,6 +577,50 @@ cwp_isr_setup_state = {
 	s:STATE_PALESTINE = { add_claim = c:ISR }
 }
 
+# Country scope (Israel, just created; never an ISR that existed before). The laws on money, schools, religion and
+# unions of 1948. create_country gives a new tag default laws, among them theocracy, traditionalism, a state religion
+# and consumption taxes alone. On those Israel collected no income tax and could not pay down the debt of its first
+# two years, so its AI had stopped public construction (save of January 1950, run 5a096d598). Sources: docs/agents/areas/israel.md.
+cwp_isr_founding_laws = {
+	# Theocracy rules out freedom of conscience.
+	if = {
+		limit = { has_law = law_type:law_theocracy }
+		activate_law = law_type:law_parliamentary_republic
+	}
+	# Every adult voted for the Constituent Assembly of January 1949. cwp_isr_setup_state sets this too, but a state founded
+	# elsewhere (cwp_isr_found_alt) does not pass through it.
+	if = {
+		limit = { NOT = { has_law = law_type:law_universal_suffrage } }
+		activate_law = law_type:law_universal_suffrage
+	}
+	# The Declaration of Independence (14 May 1948) guarantees freedom of religion and conscience. First, because a
+	# state religion rules out public schools.
+	if = {
+		limit = { NOT = { has_law = law_type:law_freedom_of_conscience } }
+		activate_law = law_type:law_freedom_of_conscience
+	}
+	# The government manages the economy next to private firms and those of the Histadrut.
+	if = {
+		limit = { NOT = { has_law = law_type:law_interventionism } }
+		activate_law = law_type:law_interventionism
+	}
+	# The progressive income tax of the Mandate, raised by the Provisional State Council in September 1948.
+	if = {
+		limit = { NOT = { has_law = law_type:law_graduated_taxation } }
+		activate_law = law_type:law_graduated_taxation
+	}
+	# The school network of the Jewish National Council (Vaad Leumi) becomes the state's.
+	if = {
+		limit = { NOT = { has_law = law_type:law_public_schools } }
+		activate_law = law_type:law_public_schools
+	}
+	# The Histadrut, founded in 1920, organizes most Jewish workers.
+	if = {
+		limit = { NOT = { has_law = law_type:law_right_to_associate } }
+		activate_law = law_type:law_right_to_associate
+	}
+}
+
 # No scope needed; needs scope:cwp_isr_from. The Jewish characters of the seed's former owner go to Israel (not its
 # ruler: a country is never left without one); Ben-Gurion, or the most popular Labour politician, takes office.
 cwp_isr_transfer_characters = {
@@ -709,7 +755,60 @@ cwp_isr_pick_war_leader = {
 	}
 }
 
-# Root = an Arab state answering cwp_isr.5 a. The first to send its army opens the war (dp_conquer_state on the
+# Country scope (an Arab state that has sent its army and claims the coastal plain): opens the war against Israel.
+cwp_isr_open_war = {
+	set_variable = cwp_isr_war_opener
+	set_global_variable = { name = cwp_isr_war_leader value = this }
+	create_diplomatic_play = {
+		name = cwp_isr_war_play
+		# The state it claims (cwp_isr_intervene): the base game allows conquer_state only where the attacker has no claim.
+		type = dp_return_state
+		war = yes
+		target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
+	}
+	debug_log = "cwp_isr: the war play is created"
+	debug_log_scopes = yes
+}
+
+# No scope needed, monthly. The strongest state still waiting to join opens the war itself if nobody has opened it, or if
+# the opener's play came to nothing (no war, no play, no truce with Israel). A failed opener waits to join like the others
+# and does not open again. Waiting ends after six months (cwp_isr_after_founding).
+cwp_isr_retry_war = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_war_seen }
+			NOT = { cwp_isr_at_war_with_arab = yes }
+			NOT = {
+				any_country = {
+					has_variable = cwp_isr_war_opener
+					OR = {
+						has_war_with = c:ISR
+						is_diplomatic_play_enemy_of = c:ISR
+						has_truce_with = c:ISR
+					}
+				}
+			}
+			any_country = { cwp_isr_can_retry_war = yes }
+		}
+		every_country = {
+			limit = { has_variable = cwp_isr_war_opener }
+			remove_variable = cwp_isr_war_opener
+			set_variable = cwp_isr_open_failed
+			set_variable = cwp_isr_join_pending
+			debug_log = "cwp_isr: the war play came to nothing; another state opens the war"
+			debug_log_scopes = yes
+		}
+		ordered_country = {
+			limit = { cwp_isr_can_retry_war = yes }
+			order_by = army_power_projection
+			position = 0
+			remove_variable = cwp_isr_join_pending
+			cwp_isr_open_war = yes
+		}
+	}
+}
+
+# Root = an Arab state answering cwp_isr.5 a. The first with troops to send its army opens the war (dp_return_state on the
 # coastal plain); the others join its war once it starts (cwp_isr_after_founding).
 cwp_isr_intervene = {
 	set_variable = cwp_isr_intervener
@@ -718,18 +817,9 @@ cwp_isr_intervene = {
 	if = {
 		limit = {
 			NOT = { any_country = { has_variable = cwp_isr_war_opener } }
-			exists = s:STATE_COASTAL_PLAIN.region_state:ISR
+			cwp_isr_can_open_war = yes
 		}
-		set_variable = cwp_isr_war_opener
-		set_global_variable = { name = cwp_isr_war_leader value = root }
-		create_diplomatic_play = {
-			name = cwp_isr_war_play
-			type = dp_conquer_state
-			war = yes
-			target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
-		}
-		debug_log = "cwp_isr: the war play is created"
-		debug_log_scopes = yes
+		cwp_isr_open_war = yes
 	}
 	else = {
 		set_variable = cwp_isr_join_pending
@@ -752,6 +842,7 @@ cwp_isr_after_founding = {
 	}
 	if = {
 		limit = { exists = c:ISR }
+		cwp_isr_retry_war = yes
 		# Late joiners
 		every_country = {
 			limit = { has_variable = cwp_isr_join_pending }
@@ -770,7 +861,12 @@ cwp_isr_after_founding = {
 				remove_variable = cwp_isr_join_pending
 			}
 			else_if = {
-				limit = { has_global_variable = cwp_isr_war_seen }
+				limit = {
+					OR = {
+						has_global_variable = cwp_isr_war_seen
+						NOT = { has_variable = cwp_isr_intervener_fresh }
+					}
+				}
 				# The war is over or never came; nothing to join.
 				remove_variable = cwp_isr_join_pending
 			}
@@ -1028,10 +1124,15 @@ cwp_isr_aliyah_monthly = {
 			}
 		}
 		else = {
+			# Above 115% of the target only countries that push their Jews out are asked (the selective immigration of 1951-53).
 			ordered_country = {
 				limit = {
 					cwp_isr_wave_source = yes
 					NOT = { has_variable = cwp_isr_wave_cd }
+					OR = {
+						cwp_isr_jewish_vs_target <= 1.15
+						cwp_isr_wave_push = yes
+					}
 				}
 				order_by = { value = var:cwp_isr_jewish_now }
 				position = 0
@@ -1571,6 +1672,7 @@ cwp_isr_found_alt = {
 				origin = $HOST$
 				state = $STATE$
 			}
+			c:ISR ?= { cwp_isr_founding_laws = yes }
 		}
 		else = {
 			$STATE$ = { set_state_owner = c:ISR }
