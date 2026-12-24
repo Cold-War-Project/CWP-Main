@@ -83,6 +83,8 @@ Checks to run from the mod root (standard-library Python; the full tool list is 
 
 - `python3 .claude/tools/check_mod.py <paths>`: BOM, brace balance, loc syntax, duplicate keys. Knows the no-BOM files.
 - `python3 .claude/tools/check_loc.py`: every key the mod uses has English text. Whole mod, a few seconds. Must pass on every pull request.
+- `python3 .claude/tools/check_bar_tooltips.py`: every button, event option and decision that moves a journal entry's bar has a tooltip that names the bar and the amount. Must pass on every pull request.
+- `python3 .claude/tools/check_tooltip_voice.py`: no tooltip uses the passive voice, "while in force" or a vague verb without a number (rule: `docs/agents/loc-style.md`). Must pass on every pull request.
 - `python3 Claude-Vic3-Content-Design-Guide/tools/check_content.py . | grep <your prefix>`: cross-references content. Unfiltered it prints about 10,000 lines from stubbed vanilla content.
 - `python3 Claude-Vic3-Modding-Guide/tools/add_bom.py <files>`: adds a BOM to new files, which the Write tool cannot do. Named files only (rule 4).
 - `python3 .claude/tools/check_doc_facts.py [--fix]`: flags stale facts in the agent docs. Run it before queuing.

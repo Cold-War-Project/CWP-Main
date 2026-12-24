@@ -22,7 +22,9 @@ Checks
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
-  8. Event weights: an event option's ai_chance (a mean-time-to-happen block: base, modifier, factor, add) that uses
+  8. One modifier per act, a WARNING only (check_modifiers.py): two modifiers put on the same object by the same act
+     for the same time should be one, when the targets include events or script that adds modifiers, or the whole mod
+  9. Event weights: an event option's ai_chance (a mean-time-to-happen block: base, modifier, factor, add) that uses
      script value syntax (value, if, multiply, a named value ...), which drops the whole event, and a modifier inside
      random_list with a trigger outside if = { limit = { } }. ai_chance of scripted buttons and decisions is a script
      value and is not checked
@@ -304,7 +306,7 @@ NOT_A_VALUE = re.compile(r'(trigger|exists|factor|always|AND|OR|NOT|NOR|NAND|(ha
 
 
 def check_event_weights(path, text, is_event):
-    """ai_chance of event options takes base/modifier/factor/add only (check 8), and a modifier of a random_list entry
+    """ai_chance of event options takes base/modifier/factor/add only (check 9), and a modifier of a random_list entry
     is a script value, one block with if = { limit = { } add = } inside, so trigger = { } or a bare trigger does not
     work there. The engine can lose the rest of the event after the first, and logs "Unexpected token" for the second."""
     stack, prev, line, pos = [], [], 1, 0
@@ -411,6 +413,12 @@ def main():
     apply_grind_baseline(grind_hits, full_buttons)
     if bar_files:
         check_bar_currency(bar_files, button_files)
+    acts = ('events', 'common/scripted_buttons', 'common/scripted_effects', 'common/journal_entries',
+            'common/on_actions', 'common/decisions', 'common/diplomatic_plays',
+            'common/treaty_articles', 'common/laws', 'common/character_interactions', 'common/static_modifiers')
+    if not sys.argv[1:] or any(rel(t) in ('.', 'common') or rel(t).startswith(acts) for t in targets):
+        import check_modifiers
+        warnings.extend(f'{p}:{l}: warning: {m}' for p, l, m in check_modifiers.run(MOD)[0])
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)

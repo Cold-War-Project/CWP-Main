@@ -145,6 +145,7 @@ cwp_iq.2 = {
 		trigger = { var:cwp_iq_result_var > 50 }
 		default_option = yes
 		cwp_iq_proclaim_republic = { LAW = law_parliamentary_republic }
+		cwp_iq_result_modifiers = { RESULT = cwp_iq_republic_proclaimed }
 		cwp_iq_result_aftermath = yes
 		ai_chance = {
 			base = 10
@@ -170,6 +171,7 @@ cwp_iq.2 = {
 			}
 		}
 		cwp_iq_proclaim_republic = { LAW = law_council_republic }
+		cwp_iq_result_modifiers = { RESULT = cwp_iq_republic_proclaimed }
 		cwp_iq_result_aftermath = yes
 		# Only where communists lead the government or the Soviet army stands behind them. As junior partners in a coalition
 		# they cannot: Italy, governed by the Christian Democrats, became a council republic by this vote in several runs.
@@ -180,6 +182,7 @@ cwp_iq.2 = {
 		name = cwp_iq.2.d
 		trigger = { var:cwp_iq_result_var > 50 }
 		cwp_iq_proclaim_republic = { LAW = law_presidential_republic }
+		cwp_iq_result_modifiers = { RESULT = cwp_iq_republic_proclaimed }
 		cwp_iq_result_aftermath = yes
 		ig:ig_armed_forces ?= {
 			add_modifier = {
@@ -207,6 +210,7 @@ cwp_iq.2 = {
 		trigger = { NOT = { var:cwp_iq_result_var > 50 } }
 		default_option = yes
 		cwp_iq_keep_crown = yes
+		cwp_iq_result_modifiers = { RESULT = cwp_iq_crown_confirmed }
 		cwp_iq_result_aftermath = yes
 		ai_chance = { base = 10 }
 	}
@@ -215,9 +219,20 @@ cwp_iq.2 = {
 		name = cwp_iq.2.e
 		trigger = { NOT = { var:cwp_iq_result_var > 50 } }
 		set_variable = cwp_iq_settled_var
-		add_modifier = {
-			name = cwp_iq_crown_confirmed
-			years = 2
+		# A narrow result adds nothing: the doubt it leaves (-10 for two years) cancels the confirmation (+10 for two years).
+		if = {
+			limit = { cwp_iq_narrow_result = no }
+			add_modifier = {
+				name = cwp_iq_crown_confirmed
+				years = 2
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_iq_rigged_var }
+			add_modifier = {
+				name = cwp_iq_rigged_referendum
+				years = 5
+			}
 		}
 		every_interest_group = {
 			limit = {
@@ -332,7 +347,7 @@ cwp_iq.4 = {
 		default_option = yes
 		cwp_iq_proclaim_republic = { LAW = law_council_republic }
 		add_modifier = {
-			name = cwp_iq_forced_abdication
+			name = cwp_iq_republic_by_abdication
 			years = 5
 		}
 		add_radicals = {
@@ -349,6 +364,10 @@ cwp_iq.4 = {
 	option = { # A republic, but keep the coalition parties in it
 		name = cwp_iq.4.b
 		cwp_iq_proclaim_republic = { LAW = law_parliamentary_republic }
+		add_modifier = {
+			name = cwp_iq_republic_proclaimed
+			years = 5
+		}
 		add_modifier = {
 			name = cwp_iq_forced_abdication
 			years = 3
@@ -492,13 +511,7 @@ cwp_jap_constitution.2 = {
 		set_variable = cwp_jap_meiji_revised_var
 		ig:ig_intelligentsia ?= {
 			add_modifier = {
-				name = cwp_iq_lost_the_referendum
-				years = 2
-			}
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_iq_campaign_ally
+				name = cwp_jap_partial_revision
 				years = 2
 			}
 		}

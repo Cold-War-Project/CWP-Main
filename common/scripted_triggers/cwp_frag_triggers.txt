@@ -643,8 +643,38 @@ cwp_frag_leftover_takeable = {
 	NOT = { has_variable = cwp_frag_core_state }
 	NOT = { has_variable = cwp_frag_done_state }
 	save_temporary_scope_as = cwp_frag_lo
-	any_neighbouring_state = {
+	any_neighbouring_state = { cwp_frag_takes_neighbor = yes }
+}
+
+# State scope; root = the collapsing country, needs scope:cwp_frag_lo (the leftover state, a neighbor of this one). This
+# state belongs to a successor that takes the leftover state; in a forecast (cwp_frag_forecasting), it would.
+cwp_frag_takes_neighbor = {
+	trigger_if = {
+		limit = { root = { has_variable = cwp_frag_forecasting } }
+		owner ?= root
+		var:cwp_frag_fc ?= {
+			var:cwp_frag_fc_people ?= {
+				save_temporary_scope_as = cwp_frag_tc
+				scope:cwp_frag_lo = {
+					culture_percent_state = {
+						target = scope:cwp_frag_tc
+						value >= 0.2
+					}
+				}
+			}
+		}
+	}
+	trigger_else = {
 		owner ?= { cwp_frag_takes_leftover = yes }
+	}
+}
+
+# Country scope: a subject of root. It goes free in a collapse: its capital is outside the core culture's homeland.
+cwp_frag_freed_subject = {
+	capital ?= {
+		state_region = {
+			NOT = { is_homeland = root.var:cwp_frag_core }
+		}
 	}
 }
 
