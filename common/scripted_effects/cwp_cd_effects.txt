@@ -1,0 +1,181 @@
+﻿# Cold War Project: The Concession Dispute (je_cwp_cd_dispute). Claimant scope unless noted.
+# Variables on the claimant: cwp_cd_holder (country; start data or found at the annulment), cwp_cd_canal_state (only a canal
+# dispute has it), cwp_cd_coups, cwp_cd_months, cwp_cd_age, cwp_cd_answer (1 conference, 2 boycott, 3 force, 4 the officers,
+# 5 accepted or stood down), cwp_cd_conference, cwp_cd_settled, cwp_cd_lost, cwp_cd_used (once a game).
+
+cwp_cd_open = {
+	set_variable = cwp_cd_used
+	if = {
+		limit = { NOT = { var:cwp_cd_holder ?= { is_country_alive = yes } } }
+		ordered_country = {
+			limit = {
+				country_rank >= rank_value:major_power
+				NOT = { this = root }
+				root = { "gdp_ownership_ratio(prev)" >= 0.02 }
+			}
+			order_by = prestige
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_cd_found
+		}
+		set_variable = { name = cwp_cd_holder value = scope:cwp_cd_found }
+	}
+	random_scope_state = {
+		limit = { cwp_cd_has_canal = yes }
+		save_scope_as = cwp_cd_canal
+	}
+	if = {
+		limit = { exists = scope:cwp_cd_canal }
+		set_variable = { name = cwp_cd_canal_state value = scope:cwp_cd_canal }
+	}
+	if = {
+		limit = { has_variable = cwp_coup_count }
+		set_variable = { name = cwp_cd_coups value = var:cwp_coup_count }
+	}
+	else = {
+		set_variable = { name = cwp_cd_coups value = 0 }
+	}
+	set_variable = { name = cwp_cd_months value = 0 }
+	set_variable = { name = cwp_cd_age value = 0 }
+	save_scope_as = cwp_cd_claimant
+	var:cwp_cd_holder = { save_scope_as = cwp_cd_holder_scope }
+	add_journal_entry = {
+		type = je_cwp_cd_dispute
+		target = scope:cwp_cd_holder_scope
+	}
+	scope:cwp_cd_holder_scope = {
+		trigger_event = { id = cwp_cd.1 days = 7 popup = yes }
+	}
+}
+
+# Monthly. A month counts when the administration can staff the canal or the wells and the holder is not attacking.
+cwp_cd_month = {
+	change_variable = { name = cwp_cd_age add = 1 }
+	if = {
+		limit = {
+			relative_bureaucracy >= 0
+			cwp_cd_holder_attacks = no
+		}
+		change_variable = { name = cwp_cd_months add = 1 }
+	}
+	if = {
+		limit = { var:cwp_cd_age = 3 }
+		trigger_event = { id = cwp_cd.4 popup = yes }
+	}
+	# Lost: the canal state is no longer ours, or the holder has taken a port in its region.
+	if = {
+		limit = { has_variable = cwp_cd_canal_state }
+		save_scope_as = cwp_cd_us
+		var:cwp_cd_holder ?= { save_scope_as = cwp_cd_them }
+		if = {
+			limit = {
+				OR = {
+					NOT = { any_scope_state = { cwp_cd_has_canal = yes } }
+					var:cwp_cd_canal_state ?= {
+						state_region = {
+							any_scope_state = { owner = scope:cwp_cd_them }
+						}
+					}
+				}
+			}
+			set_variable = cwp_cd_lost
+		}
+	}
+	else_if = {
+		limit = { cwp_cd_has_oil = no }
+		set_variable = cwp_cd_lost
+	}
+}
+
+cwp_cd_close = {
+	if = {
+		limit = { has_modifier = cwp_cd_boycott }
+		remove_modifier = cwp_cd_boycott
+	}
+	remove_variable = cwp_cd_canal_state
+	remove_variable = cwp_cd_coups
+	remove_variable = cwp_cd_months
+	remove_variable = cwp_cd_age
+	remove_variable = cwp_cd_answer
+	remove_variable = cwp_cd_conference
+	remove_variable = cwp_cd_settled
+	remove_variable = cwp_cd_lost
+}
+
+# Holder scope. Who can stop the holder: the leader of its camp, or, if the holder leads the camp, the strongest other
+# great power of that camp. Saves scope:cwp_cd_arbiter; no arbiter outside the camps.
+cwp_cd_find_arbiter = {
+	save_scope_as = cwp_cd_asker
+	if = {
+		limit = {
+			cwp_cw_in_west = yes
+			global_var:cwp_cw_west_leader ?= { NOT = { this = scope:cwp_cd_asker } }
+		}
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_cd_arbiter }
+	}
+	else_if = {
+		limit = {
+			cwp_cw_in_east = yes
+			global_var:cwp_cw_east_leader ?= { NOT = { this = scope:cwp_cd_asker } }
+		}
+		global_var:cwp_cw_east_leader = { save_scope_as = cwp_cd_arbiter }
+	}
+	else_if = {
+		limit = { cwp_cw_in_west = yes }
+		ordered_country = {
+			limit = {
+				NOT = { this = scope:cwp_cd_asker }
+				is_subject = no
+				cwp_cw_in_west = yes
+				country_rank >= rank_value:great_power
+			}
+			order_by = prestige
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_cd_arbiter
+		}
+	}
+}
+
+# Claimant scope: the leader of the camp that the holder is not in, as scope:cwp_cd_other_camp.
+cwp_cd_save_other_camp = {
+	if = {
+		limit = {
+			scope:cwp_cd_holder_scope ?= { cwp_cw_in_west = yes }
+			global_var:cwp_cw_east_leader ?= { NOT = { this = root } }
+		}
+		global_var:cwp_cw_east_leader = { save_scope_as = cwp_cd_other_camp }
+	}
+	else_if = {
+		limit = {
+			scope:cwp_cd_holder_scope ?= { cwp_cw_in_east = yes }
+			global_var:cwp_cw_west_leader ?= { NOT = { this = root } }
+		}
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_cd_other_camp }
+	}
+}
+
+# Holder scope: the fleet sails. The claimant may still back down in the play.
+cwp_cd_start_play = {
+	custom_tooltip = cwp_cd_start_play_tt
+	hidden_effect = {
+		if = {
+			limit = {
+				exists = scope:cwp_cd_claimant.var:cwp_cd_canal_state
+				is_at_war = no
+			}
+			create_diplomatic_play = {
+				name = cwp_cd_canal_play
+				type = dp_take_treaty_port
+				target_state = scope:cwp_cd_claimant.var:cwp_cd_canal_state
+			}
+		}
+	}
+}
+
+# Holder scope: what the claimant's entry shows as our answer.
+cwp_cd_set_answer = {
+	hidden_effect = {
+		scope:cwp_cd_claimant = { set_variable = { name = cwp_cd_answer value = $N$ } }
+	}
+}
