@@ -23,6 +23,8 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 `<key>` is the journal entry key without `je_cwp_`. Each concluded case records exactly one ending, as the first line of the outcome's `effect` or, where an event or scripted effect decides the result, there (Newfoundland referendum events; coup `strike` in `cwp_coup_strike_now` plus `strike_won` / `strike_lost` in `cwp_coup_succeed` / `cwp_coup_fail`, and `uncovered` also in `cwp_coup_arrest_succeeds`; unions `proclaimed` / `faded` in `cwp_union_effects.txt` with `JE = union_$U$`). The coup's `void` outcome records only when the plot was neither resolved nor rolling, so it does not double-count.
 
+The German chapters after the occupation are one entry since 24 December 2026: `two_germanies` records `unity`, `two_democracies`, `aligned`, `one_state` or `void`. Older runs carry the ids `two_germanies wende / lasting_division` and `die_wende unity / reformed_gdr / regime_holds`; do not pool those with the new ones.
+
 **A new mainline journal entry, or a new ending, adds a `cwp_record_ending` call and a row in `outcome-targets.tsv` in the same branch.**
 
 ## Measuring
@@ -33,6 +35,6 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 - **Mainline** means a journal entry whose ending decides a country's sovereignty, borders, regime type or camp and which is listed in `outcome-targets.tsv`. Outcome-deciding entries not yet covered (no ledger calls, no rows): `austrian_state_treaty`, `ending_the_occupation`, `afr_proxy_war`, `ebloc_succession`, `bureaucratic_authoritarianism`, `partition_mandate`, `latam_populism`, and the US entries (Great Society, Red Scare, Stagflation). Known gap until built.
 - The Iberian (`eur_transition`) `stalled` ending is built. The proposed `stalled` endings of ebloc labour unrest and perestroika are not built yet.
-- `info` rows in the TSV (coup `strike`, `union_PTG/ARA/WAU/EAU` `faded`) are informational counters with no range, not ending shares.
+- `info` rows in the TSV (coup `strike`, `union_PTG/ARA/WAU/EAU` `faded`, `two_germanies` `rising_crushed`: the entry goes on after it, and it can count more than once in a run) are informational counters with no range, not ending shares.
 - Newfoundland: if Canada does not exist, a confederation vote leaves no ending recorded.
 - Coup: a strike whose plotter is gone at the roll records `strike` only.

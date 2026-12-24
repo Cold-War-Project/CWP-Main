@@ -51,7 +51,7 @@ Option text: `localization/english/cwp/events/cwp_event_choices_l_english.yml`. 
 | `cwp_ccw.12` | (ROC) Use the truce to redeploy.; (PRC) Use the truce to redeploy. |
 | `cwp_ccw.14` | Purge the officer corps. |
 | `cwp_german_question.6` | Send an armed convoy up the autobahn.; Seek a settlement with Moscow. |
-| `cwp_two_germanies.2` | (not DDR) Condemn the Wall.; (DDR) Order the border guards to shoot. |
+| `cwp_two_germanies.2` | (not DDR, not RUS) Condemn the Wall. |
 | `cwp_two_germanies.5` | Reform from above.; Rely on the security services. |
-| `cwp_die_wende.1` | (DDR) Replace the party leadership.; (DDR) Ban the demonstrations. |
+| `cwp_die_wende.1` | (DDR) Send in the security forces.; Sit down with the opposition.; Replace the party leadership. (RUS) Our guarantee stands.; The tanks stay in their barracks. |
 | `cwp_korea.21` | Warn Washington through a neutral embassy.; Move armies to the Yalu. |

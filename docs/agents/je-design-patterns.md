@@ -116,8 +116,7 @@ Owners: decolonization, Germany, Korea, China, minor content (constitutional tra
 | `je_cwp_belgian_congo` | 1 bar | Yes | **Pressure with a cost** (9): a short, accelerating crisis; after independence a **target-scoped** secession sub-JE for the mineral-rich state (6) |
 | `je_cwp_portuguese_africa` | 2 bars | Exhaustion bar duplicates war support | Read war support and Armed Forces IG approval in Portugal; the end comes from a coup in Lisbon (2: competing checklists, coup vs. withdrawal) |
 | `je_cwp_german_question` | 3 bars, 13 buttons | The unity bar is a checklist | Keep the two zone bars (a true tug-of-war); turn unity into **competing checklists** (2): neutral unity vs. Basic Law |
-| `je_cwp_two_germanies` | 2 bars | Contact bar is a checklist of treaties | Keep legitimacy; make contact a **path choice** (4): Hallstein or Ostpolitik, each with its own sub-JE |
-| `je_cwp_die_wende` | 2 bars | Two Plus Four bar is four consents | **Mission, then a button** (3): the four powers' consents as four ticks, then sign |
+| `je_cwp_two_germanies` | 1 bar, 3 chapters | Built: chapters inside one entry ([areas/germany.md](areas/germany.md)) | The legitimacy of the GDR; a path choice (4), Hallstein or Ostpolitik; Die Wende as a chapter with four consents (3). A failed rising returns to the cold chapter |
 | `je_cwp_austrian_state_treaty` | 1 bar | Yes, four consents plus neutrality | Same as Die Wende: four consents and a neutrality law, then sign (3) |
 | `je_cwp_saar` | none | — | Already distinct (referendum); keep |
 | `je_cwp_divided_peninsula` | 2 bars, 19 buttons | Commission bar reads relations | Read USA-USSR relations directly as conditions; trim buttons; keep the balance bar as the one tug-of-war |
