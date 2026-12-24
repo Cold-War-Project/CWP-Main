@@ -124,4 +124,4 @@ Loc: `<key>`, `<key>_desc`, `<key>_tooltip`. Key convention ends in `_decision`.
 
 ## Game rules (`common/game_rules`)
 
-`rule_key = { default = setting_a  setting_a = { }  setting_b = { apply_modifier = player:modifier_key  flag = blocks_achievements } }`. The mod has no `common/game_rules`; vanilla's `00_game_rules.txt` loads. Its `disable_pm_*` / `force_pm_*` flags name monument and power-bloc PMs, which must exist in the mod; two (`pm_default_building_hagia_sophia`, `pm_default_building_saint_basils_cathedral`) are already missing. Loc: `rule_<key>`, `setting_<key>`, `setting_<key>_desc`. Script reads rules with `has_game_rule = setting_key`.
+`rule_key = { default = setting_a  setting_a = { }  setting_b = { apply_modifier = player:modifier_key  flag = blocks_achievements } }`. The mod has no `common/game_rules`; vanilla's `00_game_rules.txt` loads. Its `disable_pm_*` / `force_pm_*` flags name monument and power-bloc PMs, which must exist in the mod; one (`pm_default_building_hagia_sophia`) is already missing. Loc: `rule_<key>`, `setting_<key>`, `setting_<key>_desc`. Script reads rules with `has_game_rule = setting_key`.
