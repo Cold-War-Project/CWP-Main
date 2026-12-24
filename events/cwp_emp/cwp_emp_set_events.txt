@@ -1,0 +1,200 @@
+﻿namespace = cwp_emp_set
+
+# Cold War Project: end of empire, settler states. Design: docs/agents/areas/empire-set.md.
+#   .1-.2    a settler state or dominion leaves its overlord (to the overlord)
+#   .90-.97  tests from the console: event <id> <TAG>
+# No event decides an ending: the entries end on laws and acceptance.
+
+# A settler state has left without our agreement. To the former overlord, 2 days after independence.
+# scope:cwp_emp_set_state is the new state.
+cwp_emp_set.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.1.t
+	desc = cwp_emp_set.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_emp_set_state
+		scope:cwp_emp_set_state = { cwp_emp_set_left_unasked = yes }
+	}
+
+	option = {
+		name = cwp_emp_set.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_afr_embargo_price
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_emp_set.1.a.tt
+			scope:cwp_emp_set_state = {
+				cwp_recognition_mark_unrecognized = { SOVEREIGN = root }
+				set_variable = { name = cwp_emp_set_refused_by value = root }
+			}
+		}
+		if = {
+			limit = { cwp_emp_set_can_embargo = { TARGET = scope:cwp_emp_set_state } }
+			custom_tooltip = cwp_emp_set.1.a.embargo.tt
+			cwp_emp_set_embargo = { TARGET = scope:cwp_emp_set_state }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_emp_set_tide_high = yes }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.1.b
+		custom_tooltip = {
+			text = cwp_emp_set.1.b.tt
+			if = {
+				limit = { scope:cwp_emp_set_state = { has_variable = cwp_sov_unrecognized } }
+				scope:cwp_emp_set_state = { cwp_recognition_extend = { RECOGNIZER = root } }
+			}
+			else = {
+				scope:cwp_emp_set_state = { cwp_recognition_set_recognized = yes }
+				change_relations = {
+					country = scope:cwp_emp_set_state
+					value = 20
+				}
+			}
+			every_country = {
+				limit = {
+					cwp_afr_is_free_former_colony = yes
+					NOT = { this = root }
+				}
+				change_relations = {
+					country = root
+					value = -15
+				}
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_afr_settler_self_government = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# A dominion under our crown has enacted a republic. To the overlord, once in five years at most.
+# scope:cwp_emp_set_state is the dominion.
+cwp_emp_set.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_set.2.t
+	desc = cwp_emp_set.2.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		exists = scope:cwp_emp_set_state
+		scope:cwp_emp_set_state = {
+			is_subject_of = root
+			NOT = { has_law = law_type:law_monarchy }
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.2.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_emp_set.2.a.tt
+			scope:cwp_emp_set_state = {
+				set_variable = { name = cwp_emp_set_let_go months = 1 }
+				remove_variable = cwp_shared_crown_var
+				make_independent = yes
+				cwp_recognition_set_recognized = yes
+			}
+		}
+		change_relations = {
+			country = scope:cwp_emp_set_state
+			value = 10
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	option = {
+		name = cwp_emp_set.2.b
+		scope:cwp_emp_set_state = { add_liberty_desire = 30 }
+		change_relations = {
+			country = scope:cwp_emp_set_state
+			value = -30
+		}
+		custom_tooltip = cwp_emp_set.2.b.tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# Test: a settler subject declares its independence. The play opens; cwp_emp_set.1 follows once it is independent.
+cwp_emp_set.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { is_subject = yes cwp_afr_settler_self_government = yes }
+			add_liberty_desire = 100
+			cwp_emp_set_declare_independence = yes
+		}
+	}
+}
+
+# Test: a dominion under the shared crown becomes a republic; its overlord gets cwp_emp_set.2 next month.
+cwp_emp_set.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		activate_law = law_type:law_parliamentary_republic
+	}
+}
+
+# Test: a settler subject is let out of its overlord's hands without being asked (cwp_emp_set.1 to the overlord in 2 days).
+cwp_emp_set.97 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { is_subject = yes cwp_afr_settler_self_government = yes }
+			set_variable = { name = cwp_emp_set_overlord value = overlord }
+			set_variable = { name = cwp_emp_set_leave_cd months = 24 }
+			make_independent = yes
+		}
+	}
+}

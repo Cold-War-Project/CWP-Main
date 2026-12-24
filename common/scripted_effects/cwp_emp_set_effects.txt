@@ -1,0 +1,123 @@
+﻿# Cold War Project: end of empire, settler states (cwp_emp_set_). Design: docs/agents/areas/empire-set.md.
+# Country scope = the settler state ("the regime"), root unless a line says otherwise.
+
+### Sanctions
+
+# Scope: the country that imposes the embargo. The pact needs poor relations, so they fall to -30 first. The caller's
+# tooltip says so, because a tooltip is written before relations have moved.
+cwp_emp_set_embargo = {
+	hidden_effect = {
+		if = {
+			limit = { $TARGET$.relations:this > -30 }
+			change_relations = {
+				country = $TARGET$
+				value = {
+					value = -30
+					subtract = $TARGET$.relations:this
+				}
+			}
+		}
+		if = {
+			limit = {
+				can_create_diplomatic_pact = {
+					target = $TARGET$
+					type = embargo
+				}
+			}
+			create_diplomatic_pact = {
+				country = $TARGET$
+				type = embargo
+			}
+		}
+	}
+}
+
+### Leaving the overlord (monthly, cwp_emp_set_on_actions.txt)
+
+cwp_emp_set_subject_pulse = {
+	if = {
+		limit = {
+			is_subject = yes
+			cwp_afr_settler_self_government = yes
+		}
+		# Remembered for cwp_emp_set.1: the overlord link is gone by the time independence is announced.
+		set_variable = { name = cwp_emp_set_overlord value = overlord }
+		if = {
+			limit = {
+				cwp_emp_set_is_pressed = yes
+				NOT = { has_modifier = cwp_emp_overlord_presses }
+			}
+			add_modifier = { name = cwp_emp_overlord_presses }
+		}
+		else_if = {
+			limit = {
+				cwp_emp_set_is_pressed = no
+				has_modifier = cwp_emp_overlord_presses
+			}
+			remove_modifier = cwp_emp_overlord_presses
+		}
+		# A tracked colony already has the tide's own modifier (cwp_anticolonial_tide).
+		if = { limit = { has_modifier = cwp_emp_tide_settlers } remove_modifier = cwp_emp_tide_settlers }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_colony }
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 1
+			}
+			add_modifier = {
+				name = cwp_emp_tide_settlers
+				multiplier = global_var:cwp_tide_tier
+			}
+		}
+		cwp_sit_c_hold_tick = { KEY = emp_leave COND = cwp_emp_set_ready_to_leave }
+		if = {
+			limit = {
+				cwp_sit_c_held = { KEY = emp_leave MONTHS = 6 }
+				can_start_play_against_overlord = yes
+				NOT = { has_variable = cwp_emp_set_leave_cd }
+			}
+			random = {
+				chance = cwp_emp_set_leave_chance
+				cwp_emp_set_declare_independence = yes
+			}
+		}
+	}
+	else = {
+		if = { limit = { has_modifier = cwp_emp_overlord_presses } remove_modifier = cwp_emp_overlord_presses }
+		if = { limit = { has_modifier = cwp_emp_tide_settlers } remove_modifier = cwp_emp_tide_settlers }
+		remove_variable = cwp_sit_emp_leave
+	}
+}
+
+# A settler subject opens the ordinary independence play. No war is forced: the overlord may let it go. A subject that
+# could still ask for more autonomy may only open the play after a refusal, so the refusal is recorded first (vanilla's
+# own condition of dp_independence; the catalyst as in zz_vanilla_diplomatic_actions.txt).
+cwp_emp_set_declare_independence = {
+	set_variable = { name = cwp_emp_set_leave_cd months = 24 }
+	overlord = { save_scope_as = cwp_emp_set_metropole }
+	if = {
+		limit = { can_increase_autonomy = yes }
+		create_diplomatic_catalyst = {
+			type = catalyst_autonomy_increase_denied
+			target = scope:cwp_emp_set_metropole
+		}
+	}
+	create_diplomatic_play = {
+		name = cwp_emp_set_independence_play
+		target_country = scope:cwp_emp_set_metropole
+		type = dp_independence
+	}
+}
+
+### Every settler state and every realm of the shared crown
+
+# Monthly, any realm of the shared crown.
+cwp_emp_set_country_pulse = {
+	# A dominion has enacted a republic: its overlord decides.
+	if = {
+		limit = { cwp_emp_set_is_new_republic = yes }
+		set_variable = { name = cwp_emp_set_republic_cd months = 60 }
+		save_scope_as = cwp_emp_set_state
+		overlord = { trigger_event = { id = cwp_emp_set.2 popup = yes } }
+	}
+}

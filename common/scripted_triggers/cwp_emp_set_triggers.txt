@@ -1,0 +1,89 @@
+﻿# Cold War Project: end of empire, settler states (cwp_emp_set_). Design: docs/agents/areas/empire-set.md.
+# Country scope = the settler state (the holder of je_cwp_afr_minority_rule, "the regime") unless a line says otherwise.
+# The entry's phases are entrenched, siege and talks: cwp_sit_c_in_phase = { SIT = mr PHASE = ... }.
+
+### Shared tests
+
+# No scope. The anti-colonial tide is at tier 3 or higher.
+cwp_emp_set_tide_high = {
+	has_global_variable = cwp_tide_tier
+	global_var:cwp_tide_tier >= 3
+}
+
+### Sanctions
+
+# Scope: the country that would impose the embargo. Only what a fall in relations cannot change.
+cwp_emp_set_can_embargo = {
+	has_technology_researched = international_monetary_policy
+	is_subject = no
+	is_junior_in_customs_union = no
+	NOT = { is_in_same_power_bloc = $TARGET$ }
+	$TARGET$ = {
+		is_subject = no
+		is_junior_in_customs_union = no
+	}
+	NOT = {
+		has_diplomatic_pact = {
+			who = $TARGET$
+			type = embargo
+			is_initiator = yes
+		}
+	}
+}
+
+### Leaving the overlord
+
+# The overlord presses for majority rule: it imposed a law on the vote or citizenship in the last 36 months, or an
+# anti-colonial government governs it while the tide is high.
+cwp_emp_set_is_pressed = {
+	is_subject = yes
+	OR = {
+		has_variable = cwp_emp_set_imposed
+		AND = {
+			cwp_emp_set_tide_high = yes
+			overlord ?= { cwp_has_anticolonial_leaning_government = yes }
+		}
+	}
+}
+
+# A dominion under the shared crown has enacted a republic.
+cwp_emp_set_is_new_republic = {
+	is_subject = yes
+	is_subject_type = subject_type_dominion
+	has_variable = cwp_shared_crown_var
+	OR = {
+		has_law = law_type:law_parliamentary_republic
+		has_law = law_type:law_presidential_republic
+	}
+	NOT = { has_variable = cwp_emp_association }
+	NAND = {
+		c:HND ?= this
+		has_global_variable = cwp_india_active
+	}
+	NOT = { has_variable = cwp_emp_set_republic_cd }
+}
+
+# AI: a settler dominion under pressure from its overlord wants the republic that takes it out.
+cwp_emp_set_wants_republic = {
+	is_subject = yes
+	is_subject_type = subject_type_dominion
+	has_modifier = cwp_emp_overlord_presses
+	has_law = law_type:law_monarchy
+	cwp_afr_settler_self_government = yes
+}
+
+# AI settler subject: restless enough, and free, to declare its independence.
+cwp_emp_set_ready_to_leave = {
+	is_subject = yes
+	is_player = no
+	is_at_war = no
+	liberty_desire >= 90
+	cwp_afr_settler_self_government = yes
+}
+
+# Scope: the new state, 2 days after independence. It left without its former overlord's agreement.
+cwp_emp_set_left_unasked = {
+	is_subject = no
+	cwp_afr_settler_self_government = yes
+	NOT = { has_variable = cwp_emp_set_let_go }
+}
