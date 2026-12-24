@@ -1,0 +1,67 @@
+﻿# Cold War Project: journal entries that can come back. An entry that has concluded leaves the country's list for good: the
+# engine never opens it again by itself (check_mod.py rule 14), so script adds it. Every ending sets the entry's
+# cwp_..._closed variable; once the entry's own conditions hold again, cooldown included, the entry is added.
+on_monthly_pulse_country = {
+	on_actions = { cwp_reopen_entries }
+}
+
+cwp_reopen_entries = {
+	trigger = {
+		OR = {
+			has_variable = cwp_afr_proxy_war_closed
+			has_variable = cwp_base_fishing_closed
+			has_variable = cwp_ec_crisis_closed
+			has_variable = cwp_latam_debt_crisis_closed
+			has_variable = cwp_rsit_closed
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_afr_proxy_war_closed
+				NOT = { has_journal_entry = je_cwp_afr_proxy_war }
+				cwp_reopen_proxy_war = yes
+			}
+			remove_variable = cwp_afr_proxy_war_closed
+			add_journal_entry = { type = je_cwp_afr_proxy_war }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_base_fishing_closed
+				NOT = { has_journal_entry = je_cwp_base_fishing }
+				cwp_reopen_base_fishing = yes
+			}
+			remove_variable = cwp_base_fishing_closed
+			add_journal_entry = { type = je_cwp_base_fishing }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_ec_crisis_closed
+				NOT = { has_journal_entry = je_cwp_energy_crisis }
+				cwp_ec_is_candidate = yes
+			}
+			remove_variable = cwp_ec_crisis_closed
+			add_journal_entry = { type = je_cwp_energy_crisis }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_latam_debt_crisis_closed
+				NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
+				cwp_reopen_debt_crisis = yes
+			}
+			remove_variable = cwp_latam_debt_crisis_closed
+			add_journal_entry = { type = je_cwp_latam_debt_crisis }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_rsit_closed
+				NOT = { has_journal_entry = je_cwp_revolutionary_situation }
+				NOT = { has_variable = cwp_rsit_cooldown }
+				cwp_rsit_can_open = yes
+				cwp_rsit_has_opposition = yes
+			}
+			remove_variable = cwp_rsit_closed
+			add_journal_entry = { type = je_cwp_revolutionary_situation }
+		}
+	}
+}
