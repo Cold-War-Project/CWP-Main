@@ -4,6 +4,7 @@
 # 2030s), kept for good. Country variables cwp_chron_o<N>_*: that country's own lines on page N (players only).
 # Country variables cwp_chron_v_*: the page this player is looking at; the text reads only these.
 # Country variables cwp_chron_d_*: what happened to this country since the last page (cwp_chron_on_actions.txt).
+# Global cwp_chron_init: the chronicle is awake. Without a human player it is not set, and nothing here runs.
 
 # ---- Stories: the recorded endings (cwp_outcome_ledger.txt) --------------------------------------------------------
 
@@ -106,7 +107,10 @@ cwp_chron_watch_facts = {
 		limit = { has_global_variable = cwp_indochina_war_fought }
 		set_global_variable = cwp_chron_f_indochina_war
 	}
-	# The two states whose fall would end the Cold War: the strongest bloc leader of each camp.
+}
+
+# No scope, yearly. The two states whose fall would end the Cold War: the strongest bloc leader of each camp.
+cwp_chron_watch_champions = {
 	if = {
 		limit = { has_global_variable = cwp_cw_active }
 		if = {
@@ -401,147 +405,188 @@ cwp_chron_watch_stories = {
 
 # ---- Camps: which side each country is on, and why it moved --------------------------------------------------------
 
-# Country scope. Why a government changed: what happened to it in the last year (six months for an election).
+# Country scope. cwp_chron_now: 1 West, 2 East, 3 neither, as the Cold War script last counted it (cwp_cw_update_camps,
+# monthly). Remove it after use.
+cwp_chron_read_side = {
+	if = {
+		limit = { has_variable = cwp_cw_west }
+		set_variable = { name = cwp_chron_now value = 1 }
+	}
+	else_if = {
+		limit = { has_variable = cwp_cw_east }
+		set_variable = { name = cwp_chron_now value = 2 }
+	}
+	else = {
+		set_variable = { name = cwp_chron_now value = 3 }
+	}
+}
+
+# Country scope: a coup, an election or a defeat happens now. Remembers the side the country is on, for 13 months: the
+# yearly look below gives it as the cause only if the country was still on its old side, so that it came first.
+cwp_chron_mark_event = {
+	cwp_chron_read_side = yes
+	set_variable = { name = cwp_chron_ev_$WHAT$ months = 13 value = var:cwp_chron_now }
+	remove_variable = cwp_chron_now
+}
+
+# Country scope. The side the country is on, and what ties it to the two leaders, for the next look.
+cwp_chron_store_side = {
+	cwp_chron_read_side = yes
+	set_variable = { name = cwp_chron_side value = var:cwp_chron_now }
+	remove_variable = cwp_chron_now
+	remove_variable = cwp_chron_in_west_bloc
+	remove_variable = cwp_chron_near_west
+	remove_variable = cwp_chron_near_east
+	if = {
+		limit = { power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader } }
+		set_variable = cwp_chron_in_west_bloc
+	}
+	if = {
+		limit = {
+			NOT = { global_var:cwp_cw_west_leader ?= this }
+			global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
+		}
+		set_variable = cwp_chron_near_west
+	}
+	if = {
+		limit = {
+			NOT = { global_var:cwp_cw_east_leader ?= this }
+			global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:cordial }
+		}
+		set_variable = cwp_chron_near_east
+	}
+}
+
+# Country scope, cwp_chron_side = the old side. Why a government changed: what happened to it in the last 13 months,
+# while it was still on the old side.
 cwp_chron_cause_regime = {
 	if = {
-		limit = { has_variable = cwp_chron_ev_revolution }
+		limit = { var:cwp_chron_ev_revolution ?= var:cwp_chron_side }
 		set_variable = { name = cwp_chron_side_why value = 2 }
 	}
 	else_if = {
-		limit = { has_variable = cwp_chron_ev_coup }
+		limit = { var:cwp_chron_ev_coup ?= var:cwp_chron_side }
 		set_variable = { name = cwp_chron_side_why value = 1 }
 	}
 	else_if = {
-		limit = { has_variable = cwp_chron_ev_defeat }
+		limit = { var:cwp_chron_ev_defeat ?= var:cwp_chron_side }
 		set_variable = { name = cwp_chron_side_why value = 3 }
 	}
 	else_if = {
-		limit = { has_variable = cwp_chron_ev_election }
+		limit = { var:cwp_chron_ev_election ?= var:cwp_chron_side }
 		set_variable = { name = cwp_chron_side_why value = 4 }
 	}
 }
 
-# Country scope, a country on the Western side: the two ways the Cold War script counts one (cwp_cw_update_camps).
+# Country scope. The ties to a leader are compared with the last look, so they say something only while that leader is
+# the same country: when the West gets another leader, whole blocs change sides without doing anything.
+# A country that is now on the Western side, by one of the two ways the Cold War script counts one: a member of the
+# leader's bloc, or cordial with the West's leader and not with the East's. Cause 10 with the East's leader: it was
+# already close to the West, and fell out with the East.
 cwp_chron_cause_west = {
 	if = {
 		limit = {
-			power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader }
+			exists = global_var:cwp_chron_west_was
+			global_var:cwp_cw_west_leader ?= global_var:cwp_chron_west_was
 			NOT = { global_var:cwp_cw_west_leader ?= this }
 		}
-		set_variable = { name = cwp_chron_side_why value = 5 }
-	}
-	else_if = {
-		limit = {
-			NOT = { global_var:cwp_cw_west_leader ?= this }
-			global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
+		if = {
+			limit = { power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader } }
+			if = {
+				limit = { NOT = { has_variable = cwp_chron_in_west_bloc } }
+				set_variable = { name = cwp_chron_side_why value = 5 }
+			}
 		}
-		set_variable = { name = cwp_chron_side_why value = 6 }
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_chron_near_west }
+				global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
+			}
+			set_variable = { name = cwp_chron_side_why value = 6 }
+			set_variable = { name = cwp_chron_side_who value = global_var:cwp_cw_west_leader }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_chron_near_east
+				exists = global_var:cwp_chron_east_was
+				global_var:cwp_cw_east_leader ?= global_var:cwp_chron_east_was
+				global_var:cwp_cw_east_leader ?= { relations:prev < relations_threshold:cordial }
+			}
+			set_variable = { name = cwp_chron_side_why value = 10 }
+			set_variable = { name = cwp_chron_side_who value = global_var:cwp_cw_east_leader }
+		}
 	}
 }
 
-# Country scope, a country that has just left the Western side for neither.
+# Country scope, a country that has left the Western side for neither. The same rule on leaders.
 cwp_chron_cause_adrift = {
 	if = {
 		limit = {
-			has_variable = cwp_chron_in_west_bloc
-			NOT = { power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader } }
-		}
-		set_variable = { name = cwp_chron_side_why value = 8 }
-	}
-	else_if = {
-		limit = {
-			global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
-			global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:cordial }
-		}
-		set_variable = { name = cwp_chron_side_why value = 11 }
-	}
-	else_if = {
-		limit = { global_var:cwp_cw_west_leader ?= { relations:prev < relations_threshold:cordial } }
-		set_variable = { name = cwp_chron_side_why value = 10 }
-	}
-}
-
-# No scope, monthly. cwp_chron_side: 1 West, 2 East, 3 neither, as the Cold War script last counted it.
-cwp_chron_watch_camps = {
-	every_country = {
-		limit = {
-			NOT = { is_country_type = decentralized }
-			is_revolutionary = no
-			is_secessionist = no
-			is_subject = no
-		}
-		if = {
-			limit = { NOT = { has_variable = cwp_chron_side } }
-			cwp_chron_store_side = yes
-		}
-		else_if = {
-			limit = {
-				has_variable = cwp_cw_east
-				NOT = { var:cwp_chron_side = 2 }
-			}
-			remove_variable = cwp_chron_side_why
-			cwp_chron_cause_regime = yes
-			cwp_chron_store_side = yes
-		}
-		else_if = {
-			limit = {
-				has_variable = cwp_cw_west
-				NOT = { var:cwp_chron_side = 1 }
-			}
-			remove_variable = cwp_chron_side_why
-			if = {
-				limit = { var:cwp_chron_side = 2 }
-				cwp_chron_cause_regime = yes
-			}
-			if = {
-				limit = { NOT = { has_variable = cwp_chron_side_why } }
-				cwp_chron_cause_west = yes
-			}
-			cwp_chron_store_side = yes
-		}
-		else_if = {
-			limit = {
-				NOT = { has_variable = cwp_cw_west }
-				NOT = { has_variable = cwp_cw_east }
-				NOT = { var:cwp_chron_side = 3 }
-			}
-			remove_variable = cwp_chron_side_why
-			if = {
-				limit = { var:cwp_chron_side = 2 }
-				cwp_chron_cause_regime = yes
-			}
-			else = {
-				cwp_chron_cause_adrift = yes
-			}
-			cwp_chron_store_side = yes
+			exists = global_var:cwp_chron_west_was
+			global_var:cwp_cw_west_leader ?= global_var:cwp_chron_west_was
 		}
 		if = {
 			limit = {
-				has_variable = cwp_cw_west
-				power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader }
+				has_variable = cwp_chron_in_west_bloc
+				NOT = { power_bloc ?= { global_var:cwp_cw_west_leader ?= this.power_bloc_leader } }
 			}
-			set_variable = cwp_chron_in_west_bloc
+			set_variable = { name = cwp_chron_side_why value = 8 }
 		}
 		else_if = {
-			limit = { has_variable = cwp_chron_in_west_bloc }
-			remove_variable = cwp_chron_in_west_bloc
+			limit = {
+				global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
+				global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:cordial }
+			}
+			set_variable = { name = cwp_chron_side_why value = 11 }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_chron_near_west
+				global_var:cwp_cw_west_leader ?= { relations:prev < relations_threshold:cordial }
+			}
+			set_variable = { name = cwp_chron_side_why value = 10 }
+			set_variable = { name = cwp_chron_side_who value = global_var:cwp_cw_west_leader }
 		}
 	}
 }
 
-# Country scope.
-cwp_chron_store_side = {
+# Country scope (independent), yearly. cwp_chron_side_from: the side before its last move. The cause explains the change
+# of the decade only if that is the side it started the decade on.
+cwp_chron_watch_side = {
+	cwp_chron_read_side = yes
 	if = {
-		limit = { has_variable = cwp_cw_west }
-		set_variable = { name = cwp_chron_side value = 1 }
+		limit = {
+			has_variable = cwp_chron_side
+			NOT = { var:cwp_chron_side = var:cwp_chron_now }
+		}
+		remove_variable = cwp_chron_side_why
+		remove_variable = cwp_chron_side_who
+		set_variable = { name = cwp_chron_side_from value = var:cwp_chron_side }
+		if = {
+			limit = {
+				OR = {
+					var:cwp_chron_now = 2
+					var:cwp_chron_side = 2
+				}
+			}
+			cwp_chron_cause_regime = yes
+		}
+		if = {
+			limit = {
+				var:cwp_chron_now = 1
+				NOT = { has_variable = cwp_chron_side_why }
+			}
+			cwp_chron_cause_west = yes
+		}
+		if = {
+			limit = {
+				var:cwp_chron_now = 3
+				var:cwp_chron_side = 1
+			}
+			cwp_chron_cause_adrift = yes
+		}
 	}
-	else_if = {
-		limit = { has_variable = cwp_cw_east }
-		set_variable = { name = cwp_chron_side value = 2 }
-	}
-	else = {
-		set_variable = { name = cwp_chron_side value = 3 }
-	}
+	cwp_chron_store_side = yes
 }
 
 # ---- The calendar and the state of the world at the start of a decade ----------------------------------------------
@@ -641,8 +686,20 @@ cwp_chron_check_decade = {
 	}
 }
 
+# No scope, yearly and before the chronicle is written or read. The human players, so that nothing has to look for them
+# among all countries. Global cwp_chron_watched: there is at least one.
+cwp_chron_find_players = {
+	clear_global_variable_list = cwp_chron_players
+	remove_global_variable = cwp_chron_watched
+	every_country = {
+		limit = { is_player = yes }
+		add_to_global_variable_list = { name = cwp_chron_players target = this }
+		set_global_variable = cwp_chron_watched
+	}
+}
+
 # No scope. Rebel sides of a civil war are skipped; cwp_chron_on_revolution_start gives them the variables.
-# Yearly: who is sovereign, who rules each subject, and what each country started the decade with.
+# Yearly, one pass over all countries: which side each is on, who has the bomb, who is sovereign, who rules each subject, and what each country started the decade with.
 cwp_chron_snapshot = {
 	every_country = {
 		limit = {
@@ -652,6 +709,10 @@ cwp_chron_snapshot = {
 		}
 		if = {
 			limit = { is_subject = no }
+			if = {
+				limit = { has_global_variable = cwp_cw_initialised }
+				cwp_chron_watch_side = yes
+			}
 			if = {
 				limit = { NOT = { has_variable = cwp_chron_sovereign } }
 				set_variable = cwp_chron_sovereign
@@ -665,7 +726,6 @@ cwp_chron_snapshot = {
 					has_global_variable = cwp_cw_initialised
 					NOT = { has_variable = cwp_chron_camp }
 				}
-				cwp_chron_store_side = yes
 				set_variable = { name = cwp_chron_camp value = var:cwp_chron_side }
 			}
 		}
@@ -677,6 +737,18 @@ cwp_chron_snapshot = {
 			remove_variable = cwp_chron_new
 			remove_variable = cwp_chron_how
 			set_variable = { name = cwp_chron_lord value = top_overlord }
+		}
+		if = {
+			limit = {
+				cwp_is_nuclear_power = yes
+				NOT = { has_variable = cwp_chron_nuclear }
+			}
+			set_variable = cwp_chron_nuclear
+			if = {
+				limit = { has_global_variable = cwp_chron_init }
+				cwp_chron_report = { KEY = bomb WHO = this RANK = 1 }
+				cwp_chron_report_own = { KEY = bomb WHO = this RANK = 2 }
+			}
 		}
 		if = {
 			limit = {
@@ -694,6 +766,10 @@ cwp_chron_snapshot = {
 			set_variable = { name = cwp_chron_place value = gdp_ranking }
 		}
 	}
+	remove_global_variable = cwp_chron_west_was
+	remove_global_variable = cwp_chron_east_was
+	global_var:cwp_cw_west_leader ?= { set_global_variable = { name = cwp_chron_west_was value = this } }
+	global_var:cwp_cw_east_leader ?= { set_global_variable = { name = cwp_chron_east_was value = this } }
 	if = {
 		limit = {
 			has_global_variable = cwp_chron_init
@@ -714,18 +790,17 @@ cwp_chron_snapshot = {
 	}
 }
 
-# No scope, once: at game start, or on the first yearly pulse of a game saved before this feature. Nothing that
-# already happened is reported later.
+# No scope: at game start, or on the first yearly pulse with a human player (an observer game that a player took over, or
+# a game saved before this feature). Nothing that already happened is reported later.
 cwp_chron_initialise = {
+	cwp_chron_start_decade = yes
+	remove_global_variable = cwp_chron_lead
 	cwp_chron_check_decade = yes
 	remove_global_variable = cwp_chron_due
 	set_global_variable = { name = cwp_chron_w_stories value = 3 }
 	cwp_chron_take_stories = yes
 	cwp_chron_snapshot = yes
-	every_country = {
-		limit = { cwp_is_nuclear_power = yes }
-		set_variable = cwp_chron_nuclear
-	}
+	cwp_chron_watch_champions = yes
 	set_global_variable = cwp_chron_init
 }
 
@@ -899,8 +974,15 @@ cwp_chron_name_move = {
 		set_global_variable = { name = cwp_chron_w_m$I$side value = 3 }
 	}
 	if = {
-		limit = { has_variable = cwp_chron_side_why }
+		limit = {
+			has_variable = cwp_chron_side_why
+			var:cwp_chron_side_from ?= var:cwp_chron_camp
+		}
 		set_global_variable = { name = cwp_chron_w_m$I$why value = var:cwp_chron_side_why }
+		if = {
+			limit = { has_variable = cwp_chron_side_who }
+			set_global_variable = { name = cwp_chron_w_m$I$who value = var:cwp_chron_side_who }
+		}
 	}
 }
 
@@ -1202,8 +1284,15 @@ cwp_chron_write_own_story = {
 			has_variable = cwp_chron_moved
 		}
 		if = {
-			limit = { has_variable = cwp_chron_side_why }
+			limit = {
+				has_variable = cwp_chron_side_why
+				var:cwp_chron_side_from ?= var:cwp_chron_camp
+			}
 			set_variable = { name = cwp_chron_o_why value = var:cwp_chron_side_why }
+			if = {
+				limit = { has_variable = cwp_chron_side_who }
+				set_variable = { name = cwp_chron_o_whywho value = var:cwp_chron_side_who }
+			}
 		}
 		if = {
 			limit = { has_variable = cwp_cw_east }
@@ -1362,8 +1451,8 @@ cwp_chron_compile = {
 	cwp_chron_take_stories = yes
 	cwp_chron_write_economy = yes
 	cwp_chron_write_camps_and_states = yes
-	every_country = {
-		limit = { is_player = yes }
+	every_in_global_list = {
+		variable = cwp_chron_players
 		cwp_chron_write_own = yes
 	}
 	cwp_chron_file_page = yes
@@ -1372,8 +1461,11 @@ cwp_chron_compile = {
 		limit = { NOT = { has_global_variable = cwp_chron_first } }
 		set_global_variable = { name = cwp_chron_first value = global_var:cwp_chron_decade }
 	}
+	cwp_chron_start_decade = yes
+}
 
-	# Start the next decade
+# No scope. Forgets what only the page just written needed.
+cwp_chron_start_decade = {
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		remove_variable = cwp_chron_listed
@@ -1381,6 +1473,8 @@ cwp_chron_compile = {
 		remove_variable = cwp_chron_new
 		remove_variable = cwp_chron_camp
 		remove_variable = cwp_chron_side_why
+		remove_variable = cwp_chron_side_who
+		remove_variable = cwp_chron_side_from
 		remove_variable = cwp_chron_sol
 		remove_variable = cwp_chron_gdp
 		remove_variable = cwp_chron_pop
@@ -1418,9 +1512,11 @@ cwp_chron_clear_page = {
 	remove_global_variable = cwp_chron_w_m1
 	remove_global_variable = cwp_chron_w_m1side
 	remove_global_variable = cwp_chron_w_m1why
+	remove_global_variable = cwp_chron_w_m1who
 	remove_global_variable = cwp_chron_w_m2
 	remove_global_variable = cwp_chron_w_m2side
 	remove_global_variable = cwp_chron_w_m2why
+	remove_global_variable = cwp_chron_w_m2who
 	remove_global_variable = cwp_chron_w_new
 	remove_global_variable = cwp_chron_w_newwar
 	remove_global_variable = cwp_chron_w_n1
@@ -1444,6 +1540,7 @@ cwp_chron_clear_own = {
 	remove_variable = cwp_chron_o_who
 	remove_variable = cwp_chron_o_whom
 	remove_variable = cwp_chron_o_why
+	remove_variable = cwp_chron_o_whywho
 	remove_variable = cwp_chron_o_num
 	remove_variable = cwp_chron_o_from
 	remove_variable = cwp_chron_o_to
@@ -1481,9 +1578,11 @@ cwp_chron_file_page_as = {
 	cwp_chron_file_field = { N = $N$ F = m1 }
 	cwp_chron_file_field = { N = $N$ F = m1side }
 	cwp_chron_file_field = { N = $N$ F = m1why }
+	cwp_chron_file_field = { N = $N$ F = m1who }
 	cwp_chron_file_field = { N = $N$ F = m2 }
 	cwp_chron_file_field = { N = $N$ F = m2side }
 	cwp_chron_file_field = { N = $N$ F = m2why }
+	cwp_chron_file_field = { N = $N$ F = m2who }
 	cwp_chron_file_field = { N = $N$ F = new }
 	cwp_chron_file_field = { N = $N$ F = newwar }
 	cwp_chron_file_field = { N = $N$ F = n1 }
@@ -1496,8 +1595,8 @@ cwp_chron_file_page_as = {
 	cwp_chron_file_field = { N = $N$ F = stories }
 	cwp_chron_file_field = { N = $N$ F = report }
 	cwp_chron_file_field = { N = $N$ F = report_who }
-	every_country = {
-		limit = { is_player = yes }
+	every_in_global_list = {
+		variable = cwp_chron_players
 		cwp_chron_file_own_field = { N = $N$ F = home }
 		cwp_chron_file_own_field = { N = $N$ F = homewhy }
 		cwp_chron_file_own_field = { N = $N$ F = homen }
@@ -1505,6 +1604,7 @@ cwp_chron_file_page_as = {
 		cwp_chron_file_own_field = { N = $N$ F = who }
 		cwp_chron_file_own_field = { N = $N$ F = whom }
 		cwp_chron_file_own_field = { N = $N$ F = why }
+		cwp_chron_file_own_field = { N = $N$ F = whywho }
 		cwp_chron_file_own_field = { N = $N$ F = num }
 		cwp_chron_file_own_field = { N = $N$ F = from }
 		cwp_chron_file_own_field = { N = $N$ F = to }
@@ -1558,9 +1658,11 @@ cwp_chron_load_page = {
 	cwp_chron_load_country = { N = $N$ F = m1 }
 	cwp_chron_load_value = { N = $N$ F = m1side }
 	cwp_chron_load_value = { N = $N$ F = m1why }
+	cwp_chron_load_country = { N = $N$ F = m1who }
 	cwp_chron_load_country = { N = $N$ F = m2 }
 	cwp_chron_load_value = { N = $N$ F = m2side }
 	cwp_chron_load_value = { N = $N$ F = m2why }
+	cwp_chron_load_country = { N = $N$ F = m2who }
 	cwp_chron_load_value = { N = $N$ F = new }
 	cwp_chron_load_value = { N = $N$ F = newwar }
 	cwp_chron_load_country = { N = $N$ F = n1 }
@@ -1580,6 +1682,7 @@ cwp_chron_load_page = {
 	cwp_chron_load_own_country = { N = $N$ F = who }
 	cwp_chron_load_own_country = { N = $N$ F = whom }
 	cwp_chron_load_own_value = { N = $N$ F = why }
+	cwp_chron_load_own_country = { N = $N$ F = whywho }
 	cwp_chron_load_own_value = { N = $N$ F = num }
 	cwp_chron_load_own_value = { N = $N$ F = from }
 	cwp_chron_load_own_value = { N = $N$ F = to }
@@ -1731,7 +1834,9 @@ cwp_chron_repoint_page = {
 	cwp_chron_repoint_field = { N = $N$ F = top }
 	cwp_chron_repoint_field = { N = $N$ F = prev }
 	cwp_chron_repoint_field = { N = $N$ F = m1 }
+	cwp_chron_repoint_field = { N = $N$ F = m1who }
 	cwp_chron_repoint_field = { N = $N$ F = m2 }
+	cwp_chron_repoint_field = { N = $N$ F = m2who }
 	cwp_chron_repoint_field = { N = $N$ F = n1 }
 	cwp_chron_repoint_field = { N = $N$ F = n2 }
 	cwp_chron_repoint_field = { N = $N$ F = lord }
@@ -1777,6 +1882,7 @@ cwp_chron_hand_over_page = {
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_who }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_whom }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_why }
+	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_whywho }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_num }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_from }
 	cwp_chron_hand_over = { VAR = cwp_chron_o$N$_to }
@@ -1948,11 +2054,13 @@ cwp_chron_force_decade = {
 
 # Country scope (a player). Invented facts for pages 1 and 2.
 cwp_chron_debug_pages = {
+	cwp_chron_find_players = yes
 	cwp_chron_clear_page = yes
 	cwp_chron_clear_own = yes
 	c:USA ?= {
 		set_global_variable = { name = cwp_chron_w_top value = this }
 		set_global_variable = { name = cwp_chron_w_west value = this }
+		set_global_variable = { name = cwp_chron_w_m1who value = this }
 	}
 	c:RUS ?= { set_global_variable = { name = cwp_chron_w_east value = this } }
 	set_global_variable = { name = cwp_chron_w_topwhy value = 10 }
