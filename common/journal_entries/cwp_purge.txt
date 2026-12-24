@@ -1,0 +1,115 @@
+﻿# Cold War Project: the party purge (cwp_purge). docs/agents/areas/mass-campaign.md.
+# A condition journal: no bar. Every few months the security organs name one real person (cwp_purge.2); the status line
+# counts whom the purge has removed. Endings: consolidated, spent, turned on its makers, or overtaken.
+
+je_cwp_purge = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	activation_description = { always = yes }
+
+	# Opened only by script (cwp_purge_start), so no is_shown_when_inactive or possible
+
+	scripted_button = cwp_purge_end_button
+	scripted_button = cwp_purge_widen_button
+
+	on_monthly_pulse = {
+		effect = { cwp_purge_month = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_purge_status_turning
+				trigger = { has_variable = cwp_purge_turning }
+			}
+			desc = je_cwp_purge_status
+		}
+	}
+
+	# Checked first: the ruler who ordered it is gone.
+	outcome = {
+		header = cwp_purge_outcome_overtaken
+		effect_header = cwp_purge_outcome_overtaken_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_purge_overtaken_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_purge_overtaken_tt
+				cwp_purge_overtaken_now = yes
+			}
+		}
+		effect = {
+			cwp_purge_end = { END = overtaken }
+		}
+	}
+
+	outcome = {
+		header = cwp_purge_outcome_terror
+		effect_header = cwp_purge_outcome_terror_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_purge_terror_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_purge_turned_tt
+				has_variable = cwp_purge_turned
+			}
+		}
+		effect = {
+			cwp_purge_end = { END = terror }
+		}
+	}
+
+	outcome = {
+		header = cwp_purge_outcome_consolidated
+		effect_header = cwp_purge_outcome_consolidated_effect
+		color = "gold_positive"
+		conclusion_desc = je_cwp_purge_consolidated_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_purge_over_tt
+				has_variable = cwp_purge_over
+			}
+			custom_tooltip = {
+				text = cwp_purge_two_real_tt
+				cwp_purge_opposition_broken = yes
+			}
+			custom_tooltip = {
+				text = cwp_purge_mostly_real_tt
+				var:cwp_purge_real > var:cwp_purge_harmless
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_purge_victory years = 5 }
+			cwp_purge_end = { END = consolidated }
+		}
+	}
+
+	outcome = {
+		header = cwp_purge_outcome_spent
+		effect_header = cwp_purge_outcome_spent_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_purge_spent_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_purge_over_tt
+				has_variable = cwp_purge_over
+			}
+			custom_tooltip = {
+				text = cwp_purge_not_consolidated_tt
+				OR = {
+					cwp_purge_opposition_broken = no
+					var:cwp_purge_real <= var:cwp_purge_harmless
+				}
+			}
+		}
+		effect = {
+			cwp_purge_end = { END = spent }
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

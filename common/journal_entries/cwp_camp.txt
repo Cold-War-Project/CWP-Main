@@ -1,0 +1,157 @@
+﻿# Cold War Project: the mass campaign (cwp_camp). docs/agents/areas/mass-campaign.md.
+# A condition journal: no bar. The status line shows the harvest local officials report; inspectors, a request
+# for grain or protected speech add the real estimate. Endings: called off, retreat, carried through, succeeded,
+# or overtaken by a change of regime.
+
+je_cwp_mass_campaign = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	activation_description = { always = yes }
+
+	# Opened only by script, so no is_shown_when_inactive or possible (docs/agents/areas/cold-war-templates.md)
+
+	scripted_button = cwp_camp_call_off_button
+	scripted_button = cwp_camp_ask_grain_button
+
+	on_monthly_pulse = {
+		effect = { cwp_camp_month = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_mass_campaign_status_open
+				trigger = { cwp_camp_figures_open = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_mass_campaign_status
+			}
+		}
+	}
+
+	# Checked first: the government that ran the campaign is gone, or no longer can.
+	outcome = {
+		header = cwp_camp_outcome_overtaken
+		effect_header = cwp_camp_outcome_overtaken_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_mass_campaign_overtaken_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_camp_overtaken_tt
+				OR = {
+					has_variable = cwp_camp_overtaken
+					is_subject = yes
+					NOT = { cwp_camp_regime_base = yes }
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_camp_overtaken_result_tt
+			cwp_record_ending = { JE = mass_campaign END = overtaken }
+			hidden_effect = { cwp_camp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = cwp_camp_outcome_called_off
+		effect_header = cwp_camp_outcome_called_off_effect
+		color = "gold_positive"
+		conclusion_desc = je_cwp_mass_campaign_called_off_desc # text picked by cwp_camp_called_off_text
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_camp_stopped_early_tt
+					has_variable = cwp_camp_stopped
+					var:cwp_camp_stage < 3
+				}
+				custom_tooltip = {
+					text = cwp_camp_lapsed_tt
+					var:cwp_camp_months >= 48
+					var:cwp_camp_hunger = 0
+					NOT = { cwp_camp_farms_ready = yes }
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_camp_ends_tt
+			cwp_camp_end = { END = called_off NUM = 1 }
+		}
+	}
+
+	outcome = {
+		header = cwp_camp_outcome_retreat
+		effect_header = cwp_camp_outcome_retreat_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_mass_campaign_retreat_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_camp_stopped_late_tt
+				has_variable = cwp_camp_stopped
+				var:cwp_camp_stage >= 3
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_camp_ends_tt
+			add_modifier = { name = cwp_camp_retreat months = 12 }
+			cwp_camp_end = { END = retreat NUM = 2 }
+		}
+	}
+
+	outcome = {
+		header = cwp_camp_outcome_succeeded
+		effect_header = cwp_camp_outcome_succeeded_effect
+		color = "gold_positive"
+		conclusion_desc = je_cwp_mass_campaign_succeeded_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_camp_three_years_tt
+				var:cwp_camp_months >= 36
+			}
+			custom_tooltip = {
+				text = cwp_camp_no_hunger_tt
+				var:cwp_camp_hunger = 0
+			}
+			custom_tooltip = {
+				text = cwp_camp_farms_ready_tt
+				cwp_camp_farms_ready = yes
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_camp_ends_tt
+			add_modifier = { name = cwp_camp_succeeded months = 120 }
+			cwp_camp_end = { END = succeeded NUM = 4 }
+		}
+	}
+
+	outcome = {
+		header = cwp_camp_outcome_carried
+		effect_header = cwp_camp_outcome_carried_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_mass_campaign_carried_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_camp_four_years_tt
+				var:cwp_camp_months >= 48
+			}
+			custom_tooltip = {
+				text = cwp_camp_hunger_tt
+				var:cwp_camp_hunger > 0
+			}
+			custom_tooltip = {
+				text = cwp_camp_not_stopped_tt
+				NOT = { has_variable = cwp_camp_stopped }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_camp_ends_tt
+			add_modifier = { name = cwp_camp_carried months = 60 }
+			cwp_camp_end = { END = carried_through NUM = 3 }
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

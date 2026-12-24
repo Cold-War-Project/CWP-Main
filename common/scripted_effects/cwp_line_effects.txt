@@ -1,0 +1,415 @@
+﻿# Cold War Project: the leadership struggle (cwp_line). Country scope unless noted. docs/agents/areas/mass-campaign.md.
+
+########## Opening ##########
+
+# Public. A policy of the ruler has failed badly: for two years, every six months, the other leaders weigh a challenge
+# (cwp_line.10, first after three months).
+cwp_line_note_failure = {
+	if = {
+		limit = { NOT = { has_variable = cwp_line_pending } }
+		trigger_event = { id = cwp_line.10 months = 3 }
+	}
+	set_variable = { name = cwp_line_pending months = 24 }
+	ruler ?= { owner = { set_variable = { name = cwp_line_blamed value = prev } } }
+}
+
+# Public. Opens the struggle now, if cwp_line_can_open allows it.
+cwp_line_open = {
+	if = {
+		limit = { cwp_line_can_open = yes }
+		cwp_line_pick_rival = yes
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			cwp_line_unsideline = yes
+			cwp_line_open_with_rival = yes
+			trigger_event = { id = cwp_line.1 popup = yes }
+		}
+	}
+}
+
+# A sidelined ruler calls on the youth: the struggle opens again with the students already in the streets.
+cwp_line_come_back = {
+	if = {
+		limit = { cwp_line_can_come_back = yes }
+		cwp_line_pick_rival = yes
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			cwp_line_unsideline = yes
+			cwp_line_open_with_rival = yes
+			cwp_line_start_youth = yes
+		}
+	}
+}
+
+# The strongest group leader in the government; a conspirator the last purge let go counts as 10% clout stronger.
+cwp_line_pick_rival = {
+	ordered_interest_group = {
+		limit = { cwp_line_can_challenge = yes }
+		order_by = cwp_line_challenger_rank
+		position = 0
+		check_range_bounds = no
+		leader ?= { owner = { set_variable = { name = cwp_line_rival value = prev } } }
+	}
+}
+
+cwp_line_open_with_rival = {
+	set_variable = cwp_line_active
+	set_variable = { name = cwp_line_months value = 0 }
+	ruler ?= { owner = { set_variable = { name = cwp_line_ruler value = prev } } }
+	if = {
+		limit = { has_variable = cwp_line_pending }
+		remove_variable = cwp_line_pending
+		remove_variable = cwp_line_blamed
+	}
+	if = {
+		limit = { has_variable = cwp_line_last_result }
+		remove_variable = cwp_line_last_result
+	}
+	# The communist succession entry stays shut while the struggle runs: its own cooldown, lifted by cwp_line_cleanup.
+	if = {
+		limit = { NOT = { has_variable = cwp_ebloc_succession_cooldown_var } }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var years = 5 }
+		set_variable = cwp_line_holds_succession
+	}
+	# cwp-mods-ok: the youth campaign is a later act with its own end
+	add_modifier = { name = cwp_line_divided }
+	add_journal_entry = { type = je_cwp_line_struggle }
+}
+
+########## Monthly, from je_cwp_line_struggle ##########
+
+cwp_line_month = {
+	# The rival died, left the country or lost the group: nobody else dares, whatever was decided last month.
+	if = {
+		limit = { cwp_line_rival_stands = no }
+		set_variable = { name = cwp_line_result value = 1 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_line_result } }
+		change_variable = { name = cwp_line_months add = 1 }
+		if = {
+			limit = { has_variable = cwp_line_youth_months }
+			change_variable = { name = cwp_line_youth_months add = 1 }
+			if = {
+				limit = { var:cwp_line_youth_months = 2 }
+				trigger_event = { id = cwp_line.5 popup = yes }
+			}
+			else_if = {
+				limit = { var:cwp_line_youth_months = 6 }
+				trigger_event = { id = cwp_line.6 popup = yes }
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					cwp_line_months_left <= 0
+					AND = {
+						var:cwp_line_months >= 3
+						NOT = { has_variable = cwp_line_youth_months }
+						OR = {
+							cwp_line_lead >= 30
+							cwp_line_lead <= -30
+						}
+					}
+				}
+			}
+			cwp_line_vote = yes
+		}
+	}
+}
+
+# The Central Committee decides: 1 = the ruler stays, 2 = the ruler is removed, 5 = two strong camps, no majority.
+cwp_line_vote = {
+	if = {
+		limit = { cwp_line_party_splits = yes }
+		set_variable = { name = cwp_line_result value = 5 }
+	}
+	else_if = {
+		limit = { cwp_line_lead >= 0 }
+		set_variable = { name = cwp_line_result value = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_line_result value = 2 }
+	}
+}
+
+########## The ruler's choices ##########
+
+# Results: 3 = the ruler gives up the government, 4 = the ruler resigns.
+cwp_line_self_criticism = {
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		custom_tooltip = cwp_line_wins_back_tt
+	}
+	custom_tooltip = cwp_line_self_criticism_tt
+	show_as_tooltip = {
+		add_modifier = { name = cwp_line_figurehead years = 8 }
+		var:cwp_line_rival ?= {
+			interest_group ?= { add_modifier = { name = cwp_line_ig_governs years = 8 } }
+		}
+	}
+	hidden_effect = { set_variable = { name = cwp_line_result value = 3 } }
+}
+
+cwp_line_step_down = {
+	custom_tooltip = cwp_line_step_down_tt
+	hidden_effect = { set_variable = { name = cwp_line_result value = 4 } }
+}
+
+# The clock starts again: the Central Committee cannot meet while the students are in the streets.
+cwp_line_start_youth = {
+	custom_tooltip = cwp_line_youth_tt
+	add_modifier = { name = cwp_line_cultural_revolution }
+	var:cwp_line_rival ?= {
+		interest_group ?= {
+			if = {
+				limit = { NOT = { has_modifier = cwp_line_ig_attacked } }
+				add_modifier = { name = cwp_line_ig_attacked years = 5 }
+			}
+		}
+	}
+	ig:ig_bureaucrats ?= {
+		if = {
+			limit = { NOT = { has_modifier = cwp_line_ig_attacked } }
+			add_modifier = { name = cwp_line_ig_attacked years = 5 }
+		}
+	}
+	add_radicals = { value = medium_radicals }
+	hidden_effect = {
+		set_variable = { name = cwp_line_youth_months value = 0 }
+		set_variable = { name = cwp_line_youth_push value = 15 }
+		set_variable = { name = cwp_line_months value = 0 }
+	}
+}
+
+# The students go back to school or to the villages; the vote follows next month.
+cwp_line_end_youth = {
+	custom_tooltip = cwp_line_youth_ends_tt
+	hidden_effect = {
+		cwp_line_remove_youth = yes
+		set_variable = { name = cwp_line_months value = 11 }
+	}
+	add_modifier = { name = cwp_line_lost_schooling years = 5 }
+}
+
+cwp_line_remove_youth = {
+	if = {
+		limit = { has_modifier = cwp_line_cultural_revolution }
+		remove_modifier = cwp_line_cultural_revolution
+	}
+	if = {
+		limit = { has_variable = cwp_line_youth_months }
+		remove_variable = cwp_line_youth_months
+	}
+}
+
+########## Endings ##########
+
+# Saves the two leaders for the events.
+cwp_line_save_leaders = {
+	var:cwp_line_ruler ?= { save_scope_as = cwp_line_ruler }
+	var:cwp_line_rival ?= {
+		save_scope_as = cwp_line_rival
+		interest_group ?= { save_scope_as = cwp_line_rival_ig }
+	}
+}
+
+# THE seat: the only place in this module that names a new ruler. Another feature that must decide otherwise adds its
+# line here. var:cwp_line_rival becomes ruler, and the rival's group joins the government.
+cwp_line_seat_ruler = {
+	var:cwp_line_rival ?= {
+		set_character_as_ruler = yes
+		interest_group ?= {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+		}
+	}
+}
+
+# The rival takes office; the old ruler stays in politics until cwp_line.3 settles it.
+cwp_line_rival_takes_office = {
+	custom_tooltip = cwp_line_rival_takes_office_tt
+	hidden_effect = {
+		var:cwp_line_ruler ?= {
+			if = {
+				limit = {
+					is_character_alive = yes
+					NOT = { has_role_of_type = politician }
+				}
+				add_character_role = politician
+			}
+		}
+		cwp_line_seat_ruler = yes
+		cwp_line_unsideline = yes
+		# The change of leader is settled here: the communist succession entry (je_cwp_ebloc_succession) stays shut.
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+			set_variable = cwp_ebloc_succession_settled_var
+			if = {
+				limit = { has_variable = cwp_line_holds_succession }
+				remove_variable = cwp_line_holds_succession
+			}
+		}
+	}
+}
+
+# Ends the figurehead state, whatever ended it.
+cwp_line_unsideline = {
+	if = {
+		limit = { has_modifier = cwp_line_figurehead }
+		remove_modifier = cwp_line_figurehead
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_line_ig_governs }
+		remove_modifier = cwp_line_ig_governs
+	}
+	if = {
+		limit = { has_variable = cwp_line_sidelined }
+		remove_variable = cwp_line_sidelined
+	}
+	if = {
+		limit = { has_variable = cwp_line_sidelined_wait }
+		remove_variable = cwp_line_sidelined_wait
+	}
+}
+
+# END = prevailed | removed | sidelined | stepped_down | overtaken | split; NUM = 1..6 in that order. Fires the hook and, where
+# someone must decide what follows, the closing event.
+cwp_line_end = {
+	cwp_record_ending = { JE = line_struggle END = $END$ }
+	hidden_effect = {
+		cwp_line_cleanup = yes
+		set_variable = { name = cwp_line_last_result value = $NUM$ }
+		trigger_event = { on_action = cwp_line_on_ended }
+	}
+}
+
+# Keeps cwp_line_ruler and cwp_line_rival (closing events, the sidelined ruler) until the next struggle.
+cwp_line_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_line_divided }
+		remove_modifier = cwp_line_divided
+	}
+	if = {
+		limit = { has_variable = cwp_line_youth_months }
+		cwp_line_remove_youth = yes
+		add_modifier = { name = cwp_line_lost_schooling years = 5 }
+	}
+	if = {
+		limit = { has_variable = cwp_line_holds_succession }
+		remove_variable = cwp_line_holds_succession
+		remove_variable = cwp_ebloc_succession_cooldown_var
+	}
+	remove_variable = cwp_line_active
+	remove_variable = cwp_line_months
+	remove_variable = cwp_line_result
+	remove_variable = cwp_line_youth_push
+	remove_variable = cwp_line_overtaken
+	set_variable = { name = cwp_line_recent years = 8 }
+}
+
+# Saves a fallen leader the way the purge's shared effects read it (cwp_purge_mark_ig, cwp_purge_expel_person).
+cwp_line_save_fallen = {
+	$WHO$ ?= {
+		save_scope_as = cwp_purge_target
+		interest_group ?= { save_scope_as = cwp_purge_ig }
+	}
+}
+
+# The new leader ends what the old line left behind.
+cwp_line_lift_legacy = {
+	if = {
+		limit = { has_modifier = cwp_camp_carried }
+		remove_modifier = cwp_camp_carried
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_retreat }
+		remove_modifier = cwp_camp_retreat
+	}
+	if = {
+		limit = { has_modifier = cwp_purge_fear }
+		custom_tooltip = cwp_line_rehabilitated_tt
+		hidden_effect = { remove_modifier = cwp_purge_fear }
+	}
+}
+
+########## The party splits (cwp_line.7) ##########
+
+# scope:cwp_line_rival_ig leaves the government and the ruling party.
+cwp_line_losers_leave = {
+	scope:cwp_line_rival_ig ?= {
+		if = {
+			limit = { is_in_government = yes }
+			remove_ruling_interest_group = yes
+		}
+	}
+	if = {
+		limit = {
+			any_active_party = { has_party_member = scope:cwp_line_rival_ig }
+		}
+		custom_tooltip = cwp_line_leaves_party_tt
+		hidden_effect = {
+			random_active_party = {
+				limit = { has_party_member = scope:cwp_line_rival_ig }
+				remove_ig_from_party = scope:cwp_line_rival_ig
+			}
+		}
+	}
+}
+
+# The losers go on as the movement that fits the rival's politics; without one, their followers turn radical.
+cwp_line_losers_movement = {
+	if = {
+		limit = { cwp_line_losers_maoist = yes }
+		cwp_line_raise_movement = { MOVEMENT = movement_cwp_peasant_revolutionary }
+	}
+	else_if = {
+		limit = { cwp_line_losers_orthodox = yes }
+		cwp_line_raise_movement = { MOVEMENT = movement_cwp_orthodox_communist }
+	}
+	else_if = {
+		limit = { cwp_line_losers_reform = yes }
+		cwp_line_raise_movement = { MOVEMENT = movement_cwp_reform_communist }
+	}
+	else = {
+		add_radicals = { value = medium_radicals }
+	}
+}
+
+cwp_line_raise_movement = {
+	custom_tooltip = cwp_line_$MOVEMENT$_tt
+	hidden_effect = {
+		if = {
+			limit = {
+				NOT = { any_political_movement = { is_political_movement_type = $MOVEMENT$ } }
+			}
+			create_political_movement = { type = $MOVEMENT$ }
+		}
+		random_political_movement = {
+			limit = { is_political_movement_type = $MOVEMENT$ }
+			add_modifier = { name = cwp_line_movement_split years = 5 }
+		}
+	}
+}
+
+# A communist great power that shares the losers' doctrine may take their side: the shared communist-schism entry opens
+# with that country, through the template's own effect (docs/agents/areas/cold-war-templates.md).
+cwp_line_split_goes_abroad = {
+	if = {
+		limit = { cwp_line_patron_may_break = yes }
+		custom_tooltip = cwp_line_schism_tt
+		hidden_effect = {
+			random = {
+				chance = 40
+				random_country = {
+					limit = { cwp_line_sides_with_losers = yes }
+					save_scope_as = cwp_tmpl_target
+				}
+				cwp_tmpl_cs_open = yes
+			}
+		}
+	}
+}
