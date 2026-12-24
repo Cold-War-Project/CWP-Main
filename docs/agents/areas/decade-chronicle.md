@@ -83,7 +83,7 @@ Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` endi
 - **A `KEY` without a text block still takes one of the three story places and shows nothing.** Add the text in the same commit as the call.
 - Call it from a `hidden_effect` or an on_action, once, where the thing happens; never from a pulse that looks for it.
 - Report a fact when it happens, in the feature's own effect. It cannot be taken back.
-- Built in, as examples: `great_revolution`, `great_defeat` (WHO = the victor), `great_default`, `bomb` (world and own).
+- Built in, as examples: `great_revolution`, `great_defeat` (WHO = the victor), `great_default`, `bomb` (world 2, own 2).
 
 **The last page.** From a player's country scope, for example in the `immediate` of `cwp_sh_world.4`:
 
@@ -101,4 +101,4 @@ Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the cent
 | A famine denied until the harvest | `famine_denied` | the `denied` ending of `je_cwp_drought` | none / 1 |
 | A hidden famine comes out | `famine_exposed` | `cwp_dis.13` | 2 / 2 |
 | A country is caught doping at the Olympic Games | `doping` | `cwp_games_strip` | 1 / 1 |
-| Neighbours settle a quarrel that had reached armed incidents, by talks or an award | `border_settlement` | `cwp_nbr_settle_run` | 1 / 1, naming the other side |
+| Neighbours settle a quarrel that had reached armed incidents, by talks or an award (world: one of them a major power or higher) | `border_settlement` | `cwp_nbr_settle_run` | 1 / 1, naming the other side |
