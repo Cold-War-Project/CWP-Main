@@ -1,0 +1,213 @@
+﻿# Cold War Project: pandemic influenza (je_cwp_ep_influenza). Buttons: one standing stance, one order, one gift.
+
+cwp_ep_flu_close_button = {
+	name = "cwp_ep_flu_close_button"
+	desc = "cwp_ep_flu_close_button_desc"
+
+	visible = { has_variable = cwp_ep_flu_month }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_ep_flu_closed_lockout }
+		}
+	}
+
+	selected = { has_variable = cwp_stance_ep_flu_closed }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_ep_flu_closed }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_ep_flu_reopen = yes }
+		}
+		else = {
+			cwp_ep_flu_close = yes
+			custom_tooltip = cwp_ep_flu_close_je_tt
+		}
+	}
+
+	# The opening event asks first; the button is for a government that changes its mind.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_ep_flu_closed }
+				has_global_variable = cwp_ep_flu_severity
+				global_var:cwp_ep_flu_severity >= 3
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_ep_flu_closed
+				has_variable = cwp_ep_flu_vaccinated
+			}
+			add = 20
+		}
+	}
+}
+
+cwp_ep_flu_vaccine_button = {
+	name = "cwp_ep_flu_vaccine_button"
+	desc = "cwp_ep_flu_vaccine_button_desc"
+
+	visible = { NOT = { has_variable = cwp_ep_flu_vaccinated } }
+
+	possible = {
+		has_technology_researched = mass_vaccination
+		custom_tooltip = {
+			text = cwp_ep_flu_has_pharma_tt
+			any_scope_state = { has_building = building_pharmaceutical_industry }
+		}
+		custom_tooltip = {
+			text = cwp_ep_flu_not_ordered_tt
+			NOT = { has_variable = cwp_ep_flu_ordered }
+		}
+		custom_tooltip = {
+			text = cwp_ep_flu_in_time_tt
+			cwp_ep_flu_vaccine_in_time = yes
+		}
+	}
+
+	selected = { has_variable = cwp_ep_flu_ordered }
+
+	effect = {
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_ep_flu_vaccine_cost months = 12 multiplier = cwp_cost_m }
+			set_variable = cwp_ep_flu_ordered
+		}
+		if = {
+			limit = { has_technology_researched = mrna_therapeutics }
+			custom_tooltip = cwp_ep_flu_vaccine_fast_tt
+			hidden_effect = { set_variable = { name = cwp_ep_flu_vaccine_wait months = 3 } }
+		}
+		else = {
+			custom_tooltip = cwp_ep_flu_vaccine_slow_tt
+			hidden_effect = { set_variable = { name = cwp_ep_flu_vaccine_wait months = 6 } }
+		}
+	}
+
+	# A mild strain passes before most people could be vaccinated.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_global_variable = cwp_ep_flu_severity
+				global_var:cwp_ep_flu_severity >= 2
+			}
+			add = 50
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_ep_flu_share_bloc_button = {
+	name = "cwp_ep_flu_share_bloc_button"
+	desc = "cwp_ep_flu_share_bloc_button_desc"
+
+	visible = {
+		has_variable = cwp_ep_flu_vaccinated
+		has_variable = cwp_ep_flu_ordered
+		is_in_power_bloc = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ep_flu_not_shared_tt
+			NOT = { has_variable = cwp_ep_flu_shared }
+		}
+		custom_tooltip = {
+			text = cwp_ep_flu_bloc_needs_tt
+			any_country = {
+				NOT = { this = root }
+				is_in_same_power_bloc = root
+				cwp_ep_flu_needs_vaccine = yes
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_ep_flu_share_bloc_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_ep_flu_vaccine_gift_cost months = 12 multiplier = cwp_cost_s }
+			set_variable = cwp_ep_flu_shared
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					is_in_same_power_bloc = root
+					cwp_ep_flu_needs_vaccine = yes
+				}
+				set_variable = cwp_ep_flu_vaccinated
+				change_relations = { country = root value = 20 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { is_power_bloc_leader = yes }
+			add = 15
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_ep_flu_share_poor_button = {
+	name = "cwp_ep_flu_share_poor_button"
+	desc = "cwp_ep_flu_share_poor_button_desc"
+
+	visible = {
+		has_variable = cwp_ep_flu_vaccinated
+		has_variable = cwp_ep_flu_ordered
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ep_flu_not_shared_tt
+			NOT = { has_variable = cwp_ep_flu_shared }
+		}
+		custom_tooltip = {
+			text = cwp_ep_flu_poor_needs_tt
+			any_country = {
+				NOT = { this = root }
+				average_sol < 12
+				cwp_ep_flu_needs_vaccine = yes
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_ep_flu_vaccine_aid years = 5 }
+		custom_tooltip = cwp_ep_flu_share_poor_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_ep_flu_vaccine_gift_cost months = 12 multiplier = cwp_cost_s }
+			set_variable = cwp_ep_flu_shared
+			ordered_country = {
+				limit = {
+					NOT = { this = root }
+					average_sol < 12
+					cwp_ep_flu_needs_vaccine = yes
+				}
+				order_by = total_population
+				max = 10
+				check_range_bounds = no
+				set_variable = cwp_ep_flu_vaccinated
+				change_relations = { country = root value = 10 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { country_rank >= rank_value:great_power }
+			add = 5
+		}
+		multiply = cwp_ai_money_factor
+	}
+}

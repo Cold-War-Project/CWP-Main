@@ -1,0 +1,107 @@
+﻿# Cold War Project: pandemic influenza. Design: docs/agents/areas/epidemics.md. Added by cwp_ep_flu_arrive (script), so
+# it declares neither is_shown_when_inactive nor possible. Shape: a crisis that passes by itself; the choices only
+# change how many die and what that costs. No bar.
+
+je_cwp_ep_influenza = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_crises
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_ep_flu_close_button
+	scripted_button = cwp_ep_flu_vaccine_button
+	scripted_button = cwp_ep_flu_share_bloc_button
+	scripted_button = cwp_ep_flu_share_poor_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_ep_influenza_status_vaccinated
+				trigger = { has_variable = cwp_ep_flu_vaccinated }
+			}
+			triggered_desc = {
+				desc = je_cwp_ep_influenza_status_wave
+				trigger = { cwp_ep_flu_in_wave = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_ep_influenza_status_between
+				trigger = {
+					has_variable = cwp_ep_flu_month
+					var:cwp_ep_flu_month >= 1
+				}
+			}
+			desc = je_cwp_ep_influenza_status_first
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_influenza_vaccinated_header
+		effect_header = je_cwp_ep_influenza_vaccinated_effect_header
+		conclusion_desc = je_cwp_ep_influenza_vaccinated_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ep_flu_over_tt
+				has_variable = cwp_ep_flu_over
+			}
+			custom_tooltip = {
+				text = cwp_ep_flu_vaccinated_tt
+				has_variable = cwp_ep_flu_vaccinated
+			}
+			custom_tooltip = {
+				text = cwp_ep_flu_few_dead_tt
+				var:cwp_ep_flu_share < 0.2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ep_influenza END = vaccinated }
+			add_modifier = { name = cwp_ep_flu_handled_well years = 5 }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_influenza_passed_header
+		effect_header = je_cwp_ep_influenza_passed_effect_header
+		conclusion_desc = je_cwp_ep_influenza_passed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ep_flu_over_tt
+				has_variable = cwp_ep_flu_over
+			}
+			custom_tooltip = {
+				text = cwp_ep_flu_not_vaccinated_tt
+				NOT = { has_variable = cwp_ep_flu_vaccinated }
+			}
+			custom_tooltip = {
+				text = cwp_ep_flu_few_dead_tt
+				var:cwp_ep_flu_share < 0.2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ep_influenza END = passed }
+			custom_tooltip = cwp_ep_flu_no_lasting_effect_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_ep_influenza_heavy_toll_header
+		effect_header = je_cwp_ep_influenza_heavy_toll_effect_header
+		conclusion_desc = je_cwp_ep_influenza_heavy_toll_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ep_flu_over_tt
+				has_variable = cwp_ep_flu_over
+			}
+			custom_tooltip = {
+				text = cwp_ep_flu_many_dead_tt
+				var:cwp_ep_flu_share >= 0.2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ep_influenza END = heavy_toll }
+			add_modifier = { name = cwp_ep_flu_handled_badly years = 5 }
+		}
+	}
+}

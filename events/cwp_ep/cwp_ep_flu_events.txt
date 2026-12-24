@@ -1,0 +1,142 @@
+﻿namespace = cwp_ep_flu
+
+# Pandemic influenza reaches the country (docs/agents/areas/epidemics.md). Root = the country.
+cwp_ep_flu.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ep_flu.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ep_flu.1.d0
+				trigger = { NOT = { exists = scope:flu_origin } }
+			}
+			triggered_desc = {
+				desc = cwp_ep_flu.1.d3
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 3
+				}
+			}
+			triggered_desc = {
+				desc = cwp_ep_flu.1.d2
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 2
+				}
+			}
+			desc = cwp_ep_flu.1.d1
+		}
+	}
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	trigger = { has_variable = cwp_ep_flu_month }
+
+	immediate = {
+		global_var:cwp_ep_flu_origin ?= { save_scope_as = flu_origin }
+	}
+
+	option = {
+		name = cwp_ep_flu.1.a
+		default_option = yes
+		custom_tooltip = cwp_ep_flu_stay_open_tt
+		ai_chance = {
+			base = 95
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 2
+				}
+				add = -45
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 3
+				}
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ep_flu.1.b
+		trigger = {
+			NOT = { has_variable = cwp_stance_ep_flu_closed }
+			NOT = { has_variable = cwp_stance_ep_flu_closed_lockout }
+		}
+		cwp_ep_flu_close = yes
+		custom_tooltip = cwp_ep_flu_close_je_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 2
+				}
+				add = 45
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_ep_flu_severity
+					global_var:cwp_ep_flu_severity >= 3
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# Debug (console): a mild, severe or grave pandemic starts in the country.
+cwp_ep_flu.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_ep_flu_start = { SEVERITY = 1 STRENGTH = 4 }
+	}
+}
+cwp_ep_flu.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_ep_flu_start = { SEVERITY = 2 STRENGTH = 8 }
+	}
+}
+cwp_ep_flu.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_ep_flu_start = { SEVERITY = 3 STRENGTH = 50 }
+	}
+}
+
+# Debug: the ordered vaccine is ready now.
+cwp_ep_flu.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = cwp_ep_flu_ordered
+		set_variable = cwp_ep_flu_vaccinated
+	}
+}
+
+# Debug: the last wave passes now.
+cwp_ep_flu.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	trigger = { has_variable = cwp_ep_flu_month }
+	immediate = {
+		cwp_ep_flu_finish = yes
+	}
+}

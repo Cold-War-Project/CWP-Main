@@ -1,0 +1,278 @@
+﻿# Cold War Project: pandemic influenza (cwp_ep_flu_). Design and numbers: docs/agents/areas/epidemics.md.
+#
+# Global variables
+#   cwp_ep_flu_active      a pandemic is under way
+#   cwp_ep_flu_severity    1 mild (1957, 1968), 2 severe (2020), 3 grave (1918)
+#   cwp_ep_flu_strength    points of cwp_ep_flu_wave before care: 4, 8, 50
+#   cwp_ep_flu_origin      the country that reported it first
+#   cwp_ep_flu_months      months since then
+#   cwp_ep_flu_gap         no new strain while it lasts (8 years)
+#   cwp_ep_flu_started     the first gap has been set
+# Country variables
+#   cwp_ep_flu_hit         the virus has arrived in this pandemic
+#   cwp_ep_flu_month       months since the arrival; removed when the last wave has passed
+#   cwp_ep_flu_toll        points of cwp_ep_flu_wave in force
+#   cwp_ep_flu_share       excess deaths so far, percent of the people
+#   cwp_ep_flu_dead        excess deaths so far, people (estimate)
+#   cwp_ep_flu_ordered     vaccine ordered; cwp_ep_flu_vaccine_wait runs until it is ready
+#   cwp_ep_flu_vaccinated  the people are vaccinated
+#   cwp_ep_flu_shared      this country has given vaccine away
+#   cwp_ep_flu_over        the last wave has passed (read by the journal entry)
+
+# No scope, once a month.
+cwp_ep_flu_world_month = {
+	if = {
+		limit = { has_global_variable = cwp_ep_flu_active }
+		change_global_variable = { name = cwp_ep_flu_months add = 1 }
+		if = {
+			limit = {
+				global_var:cwp_ep_flu_months >= 18
+				NOT = { any_country = { has_variable = cwp_ep_flu_month } }
+			}
+			remove_global_variable = cwp_ep_flu_active
+			every_country = {
+				cwp_ep_flu_drop_orphans = yes
+			}
+			set_global_variable = { name = cwp_ep_flu_gap years = 8 }
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_ep_flu_started } }
+		set_global_variable = cwp_ep_flu_started
+		set_global_variable = { name = cwp_ep_flu_gap years = 8 }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_ep_flu_gap } }
+		# World travel doubles the odds between propeller planes and wide-body jets.
+		if = {
+			limit = { cwp_ep_flu_wide_body_countries >= 10 }
+			cwp_ep_flu_roll = { YES = 8 NO = 992 }
+		}
+		else_if = {
+			limit = { cwp_ep_flu_jet_countries >= 10 }
+			cwp_ep_flu_roll = { YES = 6 NO = 994 }
+		}
+		else = {
+			cwp_ep_flu_roll = { YES = 4 NO = 996 }
+		}
+	}
+}
+
+cwp_ep_flu_roll = {
+	random_list = {
+		$NO$ = { }
+		$YES$ = {
+			# The strain crosses from animals to people where many people live beside livestock.
+			random_country = {
+				limit = {
+					any_scope_state = { has_building = building_livestock_ranch }
+				}
+				weight = {
+					base = 1
+					modifier = {
+						trigger = { total_population >= 10000000 }
+						add = 2
+					}
+					modifier = {
+						trigger = { total_population >= 50000000 }
+						add = 7
+					}
+					modifier = {
+						trigger = { total_population >= 150000000 }
+						add = 10
+					}
+					modifier = {
+						trigger = { total_population >= 300000000 }
+						add = 20
+					}
+				}
+				cwp_ep_flu_emerge = yes
+			}
+		}
+	}
+}
+
+# Country scope: a new strain appears here, with a drawn severity.
+cwp_ep_flu_emerge = {
+	random_list = {
+		75 = { cwp_ep_flu_start = { SEVERITY = 1 STRENGTH = 4 } }
+		18 = { cwp_ep_flu_start = { SEVERITY = 2 STRENGTH = 8 } }
+		7 = { cwp_ep_flu_start = { SEVERITY = 3 STRENGTH = 50 } }
+	}
+}
+
+cwp_ep_flu_start = {
+	set_global_variable = cwp_ep_flu_started
+	set_global_variable = cwp_ep_flu_active
+	set_global_variable = { name = cwp_ep_flu_severity value = $SEVERITY$ }
+	set_global_variable = { name = cwp_ep_flu_strength value = $STRENGTH$ }
+	set_global_variable = { name = cwp_ep_flu_months value = 0 }
+	set_global_variable = { name = cwp_ep_flu_origin value = this }
+	every_country = {
+		cwp_ep_flu_clear = yes
+	}
+	cwp_ep_flu_arrive = yes
+}
+
+# Country scope: the virus arrives.
+cwp_ep_flu_arrive = {
+	set_variable = cwp_ep_flu_hit
+	set_variable = { name = cwp_ep_flu_month value = 0 }
+	set_variable = { name = cwp_ep_flu_toll value = 0 }
+	set_variable = { name = cwp_ep_flu_share value = 0 }
+	set_variable = { name = cwp_ep_flu_dead value = 0 }
+	if = {
+		limit = { cwp_ep_flu_gets_entry = yes }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_ep_influenza } }
+			add_journal_entry = { type = je_cwp_ep_influenza }
+		}
+		trigger_event = { id = cwp_ep_flu.1 popup = yes }
+	}
+	# Small countries decide by weight, without an event.
+	else_if = {
+		limit = { global_var:cwp_ep_flu_severity >= 3 }
+		random = {
+			chance = 70
+			cwp_ep_flu_close = yes
+		}
+	}
+	else_if = {
+		limit = { global_var:cwp_ep_flu_severity >= 2 }
+		random = {
+			chance = 40
+			cwp_ep_flu_close = yes
+		}
+	}
+}
+
+# Country scope, once a month while a pandemic runs.
+cwp_ep_flu_country_month = {
+	cwp_ep_flu_drop_orphans = yes
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_flu_hit } }
+		random = {
+			chance = cwp_ep_flu_arrival_chance
+			cwp_ep_flu_arrive = yes
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ep_flu_month }
+		change_variable = { name = cwp_ep_flu_month add = 1 }
+		if = {
+			limit = {
+				has_variable = cwp_ep_flu_ordered
+				NOT = { has_variable = cwp_ep_flu_vaccine_wait }
+				NOT = { has_variable = cwp_ep_flu_vaccinated }
+			}
+			set_variable = cwp_ep_flu_vaccinated
+		}
+		if = {
+			limit = { cwp_ep_flu_in_wave = yes }
+			cwp_ep_flu_refresh_wave = yes
+			change_variable = { name = cwp_ep_flu_dead add = cwp_ep_flu_dead_month }
+			change_variable = { name = cwp_ep_flu_share add = cwp_ep_flu_share_month }
+		}
+		else = {
+			cwp_ep_flu_remove_wave = yes
+		}
+		if = {
+			limit = { cwp_ep_flu_last_wave_passed = yes }
+			cwp_ep_flu_finish = yes
+		}
+	}
+}
+
+# Country scope: set the wave modifier to today's points; touch it only when they change.
+cwp_ep_flu_refresh_wave = {
+	set_variable = { name = cwp_ep_flu_toll_new value = cwp_ep_flu_toll_value }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_modifier = cwp_ep_flu_wave }
+				NOT = { var:cwp_ep_flu_toll = var:cwp_ep_flu_toll_new }
+			}
+		}
+		set_variable = { name = cwp_ep_flu_toll value = var:cwp_ep_flu_toll_new }
+		cwp_ep_flu_remove_wave = yes
+		add_modifier = { name = cwp_ep_flu_wave multiplier = var:cwp_ep_flu_toll }
+	}
+	remove_variable = cwp_ep_flu_toll_new
+}
+
+cwp_ep_flu_remove_wave = {
+	if = {
+		limit = { has_modifier = cwp_ep_flu_wave }
+		remove_modifier = cwp_ep_flu_wave
+	}
+}
+
+# Country scope: a country born in a civil war may inherit the modifiers of an epidemic without its variables, which would
+# leave them on it for good. Remove both where no epidemic runs.
+cwp_ep_flu_drop_orphans = {
+	if = {
+		limit = { NOT = { has_variable = cwp_ep_flu_month } }
+		cwp_ep_flu_remove_wave = yes
+		if = {
+			limit = { has_modifier = cwp_ep_flu_closed }
+			cwp_ep_flu_reopen = yes
+		}
+	}
+}
+
+# Country scope: the last wave has passed.
+cwp_ep_flu_finish = {
+	cwp_ep_flu_remove_wave = yes
+	remove_variable = cwp_ep_flu_month
+	if = {
+		limit = { has_variable = cwp_stance_ep_flu_closed }
+		cwp_ep_flu_reopen = yes
+	}
+	if = {
+		limit = { has_journal_entry = je_cwp_ep_influenza }
+		set_variable = cwp_ep_flu_over
+	}
+}
+
+# Country scope: close schools and borders, a standing stance.
+cwp_ep_flu_close = {
+	add_modifier = { name = cwp_ep_flu_closed }
+	hidden_effect = { set_variable = cwp_stance_ep_flu_closed }
+}
+
+cwp_ep_flu_reopen = {
+	cwp_stance_close = { X = ep_flu_closed COST = cwp_ep_flu_closed }
+}
+
+# Country scope: forget the last pandemic (called when a new one starts).
+cwp_ep_flu_clear = {
+	cwp_ep_flu_remove_wave = yes
+	if = {
+		limit = { has_variable = cwp_ep_flu_hit }
+		remove_variable = cwp_ep_flu_hit
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_month }
+		remove_variable = cwp_ep_flu_month
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_ordered }
+		remove_variable = cwp_ep_flu_ordered
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_vaccine_wait }
+		remove_variable = cwp_ep_flu_vaccine_wait
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_vaccinated }
+		remove_variable = cwp_ep_flu_vaccinated
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_shared }
+		remove_variable = cwp_ep_flu_shared
+	}
+	if = {
+		limit = { has_variable = cwp_ep_flu_over }
+		remove_variable = cwp_ep_flu_over
+	}
+}
