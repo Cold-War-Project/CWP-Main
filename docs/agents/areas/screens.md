@@ -27,7 +27,7 @@ The parts that all windows of the mod share, the places in the main interface th
 
 ## A new window
 
-1. `cwp_ui_board` (wide, beside the sidebar) or `cwp_ui_panel` (as wide as the game's own panels). Fill the blocks: `board_visible` with `[GetVariableSystem.HasValue('cwp_window', 'x')]`, `board_title`, `board_icon`, `board_content`, and `board_opened` with an `on_start` if script has to prepare something.
+1. `cwp_ui_board` (wide, beside the sidebar) or `cwp_ui_panel` (as wide as the game's own panels). Fill the blocks: `board_visible` with `[GetVariableSystem.HasValue('cwp_window', 'x')]`, `board_title`, `board_icon`, `board_content`, and `board_opened` with an `on_finish = "[GetScriptedGui('x').Execute(...)]"` if script has to prepare something.
 2. Add `gui/<file>.gui = <name of the widget>` to a file in `gui/scripted_widgets/`.
 3. A place that opens it: define `cwp_ui_slot_<x>` from `cwp_ui_slot` in the window's own file. The first loaded definition of a type wins, so it replaces the empty one in `zz_cwp_ui_defaults.gui`, and without the file the place is empty.
 4. Draw it: `tools/gui_preview/README.md`. Free room at 1920 x 1080: x 56 to 1555, y 90 to 995.
@@ -50,7 +50,7 @@ Opened by the clock to the right of the top bar. From left to right it is one pi
 |---|---|---|
 | Bar in the title | The balance of forces; the arrow heads light up when a camp has gained lately | `cwp_cw_correlation`, `cwp_cw_momentum` |
 | Flags left and right | The governments of each camp, largest economy on top, bright for members of the leader's bloc | lists `cwp_cwb_west`, `cwp_cwb_east` |
-| Map | Land by the owner's camp: brightest in the leader's bloc, darkest for subjects, amber where both leaders have relations of 20 or better, a white flash where a state is occupied | `cwp_wb_west`, `_east`, `_contested` on each country |
+| Map | Land by the owner's camp: brightest in the leader's bloc, darkest for subjects, amber where both leaders have relations of 20 or better, a white flash where a state is occupied | `cwp_wb_west`, `_east`, `_contested` on each country (only these and `cwp_wb_alert` belong to the map: the other `cwp_wb_` names are the World Bank's) |
 | Faces | The rulers of the two leading countries; an empty chair when a camp has no leader | `cwp_cw_west_leader`, `_east_leader` |
 | Rows | Our own country and four countries outside both camps, with the pull of each side. For the leader of a camp all five are such countries | `cwp_cwb_rows` on the player, `cwp_cwb_w`, `cwp_cwb_e` |
 | Pictures at the bottom | Open journal entries about the Cold War, decolonization and world crises; those with a possible action first, with name and lamp | the game's own list, by group |
