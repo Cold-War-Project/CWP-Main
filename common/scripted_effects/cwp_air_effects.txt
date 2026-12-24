@@ -1,7 +1,7 @@
 ﻿# Cold War Project: tactical air power (docs/agents/areas/air-power.md).
 # Once a month every land front is counted: the aircraft in the armies there, the runways and interceptors of the air bases
 # in reach, and the ground air defense. Air defense can only deny the air; only aircraft win it. The result goes on the
-# generals of the front as a modifier for two months, and on one state of the front for the screen.
+# generals of the front as a modifier that changes when the air changes hands, and on one state of the front for the screen.
 #
 # Local variables of one front, with S = a (the attackers of the war) or d (its defenders):
 # cwp_air_n_S battalions, _up_S aircraft points of the armies, _need_S air battalions, _rw_S runways in reach,
@@ -264,7 +264,10 @@ cwp_air_list_war_bases = {
 	clear_global_variable_list = cwp_air_war_bases
 	every_in_global_list = {
 		variable = cwp_air_bases
-		limit = { has_variable = cwp_air_rw }
+		limit = {
+			has_building = building_cwp_air_base
+			has_variable = cwp_air_rw
+		}
 		save_scope_as = cwp_air_base
 		owner = { save_scope_as = cwp_air_owner }
 		if = {
@@ -620,12 +623,16 @@ cwp_air_crater_side = {
 			variable = cwp_air_war_bases
 			limit = {
 				var:cwp_air_side = $VICTIM$
-				NOT = { has_modifier = cwp_air_runways_cratered }
 				cwp_air_field_is_soft = yes
 				region = { save_temporary_scope_as = cwp_air_crater_region }
 				is_target_in_global_variable_list = { name = cwp_air_home target = scope:cwp_air_crater_region }
 			}
-			add_modifier = { name = cwp_air_runways_cratered months = 3 }
+			# Renewed each month, so that the count at the start of the next month still sees it
+			if = {
+				limit = { has_modifier = cwp_air_runways_cratered }
+				remove_modifier = cwp_air_runways_cratered
+			}
+			add_modifier = { name = cwp_air_runways_cratered months = 2 }
 		}
 	}
 }
@@ -747,6 +754,7 @@ cwp_air_map_update = {
 	clear_global_variable_list = cwp_air_map_theirs
 	every_in_global_list = {
 		variable = cwp_air_bases
+		limit = { has_building = building_cwp_air_base }
 		save_scope_as = cwp_air_base
 		if = {
 			limit = { cwp_air_base_serves_viewer = yes }
