@@ -332,7 +332,10 @@ cwp_ai_trade_hold = {
 	}
 	else_if = {
 		limit = { var:cwp_ai_trade_plan ?= flag:export }
-		cwp_ai_trade_hold_subvention = { GOOD = groceries }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_trade_food_relief } }
+			cwp_ai_trade_hold_subvention = { GOOD = groceries }
+		}
 		cwp_ai_trade_hold_subvention = { GOOD = clothes }
 		cwp_ai_trade_hold_subvention = { GOOD = furniture }
 		cwp_ai_trade_hold_subvention = { GOOD = paper }
@@ -354,10 +357,12 @@ cwp_ai_trade_hold = {
 		cwp_ai_trade_hold_subvention = { GOOD = commercial_aircraft }
 		cwp_ai_trade_hold_subvention = { GOOD = clippers }
 	}
-	# Factories under either plan get foreign machines and materials free of duty, unless the treasury needs the money.
+	# Factories under either plan get foreign machines and materials free of duty, unless the treasury needs the money:
+	# a government deep in debt (the levy's threshold) or with an export duty running grants no exemption.
 	if = {
 		limit = {
 			has_variable = cwp_ai_trade_plan
+			scaled_debt < 0.4
 			NOT = { has_variable = cwp_ai_trade_levy }
 		}
 		cwp_ai_trade_exempt = { GOOD = tools }

@@ -96,7 +96,7 @@ The market owner sets the tariffs of the whole market, so only market owners can
 | **Food relief** | famine, or grain 25% above base at home | no import tariff and no export subvention on grain, meat, fruit and groceries | 2 years after the last bad month |
 
 - **The score for protection** (`cwp_ai_trade_protection_score`): Protectionism 20, Mercantilism 10; people over 5, 20 or 50 million 10, 20, 30; main export at least 25% under base price 10; industrialists or unions in government 10 each; petty bourgeoisie, intelligentsia, armed forces 5 each; landowners or rural folk -10 each; an oil state -15, because oil pays for the imports. Large countries can therefore try import substitution and small ones rarely, and a land reform or a new cabinet changes the answer. No tag is read.
-- **Both plans let foreign tools, engines, chemicals, steel and electronics in free** while more is imported than made at home, unless the export duty runs.
+- **Both plans let foreign tools, engines, chemicals, steel and electronics in free** while more is imported than made at home, unless the export duty runs or debt is at 40% of the limit. Food relief also stops the export plan's subvention on groceries.
 - **No flipping:** 8 years a plan, 3 years between plans, and protection never starts again once worn out.
 - **Promises:** nothing is set on a good that a *No Tariffs* or *No Subventions* article covers. Tariff rounds lower the ceiling; at a cut of 60 points protection ends. Members of a customs union, Command Economy and Laissez-Faire have no plan.
 - **Left alone on purpose:** `common/ai_strategies`. A `wants_export` stance on manufactures would not do: the subvention goes as soon as the good sells, and the stance also steers what the AI builds.
