@@ -1395,7 +1395,7 @@ on 9496ff678 (results below); everything marked as later there is untested in ga
 | Every urban center opened on "No Public Transport"; 126 of 779 states were over their infrastructure | `common/history/production_methods/cwp_city_transit_1946.txt` runs city railways in the 23 countries that start with the technology, except in 26 states with no power station. Hungary, Spain and Greece also had underground lines but lack the technology |
 | Most other states over their undamaged infrastructure | 1 to 5 railway levels each: undamaged infrastructure (saved value / (1 - 0.0075 x devastation)) must be 1.1 x use |
 | Social Security at level 5 in three Western packages paid 14-35% of GDP | level 3 (see `institutions.md`) |
-| Offices far above need in poor countries that opened in deficit; offices in the wrong states (USA: 88 in Maryland, none in Pennsylvania or California, 38% of the people beyond tax capacity) | offices moved to population or cut, same table. Tax capacity a state = (125 + 20 x Administration level + 50 x offices) x law multipliers, in units of 10,000 people |
+| Offices far above need in poor countries that opened in deficit; offices in the wrong states (USA: 88 in Maryland, none in Pennsylvania or California, 38% of the people beyond tax capacity) | offices moved to population or cut, same table. Tax capacity a state = (125 + 20 x Administration level + 50 x offices, + 200 with hereditary bureaucrats) x law multipliers, in units of 10,000 people |
 | Yugoslavia ran every institution at 3; Macau had a railway and a university, South West Africa three universities | state capacity tier 2; removed |
 
 **Problems kept, with the reason**
@@ -1433,11 +1433,63 @@ bureaucracy a level by July. Java's two mills, Padalarang (1922) and Letjes (194
 ([Wikipedia](https://en.wikipedia.org/wiki/Pulp_and_paper_industry_in_Indonesia)); both are in. It stays short: these
 were its only modern mills. Yugoslavia is short too (234 made, 1,191 used): it has no sulfur in its market.
 
-**Bureaucracy after the office cuts** (`gaps_1946.tsv` levels at the output per office of the 1 February save): use is at
+**Offices nobody needs** (24 Dec 2026, on Jack's word: "prune starting bureaucracy so that nobody's spending too much on
+government admin when they don't need to"). In the 1 February save the world made 1.13 million bureaucracy and used 0.74
+million: the United Kingdom used 31% of its supply, Canada 36%, Siam 12%, British West Africa 10%, and offices took over 90%
+of all spending in Siam and Ethiopia. One rule for every country, rows in `gaps_1946.tsv`:
+
+- A country keeps enough offices for its use to be at most 85% of supply in February (the `start-admin` margin) and at most
+  95% in the April and July saves of the same run.
+- A state keeps the offices its people need to be taxed (people + 10%, against the tax capacity formula in the table
+  above); a state that isn't incorporated needs none, because it pays no such taxes. An office costs 500 to 1,300 a week.
+- The larger of the two counts. Where bureaucracy needs more than taxes do, incorporated and fully staffed states keep
+  theirs first (the Dutch offices in the outer Indies were half empty). Each country with an office keeps at least one.
+  Cuts under a tenth of a country's offices are not made.
+
+Result: 77 countries, 6,315 offices down to 5,192, about 940,000 a week saved. The largest:
+
+| Country | Offices | Saved a week | Use of supply, February / July |
+|---|---|---|---|
+| United Kingdom | 401 to 148 | 313,000 (16% of income) | 85% / 91% |
+| British West Africa (SOK) | 138 to 58 | 58,000 (35%) | 24% / 27%, the rest are for tax capacity |
+| Canada | 86 to 36 | 49,000 (21%) | 84% / 90% |
+| Siam | 83 to 30 | 39,000 (32%) | 34% / 36%, tax capacity |
+| British zone of Germany | 143 to 98 | 35,000 (15%) | 84% / 84% in April |
+| Argentina | 97 to 45 | 28,000 (9%) | 84% / 82% |
+| Indonesia | 106 to 70 | 28,000 (10%) | 59% / 60%, tax capacity |
+| Mexico | 100 to 66 | 27,000 (9%) | 84% / 85% |
+
+Not cut: ROC and PRC (the Civil War's tags); India, Burma and Ceylon (`fix/india-1946-civil-service` gives them the laws
+and institutions of their civil service and the offices for it); Russia, Japan and the Philippines (they need theirs by July). The economy
+branch's Latin American laws keep the institution levels that are counted here. All percentages are calculated from saves
+made before the cut. Work it out again from a new
+1 February save if a start law, an institution level or an office's output changes: output of an office = (supply - 100) /
+staffed offices in that save.
+
+**Bureaucracy after the earlier office cuts** (before the round above; `gaps_1946.tsv` levels at the output per office of the 1 February save): use is at
 most 92% of supply in every country cut (Iceland 36%, Bulgaria 54%, Hungary 72%, Romania 75%, Poland 76%, Yugoslavia 92%
 before its institutions went to tier 2). Offices are fully staffed on 1 February. Fewer levels in the April save are
 offices the AI pulled down (Bulgaria 28 to 13, Iceland 13 to 1), not empty ones. A later drop comes from the AI switching
 offices to `pm_organic_administration` (Bulgaria by July, Yugoslavia by April, in debt) or from the paper shortage.
+
+**Argentina's motorways** (24 Dec 2026). Argentina held nine National Highway Systems, one in most of its states, and no
+other country had any. The building stands for a national net of controlled-access roads. In 1946 Argentina had one such
+road, [Avenida General Paz](https://en.wikipedia.org/wiki/Avenida_General_Paz) around Buenos Aires (from memory, not checked
+in a source: the rest of its road programme since 1932 was ordinary roads). They were a leftover and are gone. Each gave 100
+infrastructure, 10% more of it, and a little from cars. Without them every state stays above its use: in the July save, with
+railways far below full staff, the tightest is Rio Negro, at about 230 against 177.
+Open on this branch: nobody can build the National Highway System (`potential` is `always = no`), so
+`je_interstate_highway_system` can't be completed; the building tabs work corrects that on its own branch.
+
+**Power bloc statues.** Venezuela (Miranda) and Uruguay each held a finished power bloc statue. The statue is something a
+bloc's member builds in the game, not a monument of 1946, and no other country had one. Both, and the motorways, came in
+with one commit in August 2026 ("building history", f61a8147b) whose follow-up calls it generated history, not a choice
+anyone wrote down. They are gone (3 prestige, 25%
+conscription in the state and 500 soldiers' jobs each).
+
+**Easter Island.** The Easter Island heads stood in the French part of `STATE_TAHITI`; they are now in the Chilean part, which
+is Easter Island (2,400 people). That part also lost a university and a railway. The other monuments of the start are real and
+belong to the right country; Arg-e Bam stays in Laristan though Bam is in Kerman (it is only a map model).
 
 **Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
 levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
@@ -1516,7 +1568,7 @@ Also corrected after that test:
 | Andaman and Nicobar Islands (India's part of `STATE_PEGU`) | 1.08 million people, a railway, no port | 31,000 people ([33,768 in 1941, 30,971 in 1951](https://ecostat.andamannicobar.gov.in/stats/Economic%20survey%20ANI/CHAPTER%20-%202.pdf)), a port; the others live in Circars and Mysore, so India's total is unchanged |
 | Miyako and Yaeyama (`xBB27F6` in `STATE_RYUKYU_ISLANDS`) | owned by China, with 787,000 Taiwanese | part of the US-run Ryukyus ([US Military Government from 1945](https://en.wikipedia.org/wiki/Government_of_the_Ryukyu_Islands)); the people live in Formosa, so China's total is unchanged |
 
-**What a launch must check:** the wells of NEJ, KUW, IRQ and PER run on pipelines with no steel or engine shortage, and the AI does not switch them back; the technology shows in the 1940s; transport prices in Nejd and Hejaz, where the railways were the only big source (transport is a local good); Saudi and Yemeni trade capacity above 100 and 30, with iron, copper and coal coming in; Ceylon after India leaves the British market: `cwp_shipping_routes_reorganized` appears, then trade capacity above 0 and no shortages within a month or two, and the modifier does not keep coming back; the Miyako province is US-run and China has no state there; Oman gets goods; (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
+**What a launch must check:** after the office cut, bureaucracy is positive in every country in the first year and the tax take is not lower than in the 9496ff678 run, first in GBR, CAN, THA, SOK, ARG, MEX, BOZ, TUR and CZH, and the AI does not rebuild the offices at once; the wells of NEJ, KUW, IRQ and PER run on pipelines with no steel or engine shortage, and the AI does not switch them back; the technology shows in the 1940s; transport prices in Nejd and Hejaz, where the railways were the only big source (transport is a local good); Saudi and Yemeni trade capacity above 100 and 30, with iron, copper and coal coming in; Ceylon after India leaves the British market: `cwp_shipping_routes_reorganized` appears, then trade capacity above 0 and no shortages within a month or two, and the modifier does not keep coming back; the Miyako province is US-run and China has no state there; Oman gets goods; (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
 keeps a hub after the British zone leaves or joins a market; Kabul and Lhasa get goods; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
 bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
