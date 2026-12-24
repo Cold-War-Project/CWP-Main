@@ -89,19 +89,23 @@ cwp_un_open_ballot = {
 
 # Country scope (an AI member), scope:cwp_app_applicant = the applicant: vote on it.
 cwp_un_ai_vote = {
-	cwp_un_roll_vote = yes
+	cwp_pkg_follow_leader_vote = yes   # bloc discipline (cwp_pkg_effects.txt)
 	if = {
-		limit = { var:cwp_un_roll = flag:yes }
-		cwp_app_cast = { APP = un VOTE = yes }
+		limit = { NOT = { has_variable = cwp_pkg_whipped } }
+		cwp_un_roll_vote = yes
+		if = {
+			limit = { var:cwp_un_roll = flag:yes }
+			cwp_app_cast = { APP = un VOTE = yes }
+		}
+		else_if = {
+			limit = { var:cwp_un_roll = flag:no }
+			cwp_app_cast = { APP = un VOTE = no }
+		}
+		else = {
+			cwp_app_cast = { APP = un VOTE = abstain }
+		}
+		remove_variable = cwp_un_roll
 	}
-	else_if = {
-		limit = { var:cwp_un_roll = flag:no }
-		cwp_app_cast = { APP = un VOTE = no }
-	}
-	else = {
-		cwp_app_cast = { APP = un VOTE = abstain }
-	}
-	remove_variable = cwp_un_roll
 }
 
 # Country scope (an AI member of the UN): choose how to vote on scope:cwp_app_applicant, into cwp_un_roll.
@@ -152,6 +156,7 @@ cwp_un_roll_vote = {
 # Country scope: the applicant is admitted / turned down. Both also close its ballot, so other script may call them at
 # any time (a package deal); follow with cwp_app_refresh_entry = { APP = un ORG = un }.
 cwp_un_admit_applicant = {
+	cwp_pkg_check_ranks = yes   # before the ballot closes
 	cwp_io_add_member = { ORG = un }
 	if = {
 		limit = { has_variable = cwp_app_un_open }
@@ -174,6 +179,7 @@ cwp_un_admit_applicant = {
 }
 
 cwp_un_reject_applicant = {
+	cwp_pkg_check_ranks = yes   # before the ballot closes
 	remove_variable = cwp_io_applicant_un
 	if = {
 		limit = { has_variable = cwp_app_un_open }
@@ -181,7 +187,6 @@ cwp_un_reject_applicant = {
 	}
 	set_variable = { name = cwp_io_rejected_un years = 1 }
 	set_variable = { name = cwp_io_wait_un value = 12 }
-	set_variable = cwp_io_un_rejected_before # makes it a blocked applicant (package deals, cwp_pkg_effects.txt)
 	if = {
 		limit = { has_variable = cwp_un_rejections }
 		change_variable = { name = cwp_un_rejections add = 1 }

@@ -1,0 +1,1120 @@
+﻿# Cold War Project: package deals on UN admissions, and bloc discipline in UN votes. Design:
+# docs/agents/areas/un-package-deals.md. The vote runs on the organization template (cwp_intl_org_effects.txt) with
+# ORG = un, PROP = un_package. je_cwp_un's monthly pulse calls cwp_pkg_monthly; je_cwp_un_package shows it.
+#
+# Global variables
+#   cwp_pkg_stage                 flag:terms (permanent members strike applicants) / flag:vote; absent = no package
+#   cwp_pkg_terms_months          months spent on the terms
+#   cwp_pkg_sponsor               who proposed the package
+#   cwp_pkg_blocked_east / _west  blocked applicants of each side
+#   cwp_pkg_in_east / _in_west    applicants of each side still in the package
+#   cwp_pkg_deadlock_months       how long both sides have had two blocked applicants
+#   cwp_pkg_vetoer                a permanent member that votes against the package
+#   cwp_pkg_last_struck, _last_striker   the last strike, for the notice of a breakdown
+#   cwp_pkg_result                flag: how the last package ended; cwp_pkg_admitted: how many joined
+#   cwp_io_un_package_cooldown    timed: no new package
+#   cwp_pkg_east_1.., cwp_pkg_west_1..   the blocked applicants by number, so texts can name them
+#   lists cwp_pkg_list_east, _west, _struck   the same for the organizations window
+# Country variables
+#   cwp_pkg_blocked               turned down at least once and still outside; cwp_pkg_camp = flag:east / flag:west
+#   cwp_pkg_status                flag:in / flag:struck while a package is open
+#   cwp_pkg_struck_by, _struck_why   who struck it and why (flag)
+#   cwp_pkg_patron                the permanent member that would answer a strike against it
+#   cwp_pkg_answered              a permanent member that has given its terms
+#   cwp_pkg_vote_why              flag: the main reason for this member's vote
+#   cwp_pkg_whip                  a bloc leader that calls for discipline in admission votes
+#   cwp_pkg_breaks, cwp_pkg_last_break   on that leader: how many times members broke ranks, and who did last
+#   cwp_pkg_whipped_by            on a player's country: the leader that calls on it
+#   cwp_pkg_whipped               on an AI member, for a moment: it followed its leader or waits for it
+#   cwp_pkg_rebuked               timed: this month's break has been counted
+
+########## Monthly ##########
+
+# No scope, monthly from je_cwp_un, before the members are counted.
+cwp_pkg_monthly = {
+	cwp_pkg_mark_blocked = yes
+	cwp_pkg_refresh = yes
+	cwp_pkg_check_whips = yes
+	if = {
+		limit = { cwp_pkg_stage_is = { STAGE = terms } }
+		cwp_pkg_terms_pulse = yes
+	}
+	else_if = {
+		limit = { cwp_pkg_stage_is = { STAGE = vote } }
+		cwp_pkg_vote_pulse = yes
+	}
+	else_if = {
+		limit = { cwp_pkg_deadlock = yes }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_pkg_deadlock_months } }
+			set_global_variable = { name = cwp_pkg_deadlock_months value = 0 }
+		}
+		change_global_variable = { name = cwp_pkg_deadlock_months add = 1 }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_pkg_deadlock_months }
+		remove_global_variable = cwp_pkg_deadlock_months
+	}
+}
+
+# No scope: who is blocked, and on which side. An applicant in an open package keeps its side.
+cwp_pkg_mark_blocked = {
+	every_country = {
+		limit = {
+			has_variable = cwp_pkg_blocked
+			NOT = { cwp_pkg_is_blocked = yes }
+		}
+		remove_variable = cwp_pkg_blocked
+		cwp_pkg_forget_camp = yes
+		cwp_pkg_forget_terms = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_un_rejections }
+		if = {
+			limit = { cwp_pkg_is_blocked = yes }
+			set_variable = cwp_pkg_blocked
+			if = {
+				limit = { NOT = { has_variable = cwp_pkg_status } }
+				if = {
+					limit = { cwp_io_in_eastern_camp = yes }
+					set_variable = { name = cwp_pkg_camp value = flag:east }
+				}
+				else = {
+					set_variable = { name = cwp_pkg_camp value = flag:west }
+				}
+			}
+		}
+	}
+}
+
+# Country scope
+cwp_pkg_forget_camp = {
+	if = {
+		limit = { has_variable = cwp_pkg_camp }
+		remove_variable = cwp_pkg_camp
+	}
+}
+
+# Country scope: forget this country's part in a package.
+cwp_pkg_forget_terms = {
+	cwp_pkg_forget = { VAR = cwp_pkg_status }
+	cwp_pkg_forget = { VAR = cwp_pkg_struck_by }
+	cwp_pkg_forget = { VAR = cwp_pkg_struck_why }
+	cwp_pkg_forget = { VAR = cwp_pkg_patron }
+}
+
+cwp_pkg_forget = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+# No scope: the counts, the window's lists and the numbered applicants the texts name.
+cwp_pkg_refresh = {
+	set_global_variable = { name = cwp_pkg_blocked_east value = 0 }
+	set_global_variable = { name = cwp_pkg_blocked_west value = 0 }
+	set_global_variable = { name = cwp_pkg_in_east value = 0 }
+	set_global_variable = { name = cwp_pkg_in_west value = 0 }
+	clear_global_variable_list = cwp_pkg_list_east
+	clear_global_variable_list = cwp_pkg_list_west
+	clear_global_variable_list = cwp_pkg_list_struck
+	cwp_pkg_empty_slots = yes
+	every_country = {
+		limit = { has_variable = cwp_pkg_blocked }
+		if = {
+			limit = { var:cwp_pkg_camp ?= flag:east }
+			cwp_pkg_enter = { SIDE = east }
+		}
+		else = {
+			cwp_pkg_enter = { SIDE = west }
+		}
+	}
+}
+
+# Country scope (a blocked applicant)
+cwp_pkg_enter = {
+	change_global_variable = { name = cwp_pkg_blocked_$SIDE$ add = 1 }
+	if = {
+		limit = { var:cwp_pkg_status ?= flag:struck }
+		add_to_global_variable_list = { name = cwp_pkg_list_struck target = this }
+	}
+	else = {
+		add_to_global_variable_list = { name = cwp_pkg_list_$SIDE$ target = this }
+	}
+	if = {
+		limit = { var:cwp_pkg_status ?= flag:in }
+		change_global_variable = { name = cwp_pkg_in_$SIDE$ add = 1 }
+	}
+	cwp_pkg_number_$SIDE$ = yes
+}
+
+cwp_pkg_empty_slots = {
+	cwp_pkg_empty_slot = { SLOT = east_1 }
+	cwp_pkg_empty_slot = { SLOT = east_2 }
+	cwp_pkg_empty_slot = { SLOT = east_3 }
+	cwp_pkg_empty_slot = { SLOT = east_4 }
+	cwp_pkg_empty_slot = { SLOT = east_5 }
+	cwp_pkg_empty_slot = { SLOT = east_6 }
+	cwp_pkg_empty_slot = { SLOT = west_1 }
+	cwp_pkg_empty_slot = { SLOT = west_2 }
+	cwp_pkg_empty_slot = { SLOT = west_3 }
+	cwp_pkg_empty_slot = { SLOT = west_4 }
+	cwp_pkg_empty_slot = { SLOT = west_5 }
+	cwp_pkg_empty_slot = { SLOT = west_6 }
+	cwp_pkg_empty_slot = { SLOT = west_7 }
+	cwp_pkg_empty_slot = { SLOT = west_8 }
+	cwp_pkg_empty_slot = { SLOT = west_9 }
+	cwp_pkg_empty_slot = { SLOT = west_10 }
+	cwp_pkg_empty_slot = { SLOT = west_11 }
+	cwp_pkg_empty_slot = { SLOT = west_12 }
+}
+
+cwp_pkg_empty_slot = {
+	if = {
+		limit = { has_global_variable = cwp_pkg_$SLOT$ }
+		remove_global_variable = cwp_pkg_$SLOT$
+	}
+}
+
+# Country scope: take the first free number on its side. Later ones are counted but not named.
+cwp_pkg_number_east = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_1 } }
+		set_global_variable = { name = cwp_pkg_east_1 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_2 } }
+		set_global_variable = { name = cwp_pkg_east_2 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_3 } }
+		set_global_variable = { name = cwp_pkg_east_3 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_4 } }
+		set_global_variable = { name = cwp_pkg_east_4 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_5 } }
+		set_global_variable = { name = cwp_pkg_east_5 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_east_6 } }
+		set_global_variable = { name = cwp_pkg_east_6 value = this }
+	}
+}
+
+cwp_pkg_number_west = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_1 } }
+		set_global_variable = { name = cwp_pkg_west_1 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_2 } }
+		set_global_variable = { name = cwp_pkg_west_2 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_3 } }
+		set_global_variable = { name = cwp_pkg_west_3 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_4 } }
+		set_global_variable = { name = cwp_pkg_west_4 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_5 } }
+		set_global_variable = { name = cwp_pkg_west_5 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_6 } }
+		set_global_variable = { name = cwp_pkg_west_6 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_7 } }
+		set_global_variable = { name = cwp_pkg_west_7 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_8 } }
+		set_global_variable = { name = cwp_pkg_west_8 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_9 } }
+		set_global_variable = { name = cwp_pkg_west_9 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_10 } }
+		set_global_variable = { name = cwp_pkg_west_10 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_11 } }
+		set_global_variable = { name = cwp_pkg_west_11 value = this }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_pkg_west_12 } }
+		set_global_variable = { name = cwp_pkg_west_12 value = this }
+	}
+}
+
+########## Proposing a package, and its terms ##########
+
+# Country scope (a permanent member or a blocked applicant): propose that all blocked applicants join together.
+cwp_pkg_propose = {
+	cwp_pkg_mark_blocked = yes
+	set_global_variable = { name = cwp_pkg_stage value = flag:terms }
+	set_global_variable = { name = cwp_pkg_terms_months value = 0 }
+	set_global_variable = { name = cwp_pkg_sponsor value = this }
+	if = {
+		limit = { has_global_variable = cwp_pkg_vetoer }
+		remove_global_variable = cwp_pkg_vetoer
+	}
+	if = {
+		limit = { has_global_variable = cwp_pkg_last_struck }
+		remove_global_variable = cwp_pkg_last_struck
+	}
+	if = {
+		limit = { has_global_variable = cwp_pkg_last_striker }
+		remove_global_variable = cwp_pkg_last_striker
+	}
+	save_scope_as = cwp_pkg_sponsor
+	every_country = {
+		limit = { has_variable = cwp_pkg_answered }
+		remove_variable = cwp_pkg_answered
+	}
+	every_country = {
+		limit = { has_variable = cwp_pkg_blocked }
+		cwp_pkg_forget_terms = yes
+		set_variable = { name = cwp_pkg_status value = flag:in }
+	}
+	cwp_pkg_refresh = yes
+	# The sponsor proposes all of them, so it demands no strike.
+	set_variable = cwp_pkg_answered
+	every_country = {
+		limit = {
+			is_ai = no
+			NOT = { this = scope:cwp_pkg_sponsor }
+			OR = {
+				has_variable = cwp_io_veto_un
+				has_variable = cwp_pkg_blocked
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_io_veto_un }
+			trigger_event = { id = cwp_pkg.1 popup = yes }
+		}
+		else = {
+			trigger_event = { id = cwp_pkg.3 popup = yes }
+		}
+	}
+}
+
+# No scope, monthly: AI permanent members give their terms in the first month. The vote opens in the second, and a
+# player that has not answered by then has accepted the list.
+cwp_pkg_terms_pulse = {
+	change_global_variable = { name = cwp_pkg_terms_months add = 1 }
+	cwp_pkg_end_if_broken = yes
+	every_country = {
+		limit = {
+			has_variable = cwp_io_veto_un
+			is_ai = yes
+			NOT = { has_variable = cwp_pkg_answered }
+		}
+		if = {
+			limit = { cwp_pkg_stage_is = { STAGE = terms } }
+			cwp_pkg_ai_answer = yes
+		}
+	}
+	if = {
+		limit = {
+			cwp_pkg_stage_is = { STAGE = terms }
+			global_var:cwp_pkg_terms_months >= 2
+		}
+		cwp_pkg_open_vote = yes
+	}
+}
+
+# Country scope (an AI permanent member): strike the applicant it can least accept, if there is one.
+cwp_pkg_ai_answer = {
+	set_variable = cwp_pkg_answered
+	save_scope_as = cwp_pkg_judge
+	ordered_country = {
+		limit = {
+			var:cwp_pkg_status ?= flag:in
+			cwp_pkg_unacceptable = yes
+		}
+		order_by = cwp_pkg_grievance
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_pkg_victim
+		random = {
+			chance = cwp_pkg_strike_chance
+			scope:cwp_pkg_judge = { cwp_pkg_strike = yes }
+		}
+	}
+}
+
+# Country scope (a permanent member), scope:cwp_pkg_victim = an applicant in the package: strike it. The permanent
+# member on the applicant's side then demands one from the other side.
+cwp_pkg_strike = {
+	set_variable = cwp_pkg_answered
+	save_scope_as = cwp_pkg_striker
+	save_scope_as = cwp_pkg_judge
+	scope:cwp_pkg_victim = {
+		cwp_pkg_note_reason = yes
+		cwp_pkg_find_patron = yes
+	}
+	cwp_pkg_take_off = { WHO = cwp_pkg_victim BY = cwp_pkg_striker }
+	if = {
+		limit = { cwp_pkg_stage_is = { STAGE = terms } }
+		scope:cwp_pkg_victim = {
+			if = {
+				limit = { exists = var:cwp_pkg_patron }
+				var:cwp_pkg_patron = {
+					save_scope_as = cwp_pkg_answering
+					if = {
+						limit = { is_ai = no }
+						trigger_event = { id = cwp_pkg.2 popup = yes }
+					}
+					else = {
+						cwp_pkg_ai_strikes_in_return = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope (an AI permanent member, scope:cwp_pkg_answering), scope:cwp_pkg_victim = the applicant on its side
+# that scope:cwp_pkg_striker struck: strike the applicant closest to the striker, unless that ends the package.
+cwp_pkg_ai_strikes_in_return = {
+	ordered_country = {
+		limit = {
+			cwp_pkg_may_be_struck_in_return = yes
+			NOT = { cwp_pkg_strike_ends_package = yes }
+			"relations(scope:cwp_pkg_answering)" < relations_threshold:friendly
+		}
+		order_by = cwp_pkg_closeness_to_striker
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_pkg_exchange
+		scope:cwp_pkg_answering = { cwp_pkg_strike_in_return = yes }
+	}
+}
+
+# Country scope (the permanent member that answers), scope:cwp_pkg_exchange = the applicant it strikes.
+cwp_pkg_strike_in_return = {
+	save_scope_as = cwp_pkg_answering
+	scope:cwp_pkg_exchange = {
+		set_variable = { name = cwp_pkg_struck_why value = flag:exchange }
+	}
+	cwp_pkg_take_off = { WHO = cwp_pkg_exchange BY = cwp_pkg_answering }
+}
+
+# scope:$WHO$ = the applicant, scope:$BY$ = the permanent member.
+cwp_pkg_take_off = {
+	scope:$WHO$ = {
+		set_variable = { name = cwp_pkg_status value = flag:struck }
+		set_variable = { name = cwp_pkg_struck_by value = scope:$BY$ }
+		change_relations = { country = scope:$BY$ value = -15 }
+	}
+	set_global_variable = { name = cwp_pkg_last_struck value = scope:$WHO$ }
+	set_global_variable = { name = cwp_pkg_last_striker value = scope:$BY$ }
+	cwp_pkg_refresh = yes
+	cwp_pkg_end_if_broken = yes
+	# If the strike ended the package, the notice of its end (cwp_pkg.6) says who struck whom.
+	if = {
+		limit = {
+			cwp_pkg_stage_is = { STAGE = terms }
+			scope:$WHO$ = { is_ai = no }
+		}
+		scope:$WHO$ = { trigger_event = { id = cwp_pkg.4 popup = yes } }
+	}
+}
+
+# Country scope (the applicant), scope:cwp_pkg_judge = the permanent member that strikes it: the reason shown.
+cwp_pkg_note_reason = {
+	if = {
+		limit = { cwp_pkg_objects_war = yes }
+		set_variable = { name = cwp_pkg_struck_why value = flag:war }
+	}
+	else_if = {
+		limit = { cwp_pkg_objects_province = yes }
+		set_variable = { name = cwp_pkg_struck_why value = flag:province }
+	}
+	else_if = {
+		limit = { cwp_pkg_objects_claim = yes }
+		set_variable = { name = cwp_pkg_struck_why value = flag:claim }
+	}
+	else_if = {
+		limit = { cwp_pkg_objects_seat = yes }
+		set_variable = { name = cwp_pkg_struck_why value = flag:seat }
+	}
+	else_if = {
+		limit = { cwp_pkg_objects_hostile = yes }
+		set_variable = { name = cwp_pkg_struck_why value = flag:hostile }
+	}
+	else = {
+		set_variable = { name = cwp_pkg_struck_why value = flag:own }
+	}
+}
+
+# Country scope (the applicant), scope:cwp_pkg_striker = the permanent member that strikes it: find the permanent
+# member on the applicant's side that answers.
+cwp_pkg_find_patron = {
+	save_scope_as = cwp_pkg_seeker
+	cwp_pkg_forget = { VAR = cwp_pkg_patron }
+	ordered_country = {
+		limit = { cwp_pkg_may_be_patron = yes }
+		order_by = cwp_pkg_patron_rank
+		position = 0
+		check_range_bounds = no
+		save_temporary_scope_as = cwp_pkg_found
+		scope:cwp_pkg_seeker = {
+			set_variable = { name = cwp_pkg_patron value = scope:cwp_pkg_found }
+		}
+	}
+}
+
+# No scope: each side must keep two applicants in the package.
+cwp_pkg_end_if_broken = {
+	if = {
+		limit = {
+			has_global_variable = cwp_pkg_stage
+			NOT = { cwp_pkg_holds = yes }
+		}
+		cwp_pkg_finish = { RESULT = collapsed DAYS = 365 }
+	}
+}
+
+########## The vote ##########
+
+# No scope
+cwp_pkg_open_vote = {
+	set_global_variable = { name = cwp_pkg_stage value = flag:vote }
+	every_country = {
+		limit = { has_variable = cwp_pkg_vote_why }
+		remove_variable = cwp_pkg_vote_why
+	}
+	cwp_io_open_proposal = { PROP = un_package }
+	cwp_io_list_pending = { ORG = un PROP = un_package }
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_io_member_un
+		}
+		cwp_pkg_weigh = yes
+		trigger_event = { id = cwp_pkg.5 popup = yes }
+	}
+}
+
+# No scope, monthly: permanent members and bloc leaders vote in the first month, the others after. Three months.
+cwp_pkg_vote_pulse = {
+	cwp_pkg_end_if_broken = yes
+	if = {
+		limit = {
+			cwp_pkg_stage_is = { STAGE = vote }
+			has_global_variable = cwp_io_un_package_open
+		}
+		every_country = {
+			limit = {
+				is_ai = yes
+				cwp_io_can_vote = { ORG = un PROP = un_package }
+				OR = {
+					has_variable = cwp_io_veto_un
+					is_power_bloc_leader = yes
+					global_var:cwp_io_un_package_months >= 1
+				}
+			}
+			cwp_pkg_ai_votes = yes
+		}
+		if = {
+			limit = { global_var:cwp_io_un_package_months >= 2 }
+			cwp_pkg_check_package_ranks = yes
+		}
+		cwp_io_advance_proposal = { ORG = un PROP = un_package VETO = cwp_pkg_veto_check MONTHS = 3 COOLDOWN = 730 }
+		if = {
+			limit = { cwp_io_proposal_passed = { PROP = un_package } }
+			cwp_pkg_adopt = yes
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_io_un_package_result ?= flag:failed
+				global_var:cwp_io_un_package_vetoed = 1
+			}
+			cwp_pkg_finish = { RESULT = vetoed DAYS = 730 }
+		}
+		else_if = {
+			limit = { global_var:cwp_io_un_package_result ?= flag:failed }
+			cwp_pkg_finish = { RESULT = rejected DAYS = 730 }
+		}
+	}
+}
+
+# No scope: the VETO argument of the count. It also remembers a permanent member that votes against.
+cwp_pkg_veto_check = {
+	cwp_un_p5_veto_check = { PROP = $PROP$ }
+	if = {
+		limit = { has_global_variable = cwp_pkg_vetoer }
+		remove_global_variable = cwp_pkg_vetoer
+	}
+	random_country = {
+		limit = {
+			has_variable = cwp_io_veto_un
+			cwp_io_voted = { PROP = $PROP$ VOTE = no }
+		}
+		set_global_variable = { name = cwp_pkg_vetoer value = this }
+	}
+}
+
+# Country scope: the main reason for this member's vote; the first rule that fits decides.
+cwp_pkg_weigh = {
+	save_scope_as = cwp_pkg_judge
+	# Applicants on good terms minus applicants on bad terms.
+	set_variable = { name = cwp_pkg_balance value = 0 }
+	every_country = {
+		limit = { var:cwp_pkg_status ?= flag:in }
+		if = {
+			limit = {
+				OR = {
+					is_in_same_power_bloc = scope:cwp_pkg_judge
+					"relations(scope:cwp_pkg_judge)" >= relations_threshold:cordial
+				}
+			}
+			scope:cwp_pkg_judge = { change_variable = { name = cwp_pkg_balance add = 1 } }
+		}
+		else_if = {
+			limit = { "relations(scope:cwp_pkg_judge)" <= relations_threshold:poor }
+			scope:cwp_pkg_judge = { change_variable = { name = cwp_pkg_balance add = -1 } }
+		}
+	}
+	if = {
+		limit = { global_var:cwp_pkg_sponsor ?= this }
+		set_variable = { name = cwp_pkg_vote_why value = flag:sponsor }
+	}
+	else_if = {
+		limit = {
+			any_country = {
+				var:cwp_pkg_status ?= flag:in
+				cwp_pkg_objects_strongly = yes
+			}
+		}
+		set_variable = { name = cwp_pkg_vote_why value = flag:dispute }
+	}
+	else_if = {
+		limit = { var:cwp_pkg_balance > 0 }
+		set_variable = { name = cwp_pkg_vote_why value = flag:friends }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_io_veto_un
+			cwp_pkg_camp_gains = yes
+		}
+		set_variable = { name = cwp_pkg_vote_why value = flag:camp }
+	}
+	else_if = {
+		limit = { var:cwp_pkg_balance < 0 }
+		set_variable = { name = cwp_pkg_vote_why value = flag:opponents }
+	}
+	else = {
+		set_variable = { name = cwp_pkg_vote_why value = flag:universality }
+	}
+	remove_variable = cwp_pkg_balance
+}
+
+# Country scope (an AI member that has not voted)
+cwp_pkg_ai_votes = {
+	cwp_pkg_follow_leader_on_package = yes
+	if = {
+		limit = { NOT = { has_variable = cwp_pkg_whipped } }
+		cwp_pkg_weigh = yes
+		if = {
+			limit = { var:cwp_pkg_vote_why = flag:sponsor }
+			cwp_io_cast_vote = { PROP = un_package VOTE = yes }
+		}
+		else_if = {
+			limit = {
+				var:cwp_pkg_vote_why = flag:dispute
+				has_variable = cwp_io_veto_un
+			}
+			random_list = {
+				40 = { cwp_io_cast_vote = { PROP = un_package VOTE = no } }
+				60 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = { var:cwp_pkg_vote_why = flag:dispute }
+			random_list = {
+				70 = { cwp_io_cast_vote = { PROP = un_package VOTE = no } }
+				30 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_pkg_vote_why = flag:friends
+					var:cwp_pkg_vote_why = flag:camp
+				}
+			}
+			random_list = {
+				92 = { cwp_io_cast_vote = { PROP = un_package VOTE = yes } }
+				8 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = {
+				var:cwp_pkg_vote_why = flag:opponents
+				has_variable = cwp_io_veto_un
+			}
+			random_list = {
+				25 = { cwp_io_cast_vote = { PROP = un_package VOTE = no } }
+				75 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = { var:cwp_pkg_vote_why = flag:opponents }
+			random_list = {
+				20 = { cwp_io_cast_vote = { PROP = un_package VOTE = yes } }
+				45 = { cwp_io_cast_vote = { PROP = un_package VOTE = no } }
+				35 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+		else = {
+			random_list = {
+				82 = { cwp_io_cast_vote = { PROP = un_package VOTE = yes } }
+				18 = { cwp_io_cast_vote = { PROP = un_package VOTE = abstain } }
+			}
+		}
+	}
+}
+
+# No scope: every applicant still in the package joins today.
+cwp_pkg_adopt = {
+	set_global_variable = {
+		name = cwp_pkg_admitted
+		value = {
+			value = global_var:cwp_pkg_in_east
+			add = global_var:cwp_pkg_in_west
+		}
+	}
+	global_var:cwp_pkg_sponsor ?= { save_scope_as = cwp_pkg_sponsor }
+	every_country = {
+		limit = { var:cwp_pkg_status ?= flag:in }
+		cwp_un_admit_applicant = yes
+		if = {
+			limit = {
+				exists = scope:cwp_pkg_sponsor
+				NOT = { this = scope:cwp_pkg_sponsor }
+			}
+			change_relations = { country = scope:cwp_pkg_sponsor value = 10 }
+		}
+	}
+	cwp_app_refresh_entry = { APP = un ORG = un } # their own ballots, if any, are closed
+	cwp_pkg_finish = { RESULT = adopted DAYS = 365 }
+}
+
+# No scope: the package is over. RESULT = adopted / vetoed / rejected / collapsed. DAYS until the next can be proposed.
+cwp_pkg_finish = {
+	cwp_record_ending_global = { JE = un_package END = $RESULT$ }
+	set_global_variable = { name = cwp_pkg_result value = flag:$RESULT$ }
+	every_country = {
+		limit = {
+			is_ai = no
+			OR = {
+				has_variable = cwp_io_member_un
+				has_variable = cwp_pkg_status
+			}
+			# A country that has just joined gets the event for new members (cwp_intl_org_un.1).
+			NAND = {
+				has_variable = cwp_io_member_un
+				has_variable = cwp_pkg_status
+			}
+		}
+		trigger_event = { id = cwp_pkg.6 popup = yes }
+	}
+	remove_global_variable = cwp_pkg_stage
+	set_global_variable = { name = cwp_io_un_package_cooldown days = $DAYS$ }
+	if = {
+		limit = { has_global_variable = cwp_io_un_package_open }
+		cwp_io_close_proposal = { PROP = un_package }
+	}
+	every_country = {
+		limit = { has_variable = cwp_pkg_status }
+		# Who struck it and why stay until the next package, for a notice the player has not read yet.
+		remove_variable = cwp_pkg_status
+		cwp_pkg_forget = { VAR = cwp_pkg_patron }
+	}
+	every_country = {
+		limit = { has_variable = cwp_pkg_answered }
+		remove_variable = cwp_pkg_answered
+	}
+	cwp_pkg_mark_blocked = yes
+	cwp_pkg_refresh = yes
+}
+
+# No scope, from je_cwp_un_package: members and blocked applicants take part, so that both can use its buttons.
+cwp_pkg_sync_involved = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_io_member_un
+				has_variable = cwp_pkg_blocked
+			}
+			NOT = { is_involved_in_journal_entry = je_cwp_un_package }
+		}
+		je:je_cwp_un_package ?= { add_involved_country = PREV }
+	}
+	every_country = {
+		limit = {
+			NOT = { has_variable = cwp_io_member_un }
+			NOT = { has_variable = cwp_pkg_blocked }
+			is_involved_in_journal_entry = je_cwp_un_package
+		}
+		je:je_cwp_un_package ?= { remove_involved_country = PREV }
+	}
+}
+
+########## The player's choices (events cwp_pkg.1 and cwp_pkg.2) ##########
+
+# Country scope (a player that is a permanent member): the four applicants it has most against, as scopes.
+cwp_pkg_name_candidates = {
+	save_scope_as = cwp_pkg_judge
+	save_scope_as = cwp_pkg_striker
+	cwp_pkg_name_candidate = { N = 1 POSITION = 0 }
+	cwp_pkg_name_candidate = { N = 2 POSITION = 1 }
+	cwp_pkg_name_candidate = { N = 3 POSITION = 2 }
+	cwp_pkg_name_candidate = { N = 4 POSITION = 3 }
+}
+
+cwp_pkg_name_candidate = {
+	ordered_country = {
+		limit = { var:cwp_pkg_status ?= flag:in }
+		order_by = cwp_pkg_grievance
+		position = $POSITION$
+		check_range_bounds = no
+		save_scope_as = cwp_pkg_c$N$
+		cwp_pkg_find_patron = yes
+	}
+}
+
+# Country scope (a player asked to answer a strike): the four applicants of the other side closest to the striker.
+cwp_pkg_name_exchanges = {
+	save_scope_as = cwp_pkg_answering
+	cwp_pkg_name_exchange = { N = 1 POSITION = 0 }
+	cwp_pkg_name_exchange = { N = 2 POSITION = 1 }
+	cwp_pkg_name_exchange = { N = 3 POSITION = 2 }
+	cwp_pkg_name_exchange = { N = 4 POSITION = 3 }
+}
+
+cwp_pkg_name_exchange = {
+	ordered_country = {
+		limit = { cwp_pkg_may_be_struck_in_return = yes }
+		order_by = cwp_pkg_closeness_to_striker
+		position = $POSITION$
+		check_range_bounds = no
+		save_scope_as = cwp_pkg_c$N$
+	}
+}
+
+# Country scope (a player): strike scope:cwp_pkg_c$N$.
+cwp_pkg_player_strikes = {
+	if = {
+		limit = {
+			cwp_pkg_stage_is = { STAGE = terms }
+			scope:cwp_pkg_c$N$ = { var:cwp_pkg_status ?= flag:in }
+		}
+		if = {
+			limit = { scope:cwp_pkg_c$N$ = { cwp_pkg_strike_ends_package = yes } }
+			custom_tooltip = cwp_pkg_strike_ends_$N$_tt
+		}
+		else_if = {
+			limit = { scope:cwp_pkg_c$N$ = { exists = var:cwp_pkg_patron } }
+			custom_tooltip = cwp_pkg_strike_answered_$N$_tt
+		}
+		else = {
+			custom_tooltip = cwp_pkg_strike_$N$_tt
+		}
+		hidden_effect = {
+			scope:cwp_pkg_c$N$ = { save_scope_as = cwp_pkg_victim }
+			cwp_pkg_strike = yes
+		}
+	}
+	else = {
+		custom_tooltip = cwp_pkg_terms_settled_tt
+	}
+}
+
+cwp_pkg_player_strikes_in_return = {
+	if = {
+		limit = {
+			cwp_pkg_stage_is = { STAGE = terms }
+			scope:cwp_pkg_c$N$ = { var:cwp_pkg_status ?= flag:in }
+		}
+		if = {
+			limit = { scope:cwp_pkg_c$N$ = { cwp_pkg_strike_ends_package = yes } }
+			custom_tooltip = cwp_pkg_strike_ends_$N$_tt
+		}
+		else = {
+			custom_tooltip = cwp_pkg_strike_$N$_tt
+		}
+		hidden_effect = {
+			scope:cwp_pkg_c$N$ = { save_scope_as = cwp_pkg_exchange }
+			cwp_pkg_strike_in_return = yes
+		}
+	}
+	else = {
+		custom_tooltip = cwp_pkg_terms_settled_tt
+	}
+}
+
+########## Bloc discipline ##########
+
+# Country scope (a bloc leader)
+cwp_pkg_start_whip = {
+	set_variable = cwp_pkg_whip
+	set_variable = { name = cwp_pkg_breaks value = 0 }
+	cwp_pkg_forget = { VAR = cwp_pkg_last_break }
+	save_scope_as = cwp_pkg_leader
+	power_bloc ?= {
+		every_power_bloc_member = {
+			limit = {
+				is_ai = no
+				cwp_pkg_is_whipped = yes
+			}
+			set_variable = { name = cwp_pkg_whipped_by value = scope:cwp_pkg_leader }
+			trigger_event = { id = cwp_pkg.7 popup = yes }
+		}
+	}
+}
+
+# Country scope (a bloc leader)
+cwp_pkg_end_whip = {
+	cwp_pkg_forget = { VAR = cwp_pkg_whip }
+	cwp_pkg_forget = { VAR = cwp_pkg_breaks }
+	cwp_pkg_forget = { VAR = cwp_pkg_last_break }
+	if = {
+		limit = { has_modifier = cwp_pkg_whip_modifier }
+		remove_modifier = cwp_pkg_whip_modifier
+	}
+}
+
+# No scope, monthly: a country that no longer leads a bloc in the UN stops calling for discipline. Players among the
+# members learn whose call they are under.
+cwp_pkg_check_whips = {
+	every_country = {
+		limit = {
+			has_variable = cwp_pkg_whip
+			NOT = { cwp_pkg_may_whip = yes }
+		}
+		cwp_pkg_end_whip = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_pkg_whipped_by }
+		remove_variable = cwp_pkg_whipped_by
+	}
+	every_country = {
+		limit = { has_variable = cwp_pkg_whip }
+		save_scope_as = cwp_pkg_leader
+		power_bloc ?= {
+			every_power_bloc_member = {
+				limit = {
+					is_ai = no
+					cwp_pkg_is_whipped = yes
+				}
+				set_variable = { name = cwp_pkg_whipped_by value = scope:cwp_pkg_leader }
+			}
+		}
+	}
+}
+
+# Country scope (an AI member of the UN), scope:cwp_app_applicant = an applicant whose ballot is open. Vote as the
+# bloc leader does if the leader calls for discipline. Afterwards the variable cwp_pkg_whipped says that the member
+# has followed, or waits for its leader (three weeks, or seven for a player); without it the member votes for itself.
+cwp_pkg_follow_leader_vote = {
+	cwp_pkg_forget = { VAR = cwp_pkg_whipped }
+	if = {
+		limit = {
+			is_ai = yes
+			cwp_pkg_is_whipped = yes
+			scope:cwp_app_applicant ?= {
+				has_variable = cwp_app_un_open
+				has_variable = cwp_app_un_weeks
+			}
+		}
+		power_bloc ?= { power_bloc_leader ?= { save_scope_as = cwp_pkg_leader } }
+		if = {
+			limit = { scope:cwp_pkg_leader = { cwp_app_voted = { APP = un VOTE = yes } } }
+			random = {
+				chance = cwp_pkg_loyalty_chance
+				cwp_app_cast = { APP = un VOTE = yes }
+				set_variable = cwp_pkg_whipped
+			}
+		}
+		else_if = {
+			limit = { scope:cwp_pkg_leader = { cwp_app_voted = { APP = un VOTE = no } } }
+			random = {
+				chance = cwp_pkg_loyalty_chance
+				cwp_app_cast = { APP = un VOTE = no }
+				set_variable = cwp_pkg_whipped
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:cwp_app_applicant = { var:cwp_app_un_weeks < 3 }
+					# A ballot stays open for up to eight weeks while a player has not voted.
+					AND = {
+						scope:cwp_pkg_leader = { is_ai = no }
+						scope:cwp_app_applicant = { var:cwp_app_un_weeks < 7 }
+					}
+				}
+				# A leader that abstains, or is itself the applicant, gives no lead.
+				scope:cwp_pkg_leader = {
+					NOT = { this = scope:cwp_app_applicant }
+					NOT = { cwp_app_voted = { APP = un VOTE = abstain } }
+				}
+			}
+			set_variable = cwp_pkg_whipped
+		}
+	}
+}
+
+# Country scope (an AI member of the UN): the same for the vote on a package. It waits until the last month.
+cwp_pkg_follow_leader_on_package = {
+	cwp_pkg_forget = { VAR = cwp_pkg_whipped }
+	if = {
+		limit = {
+			is_ai = yes
+			cwp_pkg_is_whipped = yes
+		}
+		power_bloc ?= { power_bloc_leader ?= { save_scope_as = cwp_pkg_leader } }
+		if = {
+			limit = { scope:cwp_pkg_leader = { cwp_io_voted = { PROP = un_package VOTE = yes } } }
+			random = {
+				chance = cwp_pkg_loyalty_chance
+				cwp_io_cast_vote = { PROP = un_package VOTE = yes }
+				set_variable = { name = cwp_pkg_vote_why value = flag:leader }
+				set_variable = cwp_pkg_whipped
+			}
+		}
+		else_if = {
+			limit = { scope:cwp_pkg_leader = { cwp_io_voted = { PROP = un_package VOTE = no } } }
+			random = {
+				chance = cwp_pkg_loyalty_chance
+				cwp_io_cast_vote = { PROP = un_package VOTE = no }
+				set_variable = { name = cwp_pkg_vote_why value = flag:leader }
+				set_variable = cwp_pkg_whipped
+			}
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_io_un_package_months < 2
+				scope:cwp_pkg_leader = { NOT = { cwp_io_voted = { PROP = un_package VOTE = abstain } } }
+			}
+			set_variable = cwp_pkg_whipped
+		}
+	}
+}
+
+# Country scope (an applicant whose ballot closes now, before its lists are cleared): bloc members that voted the
+# opposite way to a leader that calls for discipline broke ranks.
+cwp_pkg_check_ranks = {
+	if = {
+		limit = {
+			has_variable = cwp_app_un_open
+			has_variable = cwp_app_un_weeks
+			cwp_app_vote_is_over = { APP = un ORG = un }
+		}
+		save_scope_as = cwp_app_applicant
+		every_country = {
+			limit = {
+				has_variable = cwp_pkg_whip
+				has_variable = cwp_io_member_un
+			}
+			save_scope_as = cwp_pkg_leader
+			power_bloc ?= {
+				every_power_bloc_member = {
+					limit = {
+						cwp_pkg_is_whipped = yes
+						OR = {
+							AND = {
+								cwp_app_voted = { APP = un VOTE = yes }
+								scope:cwp_pkg_leader = { cwp_app_voted = { APP = un VOTE = no } }
+							}
+							AND = {
+								cwp_app_voted = { APP = un VOTE = no }
+								scope:cwp_pkg_leader = { cwp_app_voted = { APP = un VOTE = yes } }
+							}
+						}
+					}
+					cwp_pkg_break_ranks = yes
+				}
+			}
+		}
+	}
+}
+
+# No scope: the same when the vote on a package closes.
+cwp_pkg_check_package_ranks = {
+	every_country = {
+		limit = {
+			has_variable = cwp_pkg_whip
+			has_variable = cwp_io_member_un
+		}
+		save_scope_as = cwp_pkg_leader
+		power_bloc ?= {
+			every_power_bloc_member = {
+				limit = {
+					cwp_pkg_is_whipped = yes
+					OR = {
+						AND = {
+							cwp_io_voted = { PROP = un_package VOTE = yes }
+							scope:cwp_pkg_leader = { cwp_io_voted = { PROP = un_package VOTE = no } }
+						}
+						AND = {
+							cwp_io_voted = { PROP = un_package VOTE = no }
+							scope:cwp_pkg_leader = { cwp_io_voted = { PROP = un_package VOTE = yes } }
+						}
+					}
+				}
+				cwp_pkg_break_ranks = yes
+			}
+		}
+	}
+}
+
+# Country scope (the member), scope:cwp_pkg_leader = its bloc leader. Counted once a month per member, because many
+# ballots can close together.
+cwp_pkg_break_ranks = {
+	if = {
+		limit = { NOT = { has_variable = cwp_pkg_rebuked } }
+		set_variable = { name = cwp_pkg_rebuked months = 1 }
+		save_scope_as = cwp_pkg_breaker
+		change_relations = { country = scope:cwp_pkg_leader value = -10 }
+		power_bloc ?= { add_cohesion_number = -2 }
+		scope:cwp_pkg_leader = {
+			change_variable = { name = cwp_pkg_breaks add = 1 }
+			set_variable = { name = cwp_pkg_last_break value = scope:cwp_pkg_breaker }
+		}
+	}
+}
+
+# Country scope: a line in the tooltip of a vote button for a member under a leader's call. No effect.
+cwp_pkg_whip_warning = {
+	if = {
+		limit = {
+			has_variable = cwp_pkg_whipped_by
+			cwp_pkg_is_whipped = yes
+		}
+		custom_tooltip = cwp_pkg_whip_warning_tt
+	}
+}
+
+# Country scope (a player), from a button or an event. VOTE = yes / no / abstain
+cwp_pkg_player_votes = {
+	custom_tooltip = cwp_unsc_vote_$VOTE$_tt
+	cwp_pkg_whip_warning = yes
+	hidden_effect = {
+		cwp_io_cast_vote = { PROP = un_package VOTE = $VOTE$ }
+		set_variable = { name = cwp_pkg_vote_why value = flag:own }
+	}
+}

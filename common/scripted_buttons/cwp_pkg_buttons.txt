@@ -1,0 +1,162 @@
+﻿# Cold War Project: package deals on UN admissions and bloc discipline. Effects: cwp_pkg_effects.txt.
+# On je_cwp_un_package: propose and the three votes. On je_cwp_un: cwp_pkg_whip_button.
+
+cwp_pkg_propose_button = {
+	name = "cwp_pkg_propose_button"
+	desc = "cwp_pkg_propose_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			NOT = { has_global_variable = cwp_pkg_stage }
+			OR = {
+				has_variable = cwp_io_veto_un
+				has_variable = cwp_pkg_blocked
+			}
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		cwp_pkg_deadlock = yes
+		custom_tooltip = {
+			text = cwp_pkg_no_cooldown_tt
+			NOT = { has_global_variable = cwp_io_un_package_cooldown }
+		}
+	}
+	effect = {
+		if = {
+			limit = { has_variable = cwp_io_veto_un }
+			custom_tooltip = cwp_pkg_propose_tt
+		}
+		else = {
+			custom_tooltip = cwp_pkg_propose_applicant_tt
+		}
+		add_modifier = {
+			name = cwp_pkg_sponsor_modifier
+			months = 6
+		}
+		# An event, so that the interface does not evaluate the proposal for the tooltip.
+		hidden_effect = { trigger_event = { id = cwp_pkg.20 } }
+	}
+	ai_chance = {
+		value = cwp_pkg_propose_chance
+	}
+}
+
+cwp_pkg_vote_yes_button = {
+	name = "cwp_unsc_vote_yes_button"
+	desc = "cwp_pkg_vote_yes_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_package_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_package VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_package }
+		}
+	}
+	effect = {
+		cwp_pkg_player_votes = { VOTE = yes }
+	}
+	ai_chance = {
+		value = 0 # cwp_pkg_vote_pulse casts the AI's votes
+	}
+}
+
+cwp_pkg_vote_no_button = {
+	name = "cwp_unsc_vote_no_button"
+	desc = "cwp_pkg_vote_no_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_package_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_package VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_package }
+		}
+	}
+	effect = {
+		cwp_pkg_player_votes = { VOTE = no }
+	}
+	ai_chance = {
+		value = 0 # cwp_pkg_vote_pulse casts the AI's votes
+	}
+}
+
+cwp_pkg_vote_abstain_button = {
+	name = "cwp_unsc_vote_abstain_button"
+	desc = "cwp_pkg_vote_abstain_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_package_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_package VOTE = abstain } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_package }
+		}
+	}
+	effect = {
+		cwp_pkg_player_votes = { VOTE = abstain }
+	}
+	ai_chance = {
+		value = 0 # cwp_pkg_vote_pulse casts the AI's votes
+	}
+}
+
+# A standing call, on or off.
+cwp_pkg_whip_button = {
+	name = "cwp_pkg_whip_button"
+	desc = "cwp_pkg_whip_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			is_power_bloc_leader = yes
+			cwp_io_is_member = { ORG = un }
+		}
+		trigger_else = { always = no }
+	}
+	selected = { has_variable = cwp_pkg_whip }
+	possible = {
+		custom_tooltip = {
+			text = cwp_pkg_may_whip_tt
+			cwp_pkg_may_whip = yes
+		}
+	}
+	effect = {
+		if = {
+			limit = { has_variable = cwp_pkg_whip }
+			custom_tooltip = cwp_pkg_whip_end_tt
+			hidden_effect = { cwp_pkg_end_whip = yes }
+		}
+		else = {
+			custom_tooltip = cwp_pkg_whip_start_tt
+			add_modifier = { name = cwp_pkg_whip_modifier }
+			hidden_effect = { cwp_pkg_start_whip = yes }
+		}
+	}
+	ai_chance = {
+		value = cwp_pkg_whip_chance
+	}
+}

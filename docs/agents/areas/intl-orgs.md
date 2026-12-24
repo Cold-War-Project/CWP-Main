@@ -159,10 +159,11 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - [un-secretary-general.md](un-secretary-general.md): the Secretary-General of the UN
 - [un-observers-elections.md](un-observers-elections.md): observers, the seat of the UN, elections in a divided country
 - [imf.md](imf.md): the International Monetary Fund (`imf`): quotas, loans, arrears
+- [un-package-deals.md](un-package-deals.md): package deals on UN admissions, bloc discipline
 
 ## Next slices
 
-Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, and France's half-way status in NATO.
+Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: France's half-way status in NATO.
 
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)

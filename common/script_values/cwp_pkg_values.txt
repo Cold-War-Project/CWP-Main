@@ -1,0 +1,149 @@
+﻿# Cold War Project: package deals on UN admissions and bloc discipline. Design: docs/agents/areas/un-package-deals.md.
+
+# Country scope (an applicant), scope:cwp_pkg_judge = a permanent member: how much it has against the applicant.
+cwp_pkg_grievance = {
+	value = 0
+	subtract = "relations(scope:cwp_pkg_judge)"
+	if = {
+		limit = { cwp_pkg_objects_war = yes }
+		add = 1600
+	}
+	if = {
+		limit = { cwp_pkg_objects_province = yes }
+		add = 800
+	}
+	if = {
+		limit = { cwp_pkg_objects_claim = yes }
+		add = 800
+	}
+	if = {
+		limit = { cwp_pkg_objects_seat = yes }
+		add = 400
+		# Tie-break, flavor only: of the applicants that side with Beijing, the Nationalists objected to Mongolia.
+		if = {
+			limit = { c:MGL ?= this }
+			add = 200
+		}
+	}
+}
+
+# Country scope (an applicant), scope:cwp_pkg_judge: percent chance that an AI permanent member strikes it.
+cwp_pkg_strike_chance = {
+	value = 50
+	if = {
+		limit = { cwp_pkg_objects_seat = yes }
+		value = 75
+	}
+	if = {
+		limit = { cwp_pkg_objects_strongly = yes }
+		value = 85
+	}
+}
+
+# Country scope (a permanent member): which one stands behind scope:cwp_pkg_seeker. Its bloc leader first, then the
+# one with the best relations.
+cwp_pkg_patron_rank = {
+	value = "relations(scope:cwp_pkg_seeker)"
+	if = {
+		limit = {
+			is_power_bloc_leader = yes
+			is_in_same_power_bloc = scope:cwp_pkg_seeker
+		}
+		add = 1000
+	}
+}
+
+# Country scope (an applicant): how close it is to the permanent member that struck first.
+cwp_pkg_closeness_to_striker = {
+	value = "relations(scope:cwp_pkg_striker)"
+	if = {
+		limit = { is_in_same_power_bloc = scope:cwp_pkg_striker }
+		add = 100
+	}
+}
+
+# Country scope (an AI member under its leader's call, scope:cwp_pkg_leader): percent chance that it follows.
+cwp_pkg_loyalty_chance = {
+	value = 97
+	if = {
+		limit = { power_bloc ?= { current_cohesion_percentage < 0.25 } }
+		subtract = 30
+	}
+	else_if = {
+		limit = { power_bloc ?= { current_cohesion_percentage < 0.5 } }
+		subtract = 15
+	}
+	if = {
+		limit = { "relations(scope:cwp_pkg_leader)" <= relations_threshold:poor }
+		subtract = 40
+	}
+	else_if = {
+		limit = { "relations(scope:cwp_pkg_leader)" < relations_threshold:cordial }
+		subtract = 10
+	}
+	min = 10
+}
+
+# Country scope: the AI's readiness to propose a package. It rises with every year of deadlock.
+cwp_pkg_propose_chance = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_pkg_deadlock_months
+			has_global_variable = cwp_pkg_blocked_east
+			has_global_variable = cwp_pkg_blocked_west
+		}
+		if = {
+			limit = { global_var:cwp_pkg_deadlock_months >= 12 }
+			add = {
+				value = global_var:cwp_pkg_deadlock_months
+				divide = 12
+				max = 5
+			}
+			# A permanent member with three applicants of its own side waiting has more to gain.
+			if = {
+				limit = {
+					has_variable = cwp_io_veto_un
+					OR = {
+						AND = {
+							cwp_io_in_eastern_camp = yes
+							global_var:cwp_pkg_blocked_east >= 3
+						}
+						AND = {
+							NOT = { cwp_io_in_eastern_camp = yes }
+							global_var:cwp_pkg_blocked_west >= 3
+						}
+					}
+				}
+				multiply = 2
+			}
+		}
+	}
+	if = {
+		limit = { is_at_war = yes }
+		multiply = 0.5
+	}
+}
+
+# Country scope (a bloc leader): the AI's wish to start or end its call for discipline.
+cwp_pkg_whip_chance = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_pkg_whip }
+		if = {
+			limit = { influence < 0 }
+			add = 50
+		}
+	}
+	else_if = {
+		limit = {
+			influence > 200
+			power_bloc ?= { num_power_bloc_members >= 4 }
+		}
+		add = 2
+		if = {
+			limit = { has_law_or_variant = law_type:law_council_republic }
+			add = 5
+		}
+	}
+}
