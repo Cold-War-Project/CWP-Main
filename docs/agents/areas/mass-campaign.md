@@ -106,18 +106,27 @@ Files: `common/{decisions,journal_entries,on_actions,script_values,scripted_butt
 - **After it:** the winner decides the loser's fate; a new ruler keeps, corrects or condemns the old line (`cwp_line.4`).
 - **AI:** fights in about three cases of four; only a losing vanguardist or Maoist ruler calls on the youth, never in default; a sidelined one comes back at 8% a year.
 
+## The party splits
+An ending of the same entry, not a second system. If the standings are less than 10 apart at the vote and both leaders' own groups hold 15% clout (two different groups), nobody wins and `cwp_line.7` asks:
+- **Collective leadership:** both stay; legitimacy +8 and authority -10% for eight years, both groups content.
+- **Expel the rival's camp:** authority and enactment speed +10%, legitimacy -5; the group leaves the government and the party, the rival may return as an agitator, and the losers strengthen the existing movement that fits the rival's ideology (`cwp_line_losers_*`: peasant revolutionary, orthodox communist or reform communist; else radicals). If a communist great power follows the other doctrine, the shared communist-schism entry opens with a 40% chance through `cwp_tmpl_cs_try_open_chance`.
+- **Let them leave:** the same departure without the anger and without a break abroad; the rival leads the opposition.
+
+`remove_ig_from_party` is in the script docs but no vanilla or mod script uses it: check that the group stays out of the only legal party.
+
 ## Seams
 - `cwp_camp_end` calls `cwp_line_note_failure` when people died; the purge's hook `cwp_purge_on_ended` does so after a purge that left fear.
 - When the rival takes office in a communist state, `cwp_ebloc_succession_cooldown_var` (15 years) and `cwp_ebloc_succession_settled_var` are set, so the succession entry does not reopen the same question. Condemning the predecessor sets `cwp_ebloc_destalinized_var`, which the satellites' reform crisis reads, and lowers relations with friendly communist states, which can feed the communist-schism template.
 
 ## In-game test list
-Debug: `event cwp_line.90 TAG` opens a struggle, `.91` holds the vote next month, `.92` makes the ruler lose, `.93` starts the youth campaign.
+Debug: `event cwp_line.90 TAG` opens a struggle, `.91` holds the vote next month, `.92` makes the ruler lose, `.93` starts the youth campaign, `.94` splits the party.
 1. The status line fits on one line; both hover breakdowns list their sources.
 2. Each ending. After a removal the rival is ruler and stays ruler, the old ruler still exists until `cwp_line.3`, and the group has a leader.
 3. Self-criticism, then the decision two years later. The figurehead modifier goes when the ruler dies (yearly check).
 4. Youth campaign: both events, then no "Cultural Revolution" modifier left.
 5. `je_cwp_ebloc_succession` does not open in the 15 years after a removal.
-6. Observer: struggles per run (guess: 2 to 8) and their endings; tune the 60% opening ratio and the famine -15.
+6. A split: each option; the group leaves government and party, the movement exists and is not disbanded the next week, a removed leader becomes an agitator.
+7. Observer: struggles per run (guess: 2 to 8) and their endings; tune the 60% opening ratio and the famine -15.
 
 # Public interface
 
@@ -135,7 +144,8 @@ All country scope, no tags, safe to test in any country. Anything not listed is 
 | Something should happen when a purge ends | append to the on_action `cwp_purge_on_ended` |
 | A struggle can open / is running / the youth are in the streets | `cwp_line_can_open`, `cwp_line_struggle_running`, `cwp_line_youth_running` |
 | The leader is sidelined | `cwp_line_leader_sidelined` |
-| Who won the last struggle | `cwp_line_ruler_prevailed`, `cwp_line_rival_prevailed`; `var:cwp_line_last_result` (1 prevailed, 2 removed, 3 sidelined, 4 stepped down, 5 overtaken) |
+| Who won the last struggle | `cwp_line_ruler_prevailed`, `cwp_line_rival_prevailed`; `var:cwp_line_last_result` (1 prevailed, 2 removed, 3 sidelined, 4 stepped down, 5 overtaken, 6 the party split) |
+| Ruler and rival govern together | `cwp_line_collective_leadership` |
 | The two people | `var:cwp_line_ruler`, `var:cwp_line_rival` (characters, kept until the next struggle; test `exists`) |
 | Standings | script values `cwp_line_ruler_standing`, `cwp_line_rival_standing`, `cwp_line_lead` |
 | A policy of the ruler has failed badly | `cwp_line_note_failure = yes`; or open at once with `cwp_line_open = yes` (test `cwp_line_can_open`) |

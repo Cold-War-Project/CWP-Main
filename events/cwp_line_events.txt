@@ -1,6 +1,6 @@
 ﻿# Cold War Project: the leadership struggle (cwp_line). docs/agents/areas/mass-campaign.md.
 # .10 the hidden test after a failure, .1 the challenge, .2 the ruler won, .3 the ruler was removed, .4 the new line,
-# .5 and .6 the youth campaign.
+# .5 and .6 the youth campaign, .7 the party splits.
 namespace = cwp_line
 
 # Hidden: do the other leaders dare? Every six months for two years after a failure (cwp_line_note_failure).
@@ -12,6 +12,15 @@ cwp_line.10 = {
 
 	immediate = {
 		if = {
+			limit = { cwp_line_blamed_rules = no }
+			remove_variable = cwp_line_pending
+			remove_variable = cwp_line_blamed
+			if = {
+				limit = { has_variable = cwp_line_famine }
+				remove_variable = cwp_line_famine
+			}
+		}
+		else_if = {
 			limit = { cwp_line_can_open = yes }
 			cwp_line_pick_rival = yes
 			if = {
@@ -421,8 +430,75 @@ cwp_line.6 = {
 	}
 }
 
+# Two strong camps and no majority. The losers' camp stays, is thrown out, or leaves and organizes.
+cwp_line.7 = {
+	type = country_event
+	placement = root
+	title = cwp_line.7.t
+	desc = cwp_line.7.d
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_rival
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+
+	trigger = {
+		exists = ruler
+		cwp_line_rival_stands = yes
+	}
+
+	immediate = {
+		cwp_line_save_leaders = yes
+		cwp_line_save_fallen = { WHO = var:cwp_line_rival }
+		ruler = {
+			interest_group ?= { save_scope_as = cwp_line_ruler_ig }
+		}
+	}
+
+	option = {
+		name = cwp_line.7.a
+		default_option = yes
+		ai_chance = { base = 60 }
+		custom_tooltip = cwp_line_compromise_tt
+		add_modifier = { name = cwp_line_collective years = 8 }
+		scope:cwp_line_ruler_ig ?= { add_modifier = { name = cwp_line_ig_shares_power years = 8 } }
+		scope:cwp_line_rival_ig ?= { add_modifier = { name = cwp_line_ig_shares_power years = 8 } }
+	}
+	option = {
+		name = cwp_line.7.b
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 20
+			}
+		}
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			add_modifier = { name = cwp_line_expelled years = 5 }
+			cwp_line_losers_leave = yes
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_expelled }
+			cwp_line_losers_movement = yes
+			cwp_line_split_goes_abroad = yes
+			scope:cwp_purge_target = { cwp_purge_expel_person = yes }
+		}
+	}
+	option = {
+		name = cwp_line.7.c
+		ai_chance = { base = 10 }
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			add_modifier = { name = cwp_line_tolerated years = 5 }
+			cwp_line_losers_leave = yes
+			scope:cwp_line_rival_ig ?= { add_modifier = { name = cwp_line_ig_opposition years = 5 } }
+			cwp_line_losers_movement = yes
+		}
+	}
+}
+
 # Debug, console only: open a struggle (.90), hold the vote next month (.91), make the ruler lose it (.92), start the
-# youth campaign (.93).
+# youth campaign (.93), split the party (.94).
 
 cwp_line.90 = {
 	type = country_event
@@ -480,6 +556,19 @@ cwp_line.93 = {
 				NOT = { has_variable = cwp_line_youth_push }
 			}
 			cwp_line_start_youth = yes
+		}
+	}
+}
+
+cwp_line.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_line_active }
+			set_variable = { name = cwp_line_result value = 5 }
 		}
 	}
 }
