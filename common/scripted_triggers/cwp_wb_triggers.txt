@@ -46,11 +46,13 @@ cwp_wb_electricity_is_short = {
 	}
 }
 
+# The poorest countries build a dam instead, if they have a site for one.
 cwp_wb_lacks_power = {
 	cwp_wb_electricity_is_short = yes
 	OR = {
 		has_variable = cwp_wb_rebuilding
 		cwp_wb_gets_ida_terms = no
+		NOT = { any_scope_state = { can_construct_building = building_hydroelectric_power_plant } }
 	}
 }
 
@@ -103,6 +105,51 @@ cwp_wb_lacks_something = {
 		cwp_wb_lacks_farm = yes
 		cwp_wb_lacks_school = yes
 		cwp_wb_lacks_health = yes
+	}
+}
+
+# The AI asks only for what it can build (cwp_wb_ai_build) and where the Bank pays at least an eighth of the cost.
+# BUILDING, SIZE = 800 / 400 / 200, MIN = an eighth of a level's cost.
+cwp_wb_ai_can_finish = {
+	cwp_wb_part_$SIZE$ >= $MIN$
+	any_scope_state = { can_construct_building = $BUILDING$ }
+}
+
+cwp_wb_ai_can_finish_farm = {
+	cwp_wb_part_200 >= 55000
+	any_scope_state = {
+		OR = {
+			can_construct_building = building_wheat_farm
+			can_construct_building = building_rice_farm
+			can_construct_building = building_rye_farm
+			can_construct_building = building_maize_farm
+			can_construct_building = building_millet_farm
+		}
+	}
+}
+
+cwp_wb_ai_has_project = {
+	OR = {
+		AND = {
+			cwp_wb_lacks_power = yes
+			cwp_wb_ai_can_finish = { BUILDING = building_combustion_plant SIZE = 800 MIN = 220000 }
+		}
+		AND = {
+			cwp_wb_lacks_railway = yes
+			cwp_wb_ai_can_finish = { BUILDING = building_railway SIZE = 800 MIN = 220000 }
+		}
+		AND = {
+			cwp_wb_lacks_port = yes
+			cwp_wb_ai_can_finish = { BUILDING = building_port SIZE = 400 MIN = 110000 }
+		}
+		AND = {
+			cwp_wb_lacks_dam = yes
+			cwp_wb_ai_can_finish = { BUILDING = building_hydroelectric_power_plant SIZE = 800 MIN = 220000 }
+		}
+		AND = {
+			cwp_wb_lacks_farm = yes
+			cwp_wb_ai_can_finish_farm = yes
+		}
 	}
 }
 

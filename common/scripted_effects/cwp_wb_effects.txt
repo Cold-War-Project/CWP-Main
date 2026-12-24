@@ -12,7 +12,7 @@
 #     cwp_wb_appraisal (months until the Bank decides), then while the project runs:
 #     cwp_wb_start, cwp_wb_built, cwp_wb_paid, cwp_wb_due (paid by the Bank), cwp_wb_states, cwp_wb_active (timed)
 #     cwp_wb_watched (timed), cwp_wb_withdrawn, cwp_wb_frozen (timed), cwp_wb_rest_week, cwp_wb_rival (who pays instead)
-#     cwp_wb_grace (timed), cwp_wb_pending, cwp_wb_weekly, cwp_wb_owed (repayment)
+#     cwp_wb_grace (timed), cwp_wb_pending (a new loan to add), cwp_wb_weekly, cwp_wb_owed, cwp_wb_term (weeks): repayment
 #     cwp_wb_invited (timed), cwp_wb_refused (timed), cwp_wb_notice (flag: why, for cwp_wb.4)
 
 # Country scope: ask for a loan. KIND as above, SIZE = the script values that size it.
@@ -88,7 +88,8 @@ cwp_wb_clear_project = {
 }
 
 # Country scope: turn what the Bank has paid out into a debt, repaid from three years on.
-# The Bank: 140% over 15 years (780 weeks). IDA: 100% over 30 years (1,560 weeks).
+# The Bank: 140% over 15 years (780 weeks). IDA: 100% over 30 years (1,560 weeks). The whole debt takes the newest
+# loan's term.
 cwp_wb_book_debt = {
 	if = {
 		limit = {
@@ -99,21 +100,11 @@ cwp_wb_book_debt = {
 			limit = { NOT = { has_variable = cwp_wb_owed } }
 			set_variable = { name = cwp_wb_owed value = 0 }
 		}
-		if = {
-			limit = { NOT = { has_variable = cwp_wb_pending } }
-			set_variable = { name = cwp_wb_pending value = 0 }
-		}
+		set_variable = cwp_wb_pending
 		if = {
 			limit = { has_variable = cwp_wb_soft }
 			change_variable = { name = cwp_wb_owed add = var:cwp_wb_due }
-			change_variable = {
-				name = cwp_wb_pending
-				add = {
-					value = var:cwp_wb_due
-					divide = 1560
-					ceiling = yes
-				}
-			}
+			set_variable = { name = cwp_wb_term value = 1560 }
 		}
 		else = {
 			change_variable = {
@@ -123,15 +114,7 @@ cwp_wb_book_debt = {
 					multiply = 1.4
 				}
 			}
-			change_variable = {
-				name = cwp_wb_pending
-				add = {
-					value = var:cwp_wb_due
-					multiply = 1.4
-					divide = 780
-					ceiling = yes
-				}
-			}
+			set_variable = { name = cwp_wb_term value = 780 }
 		}
 		set_variable = { name = cwp_wb_due value = 0 }
 		set_variable = { name = cwp_wb_grace years = 3 }
@@ -244,6 +227,30 @@ cwp_wb_ai_build = {
 		else_if = {
 			limit = { var:cwp_wb_kind = 4 }
 			cwp_wb_ai_build_one = { BUILDING = building_hydroelectric_power_plant ORDER = state_population }
+		}
+		else_if = {
+			# The grain that some state can grow.
+			limit = { var:cwp_wb_kind = 5 }
+			if = {
+				limit = { any_scope_state = { can_construct_building = building_wheat_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_wheat_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_rice_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_rice_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_rye_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_rye_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_maize_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_maize_farm ORDER = state_population }
+			}
+			else_if = {
+				limit = { any_scope_state = { can_construct_building = building_millet_farm } }
+				cwp_wb_ai_build_one = { BUILDING = building_millet_farm ORDER = state_population }
+			}
 		}
 	}
 }
@@ -376,11 +383,15 @@ cwp_wb_repay = {
 			has_variable = cwp_wb_pending
 			NOT = { has_variable = cwp_wb_grace }
 		}
-		if = {
-			limit = { NOT = { has_variable = cwp_wb_weekly } }
-			set_variable = { name = cwp_wb_weekly value = 0 }
+		# The whole debt, earlier loans included, is spread over the newest loan's term.
+		set_variable = {
+			name = cwp_wb_weekly
+			value = {
+				value = var:cwp_wb_owed
+				divide = var:cwp_wb_term
+				ceiling = yes
+			}
 		}
-		change_variable = { name = cwp_wb_weekly add = var:cwp_wb_pending }
 		remove_variable = cwp_wb_pending
 		if = {
 			limit = { has_modifier = cwp_wb_service_modifier }
@@ -411,6 +422,11 @@ cwp_wb_repay = {
 			remove_modifier = cwp_wb_service_modifier
 			remove_variable = cwp_wb_weekly
 			remove_variable = cwp_wb_owed
+			remove_variable = cwp_wb_term
+			if = {
+				limit = { has_variable = cwp_wb_pending }
+				remove_variable = cwp_wb_pending
+			}
 		}
 	}
 }
