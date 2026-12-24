@@ -450,3 +450,51 @@ cwp_px_ask_neighbour = {
 		}
 	}
 }
+
+# Rebel scope: about thirty small countries keep no army in peace. When one of them falls into civil war, neither side can
+# fight and nobody can win. So a side that enters the war without soldiers arms its supporters.
+cwp_px_muster_both_sides = {
+	civil_war_origin_country = {
+		save_scope_as = cwp_px_muster_government
+		cwp_px_muster_one = yes
+	}
+	cwp_px_muster_one = yes
+	set_variable = { name = cwp_px_mustered_against value = scope:cwp_px_muster_government }
+}
+cwp_px_muster_one = {
+	if = {
+		limit = {
+			cwp_px_has_no_soldiers = yes
+			exists = capital
+		}
+		capital = { save_scope_as = cwp_px_muster_state }
+		if = {
+			limit = { total_population >= cwp_px_muster_large }
+			cwp_px_raise_irregulars = { COUNT = 6 }
+		}
+		else_if = {
+			limit = { total_population >= cwp_px_muster_medium }
+			cwp_px_raise_irregulars = { COUNT = 3 }
+		}
+		else_if = {
+			limit = { total_population >= cwp_px_muster_small }
+			cwp_px_raise_irregulars = { COUNT = 2 }
+		}
+		else = {
+			cwp_px_raise_irregulars = { COUNT = 1 }
+		}
+		post_notification = cwp_px_supporters_armed
+	}
+}
+# Country scope, saved scope cwp_px_muster_state (its capital). Each unit brings its own barracks level.
+cwp_px_raise_irregulars = {
+	create_military_formation = {
+		type = army
+		hq_region = scope:cwp_px_muster_state.region
+		combat_unit = {
+			type = unit_type:combat_unit_type_asymmetrical_forces
+			state_region = scope:cwp_px_muster_state.state_region
+			count = $COUNT$
+		}
+	}
+}
