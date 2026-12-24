@@ -1,0 +1,204 @@
+﻿# Cold War Project: lift contracts (docs/agents/areas/space.md, "Lift and orbits"). The source country launches for the
+# target country: a monthly amount of lift, counted by cwp_orb_count_contracts. The price is a money transfer in the same
+# treaty. Structure from cwp_tracking_station; quantity input from money_transfer.
+cwp_lift_contract = {
+	kind = directed
+	cost = 25
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 25
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/goods_transfer_treaties.dds"
+
+	flags = {
+		can_be_renegotiated
+		giftable
+		friendly
+	}
+
+	maintenance_paid_by = source_country
+	usage_limit = once_per_treaty
+
+	required_inputs = {
+		quantity
+	}
+
+	unlocked_by_technologies = {
+		space_launch_vehicles
+	}
+
+	visible = {
+	}
+
+	# root = the supplier
+	possible = {
+		custom_tooltip = {
+			text = cwp_orb_seller_tt
+			cwp_space_has_satellites = yes
+			OR = {
+				cwp_orb_free_now >= 1
+				has_variable = cwp_orb_contract
+			}
+		}
+		scope:other_country = {
+			custom_tooltip = {
+				text = cwp_orb_no_self_sale_tt
+				cwp_orb_sold_now < 1
+			}
+		}
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = "MONEY_TRANSFER_INPUT_QUANTITY_INVALID"
+				scope:article ?= {
+					exists = input_quantity
+					input_quantity > 0
+				}
+			}
+		}
+	}
+
+	# A supplier that cannot deliver for three months is not paid until it can.
+	non_fulfillment = {
+		consequences = freeze
+		max_consecutive_contraventions = 3
+		conditions = {
+			monthly = {
+				scope:article = { source_country = { has_variable = cwp_orb_default } }
+			}
+		}
+	}
+
+	quantity_min_value = {
+		value = 1
+	}
+
+	quantity_max_value = {
+		value = cwp_orb_free_now
+		min = 1
+		max = 20
+	}
+
+	can_ratify = {
+		scope:source_country = {
+			is_revolutionary = no
+		}
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = {
+									is_renegotiation = no
+								}
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_lift_contract
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# Both sides are marked, so that only they look through their treaties each month.
+	on_entry_into_force = {
+		# What it has left counts again next month: the same lift is not promised twice.
+		scope:article_options.source_country = {
+			set_variable = cwp_orb_contract
+			set_variable = { name = cwp_orb_free value = 0 }
+		}
+		scope:article_options.target_country = { set_variable = cwp_orb_contract }
+	}
+	on_withdrawal = {}
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			trade
+		}
+
+		article_ai_usage = {
+			offer
+			request
+		}
+
+		quantity_input_value = {
+			value = 6
+		}
+
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					has_technology_researched = satellite_communication
+					NOT = { has_variable = cwp_space_cap_orbit }
+					NOT = { has_variable = cwp_orb_contract }
+				}
+				add = 0.1
+			}
+		}
+
+		proposal_weight = {
+			value = 1
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The supplier gives up lift, and never carries the other camp's satellites.
+			if = {
+				limit = { scope:source_country ?= this }
+				add = {
+					desc = "CWP_LIFT_ACCEPT_GIVES"
+					value = -15
+				}
+				if = {
+					limit = {
+						cwp_cw_in_west = yes
+						scope:target_country = { cwp_cw_in_east = yes }
+					}
+					add = {
+						desc = "CWP_LIFT_ACCEPT_OTHER_CAMP"
+						value = -100
+					}
+				}
+				if = {
+					limit = {
+						cwp_cw_in_east = yes
+						scope:target_country = { cwp_cw_in_west = yes }
+					}
+					add = {
+						desc = "CWP_LIFT_ACCEPT_OTHER_CAMP"
+						value = -100
+					}
+				}
+			}
+
+			# The customer: satellites without a rocket.
+			if = {
+				limit = {
+					scope:target_country ?= this
+					has_technology_researched = satellite_communication
+					cwp_space_has_satellites = no
+				}
+				add = {
+					desc = "CWP_LIFT_ACCEPT_NEEDS"
+					value = 25
+				}
+			}
+		}
+	}
+}

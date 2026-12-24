@@ -87,7 +87,7 @@ jobs over the 14 start levels). Untested in game.
 | 12 | `fault_tolerant_quantum_computers` | `pm_quantum_research_computing` (university, base; `ai_value = 60000`) |
 | 12 | `sixth_generation_fighters` | `pm_sixth_generation_fighters` (aircraft, military aircraft) |
 
-Interim modifiers kept: `satellite_internet_constellations` infrastructure from population +1 (the rural reach the PM cannot express), `fault_tolerant_quantum_computers` innovation +5%. The military techs' unit placeholders went with the tech-gates build ("Late military unlocks"). `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
+Interim modifiers kept: `fault_tolerant_quantum_computers` innovation +5%. The military techs' unit placeholders went with the tech-gates build ("Late military unlocks"). `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
 
 ### Civil nuclear power (Dec 2026)
 

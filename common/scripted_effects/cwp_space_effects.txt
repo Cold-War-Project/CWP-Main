@@ -57,6 +57,12 @@ cwp_space_close_program = {
 	remove_variable = cwp_space_committed
 	remove_variable = cwp_space_estimate
 	remove_variable = cwp_space_rival
+	remove_variable = cwp_space_estimate_recent
+	remove_variable = cwp_space_unloved
+	if = {
+		limit = { has_modifier = cwp_space_spur }
+		remove_modifier = cwp_space_spur
+	}
 	remove_variable = cwp_space_review_open
 	remove_variable = cwp_space_called_off
 }
@@ -323,6 +329,17 @@ cwp_space_launch_succeeds = {
 		limit = { var:cwp_space_goal ?= 3 }
 		remove_variable = cwp_space_committed
 		cwp_space_reach = { KEY = moon GOAL = 3 }
+		# The country that landed first hears of it, if we are rivals.
+		save_scope_as = cwp_space_late_lander
+		global_var:cwp_space_first_moon ?= {
+			if = {
+				limit = {
+					NOT = { this = scope:cwp_space_late_lander }
+					cwp_rx_is_rival_of = { WHO = cwp_space_late_lander }
+				}
+				set_variable = { name = cwp_space_rival_landed value = scope:cwp_space_late_lander years = 5 }
+			}
+		}
 		trigger_event = { id = cwp_space.11 days = 1 popup = yes }
 	}
 	else_if = {
@@ -396,6 +413,17 @@ cwp_space_is_beaten = {
 		}
 		remove_variable = cwp_space_committed
 		add_modifier = { name = cwp_space_commitment_lost years = 5 is_decaying = yes }
+	}
+	# The Moon was lost while we were far from ready: the program loses its friends.
+	if = {
+		limit = {
+			var:cwp_space_beaten_goal ?= 3
+			OR = {
+				NOT = { var:cwp_space_goal ?= 3 }
+				var:cwp_space_readiness < 50
+			}
+		}
+		set_variable = cwp_space_lost_moon
 	}
 	trigger_event = { id = cwp_space.7 days = 7 popup = yes }
 }
@@ -559,7 +587,12 @@ cwp_space_ai_pick_method = {
 	}
 	else_if = {
 		limit = {
-			var:cwp_space_goal ?= 3
+			OR = {
+				var:cwp_space_goal ?= 3
+				var:cwp_space_goal ?= 5
+				var:cwp_space_goal ?= 6
+				cwp_orb_civilian_falls_short = yes
+			}
 			has_technology_researched = heavy_lift_rockets
 		}
 		cwp_space_set_method = { PM = pm_space_heavy_lift }
@@ -634,6 +667,10 @@ cwp_space_ai_yearly = {
 						limit = { cwp_space_is_camp_leader = yes }
 						add = 30
 					}
+					if = {
+						limit = { cwp_space_support_high = yes }
+						add = 60
+					}
 				}
 				trigger_event = { id = cwp_space.17 popup = yes }
 			}
@@ -645,7 +682,16 @@ cwp_space_ai_yearly = {
 # --- The journal entry's bookkeeping ---
 
 # A new goal: the program takes it up, or reopens with it. GOAL = the goal's number.
+# At most 40 points of readiness carry over to another goal.
 cwp_space_take_goal = {
+	if = {
+		limit = {
+			has_variable = cwp_space_readiness
+			NOT = { var:cwp_space_goal ?= $GOAL$ }
+			var:cwp_space_readiness > 40
+		}
+		set_variable = { name = cwp_space_readiness value = 40 }
+	}
 	set_variable = { name = cwp_space_goal value = $GOAL$ }
 	set_variable = { name = cwp_space_next_review value = 0 }
 	if = {
@@ -694,6 +740,10 @@ cwp_space_program_troubles = {
 				is_at_war = yes
 				scaled_debt > 0.5
 				has_global_variable = cwp_space_first_moon
+				AND = {
+					has_variable = cwp_space_unloved
+					var:cwp_space_unloved >= 24
+				}
 			}
 		}
 		set_variable = { name = cwp_space_doubts_recent years = 2 }
@@ -826,8 +876,8 @@ cwp_space_debris_yearly = {
 			cwp_space_has_satellites = yes
 		}
 		if = {
-			limit = { has_technology_researched = satellite_internet_constellations }
-			cwp_space_add_debris = { AMOUNT = 0.3 }
+			limit = { cwp_orb_runs_netsat = yes }
+			cwp_space_add_debris = { AMOUNT = 1 }
 		}
 		if = {
 			limit = {
