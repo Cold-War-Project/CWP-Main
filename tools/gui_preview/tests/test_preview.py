@@ -122,6 +122,10 @@ class ExampleWindow(unittest.TestCase):
 		item = grid.children[1].children[0]
 		self.assertEqual(self.texts.plain(item.props["raw_text"], Style("", 17), item.scope), "Mali")
 
+	def test_what_flickers_or_blinks_is_drawn_lit(self) -> None:
+		self.assertEqual(self.named("flicker").number("alpha"), 0.9)
+		self.assertEqual(self.named("blinker").number("alpha"), 0.7)
+
 	def test_anchor_and_percent(self) -> None:
 		bar = self.named("bar")
 		self.assertEqual(bar.size, [200, 10])

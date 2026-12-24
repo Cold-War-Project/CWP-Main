@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import struct
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -248,7 +249,7 @@ class TextureStore:
 		return self._textures[name]
 
 	def _open(self, name: str) -> Texture | None:
-		path = self.folders.texture(name)
+		path = Path(__file__).parent / name[5:] if name.startswith("tool:") else self.folders.texture(name)
 		if path is None and name in _PLAIN_COLORS:
 			return Texture(np.array([[[_PLAIN_COLORS[name]] * 3 + [1.0]]], dtype=np.float32), has_mips=False)
 		if path is None:
