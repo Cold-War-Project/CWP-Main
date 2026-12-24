@@ -20,7 +20,7 @@ Jack, 2 and 10 December 2026: outcomes come from game systems; journal entries g
 | `common/scripted_buttons/cwp_frag_buttons.txt` | two stage checkboxes, the two forks, revenue sharing |
 | `common/static_modifiers/cwp_frag_modifiers.txt` | one modifier per act, price and benefit together, for buttons and event options (only the money cost is separate); `cwp_frag_breakaway`, `cwp_frag_integrated` |
 | `common/on_actions/cwp_frag_on_actions.txt` | `on_yearly_pulse_country` chained to `cwp_frag_yearly_pulse`; the coup hooks `cwp_coup_on_succeeded` / `_failed` chained to `cwp_frag_on_coup_succeeded` / `_failed` |
-| `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`, the hidden follow-ups `.7`-`.9`, debug-only console events `.85`-`.87` and `.90`-`.98` |
+| `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`-`.26`, the hidden follow-ups `.7`-`.9` and `.27`-`.29`, debug-only console events `.80`-`.83`, `.85`-`.87` and `.90`-`.98` |
 | `localization/english/cwp/frag/cwp_frag_l_english.yml` | all text |
 
 Other threads' files edited: only the union-crisis retirement (see "Two entries"). Read only: `cwp_former_colony` (decolonization), `recently_lost_war` (`on_lost_war`), `cwp_tmpl_er_active`, `cwp_tmpl_sr_opened`, `cwp_tmpl_sr_state`, `cwp_tmpl_in_civil_war`, `cwp_tmpl_ai_cap` (templates), `cwp_cw_is_communist_state`, `cwp_in_unresolved_civil_war`; called: `cwp_recognition_set_recognized`, `cwp_recognition_mark_unrecognized`, `cwp_recognition_extend` (recognition), `cwp_new_nation`.
@@ -339,3 +339,37 @@ Jack: a tooltip should explain which countries will leave if the national questi
 - **When:** at opening, monthly while an entry is open, and in the `immediate` of `cwp_frag.4` and `.24` after a fresh `cwp_frag_measure_core` (the core culture only: the other flags of the measurement stay yearly). A save from before this change shows no list until the next monthly pulse (`cwp_frag_fc_ready`).
 - **Where:** the effect box of the Balkanization and Dissolution endings, and options `.4` a, `.4` b and `.24` a. States that would leave with a neighbor are orange on the entry's map too; homelands too small to leave are orange as well, so the list is the exact answer. A people already in a secession war with us is not listed; a line says so (`cwp_frag_fc_at_war`).
 - Launch checks: `tag YUG` with the entry open: the Dissolution box lists the new countries, no line reads NULL or is empty, and long lines (six states or more, on `RUS`) wrap cleanly. Then hover `.4` a, note the list, choose it, and compare with the countries created. Unverified until then: `[THIS.Var('x').GetCulture.GetName]` on a state scope (vanilla uses `THIS.GetCulture` and `THIS.Var('x').GetCountry`).
+
+## The ladder (24 December 2026)
+
+Jack, 24 Dec 2026: "National question seems a little toothless". Built on the tooltip branch (`claude/project-thread-webztr`), which already changes the same files. **Untested in game.**
+
+**Evidence** (nine observer runs to 1991): the entry opened 4 to 7 times a run and then did nothing. Of 556 snapshots of an open National Question, 436 (78%) showed no sign of state failure and the breakdown counter ran in one; 391 (70%) had a single recorded nation, while a dissolution needs two sovereign ones; the AI had adopted the federal constitution in 482 (87%), which disbands the movements that would otherwise secede. Entries stayed open 10 to 40 years; one state broke up in nine runs. Both faults: weak costs and endings nearly out of reach.
+
+**Rule.** Each recorded nation has a stage from 0 to 4, kept on its **seat** (its most populous republic, `cwp_frag_seat_of`; `cwp_frag_rung`, `_up`, `_down`, `_grievances`). `cwp_frag_ladder` runs monthly. Twelve counted months with three or more grievances move it up (five or more count twice), twelve with one or none move it down, two hold it. Loyal military emergency rule stops climbs (`cwp_frag_frozen`). A nation already fighting its own war of secession is skipped.
+
+| Stage | Cost in its republics | At the center | How it is reached |
+|---|---|---|---|
+| 1 National agitation | taxes -10% | none | 12 months |
+| 2 Parallel institutions | taxes -20%, conscription -25% | authority -5% for each nation at stage 2+, five at most | 12 months; `cwp_frag.26` |
+| 3 Sovereignty | taxes -30%, conscription -50% | same | 12 months, `cwp_frag.21` a (its older conditions still work too) |
+| 4 Independence demanded | same | same | 12 months, and 500,000 people in its republics; `cwp_frag.25` |
+
+A nation we used force against skips stage 3.
+
+**Grievances** (seven): 10% radicals of the nation in the seat; 20% (a second one); average acceptance under 60; force used against it (`cwp_frag_voided`); another nation sovereign or gone within five years; legitimacy under 40; default or a lost war. Language rights and special status each take one away. A well-run country sits at one or none, so its nations stay at stage 0 or step down.
+
+**Events.** `.26` Parallel Institutions: language rights (one grievance fewer, 60 months; bureaucracy -5%, 24 months), arrests (stage 1, but the force grievance and 10% radicals; authority -10%, 12 months), or tolerate. `.25` A Demand for Independence: let go (recognized, +30 relations, legitimacy -10 for 24 months), refuse (the country leaves unrecognized and a war starts three days later, play `dp_cwp_frag_secession_war`, goal `cwp_frag_restore_country`), or special status (once per nation: stage 2, its taxes -25% for 10 years, one grievance fewer). Countries are created in the hidden `.27` / `.28`, the war in `.29`, never in a popup option. One nation leaves by `cwp_frag_single_departure`, which reuses `cwp_frag_make_successor`.
+
+**Endings.** A departure leads to Secession once no nation is at stage 2 or above for a year; "National unrest ends" also needs that.
+
+**Tuning levers**, first to last: the 3-grievance threshold, the 12 months, the 60 acceptance line, the AI weights of `.25`. Too many break-ups: raise the climb to 18 months. Still toothless: count two grievances as a half month.
+
+**Launch checks**
+1. error.log: no new lines, above all from `cwp_frag_ladder`, the play and the war goal.
+2. As Yugoslavia: `tag YUG`, `event cwp_frag.96` (opens the entry), then `event cwp_frag.80` three times, a day apart: the largest nation climbs, its states carry one ladder modifier each, authority falls 5% at stage 2.
+3. `event cwp_frag.81`: the `.25` popup; read every tooltip; take c, then again (c is gone).
+4. `event cwp_frag.82` (leaves in peace) and, in a fresh game, `event cwp_frag.83`: the country exists, has an army, and a war starts three days later with our goal to annex and its goal to end our claims.
+5. Screenshots: the Secession box with the list of nations (length), the status line "Parallel institutions: N of M nations", `.25` and `.26`.
+6. An old save with the entry open: seats appear within a month.
+7. Observer run to 1991: count stages, `.25` and endings against `outcome-targets.tsv`; the USSR should not climb while its radicals stay near zero.

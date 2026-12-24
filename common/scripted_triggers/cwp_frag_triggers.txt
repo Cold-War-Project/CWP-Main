@@ -437,7 +437,8 @@ cwp_frag_negotiation = {
 
 # Culture scope; root = the country. A recorded nation due to declare sovereignty: still holds a homeland state, not
 # sovereign, not voided, not the culture of an open sr case, and (i) non-primary with a cultural-minority movement at
-# 20%, or one of its republics has (ii) 20% radicals of the nation or (iii) is in revolt.
+# 20%, or one of its republics has (ii) 20% radicals of the nation or (iii) is in revolt, or (iv) it has climbed the
+# ladder (parallel institutions for 12 counted months).
 cwp_frag_declaration_due = {
 	save_temporary_scope_as = cwp_frag_dd
 	cwp_frag_in_nations = yes
@@ -468,7 +469,106 @@ cwp_frag_declaration_due = {
 				}
 			}
 		}
+		# (iv) it has run parallel institutions for the full count of months (the ladder, cwp_frag_ladder).
+		root = {
+			any_scope_state = {
+				var:cwp_frag_seat_of ?= scope:cwp_frag_dd
+				var:cwp_frag_rung = 2
+				var:cwp_frag_up >= 12
+			}
+		}
 	}
+}
+
+### The ladder of a nation (imperial entry). State scope: the nation's seat (its largest republic, var:cwp_frag_seat_of
+### = the nation); root = the country. Seven possible grievances; three move the nation up, one or none moves it down.
+
+# Any of the ladder's state modifiers.
+cwp_frag_has_ladder_modifier = {
+	OR = {
+		has_modifier = cwp_frag_agitation
+		has_modifier = cwp_frag_parallel_institutions
+		has_modifier = cwp_frag_war_of_laws
+	}
+}
+
+# Grievance: 10% or more of the nation in its largest republic are radicals.
+cwp_frag_g_radicals_10 = {
+	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
+	radical_fraction = {
+		value >= 0.10
+		culture = scope:cwp_frag_gc
+	}
+}
+
+# Grievance: 20% or more (a second one on top of the first).
+cwp_frag_g_radicals_20 = {
+	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
+	radical_fraction = {
+		value >= 0.20
+		culture = scope:cwp_frag_gc
+	}
+}
+
+# Grievance: the law treats the nation as second class (average acceptance under 60, acceptance_status_4).
+cwp_frag_g_second_class = {
+	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
+	root = {
+		country_average_culture_pop_acceptance = {
+			culture = scope:cwp_frag_gc
+			value < acceptance_status_4
+		}
+	}
+}
+
+# Grievance: we used force against the nation (a voided declaration, arrests, a refused independence: cwp_frag_voided).
+cwp_frag_g_force = {
+	var:cwp_frag_seat_of ?= { cwp_frag_is_voided = yes }
+}
+
+# Grievance: the example of another nation, sovereign now or gone in the last five years.
+cwp_frag_g_example = {
+	var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_gc }
+	root = {
+		OR = {
+			has_variable = cwp_frag_departed
+			any_in_list = {
+				variable = cwp_frag_sovereign
+				NOT = { this = scope:cwp_frag_gc }
+			}
+		}
+	}
+}
+
+# Country scope. Grievance of every nation: a government without public support.
+cwp_frag_g_legitimacy = {
+	government_legitimacy < 40
+}
+
+# Country scope. Grievance of every nation: a failing state (default, or a war lost in the last five years).
+cwp_frag_g_failure = {
+	OR = {
+		in_default = yes
+		has_variable = recently_lost_war
+	}
+}
+
+# Country scope. No nation runs parallel institutions or stands higher on the ladder.
+cwp_frag_ladder_quiet = {
+	NOT = {
+		any_scope_state = {
+			has_variable = cwp_frag_seat_of
+			var:cwp_frag_rung >= 2
+		}
+	}
+}
+
+# Culture scope; root = the country. Independence can be answered for this nation: it still holds a republic, and no
+# war of secession is deciding it.
+cwp_frag_can_depart = {
+	cwp_frag_in_nations = yes
+	cwp_frag_holds_homeland = yes
+	NOT = { cwp_frag_engine_deciding = yes }
 }
 
 # No recorded nation is sovereign.
@@ -552,6 +652,7 @@ cwp_frag_force_calm = {
 # A settled month after a nation's secession (secession ending).
 cwp_frag_split_settled = {
 	cwp_frag_none_sovereign = yes
+	cwp_frag_ladder_quiet = yes
 	NOT = { cwp_frag_nation_movement = { V = 0.15 } }
 }
 
