@@ -62,4 +62,4 @@ a state that could build and does not has failed at the one job it kept.
    the entry with the longer text.
 7. Observer runs: count the AI command economies that hold it, the satellites too. Legitimacy under 30 pushes the AI towards
    reform and feeds the Eastern Bloc entries (they also test 40 and 50), so it must be rare. If it is not, give the AI one
-   fallback order when idle instead of exempting it: its planner orders nothing while no goods are short.
+   fallback order when idle instead of exempting it: its planner orders nothing while goods are in surplus.
