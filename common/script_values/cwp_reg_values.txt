@@ -1,0 +1,191 @@
+﻿# Cold War Project: The Outer Regions (je_cwp_reg_council, docs/agents/areas/cwp_reg.md).
+
+# ---- State scope ----
+
+# Levels of plantations, mines, logging camps, oil and gas wells.
+cwp_reg_export_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { cwp_reg_is_export_building = yes }
+		add = this.level
+	}
+}
+
+# Order of the council regions: the largest exporter, one of another homeland than the capital's first.
+cwp_reg_rank = {
+	value = cwp_reg_export_levels
+	if = {
+		limit = { cwp_reg_shares_capital_homeland = no }
+		multiply = 3
+	}
+}
+
+# How far the state's standard of living is behind the capital's.
+cwp_reg_sol_gap = {
+	value = owner.capital.average_sol
+	subtract = average_sol
+}
+
+# Levels of government administration and universities: the capital's lead over this state.
+cwp_reg_office_gap = {
+	value = 0
+	owner.capital = {
+		every_scope_building = {
+			limit = { cwp_reg_is_office = yes }
+			add = this.level
+		}
+	}
+	every_scope_building = {
+		limit = { cwp_reg_is_office = yes }
+		subtract = this.level
+	}
+}
+
+# ---- Country scope ----
+
+# Export levels of the whole country, and of the states that can form a council region.
+cwp_reg_levels_all = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = { cwp_reg_is_export_building = yes }
+			add = this.level
+		}
+	}
+}
+
+cwp_reg_levels_outer = {
+	value = 0
+	every_scope_state = {
+		limit = { cwp_reg_is_outer_state = yes }
+		every_scope_building = {
+			limit = { cwp_reg_is_export_building = yes }
+			add = this.level
+		}
+	}
+}
+
+# Outer regions' part of the export levels, in percent.
+cwp_reg_outer_share = {
+	value = 0
+	if = {
+		limit = { cwp_reg_levels_all >= 1 }
+		add = cwp_reg_levels_outer
+		multiply = 100
+		divide = cwp_reg_levels_all
+	}
+	round = yes
+}
+
+# Yearly chance in percent that the councils form where every condition holds. Highest where the export region is
+# another people's homeland than the capital, so that the AI slots do not fill with other cases first.
+cwp_reg_open_chance = {
+	value = 5
+	if = {
+		limit = {
+			any_scope_state = {
+				cwp_reg_can_lead = yes
+				cwp_reg_shares_capital_homeland = no
+			}
+		}
+		add = 10
+	}
+	if = {
+		limit = { government_legitimacy < 40 }
+		add = 10
+	}
+	if = {
+		limit = { cwp_reg_outer_share >= 30 }
+		add = 8
+	}
+}
+
+# Ports, railways, airports, government offices and universities in the council regions.
+cwp_reg_works_now = {
+	value = 0
+	every_scope_state = {
+		limit = { has_variable = cwp_reg_council }
+		every_scope_building = {
+			limit = { cwp_reg_is_public_work = yes }
+			add = this.level
+		}
+	}
+}
+
+# The increase the councils ask for: 15% over the level at the opening, at least 3 and at most 10.
+cwp_reg_works_increase = {
+	value = cwp_reg_works_now
+	multiply = 0.15
+	round = yes
+	min = 3
+	max = 10
+}
+
+# Chance in percent that the commander obeys the transfer order. Shown to the player on the button.
+cwp_reg_obey_chance = {
+	value = 40
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval >= 5 } }
+		add = 20
+	}
+	else_if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+		add = 5
+	}
+	else_if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+		subtract = 25
+	}
+	else = {
+		subtract = 10
+	}
+	if = {
+		limit = { government_legitimacy >= 60 }
+		add = 10
+	}
+	else_if = {
+		limit = { government_legitimacy < 40 }
+		subtract = 10
+	}
+	if = {
+		limit = { var:cwp_reg_commander ?= { popularity >= 40 } }
+		subtract = 15
+	}
+	else_if = {
+		limit = { var:cwp_reg_commander ?= { popularity >= 15 } }
+		subtract = 5
+	}
+	if = {
+		limit = { has_variable = cwp_reg_armed }
+		subtract = 15
+	}
+	min = 10
+	max = 85
+}
+
+cwp_reg_refuse_chance = {
+	value = 100
+	subtract = cwp_reg_obey_chance
+}
+
+# Months the expedition needs, fixed when it lands: 12 to 18 for most armies.
+cwp_reg_exp_length = {
+	value = 18
+	if = {
+		limit = { num_ships >= 5 }
+		subtract = 3
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+		subtract = 3
+	}
+	if = {
+		limit = { has_variable = cwp_reg_dismissed }
+		subtract = 3
+	}
+	if = {
+		limit = { has_variable = cwp_reg_armed }
+		add = 6
+	}
+	min = 6
+}

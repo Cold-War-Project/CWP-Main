@@ -1,0 +1,466 @@
+﻿# Cold War Project: The Outer Regions (je_cwp_reg_council, docs/agents/areas/cwp_reg.md). Country scope unless noted.
+#
+# VARIABLE CONTRACT (country)
+#   cwp_reg_opened            the entry is open (set first, removed by cwp_reg_cleanup)
+#   cwp_reg_just_opened       30 days after the opening: the yearly self-heal leaves the entry alone
+#   cwp_reg_cd                15 years after any ending
+#   cwp_reg_state             the leading council state (kept after the end: the text reads it)
+#   cwp_reg_commander         the general who leads the councils (the character carries cwp_reg_cmd)
+#   cwp_reg_months            months since the opening
+#   cwp_reg_works_goal        levels of public works the councils ask for
+#   cwp_stance_reg_share      the export share is in force; cwp_reg_share_months counts its months
+#   cwp_reg_ordered           this commander has had his transfer order
+#   cwp_reg_order_sent        the order is on its way (days)
+#   cwp_reg_obeyed            he handed over; cwp_reg_settling runs 6 months for the new commander
+#   cwp_reg_refused           he refused; cwp_reg_dismissed: we struck him off the army list
+#   cwp_reg_exp               the expedition is running; _exp_months, _exp_length, _exp_offer (surrender offer made)
+#   cwp_reg_exp_used          an expedition has landed once; cwp_reg_exp_won: it has finished
+#   cwp_reg_ult_cd            no ultimatum for now; cwp_reg_conference: the national conference has been held
+#   cwp_reg_cabinet           the councils' interest group entered the government on their demand
+#   cwp_reg_rival             we refused the demand; cwp_reg_couped: the commander took power in a coup
+#   cwp_reg_arms_asked        a Cold War camp leader has been asked; cwp_reg_armed = the country that sends arms
+# State: cwp_reg_council (a council state, renewed monthly). Interest group: cwp_reg_backer.
+
+# ---- Opening ----
+
+cwp_reg_try_open = {
+	if = {
+		limit = { cwp_reg_candidate = yes }
+		random_list = {
+			1 = {
+				modifier = {
+					add = {
+						value = cwp_reg_open_chance
+						subtract = 1
+					}
+				}
+				cwp_reg_open = yes
+			}
+			1 = {
+				modifier = {
+					add = {
+						value = 99
+						subtract = cwp_reg_open_chance
+					}
+				}
+			}
+		}
+	}
+}
+
+# The only place the entry is added. It needs a state that can lead and a general; otherwise nothing is left behind.
+cwp_reg_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_reg_council }
+			NOT = { has_variable = cwp_reg_opened }
+			any_scope_state = { cwp_reg_is_outer_state = yes }
+			any_scope_general = { cwp_reg_can_command = yes }
+		}
+		set_variable = cwp_reg_opened
+		set_variable = { name = cwp_reg_just_opened days = 30 }
+		set_variable = { name = cwp_reg_months value = 0 }
+		set_variable = { name = cwp_reg_share_months value = 0 }
+		cwp_reg_pick_states = yes
+		cwp_reg_pick_backer = yes
+		cwp_reg_pick_commander = yes
+		set_variable = { name = cwp_reg_works_goal value = cwp_reg_works_now }
+		change_variable = { name = cwp_reg_works_goal add = cwp_reg_works_increase }
+		cwp_reg_sync_states = yes
+		add_journal_entry = { type = je_cwp_reg_council }
+		debug_log = "cwp_reg opened in [THIS.GetCountry.GetNameNoFormatting]: outer share [THIS.GetCountry.MakeScope.ScriptValue('cwp_reg_outer_share')|0] percent, export levels [THIS.GetCountry.MakeScope.ScriptValue('cwp_reg_levels_outer')|0] of [THIS.GetCountry.MakeScope.ScriptValue('cwp_reg_levels_all')|0], works [THIS.GetCountry.MakeScope.ScriptValue('cwp_reg_works_now')|0], obey chance [THIS.GetCountry.MakeScope.ScriptValue('cwp_reg_obey_chance')|0]"
+		trigger_event = { id = cwp_reg.1 popup = yes }
+	}
+}
+
+# The leading state and up to two more. Where the leader is another people's homeland, so are the others.
+cwp_reg_pick_states = {
+	if = {
+		limit = {
+			any_scope_state = { cwp_reg_can_lead = yes }
+		}
+		ordered_scope_state = {
+			limit = { cwp_reg_can_lead = yes }
+			order_by = cwp_reg_rank
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_reg_lead_state
+		}
+	}
+	else = { # Only the test event gets here
+		ordered_scope_state = {
+			limit = { cwp_reg_is_outer_state = yes }
+			order_by = cwp_reg_rank
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_reg_lead_state
+		}
+	}
+	set_variable = { name = cwp_reg_state value = scope:cwp_reg_lead_state }
+	scope:cwp_reg_lead_state = { set_variable = cwp_reg_council }
+	cwp_reg_pick_next_state = yes
+	cwp_reg_pick_next_state = yes
+}
+
+cwp_reg_pick_next_state = {
+	ordered_scope_state = {
+		limit = {
+			cwp_reg_is_outer_state = yes
+			cwp_reg_is_neglected = yes
+			NOT = { has_variable = cwp_reg_council }
+			OR = {
+				cwp_reg_shares_capital_homeland = no
+				scope:cwp_reg_lead_state = { cwp_reg_shares_capital_homeland = yes }
+			}
+		}
+		order_by = cwp_reg_rank
+		position = 0
+		check_range_bounds = no
+		set_variable = cwp_reg_council
+	}
+}
+
+# The interest group that speaks for the councils: planters where plantations dominate the leading state, mine and oil
+# owners elsewhere; if that group already governs or is marginal, the other one; the small traders if neither will do.
+cwp_reg_pick_backer = {
+	every_interest_group = {
+		limit = { has_variable = cwp_reg_backer }
+		remove_variable = cwp_reg_backer
+	}
+	if = {
+		limit = {
+			ig:ig_landowners ?= {
+				is_in_government = no
+				is_marginal = no
+			}
+			OR = {
+				scope:cwp_reg_lead_state = {
+					any_scope_building = { is_building_group = bg_plantations }
+				}
+				ig:ig_industrialists ?= {
+					OR = {
+						is_in_government = yes
+						is_marginal = yes
+					}
+				}
+			}
+		}
+		ig:ig_landowners ?= { set_variable = cwp_reg_backer }
+	}
+	else_if = {
+		limit = {
+			ig:ig_industrialists ?= {
+				is_in_government = no
+				is_marginal = no
+			}
+		}
+		ig:ig_industrialists ?= { set_variable = cwp_reg_backer }
+	}
+	else = {
+		ig:ig_petty_bourgeoisie ?= { set_variable = cwp_reg_backer }
+	}
+}
+
+# The most popular general takes the councils' side. A new commander has had no order yet.
+cwp_reg_pick_commander = {
+	cwp_reg_drop_commander = yes
+	ordered_scope_general = {
+		limit = { cwp_reg_can_command = yes }
+		order_by = popularity
+		position = 0
+		check_range_bounds = no
+		set_variable = cwp_reg_cmd
+		add_modifier = { name = cwp_reg_council_commander }
+		save_scope_as = cwp_reg_new_commander
+	}
+	if = {
+		limit = { exists = scope:cwp_reg_new_commander }
+		set_variable = { name = cwp_reg_commander value = scope:cwp_reg_new_commander }
+	}
+}
+
+# Clears the marks of the last commander and what we ordered him to do.
+cwp_reg_drop_commander = {
+	every_scope_character = {
+		limit = { has_variable = cwp_reg_cmd }
+		remove_variable = cwp_reg_cmd
+		if = {
+			limit = { has_modifier = cwp_reg_council_commander }
+			remove_modifier = cwp_reg_council_commander
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_reg_commander }
+		remove_variable = cwp_reg_commander
+	}
+	if = {
+		limit = { has_variable = cwp_reg_ordered }
+		remove_variable = cwp_reg_ordered
+	}
+	if = {
+		limit = { has_variable = cwp_reg_refused }
+		remove_variable = cwp_reg_refused
+	}
+	if = {
+		limit = { has_variable = cwp_reg_dismissed }
+		remove_variable = cwp_reg_dismissed
+	}
+}
+
+# ---- Running ----
+
+# The council states keep half their taxes, except while the export share is paid. Both marks last two or three months
+# and are renewed here, so a state we lose does not carry them for long.
+cwp_reg_sync_states = {
+	every_scope_state = {
+		limit = { has_variable = cwp_reg_council }
+		set_variable = { name = cwp_reg_council months = 3 }
+		if = {
+			limit = { has_modifier = cwp_reg_own_account }
+			remove_modifier = cwp_reg_own_account
+		}
+		if = {
+			limit = {
+				owner ?= { NOT = { has_variable = cwp_stance_reg_share } }
+			}
+			add_modifier = { name = cwp_reg_own_account months = 2 }
+		}
+	}
+}
+
+cwp_reg_share_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_reg_share }
+		cwp_stance_close = { X = reg_share COST = cwp_reg_share_cost }
+	}
+}
+
+# The fleet sails. Called by the expedition button.
+cwp_reg_exp_start = {
+	cwp_reg_share_stance_end = yes
+	set_variable = cwp_reg_exp
+	set_variable = cwp_reg_exp_used
+	set_variable = { name = cwp_reg_exp_months value = 0 }
+	set_variable = { name = cwp_reg_exp_length value = cwp_reg_exp_length }
+	cwp_stance_renew_cost = { COST = cwp_reg_exp_cost TIER = cwp_cost_l }
+	cwp_reg_sync_states = yes
+}
+
+cwp_reg_exp_stop = {
+	if = {
+		limit = { has_variable = cwp_reg_exp }
+		remove_variable = cwp_reg_exp
+	}
+	if = {
+		limit = { has_modifier = cwp_reg_exp_cost }
+		remove_modifier = cwp_reg_exp_cost
+	}
+}
+
+# Monthly, from the journal entry's pulse. Root = the country.
+cwp_reg_monthly = {
+	change_variable = { name = cwp_reg_months add = 1 }
+
+	# The councils find another general when theirs dies, retires or leaves the army.
+	if = {
+		limit = {
+			cwp_reg_commander_in_post = no
+			NOR = {
+				has_variable = cwp_reg_obeyed
+				has_variable = cwp_reg_couped
+				has_variable = cwp_reg_order_sent
+				has_variable = cwp_reg_exp
+			}
+			any_scope_general = { cwp_reg_can_command = yes }
+		}
+		cwp_reg_pick_commander = yes
+	}
+
+	# The export share: paid monthly, ended by default.
+	if = {
+		limit = { has_variable = cwp_stance_reg_share }
+		if = {
+			limit = { in_default = yes }
+			cwp_reg_share_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_reg_share_cost TIER = cwp_cost_m }
+			change_variable = { name = cwp_reg_share_months add = 1 }
+		}
+	}
+
+	cwp_reg_exp_monthly = yes
+	cwp_reg_sync_states = yes
+
+	# The councils demand a new cabinet.
+	if = {
+		limit = { cwp_reg_ultimatum_due = yes }
+		random = {
+			chance = 15
+			set_variable = { name = cwp_reg_ult_cd months = 18 }
+			trigger_event = { id = cwp_reg.4 popup = yes }
+		}
+	}
+
+	cwp_reg_ask_sponsor = yes
+}
+
+cwp_reg_exp_monthly = {
+	if = {
+		limit = { has_variable = cwp_reg_exp }
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					government_legitimacy < 20
+					army_size < 10
+				}
+			}
+			cwp_reg_exp_stop = yes
+			trigger_event = { id = cwp_reg.6 popup = yes }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_reg_exp_cost TIER = cwp_cost_l }
+			# A war elsewhere holds the troops up.
+			if = {
+				limit = { is_at_war = no }
+				change_variable = { name = cwp_reg_exp_months add = 1 }
+			}
+			if = {
+				limit = { var:cwp_reg_exp_months >= var:cwp_reg_exp_length }
+				cwp_reg_exp_stop = yes
+				set_variable = cwp_reg_exp_won
+			}
+			else_if = {
+				limit = {
+					NOT = { has_variable = cwp_reg_exp_offer }
+					var:cwp_reg_exp_months >= 5
+				}
+				set_variable = cwp_reg_exp_offer
+				trigger_event = { id = cwp_reg.5 popup = yes }
+			}
+		}
+	}
+}
+
+# Once per entry, the leader of a Cold War camp on bad terms with us is asked to arm the councils. The hostile camp's
+# leader is asked first.
+cwp_reg_ask_sponsor = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_reg_arms_asked }
+			OR = {
+				has_variable = cwp_reg_refused
+				has_variable = cwp_reg_rival
+				has_variable = cwp_reg_exp
+			}
+			OR = {
+				global_var:cwp_cw_west_leader ?= { cwp_reg_would_arm = yes }
+				global_var:cwp_cw_east_leader ?= { cwp_reg_would_arm = yes }
+			}
+		}
+		random = {
+			chance = 25
+			set_variable = cwp_reg_arms_asked
+			save_scope_as = cwp_reg_target
+			if = {
+				limit = {
+					global_var:cwp_cw_west_leader ?= { cwp_reg_would_arm = yes }
+					OR = {
+						NOT = { cwp_cw_in_west = yes }
+						NOT = {
+							global_var:cwp_cw_east_leader ?= { cwp_reg_would_arm = yes }
+						}
+					}
+				}
+				global_var:cwp_cw_west_leader = {
+					trigger_event = { id = cwp_reg.7 popup = yes }
+				}
+			}
+			else = {
+				global_var:cwp_cw_east_leader = {
+					trigger_event = { id = cwp_reg.7 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# For the events: the state, the commander and the interest group of the councils.
+cwp_reg_save_scopes = {
+	var:cwp_reg_state ?= { save_scope_as = cwp_reg_state_scope }
+	var:cwp_reg_commander ?= { save_scope_as = cwp_reg_commander_scope }
+	random_interest_group = {
+		limit = { has_variable = cwp_reg_backer }
+		save_scope_as = cwp_reg_backer_ig
+	}
+}
+
+# ---- Closing ----
+
+# A lasting modifier on every council state; $MONTHS$ its duration. Shown in the ending's tooltip.
+cwp_reg_mark_regions = {
+	every_scope_state = {
+		limit = { has_variable = cwp_reg_council }
+		add_modifier = { name = $MOD$ months = $MONTHS$ }
+	}
+}
+
+# Every ending: removes what the entry set. cwp_reg_state stays for the text; the next opening overwrites it.
+cwp_reg_cleanup = {
+	cwp_reg_share_stance_end = yes
+	cwp_reg_exp_stop = yes
+	cwp_reg_drop_commander = yes
+	every_scope_state = {
+		limit = { has_variable = cwp_reg_council }
+		remove_variable = cwp_reg_council
+		if = {
+			limit = { has_modifier = cwp_reg_own_account }
+			remove_modifier = cwp_reg_own_account
+		}
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_reg_backer }
+		remove_variable = cwp_reg_backer
+	}
+	cwp_reg_clear_var = { VAR = cwp_reg_just_opened }
+	cwp_reg_clear_var = { VAR = cwp_reg_months }
+	cwp_reg_clear_var = { VAR = cwp_reg_share_months }
+	cwp_reg_clear_var = { VAR = cwp_reg_works_goal }
+	cwp_reg_clear_var = { VAR = cwp_reg_order_sent }
+	cwp_reg_clear_var = { VAR = cwp_reg_obeyed }
+	cwp_reg_clear_var = { VAR = cwp_reg_settling }
+	cwp_reg_clear_var = { VAR = cwp_reg_exp_months }
+	cwp_reg_clear_var = { VAR = cwp_reg_exp_length }
+	cwp_reg_clear_var = { VAR = cwp_reg_exp_offer }
+	cwp_reg_clear_var = { VAR = cwp_reg_exp_used }
+	cwp_reg_clear_var = { VAR = cwp_reg_exp_won }
+	cwp_reg_clear_var = { VAR = cwp_reg_ult_cd }
+	cwp_reg_clear_var = { VAR = cwp_reg_conference }
+	cwp_reg_clear_var = { VAR = cwp_reg_cabinet }
+	cwp_reg_clear_var = { VAR = cwp_reg_rival }
+	cwp_reg_clear_var = { VAR = cwp_reg_couped }
+	cwp_reg_clear_var = { VAR = cwp_reg_arms_asked }
+	cwp_reg_clear_var = { VAR = cwp_reg_armed }
+	cwp_reg_clear_var = { VAR = cwp_reg_opened }
+	set_variable = { name = cwp_reg_cd years = 15 }
+}
+
+cwp_reg_clear_var = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+# Yearly: the entry is gone without an ending (a save repaired, a country that changed hands).
+cwp_reg_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_reg_opened
+			NOT = { has_variable = cwp_reg_just_opened }
+			NOT = { has_journal_entry = je_cwp_reg_council }
+		}
+		cwp_reg_cleanup = yes
+	}
+}

@@ -1,0 +1,246 @@
+﻿# Cold War Project: The Outer Regions (docs/agents/areas/cwp_reg.md). Opened only by cwp_reg_open
+# (common/scripted_effects/cwp_reg_effects.txt) for any country that meets cwp_reg_candidate; no tag checks.
+# Pattern: competing checklists (vanilla je_danubian_federation_observer) around one named general. Nothing here
+# starts a civil war or changes an owner.
+je_cwp_reg_council = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_reg_share_button
+	scripted_button = cwp_reg_transfer_button
+	scripted_button = cwp_reg_expedition_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_reg_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			# The leading state can be gone (merged or ceded): a line without names
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_generic
+				trigger = { NOT = { var:cwp_reg_state ?= { exists = owner } } }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_expedition
+				trigger = { has_variable = cwp_reg_exp }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_settling
+				trigger = { has_variable = cwp_reg_obeyed }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_share
+				trigger = { has_variable = cwp_stance_reg_share }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_rival
+				trigger = { has_variable = cwp_reg_rival }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_leaderless
+				trigger = { cwp_reg_commander_in_post = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_reg_council_status_refused
+				trigger = { has_variable = cwp_reg_refused }
+			}
+			desc = je_cwp_reg_council_status_council
+		}
+	}
+
+	# The council states of every open case.
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_reg_council
+				owner ?= { has_journal_entry = je_cwp_reg_council }
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# Settled by autonomy: the share has been paid for two years, and works or a voice came with it.
+	outcome = {
+		header = je_cwp_reg_council_autonomy_header
+		effect_header = je_cwp_reg_council_autonomy_effect_header
+		conclusion_desc = je_cwp_reg_council_autonomy_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_reg_share_24_tt
+				has_variable = cwp_stance_reg_share
+				has_variable = cwp_reg_share_months
+				var:cwp_reg_share_months >= 24
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_reg_works_tt
+					has_variable = cwp_reg_works_goal
+					cwp_reg_works_now >= var:cwp_reg_works_goal
+				}
+				AND = {
+					cwp_reg_has_voice = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = reg_council END = autonomy }
+			add_modifier = {
+				name = cwp_reg_settlement
+				months = 120
+			}
+			custom_tooltip = cwp_reg_autonomy_result_tt
+			hidden_effect = {
+				cwp_reg_mark_regions = { MOD = cwp_reg_autonomous_region MONTHS = 120 }
+			}
+			hidden_effect = { cwp_reg_cleanup = yes }
+		}
+	}
+
+	# Brought to heel: a new commander holds the post, or the expedition has taken the ports.
+	outcome = {
+		header = je_cwp_reg_council_heel_header
+		effect_header = je_cwp_reg_council_heel_effect_header
+		conclusion_desc = je_cwp_reg_council_heel_desc
+		color = "gold_positive"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_reg_new_commander_tt
+					has_variable = cwp_reg_obeyed
+					NOT = { has_variable = cwp_reg_settling }
+				}
+				custom_tooltip = {
+					text = cwp_reg_exp_won_tt
+					has_variable = cwp_reg_exp_won
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = reg_council END = heel }
+			add_modifier = {
+				name = cwp_reg_unitary_state
+				months = 60
+			}
+			custom_tooltip = cwp_reg_heel_result_tt
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_reg_exp_won }
+					ig:ig_armed_forces ?= {
+						add_modifier = {
+							name = cwp_choice_concession
+							years = 5
+						}
+					}
+					if = {
+						limit = { cwp_reg_commander_in_post = yes }
+						var:cwp_reg_commander ?= { exile_character_with_role_cleanup = yes }
+					}
+				}
+			}
+			hidden_effect = { cwp_reg_cleanup = yes }
+		}
+	}
+
+	# The regions win the capital: their group has entered the cabinet on demand, or their commander has seized power.
+	outcome = {
+		header = je_cwp_reg_council_capital_header
+		effect_header = je_cwp_reg_council_capital_effect_header
+		conclusion_desc = je_cwp_reg_council_capital_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_reg_cabinet_tt
+					has_variable = cwp_reg_cabinet
+				}
+				custom_tooltip = {
+					text = cwp_reg_couped_tt
+					has_variable = cwp_reg_couped
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = reg_council END = capital }
+			custom_tooltip = cwp_reg_capital_result_tt
+			hidden_effect = {
+				cwp_reg_mark_regions = { MOD = cwp_reg_autonomous_region MONTHS = 120 }
+			}
+			hidden_effect = { cwp_reg_cleanup = yes }
+		}
+	}
+
+	# Drift: six years without a settlement. Not while an expedition, a transfer or a new export share is running.
+	outcome = {
+		header = je_cwp_reg_council_drift_header
+		effect_header = je_cwp_reg_council_drift_effect_header
+		conclusion_desc = je_cwp_reg_council_drift_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_reg_72_tt
+				has_variable = cwp_reg_months
+				var:cwp_reg_months >= 72
+			}
+			custom_tooltip = {
+				text = cwp_reg_nothing_running_tt
+				NOR = {
+					has_variable = cwp_reg_exp
+					has_variable = cwp_reg_obeyed
+					has_variable = cwp_reg_order_sent
+					AND = {
+						has_variable = cwp_stance_reg_share
+						var:cwp_reg_share_months < 24
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = reg_council END = drift }
+			add_modifier = {
+				name = cwp_reg_writ_ignored
+				months = 60
+			}
+			custom_tooltip = cwp_reg_drift_result_tt
+			hidden_effect = {
+				cwp_reg_mark_regions = { MOD = cwp_reg_smuggling MONTHS = 120 }
+			}
+			hidden_effect = { cwp_reg_cleanup = yes }
+		}
+	}
+
+	# Closes quietly: a separatist or national entry has taken over, or there is nothing left to settle.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		flags = { hidden invalid_outcome }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_reg_void_tt
+				OR = {
+					is_subject = yes
+					cwp_cw_is_communist_state = yes
+					cwp_reg_yields = yes
+					NOT = { var:cwp_reg_state ?= { owner ?= root } }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = reg_council END = void }
+			hidden_effect = { cwp_reg_cleanup = yes }
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

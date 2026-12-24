@@ -45,6 +45,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/cwp_vote.md` | The Disputed Election (`cwp_vote_`): a government that lost stops the count; how the election result is read |
 | `areas/cwp_bargain.md` | The Communal Bargain (`cwp_bargain_`): a constitutional settlement between a majority and a large second community |
 | `areas/cwp_city.md` | The City-State (`cwp_city_`): a port city without a hinterland, its three needs and its crossing |
+| `areas/cwp_reg.md` | The Outer Regions (`cwp_reg_`): army councils in neglected export regions far from the capital |
 | `areas/cwp_own_voices.md` | Country text for the shared `cwp_tmpl_` entries in Latin America and Southeast Asia: gates, keys, how to add a voice |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
