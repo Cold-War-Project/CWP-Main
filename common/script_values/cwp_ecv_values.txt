@@ -1,0 +1,79 @@
+﻿# Cold War Project: votes and packages in the European Communities (docs/agents/areas/communities-votes.md).
+# The globals and member variables read here are set by cwp_ecv_sort_members.
+
+# Country scope: a member's votes in the Council: 4 with 15% or more of the members' population, 2 with 4% or more,
+# else 1.
+cwp_ecv_votes = {
+	value = 1
+	if = {
+		limit = { has_variable = cwp_ecv_votes_var }
+		value = var:cwp_ecv_votes_var
+	}
+}
+
+# Country scope: levels of commercial farms (without subsistence farming and forestry).
+cwp_ecv_farm_levels = {
+	value = "country_has_building_group_levels(bg_agriculture)"
+	subtract = "country_has_building_group_levels(bg_subsistence_agriculture)"
+	subtract = "country_has_building_group_levels(bg_logging)"
+	min = 0
+}
+
+# Country scope: commercial farm levels per million people.
+cwp_ecv_farms_per_million = {
+	value = cwp_ecv_farm_levels
+	multiply = 1000000
+	if = {
+		limit = { total_population > 0 }
+		divide = total_population
+	}
+}
+
+# No scope: three quarters of the members' average. Below it a member pays for common farm prices.
+cwp_ecv_farm_line = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_ecv_sum_farms
+			has_global_variable = cwp_ecv_sum_pop
+			global_var:cwp_ecv_sum_pop > 0
+		}
+		value = global_var:cwp_ecv_sum_farms
+		multiply = 750000
+		divide = global_var:cwp_ecv_sum_pop
+	}
+}
+
+# No scope: three quarters of the members' average GDP per head. Below it a member draws on the regional fund.
+cwp_ecv_poor_line = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_ecv_sum_gdp
+			has_global_variable = cwp_ecv_sum_pop
+			global_var:cwp_ecv_sum_pop > 0
+		}
+		value = global_var:cwp_ecv_sum_gdp
+		multiply = 0.75
+		divide = global_var:cwp_ecv_sum_pop
+	}
+}
+
+# Country scope: a member's weekly contribution: cwp_cost_s for each adopted policy it pays for.
+cwp_ecv_contribution_amount = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_ecv_farm
+			has_variable = cwp_ecv_low_farm
+		}
+		add = cwp_cost_s
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_ecv_region
+			has_variable = cwp_ecv_rich
+		}
+		add = cwp_cost_s
+	}
+}

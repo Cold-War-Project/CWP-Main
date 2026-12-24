@@ -1,5 +1,4 @@
-﻿# Cold War Project: buttons for the German question, chapter 3 (Die Wende).
-# Journal entry: common/journal_entries/cwp_die_wende.txt
+﻿# Cold War Project: buttons of Die Wende, a chapter of common/journal_entries/cwp_two_germanies.txt.
 # Prices and benefits follow the JE costs rule (docs/agents/je-design-patterns.md); the stance buttons are free.
 
 # GDR: open the border crossings
@@ -11,10 +10,14 @@ cwp_dw_open_wall_button = {
 		c:DDR ?= this
 		has_global_variable = cwp_tg_wall
 		NOT = { has_global_variable = cwp_dw_wall_open }
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
-		NOT = { has_modifier = cwp_dw_crackdown }
+		custom_tooltip = {
+			text = cwp_dw_no_crackdown_tt
+			NOT = { has_variable = cwp_stance_dw_crackdown }
+		}
 	}
 
 	effect = {
@@ -44,7 +47,7 @@ cwp_dw_open_wall_button = {
 		value = 0
 		if = {
 			limit = {
-				scope:journal_entry ?= { "scripted_bar_progress(cwp_dw_revolution_bar)" >= 50 }
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" >= 50 }
 			}
 			add = 25
 		}
@@ -58,6 +61,7 @@ cwp_dw_round_table_button = {
 
 	visible = {
 		c:DDR ?= this
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -82,9 +86,7 @@ cwp_dw_round_table_button = {
 			hidden_effect = { cwp_dw_round_table_stance_end = yes }
 		}
 		else = {
-			add_modifier = { name = cwp_dw_round_table }
-			custom_tooltip = cwp_dw_round_table_je_tt
-			hidden_effect = { set_variable = cwp_stance_dw_round_table }
+			cwp_dw_round_table_start = yes
 		}
 	}
 
@@ -94,7 +96,7 @@ cwp_dw_round_table_button = {
 			limit = { has_global_variable = cwp_tg_support_withdrawn }
 			add = 8
 		}
-		# The same button ends the policy: the AI holds it until the journal entry ends
+		# The same button ends the policy: the AI holds it until the chapter ends
 		if = {
 			limit = { has_variable = cwp_stance_dw_round_table }
 			value = 0
@@ -109,6 +111,7 @@ cwp_dw_crackdown_button = {
 
 	visible = {
 		c:DDR ?= this
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -143,29 +146,7 @@ cwp_dw_crackdown_button = {
 			hidden_effect = { cwp_dw_crackdown_stance_end = yes }
 		}
 		else = {
-			add_modifier = { name = cwp_dw_crackdown }
-			custom_tooltip = cwp_dw_crackdown_je_tt
-			hidden_effect = {
-				set_variable = cwp_stance_dw_crackdown
-				if = {
-					limit = { NOT = { has_variable = cwp_stance_dw_crackdown_used } }
-					set_variable = cwp_stance_dw_crackdown_used
-					add_radicals = { value = 0.1 }
-					every_scope_state = {
-						add_modifier = {
-							name = cwp_dw_crackdown_order
-							months = 12
-						}
-					}
-					every_country = {
-						limit = {
-							cwp_dw_is_party = yes
-							NOT = { this = root }
-						}
-						trigger_event = { id = cwp_die_wende.3 days = 1 popup = yes }
-					}
-				}
-			}
+			cwp_dw_crackdown_start = yes
 		}
 	}
 
@@ -194,6 +175,7 @@ cwp_dw_consent_button = {
 
 	visible = {
 		cwp_dw_is_four_power = yes
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -208,8 +190,11 @@ cwp_dw_consent_button = {
 	}
 
 	effect = {
-		cwp_dw_clear_stance = yes
-		set_variable = cwp_dw_consent
+		custom_tooltip = cwp_dw_consent_je_tt
+		hidden_effect = {
+			cwp_dw_clear_stance = yes
+			set_variable = cwp_dw_consent
+		}
 	}
 
 	ai_chance = {
@@ -225,7 +210,7 @@ cwp_dw_consent_button = {
 					c:FRA ?= this
 				}
 				c:USA ?= { has_variable = cwp_dw_consent }
-				scope:journal_entry ?= { "scripted_bar_progress(cwp_dw_revolution_bar)" >= 70 }
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" >= 70 }
 			}
 			add = 5
 		}
@@ -257,6 +242,7 @@ cwp_dw_delay_button = {
 			has_variable = cwp_dw_consent
 			has_variable = cwp_dw_block
 		}
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -264,7 +250,8 @@ cwp_dw_delay_button = {
 	}
 
 	effect = {
-		cwp_dw_clear_stance = yes
+		custom_tooltip = cwp_dw_delay_je_tt
+		hidden_effect = { cwp_dw_clear_stance = yes }
 	}
 
 	ai_chance = {
@@ -279,6 +266,7 @@ cwp_dw_block_button = {
 
 	visible = {
 		cwp_dw_is_four_power = yes
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -328,6 +316,7 @@ cwp_dw_credits_button = {
 
 	visible = {
 		c:GER ?= this
+		cwp_sit_in = { SIT = de CH = wende }
 	}
 
 	possible = {
@@ -342,7 +331,7 @@ cwp_dw_credits_button = {
 		}
 		custom_tooltip = {
 			text = cwp_dw_credits_once_tt
-			scope:journal_entry ?= { NOT = { has_variable = cwp_dw_credits_done } }
+			NOT = { has_global_variable = cwp_dw_credits_done }
 		}
 	}
 
@@ -367,9 +356,7 @@ cwp_dw_credits_button = {
 			change_relations = { country = root value = 20 }
 		}
 		custom_tooltip = cwp_dw_credits_je_tt
-		hidden_effect = {
-			scope:journal_entry ?= { set_variable = cwp_dw_credits_done }
-		}
+		hidden_effect = { set_global_variable = cwp_dw_credits_done }
 	}
 
 	ai_chance = {

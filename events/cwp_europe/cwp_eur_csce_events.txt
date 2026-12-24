@@ -1,8 +1,8 @@
 ﻿# Cold War Project: Conference on Security and Co-operation in Europe (je_cwp_eur_csce). Events.
 namespace = cwp_eur_csce
 
-# Helsinki monitoring groups. Fired 180 days after the Final Act to each eastern-camp signatory
-# (je_cwp_eur_csce success outcome).
+# Helsinki monitoring groups. Fired 180 days after a Final Act with the full text to each eastern-camp signatory
+# (cwp_eur_csce_final_act).
 cwp_eur_csce.1 = {
 	type = country_event
 	placement = root
@@ -20,6 +20,8 @@ cwp_eur_csce.1 = {
 
 	trigger = {
 		cwp_io_in_eastern_camp = yes
+		has_global_variable = cwp_eur_helsinki_strong
+		has_variable = cwp_eur_helsinki_signed
 	}
 
 	immediate = {
@@ -71,7 +73,7 @@ cwp_eur_csce.1 = {
 	}
 }
 
-# The conference failed (breakdown or lapse). Fired by cwp_eur_csce_fail to the proposer.
+# The conference failed (breakdown, lapse or no agreed text). Fired by cwp_eur_csce_fail to the proposer.
 cwp_eur_csce.2 = {
 	type = country_event
 	placement = root
@@ -87,6 +89,10 @@ cwp_eur_csce.2 = {
 			triggered_desc = {
 				desc = cwp_eur_csce.2.d_breakdown
 				trigger = { global_var:cwp_eur_csce_failure ?= flag:breakdown }
+			}
+			triggered_desc = {
+				desc = cwp_eur_csce.2.d_no_text
+				trigger = { global_var:cwp_eur_csce_failure ?= flag:no_text }
 			}
 			desc = cwp_eur_csce.2.d_lapse
 		}
@@ -121,5 +127,250 @@ cwp_eur_csce.2 = {
 		ai_chance = {
 			base = 50
 		}
+	}
+}
+
+# The bargain over the text, fired by cwp_eur_csce_ask_for_text. First the Eastern leader: the full text or
+# non-interference. An answer counts only while its question is still open (cwp_eur_csce_stage).
+cwp_eur_csce.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "ip5_soviet_deliberation"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_csce.3.t
+	desc = cwp_eur_csce.3.d
+	flavor = cwp_eur_csce.3.f
+
+	duration = 3
+
+	cancellation_trigger = {
+		NOT = { has_global_variable = cwp_io_csce_conf_open }
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_eur_csce_west }
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_csce_east }
+	}
+
+	option = {
+		name = cwp_eur_csce.3.a
+		custom_tooltip = cwp_eur_csce_full_text_tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:east }
+				cwp_eur_csce_settle_text = { TEXT = full }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { has_global_variable = cwp_eur_csce_basket2 }
+				add = 25
+			}
+			modifier = {
+				trigger = { global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial } }
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_csce.3.b
+		default_option = yes
+		custom_tooltip = cwp_eur_csce.3.b.tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:east }
+				set_global_variable = { name = cwp_eur_csce_stage value = flag:west }
+				remove_global_variable = cwp_eur_csce_wait
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { OR = { has_law = law_type:law_secret_police has_law = law_type:law_outlawed_dissent } }
+				add = 15
+			}
+		}
+	}
+}
+
+# The Western leader: the weaker text now, or hold out for the full one.
+cwp_eur_csce.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_csce.4.t
+	desc = cwp_eur_csce.4.d
+	flavor = cwp_eur_csce.4.f
+
+	duration = 3
+
+	cancellation_trigger = {
+		NOT = { has_global_variable = cwp_io_csce_conf_open }
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_eur_csce_west }
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_csce_east }
+	}
+
+	option = {
+		name = cwp_eur_csce.4.a
+		default_option = yes
+		custom_tooltip = cwp_eur_csce_weak_text_tt
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:west }
+				cwp_eur_csce_settle_text = { TEXT = weak }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_eur_csce.4.b
+		custom_tooltip = cwp_eur_csce.4.b.tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:west }
+				set_global_variable = { name = cwp_eur_csce_stage value = flag:recess }
+				set_global_variable = { name = cwp_eur_csce_wait months = 6 }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+				add = 20
+			}
+		}
+	}
+}
+
+# The Eastern leader once more, six months later: the full text or no Final Act.
+cwp_eur_csce.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "ip5_soviet_deliberation"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_csce.5.t
+	desc = cwp_eur_csce.5.d
+	flavor = cwp_eur_csce.5.f
+
+	duration = 3
+
+	cancellation_trigger = {
+		NOT = { has_global_variable = cwp_io_csce_conf_open }
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_eur_csce_west }
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_csce_east }
+	}
+
+	option = {
+		name = cwp_eur_csce.5.a
+		custom_tooltip = cwp_eur_csce_full_text_tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:last }
+				cwp_eur_csce_settle_text = { TEXT = full }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { has_global_variable = cwp_eur_csce_basket2 }
+				add = 25
+			}
+			modifier = {
+				trigger = { global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial } }
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_csce.5.b
+		default_option = yes
+		custom_tooltip = cwp_eur_csce.5.b.tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_eur_csce_stage ?= flag:last }
+				cwp_eur_csce_fail = { REASON = no_text }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { OR = { has_law = law_type:law_secret_police has_law = law_type:law_outlawed_dissent } }
+				add = 15
+			}
+		}
+	}
+}
+
+# Console tests (docs/agents/areas/helsinki.md). 90, as any European country: detente, a conference called by us, both
+# demands tabled. The Eastern leader is asked at the next monthly pulse.
+cwp_eur_csce.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_eur_csce_west }
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = { exists = scope:cwp_eur_csce_west }
+				change_relations = { country = scope:cwp_eur_csce_west value = 100 }
+			}
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_io_csce_conf_open } }
+			set_global_variable = { name = cwp_eur_csce_caller value = root }
+			cwp_eur_csce_open_conference = yes
+		}
+		set_global_variable = cwp_eur_csce_basket1
+		set_global_variable = cwp_eur_csce_basket3
+	}
+}
+
+# 91, during a conference: the full text is agreed and every state but us has signed.
+cwp_eur_csce.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_global_variable = cwp_io_csce_conf_open }
+
+	immediate = {
+		cwp_eur_csce_settle_text = { TEXT = full }
+		every_country = {
+			limit = {
+				cwp_io_is_member = { ORG = csce_conf }
+				NOT = { this = root }
+			}
+			cwp_io_cast_vote = { PROP = csce_conf VOTE = yes }
+		}
+		cwp_csce_fill_lists = yes
 	}
 }

@@ -1,8 +1,8 @@
-﻿# Cold War Project: the German question, chapter 2 - the two Germanies.
-# Design: docs/agents/areas/germany.md. Starts when chapter 1 (cwp_german_question.txt) has left
-# two sovereign German states. Contextless: GER, DDR, USA, RUS.
-# Nothing here is scheduled. The Wall is the GDR's choice under emigration pressure; the GDR's
-# rule erodes or holds with its living standards, its patron and its own policies.
+﻿# Cold War Project: the two Germanies, the second part of the German story. Design: docs/agents/areas/germany.md.
+# Opens when the occupation entry (cwp_german_question.txt) has left two sovereign German states, and stays open until
+# there is one Germany or the two states agree. One entry with three chapters (docs/agents/areas/chapter-tools.md):
+# global_var:cwp_sit_de_ch = flag:hallstein, flag:ostpolitik or flag:wende. Chapters change on the monthly pulse
+# (cwp_sit_de_pulse); a rising that fails goes back to a cold chapter. The outcomes are only the endings.
 
 je_cwp_two_germanies = {
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
@@ -13,13 +13,26 @@ je_cwp_two_germanies = {
 		always = yes
 	}
 
-	scripted_progress_bar = cwp_tg_legitimacy_bar
+	scripted_progress_bar = cwp_sit_de_bar
 
+	# Hallstein and Ostpolitik
 	scripted_button = cwp_tg_wall_button
 	scripted_button = cwp_tg_stasi_button
 	scripted_button = cwp_tg_consumer_socialism_button
+	scripted_button = cwp_tg_berlin_ultimatum_button
 	scripted_button = cwp_tg_ostpolitik_button
+	scripted_button = cwp_tg_moscow_treaty_button
+	scripted_button = cwp_tg_warsaw_treaty_button
+	scripted_button = cwp_tg_basic_treaty_button
 	scripted_button = cwp_tg_freikauf_button
+	# Die Wende
+	scripted_button = cwp_dw_open_wall_button
+	scripted_button = cwp_dw_round_table_button
+	scripted_button = cwp_dw_crackdown_button
+	scripted_button = cwp_dw_consent_button
+	scripted_button = cwp_dw_delay_button
+	scripted_button = cwp_dw_block_button
+	scripted_button = cwp_dw_credits_button
 
 	is_shown_when_inactive = {
 		always = yes
@@ -36,8 +49,9 @@ je_cwp_two_germanies = {
 		}
 	}
 
+	# Read only when the entry opens, so the four powers are in from the start
 	should_be_involved = {
-		cwp_tg_is_party = yes
+		cwp_dw_is_party = yes
 	}
 
 	should_show_when_not_involved = {
@@ -45,84 +59,107 @@ je_cwp_two_germanies = {
 	}
 
 	immediate = {
-		set_global_variable = cwp_tg_hallstein
+		cwp_sit_de_open = yes
 	}
 
 	immediate_all_involved = {
 		if = {
-			limit = { is_player = yes }
+			limit = {
+				OR = {
+					is_player = yes
+					c:GER ?= this
+					c:DDR ?= this
+					c:RUS ?= this
+				}
+			}
 			trigger_event = { id = cwp_two_germanies.1 days = 1 popup = yes }
 		}
 	}
 
 	on_monthly_pulse = {
 		effect = {
-			# Standing stances: the money prices renew each month; a stance ends in default, and the GDR's
-			# prisoner trade ends with the GDR
-			every_country = {
-				limit = { has_variable = cwp_stance_tg_consumer_socialism }
-				if = {
-					limit = { in_default = no }
-					cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
-				}
-				else = { cwp_tg_consumer_socialism_stance_end = yes }
-			}
-			every_country = {
-				limit = { has_variable = cwp_stance_tg_freikauf }
-				if = {
-					limit = {
-						in_default = no
-						exists = c:DDR
-					}
-					cwp_stance_renew_cost = { COST = cwp_tg_freikauf_cost TIER = cwp_cost_s }
-				}
-				else = { cwp_tg_freikauf_stance_end = yes }
-			}
-			# Moscow's guarantee is a treaty with a money transfer or military assistance article from the Soviet Union
-			# to the GDR (the game's own diplomacy): the pulse reads it and sets the withdrawal the Wende reads
-			cwp_tg_support_sync = yes
-			# Republikflucht: while the border is open and the West lives better, people leave
-			if = {
-				limit = { cwp_tg_emigration_active = yes }
-				c:DDR = {
-					if = {
-						limit = { NOT = { has_modifier = cwp_tg_republikflucht } }
-						add_modifier = { name = cwp_tg_republikflucht }
-					}
-				}
-				c:GER = {
-					if = {
-						limit = { NOT = { has_modifier = cwp_tg_refugees } }
-						add_modifier = { name = cwp_tg_refugees }
-					}
-				}
-			}
-			else = {
-				c:DDR ?= {
-					if = {
-						limit = { has_modifier = cwp_tg_republikflucht }
-						remove_modifier = cwp_tg_republikflucht
-					}
-				}
-				c:GER ?= {
-					if = {
-						limit = { has_modifier = cwp_tg_refugees }
-						remove_modifier = cwp_tg_refugees
-					}
-				}
-			}
+			cwp_sit_de_pulse = yes
 		}
 	}
 
+	# The line names the chapter; its tooltip lists the exits with their counters
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = cwp_tg_status_support_withdrawn
-				trigger = { has_global_variable = cwp_tg_support_withdrawn }
+				desc = cwp_dw_status_deadlock
+				trigger = {
+					cwp_sit_in = { SIT = de CH = wende }
+					cwp_sit_held = { KEY = de_hold_a MONTHS = 1 }
+				}
 			}
 			triggered_desc = {
-				desc = cwp_tg_status_basic_treaty
-				trigger = { has_global_variable = cwp_tg_basic_treaty }
+				desc = cwp_dw_status_crackdown
+				trigger = {
+					cwp_sit_in = { SIT = de CH = wende }
+					c:DDR ?= { has_modifier = cwp_dw_crackdown }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_dw_status_wall_open
+				trigger = {
+					cwp_sit_in = { SIT = de CH = wende }
+					has_global_variable = cwp_dw_wall_open
+				}
+			}
+			triggered_desc = {
+				desc = cwp_dw_status_protests
+				trigger = { cwp_sit_in = { SIT = de CH = wende } }
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_withdrawn
+				trigger = {
+					cwp_sit_in = { SIT = de CH = ostpolitik }
+					has_global_variable = cwp_tg_support_withdrawn
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_stable
+				trigger = {
+					cwp_sit_in = { SIT = de CH = ostpolitik }
+					has_global_variable = cwp_tg_basic_treaty
+					exists = c:DDR
+					exists = c:GER
+					scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" >= 90 }
+					c:DDR.average_sol >= c:GER.average_sol
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_basic
+				trigger = {
+					cwp_sit_in = { SIT = de CH = ostpolitik }
+					has_global_variable = cwp_tg_basic_treaty
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_warsaw
+				trigger = {
+					cwp_sit_in = { SIT = de CH = ostpolitik }
+					has_global_variable = cwp_tg_warsaw_treaty
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_moscow
+				trigger = {
+					cwp_sit_in = { SIT = de CH = ostpolitik }
+					has_global_variable = cwp_tg_moscow_treaty
+				}
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_start
+				trigger = { cwp_sit_in = { SIT = de CH = ostpolitik } }
+			}
+			triggered_desc = {
+				desc = cwp_tg_status_berlin_crisis
+				trigger = { has_global_variable = cwp_tg_berlin_crisis_on }
+			}
+			triggered_desc = {
+				desc = cwp_tg_status_support_withdrawn
+				trigger = { has_global_variable = cwp_tg_support_withdrawn }
 			}
 			triggered_desc = {
 				desc = cwp_tg_status_wall
@@ -134,53 +171,98 @@ je_cwp_two_germanies = {
 		}
 	}
 
-	# Historical: the GDR's rule collapses
+	# Historical: the GDR accedes to the Federal Republic with the four powers' consent
 	outcome = {
-		header = cwp_tg_outcome_wende
-		effect_header = cwp_tg_outcome_wende_effect_header
-		conclusion_desc = cwp_tg_outcome_wende_desc
+		header = cwp_dw_outcome_accession
+		effect_header = cwp_dw_outcome_accession_effect_header
+		conclusion_desc = cwp_dw_outcome_accession_desc
 		color = "gold_positive"
 		flags = { historical }
 		trigger = {
 			custom_tooltip = {
-				text = cwp_tg_outcome_wende_tt
-				scope:journal_entry = { "scripted_bar_progress(cwp_tg_legitimacy_bar)" <= 0 }
+				text = cwp_dw_outcome_accession_tt
+				cwp_sit_in = { SIT = de CH = wende }
+				scope:journal_entry = { "scripted_bar_progress(cwp_sit_de_bar)" >= 100 }
+			}
+			cwp_dw_four_powers_consent = yes
+			# A human GDR decides for itself (cwp_die_wende.7); an AI GDR accedes
+			trigger_if = {
+				limit = {
+					OR = {
+						c:DDR ?= { is_player = yes }
+						has_global_variable = cwp_dw_gdr_refuses
+					}
+				}
+				custom_tooltip = {
+					text = cwp_dw_gdr_accedes_tt
+					has_global_variable = cwp_dw_gdr_accedes
+				}
 			}
 		}
 		effect = {
-			cwp_tg_stances_end = yes
-			cwp_record_ending_global = { JE = two_germanies END = wende }
-			custom_tooltip = cwp_tg_outcome_wende_result_tt
-			set_global_variable = cwp_tg_concluded
-			set_global_variable = cwp_tg_wende
+			cwp_record_ending_global = { JE = two_germanies END = unity }
+			cwp_sit_de_close = yes
+			c:GER ?= {
+				hidden_effect = { cwp_gq_player_follows_gdr = yes }
+				annex_with_incorporation = c:DDR
+				add_modifier = {
+					name = cwp_dw_unity
+					days = long_modifier_time
+				}
+				add_modifier = {
+					name = cwp_dw_solidarity_surcharge
+					days = long_modifier_time
+				}
+			}
 		}
 		effect_all_involved = {
-			if = {
-				limit = { c:DDR ?= this }
-				add_radicals = { value = 0.2 }
-			}
+			trigger_event = { id = cwp_die_wende.4 days = 1 popup = yes }
 		}
 	}
 
-	# A GDR that lives as well as the West and is recognised by it can last
+	# The revolution won, but a power withheld its consent, or a human GDR voted against accession (cwp_die_wende.7 b):
+	# a democratic GDR stays separate, and the divided-nation template takes over
 	outcome = {
-		header = cwp_tg_outcome_lasting
-		effect_header = cwp_tg_outcome_lasting_effect_header
-		conclusion_desc = cwp_tg_outcome_lasting_desc
+		header = cwp_dw_outcome_reformed
+		effect_header = cwp_dw_outcome_reformed_effect_header
+		conclusion_desc = cwp_dw_outcome_reformed_desc
 		color = "blue_negative"
 		trigger = {
+			cwp_sit_de_unity_denied = yes
+		}
+		effect = {
+			cwp_record_ending_global = { JE = two_germanies END = two_democracies }
+			hidden_effect = { cwp_sit_de_mark_denial = yes }
+			cwp_sit_de_close = yes
+			c:DDR ?= {
+				activate_law = law_type:law_parliamentary_republic
+				activate_law = law_type:law_universal_suffrage
+			}
+			custom_tooltip = cwp_sit_de_template_tt
+		}
+		effect_all_involved = {
+			trigger_event = { id = cwp_die_wende.5 days = 1 popup = yes }
+		}
+	}
+
+	# Nothing keeps the two states apart any more: the divided-nation template can unite them by consent
+	outcome = {
+		header = cwp_sit_de_outcome_aligned
+		effect_header = cwp_sit_de_outcome_aligned_effect_header
+		conclusion_desc = cwp_sit_de_outcome_aligned_desc
+		color = "gold_positive"
+		trigger = {
 			custom_tooltip = {
-				text = cwp_tg_outcome_lasting_tt
-				scope:journal_entry = { "scripted_bar_progress(cwp_tg_legitimacy_bar)" >= 100 }
-				has_global_variable = cwp_tg_basic_treaty
-				c:DDR.average_sol >= c:GER.average_sol
+				text = cwp_sit_de_outcome_aligned_tt
+				NOT = { cwp_sit_in = { SIT = de CH = wende } }
+				cwp_sit_held = { KEY = de_hold_b MONTHS = 12 }
 			}
 		}
 		effect = {
-			cwp_tg_stances_end = yes
-			cwp_record_ending_global = { JE = two_germanies END = lasting_division }
-			custom_tooltip = cwp_tg_outcome_lasting_result_tt
-			set_global_variable = cwp_tg_concluded
+			cwp_record_ending_global = { JE = two_germanies END = aligned }
+			hidden_effect = { cwp_sit_de_mark_alignment = yes }
+			cwp_sit_de_close = yes
+			custom_tooltip = cwp_sit_de_template_tt
 		}
 	}
 
@@ -193,17 +275,31 @@ je_cwp_two_germanies = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_tg_outcome_one_state_tt
-				OR = {
-					NOT = { exists = c:DDR }
-					NOT = { exists = c:GER }
-				}
+				cwp_sit_de_one_left = yes
+				cwp_sit_held = { KEY = de_one_left MONTHS = 2 }
 			}
 		}
 		effect = {
-			cwp_tg_stances_end = yes
 			cwp_record_ending_global = { JE = two_germanies END = one_state }
+			hidden_effect = { cwp_sit_de_mark_survivor = yes }
+			cwp_sit_de_close = yes
 			custom_tooltip = cwp_tg_outcome_one_state_result_tt
-			set_global_variable = cwp_tg_concluded
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = cwp_sit_de_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_de_void_tt
+				cwp_sit_de_none_left = yes
+				cwp_sit_held = { KEY = de_none_left MONTHS = 2 }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = two_germanies END = void }
+			cwp_sit_de_close = yes
 		}
 	}
 
@@ -212,93 +308,6 @@ je_cwp_two_germanies = {
 	should_be_pinned_by_default_involved = yes
 	should_be_pinned_by_default_uninvolved_or_context = no
 
+	can_deactivate = no
 	can_revolution_inherit = yes
-}
-
-# Sub-entry for the Federal Republic once it chooses Ostpolitik over the Hallstein Doctrine:
-# a mission list of three treaties, each a button, in the historical order (Moscow first).
-je_cwp_ostpolitik = {
-	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-
-	group = je_group_historical_content
-
-	activation_description = {
-		always = yes
-	}
-
-	scripted_button = cwp_tg_moscow_treaty_button
-	scripted_button = cwp_tg_warsaw_treaty_button
-	scripted_button = cwp_tg_basic_treaty_button
-
-	# Opened only by cwp_tg_ostpolitik_button, so no is_shown_when_inactive or possible: with the first one the entry
-	# already exists inactive and add_journal_entry fails
-
-	on_monthly_pulse = {
-		effect = {
-			# Ignored: docs/agents/areas/je-neglect.md
-			c:GER ?= { cwp_neglect = { X = ostpolitik GRACE = 36 } }
-		}
-	}
-
-	status_desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_tg_ostpolitik_status_warsaw
-				trigger = { has_global_variable = cwp_tg_warsaw_treaty }
-			}
-			triggered_desc = {
-				desc = cwp_tg_ostpolitik_status_moscow
-				trigger = { has_global_variable = cwp_tg_moscow_treaty }
-			}
-			triggered_desc = {
-				desc = cwp_tg_ostpolitik_status_start
-			}
-		}
-	}
-
-	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
-		conclusion_desc = cwp_tg_ostpolitik_outcome_desc
-		color = "gold_positive"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_tg_moscow_treaty_signed_tt
-				has_global_variable = cwp_tg_moscow_treaty
-			}
-			custom_tooltip = {
-				text = cwp_tg_warsaw_treaty_signed_tt
-				has_global_variable = cwp_tg_warsaw_treaty
-			}
-			custom_tooltip = {
-				text = cwp_tg_basic_treaty_signed_tt
-				has_global_variable = cwp_tg_basic_treaty
-			}
-		}
-		effect = {
-			add_modifier = {
-				name = cwp_tg_ostpolitik_achieved
-				days = long_modifier_time
-			}
-		}
-	}
-
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_standard_failure_conclusion_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_tg_invalid_tt
-				OR = {
-					NOT = { exists = c:DDR }
-					has_global_variable = cwp_tg_concluded
-				}
-			}
-		}
-		effect = {}
-	}
-
-	weight = 500
-
-	should_be_pinned_by_default_uninvolved_or_context = yes
 }

@@ -1,0 +1,215 @@
+﻿# Cold War Project: Leaving the Village. Pattern: territory and the map (vanilla 09_forest_of_bayonets.txt marks its
+# states the same way). Twist: three rural regions are marked, and each settles by itself: factories come to it, or
+# its people leave. The player works in the construction panel. No bar.
+# Generic; tags only choose the title. Design: docs/agents/areas/countryside-and-coalfields.md.
+
+je_cwp_eur_countryside = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_cs_done }
+		is_subject = no
+		country_rank >= rank_value:minor_power
+		custom_tooltip = {
+			text = cwp_cs_peasant_country_tt
+			pop_type_percent_country = {
+				target = pop_type:peasants
+				value >= 0.33
+			}
+		}
+	}
+
+	# cwp_cs_can_open carries one tooltip line per condition.
+	possible = {
+		cwp_cs_can_open = yes
+	}
+
+	immediate = {
+		cwp_cs_open = yes
+		trigger_event = { id = cwp_cs.1 days = 3 popup = yes }
+	}
+
+	scripted_button = cwp_cs_change_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_cs_measure = yes
+			cwp_cs_policy_pulse = yes
+			# Housing for the newcomers: three years in
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_cs_housing_done }
+					scope:journal_entry.journal_entry_age >= 1095
+					any_scope_state = { has_variable = cwp_cs_is_main }
+				}
+				random = {
+					chance = 5
+					set_variable = cwp_cs_housing_done
+					trigger_event = { id = cwp_cs.3 days = 1 popup = yes }
+				}
+			}
+			# A factory with no town around it: a marked state has half the factories it needs
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_cs_plant_done }
+					any_scope_state = {
+						has_variable = cwp_cs_gain
+						var:cwp_cs_gain >= 4
+					}
+				}
+				random = {
+					chance = 5
+					set_variable = cwp_cs_plant_done
+					trigger_event = { id = cwp_cs.4 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_countryside_status_counts
+				trigger = { has_variable = cwp_cs_n_waiting }
+			}
+			desc = je_cwp_eur_countryside_status_start
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { has_variable = cwp_cs_built }
+			value = "reconstruction_completed_green"
+		}
+		else_if = {
+			limit = { has_variable = cwp_cs_emptied }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { has_variable = cwp_cs_mark }
+			value = "reconstruction_partial_yellow"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { has_variable = cwp_cs_mark }
+			save_scope_as = cwp_cs_map_state
+			if = {
+				limit = { has_variable = cwp_cs_built }
+				custom_tooltip_no_bullet = cwp_cs_map_built
+			}
+			else_if = {
+				limit = { has_variable = cwp_cs_emptied }
+				custom_tooltip_no_bullet = cwp_cs_map_emptied
+			}
+			else = {
+				custom_tooltip_no_bullet = cwp_cs_map_waiting
+			}
+		}
+	}
+
+	# Two regions got their factories.
+	outcome = {
+		header = je_cwp_eur_countryside_built_header
+		effect_header = je_cwp_eur_countryside_built_effect_header
+		conclusion_desc = je_cwp_eur_countryside_built_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cs_two_built_tt
+				has_variable = cwp_cs_n_built
+				var:cwp_cs_n_built >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_countryside END = provinces_built }
+			add_modifier = {
+				name = cwp_cs_provinces_built
+				years = 10
+			}
+			hidden_effect = { cwp_cs_conclude = yes }
+		}
+	}
+
+	# Two regions emptied.
+	outcome = {
+		header = je_cwp_eur_countryside_cities_header
+		effect_header = je_cwp_eur_countryside_cities_effect_header
+		conclusion_desc = je_cwp_eur_countryside_cities_desc
+		color = "white_outcome"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cs_two_emptied_tt
+				has_variable = cwp_cs_n_emptied
+				var:cwp_cs_n_emptied >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_countryside END = cities_won }
+			add_modifier = {
+				name = cwp_cs_cities_won
+				years = 10
+			}
+			hidden_effect = { cwp_cs_conclude = yes }
+		}
+	}
+
+	# Twenty years and neither.
+	outcome = {
+		header = je_cwp_eur_countryside_left_header
+		effect_header = je_cwp_eur_countryside_left_effect_header
+		conclusion_desc = je_cwp_eur_countryside_left_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cs_twenty_years_tt
+				scope:journal_entry.journal_entry_age >= 7300
+			}
+			custom_tooltip = {
+				text = cwp_cs_unsettled_tt
+				NOT = { var:cwp_cs_n_built >= 2 }
+				NOT = { var:cwp_cs_n_emptied >= 2 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_countryside END = left_behind }
+			add_modifier = {
+				name = cwp_cs_left_behind
+				years = 10
+			}
+			hidden_effect = { cwp_cs_conclude = yes }
+		}
+	}
+
+	# No longer our question: communist rule, a foreign overlord, or fewer than two of the regions are still ours.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				NOT = {
+					any_scope_state = {
+						count >= 2
+						has_variable = cwp_cs_mark
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_countryside END = void }
+			cwp_cs_conclude = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

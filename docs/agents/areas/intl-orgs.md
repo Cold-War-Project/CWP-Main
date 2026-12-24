@@ -95,7 +95,7 @@ Second review (AAR 1991 fixes): a claimant's application while another claimant 
 
 "Eastern camp" (`cwp_io_in_eastern_camp`) is read from laws and power blocs, never from tags: a council republic, or a member of a power bloc led by one. Power blocs stay the camps; the organizations sit on top of them and can cut across them (Britain and France lead their own blocs and can still sign the North Atlantic Treaty).
 
-Not yet: an intervention event when a member leaves the Warsaw Pact; France's 1966 withdrawal from the integrated command as its own state; NATO infrastructure or standardization bars.
+Not yet: an intervention event when a member leaves the Warsaw Pact (leaving only the integrated command, as France did in 1966, is built: [nato-half-way.md](nato-half-way.md)); NATO infrastructure or standardization bars.
 
 Each organization's founding has its own shape (Jack's team, 2026-11-18: not every JE should be bar management): the UN exists from the start and works through votes; NATO's conference is a checklist with a Western Union fallback; the Warsaw Pact is proclaimed by its leading member; the IMF's loans become a country programme judged on the borrower's own accounts.
 

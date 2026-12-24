@@ -1,0 +1,192 @@
+﻿# Cold War Project: effects of je_cwp_eur_successor (docs/agents/areas/southern-dictatorships.md). Country scope.
+
+# For cwp_eur_suc.1: save the interest group behind each possible heir (scope:cwp_eur_suc_<heir>_ig), and each of those
+# groups once (scope:cwp_eur_suc_group_1 to _4), since one group can stand behind two heirs.
+cwp_eur_suc_find_backers = {
+	if = {
+		limit = { cwp_eur_suc_can_crown = yes }
+		ordered_interest_group = {
+			limit = {
+				OR = {
+					is_interest_group_type = ig_landowners
+					is_interest_group_type = ig_devout
+				}
+				ig_clout >= 0.15
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_eur_suc_crown_ig
+		}
+	}
+	if = {
+		limit = { cwp_eur_suc_can_movement = yes }
+		ordered_interest_group = {
+			limit = {
+				cwp_eur_suc_ig_of_movement = yes
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_eur_suc_movement_ig
+		}
+	}
+	if = {
+		limit = { cwp_eur_suc_can_general = yes }
+		ordered_interest_group = {
+			limit = {
+				is_interest_group_type = ig_armed_forces
+				ig_clout >= 0.15
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_eur_suc_general_ig
+		}
+	}
+	if = {
+		limit = { cwp_eur_suc_can_technocrat = yes }
+		ordered_interest_group = {
+			limit = {
+				OR = {
+					is_interest_group_type = ig_industrialists
+					is_interest_group_type = ig_intelligentsia
+				}
+				ig_clout >= 0.15
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_eur_suc_technocrat_ig
+		}
+	}
+	scope:cwp_eur_suc_crown_ig ?= { save_scope_as = cwp_eur_suc_group_1 }
+	scope:cwp_eur_suc_movement_ig ?= {
+		if = {
+			limit = {
+				NOT = { scope:cwp_eur_suc_crown_ig ?= this }
+			}
+			save_scope_as = cwp_eur_suc_group_2
+		}
+	}
+	scope:cwp_eur_suc_general_ig ?= {
+		if = {
+			limit = {
+				NOT = { scope:cwp_eur_suc_crown_ig ?= this }
+				NOT = { scope:cwp_eur_suc_movement_ig ?= this }
+			}
+			save_scope_as = cwp_eur_suc_group_3
+		}
+	}
+	scope:cwp_eur_suc_technocrat_ig ?= {
+		if = {
+			limit = {
+				NOT = { scope:cwp_eur_suc_crown_ig ?= this }
+				NOT = { scope:cwp_eur_suc_movement_ig ?= this }
+				NOT = { scope:cwp_eur_suc_general_ig ?= this }
+			}
+			save_scope_as = cwp_eur_suc_group_4
+		}
+	}
+}
+
+# Name an heir. KIND = 1 to 4 (cwp_eur_suc_kind_is), IG = the saved scope of the group behind him. A second choice
+# costs legitimacy, and there is no third (cwp_eur_suc_change_button).
+cwp_eur_suc_choose = {
+	if = {
+		limit = { has_variable = cwp_eur_successor_kind }
+		add_modifier = {
+			name = cwp_eur_suc_wavered
+			years = 5
+		}
+		hidden_effect = { set_variable = cwp_eur_suc_changed }
+	}
+	hidden_effect = {
+		cwp_eur_suc_clear_groups = yes
+		set_variable = { name = cwp_eur_successor_kind value = $KIND$ }
+	}
+	scope:$IG$ = { add_modifier = { name = cwp_eur_suc_backs_heir } }
+	if = {
+		limit = { scope:cwp_eur_suc_group_1 ?= { NOT = { this = scope:$IG$ } } }
+		scope:cwp_eur_suc_group_1 = { add_modifier = { name = cwp_eur_suc_passed_over } }
+	}
+	if = {
+		limit = { scope:cwp_eur_suc_group_2 ?= { NOT = { this = scope:$IG$ } } }
+		scope:cwp_eur_suc_group_2 = { add_modifier = { name = cwp_eur_suc_passed_over } }
+	}
+	if = {
+		limit = { scope:cwp_eur_suc_group_3 ?= { NOT = { this = scope:$IG$ } } }
+		scope:cwp_eur_suc_group_3 = { add_modifier = { name = cwp_eur_suc_passed_over } }
+	}
+	if = {
+		limit = { scope:cwp_eur_suc_group_4 ?= { NOT = { this = scope:$IG$ } } }
+		scope:cwp_eur_suc_group_4 = { add_modifier = { name = cwp_eur_suc_passed_over } }
+	}
+}
+
+cwp_eur_suc_clear_groups = {
+	every_interest_group = {
+		limit = { has_modifier = cwp_eur_suc_backs_heir }
+		remove_modifier = cwp_eur_suc_backs_heir
+	}
+	every_interest_group = {
+		limit = { has_modifier = cwp_eur_suc_passed_over }
+		remove_modifier = cwp_eur_suc_passed_over
+	}
+}
+
+# With no heir to follow, the strongest interest group takes the state (scope:cwp_eur_suc_seat_ig). A founder who lost
+# office alive may still lead a group: he does not follow himself.
+cwp_eur_suc_find_strongest = {
+	ordered_interest_group = {
+		limit = {
+			is_insurrectionary = no
+			leader ?= { NOT = { has_variable = cwp_eur_suc_elder } }
+		}
+		order_by = ig_clout
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_eur_suc_seat_ig
+	}
+}
+
+# The leader of scope:cwp_eur_suc_seat_ig takes office (unless he is the founder who has just lost it) and brings his group into the government.
+cwp_eur_suc_seat = {
+	scope:cwp_eur_suc_seat_ig ?= {
+		if = {
+			limit = { is_in_government = no }
+			add_ruling_interest_group = yes
+		}
+		leader ?= {
+			if = {
+				limit = {
+					is_ruler_of_own_country = no
+					NOT = { has_variable = cwp_eur_suc_elder }
+				}
+				set_character_as_ruler = yes
+			}
+		}
+	}
+	# A general who inherits the state has not overthrown it: no revolutionary process (cwp_eur_track_army_takeover).
+	if = {
+		limit = {
+			cwp_eur_tr_eligible = yes
+			scope:cwp_eur_suc_seat_ig ?= { is_interest_group_type = ig_armed_forces }
+		}
+		set_variable = cwp_eur_army_led
+	}
+}
+
+# The question is closed. cwp_eur_successor_kind stays only if the heir took office. The elder mark stays on a founder
+# who lost office alive, so that the entry cannot open for him again.
+cwp_eur_suc_cleanup = {
+	set_variable = cwp_eur_suc_closed # lets cwp_eur_reopen_entries add the entry again
+	cwp_eur_suc_clear_groups = yes
+	remove_variable = cwp_eur_suc_changed
+	remove_variable = cwp_eur_suc_silent
+	remove_variable = cwp_eur_suc_pending
+	if = {
+		limit = { ruler ?= { has_variable = cwp_eur_suc_elder } }
+		ruler = { remove_variable = cwp_eur_suc_elder }
+	}
+}

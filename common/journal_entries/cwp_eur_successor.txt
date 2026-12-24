@@ -1,0 +1,228 @@
+﻿# Cold War Project: who follows an ageing dictator (cwp_eur_suc_). Design and targets:
+# docs/agents/areas/southern-dictatorships.md. The non-communist mirror of je_cwp_ebloc_succession, open to any
+# non-communist dictatorship without a crown, and the bridge into je_cwp_eur_transition, which reads
+# cwp_eur_successor_kind (cwp_eur_successor_reformer). Pattern: character-bound (vanilla je_tp_fav_*). No bar: the clock
+# is the dictator's life. Event: events/cwp_europe/cwp_eur_successor_events.txt.
+
+je_cwp_eur_successor = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_eur_suc_regime = yes
+		ruler ?= { has_variable = cwp_eur_regime_founder }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_suc_regime_tt
+			cwp_eur_suc_regime = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_suc_founder_rules_tt
+			# The elder mark outlives the entry on a founder who lost office alive: he gets no second entry
+			ruler ?= {
+				has_variable = cwp_eur_regime_founder
+				NOT = { has_variable = cwp_eur_suc_elder }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_suc_age_tt
+			ruler ?= { age >= 65 }
+		}
+		legitimacy >= 25
+	}
+
+	immediate = {
+		remove_variable = cwp_eur_successor_kind
+		ruler ?= { set_variable = cwp_eur_suc_elder }
+		set_variable = { name = cwp_eur_suc_pending months = 4 } # as the buttons do
+		trigger_event = { id = cwp_eur_suc.1 popup = yes }
+	}
+
+	scripted_button = cwp_eur_suc_name_button
+	scripted_button = cwp_eur_suc_change_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_successor_status_crown
+				trigger = { cwp_eur_suc_kind_is = { KIND = 1 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_successor_status_movement
+				trigger = { cwp_eur_suc_kind_is = { KIND = 2 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_successor_status_general
+				trigger = { cwp_eur_suc_kind_is = { KIND = 3 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_successor_status_technocrat
+				trigger = { cwp_eur_suc_kind_is = { KIND = 4 } }
+			}
+			desc = je_cwp_eur_successor_status_none
+		}
+	}
+
+	# The heir takes over as arranged.
+	outcome = {
+		header = je_cwp_eur_successor_orderly_header
+		effect_header = je_cwp_eur_successor_orderly_effect_header
+		conclusion_desc = je_cwp_eur_successor_orderly_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_suc_power_passes_tt
+				cwp_eur_suc_power_passes = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_suc_heir_named_tt
+				has_variable = cwp_eur_successor_kind
+			}
+			custom_tooltip = {
+				text = cwp_eur_suc_backers_strong_tt
+				cwp_eur_suc_backers_strong = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_successor END = orderly }
+			if = {
+				limit = {
+					cwp_eur_suc_elder_gone = yes
+					cwp_eur_suc_elder_leads_backers = yes
+				}
+				custom_tooltip = cwp_eur_suc_elder_led_tt
+			}
+			else = { custom_tooltip = cwp_eur_suc_heir_rules_tt }
+			if = {
+				limit = {
+					cwp_eur_tr_eligible = yes
+					cwp_eur_suc_kind_is = { KIND = 1 }
+				}
+				custom_tooltip = cwp_eur_suc_crown_later_tt
+			}
+			if = {
+				limit = {
+					cwp_eur_tr_eligible = yes
+					OR = {
+						cwp_eur_suc_kind_is = { KIND = 1 }
+						cwp_eur_suc_kind_is = { KIND = 4 }
+					}
+				}
+				custom_tooltip = cwp_eur_suc_reform_later_tt
+			}
+			hidden_effect = {
+				# The transition steers a country with a crown to return to toward a crowned democracy.
+				if = {
+					limit = {
+						cwp_eur_suc_kind_is = { KIND = 1 }
+						NOT = { has_variable = cwp_crown_tradition_var }
+					}
+					set_variable = cwp_crown_tradition_var
+				}
+				random_interest_group = {
+					limit = { has_modifier = cwp_eur_suc_backs_heir }
+					save_scope_as = cwp_eur_suc_seat_ig
+				}
+				cwp_eur_suc_seat = yes
+				cwp_eur_suc_cleanup = yes
+			}
+		}
+	}
+
+	# The heir was named, but his backers can no longer carry him.
+	outcome = {
+		header = je_cwp_eur_successor_fails_header
+		effect_header = je_cwp_eur_successor_fails_effect_header
+		conclusion_desc = je_cwp_eur_successor_fails_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_suc_power_passes_tt
+				cwp_eur_suc_power_passes = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_suc_heir_named_tt
+				has_variable = cwp_eur_successor_kind
+			}
+			custom_tooltip = {
+				text = cwp_eur_suc_backers_weak_tt
+				cwp_eur_suc_backers_strong = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_successor END = heir_fails }
+			custom_tooltip = cwp_eur_suc_strongest_rules_tt
+			add_modifier = {
+				name = cwp_eur_suc_contested
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_suc_find_strongest = yes
+				cwp_eur_suc_seat = yes
+				remove_variable = cwp_eur_successor_kind
+				cwp_eur_suc_cleanup = yes
+			}
+		}
+	}
+
+	# The dictator never answered the question.
+	outcome = {
+		header = je_cwp_eur_successor_no_answer_header
+		effect_header = je_cwp_eur_successor_no_answer_effect_header
+		conclusion_desc = je_cwp_eur_successor_no_answer_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_suc_power_passes_tt
+				cwp_eur_suc_power_passes = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_suc_no_heir_named_tt
+				NOT = { has_variable = cwp_eur_successor_kind }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_successor END = no_answer }
+			custom_tooltip = cwp_eur_suc_strongest_rules_tt
+			add_modifier = {
+				name = cwp_eur_suc_vacuum
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_suc_find_strongest = yes
+				cwp_eur_suc_seat = yes
+				cwp_eur_suc_cleanup = yes
+			}
+		}
+	}
+
+	# The regime fell, by law, coup, revolution or conquest, before the question could be answered.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				cwp_eur_suc_regime = no
+				AND = {
+					cwp_eur_suc_elder_gone = yes
+					cwp_ideo_recent_coup_years_value < 1
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_successor END = regime_ends_first }
+			remove_variable = cwp_eur_successor_kind
+			cwp_eur_suc_cleanup = yes
+		}
+	}
+
+	weight = 95
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

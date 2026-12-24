@@ -1,0 +1,201 @@
+﻿# Cold War Project: a dictatorship without friends (cwp_eur_iso_). Design and targets:
+# docs/agents/areas/southern-dictatorships.md. No bar and no buttons: four doors to the outside world open and shut
+# through ordinary play (cwp_eur_iso_door_* in common/scripted_triggers/cwp_eur_isolation_triggers.txt), and the entry
+# counts them. Pattern: condition checklist (vanilla je_zaibatsu), twist: at the second open door one event decides who
+# governs, and the old guard takes the trade door away. Event: events/cwp_europe/cwp_eur_isolation_events.txt.
+
+je_cwp_eur_isolation = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_eur_iso_done }
+		cwp_eur_iso_regime = yes
+		cwp_eur_iso_region = yes
+		is_subject = no
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_iso_regime_tt
+			cwp_eur_iso_regime = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_iso_region_tt
+			cwp_eur_iso_region = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_iso_not_communist_tt
+			cwp_cw_is_communist_state = no
+		}
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_eur_iso_three_shut_tt
+			cwp_eur_iso_doors_open <= 1
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_eur_iso_months value = 0 }
+	}
+
+	modifiers_while_active = {
+		cwp_eur_iso_alone
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_isolation_status_opening
+				trigger = { cwp_eur_iso_doors_open >= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_isolation_status_guard
+				trigger = { has_variable = cwp_eur_iso_guard }
+			}
+			desc = je_cwp_eur_isolation_status_doors
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { cwp_eur_iso_doors_open >= 3 }
+				change_variable = { name = cwp_eur_iso_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_eur_iso_months value = 0 }
+			}
+		}
+		events = {
+			cwp_eur_iso.1
+		}
+	}
+
+	# The regime comes in from the cold, and is the stronger for it.
+	outcome = {
+		header = je_cwp_eur_isolation_opened_header
+		effect_header = je_cwp_eur_isolation_opened_effect_header
+		conclusion_desc = je_cwp_eur_isolation_opened_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_iso_regime_stands_tt
+				cwp_eur_iso_regime_gone = no
+			}
+			calc_true_if = {
+				amount >= 3
+				custom_tooltip = {
+					text = cwp_eur_iso_door_un_tt
+					cwp_eur_iso_door_un = yes
+				}
+				custom_tooltip = {
+					text = cwp_eur_iso_door_camp_tt
+					cwp_eur_iso_door_camp = yes
+				}
+				custom_tooltip = {
+					text = cwp_eur_iso_door_credit_tt
+					cwp_eur_iso_door_credit = yes
+				}
+				custom_tooltip = {
+					text = cwp_eur_iso_door_trade_tt
+					cwp_eur_iso_door_trade = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_iso_twelve_months_tt
+				has_variable = cwp_eur_iso_months
+				var:cwp_eur_iso_months >= 12
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_isolation END = opened }
+			add_modifier = {
+				name = cwp_eur_iso_boom
+				years = 10
+			}
+			add_modifier = {
+				name = cwp_eur_iso_recognized
+				years = 5
+			}
+			hidden_effect = { cwp_eur_iso_cleanup = yes }
+		}
+	}
+
+	# Twelve years alone: autarky has become the regime's way of life.
+	outcome = {
+		header = je_cwp_eur_isolation_siege_header
+		effect_header = je_cwp_eur_isolation_siege_effect_header
+		conclusion_desc = je_cwp_eur_isolation_siege_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_iso_regime_stands_tt
+				cwp_eur_iso_regime_gone = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_iso_twelve_years_tt
+				scope:journal_entry = { journal_entry_age >= 4380 }
+			}
+			custom_tooltip = {
+				text = cwp_eur_iso_two_doors_tt
+				cwp_eur_iso_doors_open <= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_isolation END = siege }
+			add_modifier = {
+				name = cwp_eur_iso_autarky
+				years = 10
+			}
+			hidden_effect = { cwp_eur_iso_cleanup = yes }
+		}
+	}
+
+	# The dictatorship ended before its isolation did.
+	outcome = {
+		header = je_cwp_eur_isolation_gone_header
+		effect_header = je_cwp_eur_isolation_gone_effect_header
+		conclusion_desc = je_cwp_eur_isolation_gone_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_iso_regime_gone_tt
+				cwp_eur_iso_regime_gone = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_iso_not_communist_tt
+				cwp_cw_is_communist_state = no
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_isolation END = regime_gone }
+			custom_tooltip = cwp_eur_iso_gone_effect_tt
+			hidden_effect = { cwp_eur_iso_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				cwp_cw_is_communist_state = yes
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_isolation END = void }
+			cwp_eur_iso_cleanup = yes
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

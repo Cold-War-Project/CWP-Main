@@ -1,0 +1,117 @@
+﻿# Cold War Project: The Pits and the Mills. Fired by je_cwp_eur_coalfields (common/journal_entries/cwp_eur_coalfields.txt).
+namespace = cwp_coal
+
+# One decision for each coalfield, the largest first, six months apart. Ignored, the market decides.
+cwp_coal.1 = {
+	type = country_event
+	placement = scope:cwp_coal_field
+	event_image = {
+		video = "ip4_mining_scene"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_coal.1.t
+	desc = cwp_coal.1.d
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_coalfields
+		any_scope_state = {
+			has_variable = cwp_coal_mark
+			NOT = { has_variable = cwp_coal_choice }
+		}
+	}
+
+	immediate = {
+		ordered_scope_state = {
+			limit = {
+				has_variable = cwp_coal_mark
+				NOT = { has_variable = cwp_coal_choice }
+			}
+			order_by = cwp_coal_levels
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_coal_field
+		}
+	}
+
+	option = {
+		name = cwp_coal.1.a
+		cwp_coal_decide_keep = yes
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { ig:ig_trade_unions ?= { is_in_government = yes } }
+				add = 25
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_coal.1.b
+		cwp_coal_decide_close = yes
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { has_variable = cwp_io_member_ec }
+				add = 15
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = -25
+			}
+		}
+	}
+
+	option = {
+		name = cwp_coal.1.c
+		default_option = yes
+		cwp_coal_decide_market = yes
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { has_law = law_type:law_laissez_faire }
+				add = 20
+			}
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 10
+			}
+		}
+	}
+}
+
+# Test shortcuts, console only. "event cwp_coal.90 GBR": coal has not paid for two years, so the entry opens by itself
+# where the country has two coalfields and no command economy. "event cwp_coal.91 GBR", after two decisions: the two
+# largest coalfields count as having lost half their jobs, so the next monthly pulses settle them by unemployment.
+cwp_coal.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_coal_months value = 24 }
+	}
+}
+
+cwp_coal.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		every_scope_state = {
+			limit = {
+				has_variable = cwp_coal_mark
+				var:cwp_coal_mark <= 2
+			}
+			change_variable = { name = cwp_coal_start_jobs multiply = 2 }
+		}
+	}
+}

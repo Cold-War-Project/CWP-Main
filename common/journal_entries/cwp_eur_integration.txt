@@ -148,6 +148,7 @@ je_cwp_eur_erp = {
 			}
 		}
 		effect = {
+			cwp_record_ending_global = { JE = eur_erp END = recovered }
 			every_country = {
 				limit = { has_variable = cwp_io_member_oeec }
 				add_modifier = { name = cwp_eur_productivity years = 10 is_decaying = yes }
@@ -164,8 +165,8 @@ je_cwp_eur_erp = {
 
 	# The four years have run out, but a member is still in ruins or has gone Communist: a partial recovery.
 	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
+		header = je_cwp_eur_erp_expired_header
+		effect_header = je_cwp_eur_erp_expired_effect_header
 		conclusion_desc = je_cwp_eur_erp_expired_desc
 		color = "white_outcome"
 		trigger = {
@@ -190,6 +191,7 @@ je_cwp_eur_erp = {
 			}
 		}
 		effect = {
+			cwp_record_ending_global = { JE = eur_erp END = partial }
 			every_country = {
 				limit = { has_variable = cwp_io_member_oeec }
 				add_modifier = { name = cwp_eur_productivity years = 5 is_decaying = yes }
@@ -235,6 +237,7 @@ je_cwp_eur_erp = {
 			}
 		}
 		effect = {
+			cwp_record_ending_global = { JE = eur_erp END = ended }
 			custom_tooltip = cwp_eur_erp_ended_effect_tt
 			hidden_effect = { cwp_eur_erp_conclude = yes }
 		}
@@ -252,6 +255,7 @@ je_cwp_eur_erp = {
 			}
 		}
 		effect = {
+			cwp_record_ending_global = { JE = eur_erp END = void }
 			cwp_eur_erp_conclude = yes
 		}
 	}
@@ -308,6 +312,7 @@ je_cwp_eur_communities = {
 			limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
 			cwp_io_rotate_presidency = { ORG = ec }
 		}
+		cwp_ecv_setup = yes
 		cwp_eur_ec_apply_benefits = yes
 	}
 
@@ -318,6 +323,8 @@ je_cwp_eur_communities = {
 			change_global_variable = { name = cwp_eur_ec_stage_months add = 1 }
 			cwp_eur_ec_settle_rome = yes
 			cwp_eur_ec_apply_benefits = yes
+			# Packages, votes by population and the way of voting (docs/agents/areas/communities-votes.md).
+			cwp_ecv_monthly = yes
 			cwp_eur_ec_admissions = yes
 			cwp_sh_eu_monthly = yes
 		}
@@ -330,6 +337,7 @@ je_cwp_eur_communities = {
 				cwp_io_rotate_presidency = { ORG = ec }
 			}
 			cwp_sh_eu_yearly = yes
+			cwp_ecv_yearly = yes
 		}
 	}
 
@@ -338,6 +346,17 @@ je_cwp_eur_communities = {
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_treaty
 				trigger = { has_global_variable = cwp_sh_eu_treaty }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_empty_chair
+				trigger = { exists = global_var:cwp_ecv_empty_chair }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_package
+				trigger = {
+					has_global_variable = cwp_io_ec_package_open
+					exists = global_var:cwp_io_ec_president
+				}
 			}
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_admission
@@ -419,6 +438,11 @@ je_cwp_eur_communities = {
 				cwp_io_remove_member = { ORG = ec }
 			}
 			cwp_sh_eu_forget = yes
+			if = {
+				limit = { cwp_ecv_council_sits = no }
+				cwp_record_ending_global = { JE = ec_empty_chair END = void }
+			}
+			cwp_ecv_end_crisis = yes
 			remove_global_variable = cwp_eur_ec_founded
 		}
 	}

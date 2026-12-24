@@ -21,7 +21,10 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
 | `areas/event-art.md` | Event pictures: the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
 | `areas/regional-struggles.md` | Regional struggles of the Cold War (`cwp_th_`): the monthly reading of influence, side and tension that other content reads, the four regional entries, policies, answers and crises |
+| `areas/communities-votes.md` | The European Communities' votes (`cwp_ecv_`): packages, votes by population, majority voting, the empty chair |
 | `areas/chapter-tools.md` | A long story told in chapters inside one journal entry (`cwp_sit_`): the shared effects and triggers, for a story of the whole world or of one country |
+| `areas/nato-half-way.md` | A NATO member outside the integrated command (`cwp_nhw_`): causes, gains and losses, the way back |
+| `areas/countryside-and-coalfields.md` | The journal entries on the rural exodus (`cwp_cs_`) and on closing coalfields (`cwp_coal_`): rules, numbers from the saves, tuning, seams |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/situations.md` | Long conflicts with chapters (`cwp_sit_`): the core's contract, and Korea, China after the civil war and Vietnam after the French |
 | `areas/arms-and-doctrine.md` | What each army law costs, one doctrine per army, reliance on a foreign arms supplier and what happens when it stops |
@@ -42,6 +45,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
 | `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`, events only): trigger, event chain, frequency estimate, debug events |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
+| `areas/southern-dictatorships.md` | Spain, Portugal and other lone dictatorships (`cwp_eur_iso_`, `cwp_eur_suc_`): why a cabinet change no longer replaces the dictator, the isolation entry, the succession entry and how it feeds the transition to democracy |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
 | `areas/great-dams.md` | Great dams (`cwp_dam_`): the site list, patron financing and withdrawal, downstream protests, rushed-work failure |
 | `areas/state-traits.md` | State traits for 1946-2046: the `tools/state_traits` spec and generator, the tech-gate rules, open map gaps |
@@ -93,6 +97,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
 | `areas/infamy.md` | What aggression costs: the territorial integrity premium and minimums, decay, the effects of each infamy level, which war goals are free on purpose, launch checks |
+| `areas/ebloc.md` | The decline of the Soviet bloc as one line: succession, the crisis of party rule that can return (unrest, threshold, three doors), stagnation, reform course, the overlord's doctrine on intervention, console tests |
 | `areas/fragmentation.md` | The two collapse entries: national integration (`je_cwp_frag_integration`, third-party states) and the national question (`je_cwp_frag_nations`, imperial states, which replaced the ebloc union crisis): how a state is classified and opens one, the eight breakdown signals, the collapse into data-built successors, interlocks, open calls and launch checks |
 | `areas/empire-col.md` | End of empire, the colonies (`cwp_emp_col_`): what raises liberty desire, the demand for independence, colonial war fatigue |
 | `areas/empire-set.md` | End of empire, settler states (`cwp_emp_set_`): Minority Rule in three phases, leaving the overlord, sanctions, Reconstruction |
@@ -104,6 +109,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/mass-campaign.md` | The mass campaign (`cwp_camp_`): who can launch it, the monthly mechanics, the death arithmetic, endings and the in-game test list |
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
+| `areas/helsinki.md` | The Helsinki conference (`je_cwp_eur_csce`): the bargain over the text, what other content reads, targets, the page inside the entry |
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 | `areas/games.md` | The Games (`cwp_games_`): the four-year cycle of bids, host, protest, boycott and medal table, numbers to tune, what a launch must check |
 

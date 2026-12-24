@@ -2,6 +2,7 @@
 # Journal entry: common/journal_entries/cwp_german_question.txt
 # root = the country pressing the button; scope:journal_entry is the German question.
 # Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
+# A country sees at most three at once: later steps appear when the step before them is done.
 
 # Stage: reconstruction begun. Ticks once per German state; nothing is gated on it.
 cwp_gq_stage_recovery_begun_button = {
@@ -12,6 +13,7 @@ cwp_gq_stage_recovery_begun_button = {
 	visible = {
 		cwp_gq_is_german_party = yes
 		cwp_war_damage_seen = yes
+		NOT = { has_variable = cwp_gq_stage_recovery_begun }
 	}
 
 	selected = {
@@ -50,6 +52,7 @@ cwp_gq_stage_recovery_complete_button = {
 	visible = {
 		cwp_gq_is_german_party = yes
 		cwp_war_damage_seen = yes
+		has_variable = cwp_gq_stage_recovery_begun
 	}
 
 	selected = {
@@ -184,6 +187,7 @@ cwp_gq_currency_reform_button = {
 	visible = {
 		c:USA ?= this
 		NOT = { has_global_variable = cwp_gq_currency_reform }
+		has_global_variable = cwp_gq_bizone
 	}
 
 	possible = {
@@ -351,7 +355,11 @@ cwp_gq_land_reform_button = {
 
 	visible = {
 		OR = {
-			c:RUS ?= this
+			AND = {
+				c:RUS ?= this
+				# From the currency reform on, Berlin takes this place in Moscow's list
+				NOT = { has_global_variable = cwp_gq_currency_reform }
+			}
 			c:DDR ?= this
 		}
 		NOT = { has_global_variable = cwp_gq_land_reform }
@@ -394,9 +402,14 @@ cwp_gq_sed_merger_button = {
 
 	visible = {
 		OR = {
-			c:RUS ?= this
+			AND = {
+				c:RUS ?= this
+				# From the currency reform on, Berlin takes this place in Moscow's list
+				NOT = { has_global_variable = cwp_gq_currency_reform }
+			}
 			c:DDR ?= this
 		}
+		has_global_variable = cwp_gq_land_reform
 		NOT = { has_global_variable = cwp_gq_sed_formed }
 	}
 
@@ -495,6 +508,7 @@ cwp_gq_antifascist_bloc_button = {
 
 	visible = {
 		c:DDR ?= this
+		has_global_variable = cwp_gq_sed_formed
 	}
 
 	possible = {
@@ -536,6 +550,7 @@ cwp_gq_blockade_button = {
 
 	visible = {
 		c:RUS ?= this
+		has_global_variable = cwp_gq_currency_reform
 		NOT = { has_global_variable = cwp_gq_blockade }
 		NOT = { has_global_variable = cwp_gq_berlin_settled }
 	}

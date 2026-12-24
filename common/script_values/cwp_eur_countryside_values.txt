@@ -1,0 +1,56 @@
+﻿# Cold War Project: Leaving the Village (je_cwp_eur_countryside, cwp_cs_). Design: docs/agents/areas/countryside-and-coalfields.md.
+
+# State scope: peasants as a share of everyone who lives in the state (0-1).
+cwp_cs_peasant_share = {
+	value = 0
+	every_scope_pop = {
+		limit = { is_pop_type = peasants }
+		add = total_size
+	}
+	divide = {
+		value = state_population
+		min = 1
+	}
+}
+
+# State scope: levels of manufacturing.
+cwp_cs_factory_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_group = bg_manufacturing }
+		add = level
+	}
+}
+
+# Country scope: everyone who lives in the incorporated states we held when the entry opened. Colonies and land won
+# later are left out, so that neither a growing colony nor a unification makes every region look deserted.
+cwp_cs_home_population = {
+	value = 0
+	every_scope_state = {
+		limit = { has_variable = cwp_cs_home }
+		add = state_population
+	}
+	min = 1
+}
+
+# State scope: the state's share of that population, in thousandths.
+cwp_cs_population_share = {
+	value = state_population
+	divide = owner.cwp_cs_home_population
+	multiply = 1000
+}
+
+# State scope, marked states only: manufacturing levels gained, and the population share as a percentage of the share at
+# the start (100 = unchanged).
+cwp_cs_gain_now = {
+	value = cwp_cs_factory_levels
+	subtract = var:cwp_cs_start_factories
+}
+cwp_cs_share_now = {
+	value = cwp_cs_population_share
+	divide = {
+		value = var:cwp_cs_start_share
+		min = 0.001
+	}
+	multiply = 100
+}

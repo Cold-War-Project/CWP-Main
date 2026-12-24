@@ -171,6 +171,10 @@ je_cwp_eur_transition = {
 				trigger = { has_variable = cwp_eur_reform_launched }
 			}
 			triggered_desc = {
+				desc = je_cwp_eur_transition_status_postcom
+				trigger = { cwp_tr_post_communist = yes }
+			}
+			triggered_desc = {
 				desc = je_cwp_eur_transition_status_junta
 				trigger = {
 					OR = {
@@ -313,6 +317,7 @@ je_cwp_eur_transition = {
 				name = cwp_eur_bunker
 				years = 5
 			}
+			custom_tooltip = je_cwp_eur_transition_stalled_tt
 			hidden_effect = {
 				cwp_eur_tr_cleanup = yes
 			}
@@ -363,7 +368,8 @@ je_cwp_eur_transition = {
 	}
 
 	# Immobilismo: the reform, or the constitutional stage after it, has run out its clock (ten years from the launch,
-	# five from suffrage) with the regime's laws still standing. The entry closes, and may open again after five
+	# five from suffrage), or ten years have gone by without any reform (Portugal, 1946 to 1958 in run 5a096d598).
+	# The entry closes, and may open again after five
 	# years (cwp_eur_tr_stalled), instead of sitting open to the end of the game. The clock is a timed country
 	# variable, so no date decides anything: only that the process has not moved.
 	outcome = {
@@ -387,12 +393,22 @@ je_cwp_eur_transition = {
 				custom_tooltip = {
 					text = cwp_eur_tr_stalled_clock_tt
 					OR = {
-						has_variable = cwp_eur_reform_launched
-						has_variable = cwp_eur_tr_constitutional
+						AND = {
+							OR = {
+								has_variable = cwp_eur_reform_launched
+								has_variable = cwp_eur_tr_constitutional
+							}
+							NOT = { has_variable = cwp_eur_tr_clock }
+						}
+						AND = {
+							NOT = { has_variable = cwp_eur_reform_launched }
+							NOT = { has_variable = cwp_eur_tr_constitutional }
+							# a reform that failed at the vote leaves its clock running: the regime may try again until it ends
+							NOT = { has_variable = cwp_eur_tr_clock }
+							scope:journal_entry = { journal_entry_age >= 3650 }
+						}
 					}
-					NOT = { has_variable = cwp_eur_tr_clock }
 				}
-				cwp_eur_tr_constitution_settled = no
 			}
 			NOT = { is_enacting_law = law_type:law_universal_suffrage }
 			NOT = { is_enacting_law = law_type:law_monarchy }
@@ -409,6 +425,21 @@ je_cwp_eur_transition = {
 			}
 			else = {
 				cwp_record_ending = { JE = eur_transition END = stalled }
+				# Not for a country that has dropped the regime's laws but has no parliamentary constitution (a presidential
+				# republic with universal suffrage): its entry closes without a price.
+				if = {
+					limit = {
+						OR = {
+							cwp_eur_tr_regime_law = yes
+							cwp_eur_tr_constitution_due = yes
+						}
+					}
+					add_modifier = {
+						name = cwp_eur_tr_no_reform
+						years = 5
+					}
+					custom_tooltip = je_cwp_eur_transition_stalled_tt
+				}
 			}
 			hidden_effect = {
 				if = {
@@ -575,6 +606,7 @@ je_cwp_eur_prec = {
 		}
 		effect = {
 			cwp_record_ending = { JE = eur_prec END = peoples_republic }
+			custom_tooltip = je_cwp_eur_prec_peoples_tt
 			remove_modifier = cwp_portugal_carnation
 			hidden_effect = { cwp_eur_prec_cleanup = yes }
 		}
@@ -636,6 +668,7 @@ je_cwp_eur_prec = {
 		}
 		effect = {
 			cwp_record_ending = { JE = eur_prec END = stalemate }
+			custom_tooltip = je_cwp_eur_prec_stalemate_tt
 			remove_modifier = cwp_portugal_carnation
 			add_modifier = { name = cwp_neglect_prec years = 5 }
 			hidden_effect = { cwp_eur_prec_cleanup = yes }

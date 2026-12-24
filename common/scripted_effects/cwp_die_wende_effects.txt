@@ -1,4 +1,5 @@
-﻿# Cold War Project: effects for the German question, chapter 3 (Die Wende).
+﻿# Cold War Project: effects for Die Wende, a chapter of je_cwp_two_germanies (the chapter changes themselves are in
+# cwp_two_germanies_effects.txt).
 
 # Run in a four-power country's scope: drop its current stance on unification (delay).
 cwp_dw_clear_stance = {
@@ -12,6 +13,123 @@ cwp_dw_clear_stance = {
 	}
 }
 
+# Monthly pulse while Die Wende runs. Scope: none; scope:journal_entry is the entry.
+cwp_dw_pulse = {
+	# Standing stance: the crackdown lapses when Moscow withdraws its support (the 1989 turn)
+	every_country = {
+		limit = {
+			has_variable = cwp_stance_dw_crackdown
+			has_global_variable = cwp_tg_support_withdrawn
+		}
+		cwp_dw_crackdown_stance_end = yes
+	}
+	# A revolution that has won without the four powers' consent: months blocked (12 end it), months without it (36)
+	cwp_sit_hold_tick = { KEY = de_hold_a COND = cwp_dw_blocked }
+	cwp_sit_hold_tick = { KEY = de_hold_b COND = cwp_dw_unconsented }
+	# A human GDR votes on accession before it is annexed (cwp_die_wende.7). The mark is timed only so that a lost
+	# popup is asked again; either answer ends the asking.
+	if = {
+		limit = {
+			scope:journal_entry = { "scripted_bar_progress(cwp_sit_de_bar)" >= 100 }
+			cwp_dw_four_powers_consent = yes
+			c:DDR ?= { is_player = yes }
+			NOT = { has_global_variable = cwp_dw_gdr_accedes }
+			NOT = { has_global_variable = cwp_dw_gdr_refuses }
+			NOT = { has_global_variable = cwp_dw_accession_asked }
+		}
+		set_global_variable = { name = cwp_dw_accession_asked days = 180 }
+		c:DDR = { trigger_event = { id = cwp_die_wende.7 popup = yes } }
+	}
+	if = {
+		limit = { scope:journal_entry = { "scripted_bar_progress(cwp_sit_de_bar)" <= 0 } }
+		cwp_sit_de_rising_fails = yes
+	}
+}
+
+# Country scope. Move the revolution by VALUE and say so; not after the chapter has ended.
+cwp_dw_shift_revolution = {
+	custom_tooltip = $TT$
+	hidden_effect = {
+		if = {
+			limit = { cwp_sit_in = { SIT = de CH = wende } }
+			je:je_cwp_two_germanies ?= {
+				add_progress = { name = cwp_sit_de_bar value = $VALUE$ }
+			}
+		}
+	}
+}
+
+# After a failed rising (scope: none): the next one starts with nothing decided and the border closed again
+cwp_dw_reset = {
+	every_country = {
+		limit = { cwp_dw_is_four_power = yes }
+		cwp_dw_clear_stance = yes
+	}
+	if = {
+		limit = { has_global_variable = cwp_dw_wall_open }
+		remove_global_variable = cwp_dw_wall_open
+		c:DDR ?= { cwp_tg_seal_border = yes }
+	}
+	if = {
+		limit = { has_global_variable = cwp_dw_gdr_accedes }
+		remove_global_variable = cwp_dw_gdr_accedes
+	}
+	if = {
+		limit = { has_global_variable = cwp_dw_accession_asked }
+		remove_global_variable = cwp_dw_accession_asked
+	}
+	if = {
+		limit = { has_global_variable = cwp_dw_credits_done }
+		remove_global_variable = cwp_dw_credits_done
+	}
+	c:DDR ?= {
+		if = {
+			limit = { has_variable = cwp_stance_dw_crackdown_used }
+			remove_variable = cwp_stance_dw_crackdown_used
+		}
+	}
+}
+
+# The GDR's scope: send in the security forces (button and cwp_die_wende.1)
+cwp_dw_crackdown_start = {
+	if = {
+		limit = { cwp_dw_can_crack_down = yes }
+		add_modifier = { name = cwp_dw_crackdown }
+		custom_tooltip = cwp_dw_crackdown_je_tt
+		hidden_effect = {
+			set_variable = cwp_stance_dw_crackdown
+			if = {
+				limit = { NOT = { has_variable = cwp_stance_dw_crackdown_used } }
+				set_variable = cwp_stance_dw_crackdown_used
+				add_radicals = { value = 0.1 }
+				every_scope_state = {
+					add_modifier = {
+						name = cwp_dw_crackdown_order
+						months = 12
+					}
+				}
+				every_country = {
+					limit = {
+						cwp_dw_is_party = yes
+						NOT = { this = root }
+					}
+					trigger_event = { id = cwp_die_wende.3 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# The GDR's scope: negotiate with the opposition (button and cwp_die_wende.1)
+cwp_dw_round_table_start = {
+	if = {
+		limit = { cwp_dw_can_start_round_table = yes }
+		add_modifier = { name = cwp_dw_round_table }
+		custom_tooltip = cwp_dw_round_table_je_tt
+		hidden_effect = { set_variable = cwp_stance_dw_round_table }
+	}
+}
+
 # Standing stances of Die Wende (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope: the GDR.
 cwp_dw_round_table_stance_end = {
 	cwp_stance_close = { X = dw_round_table COST = cwp_dw_round_table }
@@ -20,7 +138,7 @@ cwp_dw_crackdown_stance_end = {
 	cwp_stance_close = { X = dw_crackdown COST = cwp_dw_crackdown }
 }
 
-# Any scope: end every standing stance of the chapter (every outcome of the journal entry calls it).
+# Any scope: end every standing stance of the chapter (every way out of it calls this).
 cwp_dw_stances_end = {
 	every_country = {
 		limit = { has_variable = cwp_dw_block_thanked }
@@ -33,12 +151,5 @@ cwp_dw_stances_end = {
 	every_country = {
 		limit = { has_variable = cwp_stance_dw_crackdown }
 		cwp_dw_crackdown_stance_end = yes
-	}
-	# The Sinatra Doctrine's mark ends with the chapter: the GDR is gone, so the pulse no longer syncs it
-	c:RUS ?= {
-		if = {
-			limit = { has_modifier = cwp_tg_support_withdrawn }
-			remove_modifier = cwp_tg_support_withdrawn
-		}
 	}
 }

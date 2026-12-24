@@ -1,0 +1,122 @@
+﻿# Cold War Project: triggers of je_cwp_eur_successor (docs/agents/areas/southern-dictatorships.md). Country scope.
+
+# A sovereign, non-communist dictatorship. A country with a crown has an heir already.
+cwp_eur_suc_regime = {
+	cwp_eur_tr_regime_law = yes
+	is_subject = no
+	cwp_cw_is_communist_state = no
+	NOT = { has_law_or_variant = law_type:law_monarchy }
+	NOT = { has_law = law_type:law_universal_suffrage }
+}
+
+# The old man (marked cwp_eur_suc_elder when the entry opened) no longer rules.
+cwp_eur_suc_elder_gone = {
+	exists = ruler
+	ruler ?= { NOT = { has_variable = cwp_eur_suc_elder } }
+}
+
+# He is gone, his regime is not, and no coup or revolution of the past year removed him.
+cwp_eur_suc_power_passes = {
+	cwp_eur_suc_elder_gone = yes
+	cwp_eur_suc_regime = yes
+	cwp_ideo_recent_coup_years_value >= 1
+}
+
+# The heir chosen: 1 a regent for the crown, 2 a man of the movement, 3 a general, 4 a technocrat.
+cwp_eur_suc_kind_is = {
+	has_variable = cwp_eur_successor_kind
+	var:cwp_eur_successor_kind ?= $KIND$
+}
+
+cwp_eur_suc_backers_strong = {
+	any_interest_group = {
+		has_modifier = cwp_eur_suc_backs_heir
+		ig_clout >= 0.15
+	}
+}
+
+# The group behind the heir is still led by the founder, who has lost office alive.
+cwp_eur_suc_elder_leads_backers = {
+	any_interest_group = {
+		has_modifier = cwp_eur_suc_backs_heir
+		leader ?= { has_variable = cwp_eur_suc_elder }
+	}
+}
+
+# Which heirs are possible.
+cwp_eur_suc_can_crown = {
+	cwp_crown_has_monarchy_tradition = yes
+	OR = {
+		ig:ig_landowners ?= { ig_clout >= 0.15 }
+		ig:ig_devout ?= { ig_clout >= 0.15 }
+	}
+}
+
+# Interest group scope.
+cwp_eur_suc_ig_of_movement = {
+	is_in_government = yes
+	leader ?= {
+		OR = {
+			has_ideology = ideology:ideology_fascist
+			has_ideology = ideology:ideology_integralist
+		}
+	}
+}
+
+cwp_eur_suc_can_movement = {
+	any_interest_group = { cwp_eur_suc_ig_of_movement = yes }
+}
+
+cwp_eur_suc_can_general = {
+	ig:ig_armed_forces ?= { ig_clout >= 0.15 }
+}
+
+cwp_eur_suc_can_technocrat = {
+	OR = {
+		ig:ig_industrialists ?= { ig_clout >= 0.15 }
+		ig:ig_intelligentsia ?= { ig_clout >= 0.15 }
+	}
+}
+
+cwp_eur_suc_any_heir = {
+	OR = {
+		cwp_eur_suc_can_crown = yes
+		cwp_eur_suc_can_movement = yes
+		cwp_eur_suc_can_general = yes
+		cwp_eur_suc_can_technocrat = yes
+	}
+}
+
+# An heir other than the one already named.
+cwp_eur_suc_other_heir = {
+	OR = {
+		AND = {
+			cwp_eur_suc_can_crown = yes
+			NOT = { cwp_eur_suc_kind_is = { KIND = 1 } }
+		}
+		AND = {
+			cwp_eur_suc_can_movement = yes
+			NOT = { cwp_eur_suc_kind_is = { KIND = 2 } }
+		}
+		AND = {
+			cwp_eur_suc_can_general = yes
+			NOT = { cwp_eur_suc_kind_is = { KIND = 3 } }
+		}
+		AND = {
+			cwp_eur_suc_can_technocrat = yes
+			NOT = { cwp_eur_suc_kind_is = { KIND = 4 } }
+		}
+	}
+}
+
+# Read by the transition to democracy (cwp_eur_tr_head_of_state_open, cwp_je_ai_wants_law): the dictator's chosen heir
+# has taken over, and he is a king's man or a technocrat, who can launch the reform from above. The variable
+# outlives the succession entry only when the heir took office.
+cwp_eur_successor_reformer = {
+	has_variable = cwp_eur_successor_kind
+	NOT = { has_journal_entry = je_cwp_eur_successor }
+	OR = {
+		cwp_eur_suc_kind_is = { KIND = 1 }
+		cwp_eur_suc_kind_is = { KIND = 4 }
+	}
+}

@@ -1,6 +1,6 @@
-﻿# Cold War Project: buttons for the German question, chapter 2 (the two Germanies).
-# Journal entry: common/journal_entries/cwp_two_germanies.txt
-# root = the country pressing the button; scope:journal_entry is the chapter.
+﻿# Cold War Project: buttons of the two Germanies in the cold chapters, Hallstein and Ostpolitik. Die Wende's buttons:
+# cwp_die_wende_buttons.txt. Journal entry: common/journal_entries/cwp_two_germanies.txt
+# root = the country pressing the button. A country sees at most three at once.
 # Prices and benefits follow the JE costs rule (docs/agents/je-design-patterns.md).
 
 # GDR: close the border with the West, Berlin included
@@ -11,6 +11,7 @@ cwp_tg_wall_button = {
 	visible = {
 		c:DDR ?= this
 		NOT = { has_global_variable = cwp_tg_wall }
+		NOT = { cwp_sit_in = { SIT = de CH = wende } }
 	}
 
 	possible = {
@@ -21,37 +22,14 @@ cwp_tg_wall_button = {
 	}
 
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_wall_cost
-				months = 24
-				multiplier = cwp_cost_m
-			}
-		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		add_modifier = { name = cwp_tg_wall }
-		add_modifier = {
-			name = cwp_tg_wall_workforce
-			months = 24
-		}
-		custom_tooltip = cwp_tg_wall_je_tt
-		hidden_effect = {
-			set_global_variable = cwp_tg_wall
-			every_country = {
-				limit = {
-					cwp_tg_is_party = yes
-					NOT = { this = root }
-				}
-				trigger_event = { id = cwp_two_germanies.2 days = 1 popup = yes }
-			}
-		}
+		cwp_tg_build_wall = yes
 	}
 
 	ai_chance = {
 		value = 0
 		if = {
 			limit = {
-				scope:journal_entry ?= { "scripted_bar_progress(cwp_tg_legitimacy_bar)" <= 25 }
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" <= 25 }
 			}
 			add = 25
 		}
@@ -66,6 +44,7 @@ cwp_tg_stasi_button = {
 
 	visible = {
 		c:DDR ?= this
+		NOT = { cwp_sit_in = { SIT = de CH = wende } }
 	}
 
 	possible = {
@@ -83,11 +62,7 @@ cwp_tg_stasi_button = {
 			hidden_effect = { cwp_tg_stasi_stance_end = yes }
 		}
 		else = {
-			add_modifier = { name = cwp_tg_stasi }
-			custom_tooltip = cwp_tg_legitimacy_standing_je_tt
-			hidden_effect = {
-				set_variable = cwp_stance_tg_stasi
-			}
+			cwp_tg_stasi_start = yes
 		}
 	}
 
@@ -108,6 +83,7 @@ cwp_tg_consumer_socialism_button = {
 
 	visible = {
 		c:DDR ?= this
+		NOT = { cwp_sit_in = { SIT = de CH = wende } }
 	}
 
 	possible = {
@@ -125,13 +101,7 @@ cwp_tg_consumer_socialism_button = {
 			hidden_effect = { cwp_tg_consumer_socialism_stance_end = yes }
 		}
 		else = {
-			custom_tooltip = cwp_cost_m_standing_tt
-			add_modifier = { name = cwp_tg_consumer_socialism }
-			custom_tooltip = cwp_tg_legitimacy_standing_je_tt
-			hidden_effect = {
-				set_variable = cwp_stance_tg_consumer_socialism
-				cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
-			}
+			cwp_tg_consumer_socialism_start = yes
 		}
 	}
 
@@ -139,7 +109,7 @@ cwp_tg_consumer_socialism_button = {
 		value = 2
 		if = {
 			limit = {
-				scope:journal_entry ?= { "scripted_bar_progress(cwp_tg_legitimacy_bar)" <= 40 }
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" <= 40 }
 			}
 			add = 5
 		}
@@ -156,6 +126,69 @@ cwp_tg_consumer_socialism_button = {
 	}
 }
 
+# Soviet Union: demand that the western powers leave West Berlin, once per game. The Berlin crisis: the western powers
+# answer (cwp_two_germanies.9), then Moscow decides how it ends (.10). The Wall is one way out.
+cwp_tg_berlin_ultimatum_button = {
+	name = "cwp_tg_berlin_ultimatum_button"
+	desc = "cwp_tg_berlin_ultimatum_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		cwp_sit_in = { SIT = de CH = hallstein }
+		NOT = { has_global_variable = cwp_tg_berlin_used }
+		NOT = { has_global_variable = cwp_gq_berlin_lost }
+		NOT = { has_global_variable = cwp_tg_wall }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tg_berlin_drain_tt
+			cwp_tg_emigration_active = yes
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_legitimacy_tt
+			scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" <= 40 }
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_relations_tt
+			exists = c:USA
+			"relations(c:USA)" <= -20
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_guarantee_tt
+			NOT = { has_global_variable = cwp_tg_support_withdrawn }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_tg_berlin_ultimatum
+			months = 12
+		}
+		c:USA ?= { change_relations = { country = root value = -20 } }
+		cwp_tg_shift_legitimacy = { VALUE = -5 TT = cwp_tg_legitimacy_down_5_tt }
+		custom_tooltip = cwp_tg_berlin_ultimatum_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_tg_berlin_used
+			set_global_variable = { name = cwp_tg_berlin_crisis_on months = 24 }
+			every_country = {
+				limit = {
+					OR = {
+						c:USA ?= this
+						c:GBR ?= this
+						c:FRA ?= this
+					}
+				}
+				trigger_event = { id = cwp_two_germanies.9 days = 7 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
 # Federal Republic: drop the Hallstein Doctrine and deal with the East
 cwp_tg_ostpolitik_button = {
 	name = "cwp_tg_ostpolitik_button"
@@ -163,75 +196,130 @@ cwp_tg_ostpolitik_button = {
 
 	visible = {
 		c:GER ?= this
-		has_global_variable = cwp_tg_hallstein
+		cwp_sit_in = { SIT = de CH = hallstein }
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_tg_hallstein_tt
-			has_global_variable = cwp_tg_hallstein
+			text = cwp_tg_ostpolitik_dropped_tt
+			NOT = { cwp_sit_happened = { KEY = de_ostpolitik_dropped } }
 		}
 	}
 
 	effect = {
 		add_modifier = {
 			name = cwp_tg_ostpolitik_diplomacy
-			months = 12
+			months = 24
 		}
 		c:RUS ?= { change_relations = { country = root value = 10 } }
-		custom_tooltip = cwp_tg_legitimacy_bar_hallstein_ends_tt
-		add_journal_entry = { type = je_cwp_ostpolitik }
-		hidden_effect = {
-			remove_global_variable = cwp_tg_hallstein
-			set_global_variable = cwp_tg_ostpolitik
-		}
+		custom_tooltip = cwp_tg_ostpolitik_je_tt
+		hidden_effect = { cwp_sit_de_to_ostpolitik = yes }
 	}
 
-	# Ostpolitik followed détente and a closed border (1969): the weight sits on those conditions
+	# Ostpolitik followed the Wall and the end of the crisis over Berlin: the weight sits on those conditions
 	ai_chance = {
 		value = 0.05
 		if = {
 			limit = {
 				has_global_variable = cwp_tg_wall
+				NOT = { has_global_variable = cwp_tg_berlin_crisis_on }
 				exists = c:RUS
-				exists = c:USA
-				c:USA = { "relations(c:RUS)" >= 20 }
+				# A coalition that would only drop it again does not start it
+				NOT = { cwp_sit_de_no_ostpolitik_majority = yes }
 			}
 			add = 25
 		}
-		if = {
-			limit = {
-				has_global_variable = cwp_tg_wall
-				ig:ig_trade_unions ?= { is_in_government = yes }
-			}
-			add = 5
+	}
+}
+
+# Federal Republic, Ostpolitik: a treaty with Moscow renouncing force
+cwp_tg_moscow_treaty_button = {
+	name = "cwp_tg_moscow_treaty_button"
+	desc = "cwp_tg_moscow_treaty_button_desc"
+
+	visible = {
+		c:GER ?= this
+		NOT = { has_global_variable = cwp_tg_moscow_treaty }
+		cwp_sit_in = { SIT = de CH = ostpolitik }
+	}
+
+	possible = {
+		exists = c:RUS
+		custom_tooltip = {
+			text = cwp_tg_moscow_relations_tt
+			"relations(c:RUS)" >= -20
 		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_tg_moscow_treaty_diplomacy
+			months = 12
+		}
+		change_relations = { country = c:RUS value = 20 }
+		custom_tooltip = cwp_tg_moscow_treaty_je_tt
+		hidden_effect = { set_global_variable = cwp_tg_moscow_treaty }
+	}
+
+	ai_chance = {
+		value = 25
+	}
+}
+
+# Federal Republic, Ostpolitik: accept the Oder-Neisse line in a treaty with Poland
+cwp_tg_warsaw_treaty_button = {
+	name = "cwp_tg_warsaw_treaty_button"
+	desc = "cwp_tg_warsaw_treaty_button_desc"
+
+	visible = {
+		c:GER ?= this
+		NOT = { has_global_variable = cwp_tg_warsaw_treaty }
+		cwp_sit_in = { SIT = de CH = ostpolitik }
+		has_global_variable = cwp_tg_moscow_treaty
+		exists = c:POL
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tg_warsaw_relations_tt
+			"relations(c:POL)" >= -20
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_tg_warsaw_treaty_diplomacy
+			months = 12
+		}
+		change_relations = { country = c:POL value = 30 }
+		hidden_effect = { set_global_variable = cwp_tg_warsaw_treaty }
+		add_modifier = {
+			name = cwp_tg_oder_neisse_accepted
+			days = normal_modifier_time
+		}
+	}
+
+	ai_chance = {
+		value = 25
 	}
 }
 
 # Federal Republic: offer the GDR a treaty on relations between the two states
 cwp_tg_basic_treaty_button = {
+	# cwp-grind-ok: an offer the GDR may refuse; it can be repeated after five years until it is signed
 	name = "cwp_tg_basic_treaty_button"
 	desc = "cwp_tg_basic_treaty_button_desc"
 
 	visible = {
 		c:GER ?= this
-		has_global_variable = cwp_tg_ostpolitik
+		cwp_sit_in = { SIT = de CH = ostpolitik }
+		has_global_variable = cwp_tg_moscow_treaty
+		cwp_sit_de_warsaw_settled = yes
 		NOT = { has_global_variable = cwp_tg_basic_treaty }
 	}
 
 	possible = {
 		exists = c:DDR
-		custom_tooltip = {
-			text = cwp_tg_basic_treaty_moscow_treaty_tt
-			has_global_variable = cwp_tg_moscow_treaty
-		}
-		custom_tooltip = {
-			text = cwp_tg_basic_treaty_detente_tt
-			exists = c:USA
-			exists = c:RUS
-			c:USA = { "relations(c:RUS)" >= 20 }
-		}
 		custom_tooltip = {
 			text = cwp_tg_basic_treaty_border_tt
 			has_global_variable = cwp_tg_wall
@@ -254,7 +342,7 @@ cwp_tg_basic_treaty_button = {
 		change_relations = { country = c:DDR value = 20 }
 		custom_tooltip = cwp_tg_basic_treaty_button_tt
 		hidden_effect = {
-			set_global_variable = cwp_tg_basic_treaty_offered
+			set_global_variable = { name = cwp_tg_basic_treaty_offered months = 60 }
 			c:DDR = { trigger_event = { id = cwp_two_germanies.3 days = 7 popup = yes } }
 		}
 	}
@@ -271,6 +359,7 @@ cwp_tg_freikauf_button = {
 
 	visible = {
 		c:GER ?= this
+		NOT = { cwp_sit_in = { SIT = de CH = wende } }
 	}
 
 	possible = {
@@ -316,74 +405,5 @@ cwp_tg_freikauf_button = {
 				add = 50
 			}
 		}
-	}
-}
-
-# Ostpolitik programme (je_cwp_ostpolitik): a treaty with Moscow renouncing force
-cwp_tg_moscow_treaty_button = {
-	name = "cwp_tg_moscow_treaty_button"
-	desc = "cwp_tg_moscow_treaty_button_desc"
-
-	visible = {
-		c:GER ?= this
-		NOT = { has_global_variable = cwp_tg_moscow_treaty }
-	}
-
-	possible = {
-		exists = c:RUS
-		custom_tooltip = {
-			text = cwp_tg_moscow_relations_tt
-			"relations(c:RUS)" >= 0
-		}
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_tg_moscow_treaty_diplomacy
-			months = 12
-		}
-		change_relations = { country = c:RUS value = 20 }
-		custom_tooltip = cwp_tg_moscow_treaty_je_tt
-		hidden_effect = { set_global_variable = cwp_tg_moscow_treaty }
-	}
-
-	ai_chance = {
-		value = 25
-	}
-}
-
-# Ostpolitik programme: accept the Oder-Neisse line in a treaty with Poland
-cwp_tg_warsaw_treaty_button = {
-	name = "cwp_tg_warsaw_treaty_button"
-	desc = "cwp_tg_warsaw_treaty_button_desc"
-
-	visible = {
-		c:GER ?= this
-		NOT = { has_global_variable = cwp_tg_warsaw_treaty }
-	}
-
-	possible = {
-		exists = c:POL
-		custom_tooltip = {
-			text = cwp_tg_basic_treaty_moscow_treaty_tt
-			has_global_variable = cwp_tg_moscow_treaty
-		}
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_tg_warsaw_treaty_diplomacy
-			months = 12
-		}
-		change_relations = { country = c:POL value = 30 }
-		hidden_effect = { set_global_variable = cwp_tg_warsaw_treaty }
-		add_modifier = {
-			name = cwp_tg_oder_neisse_accepted
-			days = normal_modifier_time
-		}
-	}
-
-	ai_chance = {
-		value = 25
 	}
 }

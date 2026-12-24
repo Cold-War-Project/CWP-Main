@@ -1,0 +1,162 @@
+﻿# Cold War Project: the page inside the Helsinki conference's journal entry (je_cwp_eur_csce), under its buttons.
+# Three pictures (frontiers, trade, people): dark until a state tables that demand, lit once it does. A warning sign on
+# the third means the camp leaders agreed on the weaker text. Below, flags: signed, not signed yet, refused.
+# The lists are filled by common/scripted_effects/cwp_csce_page_effects.txt. Doc: docs/agents/areas/helsinki.md.
+
+types cwp_csce_types {
+	### One demand. The four blocks are: the picture, when it is lit, and the two hover texts.
+	type cwp_csce_demand = widget {
+		size = { 150 96 }
+
+		icon = {
+			block "dark_visible" {}
+			parentanchor = center
+			size = { 80 80 }
+			block "picture" {}
+			alpha = 0.25
+			using = tooltip_above
+			block "dark_tooltip" {}
+		}
+
+		icon = {
+			block "lit_visible" {}
+			parentanchor = center
+			size = { 80 80 }
+			block "picture" {}
+			using = tooltip_above
+			block "lit_tooltip" {}
+		}
+
+		block "mark" {}
+	}
+
+	### One row of flags with its sign and count
+	type cwp_csce_flag_row = flowcontainer {
+		block "row_visible" {}
+		direction = horizontal
+		spacing = 6
+		margin = { 10 4 }
+
+		widget = {
+			size = { 58 26 }
+			using = tooltip_above
+			block "row_tooltip" {}
+
+			icon = {
+				parentanchor = left|vcenter
+				size = { 24 24 }
+				block "row_sign" {}
+			}
+
+			textbox = {
+				parentanchor = left|vcenter
+				position = { 28 0 }
+				size = { 30 26 }
+				align = left|nobaseline
+				block "row_count" {}
+			}
+		}
+
+		dynamicgridbox = {
+			block "row_countries" {}
+			datamodel_wrap = 12
+			flipdirection = yes
+
+			item = {
+				widget = {
+					size = { 35 26 }
+					datacontext = "[Scope.GetCountry]"
+
+					tiny_flag = {
+						visible = "[Country.IsValid]"
+						parentanchor = center
+					}
+				}
+			}
+		}
+	}
+
+	### The page. The organizations window can draw it too: cwp_csce_page = {}
+	type cwp_csce_page = flowcontainer {
+		direction = vertical
+		ignoreinvisible = yes
+		spacing = 4
+		margin = { 0 6 }
+		minimumsize = { 510 -1 }
+
+		background = {
+			using = entry_bg
+		}
+
+		flowcontainer = {
+			direction = horizontal
+			parentanchor = hcenter
+			spacing = 12
+
+			cwp_csce_demand = {
+				blockoverride "dark_visible" { visible = "[Not(GetGlobalVariable('cwp_eur_csce_basket1').IsSet)]" }
+				blockoverride "lit_visible" { visible = "[GetGlobalVariable('cwp_eur_csce_basket1').IsSet]" }
+				blockoverride "picture" { texture = "gfx/interface/icons/law_icons/closed_borders.dds" }
+				blockoverride "dark_tooltip" { tooltip = "cwp_csce_frontiers_dark_tt" }
+				blockoverride "lit_tooltip" { tooltip = "cwp_csce_frontiers_lit_tt" }
+			}
+
+			cwp_csce_demand = {
+				blockoverride "dark_visible" { visible = "[Not(GetGlobalVariable('cwp_eur_csce_basket2').IsSet)]" }
+				blockoverride "lit_visible" { visible = "[GetGlobalVariable('cwp_eur_csce_basket2').IsSet]" }
+				blockoverride "picture" { texture = "gfx/interface/icons/law_icons/free_trade.dds" }
+				blockoverride "dark_tooltip" { tooltip = "cwp_csce_trade_dark_tt" }
+				blockoverride "lit_tooltip" { tooltip = "cwp_csce_trade_lit_tt" }
+			}
+
+			cwp_csce_demand = {
+				blockoverride "dark_visible" { visible = "[Not(GetGlobalVariable('cwp_eur_csce_basket3').IsSet)]" }
+				blockoverride "lit_visible" { visible = "[GetGlobalVariable('cwp_eur_csce_basket3').IsSet]" }
+				blockoverride "picture" { texture = "gfx/interface/icons/law_icons/no_migration_controls.dds" }
+				blockoverride "dark_tooltip" { tooltip = "cwp_csce_people_dark_tt" }
+				blockoverride "lit_tooltip" { tooltip = "cwp_csce_people_lit_tt" }
+				blockoverride "mark" {
+					icon = {
+						visible = "[GetGlobalVariable('cwp_eur_csce_text_weak').IsSet]"
+						parentanchor = center
+						position = { 30 28 }
+						size = { 34 34 }
+						texture = "gfx/interface/icons/generic_icons/warning.dds"
+						using = tooltip_above
+						tooltip = "cwp_csce_people_weak_tt"
+					}
+				}
+			}
+		}
+
+		cwp_csce_flag_row = {
+			blockoverride "row_visible" { visible = "[Not(IsDataModelEmpty(GetGlobalList('cwp_csce_list_signed')))]" }
+			blockoverride "row_tooltip" { tooltip = "cwp_csce_signed_tt" }
+			blockoverride "row_sign" { texture = "gfx/interface/icons/generic_icons/green_checkmark.dds" }
+			blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_csce_list_signed'))]#!" }
+			blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_csce_list_signed')]" }
+		}
+
+		cwp_csce_flag_row = {
+			blockoverride "row_visible" { visible = "[Not(IsDataModelEmpty(GetGlobalList('cwp_csce_list_waiting')))]" }
+			blockoverride "row_tooltip" { tooltip = "cwp_csce_waiting_tt" }
+			blockoverride "row_sign" { texture = "gfx/interface/icons/generic_icons/clock.dds" }
+			blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_csce_list_waiting'))]#!" }
+			blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_csce_list_waiting')]" }
+		}
+
+		cwp_csce_flag_row = {
+			blockoverride "row_visible" { visible = "[Not(IsDataModelEmpty(GetGlobalList('cwp_csce_list_refused')))]" }
+			blockoverride "row_tooltip" { tooltip = "cwp_csce_refused_tt" }
+			blockoverride "row_sign" { texture = "gfx/interface/icons/generic_icons/red_cross.dds" }
+			blockoverride "row_count" { raw_text = "#v [GetDataModelSize(GetGlobalList('cwp_csce_list_refused'))]#!" }
+			blockoverride "row_countries" { datamodel = "[GetGlobalList('cwp_csce_list_refused')]" }
+		}
+	}
+}
+
+flowcontainer = {
+	name = "widget_cwp_csce_page"
+
+	cwp_csce_page = {}
+}

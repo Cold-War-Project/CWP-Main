@@ -122,6 +122,7 @@ cwp_eur_erp_fail_conference = {
 	set_global_variable = { name = cwp_eur_erp_cooldown years = 2 }
 	cwp_eur_erp_close_conference = yes
 	remove_global_variable = cwp_eur_erp_open
+	global_var:cwp_eur_erp_donor ?= { trigger_event = { id = cwp_eur_erp.5 days = 1 popup = yes } }
 }
 
 # No scope: in the programme, the involved countries are the OEEC members and the donor.
@@ -249,7 +250,10 @@ cwp_eur_schuman_invite = {
 # No scope, monthly: membership benefits for the current stage (45 days, renewed while a member).
 cwp_eur_ec_apply_benefits = {
 	every_country = {
-		limit = { has_variable = cwp_io_member_ec }
+		limit = {
+			has_variable = cwp_io_member_ec
+			cwp_ecv_council_sits = yes
+		}
 		if = {
 			limit = { global_var:cwp_eur_ec_stage >= 2 }
 			if = {
@@ -294,11 +298,23 @@ cwp_eur_ec_settle_rome = {
 }
 
 # No scope, monthly: enlargement. One applicant at a time; the members vote through cwp_eur_int.4,
-# unanimity decides, and an admitted applicant still holds its referendum (cwp_eur_int.3).
+# unanimity decides, and an admitted applicant still holds its referendum (cwp_eur_int.3). While a chair is empty the
+# vote stands still: the months do not count and nobody is admitted until the Council sits again.
 cwp_eur_ec_admissions = {
-	cwp_io_queue_admission = { ORG = ec PROP = ec_admission TARGET = cwp_eur_ec_applicant }
 	if = {
-		limit = { has_global_variable = cwp_io_ec_admission_open }
+		limit = {
+			OR = {
+				has_global_variable = cwp_io_ec_admission_open
+				cwp_ecv_council_free = yes
+			}
+		}
+		cwp_io_queue_admission = { ORG = ec PROP = ec_admission TARGET = cwp_eur_ec_applicant }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_io_ec_admission_open
+			cwp_ecv_council_sits = yes
+		}
 		if = {
 			limit = { global_var:cwp_io_ec_admission_months = 0 }
 			every_country = {

@@ -1,10 +1,35 @@
 ﻿# Cold War Project: communist states and their blocs. Country scope unless stated. General: no tags or dates.
 
-# A subject asks its overlord to decide on its crisis (cwp_ebloc.11). Subjects queue in a list on the overlord.
+# A crisis of party rule opens. DOOR = reform, workers or street.
+cwp_ebloc_open_crisis = {
+	set_variable = { name = cwp_ebloc_door value = flag:$DOOR$ }
+	add_journal_entry = { type = je_cwp_ebloc_bloc_crisis }
+}
+
+# Every ending of the crisis calls this: no new crisis for YEARS years.
+cwp_ebloc_end_crisis = {
+	hidden_effect = {
+		set_variable = { name = cwp_ebloc_crisis_cooldown_var years = $YEARS$ }
+		remove_variable = cwp_ebloc_awaiting_overlord_var
+		# An answer that is still on its way is no longer wanted
+		var:cwp_ebloc_crisis_overlord ?= {
+			if = {
+				limit = { is_target_in_variable_list = { name = cwp_ebloc_crisis_targets target = root } }
+				remove_list_variable = { name = cwp_ebloc_crisis_targets target = root }
+			}
+		}
+		remove_variable = cwp_ebloc_crisis_overlord
+	}
+}
+
+# A subject asks its overlord to decide on its crisis (cwp_ebloc.11), at most once in five years. Subjects queue in a list
+# on the overlord. The awaiting mark is timed in case the overlord's popup is lost.
 cwp_ebloc_ask_overlord = {
+	set_variable = { name = cwp_ebloc_overlord_asked_var years = 5 }
+	set_variable = { name = cwp_ebloc_awaiting_overlord_var months = 6 }
 	overlord ?= {
 		add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
-		trigger_event = { id = cwp_ebloc.11 popup = yes }
+		trigger_event = { id = cwp_ebloc.11 days = 30 popup = yes }
 	}
 }
 
@@ -58,4 +83,71 @@ cwp_ebloc_acceleration_stance_end = {
 		remove_modifier = cwp_ebloc_acceleration
 	}
 	cwp_stance_close = { X = ebloc_acceleration COST = cwp_ebloc_acceleration_cost }
+}
+
+# An overlord renounces intervention in its subjects (the decision, and Moscow's answer on the GDR). Excludes the
+# doctrine of limited sovereignty.
+cwp_ebloc_renounce_intervention = {
+	custom_tooltip = cwp_ebloc_renounce_effect_tt
+	# The GDR loses its guarantee on the next monthly pulse of the two Germanies (cwp_tg_support_sync)
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_de_ch
+			NOT = { has_global_variable = cwp_tg_support_withdrawn }
+			c:DDR ?= {
+				OR = {
+					overlord ?= { this = root }
+					AND = {
+						is_subject = no
+						c:RUS ?= root
+					}
+				}
+			}
+		}
+		custom_tooltip = cwp_ebloc_renounce_gdr_tt
+	}
+	hidden_effect = {
+		set_variable = cwp_ebloc_sinatra_var
+		if = {
+			limit = { has_variable = cwp_ebloc_doctrine_var }
+			remove_variable = cwp_ebloc_doctrine_var
+		}
+	}
+	add_modifier = { name = cwp_ebloc_sinatra_doctrine years = 5 }
+	# The leader of the rival camp welcomes it.
+	global_var:cwp_cw_west_leader ?= {
+		if = {
+			limit = { NOT = { this = root } }
+			change_relations = { country = root value = 30 }
+		}
+	}
+	every_subject_or_below = {
+		limit = { cwp_ebloc_is_satellite = yes }
+		add_liberty_desire = 20
+	}
+}
+
+# Country scope (an overlord): its troops have put down a rising in an ally. For ten years the other allies think twice
+# (cwp_ebloc_crisis_threshold), an earlier tolerated reform no longer encourages them, and for five years no AI
+# government in the bloc dares to declare neutrality.
+cwp_ebloc_tanks_have_rolled = {
+	set_variable = { name = cwp_ebloc_tanks_var years = 10 }
+	if = {
+		limit = { has_variable = cwp_ebloc_precedent_var }
+		remove_variable = cwp_ebloc_precedent_var
+	}
+	set_global_variable = { name = cwp_ebloc_tanks_shock years = 5 }
+}
+
+# Global scope: a rising in the GDR was put down. It counts as troops sent into an ally by the power behind the GDR.
+cwp_ebloc_gdr_rising_crushed = {
+	c:DDR ?= {
+		if = {
+			limit = { is_subject = yes }
+			overlord = { cwp_ebloc_tanks_have_rolled = yes }
+		}
+		else = {
+			c:RUS ?= { cwp_ebloc_tanks_have_rolled = yes }
+		}
+	}
 }

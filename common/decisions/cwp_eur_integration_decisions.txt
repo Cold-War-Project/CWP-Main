@@ -60,6 +60,7 @@ cwp_eur_erp_offer_decision = {
 cwp_eur_schuman_decision = {
 	is_shown = {
 		cwp_eur_is_west_european = yes
+		is_subject = no
 		country_rank >= rank_value:major_power
 		NOT = { has_global_variable = cwp_eur_ec_founded }
 		NOT = { has_global_variable = cwp_sh_eu_federation_formed } # Europe has already become one country
@@ -76,6 +77,12 @@ cwp_eur_schuman_decision = {
 		custom_tooltip = {
 			text = cwp_eur_schuman_partner_tt
 			cwp_eur_schuman_has_partners = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_schuman_no_occupied_tt
+			NOT = {
+				any_country = { cwp_eur_occupied_producer = yes }
+			}
 		}
 		custom_tooltip = {
 			text = cwp_eur_schuman_industrialists_tt
@@ -110,6 +117,11 @@ cwp_eur_schuman_decision = {
 			limit = { has_global_variable = cwp_eur_erp_recovered }
 			add = 10
 		}
+		if = {
+			# The plan is about the mines and mills on one's own border (France and the Ruhr); Britain had no reason to.
+			limit = { cwp_eur_borders_two_producers = no }
+			multiply = 0
+		}
 	}
 }
 
@@ -119,7 +131,7 @@ cwp_eur_ec_apply_decision = {
 	is_shown = {
 		has_global_variable = cwp_eur_ec_founded
 		cwp_eur_is_west_european = yes
-		is_subject = no
+		cwp_eur_may_sign = yes
 		NOT = { cwp_io_is_member = { ORG = ec } }
 		NOT = { has_variable = cwp_io_applicant_ec }
 		NOT = { has_variable = cwp_io_rejected_ec }
@@ -127,6 +139,13 @@ cwp_eur_ec_apply_decision = {
 	possible = {
 		# Shows one line per requirement, each with its own tick or cross.
 		cwp_eur_ec_democratic = yes
+		custom_tooltip = {
+			text = cwp_eur_ec_apply_open_tt
+			OR = {
+				cwp_eur_ec_open_to_all = yes
+				cwp_eur_ec_core_neighbor = yes
+			}
+		}
 	}
 	when_taken = {
 		add_modifier = { name = cwp_eur_ec_apply_diplomacy months = 12 }
@@ -149,12 +168,30 @@ cwp_eur_ec_apply_decision = {
 			add = 20
 		}
 		if = {
+			# The pool already runs along its borders.
+			limit = { cwp_eur_ec_core_neighbor = yes }
+			add = 30
+		}
+		if = {
 			# No longer at the head of its own bloc or empire (Britain after the empire).
+			limit = { cwp_eur_leads_others = no }
+			add = 20
+		}
+		else = {
+			add = -20
+		}
+		if = {
+			# Its bloc's leader is a European country outside the Communities: it waits for it (Denmark and Ireland waited for Britain).
 			limit = {
 				is_power_bloc_leader = no
-				NOT = { any_subject_or_below = { is_subject = yes } }
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						cwp_eur_is_west_european = yes
+						NOT = { has_variable = cwp_io_member_ec }
+					}
+				}
 			}
-			add = 20
+			add = -30
 		}
 		if = {
 			limit = {
@@ -167,6 +204,14 @@ cwp_eur_ec_apply_decision = {
 			# The common market's growth drew the outsiders in (Britain applied in 1961).
 			limit = { has_global_variable = cwp_eur_eec_founded }
 			add = 10
+		}
+		if = {
+			# Neutrals stay out while there is an Eastern camp to be neutral toward (Austria, Finland and Sweden joined in 1995).
+			limit = {
+				cwp_eur_neutral = yes
+				exists = global_var:cwp_cw_east_leader
+			}
+			multiply = 0
 		}
 		min = 0
 	}

@@ -1,0 +1,240 @@
+﻿# Cold War Project: The Pits and the Mills. Pattern: competing checklists over marked states (vanilla
+# 05_danubian_federation.txt for the lists, 09_forest_of_bayonets.txt for the map). Twist: one decision for each
+# coalfield, half a year apart, and the labor market shows afterwards what it was worth. No bar and no buttons.
+# Unions, strikes and wages belong to other entries; here they are only the price of closing.
+# Generic. Design: docs/agents/areas/countryside-and-coalfields.md.
+
+je_cwp_eur_coalfields = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_coal_opened }
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_coal_two_fields_tt
+			any_scope_state = {
+				count >= 2
+				cwp_coal_is_field = yes
+			}
+		}
+	}
+
+	# cwp_coal_can_open carries one tooltip line per condition.
+	possible = {
+		cwp_coal_can_open = yes
+	}
+
+	immediate = {
+		cwp_coal_open = yes
+		set_variable = { name = cwp_coal_wait months = 6 }
+		trigger_event = { id = cwp_coal.1 days = 3 popup = yes }
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_coal_measure = yes
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_coal_wait }
+					any_scope_state = {
+						has_variable = cwp_coal_mark
+						NOT = { has_variable = cwp_coal_choice }
+					}
+				}
+				set_variable = { name = cwp_coal_wait months = 6 }
+				trigger_event = { id = cwp_coal.1 days = 1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_coalfields_status_counts
+				trigger = { has_variable = cwp_coal_n_open }
+			}
+			desc = je_cwp_eur_coalfields_status_start
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { cwp_coal_result_is = { R = 1 } }
+			value = "reconstruction_completed_green"
+		}
+		else_if = {
+			limit = { cwp_coal_result_is = { R = 2 } }
+			value = "reconstruction_unionist_blue"
+		}
+		else_if = {
+			limit = { cwp_coal_result_is = { R = 3 } }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { has_variable = cwp_coal_mark }
+			value = "reconstruction_partial_yellow"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { has_variable = cwp_coal_mark }
+			save_scope_as = cwp_coal_map_state
+			if = {
+				limit = { cwp_coal_result_is = { R = 1 } }
+				custom_tooltip_no_bullet = cwp_coal_map_work
+			}
+			else_if = {
+				limit = { cwp_coal_result_is = { R = 2 } }
+				custom_tooltip_no_bullet = cwp_coal_map_kept
+			}
+			else_if = {
+				limit = { cwp_coal_result_is = { R = 3 } }
+				custom_tooltip_no_bullet = cwp_coal_map_closed
+			}
+			else = {
+				custom_tooltip_no_bullet = cwp_coal_map_open
+			}
+		}
+	}
+
+	# New work: the pits closed and people found other jobs.
+	outcome = {
+		header = je_cwp_eur_coalfields_work_header
+		effect_header = je_cwp_eur_coalfields_work_effect_header
+		conclusion_desc = je_cwp_eur_coalfields_work_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_coal_two_work_tt
+				has_variable = cwp_coal_n_work
+				var:cwp_coal_n_work >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = new_work }
+			add_modifier = {
+				name = cwp_coal_new_work
+				years = 10
+			}
+			hidden_effect = { cwp_coal_conclude = yes }
+		}
+	}
+
+	# The pits kept open, at industry's expense.
+	outcome = {
+		header = je_cwp_eur_coalfields_kept_header
+		effect_header = je_cwp_eur_coalfields_kept_effect_header
+		conclusion_desc = je_cwp_eur_coalfields_kept_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_coal_two_kept_tt
+				has_variable = cwp_coal_n_kept
+				var:cwp_coal_n_kept >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = pits_kept }
+			add_modifier = {
+				name = cwp_coal_pits_kept
+				years = 10
+			}
+			hidden_effect = { cwp_coal_conclude = yes }
+		}
+	}
+
+	# Closed down with nothing in their place.
+	outcome = {
+		header = je_cwp_eur_coalfields_closed_header
+		effect_header = je_cwp_eur_coalfields_closed_effect_header
+		conclusion_desc = je_cwp_eur_coalfields_closed_desc
+		color = "blue_negative"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_coal_two_closed_tt
+				has_variable = cwp_coal_n_closed
+				var:cwp_coal_n_closed >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = closed_down }
+			custom_tooltip = cwp_coal_closed_effect_tt
+			hidden_effect = {
+				cwp_coal_mark_closed = yes
+				cwp_coal_conclude = yes
+			}
+		}
+	}
+
+	# Every coalfield has its own answer (one of each), or fifteen years without an answer in two of them.
+	outcome = {
+		header = je_cwp_eur_coalfields_mixed_header
+		effect_header = je_cwp_eur_coalfields_mixed_effect_header
+		conclusion_desc = je_cwp_eur_coalfields_mixed_desc
+		color = "white_outcome"
+		trigger = {
+			# Fewer than two coalfields still ours is the hidden ending below
+			hidden_trigger = {
+				any_scope_state = {
+					count >= 2
+					has_variable = cwp_coal_mark
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coal_all_settled_tt
+				has_variable = cwp_coal_n_open
+				OR = {
+					var:cwp_coal_n_open = 0
+					scope:journal_entry.journal_entry_age >= 5475
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coal_no_two_alike_tt
+				NOT = { var:cwp_coal_n_work >= 2 }
+				NOT = { var:cwp_coal_n_kept >= 2 }
+				NOT = { var:cwp_coal_n_closed >= 2 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = mixed }
+			custom_tooltip = cwp_coal_closed_effect_tt
+			hidden_effect = {
+				cwp_coal_mark_closed = yes
+				cwp_coal_conclude = yes
+			}
+		}
+	}
+
+	# No longer our question: a command economy, a foreign overlord, or fewer than two coalfields are still ours.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				has_law = law_type:law_command_economy
+				cwp_cw_is_communist_state = yes
+				NOT = {
+					any_scope_state = {
+						count >= 2
+						has_variable = cwp_coal_mark
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = void }
+			cwp_coal_conclude = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

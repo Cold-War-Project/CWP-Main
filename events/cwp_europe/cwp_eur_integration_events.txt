@@ -51,6 +51,8 @@ cwp_eur_erp.1 = {
 		trigger = { exists = scope:cwp_eur_east }
 		default_option = yes
 		custom_tooltip = cwp_eur_erp.1.a.tt
+		custom_tooltip = cwp_eur_erp_needs_tt
+		custom_tooltip = cwp_eur_erp_pay_tt
 		hidden_effect = {
 			cwp_eur_erp_open_conference = yes
 			cwp_eur_erp_invite_east = yes
@@ -65,6 +67,8 @@ cwp_eur_erp.1 = {
 		name = cwp_eur_erp.1.c
 		trigger = { NOT = { exists = scope:cwp_eur_east } }
 		custom_tooltip = cwp_eur_erp.1.a.tt
+		custom_tooltip = cwp_eur_erp_needs_tt
+		custom_tooltip = cwp_eur_erp_pay_tt
 		hidden_effect = {
 			cwp_eur_erp_open_conference = yes
 			cwp_eur_erp_invite_east = yes
@@ -78,6 +82,8 @@ cwp_eur_erp.1 = {
 	option = {
 		name = cwp_eur_erp.1.b
 		custom_tooltip = cwp_eur_erp.1.b.tt
+		custom_tooltip = cwp_eur_erp_needs_tt
+		custom_tooltip = cwp_eur_erp_pay_tt
 		hidden_effect = {
 			cwp_eur_erp_open_conference = yes
 		}
@@ -338,6 +344,52 @@ cwp_eur_erp.4 = {
 	}
 }
 
+# Donor: the six months ran out without a joint programme (cwp_eur_erp_fail_conference).
+cwp_eur_erp.5 = {
+	type = country_event
+	placement = root
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_erp.5.t
+	desc = cwp_eur_erp.5.d
+	flavor = cwp_eur_erp.5.f
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_eur_erp_cooldown
+		NOT = { has_global_variable = cwp_eur_erp_open }
+	}
+
+	# Send envoys to every capital: a second offer within a year.
+	option = {
+		name = cwp_eur_erp.5.a
+		add_modifier = { name = cwp_eur_erp_offer_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_erp.5.a.tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_eur_erp_cooldown years = 1 }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Leave the next move to them.
+	option = {
+		name = cwp_eur_erp.5.b
+		default_option = yes
+		custom_tooltip = cwp_eur_erp.5.b.tt
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
 ########## European Communities ##########
 
 # Hidden, sponsor: six months after the Schuman proposal, is there a community?
@@ -368,10 +420,61 @@ cwp_eur_int.20 = {
 				cwp_io_remove_member = { ORG = ec }
 			}
 			set_variable = { name = cwp_eur_schuman_cooldown years = 2 }
+			trigger_event = { id = cwp_eur_int.21 popup = yes }
 		}
 		if = {
 			limit = { has_global_variable = cwp_eur_schuman_pending }
 			remove_global_variable = cwp_eur_schuman_pending
+		}
+	}
+}
+
+# Sponsor: too few governments accepted the plan (cwp_eur_int.20).
+cwp_eur_int.21 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_eur_int.21.t
+	desc = cwp_eur_int.21.d
+	flavor = cwp_eur_int.21.f
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_eur_schuman_cooldown
+		NOT = { has_global_variable = cwp_eur_ec_founded }
+	}
+
+	# Keep our envoys at work: a second proposal in a year.
+	option = {
+		name = cwp_eur_int.21.a
+		if = {
+			limit = { has_modifier = cwp_eur_schuman_diplomacy }
+			remove_modifier = cwp_eur_schuman_diplomacy
+		}
+		add_modifier = { name = cwp_eur_schuman_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_int.21.a.tt
+		hidden_effect = {
+			set_variable = { name = cwp_eur_schuman_cooldown years = 1 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Drop it for now.
+	option = {
+		name = cwp_eur_int.21.b
+		default_option = yes
+		custom_tooltip = cwp_eur_int.21.b.tt
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 50
 		}
 	}
 }
@@ -419,10 +522,15 @@ cwp_eur_int.1 = {
 		cwp_io_add_member = { ORG = ec }
 		custom_tooltip = cwp_eur_int.1.a.tt
 		ai_chance = {
-			base = 20
+			base = 10
+			modifier = {
+				# Its mines and mills belong to the same region as the sponsor's.
+				trigger = { cwp_eur_coal_neighbor = yes }
+				add = 60
+			}
 			modifier = {
 				trigger = { cwp_io_is_member = { ORG = oeec } }
-				add = 50
+				add = 10
 			}
 			modifier = {
 				# Limited sovereignty: integration is the way back to equality (an occupied or subject state).
@@ -437,17 +545,20 @@ cwp_eur_int.1 = {
 		name = cwp_eur_int.1.b
 		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
 		ai_chance = {
-			base = 30
+			base = 5
 			modifier = {
-				# A power that leads its own bloc keeps its industry national (Britain, 1950).
-				trigger = {
-					is_subject = no
-					OR = {
-						is_power_bloc_leader = yes
-						country_rank >= rank_value:great_power
-					}
-				}
-				add = 50
+				# No common border with the pool: it has little to gain (Scandinavia, Greece).
+				trigger = { cwp_eur_coal_neighbor = no }
+				add = 200
+			}
+			modifier = {
+				# A power that leads its own bloc or empire keeps its industry national (Britain, 1950).
+				trigger = { cwp_eur_leads_others = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_eur_neutral = yes }
+				add = 1000
 			}
 			modifier = {
 				# The sponsor still holds the Saar in its economic union without an agreed statute.
@@ -567,7 +678,11 @@ cwp_eur_int.3 = {
 		}
 		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
 		ai_chance = {
-			base = 20
+			base = 10
+			modifier = {
+				trigger = { cwp_eur_neutral = yes }
+				add = 15
+			}
 			modifier = {
 				# Farmers and fishermen against the common policies (Norway, 1972).
 				trigger = {
@@ -634,7 +749,7 @@ cwp_eur_int.4 = {
 			change_relations = { country = scope:cwp_eur_applicant value = -20 }
 		}
 		ai_chance = {
-			base = 0
+			base = 2
 			modifier = {
 				# The Gaullist objection to an American "Trojan horse" (1963, 1967).
 				trigger = {
@@ -649,6 +764,14 @@ cwp_eur_int.4 = {
 					}
 				}
 				add = 80
+			}
+			modifier = {
+				# An applicant with a bloc or an empire brings its own ties and claims with it (Britain, 1963).
+				trigger = {
+					exists = scope:cwp_eur_applicant
+					scope:cwp_eur_applicant = { cwp_eur_leads_others = yes }
+				}
+				add = 20
 			}
 			modifier = {
 				trigger = {

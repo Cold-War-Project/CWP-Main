@@ -62,15 +62,8 @@ cwp_eur_erp_paid_through_germany = {
 	has_modifier = cwp_gq_marshall_aid
 }
 
-# Country scope: a country the Schuman plan can be offered to: a coal or steel producer outside the Eastern
-# camp, independent or the subject of a Western-camp overlord (an occupied state under an occupation statute).
-cwp_eur_schuman_invitee = {
-	cwp_eur_is_west_european = yes
-	NOT = { cwp_at_occupied = yes }    # Austria, under four-power occupation
-	OR = {
-		is_subject = no
-		overlord ?= { cwp_cw_in_west = yes }
-	}
+# Country scope: mines coal or makes steel.
+cwp_eur_coal_or_steel = {
 	any_scope_building = {
 		OR = {
 			is_building_type = building_coal_mine
@@ -79,7 +72,111 @@ cwp_eur_schuman_invitee = {
 	}
 }
 
-# Country scope (root = the sponsor): at least three other coal and steel producers could be invited.
+# Country scope: may sign treaties of its own: independent, or a government of its own under an Occupation Statute
+# (the Federal Republic joined the Coal and Steel Community before it was sovereign).
+cwp_eur_may_sign = {
+	OR = {
+		is_subject = no
+		AND = {
+			is_subject_type = subject_type_occupation_statute
+			overlord ?= { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+# Country scope: a country the Schuman plan can be offered to: a democratic coal or steel producer outside the
+# Eastern camp that may sign for itself.
+cwp_eur_schuman_invitee = {
+	cwp_eur_is_west_european = yes
+	NOT = { cwp_at_occupied = yes }    # Austria, under four-power occupation
+	cwp_eur_may_sign = yes
+	cwp_eur_ec_democratic = yes
+	cwp_eur_coal_or_steel = yes
+}
+
+# Country scope: a West European producer still under military government. It cannot sign, and a pool without it would
+# leave its mines and mills outside (in 1950 the plan answered the founding of the Federal Republic).
+cwp_eur_occupied_producer = {
+	cwp_eur_is_west_european = yes
+	is_subject_type = subject_type_military_occupation
+	overlord ?= { cwp_cw_in_west = yes }
+	cwp_eur_coal_or_steel = yes
+}
+
+# Country scope: a standing policy of neutrality (the AI's flag, or the pledge that ended an occupation).
+cwp_eur_neutral = {
+	OR = {
+		cwp_ai_motive_neutral = yes
+		has_variable = cwp_occ_neutrality_var
+	}
+}
+
+# Country scope: has a land border in Europe with COUNTRY (a saved scope or root). Colonies do not count.
+cwp_eur_borders_in_europe = {
+	any_scope_state = {
+		is_in_geographic_region = geographic_region_europe
+		any_neighbouring_state = { owner = $COUNTRY$ }
+	}
+}
+
+# Country scope (this = root): borders at least two producers who could join a pool and are not neutral.
+cwp_eur_borders_two_producers = {
+	any_country = {
+		count >= 2
+		NOT = { this = root }
+		cwp_eur_schuman_invitee = yes
+		cwp_eur_neutral = no
+		cwp_eur_borders_in_europe = { COUNTRY = root }
+	}
+}
+
+# Country scope (this = root; reads scope:cwp_eur_sponsor): part of the same coal and steel region as the sponsor.
+cwp_eur_coal_neighbor = {
+	OR = {
+		AND = {
+			exists = scope:cwp_eur_sponsor
+			cwp_eur_borders_in_europe = { COUNTRY = scope:cwp_eur_sponsor }
+		}
+		cwp_eur_borders_two_producers = yes
+	}
+}
+
+# Country scope (this = root): a coal or steel producer that borders two members, so the first pool concerns it.
+cwp_eur_ec_core_neighbor = {
+	cwp_eur_coal_or_steel = yes
+	any_country = {
+		count >= 2
+		has_variable = cwp_io_member_ec
+		cwp_eur_borders_in_europe = { COUNTRY = root }
+	}
+}
+
+# No scope: the Communities are ready to enlarge. The Treaty of Rome gave the common market twelve years to complete
+# (Article 8), and members argued out their common policies before they let others in. An application waits for a package
+# that is before the Council (cwp_ecv_council_free), so that is no condition here.
+cwp_eur_ec_open_to_all = {
+	has_global_variable = cwp_eur_eec_founded
+	OR = {
+		# No stage 3 exists yet. A later branch adds it, and then the months below count from its start.
+		global_var:cwp_eur_ec_stage >= 3
+		global_var:cwp_eur_ec_stage_months >= 144
+	}
+	global_var:cwp_ecv_passed >= 2
+	cwp_ecv_council_sits = yes
+}
+
+# Country scope: leads its own power bloc or rules others, so it has a market and a policy of its own to lose.
+cwp_eur_leads_others = {
+	OR = {
+		is_power_bloc_leader = yes
+		any_subject_or_below = {
+			count >= 5
+			is_subject = yes
+		}
+	}
+}
+
+# Country scope (root = the sponsor): at least three other democratic coal and steel producers could be invited.
 cwp_eur_schuman_has_partners = {
 	any_country = {
 		count >= 3
