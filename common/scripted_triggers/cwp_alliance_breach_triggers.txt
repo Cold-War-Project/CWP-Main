@@ -1,0 +1,156 @@
+﻿# Cold War Project: attacks between members of the same alliance (NATO, the Warsaw Pact).
+# Effects: common/scripted_effects/cwp_alliance_breach_effects.txt. Doc: docs/agents/areas/intl-orgs.md.
+
+# Diplomatic play scope: a dispute between two governments. Revolutions, secessions, colonial and dominion wars of
+# independence, a broken union restored and an overlord's quarrel with its subject are internal matters, not attacks.
+cwp_io_play_is_between_governments = {
+	NOR = {
+		is_diplomatic_play_type = dp_revolution
+		is_diplomatic_play_type = dp_secession
+		is_diplomatic_play_type = dp_independence
+		is_diplomatic_play_type = dp_native_uprising
+		is_diplomatic_play_type = dp_cwp_chinese_civil_war
+		is_diplomatic_play_type = dp_restore_union
+		is_diplomatic_play_type = dp_leave_power_bloc
+		is_diplomatic_play_type = dp_increase_autonomy
+		is_diplomatic_play_type = dp_reduce_autonomy
+		is_diplomatic_play_type = dp_annex_subject
+	}
+	initiator ?= {
+		is_revolutionary = no
+		is_secessionist = no
+		save_temporary_scope_as = cwp_io_play_initiator
+	}
+	target ?= {
+		is_revolutionary = no
+		is_secessionist = no
+		NOT = { is_subject_of = scope:cwp_io_play_initiator }
+		NOT = { scope:cwp_io_play_initiator = { is_subject_of = prev } }
+	}
+}
+
+# Country scope (a member of ORG), scope:$BREACHER$ = another country: did that country attack this member, or a subject
+# of this member, or choose to join the side that did? Subjects follow their overlord into its wars, so a subject
+# answers only for a war it started itself. A coalition against a country the world has come to fear
+# (dp_contain_threat) is no breach, nor is a war older than either side's membership (cwp_io_note_prior_wars).
+# EXEMPT = a trigger in the play's scope for wars the organization tolerates.
+cwp_io_is_attacked_by = {
+	has_variable = cwp_io_member_$ORG$
+	has_war_with = scope:$BREACHER$
+	save_temporary_scope_as = cwp_io_attacked
+	NOT = { is_target_in_variable_list = { name = cwp_io_prior_enemies_$ORG$ target = scope:$BREACHER$ } }
+	scope:$BREACHER$ = {
+		NOT = { is_subject_of = scope:cwp_io_attacked }
+		NOT = { is_target_in_variable_list = { name = cwp_io_prior_enemies_$ORG$ target = scope:cwp_io_attacked } }
+	}
+	any_scope_war = {
+		is_war_participant = scope:$BREACHER$
+		diplomatic_play ?= {
+			cwp_io_play_is_between_governments = yes
+			NOT = { is_diplomatic_play_type = dp_contain_threat }
+			NOT = { $EXEMPT$ = yes }
+			OR = {
+				initiator_is = scope:$BREACHER$
+				AND = {
+					scope:$BREACHER$ = { is_subject = no }
+					any_scope_initiator_ally = { this = scope:$BREACHER$ }
+				}
+			}
+			target ?= {
+				OR = {
+					this = scope:cwp_io_attacked
+					is_subject_of = scope:cwp_io_attacked
+				}
+			}
+		}
+	}
+}
+
+# Country scope: a member of ORG at war with another member that it attacked.
+cwp_io_is_in_breach = {
+	has_variable = cwp_io_member_$ORG$
+	is_at_war = yes
+	save_temporary_scope_as = cwp_io_suspect
+	any_country = { cwp_io_is_attacked_by = { ORG = $ORG$ EXEMPT = $EXEMPT$ BREACHER = cwp_io_suspect } }
+}
+
+# Country scope, scope:cwp_io_breacher = the attacker: is this country itself the target, not the overlord of one?
+cwp_io_is_direct_target_of_breacher = {
+	save_temporary_scope_as = cwp_io_direct_target
+	any_scope_war = {
+		is_war_participant = scope:cwp_io_breacher
+		diplomatic_play ?= { target_is = scope:cwp_io_direct_target }
+	}
+}
+
+# Diplomatic play scope, passed as EXEMPT: NATO tolerates no war between members.
+cwp_io_breach_never_exempt = { always = no }
+
+# Diplomatic play scope, passed as EXEMPT: the Warsaw Pact's leading power disciplines its allies, as in Hungary in
+# 1956 and Czechoslovakia in 1968. A war it starts or backs is no breach, for it or for the allies that march with it.
+cwp_wp_breach_is_discipline = {
+	OR = {
+		initiator ?= { cwp_wp_is_leading_power = yes }
+		any_scope_initiator_ally = { cwp_wp_is_leading_power = yes }
+	}
+}
+
+# Country scope
+cwp_wp_is_leading_power = {
+	has_variable = cwp_io_member_wp
+	is_power_bloc_leader = yes
+	cwp_io_in_eastern_camp = yes
+}
+
+# Diplomatic play scope: a NATO member makes demands on another member, or on another member's subject.
+cwp_nato_play_is_between_members = {
+	cwp_io_play_is_between_governments = yes
+	NOT = { is_diplomatic_play_type = dp_contain_threat }
+	initiator ?= { has_variable = cwp_io_member_nato }
+	target ?= {
+		OR = {
+			has_variable = cwp_io_member_nato
+			overlord ?= { has_variable = cwp_io_member_nato }
+		}
+	}
+}
+
+# War scope, scope:cwp_nato_attacked = a member: is this war an armed attack on that member from outside the alliance?
+# Not the wars the member started itself, a war on one of its subject countries, a coalition against the member's own
+# aggression (dp_contain_threat), or a war it was already in when it joined.
+cwp_nato_war_is_armed_attack = {
+	diplomatic_play ?= {
+		cwp_io_play_is_between_governments = yes
+		NOT = { is_diplomatic_play_type = dp_contain_threat }
+		target_is = scope:cwp_nato_attacked
+		initiator ?= {
+			NOT = { has_variable = cwp_io_member_nato }
+			save_temporary_scope_as = cwp_nato_outside_attacker
+		}
+		scope:cwp_nato_attacked = {
+			NOT = {
+				is_target_in_variable_list = {
+					name = cwp_io_prior_enemies_nato
+					target = scope:cwp_nato_outside_attacker
+				}
+			}
+		}
+	}
+}
+
+# War scope, scope:cwp_nato_attacked = the member attacked, root = another member: may root still join this war in its
+# defense?
+cwp_nato_can_defend_in_war = {
+	cwp_nato_war_is_armed_attack = yes
+	NOT = { is_war_participant = root }
+	# Never against root's own overlord or subject, whichever of the attackers that is.
+	NOT = {
+		any_war_participant = {
+			has_war_with = scope:cwp_nato_attacked
+			OR = {
+				is_subject_of = root
+				root = { is_subject_of = prev }
+			}
+		}
+	}
+}

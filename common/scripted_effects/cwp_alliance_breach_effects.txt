@@ -1,0 +1,112 @@
+﻿# Cold War Project: attacks between members of the same alliance (NATO, the Warsaw Pact).
+# Triggers: common/scripted_triggers/cwp_alliance_breach_triggers.txt. Doc: docs/agents/areas/intl-orgs.md.
+
+# No scope, monthly before cwp_io_expel_breachers: a new member brings no old wars under the treaty. The countries it is
+# already fighting go on its list cwp_io_prior_enemies_$ORG$ until they make peace; cwp_io_wars_noted_$ORG$ marks a
+# member whose wars have been read. In a save from before this rule, the wars then running count as old.
+cwp_io_note_prior_wars = {
+	every_country = {
+		limit = {
+			NOT = { has_variable = cwp_io_member_$ORG$ }
+			has_variable = cwp_io_wars_noted_$ORG$
+		}
+		remove_variable = cwp_io_wars_noted_$ORG$
+		clear_variable_list = cwp_io_prior_enemies_$ORG$
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_$ORG$
+			has_variable_list = cwp_io_prior_enemies_$ORG$
+		}
+		save_scope_as = cwp_io_noted_member
+		every_country = {
+			limit = {
+				NOT = { has_war_with = scope:cwp_io_noted_member }
+				scope:cwp_io_noted_member = {
+					is_target_in_variable_list = { name = cwp_io_prior_enemies_$ORG$ target = prev }
+				}
+			}
+			scope:cwp_io_noted_member = {
+				remove_list_variable = { name = cwp_io_prior_enemies_$ORG$ target = PREV }
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_$ORG$
+			NOT = { has_variable = cwp_io_wars_noted_$ORG$ }
+		}
+		set_variable = cwp_io_wars_noted_$ORG$
+		if = {
+			limit = { is_at_war = yes }
+			save_scope_as = cwp_io_noted_member
+			every_country = {
+				limit = { has_war_with = scope:cwp_io_noted_member }
+				scope:cwp_io_noted_member = {
+					add_to_variable_list = { name = cwp_io_prior_enemies_$ORG$ target = PREV }
+				}
+			}
+		}
+	}
+}
+
+# No scope, monthly from the alliance's journal entry: a member that attacked another member loses its membership and
+# stands outside the treaty, so the rest may defend the victim. JE = the alliance's journal entry, EXEMPT = a trigger
+# for wars the alliance tolerates, ON_BREACH = the alliance's own reaction (scope:cwp_io_breacher and
+# scope:cwp_io_breach_victim are set).
+cwp_io_expel_breachers = {
+	every_country = {
+		limit = { cwp_io_is_in_breach = { ORG = $ORG$ EXEMPT = $EXEMPT$ } }
+		save_scope_as = cwp_io_breacher
+		# The member attacked, before the overlord that stands behind it.
+		random_country = {
+			limit = { cwp_io_is_attacked_by = { ORG = $ORG$ EXEMPT = $EXEMPT$ BREACHER = cwp_io_breacher } }
+			save_scope_as = cwp_io_breach_victim
+		}
+		random_country = {
+			limit = {
+				cwp_io_is_attacked_by = { ORG = $ORG$ EXEMPT = $EXEMPT$ BREACHER = cwp_io_breacher }
+				cwp_io_is_direct_target_of_breacher = yes
+			}
+			save_scope_as = cwp_io_breach_victim
+		}
+		cwp_io_remove_member = { ORG = $ORG$ }
+		je:$JE$ ?= { remove_involved_country = PREV }
+		set_variable = { name = cwp_io_rejected_$ORG$ years = 10 }
+		if = {
+			limit = { has_modifier = cwp_io_presidency_modifier }
+			remove_modifier = cwp_io_presidency_modifier
+		}
+		add_modifier = { name = cwp_io_breach_modifier years = 10 }
+		change_infamy = 10
+		$ON_BREACH$ = yes
+	}
+}
+
+# In the attacker's scope: NATO's reaction. Every other member decides how far to break with the attacker.
+cwp_nato_on_breach = {
+	scope:cwp_io_breacher = { trigger_event = { id = cwp_intl_org_nato.8 popup = yes } }
+	scope:cwp_io_breach_victim ?= { trigger_event = { id = cwp_intl_org_nato.10 popup = yes } }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_nato
+			NOT = { this = scope:cwp_io_breacher }
+			NOT = { this = scope:cwp_io_breach_victim }
+			NOT = { has_war_with = scope:cwp_io_breach_victim }
+			NOT = { has_war_with = scope:cwp_io_breacher }
+		}
+		trigger_event = { id = cwp_intl_org_nato.7 popup = yes }
+	}
+}
+
+# In the attacker's scope: the Warsaw Pact's reaction. The members close ranks behind the leading power.
+cwp_wp_on_breach = {
+	scope:cwp_io_breacher = { trigger_event = { id = cwp_intl_org_nato.9 popup = yes } }
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_wp
+			NOT = { this = scope:cwp_io_breacher }
+		}
+		change_relations = { country = scope:cwp_io_breacher value = -20 }
+	}
+}
