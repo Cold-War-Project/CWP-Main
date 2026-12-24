@@ -25,6 +25,10 @@ cwp_orb_holds_any = {
 		has_variable = cwp_orb_nav_left
 		has_variable = cwp_orb_broadcast
 		has_variable = cwp_orb_broadcast_left
+		has_variable = cwp_orb_ice
+		has_variable = cwp_orb_ice_left
+		has_variable = cwp_orb_marsbase
+		has_variable = cwp_orb_marsbase_left
 	}
 }
 
@@ -53,6 +57,7 @@ cwp_orb_low_orbit_crowded = {
 cwp_orb_fuels_in_space = {
 	OR = {
 		has_technology_researched = orbital_refueling
+		cwp_orb_runs_ice = yes
 	}
 }
 
@@ -302,7 +307,72 @@ cwp_orb_can_broadcast = {
 	}
 }
 
+cwp_orb_runs_ice = {
+	has_variable = cwp_orb_ice
+	NOT = { has_variable = cwp_orb_ice_dark }
+}
+cwp_orb_open_ice = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	has_technology_researched = orbital_stations
+	custom_tooltip = {
+		text = cwp_space_base_supplied_tt
+		cwp_space_base_supplied = yes
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_ice }
+		NOT = { has_variable = cwp_orb_ice_left }
+	}
+}
+cwp_orb_can_ice = {
+	cwp_orb_open_ice = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_ice_tt
+		cwp_orb_free_now >= cwp_orb_need_ice
+	}
+}
 
+cwp_orb_runs_marsbase = {
+	has_variable = cwp_orb_marsbase
+	NOT = { has_variable = cwp_orb_marsbase_dark }
+}
+cwp_orb_open_marsbase = {
+	in_default = no
+	custom_tooltip = {
+		text = cwp_orb_access_tt
+		cwp_orb_has_access = yes
+	}
+	OR = {
+		has_technology_researched = nuclear_thermal_propulsion
+		has_technology_researched = orbital_refueling
+	}
+	custom_tooltip = {
+		text = cwp_space_mars_reached_tt
+		has_variable = cwp_space_cap_mars
+	}
+	hidden_trigger = {
+		NOT = { has_variable = cwp_orb_marsbase }
+		NOT = { has_variable = cwp_orb_marsbase_left }
+	}
+}
+cwp_orb_can_marsbase = {
+	cwp_orb_open_marsbase = yes
+	custom_tooltip = {
+		text = cwp_orb_slots_tt
+		cwp_orb_preps < 2
+	}
+	custom_tooltip = {
+		text = cwp_orb_need_marsbase_tt
+		cwp_orb_free_now >= cwp_orb_need_marsbase
+	}
+}
 
 
 
@@ -321,6 +391,85 @@ cwp_orb_may_sell = {
 	}
 }
 
+# The causes of political support (cwp_space_support). The rival is the variable the half-yearly estimate leaves.
+cwp_space_cause_rival = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		OR = {
+			has_variable = cwp_space_program
+			has_variable = cwp_space_cap_crew
+		}
+	}
+}
+cwp_space_cause_beaten = {
+	has_modifier = cwp_space_beaten
+}
+cwp_space_cause_close = {
+	has_variable = cwp_space_rival
+	cwp_space_gap >= -100
+	cwp_space_gap <= 100
+}
+cwp_space_cause_rival_priority = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		has_variable = cwp_stance_space_priority
+	}
+}
+cwp_space_cause_same_goal = {
+	has_variable = cwp_space_goal
+	save_temporary_scope_as = cwp_orb_me
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		has_variable = cwp_space_goal
+		var:cwp_space_goal = scope:cwp_orb_me.var:cwp_space_goal
+	}
+}
+cwp_space_cause_reusable = {
+	cwp_space_uses_reusable = yes
+}
+cwp_space_cause_war = {
+	is_at_war = yes
+}
+cwp_space_cause_debt = {
+	scaled_debt > 0.5
+}
+cwp_space_cause_thaw = {
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= {
+		relations:prev >= relations_threshold:poor
+	}
+}
+cwp_space_cause_lost_moon = {
+	has_variable = cwp_space_lost_moon
+	NOT = { has_variable = cwp_space_cap_moon }
+	NOT = { has_variable = cwp_space_cap_base }
+}
+
+cwp_space_support_high = {
+	cwp_space_support >= 60
+}
+
+cwp_space_spur_is_live = {
+	OR = {
+		has_variable = cwp_space_program
+		has_variable = cwp_space_cap_orbit
+	}
+	cwp_space_support_high = yes
+}
+
+# Two rivals who both mean to go on: the board names them.
+cwp_space_race_is_on = {
+	OR = {
+		has_variable = cwp_space_cap_crew
+		AND = {
+			has_variable = cwp_space_goal
+			var:cwp_space_goal >= 2
+		}
+	}
+	cwp_space_support_high = yes
+	has_variable = cwp_space_rival
+	var:cwp_space_rival ?= { cwp_space_support_high = yes }
+}
 
 # A place in the orbit when the system is finished: only the geostationary orbit runs out of them.
 cwp_orb_place_free_recon = { always = yes }
@@ -329,3 +478,5 @@ cwp_orb_place_free_telecom = { cwp_orb_geo_taken < 12 }
 cwp_orb_place_free_warning = { cwp_orb_geo_taken < 12 }
 cwp_orb_place_free_nav = { always = yes }
 cwp_orb_place_free_broadcast = { cwp_orb_geo_taken < 12 }
+cwp_orb_place_free_ice = { always = yes }
+cwp_orb_place_free_marsbase = { always = yes }

@@ -20,6 +20,8 @@ cwp_orb_monthly = {
 	cwp_orb_serve = { KEY = broadcast }
 	cwp_orb_serve_outpost = { KEY = station }
 	cwp_orb_serve_outpost = { KEY = base }
+	cwp_orb_serve = { KEY = ice }
+	cwp_orb_serve = { KEY = marsbase }
 
 	# 2. Contracts, then lift pledged to the market.
 	cwp_orb_serve_sales = yes
@@ -42,6 +44,8 @@ cwp_orb_monthly = {
 	cwp_orb_prepare = { KEY = warning }
 	cwp_orb_prepare = { KEY = nav }
 	cwp_orb_prepare = { KEY = broadcast }
+	cwp_orb_prepare = { KEY = ice }
+	cwp_orb_prepare = { KEY = marsbase }
 	cwp_orb_renew_prep_cost = yes
 	cwp_orb_renew_pledge = yes
 
@@ -52,6 +56,8 @@ cwp_orb_monthly = {
 	cwp_space_keep_capability = { LIVE = cwp_orb_runs_warning MOD = cwp_orb_mod_warning }
 	cwp_space_keep_capability = { LIVE = cwp_orb_runs_nav MOD = cwp_orb_mod_nav }
 	cwp_space_keep_capability = { LIVE = cwp_orb_runs_broadcast MOD = cwp_orb_mod_broadcast }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_ice MOD = cwp_orb_mod_ice }
+	cwp_space_keep_capability = { LIVE = cwp_orb_runs_marsbase MOD = cwp_orb_mod_marsbase }
 
 	if = {
 		limit = { is_ai = yes }
@@ -180,6 +186,8 @@ cwp_orb_rebuild_lists = {
 	cwp_orb_rebuild_list = { KEY = warning }
 	cwp_orb_rebuild_list = { KEY = nav }
 	cwp_orb_rebuild_list = { KEY = broadcast }
+	cwp_orb_rebuild_list = { KEY = ice }
+	cwp_orb_rebuild_list = { KEY = marsbase }
 }
 cwp_orb_rebuild_list = {
 	clear_global_variable_list = cwp_orb_fly_$KEY$
@@ -206,12 +214,18 @@ cwp_orb_ai = {
 				3 = { }
 				1 = { set_variable = cwp_orb_ai_skip }
 			}
+			if = {
+				limit = { cwp_space_support_high = yes }
+				cwp_orb_ai_try = { KEY = marsbase }
+			}
 			cwp_orb_ai_try = { KEY = recon }
 			cwp_orb_ai_try = { KEY = weather }
 			cwp_orb_ai_try = { KEY = telecom }
 			cwp_orb_ai_try = { KEY = warning }
 			cwp_orb_ai_try = { KEY = nav }
 			cwp_orb_ai_try = { KEY = broadcast }
+			cwp_orb_ai_try = { KEY = ice }
+			cwp_orb_ai_try = { KEY = marsbase }
 			# Nothing left to build: sell what is over for a year.
 			if = {
 				limit = {
@@ -275,6 +289,15 @@ cwp_orb_first_nav = {
 	}
 }
 cwp_orb_first_broadcast = { }
+cwp_orb_first_ice = { }
+cwp_orb_first_marsbase = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_orb_first_marsbase } }
+		set_global_variable = { name = cwp_orb_first_marsbase value = this }
+		add_modifier = { name = cwp_orb_first_system years = 10 is_decaying = yes }
+	}
+	hidden_effect = { cwp_record_ending = { JE = space_orbits END = mars_base } }
+}
 
 # --- Selling lift (part 8) ---
 
@@ -389,3 +412,61 @@ cwp_orb_renew_pledge = {
 	}
 }
 
+# --- Hot and cool (part 9) ---
+
+# Monthly for countries in space: the rival is looked at even without a program, and high support speeds up research.
+cwp_space_support_step = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_space_program }
+			NOT = { has_variable = cwp_space_estimate_recent }
+		}
+		set_variable = { name = cwp_space_estimate_recent months = 6 }
+		cwp_space_estimate_rival = yes
+	}
+	cwp_space_keep_capability = { LIVE = cwp_space_spur_is_live MOD = cwp_space_spur }
+	# Two years without friends in politics bring the question whether it is worth it.
+	if = {
+		limit = {
+			has_variable = cwp_space_program
+			cwp_space_support < 30
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_space_unloved } }
+			set_variable = { name = cwp_space_unloved value = 0 }
+		}
+		change_variable = { name = cwp_space_unloved add = 1 }
+	}
+	else = { remove_variable = cwp_space_unloved }
+	# A rival has landed after us: what now?
+	if = {
+		limit = {
+			has_variable = cwp_space_rival_landed
+			cwp_space_can_aim_base = yes
+			cwp_space_holds_site = yes
+		}
+		var:cwp_space_rival_landed ?= { save_scope_as = cwp_space_second_lander }
+		remove_variable = cwp_space_rival_landed
+		if = {
+			limit = { exists = scope:cwp_space_second_lander }
+			trigger_event = { id = cwp_space.50 days = 10 popup = yes }
+		}
+	}
+}
+
+# Monthly from the board: which two rivals are racing.
+cwp_space_find_race = {
+	remove_global_variable = cwp_space_hot_a
+	remove_global_variable = cwp_space_hot_b
+	ordered_country = {
+		limit = {
+			has_variable = cwp_space_cap_orbit
+			cwp_space_race_is_on = yes
+		}
+		order_by = cwp_space_standing
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_space_hot_a value = this }
+		var:cwp_space_rival ?= { set_global_variable = { name = cwp_space_hot_b value = this } }
+	}
+}

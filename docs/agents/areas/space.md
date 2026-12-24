@@ -16,6 +16,7 @@ One commit each, stacked: leaving a part out means leaving out the later ones.
 | 6 Return to the Moon | Techs `orbital_refueling`, `nuclear_thermal_propulsion`; base and Mars goals, `je_cwp_space_return`, debris, anti-satellite test, falling satellite |
 | 7 Lift and orbits | Lift capacity, six satellite systems in five orbits, the orbits window |
 | 8 Selling lift | World launch market, treaty article `cwp_lift_contract`, navigation customers |
+| 9 The race runs on | Political support, base and Mars without a pause of decades, lunar propellant, Mars base, event `.50` |
 
 ## How it works
 
@@ -43,6 +44,10 @@ All from one table (generator), so script, window and text agree: `cwp_orbit_*.t
 - **Orbits**: low is crowded (debris over 40 costs 1 more), geostationary has 12 places in the world, counted from the global lists `cwp_orb_fly_<key>` (rebuilt yearly) and rechecked at completion.
 - **AI** (`cwp_orb_ai`, every six months): the first system that fits free lift, a quarter of the time the second; builds levels, up to 3, 6 or 10 by rank, until the next system it could start fits, at low debt and with a staffed complex. It keeps heavy rockets while civilian ones could not carry what it holds (`cwp_orb_civilian_spare`).
 - **Selling**: spare lift is pledged to the world market for a year (stance `cwp_stance_orb_market`); price per lift a week `cwp_orb_market_price` = 3,000 x countries that want satellites / lift on offer, 500 to 6,000, set yearly. Command economies need reusable rockets. The treaty article supplies a fixed amount; the price is a money transfer in the same treaty; a customer needs no rocket, and stops paying after three months without delivery. A supplier signs one contract a month; to raise an amount, end the contract and sign a new one. Each customer adds 1% influence (5 at most) while `nav` runs.
+- **Support** (`cwp_space_support`, 0-100, causes `cwp_space_cause_*` with their weights in the tooltip): at 60 readiness grows 25% faster, research 5% faster, the AI goes for the base and Mars, and the board names the two racers. Two years under 30 bring the doubts event to a Moon program.
+- **No pause of decades**: `nuclear_thermal_propulsion` is era 6 (reactor rocket engines ran on test stands in the 1960s), the base needs `orbital_stations`, Mars either nuclear engines or refueling. A second landing by a rival asks the first country what comes next (`.50`).
+- `ice` 10/3 36 on the Moon (supplied base; 10 lift off base and Mars goals and off the Mars base), `marsbase` 40/20 60 (own landing).
+- Paper targets, AI only: base before 1990 in 20% of runs, Mars landing before 2000 in 7%, Mars base before 2010 in 5%.
 
 ## Patterns
 
@@ -69,6 +74,7 @@ Not in the model: how long the new techs take, and whether both camp leaders mak
 10. `BuildTooltip` on the window's buttons shows both the effect and the missing conditions.
 11. Lift adds up: bar parts plus free equal the total; a system goes dark when levels are lost and returns.
 12. The lift contract: quantity field, AI acceptance, the buyer's lift next month, the money transfer beside it. The market's weekly income and the yearly price.
+13. Does support move between hot and cool in an observer run? How many countries stand at 60, and when is the first base and Mars landing?
 Fallback if the window fails: one scripted button per system in the program's journal entry, calling the same `cwp_orb_start`.
 
 ## Not built

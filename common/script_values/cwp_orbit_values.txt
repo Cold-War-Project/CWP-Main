@@ -175,7 +175,25 @@ cwp_orb_up_broadcast = {
 }
 cwp_orb_months_broadcast = { value = 24 }
 
+cwp_orb_need_ice = {
+	value = 10
+}
+cwp_orb_up_ice = {
+	value = 3
+}
+cwp_orb_months_ice = { value = 36 }
 
+cwp_orb_need_marsbase = {
+	value = 40
+	if = {
+		limit = { cwp_orb_fuels_in_space = yes }
+		subtract = 10
+	}
+}
+cwp_orb_up_marsbase = {
+	value = 20
+}
+cwp_orb_months_marsbase = { value = 60 }
 
 
 
@@ -204,6 +222,14 @@ cwp_orb_preps = {
 	}
 	if = {
 		limit = { has_variable = cwp_orb_broadcast_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_ice_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_marsbase_left }
 		add = 1
 	}
 }
@@ -281,10 +307,18 @@ cwp_orb_count_moon = {
 		limit = { has_variable = cwp_space_cap_base }
 		add = 1
 	}
+	if = {
+		limit = { cwp_orb_runs_ice = yes }
+		add = 1
+	}
 }
 
 cwp_orb_count_mars = {
 	value = 0
+	if = {
+		limit = { cwp_orb_runs_marsbase = yes }
+		add = 1
+	}
 }
 
 # Each system in preparation costs 1% of revenue a week, 15K at least.
@@ -398,6 +432,62 @@ cwp_orb_market_income_value = {
 	}
 }
 
+# Political support for the space program, 0 to 100: what keeps a race hot or lets it cool. The rival is the strongest one
+# at the last half-yearly estimate. The causes are listed in the window (cwp_space_cause_*).
+cwp_space_support = {
+	value = 0
+	if = {
+		limit = { cwp_space_cause_rival = yes }
+		add = 30
+	}
+	if = {
+		limit = { cwp_space_cause_beaten = yes }
+		add = 25
+	}
+	if = {
+		limit = { cwp_space_cause_close = yes }
+		add = 20
+	}
+	if = {
+		limit = { cwp_space_cause_rival_priority = yes }
+		add = 15
+	}
+	if = {
+		limit = { cwp_space_cause_same_goal = yes }
+		add = 10
+	}
+	if = {
+		limit = { cwp_space_cause_reusable = yes }
+		add = 30
+	}
+	if = {
+		limit = { cwp_space_cause_war = yes }
+		add = -20
+	}
+	if = {
+		limit = { cwp_space_cause_debt = yes }
+		add = -30
+	}
+	if = {
+		limit = { cwp_space_cause_thaw = yes }
+		add = -25
+	}
+	if = {
+		limit = { cwp_space_cause_lost_moon = yes }
+		add = -30
+	}
+	min = 0
+	max = 100
+}
+
+# Our lead over the rival (cwp_space_standing: a goal is worth 100).
+cwp_space_gap = {
+	value = cwp_space_standing
+	if = {
+		limit = { has_variable = cwp_space_rival }
+		var:cwp_space_rival ?= { subtract = cwp_space_standing }
+	}
+}
 
 # What the next system the AI could start needs, 0 if there is none: it builds levels until that fits.
 cwp_orb_ai_next_need = {
@@ -425,6 +515,14 @@ cwp_orb_ai_next_need = {
 	else_if = {
 		limit = { cwp_orb_open_broadcast = yes }
 		value = cwp_orb_need_broadcast
+	}
+	else_if = {
+		limit = { cwp_orb_open_ice = yes }
+		value = cwp_orb_need_ice
+	}
+	else_if = {
+		limit = { cwp_orb_open_marsbase = yes }
+		value = cwp_orb_need_marsbase
 	}
 }
 
@@ -500,6 +598,22 @@ cwp_orb_civilian_spare = {
 		limit = { has_variable = cwp_orb_broadcast_left }
 		subtract = cwp_orb_need_broadcast
 	}
+	if = {
+		limit = { has_variable = cwp_orb_ice }
+		subtract = cwp_orb_up_ice
+	}
+	if = {
+		limit = { has_variable = cwp_orb_ice_left }
+		subtract = cwp_orb_need_ice
+	}
+	if = {
+		limit = { has_variable = cwp_orb_marsbase }
+		subtract = cwp_orb_up_marsbase
+	}
+	if = {
+		limit = { has_variable = cwp_orb_marsbase_left }
+		subtract = cwp_orb_need_marsbase
+	}
 }
 
 
@@ -572,6 +686,20 @@ cwp_orb_see_broadcast_left = {
 	if = {
 		limit = { has_variable = cwp_orb_broadcast_left }
 		add = var:cwp_orb_broadcast_left
+	}
+}
+cwp_orb_see_ice_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_ice_left }
+		add = var:cwp_orb_ice_left
+	}
+}
+cwp_orb_see_marsbase_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_marsbase_left }
+		add = var:cwp_orb_marsbase_left
 	}
 }
 cwp_orb_see_market = {
