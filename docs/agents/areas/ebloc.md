@@ -31,7 +31,7 @@ Prefix `cwp_ebloc_`, event namespace `cwp_ebloc`. **Rule (2 Dec 2026):** outcome
 
 ## Doctrine
 
-`cwp_ebloc_limited_sovereignty` (claimed after an intervention, `.13`) and `cwp_ebloc_intervention_renounced` exclude each other; read these triggers, not the variables. Renouncing is a decision, open with a reform course, an ally in crisis, 25% debt or a war lost, and is final. It ends the guarantee of the GDR too.
+`cwp_ebloc_limited_sovereignty` (claimed after an intervention, `.13`) and `cwp_ebloc_intervention_renounced` exclude each other; read these triggers, not the variables. Renouncing is a decision, open with a reform course, an ally in crisis, 50% debt or a war lost, and is final. The AI counts debt only under a reformer or after stagnation ended in decay or `stalled`. It ends the guarantee of the GDR too.
 
 ## When the reform course opens
 
