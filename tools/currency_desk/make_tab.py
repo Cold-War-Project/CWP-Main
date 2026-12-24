@@ -15,10 +15,8 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ART = "gfx/interface/cwp_currency_desk/"
-SIGN = "gfx/interface/icons/cwp_currency/"
 ME = "GuiScope.SetRoot( GetPlayer.MakeScope ).End"
 PLACE = json.load(open(os.path.join(HERE, "layers.json")))
-SIGNS = json.load(open(os.path.join(HERE, "signs.json")))
 
 
 def sv(v):
@@ -141,10 +139,9 @@ def desk(t, bank, fx, gold):
     t.layer("hub_key", flag("key"))
     if fx:
         t.layer("cracks", flag("counting"))
-    t.layer("sign_none", eq("sign", 0))
-    for i, k in enumerate(SIGNS, 1):
-        t.put("icon = {", "position = { 231 129 }", "size = { 68 68 }", f'texture = "{SIGN}{k}.dds"',
-              "alwaystransparent = yes", f'visible = "[{eq("sign", i)}]"', "}")
+    t.put("widget = {", "position = { 231 129 }", "size = { 68 68 }", "alwaystransparent = yes",
+          "textbox = {", "parentanchor = center", "autoresize = yes", "align = center|nobaseline", "fontsize = 62",
+          "raw_text = \"[GetPlayer.MakeScope.Var('cwp_money_sign').GetFlagName]\"", "alwaystransparent = yes", "}", "}")
     t.put("", "# The plaque: a price tag with arrows, or a queue where the state sets prices.")
     for z in range(4):
         t.layer(f"prices_{z}", both(f"Not( {flag('planned')} )", eq("inf", z)))
