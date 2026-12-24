@@ -20,7 +20,8 @@ Two parts: the 1946 split (history files, written from a table) and what governm
   private, and a Labour government wants to take them over in play. Seized, abandoned or German property run by the
   state or an occupation authority counts as the state's (Poland, the Soviet zone, Austria, the Ruhr mines).
 - Sources: a row's `source` column names the page read; `unchecked` marks an estimate. H: the source gives the number;
-  M: the source describes it; L: inference. Best sourced: Italy (Constituent Assembly report of 1946), Turkey (Sarc 1948),
+  M: a source or common
+  knowledge describes it and the share is a reading of that; L: inference. Best sourced: Italian steel, shipyards and vehicles (ministry report of 1946), Turkey (Sarc 1948),
   Poland, Czechoslovakia, German electricity. Weakest: the western zones of Germany, France, India, and most small countries.
 - Soviet farms stay with the state in the game although kolkhozes sowed 78% of the land in 1940 (Harrison): the state set their plan
   and took the surplus.
