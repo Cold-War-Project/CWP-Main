@@ -1,4 +1,4 @@
-﻿# Economy overhaul: food and famine
+# Economy overhaul: food and famine
 
 Part of the [economy overhaul](economy-overhaul.md). **Nothing here has run in game.** All sizes are in `common/script_values/cwp_food_values.txt`.
 
@@ -48,7 +48,7 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 | There is no famine | censorship or outlawed dissent, no elections | no cost; shortfall x 1.2; the AI stops giving relief for the shortfall | 4 |
 | Leave it to the charities | where the press may report | radicals in the state | 3 |
 
-**The donor** (`cwp_food.2`) is the largest economy that lives better than the country in famine, is not at war with it or on cold terms, has grain at no more than 10% over base price and passes the shared donor check (section 4). Allies in the same bloc come first. It pays 0.003 a week for each hungry person, at most 2% of its revenue, and gains 30 relations; refusing costs 15. The asker gets a notification either way. Aid is a modifier and not a treaty, because nobody has tested whether script can start a goods transfer treaty.
+**The donor** (`cwp_food.2`) is the largest economy that lives better than the country in famine, is not at war with it or on cold terms, has grain at no more than 10% over base price and passes the shared donor check (section 4). Allies in the same bloc come first. It pays 0.003 a week for each hungry person, at most 2% of its revenue, and gains 30 relations; refusing costs 15. If its money or its last free commitment has gone since the appeal, it can only decline, without a loss of relations. The asker gets a notification either way. Aid is a modifier and not a treaty, because nobody has tested whether script can start a goods transfer treaty.
 
 **The AI.** Free elected countries choose relief or an appeal about 15 times in 16. A silenced state that collects the harvest denies the famine one time in three, or half the time if nobody can send food. A country in default rarely buys food. Donors accept 8 times in 10, or half the time if relations are below 0.
 

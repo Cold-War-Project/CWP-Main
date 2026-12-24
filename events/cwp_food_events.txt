@@ -157,7 +157,18 @@ cwp_food.2 = {
 	placement = scope:cwp_food_state
 
 	title = cwp_food.2.t
-	desc = cwp_food.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_food.2.d
+				trigger = { cwp_donor_can_pay = { AMOUNT = cwp_food_aid_cost } }
+			}
+			triggered_desc = {
+				desc = cwp_food.2.d_no_money
+				trigger = { always = yes }
+			}
+		}
+	}
 
 	event_image = { video = "unspecific_steam_ship" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -171,7 +182,8 @@ cwp_food.2 = {
 	}
 
 	immediate = {
-		set_variable = { name = cwp_food_offer value = cwp_food_aid_cost days = 30 }
+		# Outlives the event (3 months). Not removed at the answer: a second appeal may still be open and read it.
+		set_variable = { name = cwp_food_offer value = cwp_food_aid_cost years = 1 }
 	}
 
 	option = {
@@ -198,6 +210,7 @@ cwp_food.2 = {
 	}
 	option = {
 		name = cwp_food.2.b
+		trigger = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } }
 		change_relations = { country = scope:cwp_food_recipient value = -15 }
 		hidden_effect = { cwp_donor_note_refusal = { BY = scope:cwp_food_recipient } }
 		scope:cwp_food_recipient = {
@@ -209,6 +222,19 @@ cwp_food.2 = {
 				trigger = { scope:cwp_food_recipient = { relations:root < 0 } }
 				add = 6
 			}
+		}
+	}
+	# There is nothing left to promise, so this is no choice and costs nothing.
+	option = {
+		name = cwp_food.2.c
+		trigger = { NOT = { cwp_donor_can_pay = { AMOUNT = var:cwp_food_offer } } }
+		custom_tooltip = cwp_food.2.c.tt
+		hidden_effect = { cwp_donor_note_refusal = { BY = scope:cwp_food_recipient } }
+		scope:cwp_food_recipient = {
+			hidden_effect = { post_notification = cwp_food_aid_refused }
+		}
+		ai_chance = {
+			base = 1
 		}
 	}
 }
