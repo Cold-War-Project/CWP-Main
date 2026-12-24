@@ -1,0 +1,125 @@
+﻿# Cold War Project: the Games. The state sports programme is a standing stance (no repeatable gain).
+
+cwp_games_start_sport_decision = {
+	is_shown = {
+		is_subject = no
+		country_rank >= rank_value:minor_power
+		NOT = { has_variable = cwp_stance_games_sport }
+	}
+
+	possible = {
+		in_default = no
+		custom_tooltip = {
+			text = cwp_games_sport_lockout_tt
+			NOT = { has_variable = cwp_stance_games_sport_lockout }
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = { cwp_games_stays_outside = yes }
+			custom_tooltip = cwp_games_sport_join_tt
+		}
+		set_variable = cwp_stance_games_sport
+		hidden_effect = {
+			cwp_stance_renew_cost = { COST = cwp_games_sport_cost TIER = cwp_cost_s }
+		}
+		custom_tooltip = cwp_games_sport_score_tt
+		custom_tooltip = cwp_cost_s_standing_tt
+	}
+
+	ai_chance = {
+		value = 0
+		# Established democracies leave sport to clubs and schools; their players may still choose the programme
+		if = {
+			limit = {
+				OR = {
+					country_rank >= rank_value:great_power
+					cwp_cw_is_communist_state = yes
+				}
+				cwp_country_is_established_democracy = no
+				net_total_income > 0
+				scaled_debt < 0.5
+			}
+			value = 20
+		}
+		# Outside the Olympic movement the AI decides once a year (cwp_games_yearly_step)
+		if = {
+			limit = { cwp_games_stays_outside = yes }
+			multiply = 0
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_games_end_sport_decision = {
+	is_shown = {
+		has_variable = cwp_stance_games_sport
+	}
+
+	possible = { }
+
+	when_taken = {
+		custom_tooltip = cwp_games_sport_close_tt
+		hidden_effect = { cwp_games_sport_end = yes }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					scaled_debt > 0.75
+					cwp_country_is_established_democracy = yes
+				}
+			}
+			value = 50
+		}
+	}
+}
+
+# Drugs already started can be stopped before anyone is caught. The clean name is lost for this programme. The AI stops when
+# it is caught (cwp_games.41).
+cwp_games_stop_drugs_decision = {
+	is_shown = {
+		has_variable = cwp_games_doping
+		NOT = { has_variable = cwp_games_case }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	when_taken = {
+		custom_tooltip = cwp_games_stop_drugs_tt
+		hidden_effect = { cwp_games_drugs_stop = yes }
+	}
+
+	ai_chance = {
+		value = 0
+	}
+}
+
+# Players only, no effect on the game: opens the record pages.
+cwp_games_records_decision = {
+	is_shown = {
+		is_ai = no
+		has_global_variable = cwp_games_since_cc
+		cwp_games_all_time_known = yes
+	}
+
+	possible = {
+		always = yes
+	}
+
+	when_taken = {
+		custom_tooltip = cwp_games_records_tt
+		hidden_effect = {
+			trigger_event = { id = cwp_games.20 popup = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+	}
+}

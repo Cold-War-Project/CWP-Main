@@ -1,0 +1,85 @@
+﻿# Cold War Project: the Games (cwp_games_). Chained into code on_actions, so no shared file changes.
+# See common/scripted_effects/cwp_games_effects.txt and docs/agents/areas/games.md.
+
+on_yearly_pulse = {
+	on_actions = { cwp_games_yearly }
+}
+
+cwp_games_yearly = {
+	effect = {
+		cwp_games_yearly_step = yes
+	}
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_games_monthly }
+}
+
+cwp_games_monthly = {
+	effect = {
+		cwp_games_monthly_step = yes
+	}
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_games_sport_monthly }
+}
+
+cwp_games_sport_monthly = {
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_games_sport }
+			cwp_games_sport_renew = yes
+		}
+	}
+}
+
+# Root = Diplomatic Play. A country that goes to war over its own play counts as an attacker for three years.
+on_diplo_play_war_start = {
+	on_actions = { cwp_games_war_start }
+}
+
+cwp_games_war_start = {
+	effect = {
+		initiator ?= {
+			set_variable = { name = cwp_games_aggressor months = 36 }
+		}
+	}
+}
+
+# Root = the country, scope:target = the revolutionary country, the same state under a new government: it takes the Olympic
+# record over (as in cwp_recognition_on_actions.txt). cwp_games_origin marks it until the war is over.
+on_revolution_start = {
+	on_actions = { cwp_games_revolution_start }
+}
+
+cwp_games_revolution_start = {
+	effect = {
+		save_scope_as = cwp_games_old
+		scope:target ?= {
+			cwp_games_take_record = yes
+			set_variable = { name = cwp_games_origin value = scope:cwp_games_old }
+		}
+	}
+}
+
+# Root = the winner. If it was the revolutionary side, the lists name it instead of the old country.
+on_civil_war_won = {
+	on_actions = { cwp_games_civil_war_won }
+}
+
+cwp_games_civil_war_won = {
+	effect = {
+		if = {
+			limit = { has_variable = cwp_games_origin }
+			# The old government may have sent a team during the war
+			var:cwp_games_origin ?= { save_scope_as = cwp_games_old }
+			if = {
+				limit = { exists = scope:cwp_games_old }
+				cwp_games_take_record = yes
+			}
+			cwp_games_repoint_all = yes
+			remove_variable = cwp_games_origin
+		}
+	}
+}

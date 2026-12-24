@@ -1,0 +1,240 @@
+﻿# Cold War Project: the Games. Country scope unless noted. See docs/agents/areas/games.md.
+
+# At war with a major or great power.
+cwp_games_in_major_war = {
+	save_temporary_scope_as = cwp_games_mw
+	any_country = {
+		country_rank >= rank_value:major_power
+		has_war_with = scope:cwp_games_mw
+	}
+}
+
+# Fit to stage the Games (used to drop a chosen host).
+cwp_games_host_able = {
+	exists = this
+	is_subject = no
+	is_revolutionary = no
+	has_revolution = no
+	NOT = { any_civil_war = { is_civil_war_type = secession } }
+	country_rank >= rank_value:minor_power
+	cwp_games_in_major_war = no
+}
+
+# Fit to bid.
+cwp_games_can_bid = {
+	NOT = { is_country_type = decentralized }
+	cwp_games_host_able = yes
+	is_at_war = no
+	in_default = no
+	gdp >= 5000000
+	literacy_rate >= 0.4
+	# Only a country that takes part in the Games can host them
+	NOT = { has_variable = cwp_games_outside }
+	NOT = { has_variable = cwp_games_hosted }
+}
+
+# May be given the Games without a winning bid: never a human who did not put the country forward.
+cwp_games_can_be_appointed = {
+	cwp_games_can_bid = yes
+	OR = {
+		is_ai = yes
+		has_variable = cwp_games_bidder
+	}
+	NOT = { has_variable = cwp_games_declined }
+	NOT = { has_variable = cwp_games_no_bid }
+}
+
+# Has never joined the Olympic movement and still stays away: a council republic sends no athletes until it pays for a
+# state sports programme. The Soviet Union rejected the Games as a bourgeois festival and joined only when it was sure
+# of medals (1951). The mark goes when the country first takes part (cwp_games_medals); only then can it host.
+cwp_games_stays_outside = {
+	has_variable = cwp_games_outside
+	has_council_republic_law = yes
+	NOT = { has_variable = cwp_stance_games_sport }
+}
+
+# Gets the medal table as a window: host, bidder, boycotter or among the first five.
+cwp_games_involved = {
+	OR = {
+		global_var:cwp_games_prev_host ?= this
+		has_variable = cwp_games_bidder
+		has_variable = cwp_games_boycott
+		AND = {
+			has_variable = cwp_games_place
+			var:cwp_games_place <= 5
+		}
+	}
+}
+
+# Sends athletes: independent countries, and subjects of minor rank or more.
+cwp_games_participant = {
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	OR = {
+		is_subject = no
+		country_rank >= rank_value:minor_power
+	}
+	cwp_games_stays_outside = no
+	NOT = { has_variable = cwp_games_boycott }
+	NOT = { top_overlord ?= { has_variable = cwp_games_boycott } }
+}
+
+# Peaceful enough: low unrest, or a ban that keeps a middling level off the streets, or troops in the streets.
+cwp_games_capital_calm = {
+	OR = {
+		capital ?= { turmoil < 0.2 }
+		AND = {
+			has_variable = cwp_games_protests_banned
+			capital ?= { turmoil < 0.3 }
+		}
+		has_variable = cwp_games_order
+	}
+}
+
+# Grounds for a boycott of the host.
+cwp_games_boycott_grounds = {
+	OR = {
+		has_variable = cwp_games_aggressor
+		cwp_afr_is_minority_rule = yes
+		has_law_or_variant = law_type:law_racial_segregation
+		AND = {
+			save_temporary_scope_as = cwp_games_bg
+			OR = {
+				AND = {
+					cwp_cw_is_west_leader = yes
+					global_var:cwp_cw_east_leader ?= {
+						OR = {
+							has_war_with = scope:cwp_games_bg
+							relations:prev <= -30
+						}
+					}
+				}
+				AND = {
+					cwp_cw_is_east_leader = yes
+					global_var:cwp_cw_west_leader ?= {
+						OR = {
+							has_war_with = scope:cwp_games_bg
+							relations:prev <= -30
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# No scope: the medal table has its five rows.
+cwp_games_table_known = {
+	cwp_games_row_known = { N = 1 }
+	cwp_games_row_known = { N = 2 }
+	cwp_games_row_known = { N = 3 }
+	cwp_games_row_known = { N = 4 }
+	cwp_games_row_known = { N = 5 }
+	has_global_variable = cwp_games_n
+}
+
+cwp_games_row_known = {
+	has_global_variable = cwp_games_p$N$
+	has_global_variable = cwp_games_p$N$_g
+	has_global_variable = cwp_games_p$N$_s
+	has_global_variable = cwp_games_p$N$_b
+}
+
+# No scope: line N of the list of earlier Games is filled.
+cwp_games_line_known = {
+	has_global_variable = cwp_games_e$N$_cc
+	has_global_variable = cwp_games_e$N$_yy
+	has_global_variable = cwp_games_e$N$_host
+	has_global_variable = cwp_games_e$N$_win
+	has_global_variable = cwp_games_e$N$_g
+}
+
+# No scope: the all-time table has its five rows.
+cwp_games_all_time_known = {
+	cwp_games_all_time_row_known = { N = 1 }
+	cwp_games_all_time_row_known = { N = 2 }
+	cwp_games_all_time_row_known = { N = 3 }
+	cwp_games_all_time_row_known = { N = 4 }
+	cwp_games_all_time_row_known = { N = 5 }
+}
+
+cwp_games_all_time_row_known = {
+	has_global_variable = cwp_games_a$N$
+	has_global_variable = cwp_games_a$N$_g
+	has_global_variable = cwp_games_a$N$_t
+}
+
+# Country scope: a player gets at most two stories for each Games on top of the report, the bid and the protests.
+cwp_games_room = {
+	OR = {
+		is_ai = yes
+		NOT = { has_variable = cwp_games_stories }
+		var:cwp_games_stories < 2
+	}
+}
+
+# No scope: the scores of the last medal table are known.
+cwp_games_scores_known = {
+	has_global_variable = cwp_games_p1_score
+	has_global_variable = cwp_games_p2_score
+	has_global_variable = cwp_games_p3_score
+	has_global_variable = cwp_games_p4_score
+	has_global_variable = cwp_games_p5_score
+	has_global_variable = cwp_games_p10_score
+}
+
+# Country scope, with scope:cwp_games_refuge (the host) saved: one of its athletes may ask the host for asylum.
+cwp_games_can_lose_athlete = {
+	has_variable = cwp_games_t
+	var:cwp_games_t > 0
+	NOT = { this = scope:cwp_games_refuge }
+	NOT = { has_variable = cwp_games_guarded }
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_games_refuge = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_games_refuge = { cwp_cw_in_east = yes }
+		}
+	}
+	average_sol < scope:cwp_games_refuge.average_sol
+	cwp_country_is_established_democracy = no
+	cwp_games_room = yes
+}
+
+# Country scope: a rival of WHO: a rivalry between the two, or the leaders of the two camps.
+cwp_games_rival_of = {
+	OR = {
+		has_diplomatic_pact = { who = $WHO$ type = rivalry }
+		AND = {
+			cwp_cw_is_west_leader = yes
+			$WHO$ = { cwp_cw_is_east_leader = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			$WHO$ = { cwp_cw_is_west_leader = yes }
+		}
+	}
+}
+
+# Country scope: WINNER, no stronger by rank, placed above this rival now and below it at the last Games.
+cwp_games_beaten_by = {
+	has_variable = cwp_games_place
+	has_variable = cwp_games_last_place
+	cwp_games_rival_of = { WHO = $WINNER$ }
+	country_rank >= $WINNER$.country_rank
+	var:cwp_games_place > $WINNER$.var:cwp_games_place
+	var:cwp_games_last_place < $WINNER$.var:cwp_games_last_place
+}
+
+# Country scope: this country beat LOSER in the same way.
+cwp_games_beat = {
+	has_variable = cwp_games_place
+	has_variable = cwp_games_last_place
+	cwp_games_rival_of = { WHO = $LOSER$ }
+	country_rank <= $LOSER$.country_rank
+	var:cwp_games_place < $LOSER$.var:cwp_games_place
+	var:cwp_games_last_place > $LOSER$.var:cwp_games_last_place
+}

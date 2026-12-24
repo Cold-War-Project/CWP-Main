@@ -1,0 +1,97 @@
+﻿# Cold War Project: the Games (cwp_games_). The host's checklist: judged once, when the Games open.
+# Design: docs/agents/areas/games.md.
+
+je_cwp_games_host = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# Opened only by cwp_games_start_host, so no is_shown_when_inactive or possible: either gives every country an inactive
+	# entry, and add_journal_entry then fails ("already has a journal entry"; cold-war-templates.md).
+
+	outcome = {
+		header = je_cwp_games_host_success_header
+		effect_header = je_cwp_games_host_success_effect_header
+		conclusion_desc = je_cwp_games_host_success_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_games_opening_tt
+				has_variable = cwp_games_opening
+			}
+			custom_tooltip = {
+				text = cwp_games_infrastructure_tt
+				capital ?= { infrastructure_delta >= 0 }
+			}
+			custom_tooltip = {
+				text = cwp_games_calm_tt
+				cwp_games_capital_calm = yes
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_games_peace_tt
+					is_at_war = no
+				}
+				custom_tooltip = {
+					text = cwp_games_default_tt
+					in_default = no
+				}
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_modifier = cwp_games_host_success }
+				remove_modifier = cwp_games_host_success
+			}
+			add_modifier = { name = cwp_games_host_success months = 47 multiplier = cwp_games_host_share }
+			hidden_effect = { cwp_games_drop_host = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_games_host_failure_header
+		effect_header = je_cwp_games_host_failure_effect_header
+		conclusion_desc = je_cwp_games_host_failure_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_games_opening_tt
+				has_variable = cwp_games_opening
+			}
+			custom_tooltip = {
+				text = cwp_games_unready_tt
+				NOT = {
+					AND = {
+						capital ?= { infrastructure_delta >= 0 }
+						cwp_games_capital_calm = yes
+						OR = {
+							is_at_war = no
+							in_default = no
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			# A country that stepped in when the Games opened had no time to prepare, so nobody blames it.
+			if = {
+				limit = { NOT = { has_variable = cwp_games_stand_in } }
+				add_modifier = { name = cwp_games_host_embarrassed months = 36 }
+			}
+			hidden_effect = { cwp_games_drop_host = yes }
+		}
+	}
+
+	# The Games moved elsewhere or were cancelled.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_games_host_invalid_desc
+		trigger = {
+			NOT = { has_variable = cwp_games_hosting }
+		}
+		effect = { }
+	}
+
+	weight = 100
+}
