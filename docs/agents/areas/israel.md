@@ -37,6 +37,7 @@ A university level is the scale of Syria and Greece (1 each).
 
 | Law at the founding | source |
 |---|---|
+| `law_universal_suffrage` | every adult voted for the Constituent Assembly, January 1949 |
 | `law_freedom_of_conscience` | Declaration of Independence, 14 May 1948 |
 | `law_interventionism` | government "managed but not planned" the economy; public sector and Histadrut about a fifth of the domestic product each (NBER, chapter c4556) |
 | `law_graduated_taxation` | progressive income tax of the State Council, 18 Sept 1948 (JTA, 19 Sept 1948) |
