@@ -590,6 +590,7 @@ cwp_frag.21 = {
 		hidden_effect = {
 			if = {
 				limit = {
+					has_variable = cwp_frag_opened
 					exists = scope:cwp_frag_decl_c
 					scope:cwp_frag_decl_c = { cwp_frag_is_sovereign = no }
 				}
@@ -620,6 +621,7 @@ cwp_frag.21 = {
 		hidden_effect = {
 			if = {
 				limit = {
+					has_variable = cwp_frag_opened
 					exists = scope:cwp_frag_decl_c
 					scope:cwp_frag_decl_c = { cwp_frag_is_voided = no }
 				}
@@ -639,8 +641,12 @@ cwp_frag.21 = {
 					limit = { cwp_in_unresolved_civil_war = no }
 					scope:cwp_frag_decl_c = { add_fervor = 3 }
 				}
+				cwp_frag_set_rung = { C = scope:cwp_frag_decl_c V = 2 }
 			}
-			set_variable = cwp_frag_force_used
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				set_variable = cwp_frag_force_used
+			}
 		}
 		ai_chance = {
 			base = 10
@@ -793,6 +799,332 @@ cwp_frag.24 = {
 		}
 		ai_chance = {
 			base = 40
+		}
+	}
+}
+
+# Imperial entry: parallel institutions (the owner). Fired by cwp_frag_ladder_events when a nation has reached stage 2 of
+# the ladder, at most once in 60 months for each nation. The player's chance to answer before a declaration of sovereignty.
+cwp_frag.26 = {
+	type = country_event
+	placement = scope:cwp_frag_par_state
+
+	title = cwp_frag.26.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_frag.26.d_force
+				trigger = {
+					scope:cwp_frag_par_c ?= { cwp_frag_is_voided = yes }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_frag.26.d
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_frag.26.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_frag_nations
+		var:cwp_frag_par_culture ?= {
+			cwp_frag_in_nations = yes
+			cwp_frag_holds_homeland = yes
+		}
+	}
+
+	immediate = {
+		var:cwp_frag_par_culture ?= { save_scope_as = cwp_frag_par_c }
+		cwp_frag_find_seat = { C = scope:cwp_frag_par_c }
+		scope:cwp_frag_seat ?= { save_scope_as = cwp_frag_par_state }
+	}
+
+	# Grant language rights: one grievance fewer for 60 months.
+	option = {
+		name = cwp_frag.26.a
+		add_modifier = {
+			name = cwp_frag_language_rights
+			months = 24
+		}
+		custom_tooltip = cwp_frag_language_rights_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = cwp_frag_opened
+					scope:cwp_frag_par_c ?= { cwp_frag_holds_homeland = yes }
+				}
+				cwp_frag_find_seat = { C = scope:cwp_frag_par_c }
+				scope:cwp_frag_seat ?= { set_variable = { name = cwp_frag_rights months = 60 } }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 20
+			}
+		}
+	}
+
+	# Arrest the national leaders: back to stage 1, at the price of a grievance and radicals.
+	option = {
+		name = cwp_frag.26.b
+		add_modifier = {
+			name = cwp_frag_arrests
+			months = 12
+		}
+		custom_tooltip = cwp_frag_arrests_tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				cwp_frag_use_force = { C = scope:cwp_frag_par_c }
+				cwp_frag_set_rung = { C = scope:cwp_frag_par_c V = 1 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					OR = {
+						# Soviet-bloc regional variant (lean levers harder): a hardline ruler
+						cwp_ebloc_hardline_ruler = yes
+						ig:ig_armed_forces ?= { is_in_government = yes }
+					}
+				}
+				add = 30
+			}
+		}
+	}
+
+	# Tolerate them.
+	option = {
+		name = cwp_frag.26.c
+		default_option = yes
+		if = {
+			limit = { scope:cwp_frag_par_c ?= { cwp_frag_is_voided = yes } }
+			custom_tooltip = cwp_frag_tolerate_force_tt
+		}
+		else = {
+			custom_tooltip = cwp_frag_tolerate_tt
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Imperial entry: a nation demands independence (the owner). Fired by cwp_frag_ladder_events when a nation has reached
+# stage 4 of the ladder. The effects that create a country run in hidden follow-ups (.27, .28), outside the popup's
+# tooltip evaluation, with a fresh check that the nation still holds a republic.
+cwp_frag.25 = {
+	type = country_event
+	placement = scope:cwp_frag_exit_state
+
+	title = cwp_frag.25.t
+	desc = cwp_frag.25.d
+	flavor = cwp_frag.25.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_frag_nations
+		NOT = { has_variable = cwp_frag_collapsed }
+		var:cwp_frag_exit_culture ?= { cwp_frag_can_depart = yes }
+	}
+
+	immediate = {
+		var:cwp_frag_exit_culture ?= { save_scope_as = cwp_frag_exit_c }
+		cwp_frag_find_seat = { C = scope:cwp_frag_exit_c }
+		scope:cwp_frag_seat ?= { save_scope_as = cwp_frag_exit_state }
+		# The capital of the new country, where the forecast knows it (another republic than the seat, sometimes)
+		random_in_list = {
+			variable = cwp_frag_fc_seeds
+			limit = {
+				var:cwp_frag_fc_people ?= scope:cwp_frag_exit_c
+				cwp_frag_nation_state = { C = scope:cwp_frag_exit_c }
+			}
+			save_scope_as = cwp_frag_exit_state
+		}
+	}
+
+	# Let the republic go.
+	option = {
+		name = cwp_frag.25.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_frag_republic_left
+			months = 24
+		}
+		custom_tooltip = cwp_frag_let_go_tt
+		custom_tooltip = cwp_frag_example_warning_tt
+		hidden_effect = {
+			remove_variable = cwp_frag_exit_pending
+			trigger_event = { id = cwp_frag.27 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 20
+			}
+		}
+	}
+
+	# Refuse: the nation fights for its independence.
+	option = {
+		name = cwp_frag.25.b
+		custom_tooltip = cwp_frag_refuse_exit_tt
+		custom_tooltip = cwp_frag_example_warning_tt
+		hidden_effect = {
+			remove_variable = cwp_frag_exit_pending
+			trigger_event = { id = cwp_frag.28 }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					OR = {
+						# Soviet-bloc regional variant (lean levers harder): a hardline ruler
+						cwp_ebloc_hardline_ruler = yes
+						ig:ig_armed_forces ?= { is_in_government = yes }
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				add = -30
+			}
+		}
+	}
+
+	# Offer special status, once for each nation in this entry: back to stage 2, one grievance fewer for 10 years.
+	option = {
+		name = cwp_frag.25.c
+		trigger = {
+			NOT = {
+				is_target_in_variable_list = {
+					name = cwp_frag_special_nations
+					target = scope:cwp_frag_exit_c
+				}
+			}
+		}
+		custom_tooltip = cwp_frag_special_status_tt
+		hidden_effect = {
+			remove_variable = cwp_frag_exit_pending
+			if = {
+				limit = { has_variable = cwp_frag_opened }
+				add_to_variable_list = { name = cwp_frag_special_nations target = scope:cwp_frag_exit_c }
+				remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_exit_c }
+				cwp_frag_set_rung = { C = scope:cwp_frag_exit_c V = 2 }
+				scope:cwp_frag_seat ?= { set_variable = { name = cwp_frag_special years = 10 } }
+				every_scope_state = {
+					limit = { cwp_frag_nation_state = { C = scope:cwp_frag_exit_c } }
+					add_modifier = {
+						name = cwp_frag_special_status
+						years = 10
+					}
+					set_variable = { name = cwp_frag_special_owner value = root years = 10 }
+				}
+				cwp_frag_count_sovereign = yes
+				cwp_frag_mark_nations = yes
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Hidden follow-ups of cwp_frag.25 a (.27) and b (.28), and the war of .28 three days later (.29).
+cwp_frag.27 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		# Nothing if the entry has closed since the popup appeared
+		if = {
+			limit = { has_variable = cwp_frag_opened }
+			cwp_frag_single_departure = { RECOGNIZED = yes }
+		}
+		if = {
+			limit = { exists = scope:cwp_frag_leaver }
+			scope:cwp_frag_leaver = {
+				change_relations = {
+					country = root
+					value = 30
+				}
+			}
+		}
+		else_if = {
+			limit = { has_modifier = cwp_frag_republic_left }
+			remove_modifier = cwp_frag_republic_left
+		}
+	}
+}
+
+cwp_frag.28 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		var:cwp_frag_exit_culture ?= { save_scope_as = cwp_frag_fight_c }
+		# Force is recorded first, while the nation still holds its republics
+		if = {
+			limit = {
+				has_variable = cwp_frag_opened
+				exists = scope:cwp_frag_fight_c
+			}
+			cwp_frag_use_force = { C = scope:cwp_frag_fight_c }
+			cwp_frag_single_departure = { RECOGNIZED = no }
+		}
+		if = {
+			limit = { exists = scope:cwp_frag_leaver }
+			scope:cwp_frag_leaver = { cwp_frag_raise_army = yes }
+			trigger_event = { id = cwp_frag.29 days = 3 }
+		}
+	}
+}
+
+cwp_frag.29 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				scope:cwp_frag_leaver ?= {
+					is_country_alive = yes
+					is_subject = no
+					NOT = { has_war_with = root }
+				}
+			}
+			# The war begins at once (the pattern of common/history/diplomatic_plays/kurdish_azerbaijani_breakaway.txt).
+			# We want the country back; it wants the end of our claims on its land.
+			create_diplomatic_play = {
+				name = cwp_frag_secession_war
+				target_country = scope:cwp_frag_leaver
+				type = dp_cwp_frag_secession_war
+				war = yes
+				add_war_goal = {
+					holder = scope:cwp_frag_leaver
+					target_country = root
+					type = revoke_all_claims
+				}
+			}
+			debug_log = "cwp_frag secession war"
+			debug_log_scopes = no
 		}
 	}
 }
@@ -1211,6 +1543,96 @@ cwp_frag.87 = {
 		}
 		else = {
 			debug_log = "cwp_frag .87: no imperial entry open, or already collapsed"
+		}
+	}
+}
+
+# Debug only (the ladder; console: "tag X", "event cwp_frag.96" to open, then these). .80 moves the largest recorded
+# nation one stage up; .81 demands independence for it (.25, a popup); .82 lets it go without a popup (as .25 a) and .83
+# refuses it (as .25 b, with the war three days later).
+cwp_frag.80 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_frag_save_top_bloc = yes
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_frag_nations
+				exists = scope:cwp_frag_bloc_culture
+			}
+			cwp_frag_find_seat = { C = scope:cwp_frag_bloc_culture }
+			scope:cwp_frag_seat ?= {
+				if = {
+					limit = { var:cwp_frag_rung < 4 }
+					change_variable = { name = cwp_frag_rung add = 1 }
+				}
+				set_variable = { name = cwp_frag_up value = 0 }
+			}
+			cwp_frag_sync_nation = { C = scope:cwp_frag_bloc_culture }
+			cwp_frag_strain_refresh = yes
+			debug_log = "cwp_frag .80: one stage up"
+		}
+		else = {
+			debug_log = "cwp_frag .80: no imperial entry open, or no recorded nation"
+		}
+	}
+}
+
+cwp_frag.81 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_frag_save_top_bloc = yes
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_frag_nations
+				exists = scope:cwp_frag_bloc_culture
+			}
+			set_variable = { name = cwp_frag_exit_culture value = scope:cwp_frag_bloc_culture }
+			cwp_frag_set_rung = { C = scope:cwp_frag_bloc_culture V = 4 }
+			trigger_event = { id = cwp_frag.25 popup = yes }
+		}
+	}
+}
+
+cwp_frag.82 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_global_variable = { name = cwp_frag_debug days = 1 }
+		cwp_frag_save_top_bloc = yes
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_frag_nations
+				exists = scope:cwp_frag_bloc_culture
+			}
+			set_variable = { name = cwp_frag_exit_culture value = scope:cwp_frag_bloc_culture }
+			trigger_event = { id = cwp_frag.27 }
+		}
+	}
+}
+
+cwp_frag.83 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_global_variable = { name = cwp_frag_debug days = 1 }
+		cwp_frag_save_top_bloc = yes
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_frag_nations
+				exists = scope:cwp_frag_bloc_culture
+			}
+			set_variable = { name = cwp_frag_exit_culture value = scope:cwp_frag_bloc_culture }
+			trigger_event = { id = cwp_frag.28 }
 		}
 	}
 }

@@ -9,8 +9,8 @@
 # and the government has one irreversible constitutional fork (reorganize the states along linguistic lines, or
 # adopt a national language).
 # Opened only by cwp_frag_open (common/scripted_effects/cwp_frag_effects.txt): no possible, no is_shown_when_inactive.
-# No tag, date or state-key checks. The engine decides secessions; the one scripted outcome effect is the collapse,
-# run by the owner's choice in cwp_frag.4 after the breakdown condition has held for six months.
+# No tag, date or state-key checks. The engine decides secessions; the one scripted outcome effect of this entry is the
+# collapse, run by the owner's choice in cwp_frag.4 after the breakdown condition has held for six months.
 
 je_cwp_frag_integration = {
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
@@ -253,6 +253,9 @@ je_cwp_frag_integration = {
 # against named nations, and a double-edged reform: the federal constitution makes the nations primary cultures (their
 # secession movements disband under the engine's rule), but their republics can then declare sovereignty through
 # radicalism and negotiate the dissolution of the state (cwp_frag.24) without any loss of control.
+# Pressure: each nation climbs a ladder of four stages while it has three or more grievances (cwp_frag_ladder): national
+# agitation, parallel institutions (cwp_frag.26), sovereignty (.21), independence (.25). Every stage costs taxes and
+# recruits in its republics and authority at the centre; a nation whose grievances are met steps down.
 # Opened only by cwp_frag_open. Nations are recorded at opening (cwp_frag_nations) and stay fixed.
 je_cwp_frag_nations = {
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
@@ -318,6 +321,14 @@ je_cwp_frag_nations = {
 				trigger = {
 					has_variable = cwp_frag_signals
 					cwp_frag_control_lost = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_nations_status_parallel
+				trigger = {
+					has_variable = cwp_frag_stage2_count
+					var:cwp_frag_stage2_count >= 1
+					cwp_frag_none_sovereign = yes
 				}
 			}
 			triggered_desc = {
@@ -484,6 +495,8 @@ je_cwp_frag_nations = {
 		}
 		effect = {
 			cwp_record_ending = { JE = frag_nations END = secession }
+			# Text only: where each nation stands on the ladder, while the entry runs
+			cwp_frag_list_nations = yes
 			custom_tooltip = cwp_frag_returns_15_tt
 			cwp_frag_cleanup_cooldown = { YEARS = 15 }
 		}
@@ -504,6 +517,10 @@ je_cwp_frag_nations = {
 			custom_tooltip = {
 				text = cwp_frag_none_sovereign_tt
 				cwp_frag_none_sovereign = yes
+			}
+			custom_tooltip = {
+				text = cwp_frag_ladder_quiet_tt
+				cwp_frag_ladder_quiet = yes
 			}
 			custom_tooltip = {
 				text = cwp_frag_no_radical_republic_tt
@@ -555,6 +572,14 @@ je_cwp_frag_nations = {
 				text = cwp_frag_none_sovereign_tt
 				cwp_frag_none_sovereign = yes
 			}
+			custom_tooltip = {
+				text = cwp_frag_ladder_quiet_tt
+				cwp_frag_ladder_quiet = yes
+			}
+			custom_tooltip = {
+				text = cwp_frag_no_secession_war_tt
+				cwp_frag_signal_3 = no
+			}
 			radical_fraction = { value < 0.15 }
 			custom_tooltip = {
 				text = cwp_frag_force_months_tt
@@ -591,6 +616,18 @@ je_cwp_frag_nations = {
 				text = cwp_frag_none_sovereign_tt
 				cwp_frag_none_sovereign = yes
 			}
+			custom_tooltip = {
+				text = cwp_frag_ladder_quiet_tt
+				cwp_frag_ladder_quiet = yes
+			}
+			custom_tooltip = {
+				text = cwp_frag_no_secession_war_tt
+				cwp_frag_signal_3 = no
+			}
+			custom_tooltip = {
+				text = cwp_frag_no_split_tt
+				cwp_frag_has_split = no
+			}
 			has_any_secessionists_growing = no
 			custom_tooltip = {
 				text = cwp_frag_calm_tt
@@ -622,6 +659,15 @@ je_cwp_frag_nations = {
 						any_in_list = {
 							variable = cwp_frag_nations
 							cwp_frag_holds_homeland = yes
+						}
+					}
+					# The last republic has left through cwp_frag.25: the secession ending, or the war, decides.
+					NOT = { has_variable = cwp_frag_departing }
+					cwp_frag_has_split = no
+					NOT = {
+						any_in_list = {
+							variable = cwp_frag_successors
+							has_war_with = root
 						}
 					}
 				}

@@ -4,7 +4,8 @@
 # The journal entries track; the engine decides secessions. The one outcome effect is cwp_frag_collapse_effect, which
 # runs only from cwp_frag.4 a/b, chosen by the owner after the breakdown condition (a count of game-system signals)
 # has held for six months, or from cwp_frag.24 a (imperial kind: the republics negotiate the dissolution after the
-# federal reform). Its geography is data: homelands, culture shares and contiguity, no tag lists.
+# federal reform); and cwp_frag_single_departure, for one nation, from cwp_frag.25 a/b after it has climbed the ladder
+# of grievances (imperial kind). Their geography is data: homelands, culture shares and contiguity, no tag lists.
 #
 # Variables on the country (C):
 #   cwp_frag_core                 culture, yearly: the core culture (largest culture of the capital with a homeland there)
@@ -45,7 +46,7 @@
 #   Imperial entry (je_cwp_frag_nations):
 #   cwp_frag_nations              variable list of cultures: the nations at opening (frozen; also read by the secession
 #                                 ending through cwp_frag_region_split)
-#   cwp_frag_nation_count         value: size of cwp_frag_nations
+#   cwp_frag_nation_count         value: recorded nations that still hold a republic of ours
 #   cwp_frag_sovereign            variable list of cultures: nations whose declaration of sovereignty was recognized
 #   cwp_frag_sov_count            value: size of cwp_frag_sovereign (recounted by cwp_frag_count_sovereign)
 #   cwp_frag_voided               variable list of cultures: declarations declared void (cleared when the timer runs out)
@@ -64,8 +65,21 @@
 #                                 its fresh check
 #   cwp_frag_treaty_months / cwp_frag_force_months / cwp_frag_split_months   values, monthly: calm months toward the
 #                                 union-treaty (36), held-by-force (24) and secession (12) endings
+#   The ladder (cwp_frag_ladder; docs/agents/areas/fragmentation.md, "The ladder"):
+#   cwp_frag_departed             timed flag, 5 years: a republic has left through cwp_frag.25 (a grievance of the others)
+#   cwp_frag_departing            timed flag, 60 days from cwp_frag.25 a/b: keeps the hidden void ending off
+#   cwp_frag_exit_culture         culture: the nation of the last cwp_frag.25
+#   cwp_frag_exit_pending         timed flag, 180 days: cwp_frag.25 waits for an answer
+#   cwp_frag_special_nations      variable list of cultures: nations that had special status (once per entry)
+#   cwp_frag_par_culture          culture: the nation of the last cwp_frag.26
+#   cwp_frag_strain_n             value: the multiplier cwp_frag_strain is applied with
+#   cwp_frag_stage2_count         value, monthly: nations at stage 2 or higher (status line)
+# On a nation's seat (its largest republic when first found): cwp_frag_seat_of (culture), cwp_frag_rung (0-4),
+#   cwp_frag_up / cwp_frag_down (counted months toward the next / the previous stage), cwp_frag_grievances,
+#   cwp_frag_par_cd (60 months between two cwp_frag.26),
+#   cwp_frag_rights (60 months) and cwp_frag_special (10 years): one grievance fewer each.
 # State variables: cwp_frag_bloc (bloc or nation state, map color), cwp_frag_sov_state (a sovereign nation's state,
-#   map color), cwp_frag_wol_owner (the country that applied the war of laws; the monthly pass removes the modifier
+#   map color), cwp_frag_wol_owner (the country that applied a ladder modifier; the monthly pass removes the modifier
 #   once the state has another owner), cwp_frag_reached (flood fill; kept until the next measurement, read by
 #   cwp_frag_is_nation),
 #   cwp_frag_core_state, cwp_frag_pocket, cwp_frag_done_state, cwp_frag_mixed (culture: a mixed state's people),
@@ -88,6 +102,33 @@ cwp_frag_yearly = {
 			cwp_frag_has_entry = no
 		}
 		cwp_frag_cleanup = yes
+	}
+	# The ladder's modifiers have no duration. A state that came to us with them (conquest, a revolution, the end of the
+	# country whose entry it was) loses them here.
+	every_scope_state = {
+		limit = {
+			OR = {
+				cwp_frag_has_ladder_modifier = yes
+				has_variable = cwp_frag_seat_of
+			}
+			OR = {
+				root = { NOT = { has_variable = cwp_frag_opened } }
+				AND = {
+					has_variable = cwp_frag_wol_owner
+					NOT = { var:cwp_frag_wol_owner ?= root }
+				}
+			}
+		}
+		cwp_frag_strip_state = yes
+		cwp_frag_unseat = yes
+	}
+	# Special status (cwp_frag.25 c) ends in a state that is no longer the grantor's.
+	every_scope_state = {
+		limit = {
+			has_modifier = cwp_frag_special_status
+			NOT = { var:cwp_frag_special_owner ?= root }
+		}
+		cwp_frag_strip_left_state = yes
 	}
 	if = {
 		limit = {
@@ -424,6 +465,13 @@ cwp_frag_count_sovereign = {
 		variable = cwp_frag_sovereign
 		root = { change_variable = { name = cwp_frag_sov_count add = 1 } }
 	}
+	# The nations still with us, so that those who have left do not make "half of our nations" harder to reach.
+	set_variable = { name = cwp_frag_nation_count value = 0 }
+	every_in_list = {
+		variable = cwp_frag_nations
+		limit = { cwp_frag_holds_homeland = yes }
+		root = { change_variable = { name = cwp_frag_nation_count add = 1 } }
+	}
 }
 
 # Root = C (imperial kind). Marks the republics of the recorded nations (map color, revenue sharing), and those of
@@ -547,6 +595,8 @@ cwp_frag_open = {
 				set_variable = { name = cwp_frag_treaty_months value = 0 }
 				set_variable = { name = cwp_frag_force_months value = 0 }
 				set_variable = { name = cwp_frag_split_months value = 0 }
+				clear_variable_list = cwp_frag_special_nations
+				cwp_frag_seat_all = yes
 				add_journal_entry = { type = je_cwp_frag_nations }
 				debug_log = "cwp_frag opened the imperial entry"
 			}
@@ -573,48 +623,720 @@ cwp_frag_open = {
 	}
 }
 
-# Root = C. Yearly, from either journal entry: refresh the measurements (the kind stays frozen) and the map; the
-# war of laws is renewed for another year in the republics of sovereign nations.
+# Root = C. Yearly, from either journal entry: refresh the measurements (the kind stays frozen) and the map.
 cwp_frag_yearly_refresh = {
 	cwp_frag_measure = yes
 	if = {
 		limit = { cwp_frag_is_imperial = yes }
 		cwp_frag_count_sovereign = yes
-		every_in_list = {
-			variable = cwp_frag_sovereign
-			save_temporary_scope_as = cwp_frag_wl
-			root = { cwp_frag_apply_war_of_laws = yes }
-		}
 	}
 	cwp_frag_mark_case = yes
+	# A state that is no longer a nation's republic loses the ladder's modifier.
+	every_scope_state = {
+		limit = {
+			cwp_frag_has_ladder_modifier = yes
+			NOT = { has_variable = cwp_frag_bloc }
+		}
+		cwp_frag_strip_state = yes
+	}
 }
 
-# Root = C; needs scope:cwp_frag_wl (a sovereign nation). The war of laws in each of its republics, for one year
-# (removed first, so the duration starts again).
-cwp_frag_apply_war_of_laws = {
+### The ladder (imperial entry; docs/agents/areas/fragmentation.md, "The ladder"). Each recorded nation stands on a stage
+### from 0 to 4, kept on its seat, a state scope: 1 national agitation, 2 parallel institutions, 3 sovereignty declared,
+### 4 independence demanded.
+
+# State scope. Removes the ladder's modifier and its owner mark.
+cwp_frag_strip_state = {
+	if = {
+		limit = { has_modifier = cwp_frag_agitation }
+		remove_modifier = cwp_frag_agitation
+	}
+	if = {
+		limit = { has_modifier = cwp_frag_parallel_institutions }
+		remove_modifier = cwp_frag_parallel_institutions
+	}
+	if = {
+		limit = { has_modifier = cwp_frag_war_of_laws }
+		remove_modifier = cwp_frag_war_of_laws
+	}
+	remove_variable = cwp_frag_wol_owner
+}
+
+# State scope: a state that has left the country. Special status goes as well.
+cwp_frag_strip_left_state = {
+	cwp_frag_strip_state = yes
+	cwp_frag_unseat = yes
+	if = {
+		limit = { has_modifier = cwp_frag_special_status }
+		remove_modifier = cwp_frag_special_status
+	}
+	remove_variable = cwp_frag_special_owner
+}
+
+# State scope. The state is no longer a nation's seat.
+cwp_frag_unseat = {
+	remove_variable = cwp_frag_seat_of
+	remove_variable = cwp_frag_rung
+	remove_variable = cwp_frag_up
+	remove_variable = cwp_frag_down
+	remove_variable = cwp_frag_grievances
+	remove_variable = cwp_frag_par_cd
+	remove_variable = cwp_frag_rights
+	remove_variable = cwp_frag_special
+}
+
+# Root = C; $C$ = a nation that holds a republic. Saves scope:cwp_frag_seat: the republic that carries the nation's
+# stage. The most populous one is chosen the first time, and again if the seat is lost.
+cwp_frag_find_seat = {
+	clear_saved_scope = cwp_frag_seat
+	if = {
+		limit = {
+			any_scope_state = {
+				var:cwp_frag_seat_of ?= $C$
+				cwp_frag_nation_state = { C = $C$ }
+			}
+		}
+		random_scope_state = {
+			limit = {
+				var:cwp_frag_seat_of ?= $C$
+				cwp_frag_nation_state = { C = $C$ }
+			}
+			save_scope_as = cwp_frag_seat
+		}
+	}
+	else = {
+		ordered_scope_state = {
+			limit = { cwp_frag_nation_state = { C = $C$ } }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			set_variable = { name = cwp_frag_seat_of value = $C$ }
+			set_variable = { name = cwp_frag_rung value = 0 }
+			set_variable = { name = cwp_frag_up value = 0 }
+			set_variable = { name = cwp_frag_down value = 0 }
+			set_variable = { name = cwp_frag_grievances value = 0 }
+			save_scope_as = cwp_frag_seat
+		}
+		# The old seat is still ours but no longer a republic: the nation keeps its stage.
+		random_scope_state = {
+			limit = {
+				var:cwp_frag_seat_of ?= $C$
+				NOT = { cwp_frag_nation_state = { C = $C$ } }
+			}
+			save_temporary_scope_as = cwp_frag_old_seat
+			scope:cwp_frag_seat ?= {
+				set_variable = { name = cwp_frag_rung value = scope:cwp_frag_old_seat.var:cwp_frag_rung }
+				set_variable = { name = cwp_frag_up value = scope:cwp_frag_old_seat.var:cwp_frag_up }
+				set_variable = { name = cwp_frag_down value = scope:cwp_frag_old_seat.var:cwp_frag_down }
+				if = {
+					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_par_cd } }
+					set_variable = { name = cwp_frag_par_cd months = 60 }
+				}
+				# The concessions start again in full: the time left cannot be read.
+				if = {
+					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_rights } }
+					set_variable = { name = cwp_frag_rights months = 60 }
+				}
+				if = {
+					limit = { scope:cwp_frag_old_seat = { has_variable = cwp_frag_special } }
+					set_variable = { name = cwp_frag_special years = 10 }
+				}
+			}
+			cwp_frag_unseat = yes
+		}
+	}
+}
+
+# Root = C. A seat for every recorded nation; then seats that are no longer a republic of their nation are dropped.
+cwp_frag_seat_all = {
+	every_in_list = {
+		variable = cwp_frag_nations
+		limit = { cwp_frag_holds_homeland = yes }
+		save_temporary_scope_as = cwp_frag_sa
+		root = { cwp_frag_find_seat = { C = scope:cwp_frag_sa } }
+	}
 	every_scope_state = {
-		limit = { cwp_frag_nation_state = { C = scope:cwp_frag_wl } }
-		if = {
-			limit = { has_modifier = cwp_frag_war_of_laws }
-			remove_modifier = cwp_frag_war_of_laws
+		limit = {
+			has_variable = cwp_frag_seat_of
+			var:cwp_frag_seat_of ?= { save_temporary_scope_as = cwp_frag_sc }
+			NOT = { cwp_frag_nation_state = { C = scope:cwp_frag_sc } }
 		}
-		add_modifier = {
-			name = cwp_frag_war_of_laws
-			years = 1
+		cwp_frag_unseat = yes
+	}
+}
+
+# Root = C. The modifier $K$ on every republic of nation $C$, in place of the ladder's other two.
+cwp_frag_put_modifier = {
+	every_scope_state = {
+		limit = {
+			cwp_frag_nation_state = { C = $C$ }
+			NOT = { has_modifier = $K$ }
 		}
+		cwp_frag_strip_state = yes
+		add_modifier = { name = $K$ }
 		set_variable = { name = cwp_frag_wol_owner value = root }
 	}
 }
 
-# Root = C; nation $C$ withdraws its declaration: off the sovereign list, the war of laws ends in its republics.
+# Root = C; needs scope:cwp_frag_seat (the seat of nation $C$). The republics carry the modifier of the nation's stage.
+cwp_frag_sync_nation = {
+	if = {
+		limit = {
+			scope:cwp_frag_seat ?= { var:cwp_frag_rung >= 3 }
+		}
+		cwp_frag_put_modifier = { C = $C$ K = cwp_frag_war_of_laws }
+	}
+	else_if = {
+		limit = {
+			scope:cwp_frag_seat ?= { var:cwp_frag_rung = 2 }
+		}
+		cwp_frag_put_modifier = { C = $C$ K = cwp_frag_parallel_institutions }
+	}
+	else_if = {
+		limit = {
+			scope:cwp_frag_seat ?= { var:cwp_frag_rung = 1 }
+		}
+		cwp_frag_put_modifier = { C = $C$ K = cwp_frag_agitation }
+	}
+	else = {
+		every_scope_state = {
+			limit = {
+				cwp_frag_nation_state = { C = $C$ }
+				cwp_frag_has_ladder_modifier = yes
+			}
+			cwp_frag_strip_state = yes
+		}
+	}
+}
+
+# Root = C. Puts nation $C$ on stage $V$ (0 to 4) and starts its months again. Nothing once the entry has closed (a
+# popup answered late).
+cwp_frag_set_rung = {
+	if = {
+		limit = {
+			has_variable = cwp_frag_opened
+			$C$ = { cwp_frag_holds_homeland = yes }
+		}
+		cwp_frag_find_seat = { C = $C$ }
+		scope:cwp_frag_seat ?= {
+			set_variable = { name = cwp_frag_rung value = $V$ }
+			set_variable = { name = cwp_frag_up value = 0 }
+			set_variable = { name = cwp_frag_down value = 0 }
+		}
+		cwp_frag_sync_nation = { C = $C$ }
+	}
+}
+
+# Root = C; nation $C$ withdraws its declaration: off the sovereign list and back to national agitation (stage 1).
 cwp_frag_withdraw = {
 	remove_list_variable = { name = cwp_frag_sovereign target = $C$ }
+	cwp_frag_set_rung = { C = $C$ V = 1 }
+}
+
+# Seat scope; root = C. Counts the grievances: seven tests, less one each for language rights and special status.
+cwp_frag_count_grievances = {
+	set_variable = { name = cwp_frag_grievances value = 0 }
+	if = {
+		limit = { cwp_frag_g_radicals_10 = yes }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { cwp_frag_g_radicals_20 = yes }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { cwp_frag_g_second_class = yes }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { cwp_frag_g_force = yes }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { cwp_frag_g_example = yes }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { root = { cwp_frag_g_legitimacy = yes } }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = { root = { cwp_frag_g_failure = yes } }
+		change_variable = { name = cwp_frag_grievances add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_frag_rights
+			var:cwp_frag_grievances >= 1
+		}
+		change_variable = { name = cwp_frag_grievances subtract = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_frag_special
+			var:cwp_frag_grievances >= 1
+		}
+		change_variable = { name = cwp_frag_grievances subtract = 1 }
+	}
+}
+
+# Root = C (imperial kind). Monthly, from cwp_frag_imp_monthly. Three or more grievances: a month toward the next stage
+# (two with five or more); one or none: a month toward the previous stage; two: the nation stays where it is. Twelve
+# months make a stage. Loyal military emergency rule stops every climb (cwp_frag_frozen). A nation whose war of
+# secession is already being fought is left to that war.
+cwp_frag_ladder = {
+	cwp_frag_seat_all = yes
+	every_in_list = {
+		variable = cwp_frag_nations
+		limit = {
+			cwp_frag_holds_homeland = yes
+			NOT = { cwp_frag_engine_deciding = yes }
+		}
+		save_temporary_scope_as = cwp_frag_ld
+		root = {
+			cwp_frag_find_seat = { C = scope:cwp_frag_ld }
+			scope:cwp_frag_seat ?= {
+				# A recognized declaration from before this entry had a ladder stands at stage 3.
+				if = {
+					limit = {
+						scope:cwp_frag_ld = { cwp_frag_is_sovereign = yes }
+						var:cwp_frag_rung < 3
+					}
+					set_variable = { name = cwp_frag_rung value = 3 }
+					set_variable = { name = cwp_frag_up value = 0 }
+					set_variable = { name = cwp_frag_down value = 0 }
+				}
+				cwp_frag_count_grievances = yes
+				if = {
+					limit = { var:cwp_frag_grievances >= 3 }
+					set_variable = { name = cwp_frag_down value = 0 }
+					if = {
+						limit = {
+							root = { NOT = { cwp_frag_frozen = yes } }
+							var:cwp_frag_rung <= 3
+							var:cwp_frag_up < 12
+						}
+						change_variable = { name = cwp_frag_up add = 1 }
+						if = {
+							limit = {
+								var:cwp_frag_grievances >= 5
+								var:cwp_frag_up < 12
+							}
+							change_variable = { name = cwp_frag_up add = 1 }
+						}
+					}
+				}
+				else_if = {
+					limit = { var:cwp_frag_grievances <= 1 }
+					set_variable = { name = cwp_frag_up value = 0 }
+					if = {
+						limit = { var:cwp_frag_rung >= 1 }
+						change_variable = { name = cwp_frag_down add = 1 }
+					}
+				}
+			}
+			# A stage down
+			if = {
+				limit = {
+					scope:cwp_frag_seat ?= { var:cwp_frag_down >= 12 }
+				}
+				cwp_frag_step_down = yes
+			}
+			# A stage up. From stage 2 a nation declares sovereignty (cwp_frag.21, cwp_frag_declaration_due) unless we
+			# have voided a declaration of its own: then it goes straight to independence.
+			else_if = {
+				limit = {
+					scope:cwp_frag_seat ?= { var:cwp_frag_up >= 12 }
+				}
+				cwp_frag_step_up = yes
+			}
+			cwp_frag_sync_nation = { C = scope:cwp_frag_ld }
+			cwp_frag_ladder_events = yes
+		}
+	}
+	cwp_frag_strain_refresh = yes
+}
+
+# Root = C; needs scope:cwp_frag_seat and scope:cwp_frag_ld.
+cwp_frag_step_down = {
+	# A nation that no longer wants sovereignty withdraws its declaration.
+	if = {
+		limit = { scope:cwp_frag_ld = { cwp_frag_is_sovereign = yes } }
+		remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_ld }
+	}
+	scope:cwp_frag_seat ?= {
+		if = {
+			limit = { var:cwp_frag_rung >= 3 }
+			set_variable = { name = cwp_frag_rung value = 2 }
+		}
+		else = {
+			change_variable = { name = cwp_frag_rung subtract = 1 }
+		}
+		set_variable = { name = cwp_frag_down value = 0 }
+		set_variable = { name = cwp_frag_up value = 0 }
+	}
+	cwp_frag_count_sovereign = yes
+	cwp_frag_mark_nations = yes
+}
+
+# Root = C; needs scope:cwp_frag_seat and scope:cwp_frag_ld.
+cwp_frag_step_up = {
+	# The people of the republics that would leave with it, by the forecast (mixed states do not count).
+	set_local_variable = {
+		name = cwp_frag_np
+		value = {
+			value = 0
+			every_scope_state = {
+				limit = {
+					cwp_frag_nation_state = { C = scope:cwp_frag_ld }
+					var:cwp_frag_fc ?= { var:cwp_frag_fc_people ?= scope:cwp_frag_ld }
+				}
+				add = state_population
+			}
+		}
+	}
+	scope:cwp_frag_seat ?= {
+		if = {
+			limit = { var:cwp_frag_rung <= 1 }
+			change_variable = { name = cwp_frag_rung add = 1 }
+			set_variable = { name = cwp_frag_up value = 0 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_frag_rung = 3
+					AND = {
+						var:cwp_frag_rung = 2
+						cwp_frag_g_force = yes
+					}
+				}
+			}
+			# Only a nation large enough to be a country demands to be one: the forecast (cwp_frag_forecast, monthly) lists
+			# it, and its connected republics hold 500,000 people. Not one whose case the secessionist-region template owns.
+			if = {
+				limit = {
+					local_var:cwp_frag_np >= 500000
+					scope:cwp_frag_ld = { NOT = { cwp_frag_is_sr_culture = yes } }
+				}
+				set_variable = { name = cwp_frag_rung value = 4 }
+				set_variable = { name = cwp_frag_up value = 0 }
+			}
+		}
+	}
+}
+
+# Root = C; needs scope:cwp_frag_seat and scope:cwp_frag_ld. The two events of the ladder: parallel institutions (.26, at
+# most once in 60 months for a nation) and independence (.25). One nation a month; never while a break-up waits.
+cwp_frag_ladder_events = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_frag_pending }
+			NOT = { has_variable = cwp_frag_collapsed }
+			NOT = { has_variable = cwp_frag_exit_pending }
+			NOT = { has_variable = cwp_frag_ladder_busy }
+		}
+		if = {
+			limit = {
+				scope:cwp_frag_seat ?= { var:cwp_frag_rung >= 4 }
+				NOT = { has_variable = cwp_frag_exit_gap }
+			}
+			set_variable = { name = cwp_frag_ladder_busy days = 25 }
+			set_variable = { name = cwp_frag_exit_gap months = 12 }
+			set_variable = { name = cwp_frag_exit_culture value = scope:cwp_frag_ld }
+			set_variable = { name = cwp_frag_exit_pending days = 180 }
+			trigger_event = { id = cwp_frag.25 popup = yes }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_frag_seat ?= {
+					var:cwp_frag_rung = 2
+					NOT = { has_variable = cwp_frag_par_cd }
+				}
+			}
+			set_variable = { name = cwp_frag_ladder_busy days = 25 }
+			scope:cwp_frag_seat ?= { set_variable = { name = cwp_frag_par_cd months = 60 } }
+			set_variable = { name = cwp_frag_par_culture value = scope:cwp_frag_ld }
+			trigger_event = { id = cwp_frag.26 popup = yes }
+		}
+	}
+}
+
+# Root = C. Authority at the centre: -5% for each nation at stage 2 or higher, five nations at most. The modifier is
+# added again only when the number changes.
+cwp_frag_strain_refresh = {
+	set_variable = { name = cwp_frag_stage2_count value = 0 }
 	every_scope_state = {
 		limit = {
-			has_modifier = cwp_frag_war_of_laws
-			cwp_frag_nation_state = { C = $C$ }
+			has_variable = cwp_frag_seat_of
+			var:cwp_frag_rung >= 2
 		}
-		remove_modifier = cwp_frag_war_of_laws
+		root = { change_variable = { name = cwp_frag_stage2_count add = 1 } }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_frag_strain_n } }
+		set_variable = { name = cwp_frag_strain_n value = 0 }
+	}
+	set_variable = { name = cwp_frag_strain_new value = var:cwp_frag_stage2_count }
+	if = {
+		limit = { var:cwp_frag_strain_new > 5 }
+		set_variable = { name = cwp_frag_strain_new value = 5 }
+	}
+	if = {
+		limit = { NOT = { var:cwp_frag_strain_new = var:cwp_frag_strain_n } }
+		if = {
+			limit = { has_modifier = cwp_frag_strain }
+			remove_modifier = cwp_frag_strain
+		}
+		set_variable = { name = cwp_frag_strain_n value = var:cwp_frag_strain_new }
+		if = {
+			limit = { var:cwp_frag_strain_n >= 1 }
+			add_modifier = {
+				name = cwp_frag_strain
+				multiplier = var:cwp_frag_strain_n
+			}
+		}
+	}
+	remove_variable = cwp_frag_strain_new
+}
+
+# Root = C; $C$ = a nation. Force against it: recorded with the voided declarations (a grievance until the record is
+# cleared, five years after the first), and 10% of the nation in its republics become radicals.
+cwp_frag_use_force = {
+	if = {
+		limit = { $C$ = { cwp_frag_is_voided = no } }
+		add_to_variable_list = { name = cwp_frag_voided target = $C$ }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_frag_voided_timer } }
+		set_variable = { name = cwp_frag_voided_timer years = 5 }
+	}
+	set_variable = cwp_frag_force_used
+	every_scope_state = {
+		limit = { cwp_frag_nation_state = { C = $C$ } }
+		add_radicals_in_state = {
+			value = 0.1
+			culture = $C$
+		}
+	}
+}
+
+# Root = C. One nation leaves (cwp_frag.25 a and b, through the hidden .27 and .28): the break-up's own successor code for
+# one culture. States where it has no majority stay with us. Reads var:cwp_frag_exit_culture; saves the new country as
+# scope:cwp_frag_leaver, unset if none came of it.
+cwp_frag_single_departure = {
+	save_scope_as = cwp_frag_rump
+	remove_variable = cwp_frag_forecasting
+	set_variable = { name = cwp_frag_pre_pop value = total_population }
+	var:cwp_frag_exit_culture ?= { save_scope_as = cwp_frag_x }
+	if = {
+		limit = {
+			exists = scope:cwp_frag_x
+			scope:cwp_frag_x = { cwp_frag_can_depart = yes }
+		}
+		cwp_frag_find_seat = { C = scope:cwp_frag_x }
+		# cwp_frag_make_successor saves its own capital under cwp_frag_seed: the largest republic
+		cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ }
+		scope:cwp_frag_seed ?= {
+			owner ?= {
+				if = {
+					limit = {
+						NOT = { this = root }
+						var:cwp_frag_successor ?= root
+					}
+					save_scope_as = cwp_frag_leaver
+				}
+			}
+		}
+	}
+	remove_variable = cwp_frag_pre_pop
+	cwp_frag_split_cleanup = yes
+	if = {
+		limit = { exists = scope:cwp_frag_leaver }
+		set_variable = { name = cwp_frag_departed years = 5 }
+		set_variable = { name = cwp_frag_departing days = 60 }
+		remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_x }
+		# The secession ending reads up to four regions recorded at opening: this one counts too.
+		if = {
+			limit = { cwp_frag_has_split = no }
+			set_variable = { name = cwp_frag_region_1 value = scope:cwp_frag_seed.state_region }
+		}
+		scope:cwp_frag_leaver = {
+			every_scope_state = {
+				remove_variable = cwp_frag_bloc
+				remove_variable = cwp_frag_sov_state
+				remove_variable = cwp_frag_fc
+				cwp_frag_strip_left_state = yes
+			}
+		}
+		# As in a break-up: a nation with a state of its own is no longer a primary culture of ours.
+		if = {
+			limit = {
+				country_has_primary_culture = scope:cwp_frag_x
+				any_primary_culture = { count >= 2 }
+				scope:cwp_frag_x = { cwp_frag_holds_homeland = no }
+			}
+			remove_primary_culture = scope:cwp_frag_x
+		}
+		cwp_frag_count_sovereign = yes
+		cwp_frag_mark_nations = yes
+		cwp_frag_forecast = yes
+		debug_log = "cwp_frag one nation left"
+		debug_log_scopes = no
+	}
+	else = {
+		# No country came of it: the demand has passed, and the nation keeps its institutions.
+		if = {
+			limit = {
+				exists = scope:cwp_frag_x
+				scope:cwp_frag_x = {
+					cwp_frag_in_nations = yes
+					cwp_frag_holds_homeland = yes
+				}
+			}
+			cwp_frag_set_rung = { C = scope:cwp_frag_x V = 2 }
+			remove_list_variable = { name = cwp_frag_sovereign target = scope:cwp_frag_x }
+			cwp_frag_count_sovereign = yes
+			cwp_frag_mark_nations = yes
+		}
+		debug_log = "cwp_frag departure created no country"
+		debug_log_scopes = no
+	}
+}
+
+# Country scope: a new state that will have to fight for its independence. A volunteer army by population: 3 brigades,
+# 6 from a million people, 12 from three, 24 from ten.
+cwp_frag_raise_army = {
+	capital ?= { save_scope_as = cwp_frag_army_state }
+	if = {
+		limit = { total_population >= 10000000 }
+		cwp_frag_raise_brigades = { N = 24 }
+	}
+	else_if = {
+		limit = { total_population >= 3000000 }
+		cwp_frag_raise_brigades = { N = 12 }
+	}
+	else_if = {
+		limit = { total_population >= 1000000 }
+		cwp_frag_raise_brigades = { N = 6 }
+	}
+	else = {
+		cwp_frag_raise_brigades = { N = 3 }
+	}
+}
+
+cwp_frag_raise_brigades = {
+	create_military_formation = {
+		type = army
+		hq_region = scope:cwp_frag_army_state.region
+		combat_unit = {
+			type = unit_type:combat_unit_type_infantry_brigade
+			state_region = scope:cwp_frag_army_state.state_region
+			count = $N$
+		}
+	}
+}
+
+# Country scope: C. Text only: where each nation stands, its months and its grievances, for the effect box of the
+# secession ending. Nations at stage 0 with fewer than two grievances are left out.
+cwp_frag_list_nations = {
+	if = {
+		limit = {
+			# Shown until the ending runs
+			NOT = {
+				AND = {
+					cwp_frag_has_split = yes
+					has_variable = cwp_frag_split_months
+					var:cwp_frag_split_months >= 12
+				}
+			}
+			any_scope_state = { has_variable = cwp_frag_seat_of }
+		}
+		custom_tooltip = cwp_frag_ladder_rule_tt
+		if = {
+			limit = {
+				any_scope_state = {
+					has_variable = cwp_frag_seat_of
+					OR = {
+						var:cwp_frag_rung >= 1
+						var:cwp_frag_grievances >= 2
+					}
+				}
+			}
+			every_scope_state = {
+				limit = {
+					has_variable = cwp_frag_seat_of
+					OR = {
+						var:cwp_frag_rung >= 1
+						var:cwp_frag_grievances >= 2
+					}
+				}
+				if = {
+					limit = { var:cwp_frag_rung >= 4 }
+					custom_tooltip = cwp_frag_stage_4_tt
+				}
+				else_if = {
+					limit = { var:cwp_frag_rung = 3 }
+					custom_tooltip = cwp_frag_stage_3_tt
+				}
+				else_if = {
+					limit = {
+						var:cwp_frag_rung = 2
+						cwp_frag_g_force = yes
+					}
+					custom_tooltip = cwp_frag_stage_2_force_tt
+				}
+				else_if = {
+					limit = { var:cwp_frag_rung = 2 }
+					custom_tooltip = cwp_frag_stage_2_tt
+				}
+				else_if = {
+					limit = { var:cwp_frag_rung = 1 }
+					custom_tooltip = cwp_frag_stage_1_tt
+				}
+				else = {
+					custom_tooltip = cwp_frag_stage_0_tt
+				}
+				if = {
+					limit = { cwp_frag_g_radicals_20 = yes }
+					custom_tooltip = cwp_frag_g_radicals_20_tt
+				}
+				if = {
+					limit = { cwp_frag_g_radicals_10 = yes }
+					custom_tooltip = cwp_frag_g_radicals_10_tt
+				}
+				if = {
+					limit = { cwp_frag_g_second_class = yes }
+					custom_tooltip = cwp_frag_g_second_class_tt
+				}
+				if = {
+					limit = { cwp_frag_g_force = yes }
+					custom_tooltip = cwp_frag_g_force_tt
+				}
+				if = {
+					limit = { cwp_frag_g_example = yes }
+					custom_tooltip = cwp_frag_g_example_tt
+				}
+				if = {
+					limit = { root = { cwp_frag_g_legitimacy = yes } }
+					custom_tooltip = cwp_frag_g_legitimacy_tt
+				}
+				if = {
+					limit = { root = { cwp_frag_g_failure = yes } }
+					custom_tooltip = cwp_frag_g_failure_tt
+				}
+				if = {
+					limit = { has_variable = cwp_frag_rights }
+					custom_tooltip = cwp_frag_g_rights_tt
+				}
+				if = {
+					limit = { has_variable = cwp_frag_special }
+					custom_tooltip = cwp_frag_g_special_tt
+				}
+			}
+		}
+		else = {
+			custom_tooltip = cwp_frag_ladder_calm_tt
+		}
 	}
 }
 
@@ -690,16 +1412,16 @@ cwp_frag_imp_monthly = {
 		limit = { NOT = { has_variable = cwp_frag_voided_timer } }
 		clear_variable_list = cwp_frag_voided
 	}
-	# The war of laws leaves states that another country now owns (the modifier stays with the state otherwise).
+	# The ladder's modifiers leave states that another country now owns (they stay with the state otherwise).
 	every_state = {
 		limit = {
-			has_modifier = cwp_frag_war_of_laws
+			cwp_frag_has_ladder_modifier = yes
 			var:cwp_frag_wol_owner ?= root
 			NOT = { owner ?= root }
 		}
-		remove_modifier = cwp_frag_war_of_laws
-		remove_variable = cwp_frag_wol_owner
+		cwp_frag_strip_left_state = yes
 	}
+	cwp_frag_ladder = yes
 	# The negotiated route (counter freezes as the breakdown counter does, and for 24 months after cwp_frag.24 b);
 	# at least 12 months between two cwp_frag.24.
 	if = {
@@ -985,11 +1707,24 @@ cwp_frag_cleanup = {
 	remove_variable = cwp_frag_force_months
 	remove_variable = cwp_frag_split_months
 	remove_variable = cwp_frag_sov_count
-	every_scope_state = {
-		limit = { has_modifier = cwp_frag_war_of_laws }
-		remove_modifier = cwp_frag_war_of_laws
-		remove_variable = cwp_frag_wol_owner
+	remove_variable = cwp_frag_departing
+	remove_variable = cwp_frag_exit_pending
+	remove_variable = cwp_frag_exit_gap
+	remove_variable = cwp_frag_stage2_count
+	remove_variable = cwp_frag_strain_n
+	if = {
+		limit = { has_modifier = cwp_frag_strain }
+		remove_modifier = cwp_frag_strain
 	}
+	every_scope_state = {
+		limit = { cwp_frag_has_ladder_modifier = yes }
+		cwp_frag_strip_state = yes
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_frag_seat_of }
+		cwp_frag_unseat = yes
+	}
+	clear_variable_list = cwp_frag_special_nations
 	clear_variable_list = cwp_frag_sovereign
 	clear_variable_list = cwp_frag_voided
 	every_scope_state = {
@@ -1080,16 +1815,15 @@ cwp_frag_collapse_effect = {
 						has_variable = cwp_frag_bloc
 						has_variable = cwp_frag_sov_state
 						has_variable = cwp_frag_fc
-						has_modifier = cwp_frag_war_of_laws
+						has_variable = cwp_frag_seat_of
+						cwp_frag_has_ladder_modifier = yes
+						has_modifier = cwp_frag_special_status
 					}
 				}
 				remove_variable = cwp_frag_bloc
 				remove_variable = cwp_frag_sov_state
 				remove_variable = cwp_frag_fc
-				if = {
-					limit = { has_modifier = cwp_frag_war_of_laws }
-					remove_modifier = cwp_frag_war_of_laws
-				}
+				cwp_frag_strip_left_state = yes
 			}
 		}
 		# Imperial kind: a nation that has a state of its own is no longer a primary culture of the rump (never the core,
@@ -1716,8 +2450,7 @@ cwp_frag_ask_neighbors = {
 # the republic's people rally to their government.
 cwp_frag_recognize_declaration = {
 	add_to_variable_list = { name = cwp_frag_sovereign target = scope:cwp_frag_decl_c }
-	scope:cwp_frag_decl_c = { save_scope_as = cwp_frag_wl }
-	cwp_frag_apply_war_of_laws = yes
+	cwp_frag_set_rung = { C = scope:cwp_frag_decl_c V = 3 }
 	every_scope_state = {
 		limit = { cwp_frag_nation_state = { C = scope:cwp_frag_decl_c } }
 		add_loyalists_in_state = {
