@@ -45,7 +45,8 @@ Checks
  15. Faults that used to show only in the game's log: arguments a definition never reads (rule 13 reports them),
      variable_list_size, unquoted relations with a saved scope, a value block after "=" in a trigger, can_build on a
      building, a building picture that isn't there, a building group modifier without a type, a message group with
-     mixed kinds, a $concept$ in quotes without |q, and an entry's _goal text that nothing shows.
+     mixed kinds, a $concept$ in quotes without |q, an entry's _goal text that nothing shows, and an event video that
+     is no media alias (or vanilla's unspecific_airplane, whose file name fails on Linux).
  16. Running cost, a WARNING only: a pulse or an entry's opening conditions that read a lot, or a loop over pops every
      week or month (running_cost.py ranks them all; docs/agents/areas/performance.md has the cheaper forms).
 
@@ -531,7 +532,7 @@ BAD_FORMS = [
 
 def check_log_faults(root=MOD):
     """Faults that only the game's log showed until now (rule 15)."""
-    building_keys, seen_mods, defined = {'can_build'}, [], set()
+    building_keys, seen_mods, defined, videos = {'can_build'}, [], set(), []
     for sub in ('common', 'events'):
         for dp, _, fn in os.walk(os.path.join(root, sub)):
             for f in sorted(fn):
@@ -549,6 +550,9 @@ def check_log_faults(root=MOD):
                         continue
                     for m in rx.finditer(clean):
                         report(path, at(m.start()), msg)
+                if r.startswith('events/'):
+                    videos += [(path, at(m.start()), m.group(1))
+                               for m in re.finditer(r'\bvideo\s*=\s*"([^"/]+)"', clean)]
                 if r.startswith('common/buildings/'):
                     for m in re.finditer(r'(?m)^\t(\w+)\s*=', clean):
                         if m.group(1) in building_keys:
@@ -580,6 +584,16 @@ def check_log_faults(root=MOD):
     for path, line, name in seen_mods:
         if name not in defined:
             report(path, line, f"{name} has no entry in common/modifier_type_definitions")
+    # Vanilla's media aliases as the guide lists them, plus our own.
+    media = os.path.join(root, 'Claude-Vic3-Content-Design-Guide', 'reference', 'generated', 'event_media.md')
+    known = set(re.findall(r'(?m)^\| `(\w+)`', read(media)[1])) if os.path.exists(media) else set()
+    for f in glob.glob(os.path.join(root, 'gfx', 'media_aliases', '*.txt')):
+        known |= set(re.findall(r'(?m)^(\w+)\s*=\s*\{', read(f)[1]))
+    for path, line, name in videos:
+        if name == 'unspecific_airplane':
+            report(path, line, "unspecific_airplane is not found on Linux (file name in other case): use cwp_airplane")
+        elif known and name not in known:
+            report(path, line, f"no media alias {name}: see event_media.md or gfx/media_aliases")
     goals = {}
     for dp, _, fn in os.walk(os.path.join(root, 'localization', 'english')):
         for f in fn:

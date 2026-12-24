@@ -175,7 +175,7 @@ event is region-specific.
 | Famine, bad harvest | `asia_dead_cattle_poor_harvest` (13), `asia_poor_people_moving` (15) | `ip5_harsh_winter` |
 | Disease, hospital | `unspecific_sick_in_hospital` (25) | |
 | Disaster, ruin | `unspecific_devastation` (19), `unspecific_fire` (15) | |
-| Railways, steam, technology | `unspecific_trains` (30), `unspecific_steam_ship` (14), `unspecific_automobile` (7), `unspecific_airplane` (3), `unspecific_airship` (2), `unspecific_armored_train` (4) | |
+| Railways, steam, technology | `unspecific_trains` (30), `unspecific_steam_ship` (14), `unspecific_automobile` (7), `unspecific_airplane` (3; in this mod use `cwp_airplane`, vanilla's fails on Linux), `unspecific_airship` (2), `unspecific_armored_train` (4) | |
 | Exhibition, progress | `unspecific_world_fair` (28) | |
 | Army, parade, eve of battle | `unspecific_military_parade` (30), `europenorthamerica_before_the_battle` (31) | `ep1_redcoats`, `ep1_cossacks`, `ep2_japanese_artillery`, `ip3_officer_inspecting_peasant_conscripts` |
 | War, trenches, civilians | `middleeast_battlefield_trenches` (18), `southamerica_war_civilians` (18), `europenorthamerica_american_civil_war` (3) | `ep1_ca_mountain_pass_military`, `ip2_unruly_soldiers` |
