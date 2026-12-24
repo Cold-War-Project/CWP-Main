@@ -1,0 +1,124 @@
+﻿# Cold War Project: which wars invoke Article 5 of the North Atlantic Treaty. Doc: docs/agents/areas/intl-orgs.md.
+# A call is one war: global variables cwp_nato_article5_victim (the member) and cwp_nato_article5_attacker (the
+# non-member that started the war), set by je_cwp_nato.
+
+# Diplomatic play scope: a dispute between two governments. Revolutions, secessions, colonial and dominion wars of
+# independence, a broken union restored and an overlord's quarrel with its subject are internal matters, not attacks.
+cwp_io_play_is_between_governments = {
+	NOR = {
+		is_diplomatic_play_type = dp_revolution
+		is_diplomatic_play_type = dp_secession
+		is_diplomatic_play_type = dp_independence
+		is_diplomatic_play_type = dp_native_uprising
+		is_diplomatic_play_type = dp_cwp_chinese_civil_war
+		is_diplomatic_play_type = dp_restore_union
+		is_diplomatic_play_type = dp_leave_power_bloc
+		is_diplomatic_play_type = dp_increase_autonomy
+		is_diplomatic_play_type = dp_reduce_autonomy
+		is_diplomatic_play_type = dp_annex_subject
+	}
+	initiator ?= {
+		is_revolutionary = no
+		is_secessionist = no
+		save_temporary_scope_as = cwp_io_play_initiator
+	}
+	target ?= {
+		is_revolutionary = no
+		is_secessionist = no
+		NOT = { is_subject_of = scope:cwp_io_play_initiator }
+		NOT = { scope:cwp_io_play_initiator = { is_subject_of = prev } }
+	}
+}
+
+# War scope, scope:cwp_nato_attacked = a member: did a non-member start this war against that member itself?
+# Not a war the member started, joined to help someone else or fights for a subject country; not a coalition against
+# the member's own aggression (dp_contain_threat); not a war to free one of its possessions; not a war for its colonies
+# alone (cwp_nato_war_is_colonial); not while another member fights on the attacker's side, so that no call sets
+# members against each other.
+cwp_nato_war_is_armed_attack = {
+	diplomatic_play ?= {
+		cwp_io_play_is_between_governments = yes
+		NOR = {
+			is_diplomatic_play_type = dp_contain_threat
+			is_diplomatic_play_type = dp_liberate_subject
+			is_diplomatic_play_type = dp_transfer_subject
+			is_diplomatic_play_type = dp_liberate_country
+			is_diplomatic_play_type = dp_release_as_subject
+		}
+		target_is = scope:cwp_nato_attacked
+		initiator ?= {
+			NOT = { has_variable = cwp_io_member_nato }
+			has_war_with = scope:cwp_nato_attacked # not after a separate peace
+			save_temporary_scope_as = cwp_nato_outside_attacker
+		}
+	}
+	NOT = {
+		any_war_participant = {
+			has_variable = cwp_io_member_nato
+			has_war_with = scope:cwp_nato_attacked
+		}
+	}
+	NOT = { cwp_nato_war_is_colonial = yes }
+}
+
+# War scope, scope:cwp_nato_attacked, scope:cwp_nato_outside_attacker: does the war aim at the
+# member's overseas possessions and at none of its home states? Article 6 limits the treaty to Europe and North America; an incorporated state elsewhere
+# also counts as home. Only wars over land can be colonial, not one to
+# change the government with a colony as a side demand.
+cwp_nato_war_is_colonial = {
+	diplomatic_play ?= {
+		OR = {
+			is_diplomatic_play_type = dp_conquer_state
+			is_diplomatic_play_type = dp_return_state
+			is_diplomatic_play_type = dp_return_state_to_subject
+			is_diplomatic_play_type = dp_take_treaty_port
+		}
+	}
+	scope:cwp_nato_attacked = {
+		any_scope_state = { is_target_of_wargoal = scope:cwp_nato_outside_attacker }
+		NOT = {
+			any_scope_state = {
+				is_target_of_wargoal = scope:cwp_nato_outside_attacker
+				OR = {
+					is_incorporated = yes
+					is_in_geographic_region = geographic_region_europe
+					is_in_geographic_region = geographic_region_north_america
+				}
+			}
+		}
+	}
+}
+
+# War scope, scope:cwp_nato_attacked = the member that invoked Article 5: is this the war it invoked it for?
+cwp_nato_war_is_called = {
+	cwp_nato_war_is_armed_attack = yes
+	diplomatic_play ?= {
+		initiator ?= { global_var:cwp_nato_article5_attacker ?= this }
+	}
+}
+
+# No scope: the war for which a member invoked Article 5 still goes on.
+cwp_nato_call_stands = {
+	exists = global_var:cwp_nato_article5_attacker
+	global_var:cwp_nato_article5_victim ?= {
+		has_variable = cwp_io_member_nato
+		save_temporary_scope_as = cwp_nato_attacked
+		any_scope_war = { cwp_nato_war_is_called = yes }
+	}
+}
+
+# War scope, scope:cwp_nato_attacked = the member that invoked Article 5, root = another member: may root still join
+# this war in its defense? Never against root's own overlord or subject.
+cwp_nato_can_defend_in_war = {
+	cwp_nato_war_is_called = yes
+	NOT = { is_war_participant = root }
+	NOT = {
+		any_war_participant = {
+			has_war_with = scope:cwp_nato_attacked
+			OR = {
+				is_subject_of = root
+				root = { is_subject_of = prev }
+			}
+		}
+	}
+}
