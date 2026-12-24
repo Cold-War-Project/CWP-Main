@@ -225,13 +225,8 @@ def paused_symbol(w, h, name):
     return t
 
 
-@tex(HUD + "paused_bg_text.dds")
-def paused_bg_text(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = round_box(t.x, t.y, 24, 14, w - 24, h - 14, 5)
-    t.over("#000000", 0.6 * np.exp(-np.square(np.maximum(d, 0) / 6)))
-    t.over("#111211", cov(t, d) * 0.94)
-    return t.over(STEEL, line(t, d + 1, 2) * (0.14 + 0.6 * smooth(0.4, 1, facing_up(d))))
+# The plate for the word "Paused", which the mod no longer writes (cwp_fewer_words_l_english.yml).
+tex(HUD + "paused_bg_text.dds")(nothing)
 
 
 @tex(HUD + "ui_paus_frame.dds")
