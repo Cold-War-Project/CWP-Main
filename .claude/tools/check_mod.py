@@ -36,6 +36,8 @@ Checks
      exempt, and so are entries that declare only possible (vanilla adds those by script).
  12. has_law_or_variant with a law that is itself a variant (it has a parent), when the targets include common/ or
      events/: the game wants the parent there and logs an error each time. Use has_law for one variant.
+ 13. Calls of a scripted effect or trigger that leave out one of its $PARAMETERS$, when the targets include common/ or
+     events/ (a merge can add a parameter that a caller on another branch never heard of). Only cwp_ definitions.
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -415,6 +417,38 @@ def check_law_variants(root=MOD):
             report(path, line, f"has_law_or_variant with '{law}', a variant of {parent[law]}: use has_law")
 
 
+def check_call_parameters(root=MOD):
+    """Every $PARAMETER$ of a cwp_ scripted effect or trigger is given by every caller (rule 13)."""
+    params, texts = {}, []
+    for sub in ('common', 'events'):
+        for dp, _, fn in os.walk(os.path.join(root, sub)):
+            for f in sorted(fn):
+                if not f.endswith('.txt'):
+                    continue
+                path = os.path.join(dp, f)
+                _, text = read(path)
+                if 'cwp_' not in text:
+                    continue
+                clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+                texts.append((path, clean))
+                if os.path.basename(dp) in ('scripted_effects', 'scripted_triggers'):
+                    for name, a, b in _top_blocks(clean):
+                        need = set(re.findall(r'\$(\w+)\$', clean[a:b]))
+                        if need and name.startswith('cwp_'):
+                            params[name] = need
+    for path, clean in texts:
+        depth = pos = 0
+        for m in re.finditer(r'\b(cwp_\w+)\s*=\s*(?:\{([^{}]*)\}|(?:yes|no)\b)', clean):
+            depth += clean.count('{', pos, m.start()) - clean.count('}', pos, m.start())
+            pos = m.start()
+            need = params.get(m.group(1))
+            if need and depth:   # at depth 0 it is the definition itself, or another object of the same name
+                missing = need - set(re.findall(r'(\w+)\s*=', m.group(2) or ''))
+                if missing:
+                    report(path, clean.count('\n', 0, m.start()) + 1,
+                           f"{m.group(1)} is called without {', '.join(sorted(missing))}")
+
+
 def apply_grind_baseline(hits, full_run):
     base = set()
     if os.path.exists(GRIND_BASELINE):
@@ -556,6 +590,7 @@ def main():
     if script_seen:
         check_je_openers()
         check_law_variants()
+        check_call_parameters()
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
