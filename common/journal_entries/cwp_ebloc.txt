@@ -134,9 +134,14 @@ je_cwp_ebloc_succession = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_succession END = thaw }
 			cwp_ebloc_end_succession = yes
 			set_variable = { name = cwp_ebloc_destalinized_var years = 20 }
 			add_modifier = { name = cwp_ebloc_destalinized years = 10 }
+			if = {
+				limit = { cwp_ebloc_is_communist_overlord = yes }
+				custom_tooltip = cwp_ebloc_cult_effect_tt
+			}
 		}
 	}
 
@@ -159,6 +164,7 @@ je_cwp_ebloc_succession = {
 			government_legitimacy >= 50
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_succession END = collective }
 			cwp_ebloc_end_succession = yes
 			add_modifier = { name = cwp_ebloc_collective_rule years = 10 }
 		}
@@ -190,6 +196,7 @@ je_cwp_ebloc_succession = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_succession END = hardline }
 			cwp_ebloc_end_succession = yes
 			set_variable = cwp_ebloc_hardline_var
 			add_modifier = { name = cwp_ebloc_hardline_restored years = 10 }
@@ -220,6 +227,11 @@ je_cwp_ebloc_succession = {
 			}
 		}
 		effect = {
+			if = {
+				limit = { cwp_cw_is_communist_state = yes }
+				cwp_record_ending = { JE = ebloc_succession END = lapsed }
+			}
+			else = { cwp_record_ending = { JE = ebloc_succession END = void } }
 			cwp_ebloc_end_succession = yes
 		}
 	}
@@ -526,10 +538,16 @@ je_cwp_ebloc_stagnation = {
 			text = cwp_ebloc_tt_no_succession
 			NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		}
-		custom_tooltip = {
-			text = cwp_ebloc_flat_growth_tt
-			has_variable = cwp_ebloc_flat_years
-			cwp_ebloc_flat_years_value >= 3
+		OR = {
+			custom_tooltip = {
+				text = cwp_ebloc_flat_growth_tt
+				has_variable = cwp_ebloc_flat_years
+				cwp_ebloc_flat_years_value >= 3
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_fell_behind
+				has_variable = cwp_ebloc_fell_behind_var
+			}
 		}
 	}
 
@@ -590,6 +608,7 @@ je_cwp_ebloc_stagnation = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_stagnation END = reformed }
 			set_variable = cwp_ebloc_stagnation_done_var
 			add_modifier = { name = cwp_ebloc_stagnation_reformed years = 10 }
 		}
@@ -616,23 +635,54 @@ je_cwp_ebloc_stagnation = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_stagnation END = decay }
 			set_variable = cwp_ebloc_stagnation_done_var
 			set_variable = cwp_ebloc_stagnation_decay_var
 			add_modifier = { name = cwp_ebloc_stagnation_decay years = 10 }
+			custom_tooltip = cwp_ebloc_opens_reform_tt
 		}
 	}
 
+	# Ten years on, living standards have neither risen nor collapsed.
 	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_ebloc_stagnation_invalid_desc
+		header = je_cwp_ebloc_stagnation_stalled_header
+		effect_header = je_cwp_ebloc_stagnation_stalled_effect_header
+		conclusion_desc = je_cwp_ebloc_stagnation_stalled_desc
+		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_ebloc_no_command_economy_tt
-				NOT = { has_law = law_type:law_command_economy }
+				text = cwp_ebloc_stagnation_ten_years_tt
+				cwp_ebloc_stagnation_months_value >= 120
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = ebloc_stagnation END = stalled }
 			set_variable = cwp_ebloc_stagnation_done_var
+			set_variable = cwp_ebloc_stagnation_stalled_var
+			add_modifier = { name = cwp_ebloc_stagnation_unbroken years = 10 }
+			custom_tooltip = cwp_ebloc_opens_reform_tt
+		}
+	}
+
+	# The plan itself is given up.
+	outcome = {
+		header = je_cwp_ebloc_stagnation_abandoned_header
+		effect_header = je_cwp_ebloc_stagnation_abandoned_effect_header
+		conclusion_desc = je_cwp_ebloc_stagnation_abandoned_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ebloc_no_command_economy_tt
+				OR = {
+					NOT = { has_law = law_type:law_command_economy }
+					cwp_cw_is_communist_state = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = ebloc_stagnation END = abandoned }
+			set_variable = cwp_ebloc_stagnation_done_var
+			custom_tooltip = cwp_ebloc_plan_abandoned_effect_tt
 		}
 	}
 
@@ -671,6 +721,11 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_no_succession
 			NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		}
+		# Stagnation is settled first: always stagnation, then reform
+		custom_tooltip = {
+			text = cwp_ebloc_tt_no_stagnation
+			NOT = { has_journal_entry = je_cwp_ebloc_stagnation }
+		}
 		# A reform course follows a settled succession (a permanent record) or a stagnation crisis: none of these can
 		# hold at game start, since each needs a journal entry to have run first.
 		custom_tooltip = {
@@ -678,6 +733,7 @@ je_cwp_ebloc_perestroika = {
 			OR = {
 				has_variable = cwp_ebloc_succession_settled_var
 				has_variable = cwp_ebloc_stagnation_decay_var
+				has_variable = cwp_ebloc_stagnation_stalled_var
 				has_modifier = cwp_ebloc_stagnation_reformed
 			}
 		}
@@ -692,12 +748,17 @@ je_cwp_ebloc_perestroika = {
 				cwp_ebloc_reform_led_government = yes
 			}
 			custom_tooltip = {
-				text = cwp_ebloc_tt_fell_behind
+				# In a command economy the decline opens the stagnation instead
+				text = cwp_ebloc_tt_fell_behind_market
 				has_variable = cwp_ebloc_fell_behind_var
+				NOT = { has_law = law_type:law_command_economy }
 			}
 			custom_tooltip = {
 				text = cwp_ebloc_tt_stagnation_decayed
-				has_variable = cwp_ebloc_stagnation_decay_var
+				OR = {
+					has_variable = cwp_ebloc_stagnation_decay_var
+					has_variable = cwp_ebloc_stagnation_stalled_var
+				}
 			}
 			custom_tooltip = {
 				text = cwp_ebloc_tt_young_after_reform
@@ -708,6 +769,8 @@ je_cwp_ebloc_perestroika = {
 	}
 
 	immediate = {
+		set_variable = { name = cwp_ebloc_reform_months value = 0 }
+		set_variable = cwp_ebloc_reform_party_state_var
 		trigger_event = { id = cwp_ebloc.60 popup = yes }
 	}
 
@@ -716,6 +779,7 @@ je_cwp_ebloc_perestroika = {
 
 	on_monthly_pulse = {
 		effect = {
+			change_variable = { name = cwp_ebloc_reform_months add = 1 }
 			# Standing stance: the acceleration programme's price renews while the economic law fits
 			if = {
 				limit = { has_variable = cwp_stance_ebloc_acceleration }
@@ -881,16 +945,78 @@ je_cwp_ebloc_perestroika = {
 		}
 	}
 
+	# The party-state is gone and no plot is running: communism has fallen with its reformers.
+	outcome = {
+		header = je_cwp_ebloc_perestroika_falls_header
+		effect_header = je_cwp_ebloc_perestroika_falls_effect_header
+		conclusion_desc = je_cwp_ebloc_perestroika_falls_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ebloc_no_longer_communist_tt
+				has_variable = cwp_ebloc_reform_party_state_var
+				cwp_cw_is_communist_state = no
+				# Unless the renewal outcome holds this tick (it can leave a state no longer communist).
+				cwp_ebloc_renewal_holds = no
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_no_plot_tt
+				NOT = { has_variable = cwp_ebloc_putsch_var }
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_stance_ebloc_acceleration }
+				cwp_ebloc_acceleration_stance_end = yes
+			}
+			cwp_record_ending = { JE = ebloc_perestroika END = communism_falls }
+			set_variable = cwp_ebloc_perestroika_done_var
+			custom_tooltip = cwp_ebloc_communism_falls_effect_tt
+		}
+	}
+
+	# Ten years of reform without contested elections: the course has run out.
+	outcome = {
+		header = je_cwp_ebloc_perestroika_stalled_header
+		effect_header = je_cwp_ebloc_perestroika_stalled_effect_header
+		conclusion_desc = je_cwp_ebloc_perestroika_stalled_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ebloc_reform_ten_years_tt
+				cwp_ebloc_reform_months_value >= 120
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_no_plot_tt
+				NOT = { has_variable = cwp_ebloc_putsch_var }
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_no_suffrage_tt
+				NOT = { has_law = law_type:law_universal_suffrage }
+				NOT = { is_enacting_law = law_type:law_universal_suffrage }
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_stance_ebloc_acceleration }
+				cwp_ebloc_acceleration_stance_end = yes
+			}
+			cwp_record_ending = { JE = ebloc_perestroika END = stalled }
+			set_variable = cwp_ebloc_perestroika_done_var
+			add_modifier = { name = cwp_ebloc_reform_stalled years = 5 }
+		}
+	}
+
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_ebloc_perestroika_invalid_desc
 		trigger = {
 			custom_tooltip = {
 				text = cwp_ebloc_no_longer_communist_tt
+				# Only an entry that did not open in a party-state (the console)
+				NOT = { has_variable = cwp_ebloc_reform_party_state_var }
 				cwp_cw_is_communist_state = no
 				NOT = { has_variable = cwp_ebloc_putsch_var }
-				# Unless the renewal outcome holds this tick (it can leave a state no longer communist).
-				NOT = { cwp_ebloc_renewal_holds = yes }
 			}
 		}
 		effect = {
