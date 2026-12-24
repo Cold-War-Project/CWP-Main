@@ -68,7 +68,7 @@ def draw_board(board, shapes):
     for words, _, layer in board:
         if words == ["icon"]:
             draw(picture, properties(layer) | whole_board, (1, 1, 1, 1))
-        elif words == ["block", "world_areas"]:
+        elif words == ["widget"] and any(name == ["block", "world_areas"] for name, _, _ in layer):
             for widget, tint in shapes:
                 draw(picture, widget, tint)
     return picture
@@ -96,18 +96,23 @@ def lit_camps(types, templates):
         assert len(icons) == len(build.CAMPS) + 1, state
         for value, (camp, _, _) in enumerate(build.CAMPS, 1):
             words, _, icon = icons[value - 1]
-            assert properties(icon)["using"] == f"cwp_ui_world_camp_{camp}", state
+            assert properties(inside(icon, "block", f"camp_{camp}"))["using"] == f"cwp_ui_world_camp_{camp}", state
             if numbers[state] % 4 == value:
-                override = next(content for name, _, content in icon if name == ["blockoverride", "shape_color"])
-                colour = templates[properties(override)["using"]]["color"]
-                lit.append((properties(types[words[0]]), (*colour[:3], build.CAMP_OPACITY)))
+                color = inside(inside(icon, "blockoverride", "shape_color"), "block", f"camp_{camp}_color")
+                tint = templates[properties(color)["using"]]["color"]
+                lit.append((properties(types[words[0]]), (*tint[:3], build.CAMP_OPACITY)))
     return lit
+
+
+def inside(widget, kind, name):
+    """What stands in a block or an override of a block."""
+    return next(content for words, _, content in widget if words == [kind, name])
 
 
 def main(folder):
     check_sizes()
     types, templates = {}, {}
-    for name in ("cwp_ui_world_types.gui", "cwp_ui_world_camps.gui"):
+    for name in ("cwp_ui_world_types.gui", "cwp_ui_world_camps.gui", "cwp_ui_world_sites.gui"):
         for words, _, content in parse((build.REPO / "gui" / name).read_text(encoding="utf-8-sig")):
             if words[0] == "types":
                 types.update({type_words[1]: widget for type_words, _, widget in content})

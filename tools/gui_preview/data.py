@@ -53,6 +53,7 @@ _LIST_PARTS: dict[str, Callable[..., list[Any]]] = {
 	"DataModelSkipFirst": lambda items, count: items[count:],
 	"DataModelSubSpan": lambda items, start, count: items[start : start + count],
 }
+_OBJECT_KINDS = {"Country", "State", "StateRegion", "StrategicRegion", "War", "Character", "JournalEntry"}
 _CONVERSIONS = {
 	"FixedPointToFloat", "IntToFixedPoint", "IntToFloat", "FloatToFixedPoint", "FloatToInt", "IntToUnsigned",
 	"IntToUint32", "Uint32ToInt", "UnsignedToInt",
@@ -288,14 +289,16 @@ class Scope:
 		found = self.evaluate(expression)
 		return self.for_object(found) if _is_object(found) else self
 
-	def _variable(self, name: str) -> Any:
-		"""A script variable. One of an object is never looked for in the object around it."""
+	def _variable(self, name: str, kind: str = "") -> Any:
+		"""A script variable. One of an object is never looked for in the object around it, unless the expression asks
+		for another kind of object: State.MakeScope.Var('x') inside a country that stands inside a state."""
 		scope: Scope = self
 		while scope.parent:
-			found = scope.values.find(name)
+			other = scope.is_object and kind in _OBJECT_KINDS and scope.values.find("object kind") not in (kind, UNKNOWN)
+			found = UNKNOWN if other else scope.values.find(name)
 			if found is not UNKNOWN:
 				return found
-			scope = scope.root if scope.is_object else scope.parent
+			scope = scope.root if scope.is_object and not other else scope.parent
 		return scope.values.find(name)
 
 	@property
@@ -350,7 +353,7 @@ class Scope:
 			return self._find("values", str(self._item(last_arguments[0])))
 		for position, (name, arguments) in enumerate(calls):
 			if name in ("Var", "GetVariable", "GetGlobalVariable") and arguments:
-				value = self._variable(str(self._item(arguments[0])))
+				value = self._variable(str(self._item(arguments[0])), calls[0][0])
 				after = calls[position + 1 :]
 				if after and after[0][0] == "IsSet":
 					return value is not UNKNOWN and value is not False
@@ -361,7 +364,7 @@ class Scope:
 
 	def _inside(self, name: str, calls: list[tuple[str, list[Literal | Chain] | None]]) -> Any:
 		"""The rest of a chain that began with an object: GetGlobalVariable('x').GetCountry.GetName."""
-		if calls and re.fullmatch(r"Get(Country|State|Character|Self)|AccessSelf|Self", calls[0][0]) and not calls[0][1]:
+		if calls and re.fullmatch(r"Get(Country|StateRegion|State|War|Character|Self)|AccessSelf|Self", calls[0][0]) and not calls[0][1]:
 			calls = calls[1:]
 		if not calls:
 			return name
@@ -492,6 +495,9 @@ class Scope:
 			counts = [self._item(number) for number in numbers]
 			if all(isinstance(count, int) for count in counts):
 				return _LIST_PARTS[chain.calls[-1][0]](self.items(f"[{whole.source}]"), *counts)
+		if found is UNKNOWN and isinstance(chain, Chain) and chain.calls[-1][0] == "DataModelRepeatedItem":
+			count = self._item((chain.calls[-1][1] or [chain])[0])
+			found = count if isinstance(count, int) else UNKNOWN
 		if found is UNKNOWN:
 			found = max(1, 3 - self.guessed_lists)
 			self.report.add("lists without data, drawn with a few items", expression)

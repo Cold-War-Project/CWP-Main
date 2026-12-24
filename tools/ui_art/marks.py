@@ -284,8 +284,15 @@ def push_left(s):
     s._put(np.asarray(s.img)[:, ::-1])
 
 
+def choose(s):
+    """Question mark: nothing has been chosen yet."""
+    arc = [math.radians(a) for a in range(-170, 76, 5)]
+    s.line([(24 + 10.4 * math.cos(a), 16.4 + 10.4 * math.sin(a)) for a in arc] + [(24, 29.6)], 6.0)
+    s.disc(24, 39.6, 3.7)
+
+
 MARKS = {f.__name__: f for f in (base, airbase, silo, submarine, spy, satellite, crisis, coup, target, dot, ring,
-                                 summit, doctrine, development, pillar, restraint, push, push_left)}
+                                 summit, doctrine, development, pillar, restraint, push, push_left, choose)}
 
 
 def draw(name):

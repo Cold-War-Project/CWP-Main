@@ -194,6 +194,23 @@ class Expressions(unittest.TestCase):
 		self.assertFalse(self.scope.truth("[IsDataModelEmpty(GetGlobalList('unknown'))]"))
 		self.assertEqual(self.report.lines["assumed true"], ["IsAnything"])
 
+	def test_a_number_as_a_row_of_empty_items(self) -> None:
+		for number, count in (("GetPlayer.MakeScope.ScriptValue('points')", 3), ("'(CFixedPoint)0'", 0)):
+			items = self.scope.items(f"[DataModelRepeatedItem(FixedPointToInt({number}))]")
+			self.assertEqual(items, [None] * count)
+		self.assertEqual(self.report.lines, {})
+
+	def test_a_variable_is_read_from_the_kind_of_object_that_is_asked(self) -> None:
+		objects = {
+			"base": {"State.GetName": "Luzon", "strength": 5},
+			"owner": {"Country.GetName": "Philippines", "wealth": 7},
+		}
+		state = Scope({"objects": objects}, None, self.report).for_object("@base")
+		country = state.for_object("@owner")
+		self.assertEqual(country.evaluate("[State.MakeScope.Var('strength').GetValue]"), 5)
+		self.assertIs(country.truth("[Country.MakeScope.Var('strength').IsSet]"), False)
+		self.assertEqual(country.evaluate("[Country.MakeScope.Var('wealth').GetValue]"), 7)
+
 	def test_number_formats(self) -> None:
 		cases = {(4566, "0"): "4566", (4566, ""): "4566", (0.4, "%0"): "40%", (3370, "D"): "3.37K", (12, "+"): "+12"}
 		for (value, number_format), shown in cases.items():

@@ -26,6 +26,7 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 | `bl.py` | Blender helpers: light, painted-metal materials, modelling, render to a raw `.npz` |
 | `sidebar.py` `lamps.py` `button.py` `clock.py` `portrait.py` | the models, one script for each group; the lit glass of the lamps and the hands and glass of the clock are drawn there in two dimensions |
 | `marks.py` | flat signs for the world map, drawn with Pillow |
+| `figures.py` | the small missiles, aircraft, tanks, soldiers and ships of the window "The Military Balance", full and as empty outlines; its sign, the flag pin, the signs for a bomb, a rival and trouble, and the line of light. Pillow only, writes the textures itself |
 | `post.py` | tone curve, brush dabs, dark contour, halo, scaling |
 | `dds.py` | writes uncompressed 32-bit DDS with all mipmaps; `python3 dds.py <files>` checks files |
 | `build.py` | raw renders to textures |
@@ -44,8 +45,9 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 
 ## Layers
 
-- **Lamp:** `glow_<colour>` (128x128, behind or above, any size), `socket`, then `<colour>` (lit glass only, 64x64, opaque, covers the dark glass). The colours differ in their cut as well: green a ring, amber two bars, red a cross, blue a diamond, white none.
+- **Lamp:** `glow_<colour>` (128x128, behind or above, any size), `socket`, then `<colour>` (lit glass only, 64x64, opaque, covers the dark glass). The colours differ in their cut as well: green a ring, amber two bars, blue a diamond; red and white are plain (a cross would read as "no").
 - **Button:** `cover_strip` has 8 frames of 112x112 from left to right, cover closed to open. The plate lies at the same place in every frame (19 to 93 across, 42 to 109 down); the free space above it is for the open cover. The large pictures (480x480) have the plate at 81 to 399 across, 182 to 465 down.
 - **Clock:** `face`, `hour`, one frame of `minute_strip` (18 frames of 148x148; frame 1 = 17 minutes to midnight, frame 18 = midnight), `glass`.
 - **Portrait:** the picture, `frame` above it. `mask` is the opening of the frame (white, transparent outside) for cutting a square portrait to the shape of the frame. `empty` and `silhouette` are already cut.
 - **Marks:** white with a dark edge; the game multiplies them with a colour.
+- **Figures:** white as well, facing right, tall ones 48x92 and wide ones 100x64. The frames of one file are looks of different times, from old to new: 2 warheads, 3 aircraft, 3 tanks, 2 warships.

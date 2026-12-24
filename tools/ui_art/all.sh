@@ -22,5 +22,6 @@ blender button.py --big --res 760 --samples 64
 blender clock.py --res 720 --samples 64
 blender portrait.py --res 432 --samples 64
 python3 -B "$here/build.py" --raw "$raw"
+python3 -B "$here/figures.py" "$here/../../gfx/interface/cwp_ui"
 python3 -B "$here/sheet.py" --to "$raw"
 echo "raw renders and contact sheets: $raw"

@@ -12,6 +12,7 @@ From the mod root. Needs numpy, scipy, opencv and Pillow; takes about 20 seconds
 | `... --vanilla <game folder>` | Reads the strategic regions again (the game folder is the one with `common/` in it) and renews `regions.tsv`. Only needed when a strategic region changed |
 | `... --table <file>` | Also writes boxes and middles of regions and areas to a file, for people who draw on the board |
 | `... --preview <folder>` | Also writes two pictures: regions coloured as around 1960, and states coloured by their number |
+| `python3 tools/world_board/tracks.py [folder for a preview]` | Draws the lines of the window "Cold War": from its dials to the parts of the world, and the bomber tracks. Two seconds; run it when a dial moves |
 | `python3 tools/world_board/check.py <folder>` | Draws the same two pictures from the `.gui` files and textures alone and compares them. Run it after every change |
 
 Run it again when `map_data` changes. Don't edit the generated files by hand.
@@ -21,9 +22,11 @@ Run it again when `map_data` changes. Don't edit the generated files by hand.
 | File | Content |
 |---|---|
 | `gfx/interface/cwp_ui/world/sea.dds`, `land.dds`, `borders.dds`, `coast.dds`, `grid.dds` | The layers of the board, from bottom to top. Lit shapes lie between land and borders |
+| `gfx/interface/cwp_ui/world/leads.dds`, `tracks_west_1..3.dds`, `tracks_east_1..3.dds` | White lines over the whole board, from `tracks.py`. The three pictures of a side show the same dots a third of a step apart, so lights run up to the bombers when a window shows them in turn; thin dashes lead on to the targets |
 | `gfx/interface/cwp_ui/world/region/`, `area/`, `state/` | White shapes, coloured in the `.gui` file |
 | `gui/cwp_ui_world_types.gui` | The board, regions, areas, places to click |
-| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners |
+| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners. Blocks `camp_west` ... let a window light the land by other variables |
+| `gui/cwp_ui_world_sites.gui` | `cwp_ui_world_sites`: the same content over the middle of every state, for marks that script switches on |
 | `states.tsv` | Every state with its number, box, middle, strategic region and area |
 
 Tables to edit: `areas.tsv` (which area a state belongs to) and `preview_1960.tsv` (colours of the preview). `regions.tsv` comes from the game.
@@ -51,6 +54,7 @@ cwp_ui_world = {
 
 - Names: `cwp_ui_world_region_<x>`, `cwp_ui_world_area_<a>`, `cwp_ui_world_state_<x>` for shapes; `cwp_ui_world_spot_region_<x>`, `cwp_ui_world_spot_area_<a>` for places to click.
 - The last number of a colour is its strength: about 0.70 for a lit shape, 0.20 for a dim one. The land stays visible below.
+- The board is switched on when a window opens: `world_areas` lights up first, then `world_marks`. Nothing to do for a window; its own animations go on the widgets inside.
 - To colour every state by its owner's camp, put `cwp_ui_world_camps = {}` into `world_areas` and let script store on each country how brightly its land is lit, 0 to 1: `cwp_wb_west`, `cwp_wb_east`, `cwp_wb_contested` (courted by both). A variable that is not set leaves the land dark. The owner is read live, once a second. States under occupation flash white, and all land of a country with the variable `cwp_wb_alert`.
 
 ## Change it

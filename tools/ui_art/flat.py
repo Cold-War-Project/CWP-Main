@@ -93,7 +93,8 @@ def chosen(size=88):
 
 
 WEST, EAST, PLAIN = (0.31, 0.64, 0.85), (0.90, 0.22, 0.18), (0.91, 0.95, 0.93)
-TRACK = (0.105, 0.115, 0.122)
+WEST_NEW, EAST_NEW = (0.72, 0.91, 1.0), (1.0, 0.66, 0.58)    # what one side has gained lately
+TRACK = (0.200, 0.226, 0.236)    # light enough to see on the slate cloth and on black how long the full bar is
 
 
 def bar(colour, size=32):
@@ -102,6 +103,14 @@ def bar(colour, size=32):
     shade = 0.80 - 0.10 * y + 0.20 * (1 - smooth(1.0, 3.0, y * size)) - 0.18 * smooth(size - 3.0, size - 1.0, y * size)
     img = np.ones((size, size, 4), np.float32)
     img[..., :3] = np.asarray(colour) * shade[..., None]
+    return img
+
+
+def hatch(size=16):
+    """Stripes for land that both camps want: a tile for the game's opacity mask, 8 screen pixels wide."""
+    y, x = np.mgrid[0:size, 0:size]
+    img = np.ones((size, size, 4), np.float32)
+    img[..., 3] = np.where((x + y) % size < 9, 1.0, 0.24)
     return img
 
 
@@ -132,9 +141,11 @@ def main():
     (out / 'world').mkdir(exist_ok=True)
     dds.write(str(out / 'well.dds'), well())
     dds.write(str(out / 'world/chosen.dds'), chosen())
+    dds.write(str(out / 'world/hatch.dds'), hatch())
     dds.write(str(out / 'sidebar/blank.dds'), blank())
     (out / 'bars').mkdir(exist_ok=True)
-    for name, colour in (('west', WEST), ('east', EAST), ('white', PLAIN), ('track', TRACK)):
+    for name, colour in (('west', WEST), ('east', EAST), ('west_new', WEST_NEW), ('east_new', EAST_NEW), ('white', PLAIN),
+                         ('track', TRACK)):
         dds.write(str(out / f'bars/bar_{name}.dds'), bar(colour))
     # The red ring lies below and shows both shares together, the blue one on top shows only its own
     dds.write(str(out / 'bars/ring_east.dds'), ring(EAST, TRACK))

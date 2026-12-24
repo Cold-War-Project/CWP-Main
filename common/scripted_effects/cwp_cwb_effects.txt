@@ -4,28 +4,66 @@
 # looks, nothing runs and nothing is stored.
 #
 # Global:   cwp_cwb_open            months the window is still kept up to date
+#           cwp_cwb_fresh           the data are from today
 #           cwp_cwb_west, _east     lists: the governments of each camp, largest economy first
 # Country:  cwp_wb_west, _east, _contested   how brightly its land is lit on the map, 0 to 1 (gui/cwp_ui_world_camps.gui)
-#           cwp_cwb_w, cwp_cwb_e    influence of each camp's leader there, 0 to 100 (cwp_th_w, cwp_th_e)
-#           cwp_wb_alert            the crisis between the superpowers is about this country
-# Player:   cwp_cwb_rows            list: the countries outside both camps that both camps pull at most
-#           cwp_cwb_leads           this player leads a camp
+#           cwp_cwb_w, cwp_cwb_e    how close it stands to each camp's leader, -100 to 100
+#           cwp_cwb_lead            by how much one of them is ahead there, 50 (West) to -50 (East): its place in the field.
+#                                   Only for the countries in the list below and for the player's own
+# Player:   cwp_cwb_rows            list: the countries outside both camps that both camps pull at most, from West to East
 #           cwp_cwb_watching        this player opened the window within the last year
+#           cwp_cwb_was             the balance of forces to compare with, from the last look
+#           cwp_cwb_seen, _lately   the balance at this look, and that it was less than half a year ago
 
-# Player scope: the window has just been opened, or has been open for a year.
+# Player scope: the window has just been opened, has been open for a year, or a crisis has begun. Several of these can
+# come at once, and a player may open the window again and again: once a day is enough.
 cwp_cwb_open_window = {
 	set_global_variable = { name = cwp_cwb_open value = 12 }
-	set_variable = { name = cwp_cwb_watching value = yes years = 1 }
-	cwp_cwb_refresh = yes
+	if = {
+		limit = {
+			NAND = {
+				has_global_variable = cwp_cwb_fresh
+				has_variable = cwp_cwb_watching
+			}
+		}
+		set_variable = { name = cwp_cwb_watching value = yes years = 1 }
+		cwp_cwb_remember_balance = yes
+		cwp_cwb_refresh = yes
+	}
+	else = {
+		set_variable = { name = cwp_cwb_watching value = yes years = 1 }
+	}
+}
+
+# Player scope: keeps the balance of forces for the next look, so that the window can show what has moved in between.
+# Looking again within half a year changes nothing.
+cwp_cwb_remember_balance = {
+	if = {
+		limit = {
+			has_global_variable = cwp_cw_correlation
+			NOT = { has_variable = cwp_cwb_lately }
+		}
+		if = {
+			limit = { has_variable = cwp_cwb_seen }
+			set_variable = { name = cwp_cwb_was value = var:cwp_cwb_seen }
+		}
+		else = {
+			set_variable = { name = cwp_cwb_was value = global_var:cwp_cw_correlation }
+		}
+		set_variable = { name = cwp_cwb_seen value = global_var:cwp_cw_correlation years = 20 }
+		set_variable = { name = cwp_cwb_lately value = yes months = 6 }
+	}
 }
 
 # No scope.
 cwp_cwb_refresh = {
+	set_global_variable = { name = cwp_cwb_fresh value = yes days = 1 }
+	global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_cwb_west_leader }
+	global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_cwb_east_leader }
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_cwb_light_country = yes
 	}
-	global_var:cwp_th_crisis ?= { set_variable = cwp_wb_alert }
 	clear_global_variable_list = cwp_cwb_west
 	ordered_country = {
 		limit = {
@@ -62,7 +100,7 @@ cwp_cwb_light_country = {
 	remove_variable = cwp_wb_west
 	remove_variable = cwp_wb_east
 	remove_variable = cwp_wb_contested
-	remove_variable = cwp_wb_alert
+	remove_variable = cwp_cwb_lead
 	set_variable = { name = cwp_cwb_w value = cwp_cwb_pull_west }
 	set_variable = { name = cwp_cwb_e value = cwp_cwb_pull_east }
 	if = {
@@ -89,19 +127,10 @@ cwp_cwb_light_country = {
 			set_variable = { name = cwp_wb_east value = 0.55 }
 		}
 	}
-	# Outside both camps, but on the side of one of them in its region
-	else_if = {
-		limit = { cwp_th_on_west_side = yes }
-		set_variable = { name = cwp_wb_west value = 0.45 }
-	}
-	else_if = {
-		limit = { cwp_th_on_east_side = yes }
-		set_variable = { name = cwp_wb_east value = 0.45 }
-	}
 	else_if = {
 		limit = {
-			var:cwp_cwb_w >= 15
-			var:cwp_cwb_e >= 15
+			var:cwp_cwb_w >= 10
+			var:cwp_cwb_e >= 10
 		}
 		set_variable = { name = cwp_wb_contested value = 0.6 }
 	}
@@ -110,10 +139,15 @@ cwp_cwb_light_country = {
 # Player scope.
 cwp_cwb_refresh_rows = {
 	clear_variable_list = cwp_cwb_rows
-	remove_variable = cwp_cwb_leads
+	set_variable = { name = cwp_cwb_room value = 6 }
+	# A player who does not lead a camp has a row for their own country
 	if = {
-		limit = { cwp_cwb_leads_a_camp = yes }
-		set_variable = cwp_cwb_leads
+		limit = {
+			cwp_cwb_leads_a_camp = no
+			has_variable = cwp_cwb_w
+		}
+		change_variable = { name = cwp_cwb_room subtract = 1 }
+		set_variable = { name = cwp_cwb_lead value = cwp_cwb_ahead }
 	}
 	save_scope_as = cwp_cwb_viewer
 	ordered_country = {
@@ -123,36 +157,52 @@ cwp_cwb_refresh_rows = {
 			NOR = {
 				has_variable = cwp_cw_west
 				has_variable = cwp_cw_east
-				cwp_th_on_west_side = yes
-				cwp_th_on_east_side = yes
 				this = scope:cwp_cwb_viewer
 				is_revolutionary = yes
 			}
 		}
 		order_by = cwp_cwb_race
-		max = 5
+		max = 6
 		check_range_bounds = no
 		save_scope_as = cwp_cwb_found
+		scope:cwp_cwb_viewer = {
+			if = {
+				limit = { var:cwp_cwb_room > 0 }
+				change_variable = { name = cwp_cwb_room subtract = 1 }
+				add_to_variable_list = { name = cwp_cwb_picked target = scope:cwp_cwb_found }
+			}
+		}
+	}
+	remove_variable = cwp_cwb_room
+	# Down the field from West to East
+	ordered_in_list = {
+		variable = cwp_cwb_picked
+		order_by = cwp_cwb_ahead
+		max = 6
+		check_range_bounds = no
+		save_scope_as = cwp_cwb_found
+		set_variable = { name = cwp_cwb_lead value = cwp_cwb_ahead }
 		scope:cwp_cwb_viewer = {
 			add_to_variable_list = { name = cwp_cwb_rows target = scope:cwp_cwb_found }
 		}
 	}
+	clear_variable_list = cwp_cwb_picked
 }
 
 # No scope: nobody has opened the window for a year.
 cwp_cwb_forget = {
-	remove_global_variable = cwp_cwb_open
-	clear_global_variable_list = cwp_cwb_west
-	clear_global_variable_list = cwp_cwb_east
+	cwp_ui_drop_global = { V = cwp_cwb_open }
+	cwp_ui_drop_global_list = { V = cwp_cwb_west }
+	cwp_ui_drop_global_list = { V = cwp_cwb_east }
 	every_country = {
 		limit = { has_variable = cwp_cwb_w }
-		remove_variable = cwp_wb_west
-		remove_variable = cwp_wb_east
-		remove_variable = cwp_wb_contested
-		remove_variable = cwp_wb_alert
-		remove_variable = cwp_cwb_w
-		remove_variable = cwp_cwb_e
-		remove_variable = cwp_cwb_leads
-		clear_variable_list = cwp_cwb_rows
+		cwp_ui_drop = { V = cwp_wb_west }
+		cwp_ui_drop = { V = cwp_wb_east }
+		cwp_ui_drop = { V = cwp_wb_contested }
+		cwp_ui_drop = { V = cwp_cwb_w }
+		cwp_ui_drop = { V = cwp_cwb_e }
+		cwp_ui_drop = { V = cwp_cwb_lead }
+		cwp_ui_drop = { V = cwp_cwb_was }
+		cwp_ui_drop_list = { V = cwp_cwb_rows }
 	}
 }
