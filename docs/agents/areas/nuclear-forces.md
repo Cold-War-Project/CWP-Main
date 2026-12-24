@@ -26,8 +26,10 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - A crisis is an ordinary diplomatic play with a nuclear power on each side, both in reach of each other, one of them with a stake of 2 or 3. `cwp_nw_crises_weekly` (weekly pulse of the world entry) finds it, saves the two principals and runs the turns; the target's side drives (`cwp_nw_cr_turn`). The variables are listed at the top of `cwp_nw_crisis_effects.txt`.
 - AI moves are a `random_list` over `cwp_nw_crisis_values.txt`; events 1 to 4 are for players, whose silence for a week is a hold.
 - Two things open a play of their own (`cwp_nw_open_ultimatum`, `dp_humiliation` at escalation 30): weapons stationed next to a rival (`cwp_nw_crisis.5`) and a protected ally losing a war (`cwp_nw_clients_monthly`).
+- First launch (24 Dec 2026, combined build): `random_*` weights take numbers only; `position` with `max` picks one item; `type = { }` on a law reads as a building type; `_goal` text is only for an entry with `is_goal_complete`; a lens action needs `lens_toolbar_icons/<key>.dds`.
 - `escalation` is documented as a test, so `cwp_nw_measure` reads it by testing steps of five.
 - Giving way (own move, vanilla back-down, the engine's AI back-down, or leaving the side one supports, through `on_diplo_play_back_down` and `on_diplo_play_abandon_side`) sets `cwp_nw_broken_word`: one level less protection for every ally for five years (none, if there was only one). Six months of rest follow every crisis.
+- A crisis leaves one modifier (`cwp_nw_crisis_aftermath`), and the next crisis that leaves one replaces it: `cwp_nw_withdrew`, `cwp_nw_prevailed`, either with `_scare` after increased readiness, or `cwp_nw_scare` alone when nobody gave way. Script that asks about a recent scare reads the variable `cwp_nw_scared`, not a modifier.
 - "Armistice" ends a war with `end_play` on it: no land changes hands. The game has no known way to end a war on the present front line.
 
 ## Use in war
@@ -49,6 +51,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 
 - Both are offered by one of the two largest arsenals to the other from `je_cwp_nw_forces`, and are self-contained: the UN branch can set or read `cwp_nw_test_ban` and `cwp_nw_npt` (global) and `cwp_nw_tb_member`, `cwp_nw_npt_member`, `cwp_nw_npt_power` (country).
 - Test ban: needs thermonuclear weapons on both sides or a shared scare. Until a power joins, its growing arsenal puts `cwp_nw_test_fallout` on its test site. Members lose that and build a quarter more slowly under superiority.
+- Infamy of tests (Jack, 24 Dec 2026). First test (`cwp_nuc.1`): 10 announced, 5 kept quiet; 5 more while others keep to a test ban, 10 more for a member of the non-proliferation treaty (`cwp_nw_first_test_breach`). Thermonuclear test: 5 at the remote site, 10 in the open air at home, 5 more against a ban. Routine tests give no monthly infamy, because nothing on screen would announce it: `cwp_nw_open_air_tests` slows its fading by 20%, `cwp_nw_open_air_defiance` by 40% under a ban. Both apply only while warheads are really added (`cwp_nw_is_testing`). The United States carries the 20% from early 1946: check in observer runs that it stays affordable.
 - Non-proliferation: needs four nuclear powers, or three once a test ban is in force. AI countries are asked every five years (`cwp_nw_npt_join_chance`), players by event and later by decision. Members have safeguards on civil reactors, and the AI weight of the weapons decision is multiplied by 0.02 (0.2 in the design; measured button weights show that 1 still fires within a few years). A member that builds leaves openly or hides it (15% a year to be found out; a test always gives it away).
 
 ## Giving weapons up
