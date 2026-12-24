@@ -17,7 +17,7 @@ Each piece has its own files (`cwp_afr_<piece>_*`, own on_action file, own text 
 
 The engine lets only minority cultures secede. Nigeria, Congo and the French federations have several **primary** cultures, so observer runs never saw a secession in Africa. `cwp_afr_region_departs` uses the fragmentation system's `cwp_frag_make_successor` for one people; the war is an ordinary war (`dp_cwp_afr_secession_war`), and nothing decides who wins. `cwp_afr_region_watch` (monthly while a breakaway state exists) reads the result.
 
-A region that has its own story sets `cwp_afr_region_skip` on the country to keep this one out.
+A region that has its own story sets `cwp_afr_region_skip` on the country to keep this one out. The story never opens on a country's first yearly pulse after independence, so that switch has time to be set. The border and tyrant stories leave a country alone while `cwp_emp_federation_pending` is set (a federation deciding whether to split; end of empire branch).
 
 ## Levers
 
