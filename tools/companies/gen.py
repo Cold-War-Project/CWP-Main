@@ -14,6 +14,7 @@ import os
 import re
 import sys
 
+from tools.companies import prestige
 from tools.start_history.companies import load_factors
 
 TABLE = "tools/companies/firms.tsv"
@@ -258,6 +259,17 @@ def main():
     files["events/cwp_company_founding_events.txt"] = founding_event(rows)
     files["localization/english/cwp/companies/cwp_more_companies_l_english.yml"] = loc(rows, (icons, False))
     files["localization/english/replace/companies/cwp_more_companies_replace_l_english.yml"] = loc(rows, (icons, True))
+    quality = prestige.load()
+    base = {r["key"]: r["good"] for r in quality}
+    for path in {*glob.glob("common/prestige_goods/*.txt"), *(p for p in files if p.startswith("common/prestige_goods/"))} \
+            - {prestige.GOODS}:
+        for key, body in prestige.entries(files.get(path) or read(path)):
+            base[key] = re.search(r"base_good = (\w+)", body).group(1)
+    companies = {p: files.get(p) or read(p)
+                 for p in {*glob.glob("common/company_types/*.txt"), *(f for f in files if f.startswith("common/company_types/"))}}
+    companies = {p: prestige.attach(t, quality, base) for p, t in sorted(companies.items())}
+    files.update(companies)
+    files.update(prestige.files(quality, factors, companies))
     techs = set()
     for p in glob.glob("common/technology/technologies/*.txt"):
         techs |= set(re.findall(r"^(\w+) = \{", read(p), re.M))
@@ -265,6 +277,7 @@ def main():
     bad += [f"{r['key']}: no region for {s}" for r in rows for s in r["hq"] if s not in regions]
     bad += [f"{r['key']}: history names a year after 1945 ({y})" for r in rows
             for y in re.findall(r"\b(?:19|20)\d\d\b", r["history"]) if int(y) > 1945]
+    bad += prestige.check(quality, companies, base)
     if bad:
         sys.exit("\n".join(bad))
     stale = 0
@@ -274,7 +287,7 @@ def main():
         if "--write" in sys.argv and not same:
             open(path, "w", encoding="utf-8-sig", newline="\n").write(text)
     print(f"companies.gen: {len(rows)} firms, {sum(1 for r in rows if r['tech'])} of a later age, "
-          f"{sum(1 for r in rows if r['brand'])} brand goods, {stale} file(s) {'written' if '--write' in sys.argv else 'out of date'}")
+          f"{sum(1 for r in rows if r['brand'])} brand goods, {len(quality)} quality grades and origins, {stale} file(s) {'written' if '--write' in sys.argv else 'out of date'}")
     sys.exit(1 if stale and "--write" not in sys.argv else 0)
 
 
