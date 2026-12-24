@@ -58,7 +58,7 @@ Opened by the clock below the date. From left to right it is one picture: the We
 | Rows | Our own country and four countries outside both camps, with the pull of each side. For the leader of a camp all five are such countries | `cwp_cwb_rows` on the player, `cwp_cwb_w`, `cwp_cwb_e` |
 | Pictures at the bottom | Open journal entries about the Cold War, decolonization and world crises; those with a possible action first, with name and lamp | the game's own list, by group |
 
-With the regional struggles (`cwp_th_*`) in the build it also has: dials for seven parts of the world, the policies of both superpowers (ours can be changed there), the doomsday clock for world tension, credibility under the faces, and a crisis in the tall row with its stakes. Without them these parts are not drawn, and the button below the date shows a globe instead of the clock.
+With the regional struggles (`cwp_th_*`) in the build it also has: dials for seven parts of the world, the policies of both superpowers (ours can be changed there), the doomsday clock for world tension, credibility under the faces, and a crisis in the tall row with its stakes. A small link patch then feeds the arms of the rows and the map with the influence of the two superpowers in each country (`cwp_th_w`, `cwp_th_e`) instead of their relations with it, and lets the land of a country in a crisis flash. Without them these parts are not drawn, and the button below the date shows a globe instead of the clock.
 
 **Levers.** Which countries stand in the rows: `cwp_cwb_race` in `cwp_cwb_values.txt`. How bright land is lit, and when it counts as courted by both: `cwp_cwb_light_country`. Which entries count as files: the groups in the block "Open journal entries" of the `.gui` file (twice).
 
