@@ -19,7 +19,7 @@ Button: the leader must value the base (military access or bloc), and either rel
 
 ## What ignoring it costs
 
-After a year without an ultimatum our fishing wharves lose 10% throughput, renewed monthly until we send it or the entry closes. If five years pass with the dispute still live, the entry ends as `ignored`: wharves -10% and legitimacy -5 for five years, and the 15-year cooldown. It ends as `lapsed`, without a cost, only when the case itself falls away (war with the rival, or a party no longer qualifies). A player always has a step open: relations with the rival or with the other camp leader. The counter is the entry's own variable `cwp_base_grace`, not `cwp_neglect`, so this feature can land without that branch.
+After a year without an ultimatum our fishing wharves lose 10% throughput, renewed monthly until we send it or the entry closes. It pauses while we damage relations with the rival or improve them with the other camp leader, since that takes longer than a year. If five years pass with the dispute still live, the entry ends as `ignored`: wharves -10% and legitimacy -5 for five years, and the 15-year cooldown. It ends as `lapsed`, without a cost, only when the case itself falls away (war with the rival, an ultimatum that gets no answer in six months, or a party no longer qualifies). A player always has a step open: relations with the rival or with the other camp leader. The counter is the entry's own variable `cwp_base_grace`, not `cwp_neglect`, so this feature can land without that branch.
 
 ## Estimated shares (hand calculation, not observed)
 
@@ -31,7 +31,7 @@ Assumes cordial relations between the camp leader and both sides, and 30% of ent
 | Minor rival | 27 | 15 | 20 | 7 | 30 |
 | Major rival, correlation favours paying | 26 | 24 | 15 | 5 | 30 |
 
-All stay inside `outcome-targets.tsv` with 20% to 40% ending without an ultimatum.
+All stay inside `outcome-targets.tsv` with 20% to 40% ending without an ultimatum, nearly all of them as `ignored`.
 
 ## Numbers to tune
 
