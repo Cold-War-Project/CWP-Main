@@ -1,0 +1,684 @@
+﻿# Cold War Project: The Illicit Crop (je_cwp_crop_state). docs/agents/areas/cwp_crop.md. Country scope unless noted.
+# Variables on the country, removed by cwp_crop_cleanup:
+#   cwp_crop_opened, cwp_crop_stage (1-3)
+#   cwp_crop_state (the state): the one variable the cleanup keeps, because the text of a finished entry reads it.
+#     Read cwp_crop_opened, never this, to ask whether an entry is open.
+#   cwp_crop_min                         12 months after the opening, for cwp_crop_heal
+#   cwp_crop_months, cwp_crop_years      the entry's age; a year is judged every 12th month
+#   cwp_crop_weak (0-3)                  weak years towards the next stage; cwp_crop_strong: strong years at zero
+#   cwp_crop_s3_years                    years spent at stage 3 without a break
+#   cwp_crop_policy_years                years that count under the policy in force
+#   cwp_crop_clean_years                 years since the last weak one
+#   cwp_crop_patrols                     joint patrols: the first weak year does not count (cwp_crop.4)
+#   cwp_crop_ai_patience                 the computer gives a policy five years to show results
+#   cwp_crop_burnt_once, cwp_crop_buyer_wait, cwp_crop_buyer_told, cwp_crop_buyer_roads, cwp_crop_extradition,
+#   cwp_crop_couped, cwp_crop_next (only while the crop moves)
+# On the state: cwp_crop_here (the stage, for the map), cwp_crop_settled (20 years after substitution).
+
+# ---- Opening
+
+# Yearly. 8% a year, 4% for ten years after a great power chose to treat its own users.
+cwp_crop_try_open = {
+	if = {
+		limit = {
+			cwp_crop_can_open = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_crop_state N = 5 }
+		}
+		if = {
+			limit = { has_global_variable = cwp_crop_quiet_market }
+			random = {
+				chance = 4
+				cwp_crop_pick_and_open = yes
+			}
+		}
+		else = {
+			random = {
+				chance = 8
+				cwp_crop_pick_and_open = yes
+			}
+		}
+	}
+}
+
+cwp_crop_pick_and_open = {
+	random_scope_state = {
+		limit = { cwp_crop_free_site = yes }
+		save_scope_as = cwp_crop_site
+	}
+	if = {
+		limit = { exists = scope:cwp_crop_site }
+		cwp_crop_open = { EVENT = cwp_crop.1 }
+	}
+}
+
+# The only place the entry is added. Needs scope:cwp_crop_site, a state of this country. The flag is set first,
+# because an entry added this tick is not yet visible to has_journal_entry.
+cwp_crop_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_crop_state }
+			NOT = { has_variable = cwp_crop_opened }
+		}
+		set_variable = cwp_crop_opened
+		set_variable = { name = cwp_crop_min months = 12 }
+		set_variable = { name = cwp_crop_state value = scope:cwp_crop_site }
+		set_variable = { name = cwp_crop_stage value = 1 }
+		set_variable = { name = cwp_crop_months value = 0 }
+		set_variable = { name = cwp_crop_years value = 0 }
+		set_variable = { name = cwp_crop_weak value = 0 }
+		set_variable = { name = cwp_crop_strong value = 0 }
+		set_variable = { name = cwp_crop_s3_years value = 0 }
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		set_variable = { name = cwp_crop_clean_years value = 0 }
+		cwp_crop_apply_stage = yes
+		add_journal_entry = { type = je_cwp_crop_state }
+		debug_log = "cwp_crop opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = $EVENT$ popup = yes }
+	}
+}
+
+# ---- Stages
+
+# State scope: takes off whichever stage modifier is on the state.
+cwp_crop_strip_state = {
+	if = {
+		limit = { has_modifier = cwp_crop_s1 }
+		remove_modifier = cwp_crop_s1
+	}
+	if = {
+		limit = { has_modifier = cwp_crop_s2 }
+		remove_modifier = cwp_crop_s2
+	}
+	if = {
+		limit = { has_modifier = cwp_crop_s3 }
+		remove_modifier = cwp_crop_s3
+	}
+	if = {
+		limit = { has_modifier = cwp_crop_licensed }
+		remove_modifier = cwp_crop_licensed
+	}
+}
+
+cwp_crop_strip_country = {
+	if = {
+		limit = { has_modifier = cwp_crop_c2 }
+		remove_modifier = cwp_crop_c2
+	}
+	if = {
+		limit = { has_modifier = cwp_crop_c3 }
+		remove_modifier = cwp_crop_c3
+	}
+}
+
+# Puts exactly one state modifier in place for the current stage (or the license), and the stage's country modifier.
+cwp_crop_apply_stage = {
+	cwp_crop_strip_country = yes
+	var:cwp_crop_state ?= { cwp_crop_strip_state = yes }
+	if = {
+		limit = { var:cwp_crop_stage <= 1 }
+		var:cwp_crop_state ?= { set_variable = { name = cwp_crop_here value = 1 } }
+	}
+	else_if = {
+		limit = { var:cwp_crop_stage = 2 }
+		add_modifier = { name = cwp_crop_c2 }
+		var:cwp_crop_state ?= { set_variable = { name = cwp_crop_here value = 2 } }
+	}
+	else = {
+		add_modifier = { name = cwp_crop_c3 }
+		var:cwp_crop_state ?= { set_variable = { name = cwp_crop_here value = 3 } }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_crop_license }
+		var:cwp_crop_state ?= { add_modifier = { name = cwp_crop_licensed } }
+	}
+	else_if = {
+		limit = { var:cwp_crop_stage <= 1 }
+		var:cwp_crop_state ?= { add_modifier = { name = cwp_crop_s1 } }
+	}
+	else_if = {
+		limit = { var:cwp_crop_stage = 2 }
+		var:cwp_crop_state ?= { add_modifier = { name = cwp_crop_s2 } }
+	}
+	else = {
+		var:cwp_crop_state ?= { add_modifier = { name = cwp_crop_s3 } }
+	}
+}
+
+cwp_crop_stage_up = {
+	if = {
+		limit = { var:cwp_crop_stage < 3 }
+		change_variable = { name = cwp_crop_stage add = 1 }
+		set_variable = { name = cwp_crop_weak value = 0 }
+		set_variable = { name = cwp_crop_strong value = 0 }
+		set_variable = { name = cwp_crop_s3_years value = 0 }
+		if = {
+			limit = { NOT = { has_variable = cwp_crop_buyer_told } }
+			set_variable = { name = cwp_crop_buyer_wait months = 12 }
+		}
+		cwp_crop_apply_stage = yes
+		cwp_crop_ai_choose = yes
+	}
+}
+
+cwp_crop_stage_down = {
+	if = {
+		limit = { var:cwp_crop_stage > 1 }
+		change_variable = { name = cwp_crop_stage subtract = 1 }
+		set_variable = { name = cwp_crop_weak value = 0 }
+		set_variable = { name = cwp_crop_strong value = 0 }
+		set_variable = { name = cwp_crop_s3_years value = 0 }
+		cwp_crop_apply_stage = yes
+	}
+}
+
+# ---- Years
+
+# The third weak year raises the stage; at stage 3 the count stops at three.
+cwp_crop_add_weak_year = {
+	set_variable = { name = cwp_crop_strong value = 0 }
+	set_variable = { name = cwp_crop_clean_years value = 0 }
+	if = {
+		limit = { var:cwp_crop_weak < 3 }
+		change_variable = { name = cwp_crop_weak add = 1 }
+	}
+	if = {
+		limit = {
+			var:cwp_crop_weak >= 3
+			var:cwp_crop_stage < 3
+		}
+		cwp_crop_stage_up = yes
+	}
+}
+
+# Takes one weak year off; with none left, the second strong year lowers the stage. Counts towards the ending of
+# eradication, and of crop substitution if the works stand.
+cwp_crop_add_strong_year = {
+	change_variable = { name = cwp_crop_clean_years add = 1 }
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_stance_crop_eradicate
+				AND = {
+					has_variable = cwp_stance_crop_substitute
+					cwp_crop_works_stand = yes
+				}
+			}
+		}
+		change_variable = { name = cwp_crop_policy_years add = 1 }
+	}
+	if = {
+		limit = { var:cwp_crop_weak > 0 }
+		change_variable = { name = cwp_crop_weak subtract = 1 }
+	}
+	else = {
+		change_variable = { name = cwp_crop_strong add = 1 }
+		if = {
+			limit = { var:cwp_crop_strong >= 2 }
+			cwp_crop_stage_down = yes
+			set_variable = { name = cwp_crop_strong value = 0 }
+		}
+	}
+}
+
+# From the entry's monthly pulse.
+cwp_crop_monthly = {
+	# Standing price of the other crops: the buyer's road money lowers it. Default ends the program.
+	if = {
+		limit = { has_variable = cwp_stance_crop_substitute }
+		if = {
+			limit = { in_default = yes }
+			cwp_crop_substitute_end = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_crop_buyer_roads }
+			cwp_stance_renew_cost = { COST = cwp_crop_subsidy_cost TIER = cwp_cost_s }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_crop_subsidy_cost TIER = cwp_cost_m }
+		}
+	}
+	# Communist movements that form later also hear of the burnt fields.
+	if = {
+		limit = { has_variable = cwp_stance_crop_eradicate }
+		cwp_crop_movements_apply = yes
+	}
+	cwp_crop_ask_buyer = yes
+	# Every 12th month the year is judged.
+	change_variable = { name = cwp_crop_months add = 1 }
+	if = {
+		limit = { var:cwp_crop_months >= 12 }
+		set_variable = { name = cwp_crop_months value = 0 }
+		change_variable = { name = cwp_crop_years add = 1 }
+		if = {
+			limit = { var:cwp_crop_stage >= 3 }
+			change_variable = { name = cwp_crop_s3_years add = 1 }
+		}
+		if = {
+			limit = { has_variable = cwp_stance_crop_license }
+			change_variable = { name = cwp_crop_policy_years add = 1 }
+		}
+		if = {
+			limit = {
+				cwp_crop_year_is_weak = yes
+				has_variable = cwp_crop_patrols
+			}
+			remove_variable = cwp_crop_patrols
+		}
+		else_if = {
+			limit = { cwp_crop_year_is_weak = yes }
+			cwp_crop_add_weak_year = yes
+		}
+		# Police at level 2 under a policy hold the line: the year only counts as one without a weak year.
+		else_if = {
+			limit = { cwp_crop_police_weak = yes }
+			change_variable = { name = cwp_crop_clean_years add = 1 }
+		}
+		else = { cwp_crop_add_strong_year = yes }
+		# The computer does not keep a policy for decades that gets nowhere: other crops without the road and the farms, or either
+		# policy with too few police.
+		if = {
+			limit = {
+				is_player = no
+				OR = {
+					AND = {
+						has_variable = cwp_stance_crop_substitute
+						cwp_crop_works_stand = no
+					}
+					AND = {
+						cwp_crop_police_weak = yes
+						OR = {
+							has_variable = cwp_stance_crop_substitute
+							has_variable = cwp_stance_crop_eradicate
+						}
+					}
+				}
+				NOT = { has_variable = cwp_crop_ai_patience }
+			}
+			set_variable = { name = cwp_crop_ai_patience years = 5 }
+			cwp_crop_ai_choose = yes
+		}
+	}
+}
+
+# ---- The buyer
+
+# Twelve months after the traffickers take over, once per entry: the richest buyer hears of it (cwp_crop.2), at most
+# once in four years. A buyer still on that pause is asked again next month.
+cwp_crop_ask_buyer = {
+	if = {
+		limit = {
+			var:cwp_crop_stage >= 2
+			NOT = { has_variable = cwp_crop_buyer_told }
+			NOT = { has_variable = cwp_crop_buyer_wait }
+		}
+		save_scope_as = cwp_crop_grower
+		var:cwp_crop_state ?= { save_scope_as = cwp_crop_grower_state }
+		ordered_country = {
+			limit = {
+				cwp_crop_is_buyer = yes
+				NOT = { this = scope:cwp_crop_grower }
+				NOT = { has_war_with = scope:cwp_crop_grower }
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_crop_asked
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_crop_asked
+				scope:cwp_crop_asked = {
+					cwp_crop_is_buyer = yes
+					NOT = { has_war_with = scope:cwp_crop_grower }
+					NOT = { has_variable = cwp_crop_asked_lately }
+				}
+			}
+			set_variable = cwp_crop_buyer_told
+			scope:cwp_crop_asked = {
+				set_variable = { name = cwp_crop_asked_lately years = 4 }
+				trigger_event = { id = cwp_crop.2 popup = yes }
+			}
+		}
+	}
+}
+
+# Grower scope, called from the buyer's option (root = the buyer): the computer weighs its policy again, a player
+# hears what was sent.
+cwp_crop_buyer_answered = {
+	root = { save_scope_as = cwp_crop_giver }
+	cwp_crop_ai_choose = yes
+	if = {
+		limit = { is_player = yes }
+		trigger_event = { id = cwp_crop.6 popup = yes }
+	}
+}
+
+# ---- Policies: standing stances, one at a time. The _start effects are shown to the player by the buttons and by
+# the opening event.
+
+cwp_crop_eradicate_start = {
+	add_modifier = { name = cwp_crop_eradication }
+	var:cwp_crop_state ?= { add_modifier = { name = cwp_crop_burnt } }
+	if = {
+		limit = { NOT = { has_variable = cwp_crop_burnt_once } }
+		var:cwp_crop_state ?= {
+			add_radicals_in_state = {
+				value = 0.10
+				pop_type = pop_type:peasants
+			}
+		}
+	}
+	custom_tooltip = cwp_crop_eradicate_movements_tt
+	custom_tooltip = cwp_crop_eradicate_path_tt
+	custom_tooltip = cwp_crop_year_rule_tt
+	hidden_effect = {
+		set_variable = cwp_stance_crop_eradicate
+		set_variable = cwp_crop_burnt_once
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		set_variable = { name = cwp_crop_ai_patience years = 5 }
+		cwp_crop_movements_apply = yes
+	}
+}
+
+cwp_crop_eradicate_end = {
+	if = {
+		limit = { has_variable = cwp_stance_crop_eradicate }
+		var:cwp_crop_state ?= {
+			if = {
+				limit = { has_modifier = cwp_crop_burnt }
+				remove_modifier = cwp_crop_burnt
+			}
+		}
+		every_political_movement = {
+			limit = { has_modifier = cwp_crop_grievance }
+			remove_modifier = cwp_crop_grievance
+		}
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		cwp_stance_close = { X = crop_eradicate COST = cwp_crop_eradication }
+	}
+}
+
+cwp_crop_movements_apply = {
+	every_political_movement = {
+		limit = {
+			cwp_cw_is_communist_movement = yes
+			NOT = { has_modifier = cwp_crop_grievance }
+		}
+		add_modifier = { name = cwp_crop_grievance }
+	}
+}
+
+cwp_crop_substitute_start = {
+	if = {
+		limit = { has_variable = cwp_crop_buyer_roads }
+		custom_tooltip = cwp_cost_s_standing_tt
+	}
+	else = {
+		custom_tooltip = cwp_cost_m_standing_tt
+	}
+	custom_tooltip = cwp_crop_substitute_path_tt
+	custom_tooltip = cwp_crop_year_rule_tt
+	hidden_effect = {
+		set_variable = cwp_stance_crop_substitute
+		set_variable = { name = cwp_crop_ai_patience years = 5 }
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		if = {
+			limit = { has_variable = cwp_crop_buyer_roads }
+			cwp_stance_renew_cost = { COST = cwp_crop_subsidy_cost TIER = cwp_cost_s }
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_crop_subsidy_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
+cwp_crop_substitute_end = {
+	if = {
+		limit = { has_variable = cwp_stance_crop_substitute }
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		cwp_stance_close = { X = crop_substitute COST = cwp_crop_subsidy_cost }
+	}
+}
+
+cwp_crop_license_start = {
+	custom_tooltip = cwp_crop_license_effect_tt
+	custom_tooltip = cwp_crop_license_path_tt
+	custom_tooltip = cwp_crop_year_rule_tt
+	hidden_effect = {
+		set_variable = cwp_stance_crop_license
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		set_variable = { name = cwp_crop_clean_years value = 0 }
+		cwp_crop_apply_stage = yes
+	}
+}
+
+# COST names the state modifier: cwp_stance_close looks for it on the country, finds none, and only sets the lockout.
+cwp_crop_license_end = {
+	if = {
+		limit = { has_variable = cwp_stance_crop_license }
+		set_variable = { name = cwp_crop_policy_years value = 0 }
+		cwp_stance_close = { X = crop_license COST = cwp_crop_licensed }
+		cwp_crop_apply_stage = yes
+	}
+}
+
+cwp_crop_all_end = {
+	cwp_crop_eradicate_end = yes
+	cwp_crop_substitute_end = yes
+	cwp_crop_license_end = yes
+}
+
+# The computer chooses a policy when the stage rises, when a buyer offers money, and when the crop arrives from next
+# door (the opening event has its own weights). A draw of the policy already in force changes nothing.
+cwp_crop_ai_choose = {
+	if = {
+		limit = {
+			is_player = no
+			has_variable = cwp_crop_opened
+		}
+		random_list = {
+			15 = {
+				cwp_crop_all_end = yes
+			}
+			30 = {
+				trigger = {
+					is_at_war = no
+					NOT = { has_variable = cwp_stance_crop_eradicate_lockout }
+				}
+				modifier = {
+					if = {
+						limit = { has_modifier = cwp_crop_buyer_army }
+						add = 30
+					}
+					if = {
+						limit = { cwp_latam_military_regime = yes }
+						add = 20
+					}
+				}
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_crop_eradicate } }
+					cwp_crop_all_end = yes
+					cwp_crop_eradicate_start = yes
+				}
+			}
+			15 = {
+				trigger = {
+					in_default = no
+					NOT = { has_variable = cwp_stance_crop_substitute_lockout }
+				}
+				modifier = {
+					if = {
+						limit = { has_variable = cwp_crop_buyer_roads }
+						add = 30
+					}
+				}
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_crop_substitute } }
+					cwp_crop_all_end = yes
+					cwp_crop_substitute_start = yes
+				}
+			}
+			5 = {
+				trigger = {
+					cwp_crop_can_license = yes
+					NOT = { has_variable = cwp_stance_crop_license_lockout }
+				}
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_crop_license } }
+					cwp_crop_all_end = yes
+					cwp_crop_license_start = yes
+				}
+			}
+		}
+	}
+}
+
+# ---- The balloon effect
+
+# The crop leaves this country for the nearest weak one: the same highlands first, then the same continent, then
+# anywhere. Finds nobody if no weak country holds a free site. Runs before the cleanup, which forgets the state.
+cwp_crop_displace = {
+	save_scope_as = cwp_crop_from
+	var:cwp_crop_state ?= { save_scope_as = cwp_crop_from_state }
+	random_state = {
+		limit = {
+			cwp_crop_can_receive = yes
+			OR = {
+				AND = {
+					cwp_crop_site_andes = yes
+					scope:cwp_crop_from_state = { cwp_crop_site_andes = yes }
+				}
+				AND = {
+					cwp_crop_site_triangle = yes
+					scope:cwp_crop_from_state = { cwp_crop_site_triangle = yes }
+				}
+				AND = {
+					cwp_crop_site_crescent = yes
+					scope:cwp_crop_from_state = { cwp_crop_site_crescent = yes }
+				}
+			}
+		}
+		cwp_crop_note_next = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_crop_next } }
+		random_state = {
+			limit = {
+				cwp_crop_can_receive = yes
+				OR = {
+					AND = {
+						cwp_crop_site_america = yes
+						scope:cwp_crop_from_state = { cwp_crop_site_america = yes }
+					}
+					AND = {
+						cwp_crop_site_asia = yes
+						scope:cwp_crop_from_state = { cwp_crop_site_asia = yes }
+					}
+				}
+			}
+			cwp_crop_note_next = yes
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_crop_next } }
+		random_state = {
+			limit = { cwp_crop_can_receive = yes }
+			cwp_crop_note_next = yes
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_crop_next }
+		var:cwp_crop_next = {
+			save_scope_as = cwp_crop_site
+			owner ?= { cwp_crop_open = { EVENT = cwp_crop.4 } }
+		}
+		remove_variable = cwp_crop_next
+	}
+}
+
+# State scope: the drawn state is kept in a variable, because a scope saved by an earlier move may still be alive in
+# this entry's chain and would pass for a fresh draw.
+cwp_crop_note_next = {
+	save_scope_as = cwp_crop_drawn
+	scope:cwp_crop_from = { set_variable = { name = cwp_crop_next value = scope:cwp_crop_drawn } }
+}
+
+# ---- The end
+
+# Leaves the crop's present modifier on the state for ten years. After the cleanup, from saved scopes.
+cwp_crop_leave_behind = {
+	var:cwp_crop_state ?= { save_scope_as = cwp_crop_old_state }
+	save_scope_value_as = {
+		name = cwp_crop_old_stage
+		value = var:cwp_crop_stage
+	}
+	cwp_crop_cleanup = yes
+	if = {
+		limit = { scope:cwp_crop_old_stage <= 1 }
+		scope:cwp_crop_old_state ?= { add_modifier = { name = cwp_crop_s1 years = 10 } }
+	}
+	else_if = {
+		limit = { scope:cwp_crop_old_stage = 2 }
+		scope:cwp_crop_old_state ?= { add_modifier = { name = cwp_crop_s2 years = 10 } }
+	}
+	else = {
+		scope:cwp_crop_old_state ?= { add_modifier = { name = cwp_crop_s3 years = 10 } }
+	}
+}
+
+# Yearly: a lost civil war can drop the entry without an ending. Clears its flags and any crop state of ours that no
+# open entry looks after. The 12-month variable covers the tick in which a fresh entry is not yet visible.
+cwp_crop_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_crop_opened
+			NOT = { has_journal_entry = je_cwp_crop_state }
+			NOT = { has_variable = cwp_crop_min }
+		}
+		cwp_crop_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_crop_opened } }
+		every_scope_state = {
+			limit = { has_variable = cwp_crop_here }
+			cwp_crop_strip_state = yes
+			if = {
+				limit = { has_modifier = cwp_crop_burnt }
+				remove_modifier = cwp_crop_burnt
+			}
+			remove_variable = cwp_crop_here
+		}
+	}
+}
+
+cwp_crop_cleanup = {
+	cwp_crop_all_end = yes
+	cwp_crop_strip_country = yes
+	if = {
+		limit = { has_modifier = cwp_crop_buyer_army }
+		remove_modifier = cwp_crop_buyer_army
+	}
+	var:cwp_crop_state ?= {
+		cwp_crop_strip_state = yes
+		remove_variable = cwp_crop_here
+	}
+	remove_variable = cwp_crop_opened
+	remove_variable = cwp_crop_min
+	remove_variable = cwp_crop_patrols
+	remove_variable = cwp_crop_ai_patience
+	remove_variable = cwp_crop_stage
+	remove_variable = cwp_crop_months
+	remove_variable = cwp_crop_years
+	remove_variable = cwp_crop_weak
+	remove_variable = cwp_crop_strong
+	remove_variable = cwp_crop_s3_years
+	remove_variable = cwp_crop_policy_years
+	remove_variable = cwp_crop_clean_years
+	remove_variable = cwp_crop_burnt_once
+	remove_variable = cwp_crop_buyer_wait
+	remove_variable = cwp_crop_buyer_told
+	remove_variable = cwp_crop_buyer_roads
+	remove_variable = cwp_crop_extradition
+	remove_variable = cwp_crop_couped
+	set_variable = { name = cwp_crop_cd years = 15 }
+}

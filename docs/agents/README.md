@@ -40,6 +40,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/cwp_rfr.md` | Reform or Revolution (`cwp_rfr_`): countries near a new communist revolution choose reform or repression |
 | `areas/cwp_rvp.md` | The Revolution in Power (`cwp_rvp_`): what a victorious revolution does: build, export, or hold the promised elections |
 | `areas/cwp_tj.md` | Truth and Justice (`cwp_tj_`): what a new democracy does with the officers of the old regime |
+| `areas/cwp_crop.md` | The Illicit Crop (`cwp_crop_`): the drug trade in weak states, moving from country to country |
 | `areas/cwp_road.md` | The Democratic Road to Socialism (`cwp_road_`): an elected Marxist government without a majority changes the economy by law |
 | `areas/cwp_vote.md` | The Disputed Election (`cwp_vote_`): a government that lost stops the count; how the election result is read |
 | `areas/cwp_own_voices.md` | Country text for the shared `cwp_tmpl_` entries in Latin America and Southeast Asia: gates, keys, how to add a voice |

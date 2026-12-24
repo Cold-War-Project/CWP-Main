@@ -1,0 +1,216 @@
+﻿# Cold War Project: The Illicit Crop (je_cwp_crop_state). An illicit cash crop as a problem of weak states.
+# Design and tuning notes: docs/agents/areas/cwp_crop.md. No trigger here reads root.
+
+# ---- Where the plant grows (state scope). Says nothing about who has a problem.
+
+cwp_crop_site_andes = {
+	OR = {
+		state_region = s:STATE_CAJAMARCA
+		state_region = s:STATE_PASTAZA
+		state_region = s:STATE_LA_PAZ
+		state_region = s:STATE_SANTA_CRUZ
+		state_region = s:STATE_CAUCA
+		state_region = s:STATE_GUAVIARE
+	}
+}
+
+cwp_crop_site_mexico = {
+	state_region = s:STATE_SINALOA
+}
+
+cwp_crop_site_triangle = {
+	OR = {
+		state_region = s:STATE_SHAN_STATES
+		state_region = s:STATE_KACHIN
+		state_region = s:STATE_CHIANG_MAI
+		state_region = s:STATE_LAOS
+		state_region = s:STATE_YUNNAN
+	}
+}
+
+cwp_crop_site_crescent = {
+	OR = {
+		state_region = s:STATE_KANDAHAR
+		state_region = s:STATE_HERAT
+		state_region = s:STATE_BALKH
+		state_region = s:STATE_PASHTUNISTAN
+	}
+}
+
+cwp_crop_site_america = {
+	OR = {
+		cwp_crop_site_andes = yes
+		cwp_crop_site_mexico = yes
+	}
+}
+
+cwp_crop_site_asia = {
+	OR = {
+		cwp_crop_site_triangle = yes
+		cwp_crop_site_crescent = yes
+	}
+}
+
+cwp_crop_site_state = {
+	OR = {
+		cwp_crop_site_america = yes
+		cwp_crop_site_asia = yes
+	}
+}
+
+# A site state that can take the crop: not already carrying it, not yet settled by another livelihood.
+cwp_crop_free_site = {
+	cwp_crop_site_state = yes
+	NOT = { has_variable = cwp_crop_here }
+	NOT = { has_variable = cwp_crop_settled }
+}
+
+# ---- Who has a problem (country scope)
+
+# No police institution counts as weak.
+cwp_crop_police_weak = {
+	OR = {
+		NOT = { has_institution = institution_police }
+		institution_investment_level = {
+			institution = institution_police
+			value <= 2
+		}
+	}
+}
+
+cwp_crop_weak_country = {
+	OR = {
+		cwp_crop_police_weak = yes
+		government_legitimacy < 35
+		any_scope_state = {
+			cwp_crop_free_site = yes
+			turmoil >= 0.15
+		}
+	}
+}
+
+# Sovereign, not a planned economy, and without an entry open or lately closed.
+cwp_crop_free_country = {
+	cwp_latam_is_eligible_country = yes
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	NOT = { has_variable = cwp_crop_opened }
+	NOT = { has_variable = cwp_crop_cd }
+	NOT = { has_journal_entry = je_cwp_crop_state }
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+}
+
+# A rich great power whose citizens fly and vote: the consumer market, and a government that must answer for it.
+cwp_crop_is_buyer = {
+	country_rank >= rank_value:great_power
+	has_technology_researched = jetliners
+	country_has_voting_franchise = yes
+	average_sol >= 18
+}
+
+cwp_crop_can_open = {
+	cwp_crop_free_country = yes
+	any_scope_state = { cwp_crop_free_site = yes }
+	pop_type_percent_country = {
+		target = pop_type:peasants
+		value >= 0.20
+	}
+	cwp_crop_weak_country = yes
+	OR = {
+		any_country = { cwp_crop_is_buyer = yes }
+		# Opium needs no airliner: a civil war in an Asian poppy country is enough.
+		AND = {
+			any_scope_state = {
+				cwp_crop_free_site = yes
+				cwp_crop_site_asia = yes
+			}
+			cwp_tmpl_in_civil_war = yes
+		}
+	}
+}
+
+# State scope: a state the crop can move to when it is driven out of scope:cwp_crop_from.
+cwp_crop_can_receive = {
+	cwp_crop_free_site = yes
+	owner ?= {
+		NOT = { this = scope:cwp_crop_from }
+		cwp_crop_free_country = yes
+		cwp_crop_weak_country = yes
+	}
+}
+
+# ---- The entry's own state (country scope; the entry is open)
+
+cwp_crop_no_policy = {
+	NOT = { has_variable = cwp_stance_crop_eradicate }
+	NOT = { has_variable = cwp_stance_crop_substitute }
+	NOT = { has_variable = cwp_stance_crop_license }
+}
+
+# This year counts as weak. Most countries of 1946 start with police at level 2: that is weak while the government
+# leaves the crop alone, and neither weak nor strong under a policy (cwp_crop_monthly). Level 1 or none is always weak.
+cwp_crop_year_is_weak = {
+	OR = {
+		NOT = { has_institution = institution_police }
+		institution_investment_level = {
+			institution = institution_police
+			value <= 1
+		}
+		AND = {
+			cwp_crop_police_weak = yes
+			cwp_crop_no_policy = yes
+		}
+		var:cwp_crop_state ?= { turmoil >= 0.15 }
+	}
+}
+
+# State scope: the growers can get another harvest to market.
+cwp_crop_market_reached = {
+	market_access >= 0.75
+}
+
+cwp_crop_railway_built = {
+	state_has_building_type_levels = {
+		target = bt:building_railway
+		value >= 3
+	}
+}
+
+cwp_crop_farms_built = {
+	OR = {
+		state_has_building_type_levels = { target = bt:building_livestock_ranch value >= 5 }
+		state_has_building_type_levels = { target = bt:building_coffee_plantation value >= 5 }
+		state_has_building_type_levels = { target = bt:building_rice_farm value >= 5 }
+		state_has_building_type_levels = { target = bt:building_maize_farm value >= 5 }
+		state_has_building_type_levels = { target = bt:building_wheat_farm value >= 5 }
+		state_has_building_type_levels = { target = bt:building_banana_plantation value >= 5 }
+		state_has_building_type_levels = { target = bt:building_logging_camp value >= 5 }
+	}
+}
+
+cwp_crop_works_stand = {
+	var:cwp_crop_state ?= {
+		cwp_crop_market_reached = yes
+		cwp_crop_railway_built = yes
+		cwp_crop_farms_built = yes
+	}
+}
+
+# What licensing takes, without the player's tooltips (the button lists the same conditions one by one).
+cwp_crop_can_license = {
+	institution_investment_level = {
+		institution = institution_police
+		value >= 3
+	}
+	institution_investment_level = {
+		institution = institution_administration
+		value >= 3
+	}
+	has_technology_researched = antibiotics
+	country_has_building_type_levels = {
+		target = bt:building_pharmaceutical_industry
+		value >= 1
+	}
+}

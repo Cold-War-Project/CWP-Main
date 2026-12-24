@@ -1,0 +1,289 @@
+﻿# Cold War Project: The Illicit Crop. An illicit cash crop as a problem of weak states: what the state cannot police
+# or connect to a market, somebody else will tax. Opened only by cwp_crop_open (yearly chance, or the balloon effect).
+# Pattern: pressure with a cost plus competing checklists (docs/agents/je-design-patterns.md 2 and 9); no bar.
+# Area page: docs/agents/areas/cwp_crop.md.
+
+je_cwp_crop_state = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_crop_eradicate_button
+	scripted_button = cwp_crop_substitute_button
+	scripted_button = cwp_crop_license_button
+
+	on_monthly_pulse = {
+		effect = { cwp_crop_monthly = yes }
+		random_events = {
+			94 = 0
+			3 = cwp_crop.3
+			3 = cwp_crop.5
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_crop_state_status_licensed
+				trigger = { has_variable = cwp_stance_crop_license }
+			}
+			triggered_desc = {
+				desc = je_cwp_crop_state_status_3
+				trigger = {
+					has_variable = cwp_crop_stage
+					var:cwp_crop_stage >= 3
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_crop_state_status_2
+				trigger = {
+					has_variable = cwp_crop_stage
+					var:cwp_crop_stage = 2
+				}
+			}
+			desc = je_cwp_crop_state_status_1
+		}
+	}
+
+	# Every state that carries the crop: red where the traffickers govern, orange elsewhere.
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_crop_here
+				var:cwp_crop_here >= 3
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = { has_variable = cwp_crop_here }
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = {
+				has_variable = cwp_crop_here
+				var:cwp_crop_here >= 3
+			}
+			custom_tooltip_no_bullet = cwp_crop_map_3
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_crop_here
+				var:cwp_crop_here = 2
+			}
+			custom_tooltip_no_bullet = cwp_crop_map_2
+		}
+		else_if = {
+			limit = { has_variable = cwp_crop_here }
+			custom_tooltip_no_bullet = cwp_crop_map_1
+		}
+	}
+
+	# The state is lost, or we are no longer sovereign: the entry closes quietly.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = {
+				is_subject = yes
+				custom_tooltip = {
+					text = cwp_crop_state_lost_tt
+					NOT = { var:cwp_crop_state ?= { owner = root } }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = void }
+			hidden_effect = { cwp_crop_cleanup = yes }
+		}
+	}
+
+	# The state buys the harvest for medicine, and keeps control of it.
+	outcome = {
+		header = je_cwp_crop_state_licensed_header
+		effect_header = je_cwp_crop_state_licensed_effect_header
+		conclusion_desc = je_cwp_crop_state_licensed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_crop_license_on_tt
+				has_variable = cwp_stance_crop_license
+			}
+			custom_tooltip = {
+				text = cwp_crop_licensed_years_tt
+				has_variable = cwp_crop_policy_years
+				var:cwp_crop_policy_years >= 8
+			}
+			custom_tooltip = {
+				text = cwp_crop_clean_years_tt
+				has_variable = cwp_crop_clean_years
+				var:cwp_crop_clean_years >= 3
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = licensed }
+			var:cwp_crop_state ?= {
+				add_modifier = {
+					name = cwp_crop_medicinal_farms
+					years = 10
+				}
+			}
+			hidden_effect = { cwp_crop_cleanup = yes }
+		}
+	}
+
+	# The growers have a road, a market and another harvest.
+	outcome = {
+		header = je_cwp_crop_state_substituted_header
+		effect_header = je_cwp_crop_state_substituted_effect_header
+		conclusion_desc = je_cwp_crop_state_substituted_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_crop_substitute_on_tt
+				has_variable = cwp_stance_crop_substitute
+			}
+			custom_tooltip = {
+				text = cwp_crop_market_tt
+				var:cwp_crop_state ?= { cwp_crop_market_reached = yes }
+			}
+			custom_tooltip = {
+				text = cwp_crop_railway_tt
+				var:cwp_crop_state ?= { cwp_crop_railway_built = yes }
+			}
+			custom_tooltip = {
+				text = cwp_crop_farms_tt
+				var:cwp_crop_state ?= { cwp_crop_farms_built = yes }
+			}
+			custom_tooltip = {
+				text = cwp_crop_strong_years_tt
+				has_variable = cwp_crop_policy_years
+				var:cwp_crop_policy_years >= 5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = substituted }
+			var:cwp_crop_state ?= {
+				add_modifier = {
+					name = cwp_crop_other_livelihoods
+					years = 10
+				}
+			}
+			custom_tooltip = cwp_crop_settled_tt
+			hidden_effect = {
+				var:cwp_crop_state ?= { set_variable = { name = cwp_crop_settled years = 20 } }
+				cwp_crop_cleanup = yes
+			}
+		}
+	}
+
+	# The fields are gone from here, and turn up in the next weak country (cwp_crop.4).
+	outcome = {
+		header = je_cwp_crop_state_displaced_header
+		effect_header = je_cwp_crop_state_displaced_effect_header
+		conclusion_desc = je_cwp_crop_state_displaced_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_crop_eradicate_on_tt
+				has_variable = cwp_stance_crop_eradicate
+			}
+			custom_tooltip = {
+				text = cwp_crop_strong_years_tt
+				has_variable = cwp_crop_policy_years
+				var:cwp_crop_policy_years >= 5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = displaced }
+			add_modifier = {
+				name = cwp_crop_eradicated
+				years = 5
+			}
+			custom_tooltip = cwp_crop_displaced_tt
+			hidden_effect = {
+				cwp_crop_displace = yes
+				cwp_crop_cleanup = yes
+			}
+		}
+	}
+
+	# Those who tax the crop now have friends in the government.
+	outcome = {
+		header = je_cwp_crop_state_captured_header
+		effect_header = je_cwp_crop_state_captured_effect_header
+		conclusion_desc = je_cwp_crop_state_captured_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_crop_couped_tt
+					has_variable = cwp_crop_couped
+				}
+				AND = {
+					custom_tooltip = {
+						text = cwp_crop_s3_years_tt
+						has_variable = cwp_crop_s3_years
+						var:cwp_crop_s3_years >= 5
+					}
+					government_legitimacy < 35
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = captured }
+			add_modifier = {
+				name = cwp_crop_captured
+				years = 15
+			}
+			hidden_effect = { cwp_crop_cleanup = yes }
+		}
+	}
+
+	# A generation on, nothing has been settled.
+	outcome = {
+		header = je_cwp_crop_state_endemic_header
+		effect_header = je_cwp_crop_state_endemic_effect_header
+		conclusion_desc = je_cwp_crop_state_endemic_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_crop_years_tt
+				has_variable = cwp_crop_years
+				var:cwp_crop_years >= 25
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = crop_state END = endemic }
+			if = {
+				limit = {
+					has_variable = cwp_crop_stage
+					var:cwp_crop_stage = 2
+				}
+				custom_tooltip = cwp_crop_endemic_2_tt
+			}
+			else_if = {
+				limit = {
+					has_variable = cwp_crop_stage
+					var:cwp_crop_stage >= 3
+				}
+				custom_tooltip = cwp_crop_endemic_3_tt
+			}
+			else = { custom_tooltip = cwp_crop_endemic_1_tt }
+			hidden_effect = { cwp_crop_leave_behind = yes }
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
