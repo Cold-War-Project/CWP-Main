@@ -399,31 +399,54 @@ cwp_ai_superpower_bloc_update = {
 	}
 }
 
-# Construction backstop for command economies, which have no private queue for the backstop above to
-# read. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
+# Construction backstop for governments that sit on idle money, which the private queue read by the backstop above
+# does not show.
+# Command economies. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
 # queued no construction sector for 19 months (observer 0345d8eb1, and again with the planner running:
 # 8cf2352f4). When the government queue is long, money sits idle and the budget is sound, a rational
 # planner adds capacity: one level a month in the most populous state, two above 40M people. Sectors it
 # adds lengthen the queue, which holds back the planner's next factory batch until capacity catches up.
-cwp_ai_command_construction_backstop = {
+# Market economies. The vanilla AI queues no more than 1 + 5% of its construction output in government buildings, and a
+# construction sector takes one of those places. In 1958 India had 14 such buildings queued (9 of them offices) against
+# a limit of 13, and no sector among them, while 29% of its income was left over; Egypt, Indonesia and Burma were full
+# too. A higher target alone can't help there, so this adds the sector directly. The floor at the end of
+# wanted_construction_output (common/ai_strategies/00_default_strategy.txt) then keeps the AI from cutting it again
+# while the treasury is over its limit and the budget in surplus.
+cwp_ai_idle_treasury_construction_backstop = {
 	if = {
 		limit = {
 			is_ai = yes
-			has_law_or_variant = law_type:law_command_economy
 			in_default = no
 			taking_loans = no
 			scaled_debt < 0.25
 			gdp >= 2000000
 			# idle money: from 0.8 of the reserve limit, where the treasury ramp in wanted_construction_output
 			# starts, and only while the budget runs a surplus (review)
-			scaled_gold_reserves >= 0.8
-			net_total_income > 0
+			# Market economies: well over the limit, with a tenth of their income left over, however short the queue is
+			# (Egypt had 4 buildings in it); an elite that keeps the treasury for itself does not build.
+			OR = {
+				AND = {
+					has_law_or_variant = law_type:law_command_economy
+					scaled_gold_reserves >= 0.8
+					net_total_income > 0
+					# >= 5 queued levels also keeps the duration test off an empty queue, where it reads false
+					construction_queue_num_queued_government_levels >= 5
+					construction_queue_government_duration >= 26
+				}
+				AND = {
+					NOT = { has_law_or_variant = law_type:law_command_economy }
+					NOT = { cwp_ai_motive_patrimonial = yes }
+					scaled_gold_reserves >= 1.5
+					net_total_income >= {
+						value = fixed_income
+						divide = 10
+					}
+				}
+			}
 			has_wasted_construction = no
-			# >= 5 queued levels also keeps the duration test off an empty queue, where it reads false
-			construction_queue_num_queued_government_levels >= 5
-			construction_queue_government_duration >= 26
 			construction_queue_num_queued_government_levels < 60
-			# at most 3 sector levels under way, so it doesn't queue a dozen before the first one helps (review)
+			# not with 3 states building sectors already; levels stacked in one state count once, so a market economy also
+			# skips states that have one under way (cwp_ai_takes_idle_treasury_sector)
 			NOT = {
 				any_scope_building = {
 					count >= 3
@@ -432,43 +455,36 @@ cwp_ai_command_construction_backstop = {
 				}
 			}
 			any_scope_state = {
-				is_incorporated = yes
-				state_population >= 250000
-				can_construct_building = building_construction_sector
+				cwp_ai_takes_idle_treasury_sector = yes
 			}
 		}
-		ordered_scope_state = {
-			limit = {
-				is_incorporated = yes
-				state_population >= 250000
-				can_construct_building = building_construction_sector
-			}
-			order_by = state_population
-			position = 0
-			check_range_bounds = no
-			start_building_construction = building_construction_sector
-		}
+		# the second state first: once a state has its sector it may drop out of the list below
 		if = {
 			limit = {
 				total_population >= 40000000
 				any_scope_state = {
 					count >= 2
-					is_incorporated = yes
-					state_population >= 250000
-					can_construct_building = building_construction_sector
+					cwp_ai_takes_idle_treasury_sector = yes
 				}
 			}
 			ordered_scope_state = {
 				limit = {
-					is_incorporated = yes
-					state_population >= 250000
-					can_construct_building = building_construction_sector
+					cwp_ai_takes_idle_treasury_sector = yes
 				}
 				order_by = state_population
 				position = 1
 				check_range_bounds = no
 				start_building_construction = building_construction_sector
 			}
+		}
+		ordered_scope_state = {
+			limit = {
+				cwp_ai_takes_idle_treasury_sector = yes
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
 		}
 	}
 }
