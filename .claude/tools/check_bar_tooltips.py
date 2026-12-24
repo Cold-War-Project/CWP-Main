@@ -9,10 +9,10 @@ looks for
   NOW      a one-time change: add_progress, set_bar_progress
   MONTHLY  a variable or modifier it sets that a progress condition of a bar tests
 Each needs a visible custom_tooltip in the choice, or in an effect it calls, that names the bar ($the_bar$ or its
-English name) and holds a digit. The engine prints nothing of its own for a bar.
+English name) and holds a digit; a MONTHLY one also says per week or month. The engine prints nothing of its own for a bar.
 
-It cannot see: a change made in a follow-up event (hidden or not), a change that depends on the size of a variable, or
-whether the number is right. .claude/tools/bar_tooltips_allow.txt lists reviewed exceptions: "choice bar  # reason"; a * stands for every choice.
+It cannot see: a change made in a follow-up event (hidden or not), a change that depends on the size of a variable, the end
+of a monthly term (a variable or modifier removed), or whether the number and its sign are right. .claude/tools/bar_tooltips_allow.txt lists reviewed exceptions: "choice bar  # reason"; a * stands for every choice.
 Only this mod's own bars (cwp_) are checked, not those left over from vanilla.
 """
 import os
@@ -53,7 +53,7 @@ def tested(body, triggers, depth=0):
     for k, v, _ in body:
         if k in ('NOT', 'NOR', 'NAND'):
             continue
-        if k in ('has_variable', 'has_modifier') and isinstance(v, str):
+        if k in ('has_variable', 'has_global_variable', 'has_modifier') and isinstance(v, str):
             out.add(v)
         elif isinstance(v, list):
             out |= tested(v, triggers, depth)
@@ -98,7 +98,7 @@ class Walk:
             name = field(v, 'name') if isinstance(v, list) else v
             if k in ('add_progress', 'set_bar_progress'):
                 now.add(name)
-            elif k in ('set_variable', 'add_modifier') and isinstance(name, str):
+            elif k in ('set_variable', 'set_global_variable', 'add_modifier') and isinstance(name, str):
                 monthly |= self.moves.get(name, set())
             sub = None
             if k in self.effects and depth < 6:
@@ -119,10 +119,12 @@ def expand(key, loc, depth=0):
     return text if depth > 3 else cl.LOC_REF.sub(lambda m: f'{m[0]} {expand(m[1], loc, depth + 1)}', text)
 
 
-def says(bar, tips, loc):
+def says(bar, tips, loc, monthly):
     title = loc[bar][0].lower() if bar in loc else bar
     for t in tips:
         text = expand(t, loc)
+        if monthly and not re.search(r'month|week|a year', text):
+            continue
         if (f'${bar}$' in text or title in text.lower()) and re.search(r'\d', re.sub(r'\$[^$]*\$|\[[^\]]*\]', '', text)):
             return True
     return False
@@ -153,12 +155,12 @@ def main():
     found, used, count = [], set(), 0
     for name, body, path, ln in choices():
         now, monthly, tips = walk.run(body)
-        for bar in sorted(b for b in now | monthly if b in bars and b.startswith('cwp_')):
+        moved = [(b, 'NOW') for b in now] + [(b, 'MONTHLY') for b in monthly]
+        for bar, kind in sorted(m for m in moved if m[0] in bars and m[0].startswith('cwp_')):
             count += 1
-            kind = 'NOW' if bar in now else 'MONTHLY'
-            if says(bar, tips, loc):
+            if says(bar, tips, loc, kind == 'MONTHLY'):
                 if '--all' in sys.argv:
-                    print(f'ok      {name} {bar}')
+                    print(f'ok      {kind:8}{name} {bar}')
             elif (name, bar) in allow or ('*', bar) in allow:
                 used.add((name, bar) if (name, bar) in allow else ('*', bar))
             else:
