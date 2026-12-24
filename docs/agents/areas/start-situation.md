@@ -1429,6 +1429,15 @@ before its institutions went to tier 2). Offices are fully staffed on 1 February
 offices the AI pulled down (Bulgaria 28 to 13, Iceland 13 to 1), not empty ones. A later drop comes from the AI switching
 offices to `pm_organic_administration` (Bulgaria by July, Yugoslavia by April, in debt) or from the paper shortage.
 
+**Argentina's motorways** (24 Dec 2026). Argentina held nine National Highway Systems, one in most of its states, and no
+other country had any. The building stands for a national net of controlled-access roads. In 1946 Argentina had one such
+road, [Avenida General Paz](https://en.wikipedia.org/wiki/Avenida_General_Paz) around Buenos Aires (from memory, not checked
+in a source: the rest of its road programme since 1932 was ordinary roads). They were a leftover and are gone. Each gave 100
+infrastructure, 10% more of it, and a little from cars. Without them every state stays above its use: in the July save, with
+railways far below full staff, the tightest is Rio Negro, at about 230 against 177.
+Open: nobody can build the National Highway System (`potential` in `08_monuments.txt` is `always = no`), but the journal
+entry `je_interstate_highway_system` needs it, so that entry can't be completed by anyone.
+
 **Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
 levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
 million and could not staff its industry (207 infrastructure used against 66). People now follow the 1951 census by
