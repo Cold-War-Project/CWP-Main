@@ -6,10 +6,10 @@ lamp: at most one small part of a sign burns, and only where the colour says som
 
     red   anger, loss        amber  danger, attention        green  growth, consent        blue  influence, info
 
-signs/signs.tsv   which picture of the game shows which sign: path, width, height, how much of the
+signs/*.tsv       which picture of the game shows which sign: path, width, height, how much of the
                   frame it fills (percent) and the sign itself. " | " splits frames in one file,
-                  " || " rows of frames.
-signs/glyphs.tsv  outlines from game-icons.net (CC BY 3.0) with their authors, for hands and animals.
+                  " || " rows of frames. signs.tsv is read here, the others by the modules signs_*.py.
+signs/glyphs*.tsv outlines from game-icons.net (CC BY 3.0) with their authors, for hands and animals.
                   All other signs are drawn below, in a field of 100 by 100.
 
 Writing of a sign:   crate + arrow!amber@r*50^90
@@ -19,7 +19,8 @@ Writing of a sign:   crate + arrow!amber@r*50^90
     *size     percent of the frame of the sign, 100 for the first and 52 for the next
               (a sign with another one in a corner makes room for it: 88 percent, in the opposite corner)
     ^turn     degrees clockwise; ~ mirrors
-A sign on top of another cuts a gap around itself. "seat: " before a sign puts a black disc under it.
+A sign on top of another cuts a gap around itself. A word before a sign says what it stands on:
+"seat: " a black disc, "medal: " a badge, "card!blue: " a file card with a lamp (GROUNDS below).
 PHRASES below are signs made of signs that are used as one word.
 """
 import functools
@@ -2437,7 +2438,7 @@ def table(name):
         return [line.rstrip("\n").split("\t") for line in f if line.strip() and not line.startswith("#")]
 
 
-GLYPHS = {name: path for name, author, path in table("glyphs.tsv")}
+GLYPHS = {name: path for f in sorted(os.listdir(HERE)) if f.startswith("glyphs") for name, author, path in table(f)}
 
 
 @functools.lru_cache(maxsize=None)
@@ -2486,7 +2487,7 @@ def compose(p, spec):
     out = []
     words = [WORD.match(word) for word in spec.split(" + ")]
     if None in words:
-        raise SystemExit(f"signs.tsv: can't read '{spec}'")
+        raise SystemExit(f"can't read the sign '{spec}'")
     corner = AWAY.get(words[1]["place"] or "br") if len(words) > 1 else None
     for i, m in enumerate(words):
         size = float(m["size"] or (52 if i else 88 if corner else 100))
@@ -2507,11 +2508,12 @@ def compose(p, spec):
     return out
 
 
-def shapes(t, fill, spec):
-    """The same as colours and distances in texture pixels; fill: percent of the picture."""
+def shapes(t, fill, spec, down=0.0):
+    """The same as colours and distances in texture pixels; fill: percent of the picture; down: how far
+    below its middle."""
     k = min(t.w, t.h) * fill / 10000
     return [(INKS.get(ink) or (SECOND if ink == "b" else SIGN), d * k)
-            for ink, d in compose(Pen(t.x, t.y).at(t.w / 2, t.h / 2, k), spec)]
+            for ink, d in compose(Pen(t.x, t.y).at(t.w / 2, t.h / 2 + down, k), spec)]
 
 
 def shift(d, pixels):
@@ -2536,12 +2538,48 @@ def carve(t, parts):
     return t
 
 
+# --- what a sign stands on ---------------------------------------------------------------------------
+def on_seat(t, ink):
+    """Signs that lie on the map or on a portrait bring their own ground."""
+    seat(t, t.w / 2, t.h / 2, min(t.w, t.h) * 0.465, 0.75)
+    return 0
+
+
+def on_medal(t, ink):
+    """Badge of a conviction: black glass; green baize for that of a person who sits at the table."""
+    r = min(t.w, t.h) * 0.455
+    d = circle(t.x, t.y, t.w / 2, t.h / 2, r)
+    t.over("#000000", 0.7 * np.exp(-np.square(np.maximum(d, 0) / (r * 0.05))))
+    top, bottom = ("#2A6A4B", "#12301F") if ink == "green" else ("#2B2D2C", "#0B0C0C")
+    v = clip((t.y - t.h / 2 + r) / (2 * r))[..., None]
+    t.over(rgb(top) * (1 - v) + rgb(bottom) * v, clip(0.5 - d * t.ss))
+    ring(t, d + r * 0.03, r * 0.06, 0.95, 0.30)
+    return 0
+
+
+def on_card(t, ink):
+    """Card of a file: the lamp in its upper edge says what kind of entry it is."""
+    w, h = t.w, t.h
+    d = round_box(t.x, t.y, w * 0.04, w * 0.04, w * 0.96, h - w * 0.04, w * 0.07)
+    inside, y = clip(0.5 - d * t.ss), t.y - w * 0.04
+    t.over("#000000", 0.7 * np.exp(-np.square(np.maximum(d, 0) / (w * 0.03))))
+    t.over(rgb("#2C2E2D") * (1 - y / h)[..., None] + rgb("#0F1010") * (y / h)[..., None], inside)
+    lamp = INKS.get(ink, "#F2EBDB")
+    t.over(lamp, inside * 0.34 * np.exp(-clip(y / (h * 0.26), 0, 9)))
+    t.over(lamp, inside * clip((w * 0.075 - y) * t.ss + 0.5))
+    ring(t, d + w * 0.012, w * 0.024, 0.0, 0.30)
+    return w * 0.05
+
+
+GROUNDS = {"seat": on_seat, "medal": on_medal, "card": on_card}
+GROUND = re.compile(r"(?P<name>seat|medal|card)(?:!(?P<ink>\w+))?: ")
+
+
 def picture(w, h, fill, spec):
     t = Tex(w, h, ss=int(np.ceil(300 / max(w, h))))
-    if spec.startswith("seat: "):       # signs that lie on the map or on a portrait bring their own ground
-        spec = spec[6:]
-        seat(t, w / 2, h / 2, min(w, h) * 0.465, 0.75)
-    return carve(t, shapes(t, fill, spec))
+    m = GROUND.match(spec)
+    down = GROUNDS[m["name"]](t, m["ink"]) if m else 0
+    return carve(t, shapes(t, fill, spec[m.end():] if m else spec, down))
 
 
 # --- signs made of signs ---------------------------------------------------------------------------------
@@ -2577,8 +2615,8 @@ SIGNS.update({name: functools.partial(compose, spec=spec) for name, spec in PHRA
 
 
 # --- into the skin -----------------------------------------------------------------------------------
-def register():
-    for name, w, h, fill, spec in table("signs.tsv"):
+def register(file):
+    for name, w, h, fill, spec in table(file):
         rows = [row.split(" | ") for row in spec.split(" || ")]
 
         def paint(w, h, name, fill=float(fill), rows=rows):
@@ -2586,7 +2624,7 @@ def register():
         tex(name + ".dds", size=(int(w), int(h)))(paint)
 
 
-register()
+register("signs.tsv")
 GENERIC = "icons/generic_icons/"
 
 
