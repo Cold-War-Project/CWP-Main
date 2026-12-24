@@ -162,6 +162,25 @@ cwp_independence_trade_centers = {
 	}
 }
 
+# Country scope: a country that was not there a month ago. The engine starts it on consumption taxes alone, which almost no
+# state of 1946 lived on. A new state keeps the direct taxes its people already paid: a tax on incomes where most can read,
+# else a head tax, or a land tax where the economy is still traditional (that law allows no other). A country whose
+# founding gave it another tax law keeps that law. Sources: docs/agents/areas/economy-overhaul-trade.md, section G.
+cwp_new_country_taxes = {
+	if = {
+		limit = { has_law = law_type:law_consumption_based_taxation }
+		if = {
+			limit = { has_law_or_variant = law_type:law_traditionalism }
+			activate_law = law_type:law_land_based_taxation
+		}
+		else_if = {
+			limit = { literacy_rate >= 0.5 }
+			activate_law = law_type:law_proportional_taxation
+		}
+		else = { activate_law = law_type:law_per_capita_based_taxation }
+	}
+}
+
 # Scope: none, monthly. Finds the countries that have just left another country's market by becoming independent, by any
 # road. make_independent and a release turn a subject into an independent country. A create_country split (Pakistan,
 # Algeria, Laos) and a won secession make a country that was not there a month ago, and raise no on_become_independent.
@@ -179,6 +198,14 @@ cwp_independence_trade_monthly = {
 			remove_variable = cwp_in_ruler_market
 		}
 		else = {
+			# before the branches, so that a country born as a subject gets it too
+			if = {
+				limit = {
+					has_global_variable = cwp_independence_trade_started
+					NOT = { has_variable = cwp_trade_known }
+				}
+				cwp_new_country_taxes = yes
+			}
 			if = {
 				limit = { is_subject = yes }
 				if = {
