@@ -1,0 +1,129 @@
+﻿# Cold War Project: tactical air power (docs/agents/areas/air-power.md).
+
+# The dial of the whole system: 1 is full effect, 0.5 half, 0 switches every effect off (the numbers still show).
+cwp_air_effect_scale = {
+	value = 1
+}
+
+# State scope: levels of air base a state can hold. Whoever wants more needs more ground.
+cwp_air_base_max_level = {
+	value = 4
+	if = {
+		limit = { owner ?= { has_technology_researched = heavy_jet_engines } }
+		add = 2
+	}
+	if = {
+		limit = { owner ?= { has_technology_researched = multi_role_jets } }
+		add = 2
+	}
+	if = {
+		limit = { owner ?= { has_technology_researched = network_centric_warfare } }
+		add = 2
+	}
+}
+
+# Country scope: radar jamming, networked strikes, stealth.
+cwp_air_suppression_level = {
+	value = 0
+	if = {
+		limit = { has_technology_researched = electronic_command_and_control }
+		add = 1
+	}
+	if = {
+		limit = { has_technology_researched = network_centric_warfare }
+		add = 1
+	}
+	if = {
+		limit = { has_technology_researched = stealth_aircraft }
+		add = 1
+	}
+}
+
+cwp_air_carriers = {
+	value = "num_ships_of_group(ship_group:ship_group_aviation_ships)"
+}
+
+# Country scope, 0 to 100: how well the country is covered by interceptors and air defense of its own. For the strategic air
+# and nuclear systems. Ask once a month and keep the answer.
+cwp_air_home_defense = {
+	value = cwp_air_home_points
+	divide = {
+		value = num_states
+		multiply = 0.5
+		add = cwp_air_home_points
+		add = 3
+	}
+	multiply = 100
+	max = 100
+}
+cwp_air_home_points = {
+	value = 0
+	every_scope_state = {
+		limit = { has_building = building_cwp_air_base }
+		add = modifier:state_cwp_air_wings_add
+		add = modifier:state_cwp_air_defense_add
+	}
+}
+
+cwp_air_own_levels = {
+	value = 0
+	every_scope_state = {
+		limit = { has_building = building_cwp_air_base }
+		add = b:building_cwp_air_base.level
+	}
+}
+
+# Levels the AI wants: one for 25 battalions; at least one for the 60 largest economies and for everyone with a hostile
+# neighbor, which is how a state without an army gets its missiles.
+cwp_air_wanted_levels = {
+	value = army_size
+	divide = 25
+	if = {
+		limit = { is_at_war = yes }
+		multiply = 1.5
+	}
+	if = {
+		limit = {
+			OR = {
+				gdp_ranking <= 60
+				cwp_air_is_threatened = yes
+			}
+		}
+		min = 1
+	}
+	max = 40
+	floor = yes
+}
+
+cwp_air_twice_gdp = {
+	value = gdp
+	multiply = 2
+}
+
+# State scope: beside a hostile country first, then the capital, then where there are none yet.
+cwp_air_site_value = {
+	value = 0
+	if = {
+		limit = {
+			owner = { save_temporary_scope_as = cwp_air_site_owner }
+			any_neighbouring_state = {
+				owner ?= {
+					OR = {
+						has_war_with = scope:cwp_air_site_owner
+						has_diplomatic_pact = { who = scope:cwp_air_site_owner type = rivalry }
+					}
+				}
+			}
+		}
+		add = 40
+	}
+	if = {
+		limit = { is_capital = yes }
+		add = 20
+	}
+	if = {
+		limit = { has_building = building_cwp_air_base }
+		subtract = { value = b:building_cwp_air_base.level multiply = 10 }
+	}
+	add = { value = state_population divide = 10000000 max = 5 }
+}
