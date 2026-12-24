@@ -1,0 +1,153 @@
+﻿# Cold War Project: the leadership struggle (cwp_line). docs/agents/areas/mass-campaign.md.
+# No bar: two standings read from the game (legitimacy, interest groups, the army, popularity) and a vote after a year.
+# Endings: the ruler prevails, is removed, is sidelined, steps down, or the struggle is overtaken.
+
+je_cwp_line_struggle = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	activation_description = { always = yes }
+
+	# Opened only by script (cwp_line_open), so no is_shown_when_inactive or possible
+
+	scripted_button = cwp_line_self_criticism_button
+	scripted_button = cwp_line_youth_button
+	scripted_button = cwp_line_step_down_button
+
+	on_monthly_pulse = {
+		effect = { cwp_line_month = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_line_struggle_status
+				trigger = { cwp_line_rival_stands = yes }
+			}
+			desc = je_cwp_line_struggle_status_alone
+		}
+	}
+
+	# Checked first: the ruler died or left office some other way, or the party state is gone.
+	outcome = {
+		header = cwp_line_outcome_overtaken
+		effect_header = cwp_line_outcome_overtaken_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_line_struggle_overtaken_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_line_overtaken_tt
+				cwp_line_overtaken_now = yes
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_line_nobody_decides_tt
+			cwp_line_end = { END = overtaken NUM = 5 }
+		}
+	}
+
+	outcome = {
+		header = cwp_line_outcome_prevailed
+		effect_header = cwp_line_outcome_prevailed_effect
+		color = "gold_positive"
+		conclusion_desc = je_cwp_line_struggle_prevailed_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_line_ahead_tt
+				has_variable = cwp_line_result
+				var:cwp_line_result = 1
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_line_unity_restored years = 5 }
+			custom_tooltip = cwp_line_decide_rival_tt
+			cwp_line_end = { END = prevailed NUM = 1 }
+			hidden_effect = { trigger_event = { id = cwp_line.2 popup = yes } }
+		}
+	}
+
+	outcome = {
+		header = cwp_line_outcome_removed
+		effect_header = cwp_line_outcome_removed_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_line_struggle_removed_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_line_behind_tt
+				has_variable = cwp_line_result
+				var:cwp_line_result = 2
+			}
+		}
+		effect = {
+			cwp_line_rival_takes_office = yes
+			custom_tooltip = cwp_line_decide_line_tt
+			cwp_line_end = { END = removed NUM = 2 }
+			hidden_effect = {
+				if = {
+					limit = {
+						exists = var:cwp_line_ruler
+						var:cwp_line_ruler ?= { cwp_purge_in_reach = yes }
+					}
+					trigger_event = { id = cwp_line.3 popup = yes }
+				}
+				else = {
+					trigger_event = { id = cwp_line.4 popup = yes }
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = cwp_line_outcome_sidelined
+		effect_header = cwp_line_outcome_sidelined_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_line_struggle_sidelined_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_line_criticized_tt
+				has_variable = cwp_line_result
+				var:cwp_line_result = 3
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_line_figurehead_tt
+			add_modifier = { name = cwp_line_figurehead }
+			var:cwp_line_rival ?= {
+				interest_group ?= { add_modifier = { name = cwp_line_ig_governs } }
+			}
+			hidden_effect = {
+				set_variable = cwp_line_sidelined
+				set_variable = { name = cwp_line_sidelined_wait years = 2 }
+			}
+			cwp_line_end = { END = sidelined NUM = 3 }
+		}
+	}
+
+	outcome = {
+		header = cwp_line_outcome_stepped_down
+		effect_header = cwp_line_outcome_stepped_down_effect
+		color = "blue_negative"
+		conclusion_desc = je_cwp_line_struggle_stepped_down_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_line_resigned_tt
+				has_variable = cwp_line_result
+				var:cwp_line_result = 4
+			}
+		}
+		effect = {
+			cwp_line_rival_takes_office = yes
+			custom_tooltip = cwp_line_retires_tt
+			cwp_line_end = { END = stepped_down NUM = 4 }
+			hidden_effect = {
+				var:cwp_line_ruler ?= { retire_character = yes }
+				trigger_event = { id = cwp_line.4 popup = yes }
+			}
+		}
+	}
+
+	weight = 950
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

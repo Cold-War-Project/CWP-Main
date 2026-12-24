@@ -2,7 +2,7 @@
 
 A rapid industrial campaign a party state or command economy can order. It speeds construction and heavy industry, takes labor off the farms, and ends in one of five ways. The death toll is small, exactly sized and visible. Nothing here has been run in game.
 
-Below it: the party purge (`cwp_purge`), a separate feature that works alone. What other features may call is under "Public interface" at the end.
+Below it: the party purge (`cwp_purge`), which works alone, and the leadership struggle (`cwp_line`), which answers a failed campaign or a purge that spread fear. What other features may call is under "Public interface" at the end.
 
 ## Files
 `common/{customizable_localization,scripted_triggers,script_values,scripted_effects,static_modifiers,on_actions,decisions,scripted_buttons,journal_entries,messages}/cwp_camp*`, `events/cwp_camp_events.txt`, `localization/english/cwp/camp/`. One shared file is touched: `00_on_actions_yearly.txt`, a trigger on `famine_yearly_events` (no generic political famine events during a campaign and for 24 months after; `cwp_camp_famine_yearly` keeps the migration and donation events).
@@ -90,6 +90,35 @@ Debug: `event cwp_purge.90 TAG` starts a broad purge, `.91` opens the next case 
 5. Turning, both options; the plot opens `je_cwp_coup`.
 6. Observer: purges per run (expected 10 to 25 worldwide by 1991) and their endings.
 
+# The leadership struggle (`cwp_line`)
+
+After a famine in the mass campaign, or a purge that turned on its makers or removed three people without cause, the strongest group leader in the government may challenge the ruler. `je_cwp_line_struggle` has no bar: it shows two standings read from the game and a vote after a year.
+
+Files: `common/{decisions,journal_entries,on_actions,script_values,scripted_buttons,scripted_effects,scripted_triggers,static_modifiers}/cwp_line*`, `events/cwp_line_events.txt`, `localization/english/cwp/camp/cwp_line_l_english.yml`. It reuses the purge's effects for expulsions and trials, so it needs the purge.
+
+## How it runs
+- **Opening:** `cwp_line_note_failure` starts a hidden test (`cwp_line.10`) after three months and then every six months for two years. The rival acts when the rival's standing is at least 60% of the ruler's. Not in monarchies, during a purge, or during `je_cwp_ebloc_succession`. Eight years between struggles.
+- **Ruler's standing:** half of legitimacy, half the clout of the ruler's group, Armed Forces approval x1.5 (at most 20 either way), popularity / 5, famine -15, last purge +3 per person for cause and -4 per person without, plus the youth.
+- **Rival's standing:** clout of the rival's group, +10 if powerful, popularity / 5, +5 per angry group (approval -5 or lower, at most 20), +10 if the Armed Forces are angry. Hovering the numbers shows the breakdown.
+- **The vote** comes at month 12, or from month 3 when one side leads by 30. The player moves it by ordinary play: legitimacy, laws the army likes, bolstering and suppressing groups. If the rival dies, is exiled or loses the group, the ruler prevails.
+- **Self-criticism:** the ruler stays as a figurehead (authority -15%, farm throughput +10%, legitimacy +5; the rival's group +20% strength), cannot order purges or mass campaigns, and after two years may return through the decision "Bring the Ruler Back".
+- **Appeal to the youth** (20% literacy, peace): +15 standing and a new year on the clock, for bureaucracy -20%, innovation -25%, radicals and five years of anger in the attacked groups. `cwp_line.5` and `.6` raise the stakes: students take away the rival's aides; armed factions fight, and the army, the villages or nobody ends it. The army backs the ruler only at approval 0 or better.
+- **After it:** the winner decides the loser's fate; a new ruler keeps, corrects or condemns the old line (`cwp_line.4`).
+- **AI:** fights in about three cases of four; only a losing vanguardist or Maoist ruler calls on the youth, never in default; a sidelined one comes back at 8% a year.
+
+## Seams
+- `cwp_camp_end` calls `cwp_line_note_failure` when people died; the purge's hook `cwp_purge_on_ended` does so after a purge that left fear.
+- When the rival takes office in a communist state, `cwp_ebloc_succession_cooldown_var` (15 years) and `cwp_ebloc_succession_settled_var` are set, so the succession entry does not reopen the same question. Condemning the predecessor sets `cwp_ebloc_destalinized_var`, which the satellites' reform crisis reads, and lowers relations with friendly communist states, which can feed the communist-schism template.
+
+## In-game test list
+Debug: `event cwp_line.90 TAG` opens a struggle, `.91` holds the vote next month, `.92` makes the ruler lose, `.93` starts the youth campaign.
+1. The status line fits on one line; both hover breakdowns list their sources.
+2. Each ending. After a removal the rival is ruler and stays ruler, the old ruler still exists until `cwp_line.3`, and the group has a leader.
+3. Self-criticism, then the decision two years later. The figurehead modifier goes when the ruler dies (yearly check).
+4. Youth campaign: both events, then no "Cultural Revolution" modifier left.
+5. `je_cwp_ebloc_succession` does not open in the 15 years after a removal.
+6. Observer: struggles per run (guess: 2 to 8) and their endings; tune the 60% opening ratio and the famine -15.
+
 # Public interface
 
 All country scope, no tags, safe to test in any country. Anything not listed is internal.
@@ -104,3 +133,10 @@ All country scope, no tags, safe to test in any country. Anything not listed is 
 | Start or end a purge | `cwp_purge_start = { BROAD = yes/no }` (test eligible first), `cwp_purge_stop = yes` |
 | This person threatens the ruler (character scope) | `cwp_purge_is_threat`, `cwp_purge_can_be_accused` |
 | Something should happen when a purge ends | append to the on_action `cwp_purge_on_ended` |
+| A struggle can open / is running / the youth are in the streets | `cwp_line_can_open`, `cwp_line_struggle_running`, `cwp_line_youth_running` |
+| The leader is sidelined | `cwp_line_leader_sidelined` |
+| Who won the last struggle | `cwp_line_ruler_prevailed`, `cwp_line_rival_prevailed`; `var:cwp_line_last_result` (1 prevailed, 2 removed, 3 sidelined, 4 stepped down, 5 overtaken) |
+| The two people | `var:cwp_line_ruler`, `var:cwp_line_rival` (characters, kept until the next struggle; test `exists`) |
+| Standings | script values `cwp_line_ruler_standing`, `cwp_line_rival_standing`, `cwp_line_lead` |
+| A policy of the ruler has failed badly | `cwp_line_note_failure = yes`; or open at once with `cwp_line_open = yes` (test `cwp_line_can_open`) |
+| Something should happen when a struggle ends | append to the on_action `cwp_line_on_ended` |

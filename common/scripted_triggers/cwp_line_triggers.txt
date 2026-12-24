@@ -1,0 +1,105 @@
+﻿# Cold War Project: the leadership struggle (cwp_line). Design, public interface and test list: docs/agents/areas/mass-campaign.md.
+
+########## Country scope: public ##########
+
+# The party's leaders are deciding whether to keep the ruler (je_cwp_line_struggle).
+cwp_line_struggle_running = {
+	has_variable = cwp_line_active
+}
+
+# The ruler has given up the government and stays as a figurehead. Such a ruler cannot order a purge or a mass campaign.
+cwp_line_leader_sidelined = {
+	has_variable = cwp_line_sidelined
+	exists = ruler
+	exists = var:cwp_line_ruler
+	ruler = { this = owner.var:cwp_line_ruler }
+}
+
+# The ruler has called on the youth against the party's own offices.
+cwp_line_youth_running = {
+	has_variable = cwp_line_active
+	has_variable = cwp_line_youth_months
+}
+
+# How the last struggle ended (kept until the next one). The person now ruling is always `ruler`.
+cwp_line_ruler_prevailed = {
+	has_variable = cwp_line_last_result
+	var:cwp_line_last_result = 1
+}
+
+cwp_line_rival_prevailed = {
+	has_variable = cwp_line_last_result
+	var:cwp_line_last_result = 2
+}
+
+########## Country scope: internal ##########
+
+# A party state whose leaders could remove the ruler: no monarchy, no civil war, no other open leadership question.
+cwp_line_can_open = {
+	cwp_ebloc_is_party_state = yes
+	country_has_monarchy_law = no
+	exists = ruler
+	has_revolution = no
+	NOT = { cwp_in_unresolved_civil_war = yes }
+	NOT = { has_variable = cwp_line_active }
+	NOT = { has_variable = cwp_line_recent }
+	cwp_line_leader_sidelined = no
+	cwp_purge_running = no
+	NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	any_interest_group = { cwp_line_can_challenge = yes }
+}
+
+# A mass campaign of this ruler brought famine.
+cwp_line_famine_remembered = {
+	has_variable = cwp_line_famine
+}
+
+# The rival is still there and still speaks for a group.
+cwp_line_rival_stands = {
+	exists = var:cwp_line_rival
+	var:cwp_line_rival ?= {
+		cwp_purge_in_reach = yes
+		is_interest_group_leader = yes
+		is_ruler_of_own_country = no
+	}
+}
+
+cwp_line_overtaken_now = {
+	OR = {
+		has_variable = cwp_line_overtaken
+		NOT = { cwp_ebloc_is_party_state = yes }
+		NOT = { exists = ruler }
+		NOT = { exists = var:cwp_line_ruler }
+		AND = {
+			exists = ruler
+			exists = var:cwp_line_ruler
+			ruler = { NOT = { this = owner.var:cwp_line_ruler } }
+		}
+	}
+}
+
+# A sidelined ruler can turn to the youth: two years after giving up the government.
+cwp_line_can_come_back = {
+	cwp_line_leader_sidelined = yes
+	NOT = { has_variable = cwp_line_sidelined_wait }
+	NOT = { has_variable = cwp_line_active }
+	is_at_war = no
+	has_revolution = no
+	cwp_purge_running = no
+	literacy_rate >= 0.2
+	NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	any_interest_group = { cwp_line_can_challenge = yes }
+}
+
+########## Interest group scope ##########
+
+# Its leader sits in the government and could take the ruler's place.
+cwp_line_can_challenge = {
+	is_in_government = yes
+	is_marginal = no
+	is_insurrectionary = no
+	leader ?= {
+		cwp_purge_in_reach = yes
+		is_ruler_of_own_country = no
+	}
+}

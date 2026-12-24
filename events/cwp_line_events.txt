@@ -1,0 +1,485 @@
+﻿# Cold War Project: the leadership struggle (cwp_line). docs/agents/areas/mass-campaign.md.
+# .10 the hidden test after a failure, .1 the challenge, .2 the ruler won, .3 the ruler was removed, .4 the new line,
+# .5 and .6 the youth campaign.
+namespace = cwp_line
+
+# Hidden: do the other leaders dare? Every six months for two years after a failure (cwp_line_note_failure).
+cwp_line.10 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { has_variable = cwp_line_pending }
+
+	immediate = {
+		if = {
+			limit = { cwp_line_can_open = yes }
+			cwp_line_pick_rival = yes
+			if = {
+				limit = {
+					cwp_line_rival_stands = yes
+					cwp_line_rival_standing >= {
+						value = cwp_line_ruler_standing
+						multiply = 0.6
+					}
+				}
+				cwp_line_open = yes
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_line_pending }
+			trigger_event = { id = cwp_line.10 months = 6 }
+		}
+	}
+}
+
+cwp_line.1 = {
+	type = country_event
+	placement = root
+	title = cwp_line.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_line.1.d_famine
+				trigger = { cwp_line_famine_remembered = yes }
+			}
+			triggered_desc = {
+				desc = cwp_line.1.d_purge
+				trigger = { cwp_purge_left_fear = yes }
+			}
+			desc = cwp_line.1.d
+		}
+	}
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_rival
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	duration = 3
+
+	trigger = {
+		cwp_line_struggle_running = yes
+		cwp_line_rival_stands = yes
+	}
+
+	immediate = { cwp_line_save_leaders = yes }
+
+	option = {
+		name = cwp_line.1.a
+		default_option = yes
+		ai_chance = { base = 75 }
+		custom_tooltip = cwp_line_fight_tt
+	}
+	option = {
+		name = cwp_line.1.b
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_line_lead <= -20 }
+				add = 30
+			}
+		}
+		if = {
+			limit = {
+				cwp_line_struggle_running = yes
+				NOT = { has_variable = cwp_line_result }
+			}
+			cwp_line_self_criticism = yes
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+	option = {
+		name = cwp_line.1.c
+		ai_chance = { base = 5 }
+		if = {
+			limit = {
+				cwp_line_struggle_running = yes
+				NOT = { has_variable = cwp_line_result }
+			}
+			cwp_line_step_down = yes
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+}
+
+# The ruler won: what becomes of the rival?
+cwp_line.2 = {
+	type = country_event
+	placement = root
+	title = cwp_line.2.t
+	desc = cwp_line.2.d
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_rival
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+
+	trigger = { cwp_line_rival_stands = yes }
+
+	immediate = {
+		cwp_line_save_leaders = yes
+		cwp_line_save_fallen = { WHO = var:cwp_line_rival }
+	}
+
+	option = {
+		name = cwp_line.2.a
+		ai_chance = { base = 45 }
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_expelled }
+			scope:cwp_purge_target = { cwp_purge_expel_person = yes }
+		}
+	}
+	option = {
+		name = cwp_line.2.b
+		default_option = yes
+		ai_chance = { base = 45 }
+		add_modifier = { name = cwp_line_rival_forgiven years = 5 }
+		custom_tooltip = cwp_line_forgiven_tt
+	}
+	option = {
+		name = cwp_line.2.c
+		ai_chance = { base = 10 }
+		if = {
+			limit = { cwp_line_rival_stands = yes }
+			add_modifier = { name = cwp_line_arrested years = 5 }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_tried }
+			scope:cwp_purge_target = { kill_character = yes }
+		}
+	}
+}
+
+# The ruler was removed; the former rival now rules.
+cwp_line.3 = {
+	type = country_event
+	placement = root
+	title = cwp_line.3.t
+	desc = cwp_line.3.d
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_ruler
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	duration = 3
+
+	trigger = {
+		exists = ruler
+		exists = var:cwp_line_ruler
+	}
+
+	immediate = {
+		cwp_line_save_leaders = yes
+		cwp_line_save_fallen = { WHO = var:cwp_line_ruler }
+		ruler = { save_scope_as = cwp_line_new_ruler }
+	}
+
+	after = {
+		trigger_event = { id = cwp_line.4 popup = yes }
+	}
+
+	option = {
+		name = cwp_line.3.a
+		ai_chance = { base = 45 }
+		add_modifier = { name = cwp_line_honorary years = 5 }
+		custom_tooltip = cwp_line_honorary_tt
+	}
+	option = {
+		name = cwp_line.3.b
+		default_option = yes
+		ai_chance = { base = 45 }
+		custom_tooltip = cwp_line_retired_tt
+		hidden_effect = {
+			scope:cwp_purge_target ?= {
+				if = {
+					limit = {
+						cwp_purge_in_reach = yes
+						is_ruler_of_own_country = no
+					}
+					retire_character = yes
+				}
+			}
+		}
+	}
+	option = {
+		name = cwp_line.3.c
+		ai_chance = { base = 10 }
+		if = {
+			limit = {
+				scope:cwp_purge_target ?= {
+					cwp_purge_in_reach = yes
+					is_ruler_of_own_country = no
+				}
+			}
+			add_modifier = { name = cwp_line_arrested years = 5 }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_tried }
+			scope:cwp_purge_target = { kill_character = yes }
+		}
+	}
+}
+
+# The new leader's line.
+cwp_line.4 = {
+	type = country_event
+	placement = root
+	title = cwp_line.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_line.4.d_famine
+				trigger = { cwp_line_famine_remembered = yes }
+			}
+			desc = cwp_line.4.d
+		}
+	}
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_new_ruler
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	duration = 3
+
+	trigger = { exists = ruler }
+
+	immediate = {
+		ruler = { save_scope_as = cwp_line_new_ruler }
+	}
+
+	after = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_line_famine }
+				remove_variable = cwp_line_famine
+			}
+		}
+	}
+
+	option = {
+		name = cwp_line.4.a
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 30
+			}
+		}
+		add_modifier = { name = cwp_line_kept years = 5 }
+	}
+	option = {
+		name = cwp_line.4.b
+		default_option = yes
+		ai_chance = { base = 50 }
+		add_modifier = { name = cwp_line_corrected years = 5 }
+		cwp_line_lift_legacy = yes
+	}
+	# De-Stalinization is the model: open criticism of the predecessor, at home and abroad.
+	option = {
+		name = cwp_line.4.c
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 30
+			}
+		}
+		add_modifier = { name = cwp_line_condemned years = 5 }
+		cwp_line_lift_legacy = yes
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			custom_tooltip = cwp_line_comrades_tt
+			hidden_effect = {
+				every_country = {
+					limit = {
+						NOT = { this = root }
+						cwp_cw_is_communist_state = yes
+						"relations(root)" >= relations_threshold:cordial
+					}
+					change_relations = { country = root value = -15 }
+				}
+				# The satellites read this as their overlord's break with the past (je_cwp_ebloc_bloc_crisis).
+				set_variable = { name = cwp_ebloc_destalinized_var years = 20 }
+			}
+		}
+	}
+}
+
+cwp_line.5 = {
+	type = country_event
+	placement = root
+	title = cwp_line.5.t
+	desc = cwp_line.5.d
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_line_rival
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+
+	trigger = {
+		cwp_line_youth_running = yes
+		cwp_line_rival_stands = yes
+	}
+
+	immediate = { cwp_line_save_leaders = yes }
+
+	option = {
+		name = cwp_line.5.a
+		ai_chance = { base = 60 }
+		if = {
+			limit = { cwp_line_youth_running = yes }
+			custom_tooltip = cwp_line_push_15_tt
+			hidden_effect = { change_variable = { name = cwp_line_youth_push add = 15 } }
+			ig:ig_intelligentsia ?= {
+				if = {
+					limit = { NOT = { has_modifier = cwp_line_ig_attacked } }
+					add_modifier = { name = cwp_line_ig_attacked years = 5 }
+				}
+			}
+			add_radicals = { value = medium_radicals }
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+	option = {
+		name = cwp_line.5.b
+		default_option = yes
+		ai_chance = { base = 40 }
+		custom_tooltip = cwp_line_schools_only_tt
+	}
+}
+
+cwp_line.6 = {
+	type = country_event
+	placement = root
+	title = cwp_line.6.t
+	desc = cwp_line.6.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+	duration = 3
+
+	trigger = { cwp_line_youth_running = yes }
+
+	immediate = {
+		cwp_line_save_leaders = yes
+		ruler ?= { save_scope_as = cwp_line_ruler }
+	}
+
+	# The army restores order, for whoever it likes better.
+	option = {
+		name = cwp_line.6.a
+		default_option = yes
+		ai_chance = { base = 60 }
+		if = {
+			limit = { cwp_line_youth_running = yes }
+			cwp_line_end_youth = yes
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_line_army_order years = 10 } }
+			if = {
+				limit = { ig:ig_armed_forces ?= { ig_approval >= 0 } }
+				custom_tooltip = cwp_line_army_loyal_tt
+				hidden_effect = { change_variable = { name = cwp_line_youth_push add = 10 } }
+			}
+			else = {
+				custom_tooltip = cwp_line_army_disloyal_tt
+				hidden_effect = { change_variable = { name = cwp_line_youth_push subtract = 10 } }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+	option = {
+		name = cwp_line.6.b
+		ai_chance = { base = 35 }
+		if = {
+			limit = { cwp_line_youth_running = yes }
+			cwp_line_end_youth = yes
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_line_sent_down years = 5 } }
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+	option = {
+		name = cwp_line.6.c
+		ai_chance = { base = 5 }
+		if = {
+			limit = { cwp_line_youth_running = yes }
+			custom_tooltip = cwp_line_push_15_tt
+			hidden_effect = { change_variable = { name = cwp_line_youth_push add = 15 } }
+			add_radicals = { value = large_radicals }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_line_ig_alarmed years = 5 } }
+		}
+		else = {
+			custom_tooltip = cwp_line_over_tt
+		}
+	}
+}
+
+# Debug, console only: open a struggle (.90), hold the vote next month (.91), make the ruler lose it (.92), start the
+# youth campaign (.93).
+
+cwp_line.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_line_active }
+				exists = ruler
+			}
+			remove_variable = cwp_line_recent
+			set_variable = { name = cwp_line_famine years = 6 }
+			cwp_line_open = yes
+		}
+	}
+}
+
+cwp_line.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_line_active }
+			set_variable = { name = cwp_line_months value = 11 }
+		}
+	}
+}
+
+cwp_line.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_line_active }
+			set_variable = { name = cwp_line_result value = 2 }
+		}
+	}
+}
+
+cwp_line.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_variable = cwp_line_active
+				NOT = { has_variable = cwp_line_youth_push }
+			}
+			cwp_line_start_youth = yes
+		}
+	}
+}
