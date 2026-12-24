@@ -1,8 +1,7 @@
 ﻿# Cold War Project: the minority question (je_cwp_sa_minority). One people governs the new state; a large minority with a homeland asks for its place in it.
 # docs/agents/areas/south-asia.md
 
-# Culture scope; root = the country. Between 5% and 30% of the people, not primary, at home in one of our provinces,
-# and not a people that rules a neighboring country (those quarrels belong to the disputed-territory template).
+# Culture scope; root = the country. Between 5% and 30% of the people, not primary, at home in one of our provinces.
 cwp_sa_mn_is_minority = {
 	NOT = { is_primary_culture_of = root }
 	save_temporary_scope_as = cwp_sa_mn_tc
@@ -33,15 +32,38 @@ cwp_sa_mn_candidate = {
 	NOT = { has_variable = cwp_sa_mn_opened }
 	NOT = { has_variable = cwp_sa_mn_done }
 	cwp_frag_has_entry = no
+	# One nation is the majority; a country of many peoples has the language question instead (je_cwp_sa_language).
+	any_primary_culture = {
+		save_temporary_scope_as = cwp_sa_mn_nation
+		root = {
+			culture_percent_country = {
+				target = scope:cwp_sa_mn_nation
+				value >= 0.5
+			}
+		}
+	}
 	any_scope_culture = { cwp_sa_mn_is_minority = yes }
 	cwp_tmpl_ai_cap = { JE = je_cwp_sa_minority N = 8 }
 }
 
-# Country scope. The minority is close to revolt: a quarter of it radical, or a secession.
+# Country scope. The minority is close to revolt: a quarter of it radical, a secession movement, or a war for a state.
 cwp_sa_mn_is_angry = {
 	OR = {
-		any_secession_ongoing = yes
 		cwp_sa_mn_radical = yes
+		cwp_sa_mn_broke_away = yes
+		any_political_movement = {
+			is_secessionist = yes
+			culture ?= { this = root.var:cwp_sa_mn_culture }
+		}
+	}
+}
+
+# Country scope. The minority has risen and set up a state against us.
+cwp_sa_mn_broke_away = {
+	any_country = {
+		is_secessionist = yes
+		civil_war_origin_country ?= root
+		any_primary_culture = { this = root.var:cwp_sa_mn_culture }
 	}
 }
 
