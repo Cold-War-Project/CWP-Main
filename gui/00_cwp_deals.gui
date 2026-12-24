@@ -1,0 +1,317 @@
+﻿# Cold War Project: the two buttons of the deals system (docs/agents/areas/deals.md).
+# Loads before vanilla's right_click_menu.gui and politics_panel_types.gui (the first type loaded wins), so the three vanilla
+# types below replace vanilla's. Re-diff them after each game update. They add: the handshake beside a group in the
+# negotiation list, and the seal on a group's emblem.
+types cwp_deals
+{
+	type cwp_deal_buy_button = button_icon_round {
+		visible = "[GetScriptedGui('cwp_deal_buy_sgui').IsShown( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		enabled = "[GetScriptedGui('cwp_deal_buy_sgui').IsValid( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		onclick = "[GetScriptedGui('cwp_deal_buy_sgui').Execute( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		onclick = "[RightClickMenuManager.Close]"
+		tooltip = "[GetScriptedGui('cwp_deal_buy_sgui').ExecuteTooltip( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+
+		blockoverride "size" {
+			size = { 40 40 }
+		}
+
+		blockoverride "icon" {
+			texture = "gfx/interface/icons/generic_icons/obligation.dds"
+		}
+	}
+
+	type cwp_deal_seal_button = button_icon_round {
+		visible = "[And(InterestGroup.IsValid, GetScriptedGui('cwp_deal_seal_sgui').IsShown( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End ))]"
+		enabled = "[GetScriptedGui('cwp_deal_seal_sgui').IsValid( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		onclick = "[GetScriptedGui('cwp_deal_seal_sgui').Execute( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		tooltip = "[GetScriptedGui('cwp_deal_seal_sgui').ExecuteTooltip( GuiScope.SetRoot( InterestGroup.MakeScope ).AddScope( 'actor', GetPlayer.MakeScope ).End )]"
+		parentanchor = top|left
+
+		blockoverride "size" {
+			size = { 45% 45% }
+		}
+
+		blockoverride "icon" {
+			texture = "gfx/interface/icons/generic_icons/obligation.dds"
+		}
+	}
+
+	type ig_button = ig_icon {
+		blockoverride "icon" {
+			button_icon_round = {
+				visible = "[InterestGroup.IsValid]"
+
+				block "onclick" {
+					onclick = "[InformationPanelBar.OpenInterestGroupPanel(InterestGroup.AccessSelf)]"
+					onrightclick = "[RightClickMenuManager.ShowForIG(InterestGroup.AccessSelf)]"
+				}
+
+				blockoverride "icon" {
+					texture = "[InterestGroup.GetTexture]"
+				}
+
+				blockoverride "icon_size" {
+					size = { 75% 75% }
+				}
+			}
+
+			icon = {
+				visible = "[Not(InterestGroup.IsValid)]"
+				size = { 100% 100% }
+				texture = "gfx/interface/icons/ig_icons/politically_unaligned.dds"
+				parentanchor = center
+
+				tooltipwidget = {
+					FancyTooltip_PoliticallyUnaligned = {}
+				}
+			}
+
+			cwp_deal_seal_button = {}
+		}
+	}
+
+	type negotiate_interest_group_button = widget {
+		size = { 460 44 }
+
+		button = {
+			using = default_button
+			enabled = "[IsValid(Country.StartNegotiationWith(InterestGroup.Self))]"
+			onclick = "[Execute(Country.StartNegotiationWith(InterestGroup.Self))]"
+			onclick = "[RightClickMenuManager.Close]"
+
+			block "size" {
+				size = { 410 44 }
+			}
+
+			tooltipwidget = {
+				FancyTooltip_IG = {
+					blockoverride "ig_pop_info" {}
+
+					blockoverride "leader_and_party_ig_info" {}
+
+					blockoverride "tooltip_content_before" {
+						custom_tooltip_textbox = {
+							visible = "[Not(StringIsEmpty(GetDesc(Country.StartNegotiationWith(InterestGroup.Self))))]"
+							text = "[GetDesc(Country.StartNegotiationWith(InterestGroup.Self))]"
+						}
+
+						custom_tooltip_textbox_with_empty_line = {
+							text = "NEGOTIATE_LAW_WITH_INTEREST_GROUP"
+						}
+
+						custom_tooltip_textbox = {
+							text = "NEGOTIATE_LAW_OUTCOME_EFFECTS"
+						}
+
+						custom_tooltip_newline = {}
+					}
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				margin = { 10 0 }
+				spacing = 5
+
+				icon = {
+					size = { 28 28 }
+					texture = "[InterestGroup.GetTexture]"
+				}
+
+				### NAME
+				textbox = {
+					size = { 160 30 }
+					align = nobaseline
+					using = elide_fontsize_min
+					using = fontsize_large
+					text = "[InterestGroup.GetNameNoFormatting]"
+				}
+
+				hbox = {
+					spacing = 4
+
+					icon = {
+						size = { 24 24 }
+						texture = "gfx/interface/icons/generic_icons/amenability.dds"
+					}
+
+					textbox = {
+						autoresize = yes
+						align = nobaseline
+						using = elide_fontsize_min
+						max_width = 30
+						raw_text = "#v [InterestGroup.GetAmenability]#!"
+					}
+				}
+
+				expand = {}
+
+				### CLOUT
+				vbox = {
+					layoutpolicy_vertical = preferred
+
+					expand = {}
+
+					textbox = {
+						layoutpolicy_horizontal = preferred
+						size = { 0 20 }
+						align = right|nobaseline
+						margin_right = 2
+						raw_text = "#b [InterestGroup.GetClout|%1]#!"
+					}
+
+					bar_horizontal = {
+						size = { 120 10 }
+
+						blockoverride "values" {
+							min = 0
+							max = 1
+							value = "[FixedPointToFloat(InterestGroup.GetClout)]"
+							invertprogress = yes
+						}
+
+						blockoverride "marker_widgetanchor" {
+							widgetanchor = left
+							mirror = horizontal
+						}
+
+						blockoverride "color" {
+							color = "[InterestGroup.GetColor]"
+						}
+					}
+
+					expand = {}
+				}
+			}
+		}
+
+		cwp_deal_buy_button = {
+			parentanchor = right|vcenter
+			position = { -4 0 }
+		}
+	}
+
+	type negotiate_interest_group_active_widget = widget {
+		size = { 460 44 }
+
+		widget = {
+			block "size" {
+				size = { 410 44 }
+			}
+
+			background = {
+				using = paper_bg
+			}
+
+			tooltipwidget = {
+				FancyTooltip_IG = {
+					blockoverride "tooltip_content_before" {
+						custom_tooltip_textbox = {
+							visible = "[InterestGroup.HasNegotiated]"
+							text = "HAS_NEGOTIATED_LAW_WITH_INTEREST_GROUP"
+						}
+
+						custom_tooltip_textbox = {
+							visible = "[InterestGroup.IsNegotiating]"
+							text = "IS_NEGOTIATING_LAW_WITH_INTEREST_GROUP"
+						}
+
+						custom_tooltip_textbox = {
+							visible = "[Not(Or(InterestGroup.HasNegotiated, InterestGroup.IsNegotiating))]"
+							text = "INTEREST_GROUP_AMENABILITY"
+						}
+
+						custom_tooltip_newline = {}
+					}
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				margin = { 10 0 }
+				spacing = 5
+
+				icon = {
+					size = { 28 28 }
+					texture = "[InterestGroup.GetTexture]"
+				}
+
+				### NAME
+				textbox = {
+					size = { 170 30 }
+					align = nobaseline
+					using = elide_fontsize_min
+					using = fontsize_large
+					text = "[InterestGroup.GetNameNoFormatting]"
+				}
+
+				hbox = {
+					spacing = 2
+
+					icon = {
+						size = { 24 24 }
+						texture = "gfx/interface/icons/generic_icons/amenability.dds"
+					}
+
+					textbox = {
+						autoresize = yes
+						align = nobaseline
+						using = elide_fontsize_min
+						max_width = 30
+						raw_text = "#v [InterestGroup.GetAmenability]#!"
+					}
+				}
+
+				expand = {}
+
+				### CLOUT
+				vbox = {
+					layoutpolicy_vertical = preferred
+
+					expand = {}
+
+					textbox = {
+						layoutpolicy_horizontal = preferred
+						size = { 0 20 }
+						align = right|nobaseline
+						margin_right = 2
+						raw_text = "#b [InterestGroup.GetClout|%1]#!"
+					}
+
+					bar_horizontal = {
+						size = { 120 10 }
+
+						blockoverride "values" {
+							min = 0
+							max = 1
+							value = "[FixedPointToFloat(InterestGroup.GetClout)]"
+							invertprogress = yes
+						}
+
+						blockoverride "marker_widgetanchor" {
+							widgetanchor = left
+							mirror = horizontal
+						}
+
+						blockoverride "color" {
+							color = "[InterestGroup.GetColor]"
+						}
+					}
+
+					expand = {}
+				}
+			}
+
+			icon = {
+				using = highlighted_square_selection
+			}
+		}
+
+		cwp_deal_buy_button = {
+			parentanchor = right|vcenter
+			position = { -4 0 }
+		}
+	}
+}

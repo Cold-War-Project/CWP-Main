@@ -1,0 +1,53 @@
+﻿# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
+
+# Largest number of percentage points one deal is worth, for the bought law and against every later one.
+cwp_deal_max_points = 20
+
+# An AI country never loses more than this many points to all of its deals together.
+cwp_deal_ai_veto_cap = 10
+
+# Deals a country can have at the same time.
+cwp_deal_max_open = 2
+
+# Months an angry group outside the government needs to expose the deals.
+cwp_deal_exposure_months = 12
+
+# Interest group scope: what its help is worth today.
+cwp_deal_points = {
+	value = ig_clout
+	multiply = 100
+	round = yes
+	max = cwp_deal_max_points
+}
+
+# Country scope: number of open deals.
+cwp_deal_open_count = {
+	value = 0
+	every_interest_group = {
+		limit = { has_variable = cwp_deal_x }
+		add = 1
+	}
+}
+
+# Country scope: points the deals take from the law being enacted. The deal made for this law does not count.
+cwp_deal_veto_points = {
+	value = 0
+	if = {
+		limit = { exists = currently_enacting_law }
+		every_interest_group = {
+			limit = {
+				has_variable = cwp_deal_x
+				NOT = { has_variable = cwp_deal_current }
+				law_enactment_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
+			}
+			add = var:cwp_deal_x
+		}
+	}
+	if = {
+		limit = { is_ai = yes }
+		max = cwp_deal_ai_veto_cap
+	}
+}

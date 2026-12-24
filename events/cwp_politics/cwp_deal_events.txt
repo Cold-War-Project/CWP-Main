@@ -1,0 +1,170 @@
+﻿namespace = cwp_deal
+
+# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
+
+# The deals come out while the group that signed them still governs. Fired by cwp_deal_expose.
+# scope:cwp_deal_exposer = the interest group that published them
+cwp_deal.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_deal.1.t
+	desc = cwp_deal.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_deal_government_is_exposed = yes
+	}
+
+	cancellation_trigger = {
+		cwp_deal_government_is_exposed = no
+	}
+
+	immediate = {
+		ordered_interest_group = {
+			limit = {
+				has_variable = cwp_deal_x
+				cwp_deal_signer_rules = yes
+			}
+			order_by = var:cwp_deal_x
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_deal_holder_ig
+		}
+		ruler = {
+			save_scope_as = cwp_deal_ruler
+			interest_group = { save_scope_as = cwp_deal_signer_ig }
+		}
+	}
+
+	option = { # Sit it out
+		name = cwp_deal.1.a
+		default_option = yes
+		add_modifier = { name = cwp_deal_scandal years = 3 }
+		custom_tooltip = cwp_deal_ends_all_tt
+		hidden_effect = { cwp_deal_end_all = yes }
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = { # The ruler resigns
+		name = cwp_deal.1.b
+		trigger = {
+			scope:cwp_deal_ruler ?= {
+				is_ruler_of_own_country = yes
+				is_monarch = no
+			}
+		}
+		scope:cwp_deal_ruler = { retire_character = yes }
+		scope:cwp_deal_signer_ig = { add_modifier = { name = cwp_deal_disgraced years = 3 } }
+		custom_tooltip = cwp_deal_ends_all_tt
+		hidden_effect = { cwp_deal_end_all = yes }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = { # Drop the partner
+		name = cwp_deal.1.c
+		trigger = {
+			scope:cwp_deal_holder_ig ?= { is_in_government = yes }
+		}
+		scope:cwp_deal_holder_ig = {
+			remove_ruling_interest_group = yes
+			add_modifier = { name = cwp_deal_scapegoat years = 5 }
+		}
+		custom_tooltip = cwp_deal_ends_all_tt
+		hidden_effect = { cwp_deal_end_all = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { government_legitimacy < 60 }
+				add = -5
+			}
+		}
+	}
+}
+
+# A new government puts the old one's partner on trial. Fired by cwp_deal_open_trial.
+# scope:cwp_deal_accused_ig = the interest group with the deal
+cwp_deal.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_deal.2.t
+	desc = cwp_deal.2.d
+
+	event_image = { video = "votp_prison" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_deal_accused_ig ?= {
+			has_variable = cwp_deal_x
+			cwp_deal_can_try = yes
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			scope:cwp_deal_accused_ig ?= {
+				has_variable = cwp_deal_x
+				cwp_deal_can_try = yes
+			}
+		}
+	}
+
+	immediate = {
+		scope:cwp_deal_accused_ig = {
+			leader ?= { save_scope_as = cwp_deal_accused_leader }
+		}
+	}
+
+	option = { # The whole organization
+		name = cwp_deal.2.a
+		default_option = yes
+		scope:cwp_deal_accused_ig = {
+			add_modifier = { name = cwp_deal_convicted years = 5 }
+		}
+		cwp_deal_close_trial = yes
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = { # Only its leader
+		name = cwp_deal.2.b
+		trigger = {
+			exists = scope:cwp_deal_accused_leader
+			scope:cwp_deal_accused_leader = {
+				is_monarch = no
+				is_ruler_of_own_country = no
+			}
+		}
+		scope:cwp_deal_accused_leader = { retire_character = yes }
+		cwp_deal_close_trial = yes
+		ai_chance = {
+			base = 5
+			modifier = { # A strong group is handled with care
+				trigger = { scope:cwp_deal_accused_ig = { ig_clout >= 0.20 } }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Not now
+		name = cwp_deal.2.c
+		custom_tooltip = cwp_deal_stays_tt
+		ai_chance = {
+			base = 0
+		}
+	}
+}
