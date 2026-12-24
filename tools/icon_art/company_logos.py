@@ -261,7 +261,7 @@ def badge(row,icons):
     g=glyph_mask(row['glyph'],icons,box,cy); halo=np.clip(cv2.GaussianBlur(cv2.dilate(g,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(23,23))),(0,0),3)*1.2,0,1); img=over(img,field*.20,halo*.85*(inner>.5))
     img=raise_metal(img,g,metal,5,3.4)
     if row['crest']:
-        top=np.where(body[:,N//2]>.5)[0][0]; r=N*.062; y=top+N*.018
+        top=np.where(body[:,N//2]>.5)[0][0]; r=N*.062; y=max(top+N*.018,r*1.35)
         if row['crest']=='star': m=picture(lambda d:d.polygon(star(5,r*1.5,r*.62,N/2,y+N*.004),fill=255)); img=raise_metal(img,m,metal,5,3.4,.8); img=over(img,glossy(second if second.mean()<170 else np.float32([170,34,30]),inset(m,11),0)*1.25,inset(m,11)); outer=np.maximum(outer,m)
         elif row['crest']=='gem':
             m=picture(lambda d:d.ellipse((N/2-r,y-r,N/2+r,y+r),fill=255)); q=inset(m,13); shine=np.exp(-(((GX+.5)*N-N/2+r*.3)**2+((GY+.5)*N-y+r*.35)**2)/(2*(r*.25)**2))[...,None]

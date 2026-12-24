@@ -35,17 +35,20 @@ def sky_mask(a,tolerance,low,blue=False):
     out=cv2.dilate(out,np.ones((3,3),np.uint8),iterations=2); n,lab,st,_=cv2.connectedComponentsWithStats((out==0).astype(np.uint8))
     out[np.isin(lab,[i for i in range(1,n) if st[i,4]<140])]=255
     return out
-def scene(a,seed=0,light='day',tolerance=10,low=.8,blue=False):
-    "a: RGB photo, N x N; tolerance 0 keeps the photo's own sky"
-    x=levels(a)
+def scene(a,seed=0,light='day',tolerance=10,low=.8,blue=False,fine=False):
+    "a: RGB photo, N x N; tolerance 0 keeps the photo's own sky; fine keeps thin things such as lattice, masts and blades"
+    x=levels(a); colourless=float((x.max(-1).astype(np.float32)-x.min(-1)).mean())<16
     if tolerance:
         m=sky_mask(x,tolerance,low,blue)
         if (m>0).mean()>.05:
             m=cv2.GaussianBlur(cv2.erode(m,np.ones((3,3),np.uint8)),(0,0),1.2).astype(np.float32)[...,None]/255; x=(x*(1-m)+sky(seed,light)*m).astype(np.uint8)
-    x=strokes(dabs(dabs(x,7),4),seed)
+    x=strokes(dabs(dabs(x,4),3) if fine else dabs(dabs(x,7),4),seed)
     f=x.astype(np.float32)/255; l=(f@np.float32([.3,.59,.11]))[...,None]
     dark,mid,pale=[np.float32(c) for c in ((.10,.13,.17),(.52,.44,.33),(1,.93,.76))]; g=np.where(l<.5,dark+(mid-dark)*l*2,mid+(pale-mid)*(l-.5)*2)
-    f=(l+(f-l)*1.18)*.68+g*.32; f=f+.38*(f-.5)*(1-abs(2*f-1))
+    if colourless:         # a black and white photo is coloured by its light: slate shadows, ochre middle, pale gold light, bluer towards the top
+        a,b,c,d=[np.float32(v) for v in ((.09,.15,.20),(.36,.31,.24),(.74,.56,.34),(1,.92,.72))]; f=np.where(l<.35,a+(b-a)*l/.35,np.where(l<.7,b+(c-b)*(l-.35)/.35,c+(d-c)*(l-.7)/.3)); up=np.linspace(.42,0,N,dtype=np.float32)[:,None,None]; f=f*(1-up)+up*(np.float32([.10,.20,.25])*(1-l)+np.float32([.78,.90,.88])*l)
+    else: f=(l+(f-l)*1.18)*.68+g*.32
+    f=f+.38*(f-.5)*(1-abs(2*f-1))
     yy,xx=np.mgrid[0:1:N*1j,0:1:N*1j].astype(np.float32)
     f=f+.17*np.exp(-((xx-.12)**2+(yy-.05)**2)/.24)[...,None]*np.float32([1,.82,.5])*(.35+l*.65)       # sun from the upper left
     f*=(1-.32*np.clip(np.hypot((xx-.46)*1.25,(yy-.44)*1.25)-.4,0,1))[...,None]
