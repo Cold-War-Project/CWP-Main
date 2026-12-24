@@ -1,0 +1,91 @@
+﻿# Cold War Project: HIV and AIDS (cwp_ep_hiv_). Country scope.
+
+cwp_ep_hiv_treats = {
+	OR = {
+		has_variable = cwp_stance_ep_hiv_patent
+		has_variable = cwp_stance_ep_hiv_generic
+	}
+}
+
+# Its doctors can tell AIDS from other diseases: their own immunology, or, once the virus is known, a health system
+# that can use an antibody test.
+cwp_ep_hiv_can_notice = {
+	OR = {
+		has_technology_researched = immunosuppressants
+		AND = {
+			has_global_variable = cwp_ep_hiv_known
+			has_technology_researched = medical_science
+			NOT = { has_law = law_type:law_no_health_system }
+		}
+	}
+}
+
+# Root = the buyer. Some country makes the drugs and will sell them to us.
+cwp_ep_hiv_patent_seller = {
+	OR = {
+		has_technology_researched = antiviral_drugs
+		any_country = {
+			has_technology_researched = antiviral_drugs
+			relations:root >= 0
+			NOT = { has_war_with = root }
+		}
+	}
+}
+
+# Root = the buyer. We can copy the drugs ourselves, or a country that copies them sells to us.
+cwp_ep_hiv_own_makers = {
+	country_has_building_type_levels = {
+		target = bt:building_pharmaceutical_industry
+		value >= 3
+	}
+}
+cwp_ep_hiv_generic_seller = {
+	OR = {
+		cwp_ep_hiv_own_makers = yes
+		any_country = {
+			has_variable = cwp_ep_hiv_maker
+			relations:root >= 0
+			NOT = { has_war_with = root }
+		}
+	}
+}
+
+# Prevalence is low and falling after five years of an open campaign.
+cwp_ep_hiv_held_down = {
+	custom_tooltip = {
+		text = cwp_ep_hiv_campaign_5_tt
+		has_variable = cwp_ep_hiv_campaign_years
+		var:cwp_ep_hiv_campaign_years >= 5
+	}
+	custom_tooltip = {
+		text = cwp_ep_hiv_low_tt
+		has_variable = cwp_ep_hiv
+		var:cwp_ep_hiv < 2
+	}
+	custom_tooltip = {
+		text = cwp_ep_hiv_below_peak_tt
+		has_variable = cwp_ep_hiv_peak
+		var:cwp_ep_hiv < {
+			value = var:cwp_ep_hiv_peak
+			multiply = 0.6
+		}
+	}
+}
+
+cwp_ep_hiv_treated_5 = {
+	custom_tooltip = {
+		text = cwp_ep_hiv_treated_5_tt
+		cwp_ep_hiv_treats = yes
+		has_variable = cwp_ep_hiv_treated_years
+		var:cwp_ep_hiv_treated_years >= 5
+	}
+}
+
+# The entry has concluded here before (variables set by cwp_record_ending).
+cwp_ep_hiv_has_concluded = {
+	OR = {
+		has_variable = cwp_end_ep_hiv__contained
+		has_variable = cwp_end_ep_hiv__treated
+		has_variable = cwp_end_ep_hiv__generation_lost
+	}
+}
