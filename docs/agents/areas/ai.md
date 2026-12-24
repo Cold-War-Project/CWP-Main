@@ -627,6 +627,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       bonus for republicans. Moved to the crackdown option: `revolution_pulse_events.3`, `revolution_pulse1_events.17`.
       Added to `cwp_latam_land.2`. The other CWP events that create radicals keep their own weights, several of them
       tuned to outcome targets.
+    - Both triggers ask the scope's `owner`, because some events have a character as root (`jail.1`, fired by an
+      interaction): in the run of 24 Dec 2026 the country triggers failed there.
     - Untested in game. Measure: radicals and revolutions per decade against a baseline (fewer in democracies is
       expected; a collapse of revolutions worldwide would mean the conciliating group is too wide).
 31. Tiny oil states (same branch, issue 863, 2026-12-23). `ai_strategy_oil_entrepot` for Middle Eastern countries under
