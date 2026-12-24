@@ -75,10 +75,19 @@ Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_
 Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six harvest conditions in `common/harvest_condition_types/00_harvest_condition_types.txt`.
 
 - **The Ageing Society.** The game has no ages. `cwp_sh_age` is an index read from smoothed yearly population growth (step 0.5 less a fifth of the growth in percent, 0 to 0.6), kept for every country over two million from 1946. The entry opens at 32 with 10 million people. Yearly jumps beyond 6% are taken for annexations and ignored.
-- Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years without pensions or with graduated taxation.
+- Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years with both a pension law and graduated taxation (no pensions used to count too, which rewarded doing nothing).
 - **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. The heat stays on a country after its entry ends. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
 - The accord is an event for all countries with the entry, proposed by a button once in ten years. When the UN voting design is built, move it there.
 - **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It names the order left behind and records the endings of entries still open. It decides nothing.
+
+## What ignoring an entry costs
+
+Uses the shared `cwp_neglect` counter ([je-neglect.md](je-neglect.md)); each cost doubles after another year and triples after two.
+
+- **Backsliding:** the politician is in opposition, radicals are at 8% or more, and there is neither a cordon nor a listening tour. After a year legitimacy falls and the politician's interest group grows (`cwp_sh_bs_grow_party`), so ignoring it tends to put it in power. The twelve-year good ending also needs the cordon or fewer than 15% radicals.
+- **Power transition:** the leader has chosen neither engagement nor containment, and the challenger is at 75% or more. After two years influence passes from one to the other. A standoff costs both powers for ten years, and is not declared while the two are in accord.
+- **Ageing:** no pension law, no open door (nor either being enacted) and robots in under a third of factories. After two years, poverty in old age. With a pension law the pensions are the cost.
+- **Climate:** from 1.0 degrees, with no adaptation, no accord and under half clean power. After two years, infrastructure and legitimacy fall.
 
 ## What a test launch must check
 
@@ -87,7 +96,9 @@ Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six ha
 3. Whether the state penalty of the left behind reads as state modifiers in the state panel.
 4. An observer run past 1991, with the time per year measured: the yearly pass loops over every state once (`cwp_sh_world_pollution`).
 
-5. Whether `is_diplomatic_play_initiator` and `is_diplomatic_play_target` stay true during the war itself: the attacked ally and the end of biding one's time depend on it.
-6. The World Order page and the map with a currency union inside a military bloc.
+5. The `_reason` text of Democratic Backsliding, Power Transition, The Ageing Society and A Warming World, one sentence longer each, still fits the panel.
+6. How often the AI pays the four neglect costs, and whether backsliding still lands inside its outcome targets.
+7. Whether `is_diplomatic_play_initiator` and `is_diplomatic_play_target` stay true during the war itself: the attacked ally and the end of biding one's time depend on it.
+8. The World Order page and the map with a currency union inside a military bloc.
 
 An independent review read the whole branch once and its findings were fixed. Nothing here has been run in the game yet.
