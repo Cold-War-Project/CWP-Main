@@ -217,12 +217,15 @@ cwp_line_save_leaders = {
 # THE seat: the only place in this module that names a new ruler. Another feature that must decide otherwise adds its
 # line here. var:cwp_line_rival becomes ruler, and the rival's group joins the government.
 cwp_line_seat_ruler = {
-	var:cwp_line_rival ?= {
-		set_character_as_ruler = yes
-		interest_group ?= {
-			if = {
-				limit = { is_in_government = no }
-				add_ruling_interest_group = yes
+	if = {
+		limit = { NOT = { has_variable = cwp_ls_opened } } # The founder story moves its own rulers
+		var:cwp_line_rival ?= {
+			set_character_as_ruler = yes
+			interest_group ?= {
+				if = {
+					limit = { is_in_government = no }
+					add_ruling_interest_group = yes
+				}
 			}
 		}
 	}
@@ -301,7 +304,10 @@ cwp_line_cleanup = {
 	if = {
 		limit = { has_variable = cwp_line_holds_succession }
 		remove_variable = cwp_line_holds_succession
-		remove_variable = cwp_ebloc_succession_cooldown_var
+		if = { # The founder story holds the succession entry shut with the same variable
+			limit = { NOT = { has_variable = cwp_ls_opened } }
+			remove_variable = cwp_ebloc_succession_cooldown_var
+		}
 	}
 	remove_variable = cwp_line_active
 	remove_variable = cwp_line_months

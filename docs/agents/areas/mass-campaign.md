@@ -130,8 +130,8 @@ An ending of the same entry, not a second system. If the standings are less than
 `remove_ig_from_party` is in the script docs but no vanilla or mod script uses it: check that the group stays out of the only legal party.
 
 ## Seams
-- **The gate:** every way of opening a struggle passes `cwp_line_can_open`; `cwp_line_open` and `cwp_line_come_back` test it themselves. A feature that must keep the struggle shut (the East Asia founder and succession entry) adds one line there.
-- **The seat:** `cwp_line_seat_ruler` is the only effect here that names a new ruler. The same feature can add its line there.
+- **The gate:** every way of opening a struggle passes `cwp_line_can_open`; `cwp_line_open` and `cwp_line_come_back` test it themselves. While the founder and succession entry runs (`cwp_ls_opened`, link commit) no struggle opens, a running one ends as overtaken, and `cwp_line_seat_ruler` seats nobody; a failed campaign is then a setback for the founder (`cwp_ls_setback_now`, link 41). Another feature that must keep the struggle shut adds one line there.
+- **The seat:** `cwp_line_seat_ruler` is the only effect here that names a new ruler.
 - `cwp_camp_end` calls `cwp_line_note_failure` when people died and the ruler who ordered the campaign still rules; the purge's hook `cwp_purge_on_ended` does so after a purge that left fear.
 - While a struggle runs it holds `je_cwp_ebloc_succession` shut by setting that entry's `cwp_ebloc_succession_cooldown_var` (if not set already; mark `cwp_line_holds_succession`), and `cwp_line_cleanup` lifts it.
 - When the rival takes office in a communist state, `cwp_ebloc_succession_cooldown_var` (15 years) and `cwp_ebloc_succession_settled_var` are set, so the succession entry does not reopen the same question. Condemning the predecessor sets `cwp_ebloc_destalinized_var`, which the satellites' reform crisis reads, and lowers relations with friendly communist states, which can feed the communist-schism template.
