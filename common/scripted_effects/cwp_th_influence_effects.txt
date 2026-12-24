@@ -316,10 +316,12 @@ cwp_th_change_side = {
 	if = {
 		limit = { cwp_th_on_west_side = yes }
 		set_variable = { name = cwp_th_turned value = flag:west months = 36 }
+		set_variable = { name = cwp_th_was_west value = yes months = 36 }
 	}
 	else_if = {
 		limit = { cwp_th_on_east_side = yes }
 		set_variable = { name = cwp_th_turned value = flag:east months = 36 }
+		set_variable = { name = cwp_th_was_east value = yes months = 36 }
 	}
 	else = {
 		set_variable = { name = cwp_th_turned value = flag:none months = 36 }
@@ -716,12 +718,17 @@ cwp_th_leaders_tick = {
 		}
 		else = {
 			remove_variable = cwp_th_was_leader
-			remove_variable = cwp_th_policy_me
-			remove_variable = cwp_th_policy_se
-			remove_variable = cwp_th_policy_la
-			remove_variable = cwp_th_policy_af
+			cwp_th_policy_end = { R = me }
+			cwp_th_policy_end = { R = se }
+			cwp_th_policy_end = { R = la }
+			cwp_th_policy_end = { R = af }
+			every_country = {
+				limit = { has_variable = cwp_th_pillar }
+				remove_variable = cwp_th_pillar
+			}
 			cwp_th_drop = { M = cwp_th_policy_cost }
 			cwp_th_drop = { M = cwp_th_doctrine_upkeep }
+			cwp_th_drop = { M = cwp_th_line_upkeep }
 		}
 		cwp_th_keep_lead = { R = me }
 		cwp_th_keep_lead = { R = se }
@@ -847,11 +854,12 @@ cwp_th_policy_ask_region = {
 			is_ai = yes
 			has_variable = cwp_th_policy_$R$_seen
 			NOT = { has_variable = cwp_th_policy_$R$_lock }
+			NOT = { has_variable = cwp_th_policy_$R$_reviewed }
 			NOT = { has_global_variable = cwp_th_crisis }
 		}
 		random = {
 			chance = 3
-			set_variable = { name = cwp_th_policy_$R$_lock value = yes months = 24 }
+			set_variable = { name = cwp_th_policy_$R$_reviewed value = yes months = 24 }
 			trigger_event = { id = cwp_th.$E$ days = 5 }
 		}
 	}
@@ -928,10 +936,15 @@ cwp_th_end = {
 		cwp_th_policy_end = { R = af }
 		cwp_th_drop = { M = cwp_th_policy_cost }
 		cwp_th_drop = { M = cwp_th_doctrine_upkeep }
+		cwp_th_drop = { M = cwp_th_line_upkeep }
 		cwp_th_drop = { M = cwp_th_lead_me }
 		cwp_th_drop = { M = cwp_th_lead_se }
 		cwp_th_drop = { M = cwp_th_lead_la }
 		cwp_th_drop = { M = cwp_th_lead_af }
+	}
+	every_country = {
+		limit = { has_variable = cwp_th_pillar }
+		remove_variable = cwp_th_pillar
 	}
 	set_global_variable = { name = cwp_th_tension value = 10 }
 }
