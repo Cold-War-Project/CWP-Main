@@ -197,7 +197,7 @@ cwp_fd_can_lend = {
 	}
 }
 
-# AI borrower: sound enough to take a loan. The trackers are kept monthly by cwp_fd_track_credit; small states that sit
+# AI borrower: sound enough to take a loan. The trackers are kept by cwp_fd_update; small states that sit
 # in default for decades never pass.
 cwp_fd_ai_would_borrow = {
 	# A country that is putting its budget in order is worth a loan whatever its record
@@ -491,4 +491,55 @@ cwp_fd_is_stuck = {
 cwp_fd_paid_down = {
 	has_variable = cwp_fd_debt_start
 	principal < var:cwp_fd_debt_start
+}
+
+# ---- What needs a look this month (cwp_fd_update). Cheap questions only: each country is asked every month.
+
+# One month in three (cwp_foreign_debt_clock).
+cwp_fd_quarter = {
+	has_global_variable = cwp_fd_clock
+	global_var:cwp_fd_clock = 0
+}
+
+cwp_fd_borrower_month_matters = {
+	OR = {
+		cwp_fd_is_debtor = yes
+		has_variable = cwp_fd_paid
+		has_modifier = cwp_fd_payments	# the last payment leaves the budget a month later
+		has_variable = cwp_fd_strain_months
+		has_variable = cwp_fd_stopped_east
+		has_variable = cwp_fd_stopped_other
+		has_variable = cwp_fd_shut
+		has_modifier = cwp_fd_suspended
+	}
+}
+
+cwp_fd_lender_month_matters = {
+	OR = {
+		has_variable = cwp_fd_claims_new
+		has_variable = cwp_fd_claims
+		has_variable = cwp_fd_out
+		has_variable = cwp_fd_bank_out
+		has_variable = cwp_fd_bad_new
+		has_variable = cwp_fd_bad_loans
+		has_modifier = cwp_fd_lent
+		has_modifier = cwp_fd_bank_outflow
+		has_modifier = cwp_fd_bank_losses
+	}
+}
+
+cwp_fd_month_matters = {
+	OR = {
+		cwp_fd_quarter = yes
+		has_variable = cwp_fd_check	# a loan treaty has just come into force
+		cwp_fd_borrower_month_matters = yes
+		cwp_fd_lender_month_matters = yes
+		has_variable = cwp_fd_aid_months
+		taking_loans = yes
+		has_variable = cwp_fd_borrow_months
+		in_default = yes
+		has_modifier = cwp_imf_welfare_cut_modifier
+		has_modifier = cwp_fd_home_settlement
+		has_modifier = cwp_fd_home_settlement_fund
+	}
 }

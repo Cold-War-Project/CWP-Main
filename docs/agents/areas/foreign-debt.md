@@ -109,6 +109,13 @@ welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Isr
 - Not solved: a country whose income cannot cover interest and basic government (Iceland and Laos in that save) still ends in
   default, and welfare laws are left to politics.
 
+## Running cost
+
+`cwp_fd_update` runs monthly only for borrowers, lenders, a country whose loan treaty has just come into force (`cwp_fd_check`, set by the
+articles' `on_entry_into_force`), one in default, one that borrows at home, one with a home settlement and one that lives on aid. Everyone else is looked at
+once a quarter (`cwp_fd_quarter`), which also finds a loan that the flag missed. `cwp_fd_stuck_months` is counted once a
+quarter, in steps of three.
+
 ## To check in game
 
 1. The treaty screen shows quantity, state and building inputs for the three articles, and a subject or a hostile pair is refused.

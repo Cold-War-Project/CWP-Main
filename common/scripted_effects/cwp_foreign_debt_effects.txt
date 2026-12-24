@@ -2,10 +2,31 @@
 # Nothing here reads a treaty while it is being signed. A monthly pass over each borrower's treaties in force finds a loan
 # article, opens a slot, and from then on the slot is the debt: it outlives the treaty.
 
-# Monthly for every country; root = this country (cwp_foreign_debt_on_actions.txt).
+# Monthly step; root = this country (cwp_foreign_debt_on_actions.txt).
+# Runs for the countries cwp_fd_month_matters lets through, and for every country once a quarter.
 cwp_fd_update = {
-	cwp_fd_track_credit = yes
-	cwp_fd_register_loans = yes
+	if = {
+		limit = { in_default = yes }
+		set_variable = { name = cwp_fd_recent_default years = 5 }
+	}
+	cwp_fd_home_month = yes
+	if = {
+		limit = { cwp_fd_quarter = yes }
+		cwp_fd_track_credit = yes
+	}
+	if = {
+		limit = {
+			OR = {
+				cwp_fd_quarter = yes
+				has_variable = cwp_fd_check
+			}
+		}
+		cwp_fd_register_loans = yes
+		if = {
+			limit = { has_variable = cwp_fd_check }
+			remove_variable = cwp_fd_check
+		}
+	}
 	if = {
 		limit = { cwp_fd_is_debtor = yes }
 		if = {
@@ -24,18 +45,28 @@ cwp_fd_update = {
 		cwp_fd_slot_month = { N = 3 }
 		cwp_fd_fund_month = yes
 	}
-	cwp_fd_refresh = yes
-	cwp_fd_lender_month = yes
-	cwp_fd_aid_month = yes
+	if = {
+		limit = { cwp_fd_borrower_month_matters = yes }
+		cwp_fd_refresh = yes
+	}
+	if = {
+		limit = { cwp_fd_lender_month_matters = yes }
+		cwp_fd_lender_month = yes
+	}
+	if = {
+		limit = {
+			OR = {
+				cwp_fd_quarter = yes
+				has_variable = cwp_fd_aid_months
+			}
+		}
+		cwp_fd_aid_month = yes
+	}
 }
 
-# Keeps two facts about the country's credit for the AI: a default within five years, and how many of the last months
-# it borrowed at home (0 to 12, up by one in a month with loans, down by one without).
-cwp_fd_track_credit = {
-	if = {
-		limit = { in_default = yes }
-		set_variable = { name = cwp_fd_recent_default years = 5 }
-	}
+# Home debt, each month: how long the country has borrowed, and what ends a cut in welfare.
+# cwp_fd_borrow_months: how many of the last months it borrowed (0 to 12, up by one with loans, down by one without).
+cwp_fd_home_month = {
 	if = {
 		limit = { taking_loans = yes }
 		if = {
@@ -73,6 +104,10 @@ cwp_fd_track_credit = {
 		}
 		remove_modifier = cwp_imf_welfare_cut_modifier
 	}
+}
+
+# Once a quarter.
+cwp_fd_track_credit = {
 	# Months caught in home debt. The AI stops building at 40% of the credit limit and starts again only under 20% (vanilla
 	# defines CONSTRUCTION_DEBT_PAUSE and _RESUME), so the count opens and closes at the same two marks.
 	if = {
@@ -84,7 +119,7 @@ cwp_fd_track_credit = {
 	}
 	else_if = {
 		limit = { has_variable = cwp_fd_stuck_months }
-		change_variable = { name = cwp_fd_stuck_months add = 1 }
+		change_variable = { name = cwp_fd_stuck_months add = 3 }
 	}
 	else_if = {
 		limit = { scaled_debt >= 0.4 }
