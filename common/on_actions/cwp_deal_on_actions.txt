@@ -1,0 +1,101 @@
+﻿# Cold War Project: deals (corruption). Chained into the code on_actions, so no shared file changes.
+# See common/scripted_effects/cwp_deal_effects.txt and docs/agents/areas/deals.md.
+
+on_law_enactment_started = {
+	on_actions = { cwp_deal_on_enactment_started }
+}
+
+on_law_enactment_ended = {
+	on_actions = { cwp_deal_on_enactment_ended }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_deal_monthly_pulse_country }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_deal_yearly_pulse_country }
+}
+
+on_civil_war_won = {
+	on_actions = { cwp_deal_on_civil_war_won }
+}
+
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_deal_on_regime_fell }
+}
+
+# Root = country
+cwp_deal_on_enactment_started = {
+	effect = {
+		cwp_deal_clear_enactment_marks = yes
+		cwp_deal_refresh_veto = yes
+		cwp_deal_ai_consider_buying = yes
+	}
+}
+
+# Root = country. The enactment modifiers go with the enactment; the deal stays, also when the law was cancelled.
+cwp_deal_on_enactment_ended = {
+	effect = {
+		cwp_deal_clear_enactment_marks = yes
+	}
+}
+
+# Root = country
+cwp_deal_monthly_pulse_country = {
+	trigger = {
+		any_interest_group = {
+			OR = {
+				has_variable = cwp_deal_x
+				has_variable = cwp_deal_exposure
+			}
+		}
+	}
+	effect = {
+		cwp_deal_monthly = yes
+	}
+}
+
+# Root = the winner. A government that survives keeps its deals; rebels owe nothing to the partners of the old one. The
+# second half cleans up in case a rebel country copies the modifiers but not the variables.
+cwp_deal_on_civil_war_won = {
+	trigger = {
+		cwp_deal_government_is_exposed = no
+		any_interest_group = {
+			OR = {
+				has_variable = cwp_deal_x
+				has_modifier = cwp_deal_holder
+			}
+		}
+	}
+	effect = {
+		cwp_deal_end_all = yes
+		every_interest_group = {
+			limit = { has_modifier = cwp_deal_holder }
+			remove_modifier = cwp_deal_holder
+		}
+		cwp_deal_refresh_secret = yes
+	}
+}
+
+# Root = country. The new regime owes nothing to the partners of the old one.
+cwp_deal_on_regime_fell = {
+	effect = {
+		cwp_deal_end_all = yes
+	}
+}
+
+# Root = country
+cwp_deal_yearly_pulse_country = {
+	trigger = {
+		is_ai = yes
+		country_rank >= rank_value:minor_power
+		cwp_deal_open_count < 1
+	}
+	effect = {
+		random = {
+			chance = 15
+			cwp_deal_ai_consider_leaking = yes
+		}
+	}
+}

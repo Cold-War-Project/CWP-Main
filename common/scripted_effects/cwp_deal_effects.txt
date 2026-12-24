@@ -1,0 +1,295 @@
+﻿# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
+# A deal lives on the interest group that was bought:
+#   var:cwp_deal_x        points it is worth (its clout when it signed, 10 to 20)
+#   var:cwp_deal_signer   the ruler's interest group when it signed
+#   var:cwp_deal_current  set while the law it was bought for is being enacted
+#   var:cwp_deal_tried    for ten years after a trial
+#   var:cwp_deal_trial_pending while a trial event waits for an answer, so that a second click does nothing
+#   var:cwp_deal_exposure on any group: months it has been able to expose the deals
+
+# Interest group scope. Check cwp_deal_can_buy first.
+cwp_deal_buy = {
+	set_variable = { name = cwp_deal_x value = cwp_deal_points }
+	set_variable = { name = cwp_deal_signer value = owner.ruler.interest_group }
+	set_variable = cwp_deal_current
+	add_modifier = { name = cwp_deal_holder }
+	save_temporary_scope_as = cwp_deal_bought
+	owner = {
+		add_enactment_modifier = {
+			name = cwp_deal_bought_votes
+			multiplier = scope:cwp_deal_bought.var:cwp_deal_x
+		}
+		cwp_deal_refresh_secret = yes
+	}
+}
+
+# Country scope: the anger of the groups outside the government follows the number of open deals.
+cwp_deal_refresh_secret = {
+	if = {
+		limit = { has_modifier = cwp_deal_open_secret }
+		remove_modifier = cwp_deal_open_secret
+	}
+	if = {
+		limit = { cwp_deal_open_count >= 1 }
+		add_modifier = {
+			name = cwp_deal_open_secret
+			multiplier = cwp_deal_open_count
+		}
+	}
+}
+
+# Interest group scope: the deal ends, whatever the reason.
+cwp_deal_end = {
+	if = {
+		limit = { has_variable = cwp_deal_x }
+		remove_variable = cwp_deal_x
+	}
+	if = {
+		limit = { has_variable = cwp_deal_signer }
+		remove_variable = cwp_deal_signer
+	}
+	if = {
+		limit = { has_modifier = cwp_deal_holder }
+		remove_modifier = cwp_deal_holder
+	}
+	if = {
+		limit = { has_variable = cwp_deal_current }
+		remove_variable = cwp_deal_current
+		owner = {
+			if = {
+				limit = { enacting_any_law = yes }
+				remove_enactment_modifier = cwp_deal_bought_votes
+			}
+		}
+	}
+	owner = { cwp_deal_refresh_secret = yes }
+}
+
+# Country scope: every deal ends.
+cwp_deal_end_all = {
+	every_interest_group = {
+		limit = { has_variable = cwp_deal_x }
+		cwp_deal_end = yes
+	}
+	cwp_deal_stop_exposure = yes
+	cwp_deal_refresh_veto = yes
+}
+
+# Country scope
+cwp_deal_stop_exposure = {
+	every_interest_group = {
+		limit = { has_variable = cwp_deal_exposure }
+		remove_variable = cwp_deal_exposure
+	}
+}
+
+# Country scope: sets the veto on the law being enacted to what the open deals are worth now.
+cwp_deal_refresh_veto = {
+	if = {
+		limit = {
+			has_variable = cwp_deal_veto_applied
+			NOT = { cwp_deal_veto_points = var:cwp_deal_veto_applied }
+		}
+		if = {
+			limit = { enacting_any_law = yes }
+			remove_enactment_modifier = cwp_deal_vetoes
+		}
+		remove_variable = cwp_deal_veto_applied
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_deal_veto_applied }
+			enacting_any_law = yes
+			cwp_deal_veto_points > 0
+		}
+		set_variable = { name = cwp_deal_veto_applied value = cwp_deal_veto_points }
+		add_enactment_modifier = {
+			name = cwp_deal_vetoes
+			multiplier = var:cwp_deal_veto_applied
+		}
+	}
+}
+
+# Country scope: once per enactment, an AI government that cannot pass its law may buy a partner it already governs with.
+cwp_deal_ai_consider_buying = {
+	if = {
+		limit = {
+			is_ai = yes
+			enactment_chance < 0.25
+			government_legitimacy >= 50
+			cwp_deal_open_count < 1
+			any_interest_group = {
+				is_in_government = yes
+				cwp_deal_can_buy = yes
+			}
+		}
+		random = {
+			chance = 25
+			ordered_interest_group = {
+				limit = {
+					is_in_government = yes
+					cwp_deal_can_buy = yes
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				cwp_deal_buy = yes
+			}
+		}
+	}
+}
+
+# Country scope, once a month while a deal is open.
+cwp_deal_monthly = {
+	# A group nobody needs any more has nothing to sell.
+	every_interest_group = {
+		limit = {
+			has_variable = cwp_deal_x
+			ig_clout < 0.05
+		}
+		cwp_deal_end = yes
+	}
+	every_interest_group = {
+		if = {
+			limit = {
+				cwp_deal_would_expose = yes
+				owner = { cwp_deal_government_is_exposed = yes }
+			}
+			if = {
+				limit = { has_variable = cwp_deal_exposure }
+				change_variable = { name = cwp_deal_exposure add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_deal_exposure value = 1 }
+			}
+		}
+		else_if = { # A month of peace, or with the signer out of office, takes back a month
+			limit = { has_variable = cwp_deal_exposure }
+			if = {
+				limit = { var:cwp_deal_exposure > 1 }
+				change_variable = { name = cwp_deal_exposure add = -1 }
+			}
+			else = {
+				remove_variable = cwp_deal_exposure
+			}
+		}
+	}
+	if = {
+		limit = { cwp_deal_government_is_exposed = yes }
+		ordered_interest_group = {
+			limit = {
+				has_variable = cwp_deal_exposure
+				var:cwp_deal_exposure >= owner.cwp_deal_exposure_months
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_deal_exposer
+		}
+		if = {
+			limit = { exists = scope:cwp_deal_exposer }
+			cwp_deal_expose = yes
+		}
+	}
+	cwp_deal_refresh_veto = yes
+	# An AI government that is able to hold a trial gets to it within a year or so.
+	if = {
+		limit = {
+			is_ai = yes
+			any_interest_group = {
+				has_variable = cwp_deal_x
+				ig_clout <= 0.30
+				cwp_deal_can_try = yes
+			}
+		}
+		random = {
+			chance = 10
+			random_interest_group = {
+				limit = {
+					has_variable = cwp_deal_x
+					NOT = { has_variable = cwp_deal_trial_pending }
+					ig_clout <= 0.30
+					cwp_deal_can_try = yes
+				}
+				cwp_deal_open_trial = yes
+			}
+		}
+	}
+}
+
+# Country scope. scope:cwp_deal_exposer is the interest group that publishes the deal.
+cwp_deal_expose = {
+	cwp_deal_stop_exposure = yes
+	trigger_event = { id = cwp_deal.1 popup = yes }
+}
+
+# Interest group scope
+cwp_deal_open_trial = {
+	set_variable = { name = cwp_deal_trial_pending value = yes days = 100 }
+	save_scope_as = cwp_deal_accused_ig
+	owner = { trigger_event = { id = cwp_deal.2 popup = yes } }
+}
+
+# Country scope, in cwp_deal.2: the deal is broken, whoever was convicted.
+cwp_deal_close_trial = {
+	if = {
+		limit = { has_modifier = cwp_deal_clean_hands }
+		remove_modifier = cwp_deal_clean_hands
+	}
+	add_modifier = { name = cwp_deal_clean_hands years = 3 }
+	custom_tooltip = cwp_deal_ends_accused_tt
+	hidden_effect = {
+		scope:cwp_deal_accused_ig = {
+			remove_variable = cwp_deal_trial_pending
+			cwp_deal_end = yes
+			set_variable = { name = cwp_deal_tried years = 10 }
+		}
+		cwp_deal_refresh_veto = yes
+	}
+}
+
+# Interest group scope, group with a deal; scope:actor = the foreign country that publishes it. Check cwp_deal_can_leak first.
+cwp_deal_leak = {
+	scope:actor = { save_scope_as = cwp_deal_leaker }
+	owner = {
+		set_variable = { name = cwp_deal_leaked years = 10 }
+		change_relations = { country = scope:cwp_deal_leaker value = -20 }
+		cwp_deal_expose = yes
+	}
+}
+
+# Country scope, once a year: an AI government without deals may publish one in a country it calls a rival.
+cwp_deal_ai_consider_leaking = {
+	save_scope_as = actor
+	random_country = {
+		limit = {
+			NOT = { this = scope:actor }
+			scope:actor = {
+				has_diplomatic_pact = { who = prev type = rivalry is_initiator = yes }
+			}
+			any_interest_group = {
+				has_variable = cwp_deal_x
+				cwp_deal_can_leak = yes
+			}
+		}
+		random_interest_group = {
+			limit = {
+				has_variable = cwp_deal_x
+				cwp_deal_can_leak = yes
+			}
+			cwp_deal_leak = yes
+		}
+	}
+}
+
+# Country scope: marks that belong to one enactment. The game drops the enactment modifiers themselves.
+cwp_deal_clear_enactment_marks = {
+	every_interest_group = {
+		limit = { has_variable = cwp_deal_current }
+		remove_variable = cwp_deal_current
+	}
+	if = {
+		limit = { has_variable = cwp_deal_veto_applied }
+		remove_variable = cwp_deal_veto_applied
+	}
+}

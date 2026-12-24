@@ -1,0 +1,142 @@
+﻿# Cold War Project: deals (corruption). See docs/agents/areas/deals.md.
+
+# Interest group scope: the government can buy this group for the law being enacted.
+cwp_deal_can_buy = {
+	custom_tooltip = {
+		text = cwp_deal_req_opposes_tt
+		exists = owner.currently_enacting_law
+		law_enactment_stance = {
+			law = owner.currently_enacting_law.type
+			value < neutral
+		}
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_clout_tt
+		ig_clout >= 0.10
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_other_group_tt
+		exists = owner.ruler.interest_group
+		NOT = { owner.ruler.interest_group = this }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_no_deal_tt
+		NOT = { has_variable = cwp_deal_x }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_not_tried_tt
+		NOT = { has_variable = cwp_deal_tried }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_one_per_law_tt
+		owner = { NOT = { any_interest_group = { has_variable = cwp_deal_current } } }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_max_open_tt
+		owner = { cwp_deal_open_count < cwp_deal_max_open }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_no_revolution_tt
+		is_insurrectionary = no
+		owner = { has_revolution = no }
+	}
+}
+
+# Interest group scope, group with a deal: the interest group that signed it is still in government or still has the ruler.
+# Neither a new ruler from a coalition partner nor a reshuffle under the same ruler is a new government.
+cwp_deal_signer_governs = {
+	has_variable = cwp_deal_signer
+	OR = {
+		var:cwp_deal_signer = { is_in_government = yes }
+		owner.ruler.interest_group ?= var:cwp_deal_signer
+	}
+}
+
+# Interest group scope, group with a deal: a new government can put it on trial.
+cwp_deal_can_try = {
+	custom_tooltip = {
+		text = cwp_deal_req_signer_gone_tt
+		cwp_deal_signer_governs = no
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_holder_out_tt
+		is_in_government = no
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_prosecutor_tt
+		cwp_deal_has_prosecutor = yes
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_no_revolution_tt
+		is_insurrectionary = no
+		owner = { has_revolution = no }
+	}
+}
+
+# Interest group scope: a governing group without a deal has more clout than this one.
+cwp_deal_has_prosecutor = {
+	save_temporary_scope_as = cwp_deal_accused
+	owner = {
+		any_interest_group = {
+			is_in_government = yes
+			NOT = { has_variable = cwp_deal_x }
+			ig_clout > scope:cwp_deal_accused.ig_clout
+		}
+	}
+}
+
+# Interest group scope: the group is outside the government, angry and strong enough to expose the deals of its country.
+cwp_deal_would_expose = {
+	is_in_government = no
+	is_insurrectionary = no
+	ig_clout >= 0.15
+	ig_approval <= -5
+}
+
+# Country scope: a group that signed an open deal still governs.
+cwp_deal_government_is_exposed = {
+	any_interest_group = {
+		has_variable = cwp_deal_x
+		cwp_deal_signer_governs = yes
+	}
+}
+
+# Country scope: a group is counting down to exposing the deals.
+cwp_deal_exposure_running = {
+	cwp_deal_government_is_exposed = yes
+	any_interest_group = {
+		has_variable = cwp_deal_exposure
+		var:cwp_deal_exposure >= 1
+	}
+}
+
+# Interest group scope, group with a deal in another country: scope:actor can publish the deal there.
+cwp_deal_can_leak = {
+	custom_tooltip = {
+		text = cwp_deal_req_leak_signer_tt
+		cwp_deal_signer_governs = yes
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_leak_clean_tt
+		scope:actor = { cwp_deal_open_count < 1 }
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_leak_access_tt
+		owner = {
+			OR = {
+				has_diplomatic_pact = { who = scope:actor type = rivalry }
+				scope:actor = {
+					has_diplomatic_pact = { who = prev type = rivalry }
+				}
+				any_political_lobby = {
+					is_political_lobby_type = lobby_pro_country
+					target = scope:actor
+				}
+			}
+		}
+	}
+	custom_tooltip = {
+		text = cwp_deal_req_leak_immune_tt
+		owner = { NOT = { has_variable = cwp_deal_leaked } }
+	}
+}
