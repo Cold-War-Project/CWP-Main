@@ -5,6 +5,7 @@
 # cwp_dis_dr_export, cwp_dis_dr_kitchens (choices made), cwp_dis_dr_base (2 hunger, 3 famine: lean season only),
 # cwp_dis_dr_appealed (asked abroad), cwp_dis_dr_aid (grain from donors), cwp_dis_dr_denied, cwp_dis_dr_admitted,
 # cwp_dis_dr_poor and cwp_dis_dr_toll (people), cwp_dis_dr_cooldown.
+# cwp_dis_dr_reserve_used (the grain reserve was opened). Between droughts: cwp_dis_grain_reserve.
 # After a famine was hidden: cwp_dis_dr_secret (yearly checks so far), cwp_dis_dr_secret_ruler.
 
 # Country (from on_harvest_condition_started_in_country): decides whether a drought story opens.
@@ -61,6 +62,12 @@ cwp_dis_dr_start = {
 		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
 	}
 	scope:state.state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	# A grain reserve is opened at once and is then empty.
+	if = {
+		limit = { has_variable = cwp_dis_grain_reserve }
+		remove_variable = cwp_dis_grain_reserve
+		set_variable = cwp_dis_dr_reserve_used
+	}
 	add_journal_entry = { type = je_cwp_drought }
 	trigger_event = { id = cwp_dis.10 popup = yes }
 }
@@ -183,6 +190,15 @@ cwp_dis_dr_admit = {
 		remove_variable = cwp_dis_dr_denied
 		set_variable = cwp_dis_dr_admitted
 		trigger_event = { id = cwp_dis.11 popup = yes }
+	}
+}
+
+# Well handled, or owned up to: a commission may propose something lasting (cwp_dis.15).
+cwp_dis_dr_commission = {
+	if = {
+		limit = { cwp_dis_dr_commission_open = yes }
+		custom_tooltip = cwp_dis_dr_commission_tt
+		hidden_effect = { trigger_event = { id = cwp_dis.15 days = 90 popup = yes } }
 	}
 }
 
@@ -331,6 +347,7 @@ cwp_dis_dr_clear = {
 	remove_variable = cwp_dis_dr_kitchens
 	remove_variable = cwp_dis_dr_appealed
 	remove_variable = cwp_dis_dr_aid
+	remove_variable = cwp_dis_dr_reserve_used
 	remove_variable = cwp_dis_dr_denied
 	remove_variable = cwp_dis_dr_admitted
 	remove_variable = cwp_dis_dr_base

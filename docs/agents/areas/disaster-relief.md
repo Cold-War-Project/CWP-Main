@@ -12,7 +12,7 @@ Only the victim and asked donors get popups. No tags or dates.
 
 A slow disaster. A drought of intensity 3.5 or more in a state with 500,000 people and 30% peasants opens the journal entry and `cwp_dis.10`: buy grain (`cwp_cost_m`, 12 months), relief works (`cwp_cost_s`, +10% infrastructure in the state for 2 years) or keep exporting (earns `cwp_cost_s`). The choices left out stay open as once-per-drought buttons.
 
-**Warning season** (9 months under Protected Speech, 7 Right of Assembly, 5 Censorship, 3 Outlawed Dissent), then a count of the preparations that hold: grain bought or given, relief works open, the Emergency Relief decree in the state, market access of 75%, a grain farm past simple farming. Needed: 3, or 4 from intensity 5, one more while grain is exported.
+**Warning season** (9 months under Protected Speech, 7 Right of Assembly, 5 Censorship, 3 Outlawed Dissent), then a count of the preparations that hold: grain bought or given, relief works open, the Emergency Relief decree in the state, market access of 75%, a grain farm past simple farming, a famine code. Needed: 3, or 4 from intensity 5, one more while grain is exported.
 
 | Preparations missing | Result |
 |---|---|
@@ -20,7 +20,7 @@ A slow disaster. A drought of intensity 3.5 or more in a state with 500,000 peop
 | 1 | hunger (severity 2) |
 | 2 or more | famine (severity 3) |
 
-**Lean season** (9 months, `cwp_dis.11`). Severity = the start value, -2 free kitchens (`cwp_cost_m`), -2 foreign grain, -1 relief works, -1 grain, +1 denial. A pass every 3 months kills part of the lower strata of the state:
+**Lean season** (9 months, `cwp_dis.11`). Severity = the start value, -2 free kitchens (`cwp_cost_m`), -2 foreign grain, -1 relief works, -1 grain (bought or from the reserve), -1 famine code, +1 denial. A pass every 3 months kills part of the lower strata of the state:
 
 | Severity | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|
@@ -35,6 +35,12 @@ Endings: `relieved` (some relief and under 1% dead: +3 legitimacy for 2 years, 5
 - A famine denied until the harvest may come out in each of 4 years (`cwp_dis.14`): 15% under Outlawed Dissent, 25% Censorship, 60% free press, +20% under a new ruler. The scandal (`cwp_dis.13`): publish (-5 legitimacy, Intelligentsia +3 and Rural Folk +2 approval, 2 years), blame the officials (strongest ruling group -3 approval and -10% strength for 3 years), blame the last ruler (new ruler only: +5 legitimacy for 2 years, movements more active) or seize every copy (20% radicals, movements more active). Never out: 5% radicals.
 
 **Appeal abroad** (once, from the event or a button; not under Isolationism): `cwp_dis.5` and `.2` as after a quake, answer in `cwp_dis.12`. One donor: grain, relations +15, leverage as before, and we owe an obligation; the other camp's leader, if it offered too, takes it badly (-10). A country in neither camp may take both: +10 each, no obligation. The donor pays `cwp_cost_s` for a year.
+
+**What lasts.** 3 months after `avoided`, `relieved` or a published scandal a commission reports (`cwp_dis.15`); never after a famine left unrelieved. One of:
+- famine code, no time limit (-3% bureaucracy): a standing preparation, 2 more months of warning, severity -1, and quake, flood and storm relief for `cwp_cost_s` instead of `cwp_cost_m`;
+- grain reserve (`cwp_cost_s` for 2 years): opened in the next drought as bought grain, then empty;
+- the credit: +5 legitimacy for 3 years.
+A second good drought can add the other institution or refill the reserve.
 
 **One story.** The regions carry `cwp_dis_story` (natural disaster events 1 to 6 skip them), no quake story opens during a drought, and `famine_yearly_events` (vanilla's seven famine events) is off for a country while the entry is open: a one-line trigger in `common/on_actions/00_on_actions_yearly.txt`.
 
@@ -63,6 +69,7 @@ Self-governing = dominion, personal union, tributary or a self-governing realm o
 ## Interface for other features
 - `has_journal_entry = je_cwp_drought`: a drought or famine is being told; `cwp_dis_dr_hungry = yes`: the lean season; `var:cwp_dis_dr_state`: the state (kept 5 years after).
 - `has_modifier = cwp_dis_dr_unrelieved` (5 years): the government let people starve. `has_variable = cwp_dis_dr_secret` (up to 4 years): it hides a famine. Both suit a coup's or a movement's grievances.
+- `has_modifier = cwp_dis_famine_code`, `has_variable = cwp_dis_grain_reserve`: the lasting answers.
 - `cwp_dis_press_free`, `cwp_dis_press_silenced`; `cwp_dis_dr_start = { NEED = 3|4 }` with `scope:state` opens a drought.
 
 ## When the economy branch lands (`cwp_food`)
@@ -83,7 +90,7 @@ No new error.log lines, above all from `scope:area.type` and `scope:intensity` i
 - Count stories in an observer run over a decade.
 - `event cwp_dis.94 TAG` (severe drought through the hook, in the state with most peasants) or `.95` (journal entry directly); `.96` ends the present season at the next monthly update.
 - The Drought panel: status line, the ticked list of preparations in "Nobody starves", three buttons, no overflow. State name in the text (`ROOT.Var(...).GetState.GetStateRegion.GetName`).
-- `event cwp_dis.95` in a country under censorship, `.96`, then deny; `.96` twice; `.97` for the scandal. Appeal: `.12` arrives after 60 days, both buttons in a country of neither camp, an obligation in the diplomacy panel.
+- `event cwp_dis.95` in a country under censorship, `.96`, then deny; `.96` twice; `.97` for the scandal. After a good ending `.98` brings the commission; with the code, `cwp_dis.92` shows the cheaper relief. Appeal: `.12` arrives after 60 days, both buttons in a country of neither camp, an obligation in the diplomacy panel.
 - A pass: the state's population falls and "Dead" rises by the same number. Unproven: `kill_population_percent_in_state` with `strata`; a negative `state_food_security_add`; whether it brings the famine alert too soon.
 
 ## Not built

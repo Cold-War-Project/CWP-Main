@@ -578,7 +578,10 @@ cwp_dis.10 = {
 	# Buy grain early.
 	option = {
 		name = cwp_dis.10.a
-		trigger = { cwp_dis_dr_can_buy_grain = yes }
+		trigger = {
+			NOT = { has_variable = cwp_dis_dr_reserve_used }
+			cwp_dis_dr_can_buy_grain = yes
+		}
 		cwp_dis_dr_buy_grain = yes
 		ai_chance = {
 			base = 10
@@ -895,6 +898,7 @@ cwp_dis.12 = {
 		name = cwp_dis.12.f
 		trigger = {
 			NOT = { has_variable = cwp_dis_dr_grain }
+			NOT = { has_variable = cwp_dis_dr_reserve_used }
 			cwp_dis_dr_can_buy_grain = yes
 		}
 		cwp_dis_dr_buy_grain = yes
@@ -954,6 +958,7 @@ cwp_dis.13 = {
 		default_option = yes
 		add_modifier = { name = cwp_dis_dr_report_published months = 24 }
 		scope:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
+		cwp_dis_dr_commission = yes
 		hidden_effect = { cwp_dis_dr_forget_secret = yes }
 		ai_chance = {
 			base = 5
@@ -1004,6 +1009,77 @@ cwp_dis.13 = {
 		}
 		hidden_effect = { cwp_dis_dr_forget_secret = yes }
 		ai_chance = { base = 10 }
+	}
+}
+
+# The commission reports: earned by a drought without famine, a famine relieved, or a hidden one owned up to.
+cwp_dis.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dis.15.t
+	desc = cwp_dis.15.d
+
+	duration = 3
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		exists = var:cwp_dis_dr_state
+		cwp_dis_dr_commission_open = yes
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# A famine code: permanent.
+	option = {
+		name = cwp_dis.15.a
+		trigger = { NOT = { has_modifier = cwp_dis_famine_code } }
+		add_modifier = { name = cwp_dis_famine_code }
+		custom_tooltip = cwp_dis.15.a_tt
+		ai_chance = { base = 25 }
+	}
+
+	# A grain reserve: spent on the next drought.
+	option = {
+		name = cwp_dis.15.b
+		trigger = {
+			NOT = { has_variable = cwp_dis_grain_reserve }
+			in_default = no
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_dr_reserve_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = {
+			text = cwp_dis.15.b_tt
+			set_variable = cwp_dis_grain_reserve
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0
+			}
+		}
+	}
+
+	# Take the credit and send the relief staff home.
+	option = {
+		name = cwp_dis.15.c
+		default_option = yes
+		add_modifier = { name = cwp_dis_dr_credit months = 36 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 15
+			}
+		}
 	}
 }
 
@@ -1167,5 +1243,16 @@ cwp_dis.97 = {
 
 	immediate = {
 		trigger_event = { id = cwp_dis.13 popup = yes }
+	}
+}
+
+# The commission reports now (after a drought that was avoided, relieved or owned up to).
+cwp_dis.98 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_dis.15 popup = yes }
 	}
 }
