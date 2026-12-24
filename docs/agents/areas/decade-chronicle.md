@@ -1,50 +1,74 @@
 # Decade chronicle (`cwp_chron_`)
 
-A page every ten years for each human player, "The World in the 1950s". It only reports: no gameplay effect, nothing for the AI or observers to do.
+A page every ten years for each human player, "The World in the 1950s": what changed and why. It only reports: no gameplay effect, nothing for the AI or observers to do.
 
 ## Files
 
-- `common/on_actions/cwp_chron_on_actions.txt`: game start (baseline) and the yearly pulse.
-- `common/scripted_effects/cwp_chron_effects.txt`: snapshot, page compile, story priority.
+- `common/on_actions/cwp_chron_on_actions.txt`: game start, the yearly and monthly pulse, and the hooks that write down what happened.
+- `common/scripted_effects/cwp_chron_effects.txt`: causes, snapshot, writing, keeping and reading pages. The variable names are listed at its top.
+- `common/script_values/cwp_chron_values.txt`: output per head, unemployment.
 - `common/customizable_localization/cwp_chron_custom_loc.txt`, `localization/english/cwp/chron/`: the text.
-- `events/cwp_chron_events.txt`: `cwp_chron.1` the page, `cwp_chron.2` debug.
+- `events/cwp_chron_events.txt`: `cwp_chron.1` the page; debug events below.
 
 ## When
 
-The first yearly pulse on or after 1 January 1950, 1960, ... 2040. This is a date on purpose: the page is a report on the calendar and decides nothing. A missed decade gives one page for the latest one. A save from before this feature gets its first page at the next decade boundary.
+The first yearly pulse on or after 1 January 1950, 1960, ... 2040. This is a date on purpose: the page is a report on the calendar and decides nothing. A page opens by itself once per decade. A save from before this feature gets its first page at the next decade boundary, and causes from the day it is loaded.
+
+## How a page is kept
+
+`cwp_chron_compile` writes the page into globals `cwp_chron_w_<field>`, then files them as `cwp_chron_p<N>_<field>` (N: 1 = the 1940s ... 10 = the 2030s); a player's own lines go to country variables `cwp_chron_o<N>_<field>`. To show page N, `cwp_chron_load` copies it to country variables `cwp_chron_v_<field>` of the player who looks, and the text reads only those. So players in one game can look at different pages. A story is told once, so `cwp_chron_show_<JE>__<END>` simply holds the number of its page. At most 10 pages of 22 fields. A new field goes into every list between "Keeping and reading pages" and `cwp_chron_file_page`, and, if it names a country, into `cwp_chron_repoint_page`.
+
+A country that is no longer on the map is not loaded, and the text falls back to a sentence without its name ("The country it overtook has since fallen"). A country shows its present name on old pages.
 
 ## What is on the page
 
-1. Largest economy (independent countries, by GDP) and whether it changed since the last page; the two camp leaders (dropped once the Cold War has ended, when paragraph 2 only says it is over).
-2. How many independent countries are in another camp (West, East, neither) than at the start of the decade, naming up to two by GDP. Net change only.
-3. Up to three stories that ended since the last page.
-4. In the event's flavor text: countries that won or regained independence (count, up to two names), and whether the player's average standard of living rose or fell by 1 or more.
+1. Largest economy, and if it changed, why. The two camp leaders, only on a page with fewer than two stories.
+2. How many independent countries changed camp since the start of the decade (net), naming up to two by GDP with the cause (one on a full page); new independent states, up to two names, how many by war, and who had ruled most of them (left out on a page with two or three stories).
+3. Up to three stories that ended since the last page, some with a cause.
+4. Flavor text, the player's own country: whether its people live better or worse, and why.
 
-At most 92 words with one-word country names (counted from the loc: longest sentence of each kind). **Not seen on screen.**
+Length, from the loc with one-word country names: median 76 words, 99% of random combinations under 107, longest found 122. **Not seen on screen.**
+
+## Causes
+
+Rule: a cause is a recorded game fact. If none is known, the page says nothing. "After" is order in time, not proof.
+
+| What | Causes, first match wins | Recorded |
+|---|---|---|
+| Largest economy (`topwhy`) | the old leader is gone, a subject, had a civil war, defaulted, lost a war, lost a fifth of its people; else both growth figures | `cwp_chron_d_*` hooks; GDP and population at the decade's start |
+| Regime change (to or from communism) | revolution, coup, lost war (within 12 months before), election (6 months) | `cwp_chron_ev_*`, timed |
+| To or from the West | joined or left the leader's power bloc, relations cordial or no longer so, cordial with both | read when the camp changes; the same tests as `cwp_cw_update_camps` |
+| New states | by war: it fought its overlord (`cwp_fought_overlord`) or began as a secession | `cwp_chron_how`, `cwp_chron_lord` |
+| Better or worse life | famine, lost war, civil war, default, jobs, output per head | hooks, and figures at the decade's start |
+| Stories | table in `cwp_chron_watch_stories` (hyperinflation, Berlin blockade, naval mutiny ...) | within a month of the ending |
+
+Camp changes are noticed monthly (`cwp_chron_watch_camps`), so the cause is what happened just before. Coups come from the coup system's `cwp_coup_on_succeeded` hook only. Lost and won wars count only if a war goal was enforced, and never civil wars.
 
 ## Stories
 
 No edit to the outcome ledger. One shared edit: the Round Table outcome of `je_cwp_indonesian_revolution` (`common/journal_entries/cwp_decolonization.txt`) recorded no ending, so it now calls `cwp_record_ending_global_first` for `independence`. Entries recorded with `cwp_record_ending_global_first` (Indonesia, Indochina, Algeria) keep only the first conclusion of a run, so a later ending of a reopened entry is never reported. An ending is "new" when `cwp_end_<JE>__<END>` exists and `cwp_chron_told_<JE>__<END>` does not. At each page all new endings are marked told, so a story left off a full page does not return. A story that ends, reopens and ends the same way again (unions aside, most entries end once) is told only once.
 
-Priority: endings with a target ceiling (`hi` in `outcome-targets.tsv`) under 20 come first and say "Against most expectations"; then the rest. Within each group: Cold War, China, German question, two Germanies, India, Israel, Indochina, Algeria, Japan, France's constitution, Portuguese Africa, Indonesia, Congo, Kenya, Gold Coast, the four unions, Saar, Newfoundland, royal question, end of the colonial empires.
+Priority: endings with a target ceiling (`hi` in `outcome-targets.tsv`) under 20 come first and say "Unexpectedly"; then the rest. Within each group: Cold War, China, German question, two Germanies, India, Israel, Indochina, Algeria, Japan, France's constitution, Portuguese Africa, Indonesia, Congo, Kenya, Gold Coast, the four unions, Saar, Newfoundland, royal question, end of the colonial empires.
 
-Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` ending. They are in the past tense, so they stay true if events move on later. A new such ending needs a `cwp_chron_take` line, a custom-loc branch and a sentence; a new journal entry also needs its `GetCustom` call in `cwp_chron.1.d`.
+Sentences: the `cwp_chron_s_<JE>__<END>` keys, one for every visible `runs` ending, in the past tense. With a cause `<n>` the key is `..._w<n>`, which repeats the plain sentence. A new such ending needs a `cwp_chron_take` line, a custom-loc branch and a sentence; a new journal entry also needs its `GetCustom` call in `cwp_chron.1.d`.
 
 ## To tune
 
 | What | Value | Where |
 |---|---|---|
 | Stories on a page | 3 | `cwp_chron_take` |
-| Names listed | 2 | `cwp_chron_compile` |
-| Living-standard change worth a sentence | 1 | custom loc `cwp_chron_home` |
+| Living-standard change worth a sentence | 1 | `cwp_chron_write_home` |
+| Growth or fall of output per head named as a cause | +10%, -5% | `cwp_chron_write_home` |
+| Unemployment named as a cause | half as much again (or a third less), and at least 0.03 | `cwp_chron_write_home` |
+| How long a coup, revolution, defeat or election counts as a cause | 12, 12, 12, 6 months | on_actions |
 
 ## Game launch check
 
-- Console `event cwp_chron.2` (throwaway game): sample page. Check it fits the window, the paragraph breaks, that every country name shows and that no sentence is run together.
-- Observe past 1 January 1950: the page opens once, and names and counts are plausible. `error.log` clean.
-- Check that a country that won a revolution has `cwp_chron_camp`, `cwp_chron_sovereign` and `cwp_chron_sol` (copied to the rebels at `on_revolution_start`), so that its change of camp is counted and it is not listed as newly independent.
-- A yearly pulse on 1 January 1950 or a year later (the page follows the pulse).
+- Console `event cwp_chron.2` (throwaway game): two sample pages. Check the window's fit, the paragraph breaks, that every country name and number shows and that no sentence is run together.
+- Observe past 1 January 1950 or use `event cwp_chron.90` (writes the next page at once from real facts). Causes plausible; `error.log` clean.
+- That `on_civil_war_won` has the winner as root and that rebels keep the variables given at `on_revolution_start`, also `cwp_chron_rebel` (the government's side carries `cwp_chron_government`; a winner with both is not reported).
+- That a country variable or global that points to an annexed country fails `?=` quietly.
 
 ## Not built
 
-A browsable archive; endings of the case-by-case entries (`unit` = `cases`); die Wende. Causes: the page says what changed (largest economy, camps, independence, living standards) but not why.
+Endings of the case-by-case entries (`unit` = `cases`); die Wende. Causes for every ending (the rest explain themselves or have no recorded fact). A union of states counts as whatever its country object was before.

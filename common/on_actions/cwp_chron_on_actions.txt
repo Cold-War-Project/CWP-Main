@@ -1,5 +1,7 @@
 ﻿# Cold War Project: decade chronicle. Chained into the code on_actions, so no shared file changes.
 # Design: docs/agents/areas/decade-chronicle.md.
+# The hooks below only write down what happened (country variables cwp_chron_ev_*, cwp_chron_d_*); nothing here changes
+# the game.
 
 on_game_started_after_lobby = {
 	on_actions = { cwp_chron_game_start }
@@ -9,29 +11,45 @@ on_yearly_pulse = {
 	on_actions = { cwp_chron_yearly }
 }
 
+on_monthly_pulse = {
+	on_actions = { cwp_chron_monthly }
+}
+
 on_revolution_start = {
 	on_actions = { cwp_chron_on_revolution_start }
 }
 
-# Root = the country, scope:target = the revolutionary country: the same state under a new government, so it takes
-# over the chronicle's variables (as in cwp_recognition_on_actions.txt).
-cwp_chron_on_revolution_start = {
-	effect = {
-		scope:target ?= {
-			if = {
-				limit = { root = { has_variable = cwp_chron_sovereign } }
-				set_variable = cwp_chron_sovereign
-			}
-			if = {
-				limit = { root = { has_variable = cwp_chron_camp } }
-				set_variable = { name = cwp_chron_camp value = root.var:cwp_chron_camp }
-			}
-			if = {
-				limit = { root = { has_variable = cwp_chron_sol } }
-				set_variable = { name = cwp_chron_sol value = root.var:cwp_chron_sol }
-			}
-		}
-	}
+on_secession_start = {
+	on_actions = { cwp_chron_on_secession_start }
+}
+
+on_civil_war_won = {
+	on_actions = { cwp_chron_on_civil_war_won }
+}
+
+on_become_independent = {
+	on_actions = { cwp_chron_on_become_independent }
+}
+
+on_country_released_as_independent = {
+	on_actions = { cwp_chron_on_released }
+}
+
+on_lost_war = {
+	on_actions = { cwp_chron_on_lost_war }
+}
+
+on_country_default = {
+	on_actions = { cwp_chron_on_default }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_chron_on_election }
+}
+
+# The coup system's hook (docs/agents/areas/coups.md), root = the country.
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_chron_on_coup }
 }
 
 cwp_chron_game_start = {
@@ -58,9 +76,172 @@ cwp_chron_yearly = {
 				cwp_chron_snapshot = yes
 				every_country = {
 					limit = { is_player = yes }
-					trigger_event = { id = cwp_chron.1 popup = yes }
+					cwp_chron_open_last = yes
 				}
 			}
 		}
+	}
+}
+
+cwp_chron_monthly = {
+	trigger = { has_global_variable = cwp_chron_init }
+	effect = {
+		cwp_chron_watch_facts = yes
+		cwp_chron_watch_stories = yes
+		if = {
+			limit = { has_global_variable = cwp_cw_initialised }
+			cwp_chron_watch_camps = yes
+		}
+		every_country = {
+			limit = {
+				is_player = yes
+				NOT = { has_variable = cwp_chron_d_famine }
+				has_famine = yes
+			}
+			set_variable = cwp_chron_d_famine
+		}
+	}
+}
+
+# Root = the country, scope:target = the revolutionary country: the same state under a new government, so it takes
+# over the chronicle's variables (as in cwp_recognition_on_actions.txt). The two markers tell cwp_chron_on_civil_war_won
+# which side won.
+cwp_chron_on_revolution_start = {
+	effect = {
+		remove_variable = cwp_chron_rebel
+		set_variable = cwp_chron_government
+		scope:target ?= {
+			cwp_chron_hand_over = { VAR = cwp_chron_sovereign }
+			cwp_chron_hand_over = { VAR = cwp_chron_new }
+			cwp_chron_hand_over = { VAR = cwp_chron_camp }
+			cwp_chron_hand_over = { VAR = cwp_chron_side }
+			cwp_chron_hand_over = { VAR = cwp_chron_in_west_bloc }
+			cwp_chron_hand_over = { VAR = cwp_chron_sol }
+			cwp_chron_hand_over = { VAR = cwp_chron_gdp }
+			cwp_chron_hand_over = { VAR = cwp_chron_pop }
+			cwp_chron_hand_over = { VAR = cwp_chron_gpc }
+			cwp_chron_hand_over = { VAR = cwp_chron_jobless }
+			cwp_chron_hand_over = { VAR = cwp_chron_how }
+			cwp_chron_hand_over = { VAR = cwp_chron_lord }
+			cwp_chron_hand_over = { VAR = cwp_chron_side_why }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_default }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_lost_to }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_famine }
+			set_variable = cwp_chron_rebel
+		}
+	}
+}
+
+# Root = the country, scope:target = the breakaway country.
+cwp_chron_on_secession_start = {
+	effect = {
+		scope:target ?= {
+			set_variable = { name = cwp_chron_how value = 2 }
+			set_variable = { name = cwp_chron_lord value = root }
+		}
+	}
+}
+
+# Root = the winner. A country that carries both markers, or neither, is not reported: which side won is not known.
+cwp_chron_on_civil_war_won = {
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_chron_rebel
+				NOT = { has_variable = cwp_chron_government }
+			}
+			set_variable = { name = cwp_chron_d_revolution value = 1 }
+			if = {
+				limit = { cwp_cw_is_communist_state = yes }
+				set_variable = { name = cwp_chron_d_revolution value = 2 }
+			}
+			set_variable = { name = cwp_chron_ev_revolution months = 12 value = yes }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_chron_government
+				NOT = { has_variable = cwp_chron_rebel }
+			}
+			set_variable = cwp_chron_d_crushed
+		}
+		remove_variable = cwp_chron_rebel
+		remove_variable = cwp_chron_government
+	}
+}
+
+# Root = the new country. cwp_fought_overlord is set while a subject is at war with its overlord and lasts 90 days
+# (cwp_recognition_on_actions.txt). cwp_chron_how: 1 let go, 2 fought for it.
+cwp_chron_on_become_independent = {
+	effect = {
+		if = {
+			limit = { has_variable = cwp_fought_overlord }
+			set_variable = { name = cwp_chron_how value = 2 }
+		}
+	}
+}
+
+# Root = the releasing country, scope:target = the released country.
+cwp_chron_on_released = {
+	effect = {
+		scope:target ?= {
+			if = {
+				limit = { NOT = { has_variable = cwp_chron_how } }
+				set_variable = { name = cwp_chron_how value = 1 }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_chron_lord } }
+				set_variable = { name = cwp_chron_lord value = root }
+			}
+		}
+	}
+}
+
+# Root = a country on the losing side, scope:enemy_country = the leader of the other side. Only wars in which a war goal
+# was enforced against it, not civil wars; of several, the one against the largest economy is kept.
+cwp_chron_on_lost_war = {
+	trigger = {
+		exists = scope:victim_of_wargoal
+		scope:enemy_country ?= { is_country_alive = yes }
+		is_revolutionary = no
+		is_secessionist = no
+		scope:diplomatic_play ?= {
+			NOT = { is_diplomatic_play_type = dp_revolution }
+			NOT = { is_diplomatic_play_type = dp_secession }
+		}
+	}
+	effect = {
+		set_variable = { name = cwp_chron_ev_defeat months = 12 value = yes }
+		if = {
+			limit = {
+				NOT = {
+					var:cwp_chron_d_lost_to ?= {
+						is_country_alive = yes
+						gdp >= scope:enemy_country.gdp
+					}
+				}
+			}
+			set_variable = { name = cwp_chron_d_lost_to value = scope:enemy_country }
+		}
+	}
+}
+
+# Root = the country.
+cwp_chron_on_default = {
+	effect = {
+		set_variable = cwp_chron_d_default
+	}
+}
+
+# Root = the country.
+cwp_chron_on_election = {
+	effect = {
+		set_variable = { name = cwp_chron_ev_election months = 6 value = yes }
+	}
+}
+
+# Root = the country.
+cwp_chron_on_coup = {
+	effect = {
+		set_variable = { name = cwp_chron_ev_coup months = 12 value = yes }
 	}
 }
