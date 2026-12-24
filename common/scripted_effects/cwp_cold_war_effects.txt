@@ -69,7 +69,8 @@ cwp_cw_update_leaders = {
 # (common/customizable_localization/cwp_cold_war_camps.txt). Every branch below that sets a camp sets it too:
 #  1 leads the communist camp, 2 communist in the leader's bloc, 3 communist subject of a communist overlord,
 #  4 communist outside the leader's bloc, 5 communist subject of an overlord who is not;
-# 11 leads the Western camp, 12 in the leader's bloc, 13 friend of the leader and not of its rival, 14 subject of a Western overlord;
+# 11 leads the Western camp, 12 in the leader's bloc, 13 friend of the leader and not of its rival, 14 subject of a Western overlord,
+# 15 NATO member (12 wins for a NATO member in the leader's bloc);
 # 21 friend of both leaders, 22 in a bloc the Western leader does not lead, 23 friend of the Eastern leader only,
 # 24 friend of neither, 25 subject of a non-aligned overlord, 26 non-communist subject of a communist overlord,
 # 27 nobody leads the Western camp, 28 in the Eastern leader's bloc but not communist.
@@ -140,10 +141,19 @@ cwp_cw_update_camps = {
 							is_in_power_bloc = no
 						}
 					}
+					# NATO members, whatever their relations or bloc, except inside the Eastern leader's own bloc.
+					AND = {
+						cwp_io_is_member = { ORG = nato }
+						NOT = { this.power_bloc ?= { scope:cw_east ?= this.power_bloc_leader } }
+					}
 				}
 			}
 			set_variable = cwp_cw_west
 			set_variable = { name = cwp_cw_why value = 13 }
+			if = {
+				limit = { cwp_io_is_member = { ORG = nato } }
+				set_variable = { name = cwp_cw_why value = 15 }
+			}
 			if = {
 				limit = {
 					OR = {
@@ -210,6 +220,15 @@ cwp_cw_update_camps = {
 			limit = { top_overlord ?= { has_variable = cwp_cw_west } }
 			set_variable = cwp_cw_west
 			set_variable = { name = cwp_cw_why value = 14 }
+		}
+		# A NATO member (Canada) whose overlord is outside the Western camp.
+		else_if = {
+			limit = {
+				cwp_io_is_member = { ORG = nato }
+				NOT = { this.power_bloc ?= { scope:cw_east ?= this.power_bloc_leader } }
+			}
+			set_variable = cwp_cw_west
+			set_variable = { name = cwp_cw_why value = 15 }
 		}
 		else_if = {
 			limit = { top_overlord ?= { has_variable = cwp_cw_east } }
