@@ -1,0 +1,45 @@
+﻿namespace = cwp_nhw
+
+# Cold War Project: half-way out of NATO (docs/agents/areas/nato-half-way.md). Test shortcuts, fired only from the
+# console, once NATO exists. "event cwp_nhw.90 FRA" makes France a member of long standing on bad terms with the leader
+# of the Western camp, so that the button to leave the command is open; "event cwp_nhw.91 FRA" opens the way back.
+cwp_nhw.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_global_variable = cwp_nato_founded }
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_io_member_nato } }
+			cwp_io_add_member = { ORG = nato }
+		}
+		set_variable = cwp_nhw_known_member
+		if = {
+			limit = { has_variable = cwp_nhw_new_member }
+			remove_variable = cwp_nhw_new_member
+		}
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = -60 }
+		}
+	}
+}
+
+cwp_nhw.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_nato_outside_command }
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_nhw_left_recently }
+			remove_variable = cwp_nhw_left_recently
+		}
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = 150 }
+		}
+	}
+}

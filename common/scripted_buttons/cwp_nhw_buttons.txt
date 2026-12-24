@@ -1,0 +1,140 @@
+﻿# Cold War Project: half-way out of NATO, buttons of je_cwp_nato (docs/agents/areas/nato-half-way.md).
+# Root = the country pressing the button.
+
+# Stay in the alliance, but outside its integrated military command.
+cwp_nhw_leave_button = {
+	name = "cwp_nhw_leave_button"
+	desc = "cwp_nhw_leave_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = nato }
+			cwp_cw_is_west_leader = no
+			NOT = { has_variable = cwp_nato_outside_command }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_nhw_peace_tt
+			NOT = {
+				any_country = {
+					has_war_with = root
+					NOT = { has_variable = cwp_io_member_nato }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_nhw_five_years_tt
+			has_variable = cwp_nhw_known_member
+			NOT = { has_variable = cwp_nhw_new_member }
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_nhw_cause_nuclear_tt
+				cwp_is_nuclear_power = yes
+			}
+			custom_tooltip = {
+				text = cwp_nhw_cause_relations_tt
+				global_var:cwp_cw_west_leader ?= { relations:root < 20 }
+			}
+			custom_tooltip = {
+				text = cwp_nhw_cause_ruler_tt
+				OR = {
+					cwp_nhw_gaullist_ruler = yes
+					ruler ?= { has_ideology = ideology:ideology_ethno_nationalist }
+				}
+			}
+			custom_tooltip = {
+				text = cwp_nhw_cause_war_tt
+				cwp_nhw_quarrel_with_member = yes
+			}
+		}
+	}
+	effect = {
+		add_modifier = { name = cwp_nhw_outside }
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = -20 }
+		}
+		global_var:cwp_cw_east_leader ?= {
+			change_relations = { country = root value = 10 }
+		}
+		custom_tooltip = cwp_nhw_leave_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_nato_outside_command
+			set_variable = { name = cwp_nhw_left_recently years = 5 }
+			cwp_record_ending_global_first = { JE = nato_half_way END = left_command }
+			cwp_nhw_notify = { MSG = cwp_nhw_left }
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_nhw_gaullist_ruler = yes }
+			add = 25
+			if = {
+				limit = { cwp_is_nuclear_power = yes }
+				add = 15
+			}
+		}
+		if = {
+			limit = { cwp_nhw_quarrel_with_member = yes }
+			add = 40
+		}
+		if = {
+			limit = { cwp_nhw_threatened = yes }
+			add = -100
+		}
+		min = 0
+	}
+}
+
+cwp_nhw_return_button = {
+	name = "cwp_nhw_return_button"
+	desc = "cwp_nhw_return_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = nato }
+			has_variable = cwp_nato_outside_command
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_nhw_outside_five_years_tt
+			NOT = { has_variable = cwp_nhw_left_recently }
+		}
+		custom_tooltip = {
+			text = cwp_nhw_return_relations_tt
+			global_var:cwp_cw_west_leader ?= { relations:root >= 20 }
+		}
+	}
+	effect = {
+		remove_modifier = cwp_nhw_outside
+		add_modifier = { name = cwp_nhw_return_diplomacy months = 12 }
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = 20 }
+		}
+		custom_tooltip = cwp_nhw_return_button_je_tt
+		hidden_effect = {
+			cwp_nhw_clear = yes
+			set_variable = { name = cwp_nhw_new_member years = 5 }
+			cwp_nhw_notify = { MSG = cwp_nhw_returned }
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					cwp_nhw_gaullist_ruler = no
+					cwp_nhw_threatened = yes
+				}
+			}
+			add = 25
+		}
+	}
+}

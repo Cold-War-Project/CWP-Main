@@ -1,0 +1,96 @@
+﻿# Cold War Project: half-way out of NATO, inside je_cwp_nato (docs/agents/areas/nato-half-way.md).
+#
+# State (country variables):
+#   cwp_nato_outside_command   a member outside the integrated military command
+#   cwp_nhw_known_member       this member's five years are being counted, or have passed
+#   cwp_nhw_new_member         timed; less than five years a member, or since it came back
+#   cwp_nhw_left_recently      timed; less than five years outside the command
+# Global: cwp_nhw_msg_country, the country the toasts name.
+
+# Country scope: every trace of being outside.
+cwp_nhw_clear = {
+	if = {
+		limit = { has_modifier = cwp_nhw_outside }
+		remove_modifier = cwp_nhw_outside
+	}
+	if = {
+		limit = { has_variable = cwp_nato_outside_command }
+		remove_variable = cwp_nato_outside_command
+	}
+	if = {
+		limit = { has_variable = cwp_nhw_left_recently }
+		remove_variable = cwp_nhw_left_recently
+	}
+}
+
+# No scope, from je_cwp_nato's monthly pulse.
+cwp_nhw_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_nato
+			NOT = { has_variable = cwp_nhw_known_member }
+		}
+		set_variable = cwp_nhw_known_member
+		set_variable = { name = cwp_nhw_new_member years = 5 }
+	}
+	# A former member.
+	every_country = {
+		limit = {
+			has_variable = cwp_nhw_known_member
+			NOT = { has_variable = cwp_io_member_nato }
+		}
+		remove_variable = cwp_nhw_known_member
+		if = {
+			limit = { has_variable = cwp_nhw_new_member }
+			remove_variable = cwp_nhw_new_member
+		}
+		cwp_nhw_clear = yes
+	}
+	# The command belongs to the Western camp's leader, so the leader cannot be outside it.
+	global_var:cwp_cw_west_leader ?= {
+		if = {
+			limit = { has_variable = cwp_nato_outside_command }
+			cwp_nhw_clear = yes
+		}
+	}
+}
+
+# No scope, yearly: cwp_io_rotate_presidency for NATO without the members outside the command. If all are outside, the
+# chair does not change.
+cwp_nhw_rotate_chair = {
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_io_member_nato
+				NOT = { has_variable = cwp_nato_outside_command }
+			}
+		}
+		ordered_country = {
+			limit = {
+				has_variable = cwp_io_member_nato
+				NOT = { has_variable = cwp_nato_outside_command }
+			}
+			order_by = {
+				value = 1000
+				subtract = var:cwp_io_presided_nato
+			}
+			position = 0
+			set_global_variable = { name = cwp_io_nato_president value = this }
+			change_variable = { name = cwp_io_presided_nato add = 1 }
+			add_modifier = { name = cwp_io_presidency_modifier years = 1 }
+		}
+	}
+}
+
+# Country scope: a toast to the players of the other members.
+cwp_nhw_notify = {
+	set_global_variable = { name = cwp_nhw_msg_country value = this }
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_io_member_nato
+			NOT = { global_var:cwp_nhw_msg_country ?= this }
+		}
+		post_notification = $MSG$
+	}
+}
