@@ -1,0 +1,259 @@
+﻿# Cold War Project: drought and famine (je_cwp_drought). See docs/agents/areas/disaster-relief.md.
+#
+# On the country: cwp_dis_dr_state (the stricken state), cwp_dis_dr_phase (1 warning season, 2 lean season),
+# cwp_dis_dr_months (left in the phase), cwp_dis_dr_need (preparations needed), cwp_dis_dr_grain, cwp_dis_dr_works,
+# cwp_dis_dr_export, cwp_dis_dr_kitchens (choices made), cwp_dis_dr_base (2 hunger, 3 famine: lean season only),
+# cwp_dis_dr_poor and cwp_dis_dr_toll (people), cwp_dis_dr_cooldown.
+
+# Country (from on_harvest_condition_started_in_country): decides whether a drought story opens.
+# Frequency: arithmetic in the area doc.
+cwp_dis_dr_check = {
+	if = {
+		limit = {
+			scope:area.type = harvest_condition_type:drought
+			scope:intensity >= 3.5
+			cwp_dis_country_ok = yes
+			NOT = { has_variable = cwp_dis_dr_cooldown }
+			NOT = { has_variable = cwp_dis_waiting }
+			NOT = { has_journal_entry = je_cwp_drought }
+			scope:state = {
+				owner = root
+				cwp_dis_dr_exposed = yes
+				state_region = { NOT = { has_variable = cwp_dis_story } }
+			}
+		}
+		random = {
+			chance = 60
+			cwp_dis_dr_open = yes
+		}
+		if = {
+			limit = {
+				has_variable = cwp_dis_debug
+				NOT = { has_journal_entry = je_cwp_drought }
+			}
+			cwp_dis_dr_open = yes
+		}
+	}
+}
+
+cwp_dis_dr_open = {
+	if = {
+		limit = { scope:intensity >= 5 }
+		cwp_dis_dr_start = { NEED = 4 }
+	}
+	else = {
+		cwp_dis_dr_start = { NEED = 3 }
+	}
+}
+
+# Country with scope:state: opens the story. NEED = preparations that prevent hunger.
+cwp_dis_dr_start = {
+	cwp_dis_dr_clear = yes
+	set_variable = { name = cwp_dis_dr_cooldown years = 8 }
+	set_variable = { name = cwp_dis_dr_state value = scope:state }
+	set_variable = { name = cwp_dis_dr_need value = $NEED$ }
+	set_variable = { name = cwp_dis_dr_phase value = 1 }
+	set_variable = { name = cwp_dis_dr_months value = 6 }
+	every_scope_state = {
+		limit = { state_region = { has_harvest_condition = drought } }
+		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	}
+	scope:state.state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	add_journal_entry = { type = je_cwp_drought }
+	trigger_event = { id = cwp_dis.10 popup = yes }
+}
+
+# --- Choices ---
+
+cwp_dis_dr_buy_grain = {
+	custom_tooltip = cwp_cost_m_12m_tt
+	custom_tooltip = {
+		text = cwp_dis_dr_buy_grain_tt
+		set_variable = cwp_dis_dr_grain
+	}
+	hidden_effect = {
+		add_modifier = { name = cwp_dis_dr_grain_cost months = 12 multiplier = cwp_cost_m }
+	}
+	cwp_dis_dr_stop_exports = yes
+}
+
+cwp_dis_dr_open_works = {
+	custom_tooltip = cwp_cost_s_12m_tt
+	custom_tooltip = {
+		text = cwp_dis_dr_open_works_tt
+		set_variable = cwp_dis_dr_works
+	}
+	hidden_effect = {
+		add_modifier = { name = cwp_dis_dr_works_cost months = 12 multiplier = cwp_cost_s }
+	}
+	var:cwp_dis_dr_state ?= { add_modifier = { name = cwp_dis_dr_works_state months = 24 } }
+}
+
+cwp_dis_dr_export_grain = {
+	custom_tooltip = {
+		text = cwp_dis_dr_export_grain_tt
+		set_variable = cwp_dis_dr_export
+		change_variable = { name = cwp_dis_dr_need add = 1 }
+	}
+	hidden_effect = {
+		add_modifier = { name = cwp_dis_dr_export_income months = 12 multiplier = cwp_cost_s }
+	}
+}
+
+cwp_dis_dr_stop_exports = {
+	if = {
+		limit = { has_variable = cwp_dis_dr_export }
+		custom_tooltip = {
+			text = cwp_dis_dr_stop_exports_tt
+			remove_variable = cwp_dis_dr_export
+			change_variable = { name = cwp_dis_dr_need add = -1 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_dis_dr_export_income }
+				remove_modifier = cwp_dis_dr_export_income
+			}
+		}
+	}
+}
+
+cwp_dis_dr_open_kitchens = {
+	custom_tooltip = cwp_cost_m_12m_tt
+	custom_tooltip = {
+		text = cwp_dis_dr_open_kitchens_tt
+		set_variable = cwp_dis_dr_kitchens
+	}
+	hidden_effect = {
+		add_modifier = { name = cwp_dis_dr_kitchens_cost months = 12 multiplier = cwp_cost_m }
+	}
+}
+
+# --- The course of the drought. Monthly, from je_cwp_drought. ---
+
+cwp_dis_dr_month = {
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_months
+			has_variable = cwp_dis_dr_phase
+			var:cwp_dis_dr_months > 0
+		}
+		change_variable = { name = cwp_dis_dr_months add = -1 }
+		if = {
+			limit = {
+				var:cwp_dis_dr_phase = 2
+				OR = {
+					var:cwp_dis_dr_months = 6
+					var:cwp_dis_dr_months = 3
+					var:cwp_dis_dr_months = 0
+				}
+			}
+			cwp_dis_dr_deaths = yes
+		}
+	}
+	# The warning season is over. A prepared country leaves by the first outcome of the journal entry.
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_phase
+			var:cwp_dis_dr_phase = 1
+			var:cwp_dis_dr_months <= 0
+			NOT = { cwp_dis_dr_ready >= var:cwp_dis_dr_need }
+		}
+		cwp_dis_dr_begin_lean_season = yes
+	}
+}
+
+# One preparation short brings hunger, two or more bring famine.
+cwp_dis_dr_begin_lean_season = {
+	set_variable = { name = cwp_dis_dr_poor value = cwp_dis_dr_people }
+	set_variable = { name = cwp_dis_dr_toll value = 0 }
+	if = {
+		limit = { cwp_dis_dr_missing <= 1 }
+		set_variable = { name = cwp_dis_dr_base value = 2 }
+		var:cwp_dis_dr_state ?= { add_modifier = { name = cwp_dis_dr_hunger months = 9 } }
+	}
+	else = {
+		set_variable = { name = cwp_dis_dr_base value = 3 }
+		var:cwp_dis_dr_state ?= { add_modifier = { name = cwp_dis_dr_famine months = 9 } }
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_export }
+		var:cwp_dis_dr_state ?= { add_radicals_in_state = { strata = lower value = 0.1 } }
+	}
+	set_variable = { name = cwp_dis_dr_phase value = 2 }
+	set_variable = { name = cwp_dis_dr_months value = 9 }
+	trigger_event = { id = cwp_dis.11 popup = yes }
+}
+
+cwp_dis_dr_deaths = {
+	if = {
+		limit = { cwp_dis_dr_severity = 1 }
+		cwp_dis_dr_death_pass = { RATE = 0.001 }
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 2 }
+		cwp_dis_dr_death_pass = { RATE = 0.003 }
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 3 }
+		cwp_dis_dr_death_pass = { RATE = 0.008 }
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity >= 4 }
+		cwp_dis_dr_death_pass = { RATE = 0.012 }
+	}
+}
+
+cwp_dis_dr_death_pass = {
+	change_variable = {
+		name = cwp_dis_dr_toll
+		add = {
+			value = cwp_dis_dr_people
+			multiply = $RATE$
+			round = yes
+		}
+	}
+	var:cwp_dis_dr_state ?= {
+		kill_population_percent_in_state = {
+			percent = $RATE$
+			strata = lower
+		}
+	}
+}
+
+# Ends the story. Keeps the state for five years, for the texts that look back.
+cwp_dis_dr_close = {
+	hidden_effect = {
+		var:cwp_dis_dr_state ?= {
+			save_scope_as = cwp_dis_dr_last_state
+			if = {
+				limit = { has_modifier = cwp_dis_dr_hunger }
+				remove_modifier = cwp_dis_dr_hunger
+			}
+			if = {
+				limit = { has_modifier = cwp_dis_dr_famine }
+				remove_modifier = cwp_dis_dr_famine
+			}
+		}
+		cwp_dis_dr_stop_exports = yes
+		cwp_dis_dr_clear = yes
+		if = {
+			limit = { exists = scope:cwp_dis_dr_last_state }
+			set_variable = { name = cwp_dis_dr_state value = scope:cwp_dis_dr_last_state years = 5 }
+		}
+	}
+}
+
+# Forgets the working variables.
+cwp_dis_dr_clear = {
+	remove_variable = cwp_dis_dr_state
+	remove_variable = cwp_dis_dr_phase
+	remove_variable = cwp_dis_dr_months
+	remove_variable = cwp_dis_dr_need
+	remove_variable = cwp_dis_dr_grain
+	remove_variable = cwp_dis_dr_works
+	remove_variable = cwp_dis_dr_export
+	remove_variable = cwp_dis_dr_kitchens
+	remove_variable = cwp_dis_dr_base
+	remove_variable = cwp_dis_dr_poor
+	remove_variable = cwp_dis_dr_toll
+}

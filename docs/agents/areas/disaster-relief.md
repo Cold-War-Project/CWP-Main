@@ -8,8 +8,35 @@ A severe earthquake, flood or coastal storm in an independent or self-governing 
 
 Only the victim and asked donors get popups. No tags or dates.
 
-## Files
-`common/on_actions/cwp_dis_on_actions.txt`, `common/scripted_effects/cwp_dis_effects.txt`, `common/scripted_triggers/cwp_dis_triggers.txt`, `common/static_modifiers/cwp_dis_modifiers.txt`, `events/cwp_dis_events.txt`, `localization/english/cwp/dis/`. One shared edit: `events/natural_disasters_events.txt` events 1 to 4 and 6 skip state regions with `cwp_dis_story` (3 years), so one disaster gives one popup.
+## Drought and famine (`je_cwp_drought`)
+
+A slow disaster. A drought of intensity 3.5 or more in a state with 500,000 people and 30% peasants opens the journal entry and `cwp_dis.10`: buy grain (`cwp_cost_m`, 12 months), relief works (`cwp_cost_s`, +10% infrastructure in the state for 2 years) or keep exporting (earns `cwp_cost_s`). The choices left out stay open as once-per-drought buttons.
+
+**Warning season** (6 months), then a count of the preparations that hold: grain bought, relief works open, the Emergency Relief decree in the state, market access of 75%, a grain farm past simple farming. Needed: 3, or 4 from intensity 5, one more while grain is exported.
+
+| Preparations missing | Result |
+|---|---|
+| 0 | `avoided`: +5 legitimacy and +2 Rural Folk approval for 3 years, 10% loyalists |
+| 1 | hunger (severity 2) |
+| 2 or more | famine (severity 3) |
+
+**Lean season** (9 months, `cwp_dis.11`). Severity = the start value, -2 free kitchens (`cwp_cost_m`), -1 relief works, -1 grain. A pass every 3 months kills part of the lower strata of the state:
+
+| Severity | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| A pass | 0 | 0.1% | 0.3% | 0.8% | 1.2% |
+| By the harvest | 0 | 0.3% | 0.9% | 2.4% | 3.6% |
+
+Endings: `relieved` (some relief and under 1% dead: +3 legitimacy for 2 years, 5% loyalists), `unrelieved` (-10 legitimacy and -3 Rural Folk approval for 5 years, 15% radicals, movements more active). Exporting when hunger begins adds 10% radicals.
+
+**One story.** The regions carry `cwp_dis_story` (natural disaster events 1 to 6 skip them), no quake story opens during a drought, and `famine_yearly_events` (vanilla's seven famine events) is off for a country while the entry is open: a one-line trigger in `common/on_actions/00_on_actions_yearly.txt`.
+
+**Frequency.** 597 of 665 land regions can have droughts (script's count) x .0025 x 40 = 60 starts a decade; intensity 3.5 or more 60%: 36; self-governing owner about 80%: 29; peasants 30% and 500,000 people about 45% (guess): 13; about 1.5 countries each: 19; cooldown and repeats in China and India -30%: 13; the 60% gate: **about 8 a decade**, 1 to 4 a continent. Fewer as peasants leave the land. Tune the chance and the intensity floor in `cwp_dis_dr_check`.
+
+Files: `cwp_dis_drought_*` in `common/scripted_effects`, `scripted_triggers`, `static_modifiers`; `common/script_values/cwp_dis_values.txt`; `common/scripted_buttons/cwp_dis_buttons.txt`; `common/journal_entries/cwp_drought.txt`; `localization/english/cwp/dis/cwp_dis_drought_l_english.yml`.
+
+## Files (earthquake, flood, storm)
+`common/on_actions/cwp_dis_on_actions.txt`, `common/scripted_effects/cwp_dis_effects.txt`, `common/scripted_triggers/cwp_dis_triggers.txt`, `common/static_modifiers/cwp_dis_modifiers.txt`, `events/cwp_dis_events.txt`, `localization/english/cwp/dis/`. One shared edit: `events/natural_disasters_events.txt` events 1 to 6 skip state regions with `cwp_dis_story` (3 years), so one disaster gives one popup.
 
 ## Frequency
 Each state region is checked every 3 months (`HARVEST_CONDITION_PERIOD`), so 4 checks a year, at the type's `chance`. Region counts are a script's count of the region files; treat results as estimates.
@@ -33,6 +60,9 @@ No new error.log lines, above all from `scope:area.type` and `scope:intensity` i
 - Take option c, then `event cwp_dis.93 TAG` for the scandal.
 - Appeal abroad: `.2` reaches camp leaders, `.3` arrives 60 days later with their names.
 - Count stories in an observer run over a decade.
+- `event cwp_dis.94 TAG` (severe drought through the hook, in the state with most peasants) or `.95` (journal entry directly); `.96` ends the present season at the next monthly update.
+- The Drought panel: status line, the ticked list of preparations in "Nobody starves", three buttons, no overflow. State name in the text (`ROOT.Var(...).GetState.GetStateRegion.GetName`).
+- A pass: the state's population falls and "Dead" rises by the same number. Unproven: `kill_population_percent_in_state` with `strata`; a negative `state_food_security_add`; whether it brings the famine alert too soon.
 
 ## Not built
-Victim-side journal entry, changes to the emergency relief decree, stories for droughts, famines or eruptions.
+Changes to the emergency relief decree or its AI weight (the AI does not know a drought is coming when it picks decrees), stories for eruptions.

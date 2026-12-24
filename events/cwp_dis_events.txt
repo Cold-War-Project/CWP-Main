@@ -549,6 +549,171 @@ cwp_dis.6 = {
 	}
 }
 
+# ---- drought and famine (je_cwp_drought) ----------------
+
+# The warning season opens.
+cwp_dis.10 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = cwp_dis.10.t
+	desc = cwp_dis.10.d
+
+	duration = 3
+
+	event_image = { video = "asia_dead_cattle_poor_harvest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = { has_journal_entry = je_cwp_drought }
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# Buy grain early.
+	option = {
+		name = cwp_dis.10.a
+		trigger = { cwp_dis_dr_can_buy_grain = yes }
+		cwp_dis_dr_buy_grain = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.2
+			}
+		}
+	}
+
+	# Relief works, wells and pasture for the herds.
+	option = {
+		name = cwp_dis.10.b
+		default_option = yes
+		cwp_dis_dr_open_works = yes
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Keep exporting.
+	option = {
+		name = cwp_dis.10.c
+		cwp_dis_dr_export_grain = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = no }
+				add = 5
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 0.3
+			}
+		}
+	}
+}
+
+# The lean season: hunger or famine.
+cwp_dis.11 = {
+	type = country_event
+	placement = scope:cwp_dis_dr_state
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.11.t_famine
+				trigger = { var:cwp_dis_dr_base ?= 3 }
+			}
+			desc = cwp_dis.11.t_hunger
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.11.d_export
+				trigger = { has_variable = cwp_dis_dr_export }
+			}
+			desc = cwp_dis.11.d
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_drought
+		cwp_dis_dr_hungry = yes
+	}
+
+	immediate = {
+		var:cwp_dis_dr_state ?= { save_scope_as = cwp_dis_dr_state }
+	}
+
+	# Free kitchens.
+	option = {
+		name = cwp_dis.11.a
+		default_option = yes
+		cwp_dis_dr_open_kitchens = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.25
+			}
+		}
+	}
+
+	# Relief works, if none are open.
+	option = {
+		name = cwp_dis.11.b
+		trigger = { NOT = { has_variable = cwp_dis_dr_works } }
+		cwp_dis_dr_open_works = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Leave it to charity.
+	option = {
+		name = cwp_dis.11.e
+		custom_tooltip = cwp_dis.11.e_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 0.3
+			}
+		}
+	}
+}
+
 # ---- debug (console: event cwp_dis.9N TAG) ----------------
 
 # Severe earthquake in the capital's state region, through the real hook; skips the random gate.
@@ -608,5 +773,65 @@ cwp_dis.93 = {
 
 	immediate = {
 		trigger_event = { id = cwp_dis.4 popup = yes }
+	}
+}
+
+# A severe drought in the state with the most peasants, through the real hook; skips the random gate.
+cwp_dis.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		remove_variable = cwp_dis_dr_cooldown
+		set_variable = { name = cwp_dis_debug days = 30 }
+		ordered_scope_state = {
+			limit = { state_population >= 500000 }
+			order_by = cwp_dis_dr_peasants
+			position = 0
+			check_range_bounds = no
+			state_region = {
+				remove_variable = cwp_dis_story
+				start_harvest_condition_with_params = { type = drought intensity = 5.5 duration = 500 }
+			}
+		}
+	}
+}
+
+# Opens the drought journal entry directly on that state (no harvest condition needed).
+cwp_dis.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_drought } }
+
+	immediate = {
+		ordered_scope_state = {
+			order_by = cwp_dis_dr_peasants
+			position = 0
+			check_range_bounds = no
+			save_scope_as = state
+		}
+		if = {
+			limit = { exists = scope:state }
+			cwp_dis_dr_start = { NEED = 3 }
+		}
+	}
+}
+
+# Ends the present season at the next monthly update.
+cwp_dis.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		has_journal_entry = je_cwp_drought
+		has_variable = cwp_dis_dr_months
+	}
+
+	immediate = {
+		set_variable = { name = cwp_dis_dr_months value = 1 }
 	}
 }

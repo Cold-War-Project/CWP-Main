@@ -1,0 +1,162 @@
+﻿# Cold War Project: drought and famine (je_cwp_drought). See docs/agents/areas/disaster-relief.md.
+
+# State: number of peasants, for picking the debug state.
+cwp_dis_dr_peasants = {
+	value = 0
+	every_scope_pop = {
+		limit = { is_pop_type = peasants }
+		add = total_size
+	}
+}
+
+# Country: preparations that hold now (the journal entry's list).
+cwp_dis_dr_ready = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_has_grain = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_works = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_decree = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_roads = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_dis_dr_has_farms = yes }
+		add = 1
+	}
+}
+
+# Country: how many preparations are missing.
+cwp_dis_dr_missing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_need }
+		add = var:cwp_dis_dr_need
+		subtract = cwp_dis_dr_ready
+	}
+	min = 0
+}
+
+# Country: the poor of the stricken state.
+cwp_dis_dr_people = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_state }
+		var:cwp_dis_dr_state = {
+			every_scope_pop = {
+				limit = { strata = lower }
+				add = total_size
+			}
+		}
+	}
+}
+
+# Country: severity of the hunger, 0 to 4. Deaths by the harvest among the poor of the state:
+# 0 none, 1 = 0.3%, 2 = 0.9%, 3 = 2.4%, 4 = 3.6% (three passes of cwp_dis_dr_deaths).
+cwp_dis_dr_severity = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_dis_dr_base }
+		add = var:cwp_dis_dr_base
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_kitchens }
+		subtract = 2
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_works }
+		subtract = 1
+	}
+	if = {
+		limit = { has_variable = cwp_dis_dr_grain }
+		subtract = 1
+	}
+	min = 0
+	max = 4
+}
+
+cwp_dis_dr_severity_less_1 = {
+	value = cwp_dis_dr_severity
+	subtract = 1
+	min = 0
+}
+
+cwp_dis_dr_severity_less_2 = {
+	value = cwp_dis_dr_severity
+	subtract = 2
+	min = 0
+}
+
+# Country: percent of the state's poor who will have died by the harvest at the present severity.
+cwp_dis_dr_forecast = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity = 1 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 2 }
+		add = 0.9
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity = 3 }
+		add = 2.4
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity >= 4 }
+		add = 3.6
+	}
+}
+
+# The same with relief works or a grain purchase.
+cwp_dis_dr_forecast_less_1 = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity_less_1 = 1 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_1 = 2 }
+		add = 0.9
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_1 >= 3 }
+		add = 2.4
+	}
+}
+
+# The same with free kitchens.
+cwp_dis_dr_forecast_less_2 = {
+	value = 0
+	if = {
+		limit = { cwp_dis_dr_severity_less_2 = 1 }
+		add = 0.3
+	}
+	else_if = {
+		limit = { cwp_dis_dr_severity_less_2 >= 2 }
+		add = 0.9
+	}
+}
+
+# Country: percent of the poor who have died so far.
+cwp_dis_dr_toll_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_dis_dr_toll
+			has_variable = cwp_dis_dr_poor
+			var:cwp_dis_dr_poor > 0
+		}
+		add = var:cwp_dis_dr_toll
+		divide = var:cwp_dis_dr_poor
+		multiply = 100
+	}
+}

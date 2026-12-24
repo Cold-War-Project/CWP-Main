@@ -1,0 +1,110 @@
+﻿# Cold War Project: drought and famine (je_cwp_drought). See docs/agents/areas/disaster-relief.md.
+
+# State: enough poor farmers for a failed harvest to starve people.
+cwp_dis_dr_exposed = {
+	state_population >= 500000
+	pop_type_percent_state = {
+		target = pop_type:peasants
+		value >= 0.3
+	}
+}
+
+# --- The preparations. Country, during the journal entry. ---
+
+cwp_dis_dr_has_grain = {
+	has_variable = cwp_dis_dr_grain
+}
+
+cwp_dis_dr_has_works = {
+	has_variable = cwp_dis_dr_works
+}
+
+cwp_dis_dr_has_decree = {
+	var:cwp_dis_dr_state ?= { has_decree = decree_emergency_relief }
+}
+
+cwp_dis_dr_has_roads = {
+	var:cwp_dis_dr_state ?= { market_access >= 0.75 }
+}
+
+# A commercial crop farm that has left simple farming behind.
+cwp_dis_dr_has_farms = {
+	var:cwp_dis_dr_state ?= {
+		any_scope_building = {
+			is_farm_building = yes
+			NOT = { is_building_type = building_livestock_ranch }
+			occupancy >= 0.5
+			NOR = {
+				has_active_production_method = pm_simple_farming_building_rye_farm
+				has_active_production_method = pm_simple_farming_building_wheat_farm
+				has_active_production_method = pm_simple_farming_building_rice_farm
+				has_active_production_method = pm_simple_farming_building_maize_farm
+				has_active_production_method = pm_simple_farming_building_millet_farm
+			}
+		}
+	}
+}
+
+# N = how many preparations must hold. The list the player sees in the journal entry.
+cwp_dis_dr_at_least = {
+	calc_true_if = {
+		amount >= $N$
+		custom_tooltip = {
+			text = cwp_dis_dr_has_grain_tt
+			cwp_dis_dr_has_grain = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_works_tt
+			cwp_dis_dr_has_works = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_decree_tt
+			cwp_dis_dr_has_decree = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_roads_tt
+			cwp_dis_dr_has_roads = yes
+		}
+		custom_tooltip = {
+			text = cwp_dis_dr_has_farms_tt
+			cwp_dis_dr_has_farms = yes
+		}
+	}
+}
+
+# Three in a drought, four in a severe one, one more while grain is exported.
+cwp_dis_dr_prepared = {
+	trigger_if = {
+		limit = { var:cwp_dis_dr_need <= 3 }
+		cwp_dis_dr_at_least = { N = 3 }
+	}
+	trigger_else_if = {
+		limit = { var:cwp_dis_dr_need = 4 }
+		cwp_dis_dr_at_least = { N = 4 }
+	}
+	trigger_else = {
+		cwp_dis_dr_at_least = { N = 5 }
+	}
+}
+
+# Country: the lean season has begun and people are short of food.
+cwp_dis_dr_hungry = {
+	has_variable = cwp_dis_dr_base
+}
+
+# Country: some relief is being given.
+cwp_dis_dr_relief_given = {
+	OR = {
+		has_variable = cwp_dis_dr_kitchens
+		has_variable = cwp_dis_dr_works
+		has_variable = cwp_dis_dr_grain
+	}
+}
+
+# Country: can import grain at all.
+cwp_dis_dr_can_buy_grain = {
+	in_default = no
+	market ?= {
+		mg:grain ?= { market_goods_has_goods_shortage = no }
+	}
+}
