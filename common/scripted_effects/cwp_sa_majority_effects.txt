@@ -2,7 +2,7 @@
 # docs/agents/areas/south-asia.md
 
 # Country variables:
-#   cwp_sa_mj_opened / _done flags; cwp_sa_mj_culture  the people; cwp_sa_mj_state  their province
+#   cwp_sa_mj_opened / _done flags; cwp_sa_mj_culture  the people; cwp_sa_mj_state, _region  their province; cwp_sa_mj_rebel  the state they set up
 #   cwp_sa_mj_plan     0 = none, 1 = equal seats for both halves, 2 = seats by population, 3 = the province governs itself
 #   cwp_sa_mj_age      months since the start; cwp_sa_mj_war_months  months of the war of secession
 #   cwp_sa_mj_parted   flag: we agreed to part; cwp_sa_mj_army_in  flag: the army was sent in
@@ -27,6 +27,7 @@ cwp_sa_mj_try_open = {
 				save_scope_as = cwp_sa_state
 			}
 			set_variable = { name = cwp_sa_mj_state value = scope:cwp_sa_state }
+			set_variable = { name = cwp_sa_mj_region value = scope:cwp_sa_state.state_region }
 			# A province of this weight is a full part of the country, not a colony of it.
 			every_scope_state = {
 				limit = {
@@ -53,9 +54,21 @@ cwp_sa_mj_try_open = {
 # Root = country, from the entry's monthly pulse.
 cwp_sa_mj_monthly = {
 	change_variable = { name = cwp_sa_mj_age add = 1 }
+	# However they came to share in the government (also by the fragmentation entry), it must last two years.
+	if = {
+		limit = {
+			cwp_sa_mj_governs = yes
+			NOT = { has_variable = cwp_sa_mj_governs_seen }
+		}
+		set_variable = cwp_sa_mj_governs_seen
+		set_variable = { name = cwp_sa_mj_settle months = 24 }
+	}
 	if = {
 		limit = { cwp_sa_mj_war = yes }
-		change_variable = { name = cwp_sa_mj_war_months add = 1 }
+		if = {
+			limit = { cwp_sa_mj_fighting = yes }
+			change_variable = { name = cwp_sa_mj_war_months add = 1 }
+		}
 		if = {
 			limit = {
 				var:cwp_sa_mj_war_months >= 8
@@ -128,6 +141,7 @@ cwp_sa_mj_election = {
 # Root = country; needs scope:cwp_sa_mj_c. The people of the province become one of the peoples that govern the country.
 cwp_sa_mj_hand_over = {
 	add_primary_culture = scope:cwp_sa_mj_c
+	set_variable = cwp_sa_mj_governs_seen
 	set_variable = { name = cwp_sa_mj_settle months = 24 }
 }
 
@@ -201,6 +215,20 @@ cwp_sa_mj_part = {
 # Country scope: the new state, born by agreement or by war, starts like any other new nation.
 cwp_sa_mj_found = {
 	set_variable = cwp_former_colony
+	every_scope_state = {
+		if = {
+			limit = { has_variable = cwp_sa_mj_cede }
+			remove_variable = cwp_sa_mj_cede
+		}
+		if = {
+			limit = { has_modifier = cwp_sa_mj_self }
+			remove_modifier = cwp_sa_mj_self
+		}
+		if = {
+			limit = { has_modifier = cwp_sa_mj_martial }
+			remove_modifier = cwp_sa_mj_martial
+		}
+	}
 	if = {
 		limit = { NOT = { has_variable = cwp_sov_recognized } }
 		cwp_recognition_set_recognized = yes
@@ -222,7 +250,10 @@ cwp_sa_mj_found = {
 cwp_sa_mj_ask_enemy = {
 	set_variable = cwp_sa_mj_enemy_asked
 	random_country = {
-		limit = { cwp_sa_mj_is_rebel = yes }
+		limit = {
+			cwp_sa_mj_is_rebel = yes
+			has_war_with = root
+		}
 		save_scope_as = cwp_sa_mj_rebel
 	}
 	root = { save_scope_as = cwp_sa_mj_old }

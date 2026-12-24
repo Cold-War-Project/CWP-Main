@@ -27,6 +27,7 @@ cwp_sa_mj_is_home = {
 # Country scope, checked yearly.
 cwp_sa_mj_candidate = {
 	is_subject = no
+	cwp_frag_has_entry = no
 	has_variable = cwp_former_colony
 	cwp_cw_is_communist_state = no
 	NOT = { has_variable = cwp_sa_mj_opened }
@@ -35,17 +36,14 @@ cwp_sa_mj_candidate = {
 	cwp_tmpl_ai_cap = { JE = je_cwp_sa_majority N = 3 }
 }
 
-# Country scope. We still own the province.
-cwp_sa_mj_holds = {
-	var:cwp_sa_mj_state ?= { owner = root }
-}
+# Country scope. We still own the province (its region; the state itself can be replaced in a secession).
+cwp_sa_mj_holds = { cwp_tmpl_holds_region = { REGION = cwp_sa_mj_region } }
 
-# Country scope. The province belongs to a country that its own people govern.
+# Country scope. The province belongs to the state that its people set up against us. A neighbor that takes it does not count.
 cwp_sa_mj_is_free = {
-	var:cwp_sa_mj_culture ?= { save_temporary_scope_as = cwp_sa_mj_fc }
-	var:cwp_sa_mj_state ?= {
-		NOT = { owner = root }
-		owner ?= { country_has_primary_culture = scope:cwp_sa_mj_fc }
+	any_country = {
+		cwp_sa_mj_is_rebel = yes
+		any_scope_state = { state_region = root.var:cwp_sa_mj_region }
 	}
 }
 
@@ -54,15 +52,30 @@ cwp_sa_mj_governs = {
 	var:cwp_sa_mj_culture ?= { is_primary_culture_of = root }
 }
 
-# Country scope; root = the country with the entry. A state that broke away from us and is at war with us for the province's people.
+# Country scope; root = the country with the entry. The state that the province's people set up against us, during the rising and after
+# it: noted when the secession starts (cwp_sa_majority_secession), or read from the engine.
 cwp_sa_mj_is_rebel = {
-	is_secessionist = yes
-	civil_war_origin_country ?= root
-	has_war_with = root
+	NOT = { this = root }
+	OR = {
+		root.var:cwp_sa_mj_rebel ?= this
+		civil_war_origin_country ?= root
+	}
 	any_primary_culture = { this = root.var:cwp_sa_mj_culture }
 }
 
-# Country scope. The province's people are fighting for a state.
+# Country scope. A secession has broken out and is not decided. The new state exists before war is declared, so the engine's own
+# trigger comes first.
 cwp_sa_mj_war = {
-	any_country = { cwp_sa_mj_is_rebel = yes }
+	OR = {
+		has_any_secessionists_broken_out = yes
+		cwp_sa_mj_fighting = yes
+	}
+}
+
+# Country scope. The two are at war.
+cwp_sa_mj_fighting = {
+	any_country = {
+		cwp_sa_mj_is_rebel = yes
+		has_war_with = root
+	}
 }
