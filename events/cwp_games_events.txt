@@ -219,6 +219,37 @@ cwp_games.20 = {
 		}
 		ai_chance = { base = 0 }
 	}
+	option = {
+		name = cwp_games.20.c
+		hidden_effect = {
+			trigger_event = { id = cwp_games.22 popup = yes }
+		}
+		ai_chance = { base = 0 }
+	}
+}
+
+# Our chances at the next Games: what our score is made of.
+cwp_games.22 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.22.t
+	desc = cwp_games.22.d
+	event_image = { video = "ip4_university_lecture" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	duration = 3
+
+	option = {
+		name = cwp_games.20.a
+		default_option = yes
+		ai_chance = { base = 100 }
+	}
+	option = {
+		name = cwp_games.21.b
+		hidden_effect = {
+			trigger_event = { id = cwp_games.20 popup = yes }
+		}
+		ai_chance = { base = 0 }
+	}
 }
 
 # The last eight Games: year, host, winner.
@@ -242,6 +273,129 @@ cwp_games.21 = {
 			trigger_event = { id = cwp_games.20 popup = yes }
 		}
 		ai_chance = { base = 0 }
+	}
+}
+
+# The team doctors of a state sports programme want to give athletes drugs (asked once for each programme).
+cwp_games.40 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.40.t
+	desc = cwp_games.40.d
+	event_image = { video = "unspecific_sick_in_hospital" }
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	duration = 3
+
+	trigger = { has_variable = cwp_stance_games_sport }
+
+	option = {
+		name = cwp_games.40.a
+		custom_tooltip = cwp_games_doping_tt
+		if = {
+			limit = { has_global_variable = cwp_games_tests }
+			custom_tooltip = cwp_games_doping_tests_tt
+		}
+		else = {
+			custom_tooltip = cwp_games_doping_no_tests_tt
+		}
+		hidden_effect = { set_variable = cwp_games_doping }
+		ai_chance = {
+			base = 35
+			modifier = {
+				add = 30
+				cwp_country_is_established_democracy = no
+			}
+		}
+	}
+	option = {
+		name = cwp_games.40.b
+		default_option = yes
+		custom_tooltip = cwp_games_clean_tt
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_games.40.c
+		trigger = {
+			NOT = { has_global_variable = cwp_games_tests }
+		}
+		custom_tooltip = cwp_games_clean_tt
+		custom_tooltip = cwp_games_ask_tests_tt
+		hidden_effect = {
+			set_global_variable = cwp_games_tests
+			save_scope_as = cwp_games_asker
+			every_country = {
+				limit = {
+					NOT = { this = scope:cwp_games_asker }
+					has_variable = cwp_stance_games_sport
+				}
+				change_relations = { country = scope:cwp_games_asker value = -10 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 10
+				cwp_country_is_established_democracy = yes
+			}
+		}
+	}
+}
+
+# Our athletes tested positive at the Games.
+cwp_games.41 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.41.t
+	desc = cwp_games.41.d
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_games_doping
+		has_global_variable = cwp_games_stripped
+	}
+
+	option = {
+		name = cwp_games.41.a
+		add_modifier = { name = cwp_games_scandal months = 48 }
+		custom_tooltip = cwp_games_deny_tt
+		hidden_effect = { set_variable = cwp_games_denied }
+		ai_chance = {
+			base = 35
+			modifier = {
+				add = 30
+				cwp_country_is_established_democracy = no
+			}
+		}
+	}
+	option = {
+		name = cwp_games.41.b
+		default_option = yes
+		add_modifier = { name = cwp_games_doctors_out months = 24 }
+		custom_tooltip = cwp_games_clean_up_tt
+		hidden_effect = {
+			remove_variable = cwp_games_doping
+			remove_variable = cwp_games_denied
+			if = {
+				limit = { has_variable = cwp_games_sport_age }
+				change_variable = { name = cwp_games_sport_age subtract = 4 }
+				clamp_variable = { name = cwp_games_sport_age min = 0 max = 8 }
+			}
+		}
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_games.41.c
+		custom_tooltip = cwp_games_sport_close_tt
+		hidden_effect = { cwp_games_sport_end = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 20
+				scaled_debt > 0.75
+			}
+		}
 	}
 }
 
@@ -285,6 +439,41 @@ cwp_games.92 = {
 			limit = { has_global_variable = cwp_games_bid_months }
 			remove_global_variable = cwp_games_bid_months
 			cwp_games_select_host = yes
+		}
+	}
+}
+
+# Debug, for the country played: `event cwp_games.93` starts a sports programme that has run eight years and asks about the
+# doctors; `event cwp_games.94` catches the country at the last Games (open them with .91 first; it needs a gold medal; the table shown before does not change).
+cwp_games.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		set_variable = cwp_stance_games_sport
+		set_variable = { name = cwp_games_sport_age value = 8 }
+		cwp_games_sport_renew = yes
+		cwp_games_ask_doctors = yes
+	}
+}
+
+cwp_games.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_stance_games_sport } }
+			set_variable = cwp_stance_games_sport
+			cwp_games_sport_renew = yes
+		}
+		set_variable = cwp_games_doping
+		if = {
+			limit = {
+				has_variable = cwp_games_g
+				var:cwp_games_g >= 1
+			}
+			cwp_games_strip = yes
 		}
 	}
 }

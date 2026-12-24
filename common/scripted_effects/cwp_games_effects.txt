@@ -43,6 +43,12 @@ cwp_games_yearly_step = {
 			}
 		}
 	}
+	# Every year a state sports programme runs makes it stronger, up to eight
+	every_country = {
+		limit = { has_variable = cwp_stance_games_sport }
+		cwp_games_count = { VAR = cwp_games_sport_age BY = 1 }
+		clamp_variable = { name = cwp_games_sport_age min = 0 max = 8 }
+	}
 	if = {
 		limit = { cwp_games_years_left <= 0 }
 		cwp_games_open = yes
@@ -54,6 +60,7 @@ cwp_games_yearly_step = {
 			global_var:cwp_games_host ?= {
 				cwp_games_pre_games = yes
 			}
+			cwp_games_doctors = yes
 		}
 	}
 }
@@ -409,6 +416,7 @@ cwp_games_open = {
 	every_country = {
 		remove_variable = cwp_games_declined
 		remove_variable = cwp_games_boycott
+		remove_variable = cwp_games_stories
 	}
 	cwp_games_call_bids = yes
 }
@@ -447,6 +455,7 @@ cwp_games_medals = {
 	cwp_games_share_out = { M = g }
 	cwp_games_share_out = { M = s }
 	cwp_games_share_out = { M = b }
+	cwp_games_drug_tests = yes
 	every_country = {
 		limit = { has_variable = cwp_games_score }
 		set_variable = { name = cwp_games_t value = var:cwp_games_g }
@@ -543,6 +552,10 @@ cwp_games_rank = {
 			limit = { var:cwp_games_place = 5 }
 			cwp_games_fill_row = { N = 5 }
 		}
+		else_if = {
+			limit = { var:cwp_games_place = 10 }
+			set_global_variable = { name = cwp_games_p10_score value = var:cwp_games_score }
+		}
 	}
 	remove_global_variable = cwp_games_pos
 }
@@ -553,6 +566,7 @@ cwp_games_fill_row = {
 	set_global_variable = { name = cwp_games_p$N$_g value = var:cwp_games_g }
 	set_global_variable = { name = cwp_games_p$N$_s value = var:cwp_games_s }
 	set_global_variable = { name = cwp_games_p$N$_b value = var:cwp_games_b }
+	set_global_variable = { name = cwp_games_p$N$_score value = var:cwp_games_score }
 }
 
 cwp_games_clear_row = {
@@ -633,6 +647,121 @@ cwp_games_sport_renew = {
 
 cwp_games_sport_end = {
 	cwp_stance_close = { X = games_sport COST = cwp_games_sport_cost }
+	remove_variable = cwp_games_sport_age
+	remove_variable = cwp_games_doping
+	remove_variable = cwp_games_doctors_asked
+	remove_variable = cwp_games_denied
+}
+
+# ---- Drugs. A government with a sports programme is asked once whether its doctors may give athletes drugs (cwp_games_doping).
+# Once the Olympic committee tests athletes (cwp_games_tests), a country that does so can be caught at every Games.
+
+# No scope, the year before the Games: the question, once for each programme of two years or more.
+cwp_games_doctors = {
+	every_country = {
+		limit = {
+			has_variable = cwp_stance_games_sport
+			has_variable = cwp_games_sport_age
+			var:cwp_games_sport_age >= 2
+			NOT = { has_variable = cwp_games_doctors_asked }
+			cwp_games_participant = yes
+			cwp_games_room = yes
+		}
+		random = {
+			chance = 50
+			cwp_games_ask_doctors = yes
+		}
+	}
+}
+
+# Country scope.
+cwp_games_ask_doctors = {
+	set_variable = cwp_games_doctors_asked
+	cwp_games_note_story = yes
+	trigger_event = { id = cwp_games.40 popup = yes }
+}
+
+# Country scope: a player gets at most two stories for each Games (cwp_games_room).
+cwp_games_note_story = {
+	if = {
+		limit = { is_ai = no }
+		cwp_games_count = { VAR = cwp_games_stories BY = 1 }
+	}
+}
+
+# No scope, after the medals are shared out and before the countries are ranked: at most one country is caught, the one with the
+# most gold. It loses half its gold medals, rounded up; they go one each to the countries with the most silver.
+cwp_games_drug_tests = {
+	remove_global_variable = cwp_games_caught
+	remove_global_variable = cwp_games_stripped
+	remove_global_variable = cwp_games_tests_new
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_games_tests }
+			global_var:cwp_games_host ?= { has_technology_researched = valium }
+		}
+		set_global_variable = cwp_games_tests
+		set_global_variable = cwp_games_tests_new
+	}
+	if = {
+		limit = { has_global_variable = cwp_games_tests }
+		every_country = {
+			limit = {
+				has_variable = cwp_games_score
+				has_variable = cwp_games_doping
+				var:cwp_games_g >= 1
+				cwp_games_room = yes
+			}
+			if = {
+				limit = { has_variable = cwp_games_denied }
+				random = {
+					chance = 60
+					set_variable = cwp_games_positive
+				}
+			}
+			else = {
+				random = {
+					chance = 30
+					set_variable = cwp_games_positive
+				}
+			}
+		}
+		ordered_country = {
+			limit = { has_variable = cwp_games_positive }
+			order_by = var:cwp_games_g
+			position = 0
+			check_range_bounds = no
+			cwp_games_strip = yes
+		}
+		every_country = {
+			remove_variable = cwp_games_positive
+		}
+	}
+}
+
+# Country scope: the country that is caught.
+cwp_games_strip = {
+	set_global_variable = { name = cwp_games_caught value = this }
+	set_global_variable = { name = cwp_games_stripped value = cwp_games_strip_value }
+	change_variable = { name = cwp_games_g subtract = global_var:cwp_games_stripped }
+	set_global_variable = { name = cwp_games_left value = global_var:cwp_games_stripped }
+	ordered_country = {
+		limit = {
+			has_variable = cwp_games_score
+			NOT = { global_var:cwp_games_caught ?= this }
+		}
+		order_by = var:cwp_games_s
+		max = 500
+		check_range_bounds = no
+		if = {
+			limit = { global_var:cwp_games_left >= 1 }
+			change_variable = { name = cwp_games_g add = 1 }
+			change_global_variable = { name = cwp_games_left subtract = 1 }
+		}
+	}
+	remove_global_variable = cwp_games_left
+	cwp_games_note_story = yes
+	trigger_event = { id = cwp_games.41 days = 10 popup = yes }
 }
 
 # ---- Records. Kept on the country (cwp_games_all_g gold, _all_t all medals, _teams Games attended, _best best place with a

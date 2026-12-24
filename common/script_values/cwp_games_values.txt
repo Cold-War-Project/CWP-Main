@@ -62,34 +62,99 @@ cwp_games_bid_value = {
 	}
 }
 
-# Country scope: the medal table score. cwp_games_luck is set just before.
-cwp_games_medal_score = {
+# Country scope: what counts in the medal table, one value for each line of the page "Our Chances" (cwp_games.22).
+cwp_games_pts_population = {
 	value = total_population
 	divide = 10000000
 	max = 20
-	add = {
-		value = literacy_rate
-		multiply = 15
+}
+
+cwp_games_pts_literacy = {
+	value = literacy_rate
+	multiply = 15
+}
+
+cwp_games_pts_living = {
+	value = average_sol
+	max = 40
+}
+
+# 1 for each level of the health system
+cwp_games_pts_health = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_health_system }
+		add = "institution_investment_level(institution_health_system)"
 	}
-	add = {
-		value = average_sol
-		max = 40
-	}
+}
+
+# The state sports programme: 5, and 1.25 more for every year it has run, up to 15 after eight years
+cwp_games_pts_sport = {
+	value = 0
 	if = {
 		limit = { has_variable = cwp_stance_games_sport }
-		add = 15
+		add = 5
+		if = {
+			limit = { has_variable = cwp_games_sport_age }
+			add = {
+				value = var:cwp_games_sport_age
+				multiply = 1.25
+			}
+		}
 	}
+}
+
+cwp_games_pts_drugs = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_games_doping }
+		add = 8
+	}
+}
+
+cwp_games_pts_host = {
+	value = 0
 	if = {
 		limit = { global_var:cwp_games_host ?= this }
 		add = 10
 	}
+}
+
+# Very small states send small teams: the whole score shrinks below 5 million people.
+cwp_games_team_size = {
+	value = total_population
+	divide = 5000000
+	max = 1
+}
+
+cwp_games_pts_all = {
+	value = cwp_games_pts_population
+	add = cwp_games_pts_literacy
+	add = cwp_games_pts_living
+	add = cwp_games_pts_health
+	add = cwp_games_pts_sport
+	add = cwp_games_pts_drugs
+	add = cwp_games_pts_host
+}
+
+# Country scope: the score without luck, as the page shows it.
+cwp_games_strength = {
+	value = cwp_games_pts_all
+	multiply = cwp_games_team_size
+}
+
+# Country scope: the medal table score. cwp_games_luck is set just before.
+cwp_games_medal_score = {
+	value = cwp_games_pts_all
 	add = var:cwp_games_luck
-	# Very small states send small teams: the whole score shrinks below 5 million people.
-	multiply = {
-		value = total_population
-		divide = 5000000
-		max = 1
-	}
+	multiply = cwp_games_team_size
+}
+
+# Country scope: gold medals lost to a positive drug test, half of them, rounded up.
+cwp_games_strip_value = {
+	value = var:cwp_games_g
+	divide = 2
+	ceiling = yes
 }
 
 # The host's gain from a successful Games falls by 5% for every country that stays away, to no less than 30%.
