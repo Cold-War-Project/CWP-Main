@@ -14,7 +14,7 @@ A monarch is never a boss. The country variable `cwp_pf_party_ig` holds the grou
 
 **Knobs** are at the top of `common/script_values/cwp_pf_values.txt`. The AI weight of "Reform the electoral law" (10) sits in `cwp_pf.2`. A hand simulation (approval under 3 about half to two thirds of the time, 6% of elections lost) gave split 19 to 25, survived 9 to 12, machine 35 to 44, reformed 12 to 16, voted out 14 to 15. It was made before the clout test, the four-month pause and the trade-union rule: expect more `split` and `voted_out`, fewer `survived_split`; tune with `cwp_pf_beaten_margin`. Measure how often the leading group is under 3 in the first observer run.
 
-**Seams.** A property crash (`cwp_ab_burst`) counts as a big scandal (own link commit). The corruption branch may add 5% to `cwp_pf_scandal_chance`; not wired.
+**Seams.** A property crash (`cwp_ab_burst`) counts as a big scandal (own link commit). So does a patronage deal that comes out (`cwp_deal_exposed`, link commit).
 
 **Launch checks.** cwp_pf.1 shows three names and counts; the elected boss leads the group (and the government) and the engine does not put the old one back; after the split the rebel leads the other group; the election comes; the entry ends three months after it, also if the government is not reformed; the tooltip names the group and both clouts.
 
