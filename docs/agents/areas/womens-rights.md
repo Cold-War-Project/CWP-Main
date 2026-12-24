@@ -51,7 +51,7 @@ One difference remains: a refused question closes for 60 months, while a failed 
 | `rolled_back` | a reform gone for 60 months (its question is then still closed) | 8-15 |
 | `void` (hidden) | franchise lost, or a women's rights law below the two above | 0-5 |
 
-The entry can open again 120 months after an ending, for a ripe question not in force or for a repeal campaign, so one country can record several endings. A country that keeps all three through a second campaign records `equal` again.
+The entry can open again 120 months after an ending (added by `cwp_wr_reopen`; the engine never reopens it by itself), for a ripe question not in force or for a repeal campaign, so one country can record several endings. A country that keeps all three through a second campaign records `equal` again.
 
 ## Text rule
 
