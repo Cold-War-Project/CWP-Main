@@ -52,6 +52,11 @@ timed.
   country. Our budgets are about 100 times vanilla's. Worked out from the saves that is 138 a tick worldwide in 1947, 131 in 1962,
   288 in 1991 and 476 in 2002. The construction queues each decision may look through grew from 680 entries (1947) to 4,850 (1991) and
   6,770 (2002). A divisor of 10 million would bring 2002 back to about 140. To be timed.
+- A profile of a 1947 save (another build, 534ce2ec7) fits this. The functions that value a possible building, count the construction
+  queue and work out free arable land are among the largest of the simulation thread in 2002 and missing from the 1947 list.
+  Everything else shown there grew two to seven times per game week.
+- The drawing share depends on the view: 2002 was recorded zoomed in over France and Iberia, 1947 on the zoomed-out paper map, where
+  drawing took about 31%. All timed runs had vsync on and no frame cap.
 - Used trade capacity grew from 47,000 (1947) to 793,000 (2002). To be timed as well.
 
 ## What the pops are made of
