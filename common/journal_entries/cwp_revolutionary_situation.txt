@@ -1,0 +1,176 @@
+﻿# Cold War Project: a revolutionary situation (cwp_rsit_). Design: docs/agents/areas/proxy-wars.md.
+# A government that no voter can remove faces a large, angry opposition. No bar and no buttons: the entry lists the four
+# supports of the regime. The player keeps them by paying the army, passing laws, borrowing less or finding a patron.
+# When three of them are gone, or a rising is half prepared, the crisis comes to a head in cwp_rsit.1.
+
+je_cwp_revolutionary_situation = {
+	group = je_group_crises
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_rsit_can_open = yes
+		cwp_rsit_has_opposition = yes
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_rsit_cooldown }
+		}
+		custom_tooltip = {
+			text = cwp_rsit_can_open_tt
+			cwp_rsit_can_open = yes
+		}
+		custom_tooltip = {
+			text = cwp_rsit_has_opposition_tt
+			cwp_rsit_has_opposition = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_revolutionary_situation_status_revolt
+				trigger = { cwp_rsit_revolt_brewing = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_revolutionary_situation_status_army
+				trigger = { cwp_rsit_army_wavers = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_revolutionary_situation_status_streets
+				trigger = { cwp_rsit_streets_full = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_revolutionary_situation_status_default
+			}
+		}
+	}
+
+	# The rebels take up arms before anybody gives way.
+	outcome = {
+		header = je_cwp_revolutionary_situation_war_header
+		effect_header = je_cwp_revolutionary_situation_war_effect_header
+		conclusion_desc = je_cwp_revolutionary_situation_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_proxy_in_civil_war_tt
+				cwp_proxy_in_civil_war = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = revolutionary_situation END = civil_war }
+			set_variable = { name = cwp_rsit_cooldown years = 10 }
+			custom_tooltip = cwp_rsit_war_result_tt
+		}
+	}
+
+	# Three of the four supports are gone. The event decides, and records the ending.
+	outcome = {
+		header = je_cwp_revolutionary_situation_crisis_header
+		effect_header = je_cwp_revolutionary_situation_crisis_effect_header
+		conclusion_desc = je_cwp_revolutionary_situation_crisis_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = { cwp_coup_is_under_way = no }
+			OR = {
+				custom_tooltip = {
+					text = cwp_rsit_revolt_brewing_tt
+					cwp_rsit_revolt_brewing = yes
+				}
+				calc_true_if = {
+					amount >= 3
+					custom_tooltip = {
+						text = cwp_rsit_army_wavers_tt
+						cwp_rsit_army_wavers = yes
+					}
+					custom_tooltip = {
+						text = cwp_rsit_streets_full_tt
+						cwp_rsit_streets_full = yes
+					}
+					custom_tooltip = {
+						text = cwp_rsit_treasury_empty_tt
+						cwp_rsit_treasury_empty = yes
+					}
+					custom_tooltip = {
+						text = cwp_rsit_patron_gone_tt
+						cwp_rsit_patron_gone = yes
+					}
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rsit_crisis_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_rsit_cooldown years = 8 }
+				set_variable = { name = cwp_rsit_pending years = 1 }
+				trigger_event = { id = cwp_rsit.1 popup = yes }
+			}
+		}
+	}
+
+	# The opposition goes home.
+	outcome = {
+		header = je_cwp_revolutionary_situation_order_header
+		effect_header = je_cwp_revolutionary_situation_order_effect_header
+		conclusion_desc = je_cwp_revolutionary_situation_order_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rsit_opposition_calm_tt
+				cwp_rsit_opposition_still_active = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = revolutionary_situation END = order_restored }
+			set_variable = { name = cwp_rsit_cooldown years = 2 }
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				years = 2
+				is_decaying = yes
+			}
+		}
+	}
+
+	# The government answers to voters now, or the country is no longer its own.
+	outcome = {
+		header = je_cwp_revolutionary_situation_reform_header
+		effect_header = je_cwp_revolutionary_situation_reform_effect_header
+		conclusion_desc = je_cwp_revolutionary_situation_reform_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rsit_elected_tt
+				cwp_rc_elected_executive = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = revolutionary_situation END = reform }
+			set_variable = { name = cwp_rsit_cooldown years = 5 }
+			add_modifier = {
+				name = cwp_rsit_reform_promised
+				years = 2
+				is_decaying = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_revolutionary_situation_void_desc
+		trigger = {
+			cwp_rc_grievances_apply = no
+		}
+		effect = {
+			cwp_record_ending = { JE = revolutionary_situation END = void }
+			set_variable = { name = cwp_rsit_cooldown years = 2 }
+		}
+	}
+
+	weight = 200
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

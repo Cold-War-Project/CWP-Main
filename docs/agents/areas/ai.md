@@ -562,6 +562,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       Somaliland and Fezzan unions and colonial wars (decolonization); client bloc entry after a backed rebel wins
       (Cold War); an intervention decision using `join_war` (its behaviour in a revolution war is unverified);
       regional irredentism motive once claims exist.
+    - Changed 23 Dec 2026 ([proxy-wars.md](proxy-wars.md)): camp leaders choose their civil wars in `cwp_px.1` instead of the proxy decisions; a shared camp no longer shelters a reabsorbable breakaway; claimants get bolder while a holder is weak (`cwp_rw_window`).
 28. Clients beyond the 1946 map (branch `claude/project-thread-ipanep`, 2026-12-19; Eastern Bloc outcome-odds plan,
     item "communism never spreads past the 1946 map"; AAR fresh read B4). The East had no tool for state clients:
     fraternal support funds communists against a government, and economic aid is West-only.

@@ -287,6 +287,31 @@ ai_strategy_default = {
 				value = cwp_ai_cw_rebel_west
 			}
 		}
+		# A neighbour backs the secession of a rival's province, or of land it claims (India and East Bengal, 1971).
+		# Through the vanilla play, before the war (docs/agents/areas/proxy-wars.md).
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_secession
+				is_subject = no
+				scope:country = {
+					is_secessionist = yes
+					is_adjacent_to_country = root
+				}
+				scope:enemy_country = {
+					cwp_cw_is_west_leader = no
+					cwp_cw_is_east_leader = no
+				}
+				OR = {
+					has_diplomatic_pact = { who = scope:enemy_country type = rivalry }
+					scope:enemy_country = { any_scope_state = { root = { has_claim = prev } } }
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_RIVAL_BREAKUP"
+				value = cwp_rw_secession_support
+			}
+		}
 		# Aid, then arms, then troops: the camp leader backs a side its camp already supports through the proxy-war
 		# decisions (cwp_afr_decisions.txt; the variables sit on the government).
 		if = {
@@ -1299,6 +1324,19 @@ ai_strategy_default = {
 			limit = { exists = scope:target_country is_subject_of = scope:target_country }
 			add = 1
 		}
+
+		# CWP AI (docs/agents/areas/proxy-wars.md): a claimant dares more while the holder is weakened.
+		if = {
+			limit = {
+				exists = scope:target_country
+				cwp_rw_window = { TARGET = scope:target_country }
+			}
+			if = {
+				limit = { scope:target_country = { cwp_proxy_in_civil_war = yes } }
+				add = cwp_rw_recklessness_civil_war
+			}
+			else = { add = cwp_rw_recklessness }
+		}
 	}
 
 	# How likely is the AI to start a diplomatic play against another country if their attitude allows for it
@@ -1382,6 +1420,18 @@ ai_strategy_default = {
 				value = cwp_ai_motive_arab_israel_aggression
 				multiply = cwp_ai_motive_arab_israel_tension
 			}
+		}
+		# A claimant whose neighbour is weakened looks for its chance (docs/agents/areas/proxy-wars.md)
+		if = {
+			limit = {
+				exists = scope:target_country
+				cwp_rw_window = { TARGET = scope:target_country }
+			}
+			if = {
+				limit = { cwp_rw_is_restrained = { TARGET = scope:target_country } }
+				add = cwp_rw_aggression_restrained
+			}
+			else = { add = cwp_rw_aggression }
 		}
 		# Armed neutrality (was: Switzerland only)
 		if = {
@@ -2822,6 +2872,11 @@ ai_strategy_default = {
 					limit = { scope:target_country = { cwp_ai_reabsorbable_country = yes } }
 					add = cwp_ai_reabsorb_conquer
 				}
+				# The last scrap of one (Tibet lived on to 1991 with 10,000 people in one run) is finished off.
+				if = {
+					limit = { scope:target_country = { cwp_ai_reabsorbable_remnant = yes } }
+					add = cwp_ai_reabsorb_conquer
+				}
 
 				#if = {
 				#	limit = {
@@ -2933,7 +2988,10 @@ ai_strategy_default = {
 				# AAR 8: Britain took Belgium's capital and Rwanda in 1947). Rivalry inside a camp goes through
 				# claims, antagonism and regime change instead.
 				if = {
-					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+					limit = {
+						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+						NOT = { scope:target_country = { cwp_ai_reabsorbable_country = yes } } # a breakaway nobody recognizes gets no shelter from its former parent (item 27)
+					}
 					multiply = 0
 				}
 
@@ -3289,6 +3347,11 @@ ai_strategy_default = {
 					}
 				}
 				multiply = cwp_ai_reabsorb_factor
+				# A scrap of land is worth little to the score by its size; take it anyway.
+				if = {
+					limit = { scope:target_state.owner ?= { cwp_ai_reabsorbable_remnant = yes } }
+					min = 80
+				}
 			}
 
 			# CWP superpower restraint (ai.md item 27): no state conquests from the other superpower, its subjects or
@@ -3300,7 +3363,10 @@ ai_strategy_default = {
 
 			# CWP AI: no state conquests against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
 			if = {
-				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					NOT = { scope:target_country = { cwp_ai_reabsorbable_country = yes } } # a breakaway nobody recognizes gets no shelter from its former parent (item 27)
+				}
 				multiply = 0
 			}
 
@@ -3311,6 +3377,15 @@ ai_strategy_default = {
 		return_state = {
 			add = scope:target_state.ai_state_value:root
 			
+			# CWP AI (docs/agents/areas/proxy-wars.md): the claim comes first while the holder is weakened.
+			if = {
+				limit = {
+					exists = scope:target_country
+					cwp_rw_window = { TARGET = scope:target_country }
+				}
+				multiply = 2
+			}
+
 			if = {
 				limit = {
 					scope:target_country = {
