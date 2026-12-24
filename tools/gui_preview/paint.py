@@ -5,6 +5,7 @@ from __future__ import annotations
 import colorsys
 import hashlib
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -18,6 +19,8 @@ from tree import Widget
 
 _SPRITE_KINDS = {"corneredtiled": TILED, "corneredstretched": STRETCHED}
 _DRAWS_TEXTURE = {"icon", "button", "checkbutton", "window", "background", "editbox", "margin_widget", "widget"}
+# Drawn where the game shows a person
+_SILHOUETTE = "gfx/interface/cwp_ui/portrait/silhouette.dds"
 # The soft shadow behind letters, fitted to a screenshot: blur in screen pixels, then strengthened
 _SHADOW_BLUR = 1.43
 _STRONGER = [min(255, round(value * 1.24)) for value in range(256)]
@@ -94,6 +97,9 @@ class Painter:
 			self._circle(x, y, widget.size, zoom, alpha, clip)
 		elif widget.base in ("treemapchart", "plotline", "minimap", "colorpicker"):
 			self._placeholder(widget.base, x, y, widget.size, zoom, alpha, clip)
+		elif widget.base == "portrait_button":
+			widget.props.setdefault("stand_in", _SILHOUETTE)
+			self._sprite(widget, "stand_in", x, y, widget.size, zoom, alpha, clip)
 		elif widget.base in _DRAWS_TEXTURE and widget.props.get("texture"):
 			self._sprite(widget, "texture", x, y, widget.size, zoom, alpha, clip)
 
@@ -288,6 +294,9 @@ class Painter:
 			country = scope.evaluate("[PdxGuiWidget.GetIndexInDataModel]")
 		country = "ours" if country is UNKNOWN else str(country)
 		color = scope.flag_color(country)
+		if isinstance(color, str) and not color.startswith("#"):
+			self._flag_picture(Path(color), x, y, size, zoom, alpha, clip)
+			return
 		if not isinstance(color, str):
 			hue = int(hashlib.sha1(country.encode()).hexdigest()[:4], 16) / 65535
 			red, green, blue = colorsys.hsv_to_rgb(hue, 0.55, 0.62)
@@ -300,6 +309,20 @@ class Painter:
 		self._fill(box, (red, green, blue), alpha, clip)
 		third = (box[3] - box[1]) / 3
 		self._fill((box[0], round(box[1] + third), box[2], round(box[3] - third)), (0.9, 0.9, 0.88), alpha * 0.55, clip)
+		self._frame_lines(box, (0.1, 0.09, 0.08), alpha, clip)
+
+	def _flag_picture(
+		self, path: Path, x: float, y: float, size: list[float], zoom: float, alpha: float, clip: Box
+	) -> None:
+		box: Box = (round(x), round(y), round(x + size[0] * zoom), round(y + size[1] * zoom))
+		window = self._window(box, clip)
+		if window is None:
+			return
+		width, height = int(box[2] - box[0]), int(box[3] - box[1])
+		with Image.open(path) as picture:
+			flag = np.asarray(picture.convert("RGB").resize((width, height), Image.LANCZOS), dtype=np.float32) / 255
+		left, top = window[0] - int(box[0]), window[1] - int(box[1])
+		self._blend(window, flag[top : top + window[3] - window[1], left : left + window[2] - window[0]], alpha)
 		self._frame_lines(box, (0.1, 0.09, 0.08), alpha, clip)
 
 	def _placeholder(

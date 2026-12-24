@@ -23,7 +23,7 @@ Run it again when `map_data` changes. Don't edit the generated files by hand.
 | `gfx/interface/cwp_ui/world/sea.dds`, `land.dds`, `borders.dds`, `coast.dds`, `grid.dds` | The layers of the board, from bottom to top. Lit shapes lie between land and borders |
 | `gfx/interface/cwp_ui/world/region/`, `area/`, `state/` | White shapes, coloured in the `.gui` file |
 | `gui/cwp_ui_world_types.gui` | The board, regions, areas, places to click |
-| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states from global variables |
+| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners |
 | `states.tsv` | Every state with its number, box, middle, strategic region and area |
 
 Tables to edit: `areas.tsv` (which area a state belongs to) and `preview_1960.tsv` (colours of the preview). `regions.tsv` comes from the game.
@@ -51,7 +51,7 @@ cwp_ui_world = {
 
 - Names: `cwp_ui_world_region_<x>`, `cwp_ui_world_area_<a>`, `cwp_ui_world_state_<x>` for shapes; `cwp_ui_world_spot_region_<x>`, `cwp_ui_world_spot_area_<a>` for places to click.
 - The last number of a colour is its strength: about 0.70 for a lit shape, 0.20 for a dim one. The land stays visible below.
-- To colour every state by its camp, put `cwp_ui_world_camps = {}` into `world_areas` and let script set the global variables `cwp_wb_<number>`: 1 West, 2 East, 3 courted by both, 0 or not set unlit. The number is the `id` of the state region in `map_data/state_regions`.
+- To colour every state by its owner's camp, put `cwp_ui_world_camps = {}` into `world_areas` and let script store on each country how brightly its land is lit, 0 to 1: `cwp_wb_west`, `cwp_wb_east`, `cwp_wb_contested` (courted by both). A variable that is not set leaves the land dark. The owner is read live, once a second. States under occupation flash white.
 
 ## Change it
 

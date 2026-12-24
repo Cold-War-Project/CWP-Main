@@ -17,10 +17,8 @@ import post  # noqa: E402
 GROUPS = ('sidebar', 'lamps', 'button', 'clock', 'marks', 'portrait')
 # pictures that are only useful on top of others: what to lay under them in the preview
 UNDER = {'lamps': {n: ['socket'] for n in ('green', 'amber', 'red', 'blue', 'white')},
-         'clock': {'glass': ['face'], 'hour': ['face'], 'big_glass': ['big_face'], 'big_hour': ['big_face']},
+         'clock': {'glass': ['face'], 'hour': ['face']},
          'portrait': {'frame': ['silhouette']}}
-for _m in range(18):
-    UNDER['clock']['big_minute_%02d' % _m] = ['big_face', 'big_hour']
 
 
 def cells(folder, group):
