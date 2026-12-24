@@ -1,12 +1,22 @@
-"""Reads and writes the picture format of the game. Interface textures are written the way the
-game's own skins are: uncompressed BGRA with a full mip chain, so dark gradients don't band.
-Only a texture of one single colour (a glow over the whole screen) is compressed: DXT5 keeps its
-transparency smooth at a quarter of the size.
+"""Reads and writes the picture format of the game. Interface textures are written as BC7 with a full
+mip chain: a quarter of the memory of vanilla's uncompressed ones, and dark gradients still don't band
+(DXT5 would). That needs the package etcpak 0.9.13 (newer versions crash). Small textures stay
+uncompressed BGRA, because thin lines suffer there and little memory is at stake, and so do sizes that
+don't divide by 4, which the graphics card refuses to compress.
 """
 import struct
 
 import numpy as np
 from PIL import Image
+
+try:
+    import etcpak
+    QUALITY = etcpak.BC7CompressBlockParams()
+    QUALITY.init_linear_weights()
+    QUALITY.m_uber_level = 2
+except ImportError:
+    QUALITY = None
+SMALL = 8192  # pixels
 
 
 def read(path):
@@ -53,23 +63,16 @@ def half(t):
     return resize(t, max(1, t.shape[1] // 2), max(1, t.shape[0] // 2))
 
 
-def dxt5(t):
-    """Blocks of a texture whose colour is the same everywhere: only the transparency varies."""
-    r, g, b = (int(round(float(c) * m)) for c, m in zip(t[0, 0, :3], (31, 63, 31)))
-    c = r << 11 | g << 5 | b
-    a = np.pad(t[..., 3], ((0, -t.shape[0] % 4), (0, -t.shape[1] % 4)), mode="edge") * 255
-    h, w = a.shape
-    a = a.reshape(h // 4, 4, w // 4, 4).swapaxes(1, 2).reshape(-1, 16)
-    hi, lo = np.ceil(a.max(1)).astype(int), np.floor(a.min(1)).astype(int)
-    hi = np.where(hi == lo, np.minimum(lo + 1, 255), hi)
-    lo = np.where(hi == lo, hi - 1, lo)
-    step = np.rint((hi[:, None] - a) / (hi - lo)[:, None] * 7).astype(np.uint64)  # 0 = hi, 7 = lo
-    code = np.where(step == 0, 0, np.where(step == 7, 1, step + 1)).astype(np.uint64)
-    bits = (code << (3 * np.arange(16, dtype=np.uint64))).sum(1, dtype=np.uint64)
-    out = np.zeros(len(a), np.dtype([("hi", "u1"), ("lo", "u1"), ("a", "u1", 6), ("c", "<u2", 2), ("i", "<u4")]))
-    out["hi"], out["lo"], out["c"] = hi, lo, c
-    out["a"] = bits.astype("<u8").view(np.uint8).reshape(-1, 8)[:, :6]
-    return out.tobytes()
+def bc7(t):
+    """One mip level as BC7 blocks. The game's own newest pictures use the same format."""
+    if t.shape[0] % 4 or t.shape[1] % 4:
+        t = np.pad(t, ((0, -t.shape[0] % 4), (0, -t.shape[1] % 4), (0, 0)), mode="edge")
+    h, w = t.shape[0] // 4, t.shape[1] // 4
+    clear = np.pad(t[..., 3].reshape(h, 4, w, 4).max((1, 3)) < 0.002, 1, mode="wrap")
+    hidden = np.logical_and.reduce([clear[y:y + h, x:x + w] for y in range(3) for x in range(3)])
+    if hidden.any():  # nobody sees the colour of a clear block among clear blocks; one colour makes small files
+        t = np.where(np.repeat(np.repeat(hidden, 4, 0), 4, 1)[..., None], 0, t)
+    return etcpak.compress_bc7((t * 255 + 0.5).astype(np.uint8).tobytes(), w * 4, h * 4, QUALITY)
 
 
 def write(path, rgba, mips=True):
@@ -81,17 +84,20 @@ def write(path, rgba, mips=True):
     levels = [t]
     while mips and max(levels[-1].shape[:2]) > 1:
         levels.append(half(levels[-1]))
-    packed = h * w > 4e6 and not np.ptp(t[..., :3], (0, 1)).any()
+    packed = QUALITY is not None and h * w >= SMALL and h % 4 == 0 and w % 4 == 0
     flags = 0x1 | 0x2 | 0x4 | 0x1000 | (0x80000 if packed else 0x8) | (0x20000 if mips else 0)
     caps = 0x1000 | (0x400008 if mips else 0)
-    head = b"DDS " + struct.pack("<7I", 124, flags, h, w, h * w if packed else w * 4, 0, len(levels) if mips else 0)
+    size = w * h if packed else w * 4
+    head = b"DDS " + struct.pack("<7I", 124, flags, h, w, size, 1 if packed else 0, len(levels) if mips else 0)
     head += b"\0" * 44
     if packed:
-        head += struct.pack("<2I4s5I", 32, 0x4, b"DXT5", 0, 0, 0, 0, 0)
+        head += struct.pack("<2I4s5I", 32, 0x4, b"DX10", 0, 0, 0, 0, 0)
     else:
         head += struct.pack("<2I4s5I", 32, 0x41, b"\0" * 4, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
     head += struct.pack("<5I", caps, 0, 0, 0, 0)
+    if packed:
+        head += struct.pack("<5I", 98, 3, 0, 1, 1)  # BC7_UNORM, 2D, one picture, plain transparency
     with open(path, "wb") as f:
         f.write(head)
         for lv in levels:
-            f.write(dxt5(lv) if packed else (lv[..., [2, 1, 0, 3]] * 255 + 0.5).astype(np.uint8).tobytes())
+            f.write(bc7(lv) if packed else (lv[..., [2, 1, 0, 3]] * 255 + 0.5).astype(np.uint8).tobytes())

@@ -5,6 +5,7 @@ textures). A Tex holds colour and alpha; out() gives the finished picture with t
 nearest painted pixels under the transparent ones, so that filtering makes no dark fringe.
 """
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 import dds
@@ -233,4 +234,9 @@ def strip(frames):
 
 
 def save(path, picture):
-    dds.write(path, picture.out() if isinstance(picture, Tex) else picture)
+    """DDS, or PNG for the few textures that the game asks for by that name."""
+    p = picture.out() if isinstance(picture, Tex) else picture
+    if path.endswith(".png"):
+        Image.fromarray((clip(p) * 255 + 0.5).astype(np.uint8), "RGBA").save(path, optimize=True)
+    else:
+        dds.write(path, p)

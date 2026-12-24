@@ -13,13 +13,21 @@ import multiprocessing
 import os
 import sys
 import time
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dds  # noqa: E402
 import paint  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PAINTERS = {}
+# Read frame by frame or drawn pixel for pixel, so the size must be vanilla's. All other large textures are
+# stretched to the size of their widget and may be a few pixels larger, to let the graphics card compress them.
+EXACT = ("buttons/button_disabled_stripes", "buttons/default_button_bg", "buttons/glow_button", "flag/flag_button_glow",
+         "icons/proposal_icons/envelope_anim", "main_hud/pause_button", "main_hud/play_button",
+         "main_hud/speedometer_", "map_list/map_list_status", "menu/menu_top_corner.", "notifications/dec_frame",
+         "tabs/tab_button_1")
 
 
 def sizes():
@@ -35,12 +43,16 @@ def sizes():
 SIZES = sizes()
 
 
+def fit(name, w, h):
+    return (w, h) if w * h < dds.SMALL or name.startswith(EXACT) else (w + -w % 4, h + -h % 4)
+
+
 def tex(*names, size=None):
     def add(fn):
         for n in names:
             if n in PAINTERS:
                 raise SystemExit(f"{n} is painted twice: {PAINTERS[n][0].__module__} and {fn.__module__}")
-            PAINTERS[n] = (fn, size or SIZES[n])
+            PAINTERS[n] = (fn, fit(n, *(size or SIZES[n])))
         return fn
     return add
 
@@ -59,7 +71,10 @@ def one(job):
     name, out = job
     fn, (w, h) = PAINTERS[name]
     t = time.time()
-    pic = fn(w, h, name)
+    try:
+        pic = fn(w, h, name)
+    except Exception:
+        return name, traceback.format_exc(), 0
     path = os.path.join(out, name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     paint.save(path, pic)
@@ -81,10 +96,15 @@ if __name__ == "__main__":
     if a.list:
         print(*names, sep="\n")
         sys.exit()
+    failed = []
     with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
         for name, got, dt in pool.imap_unordered(one, [(n, a.out) for n in names]):
             want = PAINTERS[name][1]
             note = "" if tuple(got) == tuple(want) else f"  SIZE {got}, expected {want}"
+            if isinstance(got, str):
+                failed.append(name)
             if dt > 3 or note:
                 print(f"{name}: {dt:.1f} s{note}")
-    print(len(names), "textures written to", os.path.relpath(a.out, ROOT))
+    print(len(names) - len(failed), "textures written to", os.path.relpath(a.out, ROOT))
+    if failed:
+        sys.exit(f"{len(failed)} failed: " + " ".join(failed))

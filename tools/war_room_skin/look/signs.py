@@ -20,6 +20,7 @@ Writing of a sign:   crate + arrow!amber@r*50^90
               (a sign with another one in a corner makes room for it: 88 percent, in the opposite corner)
     ^turn     degrees clockwise; ~ mirrors
 A sign on top of another cuts a gap around itself. "seat: " before a sign puts a black disc under it.
+PHRASES below are signs made of signs that are used as one word.
 """
 import functools
 import os
@@ -28,7 +29,7 @@ import re
 import numpy as np
 from scipy import ndimage
 
-from base import AMBER, GREEN, RED_LAMP, SIGN, SIGN_OFF, WEST, seat
+from base import AMBER, GREEN, RED_LAMP, SIGN, SIGN_OFF, WEST, ring, seat
 from build import tex
 from paint import Tex, circle, clip, ellipse, grey, polygon, polyline, rgb, round_box, smooth, strip
 
@@ -449,7 +450,9 @@ def gauge(p, step):
     a = np.radians(26 * step - 78)
     needle = join(p.poly((50 + 25 * np.sin(a), 72 - 25 * np.cos(a)), (50 + 7 * np.cos(a), 72 + 7 * np.sin(a)),
                          (50 - 7 * np.cos(a), 72 - 7 * np.sin(a)), r=1.5), p.disc(50, 72, 9))
-    return [("b", join(*part[:step], *part[step + 1:])), ("c", part[step] - 2.4), ("a", needle)]
+    lit = range(step, 3) if step < 3 else range(4, step + 1) if step > 3 else (3,)     # from the middle to the needle
+    return [("b", join(*[part[i] for i in range(7) if i not in lit])), ("c", join(*[part[i] for i in lit]) - 1.6),
+            ("a", needle)]
 
 
 SIGNS.update({f"gauge{i}": functools.partial(gauge, step=i) for i in range(7)})
@@ -496,15 +499,6 @@ def soldier(p):
     rifle = join(p.line((90, 4), (79, 94), w=7.5), p.line((84, 58), (81, 84), w=14))
     chest = less(meet(p.rect(6, 70, 84, 130, 23), p.y - 94), face - 4.5, rifle - 4.5)
     return join(helmet, less(face, p.line((27, 40), (46, 64), (65, 40), w=3.5)), chest, rifle)
-
-
-@sign
-def recruit(p):
-    """Bust with a side cap: called up, not yet a soldier."""
-    cap = p.poly((24, 26), (34, 6), (66, 10), (78, 28), (74, 32), (28, 30), r=2)
-    face = less(p.egg(50, 38, 19, 24), cap - 4.5)
-    chest = less(meet(p.rect(12, 67, 88, 130, 23), p.y - 94), face - 4.5, p.line((22, 60), (74, 100), w=5.5))
-    return join(cap, face, chest)
 
 
 @sign
@@ -1349,8 +1343,8 @@ def warship(p):
 @sign
 def closed_sea(p):
     """No ship gets through: blockade."""
-    bar = join(p.ring(50, 50, 43, 9), p.line((20, 20), (80, 80), w=9))
-    return [("a", less(freighter(p.at(50, 49, 0.62)) * 0.62, bar - 3.5)), ("c", bar)]
+    bar = stop(p.at(73, 73, 0.58)) * 0.58
+    return [("a", less(freighter(p.at(43, 41, 0.90)) * 0.90, bar - 5)), ("c", bar)]
 
 
 @sign
@@ -1606,6 +1600,746 @@ def manual(p):
     return scene(("b", cover_), ("a", less(join(left, right), *lines), 3.6))
 
 
+# --- second set: buildings, their owners, production ---------------------------------------------------
+@sign
+def four(p):
+    """All of them."""
+    return join(*[p.rect(9 + 44 * i, 9 + 44 * j, 47 + 44 * i, 47 + 44 * j, 4) for i in (0, 1) for j in (0, 1)])
+
+
+@sign
+def tree(p):
+    """Sorted into groups: a heading and what belongs to it."""
+    twigs = [p.rect(10, y - 3.5, 26, y + 3.5) for y in (44, 66, 88)]
+    return join(p.rect(4, 6, 96, 25, 2), p.rect(10, 20, 17, 91.5), *twigs,
+                *[p.rect(32, y - 7, 96, y + 7, 2) for y in (44, 66, 88)])
+
+
+@sign
+def lid(p):
+    """It can't grow any more."""
+    return p.rect(3, 42, 97, 58, 2)
+
+
+@sign
+def lid_open(p):
+    return join(p.line((25, 66), (5, 36), w=14), p.line((75, 66), (95, 36), w=14))
+
+
+@sign
+def forbid(p):
+    return join(p.ring(50, 50, 40, 11), p.line((22, 22), (78, 78), w=11))
+
+
+@sign
+def stop(p):
+    """No entry."""
+    return less(p.disc(50, 50, 46), p.rect(21, 40.5, 79, 59.5))
+
+
+@sign
+def remove(p):
+    return ringed(p, p.rect(28, 43.5, 72, 56.5, 1))
+
+
+@sign
+def sprout(p):
+    leaves = [p.at(50, 50, 1, 0, s < 0).egg(72, 27, 23, 11, -28) for s in (-1, 1)]
+    return join(p.line((50, 98), (50, 38), w=8), *leaves)
+
+
+@sign
+def once(p):
+    """Goes to the wall and no further."""
+    return join(p.rect(4, 42, 48, 58), p.poly((78, 50), (42, 20), (42, 80)), p.rect(84, 12, 96, 88, 1))
+
+
+@sign
+def moneybag(p):
+    bag = join(p.egg(50, 65, 40, 31), p.poly((42, 32), (58, 32), (82, 56), (18, 56), r=3))
+    return less(join(bag, p.poly((34, 4), (44, 8), (50, 4), (56, 8), (66, 4), (59, 23), (41, 23), r=1.5)),
+                dollar(p.at(50, 64, 0.44)) * 0.44)
+
+
+@sign
+def bond(p):
+    """A debt on paper."""
+    sheet = less(p.rect(4, 14, 96, 86, 3), np.abs(p.rect(12, 22, 88, 78)) - 1.8)
+    return less(sheet, percent(p.at(50, 50, 0.44)) * 0.44)
+
+
+@sign
+def drum(p):
+    """A drum of fuel."""
+    body = join(p.rect(19, 5, 81, 95, 3), p.rect(14, 3, 86, 13, 2), p.rect(14, 87, 86, 97, 2),
+                p.rect(15.5, 30, 84.5, 37, 2),
+                p.rect(15.5, 72, 84.5, 79, 2))
+    return less(body, p.disc(50, 58, 9.5), p.poly((50, 40), (58.4, 53), (41.6, 53)))
+
+
+@sign
+def brush(p):
+    q = p.at(50, 50, 1.0, 40)
+    hair = q.poly((24, 56), (76, 56), (76, 88), (66, 96), (56, 88), (44, 98), (34, 90), (24, 94), r=1)
+    return join(q.poly((44, -12), (56, -12), (58, 24), (76, 30), (76, 50), (24, 50), (24, 30), (42, 24), r=2), hair)
+
+
+# --- numbers that stand beside each other: one, two, three of a kind ------------------------------------
+def several(p, what, spots, gap=5.5):
+    """The same thing again and again, the last one in front."""
+    d = None
+    for x, y, k in spots:
+        one = what(p.at(x, y, k)) * k
+        d = one if d is None else over(one, d, gap)
+    return d
+
+
+def round_(p):
+    """One round for a gun."""
+    return join(p.poly((50, 3), (59, 14), (64, 32), (64, 38), (36, 38), (36, 32), (41, 14), r=1), p.rect(35, 44, 65, 84),
+                p.rect(31, 89, 69, 97, 1.5))
+
+
+SIGNS.update(
+    shell=round_, shells2=lambda p: several(p, round_, ((29, 50, 1), (71, 50, 1))),
+    shells3=lambda p: several(p, round_, ((13, 50, 1), (50, 50, 1), (87, 50, 1))),
+    shields2=lambda p: several(p, shield, ((68, 38, 0.68), (35, 58, 0.76))),
+    shields3=lambda p: several(p, shield, ((19, 62, 0.56), (81, 62, 0.56), (50, 45, 0.80))),
+)
+
+
+def dial(p, n):
+    """Slow, half, full speed: how much of the scale is passed, and the needle."""
+    a = (-62, 0, 62)[n - 1]
+    band, angle = meet(p.ring(50, 70, 39, 15), p.y - 72), np.degrees(np.arctan2(p.x - 50, 70 - p.y))
+    part = [meet(band, np.radians(np.abs(angle - c) - 27.5) * 39) for c in (-62, 0, 62)]
+    s, c = np.sin(np.radians(a)), np.cos(np.radians(a))
+    needle = join(p.poly((50 + 27 * s, 70 - 27 * c), (50 + 6 * c, 70 + 6 * s), (50 - 6 * c, 70 - 6 * s), r=1.5),
+                  p.disc(50, 70, 9))
+    return join(needle, *[d if i < n else np.abs(d + 3) - 2.2 for i, d in enumerate(part)])
+
+
+def reach(p, n):
+    """How far a ship's stores, radio and radar go: a mast that sends one, two or three waves."""
+    beside = 0.75 * np.abs(p.y - 36) - 0.66 * np.abs(p.x - 50)
+    wave = [meet(p.ring(50, 36, 18 + 15.5 * i, 9 if i < n else 3), beside) for i in range(3)]
+    mast = join(p.disc(50, 36, 8), p.line((50, 40), (31, 96), w=7), p.line((50, 40), (69, 96), w=7),
+                p.line((39, 76), (61, 76), w=6))
+    return [("b", w) for w in wave[n:]] + [("a", join(mast, *wave[:n]))]
+
+
+def pips(p, n):
+    """Strata: one bar below a profession for the lower, two for the middle, three for the upper classes."""
+    return [("b", join(*[p.rect(50 + (i - (n - 1) / 2) * 31 - 11, 90, 50 + (i - (n - 1) / 2) * 31 + 11, 100, 1)
+                         for i in range(n)]))]
+
+
+def strata(p, n):
+    """The pyramid of society: the storey that is meant is solid, the others are empty."""
+    whole = p.poly((50, 2), (101, 97), (-1, 97))
+    storey = [meet(whole, a - p.y, p.y - b) for a, b in ((69, 97), (37, 63), (-9, 31))]
+    return [("b", join(*[np.abs(d + 2.5) - 2.2 for i, d in enumerate(storey) if i != n - 1])), ("a", storey[n - 1])]
+
+
+def plate(p, n):
+    """Standard of living: how full the plate is, 0 to 10. The empty one is broken."""
+    fork_ = join(p.rect(2.5, 38, 9.5, 91, 3), *[p.rect(x, 9, x + 4, 38, 1.5) for x in (-1.5, 4, 9.5)],
+                 p.rect(-1.5, 32, 13.5, 43, 4))
+    knife = join(p.poly((90, 9), (95, 9), (101, 24), (101, 54), (90, 54), r=1), p.rect(92, 50, 100, 91, 3))
+    cx, rim = 51.7, p.ring(51.7, 50, 31.5, 6)
+    if not n:
+        crack = p.line((60, 13), (49, 34), (58, 50), (43, 64), (48, 88), w=6)
+        return [("a", join(fork_, knife)), ("c", less(p.disc(cx, 50, 34.5), crack))]
+    a = np.degrees(np.arctan2(p.x - cx, 50 - p.y)) % 360
+    r = np.hypot(p.x - cx, p.y - 50)
+    food = p.disc(cx, 50, 24.5)
+    if n < 10:
+        food = np.maximum(food, np.where(a > 36 * n + 90, np.minimum(np.radians(a - 36 * n), np.radians(360 - a)) * r,
+                                         np.radians(a - 36 * n) * r) - 0.5)
+    return [("a", join(fork_, knife, rim)), ("c", food)]
+
+
+SIGNS.update({f"dial{n}": functools.partial(dial, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"reach{n}": functools.partial(reach, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"pips{n}": functools.partial(pips, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"strata{n}": functools.partial(strata, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"plate{n}": functools.partial(plate, n=n) for n in range(11)})
+
+
+def numeral(p, n):
+    """Roman numbers from 0 to 5, 40 high."""
+    if n == 0:
+        return less(p.egg(50, 50, 15, 20), p.egg(50, 50, 7, 12))
+    v = lambda x: p.line((x - 9, 31), (x, 68), (x + 9, 31), w=7)
+    if n > 3:
+        return join(p.rect(27, 30, 34.5, 70), v(57)) if n == 4 else p.line((37, 30), (50, 67), (63, 30), w=8.5)
+    return join(*[p.rect(50 + (i - (n - 1) / 2) * 13 - 4, 30, 50 + (i - (n - 1) / 2) * 13 + 4, 70) for i in range(n)])
+
+
+def interest(p, n):
+    """Degree of an interest: a number on a sign of the staff map."""
+    return join(np.abs(p.poly((50, 2), (98, 50), (50, 98), (2, 50))) - 3.5, numeral(p.at(50, 50, 0.96), n) * 0.96)
+
+
+def grade(p, n):
+    """Number in a ring that burns."""
+    return [("c", p.ring(50, 50, 43, 9)), ("a", numeral(p, n))]
+
+
+SIGNS.update({f"interest{n}": functools.partial(interest, n=n) for n in range(6)})
+SIGNS.update({f"grade{n}": functools.partial(grade, n=n) for n in range(6)})
+
+
+# --- people at work -------------------------------------------------------------------------------------
+@sign
+def mortarboard(p):
+    board = p.poly((50, 14), (99, 37), (50, 60), (1, 37))
+    cap = less(p.poly((23, 50), (77, 50), (77, 76), (50, 87), (23, 76), r=1), board - 5)
+    return join(over(p.line((52, 37), (89, 47), (89, 70), w=5.5), join(board, cap), 3.6),
+                p.poly((85, 68), (93, 68), (96, 88), (82, 88)))
+
+
+@sign
+def necktie(p):
+    """Works in an office."""
+    knot = p.poly((34, 2), (66, 2), (58, 23), (42, 23), r=1)
+    blade = p.poly((42, 29), (58, 29), (73, 79), (50, 100), (27, 79), r=1)
+    return join(knot, less(blade, p.line((20, 71), (80, 41), w=6), p.line((24, 90), (84, 60), w=6)))
+
+
+@sign
+def dividers(p):
+    """Compasses of a draughtsman."""
+    legs = join(p.poly((45, 18), (52, 22), (24, 97), (17, 88)), p.poly((55, 18), (48, 22), (76, 97), (83, 88)))
+    return join(p.rect(45, 0, 55, 12, 2), p.disc(50, 18, 11), legs, p.bow(50, 18, 47, 7, 148, 212))
+
+
+@sign
+def pitchfork(p):
+    q = p.at(50, 50, 1.0, 38)
+    tines = [q.line((x, -6), (x, 28), w=6.5) for x in (22, 40.5, 59.5, 78)]
+    return join(*tines, q.bow(50, 27, 28, 7, 90, 270, 14), q.rect(46, 38, 54, 108, 3))
+
+
+@sign
+def shovel(p):
+    q = p.at(50, 50, 1.0, 38)
+    grip_ = less(q.poly((36, -10), (64, -10), (55, 10), (45, 10), r=2), q.poly((44, -4), (56, -4), (50, 7)))
+    return join(grip_, q.rect(46, 6, 54, 62), q.poly((30, 58), (70, 58), (70, 86), (50, 110), (30, 86), r=2))
+
+
+@sign
+def helmet(p):
+    """Steel helmet."""
+    dome = meet(p.egg(50, 56, 41, 48), p.y - 56)
+    rim = p.poly((3, 60), (97, 60), (97, 69), (76, 67), (24, 67), (3, 69), r=1)
+    return join(dome, rim, p.line((25, 72), (34, 90), (50, 95), (66, 90), (75, 72), w=6))
+
+
+def trooper(p):
+    """Bust with a steel helmet, without a weapon."""
+    steel = join(meet(p.egg(50, 37, 29, 33), p.y - 31), p.poly((20, 30), (80, 30), (87, 42), (13, 42), r=1.5))
+    face = less(p.egg(50, 45, 18, 21), steel - 4.5)
+    return join(steel, face, less(meet(p.rect(8, 70, 92, 130, 23), p.y - 94), face - 4.5))
+
+
+@sign
+def squad(p):
+    """Men under arms."""
+    return several(p, trooper, ((70, 38, 0.66), (36, 56, 0.78)))
+
+
+@sign
+def called_up(p):
+    """A citizen who is given a helmet: conscript."""
+    q = p.at(40, 50, 0.92)
+    return over(helmet(p.at(73, 73, 0.52)) * 0.52, person(q) * 0.92, 5.5)
+
+
+@sign
+def running(p):
+    body = join(p.line((58, 30), (45, 57), w=15), p.line((60, 32), (78, 46), (92, 36), w=8),
+                p.line((53, 31), (32, 32), (22, 48), w=8), p.line((47, 58), (68, 68), (62, 95), w=10),
+                p.line((43, 58), (34, 77), (8, 80), w=10))
+    return join(p.disc(69, 13, 11), body)
+
+
+@sign
+def doorway(p):
+    return p.line((10, 4), (90, 4), (90, 96), (10, 96), w=10)
+
+
+@sign
+def bowed(p):
+    """Someone has to bow."""
+    trunk = p.poly((30, 32), (70, 20), (84, 32), (80, 48), (40, 52), (30, 46), r=3)
+    legs = join(p.line((74, 40), (66, 68), (68, 95), w=11), p.line((78, 40), (84, 68), (84, 95), w=11),
+                p.line((70, 95), (58, 95), w=8))
+    return join(p.disc(15, 51, 12.5), trunk, legs, p.line((38, 48), (32, 72), w=7))
+
+
+@sign
+def lobbyist(p):
+    """Someone in a suit."""
+    body = less(meet(p.rect(10, 53, 90, 130, 26), p.y - 94), p.line((33, 50), (50, 82), (67, 50), w=5))
+    return join(p.disc(50, 27, 19), less(body, p.rect(47.6, 80, 52.4, 100)),
+                p.poly((46, 58), (54, 58), (55, 68), (50, 75), (45, 68)))
+
+
+@sign
+def mind(p):
+    """A head full of an idea."""
+    head_ = join(p.egg(48, 38, 36, 35), p.poly((78, 36), (93, 58), (82, 60), (81, 76), (66, 78), (66, 97), (26, 97),
+                                               (28, 66), (40, 50), r=1.5))
+    return less(head_, star(p.at(46, 37, 0.44)) * 0.44)
+
+
+# --- how a country stands to another --------------------------------------------------------------------
+@sign
+def ally(p):
+    """Two flags on one pole."""
+    return [("a", join(p.rect(45.5, 1, 54.5, 99, 2), Pen(100 - p.x, p.y).wave(59, 101, 11, 50, 4))),
+            ("a", less(p.wave(59, 101, 11, 50, 4), p.wave(66, 94, 19, 42, 3.4)))]
+
+
+@sign
+def shield_halved(p):
+    """Two countries behind one shield."""
+    d = shield(p)
+    return join(meet(d, p.x - 47), np.abs(meet(d, 53 - p.x) + 4) - 4)
+
+
+@sign
+def umbrella(p):
+    """Protection."""
+    top = less(meet(p.disc(50, 50, 47), p.y - 50), *[p.egg(x, 52, 15.6, 9) for x in (18.7, 50, 81.3)])
+    return join(top, p.rect(46.5, 0, 53.5, 8, 2), p.line((50, 48), (50, 84), w=7), p.bow(41, 84, 9, 7, 90, 270))
+
+
+@sign
+def pawn(p):
+    return join(p.disc(50, 20, 18), p.rect(31, 38, 69, 46, 3), p.poly((42, 46), (58, 46), (68, 76), (32, 76)),
+                p.rect(20, 80, 80, 95, 3))
+
+
+@sign
+def puppet(p):
+    """Hangs on strings."""
+    strings = [p.line(a, b, w=4) for a, b in (((13, 12), (22, 58)), ((50, 12), (50, 36)), ((87, 12), (78, 58)))]
+    body = join(p.disc(50, 42, 11.5), p.poly((40, 57), (60, 57), (58, 76), (42, 76)), p.line((42, 61), (23, 62), w=8),
+                p.line((58, 61), (77, 62), w=8), p.line((45, 76), (36, 96), w=9), p.line((55, 76), (64, 96), w=9))
+    return join(p.rect(4, 3, 96, 13, 2), *strings, body)
+
+
+@sign
+def ensign(p):
+    """The flag of the mother country in the corner of another one."""
+    cloth = p.rect(20, 8, 100, 66)
+    corner = p.rect(20, 8, 60, 38)
+    return join(p.rect(3, 3, 13, 98, 2), less(corner, star(p.at(40, 23, 0.24)) * 0.24),
+                less(np.abs(cloth + 4) - 4, corner - 5))
+
+
+@sign
+def rings(p):
+    a, b = p.ring(33, 50, 26, 11), p.ring(67, 50, 26, 11)
+    front = np.where(p.y < 50, 99.0, less(a, b - 5))        # each one lies once over the other
+    return join(np.where(p.y < 50, a, front), np.where(p.y < 50, less(b, a - 5), b))
+
+
+@sign
+def boot(p):
+    """Steps on foreign ground."""
+    top = p.poly((20, 3), (56, 3), (55, 38), (66, 50), (90, 57), (97, 73), (20, 73), r=2)
+    laces = [p.line((44, y), (60, y + 3), w=5) for y in (15, 27, 39)]
+    return join(less(top, *laces), p.rect(18, 78, 99, 88, 2), p.rect(18, 78, 46, 97, 2))
+
+
+@sign
+def claw(p):
+    """A hand from above that takes hold."""
+    fingers = [p.line((x, 40), (x + s, 66), w=12) for x, s in ((19, -3), (37, -1), (55, 1), (73, 3))]
+    back = join(p.rect(28, -4, 66, 18), p.poly((26, 14), (68, 14), (80, 32), (79, 46), (13, 46), (14, 32), r=2))
+    return join(less(back, *[p.rect(x - 2.2, 36, x + 2.2, 70) for x in (28, 46, 64)]),
+                less(join(*fingers), *[p.rect(x - 2.2, 36, x + 2.2, 70) for x in (28, 46, 64)]),
+                p.line((80, 28), (97, 46), (93, 62), w=11))
+
+
+def link(p, x, w):
+    return less(p.rect(x, 35, x + w, 65, 15), p.rect(x + 11, 46, x + w - 11, 54, 4))
+
+
+@sign
+def fetters(p):
+    """Three links lying flat."""
+    return over(p.rect(30, 45, 70, 55, 5), join(link(p, -6, 46), link(p, 60, 46)), 3.4)
+
+
+@sign
+def fetters_open(p):
+    """The link in the middle has burst."""
+    sparks = [p.line(a, b, w=7) for a, b in (((50, 30), (50, 12)), ((38, 34), (28, 20)), ((62, 34), (72, 20)))]
+    stubs = join(p.poly((30, 45), (43, 45), (39, 55), (30, 55), r=1.5),
+                 p.poly((57, 45), (70, 45), (70, 55), (61, 55), r=1.5))
+    return [("a", over(stubs, join(link(p, -6, 46), link(p, 60, 46)), 3.4)), ("c", join(*sparks))]
+
+
+@sign
+def torn(p):
+    """A treaty in two pieces."""
+    tear = lambda q: q.poly((-30, -20), (56, -20), (44, 16), (58, 34), (42, 52), (56, 70), (46, 120), (-30, 120))
+    left, right = p.at(41, 52, 1, -5), p.at(59, 48, 1, 7)
+    return join(meet(treaty(left), tear(left)), less(treaty(right), tear(right)))
+
+
+@sign
+def speech(p):
+    """Language."""
+    body = join(p.rect(4, 8, 96, 70, 9), p.poly((20, 66), (48, 66), (20, 95)))
+    return less(body, p.rect(18, 22, 82, 30), p.rect(18, 35, 82, 43), p.rect(18, 48, 58, 56))
+
+
+@sign
+def members(p):
+    """The countries of a bloc, with room for what they are told to do."""
+    return join(*[p.disc(50 + 43 * np.sin(a), 50 - 43 * np.cos(a), 7.4) for a in np.arange(12) * np.pi / 6])
+
+
+@sign
+def broken_heart(p):
+    return less(heart(p), p.line((52, 8), (40, 34), (58, 50), (43, 66), (51, 98), w=7.5))
+
+
+@sign
+def slash(p):
+    return p.line((82, 6), (18, 94), w=8)
+
+
+@sign
+def soil(p):
+    """Foreign ground, seen from the side."""
+    return Pen(p.x, (p.y - 50) / 0.42 + 50).poly(*LAND, r=2) * 0.42
+
+
+@sign
+def porthole(p):
+    """The sea outside: the rim says whether it is kind."""
+    return p.ring(50, 50, 46, 7)
+
+
+@sign
+def flag_shield(p):
+    """A guaranteed country."""
+    return less(shield(p), p.rect(30, 21, 36, 76, 1), p.wave(40, 74, 24, 50, 4))
+
+
+@sign
+def land_shield(p):
+    return less(shield(p), land(p.at(50, 45, 0.56)) * 0.56)
+
+
+# --- war -------------------------------------------------------------------------------------------------
+@sign
+def morale(p):
+    outer, _ = flames(p, 0)
+    core = heart(p.at(50, 68, 0.44)) * 0.44
+    return [("a", less(outer, core - 5)), ("c", core)]
+
+
+@sign
+def command(p):
+    """Who leads whom: organization."""
+    lines = join(p.rect(46.5, 44, 53.5, 60), p.rect(11, 53, 89, 60), p.rect(11, 53, 18, 68), p.rect(82, 53, 89, 68))
+    return join(star(p.at(50, 24, 0.50)) * 0.50, lines, *[p.rect(x - 13.5, 67, x + 13.5, 95, 2) for x in (14.5, 50, 85.5)])
+
+
+@sign
+def sinking(p):
+    q = p.at(52, 44, 1, 34)
+    ship = join(q.poly((-4, 52), (96, 52), (84, 80), (8, 80), r=1), q.rect(30, 30, 66, 47, 1), q.rect(42, 10, 55, 27, 1))
+    sea = [p.wave(-2, 102, y, y + 9, 3.5, 2.5) for y in (71, 88)]
+    return join(meet(less(ship, sea[0] - 5), p.y - 74), *sea)
+
+
+@sign
+def bullseye(p):
+    return join(p.ring(50, 50, 40, 11), p.ring(50, 50, 20.5, 9.5), p.disc(50, 50, 6.5))
+
+
+@sign
+def reticle(p):
+    """Crosshair with room for what is hit."""
+    ticks = [p.rect(44, y, 56, y + 16) for y in (0, 84)] + [p.rect(x, 44, x + 16, 56) for x in (0, 84)]
+    return join(p.ring(50, 50, 37, 8), *ticks)
+
+
+@sign
+def radar(p):
+    """The beam has found something."""
+    a = np.degrees(np.arctan2(p.x - 50, 50 - p.y))
+    beam = meet(p.disc(50, 50, 33), np.radians(np.abs(a - 38) - 27) * np.maximum(np.hypot(p.x - 50, p.y - 50), 1))
+    return [("a", join(p.ring(50, 50, 43, 9), beam)), ("c", join(p.disc(31, 60, 7), p.disc(54, 74, 5)))]
+
+
+@sign
+def hidden(p):
+    bar = p.line((16, 90), (84, 10), w=10)
+    return [("a", less(eye(p), bar - 5)), ("c", bar)]
+
+
+@sign
+def troopship(p):
+    """Carries men, not goods."""
+    men = [join(meet(p.disc(x, 44, 11), p.y - 43), p.rect(x - 14, 42, x + 14, 47.5, 1), p.rect(x - 7, 50, x + 7, 60))
+           for x in (22, 52, 82)]
+    return join(*men, p.poly((0, 64), (100, 64), (86, 92), (14, 92)))
+
+
+@sign
+def submarine(p):
+    hull = join(p.egg(52, 66, 46, 17), p.poly((22, 58), (1, 46), (1, 86), (22, 74)))
+    tower = p.poly((36, 52), (38, 30), (60, 30), (64, 52), r=2)
+    return join(hull, tower, p.line((48, 32), (48, 12), (60, 12), w=6))
+
+
+@sign
+def flattop(p):
+    isle = join(p.poly((60, 45), (63, 26), (82, 26), (84, 45)), p.rect(69, 12, 75, 28), p.rect(61, 9, 77, 15, 1))
+    hull = p.poly((-4, 50), (104, 50), (104, 58), (90, 63), (80, 86), (20, 86), (6, 63), (-4, 58), r=1)
+    return join(less(hull, p.rect(12, 63, 88, 67)), isle)
+
+
+@sign
+def escort(p):
+    """A small warship seen from ahead."""
+    tower = join(p.poly((33, 37), (67, 37), (73, 54), (27, 54)), p.rect(40, 18, 60, 33), p.rect(47, 4, 53, 20),
+                 p.rect(35, 2, 65, 9))
+    return join(tower, p.poly((13, 58), (87, 58), (68, 90), (50, 98), (32, 90), r=1))
+
+
+@sign
+def missile(p):
+    fins = Pen(50 - np.abs(p.x - 50), p.y).poly((36, 58), (18, 78), (18, 92), (36, 84))
+    return join(p.poly((50, 0), (60, 14), (63, 30), (63, 86), (37, 86), (37, 30), (40, 14), r=1), fins,
+                p.rect(43, 90, 57, 99, 1))
+
+
+@sign
+def sea_mine(p):
+    horns = [p.line((50 + 30 * np.sin(a), 50 - 30 * np.cos(a)), (50 + 45 * np.sin(a), 50 - 45 * np.cos(a)), w=8)
+             for a in np.arange(8) * np.pi / 4]
+    return less(join(p.disc(50, 50, 31), *horns), p.bow(50, 50, 20, 6, -80, -10))
+
+
+@sign
+def lifebuoy(p):
+    cuts = [p.line((50 + 12 * np.sin(a), 50 - 12 * np.cos(a)), (50 + 50 * np.sin(a), 50 - 50 * np.cos(a)), w=7)
+            for a in np.radians((20, 70, 110, 160, 200, 250, 290, 340))]
+    return less(p.ring(50, 50, 32, 24), *cuts)
+
+
+@sign
+def compass(p):
+    return p.poly(*[(50 + r * np.sin(a), 50 - r * np.cos(a)) for r, a in (((49, 13, 28, 13)[i % 4], i * np.pi / 8)
+                                                                         for i in range(16))])
+
+
+@sign
+def trident(p):
+    prongs = [p.poly((x, 0), (x + 9, 18), (x + 4, 18), (x + 4, 36), (x - 4, 36), (x - 4, 18), (x - 9, 18), r=0.5)
+              for x in (18, 50, 82)]
+    return join(*prongs, p.bow(50, 34, 32, 8, 90, 270, 22), p.rect(46, 30, 54, 99, 1))
+
+
+@sign
+def peaks(p):
+    ridge = p.poly((0, 88), (34, 20), (54, 58), (66, 38), (100, 88), r=1)
+    snow = p.line((16, 52), (28, 44), (36, 54), (44, 44), (52, 54), w=5)
+    return less(ridge, snow)
+
+
+@sign
+def three_stars(p):
+    return join(*[star(p.at(x, y, 0.46)) * 0.46 for x, y in ((50, 23), (24, 70), (76, 70))])
+
+
+# Badges of armies and fleets. The game tints them, so they are plain light plates with the sign cut out.
+ARMY_BADGES = dict(rifles=0.60, tank=0.62, fist=0.52, three_stars=0.62, peaks=0.62, helmet=0.58, helicopter=0.66,
+                   parachute=0.60, missile=0.62, scorpion=0.62, lion=0.60, bolt=0.60, atom=0.62)
+ARMY_BADGES.update({"field-gun": 0.64, "eagle-emblem": 0.64})
+FLEET_BADGES = dict(anchor=0.62, carrier=0.60, three_stars=0.60, lifebuoy=0.62, sea_mine=0.62, escort=0.62, trident=0.62,
+                    octopus=0.62, submarine=0.62, bolt=0.62, compass=0.66)
+FLEET_BADGES.update({"jet-fighter": 0.60, "boat-propeller": 0.60, "shark-jaws": 0.58, "eagle-emblem": 0.60})
+
+
+def on_badge(p, name, x, y, k):
+    cx, cy, wide = extent(name)
+    q = p.at(x, y, 100 * k / wide)
+    return join(*[d for _, d in layers(name, Pen(q.x + cx - 50, q.y + cy - 50))]) * 100 * k / wide
+
+
+def army_badge(p, name):
+    plate = p.poly((7, 9), (28, 8), (50, 2), (72, 8), (93, 9), (93, 46), (82, 74), (50, 99), (18, 74), (7, 46), r=1)
+    return less(plate, np.abs(plate + 6.5) - 1.6, on_badge(p, name, 50, 45, ARMY_BADGES[name]))
+
+
+def fleet_badge(p, name):
+    """Below the chevrons of a sleeve."""
+    plate = p.poly((50, 23), (91, 42), (91, 80), (50, 99), (9, 80), (9, 42))
+    bands = [p.poly((50, y), (91, y + 19), (91, y + 26), (50, y + 7), (9, y + 26), (9, y + 19)) for y in (0, 11.5)]
+    return join(*bands, less(plate, on_badge(p, name, 50, 60, FLEET_BADGES[name])))
+
+
+SIGNS.update({f"army-{n}": functools.partial(army_badge, name=n) for n in ARMY_BADGES})
+SIGNS.update({f"fleet-{n}": functools.partial(fleet_badge, name=n) for n in FLEET_BADGES})
+
+
+def stripes(p, n, stars=0):
+    """Chevrons of a veteran, later with a star."""
+    top = 50 - (17 * (n - 1) + 36 + 34 * stars) / 2
+    d = [p.poly((50, y), (88, y + 24), (88, y + 36), (50, y + 12), (12, y + 36), (12, y + 24))
+         for y in (top + 17 * i for i in range(n))]
+    return join(*d, *([star(p.at(50, top + 17 * n + 34, 0.46)) * 0.46] if stars else []))
+
+
+def general(p, n):
+    """One to five stars."""
+    k = (0.98, 0.52, 0.50, 0.46, 0.42)[n - 1]
+    ring_ = [(50 + 29 * np.sin(a), 52 - 29 * np.cos(a)) for a in np.arange(5) * 2 * np.pi / 5]
+    at = {1: [(50, 48)], 2: [(24, 50), (76, 50)], 3: [(50, 25), (24, 71), (76, 71)],
+          4: [(50, 21), (21, 50), (79, 50), (50, 79)], 5: ring_}[n]
+    return join(*[star(p.at(x, y, k)) * k for x, y in at])
+
+
+SIGNS.update({f"veteran{i}": functools.partial(stripes, n=n, stars=s) for i, (n, s) in enumerate(
+    ((1, 0), (2, 0), (3, 0), (1, 1), (2, 1)))})
+SIGNS.update({f"general{n}": functools.partial(general, n=n) for n in range(1, 6)})
+
+
+@sign
+def trench(p):
+    """Behind sandbags."""
+    bags = [p.rect(x, y, x + 29, y + 17, 7) for y, xs in ((60, (3, 35.5, 68)), (81, (-13, 19.2, 51.6, 84))) for x in xs]
+    head_ = join(meet(p.egg(50, 36, 25, 29), p.y - 35), p.rect(19, 35, 81, 43, 2), p.rect(37, 46.5, 63, 56))
+    return join(head_, *[meet(b, -p.x, p.x - 100) for b in bags])
+
+
+@sign
+def camouflage(p):
+    """A helmet painted in patches."""
+    dome = meet(p.egg(50, 56, 41, 48), p.y - 56)
+    patches = join(p.egg(28, 34, 14, 8, -40), p.egg(37, 41, 7, 11, 20), p.egg(62, 20, 16, 7, 14), p.egg(72, 26, 7, 10, -30),
+                   p.egg(66, 47, 15, 7, -14), p.egg(17, 55, 9, 6), p.egg(46, 60, 8, 7))
+    rim = join(p.poly((3, 60), (97, 60), (97, 69), (76, 67), (24, 67), (3, 69), r=1),
+               p.line((25, 72), (34, 90), (50, 95), (66, 90), (75, 72), w=6))
+    return join(less(dome, meet(patches, dome + 5)), rim)
+
+
+@sign
+def spent(p):
+    """The last bit of power."""
+    case = less(p.rect(2, 24, 88, 76, 6), p.rect(11, 33, 79, 67, 2))
+    return [("a", join(case, p.rect(91, 40, 99, 60, 2))), ("c", p.rect(17, 39, 31, 61, 1))]
+
+
+@sign
+def mud(p):
+    """A wheel sinks in."""
+    ground = less(p.wave(-2, 102, 62, 98, 4, 1.5), p.line((14, 82), (34, 82), w=5), p.line((50, 86), (84, 86), w=5))
+    wheel = join(p.ring(50, 44, 36, 13), p.ring(50, 44, 13, 9),
+                 *[p.at(50, 44, 1, a).rect(46.5, 17, 53.5, 38) for a in range(0, 360, 60)])
+    return over(ground, wheel, 5)
+
+
+@sign
+def forward(p):
+    return join(*[p.poly((x + 34, 50), (x, 16), (x, 84)) for x in (0, 33, 66)])
+
+
+@sign
+def step_by_step(p):
+    return join(p.rect(0, 42, 12, 58), p.rect(18, 42, 32, 58), p.rect(38, 42, 56, 58), p.poly((99, 50), (60, 17), (60, 83)))
+
+
+@sign
+def surprise(p):
+    return less(burst(p.at(50, 50, 1.04)) * 1.04, alarm(p.at(50, 50, 0.46)) * 0.46)
+
+
+# --- sea and weather --------------------------------------------------------------------------------------
+@sign
+def waves(p):
+    return join(p.wave(0, 100, 40, 51, 5, 2), p.wave(0, 100, 61, 72, 5, 2))
+
+
+@sign
+def calm(p):
+    """The sun over flat water."""
+    return join(meet(p.disc(50, 52, 27), p.y - 50), p.rect(4, 57, 96, 65, 1), p.rect(16, 72, 84, 80, 1),
+                p.rect(30, 87, 70, 95, 1),
+                *[p.at(50, 52, 1, a).rect(46.5, 7, 53.5, 17) for a in (-60, -20, 20, 60)])
+
+
+@sign
+def cyclone(p):
+    return join(p.ring(50, 50, 18, 13), p.bow(76, 50, 44, 11, 270, 343), p.bow(24, 50, 44, 11, 90, 163))
+
+
+@sign
+def cloud(p):
+    return join(p.disc(28, 42, 20), p.disc(54, 30, 25), p.disc(78, 44, 18), p.rect(26, 40, 80, 62, 8))
+
+
+@sign
+def fog(p):
+    return join(less(cloud(Pen(p.x, p.y + 4)), 100 - p.y - 44), p.rect(2, 60, 66, 68, 2), p.rect(76, 60, 98, 68, 2),
+                p.rect(6, 75, 26, 83, 2), p.rect(36, 75, 96, 83, 2), p.rect(16, 90, 74, 98, 2))
+
+
+@sign
+def iceberg(p):
+    """Most of it is below the water."""
+    top = p.poly((14, 44), (28, 20), (44, 26), (56, 2), (74, 22), (88, 44), r=1)
+    below = p.poly((8, 58), (92, 58), (82, 78), (56, 98), (28, 86), r=1)
+    return [("b", below), ("a", join(top, p.rect(-1, 48, 101, 53.5)))]
+
+
+@sign
+def surge(p):
+    """High waves."""
+    return join(p.wave(-2, 102, 52, 66, 13, 1.5), p.wave(-2, 102, 76, 88, 9, 1.5))
+
+
+@sign
+def wind(p):
+    return join(p.line((6, 36), (56, 36), w=9), p.bow(56, 23, 13, 9, -70, 180), p.line((2, 54), (80, 54), w=9),
+                p.bow(80, 68, 14, 9, 0, 250), p.line((18, 72), (46, 72), w=9),
+                p.bow(46, 84, 12, 9, 0, 250))
+
+
+@sign
+def storm(p):
+    rain = [p.line((x, 70), (x - 10, 94), w=7) for x in (28, 88)]
+    return [("a", join(cloud(p), *rain)),
+            ("c", p.poly((61, 67), (45, 67), (34, 86), (48, 86), (41, 103), (68, 79), (54, 79)))]
+
+
+# --- infamy ---------------------------------------------------------------------------------------------
+def notoriety(p, n):
+    """From a clean record to a country nobody talks to."""
+    whole = p.poly((50, 7), (94, 86), (6, 86), r=5)
+    rim = np.abs(whole + 4) - 4.2
+    spark = lambda x, y, k: bolt(p.at(x, y, k)) * k
+    if n == 0:
+        return join(rim, p.rect(35, 57, 65, 66, 1))
+    if n == 3:
+        return [("c", less(whole, spark(50, 57, 0.56)))]
+    return [("a", rim), ("c", spark(50, 58, 0.54) if n == 1 else join(spark(39, 60, 0.46), spark(61, 60, 0.46)))]
+
+
+SIGNS.update({f"infamy{n}": functools.partial(notoriety, n=n) for n in range(4)})
+
+
 # --- outlines from game-icons.net ---------------------------------------------------------------------
 NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?", re.I)
 MARGIN, GRID = 0.14, 704            # room around a glyph, samples along its side
@@ -1738,7 +2472,7 @@ def layers(name, p):
 def extent(name):
     """Middle and size of a drawing. A full square looks bigger than a long or open shape of the same
     length, so it gets a bit smaller. Series that grow (coins, cargo, light) keep one scale."""
-    if re.match(r"coins\d|ship_|siren\d", name):
+    if re.match(r"coins\d|ship_|siren\d|pips\d|plate\d", name):
         return 50, 50, 100
     g = np.linspace(-20, 120, 281, dtype=np.float32)
     d = join(*[d for _, d in layers(name, Pen(*np.meshgrid(g, g)))]) < 0
@@ -1747,36 +2481,37 @@ def extent(name):
     return (x[0] + x[-1]) / 2, (y[0] + y[-1]) / 2, max(w, h, 1.08 * np.sqrt(w * h))
 
 
-def shapes(t, fill, spec):
-    """Layers of a sign from back to front: colour and distance in texture pixels."""
+def compose(p, spec):
+    """Layers of a sign from back to front: ink and distance."""
     out = []
-    full = min(t.w, t.h) * fill / 100
     words = [WORD.match(word) for word in spec.split(" + ")]
     if None in words:
         raise SystemExit(f"signs.tsv: can't read '{spec}'")
     corner = AWAY.get(words[1]["place"] or "br") if len(words) > 1 else None
     for i, m in enumerate(words):
-        size = float(m["size"] or (52 if i else 88 if corner else 100)) / 100
+        size = float(m["size"] or (52 if i else 88 if corner else 100))
         place = m["place"] or ("br" if i else corner or "c")
         if place in PLACES:         # inside the frame of the whole sign
-            fx, fy = [50 + (v - 50) * (1 - size) for v in PLACES[place]]
+            fx, fy = [50 + (v - 50) * (1 - size / 100) for v in PLACES[place]]
         else:
             fx, fy = map(float, place.split(","))
         cx, cy, wide = extent(m["name"])
-        k = full * size / wide          # texture pixels per unit of the drawing
-        p = Pen(t.x, t.y).at(t.w / 2 + (fx - 50) / 100 * full, t.h / 2 + (fy - 50) / 100 * full, k, float(m["turn"] or 0),
-                             bool(m["mirror"]))
-        p = Pen(p.x + cx - 50, p.y + cy - 50)
-        parts = [(ink, d * k) for ink, d in layers(m["name"], p)]
+        k = size / wide
+        q = p.at(fx, fy, k, float(m["turn"] or 0), bool(m["mirror"]))
+        parts = [(ink, d * k) for ink, d in layers(m["name"], Pen(q.x + cx - 50, q.y + cy - 50))]
         own = [ink for ink, _ in parts]
         if i:
-            gap = full * 0.052
-            edge = join(*[d for _, d in parts]) - gap
+            edge = join(*[d for _, d in parts]) - 5.2
             out = [(c, less(d, edge)) for c, d in out]
-        for ink, d in parts:
-            lit = m["ink"] and (ink == "c" or "c" not in own)
-            out.append((INKS[m["ink"]] if lit else SECOND if ink == "b" else SIGN, d))
+        out += [(m["ink"] if m["ink"] and (ink == "c" or "c" not in own) else ink, d) for ink, d in parts]
     return out
+
+
+def shapes(t, fill, spec):
+    """The same as colours and distances in texture pixels; fill: percent of the picture."""
+    k = min(t.w, t.h) * fill / 10000
+    return [(INKS.get(ink) or (SECOND if ink == "b" else SIGN), d * k)
+            for ink, d in compose(Pen(t.x, t.y).at(t.w / 2, t.h / 2, k), spec)]
 
 
 def shift(d, pixels):
@@ -1807,6 +2542,38 @@ def picture(w, h, fill, spec):
         spec = spec[6:]
         seat(t, w / 2, h / 2, min(w, h) * 0.465, 0.75)
     return carve(t, shapes(t, fill, spec))
+
+
+# --- signs made of signs ---------------------------------------------------------------------------------
+HAND = "flat_hand@50,88*96 + "      # what a country gives away or supports lies in its hand
+SOIL = "soil@50,82*96 + "           # what is done to a country stands on its ground
+PHRASES = {
+    "subsidy": "dollar + plus!green@br*50", "growing": "factory + plus!green@tr*46",
+    "shrinking": "factory + minus!red@tr*46",
+    "for_sale": "factory + tag@br*60", "monopoly": "factory@50,68*84 + claw@50,20*60",
+    "investment": "factory@bl*88 + coin_big@tr*50", "blockading": "warship + stop!red@br*56",
+    "colony": "house + flag@tr*52", "chartered": "briefcase + flag@tr*52", "colonial_right": "paper@tr*90 + house@bl*58",
+    "tribute": "coin_big@50,68*66 + arrow@50,16*42^-90", "union": "crown@50,24*62 + rings@50,75*76",
+    "crown_land": SOIL + "crown@50,32*62", "occupied": SOIL + "helmet@50,34*68", "trespass": SOIL + "boot@52,35*70",
+    "taken": SOIL + "claw@50,32*66", "invaded": SOIL + "arrow!red@50,30*58^90", "settled": SOIL + "house@50,34*64",
+    "given": HAND + "state@50,36*70", "regime_aid": HAND + "capitol@50,38*70", "lessons": HAND + "book@50,38*68",
+    "arms_aid": HAND + "tank@50,42*74", "goods_aid": HAND + "crate@50,37*66", "expert_aid": HAND + "wrench@50,37*66",
+    "reactor_aid": HAND + "atom@50,37*70", "comrades_aid": HAND + "star!red@50,37*68",
+    "rebels_aid": HAND + "flag!red@50,36*64",
+    "separatists_aid": HAND + "split_state@50,38*70", "own_market": HAND + "shop@50,38*68",
+    "statute": "treaty@bl*92 + helmet@tr*60", "statute_east": "treaty@bl*92 + star!red@tr*52",
+    "governor": "capitol@bl*88 + person@tr*50", "embassy": "house@bl*86 + bloc@tr*56",
+    "invitation": "bloc@bl*88 + envelope@tr*54",
+    "lobby_money": "lobbyist@bl*88 + moneybag@tr*54", "trade_pact": "handshake@bl*92 + crate@tr*48",
+    "exchanged": "state@22,66*48 + state@78,66*48 + swap@50,22*60", "way_through": "soldier@tl*90 + arrow!red@br*56",
+    "bound": "pawn@50,40*80 + fetters@50,78*100", "freed": "pawn@50,40*80 + fetters_open!green@50,72*100",
+    "crowned": "pawn@50,66*68 + crown@50,17*46",
+    "rivals": "person@l*66 + person@r*66 + bolt!red@c*70", "expelled": "doorway@r*92 + running~@36,54*78",
+    "carrier": "flattop@50,68*100 + jet-fighter@27,27*62^-45", "heirless": "crown@50,72*76 + claw@50,21*62",
+    "seamen": "pair@l*92 + anchor@br*54",
+    "grasp": "globe@50,66*68 + claw@50,20*60", "pan_national": "people@50,70*88 + flag@52,20*46",
+}
+SIGNS.update({name: functools.partial(compose, spec=spec) for name, spec in PHRASES.items()})
 
 
 # --- into the skin -----------------------------------------------------------------------------------
@@ -1843,3 +2610,25 @@ def inactive(w, h, name):
     t = Tex(w, h, ss=2)
     t.over("#060606", 0.55 * clip(0.5 - round_box(t.x, t.y, 9, 9, w - 9, h - 9, 14)))
     return carve(t, shapes(t, 46, "hourglass"))
+
+
+@tex("icons/military_icons/offense_strip.dds", "icons/military_icons/defense_strip.dds", size=(400, 720))
+def strength(w, h, name):
+    """Nine frames: one side of a battle has 1 to 5 signs in steps of a half. The game mirrors the attack."""
+    attack = "offense" in name
+    one = picture(80, 80, 88, "shell^-45" if attack else "shield").out()
+    half = one * ((np.arange(80) >= 40) == attack)[None, :, None]
+    out = np.zeros((h, w, 4), np.float32)
+    for frame in range(9):
+        cells = [one] * (frame // 2 + 1) + [half] * (frame % 2)
+        out[frame * 80:frame * 80 + 80, :80 * len(cells)] = np.concatenate(cells, 1)
+    return out
+
+
+@tex("icons/acceptance_icons/acceptance_frame.dds", size=(256, 256))
+def acceptance_frame(w, h, name):
+    t = Tex(w, h, ss=2)
+    d = circle(t.x, t.y, 127, 128, 105)
+    t.over("#000000", 0.6 * np.exp(-np.square(d / 6)))
+    ring(t, d, 4, 0.75, 0.22)
+    return t
