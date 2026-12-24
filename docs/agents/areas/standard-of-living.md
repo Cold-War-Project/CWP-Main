@@ -32,8 +32,10 @@ real saves to the new rules offline, not from a run.
 5. **Rising expectations** (`cwp_expectations_*`, yearly). Minimum expected SoL rises above vanilla's with what a country has
    grown used to (its own SoL, followed at 25% of the gap a year upward and 5% downward: gains are soon taken for granted,
    losses remembered) and with what it sees abroad (the best-off great power, times literacy). At most +12. This is Davies'
-   J-curve: trouble comes when a long rise is followed by a fall. Expected SoL also sets wage targets, so profitable firms in rich
-   countries pay the lowest paid more.
+   J-curve: trouble comes when a long rise is followed by a fall. Expected SoL also sets wage targets, multiplied by labor and pension laws (up to 2.25). Each point
+   therefore also takes 0.10 off the wage target (`cwp_rising_expectations_wages`, six points at most, so the target stays above zero without labor laws), and the share of expected SoL that firms aim for is 0.75, not 0.85: in the
+   first run to 1962 they aimed at 3.5 times the money of the old scale, profits fell to a fifth of value added, and the rich
+   countries stopped building.
    Calculated on the pops of four saves, radicals from living standards stay under 7% of people in 1946 and 1956 almost
    everywhere (Argentina 6%, Mexico 7%, Iran 8% are the highest), and only countries that stayed very poor for 45 years go
    above 10% by 1991 (Egypt 32%, China 16-20%; 24% and 12% without this rule).
