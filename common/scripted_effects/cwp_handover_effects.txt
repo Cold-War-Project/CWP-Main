@@ -578,12 +578,24 @@ cwp_handover_reform_government = {
 		limit = {
 			is_subject = no
 			cwp_handover_governor_government = yes
-			NOT = { has_variable = cwp_handover_reformed_var }
+			OR = {
+				NOT = { has_variable = cwp_handover_reformed_var }
+				# The attempt before 24 Dec 2026 failed for a realm with an elected parliament, because the
+				# governor-general's type was still valid for it. Such a realm gets one more.
+				AND = {
+					cwp_crown_is_self_governing_realm = yes
+					NOT = { has_variable = cwp_handover_reformed_realm_var }
+				}
+			}
 			NOT = { exists = var:cwp_gg_var }
 			# Only a country that came out of an overlord's administration (not a native state that happens to read the type).
 			exists = var:cwp_handover_former_overlord_var
 		}
 		set_variable = cwp_handover_reformed_var	# one attempt only: no loop if the type does not change
+		if = {
+			limit = { cwp_crown_is_self_governing_realm = yes }
+			set_variable = cwp_handover_reformed_realm_var
+		}
 		cwp_handover_save_citizenship = yes
 		if = {
 			limit = {

@@ -662,6 +662,10 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       technology), and that they have enough food.
     - Every strategy the country panel can list now has a name and description
       (`localization/english/cwp/ai/cwp_ai_l_english.yml`, or vanilla's); a new strategy needs both.
+33. Colonial powers that never let go (branch `claude/project-thread-ipanep`, 2026-12-24). Colonies' liberty desire wore
+    down to under 10 while the AI kept funds and emergencies running over quiet colonies, so no handover ever qualified
+    before the tide reached tier 2. New routes to a handover, stances that end, and weights: `decolonization.md`,
+    "Neighbors' example, trust territories and stances that end". Untested in game.
 
 ## Workshop AI mods
 
