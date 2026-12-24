@@ -1,6 +1,6 @@
-﻿# Army laws, doctrines and foreign arms suppliers
+# Army laws, doctrines and foreign arms suppliers
 
-Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands until Jack has seen it. Each part is its own commit and can be left out.
+Built 2026-12-23 for the next patch; launched once in the combined build (1946 to 1960); the fixes of 2026-12-24 are **not launched yet**. Nothing here lands until Jack has seen it. Each part is its own commit and can be left out.
 
 ## Army law prices (`common/laws/00_army_model.txt`)
 
@@ -14,7 +14,16 @@ The USA and Britain start with a professional army, so they pay the wages from 1
 
 ## One doctrine per army (`common/mobilization_options/cwp_doctrine_options.txt`)
 
-The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear and Hold. Each `possible` excludes the other two. Switching while mobilized halves organization. AI weight is 0, except Territorial Defense for a militia country on the defending side of a war (a flat weight would put a defensive doctrine on attacking armies), and Clear and Hold for an armored army of a country that fights guerrillas ([irregular-war-and-draft.md](irregular-war-and-draft.md)). SAM Belt is an ordinary `air_defense` option at `guided_missiles`.
+The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear and Hold. Each `possible` excludes the other two. Switching while mobilized halves organization. SAM Belt is an `air_defense` option at `guided_missiles`.
+
+**AI.** The engine multiplies `ai_weight` by the `ai_value` of the option's unit modifiers and compares that with the price of the upkeep times `MOBILIZATION_OPTION_MONEY_COST_FACTOR` (20). Options whose modifiers sum to zero or less are never picked at any weight. The first combined run (saves of 1950 and 1958) showed it: no army used a doctrine or the SAM Belt, though the Republic of China and South Korea met the old condition in 1950. Territorial Defense was +15% defense and -25% offense (a negative sum), Clear and Hold only had penalties, and a unit of missiles costs more than +10 defense is worth at weight 1. Since then:
+
+| Option | Unit modifiers | AI weight |
+|---|---|---|
+| Territorial Defense | +20% defense, -15% offense | 8 for a militia country on the defending side, unless an enemy shares its primary culture (this keeps the Chinese and Korean wars as they were tuned) |
+| Clear and Hold | +15% defense, -10% offense, -50% devastation | 8 for an armored army on a front against guerrillas ([irregular-war-and-draft.md](irregular-war-and-draft.md)) |
+| SAM Belt | +10 defense | 8 at war with a country whose army is 5% or more one type of aircraft |
+| Deep Operations | terrain modifiers, which have no `ai_value` | 0: a player's tool. The AI hardly ever builds the armor it needs: one army in 191 had 25% armor in 1958 |
 
 ## Foreign suppliers (`cwp_arms_*`)
 
@@ -32,7 +41,7 @@ The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear an
 |---|---|---|
 | T1 | Do Korea, Indochina, Algeria and China stay inside their target shares with the law prices? | Lower the law values |
 | T2 | What do +10% wages do to AI budgets, army sizes and the 1946 force floor? | Drop them |
-| T3 | Do the doctrines switch cleanly, and does the AI use only Territorial Defense? | AI weight 0 |
+| T3 | Do the doctrines switch cleanly? Does an invaded militia country take Territorial Defense, and a country bombed by an air force the SAM Belt? Do they stay on, without monthly switching? | Change the weight of 8 |
 | T6 | Is a supplier gone from the pulse the month after its treaty ends? Do `input_quantity` and `is_enforced` read correctly? Does a frozen article still count? | Use a fixed list of article types |
 | T7 | How many assistance offers does the AI make from 1946 to 1960, and do they use up its influence? | Remove `offer` |
 | T8 | Do both `target_modifier` blocks of military assistance apply (vanilla has two as well)? | Merge them |
