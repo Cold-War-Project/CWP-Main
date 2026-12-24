@@ -127,6 +127,7 @@ je_cwp_latam_agrarian_reform = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_agrarian_reform END = carried_out }
 			add_modifier = {
 				name = cwp_latam_land_to_the_tiller
 				months = 120
@@ -155,6 +156,7 @@ je_cwp_latam_agrarian_reform = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_agrarian_reform END = overthrown }
 			add_modifier = {
 				name = cwp_latam_counter_reform
 				months = 60
@@ -188,6 +190,7 @@ je_cwp_latam_agrarian_reform = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_agrarian_reform END = hollowed_out }
 			add_radicals = {
 				value = 0.05
 				interest_group = ig:ig_rural_folk
@@ -219,6 +222,7 @@ je_cwp_latam_agrarian_reform = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_agrarian_reform END = abandoned }
 			add_radicals = {
 				value = 0.10
 				interest_group = ig:ig_rural_folk
@@ -241,6 +245,7 @@ je_cwp_latam_agrarian_reform = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_agrarian_reform END = void }
 			cwp_latam_land_cleanup = yes
 		}
 	}
@@ -403,14 +408,12 @@ je_cwp_latam_populism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_populism END = outlives }
 			add_modifier = {
 				name = cwp_latam_pop_institutionalized
 				months = 120
 			}
-			hidden_effect = {
-				remove_variable = cwp_latam_pop_leader
-				cwp_latam_pop_cleanup = yes
-			}
+			hidden_effect = { cwp_latam_pop_cleanup = yes }
 		}
 	}
 
@@ -432,8 +435,11 @@ je_cwp_latam_populism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = latam_populism END = overthrown }
 			custom_tooltip = cwp_latam_pop_fate_tt
 			hidden_effect = {
+				# The event reads the saved scope; the cleanup removes the variable whether or not the event fires.
+				var:cwp_latam_pop_leader ?= { save_scope_as = cwp_latam_pop_leader }
 				cwp_latam_pop_cleanup = yes
 				trigger_event = { id = cwp_latam_pop.5 days = 3 popup = yes }
 			}
@@ -441,7 +447,9 @@ je_cwp_latam_populism = {
 	}
 
 	# The founder is gone and the movement no longer governs by vote (unions out of government, or no franchise): no
-	# visible ending applies, so the entry closes quietly. A coup is left to the overthrow outcome.
+	# visible ending applies, so the entry closes quietly. A coup since the entry opened is left to the overthrow
+	# outcome, which needs the founder alive: if the founder is dead, or the coup is older than the entry, it does not
+	# hold this one up.
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
@@ -465,15 +473,18 @@ je_cwp_latam_populism = {
 						NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
 						country_has_voting_franchise = no
 					}
-					NOT = { has_variable = cwp_coup_recent }
+					NOT = {
+						AND = {
+							has_variable = cwp_coup_recent
+							NOT = { has_variable = cwp_latam_pop_prior_coup }
+							var:cwp_latam_pop_leader ?= { is_character_alive = yes }
+						}
+					}
 				}
 			}
 		}
 		effect = {
-			if = {
-				limit = { has_variable = cwp_latam_pop_leader }
-				remove_variable = cwp_latam_pop_leader
-			}
+			cwp_record_ending = { JE = latam_populism END = void }
 			cwp_latam_pop_cleanup = yes
 		}
 	}

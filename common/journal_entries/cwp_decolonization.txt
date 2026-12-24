@@ -338,7 +338,8 @@ je_cwp_india_transfer_of_power = {
 ### Indonesia: the National Revolution
 # No bar: a mission, then a button. The Republic must survive on Java and Sumatra, Washington must lean on
 # The Hague and the guns must fall silent; then the Netherlands can call the Round Table. The war itself is
-# fought by the engine, with war support shaped by cwp_decolonization_war_support.
+# fought by the engine, with war support shaped by cwp_decolonization_war_support. If the fighting stops for five
+# years while the Dutch keep Indonesian states, the archipelago stays divided (ending "partition").
 # 1946 start: the Republic (IDS) is independent and at war with the Netherlands, which holds the outer islands.
 
 je_cwp_indonesian_revolution = {
@@ -397,13 +398,44 @@ je_cwp_indonesian_revolution = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Guerrilla warfare only while the Republic fights the Netherlands.
 			c:IDS ?= {
 				if = {
-					limit = { NOT = { has_modifier = cwp_guerrilla_war } }
+					limit = {
+						c:NET ?= { has_war_with = prev }
+						NOT = { has_modifier = cwp_guerrilla_war }
+					}
 					add_modifier = { name = cwp_guerrilla_war }
+				}
+				else_if = {
+					limit = {
+						has_modifier = cwp_guerrilla_war
+						NOT = { c:NET ?= { has_war_with = prev } }
+					}
+					remove_modifier = cwp_guerrilla_war
 				}
 			}
 			cwp_indonesia_stances_pulse = yes
+			# Months in a row without a Dutch-Republican war while the Dutch keep Indonesian states and the Republic is
+			# independent (the partition ending). Starts again when the war resumes.
+			if = {
+				limit = {
+					c:IDS ?= {
+						is_subject = no
+						NOT = { c:NET ?= { has_war_with = prev } }
+					}
+					cwp_dutch_hold_indonesia = yes
+				}
+				if = {
+					limit = { NOT = { has_global_variable = cwp_indonesia_peace_months } }
+					set_global_variable = { name = cwp_indonesia_peace_months value = 0 }
+				}
+				change_global_variable = { name = cwp_indonesia_peace_months add = 1 }
+			}
+			else_if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
 			# Months of actual fighting: the Round Table needs the war to have been fought.
 			if = {
 				limit = { c:NET ?= { has_war_with = c:IDS } }
@@ -437,7 +469,11 @@ je_cwp_indonesian_revolution = {
 		first_valid = {
 			triggered_desc = {
 				desc = je_cwp_indonesian_revolution_status_war
-				trigger = { c:IDS ?= { is_at_war = yes } }
+				trigger = {
+					c:IDS ?= {
+						c:NET ?= { has_war_with = prev }
+					}
+				}
 			}
 			triggered_desc = {
 				desc = je_cwp_indonesian_revolution_status_truce
@@ -446,9 +482,9 @@ je_cwp_indonesian_revolution = {
 	}
 
 	# The Round Table: the war has been fought, the Republic holds its core and The Hague has been pressed, and the
-	# war ends by the game's own peace in which the Dutch did not win (their war support fell below 30 during the war),
-	# with the Netherlands still holding Indonesian states. Sovereignty over the
-	# rest passes to the Republic, as at the Hague conference of 1949.
+	# war ends by the game's own peace in which the Dutch did not win (their war support fell below 30 during the war,
+	# or they opened talks: cwp_indonesia_talks_held, set by the talks button), with the Netherlands still holding
+	# Indonesian states. Sovereignty over the rest passes to the Republic, as at the Hague conference of 1949.
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
@@ -466,7 +502,10 @@ je_cwp_indonesian_revolution = {
 			}
 			custom_tooltip = {
 				text = cwp_indonesia_dutch_war_weary_tt
-				has_global_variable = cwp_indonesia_dutch_war_weary
+				OR = {
+					has_global_variable = cwp_indonesia_dutch_war_weary
+					has_global_variable = cwp_indonesia_talks_held
+				}
 			}
 			custom_tooltip = {
 				text = cwp_indonesia_dutch_still_hold_tt
@@ -474,6 +513,7 @@ je_cwp_indonesian_revolution = {
 			}
 		}
 		effect = {
+			cwp_record_ending_global_first = { JE = indonesian_revolution END = independence }
 			cwp_indonesia_transfer_sovereignty = yes
 			c:IDS ?= {
 				change_relations = {
@@ -493,6 +533,14 @@ je_cwp_indonesian_revolution = {
 				}
 			}
 			cwp_indonesia_independence_effects = yes
+			if = {
+				limit = { has_global_variable = cwp_indonesia_talks_held }
+				remove_global_variable = cwp_indonesia_talks_held
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
 		}
 	}
 
@@ -515,10 +563,72 @@ je_cwp_indonesian_revolution = {
 		effect = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = independence }
 			cwp_indonesia_independence_effects = yes
+			if = {
+				limit = { has_global_variable = cwp_indonesia_talks_held }
+				remove_global_variable = cwp_indonesia_talks_held
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
 		}
 	}
 
-	# The Republic is broken: made a Dutch dominion by the war, or destroyed.
+	# The fighting has stopped for five years, the Republic is independent and the Dutch keep Indonesian states. The
+	# cooldown has no end date, so the entry does not open again over the same border.
+	outcome = {
+		header = je_cwp_indonesia_partition_header
+		effect_header = je_cwp_indonesia_partition_effect_header
+		color = "white_outcome"
+		conclusion_desc = je_cwp_indonesia_partition_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_indonesia_peace_five_years_tt
+				has_global_variable = cwp_indonesia_peace_months
+				global_var:cwp_indonesia_peace_months >= 60
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_independent_tt
+				c:IDS ?= { is_subject = no }
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_dutch_still_hold_tt
+				cwp_dutch_hold_indonesia = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global_first = { JE = indonesian_revolution END = partition }
+			custom_tooltip = cwp_indonesia_partition_result_tt
+			c:IDS ?= {
+				if = {
+					limit = { exists = c:NET }
+					change_relations = {
+						country = c:NET
+						value = 20
+					}
+				}
+			}
+			remove_global_variable = cwp_indonesia_active
+			cwp_indonesia_stances_end_all = yes
+			c:IDS ?= {
+				if = {
+					limit = { has_modifier = cwp_guerrilla_war }
+					remove_modifier = cwp_guerrilla_war
+				}
+			}
+			set_global_variable = cwp_indonesia_je_cooldown
+			if = {
+				limit = { has_global_variable = cwp_indonesia_talks_held }
+				remove_global_variable = cwp_indonesia_talks_held
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
+		}
+	}
+
+	# The Republic is broken: made a Dutch dominion by the war, or destroyed while the Dutch hold Indonesia.
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
@@ -527,8 +637,12 @@ je_cwp_indonesian_revolution = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_indonesia_dutch_restored_tt
+				exists = c:NET
 				OR = {
-					NOT = { exists = c:IDS }
+					AND = {
+						NOT = { exists = c:IDS }
+						cwp_dutch_hold_indonesia = yes
+					}
 					c:IDS ?= { is_subject_of = c:NET }
 				}
 			}
@@ -537,19 +651,34 @@ je_cwp_indonesian_revolution = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = restoration }
 			remove_global_variable = cwp_indonesia_active
 			cwp_indonesia_stances_end_all = yes
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
+			c:IDS ?= {
+				if = {
+					limit = { has_modifier = cwp_guerrilla_war }
+					remove_modifier = cwp_guerrilla_war
+				}
+			}
 			set_global_variable = {
 				name = cwp_indonesia_je_cooldown
 				years = 10
 			}
-			c:NET = {
+			c:NET ?= {
 				cwp_decolonization_add_setback = yes
 				trigger_event = { id = cwp_indonesia.11 popup = yes }
 			}
 			c:IDS ?= { trigger_event = { id = cwp_indonesia.11 popup = yes } }
+			if = {
+				limit = { has_global_variable = cwp_indonesia_talks_held }
+				remove_global_variable = cwp_indonesia_talks_held
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
 		}
 	}
 
+	# No side is left to settle it: the Netherlands is gone, or the Republic is gone without Dutch rule or under
+	# another power.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_decolonization_invalid_desc
@@ -558,6 +687,10 @@ je_cwp_indonesian_revolution = {
 				text = cwp_indonesia_invalid_tt
 				OR = {
 					NOT = { exists = c:NET }
+					AND = {
+						NOT = { exists = c:IDS }
+						NOT = { cwp_dutch_hold_indonesia = yes }
+					}
 					c:IDS ?= {
 						is_subject = yes
 						NOT = { is_subject_of = c:NET }
@@ -569,7 +702,20 @@ je_cwp_indonesian_revolution = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = void }
 			remove_global_variable = cwp_indonesia_active
 			cwp_indonesia_stances_end_all = yes
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
+			c:IDS ?= {
+				if = {
+					limit = { has_modifier = cwp_guerrilla_war }
+					remove_modifier = cwp_guerrilla_war
+				}
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_talks_held }
+				remove_global_variable = cwp_indonesia_talks_held
+			}
+			if = {
+				limit = { has_global_variable = cwp_indonesia_peace_months }
+				remove_global_variable = cwp_indonesia_peace_months
+			}
 		}
 	}
 

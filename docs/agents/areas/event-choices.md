@@ -44,7 +44,7 @@ Option text: `localization/english/cwp/events/cwp_event_choices_l_english.yml`. 
 | `cwp_india.3` | Urge the mutineers to surrender. |
 | `cwp_indochina.1` | (FRA) Return to the negotiating table. |
 | `cwp_indochina.2` | (FRA) Send conscripts to Indochina.; (FRA) Ask Washington to pay for the war. |
-| `cwp_indonesia.1` | (NET) Negotiate with the Republic.; (NET) Prepare a police action. |
+| `cwp_indonesia.1` | (NET) Negotiate with the Republic.; (NET) Prepare a police action.; (IDS) Negotiate from what we hold.; (IDS) Fight for every island. |
 | `cwp_ccw.1` | (ROC) Order a general offensive.; (PRC) Mobilize the peasantry.; (USA) Send military advisers to Nanking. |
 | `cwp_ccw.4` | (ROC) Commit the strategic reserve.; (ROC) Withdraw south of the Yangtze.; (PRC) Commit every field army. |
 | `cwp_ccw.9` | Enforce price controls and arrest speculators.; Print money to pay the army. |
