@@ -1,0 +1,77 @@
+﻿# Cold War Project: European journal entries that can come back. A country entry that has concluded leaves the
+# country's list for good: the engine never activates it again by itself (docs/agents/areas/western-europe.md,
+# "Entries that come back"), so script adds it. Chained, so no shared file changes.
+on_monthly_pulse_country = {
+	on_actions = { cwp_eur_reopen_entries }
+}
+
+# Root = country. Each entry's cleanup sets its cwp_..._closed variable; once the entry's own conditions, its cooldown
+# included, hold again, the entry is added and the variable goes.
+cwp_eur_reopen_entries = {
+	trigger = {
+		OR = {
+			has_variable = cwp_eur_cwe_closed
+			has_variable = cwp_eur_gi_closed
+			has_variable = cwp_eur_tr_closed
+			has_variable = cwp_eur_prec_closed
+			has_variable = cwp_eur_suc_closed
+			has_variable = cwp_nl_closed
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_eur_cwe_closed
+				NOT = { has_journal_entry = je_cwp_eur_cold_war_election }
+				cwp_eur_cwe_can_open = yes
+			}
+			remove_variable = cwp_eur_cwe_closed
+			add_journal_entry = { type = je_cwp_eur_cold_war_election }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_eur_gi_closed
+				NOT = { has_journal_entry = je_cwp_eur_government_instability }
+				cwp_eur_gi_can_open = yes
+			}
+			remove_variable = cwp_eur_gi_closed
+			add_journal_entry = { type = je_cwp_eur_government_instability }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_eur_prec_closed
+				NOT = { has_journal_entry = je_cwp_eur_prec }
+				cwp_eur_prec_can_reopen = yes
+			}
+			remove_variable = cwp_eur_prec_closed
+			add_journal_entry = { type = je_cwp_eur_prec }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_eur_tr_closed
+				NOT = { has_journal_entry = je_cwp_eur_transition }
+				cwp_eur_tr_can_reopen = yes
+			}
+			remove_variable = cwp_eur_tr_closed
+			add_journal_entry = { type = je_cwp_eur_transition }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_eur_suc_closed
+				NOT = { has_journal_entry = je_cwp_eur_successor }
+				cwp_eur_suc_can_reopen = yes
+			}
+			remove_variable = cwp_eur_suc_closed
+			add_journal_entry = { type = je_cwp_eur_successor }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nl_closed
+				NOT = { has_journal_entry = je_cwp_new_left }
+				cwp_nl_can_open = yes
+			}
+			remove_variable = cwp_nl_closed
+			add_journal_entry = { type = je_cwp_new_left }
+		}
+	}
+}

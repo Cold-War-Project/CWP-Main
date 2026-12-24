@@ -75,4 +75,4 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
 
 - What a 1960s save gives for `gdp_per_capita_ranking`: is a cut at 30 the OECD world?
 - That `has_war_support = { target = root value < 20 }` inside `any_scope_war` reads the root country.
-- That a concluded country JE reopens after its cooldown.
+- That the entry comes back after its cooldown: script adds it now ([western-europe.md](western-europe.md), "Entries that come back").
