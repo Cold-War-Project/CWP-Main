@@ -187,12 +187,21 @@ cwp_algeria_can_open = {
 }
 
 ### India
-# No scope. Britain has to go: it has announced a date, or India is too restless to hold (liberty desire 85).
+# Country scope: Britain, in a button of the India journal entry. The Cabinet Mission went out and its year is up.
+cwp_india_cabinet_mission_is_over = {
+	scope:journal_entry ?= { has_variable = cwp_india_cabinet_mission_done }
+	NOT = { has_variable = cwp_india_cabinet_mission }
+}
+
+# No scope. Britain has to go: the date it announced has come, or India is too restless to hold (liberty desire 85).
 cwp_india_transfer_due = {
 	OR = {
 		custom_tooltip = {
 			text = cwp_india_date_announced_tt
-			c:GBR ?= { has_variable = cwp_india_withdrawal_announced }
+			c:GBR ?= {
+				has_variable = cwp_india_withdrawal_announced
+				NOT = { has_variable = cwp_india_handover_period }
+			}
 		}
 		c:HND ?= { liberty_desire >= 85 }
 	}
@@ -268,12 +277,13 @@ cwp_indochina_war_turned = {
 # independence (the Philippines). Colonies whose own JE is running go through that JE instead, and the long
 # holdouts (entrepots, Pacific dependencies, settler-ruled or annexation-bound territories) are not offered: their
 # road out ran through other mechanisms than a negotiated handover (independent review, 2026-11-21).
+# A colony also qualifies when its neighbors' independence makes its own hard to refuse (cwp_colony_follows_example).
 cwp_withdrawal_candidate = {
-	cwp_is_tracked_colony = yes
-	NOT = { cwp_has_own_decolonization_path = yes }
-	NOT = { cwp_is_long_holdout_colony = yes }
+	cwp_colony_waits_for_handover = yes
 	OR = {
 		has_variable = cwp_independence_promised
+		cwp_colony_follows_example = yes
+		cwp_trust_territory_is_due = yes
 		liberty_desire >= 75
 		AND = {
 			has_global_variable = cwp_tide_tier
@@ -289,6 +299,66 @@ cwp_withdrawal_candidate = {
 			has_global_variable = cwp_tide_tier
 			global_var:cwp_tide_tier >= 4
 			liberty_desire >= 10
+		}
+	}
+}
+
+# Country scope: a colony whose road out is a handover by the metropole, not a journal entry of its own.
+cwp_colony_waits_for_handover = {
+	cwp_is_tracked_colony = yes
+	NOT = { cwp_has_own_decolonization_path = yes }
+	NOT = { cwp_is_long_holdout_colony = yes }
+}
+
+# Country scope: a colony of some size next to a former colony that is already free. Without this route the first
+# handovers waited for a high tide, and the tide waited for the first handovers: in the runs read to 1962 liberty
+# desire wore down from 50 to under 10, and Ceylon, Malaya, Morocco and Tunisia never left. The small
+# territories (the Gulf, Cyprus, Papua) wait for the tide, as they did.
+cwp_colony_follows_example = {
+	total_population >= 3000000
+	OR = {
+		# A free former colony holds land in the colony's own region (Burma, Ceylon and Malaya after India and
+		# Indochina, Morocco and Tunisia after Libya).
+		AND = {
+			liberty_desire >= 10
+			capital ?= {
+				region = {
+					any_scope_state = {
+						owner = { cwp_is_free_former_colony = yes }
+					}
+				}
+			}
+		}
+		# Or it lies just across the border, once anti-colonial nationalism has begun to spread (Sudan after Libya).
+		AND = {
+			liberty_desire >= 20
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 1
+			any_neighbouring_state = {
+				owner = { cwp_is_free_former_colony = yes }
+			}
+		}
+	}
+}
+
+# Country scope.
+cwp_is_free_former_colony = {
+	has_variable = cwp_former_colony
+	is_subject = no
+}
+
+# Country scope: a former enemy colony under military administration, which the administrator holds in trust and never
+# claimed to own. Once the first new nations have a voice, and an independent neighbor of the same people speaks for it
+# (Egypt and the Arab League for Libya), its independence is due.
+cwp_trust_territory_is_due = {
+	is_subject_type = subject_type_military_occupation
+	has_global_variable = cwp_free_former_colonies
+	global_var:cwp_free_former_colonies >= 5
+	save_temporary_scope_as = cwp_trust_territory
+	any_neighbouring_state = {
+		owner = {
+			is_subject = no
+			any_primary_culture = { is_primary_culture_of = scope:cwp_trust_territory }
 		}
 	}
 }
