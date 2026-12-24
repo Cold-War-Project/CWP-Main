@@ -17,6 +17,7 @@ One commit each, stacked: leaving a part out means leaving out the later ones.
 | 7 Lift and orbits | Lift capacity, six satellite systems in five orbits, the orbits window |
 | 8 Selling lift | World launch market, treaty article `cwp_lift_contract`, navigation customers |
 | 9 The race runs on | Political support, base and Mars without a pause of decades, lunar propellant, Mars base, event `.50` |
+| 10 Commercial space | Spaceport lift, satellite internet, orbital manufacturing, event `.51` (who launches for the state) |
 
 ## How it works
 
@@ -48,6 +49,7 @@ All from one table (generator), so script, window and text agree: `cwp_orbit_*.t
 - **No pause of decades**: `nuclear_thermal_propulsion` is era 6 (reactor rocket engines ran on test stands in the 1960s), the base needs `orbital_stations`, Mars either nuclear engines or refueling. A second landing by a rival asks the first country what comes next (`.50`).
 - `ice` 10/3 36 on the Moon (supplied base; 10 lift off base and Mars goals and off the Mars base), `marsbase` 40/20 60 (own landing).
 - Paper targets, AI only: base before 1990 in 20% of runs, Mars landing before 2000 in 7%, Mars base before 2010 in 5%.
+- **Commercial**: a spaceport level gives 2 lift, 20 at most; 4 and 60 for a state that buys its launches (`.51`), which pays half to prepare systems and whose own complex gives half. `factory` 15/5 36 (supplied station), `netsat` 30/10 36 (debris 1 a year, against 8% yearly decay: about four such countries crowd the low orbit; replaces the infrastructure bonus on its technology).
 
 ## Patterns
 
@@ -75,6 +77,7 @@ Not in the model: how long the new techs take, and whether both camp leaders mak
 11. Lift adds up: bar parts plus free equal the total; a system goes dark when levels are lost and returns.
 12. The lift contract: quantity field, AI acceptance, the buyer's lift next month, the money transfer beside it. The market's weekly income and the yearly price.
 13. Does support move between hot and cool in an observer run? How many countries stand at 60, and when is the first base and Mars landing?
+14. Spaceport levels and the lift they add; whether `netsat` makes debris run away.
 Fallback if the window fails: one scripted button per system in the program's journal entry, calling the same `cwp_orb_start`.
 
 ## Not built

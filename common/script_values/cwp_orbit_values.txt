@@ -46,9 +46,33 @@ cwp_orb_lift_own = {
 		limit = { cwp_space_has_shortage = yes }
 		multiply = 0.5
 	}
+	# A state that buys its launches from private firms keeps half its own pads.
+	if = {
+		limit = { has_variable = cwp_orb_buys_private }
+		multiply = 0.5
+	}
+	add = cwp_orb_lift_private
 	round = yes
 }
 
+# Commercial spaceports: 2 lift a level, 20 at most; 4 and 40 for a state that buys its launches from them.
+cwp_orb_lift_private = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			is_building_type = building_commercial_spaceport
+			occupancy >= 0.5
+		}
+		add = this.level
+	}
+	multiply = 2
+	if = {
+		limit = { has_variable = cwp_orb_buys_private }
+		multiply = 2
+		max = 60
+	}
+	else = { max = 20 }
+}
 
 # Free lift at the last count, for buttons and the AI.
 cwp_orb_free_now = {
@@ -195,7 +219,25 @@ cwp_orb_up_marsbase = {
 }
 cwp_orb_months_marsbase = { value = 60 }
 
+cwp_orb_need_factory = {
+	value = 15
+}
+cwp_orb_up_factory = {
+	value = 5
+}
+cwp_orb_months_factory = { value = 36 }
 
+cwp_orb_need_netsat = {
+	value = 30
+}
+cwp_orb_up_netsat = {
+	value = 10
+	if = {
+		limit = { cwp_orb_low_orbit_crowded = yes }
+		add = 1
+	}
+}
+cwp_orb_months_netsat = { value = 36 }
 
 # Systems in preparation (two at most).
 cwp_orb_preps = {
@@ -230,6 +272,14 @@ cwp_orb_preps = {
 	}
 	if = {
 		limit = { has_variable = cwp_orb_marsbase_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_factory_left }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_orb_netsat_left }
 		add = 1
 	}
 }
@@ -273,6 +323,14 @@ cwp_orb_count_low = {
 	}
 	if = {
 		limit = { cwp_orb_runs_weather = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_factory = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_orb_runs_netsat = yes }
 		add = 1
 	}
 }
@@ -327,6 +385,10 @@ cwp_orb_prep_cost_value = {
 	divide = 2
 	min = 15000
 	multiply = cwp_orb_preps
+	if = {
+		limit = { has_variable = cwp_orb_buys_private }
+		multiply = 0.5
+	}
 }
 
 # The lift bar: shares of all lift, each including the ones before it.
@@ -524,6 +586,14 @@ cwp_orb_ai_next_need = {
 		limit = { cwp_orb_open_marsbase = yes }
 		value = cwp_orb_need_marsbase
 	}
+	else_if = {
+		limit = { cwp_orb_open_factory = yes }
+		value = cwp_orb_need_factory
+	}
+	else_if = {
+		limit = { cwp_orb_open_netsat = yes }
+		value = cwp_orb_need_netsat
+	}
 }
 
 # Lift left if the complex flew civilian launchers, after everything that we hold and prepare, with a margin of 2.
@@ -542,6 +612,7 @@ cwp_orb_civilian_spare = {
 		}
 	}
 	subtract = cwp_orb_sold_now
+	add = cwp_orb_lift_private
 	if = {
 		limit = { has_variable = cwp_space_cap_station }
 		subtract = cwp_orb_up_station
@@ -613,6 +684,22 @@ cwp_orb_civilian_spare = {
 	if = {
 		limit = { has_variable = cwp_orb_marsbase_left }
 		subtract = cwp_orb_need_marsbase
+	}
+	if = {
+		limit = { has_variable = cwp_orb_factory }
+		subtract = cwp_orb_up_factory
+	}
+	if = {
+		limit = { has_variable = cwp_orb_factory_left }
+		subtract = cwp_orb_need_factory
+	}
+	if = {
+		limit = { has_variable = cwp_orb_netsat }
+		subtract = cwp_orb_up_netsat
+	}
+	if = {
+		limit = { has_variable = cwp_orb_netsat_left }
+		subtract = cwp_orb_need_netsat
 	}
 }
 
@@ -700,6 +787,20 @@ cwp_orb_see_marsbase_left = {
 	if = {
 		limit = { has_variable = cwp_orb_marsbase_left }
 		add = var:cwp_orb_marsbase_left
+	}
+}
+cwp_orb_see_factory_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_factory_left }
+		add = var:cwp_orb_factory_left
+	}
+}
+cwp_orb_see_netsat_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_orb_netsat_left }
+		add = var:cwp_orb_netsat_left
 	}
 }
 cwp_orb_see_market = {
