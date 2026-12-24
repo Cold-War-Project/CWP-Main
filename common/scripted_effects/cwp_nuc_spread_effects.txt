@@ -9,6 +9,7 @@ cwp_nuc_spread_monthly = {
 		limit = {
 			is_at_war = yes
 			is_revolutionary = no
+			is_secessionist = no
 			NOT = { is_country_type = decentralized }
 		}
 		save_temporary_scope_as = cwp_nuc_fighter
@@ -54,6 +55,7 @@ cwp_nuc_spread_monthly = {
 					NOT = { has_variable = cwp_nuc_ai_decided }
 					NOT = { has_variable = cwp_nuc_talked_out_of_it }
 					cwp_nuc_can_start_programme = yes
+					cwp_nuc_barred_by_treaty = no
 					OR = {
 						cwp_nuc_has_security_motive = yes
 						cwp_nuc_has_existential_route = yes
@@ -71,7 +73,7 @@ cwp_nuc_spread_monthly = {
 			limit = { cwp_nuc_ai_odds >= 100 }
 			random = {
 				chance = cwp_nuc_ai_odds_percent
-				set_variable = { name = cwp_nuc_ai_decided years = 3 }
+				set_variable = { name = cwp_nuc_ai_decided months = 6 }
 			}
 		}
 		else = {
@@ -79,7 +81,7 @@ cwp_nuc_spread_monthly = {
 				chance = 10
 				random = {
 					chance = cwp_nuc_ai_odds
-					set_variable = { name = cwp_nuc_ai_decided years = 3 }
+					set_variable = { name = cwp_nuc_ai_decided months = 6 }
 				}
 			}
 		}
@@ -96,13 +98,15 @@ cwp_nuc_review_programme = {
 			je:je_cwp_nuclear_programme ?= { journal_entry_age >= 1095 }
 		}
 		ordered_scope_state = {
-			limit = {
-				is_incorporated = yes
-				NOT = { any_scope_building = { is_building_type = building_university } }
-			}
+			limit = { is_incorporated = yes }
 			order_by = state_population
 			position = 0
 			check_range_bounds = no
+			# a smaller university there makes way: what create_building does to an existing one is not documented
+			if = {
+				limit = { any_scope_building = { is_building_type = building_university } }
+				remove_building = building_university
+			}
 			create_building = {
 				building = building_university
 				level = 4

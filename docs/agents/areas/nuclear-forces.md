@@ -10,25 +10,27 @@ The run of 24 December 2026 (build 5a096d598) had eight nuclear powers in Februa
 
 **Now** (`cwp_nuclear_triggers.txt`, `cwp_nuclear_values.txt`, `cwp_nuc_spread_effects.txt`):
 
-- **Threat.** A smaller country needs a hostile rival with the bomb on its border, or a shooting war in the last fifteen years (`cwp_nuc_fought_neighbor`, `cwp_nuc_fought_nuclear`) and enemies that are still there. Rivalry alone does nothing.
-- **Science and industry.** A level 4 university or civil reactors, and GDP 20 million or 60% literacy. Fissile material: 0.3 a month plus GDP steps (25, 75, 200 million), a level 8 university, civil reactors, uranium, espionage. Design: 6 years with GDP 100 million and a level 8 university, otherwise 9; spies, help or wartime work save 3.
+- **Threat.** A smaller country needs a hostile rival with the bomb on its border, or a shooting war in the last fifteen years (`cwp_nuc_fought_neighbor`, `cwp_nuc_fought_nuclear`) and enemies that are still there. For a smaller country rivalry alone does nothing; a major power that is the rival of a nuclear power gets 1% a year before the brakes.
+- **Science and industry.** A level 4 university or civil reactors, and GDP 20 million or 60% literacy. Fissile material: 0.3 a month plus GDP steps (25, 75, 200 million), a level 7 university, civil reactors, uranium, espionage. Design: 6 years with GDP 100 million and a level 7 university, otherwise 9; spies, help or wartime work save 3.
 - **Cost.** `cwp_nuc_cost`: 5%, 10% or 15% of weekly revenue, the smaller the economy the more; a crash program doubles it.
 - **AI decision.** Once a year (`cwp_nuc_spread_monthly`) with the odds in `cwp_nuc_ai_odds`, tenths of a percent. The decision's own AI weight is only 0 or 100. The engine rounds a fractional chance down, so odds under 10% are rolled in two steps.
-- **Protection and pressure.** `cwp_nw_shield` cuts the odds to 5%, 10% or 40% of their value, and makes an AI end a program (`cwp_nuc_ai_abandon_chance`). A friendly nuclear power finds a program out at 25 fissile material and asks for its end (`cwp_nuc.5`), players included; giants and bloc leaders are left alone.
-- **Austria** (`cwp_nuc_barred_by_treaty`): no program under occupation, under the State Treaty (its Article 13 forbids atomic weapons) or while neutral; a running one closes.
-- An AI program without a laboratory founds one after three years: China had no university at all in 1958.
+- **Protection and pressure.** `cwp_nw_shield` cuts the odds to 5%, 10% or 40% of their value, and makes an AI end a program (`cwp_nuc_ai_abandon_chance`). A friendly nuclear power finds a program out at 25 fissile material and asks for its end (`cwp_nuc.5`), players included; giants and bloc leaders are left alone, and debt does not make them quit.
+- **Austria** (`cwp_nuc_barred_by_treaty`): no program under occupation, under the State Treaty (its Article 13 forbids atomic weapons) or while neutral; a running one closes. The decision names the bar.
+- An AI program without a laboratory founds one after three years (a smaller university in its largest state makes way): China had no university at all in 1958.
+
+France is at war in Indochina in the simulation until mid-1954.
 
 **Expected**, from a simulation with the saves' economies and guessed rivalries and wars (4,000 runs, not a game run):
 
 | | Share of runs | Median year |
 |---|---|---|
-| Nuclear powers in February 1958 | 3 in 62%, 4 in 38%, 5 in under 1% | |
+| Nuclear powers in February 1958 | 3 in 55%, 4 in 44%, 5 in under 1% | |
 | Soviet Union, Britain | all | 1949, 1951 |
-| France by 1991 | 96% | 1959 |
+| France by 1991 | 99% (43% by 1958) | 1959 |
 | China by 1970 | 91% | 1964 |
-| India by 1991 | 73% | 1972 |
-| Pakistan by 1991 | 40% | 1977 |
-| Israel by 1980 | 40% (target 60 to 80) | 1972 |
+| India by 1991 | 74% | 1972 |
+| Pakistan by 1991 | 37% | 1976 |
+| Israel by 1980 | 29% (target 60 to 80) | 1973 |
 | Any other country by 1991 | 8% | |
 
 Israel stays under its target because the run gives it an economy of under 1 million and no university; that is a matter for its start, not for this rule.

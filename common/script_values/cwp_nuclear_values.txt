@@ -16,7 +16,7 @@ cwp_nuc_cost = {
 }
 
 # The chance, in tenths of a percent a year, that an AI government orders a program (cwp_nuc_spread_monthly). It is asked
-# only when the country can start one and has a motive, so an ordinary rivalry never gets here. AI weights may lean to
+# only when the country can start one and has a motive, so an ordinary rivalry between smaller countries never gets here. AI weights may lean to
 # real history (AGENTS.md); docs/agents/areas/nuclear-forces.md gives the reasons and the simulated results.
 cwp_nuc_ai_odds = {
 	value = 0
@@ -31,7 +31,7 @@ cwp_nuc_ai_odds = {
 	# The leader of a bloc of its own among friendly nuclear powers (London 1947, Paris 1954)
 	else_if = {
 		limit = { is_power_bloc_leader = yes }
-		value = 120
+		value = 180
 		# Start-state fact, not a date: British scientists worked on the Manhattan Project.
 		if = {
 			limit = { c:GBR ?= this }
@@ -73,7 +73,7 @@ cwp_nuc_ai_odds = {
 	}
 	else_if = {
 		limit = { cwp_nuc_giant_enemy_on_border = yes }
-		value = 40
+		value = 80
 	}
 	# A large state at odds with a distant nuclear power, or a small one that has fought one
 	else = { value = 10 }
@@ -129,16 +129,35 @@ cwp_nuc_ai_odds = {
 		multiply = 0.1
 	}
 	# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954)
+	# but the leader of a bloc keeps both in hand, and one that faces a rival camp's bomb does not wait at all
 	if = {
-		limit = { is_at_war = yes }
+		limit = {
+			is_at_war = yes
+			is_power_bloc_leader = no
+		}
 		multiply = 0.1
+	}
+	else_if = {
+		limit = {
+			is_at_war = yes
+			cwp_nuc_rival_camp_has_bomb = no
+		}
+		multiply = 0.5
 	}
 	# A weapon has been used within twenty years: the threatened want one of their own (nuclear-forces.md)
 	if = {
 		limit = { has_global_variable = cwp_nw_taboo_broken }
 		multiply = 2
 	}
-	multiply = cwp_ai_money_factor
+	if = {
+		limit = {
+			NAND = {
+				is_power_bloc_leader = yes
+				cwp_nuc_rival_camp_has_bomb = yes
+			}
+		}
+		multiply = cwp_ai_money_factor
+	}
 	round = yes
 	# Never quite impossible
 	min = 1
@@ -152,7 +171,7 @@ cwp_nuc_ai_odds_percent = {
 	round = yes
 }
 
-# The chance in percent a year that an AI government gives its program up. Most programs ended so: Sweden, South Korea,
+# The chance in percent a year that an AI government gives its program up; bloc leaders and giants do not. Most programs ended so: Sweden, South Korea,
 # Taiwan, Brazil, Argentina.
 cwp_nuc_ai_abandon_chance = {
 	value = 0
@@ -180,13 +199,14 @@ cwp_nuc_ai_abandon_chance = {
 			limit = { has_variable = cwp_nw_npt_member }
 			add = 20
 		}
+		if = {
+			limit = { scaled_debt > 0.75 }
+			add = 10
+		}
+		if = {
+			limit = { in_default = yes }
+			add = 30
+		}
 	}
-	if = {
-		limit = { scaled_debt > 0.75 }
-		add = 10
-	}
-	if = {
-		limit = { in_default = yes }
-		add = 30
-	}
+	max = 90
 }
