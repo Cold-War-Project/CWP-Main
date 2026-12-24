@@ -8,6 +8,11 @@
 je_cwp_imf = {
 	icon = "gfx/interface/icons/cwp_icons/imf.dds"
 	group = je_group_cwp_international_organizations
+	widget = {
+		gui = "gui/cwp_intl_orgs_je_widgets.gui"
+		name = "widget_cwp_io_open_imf"
+		container = "custom_widget_container_3"
+	}
 
 	activation_description = { always = yes }
 
@@ -18,7 +23,7 @@ je_cwp_imf = {
 		cwp_io_is_member = { ORG = imf }
 	}
 	should_show_when_not_involved = {
-		NOT = { has_law_or_variant = law_type:law_council_republic }
+		always = yes
 	}
 
 	scripted_button = cwp_imf_request_standby_button
@@ -27,7 +32,7 @@ je_cwp_imf = {
 	immediate = {
 		# Votes weighted by quota, approximated by economic weight; ordinary decisions by a
 		# majority of the votes cast. No rotating chair (the Managing Director is not a member).
-		cwp_io_setup_org = { ORG = imf THRESHOLD = 51 ROTATING_PRESIDENCY = 0 }
+		cwp_io_setup_org = { ORG = imf THRESHOLD = 50.1 ROTATING_PRESIDENCY = 0 }
 
 		# The members at the Fund's inaugural on 27 December 1945 that exist at the 1946 start.
 		# The Soviet Union attended Bretton Woods but never ratified.
@@ -63,14 +68,18 @@ je_cwp_imf = {
 
 		cwp_io_count_members = { ORG = imf }
 		cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf }
+		cwp_imf_number_largest_members = yes
 	}
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_count_members = { ORG = imf }
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf }
-			cwp_io_queue_admission = { ORG = imf PROP = imf_admission TARGET = cwp_imf_admission_target }
+			cwp_imf_number_largest_members = yes   # for the texts (cwp_io_join_effects.txt)
+			cwp_io_monthly_applications = { ORG = imf }
+			cwp_imf_bring_to_vote = yes   # the next application (cwp_io_join_effects.txt)
 			cwp_io_queue_admission = { ORG = imf_loan PROP = imf_loan TARGET = cwp_imf_loan_target }
+			cwp_io_list_pending_if_open = { ORG = imf PROP = imf_loan }
 		}
 	}
 
@@ -113,15 +122,23 @@ je_cwp_imf_admission = {
 	scripted_button = cwp_imf_admission_vote_no_button
 	scripted_button = cwp_imf_admission_vote_abstain_button
 	scripted_progress_bar = cwp_io_support_bar
-	scripted_progress_bar = cwp_io_vote_period_bar
+	scripted_progress_bar = cwp_io_short_vote_period_bar
 
 	on_monthly_pulse = {
 		effect = {
 			cwp_io_sync_involved = { ORG = imf JE = je_cwp_imf_admission }
-			cwp_io_advance_proposal = { ORG = imf PROP = imf_admission VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 30 }
+			cwp_imf_ai_members_vote = yes   # members that joined or passed to the AI since the vote opened
+			cwp_io_advance_proposal = { ORG = imf PROP = imf_admission VETO = cwp_imf_note_opponent MONTHS = 2 COOLDOWN = 1 }
 			scope:journal_entry = {
 				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_imf_admission_share }
-				set_bar_progress = { name = cwp_io_vote_period_bar value = global_var:cwp_io_imf_admission_months }
+				set_bar_progress = { name = cwp_io_short_vote_period_bar value = global_var:cwp_io_imf_admission_months }
+			}
+			if = {
+				limit = { global_var:cwp_io_imf_admission_result ?= flag:failed }
+				global_var:cwp_imf_admission_target ?= {
+					set_variable = { name = cwp_imf_last_share value = global_var:cwp_io_imf_admission_share }
+					set_variable = { name = cwp_io_wait_imf value = 36 }
+				}
 			}
 			cwp_io_settle_admission = {
 				ORG = imf PROP = imf_admission TARGET = cwp_imf_admission_target JE = je_cwp_imf

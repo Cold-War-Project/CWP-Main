@@ -1,0 +1,177 @@
+﻿# Cold War Project: Organization of American States buttons. Effects: common/scripted_effects/cwp_oas_effects.txt.
+
+cwp_oas_vote_yes_button = {
+	name = "cwp_unsc_vote_yes_button"
+	desc = "cwp_oas_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oas }
+			has_global_variable = cwp_io_oas_suspend_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = oas_suspend VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = oas PROP = oas_suspend }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_yes_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = yes }
+			set_variable = { name = cwp_oas_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_oas_monthly casts the AI's votes
+	}
+}
+
+cwp_oas_vote_no_button = {
+	name = "cwp_unsc_vote_no_button"
+	desc = "cwp_oas_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oas }
+			has_global_variable = cwp_io_oas_suspend_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = oas_suspend VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = oas PROP = oas_suspend }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_no_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = no }
+			set_variable = { name = cwp_oas_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_oas_monthly casts the AI's votes
+	}
+}
+
+cwp_oas_vote_abstain_button = {
+	name = "cwp_unsc_vote_abstain_button"
+	desc = "cwp_oas_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oas }
+			has_global_variable = cwp_io_oas_suspend_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = oas_suspend VOTE = abstain } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = oas PROP = oas_suspend }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_abstain_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = abstain }
+			set_variable = { name = cwp_oas_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0 # cwp_oas_monthly casts the AI's votes
+	}
+}
+
+cwp_oas_suspend_button = {
+	name = "cwp_oas_suspend_button"
+	desc = "cwp_oas_suspend_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oas }
+			global_var:cwp_oas_next ?= {
+				cwp_oas_may_be_suspended = yes
+				NOT = { this = root }
+			}
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_oas_can_table_tt
+			NOT = { has_global_variable = cwp_io_oas_suspend_open }
+			NOT = { has_global_variable = cwp_oas_cooldown }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oas_suspend_tt
+		add_modifier = {
+			name = cwp_oas_sponsor_modifier
+			months = 12
+		}
+		hidden_effect = { cwp_oas_table_suspension = yes }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { NOT = { has_law_or_variant = law_type:law_council_republic } }
+			add = 2
+		}
+		if = {
+			limit = {
+				is_power_bloc_leader = yes
+				NOT = { has_law_or_variant = law_type:law_council_republic }
+			}
+			add = 10
+		}
+		if = {
+			limit = { cwp_unq_is_friend_of = { TARGET = cwp_oas_next } }
+			multiply = 0
+		}
+	}
+}
+
+cwp_oas_withdraw_button = {
+	name = "cwp_oas_withdraw_button"
+	desc = "cwp_oas_withdraw_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oas }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_oas_not_on_trial_tt
+			NAND = {
+				has_global_variable = cwp_io_oas_suspend_open
+				global_var:cwp_oas_target ?= this
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_oas_withdraw_tt
+		hidden_effect = {
+			cwp_io_remove_member = { ORG = oas }
+			je:je_cwp_oas ?= { remove_involved_country = ROOT }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}

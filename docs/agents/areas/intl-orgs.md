@@ -23,16 +23,54 @@ An organization is data:
 
 A **proposal** is its own contextless JE, active only while its vote is open (`possible` reads `cwp_io_<prop>_open`, `can_deactivate = yes`). So several proposals run at once, votes are stored per proposal (`cwp_io_vote_<prop>` = `flag:yes/no/abstain`), and the tally is recomputed once a month in the JE's pulse, never from the UI. A proposal that fails is closed and gets a cooldown; a resolution that passes concludes its JE, and its effect is a `scaling_modifiers_while_active` on the organization JE, so it follows membership.
 
-**AI** acts only through scripted buttons (`ai_chance`): tabling proposals, voting, applying (a decision). There are no hidden AI voting events. Weights read laws, relations, war and power blocs, never tags.
+**AI** (except in the Security Council, un-security-council.md, where script casts its votes) acts only through scripted buttons (`ai_chance`): tabling proposals, voting, applying (a decision). There are no hidden AI voting events. Weights read laws, relations, war and power blocs, never tags.
 
-**UI**: the vanilla JE panel. Members appear in its involved-countries list; the tally is in the status line and the support bar. No vanilla GUI file is overwritten (crash-fix rule R9). A dedicated panel is a later, optional step.
+**UI**: the vanilla JE panel, and one window over every organization (next section). No vanilla GUI file is overwritten (crash-fix rule R9).
+
+## The organizations window (23 December 2026, untested in game)
+
+A round button under the left-hand icons, with the number of votes we can still cast, opens a window with a tab for the UN, NATO, the Warsaw Pact, the IMF, the Americas and Europe. Each organization's journal entry has an "Open the organizations window" button too.
+
+| File | Holds |
+|---|---|
+| `gui/scripted_widgets/cwp_scripted_widgets.txt` | tells the game to create the two widgets at startup |
+| `gui/cwp_intl_orgs_window.gui` | the window, the round button, and the pieces an entry is drawn from |
+| `gui/cwp_intl_orgs_je_widgets.gui` | the button inside the journal entries (JE field `widget`) |
+
+- **It draws the journal entries** of `je_group_cwp_international_organizations`: name, status, bars and scripted buttons. Votes cast there run the same script as in the journal, for the player, the AI and multiplayer.
+- **Who voted how** comes from four global variable lists per proposal, `cwp_io_<prop>_list_yes/_no/_abstain/_pending`. `cwp_io_cast_vote` updates them, `cwp_io_tally_votes` rebuilds them monthly, opening and closing clears them. They are for display only. A save from before them fills in at the next monthly tally.
+- **Interface variables** `cwp_io_window` and `cwp_io_tab` (GetVariableSystem) hold the open state and the tab. They are local and not saved.
+- **European Communities** votes are cast in an event, so that page has no vote buttons.
+- **To add a vote**: call `cwp_io_list_pending` when it opens, add a `cwp_io_vote_entry` to the page in the window file, and a branch to `cwp_io_unanswered_votes`.
+
+Read from files only, so check in a launch: the button's position at 1080p and under other interface scales; the window closing when another panel opens and with Escape; `JournalEntryType.GetKey` comparisons (used by the Community Mod Framework, not by vanilla); flags wrapping at 60 to 190 members; the JE `widget` container; observer mode; a save made in the middle of a vote.
+
+**Uncontested admissions.** Once a month `cwp_un_admit_unopposed` admits every applicant to the UN that no member opposes (`cwp_un_voter_opposes_applicant`: war, poor relations, unrecognized breakaway, a hostile bloc's leader; for permanent members also the other camp). Contested ones, unrecognized states (membership ends the question of recognition) and governments that claim China's seat, go to a vote (Joining, below). Reason: one vote at a time admitted about two states a year, so decolonization left a long queue. The player can bring the vote back for every applicant with a standing stance (`cwp_un_insist_on_vote_button`).
+
+## Joining (24 December 2026, untested in game)
+
+Jack asked for UN accession and joining the IMF to be easier to follow. The two journal entries tell a country outside how joining works, what it brings, where it stands (can apply, waiting and how many come first, being voted on, months until it can apply again) and what each deciding member thinks of it: the five permanent members in the UN, the five largest votes in the IMF. The decisions show the same list. The admission entry names each permanent member's vote and the reason for a veto. The event for a failed application names who vetoed it and why, or the count of votes.
+
+- Texts are chosen in `common/customizable_localization/cwp_io_join_texts.txt` through `GetPlayer`, and live in `cwp_io_join_l_english.yml`. Numbers and names they need are stored once a month by `cwp_io_join_effects.txt` (layout in its header).
+- The reasons (`cwp_un_objects_*` in `cwp_io_join_triggers.txt`) are the ones the AI votes on (`cwp_un_roll_vote`).
+- **Vetoes.** While a vote is counted, `cwp_un_note_admission_vetoes` stores on the applicant which permanent members vetoed it and why, as it stood when they voted. The event names them (in its title too, if there was one), and the UN entry and decision keep naming them until the country can apply again.
+- **Permanent members** are listed by name in the UN entry, for members and outsiders, and in the decision. When China's seat changes hands every player gets a toast and the entry says so for five years.
+- **Speed** (Jack: "waiting in a queue that you can't see is no fun"). An applicant no member objects to joins at the next monthly pulse, unless a player that is a member has asked for a vote on every applicant (`cwp_un_insist_on_vote_button`). A contested application by a player opens its vote on the day of the application, or next if another vote is under way, and the vote lasts two months instead of six. Contested applications of AI countries are settled together each month by the same rules (`cwp_un_settle_ai_applications`), unless a player is a member and has a vote to cast; then they get open votes, players first, then the longest wait. The IMF keeps one vote at a time, two months each, players first. The entry shows the place in line and the months until the decision (`cwp_io_update_expected`).
+- The AI members vote on the day a vote opens (`cwp_un_ai_members_vote`, `cwp_imf_ai_members_vote`), with about the odds their buttons had; their admission buttons have `ai_chance` 0.
+- A permanent member's AI votes against only for one of the listed reasons. In new games the bars are 66.6 and 50.1 percent, so that 20 votes to 10 is two thirds.
+- **Recent aggression** (Jack, 24 December: Spain annexed Portugal and was still a plausible applicant). No rule read an applicant's conquests before; no law, universal suffrage included, plays a part in admission, except that a council republic and the other camp's permanent members object to each other. Now an applicant with 15 infamy or more (`cwp_un_aggressor_infamy`) never joins without a vote. Of the members without cordial relations or a shared bloc, a third vote against and a third for, so about three members in ten must be friends for the vote to pass; permanent members abstain, because their vote against would be a veto. Infamy weighs what was taken, already knows claims and unifications, and falls by about 5 a year. Giving a country its independence back does not lower infamy, so it does not clear this sooner.
+- A council republic sees the IMF entry and decision with the condition it fails, instead of neither.
+- The part for outsiders is longer than the loc-style ceiling and says "we", although the entry is shared: it addresses the one country that reads it. Members see one paragraph instead.
+- The organizations window shows the same steps on the UN and IMF tabs while we are outside (`cwp_io_join_steps` in `gui/cwp_intl_orgs_window.gui`). Applicants nobody opposes still join within a month, and the steps say so; `cwp_un_voter_opposes_applicant` now reads the `cwp_un_objects_*` reasons, so what the player is told is what decides whether there is a vote.
+
+Check in a launch: both entries as a member, an outsider, a subject and a council republic; the decision text; an applicant's view during a vote; the event after a veto and after a lost vote; no error lines from `GetPlayer` in observer mode; text fits the panel; the UN and IMF tabs of the window as an outsider; the vote opening on the day a player applies; the place in line; the toast when China's seat passes; no error lines from the decisions' tooltips; a 0.3.0 save with an admission vote in progress (its entry was made with the six-month bar).
 
 ## The United Nations (first slice)
 
 | JE | What |
 |---|---|
 | `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC (China's veto follows the seat, below). Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
-| `je_cwp_un_admission` | One applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Six-month vote, two thirds, P5 veto. Rejected applicants wait three years. |
+| `je_cwp_un_admission` | Contested applications only (see Uncontested admissions), one applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Two-month vote, two thirds, P5 veto (Joining, above). Rejected applicants wait three years. |
 | `je_cwp_un_res_human_rights` | Universal Declaration of Human Rights: tabled from June 1948, when the Commission on Human Rights finished its draft, two thirds, no veto. Abstentions come from council republics, segregationist and ethnostate laws, and absolute religious monarchies, the reasons behind 1948's eight abstentions. |
 | `je_cwp_un_res_law_of_the_sea` | Geneva Conventions on the Law of the Sea: tabled from 1956, when the International Law Commission finished its draft articles, coastal states for, landlocked states abstain. Fishing +10% and oil rig +5% throughput for members. |
 
@@ -72,15 +110,27 @@ Each organization's founding has its own shape (Jack's team, 2026-11-18: not eve
 
 Not yet: repayment of stand-by loans; quota reviews; the World Bank.
 
+## The OAS (23 December 2026, untested in game)
+
+| JE | What |
+|---|---|
+| `je_cwp_oas` | Founded by decision (`cwp_oas_found_decision`: a major power in the Americas, at peace, with ten independent American states above poor relations). Membership is open to every independent American state (`cwp_oas_join_decision`); the AI stays out while its bloc is led from outside the hemisphere, as Canada did. Members get +3 prestige and +5% trade advantage. |
+| `je_cwp_oas_suspension` | The OAS's own mechanic: a member that has become a council republic can be suspended by two thirds in a three-month vote (Cuba, 1962). It loses its seat, 15% trade advantage and 5% prestige, and returns when it is no longer a council republic. A country cannot leave while its suspension is being voted on, and council republics are not invited at the founding. Endings `oas_suspension`: `suspended`, `kept`. |
+
+The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`), as in the Security Council. Files: `cwp_oas_*` in scripted_effects, scripted_triggers, scripted_buttons, decisions, customizable_localization, events and loc; `common/journal_entries/cwp_intl_org_oas.txt`. Check: founded by the late 1940s in most runs, a council-republic member is suspended in most but not all cases, and it returns after a change of government.
+
 ## Not ported from master, and why
 
-- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9.
+- The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 window is new files only.
 - `effect_un_member` calls in country history: history is the history thread's; membership is set in the UN JE instead. Master also listed Indonesia, both Koreas, Vietnam and Portugal as founders, which they were not.
 - The single global `pending_resolution` and per-country `is_supporting` flag: replaced by per-proposal JEs and votes.
 - AI voting events `un_ai_voting.*` (several "TODO" weights): replaced by button `ai_chance`.
 - Korea resolution: waits for the Korea work (#775).
 
 ## Next slices
+
+Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, the Secretary-General, World Bank, GATT, Organization of African Unity, Arab League, Comecon, and France's half-way status in NATO.
+
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
 2. NATO and the Warsaw Pact: done in `feat/intl-orgs-nato` (above).

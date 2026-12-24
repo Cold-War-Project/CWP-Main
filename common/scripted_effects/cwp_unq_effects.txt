@@ -1,0 +1,640 @@
+﻿# Cold War Project: questions before the UN General Assembly. Design: docs/agents/areas/un-assembly-questions.md.
+# One question at a time, on the organization template (cwp_intl_org_effects.txt) with PROP = un_question. It runs from
+# je_cwp_un's monthly pulse (cwp_unq_monthly); je_cwp_un_question shows it. Adding a kind of question takes a trigger
+# for its cause, a button to table it, reasons in cwp_unq_weigh, an effect in cwp_unq_adopt and its texts.
+#
+# Global variables
+#   cwp_unq_kind        flag:independence / embargo / sanctions / ceasefire: the question (kept for texts)
+#   cwp_unq_target      the country concerned; for a cease-fire one war leader, and cwp_unq_other the other
+#   cwp_unq_sponsor     who tabled it
+#   cwp_unq_next_embargo / _sanctions / _first / _second   what a member could table now: the state under minority
+#                       rule, or the two sides of a long war; picked monthly so the buttons can name them
+#   cwp_unq_agenda      timed, after every vote: no question is tabled, so notices never mix two questions
+#   cwp_unq_cooldown_<kind>        timed, after a vote of that kind
+#   cwp_unq_independence_adopted   the declaration on colonial independence is in force
+#   cwp_unq_ceasefire_first / _second   the parties the United Nations has called on to stop
+#   cwp_unq_force_open, cwp_unq_force_size   an emergency force is taking contributions (timed), how many joined
+# Country variables
+#   cwp_unq_why         flag: the main reason behind the vote, shown by cwp_unq_reason
+#   cwp_unq_embargoed / _sanctioned     measures in force; cwp_unq_embargo_fresh timed: too early for sanctions
+#   cwp_unq_ceasefire_with              the other party of a cease-fire call
+#   cwp_unq_force_party                 timed, on both parties: they do not join the force between them
+#   cwp_unq_spared                      timed, after a lost vote against it: no new embargo or sanctions question
+#   cwp_unq_notice                      flag: which result the last notice reports (cwp_unq.2)
+
+# Country scope (the sponsor). KIND as above. cwp_unq_target (and _other) must be set.
+cwp_unq_table = {
+	add_modifier = {
+		name = cwp_un_resolution_sponsor
+		months = 12
+	}
+	hidden_effect = {
+		set_global_variable = { name = cwp_unq_kind value = flag:$KIND$ }
+		set_global_variable = { name = cwp_unq_sponsor value = this }
+		# Forget the countries of an earlier question.
+		if = {
+			limit = {
+				cwp_unq_kind_is = { KIND = independence }
+				has_global_variable = cwp_unq_target
+			}
+			remove_global_variable = cwp_unq_target
+		}
+		if = {
+			limit = {
+				NOT = { cwp_unq_kind_is = { KIND = ceasefire } }
+				has_global_variable = cwp_unq_other
+			}
+			remove_global_variable = cwp_unq_other
+		}
+		set_global_variable = { name = cwp_unq_cooldown_$KIND$ years = 3 }
+		every_country = {
+			limit = { has_variable = cwp_unq_why }
+			remove_variable = cwp_unq_why
+		}
+		cwp_io_open_proposal = { PROP = un_question }
+		cwp_io_list_pending = { ORG = un PROP = un_question }
+		save_scope_as = cwp_unq_sponsor
+		every_country = {
+			limit = {
+				is_ai = no
+				cwp_io_is_member = { ORG = un }
+			}
+			cwp_unq_weigh = yes
+			trigger_event = { id = cwp_unq.1 popup = yes }
+		}
+	}
+}
+
+# Country scope: the one main reason for this country's vote; the first rule that fits decides.
+cwp_unq_weigh = {
+	save_scope_as = cwp_unq_voter
+	if = {
+		limit = { global_var:cwp_unq_sponsor ?= this }
+		set_variable = { name = cwp_unq_why value = flag:sponsor }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = independence } }
+		if = {
+			limit = {
+				cwp_unq_is_colonial_power = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:colonial_power }
+		}
+		else_if = {
+			limit = {
+				cwp_unq_was_colonized = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:former_colony }
+		}
+		else_if = {
+			limit = {
+				cwp_unq_is_minority_rule = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:minority_rule }
+		}
+		else_if = {
+			limit = {
+				has_law_or_variant = law_type:law_council_republic
+			}
+			set_variable = { name = cwp_unq_why value = flag:anti_imperialist }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = yes }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_yes }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = no }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_no }
+		}
+		else = {
+			set_variable = { name = cwp_unq_why value = flag:self_determination }
+		}
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = ceasefire } }
+		if = {
+			limit = {
+				OR = {
+					global_var:cwp_unq_target ?= this
+					global_var:cwp_unq_other ?= this
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:party }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					global_var:cwp_unq_target ?= { has_war_with = prev }
+					global_var:cwp_unq_other ?= { has_war_with = prev }
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:at_war }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = yes }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_yes }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = no }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_no }
+		}
+		else = {
+			set_variable = { name = cwp_unq_why value = flag:peace }
+		}
+	}
+	else = {
+		if = {
+			limit = {
+				global_var:cwp_unq_target ?= this
+			}
+			set_variable = { name = cwp_unq_why value = flag:target }
+		}
+		else_if = {
+			limit = {
+				exists = global_var:cwp_unq_target
+				OR = {
+					is_in_same_power_bloc = global_var:cwp_unq_target
+					cwp_ai_has_pact_with = { ALLY = global_var:cwp_unq_target }
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:friend_target }
+		}
+		else_if = {
+			limit = {
+				cwp_unq_is_minority_rule = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:minority_rule }
+		}
+		else_if = {
+			limit = {
+				cwp_unq_was_colonized = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:former_colony }
+		}
+		else_if = {
+			limit = {
+				cwp_unq_is_colonial_power = yes
+			}
+			set_variable = { name = cwp_unq_why value = flag:colonial_power }
+		}
+		else_if = {
+			limit = {
+				has_law_or_variant = law_type:law_council_republic
+			}
+			set_variable = { name = cwp_unq_why value = flag:anti_imperialist }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = yes }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_yes }
+		}
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = scope:cwp_unq_voter }
+						cwp_io_voted = { PROP = un_question VOTE = no }
+					}
+				}
+			}
+			set_variable = { name = cwp_unq_why value = flag:leader_no }
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_unq_target ?= { relations:prev >= relations_threshold:cordial }
+			}
+			set_variable = { name = cwp_unq_why value = flag:good_relations }
+		}
+		else = {
+			set_variable = { name = cwp_unq_why value = flag:equality }
+		}
+	}
+}
+
+# Country scope: vote on that reason.
+cwp_unq_vote_on_reason = {
+	if = {
+		limit = { var:cwp_unq_why = flag:sponsor }
+		cwp_io_cast_vote = { PROP = un_question VOTE = yes }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_unq_why = flag:former_colony
+				var:cwp_unq_why = flag:leader_yes
+			}
+		}
+		random_list = {
+			92 = { cwp_io_cast_vote = { PROP = un_question VOTE = yes } }
+			8 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_unq_why = flag:anti_imperialist
+				var:cwp_unq_why = flag:peace
+			}
+		}
+		random_list = {
+			88 = { cwp_io_cast_vote = { PROP = un_question VOTE = yes } }
+			12 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_unq_why = flag:target
+		}
+		cwp_io_cast_vote = { PROP = un_question VOTE = no }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_unq_why = flag:leader_no
+				var:cwp_unq_why = flag:minority_rule
+			}
+		}
+		random_list = {
+			75 = { cwp_io_cast_vote = { PROP = un_question VOTE = no } }
+			25 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_unq_why = flag:colonial_power
+				var:cwp_unq_why = flag:friend_target
+			}
+		}
+		random_list = {
+			40 = { cwp_io_cast_vote = { PROP = un_question VOTE = no } }
+			60 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_unq_why = flag:good_relations
+		}
+		random_list = {
+			20 = { cwp_io_cast_vote = { PROP = un_question VOTE = no } }
+			70 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+			10 = { cwp_io_cast_vote = { PROP = un_question VOTE = yes } }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_unq_why = flag:party
+				var:cwp_unq_why = flag:at_war
+			}
+		}
+		random_list = {
+			40 = { cwp_io_cast_vote = { PROP = un_question VOTE = no } }
+			35 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+			25 = { cwp_io_cast_vote = { PROP = un_question VOTE = yes } }
+		}
+	}
+	else = {
+		random_list = {
+			65 = { cwp_io_cast_vote = { PROP = un_question VOTE = yes } }
+			35 = { cwp_io_cast_vote = { PROP = un_question VOTE = abstain } }
+		}
+	}
+}
+
+# Country scope, AI
+cwp_unq_ai_votes = {
+	if = {
+		limit = { cwp_io_can_vote = { ORG = un PROP = un_question } }
+		cwp_unq_weigh = yes
+		cwp_unq_vote_on_reason = yes
+	}
+}
+
+# No scope: only mandatory sanctions can be vetoed.
+cwp_unq_veto_check = {
+	if = {
+		limit = { cwp_unq_kind_is = { KIND = sanctions } }
+		cwp_un_p5_veto_check = { PROP = $PROP$ }
+	}
+}
+
+# No scope, monthly from je_cwp_un. Bloc leaders and permanent members vote in the first month, the others in the
+# second, and the vote closes in the fourth.
+cwp_unq_monthly = {
+	cwp_unq_keep_measures = yes
+	if = {
+		limit = { has_global_variable = cwp_io_un_question_open }
+		if = {
+			limit = { cwp_unq_question_is_moot = yes }
+			cwp_io_close_proposal = { PROP = un_question }
+			set_global_variable = { name = cwp_unq_agenda months = 4 }
+		}
+		else = {
+			change_global_variable = { name = cwp_io_un_question_months add = 1 }
+			if = {
+				limit = { global_var:cwp_io_un_question_months = 1 }
+				every_country = {
+					limit = {
+						is_ai = yes
+						cwp_io_is_member = { ORG = un }
+						OR = {
+							is_power_bloc_leader = yes
+							has_variable = cwp_io_veto_un
+						}
+					}
+					cwp_unq_ai_votes = yes
+				}
+			}
+			else = {
+				every_country = {
+					limit = {
+						is_ai = yes
+						cwp_io_is_member = { ORG = un }
+					}
+					cwp_unq_ai_votes = yes
+				}
+			}
+			# Players who have not voted read the reasons as they stand now.
+			every_country = {
+				limit = {
+					is_ai = no
+					cwp_io_can_vote = { ORG = un PROP = un_question }
+				}
+				cwp_unq_weigh = yes
+			}
+			cwp_io_tally_votes = { ORG = un PROP = un_question VETO = cwp_unq_veto_check }
+			if = {
+				limit = { global_var:cwp_io_un_question_months >= 4 }
+				if = {
+					limit = { cwp_io_proposal_would_pass = { ORG = un PROP = un_question } }
+					cwp_unq_adopt = yes
+				}
+				else_if = {
+					limit = {
+						global_var:cwp_io_un_question_vetoed = 1
+						global_var:cwp_io_un_question_share >= global_var:cwp_io_un_threshold
+					}
+					cwp_record_ending_global = { JE = un_question END = vetoed }
+					cwp_unq_notify = { RESULT = vetoed }
+					cwp_unq_spare_target = yes
+				}
+				else = {
+					cwp_record_ending_global = { JE = un_question END = rejected }
+					cwp_unq_notify = { RESULT = rejected }
+					cwp_unq_spare_target = yes
+				}
+				cwp_io_close_proposal = { PROP = un_question }
+				set_global_variable = { name = cwp_unq_agenda months = 4 }
+			}
+		}
+	}
+}
+
+# No scope
+cwp_unq_adopt = {
+	if = {
+		limit = { cwp_unq_kind_is = { KIND = independence } }
+		set_global_variable = cwp_unq_independence_adopted
+		cwp_record_ending_global = { JE = un_question END = independence }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = embargo } }
+		cwp_record_ending_global = { JE = un_question END = embargo }
+		global_var:cwp_unq_target ?= {
+			set_variable = cwp_unq_embargoed
+			set_variable = { name = cwp_unq_embargo_fresh years = 3 }
+			add_modifier = { name = cwp_unq_embargo_modifier }
+		}
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = sanctions } }
+		cwp_record_ending_global = { JE = un_question END = sanctions }
+		global_var:cwp_unq_target ?= {
+			set_variable = cwp_unq_sanctioned
+			add_modifier = { name = cwp_unq_sanctions_modifier }
+		}
+	}
+	else = {
+		cwp_record_ending_global = { JE = un_question END = ceasefire }
+		set_global_variable = { name = cwp_unq_ceasefire_first value = global_var:cwp_unq_target }
+		set_global_variable = { name = cwp_unq_ceasefire_second value = global_var:cwp_unq_other }
+		global_var:cwp_unq_target ?= { set_variable = { name = cwp_unq_ceasefire_with value = global_var:cwp_unq_other } }
+		global_var:cwp_unq_other ?= { set_variable = { name = cwp_unq_ceasefire_with value = global_var:cwp_unq_target } }
+	}
+	if = {
+		limit = { cwp_unq_kind_is = { KIND = independence } }
+		cwp_unq_notify = { RESULT = independence }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = embargo } }
+		cwp_unq_notify = { RESULT = embargo }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = sanctions } }
+		cwp_unq_notify = { RESULT = sanctions }
+	}
+	else = {
+		cwp_unq_notify = { RESULT = ceasefire }
+	}
+}
+
+# No scope: after a lost vote the target is left alone for four years, so that another state can come up first.
+cwp_unq_spare_target = {
+	if = {
+		limit = {
+			OR = {
+				cwp_unq_kind_is = { KIND = embargo }
+				cwp_unq_kind_is = { KIND = sanctions }
+			}
+		}
+		global_var:cwp_unq_target ?= { set_variable = { name = cwp_unq_spared years = 4 } }
+	}
+}
+
+# No scope: tell players the result. The countries travel with the event as scopes, because the globals may already
+# hold the next question when the player reads it.
+cwp_unq_notify = {
+	global_var:cwp_unq_target ?= { save_scope_as = cwp_unq_subject }
+	global_var:cwp_unq_other ?= { save_scope_as = cwp_unq_second }
+	every_country = {
+		limit = {
+			is_ai = no
+			OR = {
+				cwp_io_is_member = { ORG = un }
+				global_var:cwp_unq_target ?= this
+				global_var:cwp_unq_other ?= this
+			}
+		}
+		set_variable = { name = cwp_unq_notice value = flag:$RESULT$ }
+		trigger_event = { id = cwp_unq.2 popup = yes }
+	}
+}
+
+# No scope: measures follow the facts they answer.
+cwp_unq_keep_measures = {
+	cwp_unq_pick_candidates = yes
+	# The independence declaration: colonies grow restless, and empires lose standing while they keep them.
+	if = {
+		limit = { has_global_variable = cwp_unq_independence_adopted }
+		every_country = {
+			limit = {
+				has_variable = cwp_colony
+				is_subject = yes
+				NOT = { has_modifier = cwp_unq_colony_modifier }
+			}
+			add_modifier = { name = cwp_unq_colony_modifier }
+		}
+		every_country = {
+			limit = {
+				has_modifier = cwp_unq_colony_modifier
+				is_subject = no
+			}
+			remove_modifier = cwp_unq_colony_modifier
+		}
+		every_country = {
+			limit = {
+				is_subject = no
+				cwp_unq_is_colonial_power = yes
+				NOT = { has_modifier = cwp_unq_empire_modifier }
+			}
+			add_modifier = { name = cwp_unq_empire_modifier }
+		}
+		every_country = {
+			limit = {
+				has_modifier = cwp_unq_empire_modifier
+				cwp_unq_is_colonial_power = no
+			}
+			remove_modifier = cwp_unq_empire_modifier
+		}
+	}
+	# Embargo and sanctions end with minority rule.
+	every_country = {
+		limit = {
+			has_variable = cwp_unq_embargoed
+			# Leaving the United Nations does not end them.
+			cwp_afr_is_minority_rule = no
+		}
+		remove_variable = cwp_unq_embargoed
+		if = {
+			limit = { has_variable = cwp_unq_sanctioned }
+			remove_variable = cwp_unq_sanctioned
+		}
+		if = {
+			limit = { has_modifier = cwp_unq_embargo_modifier }
+			remove_modifier = cwp_unq_embargo_modifier
+		}
+		if = {
+			limit = { has_modifier = cwp_unq_sanctions_modifier }
+			remove_modifier = cwp_unq_sanctions_modifier
+		}
+	}
+	# A cease-fire call holds until the parties stop; then a truce follows, watched by an emergency force.
+	if = {
+		limit = {
+			has_global_variable = cwp_unq_ceasefire_first
+			NOT = {
+				global_var:cwp_unq_ceasefire_first ?= { has_war_with = global_var:cwp_unq_ceasefire_second }
+			}
+		}
+		if = {
+			limit = {
+				exists = global_var:cwp_unq_ceasefire_first
+				exists = global_var:cwp_unq_ceasefire_second
+				global_var:cwp_unq_ceasefire_first ?= { is_subject = no }
+				global_var:cwp_unq_ceasefire_second ?= { is_subject = no }
+			}
+			global_var:cwp_unq_ceasefire_first ?= {
+				create_bidirectional_truce = {
+					country = global_var:cwp_unq_ceasefire_second
+					months = 60
+				}
+				set_variable = { name = cwp_unq_force_party months = 12 }
+			}
+			global_var:cwp_unq_ceasefire_second ?= { set_variable = { name = cwp_unq_force_party months = 12 } }
+			set_global_variable = { name = cwp_unq_force_open months = 12 }
+			set_global_variable = { name = cwp_unq_force_size value = 0 }
+		}
+		every_country = {
+			limit = { has_variable = cwp_unq_ceasefire_with }
+			remove_variable = cwp_unq_ceasefire_with
+		}
+		remove_global_variable = cwp_unq_ceasefire_first
+		remove_global_variable = cwp_unq_ceasefire_second
+	}
+}
+
+# No scope, monthly: what a member could put before the Assembly now, so that the buttons can name it.
+cwp_unq_pick_candidates = {
+	if = {
+		limit = { NOT = { global_var:cwp_unq_next_embargo ?= { cwp_unq_embargo_target = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_unq_next_embargo }
+			remove_global_variable = cwp_unq_next_embargo
+		}
+		random_country = {
+			limit = { cwp_unq_embargo_target = yes }
+			set_global_variable = { name = cwp_unq_next_embargo value = this }
+		}
+	}
+	if = {
+		limit = { NOT = { global_var:cwp_unq_next_sanctions ?= { cwp_unq_sanctions_target = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_unq_next_sanctions }
+			remove_global_variable = cwp_unq_next_sanctions
+		}
+		random_country = {
+			limit = { cwp_unq_sanctions_target = yes }
+			set_global_variable = { name = cwp_unq_next_sanctions value = this }
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_unq_next_first }
+		remove_global_variable = cwp_unq_next_first
+	}
+	if = {
+		limit = { has_global_variable = cwp_unq_next_second }
+		remove_global_variable = cwp_unq_next_second
+	}
+	random_diplomatic_play = {
+		limit = { cwp_unq_war_drags_on = yes }
+		war ?= {
+			attacker_warleader ?= { set_global_variable = { name = cwp_unq_next_first value = this } }
+			defender_warleader ?= { set_global_variable = { name = cwp_unq_next_second value = this } }
+		}
+	}
+}

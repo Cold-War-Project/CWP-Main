@@ -1,0 +1,86 @@
+﻿# Cold War Project: joining the UN and the IMF, numbers for the texts. Set once a month by cwp_io_join_effects.txt.
+
+# Country scope: percent of the IMF's votes this member holds.
+cwp_imf_share_of_votes = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_imf_vote_total
+			global_var:cwp_imf_vote_total > 0
+		}
+		add = cwp_io_vote_weight_imf
+		multiply = 100
+		divide = global_var:cwp_imf_vote_total
+	}
+	round = yes
+}
+
+# Country scope (outside the IMF): percent of its votes held by members whose relations with us are poor or worse, the
+# only ground on which the AI votes against (cwp_imf_ai_members_vote).
+cwp_imf_share_opposed_to_us = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_imf_vote_total
+			global_var:cwp_imf_vote_total > 0
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_io_member_imf
+				relations:prev <= relations_threshold:poor
+			}
+			add = cwp_io_vote_weight_imf
+		}
+		multiply = 100
+		divide = global_var:cwp_imf_vote_total
+	}
+	round = yes
+}
+
+# Country scope (an AI member that objects to scope:cwp_un_vote_applicant): percent chance that it votes against and
+# does not abstain. A permanent member's vote against is a veto. Each failed application makes a deal more tempting
+# (the 1955 package deal admitted sixteen states at once after nine years of deadlock).
+cwp_un_vote_against_chance = {
+	value = 80
+	if = {
+		limit = { has_variable = cwp_io_veto_un }
+		add = 13
+	}
+	if = {
+		limit = { scope:cwp_un_vote_applicant = { has_variable = cwp_io_un_rejected_before } }
+		subtract = 10
+	}
+	if = {
+		limit = { scope:cwp_un_vote_applicant = { has_variable = cwp_io_un_rejected_twice } }
+		subtract = 15
+	}
+}
+
+# Country scope (an applicant): the highest is voted on next. Players first, then the longest wait.
+cwp_io_queue_order_un = {
+	value = 0
+	if = {
+		limit = { is_ai = no }
+		add = 10000
+	}
+	if = {
+		limit = { has_variable = cwp_io_waited_un }
+		add = var:cwp_io_waited_un
+	}
+}
+
+# Country scope (an applicant): the highest is voted on next. Players first, then the longest wait.
+cwp_io_queue_order_imf = {
+	value = 0
+	if = {
+		limit = { is_ai = no }
+		add = 10000
+	}
+	if = {
+		limit = { has_variable = cwp_io_waited_imf }
+		add = var:cwp_io_waited_imf
+	}
+}
+
+# Infamy from which an applicant to the UN counts as a recent aggressor (cwp_un_is_recent_aggressor).
+cwp_un_aggressor_infamy = 15
