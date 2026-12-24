@@ -4,9 +4,10 @@
 #   je_cwp_usa_mccarthyism    the Red Scare's accuser as its demagogue (character-bound, pattern 7): his popularity feeds its fear bar
 #   je_cwp_usa_civil_rights   legal segregation in a country with a free vote, in two chapters, with the states on the map
 #                             (three locks; script in the cwp_cr_ files, docs/agents/areas/civil-rights.md)
-#   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar on living standards plus a checklist)
-#   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (pressure with a cost), added by cwp_usa.40
+#   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar of months plus a checklist)
+#   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (who controls the legislature), added by cwp_usa.43
 #   je_cwp_usa_stagflation    inflation with unemployment during an oil shock (pressure with a cost, competing exits)
+# These three and the demagogue read and move the standing of the head of government (cwp_pm_, leader-standing.md).
 #   je_cwp_usa_arms_control   tiered arms-limitation agreements between the nuclear camp leaders (mirrored, consent events)
 # No date gates.
 
@@ -103,6 +104,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = discredited }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 			custom_tooltip = {
 				text = cwp_usa_mcc_discredits_accusers_tt
@@ -131,6 +133,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = left_public_life }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 		}
 	}
@@ -156,6 +159,7 @@ je_cwp_usa_mccarthyism = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = ascendant }
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
 			add_modifier = {
 				name = cwp_usa_mcc_ascendant
@@ -178,6 +182,7 @@ je_cwp_usa_mccarthyism = {
 			NOT = { has_journal_entry = je_cwp_red_scare }
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_mccarthyism END = void }
 			set_variable = cwp_usa_mcc_done_var
 		}
 	}
@@ -547,12 +552,14 @@ je_cwp_usa_great_society = {
 
 	immediate = {
 		set_variable = { name = cwp_usa_gs_months_var value = 0 }
+		set_variable = { name = cwp_usa_gs_out_months value = 0 }
 		trigger_event = { id = cwp_usa.20 popup = yes }
 	}
 
 	# An absolute, slow goal: months of sustained welfare expansion (cwp_usa_gs_expanding), not a rise in living
 	# standards, which postwar recovery alone supplies within months. 216 months is 18 years of unbroken expansion,
-	# 9 with the anti-poverty programme always in force; a change of government or a recession stalls or reverses it.
+	# 9 with the anti-poverty programme always in force, 6 with a mandate as well (cwp_pm_welfare_pace). A war stops it
+	# unless the government pays for both, an unpopular war or a change of government takes months back.
 	current_value = {
 		value = 0
 		if = {
@@ -586,25 +593,35 @@ je_cwp_usa_great_society = {
 				}
 				else = { cwp_usa_gs_poverty_stance_end = yes }
 			}
-			if = {
-				limit = { cwp_usa_gs_expanding = yes }
-				change_variable = { name = cwp_usa_gs_months_var add = 1 }
-				if = {
-					limit = { has_modifier = cwp_usa_gs_poverty_programme }
-					change_variable = { name = cwp_usa_gs_months_var add = 1 }
-				}
-			}
-			else_if = {
-				limit = {
-					cwp_usa_gs_retrenching = yes
-					var:cwp_usa_gs_months_var > 0
-				}
-				change_variable = { name = cwp_usa_gs_months_var add = -1 }
-			}
+			change_variable = { name = cwp_usa_gs_months_var add = cwp_pm_welfare_pace }
+			clamp_variable = { name = cwp_usa_gs_months_var min = 0 max = 216 }
+			cwp_usa_gs_count_opposition = yes
+			cwp_usa_gs_health_lever_monthly = yes
 		}
 		random_events = {
 			100 = 0
 			10 = cwp_usa.21
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_expanding
+				trigger = { cwp_usa_gs_expanding = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_war
+				trigger = {
+					is_at_war = yes
+					NOT = { has_variable = cwp_usa_gs_war_funded }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_great_society_status_cuts
+				trigger = { cwp_usa_gs_retrenching = yes }
+			}
+			desc = je_cwp_usa_great_society_status_stalled
 		}
 	}
 
@@ -636,8 +653,9 @@ je_cwp_usa_great_society = {
 			}
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			cwp_record_ending = { JE = usa_great_society END = built }
+			hidden_effect = { cwp_usa_gs_close = yes }
+			cwp_pm_ruler_modifier = { M = cwp_pm_welfare_built MONTHS = 24 }
 			add_modifier = {
 				name = cwp_usa_gs_legacy
 				years = 10
@@ -651,7 +669,7 @@ je_cwp_usa_great_society = {
 		}
 	}
 
-	# Default, or war debts, end the programme.
+	# Default, an unpopular war fought on credit, laissez-faire or eight years of the opposition end the programs.
 	outcome = {
 		header = je_cwp_usa_great_society_guns_header
 		effect_header = je_cwp_usa_great_society_guns_effect_header
@@ -660,15 +678,33 @@ je_cwp_usa_great_society = {
 		trigger = {
 			OR = {
 				in_default = yes
-				AND = {
-					is_at_war = yes
+				has_law_or_variant = law_type:law_laissez_faire
+				custom_tooltip = {
+					text = cwp_usa_gs_war_debt_tt
+					cwp_pm_war_unpopular = yes
+					NOT = { has_variable = cwp_usa_gs_war_funded }
 					scaled_debt >= 0.5
+				}
+				custom_tooltip = {
+					text = cwp_usa_gs_out_of_office_tt
+					has_variable = cwp_usa_gs_out_months
+					var:cwp_usa_gs_out_months >= 96
 				}
 			}
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			cwp_record_ending = { JE = usa_great_society END = retrenched }
+			hidden_effect = { cwp_usa_gs_close = yes }
+			# Only a government that had promised the programs pays for cutting them.
+			if = {
+				limit = {
+					OR = {
+						ig:ig_trade_unions ?= { is_in_government = yes }
+						ig:ig_intelligentsia ?= { is_in_government = yes }
+					}
+				}
+				cwp_pm_ruler_modifier = { M = cwp_pm_welfare_cut MONTHS = 24 }
+			}
 			add_modifier = {
 				name = cwp_usa_gs_retrenchment
 				years = 3
@@ -680,14 +716,11 @@ je_cwp_usa_great_society = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_usa_great_society_guns_desc
 		trigger = {
-			OR = {
-				has_law_or_variant = law_type:law_laissez_faire
-				country_has_voting_franchise = no
-			}
+			country_has_voting_franchise = no
 		}
 		effect = {
-			cwp_usa_gs_poverty_stance_end = yes
-			set_variable = cwp_usa_gs_done_var
+			cwp_record_ending = { JE = usa_great_society END = void }
+			cwp_usa_gs_close = yes
 		}
 	}
 
@@ -697,7 +730,9 @@ je_cwp_usa_great_society = {
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
 
-### An abuse-of-power scandal: added only by event cwp_usa.40 (option a).
+### An abuse-of-power scandal: added only by event cwp_usa.43, when a cover-up ordered in cwp_usa.40 comes apart.
+# The twist: the evidence decides nothing alone. Articles of impeachment pass once the opposition controls the
+# legislature, or once there is so much evidence that the president's friends desert him (cwp_usa_wg_articles_ready).
 je_cwp_usa_watergate = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	group = je_group_crises
@@ -708,14 +743,15 @@ je_cwp_usa_watergate = {
 		always = no
 	}
 
-	# Added by cwp_usa.40 with add_journal_entry, which ignores `possible`. The hand-off with the shared emergency-rule
-	# template (no scandal while the country rules by decree) is enforced in cwp_usa.40's trigger via cwp_usa_wg_conditions_base.
+	# Added by cwp_usa.43 with add_journal_entry, which ignores `possible`. The hand-off with the shared emergency-rule
+	# template (no scandal while the country rules by decree) is enforced in cwp_usa.40 and .43.
 	possible = {
 		always = yes
 	}
 
 	immediate = {
 		ruler ?= { set_variable = cwp_usa_wg_president }
+		cwp_pm_burden_on = { M = cwp_pm_scandal }
 	}
 
 	modifiers_while_active = {
@@ -735,18 +771,26 @@ je_cwp_usa_watergate = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_usa_watergate_status_privilege
-				trigger = { has_variable = cwp_usa_wg_privilege_var }
+				desc = je_cwp_usa_watergate_status_articles
+				trigger = { cwp_usa_wg_articles_ready = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_released
+				trigger = { has_variable = cwp_usa_wg_released_var }
 			}
 			triggered_desc = {
 				desc = je_cwp_usa_watergate_status_prosecutor
 				trigger = { has_variable = cwp_usa_wg_prosecutor_var }
 			}
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_privilege
+				trigger = { has_variable = cwp_usa_wg_privilege_var }
+			}
 			desc = je_cwp_usa_watergate_status_default
 		}
 	}
 
-	# The implicated ruler no longer holds office: an election lost, death, or a successor chosen by the system.
+	# The implicated president no longer holds office: an election lost, death, resignation or conviction (cwp_usa.42).
 	outcome = {
 		header = je_cwp_usa_watergate_resigned_header
 		effect_header = je_cwp_usa_watergate_resigned_effect_header
@@ -760,7 +804,10 @@ je_cwp_usa_watergate = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = left_office }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			# The successor starts with the public's goodwill.
+			cwp_pm_ruler_modifier = { M = cwp_pm_honeymoon MONTHS = 12 }
 			add_modifier = {
 				name = cwp_usa_wg_reforms
 				years = 5
@@ -774,7 +821,38 @@ je_cwp_usa_watergate = {
 		}
 	}
 
-	# The cover-up holds: two years on, the ruler is still in office and the press has been silenced or marginalized.
+	# The president survives: censured or acquitted (cwp_usa.42), or four years pass without a vote to impeach.
+	outcome = {
+		header = je_cwp_usa_watergate_survived_header
+		effect_header = je_cwp_usa_watergate_survived_effect_header
+		conclusion_desc = je_cwp_usa_watergate_survived_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_wg_president_in_office_tt
+				ruler ?= { has_variable = cwp_usa_wg_president }
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_usa_wg_verdict_tt
+					has_variable = cwp_usa_wg_survived_var
+				}
+				scope:journal_entry = {
+					custom_tooltip = {
+						text = cwp_usa_wg_four_years_tt
+						journal_entry_age >= 1460
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_watergate END = survived }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
+		}
+	}
+
+	# The cover-up holds: two years on, the president is still in office and the press has been silenced or marginalized.
 	outcome = {
 		header = je_cwp_usa_watergate_coverup_header
 		effect_header = je_cwp_usa_watergate_coverup_effect_header
@@ -801,7 +879,9 @@ je_cwp_usa_watergate = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = cover_up }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
 			add_modifier = {
 				name = cwp_usa_wg_credibility_gap
 				years = 5
@@ -809,7 +889,7 @@ je_cwp_usa_watergate = {
 		}
 	}
 
-	# The ruler clings to office while legitimacy collapses.
+	# The president clings to office while legitimacy collapses.
 	outcome = {
 		header = je_cwp_usa_watergate_crisis_header
 		effect_header = je_cwp_usa_watergate_crisis_effect_header
@@ -823,11 +903,29 @@ je_cwp_usa_watergate = {
 			government_legitimacy < 25
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			cwp_record_ending = { JE = usa_watergate END = constitutional_crisis }
+			hidden_effect = { cwp_usa_wg_close = yes }
+			custom_tooltip = cwp_usa_wg_burden_ends_tt
 			add_modifier = {
 				name = cwp_usa_wg_constitutional_crisis
 				years = 3
 			}
+		}
+	}
+
+	# No elected president to hold to account any more.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_watergate_survived_desc
+		trigger = {
+			OR = {
+				country_has_voting_franchise = no
+				NOT = { has_law_or_variant = law_type:law_presidential_republic }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_watergate END = void }
+			cwp_usa_wg_close = yes
 		}
 	}
 
@@ -872,6 +970,10 @@ je_cwp_usa_stagflation = {
 		hidden_trigger = { NOT = { has_variable = cwp_usa_sf_done_var } }
 	}
 
+	immediate = {
+		cwp_usa_sf_start_counts = yes
+	}
+
 	modifiers_while_active = {
 		cwp_usa_sf_drag
 	}
@@ -879,6 +981,7 @@ je_cwp_usa_stagflation = {
 	scripted_button = cwp_usa_sf_controls_button
 
 	on_monthly_pulse = {
+		effect = { cwp_usa_sf_month = yes }
 		random_events = {
 			100 = 0
 			10 = cwp_usa.50
@@ -900,7 +1003,8 @@ je_cwp_usa_stagflation = {
 		}
 	}
 
-	# A: a business-led government deregulates and unemployment recedes.
+	# A: a business-led government deregulates, tight money or a market reform movement breaks the inflation, and
+	# unemployment recedes.
 	outcome = {
 		header = je_cwp_usa_stagflation_supply_side_header
 		effect_header = je_cwp_usa_stagflation_supply_side_effect_header
@@ -913,12 +1017,17 @@ je_cwp_usa_stagflation = {
 				has_law_or_variant = law_type:law_corporate_deregulation
 				has_law_or_variant = law_type:law_laissez_faire
 			}
-			NOT = { has_law_or_variant = law_type:law_graduated_taxation }
 			custom_tooltip = {
-				text = cwp_usa_sf_market_reform_tt
-				any_political_movement = {
-					is_political_movement_type = movement_cwp_market_reform
-					political_movement_support >= 0.10
+				text = cwp_usa_sf_inflation_broken_tt
+				OR = {
+					AND = {
+						has_variable = cwp_usa_sf_tight_months
+						var:cwp_usa_sf_tight_months >= 24
+					}
+					any_political_movement = {
+						is_political_movement_type = movement_cwp_market_reform
+						political_movement_support >= 0.10
+					}
 				}
 			}
 			custom_tooltip = {
@@ -933,7 +1042,14 @@ je_cwp_usa_stagflation = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			cwp_record_ending = { JE = usa_stagflation END = supply_side }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
 			add_modifier = {
 				name = cwp_usa_sf_supply_side
 				years = 5
@@ -961,9 +1077,13 @@ je_cwp_usa_stagflation = {
 		color = "gold_positive"
 		trigger = {
 			ig:ig_trade_unions ?= { is_in_government = yes }
-			OR = {
-				has_law_or_variant = law_type:law_cwp_social_partnership
-				has_law_or_variant = law_type:law_corporatized_unions
+			custom_tooltip = {
+				text = cwp_usa_sf_wage_bargain_tt
+				OR = {
+					has_law_or_variant = law_type:law_cwp_social_partnership
+					has_law_or_variant = law_type:law_corporatized_unions
+					has_modifier = cwp_ir_incomes_policy # the social contract of je_cwp_ir_relations
+				}
 			}
 			custom_tooltip = {
 				text = cwp_usa_sf_fuel_eased_tt
@@ -971,7 +1091,14 @@ je_cwp_usa_stagflation = {
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			cwp_record_ending = { JE = usa_stagflation END = incomes_policy }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
 			add_modifier = {
 				name = cwp_usa_sf_incomes_policy
 				years = 5
@@ -979,7 +1106,33 @@ je_cwp_usa_stagflation = {
 		}
 	}
 
-	# C: default, or legitimacy collapses during an energy crisis.
+	# The shock passes by itself: no reward, but the entry must not stay open with nothing left to fight.
+	outcome = {
+		header = je_cwp_usa_stagflation_passed_header
+		effect_header = je_cwp_usa_stagflation_passed_effect_header
+		conclusion_desc = je_cwp_usa_stagflation_passed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_sf_eased_months_tt
+				has_variable = cwp_usa_sf_eased_months
+				var:cwp_usa_sf_eased_months >= 12
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_stagflation END = passed }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			if = {
+				limit = {
+					ruler ?= { has_modifier = cwp_pm_stagflation }
+				}
+				custom_tooltip = cwp_usa_sf_burden_ends_tt
+			}
+		}
+	}
+
+	# C: default, or a year with a government too weak to act (cwp_usa_sf_government_weak). In a parliamentary system it
+	# brings an election.
 	outcome = {
 		header = je_cwp_usa_stagflation_malaise_header
 		effect_header = je_cwp_usa_stagflation_malaise_effect_header
@@ -988,17 +1141,25 @@ je_cwp_usa_stagflation = {
 		trigger = {
 			OR = {
 				in_default = yes
-				AND = {
-					government_legitimacy < 30
-					has_journal_entry = je_cwp_energy_crisis
+				custom_tooltip = {
+					text = cwp_usa_sf_weak_months_tt
+					has_variable = cwp_usa_sf_weak_months
+					var:cwp_usa_sf_weak_months >= 12
 				}
 			}
 		}
 		effect = {
-			hidden_effect = { set_variable = cwp_usa_sf_done_var }
-			add_modifier = {
-				name = cwp_usa_sf_malaise
-				years = 5
+			cwp_record_ending = { JE = usa_stagflation END = malaise }
+			hidden_effect = { cwp_usa_sf_close = yes }
+			cwp_pm_ruler_modifier = { M = cwp_usa_sf_malaise MONTHS = 36 }
+			if = {
+				limit = {
+					cwp_pm_parliament_governs = yes
+					in_election_campaign = no
+				}
+				call_election = {
+					months = 3
+				}
 			}
 		}
 	}
@@ -1010,7 +1171,8 @@ je_cwp_usa_stagflation = {
 			has_law_or_variant = law_type:law_command_economy
 		}
 		effect = {
-			set_variable = cwp_usa_sf_done_var
+			cwp_record_ending = { JE = usa_stagflation END = void }
+			cwp_usa_sf_close = yes
 		}
 	}
 

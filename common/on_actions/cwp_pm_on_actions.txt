@@ -1,0 +1,66 @@
+﻿# Cold War Project: the standing of a president or prime minister (cwp_pm_). docs/agents/areas/leader-standing.md.
+# Root = country. Chained into code on_actions, so no shared file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_pm_monthly }
+}
+
+on_election_campaign_end = {
+	on_actions = { cwp_pm_campaign_end }
+}
+
+on_won_war = {
+	on_actions = { cwp_pm_won_war }
+}
+
+on_lost_war = {
+	on_actions = { cwp_pm_lost_war }
+}
+
+cwp_pm_monthly = {
+	trigger = {
+		OR = {
+			has_variable = cwp_pm_rung
+			cwp_pm_country_counts = yes
+		}
+	}
+	effect = { cwp_pm_month = yes }
+}
+
+# A new term: the mandate can be staked again, and from two months later on the winner gets a honeymoon
+# (cwp_pm_note_vote).
+cwp_pm_campaign_end = {
+	trigger = { has_variable = cwp_pm_rung }
+	effect = {
+		if = {
+			limit = { has_variable = cwp_pm_staked }
+			remove_variable = cwp_pm_staked
+		}
+		set_variable = { name = cwp_pm_vote value = 0 }
+	}
+}
+
+# Only wars that lasted. scope:war is the war that has just ended (engine scope, see 00_code_on_actions.txt).
+cwp_pm_won_war = {
+	trigger = {
+		has_variable = cwp_pm_rung
+		scope:war ?= { war_duration_months >= 6 }
+	}
+	effect = {
+		ruler ?= {
+			add_modifier = { name = cwp_pm_war_won months = 24 }
+		}
+	}
+}
+
+cwp_pm_lost_war = {
+	trigger = {
+		has_variable = cwp_pm_rung
+		scope:war ?= { war_duration_months >= 6 }
+	}
+	effect = {
+		ruler ?= {
+			add_modifier = { name = cwp_pm_war_lost months = 24 }
+		}
+	}
+}

@@ -1,0 +1,353 @@
+﻿# Cold War Project: the standing of a president or prime minister (cwp_pm_). docs/agents/areas/leader-standing.md.
+# Country scope throughout; root = the country.
+# Variables: cwp_pm_rung (1-4), cwp_pm_drift (months in a row above, positive, or below, negative, the rung),
+# cwp_pm_new_leader (12 months), cwp_pm_vote (months since the vote), cwp_pm_staked (until the next vote),
+# cwp_pm_siege_months, cwp_pm_dismissal_cd. On characters: cwp_pm_incumbent.
+
+# ---- Tools for other entries ----
+
+# A timed change of the head of government's popularity.
+cwp_pm_ruler_modifier = {
+	ruler ?= {
+		add_modifier = { name = $M$ months = $MONTHS$ }
+	}
+}
+
+# A burden that lasts as long as its cause. It sits on the ruler in office and is taken off everyone when it ends.
+cwp_pm_burden_on = {
+	cwp_pm_burden_leaves_former = { M = $M$ }
+	hidden_effect = {
+		if = {
+			limit = {
+				ruler ?= { NOT = { has_modifier = $M$ } }
+			}
+			ruler = {
+				add_modifier = { name = $M$ }
+			}
+		}
+	}
+}
+
+# A character who no longer heads the government does not carry the burden any more.
+cwp_pm_burden_leaves_former = {
+	hidden_effect = {
+		every_scope_character = {
+			limit = {
+				has_modifier = $M$
+				is_ruler_of_own_country = no
+			}
+			remove_modifier = $M$
+		}
+	}
+}
+
+cwp_pm_burden_off = {
+	hidden_effect = {
+		every_scope_character = {
+			limit = { has_modifier = $M$ }
+			remove_modifier = $M$
+		}
+	}
+}
+
+cwp_pm_popup_seen = {
+	if = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_dem_quiet months = 6 }
+	}
+}
+
+# ---- The month ----
+
+cwp_pm_month = {
+	if = {
+		limit = { cwp_pm_is_tracked = yes }
+		cwp_pm_note_leader = yes
+		cwp_pm_note_vote = yes
+		cwp_pm_note_war = yes
+		cwp_pm_note_accuser = yes
+		cwp_pm_move_rung = yes
+		cwp_pm_note_siege = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_pm_rung }
+		cwp_pm_close = yes
+	}
+}
+
+# A change of leader: the old one's burdens stay behind, the new one gets a year before the war and the prices are
+# held against them, and the rung is read at once.
+cwp_pm_note_leader = {
+	if = {
+		limit = {
+			ruler ?= { NOT = { has_variable = cwp_pm_incumbent } }
+		}
+		every_scope_character = {
+			limit = { has_variable = cwp_pm_incumbent }
+			remove_variable = cwp_pm_incumbent
+		}
+		cwp_pm_burden_off = { M = cwp_pm_unpopular_war }
+		cwp_pm_burden_off = { M = cwp_pm_overshadowed }
+		ruler = { set_variable = cwp_pm_incumbent }
+		if = {
+			limit = { has_variable = cwp_pm_rung }
+			set_variable = { name = cwp_pm_new_leader months = 12 }
+			# The crown gives a new prime minister six months of their own.
+			if = {
+				limit = { has_variable = cwp_pm_siege_months }
+				remove_variable = cwp_pm_siege_months
+			}
+			set_variable = { name = cwp_pm_drift value = 0 }
+			cwp_pm_set_rung = yes
+		}
+	}
+}
+
+# From two months after a vote, whoever won it gets a honeymoon, a returned incumbent too. Cabinets take time to form, so
+# the question stays open until seven months after the vote.
+cwp_pm_note_vote = {
+	if = {
+		limit = { has_variable = cwp_pm_vote }
+		change_variable = { name = cwp_pm_vote add = 1 }
+		if = {
+			limit = {
+				var:cwp_pm_vote >= 2
+				cwp_pm_won_the_vote = yes
+			}
+			remove_variable = cwp_pm_vote
+			cwp_pm_ruler_modifier = { M = cwp_pm_honeymoon MONTHS = 12 }
+		}
+		else_if = {
+			limit = { var:cwp_pm_vote >= 7 }
+			remove_variable = cwp_pm_vote
+		}
+	}
+}
+
+cwp_pm_note_war = {
+	if = {
+		limit = {
+			ruler ?= { has_modifier = cwp_pm_unpopular_war }
+		}
+		if = {
+			limit = { cwp_pm_war_still_unpopular = no }
+			cwp_pm_burden_off = { M = cwp_pm_unpopular_war }
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_pm_new_leader }
+			cwp_pm_war_unpopular = yes
+		}
+		cwp_pm_burden_on = { M = cwp_pm_unpopular_war }
+	}
+}
+
+# A Red Scare demagogue (je_cwp_usa_mccarthyism) with a larger following than the head of government.
+cwp_pm_note_accuser = {
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_usa_mccarthyism
+			any_scope_character = {
+				has_variable = cwp_usa_mcc_var
+				popularity > root.ruler.popularity
+				popularity >= 25
+			}
+		}
+		cwp_pm_burden_on = { M = cwp_pm_overshadowed }
+	}
+	else_if = {
+		limit = {
+			ruler ?= { has_modifier = cwp_pm_overshadowed }
+		}
+		cwp_pm_burden_off = { M = cwp_pm_overshadowed }
+	}
+}
+
+# A rung changes after three months in a row above or below it.
+cwp_pm_move_rung = {
+	if = {
+		limit = { NOT = { has_variable = cwp_pm_rung } }
+		set_variable = { name = cwp_pm_drift value = 0 }
+		cwp_pm_set_rung = yes
+	}
+	else_if = {
+		limit = { cwp_pm_rung_now > var:cwp_pm_rung }
+		if = {
+			limit = { var:cwp_pm_drift < 0 }
+			set_variable = { name = cwp_pm_drift value = 0 }
+		}
+		change_variable = { name = cwp_pm_drift add = 1 }
+		if = {
+			limit = { var:cwp_pm_drift >= 3 }
+			cwp_pm_set_rung = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_pm_rung_now < var:cwp_pm_rung }
+		if = {
+			limit = { var:cwp_pm_drift > 0 }
+			set_variable = { name = cwp_pm_drift value = 0 }
+		}
+		change_variable = { name = cwp_pm_drift add = -1 }
+		if = {
+			limit = { var:cwp_pm_drift <= -3 }
+			cwp_pm_set_rung = yes
+		}
+	}
+	else = {
+		set_variable = { name = cwp_pm_drift value = 0 }
+	}
+}
+
+cwp_pm_set_rung = {
+	if = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_pm_rung
+			NOT = { cwp_pm_rung_now = var:cwp_pm_rung }
+		}
+		set_variable = cwp_pm_tell
+	}
+	set_variable = { name = cwp_pm_rung value = cwp_pm_rung_now }
+	set_variable = { name = cwp_pm_drift value = 0 }
+	cwp_pm_clear_rung_modifiers = yes
+	if = {
+		limit = { var:cwp_pm_rung = 4 }
+		add_modifier = { name = cwp_pm_mandate }
+	}
+	else_if = {
+		limit = { var:cwp_pm_rung = 2 }
+		add_modifier = { name = cwp_pm_lame_duck }
+	}
+	else_if = {
+		limit = { var:cwp_pm_rung = 1 }
+		add_modifier = { name = cwp_pm_under_siege }
+	}
+	if = {
+		limit = { has_variable = cwp_pm_tell }
+		remove_variable = cwp_pm_tell
+		post_notification = cwp_pm_rung_message
+	}
+}
+
+cwp_pm_clear_rung_modifiers = {
+	if = {
+		limit = { has_modifier = cwp_pm_mandate }
+		remove_modifier = cwp_pm_mandate
+	}
+	if = {
+		limit = { has_modifier = cwp_pm_lame_duck }
+		remove_modifier = cwp_pm_lame_duck
+	}
+	if = {
+		limit = { has_modifier = cwp_pm_under_siege }
+		remove_modifier = cwp_pm_under_siege
+	}
+}
+
+# No free vote, emergency rule, or a country that no longer counts (cwp_pm_country_counts): nothing is tracked.
+cwp_pm_close = {
+	cwp_pm_clear_rung_modifiers = yes
+	cwp_pm_burden_off = { M = cwp_pm_unpopular_war }
+	cwp_pm_burden_off = { M = cwp_pm_overshadowed }
+	every_scope_character = {
+		limit = { has_variable = cwp_pm_incumbent }
+		remove_variable = cwp_pm_incumbent
+	}
+	remove_variable = cwp_pm_rung
+	if = {
+		limit = { has_variable = cwp_pm_drift }
+		remove_variable = cwp_pm_drift
+	}
+	if = {
+		limit = { has_variable = cwp_pm_vote }
+		remove_variable = cwp_pm_vote
+	}
+	if = {
+		limit = { has_variable = cwp_pm_staked }
+		remove_variable = cwp_pm_staked
+	}
+	if = {
+		limit = { has_variable = cwp_pm_siege_months }
+		remove_variable = cwp_pm_siege_months
+	}
+}
+
+# ---- The Dismissal ----
+
+cwp_pm_note_siege = {
+	if = {
+		limit = { var:cwp_pm_rung = 1 }
+		if = {
+			limit = { NOT = { has_variable = cwp_pm_siege_months } }
+			set_variable = { name = cwp_pm_siege_months value = 0 }
+		}
+		change_variable = { name = cwp_pm_siege_months add = 1 }
+		if = {
+			limit = { cwp_pm_dismissal_ready = yes }
+			cwp_pm_save_strongest = yes
+			if = {
+				limit = {
+					scope:cwp_pm_strongest ?= { is_in_government = no }
+				}
+				# The event sets cwp_pm_dismissal_cd itself, once it has really opened.
+				trigger_event = { id = cwp_pm.1 popup = yes }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_pm_siege_months }
+		remove_variable = cwp_pm_siege_months
+	}
+}
+
+# The strongest group other than the prime minister's own.
+cwp_pm_save_strongest = {
+	ordered_interest_group = {
+		limit = { cwp_pm_not_ministers_group = yes }
+		order_by = ig_clout
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_pm_strongest
+	}
+}
+
+# Needs scope:cwp_pm_rival, an interest group outside the government. It forms a government with its party; everyone
+# else leaves, and its leader takes the ruler slot.
+cwp_pm_opposition_takes_office = {
+	if = {
+		limit = {
+			scope:cwp_pm_rival = { has_party = yes }
+		}
+		scope:cwp_pm_rival = {
+			party = { save_scope_as = cwp_pm_rival_party }
+		}
+	}
+	scope:cwp_pm_rival = { add_ruling_interest_group = yes }
+	every_interest_group = {
+		limit = {
+			is_in_government = yes
+			NOT = { this = scope:cwp_pm_rival }
+			trigger_if = {
+				limit = { exists = scope:cwp_pm_rival_party }
+				NOT = { is_member_of_party = scope:cwp_pm_rival_party }
+			}
+		}
+		remove_ruling_interest_group = yes
+	}
+	if = {
+		limit = { exists = scope:cwp_pm_rival_party }
+		every_interest_group = {
+			limit = {
+				is_in_government = no
+				is_insurrectionary = no
+				is_member_of_party = scope:cwp_pm_rival_party
+			}
+			add_ruling_interest_group = yes
+		}
+	}
+	scope:cwp_pm_rival = {
+		leader ?= { set_character_as_ruler = yes }
+	}
+}

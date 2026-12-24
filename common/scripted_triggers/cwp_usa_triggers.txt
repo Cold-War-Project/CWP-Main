@@ -46,6 +46,33 @@ cwp_usa_wg_conditions = {
 	cwp_usa_wg_conditions_base = yes
 }
 
+# What the inquiry has: a special prosecutor, the tapes, or a claim of privilege that has run out after a year.
+cwp_usa_wg_has_evidence = {
+	OR = {
+		has_variable = cwp_usa_wg_prosecutor_var
+		has_variable = cwp_usa_wg_released_var
+		AND = { # a claim of privilege only delays the inquiry
+			has_variable = cwp_usa_wg_privilege_var
+			je:je_cwp_usa_watergate ?= { journal_entry_age >= 365 }
+		}
+	}
+}
+
+# Articles of impeachment can pass: the opposition controls the legislature and the inquiry has something, or a
+# prosecutor holds the tapes and the president's own friends vote for them.
+cwp_usa_wg_articles_ready = {
+	OR = {
+		AND = {
+			cwp_pm_legislature_hostile = yes
+			cwp_usa_wg_has_evidence = yes
+		}
+		AND = {
+			has_variable = cwp_usa_wg_prosecutor_var
+			has_variable = cwp_usa_wg_released_var
+		}
+	}
+}
+
 # Arms limitation: the leader of the other camp, read from the Cold War globals.
 cwp_usa_rival_is_nuclear = {
 	OR = {
@@ -151,8 +178,8 @@ cwp_usa_gs_rich_economy = {
 	gdp_per_capita_ranking <= 50
 }
 
-# A month of welfare expansion (je_cwp_usa_great_society's bar): reformers govern, nothing in the law or the budget
-# works against it, and the economy is not in a slump.
+# A month of welfare expansion (je_cwp_usa_great_society's bar, cwp_pm_welfare_pace): reformers govern, nothing in the
+# law or the budget works against it, the economy is not in a slump, and the government is strong enough to legislate.
 cwp_usa_gs_expanding = {
 	OR = {
 		ig:ig_trade_unions ?= { is_in_government = yes }
@@ -160,7 +187,11 @@ cwp_usa_gs_expanding = {
 	}
 	NOT = { has_law_or_variant = law_type:law_laissez_faire }
 	in_default = no
-	is_at_war = no
+	OR = {
+		is_at_war = no
+		has_variable = cwp_usa_gs_war_funded # cwp_usa.21
+	}
+	cwp_pm_rung_at_least = { N = 2 }
 	NOT = {
 		any_scope_state = {
 			is_incorporated = yes
@@ -170,7 +201,7 @@ cwp_usa_gs_expanding = {
 	}
 }
 
-# A month of retrenchment: the programme's bar falls back.
+# A month of retrenchment: the programme's bar falls back. Root must be the country (cwp_pm_war_unpopular).
 cwp_usa_gs_retrenching = {
 	OR = {
 		has_law_or_variant = law_type:law_laissez_faire
@@ -178,6 +209,10 @@ cwp_usa_gs_retrenching = {
 		AND = {
 			ig:ig_trade_unions ?= { is_in_government = no }
 			ig:ig_intelligentsia ?= { is_in_government = no }
+		}
+		AND = {
+			cwp_pm_war_unpopular = yes
+			NOT = { has_variable = cwp_usa_gs_war_funded }
 		}
 	}
 }
@@ -190,6 +225,36 @@ cwp_usa_sf_fuel_spike = {
 	has_variable = cwp_usa_sf_spike_months
 	var:cwp_usa_sf_spike_months >= 6
 	cwp_ec_fuel_pricier = { PCT = 0.5 }
+}
+
+# Stagflation is not held against a leader in the first year: one who took over while the entry was open, in any country,
+# or shortly before it opened, in a tracked one.
+cwp_usa_sf_leader_is_new = {
+	OR = {
+		has_variable = cwp_usa_sf_new_leader
+		has_variable = cwp_pm_new_leader
+	}
+}
+
+# A government too weak to act on stagflation: no working majority where the leader answers to the voters, or legitimacy
+# under 30 where the leader does not (cwp_usa_sf_weak_months_tt repeats the numbers).
+cwp_usa_sf_government_weak = {
+	trigger_if = {
+		limit = { cwp_pm_answers_to_voters = yes }
+		NOT = { cwp_pm_rung_at_least = { N = 3 } }
+	}
+	trigger_else = {
+		government_legitimacy < 30
+	}
+}
+
+# Unemployment of 10% or more in three incorporated states, as when the entry opens.
+cwp_usa_sf_jobless = {
+	any_scope_state = {
+		is_incorporated = yes
+		state_unemployment_rate >= 0.1
+		count >= 3
+	}
 }
 
 # Prices rising across the household basket, not fuel alone: two of groceries, clothes, services and electricity

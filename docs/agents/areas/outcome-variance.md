@@ -31,7 +31,7 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 ## Known gaps
 
-- **Mainline** means a journal entry whose ending decides a country's sovereignty, borders, regime type or camp and which is listed in `outcome-targets.tsv`. Outcome-deciding entries not yet covered (no ledger calls, no rows): `austrian_state_treaty`, `ending_the_occupation`, `afr_proxy_war`, `ebloc_succession`, `bureaucratic_authoritarianism`, `partition_mandate`, `latam_populism`, and the US entries (Great Society, Red Scare, Stagflation). Known gap until built.
+- **Mainline** means a journal entry whose ending decides a country's sovereignty, borders, regime type or camp and which is listed in `outcome-targets.tsv`. Outcome-deciding entries not yet covered (no ledger calls, no rows): `austrian_state_treaty`, `ending_the_occupation`, `afr_proxy_war`, `ebloc_succession`, `bureaucratic_authoritarianism`, `partition_mandate`, `latam_populism`, and the Red Scare. Known gap until built.
 - The Iberian (`eur_transition`) `stalled` ending is built. The proposed `stalled` endings of ebloc labour unrest and perestroika are not built yet.
 - `info` rows in the TSV (coup `strike`, `union_PTG/ARA/WAU/EAU` `faded`) are informational counters with no range, not ending shares.
 - Newfoundland: if Canada does not exist, a confederation vote leaves no ending recorded.
@@ -39,3 +39,4 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 - `ep_mandate` (election promises, `election-promises.md`) records one ending per term, not per entry, for AI and player alike; the entry itself stays open.
 - `ir_relations` can record several endings per country, because it reopens after 60 months when the settlement breaks.
 - `womens_rights` can record several endings per country, because it can reopen 120 months after an ending, for a ripe question or for a repeal campaign.
+- `government_dismissed` is an event (`cwp_pm.1`), not a journal entry, and can recur after 20 years; the US entries can reopen after 240 months, so one country can record several endings.

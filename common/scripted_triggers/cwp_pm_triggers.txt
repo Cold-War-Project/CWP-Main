@@ -1,0 +1,211 @@
+﻿# Cold War Project: the standing of a president or prime minister (cwp_pm_). Design, numbers and variables:
+# docs/agents/areas/leader-standing.md. Country scope. Two values the game already has: the ruler's popularity (the
+# public) and the government's legitimacy (the legislature), plus whether the ruler's own group sits in the government.
+# Rungs: 1 under siege, 2 lame duck, 3 working majority, 4 mandate.
+# Thresholds are repeated in cwp_pm_reading_tt (cwp_pm_l_english.yml): keep the two in step.
+
+# Where the rung is worth tracking: the player's country, a major power, or a rich country of five million people or more
+# (Australia, Belgium). A country already tracked stays in down to rank 40, so that a small move in the ranking
+# does not reset the standing. Rank 0 means not ranked yet.
+cwp_pm_country_counts = {
+	OR = {
+		is_player = yes
+		country_rank >= rank_value:major_power
+		AND = {
+			total_population >= 5000000
+			gdp_per_capita_ranking >= 1
+			OR = {
+				gdp_per_capita_ranking <= 30
+				AND = {
+					has_variable = cwp_pm_rung
+					gdp_per_capita_ranking <= 40
+				}
+			}
+		}
+	}
+}
+
+# Whose rung is tracked every month.
+cwp_pm_is_tracked = {
+	cwp_pm_country_counts = yes
+	cwp_pm_answers_to_voters = yes
+}
+
+# An elected head of government: a free vote, more than one party, and no rule by decree.
+cwp_pm_answers_to_voters = {
+	NOT = { has_variable = cwp_tmpl_er_active }
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	# A monarch who governs does not answer to the voters.
+	NOT = { government_transfer_of_power = hereditary }
+	exists = ruler
+}
+
+cwp_pm_own_group_governs = {
+	ruler ?= {
+		interest_group ?= { is_in_government = yes }
+	}
+}
+
+# Needs a ruler with an interest group: only call it after cwp_pm_own_group_governs, with root = the country.
+cwp_pm_own_group_strongest = {
+	NOT = {
+		any_interest_group = {
+			ig_clout > root.ruler.interest_group.ig_clout
+		}
+	}
+}
+
+# The vote was won: the ruler's own group governs, and it is the strongest group or the government is legitimate.
+cwp_pm_won_the_vote = {
+	cwp_pm_own_group_governs = yes
+	OR = {
+		government_legitimacy >= 50
+		cwp_pm_own_group_strongest = yes
+	}
+}
+
+cwp_pm_divided_government = {
+	ruler ?= {
+		interest_group ?= { is_in_government = no }
+	}
+}
+
+# ---- The rungs as they stand this month ----
+
+cwp_pm_is_siege = {
+	OR = {
+		government_legitimacy < 25
+		AND = {
+			ruler ?= { popularity <= -30 }
+			OR = {
+				government_legitimacy < 40
+				cwp_pm_divided_government = yes
+			}
+		}
+	}
+}
+
+# Most leaders start at popularity 0, and some at -25 for life by their traits (Attlee): with a firm majority such a
+# leader still governs.
+cwp_pm_is_lame_duck = {
+	OR = {
+		government_legitimacy < 40
+		cwp_pm_divided_government = yes
+		ruler ?= { popularity <= -30 }
+		AND = {
+			ruler ?= { popularity <= -15 }
+			government_legitimacy < 60
+		}
+	}
+}
+
+cwp_pm_is_mandate = {
+	government_legitimacy >= 60
+	ruler ?= { popularity >= 20 }
+	cwp_pm_own_group_governs = yes
+}
+
+# ---- What other entries read ----
+
+# The tracked rung, or this month's reading in a country that is not tracked (the smaller AI countries).
+cwp_pm_rung_is = {
+	trigger_if = {
+		limit = { has_variable = cwp_pm_rung }
+		var:cwp_pm_rung = $N$
+	}
+	trigger_else = {
+		cwp_pm_rung_now = $N$
+	}
+}
+
+cwp_pm_rung_at_least = {
+	trigger_if = {
+		limit = { has_variable = cwp_pm_rung }
+		var:cwp_pm_rung >= $N$
+	}
+	trigger_else = {
+		cwp_pm_rung_now >= $N$
+	}
+}
+
+# Who controls the legislature: the head of government's friends, or the opposition.
+cwp_pm_legislature_hostile = {
+	OR = {
+		government_legitimacy < 50
+		cwp_pm_divided_government = yes
+	}
+}
+
+cwp_pm_parliament_governs = {
+	country_has_voting_franchise = yes
+	government_transfer_of_power = parliamentary_elective
+}
+
+# A war a year old or more that the public has turned against. War support starts at 75-100, drifts toward 50, and
+# radicalizes at 25. Only call it where root is the country.
+cwp_pm_war_unpopular = {
+	is_at_war = yes
+	any_scope_war = {
+		war_duration_months >= 12
+		has_war_support = { target = root value < 40 }
+	}
+}
+
+# The burden, once there, stays until support is back at 50 or the war ends.
+cwp_pm_war_still_unpopular = {
+	is_at_war = yes
+	any_scope_war = {
+		war_duration_months >= 12
+		has_war_support = { target = root value < 50 }
+	}
+}
+
+# Optional popups about politics at home keep a distance of six months for the player (shared variable cwp_dem_quiet).
+cwp_pm_popup_ok = {
+	OR = {
+		is_player = no
+		NOT = { has_variable = cwp_dem_quiet }
+	}
+}
+
+# ---- The Dismissal ----
+
+# Somebody holds the crown's reserve powers. A symbolic crown (Japan's 1947 constitution) has none.
+cwp_pm_crown_can_dismiss = {
+	cwp_country_has_parliamentary_crown = yes
+	NOT = {
+		any_active_law = {
+			has_amendment = amendment_type:cwp_amendment_symbol_emperor
+		}
+	}
+	OR = {
+		var:cwp_gg_var ?= { is_character_alive = yes }
+		var:cwp_crown_regent_var ?= { is_character_alive = yes }
+		var:cwp_monarch_var ?= { is_character_alive = yes }
+	}
+}
+
+# Interest group scope: not the prime minister's own group, whether as its leader or as a member.
+cwp_pm_not_ministers_group = {
+	is_insurrectionary = no
+	leader ?= { is_ruler_of_own_country = no }
+	NOT = { owner.ruler.interest_group ?= this }
+}
+
+cwp_pm_dismissal_ready = {
+	has_variable = cwp_pm_siege_months
+	var:cwp_pm_siege_months >= 6
+	NOT = { has_variable = cwp_pm_dismissal_cd }
+	in_election_campaign = no
+	exists = ruler
+	cwp_pm_crown_can_dismiss = yes
+	cwp_pm_parliament_governs = yes
+	OR = {
+		in_default = yes
+		AND = {
+			enacting_any_law = yes
+			enactment_setback_count >= 1
+		}
+	}
+}
