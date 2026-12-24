@@ -37,6 +37,8 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history concessions [--set TSV] [--write]   # foreign owners of the 1946 oil (concessions.py)
   python3 -m tools.start_history gaps [--table TSV] [--write]   # missing ports and railways, misplaced offices (gaps.py)
+  python3 -m tools.start_history ownership [--only industry|land] [--save SAVE] [--report TSV] [--write]
+                                                            # state, private and worker shares, last slice to run (ownership.py)
   python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report TSV] [--write]
                                                             # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
@@ -633,6 +635,11 @@ def main(argv=None):
     gp = sub.add_parser("gaps")
     gp.add_argument("--table")
     gp.add_argument("--write", action="store_true")
+    ow = sub.add_parser("ownership")
+    ow.add_argument("--only", choices=("industry", "land"), help="industry, or farms and plantations; default both")
+    ow.add_argument("--save", help="a first-year debug save: report bureaucracy and budget effects")
+    ow.add_argument("--report")
+    ow.add_argument("--write", action="store_true")
     sa = sub.add_parser("start-admin")
     sa.add_argument("--save", required=True, help="1946 start save (first autosave, debug text)")
     sa.add_argument("--later", help="a first-year save of the same build: its admin input shortages count too")
@@ -738,6 +745,9 @@ def main(argv=None):
     if args.cmd == "concessions":
         from . import concessions
         return concessions.cmd_concessions(args)
+    if args.cmd == "ownership":
+        from . import ownership
+        return ownership.cmd_ownership(args)
     if args.cmd == "companies":
         from . import companies
         return companies.cmd_companies(args)

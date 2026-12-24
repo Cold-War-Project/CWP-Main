@@ -1,0 +1,81 @@
+﻿# How much the AI wants a kind of building in state hands (`ai_nationalization_desire` in common/buildings, country scope).
+# The engine adds the strategy's nationalization_desire (0, or 100 under a command economy) and compares the sum with
+# two defines: at 1 or more the AI nationalizes, at 0 or less it sells, in between it keeps what it has.
+# Before this, coal, power, ports and telephones stood at 0, so every AI sold its power stations and mines within a few
+# years: in a run to 1991 the state's share of power outside the planned economies fell from 74% to 2%.
+# Triggers: common/scripted_triggers/cwp_ownership_triggers.txt. Area doc: docs/agents/areas/ownership.md.
+
+# The commanding heights: coal, power, steel, telephones; and gold, which backs the currency.
+cwp_nationalization_desire_heights = {
+	value = 0.5
+	if = {
+		limit = { cwp_government_nationalizes = yes }
+		add = 0.75
+	}
+	else_if = {
+		limit = { cwp_government_joins_privatization_wave = yes }
+		add = -0.75
+	}
+}
+
+# Railways, ports and airports: kept through the wave of sales, sold only by a government that sells everything.
+cwp_nationalization_desire_transport = {
+	value = 0.5
+	if = {
+		limit = { cwp_government_nationalizes = yes }
+		add = 0.75
+	}
+	else_if = {
+		limit = { cwp_government_privatizes = yes }
+		add = -0.75
+	}
+}
+
+# Oil and gas: taken over where the country is not itself one of the powers whose companies drill abroad.
+cwp_nationalization_desire_oil = {
+	value = 0.25
+	if = {
+		limit = { cwp_government_nationalizes = yes country_rank < rank_value:major_power }
+		add = 1
+	}
+	else_if = {
+		limit = { cwp_government_joins_privatization_wave = yes }
+		add = -0.5
+	}
+}
+
+# Banks, broadcasting, cars, ships and chemicals: a state that owns some keeps them (Renault, Volkswagen, IRI), but does not seek more.
+cwp_nationalization_desire_mixed = {
+	value = 0.25
+	if = {
+		limit = { cwp_government_joins_privatization_wave = yes }
+		add = -0.5
+	}
+}
+
+# Other mines and factories: the AI builds them with public money and sells them on, which must go on or the state's share only
+# grows. A government that wants all industry in state hands keeps them (the mills and works Poland and Czechoslovakia took over in 1945).
+cwp_nationalization_desire_other = {
+	value = 0
+	if = {
+		limit = { cwp_government_favors_state_industry = yes }
+		add = 0.25
+	}
+}
+
+# Farms: under a planned economy the land law decides who holds the land. Where it already gave the land to peasants or to
+# collective farms, the state neither seizes nor sells farms (Poland, Yugoslavia); otherwise the AI would own every peasant
+# plot within a few years.
+cwp_nationalization_desire_farms = {
+	value = 0
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+			OR = {
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law_or_variant = law_type:law_collectivized_agriculture
+			}
+		}
+		add = -99.5 # against the strategy's 100: 0.5, neither nationalize nor sell
+	}
+}

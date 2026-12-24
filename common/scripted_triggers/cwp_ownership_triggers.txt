@@ -1,0 +1,101 @@
+﻿# Who nationalizes and who sells, for the AI (docs/agents/areas/ownership.md). Country scope unless noted. Read by
+# common/script_values/cwp_ownership_values.txt. No tags and no dates: the governing parties, the laws and the technologies decide.
+
+# Character scope: a politician who wants the state to own and plan industry at large, factories included.
+cwp_state_industry_character = {
+	OR = {
+		has_ideology = ideology:ideology_communist
+		has_ideology = ideology:ideology_vanguardist
+		has_ideology = ideology:ideology_cwp_marxist_leninist
+		has_ideology = ideology:ideology_cwp_maoist
+		has_ideology = ideology:ideology_cwp_neocommunist
+		has_ideology = ideology:ideology_cwp_arab_socialist
+		has_ideology = ideology:ideology_cwp_african_socialist
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_pan_africanist
+		has_ideology = ideology:ideology_cwp_kemalist
+	}
+}
+
+# Character scope: a politician whose program puts coal, power, steel and the telephones in public hands. Ordinary social
+# democrats are left out: after Bad Godesberg (1959) their parties ran a mixed economy and took over little more.
+cwp_public_ownership_character = {
+	OR = {
+		cwp_state_industry_character = yes
+		has_ideology = ideology:ideology_cwp_democratic_socialist
+		has_ideology = ideology:ideology_cwp_gaullist # the Resistance program of 1944: "return to the nation of the great means of production"
+		has_ideology = ideology:ideology_corporatist_leader # Peronism, Vargas
+	}
+}
+
+# A government that believes in public ownership: such a politician rules, or leads a powerful group in government.
+# A coalition with business rules it out, and so does laissez-faire.
+cwp_government_favors_public_ownership = {
+	NOT = { has_law_or_variant = law_type:law_laissez_faire }
+	NOT = { ig:ig_industrialists ?= { is_in_government = yes } }
+	OR = {
+		ruler ?= { cwp_public_ownership_character = yes }
+		any_interest_group = {
+			is_in_government = yes
+			is_powerful = yes
+			leader ?= { cwp_public_ownership_character = yes }
+		}
+	}
+}
+
+# The same for a government that wants all industry in state hands.
+cwp_government_favors_state_industry = {
+	NOT = { has_law_or_variant = law_type:law_laissez_faire }
+	NOT = { ig:ig_industrialists ?= { is_in_government = yes } }
+	OR = {
+		ruler ?= { cwp_state_industry_character = yes }
+		any_interest_group = {
+			is_in_government = yes
+			is_powerful = yes
+			leader ?= { cwp_state_industry_character = yes }
+		}
+	}
+}
+
+# It takes the commanding heights over while its credit lasts; short of credit it keeps what it has and buys no more.
+cwp_government_nationalizes = {
+	cwp_government_favors_public_ownership = yes
+	in_default = no
+	scaled_debt < 0.5
+}
+
+# A government that sells public industry: laissez-faire is the law; or, once currencies float and capital moves, the
+# state is bankrupt, or market liberals govern without the left.
+cwp_government_privatizes = {
+	OR = {
+		has_law_or_variant = law_type:law_laissez_faire
+		AND = {
+			has_technology_researched = floated_exchange_rates
+			OR = {
+				in_default = yes
+				AND = {
+					NOT = { cwp_government_favors_public_ownership = yes }
+					OR = {
+						ruler ?= { cwp_market_liberal_party_character = yes }
+						any_interest_group = {
+							is_in_government = yes
+							is_powerful = yes
+							leader ?= { cwp_market_liberal_party_character = yes }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The wider wave of sales: in a globalized economy every government but those of the left sells industry and utilities.
+cwp_government_joins_privatization_wave = {
+	OR = {
+		cwp_government_privatizes = yes
+		AND = {
+			has_technology_researched = economic_globalization
+			NOT = { cwp_government_favors_public_ownership = yes }
+		}
+	}
+}
