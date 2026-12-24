@@ -1,0 +1,126 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). Country scope.
+
+# The clout of the civilian groups in government. Officers and clerks stand for no election.
+cwp_vote_gov_clout = {
+	value = 0
+	every_interest_group = {
+		limit = {
+			is_in_government = yes
+			NOT = { is_interest_group_type = ig_armed_forces }
+			NOT = { is_interest_group_type = ig_bureaucrats }
+		}
+		add = this.ig_clout
+	}
+}
+
+# The clout of the winners: scope:cwp_vote_winner_scope and the other opposition groups of its party.
+cwp_vote_winner_clout = {
+	value = 0
+	every_interest_group = {
+		limit = {
+			is_in_government = no
+			OR = {
+				this = scope:cwp_vote_winner_scope
+				AND = {
+					scope:cwp_vote_winner_scope = { has_party = yes }
+					is_member_of_party = scope:cwp_vote_winner_scope.party
+					NOT = { is_interest_group_type = ig_armed_forces }
+					NOT = { is_interest_group_type = ig_bureaucrats }
+				}
+			}
+		}
+		add = this.ig_clout
+	}
+}
+
+# Reasons to distrust a count run by this government; two are enough to dispute it.
+cwp_vote_dirt = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_outlawed_dissent
+				has_law_or_variant = law_type:law_censorship
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_politicized_bureaucrats }
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_puppet_judiciary
+				has_law_or_variant = law_type:law_arbitrary_legalism
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_tmpl_er_active }
+		add = 1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_tmpl_dp_terms
+			var:cwp_tmpl_dp_terms >= 4
+		}
+		add = 1
+	}
+}
+
+# How many supports the government has at all (the friend abroad only counts where there is one).
+cwp_vote_supports = {
+	value = 2
+	if = {
+		limit = { cwp_vote_has_friend = yes }
+		add = 1
+	}
+}
+
+cwp_vote_standing = {
+	value = 0
+	if = {
+		limit = { cwp_vote_general_stands = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_vote_pulpit_stands = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_vote_friend_stands = yes }
+		add = 1
+	}
+}
+
+cwp_vote_lost_supports = {
+	value = cwp_vote_supports
+	subtract = cwp_vote_standing
+	min = 0
+}
+
+# Added to a base weight of 1 each when the square is cleared (cwp_vote.4 a).
+cwp_vote_troops_obey = {
+	value = cwp_vote_standing
+	multiply = 2
+}
+
+cwp_vote_troops_refuse = {
+	value = cwp_vote_lost_supports
+	multiply = 2
+	if = {
+		limit = { country_turmoil >= 0.15 }
+		add = 2
+	}
+}

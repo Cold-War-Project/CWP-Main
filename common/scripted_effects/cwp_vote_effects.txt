@@ -1,0 +1,329 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). Country scope.
+
+# Has the government lost the vote? Two readings, for the first two months after the campaign:
+# - a president who lost office at the election to a leader whose group is outside the government;
+# - from the first monthly pulse on: the strongest civilian group in opposition, with its party, holds more clout than
+#   the civilian groups in government. Officers and clerks count for neither side.
+# The second reading goes on for six months in debug.log only, once per election and for every country, clean count or
+# not: it shows when clout moves after a campaign.
+cwp_vote_check_result = {
+	if = {
+		limit = { cwp_vote_readable = yes }
+		if = {
+			limit = { cwp_vote_president_lost = yes }
+			ruler = {
+				interest_group = { save_scope_as = cwp_vote_winner_scope }
+			}
+		}
+		# Not when the president's own group is outside the government: then the president won, and nobody disputes that vote.
+		else_if = {
+			limit = {
+				OR = {
+					cwp_vote_monarchy = yes
+					NOT = {
+						ruler ?= {
+							interest_group ?= { is_in_government = no }
+						}
+					}
+				}
+			}
+			ordered_interest_group = {
+				limit = {
+					cwp_vote_winner_candidate = yes
+					is_in_government = no
+					NOT = {
+						leader ?= { is_ruler_of_own_country = yes }
+					}
+				}
+				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_vote_winner_scope
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_vote_winner_scope
+				OR = {
+					cwp_vote_president_lost = yes
+					AND = {
+						cwp_vote_gov_clout > 0
+						cwp_vote_winner_clout > cwp_vote_gov_clout
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_vote_logged } }
+				set_variable = cwp_vote_logged
+				debug_log = "cwp_vote lost [THIS.GetCountry.GetNameNoFormatting] month [THIS.GetCountry.MakeScope.Var('cwp_vote_month').GetValue|0]"
+			}
+			if = {
+				limit = {
+					OR = {
+						cwp_vote_president_lost = yes
+						var:cwp_vote_month >= 1
+					}
+					var:cwp_vote_month <= 2
+					cwp_vote_can_open = yes
+					cwp_tmpl_ai_cap = { JE = je_cwp_vote_count N = 3 }
+				}
+				cwp_vote_begin = yes
+			}
+		}
+	}
+}
+
+# The count stops. scope:cwp_vote_winner_scope is the group that won. A president who has already lost the office to the
+# winner is put back first, so that the old head of state is the one who decides. The government answers in cwp_vote.1;
+# only two of its three answers open the journal entry.
+cwp_vote_begin = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_vote_opened }
+			NOT = { has_journal_entry = je_cwp_vote_count }
+			exists = scope:cwp_vote_winner_scope
+		}
+		cwp_vote_clear_results = yes
+		set_variable = cwp_vote_opened
+		set_variable = { name = cwp_vote_clock days = 180 } # a case nothing has ended by then is closed as void
+		remove_variable = cwp_vote_window
+		scope:cwp_vote_winner_scope = { set_variable = cwp_vote_winner }
+		if = {
+			limit = { cwp_vote_president_lost = yes }
+			var:cwp_vote_incumbent = { set_character_as_ruler = yes }
+			debug_log = "cwp_vote incumbent back in office [THIS.GetCountry.GetNameNoFormatting]"
+		}
+		debug_log = "cwp_vote count stopped [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_vote.1 popup = yes }
+	}
+}
+
+# A decision in .2 or .4. WAY = people, rerun or order. A click that comes after the case has ended does nothing.
+cwp_vote_decide = {
+	if = {
+		limit = { cwp_vote_undecided = yes }
+		set_variable = cwp_vote_to_$WAY$
+	}
+}
+
+# Options b and c of cwp_vote.1: the only place the entry is added.
+cwp_vote_open = {
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_vote_count } }
+		# The general, unless the army's leader is the ruler
+		if = {
+			limit = {
+				ig:ig_armed_forces ?= {
+					leader ?= { is_ruler_of_own_country = no }
+				}
+			}
+			ig:ig_armed_forces = {
+				leader = { save_scope_as = cwp_vote_general_scope }
+			}
+			set_variable = {
+				name = cwp_vote_general
+				value = scope:cwp_vote_general_scope
+			}
+		}
+		# The pulpit, or the press where the clergy count for little. Never the winners themselves.
+		if = {
+			limit = {
+				ig:ig_devout ?= {
+					is_marginal = no
+					NOT = { has_variable = cwp_vote_winner }
+				}
+			}
+			ig:ig_devout = { set_variable = cwp_vote_pulpit }
+		}
+		else_if = {
+			limit = {
+				ig:ig_intelligentsia ?= {
+					NOT = { has_variable = cwp_vote_winner }
+				}
+			}
+			ig:ig_intelligentsia = { set_variable = cwp_vote_pulpit }
+		}
+		else = {
+			ig:ig_devout ?= { set_variable = cwp_vote_pulpit }
+		}
+		# The friend abroad
+		if = {
+			limit = {
+				cwp_cw_in_west = yes
+				cwp_cw_is_west_leader = no
+				exists = global_var:cwp_cw_west_leader
+			}
+			set_variable = {
+				name = cwp_vote_friend
+				value = global_var:cwp_cw_west_leader
+			}
+		}
+		else_if = {
+			limit = {
+				cwp_cw_in_east = yes
+				cwp_cw_is_east_leader = no
+				exists = global_var:cwp_cw_east_leader
+			}
+			set_variable = {
+				name = cwp_vote_friend
+				value = global_var:cwp_cw_east_leader
+			}
+		}
+		add_journal_entry = { type = je_cwp_vote_count }
+		set_variable = cwp_vote_running # read by cwp_vote_heal
+		debug_log = "cwp_vote opened [THIS.GetCountry.GetNameNoFormatting]"
+		save_scope_as = cwp_vote_country
+		trigger_event = { id = cwp_vote.2 days = 20 popup = yes }
+		if = {
+			limit = { has_variable = cwp_vote_friend }
+			var:cwp_vote_friend ?= {
+				trigger_event = { id = cwp_vote.3 days = 30 popup = yes }
+			}
+		}
+		trigger_event = { id = cwp_vote.4 days = 45 popup = yes }
+	}
+}
+
+# The winners take over: their party if they have one, otherwise their group in place of the old leading group. In a
+# republic their leader becomes head of state. The new government faces the voters within a year.
+cwp_vote_hand_over = {
+	random_interest_group = {
+		limit = { has_variable = cwp_vote_winner }
+		save_scope_as = cwp_vote_winner_scope
+	}
+	if = {
+		limit = { exists = scope:cwp_vote_winner_scope }
+		if = {
+			limit = { scope:cwp_vote_winner_scope = { has_party = yes } }
+			scope:cwp_vote_winner_scope.party ?= { set_ruling_party = yes }
+		}
+		else = {
+			random_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					NOT = { this = scope:cwp_vote_winner_scope }
+				}
+				save_scope_as = cwp_vote_old_lead_scope
+			}
+			if = {
+				limit = { scope:cwp_vote_winner_scope = { is_in_government = no } }
+				scope:cwp_vote_winner_scope = { add_ruling_interest_group = yes }
+			}
+			scope:cwp_vote_old_lead_scope ?= { remove_ruling_interest_group = yes }
+		}
+		if = {
+			limit = {
+				cwp_vote_monarchy = no
+				scope:cwp_vote_winner_scope.leader ?= { is_ruler_of_own_country = no }
+			}
+			scope:cwp_vote_winner_scope.leader = { set_character_as_ruler = yes }
+		}
+		if = {
+			limit = {
+				country_has_voting_franchise = yes
+				in_election_campaign = no
+			}
+			call_election = { months = 12 }
+		}
+	}
+}
+
+# People power: the hand-over, and in a republic the old head of state leaves the country.
+cwp_vote_topple = {
+	if = {
+		limit = {
+			cwp_vote_monarchy = no
+			exists = ruler
+		}
+		ruler = { save_scope_as = cwp_vote_old_ruler }
+	}
+	cwp_vote_hand_over = yes
+	if = {
+		limit = {
+			exists = scope:cwp_vote_old_ruler
+			scope:cwp_vote_old_ruler = {
+				is_character_alive = yes
+				is_ruler_of_own_country = no
+				is_in_exile_pool = no
+				owner ?= root
+			}
+		}
+		scope:cwp_vote_old_ruler = { exile_character_with_role_cleanup = yes }
+	}
+	# The patron who told the old government to go is thanked by the new one.
+	if = {
+		limit = {
+			has_variable = cwp_vote_friend_gone
+			cwp_vote_has_friend = yes
+		}
+		change_relations = {
+			country = var:cwp_vote_friend
+			value = 50
+		}
+	}
+}
+
+cwp_vote_clear_results = {
+	remove_variable = cwp_vote_friend_gone
+	remove_variable = cwp_vote_in_streets
+	remove_variable = cwp_vote_to_people
+	remove_variable = cwp_vote_to_shared
+	remove_variable = cwp_vote_to_rerun
+	remove_variable = cwp_vote_to_order
+	remove_variable = cwp_vote_couped
+}
+
+cwp_vote_cleanup = {
+	every_interest_group = {
+		limit = { has_variable = cwp_vote_winner }
+		remove_variable = cwp_vote_winner
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_vote_pulpit }
+		remove_variable = cwp_vote_pulpit
+	}
+	remove_variable = cwp_vote_opened
+	remove_variable = cwp_vote_clock
+	remove_variable = cwp_vote_window
+	remove_variable = cwp_vote_general
+	remove_variable = cwp_vote_friend
+	remove_variable = cwp_vote_running
+	remove_variable = cwp_vote_incumbent
+	remove_variable = cwp_vote_second_vote
+	cwp_vote_clear_results = yes
+	set_variable = { name = cwp_vote_cd years = 8 }
+}
+
+# The outcome "rerun": the new vote is read like any other, and a government that loses it cannot offer a third.
+cwp_vote_second_chance = {
+	cwp_vote_cleanup = yes
+	remove_variable = cwp_vote_cd
+	set_variable = { name = cwp_vote_cd months = 5 }
+	set_variable = { name = cwp_vote_second_vote years = 2 }
+	# The new campaign may already have started, so the president is remembered here as well.
+	if = {
+		limit = {
+			exists = ruler
+			cwp_vote_monarchy = no
+		}
+		set_variable = { name = cwp_vote_incumbent value = ruler }
+	}
+}
+
+# Yearly: the case is gone without an ending (the opening event lapsed, or a revolution's new country dropped the entry;
+# whether that country keeps the variables is not proven).
+cwp_vote_heal = {
+	if = {
+		limit = {
+			has_variable = cwp_vote_opened
+			NOT = { has_variable = cwp_vote_clock }
+			NOT = { has_journal_entry = je_cwp_vote_count }
+		}
+		if = {
+			limit = { has_variable = cwp_vote_running }
+			cwp_record_ending = { JE = vote_count END = void }
+		}
+		cwp_vote_cleanup = yes
+	}
+}

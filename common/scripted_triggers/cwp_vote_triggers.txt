@@ -1,0 +1,117 @@
+﻿# Cold War Project: The Disputed Election (docs/agents/areas/cwp_vote.md). Country scope unless noted.
+# No tag, region or date: any country that votes, counts badly and turns its government out qualifies.
+
+# Cheap tests of any election worth reading.
+cwp_vote_readable = {
+	cwp_latam_is_eligible_country = yes
+	country_has_voting_franchise = yes
+	OR = {
+		is_player = yes
+		total_population >= 1000000
+	}
+	cwp_cw_is_communist_state = no
+	NOT = { has_law_or_variant = law_type:law_single_party_state } # its citizens vote, but for one party
+}
+
+# The head of state of the campaign's first day is alive, at home and no longer in office.
+cwp_vote_incumbent_out = {
+	has_variable = cwp_vote_incumbent
+	var:cwp_vote_incumbent ?= {
+		is_character_alive = yes
+		is_in_exile_pool = no
+		is_ruler_of_own_country = no
+		owner ?= root
+	}
+}
+
+# A republic has replaced its head of state since the campaign began with the leader of a group outside the government.
+cwp_vote_president_lost = {
+	cwp_vote_monarchy = no
+	cwp_vote_incumbent_out = yes
+	ruler ?= {
+		interest_group ?= {
+			cwp_vote_winner_candidate = yes
+			is_in_government = no
+		}
+	}
+}
+
+# Interest group scope: a group that can win an election. Clerks and officers stand for none.
+cwp_vote_winner_candidate = {
+	is_marginal = no
+	is_insurrectionary = no
+	NOT = { is_interest_group_type = ig_bureaucrats }
+	NOT = { is_interest_group_type = ig_armed_forces }
+}
+
+# The vote is lost and scope:cwp_vote_winner_scope is saved: may the count be disputed?
+cwp_vote_can_open = {
+	NOT = { has_variable = cwp_vote_opened }
+	NOT = { has_variable = cwp_vote_cd }
+	NOT = { has_journal_entry = je_cwp_vote_count }
+	NOT = { has_journal_entry = je_cwp_peoples_democracy }
+	cwp_vote_dirt >= 2
+	# Long rule and a weak judiciary are not enough: the government needs hands to stop a count with.
+	OR = {
+		has_law_or_variant = law_type:law_outlawed_dissent
+		has_law_or_variant = law_type:law_censorship
+		has_law_or_variant = law_type:law_secret_police
+		has_law_or_variant = law_type:law_politicized_bureaucrats
+		has_variable = cwp_tmpl_er_active
+		ig:ig_armed_forces ?= { is_in_government = yes }
+	}
+	cwp_coup_established_democracy = no
+	cwp_coup_is_under_way = no
+	cwp_tmpl_in_civil_war = no
+}
+
+# ---- While the entry runs
+cwp_vote_winner_in_government = {
+	any_interest_group = {
+		has_variable = cwp_vote_winner
+		is_in_government = yes
+	}
+}
+
+# No result yet: what .2, .3 and .4 re-check when their delay ends.
+cwp_vote_undecided = {
+	has_journal_entry = je_cwp_vote_count
+	NOR = {
+		has_variable = cwp_vote_to_people
+		has_variable = cwp_vote_to_shared
+		has_variable = cwp_vote_to_rerun
+		has_variable = cwp_vote_to_order
+		has_variable = cwp_vote_couped
+	}
+	cwp_vote_winner_in_government = no
+}
+
+# The general: the army's goodwill.
+cwp_vote_general_stands = {
+	ig:ig_armed_forces ?= { ig_approval > -3 }
+}
+
+# The pulpit or the press: the group marked when the entry opened.
+cwp_vote_pulpit_stands = {
+	any_interest_group = {
+		has_variable = cwp_vote_pulpit
+		ig_approval > -5
+	}
+}
+
+# The friend abroad: the leader of our camp when the entry opened.
+cwp_vote_has_friend = {
+	has_variable = cwp_vote_friend
+	var:cwp_vote_friend ?= { is_country_alive = yes }
+}
+
+cwp_vote_friend_stands = {
+	cwp_vote_has_friend = yes
+	NOT = { has_variable = cwp_vote_friend_gone }
+	var:cwp_vote_friend ?= { save_temporary_scope_as = cwp_vote_friend_tmp }
+	"relations(scope:cwp_vote_friend_tmp)" >= relations_threshold:cordial
+}
+
+cwp_vote_monarchy = {
+	has_law_or_variant = law_type:law_monarchy
+}
