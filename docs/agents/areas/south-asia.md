@@ -51,3 +51,12 @@ Nothing here has run in the game yet.
   template) for India, a generated character elsewhere; the figure pool's guards are respected, so she is never created twice.
 - Endings are read from two elections (`on_election_campaign_end`), government membership and the coup system.
 - Levers: `ai_chance` of the family options (20 in event 1, 25 in event 2), 12 months out of government.
+
+## Civil-military relations (`je_cwp_sa_army`)
+
+- Opens for a former colony of minor-power rank or more when the Armed Forces hold 15% clout or govern, and legitimacy is
+  under 50 or a coup succeeded in the last two years. Not together with `ac` or bureaucratic authoritarianism. At most 6 AI countries.
+- It never makes a coup. It counts what the coup system and the elections produce, and gives the officers a choice of
+  how to govern (event 3) and when to leave (event 4). Handing over uses the shared `cwp_military_returns_power`;
+  both events wait while a caretaker promise (`cwp_coup_caretaker`, answered by `cwp_coup.5`) is running.
+- Levers: 120 months for each side, `cwp_sa_ar_goal_value`, `ai_chance` in event 4 (45 leave, 55 stay).

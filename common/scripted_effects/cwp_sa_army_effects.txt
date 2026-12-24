@@ -1,0 +1,105 @@
+﻿# Cold War Project: civil-military relations (je_cwp_sa_army). A new state with a strong army and weak politicians: who governs in the end?
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_ar_opened / _done flags; cwp_sa_ar_min, cwp_sa_ar_gap, cwp_sa_ar_long20  timed
+#   cwp_sa_ar_civil    months in a row under elected civilians; cwp_sa_ar_army  months under officers in total
+#   cwp_sa_ar_coups    coups since the entry opened
+#   cwp_sa_ar_rule_asked flag: the officers have chosen how to govern (once per seizure); cwp_sa_ar_quarrel_asked flag
+
+cwp_sa_ar_try_open = {
+	if = {
+		limit = { cwp_sa_ar_candidate = yes }
+		set_variable = cwp_sa_ar_opened
+		set_variable = cwp_sa_ar_done
+		set_variable = { name = cwp_sa_ar_min months = 2 }
+		set_variable = { name = cwp_sa_ar_gap months = 24 }
+		set_variable = { name = cwp_sa_ar_long20 months = 240 }
+		set_variable = { name = cwp_sa_ar_civil value = 0 }
+		set_variable = { name = cwp_sa_ar_army value = 0 }
+		set_variable = { name = cwp_sa_ar_coups value = 0 }
+		add_journal_entry = { type = je_cwp_sa_army }
+		if = {
+			limit = { cwp_coup_army_rules = no }
+			trigger_event = { id = cwp_sa_army.1 days = 20 popup = yes }
+		}
+		debug_log = "cwp_sa army opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_ar_monthly = {
+	if = {
+		limit = { cwp_coup_army_rules = yes }
+		change_variable = { name = cwp_sa_ar_army add = 1 }
+	}
+	if = {
+		limit = { cwp_sa_ar_civilians_rule = yes }
+		change_variable = { name = cwp_sa_ar_civil add = 1 }
+		if = {
+			limit = { has_variable = cwp_sa_ar_rule_asked }
+			remove_variable = cwp_sa_ar_rule_asked
+		}
+	}
+	else = {
+		set_variable = { name = cwp_sa_ar_civil value = 0 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_ar_gap }
+			is_at_war = no
+			NOT = { has_journal_entry = je_cwp_coup }
+		}
+		if = {
+			limit = {
+				cwp_coup_army_rules = yes
+				NOT = { has_variable = cwp_sa_ar_rule_asked }
+				NOT = { has_variable = cwp_coup_caretaker }
+			}
+			set_variable = cwp_sa_ar_rule_asked
+			set_variable = { name = cwp_sa_ar_gap months = 60 }
+			trigger_event = { id = cwp_sa_army.3 popup = yes }
+		}
+		else_if = {
+			limit = {
+				cwp_coup_army_rules = yes
+				has_variable = cwp_sa_ar_rule_asked
+				NOT = { has_variable = cwp_coup_caretaker }
+			}
+			set_variable = { name = cwp_sa_ar_gap months = 60 }
+			trigger_event = { id = cwp_sa_army.4 popup = yes }
+		}
+		else_if = {
+			limit = {
+				cwp_sa_ar_civilians_rule = yes
+				NOT = { has_variable = cwp_sa_ar_quarrel_asked }
+				government_legitimacy < 60
+			}
+			set_variable = cwp_sa_ar_quarrel_asked
+			set_variable = { name = cwp_sa_ar_gap months = 36 }
+			trigger_event = { id = cwp_sa_army.2 popup = yes }
+		}
+	}
+}
+
+cwp_sa_ar_cleanup = {
+	remove_variable = cwp_sa_ar_opened
+	remove_variable = cwp_sa_ar_min
+	remove_variable = cwp_sa_ar_gap
+	remove_variable = cwp_sa_ar_long20
+}
+
+cwp_sa_ar_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_ar_opened
+			NOT = { has_variable = cwp_sa_ar_min }
+			NOT = { has_journal_entry = je_cwp_sa_army }
+		}
+		cwp_sa_ar_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sa_ar_done } }
+		cwp_sa_ar_try_open = yes
+	}
+}
