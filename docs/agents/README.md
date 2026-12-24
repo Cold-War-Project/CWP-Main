@@ -20,6 +20,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/arms-and-doctrine.md` | What each army law costs, one doctrine per army, reliance on a foreign arms supplier and what happens when it stops |
+| `areas/bases-and-licenses.md` | Military bases abroad as treaty rights (rent, grievance, losing them, the bases of 1946), and building arms under licence |
 | `areas/irregular-war-and-draft.md` | Backed rebels who fight as guerrillas, tank armies tied to the roads, and what the dead of a chosen war cost a country with conscription |
 | `areas/intelligence.md` | The intelligence service: capacity, rivals as targets, results, turned sources |
 | `areas/broadcasting.md` | International broadcasting into countries without a free press |

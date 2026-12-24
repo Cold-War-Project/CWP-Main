@@ -1,0 +1,73 @@
+﻿# Cold War Project: bases abroad (docs/agents/areas/bases-and-licenses.md).
+
+# Country scope: states of ours in which a foreign power has a base.
+cwp_base_num_hosted = {
+	value = 0
+	every_scope_state = {
+		limit = { has_variable = cwp_base_power }
+		add = 1
+	}
+}
+
+# Country scope (host), needs scope:cwp_base_user. A week's rent: 5% of the host's income, at most 1% of the power's.
+cwp_base_rent_offer = {
+	value = fixed_income
+	multiply = 0.05
+	max = {
+		value = scope:cwp_base_user.fixed_income
+		multiply = 0.01
+	}
+	round_to = 100
+	min = 100
+}
+
+# State scope, needs scope:cwp_base_user (the power) and scope:cwp_base_landlord (the host). What a month adds to the
+# grievance of the host. At 100 its government raises the base question (cwp_base.3).
+cwp_base_grievance_change = {
+	value = 0
+	scope:cwp_base_landlord = {
+		if = {
+			limit = { cwp_base_host_is_threatened = yes }
+			subtract = 3
+		}
+		else = {
+			add = 1
+		}
+		if = {
+			limit = { cwp_base_rent_is_paid = yes }
+			subtract = 1
+		}
+		else = {
+			add = 1
+		}
+		if = {
+			limit = { cwp_arms_opposite_camps = { A = scope:cwp_base_landlord B = scope:cwp_base_user } }
+			add = 10
+		}
+		else_if = {
+			limit = { cwp_arms_same_camp = { A = scope:cwp_base_landlord B = scope:cwp_base_user } }
+			subtract = 2
+		}
+		if = {
+			limit = { scope:cwp_base_user.relations:this <= relations_threshold:poor }
+			add = 2
+		}
+		else_if = {
+			limit = { scope:cwp_base_user.relations:this >= relations_threshold:cordial }
+			subtract = 1
+		}
+		if = {
+			limit = { cwp_base_government_turned = yes }
+			add = 4
+		}
+		if = {
+			limit = { cwp_base_user_fights_our_friend = yes }
+			add = 4
+		}
+	}
+	# The power refused to leave
+	if = {
+		limit = { has_variable = cwp_base_held }
+		add = 2
+	}
+}
