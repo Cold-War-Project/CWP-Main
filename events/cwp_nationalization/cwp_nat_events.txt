@@ -1,5 +1,5 @@
 ﻿# Cold War Project: nationalization disputes (docs/agents/areas/nationalization.md).
-# 1-3: the host. 10-12: the investors' government. Every event starts with scope:cwp_nat_host (the host) and
+# 1-3, 5: the host. 4: the leader of the other camp. 10-12: the investors' government. Every event starts with scope:cwp_nat_host (the host) and
 # scope:cwp_nat_investor (the country whose investors own most there).
 namespace = cwp_nat
 
@@ -287,6 +287,7 @@ cwp_nat.3 = {
 		add_modifier = { name = cwp_nat_credit_freeze months = 60 }
 		add_modifier = { name = cwp_choice_rally_effect years = 2 }
 		change_relations = { country = scope:cwp_nat_investor value = -20 }
+		hidden_effect = { cwp_nat_rival_may_help = yes }
 		ai_chance = {
 			base = 30
 			modifier = {
@@ -297,6 +298,138 @@ cwp_nat.3 = {
 				trigger = { cwp_cw_is_communist_state = yes }
 				add = 20
 			}
+		}
+	}
+}
+
+# The leader of the other camp: a country under pressure from our rival needs credit and engineers.
+# scope:cwp_nat_rival = root.
+cwp_nat.4 = {
+	type = country_event
+	placement = scope:cwp_nat_host
+
+	title = cwp_nat.4.t
+	desc = cwp_nat.4.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		exists = scope:cwp_nat_investor
+		in_default = no
+		cwp_latam_is_camp_leader = yes
+		NOT = { has_war_with = scope:cwp_nat_host }
+		scope:cwp_nat_host = { cwp_nat_under_pressure = yes }
+	}
+
+	# Offer credit and engineers.
+	option = {
+		name = cwp_nat.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nat.4.a.tt
+			scope:cwp_nat_host = {
+				trigger_event = { id = cwp_nat.5 days = 10 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_nat_investor value = -10 }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_host)" <= relations_threshold:poor }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				factor = 0.4
+			}
+		}
+	}
+
+	# Leave it to them.
+	option = {
+		name = cwp_nat.4.b
+		change_relations = { country = scope:cwp_nat_investor value = 10 }
+		change_relations = { country = scope:cwp_nat_host value = -10 }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# The host: the leader of the other camp offers help.
+cwp_nat.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_nat.5.t
+	desc = cwp_nat.5.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_rival
+		exists = scope:cwp_nat_investor
+		cwp_nat_under_pressure = yes
+	}
+
+	# Accept.
+	option = {
+		name = cwp_nat.5.a
+		add_modifier = { name = cwp_nat_rival_help months = 60 }
+		if = {
+			limit = { has_modifier = cwp_nat_boycott }
+			remove_modifier = cwp_nat_boycott
+		}
+		change_relations = { country = scope:cwp_nat_rival value = 40 }
+		change_relations = { country = scope:cwp_nat_investor value = -30 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		hidden_effect = {
+			scope:cwp_nat_rival = {
+				add_modifier = {
+					name = cwp_nat_help_cost
+					months = 60
+					multiplier = cwp_cost_s
+				}
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_investor)" <= relations_threshold:poor }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_nat_allied_with = { WHO = scope:cwp_nat_investor } }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nat_rival)" <= relations_threshold:poor }
+				factor = 0.4
+			}
+		}
+	}
+
+	# Keep out of the camps.
+	option = {
+		name = cwp_nat.5.b
+		default_option = yes
+		change_relations = { country = scope:cwp_nat_investor value = 20 }
+		change_relations = { country = scope:cwp_nat_rival value = -10 }
+		ai_chance = {
+			base = 35
 		}
 	}
 }
@@ -485,7 +618,10 @@ cwp_nat.12 = {
 		name = cwp_nat.12.c
 		scope:cwp_nat_host = {
 			add_modifier = { name = cwp_nat_credit_freeze months = 60 }
-			hidden_effect = { post_notification = cwp_nat_pressure_applied }
+			hidden_effect = {
+				post_notification = cwp_nat_pressure_applied
+				cwp_nat_rival_may_help = yes
+			}
 		}
 		change_relations = { country = scope:cwp_nat_host value = -30 }
 		add_modifier = { name = cwp_nat_pressure_diplomacy months = 24 }
@@ -517,7 +653,10 @@ cwp_nat.12 = {
 		}
 		scope:cwp_nat_host = {
 			add_modifier = { name = cwp_nat_boycott months = 36 }
-			hidden_effect = { post_notification = cwp_nat_pressure_applied }
+			hidden_effect = {
+				post_notification = cwp_nat_pressure_applied
+				cwp_nat_rival_may_help = yes
+			}
 		}
 		change_relations = { country = scope:cwp_nat_host value = -40 }
 		add_modifier = { name = cwp_nat_pressure_diplomacy months = 36 }
