@@ -96,8 +96,8 @@ work as written. Use these when writing new ones: poor country < 10, industrial 
 USA of the mid-1960s about 25, rich country of 1990 30 and over. `je_cwp_obj_west_affluent_society` moved from 18 to 25.
 `je_cwp_ebloc_stagnation` asks for +1.5 (was 2), the perestroika check for a gap 0.8 wider (was 1), and the income tax law event
 splits at 34 (was 40): the same incomes as before. Both Soviet entries decide endings, so watch them in long runs.
-The economy branch has conditions at 15 and 25 written for the old scale (`any_scope_state = { average_sol < 15 / 25 }`),
-and the combined trial build one at 22: check them when the branches meet.
+The economy branch's conditions (disease, ageing, mass campaigns, disaster relief) were moved to this scale in the
+combined trial build; the values are in [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md).
 
 ## Saves
 
