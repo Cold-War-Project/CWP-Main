@@ -211,8 +211,25 @@ AI weights (universal / limited / none), by reading the 1950 and 1958 saves with
 | Monarchy under oligarchy (Malaya, Libya) | 95 / 15 / 30 | 68% | 11% | 21% |
 | Absolute monarchy (the Gulf, Morocco), no movement, ruler against | 20 / 15 / 80 | 17% | 13% | 70% |
 
-**Expected effect** (pops' interest group support in the 1958 save, 10 votes a supporter, neutral momentum; the same model gives the raw party vote shares of Thailand, Mexico and Turkey to the point): landowners in India 66 to about 45%, Pakistan 57 to 33, Indonesia 54 to 42, Philippines 52 to 31, Cambodia 52 to 35, South Vietnam 75 to 48. Agrarian Communities rise to 17-36%. One election's momentum moves this by 10 points or more either way.
+**Expected effect of the franchise alone**, before the tenants' vote rule below (pops' interest group support in the 1958 save, 10 votes a supporter, neutral momentum; the same model gives the raw party vote shares of Thailand, Mexico and Turkey to the point): landowners in India 66 to about 45%, Pakistan 57 to 33, Indonesia 54 to 42, Philippines 52 to 31, Cambodia 52 to 35, South Vietnam 75 to 48. Agrarian Communities rise to 17-36%. One election's momentum moves this by 10 points or more either way.
 
-**Levers if landowners still rule too often**, in this order: the landowner share that remains comes from +50% (lobbying, Jack's), +25% (tenant farmers) and the aristocrats' wealth, so look at land reform first (`je_cwp_latam_agrarian_reform` opens anywhere a land bill is being enacted). Do not touch the wealth curve.
+**Landlords deliver their tenants' votes** (Jack, 2026-12-24: landowners did keep a grip on many new nations, so clout should show the de facto side). `RURAL_CLIENTELISM` in `common/interest_groups/cwp_landowners.txt` already gave landowners a weight of 150 on peasants and farm laborers under tenant farming; under universal suffrage it is now 250. Literacy still weakens it. It is an attraction weight on all peasants and farm laborers, voters or not. It applies to every country with both laws, not only new nations. Forecast from the 1958 save, same model as above:
+
+| Landowners' clout | 1958 | Universal suffrage | With tenants' votes | After land reform |
+|---|---|---|---|---|
+| India | 66% | 42-45% | 49-51% | 22-26% |
+| Pakistan | 57% | 31-33% | 37-39% | 16-19% |
+| Indonesia | 54% | 40-42% | 44-46% | 27-30% |
+| Philippines | 52% | 29-31% | 35-36% | 13-15% |
+| Cambodia | 52% | 33-35% | 38-40% | 19-22% |
+| South Vietnam | 75% | 45-48% | 51-54% | 26-31% |
+
+Agrarian Communities end at 25-27% in India and Pakistan, 15-17% in Indonesia and 32-34% in the Philippines; after land reform 42-45%, 36-39%, 24-26% and 46-49%.
+
+Countries that already had both laws in that save move by 1-5 points at neutral momentum: Thailand, Persia, Mexico, Turkey, Ceylon, Uruguay (15 to 20%), and also Canada, Australia and New Zealand (1-3 points), whose tenant farming law is worth an audit of its own. The land reform column takes away the tenants' weight and an estimate of the law's +25%; it leaves the aristocrats' wealth alone and ignores the 75 that plantation laborers keep. It is only usable for the states in the table.
+
+**Risk:** India and South Vietnam land near 50%, the bottom of the range that froze them, and landowners oppose the land bill that would break their hold. A run must show whether either of them starts a land bill or any other law within five years of its first election. Lever: the `add = 100` (75 instead gives only about one point less, 0 gives the franchise-alone column).
+
+**Levers if landowners still rule too often**, in this order: the landowner share that remains comes from +50% (lobbying, Jack's), +25% (tenant farmers), their tenants' votes and the aristocrats' wealth, so look at land reform first (`je_cwp_latam_agrarian_reform` opens anywhere a land bill is being enacted). Do not touch the wealth curve.
 
 **Not tested in game:** whether `call_election` works in a country that had no franchise a moment before; whether the government is re-formed after the first election; the size of landowners' anger (they strongly disapprove of universal suffrage) and whether it ends in a coup or a revolution.
