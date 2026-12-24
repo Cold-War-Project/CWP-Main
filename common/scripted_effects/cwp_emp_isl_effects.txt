@@ -11,7 +11,8 @@
 #   cwp_emp_isl_waits          flag, monthly: a dependency that has not voted
 #   cwp_emp_isl_voted          240 months: it chose to stay as it is
 #   cwp_emp_isl_no_vote        flag: a refused vote was recorded for it once
-#   cwp_emp_isl_has_tag, cwp_emp_isl_result    only while the vote is counted
+#   cwp_emp_isl_has_tag        flag: the table has a country for it; read again at each question and each vote
+#   cwp_emp_isl_result         only while the vote is counted
 #   cwp_emp_isl_in_group       only while a country is born: this state follows the territory that voted
 # On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_metropole, and cwp_former_colony
 # with cwp_emp_consent (package P3 then applies the terms), or cwp_emp_association (1 the pact is being made, 2 it holds),
@@ -64,6 +65,7 @@ cwp_emp_isl_ask = {
 }
 
 cwp_emp_isl_send_question = {
+	cwp_emp_isl_mark_tags = yes
 	ordered_scope_state = {
 		limit = { cwp_emp_isl_can_be_called = yes }
 		order_by = state_population
@@ -72,6 +74,18 @@ cwp_emp_isl_send_question = {
 		save_scope_as = cwp_emp_isl_largest
 	}
 	trigger_event = { id = cwp_emp_isl.1 popup = yes }
+}
+
+# Country scope: the owner. Marks the dependencies that have a line in the table of countries (cwp_emp_isl_rows).
+cwp_emp_isl_mark_tags = {
+	every_scope_state = {
+		limit = { cwp_emp_isl_can_be_called = yes }
+		if = {
+			limit = { has_variable = cwp_emp_isl_has_tag }
+			remove_variable = cwp_emp_isl_has_tag
+		}
+		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
+	}
 }
 
 # The movements of the peoples who wait are calmer, and their secession stands still: no war starts while the vote is
@@ -573,7 +587,7 @@ cwp_emp_isl_find_neighbor = {
 	}
 }
 
-# The states may merge into the neighbor's own part of the regions, so nothing reads them afterwards.
+# The states may merge into the neighbor's own part of the regions, so nothing reads the old ones afterwards.
 cwp_emp_isl_join_neighbor = {
 	cwp_record_ending_global = { JE = emp_dependency END = joined }
 	if = {
@@ -589,8 +603,15 @@ cwp_emp_isl_join_neighbor = {
 			}
 		}
 	}
+	state_region = { save_scope_as = cwp_emp_isl_region }
 	set_state_owner = scope:cwp_emp_isl_neighbor
 	scope:cwp_emp_isl_neighbor = {
+		# The neighbor's state there, for the name of the region in the texts
+		random_scope_state = {
+			limit = { state_region = scope:cwp_emp_isl_region }
+			save_scope_as = cwp_emp_isl_joined
+			set_global_variable = { name = cwp_emp_isl_msg_state value = this }
+		}
 		change_relations = {
 			country = scope:cwp_emp_isl_owner
 			value = 30
@@ -648,10 +669,7 @@ cwp_emp_isl_test = {
 	save_scope_as = cwp_emp_isl_owner
 	cwp_emp_isl_mark = yes
 	clear_saved_scope = cwp_emp_isl_tested
-	every_scope_state = {
-		limit = { cwp_emp_isl_can_be_called = yes }
-		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
-	}
+	cwp_emp_isl_mark_tags = yes
 	ordered_scope_state = {
 		limit = {
 			cwp_emp_isl_can_be_called = yes

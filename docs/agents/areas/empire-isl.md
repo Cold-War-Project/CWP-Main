@@ -19,7 +19,7 @@ Package P4 of the end-of-empire story. **Untested in game.** Needs P3 (`cwp_emp_
 | Stay | 20 / 25 / 15 | +20 under 150,000 people; +15 standard of living at 80% of the owner's |
 | Join the neighbor | 60 / 60 / 0 | only if one independent country owns all the rest of the state region and has the largest people as a primary culture, and that people is at home there (Goa and India; not Timor, whose people have no homeland there). A group joins together or not at all: the same country must own the rest of every region the group lies in |
 
-Independence and association need a free tag and 50,000 people. Weights: `cwp_emp_isl_w_*`.
+Independence and association need a free tag and 50,000 people; the question states how many territories have both (`cwp_emp_isl_future_countries`). Weights: `cwp_emp_isl_w_*`.
 
 - **Independence**: `create_country`, a capital in the territory itself (the definitions of MCN and TML name land that they do not get), the owner's laws copied, recognized, `cwp_former_colony`, `cwp_metropole`, `cwp_emp_consent`; P3 then applies the terms. While Britain is a monarchy with an elected parliament its crown is shared; any other owner leaves a republic. `cwp_shared_crown_var` is set from the owner's laws **before** `copy_laws`: afterwards the monarchy law has already chosen a government with a king of its own. `cwp_crown_tradition_var` is removed.
 - **Color bar and settlers**: the owner's segregation or ethnostate law is not taken over, because the whole territory voted (Hawaii would otherwise start as a settler state). The owner's own people does not become primary (Americans in Hawaii 36%, French in New Caledonia 30%), unless no other people could be.
@@ -57,4 +57,6 @@ French Guiana is incorporated at the start, so it does not count. 18 territories
 3. `.92` for GBR and USA: a dominion after three days, no log line "no dominion pact".
 4. `.93`: an incorporated state, and what it costs. `.95` after India's independence: no line about a dead state.
 5. While a vote is promised, the secession bar of a waiting people stands still; no secession war starts from a waiting territory. Today 4 to 7 of 7 runs have such wars.
-6. Screens: the four options of `.1`, the toasts.
+6. With `.92` and then freedom for the dominion: it gets the terms within a month or two, and Jamaica, Hawaii and New Caledonia have the right primary cultures and no color bar.
+7. After `.91 GBR`: the British monarch, a Prime Minister, no king of its own and no royalist movement.
+8. Screens: the four options of `.1` (long tooltips), the toasts.
