@@ -1,0 +1,88 @@
+﻿# Cold War Project: after independence, the common currency (docs/agents/areas/empire-new.md).
+# A cooperation offer of kind 2 (cwp_emp_new.1 option b) carries membership of the former metropole's currency zone.
+# Membership is the modifier cwp_emp_currency_zone on the new state; cwp_metropole names the country that runs the zone.
+#   cwp_emp_zone_young     new state, 120 months: too early to ask again without another reason
+#   cwp_emp_zone_stays     new state, 120 months: it chose to stay (cwp_emp_new.5 b)
+#   cwp_emp_zone_members   former metropole: members last counted (its prestige)
+
+# Country scope: a new state that accepts an offer (cwp_emp_offer still set).
+cwp_emp_new_join_zone = {
+	if = {
+		limit = {
+			has_variable = cwp_emp_offer
+			var:cwp_emp_offer >= 2
+			NOT = { has_modifier = cwp_emp_currency_zone }
+		}
+		add_modifier = { name = cwp_emp_currency_zone }
+		hidden_effect = {
+			set_variable = { name = cwp_emp_zone_young months = 120 }
+		}
+	}
+}
+
+# Country scope: a member.
+cwp_emp_new_leave_zone = {
+	if = {
+		limit = { has_modifier = cwp_emp_currency_zone }
+		remove_modifier = cwp_emp_currency_zone
+	}
+}
+
+# Country scope (root): a former metropole. Monthly: prestige by the number of members, at most 10.
+cwp_emp_new_zone_prestige_update = {
+	set_local_variable = { name = cwp_emp_zone_now value = 0 }
+	every_country = {
+		limit = {
+			has_modifier = cwp_emp_currency_zone
+			var:cwp_metropole ?= root
+		}
+		change_local_variable = { name = cwp_emp_zone_now add = 1 }
+	}
+	if = {
+		limit = { local_var:cwp_emp_zone_now > 10 }
+		set_local_variable = { name = cwp_emp_zone_now value = 10 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_zone_members } }
+		set_variable = { name = cwp_emp_zone_members value = 0 }
+	}
+	if = {
+		limit = { NOT = { var:cwp_emp_zone_members = local_var:cwp_emp_zone_now } }
+		set_variable = { name = cwp_emp_zone_members value = local_var:cwp_emp_zone_now }
+		if = {
+			limit = { has_modifier = cwp_emp_zone_prestige }
+			remove_modifier = cwp_emp_zone_prestige
+		}
+		if = {
+			limit = { var:cwp_emp_zone_members >= 1 }
+			add_modifier = {
+				name = cwp_emp_zone_prestige
+				multiplier = var:cwp_emp_zone_members
+			}
+		}
+	}
+}
+
+# Country scope (root): a member. Yearly, 20%: does it want a currency of its own? After ten years in the zone, or
+# earlier under a communist government or with bad relations; never within ten years of deciding to stay.
+cwp_emp_new_currency_yearly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_emp_zone_stays }
+			OR = {
+				is_player = no
+				NOT = { has_variable = cwp_emp_popup_cd }
+			}
+			OR = {
+				NOT = { has_variable = cwp_emp_zone_young }
+				cwp_cw_is_communist_state = yes
+				var:cwp_metropole ?= { relations:root < 0 }
+			}
+		}
+		random = {
+			chance = 20
+			cwp_emp_new_start_popup_cd = yes
+			trigger_event = { id = cwp_emp_new.5 popup = yes }
+		}
+	}
+}

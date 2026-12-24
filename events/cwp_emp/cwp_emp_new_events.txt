@@ -1,0 +1,598 @@
+﻿namespace = cwp_emp_new
+
+# Cold War Project: after independence (docs/agents/areas/empire-new.md)
+
+# Terms of the handover. Root = the former metropole (scope:cwp_emp_met); scope:cwp_emp_state = the new state. Asked for
+# the first colony that leaves by agreement, after ten years, and after a cabinet of the opposite leaning takes over.
+cwp_emp_new.1 = {
+	type = country_event
+	placement = scope:cwp_emp_state
+	duration = 3
+
+	title = cwp_emp_new.1.t
+	desc = cwp_emp_new.1.d
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_emp_state ?= {
+			is_country_alive = yes
+			cwp_emp_new_waits_for_terms = yes
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_met
+	}
+
+	# Cooperation treaty
+	option = {
+		name = cwp_emp_new.1.a
+		default_option = yes
+		cwp_emp_new_set_terms = { T = 1 }
+		custom_tooltip = cwp_emp_new_offer_tt
+		custom_tooltip = cwp_emp_new_offer_cost_tt
+		hidden_effect = {
+			scope:cwp_emp_state = { cwp_emp_new_offer = yes }
+		}
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 15
+			}
+		}
+	}
+
+	# Cooperation treaty and a common currency
+	option = {
+		name = cwp_emp_new.1.b
+		cwp_emp_new_set_terms = { T = 2 }
+		custom_tooltip = cwp_emp_new_offer_tt
+		custom_tooltip = cwp_emp_new_offer_currency_tt
+		custom_tooltip = cwp_emp_new_offer_cost_tt
+		hidden_effect = {
+			scope:cwp_emp_state = { cwp_emp_new_offer = yes }
+		}
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 15
+			# France: a republic and a great power that means to stay one
+			modifier = {
+				trigger = {
+					country_rank >= rank_value:major_power
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					any_direct_subject = {
+						count >= 2
+						cwp_is_tracked_colony = yes
+					}
+				}
+				add = 10
+			}
+		}
+	}
+
+	# Friendship without conditions
+	option = {
+		name = cwp_emp_new.1.c
+		cwp_emp_new_set_terms = { T = 3 }
+		scope:cwp_emp_state = { cwp_emp_new_friendship = yes }
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 30
+			# A crown that the new states keep (the Commonwealth)
+			modifier = {
+				trigger = {
+					has_law = law_type:law_monarchy
+					any_country = { var:cwp_shared_crown_var ?= root }
+				}
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 15
+			}
+		}
+	}
+
+	# They leave with nothing
+	option = {
+		name = cwp_emp_new.1.e
+		cwp_emp_new_set_terms = { T = 4 }
+		scope:cwp_emp_state = { cwp_emp_new_nothing = yes }
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_autocracy
+						has_law_or_variant = law_type:law_single_party_state
+					}
+				}
+				add = 20
+			}
+		}
+	}
+}
+
+### The federal colonies
+
+# Who Inherits? Root = the metropole; scope:cwp_emp_fed = its federal colony. Once per federal colony.
+cwp_emp_new.3 = {
+	type = country_event
+	placement = scope:cwp_emp_fed
+	duration = 3
+
+	title = cwp_emp_new.3.t
+	desc = cwp_emp_new.3.d
+
+	event_image = {
+		video = "asia_politician_parliament_motion"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		scope:cwp_emp_fed ?= { is_subject_of = root }
+	}
+
+	option = {
+		name = cwp_emp_new.3.a
+		default_option = yes
+		scope:cwp_emp_fed = {
+			hidden_effect = {
+				set_variable = { name = cwp_emp_devolved value = 1 }
+			}
+			add_liberty_desire = -10
+		}
+		add_modifier = {
+			name = cwp_emp_devolution
+			months = 24
+		}
+		custom_tooltip = cwp_emp_new_devolved_territories_tt
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.3.b
+		scope:cwp_emp_fed = {
+			hidden_effect = {
+				set_variable = { name = cwp_emp_devolved value = 2 }
+			}
+			add_liberty_desire = 5
+			change_relations = {
+				country = root
+				value = 20
+			}
+		}
+		custom_tooltip = cwp_emp_new_devolved_federation_tt
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# The Federation or the Territories. Root = the independent former federal colony, 60 days after independence (the
+# local cultures and a local ruler are in place by then), and once more if it was held together and is in trouble.
+cwp_emp_new.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_new.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_emp_new.4.d_second
+				trigger = { has_variable = cwp_emp_fed_second }
+			}
+			triggered_desc = {
+				desc = cwp_emp_new.4.d
+			}
+		}
+	}
+
+	event_image = {
+		video = "africa_public_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		NOT = { has_variable = cwp_emp_fed_answered }
+		cwp_emp_new_can_part = yes
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole ?= { save_scope_as = cwp_emp_met }
+		cwp_emp_new_mark_rows = yes
+		set_variable = { name = cwp_emp_fed_parts value = 0 }
+		cwp_emp_new_rows = { DO = cwp_emp_new_row_count }
+		# The largest state of the territory that stays under option b, for its text
+		ordered_scope_state = {
+			limit = { has_variable = cwp_emp_fed_best }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_emp_fed_neighbor
+		}
+	}
+
+	# Part
+	option = {
+		name = cwp_emp_new.4.a
+		default_option = yes
+		custom_tooltip = cwp_emp_new_part_tt
+		cwp_emp_new_fed_answer = { END = parted SECOND = held_then_parted }
+		hidden_effect = {
+			cwp_emp_new_part = { CORE = no }
+			if = {
+				limit = { scope:cwp_emp_met ?= { is_country_alive = yes } }
+				cwp_emp_new_notify = { KIND = parted }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					has_variable = cwp_emp_devolved
+					var:cwp_emp_devolved = 1
+				}
+				add = 45
+			}
+		}
+	}
+
+	# Keep the core
+	option = {
+		name = cwp_emp_new.4.b
+		trigger = {
+			cwp_emp_new_holds_seats = { N = 3 }
+			exists = scope:cwp_emp_fed_neighbor
+		}
+		custom_tooltip = cwp_emp_new_core_tt
+		cwp_emp_new_fed_answer = { END = core_kept SECOND = held_then_core_kept }
+		hidden_effect = {
+			cwp_emp_new_part = { CORE = yes }
+			if = {
+				limit = { scope:cwp_emp_met ?= { is_country_alive = yes } }
+				cwp_emp_new_notify = { KIND = parted }
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					has_variable = cwp_emp_devolved
+					var:cwp_emp_devolved = 1
+				}
+				add = -10
+			}
+		}
+	}
+
+	# Hold the federation
+	option = {
+		name = cwp_emp_new.4.c
+		cwp_emp_new_hold = yes
+		cwp_emp_new_fed_answer = { END = held SECOND = held_twice }
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_fed_second } }
+			custom_tooltip = cwp_emp_new_hold_tt
+		}
+		hidden_effect = { cwp_emp_new_clear_marks = yes }
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = {
+					has_variable = cwp_emp_devolved
+					var:cwp_emp_devolved = 1
+				}
+				add = -35
+			}
+		}
+	}
+}
+
+# Hidden: a few days after a federation parted, in the federation's rest and in every part.
+cwp_emp_new.6 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_emp_new_culture_step = yes
+		if = {
+			limit = { has_variable = cwp_emp_fed_parts }
+			remove_variable = cwp_emp_fed_parts
+		}
+	}
+}
+
+# The Old Ruler's Terms. Root = the new state, about a month and a half after independence.
+cwp_emp_new.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_new.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_emp_new.2.d_currency
+				trigger = { var:cwp_emp_offer >= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_emp_new.2.d
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_emp_offer
+		is_subject = no
+		var:cwp_metropole ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+	}
+
+	option = {
+		name = cwp_emp_new.2.a
+		default_option = yes
+		custom_tooltip = cwp_emp_new_treaty_full_tt
+		cwp_emp_new_record_signed = yes
+		cwp_emp_new_accept = { BASES = yes SHARE = 1 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.2.b
+		custom_tooltip = cwp_emp_new_treaty_no_bases_tt
+		cwp_emp_new_record_signed = yes
+		cwp_emp_new_accept = { BASES = no SHARE = 0.5 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.2.c
+		cwp_emp_new_refuse = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = { scope:cwp_emp_met = { relations:root < 0 } }
+				add = 20
+			}
+		}
+	}
+}
+
+# A Currency of Our Own. Root = a member of its former ruler's currency zone.
+cwp_emp_new.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_new.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_emp_new.5.d_left
+				trigger = { cwp_cw_is_communist_state = yes }
+			}
+			triggered_desc = {
+				desc = cwp_emp_new.5.d
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_modifier = cwp_emp_currency_zone
+		var:cwp_metropole ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+	}
+
+	option = {
+		name = cwp_emp_new.5.a
+		cwp_emp_new_leave_zone = yes
+		add_modifier = {
+			name = cwp_emp_own_currency
+			months = 60
+		}
+		hidden_effect = {
+			cwp_emp_new_notify = { KIND = own_currency }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { scope:cwp_emp_met = { relations:root < 0 } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.5.b
+		default_option = yes
+		custom_tooltip = cwp_emp_new_zone_stay_tt
+		hidden_effect = {
+			set_variable = { name = cwp_emp_zone_stays months = 120 }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+### Console tests
+
+# event cwp_emp_new.90 <colony>: the colony leaves by agreement today. The metropole is asked at the next monthly pulse
+# (its old answer is forgotten).
+cwp_emp_new.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = yes
+		has_variable = cwp_metropole
+	}
+
+	immediate = {
+		overlord = {
+			save_scope_as = cwp_emp_debug_met
+			if = {
+				limit = { has_variable = cwp_emp_terms }
+				remove_variable = cwp_emp_terms
+			}
+			if = {
+				limit = { has_variable = cwp_emp_popup_cd }
+				remove_variable = cwp_emp_popup_cd
+			}
+			if = {
+				limit = { has_variable = cwp_emp_terms_asked }
+				remove_variable = cwp_emp_terms_asked
+			}
+		}
+		cwp_decolonization_negotiated_independence = { METROPOLE = scope:cwp_emp_debug_met }
+	}
+}
+
+# event cwp_emp_new.93 <WAU or EQA as a colony>: its metropole is asked who inherits (cwp_emp_new.3).
+cwp_emp_new.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { cwp_is_tracked_colony = yes }
+
+	immediate = {
+		set_variable = cwp_emp_fed_asked
+		save_scope_as = cwp_emp_fed
+		overlord = { trigger_event = { id = cwp_emp_new.3 popup = yes } }
+	}
+}
+
+# event cwp_emp_new.94 <WAU or EQA>: it becomes independent by agreement if it is not yet, and the question of the
+# federation comes at once (cwp_emp_new.4).
+cwp_emp_new.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { cwp_emp_new_holds_seats = { N = 2 } }
+
+	immediate = {
+		set_variable = cwp_emp_federal
+		if = {
+			limit = { is_subject = yes }
+			overlord = { save_scope_as = cwp_emp_debug_met }
+			# Before independence: the ordinary question in 60 days is not sent
+			set_variable = { name = cwp_emp_fed_due months = 4 }
+			cwp_decolonization_negotiated_independence = { METROPOLE = scope:cwp_emp_debug_met }
+		}
+		if = {
+			limit = { has_variable = cwp_emp_fed_answered }
+			remove_variable = cwp_emp_fed_answered
+		}
+		trigger_event = { id = cwp_emp_new.4 popup = yes }
+	}
+}
+
+# event cwp_emp_new.91 <former colony>: its former metropole offers cooperation now (cwp_emp_new.2).
+cwp_emp_new.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = no
+		has_variable = cwp_metropole
+		NOT = { has_modifier = cwp_emp_cooperation }
+	}
+
+	immediate = {
+		set_variable = cwp_emp_terms_done
+		set_variable = { name = cwp_emp_offer value = 1 months = 12 }
+		trigger_event = { id = cwp_emp_new.2 popup = yes }
+	}
+}
+
+# event cwp_emp_new.92 <former colony>: it joins its former metropole's currency zone, and the question of a currency of
+# its own comes at once (cwp_emp_new.5).
+cwp_emp_new.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = no
+		has_variable = cwp_metropole
+		var:cwp_metropole ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_modifier = cwp_emp_currency_zone } }
+			add_modifier = { name = cwp_emp_currency_zone }
+		}
+		trigger_event = { id = cwp_emp_new.5 popup = yes }
+	}
+}
