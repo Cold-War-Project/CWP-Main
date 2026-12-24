@@ -53,3 +53,101 @@ je_cwp_foreign_debt = {
 	can_revolution_inherit = no
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
+
+# The way out of home debt for a country the Fund does not help. Opened by cwp_fd_stabilization_decision; nothing to press:
+# the player balances the budget through taxes, wages, laws and building.
+je_cwp_fd_stabilization = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_internal_affairs
+	context = country
+
+	activation_description = { always = yes }
+
+	modifiers_while_active = {
+		cwp_fd_stabilization_plan
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_fd_plan_month = yes }
+	}
+
+	status_desc = je_cwp_fd_stabilization_status
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_fd_stabilization_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fd_plan_months_tt
+				var:cwp_fd_plan_months >= 24
+			}
+			custom_tooltip = {
+				text = cwp_fd_plan_borrowed_tt
+				var:cwp_fd_plan_borrowed <= 6
+			}
+			custom_tooltip = {
+				text = cwp_fd_paid_down_tt
+				cwp_fd_paid_down = yes
+			}
+			custom_tooltip = {
+				text = cwp_fd_not_default_tt
+				in_default = no
+			}
+		}
+		effect = {
+			if = {
+				limit = { scaled_debt >= 0.15 }
+				custom_tooltip = {
+					text = cwp_fd_settle_tt
+					cwp_fd_settle_home_debt = { MODIFIER = cwp_fd_home_settlement }
+				}
+				show_as_tooltip = { add_modifier = { name = cwp_fd_home_settlement years = 10 } }
+			}
+			else = {
+				custom_tooltip = cwp_fd_no_settlement_tt
+			}
+			hidden_effect = {
+				cwp_fd_plan_end = yes
+				# The debt crisis entry counts it as a stabilization program
+				if = {
+					limit = { has_journal_entry = je_cwp_latam_debt_crisis }
+					set_variable = cwp_latam_debt_program
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_fd_stabilization_failed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_fd_plan_broken_tt
+				OR = {
+					var:cwp_fd_plan_borrowed > 6
+					AND = {
+						var:cwp_fd_plan_months >= 24
+						cwp_fd_paid_down = no
+					}
+					in_default = yes
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_fd_plan_failed_tt
+			hidden_effect = {
+				cwp_fd_plan_end = yes
+				set_variable = { name = cwp_fd_plan_failed years = 3 }
+			}
+		}
+	}
+
+	weight = 85
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,7 +1,7 @@
 # Area notes: foreign debt
 
 Government loans between countries. Design draft and history figures are outside the repo; this note holds what the
-script does. **Nothing here has run in the game yet** (23 December 2026). Prefix `cwp_fd_`.
+script does. Loans, repayments and project aid worked in an observer run from 1946 to 1960 (24 December 2026); part 5 has not run yet. Prefix `cwp_fd_`.
 
 One commit per part, so a part can be left out. Later parts need part 1.
 
@@ -76,6 +76,34 @@ One commit per part, so a part can be left out. Later parts need part 1.
 - `cwp_ebloc.42` option A opens a real bank loan of 5% of GDP, paid at once without a treaty, when a Western lender exists.
 - When the currency branch lands, `cwp_fd_bank_rate` should follow the key currency instead of the stagflation entry.
 
+## Part 5: home debt (24 December 2026)
+
+A long observer run (1946 to 1960) left 19 countries with building paused in February 1958. The AI pauses at 40% of its credit
+limit and resumes under 20%, and small states hover near a balanced budget in between for decades. None of the help above
+reached them: the Fund asked for debt at 50% or default, 78 applicants waited in its one-at-a-time admission queue, AI lenders
+skip anyone who has borrowed at home for six months, and a loan of a few percent of GDP is small beside home debt of half a
+year's GDP. Project aid is no help either, since a paused AI does not build it. In the two cases studied the hole was
+welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Israel 12.9k in welfare out of 8.4k.
+
+- `cwp_fd_stuck_months` counts from 40% until the debt is back under 20%. `cwp_fd_is_stuck`: twelve such months, or 40% and still
+  borrowing.
+- **Fund members** can ask at 40% or when stuck. A programme now halves welfare payments, and ends well after two years if the
+  debt is under 25%, or if all four parts have been paid and home debt is lower than at the start.
+- **Everyone else** below great power rank (not a member, or refused): `cwp_fd_stabilization_decision` opens
+  `je_cwp_fd_stabilization`. 24 months of cuts (welfare -75%, public wages -10%, legitimacy -10); more than six months of new
+  loans, or a default, ends it with nothing and no second try for three years. Subjects can use it too.
+- **Settlement** (`cwp_fd_settle_home_debt`), once in ten years, for the plan or the Fund, never for a great power: home debt falls
+  to 15% of the limit, by three times what the country paid off itself since the start (`cwp_fd_debt_start`) and by 30% of the
+  limit at most. A country that owes no less than at the start gets nothing. The price, for ten years: investment pool -10%, welfare
+  -60% (-50% with the Fund). It has to last, because full welfare would put Israel back at 40% within a year. `add_treasury` pays
+  it: money and home debt are never both above zero in the saves.
+- On paper (February 1958 figures, taxes and GDP unchanged): Nejd ends two Fund years at about 39% of its limit and settles to about
+  16%; Israel reaches 16 to 18% by its cuts alone and then roughly balances.
+- AI lenders ignore the borrowing record of a country under a plan or programme and choose it five times as often. A stuck AI is
+  offered money, not a project.
+- Not solved: a country whose income cannot cover interest and basic government (Iceland and Laos in that save) still ends in
+  default, and welfare laws are left to politics.
+
 ## To check in game
 
 1. The treaty screen shows quantity, state and building inputs for the three articles, and a subject or a hostile pair is refused.
@@ -85,3 +113,7 @@ One commit per part, so a part can be left out. Later parts need part 1.
 5. A debt crisis opens on foreign debt alone, creditors answer after 30 days, and the Fund pays in parts.
 6. Bank loans: repayments reach the investment pool, and the rate moves when stagflation opens.
 7. A civil war and an annexation of a lender or borrower leave no broken slot.
+8. The saves of small states: the decision is taken, `je_cwp_fd_stabilization` shows its counts, home debt drops to 15% of the limit
+   at the end, and the AI builds again. Nejd goes through the Fund, Israel through the plan.
+9. Whether `state_welfare_payments_mult` stops at -100%: vanilla's `declared_bankruptcy` is -1 for ten years, decaying, and the
+   Fund's -0.5 can come on top. The plan is closed while that modifier lasts.

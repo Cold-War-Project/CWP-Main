@@ -222,7 +222,8 @@ je_cwp_imf_loan = {
 }
 
 # The borrower's side of a stand-by arrangement: a programme with conditions, not a bar.
-# Success: out of default and debt brought down after the first review (two years).
+# Success after two years, out of default: the debt brought down, or all four parts paid. Home debt still at 20% of the
+# credit limit is then settled (cwp_fd_settle_home_debt).
 # Failure: still in default after the grace year. Timeout: the arrangement simply expires.
 je_cwp_imf_programme = {
 	icon = "gfx/interface/icons/cwp_icons/imf.dds"
@@ -272,10 +273,34 @@ je_cwp_imf_programme = {
 				NOT = { has_variable = cwp_imf_programme_review }
 			}
 			in_default = no
-			scaled_debt < 0.25
+			custom_tooltip = {
+				text = cwp_imf_programme_restored_tt
+				OR = {
+					scaled_debt < 0.25
+					AND = {
+						NOT = { has_variable = cwp_fd_fund_parts }
+						cwp_fd_paid_down = yes
+					}
+				}
+			}
 		}
 		effect = {
-			add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
+			if = {
+				limit = {
+					scaled_debt >= 0.2
+					country_rank < rank_value:great_power
+					cwp_fd_paid_down = yes
+					NOT = { has_variable = cwp_fd_settled }
+				}
+				custom_tooltip = {
+					text = cwp_fd_settle_tt
+					cwp_fd_settle_home_debt = { MODIFIER = cwp_fd_home_settlement_fund }
+				}
+				show_as_tooltip = { add_modifier = { name = cwp_fd_home_settlement_fund years = 10 } }
+			}
+			else = {
+				add_modifier = { name = cwp_imf_credit_restored_modifier years = 5 }
+			}
 			hidden_effect = { cwp_fd_fund_end = yes }
 		}
 	}
