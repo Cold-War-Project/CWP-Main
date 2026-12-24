@@ -1,0 +1,317 @@
+﻿# Cold War Project: population policy (docs/agents/areas/population-policy.md). Country scope throughout.
+#
+# VARIABLES
+# cwp_fp_policy         0 none, 1 clinics, 2 quotas, 3 allowances, 4 ban on abortion and contraception,
+#                       5 clinics and 6 allowances that became ordinary services when the entry closed
+# cwp_fp_births         births per 1,000 people a year, counted every year
+# cwp_fp_before         the same without the policy, saved for the generations
+# cwp_fp_pct            the policy's effect on births in percent (negative: fewer); moves a step a year
+# cwp_fp_units          the same in points of the birth-rate modifier, whole; what the modifier in force carries
+# cwp_fp_crowded_years  yearly counts in a row with too many births for the land
+# cwp_fp_low_years      yearly counts in a row with 14 births or fewer and no allowances that answer them
+# cwp_fp_up_years       yearly counts in a row with low births answered, while the entry is about them
+# cwp_fp_land_years     yearly counts in a row with enough land while the entry is about too many births
+# cwp_fp_case           why the entry opened: 1 too many births for the land, 2 low births
+# cwp_fp_accepted       small families are the norm: the entry does not reopen for low births for 30 years
+# cwp_fp_lock           no new policy for 5 years; cwp_fp_closed: the entry cannot reopen for 10 years
+# cwp_fp_had_policy     a policy was in force during this entry; cwp_fp_had_coercion: quotas or the ban were
+# cwp_fp_dropped, cwp_fp_drop_wait   the government ended its policy; 7 years to choose another
+# cwp_fp_clergy_asked   the clergy's event has fired for this entry
+# cwp_fp_endorsed       the clergy endorsed the clinics (10 years)
+# cwp_fp_gen_1..4, cwp_fp_gen_old, cwp_fp_gen_year   the generations, below; cwp_fp_echo: units of the modifier in force
+
+# Every year, for every country that takes part or has had a policy.
+cwp_fp_yearly = {
+	set_variable = { name = cwp_fp_births value = cwp_fp_births_now }
+	if = {
+		limit = { cwp_fp_is_crowded = yes }
+		cwp_fp_count_up = { V = crowded_years }
+	}
+	else = {
+		cwp_fp_count_reset = { V = crowded_years }
+	}
+	if = {
+		limit = { has_journal_entry = je_cwp_population_policy }
+		cwp_fp_entry_yearly = yes
+	}
+	else_if = {
+		limit = { cwp_fp_takes_part = yes }
+		cwp_fp_try_open = yes
+	}
+	if = {
+		limit = { has_variable = cwp_fp_policy }
+		if = {
+			limit = { NOT = { has_variable = cwp_fp_pct } }
+			set_variable = { name = cwp_fp_pct value = 0 }
+		}
+		set_variable = { name = cwp_fp_before value = cwp_fp_births_before }
+		set_variable = { name = cwp_fp_pct value = cwp_fp_next_pct }
+		cwp_fp_apply_births = yes
+		cwp_fp_devout_step = yes
+		cwp_fp_generations_step = yes
+	}
+}
+
+cwp_fp_count_up = {
+	if = {
+		limit = { has_variable = cwp_fp_$V$ }
+		change_variable = { name = cwp_fp_$V$ add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fp_$V$ value = 1 }
+	}
+}
+
+cwp_fp_count_reset = {
+	if = {
+		limit = { has_variable = cwp_fp_$V$ }
+		remove_variable = cwp_fp_$V$
+	}
+}
+
+cwp_fp_try_open = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_fp_closed }
+			has_variable = cwp_fp_crowded_years
+			var:cwp_fp_crowded_years >= 2
+		}
+		cwp_fp_open = { CASE = 1 }
+	}
+}
+
+cwp_fp_open = {
+	set_variable = { name = cwp_fp_case value = $CASE$ }
+	if = {
+		limit = { NOT = { has_variable = cwp_fp_policy } }
+		set_variable = { name = cwp_fp_policy value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_fp_births } }
+		set_variable = { name = cwp_fp_births value = cwp_fp_births_now }
+	}
+	add_journal_entry = { type = je_cwp_population_policy }
+	cwp_fp_entry_yearly = yes
+}
+
+# While the entry is open: what happens when births stay as they are, and the counters of its endings.
+cwp_fp_entry_yearly = {
+	if = {
+		limit = { cwp_fp_is_crowded = yes }
+		if = {
+			limit = { NOT = { has_modifier = cwp_fp_crowded_classrooms } }
+			add_modifier = { name = cwp_fp_crowded_classrooms }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fp_crowded_classrooms }
+		remove_modifier = cwp_fp_crowded_classrooms
+	}
+	if = {
+		limit = {
+			var:cwp_fp_case = 1
+			cwp_demog_arable_per_million > cwp_demog_transition_land_none
+		}
+		cwp_fp_count_up = { V = land_years }
+	}
+	else = {
+		cwp_fp_count_reset = { V = land_years }
+	}
+}
+
+# ---- the policy ----------------------------------------------------------------------------------------------------
+
+# Takes the policy in force out, with its costs. Births move back a step a year.
+cwp_fp_clear_program = {
+	cwp_fp_drop_modifier = { M = cwp_fp_clinics_program }
+	cwp_fp_drop_modifier = { M = cwp_fp_program_cost }
+	set_variable = { name = cwp_fp_policy value = 0 }
+	set_variable = { name = cwp_fp_lock years = 5 }
+}
+
+cwp_fp_drop_modifier = {
+	if = {
+		limit = { has_modifier = $M$ }
+		remove_modifier = $M$
+	}
+}
+
+# Call before the policy's own modifier is added.
+cwp_fp_adopt = {
+	cwp_fp_clear_program = yes
+	set_variable = { name = cwp_fp_policy value = $N$ }
+	set_variable = cwp_fp_had_policy
+	cwp_fp_count_reset = { V = dropped }
+	cwp_fp_count_reset = { V = drop_wait }
+	if = {
+		limit = { NOT = { has_variable = cwp_fp_pct } }
+		set_variable = { name = cwp_fp_pct value = 0 }
+	}
+	cwp_fp_renew_cost = yes
+	cwp_fp_devout_step = yes
+}
+
+# The government ends its policy and takes no other.
+cwp_fp_end_policy = {
+	if = {	# ending an ordinary service (5 or 6) does not close the entry
+		limit = { cwp_fp_policy_in_force = yes }
+		set_variable = cwp_fp_dropped
+		set_variable = { name = cwp_fp_drop_wait years = 7 }
+	}
+	cwp_fp_clear_program = yes
+	cwp_fp_devout_step = yes
+}
+
+# Monthly while the entry is open.
+cwp_fp_monthly = {
+	if = {
+		limit = {
+			in_default = yes
+			OR = {
+				cwp_fp_policy_is = { N = 1 }
+				cwp_fp_policy_is = { N = 3 }
+			}
+		}
+		cwp_fp_end_policy = yes
+	}
+	else_if = {	# no health law, no clinics
+		limit = {
+			cwp_fp_clinics_open = yes
+			has_law_or_variant = law_type:law_no_health_system
+		}
+		cwp_fp_end_policy = yes
+	}
+	else = {
+		cwp_fp_renew_cost = yes
+	}
+	if = {
+		limit = {
+			cwp_fp_policy_is = { N = 1 }
+			cwp_fp_clergy_opposes = yes
+			NOT = { has_variable = cwp_fp_clergy_asked }
+		}
+		set_variable = cwp_fp_clergy_asked
+		trigger_event = { id = cwp_fp.1 days = 5 }
+	}
+}
+
+cwp_fp_renew_cost = {
+	if = {
+		limit = { cwp_fp_policy_is = { N = 1 } }
+		cwp_stance_renew_cost = { COST = cwp_fp_program_cost TIER = cwp_cost_s }
+	}
+}
+
+# Percent of births into whole points of the birth-rate modifier: -20% where the multiplier stands at 0.6 is -12 points.
+cwp_fp_apply_births = {
+	set_variable = {
+		name = cwp_fp_units
+		value = {
+			value = cwp_fp_mult_before
+			multiply = cwp_fp_pct_now
+			round = yes
+		}
+	}
+	cwp_fp_drop_modifier = { M = cwp_fp_fewer_births }
+	if = {
+		limit = { cwp_fp_own_units < 0 }
+		save_scope_value_as = {
+			name = cwp_fp_scale
+			value = {
+				value = cwp_fp_own_units
+				multiply = -1
+			}
+		}
+		add_modifier = { name = cwp_fp_fewer_births multiplier = scope:cwp_fp_scale }
+	}
+}
+
+# The clergy's view of the policy in force, on the devout interest group.
+cwp_fp_devout_step = {
+	ig:ig_devout ?= {
+		cwp_fp_drop_modifier = { M = cwp_fp_devout_against }
+	}
+	if = {
+		limit = {
+			cwp_fp_policy_is = { N = 1 }
+			cwp_fp_clergy_opposes = yes
+		}
+		ig:ig_devout ?= {
+			add_modifier = { name = cwp_fp_devout_against multiplier = 2 }
+		}
+	}
+}
+
+# ---- the generations -----------------------------------------------------------------------------------------------
+# The game takes a birth cut from workers and children alike, at once. This puts the timing back. Births missing per 1,000
+# people are added up in four five-year groups. While they would be children, each worker feeds fewer mouths and Workforce
+# Ratio rises; 15 to 19 years after the birth they move to cwp_fp_gen_old, where the workers are missing and the ratio
+# falls. The old group loses an eighth every five years, as it leaves working age.
+cwp_fp_generations_step = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fp_gen_year } }
+		set_variable = { name = cwp_fp_gen_1 value = 0 }
+		set_variable = { name = cwp_fp_gen_2 value = 0 }
+		set_variable = { name = cwp_fp_gen_3 value = 0 }
+		set_variable = { name = cwp_fp_gen_4 value = 0 }
+		set_variable = { name = cwp_fp_gen_old value = 0 }
+		set_variable = { name = cwp_fp_gen_year value = 0 }
+		set_variable = { name = cwp_fp_echo value = 0 }
+	}
+	change_variable = { name = cwp_fp_gen_1 add = cwp_fp_missing_now }
+	change_variable = { name = cwp_fp_gen_year add = 1 }
+	if = {
+		limit = { var:cwp_fp_gen_year >= 5 }
+		set_variable = { name = cwp_fp_gen_year value = 0 }
+		change_variable = { name = cwp_fp_gen_old multiply = 0.875 }
+		change_variable = { name = cwp_fp_gen_old add = var:cwp_fp_gen_4 }
+		set_variable = { name = cwp_fp_gen_4 value = var:cwp_fp_gen_3 }
+		set_variable = { name = cwp_fp_gen_3 value = var:cwp_fp_gen_2 }
+		set_variable = { name = cwp_fp_gen_2 value = var:cwp_fp_gen_1 }
+		set_variable = { name = cwp_fp_gen_1 value = 0 }
+	}
+	set_variable = { name = cwp_fp_echo value = cwp_fp_echo_value }
+	cwp_fp_drop_modifier = { M = cwp_fp_dividend }
+	cwp_fp_drop_modifier = { M = cwp_fp_missing_generation }
+	if = {
+		limit = { var:cwp_fp_echo > 0 }
+		save_scope_value_as = { name = cwp_fp_scale value = var:cwp_fp_echo }
+		add_modifier = { name = cwp_fp_dividend multiplier = scope:cwp_fp_scale }
+	}
+	else_if = {
+		limit = { var:cwp_fp_echo < 0 }
+		save_scope_value_as = {
+			name = cwp_fp_scale
+			value = {
+				value = var:cwp_fp_echo
+				multiply = -1
+			}
+		}
+		add_modifier = { name = cwp_fp_missing_generation multiplier = scope:cwp_fp_scale }
+	}
+}
+
+# ---- endings -------------------------------------------------------------------------------------------------------
+
+# Every ending. KEEP = 5 or 6: the program goes on as an ordinary service, at no extra cost; 0: it ends. A service that
+# already goes on stays, whatever KEEP says.
+cwp_fp_close = {
+	if = {
+		limit = {
+			NOT = { cwp_fp_policy_is = { N = 5 } }
+			NOT = { cwp_fp_policy_is = { N = 6 } }
+		}
+		cwp_fp_clear_program = yes
+		set_variable = { name = cwp_fp_policy value = $KEEP$ }
+	}
+	cwp_fp_count_reset = { V = lock }
+	cwp_fp_devout_step = yes
+	cwp_fp_drop_modifier = { M = cwp_fp_crowded_classrooms }
+	cwp_fp_count_reset = { V = case }
+	cwp_fp_count_reset = { V = had_policy }
+	cwp_fp_count_reset = { V = dropped }
+	cwp_fp_count_reset = { V = drop_wait }
+	cwp_fp_count_reset = { V = land_years }
+	cwp_fp_count_reset = { V = clergy_asked }
+	set_variable = { name = cwp_fp_closed years = 10 }
+}

@@ -1,0 +1,273 @@
+﻿# Cold War Project: population policy (docs/agents/areas/population-policy.md). Country scope.
+# Births are per 1,000 people a year. "Percent" is percent of the births the country would have without a policy;
+# negative is fewer births. The curve itself is population.md, "Curve F"; nothing here changes it.
+
+# Births at the country's average standard of living before modifiers: 54 up to 10, then 3.12 less a step, flat from 18
+# (NPops defines of curve F: 0.0071 - 0.00026 x SoL a month, times 12,000).
+cwp_fp_base_births = {
+	value = average_sol
+	max = 18
+	multiply = -3.12
+	add = 85.2
+	max = 54
+}
+
+# Our own part of the birth-rate modifier, in whole percent points (0.01 of state_birth_rate_mult each).
+cwp_fp_own_units = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fp_units }
+		value = var:cwp_fp_units
+	}
+}
+
+cwp_fp_pct_now = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fp_pct }
+		value = var:cwp_fp_pct
+	}
+}
+
+# A birth term that every country has in base_values, in percent: none today. Curve G (branch j3) puts -18 there: set
+# this to -18 in the same merge, or all births here read about 5 too high.
+cwp_fp_births_everywhere = 0
+
+# The terms of the population curve that the country's modifiers carry now, in percent (cwp_population_effects.txt:
+# transition, land and the lever are added, urban density is taken off). A country born since the last yearly pulse
+# has no variables yet, so its terms are worked out here.
+cwp_fp_curve_terms = {
+	value = cwp_fp_births_everywhere
+	if = {
+		limit = { has_variable = cwp_demog_trans }
+		add = var:cwp_demog_trans
+	}
+	else = { add = cwp_demog_transition_value }
+	if = {
+		limit = { has_variable = cwp_demog_room }
+		add = var:cwp_demog_room
+	}
+	else = { add = cwp_demog_room_value }
+	if = {
+		limit = { has_variable = cwp_demog_urban }
+		subtract = var:cwp_demog_urban
+	}
+	else = { subtract = cwp_demog_urban_value }
+	if = {
+		limit = { has_variable = cwp_demog_birth }
+		add = var:cwp_demog_birth
+	}
+	else = { add = cwp_demog_birth_lever_value }
+}
+
+# The laws and technologies that change births, in percent: the state_birth_rate_mult lines of
+# common/laws/00_rights_of_women.txt and common/technology. A new one must be added here.
+cwp_fp_law_terms = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_womens_rights }
+		add = 5
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_women_own_property }
+		add = 2
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_women_in_the_workplace }
+		subtract = 2
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_womens_suffrage }
+		subtract = 5
+	}
+	if = {
+		limit = { has_technology_researched = immunosuppressants }
+		add = 1
+	}
+}
+
+# The birth multiplier without our policy, built from our own numbers: it is not known whether a script value can read
+# modifier:state_birth_rate_mult from a country. Literacy works on each pop (literacy_penalty, -0.1 at full literacy).
+cwp_fp_mult_before = {
+	value = cwp_fp_curve_terms
+	add = cwp_fp_law_terms
+	divide = 100
+	add = 1
+	subtract = {
+		value = literacy_rate
+		multiply = 0.1
+	}
+	min = 0.2
+}
+
+cwp_fp_births_before = {
+	value = cwp_fp_base_births
+	multiply = cwp_fp_mult_before
+}
+
+cwp_fp_births_now = {
+	value = cwp_fp_own_units
+	divide = 100
+	add = cwp_fp_mult_before
+	multiply = cwp_fp_base_births
+	round = yes
+	min = 1
+}
+
+# ---- clinics: 30% x schooling x clinics x clergy, fading out as births near 12 -----------------------------------
+
+# 0.4 to 1: literacy times what the law lets women do with it (a proxy: the game does not count girls at school).
+cwp_fp_schooling = {
+	value = literacy_rate
+	if = {
+		limit = { has_law_or_variant = law_type:law_no_womens_rights }
+		multiply = 0.5
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_women_own_property }
+		multiply = 0.7
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_women_in_the_workplace }
+		multiply = 0.9
+	}
+	multiply = 0.6
+	add = 0.4
+	max = 1
+}
+
+# 0 without clinics; 0.52 at one level of the Health System institution, 0.12 more for each level, 1 at five. The first
+# clinics reach the women who want them most.
+cwp_fp_health = {
+	value = 0
+	if = {
+		limit = { cwp_fp_has_clinics = yes }
+		value = "institution_investment_level(institution_health_system)"
+		multiply = 0.12
+		add = 0.4
+	}
+	max = 1
+}
+
+# 0.4 to 1: what is left when the clergy preaches against the clinics. Twice its clout is lost (at most 50%), three times
+# under a state religion (at most 60%).
+cwp_fp_clergy = {
+	value = 1
+	if = {
+		limit = {
+			cwp_fp_clergy_opposes = yes
+			has_law_or_variant = law_type:law_state_religion
+		}
+		subtract = {
+			value = ig:ig_devout.ig_clout
+			multiply = 3
+			max = 0.6
+		}
+	}
+	else_if = {
+		limit = { cwp_fp_clergy_opposes = yes }
+		subtract = {
+			value = ig:ig_devout.ig_clout
+			multiply = 2
+			max = 0.5
+		}
+	}
+}
+
+# Percent fewer births when the clinics are fully at work, while families are large.
+cwp_fp_clinics_full = {
+	value = 30
+	multiply = cwp_fp_schooling
+	multiply = cwp_fp_health
+	multiply = cwp_fp_clergy
+}
+
+# Shares in percent, for tooltips.
+cwp_fp_schooling_pct = {
+	value = cwp_fp_schooling
+	multiply = 100
+	round = yes
+}
+cwp_fp_health_pct = {
+	value = cwp_fp_health
+	multiply = 100
+	round = yes
+}
+cwp_fp_clergy_pct = {
+	value = cwp_fp_clergy
+	multiply = 100
+	round = yes
+}
+
+# 1 at 25 births or more, 0 at 12: clinics give people the family size they want, and small families gain nothing more.
+cwp_fp_clinics_fade = {
+	value = cwp_fp_births_before
+	subtract = 12
+	divide = 13
+	min = 0
+	max = 1
+}
+
+cwp_fp_clinics_target = {
+	value = cwp_fp_clinics_full
+	multiply = cwp_fp_clinics_fade
+	multiply = -1
+}
+
+# The change in births that the policy in force works toward, in percent. Policies: see cwp_fp_effects.txt.
+cwp_fp_target = {
+	value = 0
+	if = {
+		limit = { cwp_fp_clinics_open = yes }
+		value = cwp_fp_clinics_target
+	}
+}
+
+# How far births move toward the target in a year, in percent points. What an earlier policy did beyond the target goes
+# back at 5 like after any ended policy, so clinics do not hold on to the cut that quotas made.
+cwp_fp_step = {
+	value = 5
+	if = {
+		limit = {
+			cwp_fp_clinics_open = yes
+			var:cwp_fp_pct > cwp_fp_target
+		}
+		value = 2
+	}
+}
+
+# Next year's change in births, in percent: a step from var:cwp_fp_pct toward the target.
+cwp_fp_next_pct = {
+	value = var:cwp_fp_pct
+	if = {
+		limit = { var:cwp_fp_pct < cwp_fp_target }
+		add = cwp_fp_step
+		max = cwp_fp_target
+	}
+	else = {
+		subtract = cwp_fp_step
+		min = cwp_fp_target
+	}
+}
+
+# ---- the generations (cwp_fp_effects.txt, "the generations") ------------------------------------------------------
+
+# Births missing this year per 1,000 people (negative: extra births).
+cwp_fp_missing_now = {
+	value = var:cwp_fp_pct
+	divide = -100
+	multiply = var:cwp_fp_before
+}
+
+# Missing children less missing workers, over 5: units of 0.1 points of Workforce Ratio. Capped at 5 points.
+cwp_fp_echo_value = {
+	value = var:cwp_fp_gen_1
+	add = var:cwp_fp_gen_2
+	add = var:cwp_fp_gen_3
+	add = var:cwp_fp_gen_4
+	subtract = var:cwp_fp_gen_old
+	divide = 5
+	min = -50
+	max = 50
+	round = yes
+}

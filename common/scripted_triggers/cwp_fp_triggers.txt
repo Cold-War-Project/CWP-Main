@@ -1,0 +1,83 @@
+﻿# Cold War Project: population policy (docs/agents/areas/population-policy.md). Country scope.
+
+# Counted every year: a state with its own government and at least a million people.
+cwp_fp_takes_part = {
+	total_population >= 1000000
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	cwp_fp_governs_itself = yes
+}
+
+cwp_fp_governs_itself = {
+	NOR = {
+		AND = {
+			is_subject = yes
+			has_law = law_type:law_colonial_administration
+		}
+		is_subject_type = subject_type_military_occupation
+		is_subject_type = subject_type_soviet_control_commission
+	}
+}
+
+cwp_fp_policy_is = {
+	has_variable = cwp_fp_policy
+	var:cwp_fp_policy = $N$
+}
+
+# 1 = more births than the land can feed, 2 = low births.
+cwp_fp_case_is = {
+	has_variable = cwp_fp_case
+	var:cwp_fp_case = $N$
+}
+
+# A policy that costs something is in force. 5 and 6 are clinics and allowances that outlived the entry.
+cwp_fp_policy_in_force = {
+	has_variable = cwp_fp_policy
+	var:cwp_fp_policy >= 1
+	var:cwp_fp_policy <= 4
+}
+
+# Any policy, 5 and 6 included.
+cwp_fp_has_policy = {
+	has_variable = cwp_fp_policy
+	var:cwp_fp_policy >= 1
+}
+
+# Family planning clinics, paid for by the program (1) or as ordinary health care (5).
+cwp_fp_clinics_open = {
+	OR = {
+		cwp_fp_policy_is = { N = 1 }
+		cwp_fp_policy_is = { N = 5 }
+	}
+}
+
+cwp_fp_has_clinics = {
+	NOT = { has_law_or_variant = law_type:law_no_health_system }
+	institution_investment_level = { institution = institution_health_system value >= 1 }
+}
+
+# People outgrow the land: many births, and as little farmland a head as makes curve F speak of a lack of land. Not where
+# towns and trade feed the people: from the urban share at which curve F's transition is complete, or from half of it
+# where most people can read (area doc, "Who gets the entry").
+cwp_fp_is_crowded = {
+	cwp_fp_births_now >= 25
+	cwp_demog_arable_per_million <= cwp_demog_transition_land_none
+	cwp_demog_urban_share < cwp_demog_transition_urban_full
+	NOT = {
+		AND = {
+			literacy_rate >= 0.7
+			cwp_demog_urban_share >= 0.08
+		}
+	}
+}
+
+# The clergy preaches against birth control: not under state atheism, not while it governs, not once it has endorsed.
+cwp_fp_clergy_opposes = {
+	NOT = { has_law_or_variant = law_type:law_state_atheism }
+	NOT = { has_variable = cwp_fp_endorsed }
+	exists = ig:ig_devout
+	ig:ig_devout ?= {
+		is_in_government = no
+		ig_clout >= 0.05
+	}
+}

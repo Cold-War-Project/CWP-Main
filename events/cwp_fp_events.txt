@@ -1,0 +1,112 @@
+﻿# Cold War Project: population policy (docs/agents/areas/population-policy.md).
+namespace = cwp_fp
+
+# The clergy preaches against the clinics: once per entry, from cwp_fp_monthly.
+cwp_fp.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fp.1.t
+	desc = cwp_fp.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_fp_policy_is = { N = 1 }
+		cwp_fp_clergy_opposes = yes
+	}
+
+	option = {
+		name = cwp_fp.1.a
+		custom_tooltip = cwp_fp_endorse_tt
+		add_modifier = { name = cwp_fp_clergy_consulted years = 10 }
+		hidden_effect = {
+			set_variable = { name = cwp_fp_endorsed years = 10 }
+			cwp_fp_devout_step = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_state_religion }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_total_separation }
+				add = -30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_fp.1.b
+		default_option = yes
+		custom_tooltip = cwp_fp_secular_tt
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# ---- debug (console: event cwp_fp.9N TAG) ------------------------------------------------------------------------
+
+# Logs TAG's counts and the terms that births are built from; compare them with the Birth Rate tooltip of a state.
+cwp_fp.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		debug_log = "cwp_fp debug 90: [THIS.GetCountry.GetNameNoFormatting]: births now [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_births_now')|0], before policy [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_births_before')|1], base [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_base_births')|1], multiplier before policy [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_mult_before')|2], curve terms [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_curve_terms')|0], laws and technologies [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_law_terms')|0], arable per million [THIS.GetCountry.MakeScope.ScriptValue('cwp_demog_arable_per_million')|1], urban share [THIS.GetCountry.MakeScope.ScriptValue('cwp_demog_urban_share')|2]"
+		debug_log = "cwp_fp debug 90: clinics would lower births by [THIS.GetCountry.MakeScope.ScriptValue('cwp_fp_clinics_full')|1] percent"
+		if = {
+			limit = { has_variable = cwp_fp_gen_year }
+			debug_log = "cwp_fp debug 90: policy [THIS.GetCountry.MakeScope.Var('cwp_fp_policy').GetValue|0], births changed by [THIS.GetCountry.MakeScope.Var('cwp_fp_pct').GetValue|1] percent, units [THIS.GetCountry.MakeScope.Var('cwp_fp_units').GetValue|0], generation units [THIS.GetCountry.MakeScope.Var('cwp_fp_echo').GetValue|0], groups [THIS.GetCountry.MakeScope.Var('cwp_fp_gen_1').GetValue|1] [THIS.GetCountry.MakeScope.Var('cwp_fp_gen_2').GetValue|1] [THIS.GetCountry.MakeScope.Var('cwp_fp_gen_3').GetValue|1] [THIS.GetCountry.MakeScope.Var('cwp_fp_gen_4').GetValue|1] old [THIS.GetCountry.MakeScope.Var('cwp_fp_gen_old').GetValue|1]"
+		}
+		debug_log_scopes = yes
+	}
+}
+
+# Opens the entry for TAG as a crowded country, whatever its land and births.
+cwp_fp.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { NOT = { has_journal_entry = je_cwp_population_policy } }
+
+	immediate = {
+		cwp_fp_open = { CASE = 1 }
+	}
+}
+
+# One yearly count for TAG, at once. Repeat it to move births and the generations a year at a time; let a day pass between
+# two, because modifiers removed and added again on one day may not add up.
+cwp_fp.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_fp_yearly = yes
+	}
+}
+
+# Lifts TAG's five-year wait.
+cwp_fp.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = { has_variable = cwp_fp_lock }
+
+	immediate = {
+		remove_variable = cwp_fp_lock
+	}
+}
