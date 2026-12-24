@@ -1,17 +1,17 @@
-﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md). Self-contained: nothing outside cwp_rad_
-# files calls it except the possible line of building_nuclear_power_plant.
+﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md). Self-contained: nothing outside
+# cwp_rad_ files calls it.
 #
 # VARIABLE CONTRACT
 # State:   cwp_rad_grade (0 sound, 1 strained, 2 poor, 3 critical), cwp_rad_pm and cwp_rad_age (kind of reactor, years with
-#          it), cwp_rad_cold (timed: shut down), cwp_rad_volunteers (timed).
+#          it), cwp_rad_cold (timed: shut down), cwp_rad_restart (timed), cwp_rad_volunteers (timed).
 # Region:  cwp_rad_level (1 restricted, 2 exclusion zone, 3 uninhabitable; the trait says the same), cwp_rad_clock (months to
 #          the next lower level), cwp_rad_clean_up (clock runs at 1.5), cwp_rad_arable (land before), cwp_rad_arable_out
 #          (land taken away), cwp_rad_out (months a zone still empties), cwp_rad_orphan (months until a plant next to
 #          uninhabitable land is rolled for), cwp_rad_fail, cwp_rad_clear (marks for the end of the monthly pass),
-#          cwp_rad_swept (timed: buildings given up this year), cwp_rad_hit (mark while a plume spreads), cwp_rad_abroad (country that takes in refugees).
+#          cwp_rad_big (the plant had 10 levels or more), cwp_rad_swept (timed: buildings given up this year), cwp_rad_hit (mark while a plume spreads), cwp_rad_abroad (country that takes in refugees).
 # Country: cwp_rad_em_state (state of the emergency), cwp_rad_em_money, _evac, _result (1 contained, 2 lost),
 #          cwp_rad_experts, cwp_rad_lesson (timed), cwp_rad_moratorium (timed), cwp_rad_worst
-#          (state with the most faults), cwp_rad_orphan_told (timed), cwp_rad_good_months.
+#          (state with the most faults), cwp_rad_orphan_told, cwp_rad_dead_told, cwp_rad_zone_told (timed: asked lately), cwp_rad_em_region, cwp_rad_good_months.
 # Global:  cwp_rad_regions (LIST of contaminated regions), cwp_rad_dead_count, cwp_rad_zone_count, cwp_rad_entry_open.
 
 cwp_rad_rm = {
@@ -105,7 +105,6 @@ cwp_rad_yearly_country = {
 		cwp_rad_count_age = yes
 	}
 	cwp_rad_survey = yes
-	save_scope_as = cwp_rad_owner
 	every_scope_state = {
 		limit = { cwp_rad_running = yes }
 		cwp_rad_roll = yes
@@ -200,6 +199,15 @@ cwp_rad_accident_major = {
 # it can be held there.
 cwp_rad_major_release = {
 	save_scope_as = cwp_rad_site
+	if = {
+		limit = {
+			state_has_building_type_levels = {
+				target = bt:building_nuclear_power_plant
+				value >= 10
+			}
+		}
+		state_region = { set_variable = cwp_rad_big }
+	}
 	remove_building = building_nuclear_power_plant
 	state_region = {
 		cwp_rad_raise_to = { N = 2 }
@@ -213,6 +221,7 @@ cwp_rad_major_release = {
 	owner = {
 		save_scope_as = cwp_rad_culprit
 		set_variable = { name = cwp_rad_em_state value = scope:cwp_rad_site }
+		set_variable = { name = cwp_rad_em_region value = scope:cwp_rad_site.state_region }
 		cwp_rad_rm = { V = cwp_rad_em_money }
 		cwp_rad_rm = { V = cwp_rad_em_evac }
 		cwp_rad_rm = { V = cwp_rad_em_result }
@@ -290,7 +299,12 @@ cwp_rad_raise_to = {
 # State region scope. A capital region stops at an exclusion zone.
 cwp_rad_make_dead = {
 	if = {
-		limit = { cwp_rad_can_die = no }
+		limit = {
+			OR = {
+				cwp_rad_can_die = no
+				cwp_rad_world_full = yes
+			}
+		}
 		cwp_rad_raise_to = { N = 2 }
 		cwp_rad_ask_owner = yes
 	}
@@ -302,9 +316,14 @@ cwp_rad_make_dead = {
 			}
 		}
 		cwp_rad_set_level = { N = 3 }
+		# one question a month for each owner, however many states are lost
 		every_scope_state = {
+			limit = {
+				owner = { NOT = { has_variable = cwp_rad_dead_told } }
+			}
 			save_scope_as = cwp_rad_site
 			owner = {
+				set_variable = { name = cwp_rad_dead_told months = 1 }
 				save_scope_as = cwp_rad_culprit
 				trigger_event = { id = cwp_rad.8 days = 5 popup = yes }
 			}
@@ -368,10 +387,12 @@ cwp_rad_set_level = {
 			add_devastation = 50
 			cwp_rad_close_all = yes
 		}
+		set_variable = { name = cwp_rad_swept years = 1 }
 	}
 	if = {
 		limit = { NOT = { has_global_variable = cwp_rad_entry_open } }
 		set_global_variable = cwp_rad_entry_open
+		cwp_rad_count_world = yes
 		add_contextless_journal_entry = je_cwp_rad_zones
 	}
 }
@@ -551,7 +572,7 @@ cwp_rad_lose_land = {
 						cwp_rad_world_full = no
 						NOT = { has_variable = cwp_rad_orphan }
 					}
-					set_variable = { name = cwp_rad_orphan value = 3 }
+					set_variable = { name = cwp_rad_orphan value = 4 }
 				}
 			}
 		}
@@ -628,7 +649,7 @@ cwp_rad_mark_orphan = {
 			NOT = { this = scope:cwp_rad_here }
 		}
 		cwp_rad_raise_to = { N = 1 }
-		set_variable = { name = cwp_rad_orphan value = 3 }
+		set_variable = { name = cwp_rad_orphan value = 4 }
 	}
 }
 
@@ -739,6 +760,7 @@ cwp_rad_monthly_region = {
 		if = {
 			limit = { var:cwp_rad_level = 3 }
 			cwp_rad_set_level = { N = 2 }
+			cwp_rad_rm = { V = cwp_rad_out }
 			cwp_rad_ask_owner = yes
 		}
 		else_if = {
@@ -767,7 +789,15 @@ cwp_rad_ask_owner = {
 		position = 0
 		check_range_bounds = no
 		save_scope_as = cwp_rad_site
-		owner = { trigger_event = { id = cwp_rad.12 days = 10 popup = yes } }
+		if = {
+			limit = {
+				owner = { NOT = { has_variable = cwp_rad_zone_told } }
+			}
+			owner = {
+				set_variable = { name = cwp_rad_zone_told months = 3 }
+				trigger_event = { id = cwp_rad.12 days = 10 popup = yes }
+			}
+		}
 	}
 }
 
@@ -783,6 +813,7 @@ cwp_rad_release_land = {
 	cwp_rad_rm = { V = cwp_rad_arable_out }
 	cwp_rad_rm = { V = cwp_rad_out }
 	cwp_rad_rm = { V = cwp_rad_orphan }
+	cwp_rad_rm = { V = cwp_rad_big }
 	cwp_rad_rm = { V = cwp_rad_abroad }
 	cwp_rad_rm = { V = cwp_rad_clear }
 }
@@ -847,8 +878,24 @@ cwp_rad_decide = {
 	}
 }
 
+# The state changed hands, or fallout from another accident has already made it uninhabitable: the entry closes and the
+# reactor is decided without our work.
+cwp_rad_em_abandon = {
+	var:cwp_rad_em_region ?= {
+		if = {
+			limit = { var:cwp_rad_level ?= 2 }
+			random = {
+				chance = 35
+				cwp_rad_lose_land = yes
+			}
+		}
+	}
+	cwp_rad_em_close = yes
+}
+
 cwp_rad_em_close = {
 	cwp_rad_rm = { V = cwp_rad_em_state }
+	cwp_rad_rm = { V = cwp_rad_em_region }
 	cwp_rad_rm = { V = cwp_rad_em_money }
 	cwp_rad_rm = { V = cwp_rad_em_evac }
 	cwp_rad_rm = { V = cwp_rad_em_result }
@@ -862,6 +909,8 @@ cwp_rad_em_close = {
 # State scope: shut down and cooled for five years, or longer if done again.
 cwp_rad_shut_down = {
 	set_variable = { name = cwp_rad_cold years = 5 }
+	# a year to hire the staff again before missing staff counts as a fault
+	set_variable = { name = cwp_rad_restart years = 6 }
 	if = {
 		limit = { has_modifier = cwp_rad_cold_shutdown }
 		remove_modifier = cwp_rad_cold_shutdown

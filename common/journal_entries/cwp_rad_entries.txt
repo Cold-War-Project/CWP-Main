@@ -125,6 +125,10 @@ je_cwp_rad_safety = {
 				custom_tooltip_no_bullet = cwp_rad_map_cold_tt
 			}
 			if = {
+				limit = { cwp_rad_f_light_water = yes }
+				custom_tooltip_no_bullet = cwp_rad_map_light_water_tt
+			}
+			if = {
 				limit = { cwp_rad_f_first_generation = yes }
 				custom_tooltip_no_bullet = cwp_rad_map_first_generation_tt
 			}
@@ -189,6 +193,7 @@ je_cwp_rad_emergency = {
 		has_variable = cwp_rad_em_state
 	}
 
+	scripted_button = cwp_rad_evacuate_button
 	scripted_button = cwp_rad_shut_near_button
 
 	on_monthly_pulse = {
@@ -209,6 +214,23 @@ je_cwp_rad_emergency = {
 				desc = je_cwp_rad_emergency_status
 				trigger = { exists = var:cwp_rad_em_state }
 			}
+			desc = je_cwp_rad_emergency_status_none
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_rad_emergency_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rad_em_void_tt
+				NOT = { has_variable = cwp_rad_em_result }
+				cwp_rad_em_void = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rad_emergency END = void }
+			hidden_effect = { cwp_rad_em_abandon = yes }
 		}
 	}
 
@@ -229,8 +251,9 @@ je_cwp_rad_emergency = {
 			custom_tooltip = cwp_rad_em_contained_tt
 			cwp_record_ending = { JE = rad_emergency END = contained }
 			hidden_effect = {
-				var:cwp_rad_em_state ?= {
-					state_region = { cwp_rad_ask_owner = yes }
+				var:cwp_rad_em_region ?= {
+					cwp_rad_rm = { V = cwp_rad_big }
+					cwp_rad_ask_owner = yes
 				}
 				cwp_rad_em_close = yes
 			}
@@ -253,9 +276,7 @@ je_cwp_rad_emergency = {
 			custom_tooltip = cwp_rad_em_lost_tt
 			cwp_record_ending = { JE = rad_emergency END = land_lost }
 			hidden_effect = {
-				var:cwp_rad_em_state ?= {
-					state_region = { cwp_rad_lose_land = yes }
-				}
+				var:cwp_rad_em_region ?= { cwp_rad_lose_land = yes }
 				cwp_rad_em_close = yes
 			}
 		}

@@ -36,7 +36,7 @@ cwp_rad_shut_worst_button = {
 					var:cwp_rad_grade >= 3
 				}
 			}
-			add = 10
+			add = 3
 		}
 		if = {
 			limit = { is_at_war = yes }
@@ -83,5 +83,45 @@ cwp_rad_shut_near_button = {
 			limit = { is_at_war = yes }
 			multiply = 0.02
 		}
+	}
+}
+
+# je_cwp_rad_emergency: what cwp_rad.3 option a does at once, up to half a year late and with more dead.
+cwp_rad_evacuate_button = {
+	# cwp-grind-ok: once per emergency
+	name = "cwp_rad_evacuate_button"
+	desc = "cwp_rad_evacuate_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_rad_em_evac }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rad_evacuate_time_tt
+			scope:journal_entry = { journal_entry_age < 180 }
+		}
+		in_default = no
+	}
+
+	effect = {
+		custom_tooltip = cwp_cost_l_12m_tt
+		custom_tooltip = cwp_rad_evacuate_late_tt
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_rad_liquidation_cost }
+				remove_modifier = cwp_rad_liquidation_cost
+			}
+			add_modifier = { name = cwp_rad_liquidation_cost months = 12 multiplier = cwp_cost_l }
+			set_variable = cwp_rad_em_money
+			set_variable = cwp_rad_em_evac
+			var:cwp_rad_em_state ?= {
+				kill_population_percent_in_state = { percent = 0.005 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
 	}
 }
