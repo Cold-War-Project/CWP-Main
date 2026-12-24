@@ -81,3 +81,70 @@ cwp_fp_clergy_opposes = {
 		ig_clout >= 0.05
 	}
 }
+
+cwp_fp_women_work = {
+	OR = {
+		has_law_or_variant = law_type:law_women_in_the_workplace
+		has_law_or_variant = law_type:law_womens_suffrage
+	}
+}
+
+cwp_fp_births_low = {
+	cwp_fp_births_now <= 14
+}
+
+# Family allowances, paid by the program (3) or as ordinary social security (6).
+cwp_fp_allowances_paid = {
+	OR = {
+		cwp_fp_policy_is = { N = 3 }
+		cwp_fp_policy_is = { N = 6 }
+	}
+}
+
+# Births are not low, or allowances raise them by 8% or more: the government has answered the worry.
+cwp_fp_low_births_answered = {
+	OR = {
+		cwp_fp_births_low = no
+		AND = {
+			cwp_fp_allowances_paid = yes
+			has_variable = cwp_fp_pct
+			var:cwp_fp_pct >= 8
+		}
+	}
+}
+
+# Coercion needs a state that can silence complaints.
+cwp_fp_speech_unfree = {
+	OR = {
+		has_law_or_variant = law_type:law_outlawed_dissent
+		has_law_or_variant = law_type:law_censorship
+	}
+}
+
+cwp_fp_coercion_in_force = {
+	OR = {
+		cwp_fp_policy_is = { N = 2 }
+		cwp_fp_policy_is = { N = 4 }
+	}
+}
+
+# AI only. Extreme land hunger: at most 20 units of arable land a million people, for ten counts in a row, no voters to
+# answer to and no clergy in the government.
+cwp_fp_ai_may_set_quotas = {
+	cwp_fp_case_is = { N = 1 }
+	has_variable = cwp_fp_crowded_years
+	var:cwp_fp_crowded_years >= 10
+	cwp_demog_arable_per_million <= 20
+	cwp_fp_births_now >= 25
+	country_has_voting_franchise = no
+	cwp_fp_speech_unfree = yes
+	NOT = { has_law_or_variant = law_type:law_state_religion }
+	NOT = { ig:ig_devout ?= { is_in_government = yes } }
+}
+
+# AI only. A police state with collapsed births.
+cwp_fp_ai_may_ban = {
+	cwp_fp_case_is = { N = 2 }
+	country_has_voting_franchise = no
+	has_law_or_variant = law_type:law_outlawed_dissent
+}

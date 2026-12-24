@@ -31,6 +31,13 @@ cwp_fp_yearly = {
 		cwp_fp_count_reset = { V = crowded_years }
 	}
 	if = {
+		limit = { cwp_fp_low_births_answered = no }
+		cwp_fp_count_up = { V = low_years }
+	}
+	else = {
+		cwp_fp_count_reset = { V = low_years }
+	}
+	if = {
 		limit = { has_journal_entry = je_cwp_population_policy }
 		cwp_fp_entry_yearly = yes
 	}
@@ -78,6 +85,15 @@ cwp_fp_try_open = {
 		}
 		cwp_fp_open = { CASE = 1 }
 	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_fp_closed }
+			NOT = { has_variable = cwp_fp_accepted }
+			has_variable = cwp_fp_low_years
+			var:cwp_fp_low_years >= 2
+		}
+		cwp_fp_open = { CASE = 2 }
+	}
 }
 
 cwp_fp_open = {
@@ -90,6 +106,7 @@ cwp_fp_open = {
 		limit = { NOT = { has_variable = cwp_fp_births } }
 		set_variable = { name = cwp_fp_births value = cwp_fp_births_now }
 	}
+	set_variable = { name = cwp_fp_accept_wait years = 15 }
 	add_journal_entry = { type = je_cwp_population_policy }
 	cwp_fp_entry_yearly = yes
 }
@@ -117,14 +134,33 @@ cwp_fp_entry_yearly = {
 	else = {
 		cwp_fp_count_reset = { V = land_years }
 	}
+	cwp_fp_entry_yearly_pressure = yes
 }
 
 # ---- the policy ----------------------------------------------------------------------------------------------------
 
 # Takes the policy in force out, with its costs. Births move back a step a year.
 cwp_fp_clear_program = {
+	if = {	# the jump of the ban lasts only as long as the police enforce it
+		limit = {
+			cwp_fp_policy_is = { N = 4 }
+			has_variable = cwp_fp_pct
+			var:cwp_fp_pct > 5
+		}
+		set_variable = { name = cwp_fp_pct value = 5 }
+		cwp_fp_apply_births = yes
+	}
 	cwp_fp_drop_modifier = { M = cwp_fp_clinics_program }
 	cwp_fp_drop_modifier = { M = cwp_fp_program_cost }
+	cwp_fp_drop_modifier = { M = cwp_fp_quotas_program }
+	cwp_fp_drop_modifier = { M = cwp_fp_allowances_program }
+	cwp_fp_drop_modifier = { M = cwp_fp_ban_program }
+	cwp_fp_count_reset = { V = ruling_ig }
+	cwp_fp_count_reset = { V = voted_out }
+	cwp_fp_count_reset = { V = vote_recent }
+	cwp_fp_count_reset = { V = unrest_months }
+	cwp_fp_count_reset = { V = resistance_told }
+	cwp_fp_count_reset = { V = ai_resolved }
 	set_variable = { name = cwp_fp_policy value = 0 }
 	set_variable = { name = cwp_fp_lock years = 5 }
 }
@@ -193,12 +229,20 @@ cwp_fp_monthly = {
 		set_variable = cwp_fp_clergy_asked
 		trigger_event = { id = cwp_fp.1 days = 5 }
 	}
+	if = {
+		limit = { cwp_fp_coercion_in_force = yes }
+		cwp_fp_coercion_monthly = yes
+	}
 }
 
 cwp_fp_renew_cost = {
 	if = {
 		limit = { cwp_fp_policy_is = { N = 1 } }
 		cwp_stance_renew_cost = { COST = cwp_fp_program_cost TIER = cwp_cost_s }
+	}
+	else_if = {
+		limit = { cwp_fp_policy_is = { N = 3 } }
+		cwp_stance_renew_cost = { COST = cwp_fp_program_cost TIER = cwp_cost_m }
 	}
 }
 
@@ -213,6 +257,7 @@ cwp_fp_apply_births = {
 		}
 	}
 	cwp_fp_drop_modifier = { M = cwp_fp_fewer_births }
+	cwp_fp_drop_modifier = { M = cwp_fp_more_births }
 	if = {
 		limit = { cwp_fp_own_units < 0 }
 		save_scope_value_as = {
@@ -224,12 +269,18 @@ cwp_fp_apply_births = {
 		}
 		add_modifier = { name = cwp_fp_fewer_births multiplier = scope:cwp_fp_scale }
 	}
+	else_if = {
+		limit = { cwp_fp_own_units > 0 }
+		save_scope_value_as = { name = cwp_fp_scale value = cwp_fp_own_units }
+		add_modifier = { name = cwp_fp_more_births multiplier = scope:cwp_fp_scale }
+	}
 }
 
 # The clergy's view of the policy in force, on the devout interest group.
 cwp_fp_devout_step = {
 	ig:ig_devout ?= {
 		cwp_fp_drop_modifier = { M = cwp_fp_devout_against }
+		cwp_fp_drop_modifier = { M = cwp_fp_devout_for }
 	}
 	if = {
 		limit = {
@@ -238,6 +289,24 @@ cwp_fp_devout_step = {
 		}
 		ig:ig_devout ?= {
 			add_modifier = { name = cwp_fp_devout_against multiplier = 2 }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_fp_policy_is = { N = 2 }
+			NOT = { has_law_or_variant = law_type:law_state_atheism }
+		}
+		ig:ig_devout ?= {
+			add_modifier = { name = cwp_fp_devout_against multiplier = 4 }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_fp_policy_is = { N = 4 }
+			NOT = { has_law_or_variant = law_type:law_state_atheism }
+		}
+		ig:ig_devout ?= {
+			add_modifier = { name = cwp_fp_devout_for }
 		}
 	}
 }
@@ -273,6 +342,7 @@ cwp_fp_generations_step = {
 	set_variable = { name = cwp_fp_echo value = cwp_fp_echo_value }
 	cwp_fp_drop_modifier = { M = cwp_fp_dividend }
 	cwp_fp_drop_modifier = { M = cwp_fp_missing_generation }
+	cwp_fp_drop_modifier = { M = cwp_fp_more_children }
 	if = {
 		limit = { var:cwp_fp_echo > 0 }
 		save_scope_value_as = { name = cwp_fp_scale value = var:cwp_fp_echo }
@@ -287,8 +357,15 @@ cwp_fp_generations_step = {
 				multiply = -1
 			}
 		}
-		add_modifier = { name = cwp_fp_missing_generation multiplier = scope:cwp_fp_scale }
+		if = {
+			limit = { var:cwp_fp_gen_old <= 0 }
+			add_modifier = { name = cwp_fp_more_children multiplier = scope:cwp_fp_scale }
+		}
+		else = {
+			add_modifier = { name = cwp_fp_missing_generation multiplier = scope:cwp_fp_scale }
+		}
 	}
+	cwp_fp_generation_watch = yes
 }
 
 # ---- endings -------------------------------------------------------------------------------------------------------
@@ -307,6 +384,10 @@ cwp_fp_close = {
 	cwp_fp_count_reset = { V = lock }
 	cwp_fp_devout_step = yes
 	cwp_fp_drop_modifier = { M = cwp_fp_crowded_classrooms }
+	cwp_fp_drop_modifier = { M = cwp_fp_small_cohorts }
+	cwp_fp_count_reset = { V = accept_wait }
+	cwp_fp_count_reset = { V = up_years }
+	cwp_fp_count_reset = { V = had_coercion }
 	cwp_fp_count_reset = { V = case }
 	cwp_fp_count_reset = { V = had_policy }
 	cwp_fp_count_reset = { V = dropped }

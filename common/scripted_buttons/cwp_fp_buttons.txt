@@ -62,7 +62,253 @@ cwp_fp_clinics_button = {
 		}
 		multiply = cwp_ai_money_factor
 		if = {
+			limit = {
+				OR = {
+					cwp_fp_policy_is = { N = 2 }
+					has_variable = cwp_fp_ai_resolved
+				}
+			}
+			value = 0
+		}
+		if = {
 			limit = { cwp_fp_clinics_open = yes }
+			value = 0
+		}
+	}
+}
+
+cwp_fp_quotas_button = {
+	# cwp-grind-ok: a standing policy, as above
+	name = "cwp_fp_quotas_button"
+	desc = "cwp_fp_quotas_button_desc"
+
+	visible = {
+		OR = {
+			cwp_fp_policy_is = { N = 2 }
+			cwp_fp_case_is = { N = 1 }
+		}
+	}
+
+	possible = {
+		OR = {
+			cwp_fp_policy_is = { N = 2 }
+			AND = {
+				custom_tooltip = {
+					text = cwp_fp_lock_tt
+					NOT = { has_variable = cwp_fp_lock }
+				}
+				custom_tooltip = {
+					text = cwp_fp_needs_clinics_tt
+					cwp_fp_has_clinics = yes
+				}
+				custom_tooltip = {
+					text = cwp_fp_speech_unfree_tt
+					cwp_fp_speech_unfree = yes
+				}
+				custom_tooltip = {
+					text = cwp_fp_needs_police_tt
+					institution_investment_level = { institution = institution_police value >= 2 }
+				}
+			}
+		}
+	}
+
+	selected = { cwp_fp_policy_is = { N = 2 } }
+
+	effect = {
+		if = {
+			limit = { cwp_fp_policy_is = { N = 2 } }
+			custom_tooltip = cwp_fp_end_tt
+			hidden_effect = { cwp_fp_end_policy = yes }
+		}
+		else = {
+			if = {
+				limit = { cwp_fp_has_policy = yes }
+				custom_tooltip = cwp_fp_replaces_tt
+			}
+			hidden_effect = {
+				cwp_fp_adopt = { N = 2 }
+				cwp_fp_begin_coercion = yes
+			}
+			add_modifier = { name = cwp_fp_quotas_program }
+			custom_tooltip = cwp_fp_quotas_tt
+			custom_tooltip = cwp_fp_quotas_backlash_tt
+		}
+	}
+
+	# Only a government that has made up its mind (cwp_fp_entry_yearly_pressure), and it stops once births are low.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_variable = cwp_fp_ai_resolved
+				cwp_fp_ai_may_set_quotas = yes
+			}
+			value = 100
+		}
+		if = {
+			limit = { cwp_fp_policy_is = { N = 2 } }
+			value = 0
+			if = {
+				limit = { cwp_fp_births_now <= 14 }
+				add = 25
+			}
+		}
+	}
+}
+
+cwp_fp_allowances_button = {
+	# cwp-grind-ok: a standing policy, as above
+	name = "cwp_fp_allowances_button"
+	desc = "cwp_fp_allowances_button_desc"
+
+	visible = {
+		OR = {
+			cwp_fp_allowances_paid = yes
+			cwp_fp_case_is = { N = 2 }
+		}
+	}
+
+	possible = {
+		OR = {
+			cwp_fp_allowances_paid = yes
+			AND = {
+				custom_tooltip = {
+					text = cwp_fp_lock_tt
+					NOT = { has_variable = cwp_fp_lock }
+				}
+				custom_tooltip = {
+					text = cwp_fp_needs_welfare_tt
+					institution_investment_level = { institution = institution_social_security value >= 1 }
+				}
+				in_default = no
+			}
+		}
+	}
+
+	selected = { cwp_fp_allowances_paid = yes }
+
+	effect = {
+		if = {
+			limit = { cwp_fp_allowances_paid = yes }
+			custom_tooltip = cwp_fp_end_tt
+			hidden_effect = { cwp_fp_end_policy = yes }
+		}
+		else = {
+			if = {
+				limit = { cwp_fp_has_policy = yes }
+				custom_tooltip = cwp_fp_replaces_tt
+			}
+			if = {
+				limit = { cwp_fp_policy_is = { N = 4 } }
+				custom_tooltip = cwp_fp_replaces_ban_tt
+			}
+			hidden_effect = { cwp_fp_adopt = { N = 3 } }
+			add_modifier = { name = cwp_fp_allowances_program }
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_fp_allowances_tt
+		}
+	}
+
+	# 5% of revenue for good: the AI pays it from a surplus and stops when debt mounts.
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				net_total_income > cwp_cost_m
+				scaled_debt < 0.25
+				cwp_fp_coercion_in_force = no
+				NOT = { has_variable = cwp_fp_ai_resolved }
+				cwp_fp_women_work = yes	# without these two, allowances stay too small to answer low births
+				institution_investment_level = { institution = institution_social_security value >= 3 }
+			}
+			value = 10
+			if = {
+				limit = { institution_investment_level = { institution = institution_social_security value >= 4 } }
+				add = 15
+			}
+		}
+		if = {
+			limit = { cwp_fp_allowances_paid = yes }
+			value = 0
+			if = {
+				limit = {
+					cwp_fp_policy_is = { N = 3 }
+					scaled_debt > 0.5
+				}
+				add = 25
+			}
+		}
+	}
+}
+
+cwp_fp_ban_button = {
+	# cwp-grind-ok: a standing policy, as above
+	name = "cwp_fp_ban_button"
+	desc = "cwp_fp_ban_button_desc"
+
+	visible = {
+		OR = {
+			cwp_fp_policy_is = { N = 4 }
+			cwp_fp_case_is = { N = 2 }
+		}
+	}
+
+	possible = {
+		OR = {
+			cwp_fp_policy_is = { N = 4 }
+			AND = {
+				custom_tooltip = {
+					text = cwp_fp_lock_tt
+					NOT = { has_variable = cwp_fp_lock }
+				}
+				custom_tooltip = {
+					text = cwp_fp_speech_unfree_tt
+					cwp_fp_speech_unfree = yes
+				}
+				custom_tooltip = {
+					text = cwp_fp_needs_police_tt
+					institution_investment_level = { institution = institution_police value >= 2 }
+				}
+			}
+		}
+	}
+
+	selected = { cwp_fp_policy_is = { N = 4 } }
+
+	effect = {
+		if = {
+			limit = { cwp_fp_policy_is = { N = 4 } }
+			custom_tooltip = cwp_fp_end_ban_tt
+			hidden_effect = { cwp_fp_end_policy = yes }
+		}
+		else = {
+			if = {
+				limit = { cwp_fp_has_policy = yes }
+				custom_tooltip = cwp_fp_replaces_tt
+			}
+			hidden_effect = {
+				cwp_fp_adopt = { N = 4 }
+				cwp_fp_begin_coercion = yes
+				cwp_fp_begin_ban = yes
+			}
+			add_modifier = { name = cwp_fp_ban_program }
+			custom_tooltip = cwp_fp_ban_tt
+			custom_tooltip = cwp_fp_ban_backlash_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				has_variable = cwp_fp_ai_resolved
+				cwp_fp_ai_may_ban = yes
+			}
+			value = 100
+		}
+		if = {
+			limit = { cwp_fp_policy_is = { N = 4 } }
 			value = 0
 		}
 	}

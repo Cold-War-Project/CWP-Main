@@ -180,6 +180,10 @@ cwp_fp_clinics_full = {
 	multiply = cwp_fp_schooling
 	multiply = cwp_fp_health
 	multiply = cwp_fp_clergy
+	if = {
+		limit = { has_variable = cwp_fp_discredited }
+		multiply = 0.5
+	}
 }
 
 # Shares in percent, for tooltips.
@@ -214,12 +218,74 @@ cwp_fp_clinics_target = {
 	multiply = -1
 }
 
+# ---- quotas: 35% x police, no schools needed; the state pushes births below what families want ---------------------
+cwp_fp_police = {
+	value = "institution_investment_level(institution_police)"
+	multiply = 0.1
+	add = 0.5
+	max = 1
+}
+
+cwp_fp_quotas_full = {
+	value = 35
+	multiply = cwp_fp_police
+}
+
+cwp_fp_quotas_target = {
+	value = cwp_fp_births_before
+	subtract = 8
+	divide = 17
+	min = 0
+	max = 1
+	multiply = cwp_fp_quotas_full
+	multiply = -1
+}
+
+# ---- allowances and nurseries: 12% x women at work x social security ----------------------------------------------
+cwp_fp_allowances_target = {
+	value = "institution_investment_level(institution_social_security)"
+	divide = 5
+	max = 1
+	multiply = 0.7
+	add = 0.3
+	multiply = 12
+	if = {
+		limit = { cwp_fp_women_work = no }
+		multiply = 0.6
+	}
+}
+
+# ---- ban on abortion and contraception: a jump of up to 80% that wears off to 5% ----------------------------------
+# The jump needs people who already limit their families: full at 20 births or fewer, none at 35 or more.
+cwp_fp_ban_jump = {
+	value = 35
+	subtract = cwp_fp_births_before
+	divide = 15
+	min = 0
+	max = 1
+	multiply = 80
+	multiply = cwp_fp_police
+	min = 5
+}
+
 # The change in births that the policy in force works toward, in percent. Policies: see cwp_fp_effects.txt.
 cwp_fp_target = {
 	value = 0
 	if = {
 		limit = { cwp_fp_clinics_open = yes }
 		value = cwp_fp_clinics_target
+	}
+	else_if = {
+		limit = { cwp_fp_policy_is = { N = 2 } }
+		value = cwp_fp_quotas_target
+	}
+	else_if = {
+		limit = { cwp_fp_allowances_paid = yes }
+		value = cwp_fp_allowances_target
+	}
+	else_if = {
+		limit = { cwp_fp_policy_is = { N = 4 } }
+		value = 5
 	}
 }
 
@@ -234,12 +300,32 @@ cwp_fp_step = {
 		}
 		value = 2
 	}
+	else_if = {
+		limit = {
+			cwp_fp_allowances_paid = yes
+			var:cwp_fp_pct < cwp_fp_target
+		}
+		value = 2
+	}
+	else_if = {
+		limit = { cwp_fp_policy_is = { N = 2 } }
+		value = 4
+	}
 }
 
 # Next year's change in births, in percent: a step from var:cwp_fp_pct toward the target.
 cwp_fp_next_pct = {
 	value = var:cwp_fp_pct
-	if = {
+	if = {	# the ban: 30% of what is left of the jump wears off each year
+		limit = {
+			cwp_fp_policy_is = { N = 4 }
+			var:cwp_fp_pct > 5
+		}
+		subtract = 5
+		multiply = 0.7
+		add = 5
+	}
+	else_if = {
 		limit = { var:cwp_fp_pct < cwp_fp_target }
 		add = cwp_fp_step
 		max = cwp_fp_target
