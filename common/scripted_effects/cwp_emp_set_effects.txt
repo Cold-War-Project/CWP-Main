@@ -1,0 +1,585 @@
+﻿# Cold War Project: end of empire, settler states (cwp_emp_set_). Design: docs/agents/areas/empire-set.md.
+# Country scope = the settler state ("the regime"), root unless a line says otherwise.
+
+### je_cwp_afr_minority_rule: the phases
+
+# Moves the entry to a phase: its exit counters and its month count start again.
+cwp_emp_set_phase = {
+	cwp_sit_c_phase_set = { SIT = mr PHASE = $PHASE$ }
+	set_variable = { name = cwp_sit_mr_months value = 0 }
+}
+
+cwp_emp_set_enter_siege = {
+	cwp_emp_set_phase = { PHASE = siege }
+	remove_variable = cwp_emp_set_conference
+	save_scope_as = cwp_emp_set_regime
+	# Each free neighbor chooses: shelter the guerrillas or restrain them.
+	every_country = {
+		limit = {
+			is_adjacent_to_country = root
+			cwp_afr_is_frontline_state = yes
+			NOT = { has_variable = cwp_emp_set_bases_asked }
+		}
+		set_variable = { name = cwp_emp_set_bases_asked months = 36 }
+		trigger_event = { id = cwp_emp_set.3 popup = yes }
+	}
+	# Governments that players lead may be asked for an embargo once more.
+	every_country = {
+		limit = {
+			is_player = yes
+			is_target_in_variable_list = { name = cwp_emp_set_asked_by target = root }
+		}
+		remove_list_variable = { name = cwp_emp_set_asked_by target = root }
+	}
+}
+
+cwp_emp_set_enter_talks = {
+	cwp_emp_set_phase = { PHASE = talks }
+	cwp_emp_set_end_embargoes = { CHANCE = 50 }
+}
+
+cwp_emp_set_enter_entrenched = {
+	cwp_emp_set_phase = { PHASE = entrenched }
+	remove_variable = cwp_emp_set_conference
+}
+
+# Each embargo that an AI country holds against us ends with $CHANCE$ percent.
+cwp_emp_set_end_embargoes = {
+	save_scope_as = cwp_emp_set_regime
+	every_country = {
+		limit = {
+			is_player = no
+			has_diplomatic_pact = {
+				who = scope:cwp_emp_set_regime
+				type = embargo
+				is_initiator = yes
+			}
+		}
+		random = {
+			chance = $CHANCE$
+			remove_diplomatic_pact = {
+				country = scope:cwp_emp_set_regime
+				type = embargo
+			}
+		}
+	}
+}
+
+# Monthly. One exit at most: each phase is one branch, and its exits are one if / else_if chain.
+cwp_emp_set_phase_pulse = {
+	if = {
+		limit = { cwp_sit_c_in_phase = { SIT = mr PHASE = entrenched } }
+		cwp_sit_c_hold_tick_decay = { KEY = mr_hold_a COND = cwp_emp_set_siege_brews }
+		if = {
+			limit = { cwp_emp_set_edge_entrenched_talks = yes }
+			cwp_emp_set_enter_talks = yes
+		}
+		else_if = {
+			limit = { cwp_emp_set_edge_entrenched_siege = yes }
+			cwp_emp_set_enter_siege = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+		cwp_sit_c_hold_tick_decay = { KEY = mr_hold_a COND = cwp_emp_set_siege_wears }
+		cwp_sit_c_hold_tick_decay = { KEY = mr_hold_b COND = cwp_emp_set_siege_calms }
+		if = {
+			limit = { cwp_emp_set_edge_siege_talks = yes }
+			cwp_emp_set_enter_talks = yes
+		}
+		else_if = {
+			# The event moves the entry to Talks. The counter starts again, so it cannot be sent twice.
+			limit = { cwp_emp_set_edge_siege_fatigue = yes }
+			set_variable = { name = cwp_sit_mr_hold_a value = 0 }
+			trigger_event = { id = cwp_emp_set.6 popup = yes }
+		}
+		else_if = {
+			limit = { cwp_emp_set_edge_siege_entrenched = yes }
+			cwp_emp_set_enter_entrenched = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_sit_c_in_phase = { SIT = mr PHASE = talks } }
+		cwp_sit_c_hold_tick_decay = { KEY = mr_hold_a COND = cwp_emp_set_no_vote_order }
+		cwp_sit_c_hold_tick = { KEY = mr_hold_b COND = cwp_emp_set_talks_lapsed }
+		if = {
+			limit = { cwp_emp_set_edge_talks_siege = yes }
+			cwp_emp_set_enter_siege = yes
+		}
+		else_if = {
+			limit = { cwp_emp_set_edge_talks_entrenched = yes }
+			cwp_emp_set_enter_entrenched = yes
+		}
+	}
+	else = {
+		# No phase: a save from before the phases, or a new government that took the entry over after a civil war.
+		cwp_emp_set_enter_entrenched = yes
+	}
+}
+
+# The entry's monthly pulse.
+cwp_emp_set_mr_pulse = {
+	if = {
+		limit = { cwp_afr_is_majority_rule = no }
+		cwp_afr_mr_stances_pulse = yes
+		cwp_sit_c_month_tick = { SIT = mr }
+		cwp_sit_c_hold_tick = { KEY = mr_civil COND = cwp_emp_set_ruling_majority }
+		cwp_emp_set_phase_pulse = yes
+		cwp_afr_bush_war_pulse = yes
+		cwp_emp_set_isolation_pulse = yes
+		cwp_emp_set_law_lever = yes
+		cwp_emp_set_ask_lifelines = yes
+		if = {
+			limit = { cwp_emp_set_round_due = yes }
+			cwp_emp_set_round = yes
+		}
+	}
+}
+
+# Everything the entry leaves behind goes with it. The records of its endings stay.
+cwp_emp_set_mr_end = {
+	if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
+	if = { limit = { has_modifier = cwp_emp_isolation } remove_modifier = cwp_emp_isolation }
+	cwp_afr_mr_stances_end = yes
+	cwp_sit_c_clear = { SIT = mr }
+	remove_variable = cwp_sit_mr_civil
+	remove_variable = cwp_emp_set_conference
+	remove_variable = cwp_emp_set_lever_vote
+	remove_variable = cwp_emp_set_lever_citizenship
+	remove_variable = cwp_emp_set_stalling
+	remove_variable = cwp_emp_set_round_cd
+	remove_variable = cwp_emp_set_round_extra
+	remove_variable = cwp_emp_set_refused_by
+	remove_variable = cwp_afr_mr_released
+	remove_variable = cwp_afr_liberation_ban
+}
+
+# Embargoes hurt business (independent only). Set again each month, because the number of steps changes.
+cwp_emp_set_isolation_pulse = {
+	if = { limit = { has_modifier = cwp_emp_isolation } remove_modifier = cwp_emp_isolation }
+	if = {
+		limit = { cwp_emp_set_isolation_steps >= 1 }
+		add_modifier = {
+			name = cwp_emp_isolation
+			multiplier = cwp_emp_set_isolation_steps
+		}
+	}
+}
+
+# Talks: a law that majority rule needs is easier to enact, once per enactment of the vote and of citizenship. The first
+# one in each visit to Talks opens the constitutional conference, which brings its own bonus.
+cwp_emp_set_law_lever = {
+	cwp_emp_set_law_lever_for = { KEY = vote COND = cwp_emp_set_vote_under_way }
+	cwp_emp_set_law_lever_for = { KEY = citizenship COND = cwp_emp_set_citizenship_under_way }
+}
+
+cwp_emp_set_law_lever_for = {
+	if = {
+		limit = {
+			has_variable = cwp_emp_set_lever_$KEY$
+			$COND$ = no
+		}
+		remove_variable = cwp_emp_set_lever_$KEY$
+	}
+	else_if = {
+		limit = {
+			cwp_sit_c_in_phase = { SIT = mr PHASE = talks }
+			NOT = { has_variable = cwp_emp_set_stalling }
+			NOT = { has_variable = cwp_emp_set_lever_$KEY$ }
+			$COND$ = yes
+		}
+		set_variable = cwp_emp_set_lever_$KEY$
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_set_conference } }
+			set_variable = cwp_emp_set_conference
+			trigger_event = { id = cwp_emp_set.5 popup = yes }
+		}
+		else = {
+			add_enactment_modifier = { name = cwp_emp_talks_lever }
+		}
+	}
+}
+
+# After 24 months of Siege, a settler-ruled neighbor that still trades with us is asked to drop us.
+cwp_emp_set_ask_lifelines = {
+	if = {
+		limit = {
+			cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+			cwp_sit_c_months = { SIT = mr MONTHS = 24 }
+		}
+		save_scope_as = cwp_emp_set_regime
+		every_country = {
+			limit = {
+				cwp_emp_set_is_lifeline = { REGIME = root }
+				cwp_afr_settler_self_government = yes
+				NOT = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+				NOT = { has_variable = cwp_emp_set_squeeze_asked }
+			}
+			set_variable = { name = cwp_emp_set_squeeze_asked months = 120 }
+			trigger_event = { id = cwp_emp_set.4 popup = yes }
+		}
+	}
+}
+
+### Sanctions
+
+# Scope: the country that imposes the embargo. The pact needs poor relations, so they fall to -30 first. The caller's
+# tooltip says so, because a tooltip is written before relations have moved.
+cwp_emp_set_embargo = {
+	hidden_effect = {
+		if = {
+			limit = { $TARGET$.relations:this > -30 }
+			change_relations = {
+				country = $TARGET$
+				value = {
+					value = -30
+					subtract = $TARGET$.relations:this
+				}
+			}
+		}
+		if = {
+			limit = {
+				can_create_diplomatic_pact = {
+					target = $TARGET$
+					type = embargo
+				}
+			}
+			create_diplomatic_pact = {
+				country = $TARGET$
+				type = embargo
+			}
+		}
+	}
+}
+
+# Once a year while the regime is due one. AI governments decide by chance, neighbors first, at most 3 a round (4 if we
+# kept a besieged neighbor's lifeline open). Players are asked once, and once more when the regime enters Siege.
+cwp_emp_set_round = {
+	set_variable = { name = cwp_emp_set_round_cd months = 12 }
+	set_variable = { name = cwp_emp_set_round_left value = 3 }
+	if = {
+		limit = { has_variable = cwp_emp_set_round_extra }
+		change_variable = { name = cwp_emp_set_round_left add = 1 }
+		remove_variable = cwp_emp_set_round_extra
+	}
+	save_scope_as = cwp_emp_set_regime
+	save_scope_as = cwp_afr_minority_state
+	ordered_country = {
+		limit = {
+			is_player = no
+			cwp_emp_set_round_candidate = yes
+			cwp_emp_set_round_chance > 0
+		}
+		order_by = cwp_emp_set_round_chance
+		max = 30
+		check_range_bounds = no
+		if = {
+			limit = { scope:cwp_emp_set_regime.var:cwp_emp_set_round_left > 0 }
+			random = {
+				chance = cwp_emp_set_round_chance
+				cwp_emp_set_embargo = { TARGET = scope:cwp_emp_set_regime }
+				scope:cwp_emp_set_regime = {
+					change_variable = { name = cwp_emp_set_round_left subtract = 1 }
+				}
+			}
+		}
+	}
+	remove_variable = cwp_emp_set_round_left
+	every_country = {
+		limit = {
+			is_player = yes
+			cwp_emp_set_round_candidate = yes
+			NOT = { is_target_in_variable_list = { name = cwp_emp_set_asked_by target = root } }
+		}
+		add_to_variable_list = { name = cwp_emp_set_asked_by target = root }
+		trigger_event = { id = cwp_afr.22 popup = yes }
+	}
+}
+
+### Leaving the overlord (monthly, cwp_emp_set_on_actions.txt)
+
+cwp_emp_set_subject_pulse = {
+	if = {
+		limit = {
+			is_subject = yes
+			cwp_afr_settler_self_government = yes
+		}
+		# Remembered for cwp_emp_set.1: the overlord link is gone by the time independence is announced.
+		set_variable = { name = cwp_emp_set_overlord value = overlord }
+		if = {
+			limit = {
+				cwp_emp_set_is_pressed = yes
+				NOT = { has_modifier = cwp_emp_overlord_presses }
+			}
+			add_modifier = { name = cwp_emp_overlord_presses }
+		}
+		else_if = {
+			limit = {
+				cwp_emp_set_is_pressed = no
+				has_modifier = cwp_emp_overlord_presses
+			}
+			remove_modifier = cwp_emp_overlord_presses
+		}
+		# A tracked colony already has the tide's own modifier (cwp_anticolonial_tide).
+		if = { limit = { has_modifier = cwp_emp_tide_settlers } remove_modifier = cwp_emp_tide_settlers }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_colony }
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 1
+			}
+			add_modifier = {
+				name = cwp_emp_tide_settlers
+				multiplier = global_var:cwp_tide_tier
+			}
+		}
+		cwp_sit_c_hold_tick = { KEY = emp_leave COND = cwp_emp_set_ready_to_leave }
+		if = {
+			limit = {
+				cwp_sit_c_held = { KEY = emp_leave MONTHS = 6 }
+				can_start_play_against_overlord = yes
+				NOT = { has_variable = cwp_emp_set_leave_cd }
+			}
+			random = {
+				chance = cwp_emp_set_leave_chance
+				cwp_emp_set_declare_independence = yes
+			}
+		}
+	}
+	else = {
+		if = { limit = { has_modifier = cwp_emp_overlord_presses } remove_modifier = cwp_emp_overlord_presses }
+		if = { limit = { has_modifier = cwp_emp_tide_settlers } remove_modifier = cwp_emp_tide_settlers }
+		remove_variable = cwp_sit_emp_leave
+	}
+}
+
+# A settler subject opens the ordinary independence play. No war is forced: the overlord may let it go. A subject that
+# could still ask for more autonomy may only open the play after a refusal, so the refusal is recorded first (vanilla's
+# own condition of dp_independence; the catalyst as in zz_vanilla_diplomatic_actions.txt).
+cwp_emp_set_declare_independence = {
+	set_variable = { name = cwp_emp_set_leave_cd months = 24 }
+	overlord = { save_scope_as = cwp_emp_set_metropole }
+	if = {
+		limit = { can_increase_autonomy = yes }
+		create_diplomatic_catalyst = {
+			type = catalyst_autonomy_increase_denied
+			target = scope:cwp_emp_set_metropole
+		}
+	}
+	create_diplomatic_play = {
+		name = cwp_emp_set_independence_play
+		target_country = scope:cwp_emp_set_metropole
+		type = dp_independence
+	}
+}
+
+### Reconstruction (je_cwp_emp_reconstruction)
+
+cwp_emp_set_open_reconstruction = {
+	if = {
+		limit = { cwp_emp_set_recon_can_open = yes }
+		cwp_emp_set_pick_lead = yes
+		set_variable = { name = cwp_emp_accept value = 0 }
+		set_variable = { name = cwp_emp_accept_months value = 0 }
+		set_variable = { name = cwp_emp_set_recon_months value = 0 }
+		remove_variable = cwp_emp_on_paper
+		remove_variable = cwp_emp_set_n_land
+		remove_variable = cwp_emp_set_n_violence
+		remove_variable = cwp_emp_set_n_capital
+		remove_variable = cwp_emp_set_n_restore
+		# The conference gave the settlers no guarantees: the majority starts with some trust in the settlement.
+		if = {
+			limit = { has_variable = cwp_emp_set_no_guarantees }
+			remove_variable = cwp_emp_set_no_guarantees
+			cwp_emp_set_acceptance = { VALUE = 5 }
+		}
+		cwp_emp_set_accept_measure = yes
+		add_journal_entry = { type = je_cwp_emp_reconstruction }
+	}
+}
+
+# The lead culture: the largest that is not primary.
+cwp_emp_set_pick_lead = {
+	save_scope_as = cwp_emp_set_country
+	ordered_scope_culture = {
+		limit = { NOT = { is_primary_culture_of = scope:cwp_emp_set_country } }
+		order_by = "scope:cwp_emp_set_country.culture_percent_country(this)"
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_emp_set_lead
+	}
+	set_variable = { name = cwp_emp_lead value = scope:cwp_emp_set_lead }
+}
+
+# The lead culture's acceptance everywhere in the country, for 10 years. Shown in the tooltip by the effect itself.
+cwp_emp_set_acceptance = {
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	add_culture_acceptance_modifier = {
+		culture = scope:cwp_emp_set_lead
+		years = 10
+		multiplier = $VALUE$
+	}
+}
+
+# cwp_emp_accept: the lead culture's average acceptance in steps of 5, 60 at most. The engine offers it as a trigger only.
+cwp_emp_set_accept_measure = {
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	set_variable = { name = cwp_emp_accept value = 0 }
+	cwp_emp_set_accept_step = { N = 5 }
+	cwp_emp_set_accept_step = { N = 10 }
+	cwp_emp_set_accept_step = { N = 15 }
+	cwp_emp_set_accept_step = { N = 20 }
+	cwp_emp_set_accept_step = { N = 25 }
+	cwp_emp_set_accept_step = { N = 30 }
+	cwp_emp_set_accept_step = { N = 35 }
+	cwp_emp_set_accept_step = { N = 40 }
+	cwp_emp_set_accept_step = { N = 45 }
+	cwp_emp_set_accept_step = { N = 50 }
+	cwp_emp_set_accept_step = { N = 55 }
+	cwp_emp_set_accept_step = { N = 60 }
+}
+
+cwp_emp_set_accept_step = {
+	if = {
+		limit = {
+			country_average_culture_pop_acceptance = {
+				culture = scope:cwp_emp_set_lead
+				value >= $N$
+			}
+		}
+		set_variable = { name = cwp_emp_accept value = $N$ }
+	}
+}
+
+# The entry's monthly pulse.
+cwp_emp_set_recon_pulse = {
+	# A new government that took the entry over after a civil war has no lead culture.
+	if = {
+		limit = { NOT = { exists = var:cwp_emp_lead } }
+		cwp_emp_set_pick_lead = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_accept_months } }
+		set_variable = { name = cwp_emp_accept_months value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_set_recon_months } }
+		set_variable = { name = cwp_emp_set_recon_months value = 0 }
+	}
+	cwp_emp_set_accept_measure = yes
+	if = {
+		limit = { var:cwp_emp_accept >= 60 }
+		change_variable = { name = cwp_emp_accept_months add = 1 }
+	}
+	else = {
+		change_variable = { name = cwp_emp_accept_months subtract = 2 }
+		if = {
+			limit = { var:cwp_emp_accept_months < 0 }
+			set_variable = { name = cwp_emp_accept_months value = 0 }
+		}
+	}
+	change_variable = { name = cwp_emp_set_recon_months add = 1 }
+	if = {
+		limit = {
+			var:cwp_emp_set_recon_months >= 144
+			var:cwp_emp_accept_months < 24
+			NOT = { has_variable = cwp_emp_on_paper }
+		}
+		set_variable = cwp_emp_on_paper
+		cwp_record_ending = { JE = emp_reconstruction END = on_paper }
+	}
+}
+
+# A popup of the entry has come up: the shared pause and the count of this one.
+cwp_emp_set_recon_popup = {
+	set_variable = { name = cwp_emp_set_recon_popup_cd months = 18 }
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_set_n_$KEY$ } }
+		set_variable = { name = cwp_emp_set_n_$KEY$ value = 0 }
+	}
+	change_variable = { name = cwp_emp_set_n_$KEY$ add = 1 }
+}
+
+# The lead culture becomes primary. A primary culture that has not made its peace with the new order stops being one.
+cwp_emp_set_seat_majority = {
+	save_scope_as = cwp_emp_set_country
+	var:cwp_emp_lead ?= { save_scope_as = cwp_emp_set_lead }
+	if = {
+		limit = { scope:cwp_emp_set_lead = { NOT = { is_primary_culture_of = scope:cwp_emp_set_country } } }
+		add_primary_culture = scope:cwp_emp_set_lead
+	}
+	every_primary_culture = {
+		limit = {
+			NOT = { this = scope:cwp_emp_set_lead }
+			cwp_emp_set_culture_reconciled = no
+		}
+		save_temporary_scope_as = cwp_emp_set_dropped
+		scope:cwp_emp_set_country = { remove_primary_culture = scope:cwp_emp_set_dropped }
+	}
+	recalculate_pop_ig_support = yes
+}
+
+cwp_emp_set_recon_end = {
+	remove_variable = cwp_emp_lead
+	remove_variable = cwp_emp_accept
+	remove_variable = cwp_emp_accept_months
+	remove_variable = cwp_emp_on_paper
+	remove_variable = cwp_emp_set_recon_months
+	remove_variable = cwp_emp_set_recon_popup_cd
+	remove_variable = cwp_emp_set_n_land
+	remove_variable = cwp_emp_set_n_violence
+	remove_variable = cwp_emp_set_n_capital
+	remove_variable = cwp_emp_set_n_restore
+}
+
+# Radicals among the settlers: every primary culture.
+cwp_emp_set_settler_radicals = {
+	save_scope_as = cwp_emp_set_country
+	every_primary_culture = {
+		save_temporary_scope_as = cwp_emp_set_settler
+		scope:cwp_emp_set_country = {
+			add_radicals = {
+				value = 0.05
+				culture = scope:cwp_emp_set_settler
+			}
+		}
+	}
+}
+
+### Every settler state and every realm of the shared crown
+
+# Monthly, any settler state: the guarantee given at the conference runs down, Reconstruction opens where the vote came
+# without the entry, and a color bar that comes back opens the Minority Rule entry again.
+cwp_emp_set_country_pulse = {
+	if = {
+		limit = { has_variable = cwp_emp_land_guarantee }
+		change_variable = { name = cwp_emp_land_guarantee subtract = 1 }
+		if = {
+			limit = { var:cwp_emp_land_guarantee <= 0 }
+			remove_variable = cwp_emp_land_guarantee
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_afr_mr_majority_reached
+			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+		}
+		cwp_emp_set_open_reconstruction = yes
+	}
+	if = {
+		limit = {
+			has_variable = cwp_afr_minority_rule_done
+			cwp_afr_settler_self_government = yes
+			NOT = { has_journal_entry = je_cwp_afr_minority_rule }
+			NOT = { has_journal_entry = je_cwp_emp_reconstruction }
+		}
+		remove_variable = cwp_afr_minority_rule_done
+	}
+	# A dominion has enacted a republic: its overlord decides.
+	if = {
+		limit = { cwp_emp_set_is_new_republic = yes }
+		set_variable = { name = cwp_emp_set_republic_cd months = 60 }
+		save_scope_as = cwp_emp_set_state
+		overlord = { trigger_event = { id = cwp_emp_set.2 popup = yes } }
+	}
+}

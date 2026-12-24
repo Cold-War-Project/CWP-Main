@@ -1,0 +1,92 @@
+﻿# Cold War Project: end of empire, settler states (cwp_emp_set_). Country scope.
+
+# The native bar of je_cwp_afr_minority_rule, 0 to 100. A subject cannot be embargoed, so its bar is its liberty desire
+# on the way to the 90 an independence war goal needs; an independent regime's bar is its isolation, 10 an embargo.
+cwp_emp_set_bar = {
+	value = 0
+	if = {
+		limit = { is_subject = yes }
+		add = liberty_desire
+		multiply = 100
+		divide = 90
+	}
+	else = {
+		add = cwp_afr_embargo_count
+		multiply = 10
+	}
+	min = 0
+	max = 100
+}
+
+# Support of the civil rights movement in percent, for the status line.
+cwp_emp_set_movement_percent = {
+	value = 0
+	every_political_movement = {
+		limit = { is_political_movement_type = movement_cwp_civil_rights }
+		add = this.political_movement_support
+	}
+	multiply = 100
+	round = yes
+}
+
+# Isolation steps: one per 3 embargoes, at most 3, one less while a neighbor keeps the trade open.
+cwp_emp_set_isolation_steps = {
+	value = 0
+	if = {
+		limit = { is_subject = no }
+		add = cwp_afr_embargo_count
+		divide = 3
+		floor = yes
+		max = 3
+		if = {
+			limit = { cwp_emp_has_lifeline = yes }
+			subtract = 1
+		}
+	}
+	min = 0
+}
+
+# Scope: a candidate for a round of sanctions, with scope:cwp_emp_set_regime saved. Percent.
+cwp_emp_set_round_chance = {
+	value = 10
+	if = {
+		limit = { is_adjacent_to_country = scope:cwp_emp_set_regime }
+		add = 30
+	}
+	if = {
+		limit = { cwp_afr_is_free_former_colony = yes }
+		add = 20
+	}
+	if = {
+		limit = { cwp_has_anticolonial_leaning_government = yes }
+		add = 15
+	}
+	if = {
+		limit = { scope:cwp_emp_set_regime.var:cwp_emp_set_refused_by ?= this }
+		value = 100
+	}
+	if = {
+		limit = { has_treaty_alliance_with = { TARGET = scope:cwp_emp_set_regime } }
+		value = 0
+	}
+}
+
+# Monthly chance that an AI settler state at liberty desire 90 declares its independence. Percent.
+cwp_emp_set_leave_chance = {
+	value = 5
+	if = {
+		limit = { cwp_emp_set_is_pressed = yes }
+		add = 5
+	}
+	if = {
+		limit = {
+			any_neighbouring_state = {
+				owner = {
+					is_subject = no
+					cwp_afr_is_majority_rule = yes
+				}
+			}
+		}
+		add = 3
+	}
+}

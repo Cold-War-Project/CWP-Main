@@ -16,13 +16,23 @@ cwp_afr_mr_release_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_afr_civil_rights_strong_tt
-			cwp_afr_civil_rights_support_ge = { VALUE = 0.15 }
+			OR = {
+				cwp_afr_civil_rights_support_ge = { VALUE = 0.15 }
+				cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+			}
 		}
 		custom_tooltip = {
 			text = cwp_afr_isolation_or_business_tt
 			OR = {
 				cwp_afr_embargo_count >= 3
 				ig:ig_industrialists ?= { ig_approval < 0 }
+				cwp_emp_set_is_pressed = yes
+				# A year of guerrilla war is reason enough: without this a siege with a content business class and few
+				# embargoes would have no way to the table.
+				AND = {
+					cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+					cwp_sit_c_months = { SIT = mr MONTHS = 12 }
+				}
 			}
 		}
 		custom_tooltip = {
@@ -53,6 +63,10 @@ cwp_afr_mr_release_button = {
 			limit = { cwp_afr_embargo_count >= 5 }
 			add = 10
 		}
+		if = {
+			limit = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+			add = 10
+		}
 	}
 }
 
@@ -61,7 +75,10 @@ cwp_afr_mr_negotiations_button = {
 	desc = "cwp_afr_mr_negotiations_button_desc"
 
 	visible = {
-		cwp_afr_has_minority_citizenship = yes
+		OR = {
+			cwp_afr_has_minority_citizenship = yes
+			has_variable = cwp_stance_afr_negotiations
+		}
 	}
 
 	possible = {
@@ -94,11 +111,29 @@ cwp_afr_mr_negotiations_button = {
 		}
 	}
 
+	# A government of the Landowners or Armed Forces seldom opens talks, and breaks them off when a year has brought no law.
 	ai_chance = {
 		value = 10
 		if = {
+			limit = { cwp_sit_c_in_phase = { SIT = mr PHASE = siege } }
+			add = 15
+		}
+		else_if = {
+			limit = { cwp_emp_set_hardliners_govern = yes }
+			multiply = 0.25
+		}
+		if = {
 			limit = { has_variable = cwp_stance_afr_negotiations }
 			value = 0
+			if = {
+				limit = {
+					cwp_afr_has_minority_citizenship = yes
+					cwp_emp_set_hardliners_govern = yes
+					cwp_emp_set_reform_under_way = no
+					cwp_sit_c_months = { SIT = mr MONTHS = 12 }
+				}
+				add = 5
+			}
 		}
 	}
 }
@@ -162,7 +197,10 @@ cwp_afr_mr_call_up_button = {
 	desc = "cwp_afr_mr_call_up_button_desc"
 
 	visible = {
-		cwp_afr_has_minority_citizenship = yes
+		OR = {
+			cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
+			has_variable = cwp_stance_afr_call_up
+		}
 	}
 
 	possible = {
