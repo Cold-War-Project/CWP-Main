@@ -2064,3 +2064,37 @@ cwp_space.45 = {
 		}
 	}
 }
+
+
+# Hidden: the first level of the launch complex, a day after the site was chosen (cwp_space_make_site), because the
+# site modifier must first raise the level cap. If the state can't take it yet, we wait one more week
+# and then start it in any case.
+cwp_space.9 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_space_program
+		cwp_space_holds_site = yes
+		var:cwp_space_site ?= {
+			NOT = { any_scope_building = { is_building_type = building_space_launch_complex } }
+		}
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_space_build_waits
+					var:cwp_space_site ?= { can_construct_building = building_space_launch_complex }
+				}
+			}
+			remove_variable = cwp_space_build_waits
+			var:cwp_space_site ?= { start_building_construction = building_space_launch_complex }
+		}
+		else = {
+			set_variable = { name = cwp_space_build_waits days = 30 }
+			trigger_event = { id = cwp_space.9 days = 7 }
+		}
+	}
+}
