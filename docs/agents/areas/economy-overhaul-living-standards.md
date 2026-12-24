@@ -117,3 +117,81 @@ branch's fade term and `cwp_demog_transition_crowded_ceiling`.
 
 **Buy packages.** Never merge the table by hand. Take this branch's unscaled table and run the tool with it as `--source`.
 It was tried on this table and works.
+
+## Radicals and loyalists
+
+Untested in game. Files: `cwp_grievance_*` in `common/script_values`, `scripted_effects`, `static_modifiers`, `on_actions` and `localization/english/cwp/politics`.
+
+### Why 2% of the world was radical in 1958
+
+A pop holds one number, `loyalists_and_radicals`: it is on balance either loyal or radical. The saves also keep a year of flows by cause (`pop_radicals_and_loyalists_statistics`; the names of the causes were matched to their numbers by pattern). In percent of the world's people, over the year before the save:
+
+| Flow | 1949 | 1957 | 1990 (older run) |
+|---|---|---|---|
+| Loyalists: SoL rose | 0.69 | 0.62 | 0.77 |
+| Loyalists: high legitimacy | 1.88 | 0.70 | 0.89 |
+| Radicals: SoL fell | 0.43 | 0.52 | 0.79 |
+| Radicals: SoL below the expected minimum | 0.04 | 0.04 | 0.72 |
+| Radicals: low legitimacy | 0.38 | 0.23 | 0.38 |
+| Radicals: movements above 50 activism | 0.05 | 0.14 | 0.14 |
+| Radicals: lost job | 0.01 | 0.01 | 0.01 |
+
+- **No define or law swallows radicals.** Every define for them is vanilla's, and so are the legitimacy levels and event sizes. Our laws differ by at most 25% on one flow (secret police add 25% to radicals from movements, vanilla's lower activism by 0.05).
+- **Expected SoL is out of reach.** Workers expect 5 plus up to 5 for literacy; the world lives at 23.5. Vanilla's five society technologies that add up to 5 more are not in our tree. This was vanilla's main steady source of radicals.
+- **SoL changes hardly count.** Vanilla divides their effect by up to 10 between SoL 15 and 30. At 23.5 the divisor is 6, in vanilla's usual range of 10 to 15 it is 1.
+- **Nothing wears off.** With legitimacy at 100, 15.6% of the politically active turn loyal each year; at 25, 18% turn radical; and both stay so. This makes the extremes: the USSR gained 9% loyalists from legitimacy in 1949 alone and stood at 50% in 1958. Romania gained 13% radicals from low legitimacy in 1949, Chile 5% from legitimacy and 7% from movements, and nothing took them away. Ceylon also has 28% unemployment and the lowest SoL of the group (14).
+- **Unemployment, stagnation, exclusion from the vote and discrimination add nothing by themselves.** India did not grow for eight years and had 0.1% radicals. The flow "from low acceptance" is zero in every save.
+
+### The rule
+
+Once a year, in every state and for each culture with 1% of its people, grievances call for a share of radicals. The culture moves 15% of the way there, up or down, and 8% of its loyalists drift back to neutral. One point is 1% of the people.
+
+| Modifier | Where | Points |
+|---|---|---|
+| Economic Stagnation | country | 0 at 2% growth of income per head a year, 6 at none, at most 10 |
+| Unmet Demands for Reform | country | 12 x literacy without elections, 6 x with an unequal vote; 15 x the support of movements above 25 activism; at most 12 |
+| Mass Unemployment | state | 1.5 for each percent above 5, at most 12 |
+| Regional Inequality | state | 0.5 for each percent of SoL below 95% of the country's, at most 8 |
+| Second-Class Citizenship | state | 9, 18 or 25 among a culture with acceptance under 60, 40 or 20 |
+| Silenced Discontent | country | secret police hide 30% of it, outlawed dissent 30% (censorship 15%), militarized police 15%; at most 60% |
+| Political Thaw | country | stored discontent that repression no longer holds; half comes out each year |
+
+The first four together stop at 22. Hidden discontent is stored (at most 30 points) and fades by 5% a year. The country modifiers also lower loyalists from legitimacy by 5% a point. The engine's own flows go on as before: prosperity still makes loyalists, and famine, bankruptcy, lost battles and low war support still make radicals. No SoL level is used, so the rule works on both living standards scales.
+
+Not covered: inflation (the mod has no price level) and income inequality between classes (no trigger reads SoL by stratum).
+
+### Estimate
+
+Calculated offline, not from a run: the pops, laws, movements and unemployment of the February 1958 save stand for all twelve years, and the engine's flows are the ones that led to that save, spread evenly. For one group, with r radicals and l loyalists, next r - l = r - l - engine flow + 0.15 x (called for - r) + 0.08 x l. The country's result is the sum over its groups, so it is lower than the points where loyal groups absorb the push.
+
+| Country | Stagnation + reforms | State + minorities | Hidden | Called for | Engine, net a year (+ is loyal) | 1958 save | New 1958 |
+|---|---|---|---|---|---|---|---|
+| USA | 0 + 0 | 0.7 + 3.2 | 0 | 3.9 | +0.8 | 0.1 | 2.6 |
+| Britain | 0 + 0 | 5.8 + 1.5 | 0 | 7.3 | +1.6 | 0.3 | 2.1 |
+| France | 0 + 0 | 1.5 + 5.6 | 0 | 7.1 | +0.3 | 0.7 | 6.0 |
+| USSR | 6.5 + 10.9 | 1.0 + 6.4 | 60% | 9.6 | +0.3 | 0.0 | 5.8 |
+| India | 6.1 + 2.4 | 0.4 + 0.8 | 0 | 9.3 | +0.9 | 0.1 | 2.6 |
+| Brazil | 0 + 12 | 0 + 2.2 | 0 | 14.2 | -0.7 | 8.5 | 15.4 |
+| Egypt | 0 + 5.9 | 0.5 + 1.4 | 0 | 7.9 | -0.3 | 4.1 | 8.2 |
+| Korea | 3.0 + 7.7 | 0 + 0 | 60% | 4.4 | -0.8 | 10.1 | 8.4 |
+| South Africa | 0 + 12 | 0.8 + 14.0 | 30% | 18.8 | -2.5 | 29.8 | 29.4 |
+| Ceylon | 0 + 11.6 | 12 + 0 | 0 | 22.0 | -4.3 | 52.1 | 42.6 |
+
+Example, the USSR: (6.5 + 10.9 + 1.0 + 6.4) x 0.4 is about 9.6 with rounding. Twelve years less two of grace cover 1 - 0.85^10 = 80% of the way, 7.7, and the engine's loyalists take off about 2.
+
+World: 2.2% becomes 5.4%, the middle country over 2 million people 8.9%. Italy, Japan, Germany, Sweden and Belgium stay under 1%: they grow, vote and have loyal pops. India stays low because legitimacy keeps making loyalists. If the conditions of the 1991 save lasted for good, the world would settle at 14%.
+
+**The start.** The first two yearly pulses of a country only note its income. On the January 1947 save of the living standards branch the first working pulse takes the world from 1.4% to 1.8%, or to 2.4% if every country is in a slump. India goes from 0.1% to 0.4%, or 0.8%.
+
+### With Rising Expectations
+
+That branch raises the expected SoL, which is about the level people live at; this rule is about growth, work, votes and rights. The two do not add up: the engine stops adding radicals at 7.5% for each point of SoL below the minimum, and this rule pulls back everything above its own points, so a country ends between the two values, not at their sum.
+
+### Side effects and what limits them
+
+- **Turmoil** costs taxes from 25% radicals in a state. The general causes stop at 22, so they can't get there alone. People living in such states: 1.8% in the 1958 save, 3.3% in the estimate.
+- **Movements and revolutions.** Radical supporters raise activism and loyal ones lower it. In the 1958 save 22 of 1,169 movements stand at 75 activism or more and 4 at 100, where a civil war can start. If all rose by 10 points it would be 41 and 8. More radical supporters also raise "Unmet Demands for Reform"; that loop ends at its 12 points.
+- **AI collapse.** The pull back to the called-for level now cools the worst cases, which only grew before.
+- **Content that asks for radicals** (coups 15%, the East German and Eastern Bloc entries 8 to 20%, fragmentation 15 to 25%) fires more often than in the calm runs.
+
+Levers, in this order: `cwp_grievance_adapt`, `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.

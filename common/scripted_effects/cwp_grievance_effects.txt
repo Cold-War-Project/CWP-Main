@@ -1,0 +1,146 @@
+﻿# Cold War Project: grievances (docs/agents/areas/economy-overhaul-living-standards.md, "Radicals and loyalists").
+# Country scope, once a year. Stored on the country: cwp_grievance_income_habit (GDP a head people are used to),
+# cwp_grievance_pulses (pulses noted before the first grievance, at most 2), cwp_grievance_stored (hidden discontent, points).
+
+cwp_grievance_yearly_update = {
+	# A new country, and every country at the start, has two pulses in which only its income is noted.
+	if = {
+		limit = { NOT = { has_variable = cwp_grievance_pulses } }
+		set_variable = { name = cwp_grievance_pulses value = 1 }
+		set_variable = { name = cwp_grievance_stored value = 0 }
+		set_variable = { name = cwp_grievance_income_habit value = cwp_grievance_income }
+	}
+	else_if = {
+		limit = { var:cwp_grievance_pulses < 2 }
+		change_variable = { name = cwp_grievance_pulses add = 1 }
+		cwp_grievance_follow_income = yes
+	}
+	else = {
+		set_local_variable = { name = cwp_grievance_stagnation_now value = cwp_grievance_stagnation_points }
+		set_local_variable = { name = cwp_grievance_reforms_now value = cwp_grievance_reforms_points }
+		set_local_variable = { name = cwp_grievance_national value = local_var:cwp_grievance_stagnation_now }
+		change_local_variable = { name = cwp_grievance_national add = local_var:cwp_grievance_reforms_now }
+		cwp_grievance_follow_income = yes
+		cwp_grievance_store = yes
+
+		cwp_grievance_show = { NAME = cwp_grievance_stagnation POINTS = local_var:cwp_grievance_stagnation_now }
+		cwp_grievance_show = { NAME = cwp_grievance_reforms POINTS = local_var:cwp_grievance_reforms_now }
+
+		every_scope_state = { cwp_grievance_state_update = yes }
+	}
+}
+
+cwp_grievance_follow_income = {
+	set_variable = {
+		name = cwp_grievance_income_habit
+		value = {
+			value = cwp_grievance_income
+			subtract = var:cwp_grievance_income_habit
+			multiply = 0.25
+			add = var:cwp_grievance_income_habit
+		}
+	}
+}
+
+# The modifier of one cause, with its points as multiplier. Country or state scope.
+cwp_grievance_show = {
+	if = {
+		limit = { has_modifier = $NAME$ }
+		remove_modifier = $NAME$
+	}
+	if = {
+		limit = { $POINTS$ >= 1 }
+		add_modifier = { name = $NAME$ multiplier = $POINTS$ }
+	}
+}
+
+# Repression hides part of the national discontent and stores it. It holds 60 points for full repression, so 36 at its
+# ceiling of 0.6. What it can no longer hold comes out, half of it each year.
+cwp_grievance_store = {
+	set_local_variable = {
+		name = cwp_grievance_open
+		value = { value = 1 subtract = cwp_grievance_repression }
+	}
+	set_local_variable = { name = cwp_grievance_release value = 0 }
+	set_variable = {
+		name = cwp_grievance_stored
+		value = {
+			value = local_var:cwp_grievance_national
+			multiply = cwp_grievance_repression
+			multiply = cwp_grievance_adapt
+			add = { value = var:cwp_grievance_stored multiply = 0.95 }
+			max = 30
+		}
+	}
+	set_local_variable = {
+		name = cwp_grievance_release
+		value = {
+			value = cwp_grievance_repression
+			multiply = -60
+			add = var:cwp_grievance_stored
+			multiply = 0.5
+			round = yes
+			min = 0
+		}
+	}
+	change_variable = { name = cwp_grievance_stored subtract = local_var:cwp_grievance_release }
+	set_local_variable = {
+		name = cwp_grievance_stored_now
+		value = { value = var:cwp_grievance_stored round = yes }
+	}
+	cwp_grievance_show = { NAME = cwp_grievance_silenced POINTS = local_var:cwp_grievance_stored_now }
+	cwp_grievance_show = { NAME = cwp_grievance_released POINTS = local_var:cwp_grievance_release }
+}
+
+# State scope. Culture by culture, because a pop is on balance either radical or loyal and groups differ.
+cwp_grievance_state_update = {
+	save_temporary_scope_as = cwp_grievance_state
+	set_local_variable = { name = cwp_grievance_state_base value = cwp_grievance_state_points }
+	set_local_variable = { name = cwp_grievance_minorities_now value = 0 }
+	every_scope_culture = {
+		save_temporary_scope_as = cwp_grievance_culture
+		scope:cwp_grievance_state = {
+			if = {
+				limit = { culture_percent_state = { target = scope:cwp_grievance_culture value >= 0.01 } }
+				cwp_grievance_culture_update = yes
+			}
+		}
+	}
+
+	set_local_variable = { name = cwp_grievance_state_now value = cwp_grievance_unemployment_points }
+	cwp_grievance_show = { NAME = cwp_grievance_unemployment POINTS = local_var:cwp_grievance_state_now }
+	set_local_variable = { name = cwp_grievance_state_now value = cwp_grievance_poor_region_points }
+	cwp_grievance_show = { NAME = cwp_grievance_poor_region POINTS = local_var:cwp_grievance_state_now }
+	set_local_variable = {
+		name = cwp_grievance_state_now
+		value = { value = local_var:cwp_grievance_minorities_now round = yes }
+	}
+	cwp_grievance_show = { NAME = cwp_grievance_minorities POINTS = local_var:cwp_grievance_state_now }
+}
+
+# State scope, one culture (scope:cwp_grievance_culture).
+cwp_grievance_culture_update = {
+	set_local_variable = { name = cwp_grievance_minority_points value = cwp_grievance_acceptance_points }
+	change_local_variable = {
+		name = cwp_grievance_minorities_now
+		add = {
+			value = "culture_percent_state(scope:cwp_grievance_culture)"
+			multiply = local_var:cwp_grievance_minority_points
+		}
+	}
+	set_local_variable = { name = cwp_grievance_push value = cwp_grievance_push_value }
+	if = {
+		limit = { local_var:cwp_grievance_push >= 0.001 }
+		add_radicals_in_state = {
+			value = local_var:cwp_grievance_push
+			culture = scope:cwp_grievance_culture
+		}
+	}
+	else_if = {
+		limit = { local_var:cwp_grievance_push <= -0.001 }
+		add_loyalists_in_state = {
+			value = { value = local_var:cwp_grievance_push multiply = -1 }
+			culture = scope:cwp_grievance_culture
+		}
+	}
+}

@@ -1,0 +1,169 @@
+﻿# Cold War Project: grievances (docs/agents/areas/economy-overhaul-living-standards.md, "Radicals and loyalists").
+# A point is 1% of the people: a grievance that stays at N points for years ends with about N% of the people radical.
+
+# Share of the way radicals go each year to the level the grievances call for, and the share of loyalists who drift
+# back to neutral. Nothing in the engine wears loyalties off.
+cwp_grievance_adapt = 0.15
+cwp_grievance_loyalty_fade = 0.08
+
+# Points from national and regional grievances together. Turmoil starts to cost taxes at 25% radicals in a state.
+cwp_grievance_points_max = 22
+
+# Country scope. GDP a head, in money for 1000 people.
+cwp_grievance_income = {
+	value = gdp
+	if = {
+		limit = { total_population > 0 }
+		divide = { value = total_population divide = 1000 }
+	}
+}
+
+# Country scope. Income against what people are used to (var:cwp_grievance_income_habit follows it by 25% of the gap a
+# year, so with growth of g a year income stands 4g above the habit). None at 2% growth a year, 6 at none, 10 in a slump.
+cwp_grievance_stagnation_points = {
+	value = 0
+	if = {
+		limit = { var:cwp_grievance_income_habit > 0 }
+		add = {
+			value = cwp_grievance_income
+			divide = var:cwp_grievance_income_habit
+			multiply = -1
+			add = 1.08
+			multiply = 75
+		}
+	}
+	round = yes
+	min = 0
+	max = 10
+}
+
+# Country scope. Literate people without a vote (12 at full literacy; half where the vote depends on land, wealth or a
+# census), and movements at 25 activism or more whose demands the government leaves open.
+cwp_grievance_reforms_points = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_autocracy
+				has_law_or_variant = law_type:law_neo_absolutism
+				has_law_or_variant = law_type:law_single_party_state
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_technocracy
+				has_law_or_variant = law_type:law_elder_council
+			}
+		}
+		add = { value = literacy_rate multiply = 12 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_landed_voting
+				has_law_or_variant = law_type:law_wealth_voting
+				has_law_or_variant = law_type:law_census_voting
+			}
+		}
+		add = { value = literacy_rate multiply = 6 }
+	}
+	every_political_movement = {
+		limit = { political_movement_radicalism >= 0.25 }
+		add = {
+			value = this.political_movement_popular_support
+			multiply = 15
+		}
+	}
+	round = yes
+	min = 0
+	max = 12
+}
+
+# Country scope. The share of discontent that repression keeps out of sight.
+cwp_grievance_repression = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		add = 0.3
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 0.3
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_censorship }
+		add = 0.15
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_militarized_police }
+		add = 0.15
+	}
+	max = 0.6
+}
+
+# State scope. 1.5 points for each percent of unemployment above 5.
+cwp_grievance_unemployment_points = {
+	value = state_unemployment_rate
+	subtract = 0.05
+	multiply = 150
+	round = yes
+	min = 0
+	max = 12
+}
+
+# State scope. Half a point for each percent the standard of living lies below 95% of the country's.
+cwp_grievance_poor_region_points = {
+	value = 0
+	if = {
+		limit = { owner.average_sol > 0 }
+		add = {
+			value = average_sol
+			divide = owner.average_sol
+			multiply = -1
+			add = 0.95
+			multiply = 50
+		}
+	}
+	round = yes
+	min = 0
+	max = 8
+}
+
+# State scope. Points of everybody in the state, less what repression hides. Reads local_var:cwp_grievance_national and
+# _open (1 - repression).
+cwp_grievance_state_points = {
+	value = local_var:cwp_grievance_national
+	add = cwp_grievance_unemployment_points
+	add = cwp_grievance_poor_region_points
+	max = cwp_grievance_points_max
+	multiply = local_var:cwp_grievance_open
+}
+
+# State scope. The points of one culture (scope:cwp_grievance_culture) for the acceptance it has here.
+cwp_grievance_acceptance_points = {
+	value = 0
+	if = {
+		limit = { state_average_culture_pop_acceptance = { culture = scope:cwp_grievance_culture value < 20 } }
+		add = 25
+	}
+	else_if = {
+		limit = { state_average_culture_pop_acceptance = { culture = scope:cwp_grievance_culture value < 40 } }
+		add = 18
+	}
+	else_if = {
+		limit = { state_average_culture_pop_acceptance = { culture = scope:cwp_grievance_culture value < 60 } }
+		add = 9
+	}
+}
+
+# State scope. The share of each pop of that culture that moves this year: above 0 to radicalism, below 0 to loyalism.
+# Reads the culture's own radicals and loyalists, so that no group is pushed past the level its grievances call for.
+cwp_grievance_push_value = {
+	value = local_var:cwp_grievance_minority_points
+	multiply = local_var:cwp_grievance_open
+	add = local_var:cwp_grievance_state_base
+	divide = 100
+	subtract = "radical_fraction(scope:cwp_grievance_culture)"
+	multiply = cwp_grievance_adapt
+	add = { value = "loyalist_fraction(scope:cwp_grievance_culture)" multiply = cwp_grievance_loyalty_fade }
+	add = { value = local_var:cwp_grievance_release divide = 100 }
+	min = -0.1
+	max = 0.15
+}
