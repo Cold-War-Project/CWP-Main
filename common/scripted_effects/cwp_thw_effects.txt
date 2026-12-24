@@ -4,8 +4,22 @@
 # year, to the one with more influence on the two of them.
 cwp_thw_ask_broker = {
 	save_scope_as = cwp_thw_a
-	diplomatic_play ?= { target ?= { save_scope_as = cwp_thw_b } }
+	random_scope_war = {
+		limit = {
+			diplomatic_play ?= {
+				is_war = yes
+				cwp_io_play_is_between_governments = yes
+				initiator ?= scope:cwp_thw_a
+				target ?= { has_war_with = scope:cwp_thw_a }
+			}
+		}
+		diplomatic_play ?= { target ?= { save_scope_as = cwp_thw_b } }
+	}
 	if = {
+		limit = { NOT = { exists = scope:cwp_thw_b } }
+		set_variable = { name = cwp_thw_asked value = yes months = 1 }
+	}
+	else_if = {
 		limit = { cwp_thw_both_clients = { CAMP = west } }
 		global_var:cwp_cw_west_leader ?= { cwp_thw_ask_leader = yes }
 	}
@@ -55,7 +69,7 @@ cwp_thw_choose = {
 				set_variable = { name = cwp_th_abandoned value = flag:east years = 5 }
 				set_variable = { name = cwp_th_lean value = flag:west months = 36 }
 			}
-			cwp_th_leave_bloc = yes
+			cwp_th_leave_patron_bloc = { PATRON = root }
 			trigger_event = { id = cwp_thw.4 days = 10 popup = yes }
 		}
 	}
