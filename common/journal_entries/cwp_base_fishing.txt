@@ -57,6 +57,14 @@ je_cwp_base_fishing = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Ignoring the dispute costs: after a year without an ultimatum the other fleet empties our grounds.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_base_ultimatum }
+					NOT = { has_variable = cwp_base_grace }
+				}
+				cwp_base_renew_emptied = yes
+			}
 			# Small states rarely put it to the test: the AI gets an opening now and then.
 			if = {
 				limit = { NOT = { has_variable = cwp_base_ready } }
@@ -152,6 +160,24 @@ je_cwp_base_fishing = {
 			hidden_effect = { cwp_base_cleanup = yes }
 		}
 	}
+	# We never made the threat: the other fleet keeps the grounds.
+	outcome = {
+		header = je_cwp_base_fishing_ignored_header
+		effect_header = je_cwp_base_fishing_ignored_effect_header
+		conclusion_desc = je_cwp_base_fishing_ignored_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_ignored_tt
+				cwp_base_ignored = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = ignored }
+			add_modifier = { name = cwp_base_grounds_given_up years = 5 is_decaying = no }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
 	outcome = {
 		header = je_cwp_base_fishing_lapsed_header
 		effect_header = je_cwp_base_fishing_lapsed_effect_header
@@ -161,6 +187,7 @@ je_cwp_base_fishing = {
 			custom_tooltip = {
 				text = cwp_base_lapsed_tt
 				cwp_base_decided = no
+				cwp_base_ignored = no
 				OR = {
 					var:cwp_base_rival ?= { has_war_with = root }
 					AND = {
@@ -168,7 +195,6 @@ je_cwp_base_fishing = {
 						NOT = { has_variable = cwp_base_pending }
 						OR = {
 							has_variable = cwp_base_ultimatum
-							NOT = { has_variable = cwp_base_window }
 							NOT = { cwp_base_still_live = yes }
 						}
 					}
