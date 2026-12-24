@@ -45,11 +45,12 @@ The shared divided-nation template no longer opens for the pair (`cwp_tmpl_pair_
 
 The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged, 0.3.0 fixes included. When it has concluded with both governments standing, `je_cwp_sit_cn` opens in The Strait (phases crisis, crossing), or in Two Chinas (phases standoff, ties) if the Nationalists kept ground on the mainland.
 
-- **The strait** lowers the PRC's naval invasion efficiency by up to 50%, down to nothing at three times the reference navy (the ROC's, at least 8 flotillas). The ROC gets the island fortress modifier while it holds no mainland state.
+- **The strait** lowers the PRC's naval invasion efficiency by up to 50%, down to nothing at three times the reference navy (the ROC's, at least 8 flotillas). The ROC gets the island fortress modifier while it holds no mainland state and is not communist; the modifier also halves the appeal of communism (martial law). When The Strait opens, the ROC's debt is cleared: it was owed on the mainland, and in the combined run of 24 December an island with the debt and army of all China probably went bankrupt before its coup (1952) and communist revolution (1953).
 - **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when The Strait opens and, in either chapter, when a Korean war breaks out or on another motive every two years.
 - **Out of The Strait:** 12 months without war under a patrol, a US pact or a PRC navy below twice the reference. **Back:** a bombardment of the offshore islands, or a fleet with no American guarantee, for 3 months.
 - **Ties:** ten years without war, an opening both accept, 12 months of neutral relations. Union can be offered after 15 years of ties between aligned governments.
 - **Ignored:** a Chinese government that does not hold China's permanent seat in the United Nations (`cwp_io_veto_un`; the Nationalists hold it until the People's Republic is admitted) pays legitimacy -2 after 24 months outside war and ties, -4 after 36 and -6 after 48. Neutral relations, the Improve Relations action toward the other, an opening (for 60 months), landing preparations or its own application to the United Nations end it at once; the count then falls month by month. If neither holds the seat, both pay. It applies to the AI too. `cwp_sit_cn_ignored_tick` uses this branch's own counter, not the shared `cwp_neglect` effect, because that effect is on another branch and this one must load alone.
+- **Two communist governments** (`cwp_sit_cn_both_communist`): the ROC decides every five years whether to ask to join the People's Republic (cn.20, answered in cn.21; ending `union`), Washington is told (cn.22), and the Seventh Fleet and the American pact are no longer offered. Neither side can form China (`CHI`) while the other stands.
 - **Endings:** `sit_cn` communist, nationalist, union, void. The civil war's own ledger is unchanged.
 
 ## Vietnam (`vn`)
@@ -68,6 +69,10 @@ Not built: a Geneva conference event inside the Indochina entry (owned by [decol
 ## Targets
 
 In [outcome-targets.tsv](outcome-targets.tsv). Judge from ordinary runs, no dedicated batches (Jack, 19 December). China and Korea shares are the approved ones; the `sit_cn` and `sit_vn` rows are design estimates.
+
+## Endings after a peace
+
+In the combined run the North annexed the South in January 1950 and Korea closed as `void` in the same days: on the day of a peace, states, tags and the removal of the loser do not all happen at once. So a government counts as standing only while it holds a state (`cwp_sit_<x>_stands`), and `void` needs two monthly counts in a row (`cwp_sit_<x>_void`, hold `<x>_void`). All three entries do this.
 
 ## Check in game
 

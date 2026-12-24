@@ -56,6 +56,7 @@ cwp_sit_cn.1 = {
 		trigger = {
 			c:ROC ?= this
 		}
+		custom_tooltip = cwp_sit_cn_debt_left_tt
 		default_option = yes
 		hidden_effect = {
 			add_modifier = { name = cwp_sit_army_cost months = 36 multiplier = cwp_cost_s }
@@ -72,6 +73,7 @@ cwp_sit_cn.1 = {
 		trigger = {
 			c:ROC ?= this
 		}
+		custom_tooltip = cwp_sit_cn_debt_left_tt
 		add_modifier = { name = cwp_sit_cn_island_reform months = 36 }
 		ai_chance = {
 			base = 45
@@ -322,7 +324,7 @@ cwp_sit_cn.3 = {
 		name = cwp_sit_cn.3.g
 		trigger = {
 			c:USA ?= this
-			exists = c:ROC
+			c:ROC ?= { cwp_cw_is_communist_state = no }
 			cwp_sit_cn_us_pact = no
 		}
 		default_option = yes
@@ -435,6 +437,7 @@ cwp_sit_cn.4 = {
 	duration = 3
 
 	trigger = {
+		cwp_sit_cn_both_communist = no
 		exists = c:USA
 		cwp_sit_cn_us_pact = no
 	}
@@ -564,6 +567,7 @@ cwp_sit_cn.5 = {
 		name = cwp_sit_cn.5.g
 		trigger = {
 			c:USA ?= this
+			cwp_sit_cn_both_communist = no
 			cwp_sit_cn_patrolled = no
 		}
 		custom_tooltip = cwp_cost_s_standing_tt
@@ -755,6 +759,7 @@ cwp_sit_cn.7 = {
 		name = cwp_sit_cn.7.c
 		trigger = {
 			exists = c:USA
+			cwp_sit_cn_both_communist = no
 			cwp_sit_cn_us_pact = no
 		}
 		c:USA = { trigger_event = { id = cwp_sit_cn.9 popup = yes } }
@@ -823,6 +828,7 @@ cwp_sit_cn.8 = {
 		name = cwp_sit_cn.8.c
 		trigger = {
 			c:USA ?= this
+			cwp_sit_cn_both_communist = no
 			NOT = { has_war_with = c:PRC }
 		}
 		hidden_effect = {
@@ -858,6 +864,7 @@ cwp_sit_cn.8 = {
 		name = cwp_sit_cn.8.e
 		trigger = {
 			c:USA ?= this
+			cwp_sit_cn_both_communist = no
 		}
 		default_option = yes
 		hidden_effect = {
@@ -946,6 +953,7 @@ cwp_sit_cn.9 = {
 	duration = 3
 
 	trigger = {
+		cwp_sit_cn_both_communist = no
 		exists = c:ROC
 		cwp_sit_cn_us_pact = no
 	}
@@ -1434,6 +1442,10 @@ cwp_sit_cn.18 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = cwp_sit_cn.18.d.red
+				trigger = { has_global_variable = cwp_sit_cn_red_union }
+			}
+			triggered_desc = {
 				desc = cwp_sit_cn.18.d.union
 				trigger = { has_global_variable = cwp_sit_cn_union }
 			}
@@ -1500,6 +1512,184 @@ cwp_sit_cn.18 = {
 		add_modifier = { name = cwp_sit_resolve months = 12 }
 		ai_chance = {
 			base = 40
+		}
+	}
+}
+
+# A communist party governs the ROC too: does it join the People's Republic? (ROC)
+cwp_sit_cn.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_cn.20.t
+	desc = cwp_sit_cn.20.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_cn_can_join = yes
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_sit_prc }
+		c:ROC = { save_scope_as = cwp_sit_roc }
+	}
+
+	option = {
+		name = cwp_sit_cn.20.a
+		c:PRC = { trigger_event = { id = cwp_sit_cn.21 popup = yes } }
+		custom_tooltip = cwp_sit_cn_red_ask_tt
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { c:PRC = { "relations(c:ROC)" < relations_threshold:poor } }
+				factor = 0.5
+			}
+			# With Moscow and Beijing at odds, a government that leans on Moscow stays out
+			modifier = {
+				trigger = {
+					cwp_cw_in_east = yes
+					c:RUS ?= { "relations(c:PRC)" < relations_threshold:poor }
+				}
+				factor = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_cn.20.b
+		default_option = yes
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = 40 }
+		}
+		custom_tooltip = cwp_sit_cn_red_later_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_cn.20.c
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = -40 }
+		}
+		add_modifier = { name = cwp_sit_resolve months = 36 }
+		custom_tooltip = cwp_sit_cn_red_later_tt
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The People's Republic answers
+cwp_sit_cn.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_cn.21.t
+	desc = cwp_sit_cn.21.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_cn_can_join = yes
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_sit_prc }
+		c:ROC = { save_scope_as = cwp_sit_roc }
+	}
+
+	option = {
+		name = cwp_sit_cn.21.a
+		default_option = yes
+		custom_tooltip = cwp_sit_cn_red_union_tt
+		hidden_effect = {
+			# Asked again: the answer can come weeks after the question
+			if = {
+				limit = { cwp_sit_cn_can_join = yes }
+				set_global_variable = cwp_sit_cn_union
+				set_global_variable = cwp_sit_cn_red_union
+				annex_with_incorporation = c:ROC
+			}
+		}
+		ai_chance = {
+			base = 90
+		}
+	}
+
+	option = {
+		name = cwp_sit_cn.21.b
+		if = {
+			limit = { exists = c:ROC }
+			change_relations = { country = c:ROC value = 30 }
+		}
+		custom_tooltip = cwp_sit_cn_red_later_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Washington has lost its Chinese ally to a revolution (USA)
+cwp_sit_cn.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_cn.22.t
+	desc = cwp_sit_cn.22.d
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_cn_both_communist = yes
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_sit_prc }
+		c:ROC = { save_scope_as = cwp_sit_roc }
+	}
+
+	option = {
+		name = cwp_sit_cn.22.a
+		default_option = yes
+		if = {
+			limit = { has_variable = cwp_stance_sit_cn_patrol }
+			custom_tooltip = cwp_sit_cn_patrol_ends_tt
+			hidden_effect = { cwp_sit_cn_patrol_end = yes }
+		}
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = 20 }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sit_cn.22.b
+		if = {
+			limit = { exists = c:ROC }
+			change_relations = { country = c:ROC value = -40 }
+		}
+		add_modifier = { name = cwp_sit_vigilance months = 24 }
+		ai_chance = {
+			base = 30
 		}
 	}
 }
