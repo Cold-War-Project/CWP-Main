@@ -261,3 +261,15 @@ Locks: ROC and PRC are not touched (the Chinese Civil War thread owns the tags; 
 **Rerun on the combined round-2 tree (460eb0c62 probe, saves 1946.11.1 and 1947.9.1).** Net about -90 offices: the USA (-153), South Africa (-37), Japan (-16), France (-12) and a dozen others shed provision the merged laws and institutions no longer need; Russia (+105), Indonesia (+23), Spain (+20), Ethiopia (+13) and Iceland (+7) gain. India's result (+44) was not applied: by 1946.11 Pakistan had split off with part of its offices, so the save understates British India's 1 January administration (it opened at 0.83). Every country is at <= 0.85 after it except ROC (1.01, locked). The first save of that probe is ten months in, so AI-built or AI-downsized offices count as history (Iceland measured 1 of its 6 offices); rerun on a 1946.2 save when one exists.
 
 Rerun the tool (`--save <first autosave> --later <1946.12 save> --save-has-provision --write`) after any change to 1946 laws, tiers, populations or administration, on a start save of that build. Open: confirm in a run that the tax take of the former zero-tax states is non-zero from the first month, and watch paper prices in isolated markets (Indonesia).
+
+## Names that follow the law (Jack, 2026-12-24)
+
+An institution's name depends on the law that provides it: Education reads "Public School System" under Public Schools and "Religious School System" under Religious Schools. Not run in game yet.
+
+- **Names and calls:** `localization/english/cwp/institutions/cwp_institution_names_l_english.yml`; **which law gives which name:** `common/customizable_localization/cwp_institution_names.txt` (one entry per institution, country scope).
+- `institution_x` itself is a call that reads the laws of the played or observed country, so every engine text that names an institution follows. With no such country, or no law that provides the institution, it falls back to `cwp_institution_x_generic`.
+- **Country panel:** `gui/00_cwp_institution_names.gui` replaces vanilla's `country_panel_institution_item` so another country's institutions are named after *its* laws. It tells institutions apart by comparing names, so no two names may be the same.
+- **Laws that are not in force:** three vanilla tooltip texts name the law group instead of the institution (`localization/english/replace/institutions/`), because the institution's name is the one under the current law.
+- **Known limit:** engine texts about another country (trigger tooltips such as "Has the X institution", the state incorporation tooltip) still use the player's name for the institution.
+- **When adding a law that provides an institution**, add its name in both files. For a new institution also add a row in the `.gui` file.
+- Model: The Great Rework (Workshop) names institutions with `GetCustom` inside `institution_x` and compares `Institution.GetNameNoFormatting` with `Localize('institution_x')` in its GUI.
