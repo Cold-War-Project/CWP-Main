@@ -40,6 +40,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/cwp_rfr.md` | Reform or Revolution (`cwp_rfr_`): countries near a new communist revolution choose reform or repression |
 | `areas/cwp_rvp.md` | The Revolution in Power (`cwp_rvp_`): what a victorious revolution does: build, export, or hold the promised elections |
 | `areas/cwp_tj.md` | Truth and Justice (`cwp_tj_`): what a new democracy does with the officers of the old regime |
+| `areas/cwp_road.md` | The Democratic Road to Socialism (`cwp_road_`): an elected Marxist government without a majority changes the economy by law |
 | `areas/cwp_own_voices.md` | Country text for the shared `cwp_tmpl_` entries in Latin America and Southeast Asia: gates, keys, how to add a voice |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |

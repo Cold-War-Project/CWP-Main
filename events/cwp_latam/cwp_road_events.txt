@@ -1,0 +1,333 @@
+﻿# Cold War Project: The Democratic Road to Socialism (docs/agents/areas/cwp_road.md). .1 opens the entry
+# (cwp_road_open); .2 to .5 come once each from cwp_road_monthly; .6 is hidden (shortages after the wage rise);
+# .90 is the console test. No date decides anything.
+
+namespace = cwp_road
+
+# The center asks for guarantees before it will work with a socialist minority government.
+cwp_road.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_road.1.t
+	desc = cwp_road.1.d
+	flavor = cwp_road.1.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_road_centre }
+			save_scope_as = cwp_road_centre_scope
+		}
+	}
+
+	option = {
+		name = cwp_road.1.a
+		default_option = yes
+		scope:cwp_road_centre_scope ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_road.1.a_tt
+		custom_tooltip = cwp_road_rule_tt
+		custom_tooltip = cwp_road_rule_neglect_tt
+		hidden_effect = {
+			set_variable = cwp_road_statute
+			set_variable = {
+				name = cwp_road_breach_start
+				value = cwp_road_breaches
+			}
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { cwp_road_left_is_marxist = yes }
+				add = -20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_road.1.b
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		scope:cwp_road_centre_scope ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_road_rule_tt
+		custom_tooltip = cwp_road_rule_neglect_tt
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Wages by decree: a boom, then shortages.
+cwp_road.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_road.2.t
+	desc = cwp_road.2.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_road_socialism
+	}
+
+	option = {
+		name = cwp_road.2.a
+		add_modifier = {
+			name = cwp_road_boom
+			months = 18
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_road_boom_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+			trigger_event = { id = cwp_road.6 months = 18 }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_road.2.a_tt
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_road.2.b
+		default_option = yes
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Truck owners, shopkeepers and employers stop work.
+cwp_road.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_road.3.t
+	desc = cwp_road.3.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_road_socialism
+	}
+
+	option = {
+		name = cwp_road.3.a
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_road_requisitions
+				years = 5
+			}
+		}
+		cwp_road_break_statute = yes
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_road.3.b
+		trigger = {
+			ig:ig_armed_forces ?= {
+				is_in_government = no
+				is_insurrectionary = no
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_ruling_interest_group = yes
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_coup_pressure >= 3 }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_road.3.c
+		default_option = yes
+		add_modifier = {
+			name = cwp_road_strike
+			months = 12
+		}
+		custom_tooltip = cwp_road.3.c_tt
+		hidden_effect = {
+			set_variable = { name = cwp_road_pause months = 12 }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# Workers take over the plants without waiting for the law.
+cwp_road.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_road.4.t
+	desc = cwp_road.4.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_road_socialism
+		cwp_road_plank_factories = no
+	}
+
+	option = {
+		name = cwp_road.4.a
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_road.4.a_tt
+		hidden_effect = {
+			set_variable = cwp_road_councils
+			set_variable = cwp_road_done_factories
+		}
+		cwp_road_pay_plank = yes
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_road.4.b
+		default_option = yes
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_road_factories_cleared
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# The majority in the chamber passes a resolution against the government.
+cwp_road.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_road.5.t
+	desc = cwp_road.5.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_road_socialism
+		in_election_campaign = no
+	}
+
+	option = {
+		name = cwp_road.5.a
+		call_election = { months = 6 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_road.5.b
+		default_option = yes
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_road_resolution_defied
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Hidden: 18 months after the wage rise the shelves empty, whether or not the journal entry is still open.
+cwp_road.6 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		add_modifier = {
+			name = cwp_road_queues
+			months = 24
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_road_shortage_anger
+				months = 24
+			}
+		}
+	}
+}
+
+# Console test: opens the entry with the cap and the conditions skipped (event cwp_road.90 TAG).
+cwp_road.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_road_open = yes }
+}
