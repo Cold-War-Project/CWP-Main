@@ -4,8 +4,9 @@
 # Host:  cwp_nbr_home (country), cwp_nbr_state (state), cwp_nbr_culture (culture variant only), cwp_nbr_settlers
 #        (flag, shared-culture variant), cwp_nbr_quarrel (36 months), cwp_nbr_cd (180 months),
 #        cwp_nbr_land_reform (36 months after a land law comes into force).
-# Home:  cwp_nbr_host (country), cwp_nbr_quarrel (36 months), cwp_nbr_incident (1-3), cwp_nbr_result (1-4).
-# Mediator: cwp_nbr_med_for (country, the home side, 12 months).
+# Home:  cwp_nbr_host (country), cwp_nbr_quarrel (36 months).
+# Both:  cwp_nbr_kind. Mediator: cwp_nbr_med_for (country, the side that asked, 12 months).
+# The variables of the journal entry are listed in cwp_nbr_quarrel_effects.txt.
 
 # No scope (on_yearly_pulse). Every eligible country rolls; one of those that pass opens a quarrel.
 cwp_nbr_yearly = {
@@ -139,23 +140,26 @@ cwp_nbr_start_settlers = {
 cwp_nbr_start = {
 	if = {
 		limit = { exists = scope:cwp_nbr_s }
-		cwp_nbr_rm = { V = cwp_nbr_outcome }
 		cwp_nbr_rm = { V = cwp_nbr_culture }
 		cwp_nbr_rm = { V = cwp_nbr_settlers }
+		cwp_nbr_rm = { V = cwp_nbr_host }
 		set_variable = { name = cwp_nbr_home value = scope:cwp_nbr_n }
 		set_variable = { name = cwp_nbr_state value = scope:cwp_nbr_s }
 		if = {
 			limit = { exists = scope:cwp_nbr_cu }
 			set_variable = { name = cwp_nbr_culture value = scope:cwp_nbr_cu }
+			set_variable = { name = cwp_nbr_kind value = 1 }
+			scope:cwp_nbr_n = { set_variable = { name = cwp_nbr_kind value = 1 } }
 		}
 		else = {
 			set_variable = cwp_nbr_settlers
+			set_variable = { name = cwp_nbr_kind value = 2 }
+			scope:cwp_nbr_n = { set_variable = { name = cwp_nbr_kind value = 2 } }
 		}
 		set_variable = { name = cwp_nbr_quarrel months = 36 }
 		set_variable = { name = cwp_nbr_cd months = 180 }
 		scope:cwp_nbr_n = {
-			cwp_nbr_rm = { V = cwp_nbr_incident }
-			cwp_nbr_rm = { V = cwp_nbr_result }
+			cwp_nbr_rm = { V = cwp_nbr_home }
 			set_variable = { name = cwp_nbr_host value = scope:cwp_nbr_h months = 36 }
 			set_variable = { name = cwp_nbr_quarrel months = 36 }
 		}
@@ -172,6 +176,10 @@ cwp_nbr_rm = {
 
 # Country scope (the host): saves the scopes of the quarrel for an event.
 cwp_nbr_load_host = {
+	# Cleared first: the monthly sweep runs this for several quarrels in one go.
+	clear_saved_scope = cwp_nbr_n
+	clear_saved_scope = cwp_nbr_s
+	clear_saved_scope = cwp_nbr_cu
 	save_scope_as = cwp_nbr_h
 	var:cwp_nbr_home ?= { save_scope_as = cwp_nbr_n }
 	var:cwp_nbr_state ?= { save_scope_as = cwp_nbr_s }
@@ -180,8 +188,9 @@ cwp_nbr_load_host = {
 
 # Country scope (the home country).
 cwp_nbr_load_home = {
-	save_scope_as = cwp_nbr_n
+	clear_saved_scope = cwp_nbr_h
 	var:cwp_nbr_host ?= { cwp_nbr_load_host = yes }
+	save_scope_as = cwp_nbr_n
 }
 
 # Country scope (the host).
@@ -198,68 +207,6 @@ cwp_nbr_end_from_home = {
 	var:cwp_nbr_host ?= { cwp_nbr_rm = { V = cwp_nbr_quarrel } }
 	cwp_nbr_rm = { V = cwp_nbr_host }
 	cwp_nbr_rm = { V = cwp_nbr_quarrel }
-}
-
-# Country scope (the home country; reads scope:cwp_nbr_h): saves scope:cwp_nbr_med if someone can mediate. A shared
-# camp's leader first, else the most prestigious neighbour of either side that is in neither camp.
-cwp_nbr_pick_mediator = {
-	save_scope_as = cwp_nbr_n
-	clear_saved_scope = cwp_nbr_med
-	if = {
-		limit = {
-			cwp_cw_in_west = yes
-			scope:cwp_nbr_h = { cwp_cw_in_west = yes }
-		}
-		global_var:cwp_cw_west_leader ?= {
-			if = {
-				limit = {
-					NOT = { this = scope:cwp_nbr_h }
-					NOT = { this = scope:cwp_nbr_n }
-					is_country_alive = yes
-					is_at_war = no
-				}
-				save_scope_as = cwp_nbr_med
-			}
-		}
-	}
-	else_if = {
-		limit = {
-			cwp_cw_in_east = yes
-			scope:cwp_nbr_h = { cwp_cw_in_east = yes }
-		}
-		global_var:cwp_cw_east_leader ?= {
-			if = {
-				limit = {
-					NOT = { this = scope:cwp_nbr_h }
-					NOT = { this = scope:cwp_nbr_n }
-					is_country_alive = yes
-					is_at_war = no
-				}
-				save_scope_as = cwp_nbr_med
-			}
-		}
-	}
-	if = {
-		limit = { NOT = { exists = scope:cwp_nbr_med } }
-		ordered_country = {
-			limit = {
-				NOT = { this = scope:cwp_nbr_h }
-				NOT = { this = scope:cwp_nbr_n }
-				is_subject = no
-				is_at_war = no
-				cwp_cw_in_west = no
-				cwp_cw_in_east = no
-				OR = {
-					is_adjacent_to_country = scope:cwp_nbr_h
-					is_adjacent_to_country = scope:cwp_nbr_n
-				}
-			}
-			order_by = prestige
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_nbr_med
-		}
-	}
 }
 
 # Country scope (the host; hidden follow-up of cwp_nbr.1): the community leaves through the mass migration system
@@ -297,44 +244,36 @@ cwp_nbr_expel_run = {
 	}
 }
 
-# Country scope (the host; hidden follow-up of a refusal): an incident if relations are bad enough.
+# Country scope (the host; hidden follow-up of a refusal): the quarrel becomes a journal entry on both sides.
 cwp_nbr_refusal_run = {
 	cwp_nbr_load_host = yes
+	cwp_nbr_je_open = { STAGE = 1 }
+}
+
+# Country scope (the home country; hidden follow-up of the embargo): as above, but the frontier is closed already.
+cwp_nbr_embargo_run = {
+	cwp_nbr_load_home = yes
+	cwp_nbr_je_open = { STAGE = 2 }
 	if = {
-		limit = {
-			exists = scope:cwp_nbr_n
-			"relations(scope:cwp_nbr_n)" < relations_threshold:hostile
-		}
-		scope:cwp_nbr_n = {
-			random_list = {
-				1 = { set_variable = { name = cwp_nbr_incident value = 1 } }
-				1 = { set_variable = { name = cwp_nbr_incident value = 2 } }
-				1 = { set_variable = { name = cwp_nbr_incident value = 3 } }
-			}
-			trigger_event = { id = cwp_nbr.4 days = 14 popup = yes }
-		}
-	}
-	else = {
-		scope:cwp_nbr_n = {
-			set_variable = { name = cwp_nbr_result value = 4 }
-			trigger_event = { id = cwp_nbr.8 popup = yes }
-		}
+		limit = { has_variable = cwp_nbr_stage }
+		set_variable = cwp_nbr_pressed
+		scope:cwp_nbr_h = { trigger_event = { id = cwp_nbr.10 days = 3 popup = yes } }
 	}
 }
 
-# Country scope (the home country): tells the host how the quarrel ended (cwp_nbr.9). Call before the quarrel's
-# variables are removed. V: 1 mediated, 2 no mediator, 3 let drop, 4 nation roused, 5 families resettled, 6 embargo.
+# Country scope (the home country): tells the host that the families are taken in (cwp_nbr.9).
 cwp_nbr_tell_host = {
-	var:cwp_nbr_host ?= {
-		set_variable = { name = cwp_nbr_outcome value = $V$ }
-		trigger_event = { id = cwp_nbr.9 days = 3 }
-	}
+	var:cwp_nbr_host ?= { trigger_event = { id = cwp_nbr.9 days = 3 } }
 }
 
-# Monthly, no scope: drops a quarrel whose two sides are at war or where one of them is gone.
+# Monthly, no scope: drops a quarrel whose two sides are at war or where one of them is gone, before it has become a
+# journal entry (cwp_nbr_je_sweep looks after those).
 cwp_nbr_sweep = {
 	every_country = {
-		limit = { has_variable = cwp_nbr_quarrel }
+		limit = {
+			has_variable = cwp_nbr_quarrel
+			NOT = { has_variable = cwp_nbr_stage }
+		}
 		if = {
 			limit = {
 				has_variable = cwp_nbr_host

@@ -1,8 +1,11 @@
 # Area notes: quarrel with the neighbours (`cwp_nbr_`)
 
-Events only, no journal entry. **Not run in game.** Files: `events/cwp_nbr_events.txt`,
+An opening exchange in events, then a journal entry on both sides. **Not run in game.** Files: `events/cwp_nbr_events.txt`,
+`common/journal_entries/cwp_nbr_quarrel.txt`, `common/scripted_buttons/cwp_nbr_buttons.txt`,
+`common/customizable_localization/cwp_nbr_custom_loc.txt`,
 `common/{scripted_triggers,scripted_effects,script_values,on_actions,static_modifiers}/cwp_nbr_*`,
-`localization/english/cwp/nbr/`.
+`localization/english/cwp/nbr/`. Quarrels are about people and traffic across a border; claims to land belong to the
+disputed-territory template (`cwp_tmpl_dt_`).
 
 ## Trigger
 `on_yearly_pulse`: every eligible country (independent, below great power, at peace, no cooldown, no recent
@@ -22,15 +25,32 @@ States in a `cwp_mig` flow, listed for `cwp_mig.4` or freshly conquered are skip
 variant calls `cwp_mig_flow_start` (kind 4, mode 4, rung 4, 10 months, about 40% leave), sets the host's
 `cwp_mig_expel_cd` and the home's `cwp_mig_recv_cd` (mutes `cwp_mig.3`). A full flow cap means nobody moves.
 
-## Events
-`.1` host: expel, title, or register and tax. `.2` home after expulsion: resettle, demand compensation, embargo.
-`.3` host: pay (the smaller of the two countries' `cwp_cost_m`, saved as `cwp_nbr_sum`) or refuse. Refusal with
-relations then below hostile (-80) gives `.4` (shooting, football riot or consulate):
-back down, rouse the nation (maneuvers +10, infamy generation -20% for 2 years, all plays), or ask a mediator (`.5`,
-shared camp leader, else the most prestigious neutral neighbour). `.8` reports the end to the home country, `.9` to the host where
-the host did not end it itself. A monthly sweep drops a quarrel whose sides are at war or gone, and the triggers of
-`.2` to `.5` and `.8` refuse it too. `.6`, `.7` are hidden
-follow-ups. No war is started by script.
+## Opening exchange
+`.1` host: expel, title, or register and tax. `.2` home after expulsion: resettle (`.9` tells the host), demand
+compensation, embargo. `.3` host: pay (the smaller of the two countries' `cwp_cost_m`, saved as `cwp_nbr_sum`; `.8`
+tells the home country) or refuse. A refusal opens the journal entry at step 1, an embargo at step 2. A monthly sweep
+drops an exchange whose sides are at war or gone.
+
+## The journal entry (`je_cwp_nbr_quarrel`, one on each side)
+No bar. Both sides carry the same step (`cwp_nbr_stage`) and clock (`cwp_nbr_left`, kept by the host's monthly tick):
+1. **Dispute** (12 months): trade advantage -5%.
+2. **Closed frontier** (12 months): trade advantage -15%, influence -5%. `.10` lets each government that did not order it
+   open the crossings to local people instead (-5% trade, -5 legitimacy, relations +10).
+3. **Armed incidents** (12 months): trade advantage -20%, influence -10%, turmoil effects +10%. `.4` (shooting, football
+   riot or consulate) goes to the side with the dead: rouse the nation (maneuvers +10, infamy generation -20% for 2
+   years), ask a mediator, protest, or let it drop.
+
+Then relations are cut: trade advantage -10% and influence -5% for 5 years on both sides. The clock stops while an
+answer is awaited (`cwp_nbr_pending`, at most 4 months).
+
+Buttons, each once: ask a third country (`cwp_nbr_pick_arbiter`: shared camp leader, else the most prestigious neutral
+neighbour, else the most prestigious country on neutral terms with both; never one below -20 with either side), close
+the frontier (step 2 now), move troops (step 3 now, `cwp_cost_s` for a year, the dead are on the other side), let the
+matter drop (-5 legitimacy 2 years; the other side +5 legitimacy and prestige 3 years). Pressure works on a weaker
+opponent: with half our army or less, its AI is six times as likely to give way at step 3.
+
+`cwp_nbr_finish` ends both entries through `cwp_nbr_end` and records one ending per pair (key `nbr_quarrel`). No war is
+started by script; a war between the two, however it starts, ends the entry.
 
 ## Frequency (estimate, not observed)
 Hard ceiling 10 per decade (one a year, 15-year host cooldown). A static count of the 1946 history (borders from
@@ -44,15 +64,18 @@ for 15 years. More eligible hosts after decolonization raise it. Tune `cwp_nbr_r
 ## Check in game
 - `event cwp_nbr.90 TAG` (community) and `event cwp_nbr.91 TAG` (settlers), then `tag TAG` to see the popups. `.90`
   only needs a neighbour whose culture is 1% of some state.
+- `event cwp_nbr.92 TAG` opens the journal entry at once with any neighbour; `event cwp_nbr.93 TAG` moves it one step.
+  Title, status line and the names in the outcome boxes resolve on both sides; one step modifier at a time; all gone
+  after the end, and the other side's entry closes too.
 - All popups: names of countries, state and culture resolve; nothing overflows.
 - Expel in `.1`: pops actually move over the next months; no `cwp_mig.3` for the home country; no error spam while
   the popup is open.
 - `.3` compensation: the option tooltip shows a number (`SCOPE.GetValue`), the host pays it and the home country's
   budget shows the same as income.
-- `.9` reaches the host after mediation, a dropped matter, resettlement or embargo.
+- `.9` reaches the host after resettlement.
 - The community command (`.90`) skips the homeland test.
 - Observer run: count quarrels per decade; error.log for `cwp_nbr`.
 
 ## Not built
 The football match has no tie to any sports system; no tracked settler count per state; no AI diplomatic play after
-an incident beyond what relations and the modifier do; no journal entry.
+an incident beyond what relations and the modifier do.

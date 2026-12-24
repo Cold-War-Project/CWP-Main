@@ -1,7 +1,8 @@
 ﻿namespace = cwp_nbr
 # Cold War Project: quarrel with the neighbours (docs/agents/areas/neighbour-quarrel.md). scope:cwp_nbr_h is the host,
 # cwp_nbr_n the home country of the settlers, cwp_nbr_s the host state, cwp_nbr_cu their culture (not set in the
-# shared-culture variant, marked by cwp_nbr_settlers on the host). Debug: event cwp_nbr.90 TAG and cwp_nbr.91 TAG.
+# shared-culture variant, marked by cwp_nbr_settlers on the host). In the journal
+# entry cwp_nbr_o is the other side. Debug: event cwp_nbr.90 to cwp_nbr.93 TAG.
 
 # ---- .1 the host's choice ----
 cwp_nbr.1 = {
@@ -207,7 +208,7 @@ cwp_nbr.2 = {
 		}
 		add_radicals = { value = 0.02 }
 		hidden_effect = {
-			cwp_nbr_tell_host = { V = 5 }
+			cwp_nbr_tell_host = yes
 			cwp_nbr_end_from_home = yes
 		}
 		ai_chance = {
@@ -255,10 +256,7 @@ cwp_nbr.2 = {
 			type = embargo
 		}
 		custom_tooltip = cwp_nbr_embargo_tt
-		hidden_effect = {
-			cwp_nbr_tell_host = { V = 6 }
-			cwp_nbr_end_from_home = yes
-		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.15 } }
 		ai_chance = {
 			base = 15
 			modifier = {
@@ -324,10 +322,7 @@ cwp_nbr.3 = {
 			value = 30
 		}
 		hidden_effect = {
-			scope:cwp_nbr_n = {
-				set_variable = { name = cwp_nbr_result value = 3 }
-				trigger_event = { id = cwp_nbr.8 days = 7 popup = yes }
-			}
+			scope:cwp_nbr_n = { trigger_event = { id = cwp_nbr.8 days = 7 popup = yes } }
 		}
 		ai_chance = {
 			base = 40
@@ -362,7 +357,7 @@ cwp_nbr.3 = {
 	}
 }
 
-# ---- .4 the incident, to the home country ----
+# ---- .4 an armed incident (step 3 of the journal entry), to the side with the dead ----
 cwp_nbr.4 = {
 	type = country_event
 	placement = root
@@ -403,35 +398,13 @@ cwp_nbr.4 = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_host ?= {
-			is_country_alive = yes
-			NOT = { has_war_with = root }
-		}
-		has_variable = cwp_nbr_quarrel
+		cwp_nbr_je_live = yes
+		var:cwp_nbr_stage ?= 3
 		has_variable = cwp_nbr_incident
 	}
 	immediate = {
-		cwp_nbr_load_home = yes
-		cwp_nbr_pick_mediator = yes
-	}
-	option = {
-		name = cwp_nbr.4.a
-		default_option = yes
-		change_relations = {
-			country = scope:cwp_nbr_h
-			value = 10
-		}
-		add_modifier = {
-			name = cwp_nbr_backed_down
-			months = 24
-		}
-		hidden_effect = {
-			cwp_nbr_tell_host = { V = 3 }
-			cwp_nbr_end_from_home = yes
-		}
-		ai_chance = {
-			base = 40
-		}
+		cwp_nbr_load = yes
+		var:cwp_nbr_arb ?= { save_scope_as = cwp_nbr_med }
 	}
 	option = {
 		name = cwp_nbr.4.b
@@ -440,38 +413,75 @@ cwp_nbr.4 = {
 			months = 24
 		}
 		change_relations = {
-			country = scope:cwp_nbr_h
+			country = scope:cwp_nbr_o
 			value = -20
 		}
-		hidden_effect = {
-			cwp_nbr_tell_host = { V = 4 }
-			cwp_nbr_end_from_home = yes
-		}
+		custom_tooltip = cwp_nbr_goes_on_tt
 		ai_chance = {
-			base = 10
+			base = 25
 			modifier = {
-				trigger = { "relations(scope:cwp_nbr_h)" <= relations_threshold:hostile }
-				add = 10
+				trigger = { "relations(scope:cwp_nbr_o)" <= relations_threshold:hostile }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 2 }
+				add = -15
 			}
 		}
 	}
 	option = {
 		name = cwp_nbr.4.c
-		trigger = { exists = scope:cwp_nbr_med }
-		custom_tooltip = cwp_nbr_mediate_tt
-		hidden_effect = {
-			scope:cwp_nbr_med = {
-				set_variable = { name = cwp_nbr_med_for value = root months = 12 }
-				trigger_event = { id = cwp_nbr.5 days = 7 popup = yes }
-			}
+		trigger = {
+			exists = scope:cwp_nbr_med
+			NOT = { has_variable = cwp_nbr_arb_used }
+			NOT = { has_variable = cwp_nbr_pending }
 		}
+		custom_tooltip = cwp_nbr_mediate_tt
+		hidden_effect = { trigger_event = { id = cwp_nbr.14 } }
 		ai_chance = {
 			base = 45
 		}
 	}
+	option = {
+		name = cwp_nbr.4.d
+		default_option = yes
+		add_radicals = { value = 0.02 }
+		custom_tooltip = cwp_nbr_goes_on_tt
+		ai_chance = {
+			base = 25
+		}
+	}
+	option = {
+		name = cwp_nbr.4.a
+		change_relations = {
+			country = scope:cwp_nbr_o
+			value = 20
+		}
+		custom_tooltip = cwp_nbr_drop_tt
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_nbr_backed_down
+				months = 24
+			}
+			scope:cwp_nbr_o = {
+				add_modifier = {
+					name = cwp_nbr_vindicated
+					months = 36
+				}
+			}
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.12 } }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 2 }
+				add = 25
+			}
+		}
+	}
 }
 
-# ---- .5 the mediator ----
+# ---- .5 the third country ----
 cwp_nbr.5 = {
 	type = country_event
 	placement = root
@@ -482,15 +492,13 @@ cwp_nbr.5 = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_med_for ?= {
-			is_country_alive = yes
-			has_variable = cwp_nbr_quarrel
-			var:cwp_nbr_host ?= { is_country_alive = yes }
-			NOT = { has_war_with = var:cwp_nbr_host }
-		}
+		var:cwp_nbr_med_for ?= { cwp_nbr_je_live = yes }
 	}
 	immediate = {
-		var:cwp_nbr_med_for ?= { cwp_nbr_load_home = yes }
+		var:cwp_nbr_med_for ?= {
+			cwp_nbr_load = yes
+			save_scope_as = cwp_nbr_asker
+		}
 	}
 	after = {
 		cwp_nbr_rm = { V = cwp_nbr_med_for }
@@ -509,14 +517,13 @@ cwp_nbr.5 = {
 					country = scope:cwp_nbr_h
 					value = 30
 				}
-				set_variable = { name = cwp_nbr_result value = 1 }
-				trigger_event = { id = cwp_nbr.8 days = 14 popup = yes }
+				trigger_event = { id = cwp_nbr.13 days = 14 }
 			}
 		}
 		ai_chance = {
 			base = 75
 			modifier = {
-				trigger = { "relations(scope:cwp_nbr_n)" <= relations_threshold:cold }
+				trigger = { "relations(scope:cwp_nbr_asker)" <= relations_threshold:cold }
 				add = -40
 			}
 		}
@@ -525,10 +532,7 @@ cwp_nbr.5 = {
 		name = cwp_nbr.5.b
 		custom_tooltip = cwp_nbr_decline_tt
 		hidden_effect = {
-			scope:cwp_nbr_n = {
-				set_variable = { name = cwp_nbr_result value = 2 }
-				trigger_event = { id = cwp_nbr.8 days = 7 popup = yes }
-			}
+			cwp_nbr_pending_end = { N = 1 }
 		}
 		ai_chance = {
 			base = 25
@@ -553,50 +557,54 @@ cwp_nbr.7 = {
 	}
 }
 
-# ---- .8 how it ended, to the home country ----
+cwp_nbr.11 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_press_run = yes
+	}
+}
+
+cwp_nbr.12 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_drop_run = yes
+	}
+}
+
+cwp_nbr.13 = {
+	type = country_event
+	hidden = yes
+	trigger = { cwp_nbr_je_live = yes }
+	immediate = {
+		cwp_nbr_load = yes
+		cwp_nbr_finish = { E = 2 END = arbitrated }
+	}
+}
+
+cwp_nbr.14 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_ask_run = yes
+	}
+}
+
+cwp_nbr.15 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_embargo_run = yes
+	}
+}
+
+# ---- .8 the host pays, to the home country ----
 cwp_nbr.8 = {
 	type = country_event
 	placement = root
-	title = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_nbr.8.t_mediated
-				trigger = { var:cwp_nbr_result ?= 1 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.t_declined
-				trigger = { var:cwp_nbr_result ?= 2 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.t_paid
-				trigger = { var:cwp_nbr_result ?= 3 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.t_refused
-				trigger = { always = yes }
-			}
-		}
-	}
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_nbr.8.d_mediated
-				trigger = { var:cwp_nbr_result ?= 1 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.d_declined
-				trigger = { var:cwp_nbr_result ?= 2 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.d_paid
-				trigger = { var:cwp_nbr_result ?= 3 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.8.d_refused
-				trigger = { always = yes }
-			}
-		}
-	}
+	title = cwp_nbr.8.t_paid
+	desc = cwp_nbr.8.d_paid
 	event_image = { video = "unspecific_politicians_arguing" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
@@ -607,20 +615,11 @@ cwp_nbr.8 = {
 			NOT = { has_war_with = root }
 		}
 		has_variable = cwp_nbr_quarrel
-		has_variable = cwp_nbr_result
 	}
 	immediate = {
 		cwp_nbr_load_home = yes
 	}
 	after = {
-		if = {
-			limit = { var:cwp_nbr_result ?= 1 }
-			cwp_nbr_tell_host = { V = 1 }
-		}
-		else_if = {
-			limit = { var:cwp_nbr_result ?= 2 }
-			cwp_nbr_tell_host = { V = 2 }
-		}
 		cwp_nbr_end_from_home = yes
 	}
 	option = {
@@ -633,85 +632,82 @@ cwp_nbr.8 = {
 	}
 }
 
-# ---- .9 how it ended, to the host (not sent where the host itself closed the quarrel) ----
+# ---- .9 the home country takes the families in, to the host ----
 cwp_nbr.9 = {
 	type = country_event
 	placement = root
-	title = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_nbr.9.t_mediated
-				trigger = { var:cwp_nbr_outcome ?= 1 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.t_declined
-				trigger = { var:cwp_nbr_outcome ?= 2 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.t_dropped
-				trigger = { var:cwp_nbr_outcome ?= 3 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.t_roused
-				trigger = { var:cwp_nbr_outcome ?= 4 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.t_resettled
-				trigger = { var:cwp_nbr_outcome ?= 5 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.t_embargo
-				trigger = { always = yes }
-			}
-		}
-	}
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_nbr.9.d_mediated
-				trigger = { var:cwp_nbr_outcome ?= 1 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.d_declined
-				trigger = { var:cwp_nbr_outcome ?= 2 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.d_dropped
-				trigger = { var:cwp_nbr_outcome ?= 3 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.d_roused
-				trigger = { var:cwp_nbr_outcome ?= 4 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.d_resettled
-				trigger = { var:cwp_nbr_outcome ?= 5 }
-			}
-			triggered_desc = {
-				desc = cwp_nbr.9.d_embargo
-				trigger = { always = yes }
-			}
-		}
-	}
+	title = cwp_nbr.9.t_resettled
+	desc = cwp_nbr.9.d_resettled
 	event_image = { video = "unspecific_signed_contract" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	duration = 3
 	trigger = {
 		var:cwp_nbr_home ?= { is_country_alive = yes }
-		has_variable = cwp_nbr_outcome
 	}
 	immediate = {
 		cwp_nbr_load_host = yes
-	}
-	after = {
-		cwp_nbr_rm = { V = cwp_nbr_outcome }
 	}
 	option = {
 		name = cwp_nbr.9.a
 		default_option = yes
 		ai_chance = {
 			base = 1
+		}
+	}
+}
+
+# ---- .10 the frontier closes (step 2 of the journal entry), to each side that did not order it ----
+cwp_nbr.10 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.10.t
+	desc = cwp_nbr.10.d
+	event_image = { video = "unspecific_trains" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	duration = 3
+	trigger = {
+		cwp_nbr_je_live = yes
+		var:cwp_nbr_stage ?= 2
+	}
+	immediate = {
+		cwp_nbr_load = yes
+	}
+	option = {
+		name = cwp_nbr.10.a
+		default_option = yes
+		custom_tooltip = cwp_nbr_until_next_tt
+		show_as_tooltip = { add_modifier = { name = cwp_nbr_stage_closed } }
+		ai_chance = {
+			base = 60
+		}
+	}
+	option = {
+		name = cwp_nbr.10.b
+		custom_tooltip = cwp_nbr_until_next_tt
+		show_as_tooltip = { add_modifier = { name = cwp_nbr_stage_crossings } }
+		change_relations = {
+			country = scope:cwp_nbr_o
+			value = 10
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_nbr_stage_closed }
+				remove_modifier = cwp_nbr_stage_closed
+				add_modifier = { name = cwp_nbr_stage_crossings }
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_nbr_army_ratio >= 2 }
+				add = 25
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_o)" <= relations_threshold:hostile }
+				add = -20
+			}
 		}
 	}
 }
@@ -732,5 +728,25 @@ cwp_nbr.91 = {
 	orphan = yes
 	immediate = {
 		cwp_nbr_debug_open_settlers = yes
+	}
+}
+
+# The journal entry at its first step, TAG as host, over settlers, with any neighbor.
+cwp_nbr.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_nbr_debug_je = yes
+	}
+}
+
+# TAG's quarrel moves to its next step at once.
+cwp_nbr.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_nbr_debug_step = yes
 	}
 }

@@ -1,0 +1,175 @@
+﻿# Cold War Project: quarrel with the neighbours (docs/agents/areas/neighbour-quarrel.md).
+# One entry on each side of a quarrel, opened by cwp_nbr_je_open. The monthly sweep moves both sides through the same
+# three steps (var:cwp_nbr_stage, 12 months each); cwp_nbr_finish sets var:cwp_nbr_end on both and records the ending.
+
+je_cwp_nbr_quarrel = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_nbr_mediation_button
+	scripted_button = cwp_nbr_close_button
+	scripted_button = cwp_nbr_troops_button
+	scripted_button = cwp_nbr_drop_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nbr_quarrel_status_declined
+				trigger = { var:cwp_nbr_note ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nbr_quarrel_status_pending
+				trigger = { has_variable = cwp_nbr_pending }
+			}
+			triggered_desc = {
+				desc = je_cwp_nbr_quarrel_status_1
+				trigger = { var:cwp_nbr_stage ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nbr_quarrel_status_2
+				trigger = { var:cwp_nbr_stage ?= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nbr_quarrel_status_3
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Settled: both governments agreed.
+	outcome = {
+		header = je_cwp_nbr_settled_header
+		effect_header = je_cwp_nbr_settled_effect_header
+		conclusion_desc = je_cwp_nbr_settled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_settled_cond_tt
+				OR = {
+					var:cwp_nbr_end ?= 1
+					var:cwp_nbr_end ?= 2
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_nbr_settled months = 60 }
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	# The other government dropped the matter.
+	outcome = {
+		header = je_cwp_nbr_vindicated_header
+		effect_header = je_cwp_nbr_vindicated_effect_header
+		conclusion_desc = je_cwp_nbr_vindicated_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_vindicated_cond_tt
+				OR = {
+					AND = {
+						has_variable = cwp_nbr_host
+						var:cwp_nbr_end ?= 3
+					}
+					AND = {
+						NOT = { has_variable = cwp_nbr_host }
+						var:cwp_nbr_end ?= 4
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_nbr_vindicated months = 36 }
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	# We dropped it.
+	outcome = {
+		header = je_cwp_nbr_conceded_header
+		effect_header = je_cwp_nbr_conceded_effect_header
+		conclusion_desc = je_cwp_nbr_conceded_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_conceded_cond_tt
+				OR = {
+					AND = {
+						has_variable = cwp_nbr_host
+						var:cwp_nbr_end ?= 4
+					}
+					AND = {
+						NOT = { has_variable = cwp_nbr_host }
+						var:cwp_nbr_end ?= 3
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_nbr_backed_down months = 24 }
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	# Three years without a settlement.
+	outcome = {
+		header = je_cwp_nbr_frozen_header
+		effect_header = je_cwp_nbr_frozen_effect_header
+		conclusion_desc = je_cwp_nbr_frozen_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_frozen_cond_tt
+				var:cwp_nbr_end ?= 5
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_nbr_frozen months = 60 }
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	# War between the two sides.
+	outcome = {
+		header = je_cwp_nbr_war_header
+		effect_header = je_cwp_nbr_war_effect_header
+		conclusion_desc = je_cwp_nbr_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_war_cond_tt
+				var:cwp_nbr_end ?= 6
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_nbr_war_effect_tt
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	# One side is gone or no longer independent.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nbr_void_cond_tt
+				OR = {
+					var:cwp_nbr_end ?= 7
+					NOT = { has_variable = cwp_nbr_stage }
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_nbr_je_cleanup = yes }
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
