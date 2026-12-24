@@ -347,7 +347,7 @@ def check_bar_currency(bar_files, button_files):
 
 
 def check_je_openers(root=MOD):
-    """A country journal entry has one way to open: its own conditions, or add_journal_entry (rule 8)."""
+    """A country journal entry has one way to open: its own conditions, or add_journal_entry (rule 11)."""
     declared, added = {}, defaultdict(list)
     for sub in ('common', 'events'):
         for dp, _, fn in os.walk(os.path.join(root, sub)):

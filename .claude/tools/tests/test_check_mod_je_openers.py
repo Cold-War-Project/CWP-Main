@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of check_mod.py rule 8 (journal entries opened by script), on fixture files.
+"""Self-test of check_mod.py rule 11 (journal entries opened by script), on fixture files.
 
     python3 .claude/tools/tests/test_check_mod_je_openers.py
 """
