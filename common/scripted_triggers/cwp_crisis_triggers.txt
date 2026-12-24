@@ -1,0 +1,224 @@
+﻿# Cold War Project: the constitutional crisis (je_cwp_constitutional_crisis), kind 4 of the coup system: a head of state
+# against the head of government. See docs/agents/areas/coups.md, "Constitutional crisis".
+# Country variables: cwp_crisis_form (1 a crown or governor-general who reigns while a prime minister holds the ruler slot,
+# 2 a monarch who governs, 3 a president), cwp_crisis_head and cwp_crisis_gov (the two characters), cwp_crisis_stake.
+
+# The yearly gate, cheapest conditions first. Everything about the two people comes later (cwp_crisis_try_open).
+cwp_crisis_can_open = {
+	NOT = { has_variable = cwp_crisis_cooldown }
+	is_at_war = no
+	government_legitimacy < 50
+	cwp_crisis_no_other_upheaval = yes
+	cwp_crisis_constitution_fits = yes
+	in_election_campaign = no
+	has_free_government_reform = no
+}
+
+# Elections, and a constitution young or weak enough to be fought over: no long-established democracy, no party-state,
+# no emperor who is only a symbol.
+cwp_crisis_constitution_fits = {
+	cwp_coup_country_eligible = yes
+	cwp_is_party_state = no
+	country_has_voting_franchise = yes
+	cwp_coup_established_democracy = no
+	NOT = { any_active_law = { has_amendment = amendment_type:cwp_amendment_symbol_emperor } }
+}
+
+cwp_crisis_no_other_upheaval = {
+	cwp_coup_is_under_way = no # includes this entry
+	NOT = { has_variable = cwp_coup_cooldown }
+	NOR = {
+		has_journal_entry = je_cwp_self_coup
+		has_journal_entry = je_cwp_party_coup
+		has_journal_entry = je_cwp_ebloc_perestroika
+		has_journal_entry = je_cwp_institutional_question
+		has_journal_entry = je_cwp_royal_question
+	}
+}
+
+# Form 1: the head of state is a background character (cwp_monarch_var, or cwp_gg_var in a realm of the shared crown).
+cwp_crisis_form_reigning = {
+	government_transfer_of_power = parliamentary_elective
+	NOT = { has_variable = cwp_monarch_absent_var }
+	NOT = { exists = var:cwp_crown_regent_var }
+	OR = {
+		cwp_crown_is_dominion_realm = yes
+		cwp_country_has_parliamentary_crown = yes
+	}
+}
+
+# Form 2: a monarch who governs, with an elected parliament.
+cwp_crisis_form_ruling = {
+	has_law = law_type:law_monarchy
+	government_transfer_of_power = hereditary
+	has_gov_regency = no
+}
+
+# Form 3: a president.
+cwp_crisis_form_president = {
+	has_law_or_variant = law_type:law_presidential_republic
+	government_transfer_of_power = presidential_elective
+}
+
+# Interest group scope: its leader can be the head of government beside a ruling monarch or a president (forms 2 and 3).
+cwp_crisis_is_government_group = {
+	is_in_government = yes
+	is_marginal = no
+	has_party = yes
+	NOT = { is_interest_group_type = ig_armed_forces }
+	NOT = { root.ruler ?= { interest_group ?= prev } }
+	leader ?= {
+		is_character_alive = yes
+		is_ruler_of_own_country = no
+	}
+}
+
+# Event and effect scopes cwp_crisis_head_scope and cwp_crisis_gov_scope: two people of two different groups, and the head
+# of government sits in the cabinet for a party. Not an officer: a general of the Armed Forces would come back as the new
+# premier after the dismissal (cwp_crisis_general_premier_enters).
+cwp_crisis_actors_fit = {
+	exists = scope:cwp_crisis_head_scope
+	exists = scope:cwp_crisis_gov_scope
+	exists = scope:cwp_crisis_head_scope.interest_group
+	exists = scope:cwp_crisis_gov_scope.interest_group
+	scope:cwp_crisis_gov_scope.interest_group = {
+		is_in_government = yes
+		has_party = yes
+		NOT = { is_interest_group_type = ig_armed_forces }
+		NOT = { this = scope:cwp_crisis_head_scope.interest_group }
+	}
+}
+
+# Something real is at stake (cwp_crisis_find_stake; first match wins: nationalization, bill, companies, army).
+cwp_crisis_stake_nationalization = {
+	has_journal_entry = je_cwp_latam_nationalization
+}
+
+cwp_crisis_stake_bill = {
+	exists = currently_enacting_law
+	scope:cwp_crisis_head_scope.interest_group = {
+		law_enactment_stance = {
+			law = owner.currently_enacting_law.type
+			value < neutral
+		}
+	}
+	scope:cwp_crisis_gov_scope.interest_group = {
+		law_enactment_stance = {
+			law = owner.currently_enacting_law.type
+			value >= neutral
+		}
+	}
+}
+
+# A camp leader owns a tenth of the economy, and the head of government is a nationalist, a republican or a socialist.
+cwp_crisis_stake_companies = {
+	scope:cwp_crisis_gov_scope = { cwp_coup_revolutionary_officer = yes }
+	OR = {
+		global_var:cwp_cw_west_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } }
+		global_var:cwp_cw_east_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } }
+	}
+}
+
+# Officers with weight outside a cabinet they dislike: who appoints the minister of war?
+cwp_crisis_stake_army = {
+	cwp_coup_army_has_weight = yes
+	ig:ig_armed_forces ?= {
+		is_in_government = no
+		ig_approval < 0
+	}
+}
+
+# The crisis has not been decided yet.
+cwp_crisis_live = {
+	has_journal_entry = je_cwp_constitutional_crisis
+	NOT = { has_variable = cwp_crisis_rolling }
+}
+
+# Both people still hold the offices they are fighting over.
+cwp_crisis_actors_in_office = {
+	var:cwp_crisis_head ?= { is_character_alive = yes }
+	var:cwp_crisis_gov ?= { is_character_alive = yes }
+	trigger_if = {
+		limit = { cwp_crisis_is_form = { FORM = 1 } }
+		ruler ?= { this = root.var:cwp_crisis_gov }
+		OR = {
+			var:cwp_monarch_var ?= { this = root.var:cwp_crisis_head }
+			var:cwp_gg_var ?= { this = root.var:cwp_crisis_head }
+		}
+	}
+	trigger_else = {
+		ruler ?= { this = root.var:cwp_crisis_head }
+		var:cwp_crisis_gov ?= {
+			is_interest_group_leader = yes
+			interest_group ?= { is_in_government = yes }
+		}
+	}
+}
+
+cwp_crisis_is_form = {
+	has_variable = cwp_crisis_form
+	var:cwp_crisis_form = $FORM$
+}
+
+# Whose side the player took in cwp_crisis.1. $SIDE$ 1 the head of state, 2 the head of government.
+cwp_crisis_on_side = {
+	has_variable = cwp_crisis_side
+	var:cwp_crisis_side = $SIDE$
+}
+
+cwp_crisis_result_is = {
+	has_variable = cwp_crisis_result
+	var:cwp_crisis_result = $RESULT$
+}
+
+# Interest group scope: a coalition partner of the head of government.
+cwp_crisis_is_partner = {
+	is_in_government = yes
+	is_marginal = no
+	NOT = { is_interest_group_type = ig_armed_forces }
+	NOT = { owner.var:cwp_crisis_gov ?= { interest_group ?= prev } }
+	NOT = { owner.var:cwp_crisis_head ?= { interest_group ?= prev } }
+}
+
+# $PILLAR$ army, street, parties or business already stands with one of the two (cwp_crisis_push).
+cwp_crisis_stands_with_head = { cwp_crisis_$PILLAR$ <= -1 }
+
+cwp_crisis_stands_with_gov = { cwp_crisis_$PILLAR$ >= 1 }
+
+# All five supporters on one side end the crisis only between the first street event and the last act.
+cwp_crisis_can_end_early = {
+	NOT = { has_variable = cwp_crisis_result }
+	has_variable = cwp_crisis_decree
+	has_variable = cwp_crisis_beat_done
+	has_variable = cwp_crisis_act
+	var:cwp_crisis_act = 2
+}
+
+# Neither side can expect to win outright: a neutral cabinet is acceptable to both. A mediator makes it so at any balance.
+cwp_crisis_compromise_open = {
+	OR = {
+		has_variable = cwp_crisis_mediation
+		AND = {
+			cwp_crisis_balance >= -2
+			cwp_crisis_balance <= 2
+		}
+	}
+}
+
+# The foreign money works for the head of state.
+cwp_crisis_has_foreign_money = {
+	var:coup_sponsor ?= { is_country_alive = yes }
+}
+
+# Root = the invited power (cwp_crisis.20).
+cwp_crisis_invitation_open = {
+	exists = var:cwp_crisis_asked_by
+	var:cwp_crisis_asked_by = { cwp_crisis_accepts_offers = yes }
+}
+
+# The crisis country can still take money or a mediator.
+cwp_crisis_accepts_offers = {
+	cwp_crisis_live = yes
+	NOT = { has_variable = cwp_crisis_result }
+	NOT = { has_variable = coup_sponsor }
+}

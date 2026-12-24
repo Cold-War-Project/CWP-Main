@@ -1,0 +1,187 @@
+﻿# Cold War Project: who stands with whom in a constitutional crisis. Country scope. Each value runs from -1 (with the head
+# of state) to 1 (with the head of government). The base is read from the game every time; events add steps
+# (cwp_crisis_push). See docs/agents/areas/coups.md, "Constitutional crisis".
+
+# The officers judge the government: approval 5 or more, or below 0.
+cwp_crisis_army_base = {
+	value = 0
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval >= 5 } }
+		add = 1
+	}
+	else_if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval < 0 } }
+		subtract = 1
+	}
+}
+
+cwp_crisis_army = {
+	value = cwp_crisis_army_base
+	if = {
+		limit = { has_variable = cwp_crisis_push_army }
+		add = var:cwp_crisis_push_army
+	}
+	min = -1
+	max = 1
+}
+
+# The street follows the more popular of the two, from a lead of 10.
+cwp_crisis_popularity_lead = {
+	value = 0
+	if = {
+		limit = {
+			exists = var:cwp_crisis_gov
+			exists = var:cwp_crisis_head
+		}
+		add = var:cwp_crisis_gov.popularity
+		subtract = var:cwp_crisis_head.popularity
+	}
+}
+
+cwp_crisis_street_base = {
+	value = 0
+	if = {
+		limit = { cwp_crisis_popularity_lead >= 10 }
+		add = 1
+	}
+	else_if = {
+		limit = { cwp_crisis_popularity_lead <= -10 }
+		subtract = 1
+	}
+}
+
+cwp_crisis_street = {
+	value = cwp_crisis_street_base
+	if = {
+		limit = { has_variable = cwp_crisis_push_street }
+		add = var:cwp_crisis_push_street
+	}
+	min = -1
+	max = 1
+}
+
+# The coalition holds while no partner disapproves of the government. A cabinet of one group has no partner to lose.
+cwp_crisis_parties_base = {
+	value = 0
+	if = {
+		limit = {
+			any_interest_group = {
+				cwp_crisis_is_partner = yes
+				ig_approval < 0
+			}
+		}
+		subtract = 1
+	}
+	else_if = {
+		limit = { any_interest_group = { cwp_crisis_is_partner = yes } }
+		add = 1
+	}
+}
+
+cwp_crisis_parties = {
+	value = cwp_crisis_parties_base
+	if = {
+		limit = { has_variable = cwp_crisis_push_parties }
+		add = var:cwp_crisis_push_parties
+	}
+	min = -1
+	max = 1
+}
+
+cwp_crisis_business_base = {
+	value = 0
+	if = {
+		limit = { ig:ig_industrialists ?= { ig_approval >= 5 } }
+		add = 1
+	}
+	else_if = {
+		limit = { ig:ig_industrialists ?= { ig_approval < 0 } }
+		subtract = 1
+	}
+}
+
+cwp_crisis_business = {
+	value = cwp_crisis_business_base
+	if = {
+		limit = { has_variable = cwp_crisis_push_business }
+		add = var:cwp_crisis_push_business
+	}
+	min = -1
+	max = 1
+}
+
+# The first act: -1 the dismissal took effect, 1 the head of government defied it.
+cwp_crisis_decree_value = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_crisis_decree }
+		add = var:cwp_crisis_decree
+	}
+}
+
+# All of it, -7 to 5: foreign money counts double, always against the head of government.
+cwp_crisis_balance = {
+	value = cwp_crisis_supporters
+	if = {
+		limit = { cwp_crisis_has_foreign_money = yes }
+		subtract = 2
+	}
+}
+
+# The five supporters without the money: 4 or -4 means that one more ends the crisis (status line).
+cwp_crisis_supporters = {
+	value = cwp_crisis_army
+	add = cwp_crisis_street
+	add = cwp_crisis_parties
+	add = cwp_crisis_business
+	add = cwp_crisis_decree_value
+}
+
+# The head of government's chance in percent: 50, and 4 for each point of the balance.
+cwp_crisis_chance = {
+	value = cwp_crisis_balance
+	multiply = 4
+	add = 50
+	min = 10
+	max = 90
+}
+
+cwp_crisis_chance_head = {
+	value = 100
+	subtract = cwp_crisis_chance
+}
+
+# With tanks: 8 points for the head of state if the officers are with him, 8 against him if they are not.
+cwp_crisis_chance_tanks = {
+	value = cwp_crisis_chance
+	if = {
+		limit = { cwp_crisis_army <= -1 }
+		subtract = 8
+	}
+	else = { add = 8 }
+	min = 5
+	max = 95
+}
+
+cwp_crisis_chance_tanks_head = {
+	value = 100
+	subtract = cwp_crisis_chance_tanks
+}
+
+# With a referendum: 8 points for the head of government if the street is with him, 8 against him if it is not.
+cwp_crisis_chance_referendum = {
+	value = cwp_crisis_chance
+	if = {
+		limit = { cwp_crisis_street >= 1 }
+		add = 8
+	}
+	else = { subtract = 8 }
+	min = 5
+	max = 95
+}
+
+# Lowest approval first (cwp_crisis_save_partner).
+cwp_crisis_partner_rank = {
+	value = 0
+	subtract = ig_approval
+}
