@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every building and every company type must have a picture of its own, made for this mod.
+"""Every building, company type, law and institution must have a picture of its own, made for this mod.
 
   python3 .claude/tools/check_icons.py            list what is missing, from vanilla, without a source, or shared
   python3 .claude/tools/check_icons.py --unused   also list building and company pictures nothing refers to
@@ -19,6 +19,8 @@ LOGOS = ICONS + "company_icons/cwp/"
 SHARED = {ICONS + "building_icons/st_lawrence_seaway.dds"}
 HOW = {
     "building": "add it to \"buildings\" in tools/icon_art/photo_options.json and run tools/icon_art/building_icons.py",
+    "law": "add it to tools/icon_art/law_glyphs.txt and run tools/icon_art/law_icons.py",
+    "institution": "add it to tools/icon_art/law_glyphs.txt and run tools/icon_art/law_icons.py",
     "company": "run tools/icon_art/company_logos.py --add, edit the new row, then run it with the key",
 }
 
@@ -31,7 +33,7 @@ def entries(folder, prefix):
         for i, m in enumerate(starts):
             body = text[m.end():starts[i + 1].start() if i + 1 < len(starts) else len(text)]
             icon = re.search(r'^\s*icon\s*=\s*"([^"]+)"', body, re.M)
-            hidden = "bg_monuments_hidden" in body
+            hidden = "bg_monuments_hidden" in body or (prefix == "law_" and not re.search(r"^\s*group\s*=", body, re.M))
             yield m[1], icon[1] if icon else None, hidden
 
 
@@ -40,13 +42,15 @@ def main():
         sourced = {row["file"] for row in csv.DictReader(f)}
     findings = collections.defaultdict(list)
     users = collections.defaultdict(list)
-    for kind, folder in (("building", "common/buildings"), ("company", "common/company_types")):
+    for kind, folder in (("building", "common/buildings"), ("company", "common/company_types"),
+                         ("law", "common/laws"), ("institution", "common/institutions")):
         for key, icon, hidden in entries(folder, kind + "_"):
             if icon is None:
                 if not hidden:
                     findings[kind].append(f"{key}: no icon line")
                 continue
-            users[icon].append((kind, key))
+            if (kind, key) not in users[icon]:  # a law can be defined twice, once by REPLACE
+                users[icon].append((kind, key))
             if not (ROOT / icon).is_file():
                 findings[kind].append(f"{key}: {icon} is not in the mod (a vanilla picture, or missing)")
             elif kind == "company" and icon != f"{LOGOS}{key}.dds":
@@ -71,7 +75,7 @@ def main():
                 if p.name not in text:
                     print("unused:", p.relative_to(ROOT).as_posix())
     if not findings:
-        print("Every building and company type has its own picture.")
+        print("Every building, company type, law and institution has its own picture.")
     return 1 if findings else 0
 
 

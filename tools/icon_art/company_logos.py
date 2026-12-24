@@ -187,10 +187,11 @@ def default_row(key,buildings):
     for f in glob.glob(f'{ROOT}/localization/english/**/*.yml',recursive=True): names.update(re.findall(r'^\s*('+key+r'):\d*\s+"(.*)"',open(f,encoding='utf-8-sig').read(),re.M))
     name='' if generic else re.sub(r'\b(company|corporation|co|inc|ltd|limited|works|group|the)\b\.?','',names.get(key,key[8:].replace('cwp_','').replace('_',' ')),flags=re.I); name=' '.join(name.split()).upper()
     return dict(key=key,name=name,glyph=next((GLYPHS[b] for b in buildings if b in GLYPHS),'factory'),shape=SHAPES[h[1]%len(SHAPES)],pattern=PATTERNS[h[2]%len(PATTERNS)],field=field,second=second,metal=list(METAL)[h[3]%3],font=list(FONTS)[h[4]%3])
-def point_icon(key,path):
-    "set the icon line of the company type; keeps BOM and line endings"
+def point_icon(key,path,icon=None):
+    "set the icon line of an object; keeps BOM and line endings"
+    icon=icon or f'{OUT}{key}.dds'
     with open(path,encoding='utf-8',newline='') as f: t=f.read()
-    new,n=re.subn(r'(^\ufeff?'+key+r'\s*=\s*\{(?:(?!^\}).)*?^\s*icon\s*=\s*)"[^"]*"',lambda m:f'{m[1]}"{OUT}{key}.dds"',t,count=1,flags=re.M|re.S)
+    new,n=re.subn(r'(^\ufeff?(?:\w+:)?'+key+r'\s*=\s*\{(?:(?!^\}).)*?^\s*icon\s*=\s*)"[^"]*"',lambda m:f'{m[1]}"{icon}"',t,count=1,flags=re.M|re.S)
     if not n: raise SystemExit(f'{key} has no icon line in {path}: add one with any path and run this again')
     if new!=t:
         with open(path,'w',encoding='utf-8',newline='') as f: f.write(new)
@@ -203,7 +204,7 @@ if __name__=='__main__':
         from concurrent.futures import ProcessPoolExecutor
         icons,keys=sys.argv[1],sys.argv[2:] or list(rows); os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
         with ProcessPoolExecutor() as p: list(p.map(job,[(rows[k],icons) for k in keys]))
-        sources.replace([r for k in keys if (r:=sources.glyph_row(f'{OUT}{k}.dds',rows[k]['glyph'],icons))])
+        sources.replace([r for k in keys for r in sources.glyph_rows(f'{OUT}{k}.dds',rows[k]['glyph'],icons)])
         for k in keys:
             if k in types: point_icon(k,types[k][0])
         print(len(keys),'badges drawn; no row yet:',*[k for k in types if k not in rows])

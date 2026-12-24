@@ -12,7 +12,9 @@ def premul_resize(im,s):
     c=[np.asarray(Image.fromarray(p[...,i]).resize(s,Image.BOX)) for i in range(4)]
     o=np.dstack(c); o[...,:3]/=np.maximum(o[...,3:]/255,1e-3); return Image.fromarray(np.clip(o,0,255).round().astype(np.uint8),'RGBA')
 def save(im,path):
-    im=im.convert('RGBA'); w,h=im.size; lv=[]; cur=im
+    im=im.convert('RGBA'); w,h=[(v+3)//4*4 for v in im.size]              # the game wants sides that divide by 4
+    if (w,h)!=im.size: pad=Image.new('RGBA',(w,h)); pad.paste(im,((w-im.width)//2,(h-im.height)//2)); im=pad
+    lv=[]; cur=im
     while 1:
         lv.append(bc3(cur))
         if cur.size==(1,1): break
