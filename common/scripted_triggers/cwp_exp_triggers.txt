@@ -1,0 +1,250 @@
+﻿# Cold War Project: expeditionary forces and volunteers (docs/agents/areas/expeditionary-forces.md).
+
+# Country scope: it may have soldiers abroad at all. Shared by both diplomatic actions and by the answer event.
+cwp_exp_is_free_country = {
+	NOT = { is_country_type = decentralized }
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	country_rank >= rank_value:minor_power
+}
+
+# Country scope: soldiers of ours already fight for somebody.
+cwp_exp_is_committed = {
+	OR = {
+		has_journal_entry = je_cwp_expeditionary_force
+		has_journal_entry = je_cwp_foreign_volunteers
+	}
+}
+
+# Country scope: able to send now.
+cwp_exp_is_able = {
+	cwp_exp_is_free_country = yes
+	cwp_exp_is_committed = no
+	NOT = { has_variable = cwp_exp_returned }
+	in_default = no
+	army_size >= cwp_exp_min_army
+}
+
+# Country scope, a side leader of a war: a decolonization journal entry already decides this war (Indochina, Indonesia,
+# Algeria, Kenya and so on).
+cwp_exp_leader_has_own_content = {
+	OR = {
+		has_modifier = cwp_guerrilla_war
+		cwp_has_own_decolonization_path = yes
+	}
+}
+
+# War scope: another journal entry decides this war, or it is a colony's war against its overlord. Nobody can join these
+# through an expedition, neither the AI nor a player.
+cwp_exp_war_has_own_content = {
+	OR = {
+		attacker_warleader ?= { cwp_exp_leader_has_own_content = yes }
+		defender_warleader ?= { cwp_exp_leader_has_own_content = yes }
+		diplomatic_play ?= { is_diplomatic_play_type = dp_cwp_chinese_civil_war }
+		attacker_warleader ?= {
+			overlord ?= { has_war_with = prev }
+		}
+		defender_warleader ?= {
+			overlord ?= { has_war_with = prev }
+		}
+	}
+}
+
+# Country scope, a side leader of a war: a journal entry with target shares follows this war (divided nations such as
+# Korea, Katanga), or it is an Arab-Israeli war. Players may join; the AI only when cwp_exp_ai_dial is 2 or more.
+cwp_exp_leader_is_tuned = {
+	OR = {
+		has_journal_entry = je_cwp_tmpl_divided_nation
+		has_journal_entry = je_cwp_katanga
+		cwp_isr_is_jewish_state = yes
+	}
+}
+
+# War scope, $CLIENT$ and $SENDER$ = countries: the client leads a side, the sender is not in the war yet, no other
+# journal entry decides it, and the sender would not have to fight its own subject, overlord, bloc or treaty ally or
+# break a truce.
+cwp_exp_war_open = {
+	is_warleader = $CLIENT$
+	NOT = { is_war_participant = $SENDER$ }
+	NOT = { cwp_exp_war_has_own_content = yes }
+	NOT = {
+		any_war_participant = {
+			has_war_with = $CLIENT$
+			OR = {
+				is_subject_of = $SENDER$
+				$SENDER$ = { is_subject_of = prev }
+				AND = {
+					is_in_power_bloc = yes
+					is_in_same_power_bloc = $SENDER$
+				}
+				cwp_ai_has_pact_with = { ALLY = $SENDER$ }
+				has_truce_with = $SENDER$
+			}
+		}
+	}
+}
+
+# Country scope (the client), $SENDER$ = a country: it fights a war the sender could join.
+cwp_exp_has_open_war = {
+	save_temporary_scope_as = cwp_exp_asking
+	is_at_war = yes
+	any_scope_war = {
+		cwp_exp_war_open = { CLIENT = scope:cwp_exp_asking SENDER = $SENDER$ }
+	}
+}
+
+# Country scope (the sender), $CLIENT$ = a country: we share a border with it or with one of its enemies.
+cwp_exp_borders_war = {
+	save_temporary_scope_as = cwp_exp_bordering
+	OR = {
+		is_adjacent_to_country = $CLIENT$
+		$CLIENT$ = {
+			any_enemy_in_war = { is_adjacent_to_country = scope:cwp_exp_bordering }
+		}
+	}
+}
+
+# Country scope (the sender), $CLIENT$ = a country: a real interest in it.
+cwp_exp_has_interest = {
+	OR = {
+		cwp_ai_same_cold_war_camp = { TARGET = $CLIENT$ }
+		cwp_ai_has_pact_with = { ALLY = $CLIENT$ }
+		AND = {
+			is_in_power_bloc = yes
+			is_in_same_power_bloc = $CLIENT$
+		}
+		is_adjacent_to_country = $CLIENT$
+		has_interest_marker_in_region = $CLIENT$.capital.region
+	}
+}
+
+# Country scope (a country with soldiers abroad): the war we entered still goes on.
+cwp_exp_war_goes_on = {
+	save_temporary_scope_as = cwp_exp_asking
+	var:cwp_exp_client ?= {
+		is_country_alive = yes
+		any_scope_war = { scope:cwp_exp_asking.var:cwp_exp_war ?= this }
+	}
+}
+
+# Country scope: our expedition fights in it, on the client's side.
+cwp_exp_fights_beside_client = {
+	save_temporary_scope_as = cwp_exp_asking
+	cwp_exp_war_goes_on = yes
+	var:cwp_exp_client ?= { is_in_war_together = scope:cwp_exp_asking }
+}
+
+# Country scope (the sender): next to nothing of the client is under enemy occupation.
+cwp_exp_front_holds = {
+	var:cwp_exp_client ?= { enemy_occupation <= cwp_exp_front_line }
+}
+
+# Country scope (the client) once the war is over.
+cwp_exp_client_was_beaten = {
+	OR = {
+		is_country_alive = no
+		has_variable = cwp_exp_gave_up
+		AND = {
+			has_variable = cwp_exp_lost
+			NOT = { has_variable = cwp_exp_won }
+		}
+	}
+}
+
+# Country scope (sender) once the war is over and the client was not beaten: its enemy was.
+cwp_exp_foe_was_beaten = {
+	OR = {
+		NOT = { exists = var:cwp_exp_foe }
+		var:cwp_exp_foe ?= {
+			OR = {
+				is_country_alive = no
+				has_variable = cwp_exp_gave_up
+			}
+		}
+		var:cwp_exp_client ?= {
+			has_variable = cwp_exp_won
+			NOT = { has_variable = cwp_exp_lost }
+		}
+	}
+}
+
+### AI
+
+# Root = the AI, $CLIENT$ = a country: its war is one the AI keeps out of unless the dial is at 2 or more.
+cwp_exp_ai_may_enter_war_of = {
+	OR = {
+		cwp_exp_ai_dial >= 2
+		NOT = {
+			$CLIENT$ = {
+				OR = {
+					cwp_exp_leader_is_tuned = yes
+					any_enemy_in_war = { cwp_exp_leader_is_tuned = yes }
+				}
+			}
+		}
+	}
+}
+
+# Root = the AI, $CLIENT$ = a country: ours, in trouble, and we can afford it. Used for both forms.
+cwp_exp_ai_wants_to_help = {
+	NOT = { has_global_variable = cwp_exp_ai_recent }
+	is_at_war = no
+	army_size >= cwp_exp_min_army_ai
+	army_size > $CLIENT$.army_size
+	scaled_debt <= 0.3
+	net_fixed_income > 0
+	legitimacy >= 35
+	NOT = { cwp_ai_motive_pacifist = yes }
+	OR = {
+		cwp_ai_same_cold_war_camp = { TARGET = $CLIENT$ }
+		cwp_ai_has_pact_with = { ALLY = $CLIENT$ }
+		AND = {
+			is_in_power_bloc = yes
+			is_in_same_power_bloc = $CLIENT$
+		}
+	}
+	country_rank > $CLIENT$.country_rank
+	$CLIENT$ = {
+		OR = {
+			enemy_occupation >= 0.05
+			any_scope_war = { has_war_support = { target = $CLIENT$ value < 40 } }
+		}
+	}
+	cwp_exp_ai_may_enter_war_of = { CLIENT = $CLIENT$ }
+}
+
+# Root = the AI, $CLIENT$ = a country: a nuclear power or the leader of a camp already fights on the other side.
+cwp_exp_ai_faces_rival = {
+	$CLIENT$ = {
+		any_enemy_in_war = {
+			OR = {
+				cwp_is_nuclear_power = yes
+				cwp_cw_is_east_leader = yes
+				cwp_cw_is_west_leader = yes
+			}
+		}
+	}
+}
+
+# Country scope, saved scopes cwp_exp_sender, cwp_exp_ally, cwp_exp_foe: a power that may answer an expedition on the
+# enemy's behalf.
+cwp_exp_would_answer = {
+	cwp_exp_is_free_country = yes
+	in_default = no
+	NOT = { this = scope:cwp_exp_sender }
+	NOT = { this = scope:cwp_exp_ally }
+	NOT = { this = scope:cwp_exp_foe }
+	NOT = { is_in_war_together = scope:cwp_exp_foe }
+	NOT = { has_war_with = scope:cwp_exp_foe }
+	NOT = { cwp_ai_has_pact_with = { ALLY = scope:cwp_exp_sender } }
+	OR = {
+		is_adjacent_to_country = scope:cwp_exp_foe
+		country_rank >= rank_value:major_power
+	}
+	OR = {
+		cwp_ai_same_cold_war_camp = { TARGET = scope:cwp_exp_foe }
+		cwp_ai_has_pact_with = { ALLY = scope:cwp_exp_foe }
+		scope:cwp_exp_foe = { relations:prev >= relations_threshold:cordial }
+	}
+}
