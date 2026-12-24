@@ -1,0 +1,300 @@
+﻿namespace = cwp_sh_mp
+
+# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Middle power diplomacy.
+
+# Our place in the world.
+cwp_sh_mp.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_mp.1.t
+	desc = cwp_sh_mp.1.d
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		has_variable = cwp_sh_mp_open
+	}
+
+	option = {
+		name = cwp_sh_mp.1.a
+		custom_tooltip = cwp_sh_mp_niche_road_tt
+		hidden_effect = { cwp_sh_mp_take_road = { ROAD = 1 MOD = cwp_sh_mp_road_niche } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.1.b
+		custom_tooltip = cwp_sh_mp_club_road_tt
+		hidden_effect = { cwp_sh_mp_take_road = { ROAD = 2 MOD = cwp_sh_mp_road_club } }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.1.c
+		default_option = yes
+		custom_tooltip = cwp_sh_mp_alliance_road_tt
+		hidden_effect = { cwp_sh_mp_take_road = { ROAD = 3 MOD = cwp_sh_mp_road_alliance } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_sh_mp_pact_with_pole = yes }
+				add = 50
+			}
+		}
+	}
+}
+
+# Good offices: root may offer to mediate between two of the three strongest powers.
+cwp_sh_mp.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_mp.2.t
+	desc = cwp_sh_mp.2.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_sh_mp_open
+		cwp_sh_mp_can_mediate = yes
+	}
+
+	immediate = {
+		cwp_sh_mp_save_quarrel = yes
+	}
+
+	option = {
+		name = cwp_sh_mp.2.a
+		add_modifier = { name = cwp_sh_mp_offer_cost months = 12 }
+		custom_tooltip = cwp_sh_mp_offer_tt
+		hidden_effect = { cwp_sh_mp_offer = yes }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.2.b
+		default_option = yes
+		custom_tooltip = cwp_sh_mp_stay_out_tt
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_sh_mp_mediation }
+				remove_global_variable = cwp_sh_mp_mediation
+			}
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# To each of the two powers in turn: scope:cwp_sh_mp_mediator offers to mediate.
+cwp_sh_mp.3 = {
+	type = country_event
+	placement = scope:cwp_sh_mp_mediator
+	duration = 3
+	title = cwp_sh_mp.3.t
+	desc = cwp_sh_mp.3.d
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_sh_mp_mediator ?= { has_variable = cwp_sh_mp_pending }
+		exists = scope:cwp_sh_mp_first
+		exists = scope:cwp_sh_mp_second
+		scope:cwp_sh_mp_first ?= { NOT = { has_war_with = scope:cwp_sh_mp_second } }
+	}
+
+	immediate = {
+		if = {
+			limit = { this = scope:cwp_sh_mp_first }
+			scope:cwp_sh_mp_second = { save_scope_as = cwp_sh_mp_other }
+		}
+		else = {
+			scope:cwp_sh_mp_first = { save_scope_as = cwp_sh_mp_other }
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.3.a
+		default_option = yes
+		custom_tooltip = cwp_sh_mp_accept_tt
+		hidden_effect = {
+			scope:cwp_sh_mp_mediator ?= { cwp_sh_mp_accepted = yes }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scope:cwp_sh_mp_mediator ?= { relations:root >= 30 } }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.3.b
+		custom_tooltip = cwp_sh_mp_refuse_tt
+		hidden_effect = {
+			scope:cwp_sh_mp_mediator ?= { cwp_sh_mp_declined = yes }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# To every country invited to the conference: scope:cwp_sh_mp_convener wants a group without the strongest powers.
+cwp_sh_mp.4 = {
+	type = country_event
+	placement = scope:cwp_sh_mp_convener
+	duration = 3
+	title = cwp_sh_mp.4.t
+	desc = cwp_sh_mp.4.d
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	trigger = {
+		scope:cwp_sh_mp_convener ?= { has_variable = cwp_sh_mp_club_months }
+	}
+
+	option = {
+		name = cwp_sh_mp.4.a
+		custom_tooltip = cwp_sh_mp_join_tt
+		hidden_effect = {
+			scope:cwp_sh_mp_convener ?= {
+				if = {
+					limit = { has_variable = cwp_sh_mp_club_months }
+					add_to_variable_list = { name = cwp_sh_mp_club target = root }
+				}
+			}
+		}
+		change_relations = { country = scope:cwp_sh_mp_convener value = 15 }
+		if = {
+			limit = {
+				has_global_variable = cwp_sh_pole_1
+				NOT = { global_var:cwp_sh_pole_1 ?= this }
+			}
+			change_relations = { country = global_var:cwp_sh_pole_1 value = -5 }
+		}
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.4.b
+		default_option = yes
+		change_relations = { country = scope:cwp_sh_mp_convener value = -5 }
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# Asked to choose: the first two powers contest the first place.
+cwp_sh_mp.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_mp.5.t
+	desc = cwp_sh_mp.5.d
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		has_variable = cwp_sh_mp_open
+		has_global_variable = cwp_sh_pt_open
+		global_var:cwp_sh_pt_leader ?= { is_country_alive = yes }
+		global_var:cwp_sh_pt_challenger ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		global_var:cwp_sh_pt_leader = { save_scope_as = cwp_sh_mp_leader }
+		global_var:cwp_sh_pt_challenger = { save_scope_as = cwp_sh_mp_challenger }
+	}
+
+	option = {
+		name = cwp_sh_mp.5.a
+		change_relations = { country = scope:cwp_sh_mp_leader value = 30 }
+		change_relations = { country = scope:cwp_sh_mp_challenger value = -30 }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_ai_has_pact_with = { ALLY = scope:cwp_sh_mp_leader } }
+				add = 50
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.5.b
+		change_relations = { country = scope:cwp_sh_mp_challenger value = 30 }
+		change_relations = { country = scope:cwp_sh_mp_leader value = -30 }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_ai_has_pact_with = { ALLY = scope:cwp_sh_mp_challenger } }
+				add = 50
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.5.c
+		default_option = yes
+		change_relations = { country = scope:cwp_sh_mp_leader value = -10 }
+		change_relations = { country = scope:cwp_sh_mp_challenger value = -10 }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Both powers accepted. The change in relations has been made in cwp_sh_mp_accepted.
+cwp_sh_mp.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_sh_mp.6.t
+	desc = cwp_sh_mp.6.d
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_variable = cwp_sh_mp_open
+		exists = scope:cwp_sh_mp_first
+		exists = scope:cwp_sh_mp_second
+	}
+
+	option = {
+		name = cwp_sh_mp.6.a
+		default_option = yes
+		custom_tooltip = cwp_sh_mp_settled_tt
+		add_modifier = { name = cwp_sh_mp_good_offices years = 3 }
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sh_mp.6.b
+		custom_tooltip = cwp_sh_mp_settled_tt
+		change_relations = { country = scope:cwp_sh_mp_first value = 10 }
+		change_relations = { country = scope:cwp_sh_mp_second value = 10 }
+		ai_chance = {
+			base = 30
+		}
+	}
+}
