@@ -60,4 +60,4 @@ Needed once these land too (written in the trial build `claude/project-thread-j3
 
 - Disaster relief: `cwp_dis_effects.txt`. Still open there: when the worst-hit state is uninhabitable, no relief opens for the others.
 - Great dam: `cwp_dam_triggers.txt`, `cwp_great_dam.txt`.
-- Space: `cwp_space_triggers.txt` (site choice, loss of the site), the clean-up in `cwp_space_effects.txt`, and `building_space_launch_complex` and `building_commercial_spaceport` in `cwp_rad_close_all`. `cwp_rad.8` tells the player that a launch site is given up; the space entry's own closing text should say so as well.
+- Space: `cwp_space_triggers.txt` (site choice, loss of the site), the clean-up in `cwp_space_effects.txt`, and the launch complex, spaceport, space works and cargo port in `cwp_rad_close_all`. `cwp_rad.8` tells the player that a launch site is given up; the space entry's own closing text should say so as well.
