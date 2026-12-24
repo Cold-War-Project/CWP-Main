@@ -26,6 +26,7 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 | `bl.py` | Blender helpers: light, painted-metal materials, modelling, render to a raw `.npz` |
 | `sidebar.py` `lamps.py` `button.py` `clock.py` `portrait.py` | the models, one script for each group; the lit glass of the lamps and the hands and glass of the clock are drawn there in two dimensions |
 | `marks.py` | flat signs for the world map, drawn with Pillow |
+| `figures.py` | the small missiles, aircraft, tanks, soldiers and ships of the window "The Military Balance", full and as empty outlines; its sign, the flag pin and the line of light. Pillow only, writes the textures itself |
 | `post.py` | tone curve, brush dabs, dark contour, halo, scaling |
 | `dds.py` | writes uncompressed 32-bit DDS with all mipmaps; `python3 dds.py <files>` checks files |
 | `build.py` | raw renders to textures |
@@ -49,3 +50,4 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 - **Clock:** `face`, `hour`, one frame of `minute_strip` (18 frames of 148x148; frame 1 = 17 minutes to midnight, frame 18 = midnight), `glass`.
 - **Portrait:** the picture, `frame` above it. `mask` is the opening of the frame (white, transparent outside) for cutting a square portrait to the shape of the frame. `empty` and `silhouette` are already cut.
 - **Marks:** white with a dark edge; the game multiplies them with a colour.
+- **Figures:** white as well, facing right, tall ones 48x92 and wide ones 100x64. The frames of one file are looks of different times, from old to new: 2 warheads, 3 aircraft, 3 tanks, 2 warships.
