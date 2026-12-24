@@ -1,0 +1,364 @@
+﻿# Cold War Project: the target plan (docs/agents/areas/nuclear-forces.md, "Target plan"). The war room window and the AI
+# draw plans and fire them the same way.
+# Country variables: cwp_nw_plan (list: up to ten states of one country), cwp_nw_plan_foe, cwp_nw_plan_aim (1 cities,
+# 2 nuclear and other forces, 3 industry), cwp_nw_plan_dial (weapons on each state: 1, 3, 10, or 0 = everything at every
+# state), cwp_nw_plan_dead / _arrive / _spare (expected, for the window), cwp_nw_drawer (list: states shown for choosing),
+# cwp_nw_order_aim (while an order is carried out).
+
+# Country scope: everything the window reads exists.
+cwp_nw_plan_ready = {
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_plan_aim } }
+		set_variable = { name = cwp_nw_plan_aim value = 1 }
+		set_variable = { name = cwp_nw_plan_dial value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_plan_dead } }
+		set_variable = { name = cwp_nw_plan_dead value = 0 }
+		set_variable = { name = cwp_nw_plan_arrive value = 0 }
+		set_variable = { name = cwp_nw_plan_spare value = 0 }
+	}
+	# The country aimed at: an enemy in war, otherwise the rival. A choice made in the window stays while it makes sense
+	save_temporary_scope_as = cwp_nw_planner
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = var:cwp_nw_plan_foe }
+				AND = {
+					cwp_nw_has_valid_enemy = yes
+					var:cwp_nw_plan_foe = {
+						NOT = { has_war_with = scope:cwp_nw_planner }
+					}
+				}
+				var:cwp_nw_plan_foe ?= {
+					NOT = { cwp_nw_hostile_to = { TARGET = scope:cwp_nw_planner } }
+				}
+			}
+		}
+		remove_variable = cwp_nw_plan_foe
+		clear_variable_list = cwp_nw_plan
+		ordered_country = {
+			limit = {
+				save_temporary_scope_as = cwp_nw_enemy
+				scope:cwp_nw_planner = { cwp_nw_valid_enemy = { TARGET = scope:cwp_nw_enemy } }
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_nw_enemy
+			scope:cwp_nw_planner = { set_variable = { name = cwp_nw_plan_foe value = scope:cwp_nw_enemy } }
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_nw_plan_foe }
+				exists = var:cwp_nw_rival
+			}
+			set_variable = { name = cwp_nw_plan_foe value = var:cwp_nw_rival }
+		}
+		cwp_nw_fill_drawer = yes
+	}
+}
+
+# Country scope: the next hostile country, by the size of its economy; after the last one the first again.
+cwp_nw_next_foe = {
+	save_temporary_scope_as = cwp_nw_planner
+	clear_variable_list = cwp_nw_plan
+	remove_variable = cwp_nw_picked
+	if = {
+		limit = { exists = var:cwp_nw_plan_foe }
+		ordered_country = {
+			limit = {
+				cwp_nw_worth_planning = yes
+				gdp < scope:cwp_nw_planner.var:cwp_nw_plan_foe.gdp
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_nw_enemy
+			scope:cwp_nw_planner = { set_variable = { name = cwp_nw_picked value = scope:cwp_nw_enemy } }
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_picked } }
+		ordered_country = {
+			limit = { cwp_nw_worth_planning = yes }
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_nw_enemy
+			scope:cwp_nw_planner = { set_variable = { name = cwp_nw_picked value = scope:cwp_nw_enemy } }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_nw_picked }
+		set_variable = { name = cwp_nw_plan_foe value = var:cwp_nw_picked }
+		remove_variable = cwp_nw_picked
+	}
+	cwp_nw_fill_drawer = yes
+}
+
+# Country scope: the twelve states of the foe that matter most for the aim, for the list under the map.
+cwp_nw_fill_drawer = {
+	clear_variable_list = cwp_nw_drawer
+	if = {
+		limit = { exists = var:cwp_nw_plan_foe }
+		save_scope_as = cwp_nw_att
+		var:cwp_nw_plan_foe = {
+			ordered_scope_state = {
+				order_by = cwp_nw_target_worth
+				max = 12
+				check_range_bounds = no
+				save_temporary_scope_as = cwp_nw_shown
+				scope:cwp_nw_att = { add_to_variable_list = { name = cwp_nw_drawer target = scope:cwp_nw_shown } }
+			}
+		}
+	}
+}
+
+# Country scope: the foe's states in REGION.
+cwp_nw_look_at = {
+	if = {
+		limit = {
+			var:cwp_nw_plan_foe ?= {
+				any_scope_state = { region = sr:$REGION$ }
+			}
+		}
+		clear_variable_list = cwp_nw_drawer
+		save_scope_as = cwp_nw_att
+		var:cwp_nw_plan_foe = {
+			ordered_scope_state = {
+				limit = { region = sr:$REGION$ }
+				order_by = cwp_nw_target_worth
+				max = 12
+				check_range_bounds = no
+				save_temporary_scope_as = cwp_nw_shown
+				scope:cwp_nw_att = { add_to_variable_list = { name = cwp_nw_drawer target = scope:cwp_nw_shown } }
+			}
+		}
+	}
+}
+
+# Country scope: the staff's own plan, the five best states our weapons reach.
+cwp_nw_draw_plan = {
+	clear_variable_list = cwp_nw_plan
+	save_scope_as = cwp_nw_att
+	if = {
+		limit = { exists = var:cwp_nw_plan_foe }
+		var:cwp_nw_plan_foe = {
+			ordered_scope_state = {
+				limit = { cwp_nw_state_in_reach = yes }
+				order_by = cwp_nw_target_worth
+				max = 5
+				check_range_bounds = no
+				save_temporary_scope_as = cwp_nw_shown
+				scope:cwp_nw_att = { add_to_variable_list = { name = cwp_nw_plan target = scope:cwp_nw_shown } }
+			}
+		}
+	}
+}
+
+# Country scope = a player: what the window shows. Marks per region: cwp_nw_f_<region> states of the foe, cwp_nw_x_ targets,
+# cwp_nw_b_ our own bases and fields.
+cwp_nw_refresh_board = {
+	if = {
+		limit = { cwp_nw_has_arsenal = yes }
+		cwp_nw_plan_ready = yes
+		cwp_nw_count_plan = yes
+		cwp_nw_zero_marks = yes
+		every_scope_state = {
+			limit = { has_variable = cwp_nw_places_here }
+			cwp_nw_mark_region = { MARK = b }
+		}
+		if = {
+			limit = { exists = var:cwp_nw_plan_foe }
+			var:cwp_nw_plan_foe = {
+				every_scope_state = { cwp_nw_mark_region = { MARK = f } }
+			}
+			every_in_list = {
+				variable = cwp_nw_plan
+				if = {
+					limit = { owner = scope:cwp_nw_vic }
+					cwp_nw_mark_region = { MARK = x }
+				}
+			}
+		}
+	}
+}
+
+# Country scope, scope:cwp_nw_pick = the state clicked: on the list, or off it.
+cwp_nw_toggle_target = {
+	if = {
+		limit = {
+			is_target_in_variable_list = { name = cwp_nw_plan target = scope:cwp_nw_pick }
+		}
+		remove_list_variable = { name = cwp_nw_plan target = scope:cwp_nw_pick }
+	}
+	else_if = {
+		limit = {
+			scope:cwp_nw_pick = { owner = root.var:cwp_nw_plan_foe }
+			var:cwp_nw_plan_count < 10
+		}
+		add_to_variable_list = { name = cwp_nw_plan target = scope:cwp_nw_pick }
+	}
+}
+
+# Country scope: numbers for the window. States that changed hands drop out.
+cwp_nw_count_plan = {
+	save_scope_as = cwp_nw_att
+	set_variable = { name = cwp_nw_plan_count value = 0 }
+	set_variable = { name = cwp_nw_plan_dead value = 0 }
+	set_variable = { name = cwp_nw_plan_arrive value = 0 }
+	set_variable = { name = cwp_nw_plan_spare value = 0 }
+	if = {
+		limit = { exists = var:cwp_nw_plan_foe }
+		var:cwp_nw_plan_foe = { save_scope_as = cwp_nw_vic }
+		every_in_list = {
+			variable = cwp_nw_plan
+			if = {
+				limit = { owner = scope:cwp_nw_vic }
+				scope:cwp_nw_att = { change_variable = { name = cwp_nw_plan_count add = 1 } }
+			}
+		}
+		set_variable = { name = cwp_nw_launched value = cwp_nw_plan_size }
+		cwp_nw_draw_arms = yes
+		if = {
+			limit = { var:cwp_nw_plan_dial = 0 }
+			set_variable = { name = cwp_nw_city value = cwp_nw_city_weapons }
+			scope:cwp_nw_vic = {
+				set_variable = { name = cwp_nw_people value = total_population }
+				every_scope_state = {
+					set_variable = { name = cwp_nw_n value = state_population }
+					change_variable = { name = cwp_nw_n divide = scope:cwp_nw_vic.var:cwp_nw_people }
+					change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+					set_variable = { name = cwp_nw_arrived value = var:cwp_nw_n }
+					change_variable = { name = cwp_nw_arrived multiply = scope:cwp_nw_att.var:cwp_nw_launched }
+					scope:cwp_nw_att = { change_variable = { name = cwp_nw_plan_arrive add = prev.var:cwp_nw_arrived } }
+					change_variable = { name = cwp_nw_n multiply = scope:cwp_nw_att.var:cwp_nw_city }
+					scope:cwp_nw_att = { change_variable = { name = cwp_nw_plan_dead add = prev.cwp_nw_hit_dead } }
+					remove_variable = cwp_nw_arrived
+					remove_variable = cwp_nw_n
+				}
+				remove_variable = cwp_nw_people
+			}
+			remove_variable = cwp_nw_city
+		}
+		else = {
+			set_variable = { name = cwp_nw_order_aim value = var:cwp_nw_plan_aim }
+			set_variable = { name = cwp_nw_each value = cwp_nw_plan_each }
+			every_in_list = {
+				variable = cwp_nw_plan
+				if = {
+					limit = { owner = scope:cwp_nw_vic }
+					set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_each }
+					change_variable = { name = cwp_nw_n multiply = cwp_nw_through }
+					scope:cwp_nw_att = {
+						change_variable = { name = cwp_nw_plan_arrive add = prev.var:cwp_nw_n }
+						change_variable = { name = cwp_nw_plan_dead add = prev.cwp_nw_hit_dead }
+					}
+					remove_variable = cwp_nw_n
+				}
+			}
+			remove_variable = cwp_nw_each
+		}
+		# Warheads the enemy could still answer with
+		if = {
+			limit = {
+				scope:cwp_nw_vic = {
+					cwp_nw_has_arsenal = yes
+					has_variable = cwp_nw_survivors
+				}
+			}
+			set_variable = { name = cwp_nw_plan_spare value = cwp_nw_left_to_answer }
+		}
+		remove_variable = cwp_nw_order_aim
+	}
+	remove_variable = cwp_nw_launched
+	remove_variable = cwp_nw_shot_s
+	remove_variable = cwp_nw_shot_m
+	remove_variable = cwp_nw_shot_b
+	remove_variable = cwp_nw_part_m
+	remove_variable = cwp_nw_part_b
+}
+
+# Country scope: the order. The window's button and AI governments both end here.
+cwp_nw_fire_plan = {
+	cwp_nw_count_plan = yes
+	save_scope_as = cwp_nw_att
+	var:cwp_nw_plan_foe = { save_scope_as = cwp_nw_vic }
+	if = {
+		limit = { var:cwp_nw_plan_dial = 0 }
+		cwp_nw_strike_general = { SIZE = cwp_nw_reply_size }
+	}
+	else_if = {
+		limit = { var:cwp_nw_plan_count > 0 }
+		set_variable = { name = cwp_nw_order_aim value = var:cwp_nw_plan_aim }
+		set_variable = { name = cwp_nw_each value = cwp_nw_plan_each }
+		if = {
+			limit = { cwp_nw_plan_size > 25 }
+			cwp_nw_begin_strike = { KIND = 3 SIZE = cwp_nw_plan_size }
+			set_variable = { name = cwp_nw_general_cd months = 12 }
+		}
+		else_if = {
+			limit = { cwp_nw_plan_size > 1 }
+			cwp_nw_begin_strike = { KIND = 2 SIZE = cwp_nw_plan_size }
+		}
+		else = {
+			cwp_nw_begin_strike = { KIND = 1 SIZE = 1 }
+		}
+		every_in_list = {
+			variable = cwp_nw_plan
+			if = {
+				limit = { owner = scope:cwp_nw_vic }
+				set_variable = { name = cwp_nw_n value = scope:cwp_nw_att.var:cwp_nw_each }
+				cwp_nw_arrive_here = yes
+			}
+		}
+		remove_variable = cwp_nw_each
+		cwp_nw_finish_strike = yes
+	}
+	clear_variable_list = cwp_nw_plan
+}
+
+# State scope, after weapons arrived: what was aimed at is out of action.
+cwp_nw_wreck_target = {
+	if = {
+		limit = { scope:cwp_nw_att.var:cwp_nw_order_aim = 2 }
+		if = {
+			limit = { has_variable = cwp_nw_places_here }
+			set_variable = { name = cwp_nw_site_hit years = 2 }
+		}
+		remove_modifier = cwp_nw_forces_wrecked
+		add_modifier = { name = cwp_nw_forces_wrecked years = 2 is_decaying = yes }
+	}
+	else_if = {
+		limit = { scope:cwp_nw_att.var:cwp_nw_order_aim = 3 }
+		remove_modifier = cwp_nw_industry_wrecked
+		add_modifier = { name = cwp_nw_industry_wrecked years = 5 is_decaying = yes }
+	}
+}
+
+# Country scope = an AI government with an order to give scope:cwp_nw_vic: aim at the weapons that could answer if many
+# stand in the open, otherwise at the largest cities. DIAL = weapons on each of the COUNT best states.
+cwp_nw_ai_aim = {
+	set_variable = { name = cwp_nw_plan_foe value = scope:cwp_nw_vic }
+	set_variable = { name = cwp_nw_plan_dial value = $DIAL$ }
+	set_variable = { name = cwp_nw_plan_aim value = 1 }
+	if = {
+		limit = {
+			scope:cwp_nw_vic = { cwp_nw_stands_open = yes }
+		}
+		set_variable = { name = cwp_nw_plan_aim value = 2 }
+	}
+	save_scope_as = cwp_nw_att
+	clear_variable_list = cwp_nw_plan
+	scope:cwp_nw_vic = {
+		ordered_scope_state = {
+			limit = { cwp_nw_state_in_reach = yes }
+			order_by = cwp_nw_target_worth
+			max = $COUNT$
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_nw_shown
+			scope:cwp_nw_att = { add_to_variable_list = { name = cwp_nw_plan target = scope:cwp_nw_shown } }
+		}
+	}
+}

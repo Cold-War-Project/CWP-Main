@@ -169,6 +169,10 @@ cwp_nw_arrive_here = {
 	if = {
 		limit = { var:cwp_nw_n > 0 }
 		cwp_nw_hit_state = yes
+		if = {
+			limit = { scope:cwp_nw_att = { has_variable = cwp_nw_order_aim } }
+			cwp_nw_wreck_target = yes
+		}
 	}
 	else = { remove_variable = cwp_nw_n }
 }
@@ -284,15 +288,19 @@ cwp_nw_hit_state = {
 
 cwp_nw_finish_strike = {
 	scope:cwp_nw_vic = {
-		# Weapons caught on the ground: one for each that arrives, never below what survives a surprise attack
+		# Weapons caught on the ground: one for each that arrives (a quarter if it was aimed at cities or industry), never
+		# below what survives a surprise attack
 		if = {
 			limit = { cwp_nw_has_arsenal = yes has_variable = cwp_nw_survivors }
 			set_variable = { name = cwp_nw_lost value = var:cwp_nw_warheads }
 			change_variable = { name = cwp_nw_lost subtract = var:cwp_nw_survivors }
+			set_variable = { name = cwp_nw_killed value = scope:cwp_nw_att.var:cwp_nw_hits }
+			change_variable = { name = cwp_nw_killed multiply = scope:cwp_nw_att.cwp_nw_kills_each }
 			if = {
-				limit = { var:cwp_nw_lost > scope:cwp_nw_att.var:cwp_nw_hits }
-				set_variable = { name = cwp_nw_lost value = scope:cwp_nw_att.var:cwp_nw_hits }
+				limit = { var:cwp_nw_lost > var:cwp_nw_killed }
+				set_variable = { name = cwp_nw_lost value = var:cwp_nw_killed }
 			}
+			remove_variable = cwp_nw_killed
 			if = {
 				limit = { var:cwp_nw_lost > 0 }
 				cwp_nw_lose_loads = yes
@@ -379,6 +387,7 @@ cwp_nw_finish_strike = {
 	remove_variable = cwp_nw_replying
 	remove_variable = cwp_nw_in_exchange
 	remove_variable = cwp_nw_hits
+	remove_variable = cwp_nw_order_aim
 }
 
 # Country scope = the attacker.
@@ -459,18 +468,22 @@ cwp_nw_add_soot = {
 cwp_nw_answer = {
 	set_variable = cwp_nw_replying
 	set_variable = cwp_nw_in_exchange
+	cwp_nw_open_release_at_once = yes
+	scope:cwp_nw_answer_to = { save_scope_as = cwp_nw_vic }
+	cwp_nw_strike_$HOW$ = yes
+}
+# A government that has been struck may order weapons at once.
+cwp_nw_open_release_at_once = {
 	if = {
 		limit = { NOT = { has_variable = cwp_nw_release } }
 		set_variable = cwp_nw_release
 		add_modifier = { name = cwp_nw_release_cost multiplier = cwp_cost_m }
 	}
 	remove_variable = cwp_nw_release_wait
-	scope:cwp_nw_answer_to = { save_scope_as = cwp_nw_vic }
-	cwp_nw_strike_$HOW$ = yes
 }
 cwp_nw_strike_limited_reply = {
-	cwp_nw_pick_largest_state = yes
-	cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size }
+	cwp_nw_ai_aim = { DIAL = 1 COUNT = 5 }
+	cwp_nw_fire_plan = yes
 }
 # The protector's answer is as large as the strike it answers.
 cwp_nw_strike_protector_reply = {
@@ -485,18 +498,6 @@ cwp_nw_strike_protector_reply = {
 }
 cwp_nw_strike_general_reply = {
 	cwp_nw_strike_general = { SIZE = cwp_nw_reply_size }
-}
-
-# The largest state of scope:cwp_nw_vic.
-cwp_nw_pick_largest_state = {
-	scope:cwp_nw_vic = {
-		ordered_scope_state = {
-			order_by = state_population
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_nw_state
-		}
-	}
 }
 
 # Country scope joins the war between FOR and AGAINST, on FOR's side.
@@ -562,10 +563,15 @@ cwp_nw_ai_war_monthly = {
 				random_list = {
 					0 = {
 						modifier = { add = cwp_nw_first_use_chance }
-						cwp_nw_pick_largest_state = yes
 						random_list = {
-							4 = { cwp_nw_strike_state = { KIND = 1 SIZE = 1 } }
-							1 = { cwp_nw_strike_state = { KIND = 2 SIZE = cwp_nw_limited_size } }
+							4 = {
+								cwp_nw_ai_aim = { DIAL = 1 COUNT = 1 }
+								cwp_nw_fire_plan = yes
+							}
+							1 = {
+								cwp_nw_ai_aim = { DIAL = 1 COUNT = 5 }
+								cwp_nw_fire_plan = yes
+							}
 						}
 					}
 					0 = {
