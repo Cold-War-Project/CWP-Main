@@ -41,6 +41,7 @@ SMALL_STATE = 5 * WORK      # a state narrower and lower than this gets a dot as
 SMALL_ISLAND = 12 * WORK ** 2   # an island smaller than this shines beyond its coast line, which would hide it
 LAMPS = 29                  # distance of the lamps behind the board (screen pixels): two in every field of the grid
 SPOT = 44                   # size of the round place to click (screen pixels)
+SITE = 44, 64               # box around the middle of a state, for marks that script switches on
 SPOT_GAP = 40               # wanted distance between two of them
 
 # Colours, 0 to 1 as in .gui files. Every layer on the sea is one colour with varying opacity: block compression
@@ -584,6 +585,8 @@ def camps_gui(states, shapes):
 #     """ + ", ".join(f"cwp_wb_{camp} = {title}" for camp, _, title in CAMPS) + """. Not set = unlit.
 # A state region that is divided shows the owner of its largest part. White flashes: a state under occupation, and all
 # land of a country with the variable cwp_wb_alert.
+# To light the land by other variables, override "camp_west", "camp_east", "camp_contested" (visible and alpha, the owner
+# is the Country) and "camp_west_color" ... (color).
 # cwp_ui_world_state_<x> can also be used on its own, like the regions in cwp_ui_world_types.gui.
 
 """
@@ -607,11 +610,35 @@ def camps_gui(states, shapes):
         text += ("\t\twidget = { size = { 100% 100% } alwaystransparent = yes "
                  f"datacontext = \"[GetStateRegion('{state}').GetLargestStateOwner]\" visible = \"[Country.IsValid]\"\n")
         for camp, _, _ in CAMPS:
-            text += (f"\t\t\t{shape} = {{ using = cwp_ui_world_camp_{camp} "
-                     f"blockoverride \"shape_color\" {{ using = cwp_ui_world_camp_{camp}_color }} }}\n")
+            text += (f"\t\t\t{shape} = {{ block \"camp_{camp}\" {{ using = cwp_ui_world_camp_{camp} }} "
+                     f"blockoverride \"shape_color\" {{ block \"camp_{camp}_color\" "
+                     f"{{ using = cwp_ui_world_camp_{camp}_color }} }} }}\n")
         text += (f"\t\t\t{shape} = {{ visible = \"[Or(GetStateRegion('{state}').GetLargestStateInRegion.HasOccupation, "
                  "Country.MakeScope.Var('cwp_wb_alert').IsSet)]\" "
                  "using = cwp_ui_blink }\n\t\t}\n")
+    return text + "\t}\n}\n"
+
+
+def sites_gui(middles):
+    """One small widget over the middle of every state, all with the same content."""
+    w, h = SITE
+    text = f"""#
+# cwp_ui_world_sites puts the same content over the middle of every state. It goes into the block "world_marks" of
+# cwp_ui_world. "site": a widget of {w} x {h} whose middle, {{ {w // 2} {h // 2} }}, is the place on the map. The StateRegion is set as
+# datacontext; what is inside asks with `visible` whether it has something to show there:
+#     visible = "[StateRegion.MakeScope.Var('x').IsSet]"
+
+types cwp_ui_world_sites_types {{
+
+	type cwp_ui_world_sites = widget {{
+		size = {{ {BOARD_W} {BOARD_H} }}
+		max_update_rate = 1
+
+"""
+    for state, (x, y) in middles.items():
+        text += (f"\t\twidget = {{ position = {{ {x - w // 2} {y - h // 2} }} size = {{ {w} {h} }} "
+                 f"datacontext = \"[GetStateRegion('{state}')]\" visible = \"[StateRegion.GetLargestStateOwner.IsValid]\" "
+                 "block \"site\" {} }\n")
     return text + "\t}\n}\n"
 
 
@@ -715,6 +742,7 @@ def main():
                  for state, (number, _) in states.items()])
     write_gui("cwp_ui_world_types.gui", types_gui(shapes, spots))
     write_gui("cwp_ui_world_camps.gui", camps_gui(states, shapes))
+    write_gui("cwp_ui_world_sites.gui", sites_gui(middles))
 
     number_of = {region: i for i, region in enumerate(sorted(regions), 1)}
     region_picture = np.array([0] + [number_of[region_of[s]] for s in states], np.uint8)[clean]

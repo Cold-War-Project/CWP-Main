@@ -23,7 +23,8 @@ Run it again when `map_data` changes. Don't edit the generated files by hand.
 | `gfx/interface/cwp_ui/world/sea.dds`, `land.dds`, `borders.dds`, `coast.dds`, `grid.dds` | The layers of the board, from bottom to top. Lit shapes lie between land and borders |
 | `gfx/interface/cwp_ui/world/region/`, `area/`, `state/` | White shapes, coloured in the `.gui` file |
 | `gui/cwp_ui_world_types.gui` | The board, regions, areas, places to click |
-| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners |
+| `gui/cwp_ui_world_camps.gui` | One shape type per state, and `cwp_ui_world_camps`, which colours all states by their owners. Blocks `camp_west` ... let a window light the land by other variables |
+| `gui/cwp_ui_world_sites.gui` | `cwp_ui_world_sites`: the same content over the middle of every state, for marks that script switches on |
 | `states.tsv` | Every state with its number, box, middle, strategic region and area |
 
 Tables to edit: `areas.tsv` (which area a state belongs to) and `preview_1960.tsv` (colours of the preview). `regions.tsv` comes from the game.
