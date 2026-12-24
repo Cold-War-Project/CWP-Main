@@ -10,6 +10,11 @@
 #   cwp_window = orgs / space / intel / nuclear / coldwar     the one window of ours that is open
 # Set opens a window and closes the one before, Clear closes it. gui/cwp_ui_root.gui closes it when a panel of the
 # game's own opens.
+#
+# Speed: a closed window asks one question, "board_visible" (or "panel_visible"); the game looks at nothing below a
+# widget that is hidden. So keep that condition to a comparison of cwp_window. An open window asks its questions 8
+# times a second, like the game's own: let them read variables that script has stored, not triggers or script values
+# that loop over states, pops or countries.
 
 types cwp_ui_window_types {
 	### Wide window beside the sidebar
@@ -18,6 +23,7 @@ types cwp_ui_window_types {
 		layer = layer_ingame_menu
 		# Outside a campaign there is no player to ask: nothing below is looked at then.
 		visible = "[And(IsInGame, GetPlayer.IsValid)]"
+		max_update_rate = 8
 		block "board_size" {
 			size = { 1240 820 }
 		}
@@ -39,6 +45,8 @@ types cwp_ui_window_types {
 			state = {
 				name = _show
 				using = default_show_properties
+				# "on_start = ..." here runs once each time the window opens
+				block "board_opened" {}
 			}
 			state = {
 				name = _hide
@@ -111,6 +119,7 @@ types cwp_ui_window_types {
 		size = { 100% 100% }
 		layer = layer_ingame_menu
 		visible = "[And(IsInGame, GetPlayer.IsValid)]"
+		max_update_rate = 8
 
 		vbox = {
 			layoutpolicy_vertical = expanding
