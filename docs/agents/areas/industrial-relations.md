@@ -65,5 +65,5 @@ A strike's answers at 40%: hold out 45%, settle 29%, court 26%. `ungovernable` i
 - The curbed and ungovernable conditions, and the rule text in a country without a large industry, fit the panel.
 - The hover on the status line shows both hands with one line per reason (`GetScriptValueDesc`); the same tooltips in the description.
 - The strike modifier sits on up to three states, the map mode colors them, and both go when the strike ends.
-- Toasts, the event titles, and that a concluded entry opens again after its cooldown.
+- Toasts, the event titles, and that a concluded entry opens again after its cooldown (`cwp_ir_reopen`: the engine never reopens it by itself).
 - `state_lower_strata_standard_of_living_add` -0.3 and the minimum wage lines read well in tooltips.
