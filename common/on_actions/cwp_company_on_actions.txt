@@ -2,11 +2,20 @@
 # the code on_actions, so no shared file changes.
 
 on_company_established = {
-	on_actions = { cwp_company_founded_chain }
+	on_actions = { cwp_company_young_chain cwp_company_founded_chain }
 }
 
 on_yearly_pulse_country = {
 	on_actions = { cwp_company_newcomer_chain }
+}
+
+# Every new firm, the start companies too, gets five years to build up prosperity before it can be picked to give way.
+cwp_company_young_chain = {
+	effect = {
+		scope:company = {
+			set_variable = { name = cwp_company_young value = 1 days = 1825 }
+		}
+	}
 }
 
 # Root = the country, scope:company = the new company. The first days belong to the start companies of history.
@@ -22,11 +31,19 @@ cwp_company_founded_chain = {
 }
 
 # Every slot taken and a firm of a later age waiting: the AI makes room itself, a player decides. Once in five years.
+# Not before 1951, because every start company is still in its first five years. The player is asked only when there is
+# something to decide: a firm that could give way, or room left to add.
 cwp_company_newcomer_chain = {
 	trigger = {
 		num_companies > 0
-		num_companies >= max_num_companies
+		num_companies = max_num_companies
+		game_date >= 1951.2.1
 		NOT = { has_variable = cwp_company_newcomer_cooldown }
+		OR = {
+			NOT = { has_variable = cwp_company_room }
+			var:cwp_company_room < 4
+			any_company = { cwp_company_can_give_way = yes }
+		}
 		cwp_company_newcomer_waiting = yes
 	}
 	effect = {
