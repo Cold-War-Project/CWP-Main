@@ -1,0 +1,474 @@
+﻿# Cold War Project: end of empire, the dependencies that choose a status (docs/agents/areas/empire-isl.md).
+# A colonial power answers once what its dependencies may vote on (cwp_emp_isl.1). They then vote one by one, the
+# restless ones first, and each becomes a country, a dominion or a province, joins a neighbor or stays as it is.
+#
+# Variables on the owner:
+#   cwp_emp_ballot             1 independence, 2 association, 3 full rights as provinces, 0 no vote: the last answer
+#   cwp_emp_ballot_stands      120 months: the answer stands
+#   cwp_emp_ballot_asked       4 months: cwp_emp_isl.1 waits for an answer
+#   cwp_emp_popup_cd           6 months, human only, shared with the other end-of-empire events
+# On the state:
+#   cwp_emp_isl_waits          flag, monthly: a dependency that has not voted
+#   cwp_emp_isl_voted          240 months: it chose to stay as it is
+#   cwp_emp_isl_no_vote        flag: a refused vote was recorded for it once
+#   cwp_emp_isl_has_tag, cwp_emp_isl_result    only while the vote is counted
+# On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_former_colony,
+# cwp_emp_consent (package P3 then applies the terms) or cwp_emp_association, and cwp_metropole.
+# Global: cwp_emp_isl_msg_state, _country, _owner, the names in a toast (saved scopes do not reach a toast).
+
+### The monthly pulse. Root and scope: the owner.
+
+cwp_emp_isl_owner_pulse = {
+	save_scope_as = cwp_emp_isl_owner
+	cwp_emp_isl_mark = yes
+	if = {
+		limit = { cwp_emp_isl_must_answer = yes }
+		cwp_emp_isl_ask = yes
+	}
+	if = {
+		limit = { cwp_emp_isl_has_promised = yes }
+		cwp_emp_isl_call_vote = yes
+	}
+	# After the vote, so that a people that has voted is no longer held back.
+	cwp_emp_isl_keep_promise = yes
+}
+
+cwp_emp_isl_mark = {
+	every_scope_state = {
+		limit = {
+			OR = {
+				is_incorporated = no
+				has_variable = cwp_emp_isl_waits
+			}
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_emp_isl_voted }
+				cwp_emp_is_dependency = yes
+			}
+			set_variable = cwp_emp_isl_waits
+		}
+		else_if = {
+			limit = { has_variable = cwp_emp_isl_waits }
+			remove_variable = cwp_emp_isl_waits
+		}
+	}
+}
+
+cwp_emp_isl_ask = {
+	set_variable = { name = cwp_emp_ballot_asked months = 4 }
+	cwp_emp_new_start_popup_cd = yes
+	cwp_emp_isl_send_question = yes
+}
+
+cwp_emp_isl_send_question = {
+	ordered_scope_state = {
+		limit = { cwp_emp_isl_can_be_called = yes }
+		order_by = state_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_emp_isl_largest
+	}
+	trigger_event = { id = cwp_emp_isl.1 popup = yes }
+}
+
+# The movements of the peoples who wait are calmer, and their secession stands still: no war starts while the vote is
+# promised. Secession stands still for the whole country, so only where no other people is seceding.
+cwp_emp_isl_keep_promise = {
+	every_political_movement = {
+		limit = {
+			has_modifier = cwp_emp_vote_promised
+			OR = {
+				scope:cwp_emp_isl_owner = { cwp_emp_isl_has_promised = no }
+				cwp_emp_isl_movement_waits = no
+			}
+		}
+		remove_modifier = cwp_emp_vote_promised
+	}
+	if = {
+		limit = { cwp_emp_isl_has_promised = yes }
+		every_political_movement = {
+			limit = {
+				NOT = { has_modifier = cwp_emp_vote_promised }
+				cwp_emp_isl_movement_waits = yes
+			}
+			if = {
+				limit = { has_modifier = cwp_emp_vote_refused }
+				remove_modifier = cwp_emp_vote_refused
+			}
+			add_modifier = { name = cwp_emp_vote_promised }
+		}
+	}
+	if = {
+		limit = { cwp_emp_isl_can_hold_secession = yes }
+		if = {
+			limit = { NOT = { has_modifier = cwp_emp_vote_before_secession } }
+			add_modifier = { name = cwp_emp_vote_before_secession }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_emp_vote_before_secession }
+		remove_modifier = cwp_emp_vote_before_secession
+	}
+}
+
+### The question
+
+# Root and scope: the owner answers cwp_emp_isl.1. B = 0-3.
+cwp_emp_isl_set_ballot = {
+	hidden_effect = {
+		set_variable = { name = cwp_emp_ballot value = $B$ }
+		set_variable = { name = cwp_emp_ballot_stands months = 120 }
+		if = {
+			limit = { has_variable = cwp_emp_ballot_asked }
+			remove_variable = cwp_emp_ballot_asked
+		}
+		cwp_emp_isl_keep_promise = yes
+	}
+}
+
+# Root and scope: the owner refuses any vote.
+cwp_emp_isl_refuse_vote = {
+	every_political_movement = {
+		limit = { cwp_emp_isl_movement_waits = yes }
+		if = {
+			limit = { has_modifier = cwp_emp_vote_refused }
+			remove_modifier = cwp_emp_vote_refused
+		}
+		add_modifier = {
+			name = cwp_emp_vote_refused
+			months = 60
+		}
+	}
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_emp_isl_waits
+			cwp_emp_isl_follows = no
+			NOT = { has_variable = cwp_emp_isl_no_vote }
+		}
+		set_variable = cwp_emp_isl_no_vote
+		cwp_record_ending_global = { JE = emp_dependency END = no_vote }
+	}
+}
+
+### The vote
+
+# Root and scope: the owner. One dependency a month at most. A people close to a secession votes at once.
+cwp_emp_isl_call_vote = {
+	if = {
+		limit = {
+			any_scope_state = {
+				cwp_emp_isl_can_be_called = yes
+				cwp_emp_isl_secession_at = { N = 0.75 }
+			}
+		}
+		random_scope_state = {
+			limit = {
+				cwp_emp_isl_can_be_called = yes
+				cwp_emp_isl_secession_at = { N = 0.75 }
+			}
+			cwp_emp_isl_hold_vote = yes
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_state = {
+				cwp_emp_isl_can_be_called = yes
+				cwp_emp_isl_restless = yes
+			}
+		}
+		random = {
+			chance = 25
+			random_scope_state = {
+				limit = {
+					cwp_emp_isl_can_be_called = yes
+					cwp_emp_isl_restless = yes
+				}
+				cwp_emp_isl_hold_vote = yes
+			}
+		}
+	}
+	else = {
+		random = {
+			chance = 6
+			random_scope_state = {
+				limit = { cwp_emp_isl_can_be_called = yes }
+				cwp_emp_isl_hold_vote = yes
+			}
+		}
+	}
+}
+
+# State scope: the dependency votes. Needs scope:cwp_emp_isl_owner. The result is stored first and applied after the
+# random list, because a scope saved inside one is lost with it.
+cwp_emp_isl_hold_vote = {
+	cwp_emp_isl_prepare = yes
+	random_list = {
+		0 = {
+			modifier = { add = cwp_emp_isl_w_independence }
+			set_variable = { name = cwp_emp_isl_result value = 1 }
+		}
+		0 = {
+			modifier = { add = cwp_emp_isl_w_province }
+			set_variable = { name = cwp_emp_isl_result value = 3 }
+		}
+		0 = {
+			modifier = { add = cwp_emp_isl_w_stay }
+			set_variable = { name = cwp_emp_isl_result value = 4 }
+		}
+	}
+	cwp_emp_isl_apply_result = yes
+}
+
+# State scope. What the count of the vote reads. A new state has no use for the flags, so they go before it is born.
+cwp_emp_isl_prepare = {
+	save_scope_as = cwp_emp_isl_state
+	cwp_emp_isl_find_people = yes
+	if = {
+		limit = { has_variable = cwp_emp_isl_has_tag }
+		remove_variable = cwp_emp_isl_has_tag
+	}
+	cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
+}
+
+cwp_emp_isl_find_people = {
+	save_scope_as = cwp_emp_isl_state
+	ordered_scope_culture = {
+		order_by = "scope:cwp_emp_isl_state.culture_percent_state(this)"
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_emp_isl_people
+	}
+}
+
+cwp_emp_isl_row_find = {
+	if = {
+		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
+		set_variable = cwp_emp_isl_has_tag
+	}
+}
+
+# State scope: cwp_emp_isl_result is set.
+cwp_emp_isl_apply_result = {
+	set_local_variable = { name = cwp_emp_isl_choice value = var:cwp_emp_isl_result }
+	remove_variable = cwp_emp_isl_result
+	remove_variable = cwp_emp_isl_waits
+	if = {
+		limit = { has_variable = cwp_emp_isl_has_tag }
+		remove_variable = cwp_emp_isl_has_tag
+	}
+	if = {
+		limit = { local_var:cwp_emp_isl_choice = 1 }
+		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_independence }
+	}
+	else_if = {
+		limit = { local_var:cwp_emp_isl_choice = 3 }
+		cwp_emp_isl_become_province = yes
+	}
+	else = { cwp_emp_isl_stay = yes }
+}
+
+### A new country
+
+cwp_emp_isl_row_independence = {
+	if = {
+		limit = { cwp_emp_isl_row_fits = { REGION = $REGION$ TAG = $TAG$ OWNER = $OWNER$ ANY = $ANY$ } }
+		cwp_emp_isl_create = { TAG = $TAG$ }
+		c:$TAG$ ?= { cwp_emp_isl_born_independent = yes }
+	}
+}
+
+# State scope: the dependency. Only the owner's part of a divided state region changes hands.
+cwp_emp_isl_create = {
+	create_country = {
+		tag = $TAG$
+		origin = scope:cwp_emp_isl_owner
+		state = scope:cwp_emp_isl_state
+	}
+	if = {
+		limit = {
+			exists = c:$TAG$
+			state_region = s:STATE_GABON
+		}
+		scope:cwp_emp_isl_owner = {
+			every_scope_state = {
+				limit = {
+					c:SPA ?= owner
+					state_region = s:STATE_SOUTH_CAMEROON
+					is_incorporated = no
+				}
+				remove_variable = cwp_emp_isl_waits
+				set_state_owner = c:$TAG$
+			}
+		}
+	}
+}
+
+# Country scope: the new country, by either road.
+cwp_emp_isl_born = {
+	save_scope_as = cwp_emp_isl_new
+	copy_laws = scope:cwp_emp_isl_owner
+	set_variable = { name = cwp_metropole value = scope:cwp_emp_isl_owner }
+	cwp_recognition_set_recognized = yes
+	if = {
+		limit = { NOT = { has_modifier = cwp_new_nation } }
+		add_modifier = {
+			name = cwp_new_nation
+			years = 10
+			is_decaying = yes
+		}
+	}
+	change_relations = {
+		country = scope:cwp_emp_isl_owner
+		value = 30
+	}
+	# Peoples and segregation are looked at once the population of the new country has been counted
+	trigger_event = { id = cwp_emp_isl.3 days = 3 }
+}
+
+cwp_emp_isl_born_independent = {
+	cwp_emp_isl_born = yes
+	set_variable = cwp_former_colony
+	set_variable = cwp_emp_consent
+	# A crown with an elected parliament: the British one is shared, another monarchy leaves a republic. Decided here,
+	# because the constitution step asks for a foreign ruler, and a new country may have found a king of its own.
+	if = {
+		limit = { has_law = law_type:law_monarchy }
+		if = {
+			limit = {
+				scope:cwp_emp_isl_owner = {
+					c:GBR ?= this
+					cwp_crown_has_elected_parliament = yes
+				}
+			}
+			set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
+		}
+		else = { activate_law = law_type:law_parliamentary_republic }
+	}
+	cwp_new_state_constitution = { METROPOLE = scope:cwp_emp_isl_owner }
+	if = {
+		limit = { has_global_variable = cwp_tide_new_independences }
+		change_global_variable = { name = cwp_tide_new_independences add = 1 }
+	}
+	cwp_record_ending = { JE = emp_dependency END = independence }
+	cwp_emp_isl_notify_country = { KIND = independence }
+	save_scope_as = cwp_new_state
+	trigger_event = { id = cwp_decolonization.1 popup = yes }
+}
+
+### No new country. State scope: the dependency; needs scope:cwp_emp_isl_owner.
+
+cwp_emp_isl_become_province = {
+	cwp_emp_isl_find_people = yes
+	cwp_emp_isl_each_voter = { DO = cwp_emp_isl_incorporate }
+	cwp_record_ending_global = { JE = emp_dependency END = province }
+	cwp_emp_isl_notify_state = { KIND = province }
+}
+
+cwp_emp_isl_stay = {
+	cwp_emp_isl_find_people = yes
+	cwp_emp_isl_each_voter = { DO = cwp_emp_isl_keep_status }
+	cwp_record_ending_global = { JE = emp_dependency END = stayed }
+	cwp_emp_isl_notify_state = { KIND = stayed }
+}
+
+# State scope. DO for the territory that voted and, before it, for the one that follows its vote.
+cwp_emp_isl_each_voter = {
+	if = {
+		limit = { state_region = s:STATE_GABON }
+		scope:cwp_emp_isl_owner = {
+			every_scope_state = {
+				limit = { cwp_emp_isl_follows = yes }
+				$DO$ = yes
+			}
+		}
+	}
+	scope:cwp_emp_isl_state = { $DO$ = yes }
+}
+
+cwp_emp_isl_incorporate = {
+	remove_variable = cwp_emp_isl_waits
+	set_state_type = incorporated
+	add_acceptance = {
+		target = scope:cwp_emp_isl_people
+		value = 15
+	}
+}
+
+cwp_emp_isl_keep_status = {
+	remove_variable = cwp_emp_isl_waits
+	set_variable = { name = cwp_emp_isl_voted months = 240 }
+	add_acceptance = {
+		target = scope:cwp_emp_isl_people
+		value = 10
+	}
+}
+
+### Records and toasts
+
+# Root and scope: a country that broke away from a colonial power (cwp_emp_isl_on_secession). Counted once the war is over.
+cwp_emp_isl_seceded_pulse = {
+	if = {
+		limit = { is_at_war = no }
+		remove_variable = cwp_emp_isl_seceded
+		every_scope_state = {
+			limit = { has_variable = cwp_emp_isl_waits }
+			remove_variable = cwp_emp_isl_waits
+			cwp_record_ending_global = { JE = emp_dependency END = seceded }
+		}
+	}
+}
+
+# State scope. Toast cwp_emp_isl_<KIND> to a human owner.
+cwp_emp_isl_notify_state = {
+	set_global_variable = { name = cwp_emp_isl_msg_state value = scope:cwp_emp_isl_state }
+	scope:cwp_emp_isl_owner = {
+		if = {
+			limit = { is_player = yes }
+			post_notification = cwp_emp_isl_$KIND$
+		}
+	}
+}
+
+# Country scope: the new country, or the neighbor that gained the territory. Toast to a human old owner.
+cwp_emp_isl_notify_country = {
+	set_global_variable = { name = cwp_emp_isl_msg_country value = this }
+	scope:cwp_emp_isl_owner = {
+		if = {
+			limit = { is_player = yes }
+			post_notification = cwp_emp_isl_$KIND$
+		}
+	}
+}
+
+### Console tests (cwp_emp_isl.90-.96)
+
+# Root and scope: the owner. The most populous dependency that waits votes with a fixed result. ANY = no: one
+# that can become a country.
+cwp_emp_isl_test = {
+	save_scope_as = cwp_emp_isl_owner
+	cwp_emp_isl_mark = yes
+	clear_saved_scope = cwp_emp_isl_tested
+	every_scope_state = {
+		limit = { cwp_emp_isl_can_be_called = yes }
+		cwp_emp_isl_rows = { DO = cwp_emp_isl_row_find }
+	}
+	ordered_scope_state = {
+		limit = {
+			cwp_emp_isl_can_be_called = yes
+			OR = {
+				always = $ANY$
+				has_variable = cwp_emp_isl_has_tag
+			}
+		}
+		order_by = state_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_emp_isl_tested
+	}
+	scope:cwp_emp_isl_tested ?= {
+		cwp_emp_isl_prepare = yes
+		set_variable = { name = cwp_emp_isl_result value = $RESULT$ }
+		cwp_emp_isl_apply_result = yes
+	}
+}

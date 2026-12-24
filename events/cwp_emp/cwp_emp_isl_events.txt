@@ -1,0 +1,196 @@
+﻿namespace = cwp_emp_isl
+
+# Cold War Project: end of empire, the dependencies that choose a status (docs/agents/areas/empire-isl.md)
+
+# What May They Vote On? Root = the owner; scope:cwp_emp_isl_largest = its most populous dependency that waits. Asked at
+# tide tier 2 or when a dependency is restless; again after ten years at the earliest.
+cwp_emp_isl.1 = {
+	type = country_event
+	placement = scope:cwp_emp_isl_largest
+	duration = 3
+
+	title = cwp_emp_isl.1.t
+	desc = cwp_emp_isl.1.d
+
+	event_image = {
+		video = "southamerica_election"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		any_scope_state = { cwp_emp_isl_can_be_called = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_isl_owner
+	}
+
+	# Independence is on the ballot
+	option = {
+		name = cwp_emp_isl.1.a
+		default_option = yes
+		cwp_emp_isl_set_ballot = { B = 1 }
+		custom_tooltip = cwp_emp_isl_ballot_1_tt
+		custom_tooltip = cwp_emp_isl_shifts_1_tt
+		custom_tooltip = cwp_emp_isl_calls_tt
+		custom_tooltip = cwp_emp_isl_promise_tt
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					has_law = law_type:law_monarchy
+					country_has_voting_franchise = yes
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 3
+				}
+				add = 15
+			}
+		}
+	}
+
+	# Provinces with full rights
+	option = {
+		name = cwp_emp_isl.1.c
+		cwp_emp_isl_set_ballot = { B = 3 }
+		add_modifier = {
+			name = cwp_emp_provincial_administration
+			months = 60
+		}
+		custom_tooltip = cwp_emp_isl_ballot_3_tt
+		custom_tooltip = cwp_emp_isl_shifts_3_tt
+		custom_tooltip = cwp_emp_isl_calls_tt
+		custom_tooltip = cwp_emp_isl_promise_tt
+		ai_chance = {
+			base = 15
+			# France: a republic that means its overseas departments
+			modifier = {
+				trigger = {
+					country_rank < rank_value:superpower
+					country_has_voting_franchise = yes
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+				add = 40
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						has_law = law_type:law_racial_segregation
+						has_law = law_type:law_ethnostate
+					}
+				}
+				factor = 0
+			}
+		}
+	}
+
+	# No vote
+	option = {
+		name = cwp_emp_isl.1.e
+		hidden_effect = { cwp_emp_isl_refuse_vote = yes }
+		cwp_emp_isl_set_ballot = { B = 0 }
+		custom_tooltip = cwp_emp_isl_no_vote_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_autocracy
+						has_law_or_variant = law_type:law_single_party_state
+					}
+				}
+				add = 60
+			}
+		}
+	}
+}
+
+# Hidden. Root = a new country, three days old: its peoples are counted, and a colour bar its owner's laws brought goes
+# if the primary cultures are the majority.
+cwp_emp_isl.3 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_emp_new_culture_step = yes
+		cwp_new_state_drop_segregation = yes
+	}
+}
+
+### Console tests
+
+# event cwp_emp_isl.90 <owner>: the question comes now, also if it was answered before.
+cwp_emp_isl.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		save_scope_as = cwp_emp_isl_owner
+		cwp_emp_isl_mark = yes
+		if = {
+			limit = { any_scope_state = { cwp_emp_isl_can_be_called = yes } }
+			cwp_emp_isl_send_question = yes
+		}
+	}
+}
+
+# event cwp_emp_isl.91 <owner>: the most populous dependency that can become a country votes for independence.
+cwp_emp_isl.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_emp_isl_test = { RESULT = 1 ANY = no } }
+}
+
+# event cwp_emp_isl.93 <owner>: its most populous dependency becomes a province.
+cwp_emp_isl.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_emp_isl_test = { RESULT = 3 ANY = yes } }
+}
+
+# event cwp_emp_isl.94 <owner>: its most populous dependency stays as it is.
+cwp_emp_isl.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = { cwp_emp_isl_test = { RESULT = 4 ANY = yes } }
+}
+
+# event cwp_emp_isl.96: every dependency that waits for a vote, in game.log and debug.log (31 on 1 January 1946).
+cwp_emp_isl.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		every_country = {
+			limit = {
+				cwp_is_colonial_metropole_tag = yes
+				any_scope_state = { cwp_emp_is_dependency = yes }
+			}
+			every_scope_state = {
+				limit = { cwp_emp_is_dependency = yes }
+				debug_log = "cwp_emp_isl: dependency"
+				debug_log_scopes = yes
+			}
+		}
+	}
+}
