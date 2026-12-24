@@ -18,6 +18,6 @@ Untested in game. An export power sells into the market of the ally that defends
 
 **Duties.** The patron's import tariff goes to High. Is it High already, or does his law allow none, the exporter gets `cwp_tq_surcharge`. An AI patron goes back to the level it had (`cwp_tq_duty_tariff` = low or none), a player lowers it himself.
 
-**Seams.** L1 bubble: write `cwp_ab_easy_money` in `cwp_tq.8` option a. L9 trade rounds: one more line in `cwp_tq_loudness` and in the status tooltip. L11: replace the body of `cwp_tq_cold_war_on`.
+**Seams.** `cwp_tq.8` option a writes `cwp_ab_easy_money` (60 months) for the property boom (own link commit). Not wired: L9 trade rounds: one more line in `cwp_tq_loudness` and in the status tooltip. L11: replace the body of `cwp_tq_cold_war_on`.
 
 **Launch checks.** How often do `clippers` flood (never measured; the run behind the design measured `merchant_marine`); does pressure 2 bring a demand in most runs; how often is each ending reached; do both entries survive the month in which they open; does `market ?= { owner ?= root }` hold for Japan and the USA. Do `mg:` shares and imports read as expected (`event cwp_tq.99 JAP`, debug.log); does `high_tariffs` lower exports within a year (if not, add `cwp_tq_restraint` as well); does an AI keep the level; is a plant counted when its owner is a foreign company or investor; the status tooltip (20 to 28 lines) fits.
