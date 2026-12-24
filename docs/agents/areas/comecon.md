@@ -17,7 +17,7 @@ Built 24 December 2026 on the organization template ([intl-orgs.md](intl-orgs.md
 
 - **Price of taking part**: leverage resistance -10% and liberty desire -0.05 a week. The leader pays 5% influence per plan.
 - **Standing aside**: +5 legitimacy for three years, -10 relations with the leader. The member can join the plan later.
-- **Leaving a plan or the council**: -3% throughput for two years, -15 relations; the leader accepts or cuts deliveries (`cwp_cmea.5`).
+- **Leaving a plan or the council**: -15 relations, and -3% throughput for two years for a member that was in a plan; the leader accepts or cuts deliveries (`cwp_cmea.5`).
 - **AI**: `cwp_cmea_weigh` picks a visible reason. Own oil (10+ levels) or an agricultural part make standing aside likely, as in Romania in 1964, without a tag.
 - **End**: the leader is no longer a council republic, or has fewer than two partners. Every member loses 15% trade advantage for two years. It can be founded again after ten years.
 
@@ -29,7 +29,7 @@ Header of `common/scripted_effects/cwp_cmea_effects.txt`. `cwp_cmea_monthly` run
 
 `cwp_cmea*.txt` in `common/` journal_entries, decisions, scripted_buttons, scripted_effects, scripted_triggers, script_values, static_modifiers and customizable_localization; `events/cwp_intl_orgs/cwp_cmea_events.txt`; `localization/english/cwp/diplomacy/cwp_cmea_l_english.yml`.
 
-`cwp_ebloc_comecon_decision` ("Coordinate Our Allies' Plans") covers the same ground. It should be hidden while `cwp_cmea_founded` is set.
+`cwp_ebloc_comecon_decision` ("Coordinate Our Allies' Plans") covers the same ground. It is hidden while `cwp_cmea_founded` is set.
 
 ## Endings
 
