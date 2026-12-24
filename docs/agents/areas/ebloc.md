@@ -11,7 +11,7 @@ Prefix `cwp_ebloc_`, event namespace `cwp_ebloc`. **Rule (2 Dec 2026):** outcome
 | `je_cwp_ebloc_succession` | a leader of five years or more has gone, or the ruler is 72 | thaw, collective, hardline; hidden: lapsed (10 years, or 5 under an old ruler), void. Thaw and collective give +15% enactment and +300 AI weight for `law_single_party_state` |
 | `je_cwp_ebloc_bloc_crisis` | script, monthly: see below | crushed, left_bloc, terms, goulash, order, stalled, void |
 | `je_cwp_ebloc_stagnation` | a command economy whose living standards trailed the West's three years running, or that fell behind it for 15 years | reformed (+2), decay (-1 with debt or low legitimacy), stalled (120 months), abandoned (plan or communist rule gone) |
-| `je_cwp_ebloc_perestroika` | history and pressure in a party-state, no succession or stagnation open | renewal, putsch_won, putsch_failed, communism_falls, stalled (120 months without suffrage), void |
+| `je_cwp_ebloc_perestroika` | history and pressure in a party-state, no succession or stagnation open | renewal, putsch_won, putsch_failed, communism_falls, stalled (120 months without renewal, and universal suffrage not being enacted), void |
 
 ## The crisis of party rule
 
