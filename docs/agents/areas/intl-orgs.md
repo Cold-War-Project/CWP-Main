@@ -133,6 +133,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - [asean.md](asean.md): the Association of Southeast Asian Nations (`asean`)
 - [comecon.md](comecon.md): the Council for Mutual Economic Assistance (`cmea`)
 - [arab-league.md](arab-league.md): the Arab League (`arl`)
+- [un-secretary-general.md](un-secretary-general.md): the Secretary-General of the UN
 
 ## Next slices
 

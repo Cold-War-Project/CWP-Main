@@ -1,0 +1,231 @@
+﻿# Cold War Project: the Secretary-General of the United Nations. State layout: common/scripted_effects/cwp_unsg_effects.txt.
+
+# No scope: which step of an election is under way.
+cwp_unsg_stage_is = { global_var:cwp_unsg_stage ?= flag:$STAGE$ }
+
+# No scope: somebody holds the post.
+cwp_unsg_in_office = { exists = global_var:cwp_unsg_country }
+
+# Character scope: trained in diplomacy.
+cwp_unsg_is_diplomat = {
+	OR = {
+		has_trait = basic_diplomat
+		has_trait = experienced_diplomat
+		has_trait = masterful_diplomat
+	}
+}
+
+# Character scope: a national whom the government could put forward: a politician who leads neither the country nor a party.
+cwp_unsg_person_fits = {
+	is_character_alive = yes
+	has_role = character_role_politician
+	is_ruler_of_own_country = no
+	is_heir_of_own_country = no
+	is_interest_group_leader = no
+	is_in_exile_pool = no
+	age >= 35
+	age <= 68
+	NOT = { has_role_of_type = general }
+	NOT = { has_role_of_type = admiral }
+	NOT = { has_role = character_role_cwp_secretary_general }
+}
+
+# Country scope: a member whose national can hold the post. By custom not a permanent member or another great power.
+cwp_unsg_can_be_named = {
+	has_variable = cwp_io_member_un
+	NOT = { has_variable = cwp_io_veto_un }
+	is_subject = no
+	is_revolutionary = no
+	is_power_bloc_leader = no
+	is_at_war = no
+	country_rank < rank_value:great_power
+	NOT = { has_variable = cwp_unsg_vetoed_by }
+}
+
+# Country scope: its capital lies on the same continent as that of the country in OTHER.
+cwp_unsg_same_continent = {
+	OR = {
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_africa }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_africa } }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_asia }
+			$OTHER$ ?= { capital ?= { is_in_geographic_region = geographic_region_asia } }
+		}
+		AND = {
+			capital ?= {
+				OR = {
+					is_in_geographic_region = geographic_region_north_america
+					is_in_geographic_region = geographic_region_south_america
+				}
+			}
+			$OTHER$ ?= {
+				capital ?= {
+					OR = {
+						is_in_geographic_region = geographic_region_north_america
+						is_in_geographic_region = geographic_region_south_america
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope (a permanent member): the camp it belongs to has lost confidence in the Secretary-General.
+cwp_unsg_confidence_below = {
+	has_global_variable = cwp_unsg_east
+	has_global_variable = cwp_unsg_west
+	trigger_if = {
+		limit = { cwp_io_in_eastern_camp = yes }
+		global_var:cwp_unsg_east < $VALUE$
+	}
+	trigger_else = {
+		global_var:cwp_unsg_west < $VALUE$
+	}
+}
+
+# No scope: scope:cwp_unsg_pm = a permanent member, scope:cwp_unsg_name = the candidate's country: that country belongs to a power bloc
+# whose leader this permanent member is on bad terms with. So bloc membership counts only once the camps are at odds.
+cwp_unsg_is_in_rival_bloc = {
+	scope:cwp_unsg_name = {
+		is_in_power_bloc = yes
+		power_bloc ?= {
+			power_bloc_leader ?= {
+				NOT = { this = scope:cwp_unsg_pm }
+				OR = {
+					has_war_with = scope:cwp_unsg_pm
+					relations:scope:cwp_unsg_pm <= relations_threshold:poor
+				}
+			}
+		}
+	}
+}
+
+# No scope: a second term can be asked for: first term, still alive, and the home country is still a member.
+cwp_unsg_can_stand_again = {
+	global_var:cwp_unsg_term ?= 1
+	global_var:cwp_unsg_country ?= {
+		has_variable = cwp_io_member_un
+		is_revolutionary = no
+	}
+}
+
+# No scope: the office has lost its holder: dead, or the home country is gone or has left the United Nations.
+cwp_unsg_has_fallen_vacant = {
+	has_global_variable = cwp_unsg_country
+	OR = {
+		NOT = { global_var:cwp_unsg_country ?= { has_variable = cwp_io_member_un } }
+		AND = {
+			has_global_variable = cwp_unsg_holder
+			NOT = { global_var:cwp_unsg_holder ?= { is_character_alive = yes } }
+		}
+	}
+}
+
+# Country scope: a government to which mediation can be offered.
+cwp_unsg_can_be_mediated = {
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_variable = cwp_unsg_left_alone }
+}
+
+# Diplomatic play scope: a war of three months or more between two governments.
+cwp_unsg_war_fits = {
+	cwp_unsc_play_is_between_governments = yes
+	war ?= {
+		war_duration_months >= 3
+		attacker_warleader ?= { cwp_unsg_can_be_mediated = yes }
+		defender_warleader ?= { cwp_unsg_can_be_mediated = yes }
+	}
+}
+
+# Diplomatic play scope: a crisis between two governments that is not a war yet.
+cwp_unsg_crisis_fits = {
+	is_war = no
+	NOR = {
+		is_diplomatic_play_type = dp_revolution
+		is_diplomatic_play_type = dp_secession
+		is_diplomatic_play_type = dp_independence
+		is_diplomatic_play_type = dp_native_uprising
+		is_diplomatic_play_type = dp_cwp_chinese_civil_war
+		is_diplomatic_play_type = dp_leave_power_bloc
+	}
+	initiator ?= { cwp_unsg_can_be_mediated = yes }
+	target ?= { cwp_unsg_can_be_mediated = yes }
+}
+
+# Diplomatic play scope: one of the two sides asked for good offices.
+cwp_unsg_side_asked = {
+	OR = {
+		initiator ?= { has_variable = cwp_unsg_asked }
+		target ?= { has_variable = cwp_unsg_asked }
+		war ?= {
+			OR = {
+				attacker_warleader ?= { has_variable = cwp_unsg_asked }
+				defender_warleader ?= { has_variable = cwp_unsg_asked }
+			}
+		}
+	}
+}
+
+# Country scope: one half of a divided nation, with tension of 50 or more.
+cwp_unsg_division_fits = {
+	has_variable = cwp_tmpl_dn_other
+	has_variable = cwp_tmpl_dn_tension
+	var:cwp_tmpl_dn_tension >= 50
+	is_at_war = no
+	cwp_unsg_can_be_mediated = yes
+	var:cwp_tmpl_dn_other ?= {
+		has_variable = cwp_tmpl_dn_tension
+		is_at_war = no
+		cwp_unsg_can_be_mediated = yes
+	}
+}
+
+# Country scope: a leading party to a war or crisis, or half of a tense divided nation.
+cwp_unsg_can_ask = {
+	OR = {
+		any_scope_war = {
+			war_duration_months >= 3
+			OR = {
+				attacker_warleader ?= { this = root }
+				defender_warleader ?= { this = root }
+			}
+		}
+		is_diplomatic_play_initiator = yes
+		is_diplomatic_play_target = yes
+		cwp_unsg_division_fits = yes
+	}
+}
+
+# Diplomatic play scope: the war or crisis between the two countries that were offered good offices.
+cwp_unsg_is_the_dispute = {
+	OR = {
+		war ?= {
+			OR = {
+				AND = {
+					attacker_warleader ?= { global_var:cwp_unsg_first ?= this }
+					defender_warleader ?= { global_var:cwp_unsg_second ?= this }
+				}
+				AND = {
+					attacker_warleader ?= { global_var:cwp_unsg_second ?= this }
+					defender_warleader ?= { global_var:cwp_unsg_first ?= this }
+				}
+			}
+		}
+		AND = {
+			is_war = no
+			initiator ?= { global_var:cwp_unsg_first ?= this }
+			target ?= { global_var:cwp_unsg_second ?= this }
+		}
+	}
+}
+
+# No scope
+cwp_unsg_offer_is = { global_var:cwp_unsg_offer ?= flag:$KIND$ }
