@@ -66,18 +66,20 @@ def condition(row, factors):
     return out
 
 
-def trigger(name, inner, listers, excluded):
-    """Company scope. listers: the only company types that list the good, or empty if every fitting company does."""
-    out = [f"{name} = {{"]
-    if len(listers) == 1:
-        out += [f"\tis_company_type = company_type:{listers[0]}"]
-    elif listers:
-        out += ["\tOR = {", *(f"\t\tis_company_type = company_type:{c}" for c in listers), "\t}"]
-    return out + ["\towner ?= {", *(f"\t\t{line}" for line in inner), "\t}", *(f"\t{t} = no" for t in excluded), "}", ""]
+def trigger(name, inner, excluded):
+    """Country scope: the game asks a prestige good's `possible` of the country, so is_company_type fails there. Which
+    company makes the good is decided by possible_prestige_goods alone."""
+    return [f"{name} = {{", *(f"\t{line}" for line in inner), *(f"\t{t} = no" for t in excluded), "}", ""]
+
+
+def firms_own(row):
+    """An origin that only named firms list: they get no quality grade of the same good (attach), so it excludes none."""
+    return bool(row["states"]) and not {"g", "*"} & set(row["firms"])
 
 
 def files(rows, factors, companies):
-    """The generated goods, triggers and names. A row holds only where no earlier row of its good does for that company.
+    """The generated goods, triggers and names. A row holds only where no earlier row of its good that generic companies
+    list does.
     companies: {path: text} after attach()."""
     texture = dict(re.findall(r'^(\w+) = \{[^}]*?texture = "([^"]+)"', read("common/goods/00_goods.txt"), re.M | re.S))
     listers = collections.defaultdict(list)
@@ -87,18 +89,19 @@ def files(rows, factors, companies):
             for good in block.group(1).split() if block else []:
                 listers[good].append(company)
     head = "# Cold War Project: prestige goods that any fitting company can make (docs/agents/areas/companies.md).\n# Generated " + BY
-    goods, triggers, before = [head, ""], [head, "# Company scope.", ""], collections.defaultdict(list)
+    goods, triggers, before = [head, ""], [head, "# Country scope.", ""], collections.defaultdict(list)
     for good, olds in old_origins().items():
         if any(r["good"] == good for r in rows):
             for key, text in olds:
                 name = "cwp_can_make_" + key.replace("prestige_good_cwp_", "")
                 triggers += [f"# Same condition as {key} in {OLD_GOODS}.",
-                             *trigger(name, [line[1:] for line in text.splitlines()], listers[key], [])]
-                before[good].append(name)
+                             *trigger(name, [line[1:] for line in text.splitlines()], [])]
+                if any(c.startswith("company_cwp_basic_") for c in listers[key]):
+                    before[good].append(name)
     for r in rows:
-        triggers += trigger(r["trigger"], condition(r, factors), [] if "*" in r["firms"] else listers[r["key"]],
-                            before[r["good"]])
-        before[r["good"]].append(r["trigger"])
+        triggers += trigger(r["trigger"], condition(r, factors), [] if firms_own(r) else before[r["good"]])
+        if not firms_own(r):
+            before[r["good"]].append(r["trigger"])
         goods += [f"{r['key']} = {{", "\tpossible = {", f"\t\t{r['trigger']} = yes", "\t}",
                   f"\tbase_good = {r['good']}", "\tprestige_bonus = 0.1", f'\ttexture = "{texture[r["good"]]}"', "}", ""]
     names = "l_english:\n" + "".join(f' {r["key"]}: "{r["name"]}"\n' for r in rows)
@@ -117,7 +120,9 @@ def attach(text, rows, base):
         own = [g for g in block.group(1).split() if g not in mine] if block else []
         generic = name.startswith("cwp_basic_")
         taken = set() if generic else {base[g] for g in own}  # a firm with a brand in this good makes the brand
+        origins = {r["good"] for r in rows if firms_own(r) and name in r["firms"]}  # and a firm with an origin the origin
         add = [r["key"] for r in rows if core & set(r["buildings"]) and r["good"] not in taken
+               and (r["states"] or r["good"] not in origins)
                and ("*" in r["firms"] or name in r["firms"] or generic and "g" in r["firms"])]
         if not generic:
             for good in add[MAX_PER_COMPANY - len(own):]:
