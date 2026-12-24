@@ -49,6 +49,42 @@ cwp_emp_new.1 = {
 		}
 	}
 
+	# Cooperation treaty and a common currency
+	option = {
+		name = cwp_emp_new.1.b
+		cwp_emp_new_set_terms = { T = 2 }
+		custom_tooltip = cwp_emp_new_offer_tt
+		custom_tooltip = cwp_emp_new_offer_currency_tt
+		custom_tooltip = cwp_emp_new_offer_cost_tt
+		hidden_effect = {
+			scope:cwp_emp_state = { cwp_emp_new_offer = yes }
+		}
+		custom_tooltip = cwp_emp_new_standing_tt
+		ai_chance = {
+			base = 15
+			# France: a republic and a great power that means to stay one
+			modifier = {
+				trigger = {
+					country_rank >= rank_value:major_power
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					any_direct_subject = {
+						count >= 2
+						cwp_is_tracked_colony = yes
+					}
+				}
+				add = 10
+			}
+		}
+	}
+
 	# Friendship without conditions
 	option = {
 		name = cwp_emp_new.1.c
@@ -100,7 +136,17 @@ cwp_emp_new.2 = {
 	duration = 3
 
 	title = cwp_emp_new.2.t
-	desc = cwp_emp_new.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_emp_new.2.d_currency
+				trigger = { var:cwp_emp_offer >= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_emp_new.2.d
+			}
+		}
+	}
 
 	event_image = {
 		video = "unspecific_signed_contract"
@@ -160,6 +206,77 @@ cwp_emp_new.2 = {
 	}
 }
 
+# A Currency of Our Own. Root = a member of its former ruler's currency zone.
+cwp_emp_new.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_emp_new.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_emp_new.5.d_left
+				trigger = { cwp_cw_is_communist_state = yes }
+			}
+			triggered_desc = {
+				desc = cwp_emp_new.5.d
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_modifier = cwp_emp_currency_zone
+		var:cwp_metropole ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_emp_state
+		var:cwp_metropole = { save_scope_as = cwp_emp_met }
+	}
+
+	option = {
+		name = cwp_emp_new.5.a
+		cwp_emp_new_leave_zone = yes
+		add_modifier = {
+			name = cwp_emp_own_currency
+			months = 60
+		}
+		hidden_effect = {
+			cwp_emp_new_notify = { KIND = own_currency }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { scope:cwp_emp_met = { relations:root < 0 } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_emp_new.5.b
+		default_option = yes
+		custom_tooltip = cwp_emp_new_zone_stay_tt
+		hidden_effect = {
+			set_variable = { name = cwp_emp_zone_stays months = 120 }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
 ### Console tests
 
 # event cwp_emp_new.90 <colony>: the colony leaves by agreement today. The metropole is asked at the next monthly pulse
@@ -210,5 +327,27 @@ cwp_emp_new.91 = {
 		set_variable = cwp_emp_terms_done
 		set_variable = { name = cwp_emp_offer value = 1 months = 12 }
 		trigger_event = { id = cwp_emp_new.2 popup = yes }
+	}
+}
+
+# event cwp_emp_new.92 <former colony>: it joins its former metropole's currency zone, and the question of a currency of
+# its own comes at once (cwp_emp_new.5).
+cwp_emp_new.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	trigger = {
+		is_subject = no
+		has_variable = cwp_metropole
+		var:cwp_metropole ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_modifier = cwp_emp_currency_zone } }
+			add_modifier = { name = cwp_emp_currency_zone }
+		}
+		trigger_event = { id = cwp_emp_new.5 popup = yes }
 	}
 }
