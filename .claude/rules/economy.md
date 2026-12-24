@@ -138,6 +138,7 @@ pm_a = {
 
 ## Companies, charters, prestige goods
 
+- Every building and company type has a picture of its own: photo scene in a brass frame for buildings, enamel badge for companies. Add one with `tools/icon_art/building_icons.py` or `company_logos.py` (see `tools/icon_art/README.md`), check with `python3 .claude/tools/check_icons.py`. Never a real firm's emblem.
 - `company_types`: `icon`, `background`, `flavored_company`, `building_types = { }`, `extension_building_types = { }`, `potential`/`attainable`/`possible` (country scope, they sort a company into hidden/potential/attainable/available), `can_establish_in` (state), `prosperity_modifier`, `possible_prestige_goods`, `prestige_goods_trigger`, `preferred_headquarters`, `ai_will_do`, `ai_weight`, `ai_construction_targets = { building_x = { level = 5 state_trigger = { } } }` (an empty `state_trigger` does nothing by design), dynamic naming keys.
 - `prestige_goods`: `{ base_good = <goods> prestige_bonus = 0.1 texture = "..." possible = { } }`.
 - `company_charter_types` (not replaced; the mod rewrites the vanilla charters with `REPLACE:` in `zz_vanilla_company_charter_types.txt`): `type = industry/investment/monopoly/trade/colonization`, `icon`, `cooldown`, `additional_input`, `possible`, `ai_possible`, `ai_weight`. 
