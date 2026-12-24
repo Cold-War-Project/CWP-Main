@@ -4,6 +4,7 @@
 #   cwp_sh_ao_open       the entry is running (counted for the cap of 6)
 #   cwp_sh_ao_done       the entry has ended: it comes once
 #   cwp_sh_ao_share      factory levels in percent of oil levels, this year's
+#   cwp_sh_ao_base       oil levels at the opening
 #   cwp_sh_ao_months     months since the opening
 #   cwp_sh_ao_fund       months paid into the sovereign fund, 180 at most; it stays when we stop paying
 #   cwp_sh_ao_raided     the fund has been raided (once)
@@ -12,6 +13,14 @@
 
 # Root = country, yearly.
 cwp_sh_ao_yearly = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_ao_open
+			NOT = { has_journal_entry = je_cwp_sh_after_oil }
+		}
+		cwp_sh_ao_cleanup = yes
+	}
 	if = {
 		limit = { has_variable = cwp_sh_ao_open }
 		set_variable = { name = cwp_sh_ao_share value = cwp_sh_ao_share_now }
@@ -29,6 +38,7 @@ cwp_sh_ao_yearly = {
 		random = {
 			chance = 35
 			set_variable = cwp_sh_ao_open
+			set_variable = { name = cwp_sh_ao_base value = cwp_sh_oil_levels }
 			set_variable = { name = cwp_sh_ao_share value = cwp_sh_ao_share_now }
 			set_variable = { name = cwp_sh_ao_months value = 0 }
 			set_variable = { name = cwp_sh_ao_fund value = 0 }
@@ -88,6 +98,7 @@ cwp_sh_ao_cleanup = {
 		remove_variable = cwp_sh_ao_buyers_seen
 	}
 	remove_variable = cwp_sh_ao_share
+	remove_variable = cwp_sh_ao_base
 	remove_variable = cwp_sh_ao_months
 	remove_variable = cwp_sh_ao_fund
 	remove_variable = cwp_sh_ao_open
