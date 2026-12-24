@@ -73,10 +73,19 @@ cwp_purge_case_open = {
 		cwp_purge_in_reach = yes
 		is_ruler_of_own_country = no
 		owner ?= { this = root }
+		cwp_purge_not_at_the_front = yes
 	}
 }
 
 ########## Character scope ##########
+
+# Not a commander in wartime.
+cwp_purge_not_at_the_front = {
+	OR = {
+		cwp_purge_is_officer = no
+		owner ?= { is_at_war = no }
+	}
+}
 
 cwp_purge_is_officer = {
 	OR = {
@@ -92,21 +101,40 @@ cwp_purge_in_reach = {
 	is_immortal = no
 }
 
-# The security organs can open a file: a commander, the leader of an interest group with political weight, or an
-# agitator. Never the ruler or the heir, and nobody twice within ten years.
+# The security organs can open a file: a commander (in peacetime, at most three in one purge), the leader of an interest
+# group with political weight (each group once per purge), or an agitator. Never the ruler or the heir, and nobody twice
+# within ten years.
 cwp_purge_can_be_accused = {
 	cwp_purge_in_reach = yes
 	is_busy = no
 	is_ruler_of_own_country = no
 	is_heir_of_own_country = no
 	NOT = { has_variable = cwp_purge_heard }
-	OR = {
-		cwp_purge_is_officer = yes
-		has_role_of_type = agitator
-		AND = {
-			is_interest_group_leader = yes
-			interest_group ?= { is_marginal = no }
+	trigger_if = {
+		limit = { is_interest_group_leader = yes }
+		interest_group ?= { NOT = { has_variable = cwp_purge_group_heard } }
+	}
+	trigger_if = {
+		limit = { cwp_purge_is_officer = yes }
+		owner ?= { cwp_purge_officers_reachable = yes }
+	}
+	trigger_else = {
+		OR = {
+			has_role_of_type = agitator
+			AND = {
+				is_interest_group_leader = yes
+				interest_group ?= { is_marginal = no }
+			}
 		}
+	}
+}
+
+# Country scope: no commander is accused in wartime, and at most three in one purge.
+cwp_purge_officers_reachable = {
+	is_at_war = no
+	trigger_if = {
+		limit = { has_variable = cwp_purge_officers_heard }
+		var:cwp_purge_officers_heard < 3
 	}
 }
 
@@ -115,47 +143,40 @@ cwp_purge_ground_plot = {
 	has_variable = golpista_var
 }
 
-# A commander the coup system counts as disloyal.
+# A disloyal commander (loyalty below 0) whose group disapproves of the government, or one who loathes the regime itself.
+# Loyalty is group approval x5 plus up to 50 either way for the commander's ideology.
 cwp_purge_ground_officer = {
 	cwp_purge_is_officer = yes
-	loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+	loyalty < 0
+	OR = {
+		loyalty <= -25
+		interest_group ?= { ig_approval <= -5 }
+	}
 }
 
-# Leads a strong group that is outside the government or angry with it.
+# Leads a strong group that disapproves of the government.
 cwp_purge_ground_opposition = {
 	is_interest_group_leader = yes
 	interest_group ?= {
-		ig_clout >= 0.12
-		OR = {
-			is_in_government = no
-			ig_approval <= -5
-		}
+		ig_clout >= 0.15
+		ig_approval <= -5
 	}
 }
 
-# Leads a powerful group inside the government: strong enough to replace the ruler.
-cwp_purge_ground_rival = {
-	is_interest_group_leader = yes
-	interest_group ?= {
-		is_powerful = yes
-		is_in_government = yes
-	}
-}
-
-# An agitator with a large following.
+# An agitator with a large following, from a group that disapproves of the government.
 cwp_purge_ground_agitator = {
 	has_role_of_type = agitator
 	popularity >= 30
+	interest_group ?= { ig_approval <= -5 }
 }
 
-# Conspires or has real power against the ruler. Removing such a person strengthens the ruler; removing anyone else
-# only spreads fear.
+# Real opposition: has the power and the anger to act against the ruler. The leadership can see this much; whether the
+# person really conspires is another matter (cwp_purge_open_file).
 cwp_purge_is_threat = {
 	OR = {
 		cwp_purge_ground_plot = yes
 		cwp_purge_ground_officer = yes
 		cwp_purge_ground_opposition = yes
-		cwp_purge_ground_rival = yes
 		cwp_purge_ground_agitator = yes
 	}
 }

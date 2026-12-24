@@ -88,10 +88,6 @@ cwp_purge.2 = {
 				trigger = { var:cwp_purge_ground = 3 }
 			}
 			triggered_desc = {
-				desc = cwp_purge.2.d_rival
-				trigger = { var:cwp_purge_ground = 4 }
-			}
-			triggered_desc = {
 				desc = cwp_purge.2.d_agitator
 				trigger = { var:cwp_purge_ground = 5 }
 			}
@@ -115,12 +111,22 @@ cwp_purge.2 = {
 			cwp_purge_running = no
 			NOT = { exists = scope:cwp_purge_target }
 			scope:cwp_purge_target ?= { cwp_purge_in_reach = no }
+			scope:cwp_purge_target ?= { cwp_purge_not_at_the_front = no }
 		}
 	}
 
 	immediate = {
 		cwp_purge_save_case = yes
 		ruler ?= { save_scope_as = cwp_purge_leader }
+	}
+
+	after = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_purge_case_pending }
+				remove_variable = cwp_purge_case_pending
+			}
+		}
 	}
 
 	# Expel: the person leaves politics, but stays free.
@@ -353,7 +359,10 @@ cwp_purge.91 = {
 
 	immediate = {
 		if = {
-			limit = { cwp_purge_running = yes }
+			limit = {
+				cwp_purge_running = yes
+				NOT = { has_variable = cwp_purge_case_pending }
+			}
 			cwp_purge_next_case = yes
 		}
 	}

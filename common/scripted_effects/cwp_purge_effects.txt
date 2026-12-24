@@ -9,6 +9,7 @@ cwp_purge_start = {
 	set_variable = { name = cwp_purge_harmless value = 0 }
 	set_variable = { name = cwp_purge_administrators_out value = 0 }
 	set_variable = { name = cwp_purge_officers_out value = 0 }
+	set_variable = { name = cwp_purge_officers_heard value = 0 }
 	ruler ?= { owner = { set_variable = { name = cwp_purge_ruler value = prev } } }
 	if = {
 		limit = { always = $BROAD$ }
@@ -68,7 +69,14 @@ cwp_purge_month = {
 			set_variable = { name = cwp_purge_turning value = 1 }
 			trigger_event = { id = cwp_purge.3 popup = yes }
 		}
-		else = {
+		# A purge lasts three years at most.
+		else_if = {
+			limit = { var:cwp_purge_months >= 36 }
+			set_variable = cwp_purge_over
+		}
+		# One case at a time: the next file waits until the last one is answered.
+		else_if = {
+			limit = { NOT = { has_variable = cwp_purge_case_pending } }
 			change_variable = { name = cwp_purge_wait subtract = 1 }
 			if = {
 				limit = { var:cwp_purge_wait <= 0 }
@@ -79,7 +87,7 @@ cwp_purge_month = {
 	}
 }
 
-# The next file: threats first; a narrow purge stops at the last of them, a broad one goes on to the harmless.
+# The next file: the most powerful first. A narrow purge takes only real opponents, a broad one anybody.
 cwp_purge_next_case = {
 	if = {
 		limit = {
@@ -104,9 +112,24 @@ cwp_purge_next_case = {
 			check_range_bounds = no
 			set_variable = { name = cwp_purge_heard years = 10 }
 			owner = { set_variable = { name = cwp_purge_target value = prev } }
+			if = {
+				limit = { is_interest_group_leader = yes }
+				interest_group ?= { set_variable = { name = cwp_purge_group_heard months = 40 } }
+			}
+			if = {
+				limit = { cwp_purge_is_officer = yes }
+				owner = { change_variable = { name = cwp_purge_officers_heard add = 1 } }
+			}
 		}
+		# Longer than the window stays open; the options clear it.
+		set_variable = { name = cwp_purge_case_pending months = 4 }
 		var:cwp_purge_target ?= { cwp_purge_note_ground = yes }
 		trigger_event = { id = cwp_purge.2 popup = yes }
+	}
+	# In wartime the commanders are out of reach, not cleared.
+	else_if = {
+		limit = { is_at_war = yes }
+		set_variable = { name = cwp_purge_wait value = 1 }
 	}
 	else = {
 		set_variable = cwp_purge_over
@@ -127,10 +150,6 @@ cwp_purge_note_ground = {
 	else_if = {
 		limit = { cwp_purge_ground_opposition = yes }
 		owner = { set_variable = { name = cwp_purge_ground value = 3 } }
-	}
-	else_if = {
-		limit = { cwp_purge_ground_rival = yes }
-		owner = { set_variable = { name = cwp_purge_ground value = 4 } }
 	}
 	else_if = {
 		limit = { cwp_purge_ground_agitator = yes }
@@ -213,19 +232,19 @@ cwp_purge_refresh_tally = {
 	cwp_purge_remove_tally = yes
 	if = {
 		limit = { var:cwp_purge_real > 0 }
-		add_modifier = { name = cwp_purge_consolidation multiplier = var:cwp_purge_real }
+		add_modifier = { name = cwp_purge_consolidation multiplier = cwp_purge_consolidation_steps }
 	}
 	if = {
 		limit = { var:cwp_purge_harmless > 0 }
-		add_modifier = { name = cwp_purge_fear multiplier = var:cwp_purge_harmless }
+		add_modifier = { name = cwp_purge_fear multiplier = cwp_purge_fear_steps }
 	}
 	if = {
 		limit = { var:cwp_purge_administrators_out > 0 }
-		add_modifier = { name = cwp_purge_administrators multiplier = var:cwp_purge_administrators_out }
+		add_modifier = { name = cwp_purge_administrators multiplier = cwp_purge_administrators_steps }
 	}
 	if = {
 		limit = { var:cwp_purge_officers_out > 0 }
-		add_modifier = { name = cwp_purge_officers multiplier = var:cwp_purge_officers_out }
+		add_modifier = { name = cwp_purge_officers multiplier = cwp_purge_officers_steps }
 	}
 }
 
@@ -234,19 +253,19 @@ cwp_purge_settle_tally = {
 	cwp_purge_remove_tally = yes
 	if = {
 		limit = { var:cwp_purge_real > 0 }
-		add_modifier = { name = cwp_purge_consolidation multiplier = var:cwp_purge_real years = 5 }
+		add_modifier = { name = cwp_purge_consolidation multiplier = cwp_purge_consolidation_steps years = 5 }
 	}
 	if = {
 		limit = { var:cwp_purge_harmless > 0 }
-		add_modifier = { name = cwp_purge_fear multiplier = var:cwp_purge_harmless years = 5 }
+		add_modifier = { name = cwp_purge_fear multiplier = cwp_purge_fear_steps years = 5 }
 	}
 	if = {
 		limit = { var:cwp_purge_administrators_out > 0 }
-		add_modifier = { name = cwp_purge_administrators multiplier = var:cwp_purge_administrators_out years = 5 }
+		add_modifier = { name = cwp_purge_administrators multiplier = cwp_purge_administrators_steps years = 5 }
 	}
 	if = {
 		limit = { var:cwp_purge_officers_out > 0 }
-		add_modifier = { name = cwp_purge_officers multiplier = var:cwp_purge_officers_out years = 5 }
+		add_modifier = { name = cwp_purge_officers multiplier = cwp_purge_officers_steps years = 5 }
 	}
 }
 
@@ -303,6 +322,12 @@ cwp_purge_cleanup = {
 	remove_variable = cwp_purge_harmless
 	remove_variable = cwp_purge_administrators_out
 	remove_variable = cwp_purge_officers_out
+	remove_variable = cwp_purge_officers_heard
+	remove_variable = cwp_purge_case_pending
+	every_interest_group = {
+		limit = { has_variable = cwp_purge_group_heard }
+		remove_variable = cwp_purge_group_heard
+	}
 	remove_variable = cwp_purge_ruler
 	remove_variable = cwp_purge_broad
 	remove_variable = cwp_purge_target
