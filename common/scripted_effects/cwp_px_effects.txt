@@ -12,10 +12,7 @@ cwp_px_war_monthly = {
 	civil_war_origin_country ?= { save_scope_as = cwp_px_gov }
 	scope:cwp_px_gov = {
 		cwp_px_open_war = yes
-		if = {
-			limit = { NOT = { is_target_in_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb } } }
-			add_to_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb }
-		}
+		cwp_px_list_rebel = yes
 		cwp_px_choose_patrons = yes
 		if = {
 			limit = { cwp_cw_in_east = yes }
@@ -29,6 +26,17 @@ cwp_px_war_monthly = {
 		cwp_px_ask_neighbour = yes
 	}
 	cwp_px_note_sides = yes
+}
+
+# Government scope: remember scope:cwp_px_reb as one of our rebels.
+cwp_px_list_rebel = {
+	if = {
+		limit = {
+			exists = scope:cwp_px_reb
+			NOT = { is_target_in_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb } }
+		}
+		add_to_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb }
+	}
 }
 
 # Government scope: a civil war after at least three months of peace is a new one, and the patrons are asked at once.
@@ -142,7 +150,10 @@ cwp_px_start_rebel_aid = {
 	add_to_variable_list = { name = cwp_px_insurgencies target = scope:cwp_px_gov }
 	change_relations = { country = scope:cwp_px_gov value = -20 }
 	hidden_effect = {
-		scope:cwp_px_gov = { set_variable = { name = cwp_px_reviews value = 0 } }
+		scope:cwp_px_gov = {
+			set_variable = { name = cwp_px_reviews value = 0 }
+			cwp_px_list_rebel = yes
+		}
 		cwp_px_patron_monthly = yes
 	}
 }
