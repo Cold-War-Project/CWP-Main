@@ -1,0 +1,190 @@
+﻿# Cold War Project: crisis in the capital (cwp_cm_). docs/agents/areas/capital-crisis.md.
+# A communist party-state that has let the market in: students in the square, a divided leadership, an army whose
+# approval decides. Events only, six to nine months, or three years more when elections are promised. The endings are
+# written by the events and the monthly pulse into cwp_cm_end, so they exclude each other.
+
+je_cwp_cm_capital = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_cm_capital_status_broken
+				trigger = { has_variable = cwp_cm_broken }
+			}
+			triggered_desc = {
+				desc = je_cwp_cm_capital_status_promise
+				trigger = { has_variable = cwp_cm_promise }
+			}
+			triggered_desc = {
+				desc = je_cwp_cm_capital_status_obeys
+				trigger = { cwp_cm_army_obeys = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_cm_capital_status_refuses
+				trigger = { cwp_cm_army_refuses = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_cm_capital_status_wavers
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_cm_monthly = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_cm_capital_cleared_header
+		effect_header = je_cwp_cm_capital_cleared_effect_header
+		conclusion_desc = je_cwp_cm_capital_cleared_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cm_cleared_tt
+				cwp_cm_ended = { END = cleared }
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = cleared }
+			add_modifier = { name = cwp_cm_end_cleared years = 5 }
+			add_modifier = { name = cwp_cm_end_cleared_laws years = 3 }
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_cm_end_cleared_mourning years = 15 } }
+			custom_tooltip = cwp_cm_cleared_relations_tt
+			hidden_effect = {
+				every_country = {
+					limit = {
+						NOT = { this = root }
+						country_rank >= rank_value:great_power
+						country_has_voting_franchise = yes
+						# The single-party law gives votes too: a party state does not condemn another
+						cwp_ebloc_is_party_state = no
+					}
+					change_relations = { country = root value = -20 }
+				}
+			}
+			hidden_effect = { cwp_cm_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_cm_capital_talked_down_header
+		effect_header = je_cwp_cm_capital_talked_down_effect_header
+		conclusion_desc = je_cwp_cm_capital_talked_down_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cm_talked_down_tt
+				cwp_cm_ended = { END = talked_down }
+				NOT = { has_variable = cwp_cm_broken }
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = talked_down }
+			add_modifier = { name = cwp_cm_end_talked_down years = 3 }
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_cm_end_talked_down_group years = 5 } }
+			hidden_effect = { cwp_cm_cleanup = yes }
+		}
+	}
+
+	# The same ending, reached by a promise of elections that was not kept: nobody thanks the leadership for it
+	outcome = {
+		header = je_cwp_cm_capital_broken_header
+		effect_header = je_cwp_cm_capital_broken_effect_header
+		conclusion_desc = je_cwp_cm_capital_broken_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cm_broken_tt
+				cwp_cm_ended = { END = talked_down }
+				has_variable = cwp_cm_broken
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = talked_down }
+			add_modifier = { name = cwp_cm_end_broken years = 5 }
+			ig:ig_intelligentsia ?= { add_modifier = { name = cwp_cm_end_broken_group years = 5 } }
+			add_radicals = { value = 0.03 }
+			hidden_effect = { cwp_cm_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_cm_capital_opened_header
+		effect_header = je_cwp_cm_capital_opened_effect_header
+		conclusion_desc = je_cwp_cm_capital_opened_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cm_opened_tt
+				cwp_cm_ended = { END = opened }
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = opened }
+			add_modifier = { name = cwp_cm_end_opened years = 10 }
+			hidden_effect = { cwp_cm_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_cm_capital_refused_header
+		effect_header = je_cwp_cm_capital_refused_effect_header
+		conclusion_desc = je_cwp_cm_capital_refused_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_cm_refused_tt
+				cwp_cm_ended = { END = refused }
+			}
+			is_subject = no
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = refused }
+			cwp_president_leaves_office = yes
+			add_modifier = { name = cwp_cm_end_refused years = 3 }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_cm_end_refused_army years = 5 } }
+			hidden_effect = { cwp_cm_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				AND = {
+					cwp_cm_undecided = yes
+					cwp_ebloc_is_party_state = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = cm_capital END = void }
+			cwp_cm_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 200
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

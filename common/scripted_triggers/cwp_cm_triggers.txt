@@ -1,0 +1,87 @@
+﻿# Cold War Project: crisis in the capital (cwp_cm_). docs/agents/areas/capital-crisis.md. Country scope. No tag and no date.
+
+# A communist party-state
+cwp_cm_regime = {
+	cwp_ebloc_is_party_state = yes
+	cwp_cw_is_communist_state = yes
+}
+
+cwp_cm_grievance = {
+	OR = {
+		has_variable = cwp_cm_reformer_gone
+		cwp_cm_radical_share >= cwp_cm_radicals_needed
+		AND = {
+			has_variable = cwp_cm_sol
+			average_sol < var:cwp_cm_sol
+		}
+	}
+}
+
+# The market has not been let in: a command economy, or no modern economy at all
+cwp_cm_no_market = {
+	OR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_traditionalism
+	}
+}
+
+# A communist state that has let the market in: it had no market under this party (cwp_cm_was_closed) and has one now. The
+# bloc's reform course (je_cwp_ebloc_perestroika) may be open beside it, but not while hardliners plot against that course.
+cwp_cm_candidate = {
+	NOT = { has_variable = cwp_cm_opened }
+	NOT = { has_variable = cwp_cm_done }
+	is_subject = no
+	exists = ruler
+	has_variable = cwp_cm_was_closed
+	cwp_cm_no_market = no
+	total_population >= 5000000
+	ig:ig_intelligentsia ?= { ig_approval < 0 }
+	NOT = { has_journal_entry = je_cwp_cm_capital }
+	NOT = { has_journal_entry = je_cwp_ebloc_succession }
+	NOT = { has_journal_entry = je_cwp_ebloc_labour_unrest }
+	NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis }
+	NOT = { has_variable = cwp_ebloc_putsch_var }
+	cwp_cm_grievance = yes
+	cwp_tmpl_in_civil_war = no
+}
+
+# The army
+cwp_cm_army_obeys = { cwp_cm_army_approval >= 0 }
+cwp_cm_army_refuses = { cwp_cm_army_approval < -5 }
+
+cwp_cm_ruler_reforms = {
+	ruler ?= { cwp_ebloc_reform_ideology = yes }
+}
+
+cwp_cm_undecided = {
+	has_variable = cwp_cm_opened
+	NOT = { has_variable = cwp_cm_end }
+	NOT = { has_variable = cwp_cm_promise }
+}
+
+cwp_cm_ended = {
+	has_variable = cwp_cm_end
+	var:cwp_cm_end = flag:$END$
+}
+
+cwp_cm_can_free_assembly = {
+	OR = {
+		has_law_or_variant = law_type:law_outlawed_dissent
+		has_law_or_variant = law_type:law_censorship
+	}
+}
+
+# Elections with more than one party: what the students are promised. The single-party law gives votes too.
+cwp_cm_free_vote = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+}
+
+# The ruler can face the students: a reformer always, anyone else while the crowd is 4 or less. With the monthly growth that
+# takes both a received petition and a mild editorial.
+cwp_cm_can_talk = {
+	OR = {
+		cwp_cm_ruler_reforms = yes
+		cwp_cm_size_value <= 4
+	}
+}
