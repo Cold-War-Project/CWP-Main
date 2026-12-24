@@ -1,0 +1,95 @@
+﻿# Cold War Project: war refugees, triggers (docs/agents/areas/refugees-and-kin.md).
+
+# State scope: people flee from here. The owner is at war, and this war has devastated the state (damage from before does
+# not count), or the state is in heavy turmoil in a civil war.
+cwp_rf_unsafe = {
+	OR = {
+		has_variable = cwp_rf_force
+		AND = {
+			owner ?= { is_at_war = yes }
+			OR = {
+				cwp_rf_fresh_damage >= cwp_rf_damage_unsafe
+				AND = {
+					turmoil >= 0.3
+					owner ?= {
+						OR = {
+							has_revolution = yes
+							is_revolutionary = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# State scope; reads scope:cwp_rf_hst and scope:cwp_rf_o: refugees go home. Peace, the worst damage
+# repaired, little turmoil, open borders.
+cwp_rf_home_safe = {
+	NOT = { has_variable = cwp_rf_force }
+	devastation < 0.35
+	turmoil < 0.25
+	scope:cwp_rf_hst = { cwp_rf_pair_allowed = yes }
+	owner ?= {
+		is_at_war = no
+		cwp_mig_origin_closed = no
+	}
+}
+
+# Country scope; reads scope:cwp_rf_o, the country that people flee: a possible host.
+cwp_rf_host_ok = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_rf_o }
+	cwp_rf_takes_more = yes
+}
+
+# State scope, a possible destination; reads scope:cwp_rf_o: a state that the country in trouble borders on land, not
+# damaged itself, whose owner takes refugees.
+cwp_rf_dest_ok = {
+	devastation < 0.35
+	cwp_rf_unsafe = no
+	owner ?= { cwp_rf_host_ok = yes }
+	save_temporary_scope_as = cwp_rf_cand
+	scope:cwp_rf_o = { is_land_adjacent_to_state = scope:cwp_rf_cand }
+}
+
+# Country scope; reads scope:cwp_rf_o: the border is open and there is room (refugees under 2% of the people).
+cwp_rf_takes_more = {
+	cwp_rf_pair_allowed = yes
+	NOT = { has_war_with = scope:cwp_rf_o }
+	NOT = { has_law_or_variant = law_type:law_closed_borders }
+	NOT = { var:cwp_rf_policy ?= 3 }
+	OR = {
+		NOT = { has_variable = cwp_rf_total }
+		cwp_rf_host_room > 0
+	}
+}
+
+# Country scope; reads scope:cwp_rf_o. No flow between a pair with Israel or Palestine while the Palestine switch of the
+# mass-migration system is off.
+cwp_rf_pair_allowed = {
+	OR = {
+		global_var:cwp_mig_exc_palestine ?= 1
+		NOR = {
+			c:ISR ?= this
+			c:PAL ?= this
+			c:ISR ?= scope:cwp_rf_o
+			c:PAL ?= scope:cwp_rf_o
+		}
+	}
+}
+
+# Pop scope; reads scope:cwp_rf_cu_s: civilians of the culture that flees.
+cwp_rf_flees = {
+	culture = { this = scope:cwp_rf_cu_s }
+	NOR = {
+		is_pop_type = slaves
+		is_pop_type = soldiers
+		is_pop_type = officers
+	}
+}
+
+# Country scope = the host: refugees are 1% of the people.
+cwp_rf_crowded = {
+	var:cwp_rf_total >= cwp_rf_half_full
+}

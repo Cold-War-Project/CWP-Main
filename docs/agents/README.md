@@ -25,6 +25,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/guest-workers.md` | Guest workers (`cwp_gw_`): the Labor Recruitment treaty article, the monthly flows and the counted stock, remittances, the recruitment stop |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/epidemics-hiv.md` | HIV and AIDS (`cwp_ep_hiv_`): what sets a country's prevalence, the simulated spread and endings, console events |
+| `areas/refugees-and-kin.md` | War refugees (`cwp_rf_`): who flees from fighting, where to, the host's decision, return or ten years in camps |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
 | `areas/epidemics-eradication.md` | Smallpox and malaria eradication with the rival camp (`cwp_ep_era_`): who pays, what clears a country, simulated endings, console events |
 | `areas/state-traits.md` | State traits for 1946-2046: the `tools/state_traits` spec and generator, the tech-gate rules, open map gaps |
