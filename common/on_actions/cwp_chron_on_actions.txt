@@ -147,10 +147,12 @@ cwp_chron_on_revolution_start = {
 			cwp_chron_hand_over = { VAR = cwp_chron_lord }
 			cwp_chron_hand_over = { VAR = cwp_chron_side_why }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_default }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_lost }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_lost_to }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_famine }
 			cwp_chron_hand_over = { VAR = cwp_chron_place }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_coup }
+			cwp_chron_hand_over = { VAR = cwp_chron_d_won }
 			cwp_chron_hand_over = { VAR = cwp_chron_d_beat }
 			cwp_chron_hand_over = { VAR = cwp_chron_last_record }
 			cwp_chron_hand_over = { VAR = cwp_chron_nuclear }
@@ -248,12 +250,12 @@ cwp_chron_on_released = {
 }
 
 # Root = a country on the winning side, scope:enemy_country = the leader of the other side. Only wars that enforced a
-# war goal of its own, not civil wars; of several, the one against the largest economy is kept.
+# war goal of its own, not civil wars; of several, the one against the largest economy is kept. An enemy that the war has
+# wiped off the map cannot be named, but the victory counts.
 cwp_chron_on_won_war = {
 	trigger = {
 		has_global_variable = cwp_chron_init
 		exists = scope:benefitted_from_wargoal
-		scope:enemy_country ?= { is_country_alive = yes }
 		is_revolutionary = no
 		is_secessionist = no
 		scope:diplomatic_play ?= {
@@ -262,8 +264,10 @@ cwp_chron_on_won_war = {
 		}
 	}
 	effect = {
+		set_variable = cwp_chron_d_won
 		if = {
 			limit = {
+				scope:enemy_country ?= { is_country_alive = yes }
 				NOT = {
 					var:cwp_chron_d_beat ?= {
 						is_country_alive = yes
@@ -282,7 +286,6 @@ cwp_chron_on_lost_war = {
 	trigger = {
 		has_global_variable = cwp_chron_init
 		exists = scope:victim_of_wargoal
-		scope:enemy_country ?= { is_country_alive = yes }
 		is_revolutionary = no
 		is_secessionist = no
 		scope:diplomatic_play ?= {
@@ -292,8 +295,10 @@ cwp_chron_on_lost_war = {
 	}
 	effect = {
 		cwp_chron_mark_event = { WHAT = defeat }
+		set_variable = cwp_chron_d_lost
 		if = {
 			limit = {
+				scope:enemy_country ?= { is_country_alive = yes }
 				NOT = {
 					var:cwp_chron_d_lost_to ?= {
 						is_country_alive = yes
@@ -306,7 +311,10 @@ cwp_chron_on_lost_war = {
 		if = {
 			limit = {
 				country_rank >= rank_value:great_power
-				scope:enemy_country = { country_rank >= rank_value:great_power }
+				scope:enemy_country ?= {
+					is_country_alive = yes
+					country_rank >= rank_value:great_power
+				}
 			}
 			cwp_chron_report = { KEY = great_defeat WHO = scope:enemy_country RANK = 3 }
 		}

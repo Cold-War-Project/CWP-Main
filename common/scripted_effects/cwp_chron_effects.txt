@@ -922,7 +922,7 @@ cwp_chron_write_economy = {
 				set_global_variable = { name = cwp_chron_w_topwhy value = 4 }
 			}
 			else_if = {
-				limit = { has_variable = cwp_chron_d_lost_to }
+				limit = { has_variable = cwp_chron_d_lost }
 				set_global_variable = { name = cwp_chron_w_topwhy value = 5 }
 			}
 			else_if = {
@@ -1181,7 +1181,7 @@ cwp_chron_write_home = {
 				set_variable = { name = cwp_chron_o_homewhy value = 3 }
 			}
 			else_if = {
-				limit = { has_variable = cwp_chron_d_lost_to }
+				limit = { has_variable = cwp_chron_d_lost }
 				set_variable = { name = cwp_chron_o_homewhy value = 4 }
 			}
 			else_if = {
@@ -1281,28 +1281,42 @@ cwp_chron_write_own_story = {
 		limit = { has_variable = cwp_chron_d_crushed }
 		cwp_chron_own_story = { CODE = 6 RANK = 2 }
 	}
+	# The enemy is named if it is still on the map. One won and one lost: both names, or none.
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_chron_o_story }
-			var:cwp_chron_d_lost_to ?= { is_country_alive = yes }
+			has_variable = cwp_chron_d_lost
 		}
-		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_lost_to }
 		if = {
-			limit = {
-				var:cwp_chron_d_beat ?= { is_country_alive = yes }
-				NOT = { var:cwp_chron_d_beat = var:cwp_chron_d_lost_to }
+			limit = { has_variable = cwp_chron_d_won }
+			if = {
+				limit = {
+					var:cwp_chron_d_lost_to ?= { is_country_alive = yes }
+					var:cwp_chron_d_beat ?= { is_country_alive = yes }
+					NOT = { var:cwp_chron_d_beat = var:cwp_chron_d_lost_to }
+				}
+				set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_lost_to }
+				set_variable = { name = cwp_chron_o_whom value = var:cwp_chron_d_beat }
 			}
-			set_variable = { name = cwp_chron_o_whom value = var:cwp_chron_d_beat }
 			cwp_chron_own_story = { CODE = 9 RANK = 2 }
 		}
-		cwp_chron_own_story = { CODE = 7 RANK = 2 }
+		else = {
+			if = {
+				limit = { var:cwp_chron_d_lost_to ?= { is_country_alive = yes } }
+				set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_lost_to }
+			}
+			cwp_chron_own_story = { CODE = 7 RANK = 2 }
+		}
 	}
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_chron_o_story }
-			var:cwp_chron_d_beat ?= { is_country_alive = yes }
+			has_variable = cwp_chron_d_won
 		}
-		set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_beat }
+		if = {
+			limit = { var:cwp_chron_d_beat ?= { is_country_alive = yes } }
+			set_variable = { name = cwp_chron_o_who value = var:cwp_chron_d_beat }
+		}
 		cwp_chron_own_story = { CODE = 8 RANK = 2 }
 	}
 	if = {
@@ -1313,6 +1327,17 @@ cwp_chron_write_own_story = {
 		limit = {
 			NOT = { has_variable = cwp_chron_o_story }
 			has_variable = cwp_chron_moved
+			# Not twice on one page: the second paragraph may already name this country
+			OR = {
+				has_global_variable = cwp_chron_w_over
+				NOR = {
+					global_var:cwp_chron_w_m1 ?= this
+					AND = {
+						global_var:cwp_chron_w_m2 ?= this
+						global_var:cwp_chron_w_stories < 3
+					}
+				}
+			}
 		}
 		if = {
 			limit = {
@@ -1517,10 +1542,12 @@ cwp_chron_start_decade = {
 		remove_variable = cwp_chron_d_revolution
 		remove_variable = cwp_chron_d_crushed
 		remove_variable = cwp_chron_d_default
+		remove_variable = cwp_chron_d_lost
 		remove_variable = cwp_chron_d_lost_to
 		remove_variable = cwp_chron_d_famine
 		remove_variable = cwp_chron_place
 		remove_variable = cwp_chron_d_coup
+		remove_variable = cwp_chron_d_won
 		remove_variable = cwp_chron_d_beat
 		remove_variable = cwp_chron_o_rank
 		remove_variable = cwp_chron_oq
