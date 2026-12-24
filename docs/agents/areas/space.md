@@ -22,7 +22,7 @@ One commit each, stacked: leaving a part out means leaving out the later ones.
 ## How it works
 
 - **Program** (`je_cwp_space_program`): opened by a decision (player) or `cwp_space_ai_yearly`. Costs 2% of weekly revenue (`cwp_space_program_cost`, renewed monthly), 5% as a national priority; floors 30K and 75K.
-- **Site**: event `.1` offers a coastal, an interior and an industrial state. The site modifier raises `state_building_space_launch_complex_max_level_add` by 10; the state variable `cwp_space_site_var` is the build gate.
+- **Site**: event `.1` offers a coastal, an interior and an industrial state. The site modifier raises `state_building_space_launch_complex_max_level_add` by 10; the state variable `cwp_space_site_var` is the build gate. Hidden event `.9` starts the first level a day later, once the cap has risen.
 - **Readiness** (`cwp_space_readiness`, 0-100) grows by `cwp_space_gain` a month while `cwp_space_goal_running`: 3.0 satellite, 2.4 crew, 1.2 Moon, 2.0 station, 1.2 base, 0.8 Mars; multiplied by the share of its lift the goal receives, and nothing under half.
 - **Odds** (`cwp_space_odds`) = readiness - 15 + 2 per flight (max 20) - difficulty (0, 5, 15, 5, 10, 25), 5 to 95. Event `.4` stores them in `cwp_space_shown_odds` and `cwp_space_launch` rolls that number.
 - **AI**: founds only with an orbital rocket known (camp leaders from `guided_missiles`) and if 30K a week is at most 5% of revenue; eight idle years end a program (`cwp_space_stalled`). Its launcher is held monthly by `cwp_space_ai_pick_method`; `ai_value` of heavy lift lies between the two launchers so that the engine should keep whichever runs (unproven: watch for monthly flips and occupancy under 0.5).
@@ -69,7 +69,7 @@ Not in the model: how long the new techs take, and whether both camp leaders mak
 5. `state_building_..._max_level_add` cannot be lowered below built levels by anything here; if the site changes hands the program closes (hidden ending) and the building stays.
 6. Prices of aluminum, engines and electronics once two level-5 complexes run.
 
-7. A country with only a level under construction: does the AI queue a second one? Does the first level start in the same effect that raises the cap?
+7. A country with only a level under construction: does the AI queue a second one? Does the launch complex appear in the construction queue a day after the site is chosen (`cwp_space.9`)? In the launch of 24 Dec 2026 the cap still read 0 in the effect that added the site modifier, and the building didn't start.
 8. AI aims for the Moon: does the complex stay on heavy lift from month to month?
 
 9. **The orbits window** (screenshots of all five orbits, the lift bar with every color, a disabled Prepare button's tooltip): the drawing and icons load, nothing overflows, flags show, the window closes when a panel of the game opens, the round button at { 2 908 } is free on small screens.
