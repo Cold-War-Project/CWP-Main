@@ -523,6 +523,7 @@ cwp_coup.10 = {
 		name = cwp_coup_plot.a
 		trigger = {
 			ig:ig_armed_forces ?= { is_in_government = no }
+			NOT = { has_variable = cwp_coup_cabinet_offer } # Seats given and taken back do not buy the officers twice
 		}
 		ig:ig_armed_forces ?= { add_ruling_interest_group = yes }
 		ig:ig_trade_unions ?= {
@@ -531,7 +532,11 @@ cwp_coup.10 = {
 				years = 5
 			}
 		}
-		custom_tooltip = cwp_coup_plot_defused_tt
+		custom_tooltip = cwp_coup_payoff_ends_plot_tt
+		custom_tooltip = cwp_coup_cabinet_once_tt
+		hidden_effect = {
+			set_variable = { name = cwp_coup_cabinet_offer years = 5 }
+		}
 		cwp_coup_defuse = { YEARS = 1 }
 		ai_chance = {
 			base = 1
@@ -542,30 +547,38 @@ cwp_coup.10 = {
 		}
 	}
 
-	# Raise military pay.
+	# Raise military pay. The first raise ends the plot; a second within five years only slows it (cwp_coup_pay_officers).
 	option = {
 		name = cwp_coup_plot.b
 		trigger = {
 			in_default = no
+			NOT = { has_variable = cwp_coup_raise_2 }
 		}
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_coup_military_pay_cost
-				months = 24
-				multiplier = cwp_cost_m
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_raise_1 } }
+			custom_tooltip = cwp_coup_payoff_ends_plot_tt
+			cwp_coup_defuse = { YEARS = 1 }
+		}
+		else = {
+			custom_tooltip = cwp_coup_payoff_slows_plot_tt
+			hidden_effect = {
+				set_variable = { name = cwp_coup_pay_slow value = -0.5 months = 24 }
 			}
-		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				months = 24
+			add_journal_entry = { type = je_cwp_coup }
+			add_modifier = { # As in option c: the raise comes on top of the watch on the officers
+				name = coup_resisted
+				days = short_modifier_time
 			}
+			custom_tooltip = cwp_coup_plot_goes_ahead_tt
 		}
-		custom_tooltip = cwp_coup_plot_defused_tt
-		cwp_coup_defuse = { YEARS = 1 }
+		cwp_coup_pay_officers = { MONTHS = 24 }
+		cwp_coup_show_causes = yes
 		ai_chance = {
 			base = 1
+			modifier = { # A second raise is worth half
+				trigger = { has_variable = cwp_coup_raise_1 }
+				factor = 0.5
+			}
 			modifier = { # A government facing a strong, angry officer corps rarely manages to buy it off
 				trigger = { cwp_coup_pressure >= 6 }
 				factor = 0.5
@@ -583,6 +596,11 @@ cwp_coup.10 = {
 			days = short_modifier_time
 		}
 		custom_tooltip = cwp_coup_plot_goes_ahead_tt
+		if = { # Why the pay raise is not offered
+			limit = { has_variable = cwp_coup_raise_2 }
+			custom_tooltip = cwp_coup_raise_refused_tt
+			cwp_coup_show_causes = yes
+		}
 		show_as_tooltip = {
 			custom_tooltip = if_coup_is_successful_tt
 			ip4_coup_victory_effect = yes
