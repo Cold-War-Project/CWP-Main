@@ -9,45 +9,49 @@ on_monthly_pulse_country = {
 	on_actions = { cwp_hl_monthly }
 }
 
-on_half_yearly_pulse_country = {
-	on_actions = { cwp_hl_half_yearly }
+on_yearly_pulse_country = {
+	on_actions = { cwp_hl_yearly }
 }
 
 on_law_activated = {
 	on_actions = { cwp_hl_law_activated }
 }
 
-# No root. The start hospitals stand empty until they hire, so every hospital counts as fully staffed and supplied for the
-# first 12 months, and nobody dies more on day one because of that.
+# No root. Offices hire for their hospitals in the first weeks, so for 12 months every hospital counts as fully staffed and
+# supplied, and nobody dies more on day one because of that. The plan was already made in common/history/global; it is made
+# again here in case the engine read that file before the countries.
 cwp_hl_game_started = {
 	effect = {
 		set_global_variable = { name = cwp_hl_start_staffing value = 1 months = 12 }
-		every_country = { cwp_hl_refresh_country = yes }
+		every_country = {
+			limit = { has_variable = cwp_hl_start_tier }
+			cwp_hl_start_plan = yes
+			cwp_hl_refresh_country = yes
+			remove_variable = cwp_hl_start_tier
+		}
 	}
 }
 
-# Players monthly, so that a new hospital, institution level or shortage shows at once. Everybody monthly through 1946,
-# while the start hospitals hire.
+# Players monthly, so that a new method, institution level or shortage shows soon.
 cwp_hl_monthly = {
+	trigger = { is_player = yes }
+	effect = {
+		cwp_hl_refresh_country = yes
+	}
+}
+
+# The AI yearly.
+cwp_hl_yearly = {
 	trigger = {
+		is_player = no
 		OR = {
-			is_player = yes
-			game_date < 1947.1.1
+			cwp_hl_has_health_system = yes
+			has_variable = cwp_hl_served
 		}
 	}
 	effect = {
+		cwp_hl_ai_year = yes
 		cwp_hl_refresh_country = yes
-	}
-}
-
-cwp_hl_half_yearly = {
-	trigger = {
-		is_player = no
-		game_date >= 1947.1.1
-	}
-	effect = {
-		cwp_hl_refresh_country = yes
-		cwp_hl_ai_retrench = yes
 	}
 }
 

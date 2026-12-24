@@ -1,71 +1,73 @@
-﻿# Cold War Project: public hospitals (docs/agents/areas/public-health.md).
+﻿# Cold War Project: public hospitals, a production method of the offices (docs/agents/areas/public-health.md).
 
-# State scope: the people the hospitals already built could serve with full staff.
-cwp_hl_full_places = {
-	value = 0
+# State scope: the people whom the offices here can serve with full staff if they run public hospitals; best method known.
+cwp_hl_possible_places = {
+	value = 300000
 	if = {
-		limit = { has_building = building_public_hospital }
-		b:building_public_hospital = {
-			if = {
-				limit = { has_active_production_method = pm_cwp_hl_electronic_records }
-				add = 2000000
-			}
-			else_if = {
-				limit = { has_active_production_method = pm_cwp_hl_intensive_care }
-				add = 1500000
-			}
-			else_if = {
-				limit = { has_active_production_method = pm_cwp_hl_specialist_departments }
-				add = 1250000
-			}
-			else = {
-				add = 1000000
-			}
-		}
-		multiply = b:building_public_hospital.level
+		limit = { owner = { has_technology_researched = big_data_science } }
+		value = 800000
+	}
+	else_if = {
+		limit = { owner = { has_technology_researched = immunosuppressants } }
+		value = 600000
+	}
+	else_if = {
+		limit = { owner = { has_technology_researched = paracetamol } }
+		value = 400000
+	}
+	multiply = b:building_government_administration.level
+}
+
+# State scope with open public hospitals: the people they can serve with full staff.
+cwp_hl_state_places = {
+	value = 300000
+	if = {
+		limit = { b:building_government_administration = { has_active_production_method = pm_cwp_hl_electronic_records } }
+		value = 800000
+	}
+	else_if = {
+		limit = { b:building_government_administration = { has_active_production_method = pm_cwp_hl_intensive_care } }
+		value = 600000
+	}
+	else_if = {
+		limit = { b:building_government_administration = { has_active_production_method = pm_cwp_hl_specialist_departments } }
+		value = 400000
+	}
+	multiply = b:building_government_administration.level
+}
+
+# Country scope: the people whom all open public hospitals can serve with full staff.
+cwp_hl_open_places = {
+	value = 0
+	every_scope_state = {
+		limit = { cwp_hl_state_has_hospitals = yes }
+		add = cwp_hl_state_places
 	}
 }
 
-# State scope, 0 to 1: the share of the state's people whom staffed and supplied public hospitals serve. Computed from
-# the building itself, not from modifier:state_cwp_hl_served_add, which only shows the number in the tooltips.
-cwp_hl_coverage = {
+# Country scope, 0 to 1: the share of the people whom staffed and supplied public hospitals serve. Walks through the
+# states: only cwp_hl_refresh_country reads it.
+cwp_hl_coverage_now = {
 	value = 0
 	if = {
-		limit = {
-			has_building = building_public_hospital
-			state_population > 0
-		}
-		add = cwp_hl_full_places
-		# The start hospitals count as staffed and supplied for their first year (cwp_hl_on_actions.txt)
+		limit = { total_population > 0 }
+		# In the first year hospitals count as staffed and supplied (cwp_hl_on_actions.txt)
 		if = {
-			limit = { NOT = { has_global_variable = cwp_hl_start_staffing } }
-			multiply = {
-				value = 0
-				b:building_public_hospital = { add = occupancy }
+			limit = { has_global_variable = cwp_hl_start_staffing }
+			add = cwp_hl_open_places
+		}
+		else = {
+			every_scope_state = {
+				limit = { cwp_hl_state_has_hospitals = yes }
+				add = {
+					value = cwp_hl_state_places
+					multiply = b:building_government_administration.occupancy
+				}
 			}
 			# The market runs short of medicine: a quarter fewer people
 			if = {
 				limit = { cwp_hl_medicine_shortage = yes }
 				multiply = 0.75
-			}
-		}
-		divide = state_population
-	}
-	min = 0
-	max = 1
-}
-
-# Country scope, 0 to 1: the share of the country's people whom staffed and supplied public hospitals serve. Read by the
-# epidemics (cwp_ep_flu_values.txt, cwp_ep_hiv_values.txt).
-cwp_hl_country_coverage = {
-	value = 0
-	if = {
-		limit = { total_population > 0 }
-		every_scope_state = {
-			limit = { has_building = building_public_hospital }
-			add = {
-				value = cwp_hl_coverage
-				multiply = state_population
 			}
 		}
 		divide = total_population
@@ -74,21 +76,44 @@ cwp_hl_country_coverage = {
 	max = 1
 }
 
-# State scope: full places plus the 100,000 people for whom another level is not worth building.
-cwp_hl_built_places = {
-	value = cwp_hl_full_places
+# Country scope, 0 to 1: the same as of the last refresh. Read by the epidemics (cwp_ep_flu_values.txt,
+# cwp_ep_hiv_values.txt).
+cwp_hl_country_coverage = {
+	value = 0
 	if = {
-		limit = { has_building = building_public_hospital }
-		add = 100000
+		limit = { has_variable = cwp_hl_served }
+		add = var:cwp_hl_served
 	}
 }
 
-# Country scope: the weekly surplus the AI needs before it adds hospitals. A level costs up to about 550 a week in 1946,
-# and one expansion wave can add a level in many states at once, so big budgets need 1% of their income.
-cwp_hl_surplus_needed = {
-	value = total_income
-	multiply = 0.01
-	min = 1000
+# Country scope: the people for whom the AI opens more hospitals in a year. Half of the fixed surplus pays for them, at
+# 550 a week per million people, and never for more than a fifth of the people.
+cwp_hl_ai_step = {
+	value = net_fixed_income
+	multiply = 900
+	max = {
+		value = total_population
+		multiply = 0.2
+	}
+	min = 0
+}
+
+# Country scope: the share of the people that hospitals reach at the start, by the country's capacity tier
+# (cwp_state_capacity_effects.txt).
+cwp_hl_start_share = {
+	value = 1
+	if = {
+		limit = { var:cwp_hl_start_tier = 3 }
+		value = 0.6
+	}
+	else_if = {
+		limit = { var:cwp_hl_start_tier = 2 }
+		value = 0.4
+	}
+	else_if = {
+		limit = { var:cwp_hl_start_tier = 1 }
+		value = 0.2
+	}
 }
 
 # Country scope: Health System level, 0 to 5.
@@ -119,36 +144,66 @@ cwp_hl_institution_level = {
 	}
 }
 
-# State scope: tenths of a percent fewer deaths per Health System level where hospitals serve everybody. Exactly what
-# the law's own line gave up when hospitals came in (common/laws/00_health_system.txt); change the two together.
+# Country scope: tenths of a percent fewer deaths per Health System level if hospitals serve everybody. Exactly what the
+# law's own line gave up when hospitals came in (common/laws/00_health_system.txt); change the two together.
 cwp_hl_hospital_weight = {
 	value = 0
 	if = {
-		limit = { owner = { cwp_hl_state_health_law = yes } }
+		limit = { cwp_hl_state_health_law = yes }
 		add = 20
 	}
-	# The law gave up 0.1% per wealth level, so hospitals give back 0.1% per point of the state's average living standard
+	# The law gave up 0.1% per wealth level, so hospitals give back 0.1% per point of the average living standard
 	else_if = {
-		limit = { owner = { has_law_or_variant = law_type:law_private_health_insurance } }
+		limit = { has_law_or_variant = law_type:law_private_health_insurance }
 		add = average_sol
 	}
 	else_if = {
-		limit = { owner = { has_law_or_variant = law_type:law_charitable_health_system } }
+		limit = { has_law_or_variant = law_type:law_charitable_health_system }
 		add = 10
 	}
 }
 
-# State scope: multiplier of cwp_hl_hospital_care, 0 to 100 (private insurance: 5 x average living standard).
+# Country scope: multiplier of cwp_hl_hospital_care, 0 to 100, in steps of 2 so that it is not rewritten for nothing.
 cwp_hl_hospital_care_value = {
-	value = 0
-	if = {
-		limit = {
-			is_incorporated = yes
-			has_building = building_public_hospital
-		}
-		add = cwp_hl_coverage
-		multiply = owner.cwp_hl_institution_level
-		multiply = cwp_hl_hospital_weight
-	}
+	value = cwp_hl_country_coverage
+	multiply = cwp_hl_institution_level
+	multiply = cwp_hl_hospital_weight
+	divide = 2
 	round = yes
+	multiply = 2
+}
+
+# State scope with offices, for the order of cwp_hl_plan.
+cwp_hl_plan_order = {
+	value = b:building_government_administration.level
+	if = {
+		limit = { cwp_hl_state_has_hospitals = yes }
+		add = 100000
+	}
+}
+
+# Country scope: the people for whom cwp_hl_plan opens hospitals: at the start, and for the AI in deficit, with a surplus
+# and otherwise.
+cwp_hl_start_people = {
+	value = total_population
+	multiply = cwp_hl_start_share
+}
+cwp_hl_people_half = {
+	value = cwp_hl_open_places
+	multiply = 0.5
+}
+cwp_hl_people_more = {
+	value = cwp_hl_open_places
+	add = cwp_hl_ai_step
+	max = total_population
+}
+cwp_hl_people_same = {
+	value = cwp_hl_open_places
+	max = total_population
+}
+cwp_hl_people_all = {
+	value = total_population
+}
+cwp_hl_people_none = {
+	value = 0
 }

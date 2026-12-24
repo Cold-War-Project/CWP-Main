@@ -40,7 +40,7 @@ Files: `cwp_ep_flu*` in `common/scripted_effects` (the variable contract is in i
 | Deaths, grave | 49 / 83 / 96 million |
 | Endings, entries concluded | passed 77%, vaccinated 15%, heavy toll 8% |
 
-**Hospital coverage.** A commit of its own, which needs public hospitals: half of the health system's effect on influenza deaths now comes from its level (2% a level) and half from hospital coverage in the whole country (up to 10%): `cwp_hl_country_coverage`, each state's coverage weighted by its population. Level 5 with full coverage gives -20%, the same as before the link.
+**Hospital coverage.** A commit of its own, which needs public hospitals: half of the health system's effect on influenza deaths now comes from its level (2% a level) and half from hospital coverage in the whole country (up to 10%): `cwp_hl_country_coverage`, as of the last refresh of the hospitals. Level 5 with full coverage gives -20%, the same as before the link.
 
 **Launch must check:** the monthly roll and `random_country` with `weight`; `"institution_investment_level(institution_health_system)"` for a country with no health law (expected 0); that `state_mortality_mult` on a country reaches its states; population lost against the estimate in the status line; the last month to order in the vaccine button's tooltip; the entry's four buttons and status line for overflow; that several months of 0.4% rolls inside `random_list` with weights of 992 to 996 behave.
 
