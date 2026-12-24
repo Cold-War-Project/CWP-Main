@@ -13,8 +13,9 @@
 #   cwp_emp_isl_no_vote        flag: a refused vote was recorded for it once
 #   cwp_emp_isl_has_tag, cwp_emp_isl_result    only while the vote is counted
 #   cwp_emp_isl_in_group       only while a country is born: this state follows the territory that voted
-# On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_former_colony,
-# cwp_emp_consent (package P3 then applies the terms) or cwp_emp_association, and cwp_metropole.
+# On a country that seceded with such a state: cwp_emp_isl_seceded. On a new country: cwp_metropole, and cwp_former_colony
+# with cwp_emp_consent (package P3 then applies the terms), or cwp_emp_association (1 the pact is being made, 2 it holds),
+# which goes when the associated country becomes independent (cwp_emp_isl_leave_association).
 # Global: cwp_emp_isl_msg_state, _country, _owner, the names in a toast (saved scopes do not reach a toast).
 
 ### The monthly pulse. Root and scope: the owner.
@@ -346,10 +347,33 @@ cwp_emp_isl_create = {
 	}
 }
 
-# Country scope: the new country, by either road.
+# Country scope: the new country, by either road. The crown is settled before the laws are copied, because the
+# monarchy law chooses the government type and starts a royal house of its own the moment it becomes active.
 cwp_emp_isl_born = {
 	save_scope_as = cwp_emp_isl_new
 	copy_laws = scope:cwp_emp_isl_owner
+	# A crown that is not shared stays behind: the new country is a republic.
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			NOT = { has_variable = cwp_shared_crown_var }
+		}
+		activate_law = law_type:law_parliamentary_republic
+	}
+	if = {
+		limit = { has_variable = cwp_crown_tradition_var }
+		remove_variable = cwp_crown_tradition_var
+	}
+	# Everybody voted, so a color bar among the owner's laws does not come along, whoever the primary cultures are.
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_racial_segregation
+				has_law = law_type:law_ethnostate
+			}
+		}
+		activate_law = law_type:law_subjecthood
+	}
 	set_variable = { name = cwp_metropole value = scope:cwp_emp_isl_owner }
 	cwp_recognition_set_recognized = yes
 	if = {
@@ -364,36 +388,36 @@ cwp_emp_isl_born = {
 		country = scope:cwp_emp_isl_owner
 		value = 30
 	}
-	# Peoples and segregation are looked at once the population of the new country has been counted
+	# Peoples are looked at once the population of the new country has been counted
 	trigger_event = { id = cwp_emp_isl.3 days = 3 }
 }
 
 cwp_emp_isl_born_independent = {
-	cwp_emp_isl_born = yes
-	set_variable = cwp_former_colony
-	set_variable = cwp_emp_consent
-	# A crown with an elected parliament: the British one is shared, another monarchy leaves a republic. Decided here,
-	# because the constitution step asks for a foreign ruler, and a new country may have found a king of its own.
+	# The British crown is shared with free countries, no other one is.
 	if = {
-		limit = { has_law = law_type:law_monarchy }
-		if = {
-			limit = {
-				scope:cwp_emp_isl_owner = {
-					c:GBR ?= this
-					cwp_crown_has_elected_parliament = yes
-				}
+		limit = {
+			scope:cwp_emp_isl_owner = {
+				c:GBR ?= this
+				cwp_emp_isl_can_share_crown = yes
 			}
-			set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 		}
-		else = { activate_law = law_type:law_parliamentary_republic }
+		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 	}
+	cwp_emp_isl_born = yes
+	set_variable = cwp_emp_consent
 	cwp_new_state_constitution = { METROPOLE = scope:cwp_emp_isl_owner }
+	cwp_record_ending = { JE = emp_dependency END = independence }
+	cwp_emp_isl_notify_country = { KIND = independence }
+	cwp_emp_isl_join_free_colonies = yes
+}
+
+# Country scope: it counts as a free former colony from now on, and the anti-colonial tide has one independence more.
+cwp_emp_isl_join_free_colonies = {
+	set_variable = cwp_former_colony
 	if = {
 		limit = { has_global_variable = cwp_tide_new_independences }
 		change_global_variable = { name = cwp_tide_new_independences add = 1 }
 	}
-	cwp_record_ending = { JE = emp_dependency END = independence }
-	cwp_emp_isl_notify_country = { KIND = independence }
 	save_scope_as = cwp_new_state
 	trigger_event = { id = cwp_decolonization.1 popup = yes }
 }
@@ -401,23 +425,43 @@ cwp_emp_isl_born_independent = {
 # A dominion of the old owner, under the same crown where there is one. Counted three days later (cwp_emp_isl.3), once
 # the pact is known to hold.
 cwp_emp_isl_born_associated = {
-	cwp_emp_isl_born = yes
-	set_variable = cwp_emp_association
 	if = {
-		limit = {
-			has_law = law_type:law_monarchy
-			scope:cwp_emp_isl_owner = { cwp_crown_has_elected_parliament = yes }
-		}
+		limit = { scope:cwp_emp_isl_owner = { cwp_emp_isl_can_share_crown = yes } }
 		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_isl_owner }
 	}
-	else_if = {
-		limit = { has_law = law_type:law_monarchy }
-		activate_law = law_type:law_parliamentary_republic
-	}
+	cwp_emp_isl_born = yes
+	set_variable = { name = cwp_emp_association value = 1 }
 	scope:cwp_emp_isl_owner = {
 		create_diplomatic_pact = {
 			country = scope:cwp_emp_isl_new
 			type = dominion
+		}
+	}
+}
+
+# Country scope: an associated territory has become independent, by whatever road. From now on it is a former colony like
+# any other: package P3 applies the terms, unless it fought. Only the British crown stays shared.
+cwp_emp_isl_leave_association = {
+	remove_variable = cwp_emp_association
+	cwp_emp_new_store_road = yes
+	if = {
+		limit = {
+			has_variable = cwp_shared_crown_var
+			has_law = law_type:law_monarchy
+			NOT = { c:GBR ?= var:cwp_shared_crown_var }
+		}
+		activate_law = law_type:law_parliamentary_republic
+		remove_variable = cwp_shared_crown_var
+	}
+	cwp_emp_isl_join_free_colonies = yes
+	# As for a tracked colony: a state that fought asks its former ruler how they part
+	if = {
+		limit = { has_variable = cwp_emp_by_war }
+		var:cwp_metropole ?= {
+			if = {
+				limit = { is_country_alive = yes }
+				trigger_event = { id = cwp_decolonization.2 popup = yes }
+			}
 		}
 	}
 }
@@ -430,6 +474,7 @@ cwp_emp_isl_check_association = {
 			is_subject = yes
 			overlord ?= scope:cwp_emp_isl_owner
 		}
+		set_variable = { name = cwp_emp_association value = 2 }
 		cwp_record_ending = { JE = emp_dependency END = association }
 		cwp_emp_isl_notify_country = { KIND = association }
 	}

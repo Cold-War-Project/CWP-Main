@@ -300,7 +300,20 @@ cwp_emp_new_row_own_tag = {
 # Country scope: a territory that has just become a country. It takes over the federation's laws (create_country gives a
 # new tag default laws), its former metropole, the way it became independent and its recognition.
 cwp_emp_new_part_setup = {
+	# A crown that the federation shares is shared by its parts, and set first: the monarchy law would otherwise start a
+	# royal house of their own.
+	if = {
+		limit = { scope:cwp_emp_parent = { has_variable = cwp_shared_crown_var } }
+		set_variable = { name = cwp_shared_crown_var value = scope:cwp_emp_parent.var:cwp_shared_crown_var }
+	}
 	copy_laws = scope:cwp_emp_parent
+	if = {
+		limit = {
+			has_variable = cwp_shared_crown_var
+			has_variable = cwp_crown_tradition_var
+		}
+		remove_variable = cwp_crown_tradition_var
+	}
 	set_variable = cwp_former_colony
 	set_variable = { name = cwp_emp_part_of value = scope:cwp_emp_parent }
 	if = {
@@ -343,9 +356,12 @@ cwp_emp_new_part_setup = {
 }
 
 # Country scope: the federation's rest, or a part. Every people with a fifth of the country becomes primary; a primary
-# people with under a twentieth stops being primary, as long as another one stays.
+# people with under a twentieth stops being primary, as long as another one stays. The former ruler's own people, its
+# settlers, does not become primary, unless no other people could be (cwp_emp_new_has_own_people).
 cwp_emp_new_culture_step = {
 	save_scope_as = cwp_emp_cul
+	clear_saved_scope = cwp_emp_cul_ruler
+	var:cwp_metropole ?= { save_scope_as = cwp_emp_cul_ruler }
 	every_scope_culture = {
 		limit = {
 			NOT = { is_primary_culture_of = scope:cwp_emp_cul }
@@ -354,6 +370,10 @@ cwp_emp_new_culture_step = {
 					target = PREV
 					value >= 0.2
 				}
+			}
+			OR = {
+				cwp_emp_new_is_settler_people = no
+				scope:cwp_emp_cul = { cwp_emp_new_has_own_people = no }
 			}
 		}
 		save_temporary_scope_as = cwp_emp_cul_add
