@@ -18,7 +18,7 @@ Files: `cwp_rf_kin_*` in `common/decisions`, `scripted_effects`, `scripted_trigg
 
 One source state a month at 1%: with kin spread over about five states of the year's country, 0.2% of its kin a month, 2.4% a year; at 3%, 7% a year. The cap of 0.2% of the home population is 2.4% a year: for a country of 50 million 100,000 a month, for one of 2 million 4,000. Real: West Germany took 800,000 of about 4 million in 1950-75 (0.9% a year with closed borders in the way), 616,000 in 1976-87, and over 3 million in the 15 years after 1987 (roughly 5-7% a year). Source: bpb, *Historical and Current Development of Migration to and from Germany*. Not checked against a source: the Ingrian Finns, Pontic Greeks and Bulgarian Turks as further models.
 
-Cost: the culture is read last, after living standard and borders, so only for sources no richer than the home country. A country keeps last year's source as its offer without a new search, and one that found nobody waits three years. The monthly step searches nothing: it reads the stored country and culture.
+Cost: the culture is read last, after living standard and borders, so only for sources no richer than the home country. A country keeps last year's source as its offer without a new search, and one that found nobody waits three years. The monthly step searches nothing: it reads the stored country and culture. Groups under 500 people do not move, because a share of them only makes tiny pops.
 
 ## What a launch must check
 
