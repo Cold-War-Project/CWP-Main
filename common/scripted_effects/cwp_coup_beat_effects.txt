@@ -1,18 +1,30 @@
 ﻿# Cold War Project: the beats of a coup plot. Country scope. See docs/agents/areas/coups.md, "Beats".
 
 # Move a bar of the plot and say so. $BAR$ plot or evidence, $KEY$ up_12 or down_12 (tooltip key), $VALUE$ 12 or -12.
+# From the third beat on (cwp_coup_plot_is_late) the LATE pair counts: half as much again, so few beats still decide.
 cwp_coup_move_bar = {
-	custom_tooltip = {
-		text = cwp_coup_$BAR$_$KEY$_tt
-		je:je_cwp_coup ?= {
-			add_progress = { value = $VALUE$ name = cwp_coup_$BAR$_bar }
+	if = {
+		limit = { cwp_coup_plot_is_late = yes }
+		custom_tooltip = {
+			text = cwp_coup_$BAR$_$LATE_KEY$_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = $LATE_VALUE$ name = cwp_coup_$BAR$_bar }
+			}
+		}
+	}
+	else = {
+		custom_tooltip = {
+			text = cwp_coup_$BAR$_$KEY$_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = $VALUE$ name = cwp_coup_$BAR$_bar }
+			}
 		}
 	}
 }
 
-# Monthly (je_cwp_coup): one beat at most every two months, none twice within a plot. What tilts the odds here is what the
-# journal entry tells the player (cwp_coup_tilt_*, common/customizable_localization/cwp_coup_plot_custom_loc.txt): change
-# both together.
+# Monthly (je_cwp_coup): a beat about every four months, none twice within a plot. What tilts the odds, here and in the
+# weekly drift (cwp_coup_bars.txt), is what the journal entry tells the player (cwp_coup_tilt_*,
+# common/customizable_localization/cwp_coup_plot_custom_loc.txt): change them together.
 cwp_coup_draw_beat = {
 	if = {
 		limit = {
@@ -21,7 +33,14 @@ cwp_coup_draw_beat = {
 		}
 		random = {
 			chance = 85
-			set_variable = { name = cwp_coup_beat_pause days = 55 }
+			set_variable = { name = cwp_coup_beat_pause days = 115 }
+			if = {
+				limit = { has_variable = cwp_coup_beat_count }
+				change_variable = { name = cwp_coup_beat_count add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_coup_beat_count value = 1 }
+			}
 			random_list = {
 				10 = {
 					trigger = {
@@ -293,6 +312,10 @@ cwp_coup_clear_beats = {
 	if = {
 		limit = { has_variable = cwp_coup_beat_pause }
 		remove_variable = cwp_coup_beat_pause
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_count }
+		remove_variable = cwp_coup_beat_count
 	}
 	if = {
 		limit = { has_variable = cwp_coup_beat_informer }

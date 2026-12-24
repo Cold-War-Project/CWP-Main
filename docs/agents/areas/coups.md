@@ -85,25 +85,29 @@ Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot 
 
 Channel 3 adds perhaps 5 to 10 qualifying countries in 1960-79, about 1 more plot a year worldwide (a guess, not measured). Runs so far undershoot the target of 4-7 successes a year, so the direction is right. Knobs: the four chances in `cwp_coup_risk_roll`.
 
-**How plots end** (simulation of the beats with guessed shares of strong plotters, security services and so on, 20,000 plots; AI picks options evenly):
+**How plots end.** A Monte Carlo of the real pool, sizes and AI weights (20,000 plots; assumed: 50% of plotters stronger than the resistance, 70% of countries with a security service, the AI rotates the commands once in 80% of plots and arrests at evidence 75; without the "loyal again" term, which adds collapses):
 
-| Ending | Simulated | Target range (`outcome-targets.tsv`) |
-|---|---|---|
-| Officers strike | 47% (won perhaps 25-28%) | won 20-30, lost 15-25 |
-| Uncovered | 22% | 15-25 |
-| Collapsed | 18% | 20-30 |
-| Timeout (3 years) | 13% | 5-15 |
+| Ending | Simulated | Plotter stronger / weaker | Target range (`outcome-targets.tsv`) |
+|---|---|---|---|
+| Officers strike | 43% (won perhaps 21-24%) | 73% / 13% | won 20-30, lost 15-25 |
+| Uncovered | 22% | 17% / 27% | 15-25 |
+| Collapsed | 31% | 8% / 52% | 20-30 |
+| Timeout (3 years) | 5% | 2% / 8% | 5-15 |
 
-A plot now lasts about 19 months on average, not 8. To keep the yearly rate, an uncovered or collapsed plot holds the officers back for 1 year, not 2: with the arithmetic below, about 0.15 plots a year per qualifying country (0.16 before).
+- Length 17.5 months, 4.6 beats. With the warning before and the ending after it, a plot costs a player 6 to 7 popups (it was about 13).
+- A security service: uncovered 30% instead of 5%, strike 41% instead of 48%. Suspected or not, a sponsor: strike 53%. Evidence 25 at the start (counter-coup): strike 35%, uncovered 36%.
+- A player who always picks the option best for the bars: strike 32% against a stronger plotter, 4% against a weaker one.
+- **The unknown is the share of stronger plotters.** A candidate needs 0.9 times the resistance, so it may well be above half: at 70% the strike share is 55% and the rest 19 / 22 / 4. Read it from a run before tuning. Resistance added after the opening (Rotate the Commands +1, a patron's guarantee +2, legitimacy) turns the drift around.
+- Yearly rate: an uncovered, collapsed or timed-out plot holds the officers back for 1 year, not 2, because a plot lasts longer than the old 8 months. The simulation of the table above with these endings gives 0.17 plots a year per qualifying country in the base tier and 0.22 in the high tier (0.16 and 0.21 with the 19 months and 47% strikes assumed before).
 
 ## The design: two bars, beats and two levers
 
 `je_cwp_coup` "Military Conspiracy" (`common/journal_entries/cwp_coup.txt`) is pattern 12 with two sides ([je-design-patterns.md](../je-design-patterns.md)): a race between two hidden continuous quantities, modelled on vanilla `je_ip4_coup` with the Ryukyu rivalry's cross-bar read.
 
-- **`cwp_coup_plot_bar`** (`default_bad`, start 30): a token drift of +0.5 a week; foreign money +0.25 (labelled "unexplained funds" until the government suspects foreign backing, `cwp_coup_foreign_backing_known`), a second raise at the warning -0.25, foreign backing withdrawn -1.5, a plotter who is loyal again -1.5. The label follows the kind of coup (`cwp_coup_plot_side`).
-- **`cwp_coup_evidence_bar`** (`default_green`, start 0; 25 a day later for a counter-coup): +0.25 a week, foreign money +0.1. Label: `cwp_coup_gov_side`.
-- **Beats** (24 Dec 2026, `cwp_coup_draw_beat`, `common/scripted_effects/cwp_coup_beat_effects.txt`): each month with no beat in the last 55 days, 85% draw one of 20 (`cwp_coup.14`-`.17`, `cwp_coup_beat.1`-`.16`), none twice in a plot. Each has two or three options that move the bars by 3 to 25. The plotter's strength against our coup resistance, pressure 6, a discredited government, a security service, the loyalty board and an informant change the weights; the journal entry lists what holds now (`cwp_coup_tilt_*`: change together). Beats 14 and 15 are for counter-coups only, 16 for the officers' revolution. The old buttons live on here: the loyalty board (.2), the officers' pay (.5, `cwp_coup_pay_officers`, so the two-raise rule holds) and the appeal to the patron (.4, which fires `cwp_coup.19`). AI countries pick by `ai_chance`, unseen.
-- **Outcomes**, in order (a tie goes to the officers): plot 100 with the plotter still here (a `golpista_var` character not in exile): the officers move (`cwp_coup_strike_now`; a plotter who died or left that week makes it a collapse instead); evidence 100: the plot is uncovered (`cwp_coup.12`, where a public trial proves a sponsor); plot 0 or plotter gone: the plot collapses (`cwp_coup.12` if the plotter is still here); timeout 1095 days: as a collapse; hidden: the plot already resolved elsewhere (`cwp_coup_resolved` / `cwp_coup_rolling`, see `cwp_coup_plot_live`), or the plotting group is gone or secessionist.
+- **`cwp_coup_plot_bar`** (`default_bad`, start 30): a small drift of +0.5 a week, **+0.3 more when the plotter is stronger than our coup resistance, 0.3 less when not** (`cwp_coup_plotter_stronger`: this is what "The odds favor ..." in the entry stands for); foreign money +0.25 (labelled "unexplained funds" until the government suspects foreign backing, `cwp_coup_foreign_backing_known`), a second raise at the warning -0.25, foreign backing withdrawn -1.5, a plotter who is loyal again -1.5. The label follows the kind of coup (`cwp_coup_plot_side`).
+- **`cwp_coup_evidence_bar`** (`default_green`, start 0; 25 a day later for a counter-coup): +0.25 a week, +0.25 with a security service, foreign money +0.1. Label: `cwp_coup_gov_side`.
+- **Beats** (24 Dec 2026, `cwp_coup_draw_beat`, `common/scripted_effects/cwp_coup_beat_effects.txt`): each month with no beat in the last 115 days, 85% draw one of 20 (`cwp_coup.14`-`.17`, `cwp_coup_beat.1`-`.16`), none twice in a plot. Each has two or three options that move the bars by 4 to 24; from the third beat on (`cwp_coup_plot_is_late`) by half as much again, with its own tooltip (`LATE_KEY`, `LATE_VALUE` of `cwp_coup_move_bar`). The plotter's strength against our coup resistance, pressure 6, a discredited government, a security service, the loyalty board and an informant change the weights; the journal entry lists what holds now (`cwp_coup_tilt_*`: change together). Beats 14 and 15 are for counter-coups only, 16 for the officers' revolution. The old buttons live on here: the loyalty board (.2), the officers' pay (.5, `cwp_coup_pay_officers`, so the two-raise rule holds) and the appeal to the patron (.4, which fires `cwp_coup.19`). AI countries pick by `ai_chance`, unseen.
+- **Outcomes**, in order (a tie goes to the officers): plot 100 with the plotter still here (a `golpista_var` character not in exile): the officers move (`cwp_coup_strike_now`; a plotter who died or left that week makes it a collapse instead); evidence 100: the plot is uncovered (`cwp_coup.12`, where a public trial proves a sponsor); plot 5 or lower or plotter gone: the plot collapses (`cwp_coup.12` if the plotter is still here); timeout 1095 days: as a collapse; hidden: the plot already resolved elsewhere (`cwp_coup_resolved` / `cwp_coup_rolling`, see `cwp_coup_plot_live`), or the plotting group is gone or secessionist.
 - **Buttons** (`common/scripted_buttons/cwp_coup_buttons.txt`): *Rotate the Commands* (the plotter holds a command, once per plot; authority -5% for 12 months, coup resistance +1, Armed Forces grievance, plot -18); *Arrest the Ringleaders* (evidence 50 or more; authority -10% for 12 months; evidence 90: arrested, 70: 75/25, else 50/50, a plot at 80 or more moves one tier down; failure means the officers strike at once with vanilla's `modifier_preempetive_coup`; the AI waits for 75). The third lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him strike at once (`character_execute_immediate_coup`).
 - **Two-tier exposure.** *Suspected* (`cwp_coup_suspect_sponsor`): relations with the sponsor -20, status line "foreign backing suspected"; no infamy, does not use up the one-time proof. *Proven* (`cwp_coup_expose_sponsor`): `cwp_coup.4` to the sponsor (deny: infamy by rank, x1.5 after false assurances; acknowledge: prestige malus, the pact broken), the target gets `cwp_coup_backlash_west` (communist appeal +15%) or `_east` (-15%) for 5 years, `cwp_coup_exposed_by` (10 years), vanilla's `catalyst_orchestrate_coup_failed`, and the hook `cwp_coup_on_exposed`. Tiers: coup crushed with evidence 50+ when the officers moved: proven, else suspected; public trial in `.12` after the plot was uncovered or with evidence 50+: proven, else suspected; denounce in `.11`, the rival's tip-off, tracing the money in `.15`, a sponsor breaking the pact at evidence 75+: suspected.
 - **The superpowers in someone else's coup.** Monthly, a 10% chance that the other camp's leader learns of a sponsored plot (`cwp_coup.18`: warn the government, evidence +25, or stay silent). A government in a camp can appeal to its leader (`cwp_coup.19`): an uninvolved leader guarantees (target coup resistance +2 for 2 years, the patron pays influence -5% for 2 years) or declines; a leader who is secretly the sponsor calls the operation off (pact broken, `coup_sponsor` removed: the plot loses the sponsor terms and takes the withdrawal term, -1.5 a week for a year; the former sponsor can no longer be proven), declines, or gives false assurances (coup resistance -1 for 6 months, `cwp_coup_lied`; the modifier shows the same name as the honest guarantee, "Foreign Guarantee", so the target cannot tell from the name alone).
@@ -128,7 +132,7 @@ je_cwp_coup (two bars, two buttons; beats cwp_coup.14-.17 and cwp_coup_beat.1-.1
             -> cwp_coup_succeed -> cwp_coup.1 or cwp_coup_order.1-.3 new rulers [flavor 4] (-> cwp_coup.5 after 3 years; sponsor: cwp_coup.6)
             -> cwp_coup_fail    -> cwp_coup.3 crushed    [flavor 5] (+ sponsor proven or suspected; proven: cwp_coup.4)
   evidence 100 / arrest succeeds -> cwp_coup.12 uncovered: retire quietly | public trial (exposure) | security services
-  plot 0 / plotter gone / timeout -> cwp_coup.12 (if the plotter is here) or close
+  plot 5 or lower / plotter gone / timeout -> cwp_coup.12 (if the plotter is here) or close
 ```
 
 - **Plot start (rework 10 Dec 2026, Free Officers pattern).** `cwp_coup_can_start_plot`: at peace, no caretaker promise running, eligible (`cwp_coup_country_eligible`: not a subject, not revolutionary, not decentralized, player switch), no plot under way, no cooldown, no free government reform, **a grievance channel**, pressure 3 or more (tested after the cheap gate; the pulse checks the gate before the tier), and a plotter candidate. `cwp_coup.10` and `ip4_coup.1` re-check it. Either channel opens the gate:
@@ -241,7 +245,7 @@ Successful coups per year, from Powell & Thyne-type counts. Untested; tune from 
 | Stable Western democracies | about 0 (low pressure, long-established democracies protected at any legitimacy) |
 | After 1990 | 1-3 (falls only through game state) |
 
-Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. Rates: plot +1 to +4 a week, evidence +2 to +4 (+3 more under investigation); a strong plotter in a weak state strikes in about 6 months, a police state uncovers a weak plot in about 8.
+Failed, uncovered and abandoned plots run at about 1.5-2 times the successes. How plots end now: "How plots end" above.
 
 ### Run evidence (observer run 1946-1991.3 on CWP2 b66e35e3d, old coup system, same gate, pressure and plotter logic)
 
@@ -276,7 +280,7 @@ Expected: about 3-4 times the run's regular coups, close to but still under the 
 ## Knobs, in order
 
 1. The four chances in `cwp_coup_risk_roll` (`common/scripted_effects/cwp_coup_risk_effects.txt`); the cooldowns (L above) and `cwp_coup.10`'s AI weights.
-2. The two drifts and the plot bar's start (`cwp_coup_bars.txt`); the beats' weights and sizes (`cwp_coup_beat_effects.txt`, `cwp_coup_beat_events.txt`).
+2. The drifts, their tilt (+0.3 / -0.3, security service +0.25) and the plot bar's start (`cwp_coup_bars.txt`), in steps of 0.1; the pause between beats (115 days); the beats' weights and sizes (`cwp_coup_beat_effects.txt`, `cwp_coup_beat_events.txt`).
 3. `cwp_coup_strength_ratio` (and `cwp_coup_sponsored_ratio`); the tier thresholds 3 and 6; the Channel 2 clout floors (0.05, and 0.02 under an unelected regime) and the democracy damping bands (-1/-2/-3).
 4. The arrest tiers (`cwp_coup_btn_arrest`).
 5. The plot bar's sponsor term; the pact's `second_modifier` (-0.25).
@@ -360,8 +364,8 @@ Jack, 24 Dec 2026: coups were too easy to avoid by constantly paying off the off
 
 | Raise within five years of the last | `cwp_coup.10` b (24 months) | `cwp_coup_beat.5` (12 months) |
 |---|---|---|
-| First | as before: approval +2, plot ends, 1 year without a new one | approval +2, plot -18 at once |
-| Second | approval +1, the plot can open `je_cwp_coup` at -0.25 a week, with option c's `coup_resisted` | approval +1, plot -9 at once |
+| First | as before: approval +2, plot ends, 1 year without a new one | approval +2, plot -20 at once (-30 late in the plot) |
+| Second | approval +1, the plot can open `je_cwp_coup` at -0.25 a week, with option c's `coup_resisted` | approval +1, plot -10 at once (-15 late) |
 | Third | not offered; option c says why | not offered |
 
 - After a second raise runs out, `cwp_coup_pressure` takes +1 until five years after that raise: the officers have come to expect the money.
