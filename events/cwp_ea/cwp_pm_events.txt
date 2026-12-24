@@ -1,0 +1,167 @@
+﻿# Cold War Project: merger of the conservative parties (cwp_pm_). .1 talks, .2 a group threatens to leave.
+# Console: .90 talks at once, .91 talks if the ordinary conditions hold, .92 the merged party has an angry group.
+
+namespace = cwp_pm
+
+cwp_pm.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pm.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_pm.1.d
+				trigger = { exists = scope:cwp_pm_left }
+			}
+			desc = cwp_pm.1.d_plain
+		}
+	}
+
+	event_image = { video = "ep2_important_japanese_men_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = py:conservative_party
+		cwp_pm_can_merge = yes
+	}
+
+	immediate = {
+		py:conservative_party ?= { save_scope_as = cwp_pm_party }
+		ordered_active_party = {
+			limit = { cwp_pm_is_left_party = yes }
+			order_by = party_total_clout
+			save_scope_as = cwp_pm_left
+		}
+	}
+
+	option = { # One party
+		name = cwp_pm.1.a
+		default_option = yes
+		custom_tooltip = cwp_pm_merge_tt
+		hidden_effect = { cwp_pm_merge = yes }
+		add_modifier = { name = cwp_pm_new_party months = 60 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_pm_left_rallies months = 60 } }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { cwp_pm_left_clout >= 0.20 }
+				add = 25
+			}
+			modifier = {
+				trigger = {
+					any_active_party = {
+						cwp_pm_is_left_party = yes
+						any_member = { is_in_government = yes }
+					}
+				}
+				add = 25
+			}
+		}
+	}
+
+	option = { # An electoral pact
+		name = cwp_pm.1.b
+		custom_tooltip = cwp_pm_pact_tt
+		add_modifier = { name = cwp_pm_pact months = 48 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+cwp_pm.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_pm.2.t
+	desc = cwp_pm.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_pm_merged
+		any_interest_group = {
+			count >= 2
+			has_variable = cwp_pm_joined
+		}
+	}
+
+	immediate = {
+		cwp_pm_pick_senior = yes
+		ordered_interest_group = {
+			limit = {
+				has_variable = cwp_pm_joined
+				NOT = { this = scope:cwp_pm_senior }
+			}
+			order_by = {
+				value = 0
+				subtract = this.ig_approval
+			}
+			save_scope_as = cwp_pm_leaver
+		}
+	}
+
+	option = { # They go
+		name = cwp_pm.2.a
+		custom_tooltip = cwp_pm_walk_out_tt
+		hidden_effect = { cwp_pm_walk_out = yes }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = { # They are paid to stay
+		name = cwp_pm.2.b
+		default_option = yes
+		scope:cwp_pm_leaver ?= { add_modifier = { name = cwp_pm_offices months = 48 } }
+		scope:cwp_pm_senior ?= { add_modifier = { name = cwp_pm_passed_over months = 48 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# ---- Console ----
+cwp_pm.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_pm_begin_talks = yes
+	}
+}
+
+cwp_pm.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_pm_candidate = yes }
+			cwp_pm_begin_talks = yes
+		}
+		else = {
+			debug_log = "cwp_pm no candidate [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+}
+
+cwp_pm.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_pm.2 popup = yes }
+	}
+}
