@@ -39,6 +39,34 @@ cwp_tmpl_pair_in_bespoke_je = {
 	}
 }
 
+# Country scope; $OTHER$ = the other country. Both are former colonies that share a people but are not two halves of one
+# nation: the shared people is also primary in a third sovereign state, or one of the two has a people the other lacks.
+cwp_tmpl_colonial_border_pair = {
+	has_variable = cwp_former_colony
+	$OTHER$ = { has_variable = cwp_former_colony }
+	any_primary_culture = { is_primary_culture_of = $OTHER$ }
+	save_temporary_scope_as = cwp_tmpl_border_side
+	OR = {
+		any_primary_culture = {
+			is_primary_culture_of = $OTHER$
+			save_temporary_scope_as = cwp_tmpl_border_culture
+			any_country = {
+				count >= 3
+				cwp_tmpl_dn_sovereign = yes
+				country_has_primary_culture = scope:cwp_tmpl_border_culture
+			}
+		}
+		any_primary_culture = {
+			NOT = { is_primary_culture_of = $OTHER$ }
+		}
+		$OTHER$ = {
+			any_primary_culture = {
+				NOT = { is_primary_culture_of = scope:cwp_tmpl_border_side }
+			}
+		}
+	}
+}
+
 # ---- dt: disputed territory ----
 # State scope; scope:cwp_tmpl_claimant = the country holding the claim.
 cwp_tmpl_dt_candidate = {
@@ -56,9 +84,13 @@ cwp_tmpl_dt_candidate = {
 			is_adjacent_to_country = scope:cwp_tmpl_claimant
 			"relations(scope:cwp_tmpl_claimant)" <= relations_threshold:poor
 		}
-		# A claim between two halves of one nation belongs to the divided-nation template.
-		NOT = {
-			any_primary_culture = { is_primary_culture_of = scope:cwp_tmpl_claimant }
+		# A claim between two halves of one nation belongs to the divided-nation template, except where the shared
+		# people is divided by a border that a colonial power drew (cwp_tmpl_colonial_border_pair).
+		OR = {
+			NOT = {
+				any_primary_culture = { is_primary_culture_of = scope:cwp_tmpl_claimant }
+			}
+			cwp_tmpl_colonial_border_pair = { OTHER = scope:cwp_tmpl_claimant }
 		}
 		NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_claimant } }
 	}
@@ -306,6 +338,8 @@ cwp_tmpl_dn_candidate = {
 		NOT = { has_variable = cwp_tmpl_dn_opened }
 	}
 	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_target } }
+	# Not two former colonies on either side of a colonial border: their claims are disputed territory (dt).
+	NOT = { cwp_tmpl_colonial_border_pair = { OTHER = scope:cwp_tmpl_target } }
 	# Not while either half is still fighting a civil war: the war, not this JE, decides that question.
 	cwp_tmpl_in_civil_war = no
 	scope:cwp_tmpl_target = { cwp_tmpl_in_civil_war = no }

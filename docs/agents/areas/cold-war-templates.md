@@ -22,6 +22,8 @@ Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/s
 
 **Rank floor (24 December 2026).** `cwp_tmpl_free` asks for minor power rank, or insignificant power rank for a former colony (`cwp_tmpl_rank_ok`). Before, nearly every newly independent state was shut out of `er`, `dp`, `ac`, `na`, `dt` and `sr`: the minor power floor is 0.6 times the average prestige. Watch the open rates of `er` and `dp`, which have no cap for AI countries.
 
+**`dt` or `dn` (24 December 2026).** A claim between two countries that share a primary culture opens `dn`, except between two former colonies that share a people without being halves of one nation (`cwp_tmpl_colonial_border_pair`): a shared culture is also primary in a third sovereign state, or one side has a primary culture the other lacks. Those open `dt`. Nigeria and French West Africa, or a parent state and its breakaway region, move to `dt`, and so do Arab and Malay former colonies; Korea, Vietnam, Germany, China and Somalia with Somaliland stay in `dn`.
+
 ## Adding flavor for a region (the hook contract)
 
 Each template shows four flavored strings: the journal entry **title**, its **reason** text, and the **title and description of its opening event**. Every other string is generic and dynamic (country, ruler, interest group and law names come from scopes).
