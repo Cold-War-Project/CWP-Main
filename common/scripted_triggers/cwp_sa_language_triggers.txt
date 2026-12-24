@@ -1,0 +1,88 @@
+﻿# Cold War Project: the language question (je_cwp_sa_language). A country of many languages decides how it is governed and in which tongue.
+# docs/agents/areas/south-asia.md
+
+# State scope; root = the owner. A province where one language has the majority, that language is spoken by at least 3% of the
+# country, the province is its homeland, and the capital's region is not. No such unit of government exists there yet.
+cwp_sa_lg_language_state = {
+	is_capital = no
+	NOT = { has_variable = cwp_sa_lg_granted }
+	save_temporary_scope_as = cwp_sa_lg_s
+	any_scope_culture = { cwp_sa_lg_is_language_here = yes }
+}
+
+# Culture scope; root = the country, needs scope:cwp_sa_lg_s (state).
+cwp_sa_lg_is_language_here = {
+	save_temporary_scope_as = cwp_sa_lg_tc
+	scope:cwp_sa_lg_s = {
+		state_region = { is_homeland = scope:cwp_sa_lg_tc }
+		culture_percent_state = {
+			target = scope:cwp_sa_lg_tc
+			value >= 0.5
+		}
+	}
+	root = {
+		culture_percent_country = {
+			target = scope:cwp_sa_lg_tc
+			value >= 0.03
+		}
+		capital ?= {
+			state_region = {
+				NOT = { is_homeland = scope:cwp_sa_lg_tc }
+			}
+		}
+	}
+}
+
+# Culture scope; root = the country. One people outside the core nation is so large that the country has two centers;
+# that is the quarrel of je_cwp_sa_majority, not this one.
+cwp_sa_lg_is_rival_center = {
+	NOT = { is_primary_culture_of = root }
+	save_temporary_scope_as = cwp_sa_lg_tc
+	root = {
+		culture_percent_country = {
+			target = scope:cwp_sa_lg_tc
+			value >= 0.3
+		}
+	}
+}
+
+# Country scope, checked yearly.
+cwp_sa_lg_candidate = {
+	is_subject = no
+	has_variable = cwp_former_colony
+	cwp_cw_is_communist_state = no
+	NOT = { has_variable = cwp_sa_lg_opened }
+	NOT = { has_variable = cwp_sa_lg_done }
+	cwp_frag_has_entry = no
+	any_scope_state = { count >= 3 cwp_sa_lg_language_state = yes }
+	NOT = { any_scope_culture = { cwp_sa_lg_is_rival_center = yes } }
+	cwp_tmpl_ai_cap = { JE = je_cwp_sa_language N = 8 }
+}
+
+# Country scope. Unrest in a province that asked for a state and was refused, or a war of secession.
+cwp_sa_lg_unrest = {
+	OR = {
+		any_secession_ongoing = { always = yes }
+		any_scope_state = {
+			has_variable = cwp_sa_lg_refused
+			turmoil >= 0.2
+		}
+	}
+}
+
+# Country scope. The groups that ask for one national language are in power.
+cwp_sa_lg_nationalist_government = {
+	OR = {
+		ig:ig_petty_bourgeoisie ?= { is_in_government = yes }
+		ig:ig_devout ?= { is_in_government = yes }
+	}
+}
+
+# Country scope. Three language states exist, or no province is left that could ask.
+cwp_sa_lg_states_done = {
+	var:cwp_sa_lg_grants >= 1
+	OR = {
+		var:cwp_sa_lg_grants >= 3
+		NOT = { any_scope_state = { cwp_sa_lg_language_state = yes } }
+	}
+}

@@ -20,3 +20,13 @@ Nothing here has run in the game yet.
   of an elected government (4), a promised plebiscite three years on (5).
 - Levers: `ai_chance` of event 1 (70 purse, 13 army, 17 wait) and event 2 (55/35/10); the 10-year limit `cwp_sa_pr_long`.
 - Seams: Buganda and the emirates also belong to the Africa work; the entry only touches state modifiers and its own variables.
+
+## The language question (`je_cwp_sa_language`)
+
+- Opens (35% a year) for a former colony with at least three provinces where a language other than that of the capital's
+  region has the majority; not while a break-up entry is open, and not where one non-primary people is 30% or more
+  (that is `je_cwp_sa_majority`). At most 8 AI countries.
+- Event 1 sets the policy; event 2 brings one demand every two years; a refusal is answered by a fast (3); the
+  national-language policy has a deadline after ten years (4).
+- Unrest counts only in refused provinces (turmoil 20% or more) or during a secession.
+- Levers: `ai_chance` in events 2 and 3, the 3-state goal in `cwp_sa_lg_states_done`, 24 months of unrest for conflict.

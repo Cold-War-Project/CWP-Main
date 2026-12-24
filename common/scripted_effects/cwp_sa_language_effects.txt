@@ -1,0 +1,117 @@
+﻿# Cold War Project: the language question (je_cwp_sa_language). A country of many languages decides how it is governed and in which tongue.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_lg_opened flag; cwp_sa_lg_done flag: never again
+#   cwp_sa_lg_policy     1 = national language everywhere, 2 = colonial language stays, 3 = states by language on request
+#   cwp_sa_lg_grants / _refusals   counts;  cwp_sa_lg_calm / _angry   months (calm in a row, unrest in total)
+#   cwp_sa_lg_state, cwp_sa_lg_culture   the present demand
+#   cwp_sa_lg_gap, cwp_sa_lg_long15, cwp_sa_lg_long20, cwp_sa_lg_deadline   timed
+# State variables: cwp_sa_lg_granted, cwp_sa_lg_refused, cwp_sa_lg_asked (timed)
+
+cwp_sa_lg_try_open = {
+	if = {
+		limit = { cwp_sa_lg_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_sa_lg_opened
+			set_variable = cwp_sa_lg_done
+			set_variable = { name = cwp_sa_lg_min months = 2 }
+			set_variable = { name = cwp_sa_lg_grants value = 0 }
+			set_variable = { name = cwp_sa_lg_refusals value = 0 }
+			set_variable = { name = cwp_sa_lg_calm value = 0 }
+			set_variable = { name = cwp_sa_lg_angry value = 0 }
+			set_variable = { name = cwp_sa_lg_policy value = 2 }
+			set_variable = { name = cwp_sa_lg_gap months = 18 }
+			set_variable = { name = cwp_sa_lg_long15 months = 180 }
+			set_variable = { name = cwp_sa_lg_long20 months = 240 }
+			add_journal_entry = { type = je_cwp_sa_language }
+			trigger_event = { id = cwp_sa_language.1 days = 30 popup = yes }
+			debug_log = "cwp_sa language opened [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_lg_monthly = {
+	if = {
+		limit = { cwp_sa_lg_unrest = yes }
+		change_variable = { name = cwp_sa_lg_angry add = 1 }
+		set_variable = { name = cwp_sa_lg_calm value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_sa_lg_calm add = 1 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_lg_gap }
+			is_at_war = no
+			any_scope_state = {
+				cwp_sa_lg_language_state = yes
+				NOT = { has_variable = cwp_sa_lg_asked }
+			}
+		}
+		set_variable = { name = cwp_sa_lg_gap months = 24 }
+		random_scope_state = {
+			limit = {
+				cwp_sa_lg_language_state = yes
+				NOT = { has_variable = cwp_sa_lg_asked }
+			}
+			set_variable = { name = cwp_sa_lg_asked months = 96 }
+			save_temporary_scope_as = cwp_sa_lg_s
+			root = { set_variable = { name = cwp_sa_lg_state value = scope:cwp_sa_lg_s } }
+			random_scope_culture = {
+				limit = { cwp_sa_lg_is_language_here = yes }
+				save_temporary_scope_as = cwp_sa_lg_pick
+				root = { set_variable = { name = cwp_sa_lg_culture value = scope:cwp_sa_lg_pick } }
+			}
+		}
+		trigger_event = { id = cwp_sa_language.2 popup = yes }
+	}
+	if = {
+		limit = {
+			var:cwp_sa_lg_policy = 1
+			NOT = { has_variable = cwp_sa_lg_deadline }
+			NOT = { has_variable = cwp_sa_lg_deadline_met }
+		}
+		set_variable = cwp_sa_lg_deadline_met
+		trigger_event = { id = cwp_sa_language.4 popup = yes }
+	}
+}
+
+# Root = country. The province now being dealt with becomes a language state.
+cwp_sa_lg_grant = {
+	change_variable = { name = cwp_sa_lg_grants add = 1 }
+	var:cwp_sa_lg_state ?= {
+		set_variable = cwp_sa_lg_granted
+		remove_variable = cwp_sa_lg_refused
+	}
+}
+
+cwp_sa_lg_cleanup = {
+	remove_variable = cwp_sa_lg_opened
+	remove_variable = cwp_sa_lg_min
+	remove_variable = cwp_sa_lg_gap
+	remove_variable = cwp_sa_lg_long15
+	remove_variable = cwp_sa_lg_long20
+	remove_variable = cwp_sa_lg_deadline
+	every_scope_state = {
+		limit = { has_variable = cwp_sa_lg_refused }
+		remove_variable = cwp_sa_lg_refused
+	}
+}
+
+cwp_sa_lg_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_lg_opened
+			NOT = { has_variable = cwp_sa_lg_min }
+			NOT = { has_journal_entry = je_cwp_sa_language }
+		}
+		cwp_sa_lg_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sa_lg_done } }
+		cwp_sa_lg_try_open = yes
+	}
+}

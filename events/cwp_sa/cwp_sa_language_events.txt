@@ -1,0 +1,255 @@
+﻿# Cold War Project: the language question (je_cwp_sa_language). A country of many languages decides how it is governed and in which tongue.
+# docs/agents/areas/south-asia.md
+
+namespace = cwp_sa_language
+
+# The stance, a month after the entry opens.
+cwp_sa_language.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_language.1.t
+	desc = cwp_sa_language.1.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_sa_language
+	}
+
+	option = {
+		name = cwp_sa_language.1.a
+		default_option = yes
+		add_modifier = { name = cwp_sa_lg_commission months = 60 }
+		custom_tooltip = cwp_sa_lg_pol3_tt
+		hidden_effect = { set_variable = { name = cwp_sa_lg_policy value = 3 } }
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sa_language.1.b
+		add_modifier = { name = cwp_sa_lg_national months = 120 }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		custom_tooltip = cwp_sa_lg_pol1_tt
+		hidden_effect = {
+			set_variable = { name = cwp_sa_lg_policy value = 1 }
+			set_variable = { name = cwp_sa_lg_deadline months = 120 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_sa_lg_nationalist_government = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sa_language.1.c
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# A demand for a language state, about every two years.
+cwp_sa_language.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_language.2.t
+	desc = cwp_sa_language.2.d
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_lg_state
+		exists = var:cwp_sa_lg_culture
+		var:cwp_sa_lg_state ?= {
+			owner = root
+			NOT = { has_variable = cwp_sa_lg_granted }
+		}
+	}
+
+	immediate = {
+		var:cwp_sa_lg_state ?= { save_scope_as = cwp_sa_state }
+		var:cwp_sa_lg_culture ?= { save_scope_as = cwp_sa_lg_c }
+	}
+
+	option = {
+		name = cwp_sa_language.2.a
+		default_option = yes
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_lg_state_mod }
+			add_loyalists_in_state = {
+				value = 0.10
+				culture = scope:cwp_sa_lg_c
+			}
+		}
+		hidden_effect = { cwp_sa_lg_grant = yes }
+		if = {
+			limit = { NOT = { var:cwp_sa_lg_policy = 3 } }
+			ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		}
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { var:cwp_sa_lg_policy = 3 }
+				add = 20
+			}
+			modifier = {
+				trigger = { var:cwp_sa_lg_policy = 1 }
+				add = -20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sa_language.2.b
+		scope:cwp_sa_state ?= {
+			add_radicals_in_state = {
+				value = 0.10
+				culture = scope:cwp_sa_lg_c
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = {
+			change_variable = { name = cwp_sa_lg_refusals add = 1 }
+			scope:cwp_sa_state ?= { set_variable = cwp_sa_lg_refused }
+			trigger_event = { id = cwp_sa_language.3 days = 180 popup = yes }
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+}
+
+# Half a year after a refusal.
+cwp_sa_language.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_language.3.t
+	desc = cwp_sa_language.3.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_lg_state
+		exists = var:cwp_sa_lg_culture
+		var:cwp_sa_lg_state ?= {
+			owner = root
+			NOT = { has_variable = cwp_sa_lg_granted }
+		}
+		var:cwp_sa_lg_state ?= { has_variable = cwp_sa_lg_refused }
+	}
+
+	immediate = {
+		var:cwp_sa_lg_state ?= { save_scope_as = cwp_sa_state }
+		var:cwp_sa_lg_culture ?= { save_scope_as = cwp_sa_lg_c }
+	}
+
+	option = {
+		name = cwp_sa_language.3.a
+		default_option = yes
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_lg_state_mod }
+			add_loyalists_in_state = {
+				value = 0.10
+				culture = scope:cwp_sa_lg_c
+			}
+		}
+		hidden_effect = { cwp_sa_lg_grant = yes }
+		add_modifier = { name = cwp_sa_lg_gave_way months = 24 }
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { var:cwp_sa_lg_policy = 1 }
+				add = -15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sa_language.3.b
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_lg_riots months = 36 }
+			add_radicals_in_state = {
+				value = 0.20
+				culture = scope:cwp_sa_lg_c
+			}
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# Ten years after the national-language policy.
+cwp_sa_language.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_language.4.t
+	desc = cwp_sa_language.4.d
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_sa_language
+		var:cwp_sa_lg_policy = 1
+	}
+
+	option = {
+		name = cwp_sa_language.4.a
+		default_option = yes
+		custom_tooltip = cwp_sa_lg_pol2_tt
+		hidden_effect = { set_variable = { name = cwp_sa_lg_policy value = 2 } }
+		add_loyalists = { value = 0.02 }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sa_language.4.b
+		custom_tooltip = {
+			text = cwp_sa_lg_every_tt
+			every_scope_state = {
+				limit = { cwp_sa_lg_language_state = yes }
+				add_radicals_in_state = { value = 0.15 }
+			}
+		}
+		hidden_effect = {
+			every_scope_state = {
+				limit = { cwp_sa_lg_language_state = yes }
+				set_variable = cwp_sa_lg_refused
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+}
