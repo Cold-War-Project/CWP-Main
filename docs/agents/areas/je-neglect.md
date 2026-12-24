@@ -47,7 +47,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 | Entry | When | Cost |
 |---|---|---|
 | `je_cwp_tmpl_developmental_state` | GDP up less than 15% after five years, or target missed after ten | legitimacy -5 for 5 years, Business Interests -2 for 2 years |
-| `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand |
+| `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand; nothing once the Cold War has ended |
 | `je_cwp_eur_cold_war_election` | stalemate after three elections | legitimacy -5 for 3 years |
 | `je_cwp_eur_prec` | stalemate after four years | legitimacy -5 for 5 years |
 | `je_cwp_tmpl_nonaligned_leader` | the country takes a side | legitimacy -5 for 2 years |
@@ -59,7 +59,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 
 ## Laissez-faire
 
-`je_cwp_tmpl_developmental_state` cannot be adopted under laissez-faire, and a running plan ends the moment the law is in force through a hidden invalid outcome (`cwp_tmpl_ds_void`): no reward, no penalty, its industry bonus and policies go, and a later government may adopt a new plan at once. The National Plan from the government instability entry also ends (`common/on_actions/cwp_neglect_on_actions.txt`), with its cost.
+`je_cwp_tmpl_developmental_state` cannot be adopted under laissez-faire, and a running plan ends the moment the law is in force through the entry's hidden invalid outcome (`cwp_tmpl_ds_void`; the engine allows one invalid outcome per entry, so a subject's plan ends in the same one): no reward, no penalty, its industry bonus and policies go, and a later government may adopt a new plan at once. The National Plan from the government instability entry also ends (`common/on_actions/cwp_neglect_on_actions.txt`), with its cost.
 
 ## Left without a cost, on purpose
 
