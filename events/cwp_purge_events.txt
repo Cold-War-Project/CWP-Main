@@ -1,0 +1,374 @@
+﻿# Cold War Project: the party purge (cwp_purge). docs/agents/areas/mass-campaign.md.
+# .1 the course (from the decision, or the AI's yearly roll), .2 one case, .3 the purge turns on its makers.
+namespace = cwp_purge
+
+cwp_purge.1 = {
+	type = country_event
+	placement = root
+	title = cwp_purge.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_purge.1.d_threats
+				trigger = { cwp_purge_threats > 0 }
+			}
+			desc = cwp_purge.1.d_none
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+
+	trigger = { cwp_purge_eligible = yes }
+
+	immediate = {
+		ruler = { save_scope_as = cwp_purge_leader }
+	}
+
+	option = {
+		name = cwp_purge.1.a
+		trigger = { cwp_purge_threats > 0 }
+		ai_chance = { base = 80 }
+		if = {
+			limit = { cwp_purge_eligible = yes }
+			custom_tooltip = cwp_purge_narrow_tt
+			show_as_tooltip = { add_modifier = { name = cwp_purge_course_narrow } }
+			hidden_effect = { cwp_purge_start = { BROAD = no } }
+		}
+	}
+	option = {
+		name = cwp_purge.1.b
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					ruler ?= {
+						OR = {
+							has_ideology = ideology:ideology_vanguardist
+							has_ideology = ideology:ideology_cwp_maoist
+						}
+					}
+				}
+				add = 25
+			}
+		}
+		if = {
+			limit = { cwp_purge_eligible = yes }
+			custom_tooltip = cwp_purge_broad_tt
+			show_as_tooltip = { add_modifier = { name = cwp_purge_course_broad } }
+			hidden_effect = { cwp_purge_start = { BROAD = yes } }
+		}
+	}
+	option = {
+		name = cwp_purge.1.c
+		default_option = yes
+		ai_chance = { base = 0 }
+		custom_tooltip = cwp_purge_not_now_tt
+	}
+}
+
+cwp_purge.2 = {
+	type = country_event
+	placement = root
+	title = cwp_purge.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_purge.2.d_plot
+				trigger = { var:cwp_purge_ground = 1 }
+			}
+			triggered_desc = {
+				desc = cwp_purge.2.d_officer
+				trigger = { var:cwp_purge_ground = 2 }
+			}
+			triggered_desc = {
+				desc = cwp_purge.2.d_opposition
+				trigger = { var:cwp_purge_ground = 3 }
+			}
+			triggered_desc = {
+				desc = cwp_purge.2.d_rival
+				trigger = { var:cwp_purge_ground = 4 }
+			}
+			triggered_desc = {
+				desc = cwp_purge.2.d_agitator
+				trigger = { var:cwp_purge_ground = 5 }
+			}
+			desc = cwp_purge.2.d_nothing
+		}
+	}
+
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:cwp_purge_target
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	duration = 3
+
+	trigger = {
+		cwp_purge_running = yes
+		exists = var:cwp_purge_target
+	}
+
+	cancellation_trigger = {
+		OR = {
+			cwp_purge_running = no
+			NOT = { exists = scope:cwp_purge_target }
+			scope:cwp_purge_target ?= { cwp_purge_in_reach = no }
+		}
+	}
+
+	immediate = {
+		cwp_purge_save_case = yes
+		ruler ?= { save_scope_as = cwp_purge_leader }
+	}
+
+	# Expel: the person leaves politics, but stays free.
+	option = {
+		name = cwp_purge.2.a
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { var:cwp_purge_ground > 0 }
+				add = 40
+			}
+		}
+		if = {
+			limit = { cwp_purge_case_open = yes }
+			cwp_purge_count_removal = { WEIGHT = 1 }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_expelled }
+			scope:cwp_purge_target = { cwp_purge_expel_person = yes }
+		}
+		else = {
+			custom_tooltip = cwp_purge_case_closed_tt
+		}
+	}
+
+	# Exile, for politicians and agitators.
+	option = {
+		name = cwp_purge.2.b
+		trigger = { scope:cwp_purge_target ?= { cwp_purge_is_officer = no } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { var:cwp_purge_ground > 0 }
+				add = 10
+			}
+		}
+		if = {
+			limit = { cwp_purge_case_open = yes }
+			custom_tooltip = cwp_purge_exile_tt
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_removed_quietly }
+			hidden_effect = {
+				scope:cwp_purge_target = { exile_character_with_role_cleanup = yes }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_purge_case_closed_tt
+		}
+	}
+
+	# A distant post, for officers.
+	option = {
+		name = cwp_purge.2.c
+		trigger = { scope:cwp_purge_target ?= { cwp_purge_is_officer = yes } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { var:cwp_purge_ground > 0 }
+				add = 10
+			}
+		}
+		if = {
+			limit = { cwp_purge_case_open = yes }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_removed_quietly }
+			scope:cwp_purge_target = { add_modifier = { name = cwp_purge_posted years = 5 } }
+		}
+		else = {
+			custom_tooltip = cwp_purge_case_closed_tt
+		}
+	}
+
+	# A public trial: counts double, for good or ill.
+	option = {
+		name = cwp_purge.2.e
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { var:cwp_purge_ground > 0 }
+				add = 8
+			}
+			modifier = {
+				trigger = {
+					var:cwp_purge_ground > 0
+					cwp_ebloc_hardline_ruler = yes
+				}
+				add = 15
+			}
+		}
+		if = {
+			limit = { cwp_purge_case_open = yes }
+			cwp_purge_count_removal = { WEIGHT = 2 }
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_tried }
+			scope:cwp_purge_target = { kill_character = yes }
+		}
+		else = {
+			custom_tooltip = cwp_purge_case_closed_tt
+		}
+	}
+
+	# Spared after self-criticism.
+	option = {
+		name = cwp_purge.2.g
+		default_option = yes
+		ai_chance = {
+			base = 80
+			modifier = {
+				trigger = { var:cwp_purge_ground > 0 }
+				add = -65
+			}
+		}
+		if = {
+			limit = { cwp_purge_case_open = yes }
+			custom_tooltip = cwp_purge_spared_tt
+			cwp_purge_mark_ig = { MODIFIER = cwp_purge_ig_spared }
+		}
+		else = {
+			custom_tooltip = cwp_purge_case_closed_tt
+		}
+	}
+}
+
+cwp_purge.3 = {
+	type = country_event
+	placement = root
+	title = cwp_purge.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_purge.3.d_fear
+				trigger = { var:cwp_purge_harmless >= 4 }
+			}
+			desc = cwp_purge.3.d_army
+		}
+	}
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	duration = 3
+
+	trigger = {
+		cwp_purge_running = yes
+		has_variable = cwp_purge_turning
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_purge_leader }
+	}
+
+	# The security organs take the blame, as with Yezhov in 1938.
+	option = {
+		name = cwp_purge.3.a
+		default_option = yes
+		ai_chance = { base = 80 }
+		if = {
+			limit = { cwp_purge_running = yes }
+			custom_tooltip = cwp_purge_blame_tt
+			add_modifier = { name = cwp_purge_excesses years = 5 }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_purge_ig_blamed years = 5 } }
+			hidden_effect = {
+				change_variable = { name = cwp_purge_harmless subtract = 2 }
+				if = {
+					limit = { var:cwp_purge_harmless < 0 }
+					set_variable = { name = cwp_purge_harmless value = 0 }
+				}
+				set_variable = cwp_purge_turned
+				set_variable = cwp_purge_over
+			}
+		}
+		else = {
+			custom_tooltip = cwp_purge_already_over_tt
+		}
+	}
+
+	# The leadership stands by the purge: the officers, if any is ready, answer with a plot.
+	option = {
+		name = cwp_purge.3.b
+		ai_chance = { base = 20 }
+		if = {
+			limit = { cwp_purge_running = yes }
+			custom_tooltip = cwp_purge_ends_now_tt
+			add_modifier = { name = cwp_purge_upheld years = 5 }
+			add_radicals = { value = medium_radicals }
+			if = {
+				limit = { cwp_purge_officers_can_plot = yes }
+				custom_tooltip = cwp_purge_plot_tt
+				hidden_effect = {
+					ordered_scope_character = {
+						limit = { cwp_coup_is_plotter_candidate = yes }
+						order_by = cwp_coup_plotter_rank
+						position = 0
+						check_range_bounds = no
+						save_scope_as = cwp_purge_plotter
+					}
+					create_coup_from_character = { CHARACTER = scope:cwp_purge_plotter }
+				}
+			}
+			hidden_effect = {
+				set_variable = cwp_purge_turned
+				set_variable = cwp_purge_over
+			}
+		}
+		else = {
+			custom_tooltip = cwp_purge_already_over_tt
+		}
+	}
+}
+
+# Debug, console only: start a broad purge (.90), put the next file before the leadership at once (.91), turn the purge on
+# its makers (.92; the event comes with the next month).
+
+cwp_purge.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_purge_active }
+				exists = ruler
+			}
+			remove_variable = cwp_purge_recent
+			cwp_purge_start = { BROAD = yes }
+		}
+	}
+}
+
+cwp_purge.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_purge_running = yes }
+			cwp_purge_next_case = yes
+		}
+	}
+}
+
+cwp_purge.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { cwp_purge_running = yes }
+			set_variable = { name = cwp_purge_harmless value = 4 }
+			cwp_purge_refresh_tally = yes
+		}
+	}
+}

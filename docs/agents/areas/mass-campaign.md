@@ -2,6 +2,8 @@
 
 A rapid industrial campaign a party state or command economy can order. It speeds construction and heavy industry, takes labor off the farms, and ends in one of five ways. The death toll is small, exactly sized and visible. Nothing here has been run in game.
 
+Below it: the party purge (`cwp_purge`), a separate feature that works alone. What other features may call is under "Public interface" at the end.
+
 ## Files
 `common/{customizable_localization,scripted_triggers,script_values,scripted_effects,static_modifiers,on_actions,decisions,scripted_buttons,journal_entries,messages}/cwp_camp*`, `events/cwp_camp_events.txt`, `localization/english/cwp/camp/`. One shared file is touched: `00_on_actions_yearly.txt`, a trigger on `famine_yearly_events` (no generic political famine events during a campaign and for 24 months after; `cwp_camp_famine_yearly` keeps the migration and donation events).
 
@@ -42,7 +44,7 @@ overtaken (checked first), called off (stage 1 or 2, or 48 months without hunger
 
 ## Unproven
 Whether building-group throughput reaches subsistence farms; how strongly grain prices react; engine starvation on top of the passes; whether peasants are over half in the likely countries (above all the PRC in the 1960s); whether the kill percentage counts dependents; which variables a civil war copies; AI rates and ending shares; that `ordered_country` accepts `cwp_camp_donor_warmth`.
-Not built: leadership takeover, party split, later purges, moving real grain between markets.
+Not built: moving real grain between markets.
 
 ## In-game test list
 Debug events (hidden, console only): `event cwp_camp.90 TAG` starts, `.91` jumps to shortage, `.92` to famine. The country needs a party state or command economy, or it ends as overtaken at once.
@@ -53,3 +55,52 @@ Debug events (hidden, console only): `event cwp_camp.90 TAG` starts, `.91` jumps
 5. Each ending, then no campaign modifier left. A civil war during a campaign, both sides.
 6. No `famine_political` event during a campaign or for two years after.
 7. Observer runs: campaigns per run (expected 0 to 4, about 2 on average: a guess from some five candidate countries with 10 to 20 eligible years each), length, ending shares, total deaths, AI finances.
+
+# The party purge (`cwp_purge`)
+
+The ruler of any party state (single party or council republic, `cwp_ebloc_is_party_state`) can turn the security organs on office holders. One decision, then a journal entry with a standing course and one named case at a time. No tags, no dates, no bar.
+
+Files: `common/{decisions,journal_entries,on_actions,script_values,scripted_buttons,scripted_effects,scripted_triggers,static_modifiers}/cwp_purge*`, `events/cwp_purge_events.txt`, `localization/english/cwp/camp/cwp_purge_l_english.yml`. No shared file.
+
+## How it runs
+- **Who can be accused** (`cwp_purge_can_be_accused`): generals and admirals, leaders of non-marginal interest groups, agitators. Never the ruler or heir, never the same person twice in ten years.
+- **A threat** (`cwp_purge_is_threat`) is someone who leads a coup plot (`golpista_var`), an officer below the coup system's "uncertain" loyalty (25), the leader of a group with 12% clout that is outside the government or at approval -5 or lower, the leader of a powerful group in the government, or an agitator with popularity 30. Everyone else is harmless, and the case event says so.
+- **Course:** narrow names a threat every 4 months and ends with the last one. Broad names someone every 2 months, threats first and then the harmless; it gives +10% authority and enactment speed while it runs. The toggle changes the course at any time.
+- **Each case** (`cwp_purge.2`): expel, exile (politicians) or a distant command (officers), public trial (execution, counts double), or self-criticism. The group's modifier lasts five years.
+
+| Counted per person | Effect, until five years after the purge |
+|---|---|
+| for cause | legitimacy +3, enactment speed +5% |
+| without cause | legitimacy -3, innovation -3% |
+| politician removed | bureaucracy -3% |
+| officer removed | offense and defense -3%, coup resistance -0.5 |
+
+- **It turns on its makers** (`cwp_purge.3`) at four people without cause, or two officers with the Armed Forces at approval -10. The ruler blames the security organs, or stands by the purge; then the least loyal strong officer opens a coup plot through `create_coup_from_character`. That call works for communist states too, which the coup pulse leaves out.
+- **Coup system:** read only through its public API. Loyalty follows group approval in the engine, so the approval loss of the Armed Forces makes the remaining officers less loyal by itself.
+- **AI:** 2% a year, 6% under a vanguardist or Maoist ruler, only with a threat present, not in default, not during `je_cwp_ebloc_succession`. It spares the harmless in four cases of five and ends the purge at two people without cause. Cooldown ten years, players too.
+
+Endings: consolidated (+10% authority for five years), spent, terror, overtaken.
+
+## In-game test list
+Debug: `event cwp_purge.90 TAG` starts a broad purge, `.91` opens the next case at once, `.92` makes the purge turn with the next month.
+1. The decision shows for the Soviet Union in 1946; `cwp_purge.1` counts files and threats plausibly (tune the 12% clout and popularity 30 if every country shows none or a dozen).
+2. A case for each ground; portrait and text; the group's modifier lands on the group, an officer's on the Armed Forces.
+3. An expelled leader is replaced by a new one, and the expelled politician is an agitator without errors.
+4. The status line stays on one line; both buttons; the broad toggle shows as selected.
+5. Turning, both options; the plot opens `je_cwp_coup`.
+6. Observer: purges per run (expected 10 to 25 worldwide by 1991) and their endings.
+
+# Public interface
+
+All country scope, no tags, safe to test in any country. Anything not listed is internal.
+
+| Question or act | Name |
+|---|---|
+| A mass campaign may start / is running | `cwp_camp_eligible`, `cwp_camp_running` |
+| It caused deaths; how it ended | `has_variable = cwp_camp_had_deaths`; `var:cwp_camp_ending` (1 called off, 2 retreat, 3 carried through, 4 succeeded), both kept |
+| Start a mass campaign | `cwp_camp_start = yes` (test eligible first) |
+| A purge may start / is running / is broad | `cwp_purge_eligible`, `cwp_purge_running`, `cwp_purge_is_broad` |
+| A purge ended in the last three years; it left fear | `cwp_purge_ended_recently`, `cwp_purge_left_fear` (3+ removed without cause) |
+| Start or end a purge | `cwp_purge_start = { BROAD = yes/no }` (test eligible first), `cwp_purge_stop = yes` |
+| This person threatens the ruler (character scope) | `cwp_purge_is_threat`, `cwp_purge_can_be_accused` |
+| Something should happen when a purge ends | append to the on_action `cwp_purge_on_ended` |
