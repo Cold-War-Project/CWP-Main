@@ -54,3 +54,16 @@ Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp
 - Devaluations: a wave between 1948 and 1952 among the war-damaged pegs, then a few a year.
 - The gold window: closes in most runs between 1960 and 1985, later or never if the key currency country keeps the peace. Never by date.
 - Banking crises: hardly any before liberalized banking spreads; afterwards one for each liberalized country every 10 to 20 years.
+
+## Foreign debts
+
+The last commit joins this with `feat/foreign-debt` (foreign-debt.md); without that branch it is left out.
+
+- A currency that falls from 10% too dear or more raises everything owed abroad by a tenth (`cwp_fx_debt_effects.txt`). The lender receives
+  the higher sum too; the game has one money, so this is the nearest thing to a debt in dollars.
+- Foreign bank loans need Liberalized Banking in the lender's country. In 1946 no major lender has it, so they start when a
+  government frees its banks.
+- Unpaid foreign bank loans add a point of fragility each January. The Fund also lends in a run or a banking crisis.
+- The price freeze of the debt crisis entry and the one in the tab are one act; the tab hides its button while the entry's
+  freeze runs. The entry's hyperinflation ending sets inflation to its highest step.
+- The tab shows no list of lenders: `je_cwp_foreign_debt` already has it.
