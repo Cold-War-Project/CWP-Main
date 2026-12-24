@@ -2,6 +2,7 @@
 # Saved scopes: cwp_px_gov = the government, cwp_px_reb = its rebels. Records:
 #   on the patron       variable lists cwp_px_governments and cwp_px_insurgencies (both hold the government at war)
 #   on the government   cwp_px_patron_west/_east (who is asked), cwp_px_asked_west/_east (36 months),
+#                       cwp_px_rebels (variable list: the rebel countries of this war, so that nobody has to search the world for them),
 #                       cwp_proxy_gov_aid_west/_east and cwp_proxy_rebel_aid_west/_east (value = the patron; the record the
 #                       proxy-war entry, the client offer and the AI already read)
 
@@ -11,6 +12,10 @@ cwp_px_war_monthly = {
 	civil_war_origin_country ?= { save_scope_as = cwp_px_gov }
 	scope:cwp_px_gov = {
 		cwp_px_open_war = yes
+		if = {
+			limit = { NOT = { is_target_in_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb } } }
+			add_to_variable_list = { name = cwp_px_rebels target = scope:cwp_px_reb }
+		}
 		cwp_px_choose_patrons = yes
 		if = {
 			limit = { cwp_cw_in_east = yes }
@@ -30,6 +35,7 @@ cwp_px_war_monthly = {
 cwp_px_open_war = {
 	if = {
 		limit = { NOT = { has_variable = cwp_px_war_running } }
+		clear_variable_list = cwp_px_rebels
 		if = {
 			limit = { has_variable = cwp_px_asked_west }
 			remove_variable = cwp_px_asked_west
@@ -308,12 +314,10 @@ cwp_px_patron_monthly = {
 				change_variable = { name = cwp_px_commitments add = 1 }
 			}
 			cwp_px_refresh_record = { RECORD = cwp_proxy_rebel_aid }
-			every_country = {
+			every_in_list = {
+				variable = cwp_px_rebels
 				limit = {
-					OR = {
-						is_revolutionary = yes
-						is_secessionist = yes
-					}
+					is_country_alive = yes
 					civil_war_origin_country ?= scope:cwp_px_war_of
 					has_war_with = scope:cwp_px_war_of
 				}
