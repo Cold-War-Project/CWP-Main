@@ -30,11 +30,12 @@ import re
 import numpy as np
 from scipy import ndimage
 
+import build
 from base import AMBER, GREEN, RED_LAMP, SIGN, SIGN_OFF, WEST, ring, seat
-from build import tex
 from paint import Tex, circle, clip, ellipse, grey, polygon, polyline, rgb, round_box, smooth, strip
 
 HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "signs")
+tex = functools.partial(build.tex, both=True)      # one set of signs for both looks: databases name most of them
 INKS = {"red": RED_LAMP, "amber": AMBER, "green": GREEN, "blue": WEST, "off": SIGN_OFF}
 SECOND = "#8F8C80"          # second tone of the large drawings
 

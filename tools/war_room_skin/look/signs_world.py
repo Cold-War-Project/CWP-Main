@@ -3,10 +3,9 @@ traits of states and the weather of the harvest."""
 import numpy as np
 
 from base import WEST, ring
-from build import tex
 from paint import Tex, clip, rgb, round_box
 from signs import (LAND, Pen, SIGNS, bolt, cloud, flames, glyph, house, join, land, less, meet, over, pawn, person,
-                   porthole, register, several, shield, sign, snowflake, star, sun, wheat)
+                   porthole, register, several, shield, sign, snowflake, star, sun, tex, wheat)
 
 
 # --- war goals and treaties -------------------------------------------------------------------------------

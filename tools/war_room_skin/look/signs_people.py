@@ -4,11 +4,10 @@ import functools
 import numpy as np
 
 from base import AMBER, GREEN, LAMP, RED_LAMP, WEST, ring
-from build import tex
 from paint import Tex, circle, clip, rgb
 from signs import (Pen, SIGNS, boot, burst, carve, escort, fire, glyph, handshake, heart, join, less, meet, mind,
                    missile, over, padlock, person, protester, register, running, shapes, shield, sign, skull, star,
-                   tick)
+                   tex, tick)
 
 
 # --- rank and skill ----------------------------------------------------------------------------------

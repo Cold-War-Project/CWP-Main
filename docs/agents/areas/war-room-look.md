@@ -6,18 +6,19 @@ The interface and the map look like the war room of *Dr. Strangelove*. Built on 
 
 ## Two looks, one switch
 
-The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old pictures and the old map; the words cut from the screens (see "Words") stay cut, because texts and `.gui` files can't follow a theme.
+The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old frames and the old map. The icons and the words cut from the screens (see "Words") are the same in both looks, because icons that databases name, texts and `.gui` files can't follow a theme.
 
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, a file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included, wherever a `.gui` file names it | delete both and the first theme in the theme file |
-| Pictures of both looks | 39 files below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. A theme can't swap them | delete them: the game's own pictures show again |
+| Signs | the 1,291 pictures below `gfx/interface/` that the tables in `tools/war_room_skin/signs/` list: one set of icons for both looks | revert the commit "War room: one set of signs for both looks" |
+| Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, four shaders in `gfx/FX/` | delete them and the other themes in the theme file |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
-**A new picture under `gfx/interface/`** shows in both looks. If it doesn't fit the black room, put a second version of the same name and size into the skin folder. That works only for a picture whose path a `.gui` file names in plain text: frames, buttons, bars, dividers, the signs on tabs. What a database, script or a text icon (`@money!`) names keeps its picture in every look: journal entries, alerts, traits, laws, buildings. A skin file for one of those does nothing, and one without an original writes a line into the error log. `python3 tools/war_room_skin/places.py --check` finds both.
+**A new picture under `gfx/interface/`** shows in both looks, and an icon should: draw it as a flat ivory sign that stands on black and on blue-green. If a frame or a background doesn't fit the black room, put a second version of the same name and size into the skin folder. That works only for a picture whose path a `.gui` file names in plain text. What a database, script or a text icon (`@money!`) names keeps its picture in every look: journal entries, alerts, traits, laws, buildings. A skin file for one of those does nothing, and one without an original writes a line into the error log. `python3 tools/war_room_skin/places.py --check` finds both.
 
 ## The map
 
@@ -29,7 +30,7 @@ A shader can't ask which theme is on. It asks how large the flat map is: ours ha
 
 Shipping routes are dark grey dashes instead of blue ones. What is drawn by other parts of the game and looks like today's game, not like 2023: the lines and lamps along borders, the frame round the selected country, front lines, the lettering of country names.
 
-**Cost.** Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and those of the skin take 120 MB where the game's files of the same names take 314 MB.
+**Cost.** Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and they take less memory: the skin 108 MB where the files it replaces take 280 MB, the shared signs and maps 61 MB instead of about 190 MB.
 
 ## After a game patch
 

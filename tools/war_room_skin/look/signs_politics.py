@@ -1,8 +1,7 @@
 """Signs of politics: interest groups, their traits, convictions, parties, power blocs and religions."""
 import numpy as np
 
-from build import tex
-from signs import INKS, Pen, SIGNS, join, less, meet, over, picture, register, several, sign
+from signs import INKS, Pen, SIGNS, join, less, meet, over, picture, register, several, sign, tex
 
 # Players know the interest groups by their colours (common/interest_groups), here as bright as lamps.
 INKS.update(army="#C4AA84", faith="#6FBDBB", business="#E68F5B", learned="#F0C552", estate="#A79BE8", office="#6F9FE0",
