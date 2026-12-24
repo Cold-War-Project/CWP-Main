@@ -123,6 +123,8 @@ partner and the cause. If the partner disappears, becomes a subject, has a revol
 war of others, nobody is at fault and `.37` tells whoever is left. Kept to the end: `.31`, a trade or legitimacy reward for 5 years, and
 the pair (`cwp_nbr_kept_with`) quarrels again only below -50 relations.
 
+A settlement signed at step 3 is a story of the decade chronicle (`border_settlement`).
+
 **For other features.** Read `has_variable = cwp_nbr_pact` (its value is the partner) or `has_variable = cwp_nbr_stage`
 (a quarrel runs, `cwp_nbr_other` is the other side). Call `cwp_nbr_pact_break_by_me = yes` on a country whose act breaks
 its settlement. To open a quarrel of your own: save `scope:cwp_nbr_h` (accused) and `scope:cwp_nbr_n` (complaining), set

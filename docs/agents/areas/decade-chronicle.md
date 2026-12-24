@@ -101,3 +101,4 @@ Then `[ROOT.GetCountry.GetCustom('cwp_chron_century')]` is the story of the cent
 | A famine denied until the harvest | `famine_denied` | the `denied` ending of `je_cwp_drought` | none / 1 |
 | A hidden famine comes out | `famine_exposed` | `cwp_dis.13` | 2 / 2 |
 | A country is caught doping at the Olympic Games | `doping` | `cwp_games_strip` | 1 / 1 |
+| Neighbours settle a quarrel that had reached armed incidents, by talks or an award | `border_settlement` | `cwp_nbr_settle_run` | 1 / 1, naming the other side |
