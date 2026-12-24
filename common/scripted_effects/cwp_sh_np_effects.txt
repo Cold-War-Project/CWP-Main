@@ -1,0 +1,137 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The National Project.
+#
+# VARIABLES (all on the country)
+#   cwp_sh_np_open       one year while the offer is on the table, then for as long as the entry runs (counted for the cap of 6)
+#   cwp_sh_np_done       the matter is closed for good: the project we had (cwp_sh_np_kind), or 0 if we declined
+#   cwp_sh_np_kind       1 the Sun in a Bottle, 2 the Sea Wall, 3 the Maglev Spine
+#   cwp_sh_np_months     months since the start; we pay for 96, and must finish within 120
+#   cwp_sh_np_base       levels when we started;  cwp_sh_np_added  levels added since then (2 and 3, monthly)
+#   cwp_sh_np_result     1 the reactor works, 2 it works in part, 3 it does not, 4 we stopped the project
+#   cwp_sh_np_price_seen cwp_sh_np.2 has come;  cwp_sh_np_scaled  we scaled the project down
+
+# Root = country, yearly. The entry is added only when the country picks a project.
+cwp_sh_np_try_open = {
+	if = {
+		limit = { cwp_sh_np_candidate = yes }
+		random = {
+			chance = 35
+			set_variable = { name = cwp_sh_np_open years = 1 }
+			trigger_event = { id = cwp_sh_np.1 popup = yes }
+		}
+	}
+}
+
+# KIND = 1|2|3.
+cwp_sh_np_start = {
+	if = {
+		limit = { has_variable = cwp_sh_np_open }
+		remove_variable = cwp_sh_np_open
+	}
+	set_variable = cwp_sh_np_open
+	set_variable = { name = cwp_sh_np_kind value = $KIND$ }
+	set_variable = { name = cwp_sh_np_months value = 0 }
+	set_variable = { name = cwp_sh_np_base value = cwp_sh_np_levels }
+	set_variable = { name = cwp_sh_np_added value = 0 }
+	cwp_stance_renew_cost = { COST = cwp_sh_np_cost TIER = cwp_cost_m }
+	add_journal_entry = { type = je_cwp_sh_project }
+}
+
+cwp_sh_np_decline = {
+	if = {
+		limit = { has_variable = cwp_sh_np_open }
+		remove_variable = cwp_sh_np_open
+	}
+	set_variable = { name = cwp_sh_np_done value = 0 }
+}
+
+cwp_sh_np_monthly = {
+	change_variable = { name = cwp_sh_np_months add = 1 }
+	set_variable = { name = cwp_sh_np_added value = cwp_sh_np_added_now }
+	if = {
+		limit = {
+			var:cwp_sh_np_months < 96
+			in_default = no
+			NOT = { has_variable = cwp_sh_np_result }
+		}
+		cwp_stance_renew_cost = { COST = cwp_sh_np_cost TIER = cwp_cost_m }
+	}
+	else = {
+		cwp_sh_np_end_payments = yes
+	}
+	# The reactor is switched on.
+	if = {
+		limit = {
+			var:cwp_sh_np_kind ?= 1
+			var:cwp_sh_np_months >= 96
+			NOT = { has_variable = cwp_sh_np_result }
+		}
+		random_list = {
+			15 = { set_variable = { name = cwp_sh_np_result value = 1 } }
+			30 = { set_variable = { name = cwp_sh_np_result value = 2 } }
+			55 = { set_variable = { name = cwp_sh_np_result value = 3 } }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_np_price_seen }
+			NOT = { has_variable = cwp_sh_np_result }
+			var:cwp_sh_np_months >= 48
+		}
+		set_variable = cwp_sh_np_price_seen
+		trigger_event = { id = cwp_sh_np.2 popup = yes }
+	}
+}
+
+cwp_sh_np_end_payments = {
+	if = {
+		limit = { has_modifier = cwp_sh_np_cost }
+		remove_modifier = cwp_sh_np_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_np_overrun }
+		remove_modifier = cwp_sh_np_overrun
+	}
+}
+
+# The answers to cwp_sh_np.2. Nothing if the entry ended before the event was answered.
+cwp_sh_np_pay_overrun = {
+	if = {
+		limit = { has_variable = cwp_sh_np_kind }
+		add_modifier = { name = cwp_sh_np_overrun months = 48 multiplier = cwp_cost_m }
+	}
+}
+cwp_sh_np_scale_down = {
+	if = {
+		limit = { has_variable = cwp_sh_np_kind }
+		set_variable = cwp_sh_np_scaled
+	}
+}
+cwp_sh_np_stop = {
+	if = {
+		limit = { has_variable = cwp_sh_np_kind }
+		set_variable = { name = cwp_sh_np_result value = 4 }
+		cwp_sh_np_end_payments = yes
+	}
+}
+
+cwp_sh_np_cleanup = {
+	cwp_sh_np_end_payments = yes
+	if = {
+		limit = { has_variable = cwp_sh_np_result }
+		remove_variable = cwp_sh_np_result
+	}
+	if = {
+		limit = { has_variable = cwp_sh_np_price_seen }
+		remove_variable = cwp_sh_np_price_seen
+	}
+	if = {
+		limit = { has_variable = cwp_sh_np_scaled }
+		remove_variable = cwp_sh_np_scaled
+	}
+	set_variable = { name = cwp_sh_np_done value = var:cwp_sh_np_kind }
+	remove_variable = cwp_sh_np_kind
+	remove_variable = cwp_sh_np_months
+	remove_variable = cwp_sh_np_base
+	remove_variable = cwp_sh_np_added
+	remove_variable = cwp_sh_np_open
+}
