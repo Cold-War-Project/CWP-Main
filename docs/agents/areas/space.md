@@ -38,7 +38,7 @@ One commit each, stacked: leaving a part out means leaving out the later ones.
 All from one table (generator), so script, window and text agree: `cwp_orbit_*.txt`, `gui/cwp_orbits_window.gui`, prefix `cwp_orb_`.
 
 - **Lift** (`cwp_orb_lift`, recounted by `cwp_orb_monthly`) is a capacity, not a stockpile. A level of the complex: converted missile 1, civilian launcher 2, heavy 5, reusable 10; under half staff none, goods shortage half.
-- **Order each month**: systems at work, station, base; sales; the goal; preparation. What does not fit waits. An unserved system goes dark (bonus off) and is lost after 24 months.
+- **Order each month**: systems at work, station, base; sales; `recon` in preparation (so that a Moon program cannot hold up the satellites that verify arms reductions); the goal; other preparation. What does not fit waits. An unserved system goes dark (bonus off) and is lost after 24 months.
 - **Goals need**: satellite 1, crew 4, Moon 20, station 6, base 25, Mars 40; Moon, base and Mars also a heavy or reusable rocket. `orbital_refueling` takes 10 off base and Mars.
 - **Upkeep**: station 3, base 10, a month.
 - **Systems** (`cwp_orb_can_<key>`, preparation lift / upkeep, months): `recon` 2/1 12, `weather` 2/1 12, `telecom` 6/2 24, `warning` 6/2 24 (nuclear powers), `nav` 10/3 36, `broadcast` 6/2 24. Two at most in preparation, 1% of revenue a week each, 15K at least. No dice.

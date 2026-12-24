@@ -2,7 +2,8 @@
 # Country scope.
 
 # --- The monthly count (cwp_space_monthly_pulse_country) ---
-# Lift is served in a fixed order: systems at work, sales, the program's goal, preparation. What does not fit waits.
+# Lift is served in a fixed order: systems at work, sales, reconnaissance in preparation, the program's goal, the other
+# systems in preparation. What does not fit waits.
 cwp_orb_monthly = {
 	set_variable = { name = cwp_orb_lift value = cwp_orb_lift_own }
 	cwp_orb_count_contracts = yes
@@ -28,6 +29,18 @@ cwp_orb_monthly = {
 	# 2. Contracts, then lift pledged to the market.
 	cwp_orb_serve_sales = yes
 
+	# Reconnaissance satellites come before the goal: they need little lift, a Moon program would take all of it for years,
+	# and arms reductions are verified by them (cwp_nw_has_reconnaissance).
+	cwp_orb_prepare = { KEY = recon }
+	if = {
+		limit = {
+			is_ai = yes
+			scaled_debt < 0.5
+			cwp_orb_can_recon = yes
+		}
+		cwp_orb_start = { KEY = recon }
+	}
+
 	# 3. The goal.
 	if = {
 		limit = { has_variable = cwp_space_program }
@@ -39,8 +52,7 @@ cwp_orb_monthly = {
 		change_variable = { name = cwp_orb_free subtract = var:cwp_orb_goal }
 	}
 
-	# 4. Systems in preparation.
-	cwp_orb_prepare = { KEY = recon }
+	# 4. The other systems in preparation.
 	cwp_orb_prepare = { KEY = weather }
 	cwp_orb_prepare = { KEY = telecom }
 	cwp_orb_prepare = { KEY = warning }
@@ -237,7 +249,6 @@ cwp_orb_ai = {
 				limit = { cwp_space_support_high = yes }
 				cwp_orb_ai_try = { KEY = marsbase }
 			}
-			cwp_orb_ai_try = { KEY = recon }
 			cwp_orb_ai_try = { KEY = weather }
 			cwp_orb_ai_try = { KEY = telecom }
 			cwp_orb_ai_try = { KEY = warning }
