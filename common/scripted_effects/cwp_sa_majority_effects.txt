@@ -1,0 +1,275 @@
+﻿# Cold War Project: the majority province (je_cwp_sa_majority). The largest people of the country lives far from the capital and does not govern it: the Bengalis of Pakistan, or any country in the same position.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_mj_opened / _done flags; cwp_sa_mj_culture  the people; cwp_sa_mj_state  their province
+#   cwp_sa_mj_plan     0 = none, 1 = equal seats for both halves, 2 = seats by population, 3 = the province governs itself
+#   cwp_sa_mj_age      months since the start; cwp_sa_mj_war_months  months of the war of secession
+#   cwp_sa_mj_parted   flag: we agreed to part; cwp_sa_mj_army_in  flag: the army was sent in
+#   cwp_sa_mj_settle   timed: months a settlement or a repression must hold before it counts
+#   cwp_sa_mj_seats_asked, _storm_asked, _ballot_asked, _enemy_asked   flags
+
+cwp_sa_mj_try_open = {
+	if = {
+		limit = { cwp_sa_mj_candidate = yes }
+		random_scope_culture = {
+			limit = { cwp_sa_mj_is_people = yes }
+			save_scope_as = cwp_sa_mj_c
+		}
+		if = {
+			limit = { exists = scope:cwp_sa_mj_c }
+			set_variable = { name = cwp_sa_mj_culture value = scope:cwp_sa_mj_c }
+			ordered_scope_state = {
+				limit = { cwp_sa_mj_is_home = { C = scope:cwp_sa_mj_c } }
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_sa_state
+			}
+			set_variable = { name = cwp_sa_mj_state value = scope:cwp_sa_state }
+			# A province of this weight is a full part of the country, not a colony of it.
+			every_scope_state = {
+				limit = {
+					cwp_sa_mj_is_home = { C = scope:cwp_sa_mj_c }
+					is_incorporated = no
+				}
+				set_state_type = incorporated
+			}
+			set_variable = cwp_sa_mj_opened
+			set_variable = cwp_sa_mj_done
+			# The Africa chain on estranged regions leaves this country to this entry.
+			set_variable = cwp_afr_region_skip
+			set_variable = { name = cwp_sa_mj_min months = 2 }
+			set_variable = { name = cwp_sa_mj_plan value = 0 }
+			set_variable = { name = cwp_sa_mj_age value = 0 }
+			set_variable = { name = cwp_sa_mj_war_months value = 0 }
+			add_journal_entry = { type = je_cwp_sa_majority }
+			trigger_event = { id = cwp_sa_majority.1 days = 20 popup = yes }
+			debug_log = "cwp_sa majority opened [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_mj_monthly = {
+	change_variable = { name = cwp_sa_mj_age add = 1 }
+	if = {
+		limit = { cwp_sa_mj_war = yes }
+		change_variable = { name = cwp_sa_mj_war_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_sa_mj_war_months >= 8
+				NOT = { has_variable = cwp_sa_mj_enemy_asked }
+			}
+			cwp_sa_mj_ask_enemy = yes
+		}
+	}
+	else_if = {
+		limit = {
+			is_at_war = no
+			cwp_sa_mj_holds = yes
+			cwp_sa_mj_governs = no
+			var:cwp_sa_mj_plan < 3
+			NOT = { has_variable = cwp_sa_mj_army_in }
+			NOT = { has_variable = cwp_sa_mj_arrested }
+		}
+		if = {
+			limit = {
+				var:cwp_sa_mj_age >= 30
+				NOT = { has_variable = cwp_sa_mj_seats_asked }
+			}
+			set_variable = cwp_sa_mj_seats_asked
+			trigger_event = { id = cwp_sa_majority.2 popup = yes }
+		}
+		else_if = {
+			limit = {
+				var:cwp_sa_mj_age >= 60
+				NOT = { has_variable = cwp_sa_mj_storm_asked }
+				var:cwp_sa_mj_state ?= { is_coastal = yes }
+			}
+			random = {
+				chance = 1
+				set_variable = cwp_sa_mj_storm_asked
+				trigger_event = { id = cwp_sa_majority.3 popup = yes }
+			}
+		}
+		# Without elections the demand comes from the streets.
+		if = {
+			limit = {
+				country_has_voting_franchise = no
+				var:cwp_sa_mj_age >= 120
+				NOT = { has_variable = cwp_sa_mj_ballot_asked }
+			}
+			random = {
+				chance = 3
+				set_variable = cwp_sa_mj_ballot_asked
+				trigger_event = { id = cwp_sa_majority.5 popup = yes }
+			}
+		}
+	}
+}
+
+# Root = country, after each election: from the sixth year on, the province votes as one.
+cwp_sa_mj_election = {
+	if = {
+		limit = {
+			var:cwp_sa_mj_age >= 66
+			NOT = { has_variable = cwp_sa_mj_ballot_asked }
+			cwp_sa_mj_holds = yes
+			cwp_sa_mj_governs = no
+			cwp_sa_mj_war = no
+			var:cwp_sa_mj_plan < 3
+		}
+		set_variable = cwp_sa_mj_ballot_asked
+		trigger_event = { id = cwp_sa_majority.4 days = 30 popup = yes }
+	}
+}
+
+# Root = country; needs scope:cwp_sa_mj_c. The people of the province become one of the peoples that govern the country.
+cwp_sa_mj_hand_over = {
+	add_primary_culture = scope:cwp_sa_mj_c
+	set_variable = { name = cwp_sa_mj_settle months = 24 }
+}
+
+# Root = country. The province governs itself; the center keeps defense, foreign policy and the currency.
+cwp_sa_mj_autonomy = {
+	set_variable = { name = cwp_sa_mj_plan value = 3 }
+	set_variable = { name = cwp_sa_mj_settle months = 60 }
+}
+
+# Root = country; needs scope:cwp_sa_mj_c. The army holds the province down. This only pushes the engine's own causes of a
+# secession (feeling, awakening, anger); whether one breaks out, and who wins, stays with the game.
+cwp_sa_mj_push_revolt = {
+	start_national_awakening = {
+		culture = scope:cwp_sa_mj_c
+		months = 36
+	}
+	add_fervor_target_modifier = {
+		culture = scope:cwp_sa_mj_c
+		months = 60
+		multiplier = 3
+	}
+}
+
+# Root = country; needs scope:cwp_sa_mj_c, scope:cwp_sa_state. Both sides agree to part.
+cwp_sa_mj_part = {
+	set_variable = cwp_sa_mj_parted
+	save_scope_as = cwp_sa_mj_old
+	every_scope_state = {
+		limit = { cwp_sa_mj_is_home = { C = scope:cwp_sa_mj_c } }
+		set_variable = cwp_sa_mj_cede
+	}
+	if = {
+		limit = {
+			scope:cwp_sa_mj_c = cu:bengali
+			NOT = { exists = c:BGL }
+		}
+		create_country = {
+			tag = BGL
+			origin = root
+			state = scope:cwp_sa_state
+		}
+		c:BGL ?= { save_scope_as = cwp_sa_mj_new }
+		every_scope_state = {
+			limit = { has_variable = cwp_sa_mj_cede }
+			set_state_owner = scope:cwp_sa_mj_new
+		}
+	}
+	else = {
+		create_dynamic_country = {
+			origin = root
+			culture = scope:cwp_sa_mj_c
+			religion = scope:cwp_sa_mj_c.religion
+			capital = scope:cwp_sa_state
+			color = random
+			cede_state_trigger = { has_variable = cwp_sa_mj_cede }
+		}
+		scope:cwp_sa_state.owner ?= { save_scope_as = cwp_sa_mj_new }
+	}
+	scope:cwp_sa_mj_new ?= {
+		if = {
+			limit = { NOT = { this = scope:cwp_sa_mj_old } }
+			cwp_sa_mj_found = yes
+			change_relations = {
+				country = scope:cwp_sa_mj_old
+				value = 20
+			}
+		}
+	}
+}
+
+# Country scope: the new state, born by agreement or by war, starts like any other new nation.
+cwp_sa_mj_found = {
+	set_variable = cwp_former_colony
+	if = {
+		limit = { NOT = { has_variable = cwp_sov_recognized } }
+		cwp_recognition_set_recognized = yes
+	}
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			NOT = { has_variable = cwp_shared_crown_var }
+		}
+		activate_law = law_type:law_parliamentary_republic
+	}
+	if = {
+		limit = { NOT = { has_modifier = cwp_new_nation } }
+		add_modifier = { name = cwp_new_nation months = 120 }
+	}
+}
+
+# Root = country with the entry. After eight months of war a hostile neighbor decides what to do.
+cwp_sa_mj_ask_enemy = {
+	set_variable = cwp_sa_mj_enemy_asked
+	random_country = {
+		limit = { cwp_sa_mj_is_rebel = yes }
+		save_scope_as = cwp_sa_mj_rebel
+	}
+	root = { save_scope_as = cwp_sa_mj_old }
+	ordered_country = {
+		limit = {
+			NOT = { this = root }
+			NOT = { this = scope:cwp_sa_mj_rebel }
+			is_subject = no
+			is_at_war = no
+			is_adjacent_to_country = root
+			relations:root <= relations_threshold:poor
+			NOT = { has_truce_with = root }
+		}
+		order_by = army_power_projection
+		position = 0
+		check_range_bounds = no
+		trigger_event = { id = cwp_sa_majority.7 popup = yes }
+	}
+}
+
+# Root = the neighbor; needs scope:cwp_sa_mj_rebel and scope:cwp_sa_mj_old. It joins the war on the side of the new state.
+cwp_sa_mj_enter_war = {
+	scope:cwp_sa_mj_rebel ?= {
+		every_scope_war = {
+			limit = { is_war_participant = scope:cwp_sa_mj_old }
+			join_war = { target = root side = PREV }
+		}
+	}
+}
+
+cwp_sa_mj_cleanup = {
+	remove_variable = cwp_sa_mj_opened
+	remove_variable = cwp_sa_mj_min
+	remove_variable = cwp_sa_mj_settle
+}
+
+cwp_sa_mj_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_mj_opened
+			NOT = { has_variable = cwp_sa_mj_min }
+			NOT = { has_journal_entry = je_cwp_sa_majority }
+		}
+		cwp_sa_mj_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sa_mj_done } }
+		cwp_sa_mj_try_open = yes
+	}
+}

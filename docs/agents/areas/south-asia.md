@@ -60,3 +60,17 @@ Nothing here has run in the game yet.
   how to govern (event 3) and when to leave (event 4). Handing over uses the shared `cwp_military_returns_power`;
   both events wait while a caretaker promise (`cwp_coup_caretaker`, answered by `cwp_coup.5`) is running.
 - Levers: 120 months for each side, `cwp_sa_ar_goal_value`, `ai_chance` in event 4 (45 leave, 55 stay).
+
+## The majority province (`je_cwp_sa_majority`): Pakistan and Bangladesh
+
+- Opens for a former colony where a non-primary people is 30% of the population or more and 70% of a homeland province
+  away from the capital. In 1947 that is Pakistan's Bengalis. At most 3 AI countries. On opening the province is
+  incorporated, and `cwp_afr_region_skip` keeps the Africa chain "an estranged region leaves" away.
+- Events: 1 state language, 2 seats in parliament, 3 cyclone, 4 the election won by the province, 5 the same demand
+  without elections, 6 the strike after the arrests, 7 a hostile neighbor eight months into the war.
+- Bangladesh comes about in four ways: agreement (event 4, 5 or 6), the engine's secession after the army goes in (only
+  causes are pushed: awakening, fervor, radicals, `country_secession_progress_mult`), or not at all. The war itself, its winner
+  and the shared `sr` entry with East Bengal text are untouched. A new state gets `cwp_former_colony`, so it meets the
+  other entries here in turn.
+- If a run shows arrests but no war of secession, raise the pushes in `cwp_sa_mj_push_revolt` and `cwp_sa_mj_operation`.
+- Levers: `ai_chance` in events 4 to 6; India's entry into the war in event 7 depends on `army_power_projection`.
