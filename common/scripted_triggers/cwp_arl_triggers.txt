@@ -1,0 +1,149 @@
+﻿# Cold War Project: the Arab League. Design: docs/agents/areas/arab-league.md.
+
+# Country scope: an Arab country: an Arab primary culture, or a capital in the homeland of the arab culture (Sudan).
+# Not a Jewish state, whose coast is an Arab homeland too.
+cwp_arl_is_arab = {
+	cwp_isr_is_jewish_state = no
+	OR = {
+		any_primary_culture = { has_discrimination_trait = heritage_arab }
+		capital ?= { state_region = { is_homeland = cu:arab } }
+	}
+}
+
+# Country scope: free to join. The pact opened the League to every independent Arab state.
+cwp_arl_joins_by_right = {
+	OR = {
+		country_has_primary_culture = cu:arab
+		AND = {
+			country_has_primary_culture = cu:maghrebi
+			NOT = { capital ?= { is_in_geographic_region = geographic_region_subsaharan_africa } }
+		}
+		capital ?= { state_region = { is_homeland = cu:arab } }
+	}
+}
+
+# Country scope: may belong. States of the Sahel and the Somali coast need friends among the members
+# (cwp_arl_has_sponsors), as Mauritania, Somalia and Djibouti did.
+cwp_arl_eligible = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_arl_suspended }
+	cwp_isr_is_jewish_state = no
+	OR = {
+		cwp_arl_is_arab = yes
+		AND = {
+			country_has_primary_culture = cu:somali
+			capital ?= { state_region = { is_homeland = cu:somali } }
+		}
+	}
+}
+
+# Country scope: three members have cordial relations with it.
+cwp_arl_has_sponsors = {
+	save_temporary_scope_as = cwp_arl_candidate
+	any_country = {
+		count >= 3
+		has_variable = cwp_io_member_arl
+		scope:cwp_arl_candidate = { relations:prev >= relations_threshold:cordial }
+	}
+}
+
+# Country scope: a Jewish state that holds land in Palestine.
+cwp_arl_holds_palestine = {
+	cwp_isr_is_jewish_state = yes
+	any_scope_state = {
+		OR = {
+			state_region = s:STATE_COASTAL_PLAIN
+			state_region = s:STATE_PALESTINE
+		}
+	}
+}
+
+# Country scope: the ground for a boycott: it holds land in Palestine, or is at war with a member.
+cwp_arl_boycott_ground = {
+	OR = {
+		cwp_arl_holds_palestine = yes
+		AND = {
+			is_at_war = yes
+			save_temporary_scope_as = cwp_arl_candidate
+			any_country = {
+				has_variable = cwp_io_member_arl
+				has_war_with = scope:cwp_arl_candidate
+			}
+		}
+	}
+}
+
+# Country scope: a country the members could boycott now.
+cwp_arl_boycott_target = {
+	NOT = { has_variable = cwp_arl_spared }
+	NOT = { has_variable = cwp_io_member_arl }
+	NOT = { has_variable = cwp_arl_suspended }
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	cwp_arl_is_arab = no
+	cwp_arl_boycott_ground = yes
+}
+
+# Country scope: a member that a non-member attacked.
+cwp_arl_under_attack = {
+	has_variable = cwp_io_member_arl
+	is_at_war = yes
+	save_temporary_scope_as = cwp_arl_attacked
+	any_scope_war = {
+		diplomatic_play ?= {
+			cwp_io_play_is_between_governments = yes
+			target_is = scope:cwp_arl_attacked
+			initiator ?= {
+				NOT = { has_variable = cwp_io_member_arl }
+				has_war_with = scope:cwp_arl_attacked
+			}
+		}
+	}
+}
+
+# Country scope: a member that broke with a boycott still in force: the others could suspend it.
+cwp_arl_may_be_suspended = {
+	has_variable = cwp_io_member_arl
+	has_variable = cwp_arl_broke_ranks
+	NOT = { has_variable = cwp_arl_spared }
+	has_global_variable = cwp_arl_boycotted
+}
+
+# Country scope: leads or follows a bloc whose leader is TARGET or its friend. TARGET = name of a global variable.
+cwp_arl_leader_is_friend_of = {
+	exists = global_var:$TARGET$
+	save_temporary_scope_as = cwp_arl_follower
+	power_bloc ?= {
+		power_bloc_leader ?= {
+			NOT = { this = scope:cwp_arl_follower }
+			OR = {
+				this = global_var:$TARGET$
+				cwp_unq_is_friend_of = { TARGET = $TARGET$ }
+			}
+		}
+	}
+}
+
+# Country scope: shares a power bloc, an alliance or a defensive pact with a country. TARGET = name of a global variable.
+cwp_arl_is_tied_to = {
+	exists = global_var:$TARGET$
+	OR = {
+		is_in_same_power_bloc = global_var:$TARGET$
+		cwp_ai_has_pact_with = { ALLY = global_var:$TARGET$ }
+	}
+}
+
+# Country scope: may take a resolution upon itself: an independent member that has not answered, and no partner of the
+# country to be boycotted.
+cwp_arl_can_bind = {
+	is_subject = no
+	cwp_io_can_vote = { ORG = arl PROP = arl_res }
+	NOT = {
+		AND = {
+			global_var:cwp_arl_kind ?= flag:boycott
+			cwp_arl_is_tied_to = { TARGET = cwp_arl_target }
+		}
+	}
+}

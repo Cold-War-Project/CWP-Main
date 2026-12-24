@@ -132,6 +132,7 @@ The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`)
 - [oau.md](oau.md): the Organization of African Unity (`oau`)
 - [asean.md](asean.md): the Association of Southeast Asian Nations (`asean`)
 - [comecon.md](comecon.md): the Council for Mutual Economic Assistance (`cmea`)
+- [arab-league.md](arab-league.md): the Arab League (`arl`)
 
 ## Next slices
 
