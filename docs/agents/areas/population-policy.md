@@ -13,7 +13,7 @@ Pattern: competing checklists (2) with standing stances and no bar. The number t
 This does not read `modifier:state_birth_rate_mult`, because nobody has shown that a script value can read it from a country. If it read 0, every crowded country would open and no entry would ever end. The price is upkeep:
 
 - **A new birth term must be added to `cwp_fp_law_terms`.** Find them with `grep -rn birth_rate_mult common`.
-- **Curve G (branch j3) also puts -18% on births in `base_values`.** Set `cwp_fp_births_everywhere` to -18 in the merge that brings it. Rich countries then start near 10 births in 1946, so the low-birth limit of 14 must come down too, and the simulation must run again.
+- **Curve G (branch j3) also puts -18% on births in `base_values`.** Set `cwp_fp_births_everywhere` to -18 in the merge that brings it. Rich countries then start near 10 births in 1946, so the low-birth limit comes down with it by itself (`cwp_fp_low_births_limit`: 14 today, 9 then). The simulation must run again.
 - Left out on purpose: the food company's prosperity bonus (+5), the devout trait (+2.5), one amendment (-1), and what works on single states (hunger, unemployment). They come to a few births at most.
 
 **Who gets the entry**, after two yearly counts in a row (so none in 1946):
