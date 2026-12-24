@@ -245,6 +245,7 @@ cwp_fx_bank_shock = {
 		cwp_fx_new_default = yes
 		var:cwp_fx_m_tight >= 9
 		has_global_variable = cwp_fx_world_panic
+		has_variable = cwp_fx_run_months
 	}
 }
 
@@ -269,6 +270,101 @@ cwp_fx_bank_crisis_due = {
 cwp_fx_can_rescue = {
 	has_variable = cwp_fx_bank_crisis
 	in_default = no
+}
+
+# ---- Exchange rates -----------------------------------------------------------------------------------------
+
+# The gap to the par value moves: a parity or a managed float, and not the key currency.
+cwp_fx_rate_can_drift = {
+	cwp_fx_is_key = no
+	OR = {
+		cwp_fx_has_parity = yes
+		has_law_or_variant = law_type:law_cwp_managed_float
+	}
+}
+
+cwp_fx_rate_over_1 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 10
+	var:cwp_fx_mis < 25
+}
+cwp_fx_rate_over_2 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 25
+}
+cwp_fx_rate_under_1 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis <= -10
+	var:cwp_fx_mis > -25
+}
+cwp_fx_rate_under_2 = {
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis <= -25
+}
+
+cwp_fx_in_run = {
+	has_variable = cwp_fx_run_months
+}
+
+cwp_fx_run_opens = {
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	has_variable = cwp_fx_mis
+	NOT = { has_variable = cwp_fx_run_over }
+	OR = {
+		var:cwp_fx_mis >= 40
+		AND = {
+			var:cwp_fx_mis >= 25
+			taking_loans = yes
+		}
+	}
+}
+
+cwp_fx_run_ends = {
+	OR = {
+		var:cwp_fx_mis < 20
+		cwp_fx_has_parity = no
+		cwp_fx_is_key = yes
+	}
+}
+
+cwp_fx_run_drains = {
+	has_variable = cwp_fx_run_months
+	NOT = { has_variable = cwp_fx_defend }
+	NOT = { has_variable = cwp_fx_supported }
+}
+
+cwp_fx_is_defending = {
+	has_variable = cwp_fx_defend
+}
+
+# There is something to defend: a par value in a run, or gold that covers less than half.
+cwp_fx_needs_defense = {
+	OR = {
+		has_variable = cwp_fx_run_months
+	}
+}
+
+cwp_fx_can_defend = {
+	cwp_fx_is_authority = yes
+	cwp_fx_needs_defense = yes
+	has_variable = cwp_fx_policy
+	var:cwp_fx_policy = 1
+}
+
+cwp_fx_can_devalue = {
+	cwp_fx_is_authority = yes
+	cwp_fx_is_key = no
+	has_law_or_variant = law_type:law_cwp_adjustable_peg
+	has_variable = cwp_fx_mis
+	var:cwp_fx_mis >= 10
+}
+
+cwp_fx_can_float = {
+	cwp_fx_is_authority = yes
+	cwp_fx_is_key = no
+	cwp_fx_has_parity = yes
+	has_variable = cwp_fx_run_months
 }
 
 # ---- The tab ------------------------------------------------------------------------------------------------

@@ -1,8 +1,98 @@
 ﻿namespace = cwp_fx
 
 # Cold War Project: money (docs/agents/areas/currency.md). The event pictures are vanilla stand-ins.
+# cwp_fx.1   to the anchor, on the day a run opens on a follower's currency (cwp_fx_open_run); scope:cwp_fx_follower
+# cwp_fx.5   to a player whose par value has fallen
 # cwp_fx.10  to a player, in the January in which inflation becomes high (cwp_fx_prices_year)
 # cwp_fx.11  halfway through a price freeze (cwp_fx_freeze_month)
+
+cwp_fx.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.1.t
+	desc = cwp_fx.1.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fx_follower
+	}
+
+	option = {
+		name = cwp_fx.1.a
+		default_option = yes
+		trigger = {	# tested again on the day: two followers may ask at once
+			in_default = no
+			NOT = { has_modifier = cwp_fx_support_cost }
+			scope:cwp_fx_follower = { has_variable = cwp_fx_run_months }
+		}
+		custom_tooltip = cwp_fx.1.a.tt
+		add_modifier = { name = cwp_fx_support_cost months = 12 multiplier = cwp_cost_m }
+		change_relations = { country = scope:cwp_fx_follower value = 20 }
+		hidden_effect = {
+			scope:cwp_fx_follower = {
+				set_variable = { name = cwp_fx_supported value = yes months = 12 }
+				cwp_fx_sync = yes
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					taking_loans = no
+					scope:cwp_fx_follower = {
+						OR = {
+							is_subject_of = root
+							is_in_same_power_bloc = root
+							gdp >= {
+								value = root.gdp
+								multiply = 0.05
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.1.b
+		change_relations = { country = scope:cwp_fx_follower value = -10 }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The par value has already fallen: one option, which reports the outcome.
+cwp_fx.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.5.t
+	desc = {
+		first_valid = {
+			desc = cwp_fx.5.d
+		}
+	}
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.5.a
+		default_option = yes
+		custom_tooltip = cwp_fx.5.a.tt
+	}
+}
 
 # Savers queue at the banks.
 cwp_fx.10 = {

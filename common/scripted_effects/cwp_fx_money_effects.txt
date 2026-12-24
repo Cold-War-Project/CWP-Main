@@ -12,6 +12,7 @@
 #                    cwp_fx_freeze_used (timed, ten years): nobody believes in a second one so soon
 #   cwp_fx_locked (flag)   uses its overlord's money
 #   cwp_fx_fragility (0-5), cwp_fx_bank_crisis (flag), cwp_fx_calm_years: cwp_fx_bank_effects.txt
+#   cwp_fx_mis, cwp_fx_run_months, cwp_fx_defend: cwp_fx_rate_effects.txt
 # The causes of inflation are read from the counters wherever they are needed (cwp_fx_values.txt), so the tab
 # and the January count use the same numbers.
 
@@ -39,11 +40,27 @@ cwp_fx_start_money = {
 		set_variable = { name = cwp_fx_m_print value = 0 }
 		set_variable = { name = cwp_fx_fragility value = 0 }
 		set_variable = { name = cwp_fx_calm_years value = 0 }
+		set_variable = { name = cwp_fx_mis value = 0 }
 	}
 	if = {	# read again a month later, when the start's debts and civil wars exist
 		limit = { NOT = { has_global_variable = cwp_fx_settled } }
 		set_variable = { name = cwp_fx_inf value = cwp_fx_start_inf_value }
 		set_variable = { name = cwp_fx_print_years value = cwp_fx_start_inf_value }
+		if = {	# the pre-war par values are too high for the countries the war has ruined
+			limit = {
+				cwp_fx_has_parity = yes
+				cwp_fx_is_key = no
+				cwp_fx_start_inf_value >= 1
+			}
+			set_variable = { name = cwp_fx_mis value = 20 }
+			if = {
+				limit = { cwp_fx_start_inf_value >= 2 }
+				set_variable = { name = cwp_fx_mis value = 30 }
+			}
+		}
+		else = {
+			set_variable = { name = cwp_fx_mis value = 0 }
+		}
 	}
 }
 
@@ -85,6 +102,10 @@ cwp_fx_reset_year = {
 		}
 		set_variable = { name = cwp_fx_m_easy value = 0 }
 	}
+	if = {
+		limit = { has_variable = cwp_fx_dear_imports }
+		remove_variable = cwp_fx_dear_imports
+	}
 }
 
 # ---- Month --------------------------------------------------------------------------------------------------
@@ -104,6 +125,7 @@ cwp_fx_monthly = {
 		if = {	# its own money again: it starts at par
 			limit = { has_variable = cwp_fx_locked }
 			remove_variable = cwp_fx_locked
+			set_variable = { name = cwp_fx_mis value = 0 }
 		}
 		cwp_fx_check_policy = yes
 		if = {
@@ -126,6 +148,7 @@ cwp_fx_monthly = {
 			limit = { has_variable = cwp_fx_freeze }
 			cwp_fx_freeze_month = yes
 		}
+		cwp_fx_run_month = yes
 		if = {
 			limit = { is_ai = yes }
 			cwp_fx_ai_month = yes
@@ -147,6 +170,10 @@ cwp_fx_copy_owner = {
 		}
 		set_variable = { name = cwp_fx_inf value = market.owner.var:cwp_fx_inf }
 		set_variable = { name = cwp_fx_policy value = market.owner.var:cwp_fx_policy }
+		if = {
+			limit = { market.owner = { has_variable = cwp_fx_mis } }
+			set_variable = { name = cwp_fx_mis value = market.owner.var:cwp_fx_mis }
+		}
 		set_variable = cwp_fx_locked
 		set_variable = { name = cwp_fx_eaten value = 0 }
 		if = {
@@ -156,6 +183,15 @@ cwp_fx_copy_owner = {
 		if = {
 			limit = { has_variable = cwp_fx_freeze_broken }
 			remove_variable = cwp_fx_freeze_broken
+		}
+		if = {
+			limit = { has_variable = cwp_fx_run_months }
+			remove_variable = cwp_fx_run_months
+		}
+		cwp_fx_drop_defense = yes
+		if = {
+			limit = { has_variable = cwp_fx_supported }
+			remove_variable = cwp_fx_supported
 		}
 	}
 }
@@ -254,6 +290,7 @@ cwp_fx_do_reform = {
 		add_treasury = cwp_fx_half_home_debt
 	}
 	add_radicals = { value = 0.10 strata = middle }
+	set_variable = { name = cwp_fx_mis value = 0 }
 	cwp_fx_sync = yes
 }
 
@@ -265,6 +302,13 @@ cwp_fx_yearly_pulse = {
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_refresh_country = yes
+	}
+	every_country = {	# before prices move: the tab has announced this drift
+		limit = {
+			NOT = { is_country_type = decentralized }
+			cwp_fx_is_authority = yes
+		}
+		cwp_fx_rate_year = yes
 	}
 	every_country = {
 		limit = {
@@ -336,7 +380,11 @@ cwp_fx_prices_year = {
 cwp_fx_ai_year = {
 	if = {
 		limit = { cwp_fx_has_own_policy = yes }
-		if = {	# a war it can no longer pay for
+		if = {	# a run is answered first: printed money would only feed it
+			limit = { has_variable = cwp_fx_run_months }
+			cwp_fx_set_policy = { POLICY = 1 }
+		}
+		else_if = {	# a war it can no longer pay for
 			limit = {
 				cwp_fx_can_print = yes
 				is_at_war = yes
@@ -490,9 +538,11 @@ cwp_fx_ai_month = {
 			var:cwp_fx_m_tight >= 6
 			var:cwp_fx_inf = 0
 			cwp_fx_points <= 1
+			NOT = { has_variable = cwp_fx_run_months }
 		}
 		cwp_fx_set_policy = { POLICY = 0 }
 	}
+	cwp_fx_ai_run_month = yes
 	if = {
 		limit = {
 			cwp_fx_can_rescue = yes
@@ -557,5 +607,12 @@ cwp_fx_sync = {
 		cwp_fx_hold = { MOD = cwp_fx_price_freeze WHEN = cwp_fx_freeze_on }
 		cwp_fx_hold_amount = { MOD = cwp_fx_printing WHEN = cwp_fx_prints_itself AMOUNT = cwp_cost_l }
 		cwp_fx_hold = { MOD = cwp_fx_banking_crisis WHEN = cwp_fx_in_banking_crisis }
+		cwp_fx_hold = { MOD = cwp_fx_over_1 WHEN = cwp_fx_rate_over_1 }
+		cwp_fx_hold = { MOD = cwp_fx_over_2 WHEN = cwp_fx_rate_over_2 }
+		cwp_fx_hold = { MOD = cwp_fx_under_1 WHEN = cwp_fx_rate_under_1 }
+		cwp_fx_hold = { MOD = cwp_fx_under_2 WHEN = cwp_fx_rate_under_2 }
+		cwp_fx_hold = { MOD = cwp_fx_run_on_currency WHEN = cwp_fx_in_run }
+		cwp_fx_hold_amount = { MOD = cwp_fx_run_drain WHEN = cwp_fx_run_drains AMOUNT = cwp_cost_m }
+		cwp_fx_hold_amount = { MOD = cwp_fx_defense_cost WHEN = cwp_fx_is_defending AMOUNT = cwp_cost_l }
 	}
 }

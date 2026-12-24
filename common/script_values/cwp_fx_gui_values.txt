@@ -108,6 +108,16 @@ cwp_fx_gui_c_tight = {
 		add = cwp_fx_c_tight
 	}
 }
+cwp_fx_gui_c_imports = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_authority = yes
+			has_variable = cwp_fx_m_print
+		}
+		add = cwp_fx_c_imports
+	}
+}
 
 # The share of the months a policy needs before it counts: 9 for tight money, 6 for easy money, 7 for the third
 # point of the printing press.
@@ -189,6 +199,10 @@ cwp_fx_gui_low = {
 		limit = { cwp_fx_has_parity = no }
 		value = 3
 	}
+	else_if = {
+		limit = { cwp_fx_is_key = no }
+		value = 2
+	}
 }
 
 # What the currency hangs on: 0 nothing, 1 a gold vault, 2 a vault in a run, 3 a chain to the anchor's flag, 4 a
@@ -220,6 +234,13 @@ cwp_fx_gui_moor = {
 		}
 		value = 3
 	}
+	if = {
+		limit = {
+			cwp_fx_in_run = yes
+			exists = var:cwp_fx_anchor
+		}
+		value = 4
+	}
 }
 
 # The bank: 0-5 cracked columns, 6 a crisis, -1 not shown.
@@ -238,6 +259,69 @@ cwp_fx_gui_bank = {
 			}
 		}
 		value = var:cwp_fx_fragility
+	}
+}
+
+# The exchange rate: the figure, the place of the hand (0 at -40 to 20 at +60) and the lit zone.
+cwp_fx_gui_mis = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_mis }
+		add = var:cwp_fx_mis
+	}
+}
+cwp_fx_gui_hand = {
+	value = cwp_fx_gui_mis
+	add = 40
+	divide = 5
+	round = yes
+	min = 0
+	max = 20
+}
+cwp_fx_gui_zone = {
+	value = 0
+	if = {
+		limit = { cwp_fx_gui_mis > -10 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 10 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 25 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_fx_gui_mis >= 40 }
+		add = 1
+	}
+}
+cwp_fx_gui_drift = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_m_tight }
+		add = cwp_fx_drift
+	}
+}
+
+# Months until a run, on the currency or on gold, ends the par value.
+cwp_fx_gui_left = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		value = 12
+		subtract = var:cwp_fx_run_months
+	}
+}
+cwp_fx_gui_left_share = {
+	value = cwp_fx_gui_left
+	if = {
+		limit = { has_variable = cwp_fx_run_months }
+		divide = 12
+	}
+	else = {
+		divide = 24
 	}
 }
 

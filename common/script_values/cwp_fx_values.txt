@@ -151,6 +151,13 @@ cwp_fx_c_tight = {
 		add = -1
 	}
 }
+cwp_fx_c_imports = {	# a devaluation makes imports dearer
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_dear_imports }
+		add = var:cwp_fx_dear_imports
+	}
+}
 
 cwp_fx_points = {
 	value = 0
@@ -162,6 +169,7 @@ cwp_fx_points = {
 		add = cwp_fx_c_staples
 		add = cwp_fx_c_easy
 		add = cwp_fx_c_tight
+		add = cwp_fx_c_imports
 	}
 	min = 0
 }
@@ -276,6 +284,139 @@ cwp_fx_next_fragility = {
 	max = 5
 }
 
+# ---- Exchange rates -----------------------------------------------------------------------------------------
+
+# How fast prices rise at each step, in points of the exchange rate a year.
+cwp_fx_own_rise = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_inf }
+		if = {
+			limit = { var:cwp_fx_inf >= 3 }
+			value = 20
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 2 }
+			value = 8
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 1 }
+			value = 3
+		}
+	}
+}
+
+# The same for the country it is measured against: the anchor, or the key currency for a float. Gold does not rise.
+cwp_fx_reference_rise = {
+	value = 0
+	if = {
+		limit = { exists = var:cwp_fx_anchor }
+		if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 3
+				}
+			}
+			value = 20
+		}
+		else_if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 2
+				}
+			}
+			value = 8
+		}
+		else_if = {
+			limit = {
+				var:cwp_fx_anchor = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 1
+				}
+			}
+			value = 3
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_fx_has_parity = no
+			has_global_variable = cwp_fx_key
+			exists = global_var:cwp_fx_key
+		}
+		if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 3
+				}
+			}
+			value = 20
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 2
+				}
+			}
+			value = 8
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_fx_key = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf = 1
+				}
+			}
+			value = 3
+		}
+	}
+}
+
+cwp_fx_rise_gap = {
+	value = cwp_fx_own_rise
+	subtract = cwp_fx_reference_rise
+}
+
+# With equal inflation, trade brings the rate back to par by up to two points a year.
+cwp_fx_pull_to_par = {
+	value = 0
+	if = {
+		limit = { cwp_fx_rise_gap = 0 }
+		value = var:cwp_fx_mis
+		multiply = -1
+		min = -2
+		max = 2
+	}
+}
+
+# A year of tight money draws foreign funds and lets wages settle.
+cwp_fx_tight_pull = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_fx_m_tight >= 9
+			var:cwp_fx_mis > 0
+		}
+		value = -3
+	}
+}
+
+cwp_fx_drift = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_mis
+			cwp_fx_rate_can_drift = yes
+		}
+		add = cwp_fx_rise_gap
+		add = cwp_fx_pull_to_par
+		add = cwp_fx_tight_pull
+	}
+}
+
 # ---- AI law weights -----------------------------------------------------------------------------------------
 
 # Who may want a parity: nobody in default, in revolution or in hyperinflation; within ten years of giving one up
@@ -292,6 +433,10 @@ cwp_fx_weight_parity = {
 	}
 	if = {
 		limit = { cwp_fx_high_inflation = yes }
+		add = -200
+	}
+	if = {
+		limit = { has_variable = cwp_fx_devalued }
 		add = -200
 	}
 }
