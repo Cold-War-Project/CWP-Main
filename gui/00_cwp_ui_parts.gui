@@ -1,0 +1,735 @@
+﻿# Cold War Project: the shared pieces of our own screens (docs/agents/areas/screens.md).
+#
+# Frames, buttons and bars come from vanilla templates, so that a skin (gfx/skins/...) changes them together with
+# the rest of the interface. Our own pictures are in gfx/interface/cwp_ui/, one file per part, so that a skin can
+# replace each of them.
+#
+# In .gui files the FIRST loaded definition of a type wins: this file sorts before the windows that use it.
+#
+# Interface variable (GetVariableSystem, local to each player, never saved):
+#   cwp_window = orgs / space / intel / nuclear / coldwar     the one window of ours that is open
+# Set opens a window and closes the one before, Clear closes it. gui/cwp_ui_root.gui closes it when a panel of the
+# game's own opens.
+
+types cwp_ui_window_types {
+	### Wide window beside the sidebar
+	type cwp_ui_board = widget {
+		position = { 60 90 }
+		layer = layer_ingame_menu
+		# Outside a campaign there is no player to ask: nothing below is looked at then.
+		visible = "[And(IsInGame, GetPlayer.IsValid)]"
+		block "board_size" {
+			size = { 1240 820 }
+		}
+
+		widget = {
+			size = { 100% 100% }
+			using = clickthrough_blocker
+			block "board_visible" {
+				visible = no
+			}
+
+			background = {
+				using = default_bg
+			}
+			background = {
+				using = simple_frame
+			}
+
+			state = {
+				name = _show
+				using = default_show_properties
+			}
+			state = {
+				name = _hide
+				duration = 0
+				alpha = 0
+			}
+
+			### Title bar, 48 high
+			widget = {
+				size = { 100% 48 }
+
+				background = {
+					using = default_header_bg
+				}
+
+				icon = {
+					position = { 8 4 }
+					size = { 40 40 }
+					alwaystransparent = yes
+					block "board_icon" {
+						texture = "gfx/interface/icons/generic_icons/transparent.dds"
+					}
+				}
+
+				textbox = {
+					position = { 56 0 }
+					size = { 250 48 }
+					align = left|nobaseline
+					elide = right
+					fontsize_min = 16
+					using = header_font
+					using = header_font_size
+					default_format = "#header"
+					block "board_title" {}
+				}
+
+				widget = {
+					position = { 320 0 }
+					size = { 100% 100% }
+					block "board_head" {}
+				}
+
+				close_button = {
+					parentanchor = right|vcenter
+					position = { -6 0 }
+					onclick = "[GetVariableSystem.Clear('cwp_window')]"
+					shortcut = "close_window"
+				}
+			}
+
+			### Everything below the title bar
+			margin_widget = {
+				size = { 100% 100% }
+				margin_top = 48
+
+				flowcontainer = {
+					position = { 12 4 }
+					direction = horizontal
+					spacing = 4
+					block "board_tabs" {}
+				}
+
+				block "board_content" {}
+			}
+		}
+	}
+
+	### Side panel, as wide as the game's own
+	type cwp_ui_panel = widget {
+		size = { 100% 100% }
+		layer = layer_ingame_menu
+		visible = "[And(IsInGame, GetPlayer.IsValid)]"
+
+		vbox = {
+			layoutpolicy_vertical = expanding
+			parentanchor = top|left
+			margin_top = 85
+
+			default_block_window = {
+				block "panel_visible" {
+					visible = no
+				}
+				blockoverride "window_header_name" {
+					block "panel_title" {}
+				}
+				blockoverride "entire_back_button" {}
+				blockoverride "header_close_button" {
+					onclick = "[GetVariableSystem.Clear('cwp_window')]"
+				}
+				blockoverride "fixed_top" {
+					block "panel_top" {}
+				}
+				blockoverride "scrollarea_content" {
+					block "panel_content" {}
+				}
+				blockoverride "fixed_bottom" {
+					block "panel_bottom" {}
+				}
+			}
+		}
+	}
+
+	### Tab with a picture. Its name belongs into the tooltip
+	type cwp_ui_tab = tab_button {
+		size = { 60 52 }
+		block "tab_click" {}
+
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "tab_on" {
+				visible = no
+			}
+
+			background = {
+				using = selected_tabs
+			}
+		}
+
+		icon = {
+			parentanchor = center
+			size = { 38 38 }
+			alwaystransparent = yes
+			block "tab_icon" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+
+		widget = {
+			parentanchor = top|right
+			size = { 18 18 }
+			block "tab_badge" {}
+		}
+	}
+
+	### Sunken display: a map, an orbit, dials
+	type cwp_ui_well = widget {
+		block "well_size" {
+			size = { 400 200 }
+		}
+
+		background = {
+			using = cwp_ui_well_bg
+		}
+
+		block "well_content" {}
+	}
+}
+
+template cwp_ui_well_bg {
+	texture = "gfx/interface/cwp_ui/well.dds"
+	spriteType = Corneredtiled
+	spriteborder = { 12 12 }
+	texture_density = 2
+}
+
+types cwp_ui_signal_types {
+	### Signal lamp. Without an override it is dark; "lamp_call" blinks, for something that waits for the player
+	type cwp_ui_lamp = widget {
+		size = { 18 18 }
+
+		cwp_ui_lamp_glow = {
+			block "lamp_green" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/glow_green.dds"
+		}
+		cwp_ui_lamp_glow = {
+			block "lamp_amber" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/glow_amber.dds"
+		}
+		cwp_ui_lamp_glow = {
+			block "lamp_red" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/glow_red.dds"
+		}
+		cwp_ui_lamp_glow = {
+			block "lamp_blue" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/glow_blue.dds"
+		}
+		cwp_ui_lamp_glow = {
+			block "lamp_white" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/glow_white.dds"
+		}
+
+		cwp_ui_lamp_glass = {
+			texture = "gfx/interface/cwp_ui/lamps/socket.dds"
+		}
+
+		cwp_ui_lamp_glass = {
+			block "lamp_green" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/green.dds"
+		}
+		cwp_ui_lamp_glass = {
+			block "lamp_amber" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/amber.dds"
+		}
+		cwp_ui_lamp_glass = {
+			block "lamp_red" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/red.dds"
+		}
+		cwp_ui_lamp_glass = {
+			block "lamp_blue" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/blue.dds"
+		}
+		cwp_ui_lamp_glass = {
+			block "lamp_white" { visible = no }
+			texture = "gfx/interface/cwp_ui/lamps/white.dds"
+		}
+
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "lamp_call" { visible = no }
+
+			cwp_ui_lamp_glow = {
+				texture = "gfx/interface/cwp_ui/lamps/glow_amber.dds"
+				using = cwp_ui_blink
+			}
+			cwp_ui_lamp_glass = {
+				texture = "gfx/interface/cwp_ui/lamps/amber.dds"
+				using = cwp_ui_blink
+			}
+		}
+	}
+	type cwp_ui_lamp_big = cwp_ui_lamp {
+		size = { 28 28 }
+	}
+
+	# The pictures are 64 wide with a ring of 52, the glow 128: sized so that the ring fills the lamp
+	type cwp_ui_lamp_glass = icon {
+		size = { 123% 123% }
+		parentanchor = center
+		alwaystransparent = yes
+	}
+	type cwp_ui_lamp_glow = icon {
+		size = { 246% 246% }
+		parentanchor = center
+		alwaystransparent = yes
+	}
+
+	### Bar with up to four parts, each counted from the left (0 to 1) and lying on top of the next
+	type cwp_ui_meter = widget {
+		block "meter_size" {
+			size = { 240 14 }
+		}
+
+		background = {
+			texture = "gfx/interface/progressbar/progressbar_empty.dds"
+			spriteType = Corneredtiled
+			spriteborder = { 4 4 }
+			texture_density = 2
+		}
+
+		cwp_ui_meter_part = {
+			progresstexture = "gfx/interface/progressbar/progressbar_bad.dds"
+			block "meter_4" { value = 0 }
+		}
+		cwp_ui_meter_part = {
+			progresstexture = "gfx/interface/progressbar/progressbar_white.dds"
+			block "meter_3" { value = 0 }
+		}
+		cwp_ui_meter_part = {
+			progresstexture = "gfx/interface/progressbar/progressbar_gold.dds"
+			block "meter_2" { value = 0 }
+		}
+		cwp_ui_meter_part = {
+			progresstexture = "gfx/interface/progressbar/progressbar_green.dds"
+			block "meter_1" { value = 0 }
+		}
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/progressbar/progressbar_frame.dds"
+			spriteType = Corneredstretched
+			spriteborder = { 6 6 }
+			texture_density = 2
+		}
+	}
+	type cwp_ui_meter_part = progressbar {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+		spriteType = Corneredtiled
+		spriteborder = { 4 4 }
+		texture_density = 2
+		min = 0
+		max = 1
+	}
+
+	### Progress ring with a picture inside
+	type cwp_ui_ring = widget {
+		size = { 56 56 }
+
+		round_progress_default = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			min = 0
+			max = 1
+			block "ring_value" { value = 0 }
+		}
+
+		block "ring_icon" {}
+	}
+
+	### A picture and a number, instead of a line of text
+	type cwp_ui_number = flowcontainer {
+		direction = horizontal
+		spacing = 4
+
+		icon = {
+			size = { 28 28 }
+			alwaystransparent = yes
+			block "number_icon" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+
+		textbox = {
+			parentanchor = vcenter
+			autoresize = yes
+			align = left|nobaseline
+			alwaystransparent = yes
+			using = fontsize_large
+			block "number_text" {}
+		}
+	}
+
+	### One requirement: its picture with a tick or a cross
+	type cwp_ui_need = widget {
+		size = { 40 36 }
+
+		icon = {
+			size = { 34 34 }
+			alwaystransparent = yes
+			block "need_icon" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+		icon = {
+			parentanchor = bottom|right
+			size = { 20 20 }
+			alwaystransparent = yes
+			texture = "gfx/interface/icons/generic_icons/green_checkmark.dds"
+			block "need_met" { visible = no }
+		}
+		icon = {
+			parentanchor = bottom|right
+			size = { 18 18 }
+			alwaystransparent = yes
+			texture = "gfx/interface/icons/generic_icons/red_cross.dds"
+			block "need_missing" { visible = no }
+		}
+	}
+
+	### Row of small flags from a list of countries. The game's own flags open the country panel, which would close
+	### our window, so these only show who it is
+	type cwp_ui_flags = dynamicgridbox {
+		block "flags_list" {}
+		block "flags_wrap" {
+			datamodel_wrap = 8
+		}
+		flipdirection = yes
+
+		item = {
+			widget = {
+				size = { 32 22 }
+				datacontext = "[Scope.GetCountry]"
+
+				widget = {
+					visible = "[Country.IsValid]"
+					parentanchor = center
+					size = { 27 18 }
+					tooltipwidget = {
+						FancyTooltip_Country = {}
+					}
+
+					tiny_flag_no_interact = {
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
+			}
+		}
+	}
+
+	### A person's face, or an empty chair
+	type cwp_ui_portrait = widget {
+		size = { 72 72 }
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/portrait/empty.dds"
+		}
+
+		widget = {
+			size = { 100% 100% }
+			block "portrait_filled" { visible = no }
+
+			character_portrait_base_head = {
+				block "portrait_context" {}
+				size = { 72 72 }
+				blockoverride "portrait_size" {
+					size = { 72 79 }
+				}
+				blockoverride "rank_icon" {}
+				blockoverride "portrait_icons" {}
+				blockoverride "portrait_button" {}
+				blockoverride "portrait_frame" {}
+			}
+		}
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/portrait/frame.dds"
+		}
+
+		button = {
+			size = { 100% 100% }
+			using = glow_button
+			block "portrait_click" {}
+			block "portrait_tooltip" {}
+		}
+
+		widget = {
+			parentanchor = top|right
+			position = { 4 -4 }
+			size = { 18 18 }
+			block "portrait_lamp" {}
+		}
+	}
+}
+
+# Slow on and off, for a lamp that waits for the player
+template cwp_ui_blink {
+	state = {
+		name = cwp_ui_blink_1
+		trigger_on_create = yes
+		next = cwp_ui_blink_2
+		duration = 0.7
+		alpha = 1
+	}
+	state = {
+		name = cwp_ui_blink_2
+		next = cwp_ui_blink_1
+		duration = 0.7
+		alpha = 0.1
+	}
+}
+
+types cwp_ui_button_types {
+	### Square key with a picture
+	type cwp_ui_icon_button = button {
+		using = default_button
+		size = { 44 44 }
+		block "button_do" {}
+
+		icon = {
+			parentanchor = center
+			size = { 36 36 }
+			alwaystransparent = yes
+			block "button_icon" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+	}
+
+	### The one big action of a screen
+	type cwp_ui_go_button = button {
+		using = default_button_primary
+		size = { 220 48 }
+		block "go_do" {}
+
+		flowcontainer = {
+			parentanchor = center
+			direction = horizontal
+			spacing = 8
+
+			icon = {
+				parentanchor = vcenter
+				size = { 36 36 }
+				alwaystransparent = yes
+				block "go_icon" {
+					texture = "gfx/interface/icons/generic_icons/transparent.dds"
+				}
+			}
+
+			textbox = {
+				parentanchor = vcenter
+				autoresize = yes
+				align = nobaseline
+				alwaystransparent = yes
+				using = fontsize_large
+				block "go_text" {}
+			}
+		}
+	}
+
+	### Two pictures to choose between
+	type cwp_ui_switch = flowcontainer {
+		direction = horizontal
+		spacing = 4
+
+		button = {
+			using = default_button
+			size = { 42 40 }
+			block "switch_left_do" {}
+			block "switch_left_tooltip" {}
+
+			icon = {
+				parentanchor = center
+				size = { 32 32 }
+				alwaystransparent = yes
+				block "switch_left_icon" {
+					texture = "gfx/interface/icons/generic_icons/transparent.dds"
+				}
+			}
+			cwp_ui_chosen = {
+				block "switch_left_on" { visible = no }
+			}
+		}
+
+		button = {
+			using = default_button
+			size = { 42 40 }
+			block "switch_right_do" {}
+			block "switch_right_tooltip" {}
+
+			icon = {
+				parentanchor = center
+				size = { 32 32 }
+				alwaystransparent = yes
+				block "switch_right_icon" {
+					texture = "gfx/interface/icons/generic_icons/transparent.dds"
+				}
+			}
+			cwp_ui_chosen = {
+				block "switch_right_on" { visible = no }
+			}
+		}
+	}
+
+	### Bright frame around the chosen one of several
+	type cwp_ui_chosen = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/progressbar/progressbar_active_level.dds"
+		spriteType = Corneredstretched
+		spriteborder = { 6 6 }
+		texture_density = 2
+	}
+
+	### Picture card for one mission or operation
+	type cwp_ui_card = button {
+		using = default_button
+		size = { 236 132 }
+		block "card_click" {}
+
+		icon = {
+			position = { 4 4 }
+			size = { 228 92 }
+			alwaystransparent = yes
+			block "card_picture" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+
+		flowcontainer = {
+			position = { 8 100 }
+			direction = horizontal
+			spacing = 4
+			block "card_marks" {}
+		}
+
+		widget = {
+			parentanchor = bottom|right
+			position = { -8 -4 }
+			size = { 110 28 }
+			block "card_foot" {}
+		}
+
+		widget = {
+			parentanchor = top|right
+			position = { -8 8 }
+			size = { 18 18 }
+			block "card_lamp" {}
+		}
+
+		cwp_ui_chosen = {
+			block "card_on" { visible = no }
+		}
+	}
+}
+
+types cwp_ui_place_types {
+	### A place in the sidebar, drawn like the game's own small buttons. The sidebar file puts it where it belongs
+	type cwp_ui_slot = widget {
+		size = { 100% 40 }
+		allow_outside = yes
+		block "slot_visible" {}
+
+		sidebar_label_button_small = {
+			enabled = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
+			position = { -100 0 }
+			blockoverride "onclick" {
+				onclick = "[InformationPanelBar.ClosePanel]"
+				onclick = "[MapListPanelManager.CloseCurrentPanel]"
+				block "slot_click" {}
+			}
+		}
+		sidebar_label_text_small = {
+			position = { -100 0 }
+			block "slot_label" {}
+		}
+
+		widget = {
+			enabled = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
+			using = clickthrough_blocker
+			using = sidebar_button_size_small
+			using = selected_sidepanel_animation_small
+			blockoverride "selected_visibility" {
+				block "slot_on" { visible = no }
+			}
+
+			sidepanel_button_small = {
+				blockoverride "icon" {
+					block "slot_icon" {
+						texture = "gfx/interface/icons/generic_icons/transparent.dds"
+					}
+				}
+				blockoverride "button_selected" {
+					block "slot_on" { visible = no }
+				}
+				# The game's own panels close first, or they would close our window again
+				onclick = "[InformationPanelBar.ClosePanel]"
+				onclick = "[MapListPanelManager.CloseCurrentPanel]"
+				block "slot_click" {}
+			}
+
+			# While its window is open, the same button closes it
+			sidepanel_button_small = {
+				block "slot_on" { visible = no }
+				blockoverride "icon" {
+					block "slot_icon" {
+						texture = "gfx/interface/icons/generic_icons/transparent.dds"
+					}
+				}
+				blockoverride "button_selected" {}
+				onclick = "[GetVariableSystem.Clear('cwp_window')]"
+			}
+
+			widget = {
+				parentanchor = right|top
+				position = { 2 0 }
+				size = { 18 18 }
+				block "slot_badge" {}
+			}
+		}
+
+		sidebar_tooltip_area_small = {
+			block "slot_tooltip" {}
+		}
+	}
+
+	### The red button of the main interface, under its cover. "hud_open": the cover is up and the button lit
+	type cwp_ui_hud_red_button = button {
+		size = { 56 56 }
+		block "hud_visible" {}
+		block "hud_do" {}
+		block "hud_tooltip" {}
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/button/off.dds"
+		}
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/button/cover_strip.dds"
+			framesize = { 112 112 }
+			frame = 1
+			block "hud_ready" { visible = no }
+		}
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/button/cover_strip.dds"
+			framesize = { 112 112 }
+			frame = 8
+			block "hud_open" { visible = no }
+		}
+	}
+}

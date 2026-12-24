@@ -1,0 +1,116 @@
+# GUI preview: `.gui` windows as pictures, without the game
+
+Draws a window from a `.gui` file to a PNG, so that sizes, overlaps, cut-off text and the overall look can be judged
+on a machine without the game, in the vanilla look and with a skin. `words.py` lists the words a player sees at once.
+Python 3.11 or newer with Pillow and numpy.
+
+```
+python3 tools/gui_preview/render.py gui/cwp_space_window.gui cwp_space_window -o space.png --data space.json
+python3 tools/gui_preview/render.py gui/cwp_space_window.gui cwp_space_window -o space_war.png --data space.json --skin gfx/skins/cwp_war_room
+python3 tools/gui_preview/words.py gui/cwp_space_window.gui cwp_space_window --data space.json
+python3 -m unittest discover tools/gui_preview/tests
+```
+
+The second argument is the `name` of a widget in the file, or the name of any type. It is drawn even when its own
+`visible` is false; everything inside it follows `visible`.
+
+## Vanilla files
+
+They are not in this repository. Name the folders once; without them boxes stand in for textures, and widgets that
+come from vanilla types are missing.
+
+| Option | Environment variable | Folder |
+|---|---|---|
+| `--vanilla-gui` | `CWP_VANILLA_GUI` | the game's `gui` |
+| `--vanilla-gfx` | `CWP_VANILLA_GFX` | the folder that holds `gfx` |
+| `--vanilla-fonts` | `CWP_VANILLA_FONTS` | the game's `fonts` |
+| `--vanilla-loc` | `CWP_VANILLA_LOC` | `localization/english` |
+
+The fonts are only needed for signs that the mod's own fonts lack, such as arrows.
+
+Files of the mod win over vanilla files with the same path. The first run reads all of vanilla and keeps it in the
+temporary folder; later runs take one to three seconds.
+
+## Options
+
+- `--data values.json`: what the game would supply, see below.
+- `--skin FOLDER`: look textures up there first, as a theme does (`gfx/interface/x.dds` becomes `FOLDER/x.dds`).
+- `--backdrop hud|none|PICTURE`: a dark map with grey stand-ins for the game's own interface (default), a plain
+  colour, or a picture, such as a screenshot or the real interface (next section).
+- `--at x,y`: the place of the top left corner. A side panel or a bare type has no place of its own: vanilla's panels
+  stand at `--at 0,85`.
+- `--size 1920x1080`, `--scale 2` (twice the pixels, same layout), `--crop` (only the window).
+- `--boxes`: a frame and a name around every widget.
+- `--extra FOLDER`: another mod folder with `gui/`, `gfx/` or `localization/` that wins over this repository.
+
+## The game's own interface
+
+`ingame_hud` is the whole of it: top bar, sidebar, outliner, lens bar. To see a new sidebar button in its place, or a
+window among the real bars:
+
+```
+python3 tools/gui_preview/render.py $CWP_VANILLA_GUI/ingame_hud.gui ingame_hud --data tools/gui_preview/hud.json --backdrop none -o hud.png
+python3 tools/gui_preview/render.py gui/cwp_space_window.gui cwp_space_window --backdrop hud.png -o space.png
+```
+
+Types that the mod replaces are drawn in the mod's version; if the mod has its own `ingame_hud.gui`, name that file
+instead. `topbar`, `information_panel_bar` (the sidebar) and `lens_toolbar` can also be drawn alone, from the files of
+the same names. The interface stands as in normal play unless the data file says otherwise: no menu, panel or lens open,
+and every panel on its `default` tab. For another tab set both:
+`"InformationPanel.IsTabSelected('default')": false, "InformationPanel.IsTabSelected('pops')": true`.
+
+## Messages
+
+On the error stream it lists: braces that do not pair up, textures not found, text that does not fit its box (key, both
+widths), text boxes without a size, widgets that stick out of the window, unknown types and templates, conditions it
+assumed to be true, widgets of the file that `visible` hides, and values it had to make up.
+
+## The data file
+
+```json
+{
+	"vars": {"cwp_window": "space", "cwp_space_tab": "orbits"},
+	"values": {
+		"cwp_space_lift": 12,
+		"GetPlayer.GetName": "United States",
+		"GetPlayer.GetCustom('cwp_space_goal')": "cwp_space_goal_moon",
+		"Country\\.GetMapColor": [0.2, 0.4, 0.8, 1]
+	},
+	"scripted": {"cwp_space_stop_sgui": false, "cwp_space_start_sgui": {"IsShown": true, "IsValid": false}},
+	"lists": {
+		"GetGlobalList('cwp_members')": [{"Country.GetName": "France"}, {"Country.GetName": "Italy"}],
+		"GetPlayer.MakeScope.GetList('stations')": 5
+	},
+	"flags": {"France": "#2a4b9b"},
+	"default_visible": true
+}
+```
+
+- `values`: any expression from a `[...]`, written as in the `.gui` or `.yml` file (spaces do not matter), or a regular
+  expression for several at once. `ScriptValue('x')` and `Var('x')` are found under plain `x`; a `Var` that is not
+  listed is not set. A text that is a localization key is translated. A texture expression takes a path.
+- `vars`: interface variables (`GetVariableSystem`). Set the one that opens your window and the one for its tab.
+- `scripted`: scripted guis; not listed means shown and valid.
+- `lists`: how many items a `datamodel` has, or one object per item with the values inside that item.
+- `flags`: colour of a country's flag, by the item's `Country.GetName`.
+- `And`, `Or`, `Not`, comparisons, sums, `Select_...`, `TransparentIfFalse` and conversions are computed. A condition
+  that is not listed counts as true, or as false with `"default_visible": false`.
+- `GetCustom('x')` without a value shows the longest text that `common/customizable_localization` has for `x`, since all
+  of them have to fit.
+
+## How close it is
+
+Compared with screenshots of four windows at 1920 x 1080 (a mod window, a journal entry, an event, a state panel): of
+104 texts 88 stand on the same pixel and the others one pixel beside it, with the same line breaks and sizes. Buttons,
+backgrounds, tabs and scrollbars match, colours differ by at most 3 of 255. Sprites follow the game's shader files.
+
+Not like the game, or guessed:
+
+- Nothing moves: hover and pressed looks are left out. What fades or slides in by itself (`_show`, `trigger_on_create`)
+  is drawn the way it ends up; other `state = { }` blocks do nothing.
+- Flags are striped boxes of the right size, portraits and other 3D pictures are plain boxes, charts are a circle or
+  a box.
+- `hbox` and `vbox` follow Qt's rules, whose words the engine shares; free room without an `expand` child is spread
+  evenly.
+- Scroll areas stand at their top. Drop-down lists stay closed. `attachto` is ignored.
+- Interface themes that come with DLC change textures; the preview shows the plain vanilla ones.
