@@ -6,6 +6,7 @@
 # K = men, tanks, air, ships, subs. men, tanks and air are battalions and together the whole army; ships are carriers,
 # large warships and escorts.
 # Global:   cwp_bal_open            months the window is still kept up to date
+#           cwp_bal_fresh           the data are from today
 #           cwp_bal_K_w, _e         how many each camp has
 #           cwp_bal_K_u             what one figure stands for; not set where neither camp has any
 #           cwp_bal_K_nw, _ne       figures each camp shows; _mw, _me: how many fewer than the other side
@@ -25,15 +26,28 @@
 #           cwp_bal_powers          list: the strongest other countries of the world
 #           cwp_bal_watching        this player opened the window within the last year
 
-# Player scope: the window has just been opened, or has been open for a year.
+# Player scope: the window has just been opened, or has been open for a year. Both can come at once, and a player may
+# open the window again and again: once a day is enough.
 cwp_bal_open_window = {
 	set_global_variable = { name = cwp_bal_open value = 12 }
-	set_variable = { name = cwp_bal_watching value = yes years = 1 }
-	cwp_bal_refresh = yes
+	if = {
+		limit = {
+			NAND = {
+				has_global_variable = cwp_bal_fresh
+				has_variable = cwp_bal_watching
+			}
+		}
+		set_variable = { name = cwp_bal_watching value = yes years = 1 }
+		cwp_bal_refresh = yes
+	}
+	else = {
+		set_variable = { name = cwp_bal_watching value = yes years = 1 }
+	}
 }
 
 # No scope.
 cwp_bal_refresh = {
+	set_global_variable = { name = cwp_bal_fresh value = yes days = 1 }
 	cwp_bal_reset_kind = { K = men }
 	cwp_bal_reset_kind = { K = tanks }
 	cwp_bal_reset_kind = { K = air }

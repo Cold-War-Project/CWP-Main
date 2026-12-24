@@ -524,6 +524,39 @@ def types_gui(shapes, spots):
 #     cwp_ui_world_spot_area_<a>      "spot_on": the `visible` of the ring around it while chosen, "spot_visible",
 #                                     "spot_click", "spot_tooltip"
 # One shape per state: cwp_ui_world_camps.gui.
+#
+# When a window with the board opens, the board is switched on: the colors light up first, then the marks.
+
+template cwp_ui_world_colors_on {{
+	state = {{
+		name = _show
+		next = cwp_ui_world_lit
+		duration = 0
+		alpha = 0
+	}}
+	state = {{
+		name = cwp_ui_world_lit
+		delay = 0.15
+		duration = 0.5
+		alpha = 1
+		using = Animation_Curve_Default
+	}}
+}}
+template cwp_ui_world_marks_on {{
+	state = {{
+		name = _show
+		next = cwp_ui_world_lit
+		duration = 0
+		alpha = 0
+	}}
+	state = {{
+		name = cwp_ui_world_lit
+		delay = 0.55
+		duration = 0.4
+		alpha = 1
+		using = Animation_Curve_Default
+	}}
+}}
 
 types cwp_ui_world_types {{
 
@@ -532,10 +565,18 @@ types cwp_ui_world_types {{
 		scissor = yes
 
 {layer("sea")}{layer("land")}
-		block "world_areas" {{}}
+		widget = {{
+			size = {{ 100% 100% }}
+			using = cwp_ui_world_colors_on
+			block "world_areas" {{}}
+		}}
 
 {layer("borders")}{layer("coast")}{layer("grid")}
-		block "world_marks" {{}}
+		widget = {{
+			size = {{ 100% 100% }}
+			using = cwp_ui_world_marks_on
+			block "world_marks" {{}}
+		}}
 	}}
 
 	# Shapes never catch the mouse, because their boxes overlap: clicks and tooltips belong to the spots.

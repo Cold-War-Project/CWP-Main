@@ -22,13 +22,18 @@ STEP = 13.5                 # from dot to dot
 LEADS = [((512, 120), (604, 124)), ((1096, 164), (1030, 172)), ((860, 316), (832, 262)), ((1032, 232), (926, 240)),
          ((780, 282), (736, 226)), ((572, 320), (628, 300)), ((288, 348), (392, 336))]
 DIAL = 34
-# start, bend, target. Tracks that leave the board on one side come back on the other
-WEST = [((256, 156), (470, -96), (701, 95)), ((357, 140), (520, -60), (716, 62)), ((576, 116), (636, 58), (701, 95)),
-        ((667, 156), (716, 128), (775, 108)), ((85, 46), (40, 44), (-30, 74)), ((1245, 46), (1120, 60), (1012, 138)),
-        ((1030, 175), (1010, 128), (930, 112))]
-EAST = [((709, 61), (560, -34), (451, 13)), ((751, 78), (520, -150), (332, 167)), ((672, 121), (630, 142), (576, 116)),
-        ((880, 88), (700, -200), (256, 156)), ((1100, 84), (1190, 40), (1290, 118)), ((-60, 84), (30, 60), (190, 132)),
-        ((990, 118), (1030, 128), (1030, 175))]
+# Start, bend, target, and how far along the track its bomber stands. None: the track leaves the board here and comes back
+# on the other side
+WEST = [((256, 156), (470, -96), (701, 95), 0.63), ((357, 140), (520, -60), (716, 62), 0.56),
+        ((576, 116), (636, 58), (701, 95), 0.56), ((667, 156), (716, 128), (775, 108), 0.56),
+        ((85, 46), (40, 44), (-30, 74), None), ((1245, 46), (1120, 60), (1012, 138), 0.56),
+        ((1030, 175), (1010, 128), (930, 112), 0.56)]
+EAST = [((709, 61), (560, -34), (451, 13), 0.40), ((751, 78), (520, -150), (332, 167), 0.62),
+        ((672, 121), (630, 142), (576, 116), 0.56), ((880, 88), (700, -200), (256, 156), 0.74),
+        ((1100, 84), (1190, 40), (1290, 118), None), ((-60, 84), (30, 60), (190, 132), 0.56),
+        ((990, 118), (1030, 128), (1030, 175), 0.56)]
+# A bomber that flies to the right, upper half; its middle is { 0 0 }
+WING = [(7, 0), (5.5, 1), (2.2, 1), (-2.8, 7), (-4.6, 7), (-2.2, 1), (-5, 1), (-6.6, 3), (-7.6, 3), (-6.8, 0)]
 
 
 def curve(start, bend, end, pieces=400):
@@ -51,6 +56,11 @@ class Sheet:
         self.draw.ellipse([(x - radius) * FINE, (y - radius) * FINE, (x + radius) * FINE, (y + radius) * FINE],
                           outline=value, width=round(width * FINE))
 
+    def bomber(self, x, y, heading):
+        shape = WING + [(along, -across) for along, across in reversed(WING[:-1])]
+        c, s = 1.25 * math.cos(heading), 1.25 * math.sin(heading)
+        self.draw.polygon([((x + a * c - b * s) * FINE, (y + a * s + b * c) * FINE) for a, b in shape], fill=255)
+
     def small(self):
         """Opacity, 0 to 255, at the size of the board."""
         full = np.asarray(self.picture, np.float32)
@@ -70,16 +80,27 @@ def leads():
 def tracks(routes, phase):
     """`phase`: 0 to 1, how far the lights have run from one dot to the next."""
     sheet = Sheet()
-    for start, bend, end in routes:
+    for start, bend, end, share in routes:
         points = curve(start, bend, end)
-        sheet.line(points, 0.9, 70)
         way = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(points, axis=0).T))])
-        for at in np.arange(phase * STEP, way[-1] - 5, STEP):
-            x, y = (np.interp(at, way, points[:, axis]) for axis in (0, 1))
-            sheet.dot(x, y, 1.9, 255)
-        x, y = end
-        sheet.ring(x, y, 5.5, 1.3, 255)
-        sheet.dot(x, y, 1.6, 255)
+
+        def place(at, points=points, way=way):
+            return tuple(float(np.interp(at, way, points[:, axis])) for axis in (0, 1))
+
+        # Lights up to the bomber, thin dashes from there to the target
+        stop = (share or 1) * way[-1]
+        sheet.line([place(at) for at in np.linspace(0, stop, 300)], 0.9, 70)
+        for at in np.arange(phase * STEP, stop - (11 if share else 5), STEP):
+            sheet.dot(*place(at), 1.9, 255)
+        if share is None:
+            continue
+        for at in np.arange(stop + 10, way[-1] - 7, 8):
+            sheet.line([place(at), place(min(at + 4, way[-1] - 7))], 1.1, 130)
+        x, y = place(stop)
+        ahead = place(stop + 2)
+        sheet.bomber(x, y, math.atan2(ahead[1] - y, ahead[0] - x))
+        sheet.ring(*end, 5.5, 1.3, 255)
+        sheet.dot(*end, 1.6, 255)
     return sheet.small()
 
 

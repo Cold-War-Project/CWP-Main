@@ -73,25 +73,6 @@ template cwp_cwb_run_3 {
 		alpha = 1
 	}
 }
-# A ring that spreads from a place and fades
-template cwp_cwb_ping {
-	state = {
-		name = cwp_cwb_ping_start
-		trigger_on_create = yes
-		next = cwp_cwb_ping_end
-		duration = 0
-		alpha = 1
-		scale = 0.5
-	}
-	state = {
-		name = cwp_cwb_ping_end
-		next = cwp_cwb_ping_start
-		duration = 1.4
-		alpha = 0
-		scale = 1.6
-	}
-}
-
 types cwp_cwb_types {
 	### The flags of one camp, piled up from the floor, the largest economy on top. A click opens the country's menu
 	type cwp_cwb_pile = widget {
@@ -142,7 +123,8 @@ types cwp_cwb_types {
 		}
 	}
 
-	### The leader of a camp: face, flag, and how far the others trust a promise of this superpower
+	### The leader of a camp: face and flag. In a crisis also how far the others trust its promises, and in red what
+	### backing down now would cost
 	type cwp_cwb_leader = widget {
 		size = { 128 192 }
 
@@ -172,27 +154,10 @@ types cwp_cwb_types {
 						visible = "[Country.GetRuler.IsValid]"
 					}
 					blockoverride "portrait_tooltip" {
+						datacontext = "[Country.GetRuler]"
 						onclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
 						tooltipwidget = {
 							FancyTooltip_Character = {}
-						}
-					}
-					# A crisis waits for the answer of this superpower: amber and blinking if it is ours
-					blockoverride "portrait_lamp" {
-						widget = {
-							size = { 100% 100% }
-							visible = "[GetGlobalVariable('cwp_th_turn').IsSet]"
-
-							cwp_ui_lamp = {
-								visible = "[ObjectsEqual(Country.Self, GetGlobalVariable('cwp_th_turn').GetCountry.Self)]"
-								tooltip = "cwp_cwb_turn_tt"
-								blockoverride "lamp_white" {
-									visible = "[Not(ObjectsEqual(Country.Self, GetPlayer.Self))]"
-								}
-								blockoverride "lamp_call" {
-									visible = "[ObjectsEqual(Country.Self, GetPlayer.Self)]"
-								}
-							}
 						}
 					}
 				}
@@ -204,7 +169,7 @@ types cwp_cwb_types {
 				}
 
 				widget = {
-					visible = "[Country.MakeScope.Var('cwp_th_credibility').IsSet]"
+					visible = "[And(GetGlobalVariable('cwp_th_crisis').IsSet, Country.MakeScope.Var('cwp_th_credibility').IsSet)]"
 					parentanchor = hcenter
 					position = { 0 170 }
 					size = { 108 12 }
@@ -212,8 +177,14 @@ types cwp_cwb_types {
 
 					cwp_cwb_bar = {
 						size = { 100% 100% }
-						progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+						progresstexture = "gfx/interface/cwp_ui/bars/bar_east_new.dds"
 						value = "[Country.MakeScope.Var('cwp_th_credibility').GetValue]"
+					}
+					cwp_cwb_bar = {
+						size = { 100% 100% }
+						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+						progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+						value = "[Add_CFixedPoint(Country.MakeScope.Var('cwp_th_credibility').GetValue, GetPlayer.MakeScope.ScriptValue('cwp_th_back_down_credibility'))]"
 					}
 				}
 			}
@@ -237,9 +208,11 @@ types cwp_cwb_types {
 	}
 
 	### A country in the field between the two leaders. A lamp lights for every point by which one of them is ahead of
-	### the other there; they reach from the middle to the flag, and the name stands on the empty side
+	### the other there, up to 50; they reach from the middle to the flag, and the name stands on the empty side
 	type cwp_cwb_row = widget {
-		size = { 1160 30 }
+		block "row_size" {
+			size = { 1160 30 }
+		}
 		visible = "[Country.MakeScope.Var('cwp_cwb_lead').IsSet]"
 		tooltip = "cwp_cwb_row_tt"
 
@@ -252,17 +225,29 @@ types cwp_cwb_types {
 			visible = "[GetGlobalVariable('cwp_th_tension').IsSet]"
 
 			icon = {
-				size = { 380 100% }
+				size = { 376 100% }
 				alwaystransparent = yes
 				texture = "gfx/interface/cwp_ui/bars/bar_west.dds"
 				alpha = 0.13
 			}
 			icon = {
-				position = { 780 0 }
-				size = { 380 100% }
+				position = { 373 0 }
+				size = { 3 100% }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/bars/bar_west.dds"
+			}
+			icon = {
+				position = { 784 0 }
+				size = { 376 100% }
 				alwaystransparent = yes
 				texture = "gfx/interface/cwp_ui/bars/bar_east.dds"
 				alpha = 0.13
+			}
+			icon = {
+				position = { 784 0 }
+				size = { 3 100% }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/bars/bar_east.dds"
 			}
 		}
 		icon = {
@@ -285,13 +270,18 @@ types cwp_cwb_types {
 				spacing = 4
 
 				cwp_cwb_months = {
+					blockoverride "months_side" {
+						visible = "[And(Country.MakeScope.Var('cwp_th_pending_months').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_th_pending').GetValue, '(CFixedPoint)1'))]"
+					}
 					blockoverride "months_color" {
 						texture = "gfx/interface/cwp_ui/lamps/blue.dds"
 					}
 				}
 				cwp_cwb_flag = {
 					parentanchor = vcenter
-					size = { 36 24 }
+					block "row_flag" {
+						size = { 36 24 }
+					}
 				}
 				dynamicgridbox = {
 					parentanchor = vcenter
@@ -334,9 +324,14 @@ types cwp_cwb_types {
 				}
 				cwp_cwb_flag = {
 					parentanchor = vcenter
-					size = { 36 24 }
+					block "row_flag" {
+						size = { 36 24 }
+					}
 				}
 				cwp_cwb_months = {
+					blockoverride "months_side" {
+						visible = "[And(Country.MakeScope.Var('cwp_th_pending_months').IsSet, EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_th_pending').GetValue, '(CFixedPoint)2'))]"
+					}
 					blockoverride "months_color" {
 						texture = "gfx/interface/cwp_ui/lamps/red.dds"
 					}
@@ -347,7 +342,9 @@ types cwp_cwb_types {
 		cwp_cwb_flag = {
 			visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('cwp_cwb_lead').GetValue, '(CFixedPoint)0')]"
 			parentanchor = center
-			size = { 36 24 }
+			block "row_flag" {
+				size = { 36 24 }
+			}
 		}
 
 		textbox = {
@@ -382,24 +379,49 @@ types cwp_cwb_types {
 	}
 
 	### For how many months a country has been beyond the line. After the third it joins that side
-	type cwp_cwb_months = dynamicgridbox {
-		visible = "[Country.MakeScope.Var('cwp_th_pending_months').IsSet]"
+	type cwp_cwb_months = flowcontainer {
+		block "months_side" { visible = no }
 		parentanchor = vcenter
-		flipdirection = yes
-		datamodel = "[DataModelRepeatedItem(FixedPointToInt(Country.MakeScope.Var('cwp_th_pending_months').GetValue))]"
+		direction = horizontal
 
-		item = {
-			icon = {
-				size = { 14 14 }
-				alwaystransparent = yes
+		cwp_cwb_month = {
+			blockoverride "month_lit" {
+				visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_th_pending_months').GetValue, '(CFixedPoint)1')]"
 				block "months_color" {}
 			}
+		}
+		cwp_cwb_month = {
+			blockoverride "month_lit" {
+				visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_th_pending_months').GetValue, '(CFixedPoint)2')]"
+				block "months_color" {}
+			}
+		}
+		cwp_cwb_month = {
+			blockoverride "month_lit" {
+				visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_th_pending_months').GetValue, '(CFixedPoint)3')]"
+				block "months_color" {}
+			}
+		}
+	}
+	type cwp_cwb_month = widget {
+		size = { 16 16 }
+		alwaystransparent = yes
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/lamps/socket.dds"
+		}
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "month_lit" {}
 		}
 	}
 
 	### A crisis between the superpowers: which country it is about, who made the demands, how far it has been driven
 	type cwp_cwb_crisis = widget {
-		size = { 1160 72 }
+		size = { 1160 60 }
 		visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
 
 		background = {
@@ -409,8 +431,8 @@ types cwp_cwb_types {
 		widget = {
 			visible = "[ObjectsEqual(GetGlobalVariable('cwp_th_challenger').GetCountry.Self, GetGlobalVariable('cwp_cw_west_leader').GetCountry.Self)]"
 			parentanchor = vcenter
-			position = { 20 0 }
-			size = { 140 44 }
+			position = { 84 0 }
+			size = { 236 44 }
 			tooltip = "cwp_cwb_challenger_tt"
 
 			cwp_cwb_push = {
@@ -431,11 +453,23 @@ types cwp_cwb_types {
 				color = { 0.31 0.64 0.85 1 }
 				using = cwp_cwb_run_3
 			}
+			cwp_cwb_push = {
+				position = { 144 0 }
+				texture = "gfx/interface/cwp_ui/marks/push.dds"
+				color = { 0.31 0.64 0.85 1 }
+				using = cwp_cwb_run_1
+			}
+			cwp_cwb_push = {
+				position = { 192 0 }
+				texture = "gfx/interface/cwp_ui/marks/push.dds"
+				color = { 0.31 0.64 0.85 1 }
+				using = cwp_cwb_run_2
+			}
 		}
 		widget = {
 			visible = "[ObjectsEqual(GetGlobalVariable('cwp_th_challenger').GetCountry.Self, GetGlobalVariable('cwp_cw_east_leader').GetCountry.Self)]"
 			parentanchor = vcenter|right
-			position = { -20 0 }
+			position = { -84 0 }
 			size = { 140 44 }
 			tooltip = "cwp_cwb_challenger_tt"
 
@@ -467,8 +501,8 @@ types cwp_cwb_types {
 			datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
 
 			textbox = {
-				position = { 172 0 }
-				size = { 352 100% }
+				position = { 332 0 }
+				size = { 192 100% }
 				align = right|nobaseline
 				elide = right
 				alwaystransparent = yes
@@ -478,13 +512,43 @@ types cwp_cwb_types {
 			}
 			cwp_cwb_flag = {
 				parentanchor = center
-				size = { 78 52 }
+				size = { 72 48 }
 			}
 		}
 
 		cwp_cwb_stakes = {
 			parentanchor = vcenter
 			position = { 640 0 }
+		}
+		### What comes after the fifth lamp
+		icon = {
+			parentanchor = vcenter
+			position = { 880 0 }
+			size = { 44 44 }
+			tooltip = "cwp_cwb_stakes_tt"
+			texture = "gfx/interface/cwp_ui/marks/bomb.dds"
+			color = { 0.90 0.22 0.18 1 }
+		}
+		### Who answers next: beside that face
+		widget = {
+			visible = "[GetGlobalVariable('cwp_th_turn').IsSet]"
+			size = { 100% 100% }
+
+			widget = {
+				size = { 100% 100% }
+				datacontext = "[GetGlobalVariable('cwp_th_turn').GetCountry]"
+
+				cwp_cwb_answer = {
+					visible = "[ObjectsEqual(Country.Self, GetGlobalVariable('cwp_cw_west_leader').GetCountry.Self)]"
+					parentanchor = vcenter
+					position = { 20 0 }
+				}
+				cwp_cwb_answer = {
+					visible = "[ObjectsEqual(Country.Self, GetGlobalVariable('cwp_cw_east_leader').GetCountry.Self)]"
+					parentanchor = right|vcenter
+					position = { -20 0 }
+				}
+			}
 		}
 	}
 
@@ -674,6 +738,19 @@ types cwp_cwb_types {
 		}
 		cwp_cwb_policy_sign = {
 			block "policy_4" { visible = no }
+		}
+	}
+	### The side that answers next. The lamp waits until the note of the other side has reached us
+	type cwp_cwb_answer = icon {
+		size = { 48 48 }
+		tooltip = "cwp_cwb_turn_tt"
+		texture = "gfx/interface/icons/generic_icons/negotiate.dds"
+
+		cwp_ui_lamp = {
+			visible = "[And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(GetGlobalVariable('cwp_th_note_travels').IsSet))]"
+			parentanchor = top|right
+			position = { 6 -6 }
+			blockoverride "lamp_call" {}
 		}
 	}
 	type cwp_cwb_push = icon {
@@ -895,6 +972,37 @@ cwp_ui_board = {
 				alwaystransparent = yes
 				texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
 			}
+			### Which way it has moved
+			cwp_cwb_balance_bar = {
+				visible = "[GreaterThan_CFixedPoint(GetGlobalVariable('cwp_cw_correlation').GetValue, GetPlayer.MakeScope.Var('cwp_cwb_was').GetValue)]"
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				value = "[Subtract_CFixedPoint('(CFixedPoint)100', GetGlobalVariable('cwp_cw_correlation').GetValue)]"
+
+				marker = {
+					icon = {
+						widgetanchor = left
+						position = { 4 -4 }
+						size = { 28 28 }
+						texture = "gfx/interface/cwp_ui/marks/push_left.dds"
+					}
+				}
+			}
+			cwp_cwb_balance_bar = {
+				visible = "[LessThan_CFixedPoint(GetGlobalVariable('cwp_cw_correlation').GetValue, GetPlayer.MakeScope.Var('cwp_cwb_was').GetValue)]"
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				value = "[Subtract_CFixedPoint('(CFixedPoint)100', GetGlobalVariable('cwp_cw_correlation').GetValue)]"
+
+				marker = {
+					icon = {
+						widgetanchor = right
+						position = { -4 -4 }
+						size = { 28 28 }
+						texture = "gfx/interface/cwp_ui/marks/push.dds"
+					}
+				}
+			}
 
 			### The journal entry about the balance. It has no country of its own, so it can only be found in the list
 			widget = {
@@ -949,7 +1057,18 @@ cwp_ui_board = {
 		cwp_ui_world = {
 			position = { 144 8 }
 			blockoverride "world_areas" {
-				cwp_ui_world_camps = {}
+				cwp_ui_world_camps = {
+					blockoverride "camp_contested" {
+						using = cwp_ui_world_camp_contested
+						modify_texture = {
+							texture = "gfx/interface/cwp_ui/world/hatch.dds"
+							spriteType = Corneredtiled
+							spriteborder = { 0 0 }
+							texture_density = 2
+							blend_mode = alphamultiply
+						}
+					}
+				}
 			}
 			blockoverride "world_marks" {
 				### From every dial to the part of the world it is about
@@ -958,12 +1077,11 @@ cwp_ui_board = {
 					size = { 1160 512 }
 					alwaystransparent = yes
 					texture = "gfx/interface/cwp_ui/world/leads.dds"
-					alpha = 0.45
+					alpha = 0.9
 				}
 				widget = {
 					visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
 					size = { 1160 512 }
-					datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
 
 					### Two steps before war the bombers of both sides are in the air
 					widget = {
@@ -998,25 +1116,18 @@ cwp_ui_board = {
 					}
 
 					### The capital of the country in the crisis
-					cwp_ui_world_sites = {
+					widget = {
+						size = { 100% 100% }
 						alwaystransparent = yes
-						blockoverride "site" {
-							widget = {
-								visible = "[ObjectsEqual(StateRegion.Self, Country.GetCapital.GetStateRegion.Self)]"
-								size = { 100% 100% }
-								alwaystransparent = yes
+						datacontext = "[GetGlobalVariable('cwp_th_crisis').GetCountry]"
 
+						cwp_ui_world_sites = {
+							alwaystransparent = yes
+							blockoverride "site" {
 								icon = {
+									visible = "[ObjectsEqual(StateRegion.Self, Country.GetCapital.GetStateRegion.Self)]"
 									parentanchor = center
 									size = { 40 40 }
-									alwaystransparent = yes
-									texture = "gfx/interface/cwp_ui/marks/ring.dds"
-									color = { 1.00 0.69 0.18 1 }
-									using = cwp_cwb_ping
-								}
-								icon = {
-									parentanchor = center
-									size = { 26 26 }
 									alwaystransparent = yes
 									texture = "gfx/interface/cwp_ui/marks/crisis.dds"
 									color = { 1.00 0.69 0.18 1 }
@@ -1152,7 +1263,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_se').IsSet, 'cwp_cwb_policy_se_change_tt', 'cwp_cwb_policy_se_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_se').IsSet)), GetScriptedGui('cwp_th_policy_se_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_se').IsSet)), And(GetScriptedGui('cwp_th_policy_se_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_se_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 					cwp_cwb_policy = {
@@ -1191,7 +1302,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_se').IsSet, 'cwp_cwb_policy_se_change_tt', 'cwp_cwb_policy_se_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_se').IsSet)), GetScriptedGui('cwp_th_policy_se_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_se').IsSet)), And(GetScriptedGui('cwp_th_policy_se_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_se_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 				}
@@ -1268,7 +1379,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_me').IsSet, 'cwp_cwb_policy_me_change_tt', 'cwp_cwb_policy_me_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_me').IsSet)), GetScriptedGui('cwp_th_policy_me_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_me').IsSet)), And(GetScriptedGui('cwp_th_policy_me_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_me_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 					cwp_cwb_policy = {
@@ -1307,7 +1418,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_me').IsSet, 'cwp_cwb_policy_me_change_tt', 'cwp_cwb_policy_me_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_me').IsSet)), GetScriptedGui('cwp_th_policy_me_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_me').IsSet)), And(GetScriptedGui('cwp_th_policy_me_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_me_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 				}
@@ -1384,7 +1495,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_af').IsSet, 'cwp_cwb_policy_af_change_tt', 'cwp_cwb_policy_af_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_af').IsSet)), GetScriptedGui('cwp_th_policy_af_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_af').IsSet)), And(GetScriptedGui('cwp_th_policy_af_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_af_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 					cwp_cwb_policy = {
@@ -1423,7 +1534,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_af').IsSet, 'cwp_cwb_policy_af_change_tt', 'cwp_cwb_policy_af_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_af').IsSet)), GetScriptedGui('cwp_th_policy_af_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_af').IsSet)), And(GetScriptedGui('cwp_th_policy_af_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_af_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 				}
@@ -1500,7 +1611,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_la').IsSet, 'cwp_cwb_policy_la_change_tt', 'cwp_cwb_policy_la_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_la').IsSet)), GetScriptedGui('cwp_th_policy_la_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_la').IsSet)), And(GetScriptedGui('cwp_th_policy_la_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_la_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 					cwp_cwb_policy = {
@@ -1539,7 +1650,7 @@ cwp_ui_board = {
 							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_th_policy_la').IsSet, 'cwp_cwb_policy_la_change_tt', 'cwp_cwb_policy_la_choose_tt')]"
 						}
 						blockoverride "policy_waits" {
-							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_la').IsSet)), GetScriptedGui('cwp_th_policy_la_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+							visible = "[And(And(ObjectsEqual(Country.Self, GetPlayer.Self), Not(Country.MakeScope.Var('cwp_th_policy_la').IsSet)), And(GetScriptedGui('cwp_th_policy_la_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_th_policy_la_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
 						}
 					}
 				}
@@ -1577,7 +1688,7 @@ cwp_ui_board = {
 		}
 
 		### The field between the two leaders: a crisis, then our own country unless we lead a camp, then the countries
-		### that both of them pull at
+		### that both of them pull at. Beside a crisis the rows are slimmer
 		flowcontainer = {
 			position = { 144 528 }
 			direction = vertical
@@ -1585,7 +1696,7 @@ cwp_ui_board = {
 
 			cwp_cwb_crisis = {}
 			widget = {
-				visible = "[Not(GetPlayer.MakeScope.Var('cwp_cwb_leads').IsSet)]"
+				visible = "[And(GetPlayer.MakeScope.Var('cwp_cwb_lead').IsSet, Not(GetGlobalVariable('cwp_th_crisis').IsSet))]"
 				size = { 1160 30 }
 
 				cwp_cwb_row = {
@@ -1600,7 +1711,30 @@ cwp_ui_board = {
 					}
 				}
 			}
+			widget = {
+				visible = "[And(GetPlayer.MakeScope.Var('cwp_cwb_lead').IsSet, GetGlobalVariable('cwp_th_crisis').IsSet)]"
+				size = { 1160 22 }
+
+				cwp_cwb_row = {
+					datacontext = "[GetPlayer]"
+					blockoverride "row_size" {
+						size = { 1160 22 }
+					}
+					blockoverride "row_flag" {
+						size = { 30 20 }
+					}
+					blockoverride "row_background" {
+						icon = {
+							size = { 100% 100% }
+							alwaystransparent = yes
+							texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+							alpha = 0.16
+						}
+					}
+				}
+			}
 			dynamicgridbox = {
+				max_update_rate = 1
 				visible = "[Not(GetGlobalVariable('cwp_th_crisis').IsSet)]"
 				datamodel = "[GetPlayer.MakeScope.GetList('cwp_cwb_rows')]"
 
@@ -1610,14 +1744,20 @@ cwp_ui_board = {
 					}
 				}
 			}
-			### Beside a crisis there is room for four rows: those in the middle, the most contested ones
 			dynamicgridbox = {
+				max_update_rate = 1
 				visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
-				datamodel = "[DataModelFirst(DataModelSkipFirst(GetPlayer.MakeScope.GetList('cwp_cwb_rows'), Select_int32(GreaterThan_int32(GetDataModelSize(GetPlayer.MakeScope.GetList('cwp_cwb_rows')), '(int32)4'), '(int32)1', '(int32)0')), Select_int32(GetPlayer.MakeScope.Var('cwp_cwb_leads').IsSet, '(int32)4', '(int32)3'))]"
+				datamodel = "[GetPlayer.MakeScope.GetList('cwp_cwb_rows')]"
 
 				item = {
 					cwp_cwb_row = {
 						datacontext = "[Scope.GetCountry]"
+						blockoverride "row_size" {
+							size = { 1160 22 }
+						}
+						blockoverride "row_flag" {
+							size = { 30 20 }
+						}
 					}
 				}
 			}

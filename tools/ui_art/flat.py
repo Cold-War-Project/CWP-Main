@@ -106,6 +106,14 @@ def bar(colour, size=32):
     return img
 
 
+def hatch(size=16):
+    """Stripes for land that both camps want: a tile for the game's opacity mask, 8 screen pixels wide."""
+    y, x = np.mgrid[0:size, 0:size]
+    img = np.ones((size, size, 4), np.float32)
+    img[..., 3] = np.where((x + y) % size < 9, 1.0, 0.24)
+    return img
+
+
 def ring(colour, track, size=164):
     """Two frames for the game's round progress bar: the empty track and the full ring. Thinner than the game's own."""
     n = size * 2
@@ -133,6 +141,7 @@ def main():
     (out / 'world').mkdir(exist_ok=True)
     dds.write(str(out / 'well.dds'), well())
     dds.write(str(out / 'world/chosen.dds'), chosen())
+    dds.write(str(out / 'world/hatch.dds'), hatch())
     dds.write(str(out / 'sidebar/blank.dds'), blank())
     (out / 'bars').mkdir(exist_ok=True)
     for name, colour in (('west', WEST), ('east', EAST), ('west_new', WEST_NEW), ('east_new', EAST_NEW), ('white', PLAIN),

@@ -68,7 +68,7 @@ def draw_board(board, shapes):
     for words, _, layer in board:
         if words == ["icon"]:
             draw(picture, properties(layer) | whole_board, (1, 1, 1, 1))
-        elif words == ["block", "world_areas"]:
+        elif words == ["widget"] and any(name == ["block", "world_areas"] for name, _, _ in layer):
             for widget, tint in shapes:
                 draw(picture, widget, tint)
     return picture
