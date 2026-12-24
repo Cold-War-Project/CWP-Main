@@ -182,3 +182,59 @@ cwp_games_scores_known = {
 	has_global_variable = cwp_games_p5_score
 	has_global_variable = cwp_games_p10_score
 }
+
+# Country scope, with scope:cwp_games_refuge (the host) saved: one of its athletes may ask the host for asylum.
+cwp_games_can_lose_athlete = {
+	has_variable = cwp_games_t
+	var:cwp_games_t > 0
+	NOT = { this = scope:cwp_games_refuge }
+	NOT = { has_variable = cwp_games_guarded }
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_games_refuge = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_games_refuge = { cwp_cw_in_east = yes }
+		}
+	}
+	average_sol < scope:cwp_games_refuge.average_sol
+	cwp_country_is_established_democracy = no
+	cwp_games_room = yes
+}
+
+# Country scope: a rival of WHO: a rivalry between the two, or the leaders of the two camps.
+cwp_games_rival_of = {
+	OR = {
+		has_diplomatic_pact = { who = $WHO$ type = rivalry }
+		AND = {
+			cwp_cw_is_west_leader = yes
+			$WHO$ = { cwp_cw_is_east_leader = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			$WHO$ = { cwp_cw_is_west_leader = yes }
+		}
+	}
+}
+
+# Country scope: WINNER, no stronger by rank, placed above this rival now and below it at the last Games.
+cwp_games_beaten_by = {
+	has_variable = cwp_games_place
+	has_variable = cwp_games_last_place
+	cwp_games_rival_of = { WHO = $WINNER$ }
+	country_rank >= $WINNER$.country_rank
+	var:cwp_games_place > $WINNER$.var:cwp_games_place
+	var:cwp_games_last_place < $WINNER$.var:cwp_games_last_place
+}
+
+# Country scope: this country beat LOSER in the same way.
+cwp_games_beat = {
+	has_variable = cwp_games_place
+	has_variable = cwp_games_last_place
+	cwp_games_rival_of = { WHO = $LOSER$ }
+	country_rank <= $LOSER$.country_rank
+	var:cwp_games_place < $LOSER$.var:cwp_games_place
+	var:cwp_games_last_place > $LOSER$.var:cwp_games_last_place
+}

@@ -465,7 +465,10 @@ cwp_games_medals = {
 	cwp_games_rank = yes
 	cwp_games_record = yes
 	cwp_games_rival_award = yes
+	cwp_games_first_medals = yes
 	cwp_games_report = yes
+	cwp_games_defection = yes
+	cwp_games_upsets = yes
 }
 
 # No scope: hand out cwp_games_events medals of one colour (M = g, s or b). Every participant gets the whole medals its share
@@ -947,5 +950,98 @@ cwp_games_repoint = {
 	if = {
 		limit = { global_var:$VAR$ ?= var:cwp_games_origin }
 		set_global_variable = { name = $VAR$ value = this }
+	}
+}
+
+# ---- Stories from the medal table.
+
+# No scope: a former colony that wins its first medals since independence. Players choose what to make of it.
+cwp_games_first_medals = {
+	remove_global_variable = cwp_games_newcomer
+	every_country = {
+		limit = {
+			has_variable = cwp_former_colony
+			has_variable = cwp_games_all_t
+			has_variable = cwp_games_t
+			var:cwp_games_t > 0
+			var:cwp_games_all_t <= var:cwp_games_t
+			is_subject = no
+		}
+		set_global_variable = { name = cwp_games_newcomer value = this }
+		if = {
+			limit = { is_ai = yes }
+			cwp_games_award = { MEDAL = cwp_games_first_medal }
+		}
+		else_if = {
+			limit = { cwp_games_room = yes }
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.34 days = 10 popup = yes }
+		}
+	}
+}
+
+# No scope: at Games held by one camp, an athlete of the other camp may ask for asylum. It takes a medal winner from a country
+# with a lower standard of living than the host's and no established democracy. 35% of the Games that have such a team.
+cwp_games_defection = {
+	global_var:cwp_games_prev_host ?= {
+		if = {
+			limit = {
+				cwp_games_room = yes
+				is_subject = no
+				OR = {
+					cwp_cw_in_west = yes
+					cwp_cw_in_east = yes
+				}
+			}
+			save_scope_as = cwp_games_refuge
+			random = {
+				chance = 35
+				random_country = {
+					limit = { cwp_games_can_lose_athlete = yes }
+					save_scope_as = cwp_games_home
+					cwp_games_note_story = yes
+					scope:cwp_games_refuge = {
+						cwp_games_note_story = yes
+						trigger_event = { id = cwp_games.30 days = 14 popup = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# No scope: a player's team that passes a rival it trailed at the last Games, or is passed by one. The weaker side by rank, or
+# an equal, has to win.
+cwp_games_upsets = {
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_games_place
+			has_variable = cwp_games_last_place
+			cwp_games_room = yes
+		}
+		save_scope_as = cwp_games_us
+		if = {
+			limit = {
+				any_country = { cwp_games_beaten_by = { WINNER = scope:cwp_games_us } }
+			}
+			random_country = {
+				limit = { cwp_games_beaten_by = { WINNER = scope:cwp_games_us } }
+				save_scope_as = cwp_games_rival
+			}
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.35 days = 20 popup = yes }
+		}
+		else_if = {
+			limit = {
+				any_country = { cwp_games_beat = { LOSER = scope:cwp_games_us } }
+			}
+			random_country = {
+				limit = { cwp_games_beat = { LOSER = scope:cwp_games_us } }
+				save_scope_as = cwp_games_rival
+			}
+			cwp_games_note_story = yes
+			trigger_event = { id = cwp_games.36 days = 20 popup = yes }
+		}
 	}
 }
