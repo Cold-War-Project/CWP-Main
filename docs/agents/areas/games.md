@@ -30,7 +30,7 @@ A four-year sporting cycle: bids, a host, protest, boycott, a medal table. The c
 ## Records
 - On the country, updated at every Games (`cwp_games_record`): `cwp_games_all_g`, `_all_t` (gold and all medals), `_teams` (Games attended), `_best` and `_best_in_cc/_yy` (best place with a medal, and its year), `_times_hosted`, `_hosted_in_cc/_yy`. A year is two numbers (19 and 48) because the game may print 1,948.
 - In globals: the last eight Games `cwp_games_e1` (newest) to `_e8`, each `_cc _yy _host _win _g`; the all-time table `cwp_games_a1` to `_a5`, each with `_g _t`, for countries on the map when the last Games ended.
-- Read them at the decision "See the Olympic Records" (players only, after the first Games) or from the medal report: `cwp_games.20` and `.21`.
+- Read them at the decision "See the Olympic Records" (players only, after the first Games) or from the medal report: `cwp_games.20` and `.21`. A player who only got the toast can open the last medal table (`.10`, with its own row) from there.
 - A country that no longer exists keeps its name in the list of earlier Games if the game still knows it, else the line says "a country that no longer exists". A revolution's winner takes over the old country's record and its place in the lists (`cwp_games_take_record`, `cwp_games_repoint_all`). A state that breaks away starts with no record.
 - A country outside the first three that beats its own best place gets prestige +1% for four years (`cwp_games_best_result`).
 
