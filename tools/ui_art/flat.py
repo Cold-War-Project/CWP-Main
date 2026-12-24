@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The flat pieces of the shared screens, drawn without Blender: the sunken display, the ring around the chosen place on
-the world map and the plate over an unused place in the sidebar.
+the world map, the plate over an unused place in the sidebar, bars and rings in the colours of the two camps.
 
     python3 tools/ui_art/flat.py [output folder, default gfx/interface/cwp_ui]
 """
@@ -92,6 +92,40 @@ def chosen(size=88):
     return shrink(img, (size, size))
 
 
+WEST, EAST, PLAIN = (0.31, 0.64, 0.85), (0.90, 0.22, 0.18), (0.91, 0.95, 0.93)
+TRACK = (0.105, 0.115, 0.122)
+
+
+def bar(colour, size=32):
+    """Fill of a straight bar, tiled with a border of 4 screen pixels: a little light from above."""
+    y = ((np.arange(size) + 0.5) / size)[:, None]
+    shade = 0.80 - 0.10 * y + 0.20 * (1 - smooth(1.0, 3.0, y * size)) - 0.18 * smooth(size - 3.0, size - 1.0, y * size)
+    img = np.ones((size, size, 4), np.float32)
+    img[..., :3] = np.asarray(colour) * shade[..., None]
+    return img
+
+
+def ring(colour, track, size=164):
+    """Two frames for the game's round progress bar: the empty track and the full ring. Thinner than the game's own."""
+    n = size * 2
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / 2 - size / 2
+    r = np.hypot(x, y)
+    frames = []
+    for fill in (track, colour):
+        img = np.zeros((n, n, 4), np.float32)
+        if fill is not None:
+            band = smooth(56.0, 57.0, r) * (1 - smooth(76.0, 77.0, r))
+            img = over(img, (0, 0, 0), 0.75 * smooth(53.5, 55.5, r) * (1 - smooth(77.5, 80.0, r)))
+            light = 0.86 - 0.14 * y / 77
+            img = over(img, (0, 0, 0), band)
+            img[..., :3] = np.where(band[..., None] > 0, np.asarray(fill) * light[..., None], img[..., :3])
+        a = img[..., 3:4]
+        block = (img * np.concatenate([a, a, a, np.ones_like(a)], -1)).reshape(size, 2, size, 2, 4).mean((1, 3))
+        block[..., :3] /= np.maximum(block[..., 3:4], 1e-6)
+        frames.append(block)
+    return np.concatenate(frames, 1)
+
+
 def main():
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parents[2] / 'gfx/interface/cwp_ui')
     (out / 'sidebar').mkdir(parents=True, exist_ok=True)
@@ -99,6 +133,13 @@ def main():
     dds.write(str(out / 'well.dds'), well())
     dds.write(str(out / 'world/chosen.dds'), chosen())
     dds.write(str(out / 'sidebar/blank.dds'), blank())
+    (out / 'bars').mkdir(exist_ok=True)
+    for name, colour in (('west', WEST), ('east', EAST), ('white', PLAIN), ('track', TRACK)):
+        dds.write(str(out / f'bars/bar_{name}.dds'), bar(colour))
+    # The red ring lies below and shows both shares together, the blue one on top shows only its own
+    dds.write(str(out / 'bars/ring_east.dds'), ring(EAST, TRACK))
+    dds.write(str(out / 'bars/ring_west.dds'), ring(WEST, None))
+    dds.write(str(out / 'bars/ring_white.dds'), ring(PLAIN, TRACK))
 
 
 if __name__ == '__main__':

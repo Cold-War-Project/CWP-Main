@@ -46,6 +46,6 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 
 - **Lamp:** `glow_<colour>` (128x128, behind or above, any size), `socket`, then `<colour>` (lit glass only, 64x64, opaque, covers the dark glass). The colours differ in their cut as well: green a ring, amber two bars, red a cross, blue a diamond, white none.
 - **Button:** `cover_strip` has 8 frames of 112x112 from left to right, cover closed to open. The plate lies at the same place in every frame (19 to 93 across, 42 to 109 down); the free space above it is for the open cover. The large pictures (480x480) have the plate at 81 to 399 across, 182 to 465 down.
-- **Clock:** `face`, `hour`, one frame of `minute_strip` (18 frames of 148x148; frame 1 = 17 minutes to midnight, frame 18 = midnight), `glass`. Large: `big_face`, `big_hour`, `big_minute_NN` (NN = minutes to midnight), `big_glass`.
+- **Clock:** `face`, `hour`, one frame of `minute_strip` (18 frames of 148x148; frame 1 = 17 minutes to midnight, frame 18 = midnight), `glass`.
 - **Portrait:** the picture, `frame` above it. `mask` is the opening of the frame (white, transparent outside) for cutting a square portrait to the shape of the frame. `empty` and `silhouette` are already cut.
 - **Marks:** white with a dark edge; the game multiplies them with a colour.
