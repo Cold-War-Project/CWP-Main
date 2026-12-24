@@ -84,3 +84,14 @@ Nothing here has run in the game yet.
   5 kin across the frontier. Event 5 never adds a claim: a claim on Pakistan would open the divided-nation template,
   because Afghanistan and Pakistan share the Pashtuns.
 - Levers: 120 months of good terms (in total), the 24-month gap between moves.
+
+## Settlements for border disputes (`cwp_sa_dispute`)
+
+- No journal entry of its own. The events read the shared disputed-territory entry (`dt`) on the holder of the land:
+  1 and 2 a line of control after a war the claimant lost, 3 and 4 a summit where the claimant can give up its claim
+  (`remove_claim`; the shared entry then ends as `claim_dropped`), 5 and 6 posts on an unmarked mountain frontier.
+- 7 and 8 divide the rivers that a border cut: the Indus tributaries and the Ganges, by pairs of state regions in
+  `cwp_sa_rv_yearly`. Another river is one more pair.
+- The claimant accepts in event 4 with weight 20 of 100 (35 of 115 with cordial relations). If runs push
+  `claim_dropped` over its target, lower it there.
+- `dt` allows one dispute per holder at a time, so India meets either Kashmir or the northern frontier first.
