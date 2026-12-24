@@ -50,6 +50,17 @@ A university level is the scale of Syria and Greece (1 each).
 
 **To check in a run.** January 1950: about 1M to 1.2M people of Jewish religion, income tax above 0, a university on the coast. By about 1952 `construction_paused` gone. 1958: GDP well above the 0.9M of this run; how far is unknown. Israel still has no construction sector and only about 5 points of construction a week, and Lebanon, unpaused and with as little, went only from 0.98M to 1.33M between 1950 and 1958. If Israel stays near that, the next lever is trade and construction for small new countries in general, not Israel.
 
+### The first years in two runs (24 Dec 2026; the fixes were not run in game)
+
+Runs 5a096d598 and 60269e37e, read from the saves:
+
+- **Founded in month 11 and month 12**, about 18 months early. The AI holder pressed "Refer the Mandate to the UN" at once (`ai_chance` 20 a month, 80 from 1947), the committee reports after 5 to 7 months and the countdown is 6. Now the AI's chance grows with the length of the revolt (`cwp_isr_months_held`): none for 9 months, 3 a month to month 12, then 15, and 15 more once the garrison costs double. Expected referral about month 9 to 18, founding about month 21 to 30; Britain referred in February 1947 and Israel was founded in May 1948. The player's timing is unchanged.
+- **No brigades from 1950 to 1952.** Seven at the founding, one in September 1948, none in January 1950. The AI's peacetime target is one barracks level per 1.5M of GDP; the floor of one brigade (proxy wars branch) starts at 0.8M, and Israel had 0.68M to 0.83M. `cwp_isr_army_floor_monthly` now sets `cwp_army_floor` (see `military.md`) to `cwp_isr_standing_brigades`: 1, 2 from 1.5M of GDP, 1 more at border tension 60 or higher, until every Arab neighbor is cordial. Kept small because a brigade costs roughly 400 to 1,000 a week of an income of about 4,700.
+- **Plants idle in 1950.** (a) One steelworks level made about 125 steel for a market that buys about 15, so it sold at a quarter of the base price and closed. It came from the start audit's steel recipe carry, and the country had no such mill: the first blast furnaces, near Acre, were lit in December 1956 (JTA). Removed from the 1946 history. (b) First deliveries (economy branch 2q9vza) brought one lot of a missing input, 10 iron, far under half of the orders, where the shortage penalty still applies. Fix as a patch for that branch (60% of the orders).
+- **Also seen:** the AI built a naval fortification in April 1947 for about 900 a week, a fifth of the state's income. Not changed.
+
+**To check in a run.** Founding between late 1947 and mid-1948; at least one Israeli barracks in January 1950 and 1952; no steelworks in Israel before the 1950s; iron, coal and paper plants staffed in January 1950.
+
 ## Chapters (24 Dec 2026)
 
 Israel's stories run on the shared chapter tools ([chapter-tools.md](chapter-tools.md)); the logic is in `cwp_isr_chapter_effects.txt` and `cwp_isr_chapter_triggers.txt`. Four entries became three, and a button is visible only in the chapter where it can be used.
