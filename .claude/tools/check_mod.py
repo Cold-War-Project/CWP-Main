@@ -22,6 +22,10 @@ Checks
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
+  8. Journal entries that scripts add (add_journal_entry) and that also declare is_shown_when_inactive,
+     when the targets include common/ or events/: such an entry already exists inactive in every country, so the
+     effect fails with "already has a journal entry". Vanilla entries switched off (possible = { always = no }) are
+     exempt, and so are entries that declare only possible (vanilla adds those by script).
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -281,6 +285,47 @@ def check_bar_currency(bar_files, button_files):
         report(bars[b][0], bars[b][1], f"bar '{b}' is moved only by buttons")
 
 
+def check_je_openers(root=MOD):
+    """A country journal entry has one way to open: its own conditions, or add_journal_entry (rule 8)."""
+    declared, added = {}, defaultdict(list)
+    for sub in ('common', 'events'):
+        for dp, _, fn in os.walk(os.path.join(root, sub)):
+            for f in sorted(fn):
+                if not f.endswith('.txt'):
+                    continue
+                path = os.path.join(dp, f)
+                _, text = read(path)
+                in_je = os.path.basename(dp) == 'journal_entries'
+                if not in_je and 'add_journal_entry' not in text:
+                    continue
+                clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+                for m in re.finditer(r'\badd_journal_entry\s*=\s*\{([^{}]*)\}', clean):
+                    key = re.search(r'\btype\s*=\s*(\w+)', m.group(1))
+                    if key:
+                        added[key.group(1)].append(f"{rel(path)}:{clean.count(chr(10), 0, m.start()) + 1}")
+                if not in_je:
+                    continue
+                for name, a, b in _top_blocks(clean):
+                    # one level deep only: drop every nested block's content
+                    top, depth = [], 0
+                    for part in re.split(r'([{}])', clean[clean.index('{', a) + 1:b - 1]):
+                        if part == '{':
+                            depth += 1
+                        elif part == '}':
+                            depth -= 1
+                        elif depth == 0:
+                            top.append(part)
+                    shown = re.search(r'\bis_shown_when_inactive\s*\??=', ' '.join(top))
+                    switched_off = _inner(clean[a:b], 'possible').split() == ['always', '=', 'no']
+                    # zz_ files load last, so the walk order leaves the definition the game uses
+                    declared[KEYWORD.sub('', name)] = (path, clean.count('\n', 0, a) + 1, shown and not switched_off)
+    for key in sorted(added):
+        path, line, clash = declared.get(key, ('', 0, False))
+        if clash:
+            report(path, line, f"journal entry '{key}' declares is_shown_when_inactive but {added[key][0]} adds it: "
+                               f"add_journal_entry fails, the entry already exists inactive")
+
+
 def apply_grind_baseline(hits, full_run):
     base = set()
     if os.path.exists(GRIND_BASELINE):
@@ -325,6 +370,7 @@ def main():
     loc_keys = {}
     n_files = 0
     grind_hits, button_files, bar_files = [], set(), []
+    script_seen = False
     for target in targets:
         walker = os.walk(target) if os.path.isdir(target) else [(os.path.dirname(target), [], [os.path.basename(target)])]
         for dp, dn, fn in walker:
@@ -345,6 +391,7 @@ def main():
                     continue
                 keys = []
                 check_script(path, text, keys)
+                script_seen = script_seen or r.startswith(('common/', 'events/'))
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
                 if os.path.dirname(r).startswith('common/scripted_buttons'):
@@ -367,6 +414,8 @@ def main():
     apply_grind_baseline(grind_hits, full_buttons)
     if bar_files:
         check_bar_currency(bar_files, button_files)
+    if script_seen:
+        check_je_openers()
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)

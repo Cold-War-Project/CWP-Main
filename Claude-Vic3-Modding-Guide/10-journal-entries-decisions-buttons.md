@@ -186,7 +186,7 @@ order declared.
 |---|---|
 | `group` | Journal section; also supplies the default context (`country` or `none`). Groups: `je_group_objectives`, `je_group_historical_content`, `je_group_internal_affairs`, `je_group_foreign_affairs`, `je_group_crises`, `je_group_technology`, `je_group_expeditions`, … (`reference/vanilla/database_keys.md`). |
 | `context = none/country` | Overrides the group's context. A `none` ("contextless") JE is shared by several involved countries. |
-| `is_shown_when_inactive`, `possible` | Automatic activation, as above. Both are **ignored** when the JE is added with `add_journal_entry`. Default for `possible` is yes. |
+| `is_shown_when_inactive`, `possible` | Automatic activation, as above. Both are **ignored** when the JE is added with `add_journal_entry`, but a JE that declares `is_shown_when_inactive` already exists inactive in every country, and the effect then fails with "already has a journal entry" (seen in game logs): leave both out of a JE that script adds. Default for `possible` is yes. |
 | `disable_evaluation` | Cheap, permanent identity check; when true the JE is removed for that country for good. Use it so a country-specific JE is not evaluated by 150 other countries. |
 | `can_deactivate = yes` | The JE may return to inactive if `possible` becomes false. |
 | `immediate`, `immediate_all_involved` | Effects on activation. |
