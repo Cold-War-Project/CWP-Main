@@ -437,6 +437,13 @@ def entry_bg_simple(w, h, name):
     return well(t, round_box(t.x, t.y, 2, 2, w - 2, h - 2, 4), 0.28, 0.26)
 
 
+@tex("population/pop_icon_bg.dds")
+def pop_icon_bg(w, h, name):
+    """Behind the portrait of a profession."""
+    t = Tex(w, h, ss=2)
+    return well(t, round_box(t.x, t.y, 4, 4, w - 4, h - 4, 2), 0.45, 0.45)
+
+
 @tex(BG + "entry_bg_simple_solid.dds")
 def entry_bg_simple_solid(w, h, name):
     """Lies on pictures: dark enough for text on anything."""
