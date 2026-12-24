@@ -1,0 +1,188 @@
+﻿# Cold War Project: The King's Dilemma (je_cwp_fm_kings_dilemma). Country scope.
+# Variables: cwp_fm_king (the monarch of this reign), cwp_fm_coups (coup count at the opening), cwp_fm_parliament_months,
+# cwp_fm_succession (the monarch died, an heir reigns), cwp_fm_abdicated, cwp_fm_palace_done, cwp_fm_council_done (one
+# event a reign), cwp_fm_quiet (180 days between popups), cwp_fm_shock (24 months between cwp_fm.3).
+
+cwp_fm_open = {
+	cwp_crown_save_monarch_scope = { NAME = cwp_fm_monarch }
+	if = {
+		limit = { exists = scope:cwp_fm_monarch }
+		cwp_fm_clear_vars = yes
+		set_variable = { name = cwp_fm_king value = scope:cwp_fm_monarch }
+		if = {
+			limit = { has_variable = cwp_coup_count }
+			set_variable = { name = cwp_fm_coups value = var:cwp_coup_count }
+		}
+		else = {
+			set_variable = { name = cwp_fm_coups value = 0 }
+		}
+		set_variable = { name = cwp_fm_parliament_months value = 0 }
+		set_variable = { name = cwp_fm_quiet days = 180 }
+		add_journal_entry = { type = je_cwp_fm_kings_dilemma }
+		trigger_event = { id = cwp_fm.1 popup = yes }
+	}
+}
+
+cwp_fm_clear_vars = {
+	remove_variable = cwp_fm_king
+	remove_variable = cwp_fm_coups
+	remove_variable = cwp_fm_parliament_months
+	remove_variable = cwp_fm_succession
+	remove_variable = cwp_fm_abdicated
+	remove_variable = cwp_fm_palace_done
+	remove_variable = cwp_fm_council_done
+}
+
+# Monthly: has the throne passed to someone else? A regency is not a new reign, so the comparison waits for its end.
+cwp_fm_watch_throne = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_monarchy
+			has_gov_regency = no
+			NOR = {
+				has_variable = cwp_fm_succession
+				has_variable = cwp_fm_abdicated
+			}
+		}
+		cwp_crown_save_monarch_scope = { NAME = cwp_fm_now }
+		if = {
+			limit = {
+				exists = scope:cwp_fm_now
+				NOT = { var:cwp_fm_king ?= scope:cwp_fm_now }
+			}
+			if = {
+				limit = { var:cwp_fm_king ?= { is_character_alive = yes } }
+				set_variable = cwp_fm_abdicated
+			}
+			else = {
+				set_variable = cwp_fm_succession
+			}
+		}
+	}
+}
+
+# Monthly: months in a row in which an elected government rules under the crown with legitimacy 50 or more.
+cwp_fm_count_parliament = {
+	if = {
+		limit = {
+			cwp_country_has_parliamentary_crown = yes
+			government_legitimacy >= 50
+		}
+		change_variable = { name = cwp_fm_parliament_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fm_parliament_months value = 0 }
+	}
+}
+
+# Monthly: the two events of a reign, each once, never within 180 days of another.
+cwp_fm_palace_events = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_fm_quiet }
+			has_law_or_variant = law_type:law_monarchy
+			is_at_war = no
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_fm_palace_done }
+				government_legitimacy < 40
+				cwp_country_has_parliamentary_crown = yes
+			}
+			set_variable = cwp_fm_palace_done
+			set_variable = { name = cwp_fm_quiet days = 180 }
+			trigger_event = { id = cwp_fm.2 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_fm_council_done }
+				government_legitimacy < 35
+				has_gov_regency = no
+				cwp_coup_executive_monarchy = yes
+				heir ?= { is_adult = yes }
+			}
+			set_variable = cwp_fm_council_done
+			set_variable = { name = cwp_fm_quiet days = 180 }
+			trigger_event = { id = cwp_fm.5 popup = yes }
+		}
+	}
+}
+
+cwp_fm_close = {
+	cwp_fm_remove_bargains = yes
+	cwp_fm_clear_vars = yes
+}
+
+cwp_fm_remove_bargains = {
+	if = {
+		limit = { has_modifier = cwp_fm_bargain_army }
+		remove_modifier = cwp_fm_bargain_army
+	}
+	if = {
+		limit = { has_modifier = cwp_fm_bargain_notables }
+		remove_modifier = cwp_fm_bargain_notables
+	}
+	if = {
+		limit = { has_modifier = cwp_fm_bargain_reform }
+		remove_modifier = cwp_fm_bargain_reform
+	}
+}
+
+# The monarchy is gone: the new government decides about the deposed monarch, and other monarchs of the region take note.
+cwp_fm_throne_falls = {
+	custom_tooltip = cwp_fm_throne_falls_tt
+	hidden_effect = {
+		cwp_fm_remove_bargains = yes
+		if = {
+			limit = {
+				var:cwp_fm_king ?= {
+					is_character_alive = yes
+					is_ruler_of_own_country = no
+				}
+			}
+			set_variable = { name = cwp_fm_deposed value = var:cwp_fm_king days = 60 }
+			trigger_event = { id = cwp_fm.4 days = 15 popup = yes }
+		}
+		save_scope_as = cwp_fm_fallen
+		every_country = {
+			limit = {
+				has_journal_entry = je_cwp_fm_kings_dilemma
+				NOR = {
+					this = scope:cwp_fm_fallen
+					has_variable = cwp_fm_shock
+				}
+				cwp_fm_is_neighbor_of = { MONARCHY = cwp_fm_fallen }
+			}
+			set_variable = { name = cwp_fm_shock months = 24 }
+			trigger_event = { id = cwp_fm.3 days = 7 popup = yes }
+		}
+		cwp_fm_clear_vars = yes
+	}
+}
+
+# The heir takes the throne from a living, governing monarch (as vanilla's abdication does), who leaves the country.
+cwp_fm_heir_accedes = {
+	custom_tooltip = cwp_fm_heir_accedes_tt
+	hidden_effect = {
+		ruler = { save_scope_as = cwp_fm_old_monarch }
+		heir = { save_scope_as = cwp_fm_new_monarch }
+		scope:cwp_fm_new_monarch = { set_character_as_ruler = yes }
+		if = {
+			limit = { scope:cwp_fm_old_monarch = { is_ruler_of_own_country = no } }
+			scope:cwp_fm_old_monarch = { exile_character = yes }
+			set_variable = cwp_fm_abdicated
+		}
+	}
+}
+
+# The other monarchies that this entry follows change their view of us by $VALUE$.
+cwp_fm_monarchs_relations = {
+	save_scope_as = cwp_fm_judged
+	every_country = {
+		limit = {
+			has_journal_entry = je_cwp_fm_kings_dilemma
+			NOT = { this = scope:cwp_fm_judged }
+		}
+		change_relations = { country = scope:cwp_fm_judged value = $VALUE$ }
+	}
+}
