@@ -3,7 +3,7 @@
 # The vote itself runs on the organization template (cwp_intl_org_effects.txt) as proposal ec_package.
 #
 # State:
-#   global var  cwp_eur_ec_rule          flag:unanimity / flag:majority
+#   global var  cwp_eur_ec_rule          flag:unanimity / flag:majority / flag:compromise
 #   global var  cwp_ecv_package          the package before the Council, or the last one: flag:farm / region / market / majority
 #   global var  cwp_ecv_farm, cwp_ecv_region, cwp_ecv_market   adopted policies
 #   global var  cwp_ecv_passed           number of adopted policies
@@ -11,6 +11,12 @@
 #   global var  cwp_ecv_pending          timed; the chair is deciding what to propose (cwp_ecv.1)
 #   global var  cwp_io_ec_package_cooldown   timed; the Council has decided on a package (3 years adopted, 600 days not)
 #   global var  cwp_ecv_sum_pop, _sum_farms, _sum_gdp, cwp_ecv_rank, cwp_ecv_votes_total   see cwp_ecv_sort_members
+#   global var  cwp_ecv_dissenter        a member with four votes that voted against the package just decided
+#   global var  cwp_ecv_empty_chair      the member whose chair is empty; the four below exist only meanwhile
+#   global var  cwp_ecv_empty_months, _empty_years   months since the others were last to be asked; years stayed away
+#   global var  cwp_ecv_gives, cwp_ecv_holds         answers of the other large members (cwp_ecv.4)
+#   global var  cwp_ecv_last_absent      the last member that left its chair empty, for the toasts
+#   country var cwp_eur_ec_outvoted_bitter   10 years; the member came back beaten. A hook for a referendum on leaving
 #   country var cwp_ecv_votes_var        votes in the Council: 4, 2 or 1
 #   country var cwp_ecv_low_farm, cwp_ecv_poor, cwp_ecv_rich   who pays and who receives
 
@@ -108,6 +114,7 @@ cwp_ecv_yearly = {
 			limit = {
 				NOT = { has_global_variable = cwp_io_ec_package_open }
 				NOT = { has_global_variable = cwp_io_ec_package_cooldown }
+				cwp_ecv_council_sits = yes
 				cwp_ecv_has_package_left = yes
 			}
 			set_global_variable = cwp_ecv_chair_due
@@ -119,6 +126,10 @@ cwp_ecv_yearly = {
 cwp_ecv_monthly = {
 	cwp_ecv_apply_benefits = yes
 	if = {
+		limit = { cwp_ecv_council_sits = no }
+		cwp_ecv_empty_chair_month = yes
+	}
+	else_if = {
 		limit = { has_global_variable = cwp_io_ec_package_open }
 		cwp_ecv_vote_month = yes
 	}
@@ -163,7 +174,10 @@ cwp_ecv_stop_benefits = {
 cwp_ecv_apply_benefits = {
 	cwp_ecv_stop_benefits = yes
 	every_country = {
-		limit = { has_variable = cwp_io_member_ec }
+		limit = {
+			has_variable = cwp_io_member_ec
+			cwp_ecv_council_sits = yes
+		}
 		if = {
 			limit = { has_global_variable = cwp_ecv_farm }
 			add_modifier = { name = cwp_ecv_farm_prices days = 45 }
@@ -200,6 +214,7 @@ cwp_ecv_table = {
 		limit = {
 			NOT = { has_global_variable = cwp_io_ec_admission_open }
 			NOT = { has_global_variable = cwp_io_ec_package_open }
+			cwp_ecv_council_sits = yes
 		}
 		set_global_variable = { name = cwp_ecv_package value = flag:$PKG$ }
 		cwp_io_open_proposal = { PROP = ec_package }
@@ -221,7 +236,10 @@ cwp_ecv_table = {
 cwp_ecv_set_threshold = {
 	if = {
 		limit = {
-			global_var:cwp_eur_ec_rule ?= flag:majority
+			OR = {
+				global_var:cwp_eur_ec_rule ?= flag:majority
+				global_var:cwp_eur_ec_rule ?= flag:compromise
+			}
 			NOT = { global_var:cwp_ecv_package ?= flag:majority }
 		}
 		set_global_variable = { name = cwp_io_ec_threshold value = 71 }
@@ -242,8 +260,19 @@ cwp_ecv_vote_month = {
 			}
 			cwp_io_cast_vote = { PROP = ec_package VOTE = yes }
 		}
+		# Closing the vote clears the votes, so the largest member against is noted first.
+		if = {
+			limit = {
+				any_country = { cwp_ecv_large_vote_against = yes }
+			}
+			ordered_country = {
+				limit = { cwp_ecv_large_vote_against = yes }
+				order_by = total_population
+				set_global_variable = { name = cwp_ecv_dissenter value = this }
+			}
+		}
 	}
-	cwp_io_advance_proposal = { ORG = ec PROP = ec_package VETO = cwp_io_no_veto_check MONTHS = 3 COOLDOWN = 600 }
+	cwp_io_advance_proposal = { ORG = ec PROP = ec_package VETO = cwp_ecv_large_veto_check MONTHS = 3 COOLDOWN = 600 }
 	if = {
 		limit = { cwp_io_proposal_passed = { PROP = ec_package } }
 		cwp_ecv_adopt = yes
@@ -259,9 +288,179 @@ cwp_ecv_vote_month = {
 	}
 }
 
-# No scope: accessions are unanimous again.
+# No scope: accessions are unanimous again. A large member that was outvoted, or that alone stands in the way of
+# majority voting, must decide what to do about it (cwp_ecv.3).
 cwp_ecv_after_vote = {
 	set_global_variable = { name = cwp_io_ec_threshold value = 100 }
+	if = {
+		limit = { has_global_variable = cwp_ecv_dissenter }
+		if = {
+			limit = {
+				OR = {
+					global_var:cwp_io_ec_package_result ?= flag:passed
+					AND = {
+						global_var:cwp_ecv_package ?= flag:majority
+						global_var:cwp_eur_ec_rule ?= flag:unanimity
+					}
+				}
+			}
+			global_var:cwp_ecv_dissenter ?= {
+				trigger_event = { id = cwp_ecv.3 popup = yes }
+			}
+		}
+		remove_global_variable = cwp_ecv_dissenter
+	}
+}
+
+# No scope, the VETO of cwp_io_advance_proposal: under the compromise one member with four votes can stop a package.
+cwp_ecv_large_veto_check = {
+	if = {
+		limit = {
+			global_var:cwp_eur_ec_rule ?= flag:compromise
+			any_country = {
+				has_variable = cwp_io_member_ec
+				cwp_ecv_votes >= 4
+				var:cwp_io_vote_$PROP$ ?= flag:no
+			}
+		}
+		set_global_variable = { name = cwp_io_$PROP$_vetoed value = 1 }
+	}
+}
+
+########## The empty chair ##########
+
+# Country scope (cwp_ecv.3): this member leaves its chair empty. Nobody gets anything out of the Communities meanwhile.
+cwp_ecv_leave_chair = {
+	set_global_variable = { name = cwp_ecv_empty_chair value = this }
+	set_global_variable = { name = cwp_ecv_last_absent value = this }
+	set_global_variable = { name = cwp_ecv_empty_months value = 0 }
+	set_global_variable = { name = cwp_ecv_empty_years value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_ecv_chair_due }
+		remove_global_variable = cwp_ecv_chair_due
+	}
+	cwp_ecv_stop_benefits = yes
+	every_country = {
+		limit = { has_modifier = cwp_eur_eec_member }
+		remove_modifier = cwp_eur_eec_member
+	}
+	cwp_record_ending_global = { JE = ec_empty_chair END = opened }
+	cwp_ecv_notify = { MSG = cwp_ecv_chair_empty }
+}
+
+# No scope, monthly while a chair is empty. Month 3: the other large members are asked; month 5: their answers count;
+# month 17, after a year of holding firm: the absent government decides.
+cwp_ecv_empty_chair_month = {
+	change_global_variable = { name = cwp_ecv_empty_months add = 1 }
+	if = {
+		limit = {
+			NOT = {
+				global_var:cwp_ecv_empty_chair ?= { has_variable = cwp_io_member_ec }
+			}
+		}
+		# The absent member is gone.
+		cwp_record_ending_global = { JE = ec_empty_chair END = void }
+		cwp_ecv_end_crisis = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_ecv_empty_months = 3 }
+		set_global_variable = { name = cwp_ecv_gives value = 0 }
+		set_global_variable = { name = cwp_ecv_holds value = 0 }
+		if = {
+			limit = {
+				any_country = { cwp_ecv_large_member_present = yes }
+			}
+			every_country = {
+				limit = { cwp_ecv_large_member_present = yes }
+				trigger_event = { id = cwp_ecv.4 popup = yes }
+			}
+		}
+		else = {
+			ordered_country = {
+				limit = {
+					has_variable = cwp_io_member_ec
+					NOT = { global_var:cwp_ecv_empty_chair ?= this }
+				}
+				order_by = total_population
+				trigger_event = { id = cwp_ecv.4 popup = yes }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_ecv_empty_months = 5
+			global_var:cwp_ecv_gives > 0
+			global_var:cwp_ecv_gives >= global_var:cwp_ecv_holds
+		}
+		cwp_ecv_end_with_compromise = yes
+	}
+	else_if = {
+		limit = { global_var:cwp_ecv_empty_months = 17 }
+		global_var:cwp_ecv_empty_chair ?= {
+			trigger_event = { id = cwp_ecv.5 popup = yes }
+		}
+	}
+}
+
+# No scope: the others give way.
+cwp_ecv_end_with_compromise = {
+	set_global_variable = { name = cwp_eur_ec_rule value = flag:compromise }
+	cwp_record_ending_global = { JE = ec_empty_chair END = compromise }
+	cwp_ecv_notify = { MSG = cwp_ecv_compromise }
+	cwp_ecv_end_crisis = yes
+}
+
+# Absent member's scope (cwp_ecv.5): it comes back on the others' terms.
+cwp_ecv_end_with_return = {
+	set_global_variable = { name = cwp_eur_ec_rule value = flag:majority }
+	set_variable = { name = cwp_eur_ec_outvoted_bitter years = 10 }
+	cwp_record_ending_global = { JE = ec_empty_chair END = majority_stands }
+	cwp_ecv_notify = { MSG = cwp_ecv_returned }
+	cwp_ecv_end_crisis = yes
+}
+
+# Absent member's scope (cwp_ecv.5): it leaves the Communities. The template may take it back after five years.
+cwp_ecv_end_with_exit = {
+	set_global_variable = { name = cwp_eur_ec_rule value = flag:majority }
+	cwp_record_ending_global = { JE = ec_empty_chair END = member_left }
+	cwp_io_remove_member = { ORG = ec }
+	set_variable = { name = cwp_io_rejected_ec years = 5 }
+	if = {
+		limit = { has_modifier = cwp_eur_ecsc_member }
+		remove_modifier = cwp_eur_ecsc_member
+	}
+	cwp_ecv_notify = { MSG = cwp_ecv_member_left }
+	cwp_ecv_end_crisis = yes
+}
+
+# No scope: the Council sits again, whatever the ending. Also called when the Communities end.
+cwp_ecv_end_crisis = {
+	every_country = {
+		limit = { has_modifier = cwp_ecv_empty_chair_stand }
+		remove_modifier = cwp_ecv_empty_chair_stand
+	}
+	if = {
+		limit = { has_global_variable = cwp_ecv_empty_chair }
+		remove_global_variable = cwp_ecv_empty_chair
+	}
+	if = {
+		limit = { has_global_variable = cwp_ecv_empty_months }
+		remove_global_variable = cwp_ecv_empty_months
+	}
+	if = {
+		limit = { has_global_variable = cwp_ecv_empty_years }
+		remove_global_variable = cwp_ecv_empty_years
+	}
+	if = {
+		limit = { has_global_variable = cwp_ecv_gives }
+		remove_global_variable = cwp_ecv_gives
+	}
+	if = {
+		limit = { has_global_variable = cwp_ecv_holds }
+		remove_global_variable = cwp_ecv_holds
+	}
+	cwp_eur_ec_apply_benefits = yes
+	cwp_ecv_apply_benefits = yes
 }
 
 # No scope: the package before the Council enters into force.

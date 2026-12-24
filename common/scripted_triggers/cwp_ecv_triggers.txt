@@ -6,16 +6,50 @@ cwp_ecv_council_free = {
 	NOT = { has_global_variable = cwp_io_ec_package_open }
 	NOT = { has_global_variable = cwp_ecv_chair_due }
 	NOT = { has_global_variable = cwp_ecv_pending }
+	cwp_ecv_council_sits = yes
+}
+
+# No scope: no member has left its chair empty.
+cwp_ecv_council_sits = {
+	NOT = { has_global_variable = cwp_ecv_empty_months }
+}
+
+# Country scope: a member with four votes that has voted against the package before the Council.
+cwp_ecv_large_vote_against = {
+	has_variable = cwp_io_member_ec
+	cwp_ecv_votes >= 4
+	var:cwp_io_vote_ec_package ?= flag:no
+}
+
+# Country scope: a member with four votes other than the absent one.
+cwp_ecv_large_member_present = {
+	has_variable = cwp_io_member_ec
+	cwp_ecv_votes >= 4
+	NOT = { global_var:cwp_ecv_empty_chair ?= this }
 }
 
 # No scope: the common market has run for eight years and two policies are in force, so the way of voting itself can be
-# put to the members.
+# put to the members. After a compromise it can return once no large member has a Gaullist ruler.
 cwp_ecv_majority_can_be_tabled = {
-	global_var:cwp_eur_ec_rule ?= flag:unanimity
-	global_var:cwp_ecv_passed >= 2
 	OR = {
-		global_var:cwp_eur_ec_stage >= 3
-		global_var:cwp_eur_ec_stage_months >= 96
+		AND = {
+			global_var:cwp_eur_ec_rule ?= flag:unanimity
+			global_var:cwp_ecv_passed >= 2
+			OR = {
+				global_var:cwp_eur_ec_stage >= 3
+				global_var:cwp_eur_ec_stage_months >= 96
+			}
+		}
+		AND = {
+			global_var:cwp_eur_ec_rule ?= flag:compromise
+			NOT = {
+				any_country = {
+					has_variable = cwp_io_member_ec
+					cwp_ecv_votes >= 4
+					ruler ?= { has_ideology = ideology:ideology_cwp_gaullist }
+				}
+			}
+		}
 	}
 }
 
