@@ -41,6 +41,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/currency.md` | Money (`cwp_fx_`): the Currency tab, inflation, the central bank, banking laws, exchange rates, gold; files, tuning targets, what a launch must check |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
+| `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
 | `areas/fragmentation.md` | The two collapse entries: national integration (`je_cwp_frag_integration`, third-party states) and the national question (`je_cwp_frag_nations`, imperial states, which replaced the ebloc union crisis): how a state is classified and opens one, the eight breakdown signals, the collapse into data-built successors, interlocks, open calls and launch checks |
