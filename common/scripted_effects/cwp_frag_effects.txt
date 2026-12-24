@@ -38,6 +38,7 @@
 #   cwp_frag_forecasting          flag, temporary: cwp_frag_split_states marks states instead of creating countries
 #   cwp_frag_fc_seeds             variable list of states, monthly: the capital state of each country that would leave
 #   cwp_frag_fc_ready             flag: the forecast has run in this entry
+#   cwp_frag_fc_at_war            flag: a people is fighting us for independence, so the forecast leaves it out
 #   cwp_frag_successor            country, on a successor: the country it broke away from
 #   cwp_frag_breakup_of           country, timed, on a neighbor: the rump of cwp_frag.5
 #   cwp_frag_freed_by             country, timed, on a former subject freed by a collapse (not asked in cwp_frag.5)
@@ -189,9 +190,9 @@ cwp_frag_save_top_bloc = {
 	remove_variable = cwp_frag_lg
 }
 
-# Root = C. Core culture, the flood fill (detached-region flag, overland reach), the multicultural flag and, unless an
-# entry is open, the kind.
-cwp_frag_measure = {
+# Root = C. The core culture only (var:cwp_frag_core), all that the geography of a break-up reads. cwp_frag.4 and .24
+# call it before their forecast; the flags of the full measurement stay yearly.
+cwp_frag_measure_core = {
 	remove_variable = cwp_frag_core
 	# The core culture: the largest of our primary cultures with a homeland in the capital state; else the largest of
 	# our primary cultures there; else the largest culture there. Shares are compared one by one
@@ -213,6 +214,12 @@ cwp_frag_measure = {
 		root = { set_variable = { name = cwp_frag_core value = scope:cwp_frag_core_c } }
 	}
 	remove_variable = cwp_frag_lg
+}
+
+# Root = C. Core culture, the flood fill (detached-region flag, overland reach), the multicultural flag and, unless an
+# entry is open, the kind.
+cwp_frag_measure = {
+	cwp_frag_measure_core = yes
 	cwp_frag_flood_fill = yes
 	if = {
 		limit = { cwp_frag_multicultural = yes }
@@ -529,11 +536,11 @@ cwp_frag_open = {
 		if = {
 			limit = { has_variable = cwp_frag_state_1 }
 			set_variable = { name = cwp_frag_just_opened days = 30 }
-			cwp_frag_forecast = yes
 			set_variable = { name = cwp_frag_breakdown_months value = 0 }
 			set_variable = { name = cwp_frag_calm_months value = 0 }
 			set_variable = { name = cwp_frag_signals value = 0 }
 			remove_variable = cwp_frag_collapsed
+			cwp_frag_forecast = yes
 			if = {
 				limit = { cwp_frag_is_imperial = yes }
 				set_variable = { name = cwp_frag_negotiation_months value = 0 }
@@ -865,8 +872,11 @@ cwp_frag_monthly = {
 	else = {
 		set_variable = { name = cwp_frag_calm_months value = 0 }
 	}
-	# Who would leave now (text and map)
-	cwp_frag_forecast = yes
+	# Who would leave now (text and map); after a collapse the last list stays until the entry closes
+	if = {
+		limit = { NOT = { has_variable = cwp_frag_collapsed } }
+		cwp_frag_forecast = yes
+	}
 	# A region in revolt (shows the stage checkbox)
 	if = {
 		limit = { any_scope_state = { is_in_revolt = yes } }
@@ -1014,6 +1024,7 @@ cwp_frag_cleanup_cooldown = {
 # and removes primary status from every nation that got a successor.
 cwp_frag_collapse_effect = {
 	save_scope_as = cwp_frag_rump
+	remove_variable = cwp_frag_forecasting
 	cwp_frag_measure = yes
 	# A console test on a country with no open entry records its nations now (the list is otherwise frozen at opening).
 	if = {
@@ -1340,6 +1351,15 @@ cwp_frag_forecast = {
 				}
 			}
 		}
+		if = {
+			limit = {
+				any_scope_culture = {
+					cwp_frag_breakaway_culture = yes
+					cwp_frag_engine_deciding = yes
+				}
+			}
+			set_variable = cwp_frag_fc_at_war
+		}
 		set_variable = cwp_frag_fc_ready
 	}
 }
@@ -1352,6 +1372,7 @@ cwp_frag_forecast_clear = {
 	}
 	every_in_list = {
 		variable = cwp_frag_fc_seeds
+		remove_variable = cwp_frag_fc
 		remove_variable = cwp_frag_fc_people
 		remove_variable = cwp_frag_fc_count
 		remove_variable = cwp_frag_fc_pop
@@ -1363,6 +1384,7 @@ cwp_frag_forecast_clear = {
 		remove_variable = cwp_frag_fc_s5
 	}
 	clear_variable_list = cwp_frag_fc_seeds
+	remove_variable = cwp_frag_fc_at_war
 	remove_variable = cwp_frag_fc_ready
 }
 
@@ -1397,6 +1419,7 @@ cwp_frag_list_leavers = {
 			}
 			every_in_list = {
 				variable = cwp_frag_fc_seeds
+				limit = { has_variable = cwp_frag_fc_people }
 				if = {
 					limit = { NOT = { has_variable = cwp_frag_fc_s1 } }
 					custom_tooltip = cwp_frag_leaver_1_tt
@@ -1433,6 +1456,26 @@ cwp_frag_list_leavers = {
 			limit = { cwp_frag_freed_subject = yes }
 			custom_tooltip = cwp_frag_leaver_subject_tt
 		}
+		if = {
+			limit = { has_variable = cwp_frag_fc_at_war }
+			custom_tooltip = cwp_frag_leaver_at_war_tt
+		}
+	}
+}
+
+# Country scope: C. Text only: the list under its header, for the effect box of the two break-up endings, which is
+# shown before the collapse (who would leave) and once more after it (who left).
+cwp_frag_list_leavers_ending = {
+	if = {
+		limit = { has_variable = cwp_frag_fc_ready }
+		if = {
+			limit = { has_variable = cwp_frag_collapsed }
+			custom_tooltip = cwp_frag_leavers_done_tt
+		}
+		else = {
+			custom_tooltip = cwp_frag_leavers_header_tt
+		}
+		cwp_frag_list_leavers = yes
 	}
 }
 
