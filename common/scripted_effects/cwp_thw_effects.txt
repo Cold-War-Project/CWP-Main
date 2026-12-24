@@ -1,0 +1,134 @@
+﻿# Cold War Project: ordinary wars between governments in the Cold War (cwp_thw_). Docs: docs/agents/areas/proxy-wars.md.
+
+# Root = the country that started the war. The question goes to the superpower both sides depend on, at once; otherwise, after a
+# year, to the one with more influence on the two of them.
+cwp_thw_ask_broker = {
+	save_scope_as = cwp_thw_a
+	diplomatic_play ?= { target ?= { save_scope_as = cwp_thw_b } }
+	if = {
+		limit = { cwp_thw_both_clients = { CAMP = west } }
+		global_var:cwp_cw_west_leader ?= { cwp_thw_ask_leader = yes }
+	}
+	else_if = {
+		limit = { cwp_thw_both_clients = { CAMP = east } }
+		global_var:cwp_cw_east_leader ?= { cwp_thw_ask_leader = yes }
+	}
+	else_if = {
+		limit = { any_scope_war = { is_war_participant = scope:cwp_thw_b war_duration_months >= 12 } }
+		if = {
+			limit = { cwp_thw_influence_margin >= 0 }
+			global_var:cwp_cw_west_leader ?= { cwp_thw_ask_leader = yes }
+		}
+		else = {
+			global_var:cwp_cw_east_leader ?= { cwp_thw_ask_leader = yes }
+		}
+	}
+}
+# Leader scope: once per war in 18 months, one war in six months, never for a war we fight in
+cwp_thw_ask_leader = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_thw_busy }
+			NOT = { has_war_with = scope:cwp_thw_a }
+			NOT = { has_war_with = scope:cwp_thw_b }
+		}
+		set_variable = { name = cwp_thw_busy value = yes months = 6 }
+		scope:cwp_thw_a = { set_variable = { name = cwp_thw_asked value = yes months = 18 } }
+		trigger_event = { id = cwp_thw.1 popup = yes }
+	}
+}
+
+# Leader scope. $FRIEND$ is armed for a year, $OTHER$ is dropped: it turns to the other superpower if it can
+cwp_thw_choose = {
+	custom_tooltip = cwp_thw_choose_$OTHER$_tt
+	scope:cwp_thw_$FRIEND$ = { add_modifier = { name = cwp_thw_armed months = 12 } }
+	hidden_effect = {
+		change_relations = { country = scope:cwp_thw_$FRIEND$ value = 20 }
+		change_relations = { country = scope:cwp_thw_$OTHER$ value = -40 }
+		scope:cwp_thw_$OTHER$ = {
+			if = {
+				limit = { root = { cwp_cw_is_west_leader = yes } }
+				set_variable = { name = cwp_th_abandoned value = flag:west years = 5 }
+				set_variable = { name = cwp_th_lean value = flag:east months = 36 }
+			}
+			else = {
+				set_variable = { name = cwp_th_abandoned value = flag:east years = 5 }
+				set_variable = { name = cwp_th_lean value = flag:west months = 36 }
+			}
+			cwp_th_leave_bloc = yes
+			trigger_event = { id = cwp_thw.4 days = 10 popup = yes }
+		}
+	}
+	add_modifier = { name = cwp_thw_arms_sent months = 12 }
+}
+
+# scope:cwp_thw_broker. The first refusal ends the attempt
+cwp_thw_ceasefire = {
+	custom_tooltip = cwp_thw_ceasefire_tt
+	hidden_effect = {
+		if = {
+			limit = { cwp_thw_war_goes_on = yes }
+			every_diplomatic_play = {
+				limit = { cwp_sit_is_pair_play = { A = scope:cwp_thw_a B = scope:cwp_thw_b } }
+				end_play = yes
+			}
+			scope:cwp_thw_a = {
+				create_bidirectional_truce = { country = scope:cwp_thw_b months = 60 }
+			}
+			scope:cwp_thw_broker ?= {
+				add_modifier = { name = cwp_thw_peacemaker months = 24 }
+				change_relations = { country = scope:cwp_thw_a value = 15 }
+				change_relations = { country = scope:cwp_thw_b value = 15 }
+				set_global_variable = { name = cwp_th_msg_winner value = this }
+			}
+			cwp_record_ending_global = { JE = th_broker END = ceasefire }
+			set_global_variable = { name = cwp_th_msg_country value = scope:cwp_thw_a }
+			set_global_variable = { name = cwp_th_msg_loser value = scope:cwp_thw_b }
+			scope:cwp_thw_a = { save_scope_as = cwp_th_country }
+			cwp_th_toast_region = { KEY = cwp_thw_ceasefire }
+		}
+	}
+}
+cwp_thw_refuse = {
+	custom_tooltip = cwp_thw_refuse_tt
+	hidden_effect = {
+		cwp_record_ending_global = { JE = th_broker END = refused }
+		save_scope_as = cwp_thw_refuser
+		scope:cwp_thw_broker ?= {
+			change_relations = { country = root value = -20 }
+			trigger_event = { id = cwp_thw.5 days = 3 }
+		}
+	}
+}
+
+# ---- War credit ----
+
+# Client scope, scope:cwp_thw_lender. A tenth of our revenue each week for a year; the sum is owed after the war
+cwp_thw_lend = {
+	save_scope_value_as = { name = cwp_thw_size value = cwp_cost_l }
+	add_modifier = { name = cwp_thw_credit multiplier = scope:cwp_thw_size months = 12 }
+	set_variable = { name = cwp_thw_lender value = scope:cwp_thw_lender }
+	if = {
+		limit = { NOT = { has_variable = cwp_thw_owed } }
+		set_variable = { name = cwp_thw_owed value = 0 }
+	}
+	change_variable = { name = cwp_thw_owed add = scope:cwp_thw_size }
+	scope:cwp_thw_lender = { add_modifier = { name = cwp_thw_credit_given multiplier = scope:cwp_thw_size months = 12 } }
+}
+# Client scope: a year of credit paid back over four years at a quarter of the rate
+cwp_thw_repay = {
+	save_scope_value_as = {
+		name = cwp_thw_size
+		value = {
+			value = var:cwp_thw_owed
+			divide = 4
+			round = yes
+		}
+	}
+	add_modifier = { name = cwp_thw_repaying multiplier = scope:cwp_thw_size months = 48 }
+	var:cwp_thw_lender ?= { add_modifier = { name = cwp_thw_repaid multiplier = scope:cwp_thw_size months = 48 } }
+}
+cwp_thw_credit_clear = {
+	remove_variable = cwp_thw_owed
+	remove_variable = cwp_thw_lender
+}

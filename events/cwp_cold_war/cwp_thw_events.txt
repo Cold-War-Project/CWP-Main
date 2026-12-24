@@ -1,0 +1,404 @@
+﻿namespace = cwp_thw
+
+# Cold War Project: ordinary wars between governments in the Cold War (docs/agents/areas/proxy-wars.md).
+# .1  a superpower: two of its clients at war, or a war that will not end   .2 .3  the two sides answer a ceasefire proposal
+# .4  the client that was dropped   .5  the broker hears a refusal   .6  a client at war asks for credit   .7  the bill
+
+cwp_thw.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thw.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { cwp_thw_both_ours = yes }
+				desc = cwp_thw.1.d_clients
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_thw.1.d_long
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		cwp_thw_war_goes_on = yes
+	}
+
+	option = {
+		name = cwp_thw.1.a
+		trigger = {
+			cwp_thw_both_ours = yes
+		}
+		cwp_thw_choose = { FRIEND = a OTHER = b }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { scope:cwp_thw_a = { cwp_th_src_pact = { CAMP = west } } }
+				add = 4
+			}
+			modifier = {
+				trigger = { scope:cwp_thw_a = { prestige > scope:cwp_thw_b.prestige } }
+				add = 5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.1.b
+		trigger = {
+			cwp_thw_both_ours = yes
+		}
+		cwp_thw_choose = { FRIEND = b OTHER = a }
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { scope:cwp_thw_b = { prestige > scope:cwp_thw_a.prestige } }
+				add = 5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.1.c
+		custom_tooltip = cwp_thw_propose_tt
+		add_modifier = { name = cwp_thw_pressure months = 12 }
+		hidden_effect = {
+			save_scope_as = cwp_thw_broker
+			scope:cwp_thw_a = { trigger_event = { id = cwp_thw.2 days = 10 popup = yes } }
+		}
+		ai_chance = {
+			base = 18
+		}
+	}
+
+	option = {
+		name = cwp_thw.1.e
+		default_option = yes
+		custom_tooltip = cwp_thw_leave_tt
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_thw_both_ours = yes }
+				add = -5
+			}
+		}
+	}
+}
+
+cwp_thw.2 = {
+	type = country_event
+	placement = root
+	duration = 1
+
+	title = cwp_thw.2.t
+	desc = cwp_thw.2.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_thw_broker
+		cwp_thw_war_goes_on = yes
+	}
+
+	option = {
+		name = cwp_thw.2.a
+		custom_tooltip = cwp_thw_accept_first_tt
+		hidden_effect = { scope:cwp_thw_b = { trigger_event = { id = cwp_thw.3 days = 5 popup = yes } } }
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = scope:cwp_thw_b has_war_support = { target = root value < 25 } } }
+				add = 20
+			}
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = scope:cwp_thw_b has_war_support = { target = scope:cwp_thw_b value < 0 } } }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.2.b
+		default_option = yes
+		cwp_thw_refuse = yes
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { army_size > scope:cwp_thw_b.army_size }
+				add = 6
+			}
+		}
+	}
+}
+
+cwp_thw.3 = {
+	type = country_event
+	placement = root
+	duration = 1
+
+	title = cwp_thw.3.t
+	desc = cwp_thw.3.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_thw_broker
+		cwp_thw_war_goes_on = yes
+	}
+
+	option = {
+		name = cwp_thw.3.a
+		cwp_thw_ceasefire = yes
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = scope:cwp_thw_a has_war_support = { target = root value < 25 } } }
+				add = 20
+			}
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = scope:cwp_thw_a has_war_support = { target = scope:cwp_thw_a value < 0 } } }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.3.b
+		default_option = yes
+		cwp_thw_refuse = yes
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { army_size > scope:cwp_thw_a.army_size }
+				add = 6
+			}
+		}
+	}
+}
+
+cwp_thw.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thw.4.t
+	desc = cwp_thw.4.d
+
+	event_image = {
+		video = "unspecific_ruler_speaking_to_people"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	trigger = {
+		has_variable = cwp_th_abandoned
+	}
+
+	option = {
+		name = cwp_thw.4.a
+		custom_tooltip = cwp_thw_turn_tt
+		cwp_th_take_grant = { SIZE = cwp_cost_m }
+		hidden_effect = {
+			if = {
+				limit = { cwp_th_src_abandoned = { CAMP = west } }
+				cwp_th_pay_grant = { CAMP = east }
+				global_var:cwp_cw_east_leader ?= { change_relations = { country = root value = 40 } }
+			}
+			else = {
+				cwp_th_pay_grant = { CAMP = west }
+				global_var:cwp_cw_west_leader ?= { change_relations = { country = root value = 40 } }
+			}
+		}
+		ai_chance = {
+			base = 18
+		}
+	}
+
+	option = {
+		name = cwp_thw.4.b
+		default_option = yes
+		remove_variable = cwp_th_lean
+		add_modifier = { name = cwp_th_own_path months = 24 }
+		ai_chance = {
+			base = 8
+		}
+	}
+}
+
+cwp_thw.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thw.5.t
+	desc = cwp_thw.5.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		cwp_thw_war_goes_on = yes
+	}
+
+	option = {
+		name = cwp_thw.5.a
+		default_option = yes
+		custom_tooltip = cwp_thw_failed_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = {
+		name = cwp_thw.5.b
+		scope:cwp_thw_refuser = { add_modifier = { name = cwp_thw_cut_off months = 12 } }
+		change_relations = { country = scope:cwp_thw_refuser value = -20 }
+		ai_chance = {
+			base = 8
+		}
+	}
+}
+
+cwp_thw.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thw.6.t
+	desc = cwp_thw.6.d
+
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		cwp_th_is_leader = yes
+		exists = scope:cwp_thw_client
+		scope:cwp_thw_client = { is_at_war = yes }
+	}
+
+	option = {
+		name = cwp_thw.6.a
+		trigger = {
+			in_default = no
+		}
+		custom_tooltip = cwp_thw_lend_tt
+		hidden_effect = {
+			save_scope_as = cwp_thw_lender
+			scope:cwp_thw_client = { cwp_thw_lend = yes }
+		}
+		change_relations = { country = scope:cwp_thw_client value = 10 }
+		ai_chance = {
+			base = 18
+			modifier = {
+				trigger = { scaled_debt >= 0.5 }
+				add = -10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.6.b
+		default_option = yes
+		change_relations = { country = scope:cwp_thw_client value = -10 }
+		ai_chance = {
+			base = 8
+		}
+	}
+}
+
+cwp_thw.7 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_thw.7.t
+	desc = cwp_thw.7.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_variable = cwp_thw_owed
+		exists = var:cwp_thw_lender
+	}
+
+	immediate = {
+		var:cwp_thw_lender ?= { save_scope_as = cwp_thw_lender }
+	}
+
+	option = {
+		name = cwp_thw.7.a
+		default_option = yes
+		custom_tooltip = cwp_thw_repay_tt
+		hidden_effect = {
+			cwp_thw_repay = yes
+			cwp_thw_credit_clear = yes
+		}
+		change_relations = { country = scope:cwp_thw_lender value = 10 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_thw.7.b
+		change_relations = { country = scope:cwp_thw_lender value = -40 }
+		add_modifier = { name = cwp_thw_repudiated months = 60 }
+		custom_tooltip = cwp_thw_repudiate_tt
+		hidden_effect = {
+			set_variable = { name = cwp_thw_credit_refused value = yes years = 10 }
+			cwp_thw_credit_clear = yes
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { in_default = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_thw_lender = { relations:root <= relations_threshold:poor } }
+				add = 20
+			}
+		}
+	}
+}

@@ -1,0 +1,77 @@
+﻿# Cold War Project: ordinary wars between governments in the Cold War (cwp_thw_): two clients of one superpower at war, brokered
+# ceasefires, war credit. Civil wars belong to cwp_px_. Docs: docs/agents/areas/proxy-wars.md, "Wars between governments".
+
+# Country scope: this country depends on the superpower of the camp
+cwp_thw_is_client = {
+	is_subject = no
+	NOT = { cwp_th_is_leader = yes }
+	OR = {
+		cwp_th_on_$CAMP$_side = yes
+		cwp_th_src_promise = { CAMP = $CAMP$ }
+		cwp_th_src_aid_$CAMP$ = yes
+	}
+}
+
+# Country scope: the war it started against another government, neither of them a superpower, no story of its own
+cwp_thw_started_war = {
+	is_at_war = yes
+	is_subject = no
+	is_revolutionary = no
+	cwp_th_is_leader = no
+	save_temporary_scope_as = cwp_thw_starter
+	diplomatic_play ?= {
+		is_war = yes
+		cwp_io_play_is_between_governments = yes
+		NOT = { is_diplomatic_play_type = dp_cwp_sit_state_war }
+		initiator ?= scope:cwp_thw_starter
+		target ?= {
+			is_subject = no
+			cwp_th_is_leader = no
+			has_war_with = scope:cwp_thw_starter
+		}
+	}
+}
+
+# scope:cwp_thw_a (it started the war) and scope:cwp_thw_b are still fighting
+cwp_thw_war_goes_on = {
+	exists = scope:cwp_thw_a
+	exists = scope:cwp_thw_b
+	scope:cwp_thw_a = { has_war_with = scope:cwp_thw_b }
+}
+cwp_thw_both_clients = {
+	scope:cwp_thw_a = { cwp_thw_is_client = { CAMP = $CAMP$ } }
+	scope:cwp_thw_b = { cwp_thw_is_client = { CAMP = $CAMP$ } }
+}
+# Leader scope
+cwp_thw_both_ours = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			cwp_thw_both_clients = { CAMP = west }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			cwp_thw_both_clients = { CAMP = east }
+		}
+	}
+}
+
+# Country scope: a government at war that runs out of credit and has a superpower to ask
+cwp_thw_needs_credit = {
+	is_at_war = yes
+	is_subject = no
+	is_revolutionary = no
+	cwp_th_counts = yes
+	NOT = { has_variable = cwp_thw_credit_asked }
+	NOT = { has_modifier = cwp_thw_credit }
+	NOT = { has_variable = cwp_thw_credit_refused }
+	OR = {
+		in_default = yes
+		scaled_debt >= 0.5
+	}
+	any_scope_war = { war_duration_months >= 3 }
+	OR = {
+		cwp_th_on_west_side = yes
+		cwp_th_on_east_side = yes
+	}
+}

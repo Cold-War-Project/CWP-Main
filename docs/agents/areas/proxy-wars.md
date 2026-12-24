@@ -59,7 +59,14 @@ Opens for an independent, unelected, non-communist country of minor power rank o
 - `cwp_px.5`: every 3 years the strongest unfriendly neighbour is asked whether the rebels may use its territory.
 - Winning and losing: `cwp_px_war_decided` on `on_civil_war_won` records `proxy_war` endings and gives the patrons prestige plus or minus 3% for 3 years.
 
-Not built: expeditionary forces, two clients at war with each other, ceasefires in ordinary wars, war credit.
+Not built: expeditionary forces (sprint 2, task 11).
+
+## 6. Wars between governments (`cwp_thw_`, needs `cwp_th_`, see [regional-struggles.md](regional-struggles.md))
+
+- **Two clients at war** (`cwp_thw.1`): the superpower both depend on is asked at once. It arms one side and loses the other, which may turn to the rival superpower (`.4`), or it proposes a ceasefire, or it stays out.
+- **Ceasefires:** any other war between governments that has lasted a year is put to the superpower with more influence on the two. Both sides are asked in turn (`.2`, `.3`); a refusal costs relations with the broker (`.5`). A ceasefire ends the war on the pre-war borders with a truce of five years. Not for civil wars, colonial wars, wars of a superpower, or the wars of the situations (`dp_cwp_sit_state_war`). Recorded as `th_broker`.
+- **War credit** (`.6`): a government on a side that is at war for three months with debt at half its limit asks its superpower for a tenth of its revenue for a year. The bill comes after the war (`.7`): four years at a quarter of the rate, or refusal, with higher interest and no more credit for ten years.
+- Limits: one war every six months per superpower, the same war once in 18 months, credit once a year.
 
 ## What a launch must check
 
