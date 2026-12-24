@@ -51,6 +51,8 @@ The game swaps a picture only where a `.gui` file names it in plain text. `build
 
 Rules that `build.py` and `dds.py` follow by themselves: from 8,192 pixels on a picture is stored as BC7, whose sides must divide by 4, so they are rounded up. Pictures that the game reads frame by frame or shows pixel for pixel keep their exact size and are listed in `EXACT`. A name painted twice stops the build.
 
+A rule for you: a picture that a window lays over another one (`blend_mode` in a `modify_texture`) is taken without its alpha, except for `normal` and `alphamultiply`. To paint "nothing" there, use half grey for `overlay`, white for `multiply` and `darken`, black for the others; `nothing` makes the widget black.
+
 ## Sources
 
 The outlines of hands, animals and a few objects in `signs/glyphs*.tsv` come from [game-icons.net](https://game-icons.net) (CC BY 3.0). Each row names its artist; `sources.py` puts them into `credits.txt`: run it after adding one. All coasts, borders and cities are the mod's own map data, and the flat map is the team's own picture of 2023.

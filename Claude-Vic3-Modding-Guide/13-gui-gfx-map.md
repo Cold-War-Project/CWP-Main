@@ -57,6 +57,11 @@ widget = {
   any other mod doing the same and breaks on patches that touch that file, so keep GUI overrides minimal and
   re-diff them against vanilla after every patch.
 * Custom text icons (`@name!`) and text styles are also defined in `.gui` files (chapter 12).
+* `modify_texture` lays a second picture over a widget's own, and most values of `blend_mode` ignore the
+  alpha of that picture [GAME, `gfx/FX/cw/pdxgui_sprite_base.fxh`]: `overlay`, `multiply`, `add`,
+  `colordodge`, `lighten` and `darken` use its colours alone. "Changes nothing" is therefore half grey for
+  `overlay`, white for `multiply` and `darken`, black for the others; a fully clear picture used as an
+  `overlay` turns the widget black. Only `normal` looks at the alpha, and `alphamultiply` uses it as a mask.
 * The widget inspector and debug tooltips (debug mode) show which file and widget draw an on-screen element;
   use them to find what to edit. The `gui_editor` console command was removed in 1.9 according to the wiki;
   `GUI.CreateWidget` and `tweak` are the remaining console entry points [WIKI ?].
