@@ -40,7 +40,10 @@ cwp_ter.1 = {
 				add = 4
 			}
 			modifier = {
-				trigger = { country_has_voting_franchise = yes }
+				trigger = { # an elected government; a single party also gives votes
+					country_has_voting_franchise = yes
+					NOT = { has_law_or_variant = law_type:law_single_party_state }
+				}
 				factor = 0
 			}
 		}
@@ -51,6 +54,9 @@ cwp_ter.1 = {
 		name = cwp_ter.1.b
 		default_option = yes
 		change_relations = { country = scope:cwp_ter_victim value = -10 }
+		hidden_effect = {
+			scope:cwp_ter_victim = { set_variable = { name = cwp_ter_waved_off days = 30 } }
+		}
 		ai_chance = {
 			base = 4
 		}
@@ -76,6 +82,13 @@ cwp_ter.2 = {
 	title = cwp_ter.2.t
 	desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = cwp_ter.2.d_left
+				trigger = {
+					exists = scope:cwp_ter_host
+					has_variable = cwp_ter_waved_off
+				}
+			}
 			triggered_desc = {
 				desc = cwp_ter.2.d_abroad
 				trigger = { exists = scope:cwp_ter_host }
@@ -128,6 +141,7 @@ cwp_ter.2 = {
 		name = cwp_ter.2.c
 		trigger = {
 			exists = ig:ig_armed_forces
+			NOT = { has_variable = cwp_ter_waved_off }
 		}
 		if = {
 			limit = { has_technology_researched = airmobile_warfare }
@@ -142,6 +156,9 @@ cwp_ter.2 = {
 				var:cwp_ter_sheltered_by ?= scope:cwp_ter_host
 			}
 			change_infamy = 5
+		}
+		if = {
+			limit = { exists = scope:cwp_ter_host }
 			change_relations = { country = scope:cwp_ter_host value = -20 }
 		}
 		ai_chance = {
@@ -216,14 +233,27 @@ cwp_ter.3 = {
 	option = {
 		name = cwp_ter.3.c
 		trigger = {
-			scope:cwp_ter_host = { relations:root >= -20 }
+			# A haven that already shelters another country's enemies does not give all of them up for us.
+			scope:cwp_ter_host = { var:cwp_ter_victim ?= root }
 		}
-		random_list = {
-			40 = {
-				custom_tooltip = cwp_ter_extradited_tt
-				hidden_effect = { scope:cwp_ter_host = { set_variable = cwp_ter_surrendered } }
+		if = {
+			limit = { scope:cwp_ter_host = { relations:root >= -60 } }
+			random_list = {
+				40 = {
+					custom_tooltip = cwp_ter_extradited_tt
+					hidden_effect = { scope:cwp_ter_host = { set_variable = cwp_ter_surrendered } }
+				}
+				60 = { custom_tooltip = cwp_ter_not_extradited_tt }
 			}
-			60 = { custom_tooltip = cwp_ter_not_extradited_tt }
+		}
+		else = {
+			random_list = {
+				15 = {
+					custom_tooltip = cwp_ter_extradited_tt
+					hidden_effect = { scope:cwp_ter_host = { set_variable = cwp_ter_surrendered } }
+				}
+				85 = { custom_tooltip = cwp_ter_not_extradited_tt }
+			}
 		}
 		ai_chance = {
 			base = 4
