@@ -147,7 +147,7 @@ je_cwp_eur_coalfields = {
 		}
 	}
 
-	# Closed down with nothing in their place, or fifteen years without an answer.
+	# Closed down with nothing in their place.
 	outcome = {
 		header = je_cwp_eur_coalfields_closed_header
 		effect_header = je_cwp_eur_coalfields_closed_effect_header
@@ -155,22 +155,53 @@ je_cwp_eur_coalfields = {
 		color = "blue_negative"
 		flags = { historical }
 		trigger = {
-			OR = {
-				custom_tooltip = {
-					text = cwp_coal_two_closed_tt
-					has_variable = cwp_coal_n_closed
-					var:cwp_coal_n_closed >= 2
-				}
-				custom_tooltip = {
-					text = cwp_coal_fifteen_years_tt
-					scope:journal_entry.journal_entry_age >= 5475
-					NOT = { var:cwp_coal_n_work >= 2 }
-					NOT = { var:cwp_coal_n_kept >= 2 }
-				}
+			custom_tooltip = {
+				text = cwp_coal_two_closed_tt
+				has_variable = cwp_coal_n_closed
+				var:cwp_coal_n_closed >= 2
 			}
 		}
 		effect = {
 			cwp_record_ending = { JE = eur_coalfields END = closed_down }
+			custom_tooltip = cwp_coal_closed_effect_tt
+			hidden_effect = {
+				cwp_coal_mark_closed = yes
+				cwp_coal_conclude = yes
+			}
+		}
+	}
+
+	# Every coalfield has its own answer (one of each), or fifteen years without an answer in two of them.
+	outcome = {
+		header = je_cwp_eur_coalfields_mixed_header
+		effect_header = je_cwp_eur_coalfields_mixed_effect_header
+		conclusion_desc = je_cwp_eur_coalfields_mixed_desc
+		color = "white_outcome"
+		trigger = {
+			# Fewer than two coalfields still ours is the hidden ending below
+			hidden_trigger = {
+				any_scope_state = {
+					count >= 2
+					has_variable = cwp_coal_mark
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coal_all_settled_tt
+				has_variable = cwp_coal_n_open
+				OR = {
+					var:cwp_coal_n_open = 0
+					scope:journal_entry.journal_entry_age >= 5475
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coal_no_two_alike_tt
+				NOT = { var:cwp_coal_n_work >= 2 }
+				NOT = { var:cwp_coal_n_kept >= 2 }
+				NOT = { var:cwp_coal_n_closed >= 2 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_coalfields END = mixed }
 			custom_tooltip = cwp_coal_closed_effect_tt
 			hidden_effect = {
 				cwp_coal_mark_closed = yes
