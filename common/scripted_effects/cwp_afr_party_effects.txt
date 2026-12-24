@@ -1,0 +1,75 @@
+﻿# Cold War Project: Africa after independence, the one-party state (docs/agents/areas/africa-after-independence.md).
+
+# Root = a former colony. Asks the founding question once, and opens the journal entry of a one-party state.
+cwp_afr_party_yearly = {
+	# The entry is gone without an ending (a revolution can do that): clean up, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_afr_op_opened
+			NOT = { has_variable = cwp_afr_op_fresh }
+			NOT = { has_journal_entry = je_cwp_afr_one_party }
+		}
+		cwp_afr_op_cleanup = yes
+	}
+	else_if = {
+		limit = { cwp_afr_op_can_open = yes }
+		cwp_afr_op_open = yes
+	}
+	else_if = {
+		limit = { cwp_afr_party_can_ask = yes }
+		random = {
+			chance = 35
+			set_variable = cwp_afr_party_asked
+			trigger_event = { id = cwp_afr_party.1 popup = yes }
+		}
+	}
+}
+
+cwp_afr_op_open = {
+	set_variable = cwp_afr_op_opened
+	set_variable = { name = cwp_afr_op_founder value = ruler }
+	set_variable = { name = cwp_afr_op_fresh days = 60 }
+	set_variable = { name = cwp_afr_op_min months = 24 }
+	set_variable = { name = cwp_afr_op_long months = 120 }
+	add_modifier = { name = cwp_afr_op_undecided }
+	add_journal_entry = { type = je_cwp_afr_one_party }
+}
+
+# Country scope: the party settles on a course. Its modifier lasts as long as the journal entry.
+cwp_afr_op_choose = {
+	if = {
+		limit = { has_modifier = cwp_afr_op_undecided }
+		remove_modifier = cwp_afr_op_undecided
+	}
+	add_modifier = { name = cwp_afr_op_$PATH$ }
+	hidden_effect = { set_variable = cwp_afr_op_$PATH$ }
+}
+
+cwp_afr_op_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_afr_op_undecided }
+		remove_modifier = cwp_afr_op_undecided
+	}
+	if = {
+		limit = { has_modifier = cwp_afr_op_socialism }
+		remove_modifier = cwp_afr_op_socialism
+	}
+	if = {
+		limit = { has_modifier = cwp_afr_op_patrons }
+		remove_modifier = cwp_afr_op_patrons
+	}
+	if = {
+		limit = { has_modifier = cwp_afr_op_order }
+		remove_modifier = cwp_afr_op_order
+	}
+	remove_variable = cwp_afr_op_socialism
+	remove_variable = cwp_afr_op_patrons
+	remove_variable = cwp_afr_op_order
+	remove_variable = cwp_afr_op_opened
+	remove_variable = cwp_afr_op_founder
+	remove_variable = cwp_afr_op_min
+	remove_variable = cwp_afr_op_long
+	remove_variable = cwp_afr_op_life
+	remove_variable = cwp_afr_op_successor
+	remove_variable = cwp_afr_op_villages
+}

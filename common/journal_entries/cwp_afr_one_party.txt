@@ -1,0 +1,165 @@
+﻿# Cold War Project: the one-party state after independence (docs/agents/areas/africa-after-independence.md). Opened by script (cwp_afr_party_yearly), so it
+# declares neither is_shown_when_inactive nor possible. The party picks one course; elections, soldiers or time end the entry.
+
+je_cwp_afr_one_party = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	group = je_group_internal_affairs
+	activation_description = { always = yes }
+	scripted_button = cwp_afr_op_socialism_button
+	scripted_button = cwp_afr_op_patrons_button
+	scripted_button = cwp_afr_op_order_button
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_afr_one_party_status_conference
+				trigger = { has_modifier = cwp_afr_op_conference }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_one_party_status_undecided
+				trigger = { cwp_afr_op_path_chosen = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_one_party_status_successor
+				trigger = { cwp_afr_op_founder_gone = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_one_party_status_founder
+				trigger = { exists = ruler }
+			}
+			triggered_desc = { desc = je_cwp_afr_one_party_status_undecided }
+		}
+	}
+	on_yearly_pulse = {
+		random_events = {
+			60 = 0
+			20 = cwp_afr_party.2
+			20 = cwp_afr_party.3
+			20 = cwp_afr_party.4
+			10 = cwp_afr_party.5
+			15 = cwp_afr_party.6
+			40 = cwp_afr_party.7
+			10 = cwp_afr_party.8
+			60 = cwp_afr_party.9
+		}
+	}
+	# Several parties stand in elections again: by law, whoever passed it.
+	outcome = {
+		header = je_cwp_afr_op_elections_header
+		effect_header = je_cwp_afr_op_elections_effect_header
+		conclusion_desc = je_cwp_afr_op_elections_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_op_law_gone_tt
+				NOT = { has_law_or_variant = law_type:law_single_party_state }
+			}
+			custom_tooltip = {
+				text = cwp_afr_op_no_coup_tt
+				NOT = { has_variable = cwp_coup_recent }
+			}
+			custom_tooltip = {
+				text = cwp_afr_op_open_elections_tt
+				cwp_afr_holds_open_elections = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = elections }
+			add_modifier = { name = cwp_afr_op_elections_restored months = 60 }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	# Soldiers overthrow the party.
+	outcome = {
+		header = je_cwp_afr_op_soldiers_header
+		effect_header = je_cwp_afr_op_soldiers_effect_header
+		conclusion_desc = je_cwp_afr_op_soldiers_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = { text = cwp_afr_op_coup_tt has_variable = cwp_coup_recent }
+		}
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = soldiers }
+			add_modifier = { name = cwp_afr_op_overthrown months = 24 }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	# The party keeps office under a second leader and has kept its promises.
+	outcome = {
+		header = je_cwp_afr_op_outlived_header
+		effect_header = je_cwp_afr_op_outlived_effect_header
+		conclusion_desc = je_cwp_afr_op_outlived_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_op_long_tt
+				NOT = { has_variable = cwp_afr_op_long }
+			}
+			custom_tooltip = { text = cwp_afr_op_founder_gone_tt cwp_afr_op_founder_gone = yes }
+			custom_tooltip = {
+				text = cwp_afr_op_no_coup_tt
+				NOT = { has_variable = cwp_coup_recent }
+			}
+			cwp_afr_op_goals_met = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = outlived }
+			add_modifier = { name = cwp_afr_op_party_endures months = 120 }
+			set_variable = { name = cwp_afr_op_done years = 15 }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	# The party becomes a communist one.
+	outcome = {
+		header = je_cwp_afr_op_socialist_header
+		effect_header = je_cwp_afr_op_socialist_effect_header
+		conclusion_desc = je_cwp_afr_op_socialist_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_op_min_tt
+				NOT = { has_variable = cwp_afr_op_min }
+			}
+			custom_tooltip = { text = cwp_afr_op_communist_tt cwp_cw_is_communist_state = yes }
+		}
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = socialist }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	# The party is dissolved and nobody votes.
+	outcome = {
+		header = je_cwp_afr_op_strongman_header
+		effect_header = je_cwp_afr_op_strongman_effect_header
+		conclusion_desc = je_cwp_afr_op_strongman_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_op_law_gone_tt
+				NOT = { has_law_or_variant = law_type:law_single_party_state }
+			}
+			custom_tooltip = {
+				text = cwp_afr_op_no_coup_tt
+				NOT = { has_variable = cwp_coup_recent }
+			}
+			custom_tooltip = { text = cwp_afr_op_no_vote_tt country_has_voting_franchise = no }
+		}
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = strongman }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = { is_subject = yes }
+		effect = {
+			cwp_record_ending = { JE = afr_one_party END = void }
+			cwp_afr_op_cleanup = yes
+		}
+	}
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

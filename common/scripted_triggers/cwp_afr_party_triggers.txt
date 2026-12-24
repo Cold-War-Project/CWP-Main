@@ -1,0 +1,119 @@
+﻿# Cold War Project: Africa after independence, the one-party state (docs/agents/areas/africa-after-independence.md).
+
+# Country scope: a former colony, or a state whose capital lies in Sub-Saharan Africa (Liberia, Ethiopia).
+cwp_afr_party_place = {
+	OR = {
+		has_variable = cwp_former_colony
+		capital ?= { is_in_geographic_region = geographic_region_subsaharan_africa }
+	}
+}
+
+# Country scope: elections are held and more than one party may stand.
+cwp_afr_holds_open_elections = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+}
+
+# Country scope: the founding question can be asked.
+cwp_afr_party_can_ask = {
+	has_variable = cwp_former_colony
+	is_subject = no
+	is_at_war = no
+	cwp_afr_holds_open_elections = yes
+	cwp_cw_is_communist_state = no
+	NOT = { has_variable = cwp_afr_party_asked }
+	NOT = { has_variable = cwp_coup_recent }
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+	ruler ?= { interest_group ?= { has_party = yes } }
+}
+
+cwp_afr_op_can_open = {
+	cwp_afr_party_place = yes
+	is_subject = no
+	has_law_or_variant = law_type:law_single_party_state
+	cwp_cw_is_communist_state = no
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+	exists = ruler
+	NOT = { has_journal_entry = je_cwp_afr_one_party }
+	NOT = { has_variable = cwp_afr_op_opened }
+	NOT = { has_variable = cwp_afr_op_done }
+	NOT = { has_variable = cwp_coup_recent }
+}
+
+# Country scope: the leader who proclaimed the party state no longer rules.
+cwp_afr_op_founder_gone = {
+	has_variable = cwp_afr_op_opened
+	NOT = { var:cwp_afr_op_founder ?= { is_ruler_of_own_country = yes } }
+}
+
+cwp_afr_op_path_chosen = {
+	OR = {
+		has_variable = cwp_afr_op_socialism
+		has_variable = cwp_afr_op_patrons
+		has_variable = cwp_afr_op_order
+	}
+}
+
+cwp_afr_op_land_reformed = {
+	NOT = { has_law_or_variant = law_type:law_serfdom }
+	NOT = { has_law_or_variant = law_type:law_manorialism }
+	NOT = { has_law_or_variant = law_type:law_tenant_farmers }
+	NOT = { has_law_or_variant = law_type:law_latifundias }
+	NOT = { has_law_or_variant = law_type:law_expanded_latifundias }
+}
+
+# Country scope: the course the party chose has delivered. Each tooltip is a goal in the journal entry.
+cwp_afr_op_goals_met = {
+	trigger_if = {
+		limit = { has_variable = cwp_afr_op_socialism }
+		custom_tooltip = {
+			text = cwp_afr_op_goal_schools_tt
+			institution_investment_level = { institution = institution_schools value >= 3 }
+		}
+		custom_tooltip = {
+			text = cwp_afr_op_goal_health_tt
+			institution_investment_level = { institution = institution_health_system value >= 2 }
+		}
+		custom_tooltip = { text = cwp_afr_op_goal_land_tt cwp_afr_op_land_reformed = yes }
+	}
+	trigger_else_if = {
+		limit = { has_variable = cwp_afr_op_patrons }
+		custom_tooltip = { text = cwp_afr_op_goal_debt_tt scaled_debt < 0.5 }
+		custom_tooltip = {
+			text = cwp_afr_op_goal_groups_tt
+			NOT = { any_interest_group = { is_marginal = no ig_approval < -5 } }
+		}
+	}
+	trigger_else_if = {
+		limit = { has_variable = cwp_afr_op_order }
+		custom_tooltip = {
+			text = cwp_afr_op_goal_police_tt
+			institution_investment_level = { institution = institution_home_affairs value >= 3 }
+		}
+		custom_tooltip = {
+			text = cwp_afr_op_goal_calm_tt
+			NOT = { any_scope_state = { turmoil >= 0.15 } }
+		}
+	}
+	trigger_else = { custom_tooltip = { text = cwp_afr_op_goal_path_tt always = no } }
+}
+
+# Country scope: the time is ripe for a national conference: the party is weak, and there is an example or an empty treasury.
+cwp_afr_op_conference_due = {
+	NOT = { has_variable = cwp_afr_op_conference_cooldown }
+	NOT = { has_variable = cwp_afr_op_min }
+	OR = {
+		government_legitimacy < 45
+		any_scope_state = { turmoil >= 0.2 }
+	}
+	OR = {
+		in_default = yes
+		scaled_debt > 0.8
+		any_country = {
+			count >= 2
+			is_adjacent_to_country = root
+			cwp_afr_holds_open_elections = yes
+		}
+		NOT = { any_country = { cwp_cw_is_east_leader = yes } }
+	}
+}
