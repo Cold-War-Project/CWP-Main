@@ -37,7 +37,7 @@ je_cwp_example = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 	activation_description = { always = yes }
 	is_shown_when_inactive = { }             # root = country (country context)
-	possible = { }                           # both true -> activates; leave both out when add_journal_entry opens it
+	possible = { }                           # both true -> activates; add_journal_entry does not skip these two, it fails: leave both out
 	immediate = { }                          # on activation; save scopes/variables here
 	scripted_button = cwp_button_key         # repeatable
 	scripted_progress_bar = cwp_bar_key      # optional
