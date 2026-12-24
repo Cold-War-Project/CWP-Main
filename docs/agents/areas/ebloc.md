@@ -15,7 +15,7 @@ Prefix `cwp_ebloc_`, event namespace `cwp_ebloc`. **Rule (2 Dec 2026):** outcome
 
 ## The crisis of party rule
 
-**Unrest** (`cwp_ebloc_unrest_value`) adds up the support of every movement with radicalism 0.25 or more, except communist and cultural-minority ones. In the 1958 save no single listed movement carried a crisis while anger was spread over many. **Threshold** (`cwp_ebloc_crisis_threshold`): 20%; -5 each if the overlord denounced the cult, we signed Helsinki, or an ally left or was tolerated in the last 5 years (`cwp_ebloc_precedent_var`); -10 if it renounced intervention; +5 if it sent troops in the last 10 years (`cwp_ebloc_tanks_var`); never below 10%. The domino of 1989 follows from the rule. `cwp_ebloc_signed_helsinki` reads today's `cwp_eur_helsinki`; when `cwp_eur_helsinki_strong` exists, switch it there.
+**Unrest** (`cwp_ebloc_unrest_value`) adds up the support of every movement with radicalism 0.25 or more, except communist ones and those of the national question (`cwp_ebloc_is_national_question_movement`: cultural and religious minorities, minority rights, Muslim nationalist and pan-national movements). In the 1958 save no single listed movement carried a crisis while anger was spread over many. **Threshold** (`cwp_ebloc_crisis_threshold`): 20%; -5 each if the overlord denounced the cult, we signed Helsinki, or an ally left or was tolerated in the last 5 years (`cwp_ebloc_precedent_var`); -10 if it renounced intervention; +5 if it sent troops in the last 10 years (`cwp_ebloc_tanks_var`); never below 10%. The domino of 1989 follows from the rule. `cwp_ebloc_signed_helsinki` reads today's `cwp_eur_helsinki`; when `cwp_eur_helsinki_strong` exists, switch it there.
 
 | Door (first that holds) | Condition |
 |---|---|
@@ -24,10 +24,10 @@ Prefix `cwp_ebloc_`, event namespace `cwp_ebloc`. **Rule (2 Dec 2026):** outcome
 | street | unrest at the threshold, and radicals 5% or legitimacy under 50 |
 
 - `cwp_ebloc_open_crisis = { DOOR = x }` adds the entry; it has no `possible`, so it can be added again. Cooldown 10 years, 5 after `stalled`. Not in a multi-party democracy, not during a takeover, not in the GDR while a German entry tells its story.
-- The government chooses once (`.10`): reform, hold the line, or fill the shops. Terms, goulash and order need 12 months; the overlord's troops and leaving the bloc end it at once.
+- The government chooses once (`.10`): reform, hold the line, or fill the shops (goulash then needs living standards 0.5 above the start of the crisis, `cwp_ebloc_crisis_sol_goal`). Terms, goulash and order need 12 months; the overlord's troops and leaving the bloc end it at once.
 - Fallen living standards without organized workers can bring a price rise (`.21`); letting it stand opens the workers' door.
 
-**The overlord answers** (`cwp_ebloc.11`, 30 days later) when a subject takes the reform course, declares neutrality, or has 35% unrest whatever it chose. Subjects queue on `cwp_ebloc_crisis_targets`. *Troops* prevail with legitimacy 30, no war and an Armed Forces that approves, otherwise liberty desire +50; they cost 20 relations with the western leader. `cwp_ebloc_tanks_shock` (global, 5 years) keeps the AI from declaring neutrality. *Tolerating* sets the precedent. Independence itself comes from the game's subject mechanics, never from script.
+**The overlord answers** (`cwp_ebloc.11`, 30 days later) when a subject takes the reform course, declares neutrality, or has 35% unrest whatever it chose. Subjects queue on `cwp_ebloc_crisis_targets`. *Troops* prevail with legitimacy 30, no war and an Armed Forces that approves, otherwise liberty desire +50; they cost 20 relations with the western leader. `cwp_ebloc_tanks_shock` (global, 5 years) keeps the AI from declaring neutrality. A rising crushed in the GDR has the same effects (`cwp_ebloc_tanks_have_rolled`). *Tolerating* sets the precedent. Independence itself comes from the game's subject mechanics, never from script.
 
 ## Doctrine
 
