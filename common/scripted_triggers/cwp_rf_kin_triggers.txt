@@ -1,0 +1,88 @@
+﻿# Cold War Project: ethnic kin return home, triggers (docs/agents/areas/kin-return.md).
+
+# Country scope: the policy works this month.
+cwp_rf_kin_can_take = {
+	in_default = no
+	is_at_war = no
+	NOT = { has_law_or_variant = law_type:law_closed_borders }
+}
+
+# Country scope: the yearly search is worth its cost. ISR has its own system (aliyah).
+cwp_rf_kin_may_search = {
+	NOT = { c:ISR ?= this }
+	cwp_rf_kin_can_take = yes
+	OR = {
+		has_variable = cwp_rf_kin_policy
+		AND = {
+			NOT = { has_variable = cwp_rf_kin_done }
+			NOT = { has_variable = cwp_rf_kin_none }
+			total_population >= 2000000
+		}
+	}
+}
+
+# Country scope X; reads scope:cwp_rf_kin_h, the kin state: people can leave X for it. Never a pair with Israel or
+# Palestine while the Palestine switch of the mass-migration system is off.
+cwp_rf_kin_can_leave = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_rf_kin_h }
+	NOT = { has_war_with = scope:cwp_rf_kin_h }
+	cwp_mig_origin_closed = no
+	OR = {
+		global_var:cwp_mig_exc_palestine ?= 1
+		NOR = {
+			c:ISR ?= this
+			c:PAL ?= this
+			c:ISR ?= scope:cwp_rf_kin_h
+			c:PAL ?= scope:cwp_rf_kin_h
+		}
+	}
+}
+
+# Country scope X; reads scope:cwp_rf_kin_h, the kin state: X is not richer, people can leave it, and one of the kin
+# state's cultures is a minority there that has a reason to go. The cheap tests come first.
+cwp_rf_kin_source = {
+	average_sol <= scope:cwp_rf_kin_h.average_sol
+	cwp_rf_kin_can_leave = yes
+	save_temporary_scope_as = cwp_rf_kin_x
+	scope:cwp_rf_kin_h = {
+		any_primary_culture = { cwp_rf_kin_minority_there = yes }
+	}
+}
+
+# Culture scope; reads scope:cwp_rf_kin_x and scope:cwp_rf_kin_h: a minority of at least 20,000 people in X, which is
+# clearly poorer than the kin state or persecutes them.
+cwp_rf_kin_minority_there = {
+	NOT = { is_primary_culture_of = scope:cwp_rf_kin_x }
+	save_temporary_scope_as = cwp_rf_kin_cand
+	scope:cwp_rf_kin_x = {
+		cwp_rf_kin_total >= 20000
+		OR = {
+			average_sol <= cwp_rf_kin_home_sol_less_2
+			country_turmoil >= 0.2
+			country_average_cultural_acceptance = {
+				target = scope:cwp_rf_kin_cand
+				value < acceptance_status_2
+			}
+		}
+	}
+}
+
+# State scope abroad; reads scope:cwp_rf_kin_cu: the state is in turmoil, or the kin's acceptance is under 20.
+cwp_rf_kin_hostile = {
+	OR = {
+		turmoil >= 0.2
+		owner ?= {
+			country_average_cultural_acceptance = {
+				target = scope:cwp_rf_kin_cu
+				value < acceptance_status_2
+			}
+		}
+	}
+}
+
+# State scope: no other scripted migration runs here.
+cwp_rf_kin_state_free = {
+	NOT = { has_variable = cwp_mig_flow }
+	NOT = { has_variable = cwp_rf_busy }
+}
