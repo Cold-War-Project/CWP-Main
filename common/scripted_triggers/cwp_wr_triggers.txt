@@ -1,0 +1,255 @@
+﻿# Cold War Project: women's rights and family law (docs/agents/areas/womens-rights.md). Country scope unless noted.
+
+# A competitive vote: a franchise, more than one party, no emergency rule.
+cwp_wr_free_vote = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	NOT = { has_variable = cwp_tmpl_er_active }
+}
+
+# The two laws the reforms can be attached to.
+cwp_wr_law_allows = {
+	OR = {
+		has_law_or_variant = law_type:law_womens_suffrage
+		has_law_or_variant = law_type:law_women_in_the_workplace
+	}
+}
+
+# The law on the rights of women carries amendment $A$.
+cwp_wr_has = {
+	active_law:lawgroup_rights_of_women ?= {
+		has_amendment = amendment_type:$A$
+	}
+}
+
+# The feminist movement has at least $VALUE$ support.
+cwp_wr_movement_at = {
+	any_political_movement = {
+		is_political_movement_type = movement_feminist
+		political_movement_support >= $VALUE$
+	}
+}
+
+cwp_wr_governs = {
+	ig:$IG$ ?= { is_in_government = yes }
+}
+
+### When a question is ripe. The waits run in the entry's pulse, so they count only while it is open.
+
+# Equal pay: a labor movement that can press it (or a mine or rail strike), and women in shops and offices in numbers.
+# Mass retailing is the marker; a very strong women's movement gets there without it.
+cwp_wr_pay_ripe = {
+	OR = {
+		ig:ig_trade_unions ?= { ig_clout >= 0.15 }
+		any_scope_state = {
+			OR = {
+				has_modifier = mining_strike_modifier
+				has_modifier = railway_strike_modifier
+			}
+		}
+	}
+	OR = {
+		cwp_wr_movement_at = { VALUE = 0.1 }
+		AND = {
+			has_technology_researched = shopping_malls
+			pop_type_percent_country = {
+				target = pop_type:clerks
+				value >= 0.05
+			}
+		}
+	}
+}
+
+# Family law: a generation of university women, and churches that cannot shut the question out, or a movement that opens it.
+cwp_wr_family_ripe = {
+	has_technology_researched = mass_higher_education
+	OR = {
+		NOT = { ig:ig_devout ?= { is_powerful = yes } }
+		cwp_wr_movement_at = { VALUE = 0.05 }
+	}
+}
+
+# Contraception and abortion: modern pharmaceuticals (valium is the marker of the pill's decade), and someone to raise it:
+# the movement, courts that hear the case, or a generation of university women.
+cwp_wr_body_ripe = {
+	has_technology_researched = valium
+	OR = {
+		cwp_wr_movement_at = { VALUE = 0.05 }
+		has_law_or_variant = law_type:law_independent_judiciary
+		has_technology_researched = mass_higher_education
+	}
+}
+
+cwp_wr_can_ask_pay = {
+	NOT = {
+		AND = {
+			has_journal_entry = je_cwp_wr_rights
+			has_variable = cwp_wr_wait_pay
+		}
+	}
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_equal_pay } }
+	cwp_wr_pay_ripe = yes
+}
+
+# Refused or voted down, and still ripe
+cwp_wr_shut_pay = {
+	has_variable = cwp_wr_wait_pay
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_equal_pay } }
+	cwp_wr_pay_ripe = yes
+}
+
+cwp_wr_can_ask_family = {
+	NOT = {
+		AND = {
+			has_journal_entry = je_cwp_wr_rights
+			has_variable = cwp_wr_wait_family
+		}
+	}
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_family_law } }
+	cwp_wr_family_ripe = yes
+}
+
+# Refused or voted down, and still ripe
+cwp_wr_shut_family = {
+	has_variable = cwp_wr_wait_family
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_family_law } }
+	cwp_wr_family_ripe = yes
+}
+
+cwp_wr_can_ask_body = {
+	NOT = {
+		AND = {
+			has_journal_entry = je_cwp_wr_rights
+			has_variable = cwp_wr_wait_body
+		}
+	}
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion } }
+	cwp_wr_body_ripe = yes
+}
+
+# Refused or voted down, and still ripe
+cwp_wr_shut_body = {
+	has_variable = cwp_wr_wait_body
+	NOT = { cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion } }
+	cwp_wr_body_ripe = yes
+}
+
+# The Religious Groups share power while contraception and abortion are legal, and no repeal campaign ran in the last
+# ten years. Like an open question, this also opens the entry again.
+cwp_wr_repeal_ready = {
+	NOT = { has_variable = cwp_wr_backlash_cd }
+	cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion }
+	ig:ig_devout ?= {
+		is_in_government = yes
+		ig_clout >= 0.1
+	}
+}
+
+# A test case can come up. The two cases mirror each other: independent courts, a law that has stood against two
+# attempts to change it, and the side that wants the change at 10% clout.
+cwp_wr_case_for_reform = {
+	has_law_or_variant = law_type:law_independent_judiciary
+	cwp_wr_refused_body_shown >= 2
+	cwp_wr_shut_body = yes
+	ig:ig_intelligentsia ?= { ig_clout >= 0.1 }
+}
+
+cwp_wr_case_for_repeal = {
+	has_law_or_variant = law_type:law_independent_judiciary
+	cwp_wr_upheld_body_shown >= 2
+	cwp_wr_has = { A = amendment_cwp_wr_contraception_abortion }
+	ig:ig_devout ?= { ig_clout >= 0.1 }
+}
+
+# An ending falls due this month: no new question is raised over it. Same conditions as the outcomes of the entry.
+cwp_wr_ending_due = {
+	NOT = { has_variable = cwp_wr_vote }
+	OR = {
+		AND = {
+			cwp_wr_held >= 3
+			cwp_wr_all_months_shown >= 60
+		}
+		AND = {
+			cwp_wr_any_lost = yes
+			cwp_wr_lost_months_shown >= 60
+		}
+		AND = {
+			cwp_wr_held = 2
+			cwp_wr_two_months_shown >= 120
+			cwp_wr_any_closed = yes
+		}
+	}
+}
+
+cwp_wr_any_question = {
+	OR = {
+		cwp_wr_can_ask_pay = yes
+		cwp_wr_can_ask_family = yes
+		cwp_wr_can_ask_body = yes
+	}
+}
+
+cwp_wr_any_shut = {
+	OR = {
+		cwp_wr_shut_pay = yes
+		cwp_wr_shut_family = yes
+		cwp_wr_shut_body = yes
+	}
+}
+
+# A question that is closed: refused, voted down or repealed
+cwp_wr_any_closed = {
+	OR = {
+		has_variable = cwp_wr_wait_pay
+		has_variable = cwp_wr_wait_family
+		has_variable = cwp_wr_wait_body
+	}
+}
+
+cwp_wr_any_lost = {
+	OR = {
+		has_variable = cwp_wr_lost_pay
+		has_variable = cwp_wr_lost_family
+		has_variable = cwp_wr_lost_body
+	}
+}
+
+cwp_wr_any_won = {
+	OR = {
+		has_variable = cwp_wr_won_pay
+		has_variable = cwp_wr_won_family
+		has_variable = cwp_wr_won_body
+	}
+}
+
+# Gone in the last days, by a repeal or by a change of law
+cwp_wr_any_fell = {
+	OR = {
+		has_variable = cwp_wr_fell_pay
+		has_variable = cwp_wr_fell_family
+		has_variable = cwp_wr_fell_body
+	}
+}
+
+# Governments answer to an elected parliament, so a referendum can be called by a simple act.
+cwp_wr_parliament_governs = {
+	OR = {
+		has_law_or_variant = law_type:law_parliamentary_republic
+		AND = {
+			has_law_or_variant = law_type:law_monarchy
+			cwp_crown_has_elected_parliament = yes
+		}
+	}
+}
+
+# The player is not asked while another popup of this family is recent.
+cwp_wr_may_ask = {
+	cwp_wr_free_vote = yes
+	NOT = { has_variable = cwp_wr_vote }
+	NOT = {
+		AND = {
+			is_player = yes
+			has_variable = cwp_dem_quiet
+		}
+	}
+}
