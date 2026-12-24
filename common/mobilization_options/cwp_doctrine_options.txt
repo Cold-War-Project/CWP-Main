@@ -1,6 +1,9 @@
 ﻿# Cold War Project: one doctrine per army, and a belt of surface-to-air missiles (docs/agents/areas/arms-and-doctrine.md).
 # The three doctrines exclude each other, as the transport options do. Changing one while the army is mobilized halves
 # its organization, so a doctrine is a choice for a war and not for a battle.
+# How the AI picks an option: ai_weight times the ai_value of the option's unit modifiers (common/modifier_type_definitions
+# in vanilla) against 20 times the price of its upkeep. An option whose modifiers add up to zero or less is never picked,
+# whatever its weight, and weight 1 is only enough for a cheap one.
 
 # Soviet deep operations, and AirLand Battle in the West: armor breaks through on open ground
 mobilization_option_cwp_deep_operations = {
@@ -132,11 +135,13 @@ mobilization_option_cwp_territorial_defense = {
 	}
 
 	unit_modifier = {
-		unit_defense_mult = 0.15
-		unit_offense_mult = -0.25
+		unit_defense_mult = 0.20
+		unit_offense_mult = -0.15
 	}
 
-	# Only a militia country that is being attacked: on an attacking army this doctrine does harm
+	# Only a militia country that is being attacked by foreigners: on an attacking army this doctrine does harm, and in a
+	# war between two governments of one nation (China, Korea) both sides must be able to win. Guerrillas have their own
+	# defense bonus
 	ai_weight = {
 		value = 0
 
@@ -145,9 +150,15 @@ mobilization_option_cwp_territorial_defense = {
 				scope:military_formation.owner = {
 					has_law_or_variant = law_type:law_national_militia
 					any_scope_war = { is_on_defending_side = PREV }
+					cwp_irr_is_irregular = no
+					NOT = {
+						any_enemy_in_war = {
+							any_primary_culture = { is_primary_culture_of = scope:military_formation.owner }
+						}
+					}
 				}
 			}
-			add = 1
+			add = 8
 		}
 	}
 
@@ -220,6 +231,7 @@ mobilization_option_cwp_clear_and_hold = {
 	}
 
 	unit_modifier = {
+		unit_defense_mult = 0.15
 		unit_devastation_mult = -0.5
 		unit_offense_mult = -0.1
 	}
@@ -245,7 +257,7 @@ mobilization_option_cwp_clear_and_hold = {
 					}
 				}
 			}
-			add = 1
+			add = 8
 		}
 	}
 
@@ -286,8 +298,18 @@ mobilization_option_cwp_sam_belt = {
 		unit_defense_add = 10
 	}
 
+	# Missiles are dear: worth it only against an enemy who has aircraft
 	ai_weight = {
-		value = 1
+		value = 0
+
+		if = {
+			limit = {
+				scope:military_formation.owner = {
+					any_enemy_in_war = { cwp_doctrine_has_air_force = yes }
+				}
+			}
+			add = 12
+		}
 	}
 
 	group = air_defense
