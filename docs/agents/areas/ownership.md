@@ -5,7 +5,7 @@ Two parts: the 1946 split (history files, written from a table) and what governm
 ## The 1946 split
 
 - `tools/start_history/ownership_1946.tsv` holds the state's and the workers' share per country and sector, with a certainty
-  mark and a source. Most rows are estimates marked `unchecked`; correct a row and rerun the tool, never edit the
+  mark and a source. Correct a row and rerun the tool, never edit the
   `add_ownership` lines by hand.
 - `python3 -m tools.start_history ownership [--save SAVE] [--write]` applies it. It changes owners only, never levels, and is
   rerunnable. **Run it last**, after any slice that resizes blocks and after a merge conflict in `common/history/buildings`
@@ -16,8 +16,14 @@ Two parts: the 1946 split (history files, written from a table) and what governm
   `bureaucrat_owned`.
 - Left alone: ROC and PRC (the Chinese Civil War owns those blocks), the Soviet-held Manchurian states, trade centers (start
   budgets rest on their income; the AI sells them within a few years) and foreign ownership, which the start barely models.
-- British coal and railways count as state-owned: the government controlled them from the war until they vested in 1947 and
-  1948.
+- The date is 1 January 1946 and the test is ownership, not wartime control: British coal (vested 1947) and railways (1948) start
+  private, and a Labour government wants to take them over in play. Seized, abandoned or German property run by the
+  state or an occupation authority counts as the state's (Poland, the Soviet zone, Austria, the Ruhr mines).
+- Sources: a row's `source` column names the page read; `unchecked` marks an estimate. H: the source gives the number;
+  M: the source describes it; L: inference. Best sourced: Italy (Constituent Assembly report of 1946), Turkey (Sarc 1948),
+  Poland, Czechoslovakia, German electricity. Weakest: the western zones of Germany, France, India, and most small countries.
+- Soviet farms stay with the state in the game although kolkhozes sowed 78% of the land in 1940 (Harrison): the state set their plan
+  and took the surplus.
 
 ## Afterwards
 
