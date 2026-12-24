@@ -1,7 +1,7 @@
 ﻿# Cold War Project: public hospitals, debug events only (console: event cwp_hl.90 TAG). docs/agents/areas/public-health.md
 namespace = cwp_hl
 
-# Enough hospitals in every incorporated state of the country (general wards). They still have to hire.
+# Hospitals for all the people, as far as the offices reach.
 cwp_hl.90 = {
 	type = country_event
 	hidden = yes
@@ -9,55 +9,14 @@ cwp_hl.90 = {
 	trigger = { always = yes }
 
 	immediate = {
-		every_scope_state = {
-			limit = { is_incorporated = yes }
-			if = {
-				limit = { state_population >= 0 }
-				create_building = {
-					building = building_public_hospital
-					level = 1
-				}
-			}
-			if = {
-				limit = { state_population >= 1500000 }
-				create_building = {
-					building = building_public_hospital
-					level = 2
-				}
-			}
-			if = {
-				limit = { state_population >= 2500000 }
-				create_building = {
-					building = building_public_hospital
-					level = 4
-				}
-			}
-			if = {
-				limit = { state_population >= 5000000 }
-				create_building = {
-					building = building_public_hospital
-					level = 8
-				}
-			}
-			if = {
-				limit = { state_population >= 10000000 }
-				create_building = {
-					building = building_public_hospital
-					level = 15
-				}
-			}
-			if = {
-				limit = { state_population >= 20000000 }
-				create_building = {
-					building = building_public_hospital
-					level = 30
-				}
-			}
-		}
+		cwp_hl_plan = { PEOPLE = cwp_hl_people_all }
+		cwp_hl_refresh_country = yes
+		debug_log = "cwp_hl debug: hospitals refreshed"
+		debug_log_scopes = yes
 	}
 }
 
-# Refresh every state now and log what the hospitals give.
+# Refresh now and log the country's numbers (cwp_hl_served, cwp_hl_care).
 cwp_hl.91 = {
 	type = country_event
 	hidden = yes
@@ -66,31 +25,8 @@ cwp_hl.91 = {
 
 	immediate = {
 		cwp_hl_refresh_country = yes
-		every_scope_state = {
-			limit = { has_building = building_public_hospital }
-			debug_log = "cwp_hl debug 91: hospital care on this state (tenths of a percent, in cwp_hl_care)"
-			debug_log_scopes = yes
-		}
-	}
-}
-
-# Close half the hospitals of the state that has most, as the AI does in a lasting deficit.
-cwp_hl.93 = {
-	type = country_event
-	hidden = yes
-
-	trigger = { always = yes }
-
-	immediate = {
-		ordered_scope_state = {
-			limit = { has_building = building_public_hospital }
-			order_by = b:building_public_hospital.level
-			position = 0
-			check_range_bounds = no
-			debug_log = "cwp_hl debug 93: this state closes half its public hospitals"
-			debug_log_scopes = yes
-			cwp_hl_close_half = yes
-		}
+		debug_log = "cwp_hl debug: hospitals refreshed"
+		debug_log_scopes = yes
 	}
 }
 
@@ -102,10 +38,39 @@ cwp_hl.92 = {
 	trigger = { always = yes }
 
 	immediate = {
-		every_scope_state = {
-			limit = { has_building = building_public_hospital }
-			remove_building = building_public_hospital
-			cwp_hl_refresh_state = yes
-		}
+		cwp_hl_plan = { PEOPLE = cwp_hl_people_none }
+		cwp_hl_refresh_country = yes
+		debug_log = "cwp_hl debug: hospitals refreshed"
+		debug_log_scopes = yes
+	}
+}
+
+# Close half the hospitals, as the AI does in a lasting deficit.
+cwp_hl.93 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { always = yes }
+
+	immediate = {
+		cwp_hl_plan = { PEOPLE = cwp_hl_people_half }
+		cwp_hl_refresh_country = yes
+		debug_log = "cwp_hl debug: hospitals refreshed"
+		debug_log_scopes = yes
+	}
+}
+
+# The AI's yearly decision.
+cwp_hl.94 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { always = yes }
+
+	immediate = {
+		cwp_hl_ai_year = yes
+		cwp_hl_refresh_country = yes
+		debug_log = "cwp_hl debug: hospitals refreshed"
+		debug_log_scopes = yes
 	}
 }

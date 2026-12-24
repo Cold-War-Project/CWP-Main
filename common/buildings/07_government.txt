@@ -33,6 +33,7 @@
 		pmg_base_government_administration
 		pmg_admin_telecom
 		pmg_administration_outsourcing
+		pmg_cwp_hl_public_hospitals
 	}
 
 	icon = "gfx/interface/icons/building_icons/building_government_administration.dds"
@@ -88,80 +89,6 @@ building_university = {
 	icon = "gfx/interface/icons/building_icons/building_university.dds"
 
 	required_construction = construction_cost_medium
-
-	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_monuments.dds"
-}
-
-# Public hospitals carry the part of the health laws' cut in deaths that staff, medicines and money must deliver:
-# common/script_values/cwp_hl_values.txt, docs/agents/areas/public-health.md
-building_public_hospital = {
-	building_group = bg_public_health
-
-	city_type = city
-
-	levels_per_mesh = 50
-
-	unlocking_technologies = {
-		medical_science
-	}
-
-	production_method_groups = {
-		pmg_cwp_hl_base_public_hospital
-	}
-
-	icon = "gfx/interface/icons/building_icons/hospitals.dds"
-
-	required_construction = construction_cost_low
-
-	# State scope. No level more than the people of the state can use.
-	possible = {
-		is_incorporated = yes
-		custom_tooltip = {
-			text = cwp_hl_hospital_needs_law_tt
-			owner = { cwp_hl_has_health_system = yes }
-		}
-		custom_tooltip = {
-			text = cwp_hl_hospital_needs_patients_tt
-			cwp_hl_state_needs_hospital = yes
-		}
-	}
-
-	should_auto_expand = {
-		occupancy >= 0.8
-		NOT = { is_under_construction = yes }
-		owner = { cwp_hl_can_afford_hospitals = yes }
-		state = {
-			cwp_hl_state_needs_hospital = yes
-		}
-	}
-
-	# State scope. Nothing while the owner cannot pay, has no health system or serves the state already.
-	ai_value = {
-		value = 0
-		if = {
-			limit = {
-				is_incorporated = yes
-				owner ?= { cwp_hl_can_afford_hospitals = yes }
-				cwp_hl_state_worth_hospital = yes
-				cwp_hl_state_needs_hospital = yes
-				NOT = {
-					any_scope_building = {
-						is_building_type = building_public_hospital
-						is_under_construction = yes
-					}
-				}
-			}
-			add = 1000
-			if = {
-				limit = { owner ?= { institution_investment_level = { institution = institution_health_system value >= 3 } } }
-				add = 500
-			}
-			if = {
-				limit = { cwp_hl_coverage < 0.5 }
-				add = 500
-			}
-		}
-	}
 
 	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_monuments.dds"
 }

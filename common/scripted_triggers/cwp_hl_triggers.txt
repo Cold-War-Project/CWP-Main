@@ -14,33 +14,34 @@ cwp_hl_has_health_system = {
 	NOT = { has_law_or_variant = law_type:law_no_health_system }
 }
 
-# State scope. The hospitals built so far cannot serve everybody, even with full staff.
-cwp_hl_state_needs_hospital = {
-	state_population > cwp_hl_built_places
+# State scope. The offices here run public hospitals.
+cwp_hl_state_has_hospitals = {
+	has_building = building_government_administration
+	b:building_government_administration ?= {
+		OR = {
+			has_active_production_method = pm_cwp_hl_general_wards
+			has_active_production_method = pm_cwp_hl_specialist_departments
+			has_active_production_method = pm_cwp_hl_intensive_care
+			has_active_production_method = pm_cwp_hl_electronic_records
+		}
+	}
 }
 
-# State scope. The market lacks medicine.
+# Country scope. The market lacks medicine.
 cwp_hl_medicine_shortage = {
-	market ?= {
-		mg:pharmaceuticals ?= { market_goods_has_goods_shortage = yes }
+	capital ?= {
+		market ?= {
+			mg:pharmaceuticals ?= { market_goods_has_goods_shortage = yes }
+		}
 	}
 }
 
-# State scope. The first hospital goes to the capital state or a state with 250,000 people or more.
-cwp_hl_state_worth_hospital = {
-	OR = {
-		has_building = building_public_hospital
-		is_capital = yes
-		state_population >= 250000
-	}
-}
-
-# Country scope. A health system, no lasting money trouble, no new loans, and a surplus that carries more hospitals.
+# Country scope. A health system, no lasting money trouble, no new loans, and a surplus.
 cwp_hl_can_afford_hospitals = {
 	cwp_hl_has_health_system = yes
-	cwp_ai_state_affordable = yes
 	taking_loans = no
-	net_fixed_income >= cwp_hl_surplus_needed
+	net_fixed_income >= 1000
+	cwp_ai_state_affordable = yes
 }
 
 # Country scope. The country can no longer carry what it has: in default, or on a debt of half its limit while it borrows

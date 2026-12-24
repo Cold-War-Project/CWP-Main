@@ -1,18 +1,27 @@
-﻿# Cold War Project: public hospitals (docs/agents/areas/public-health.md).
+﻿# Cold War Project: public hospitals, a production method of the offices (docs/agents/areas/public-health.md).
+#
+# VARIABLES (country): cwp_hl_served 0 to 1, the share of the people whom hospitals serve, as of the last refresh;
+# cwp_hl_care the multiplier of cwp_hl_hospital_care in force; cwp_hl_start_tier the 1946 capacity tier, removed when the
+# game starts. Inside cwp_hl_plan only: cwp_hl_left the people still to serve.
+# Global: cwp_hl_start_staffing (12 months) hospitals count as staffed and supplied.
 
-# State scope. Refreshes the cut in deaths that the state's hospitals give. Writes only when the value moved.
-cwp_hl_refresh_state = {
+# Country scope. Counts the people served and renews the cut in deaths. Writes the modifier only when its value moved.
+cwp_hl_refresh_country = {
+	if = {
+		limit = { cwp_hl_has_health_system = yes }
+		set_variable = { name = cwp_hl_served value = cwp_hl_coverage_now }
+	}
+	else_if = {
+		limit = { has_variable = cwp_hl_served }
+		remove_variable = cwp_hl_served
+	}
 	if = {
 		limit = { cwp_hl_hospital_care_value > 0 }
 		if = {
 			limit = {
 				OR = {
 					NOT = { has_modifier = cwp_hl_hospital_care }
-					NOT = { has_variable = cwp_hl_care }
-					AND = {
-						has_variable = cwp_hl_care
-						NOT = { var:cwp_hl_care = cwp_hl_hospital_care_value }
-					}
+					NOT = { var:cwp_hl_care ?= cwp_hl_hospital_care_value }
 				}
 			}
 			if = {
@@ -30,82 +39,88 @@ cwp_hl_refresh_state = {
 	}
 }
 
-# Country scope.
-cwp_hl_refresh_country = {
-	every_scope_state = {
+# State scope with offices.
+cwp_hl_set_method = {
+	if = {
 		limit = {
-			OR = {
-				has_building = building_public_hospital
-				has_modifier = cwp_hl_hospital_care
+			b:building_government_administration ?= {
+				NOT = { has_active_production_method = $PM$ }
 			}
 		}
-		cwp_hl_refresh_state = yes
+		activate_production_method = {
+			building_type = building_government_administration
+			production_method = $PM$
+		}
 	}
 }
 
-# State scope. Rebuilds the state's public hospitals at LEVEL levels. No effect lowers a building's level, so the old one
-# goes first. The new one hires again and starts on General Wards, the cheapest method.
-cwp_hl_rebuild_hospitals = {
-	remove_building = building_public_hospital
-	create_building = {
-		building = building_public_hospital
-		level = $LEVEL$
-	}
-}
-
-# State scope. Closes half of the state's public hospitals or more.
-cwp_hl_close_half = {
+# State scope with offices: opens public hospitals, with the best method known.
+cwp_hl_open_state = {
 	if = {
-		limit = { b:building_public_hospital = { level >= 32 } }
-		cwp_hl_rebuild_hospitals = { LEVEL = 16 }
+		limit = { owner = { has_technology_researched = big_data_science } }
+		cwp_hl_set_method = { PM = pm_cwp_hl_electronic_records }
 	}
 	else_if = {
-		limit = { b:building_public_hospital = { level >= 16 } }
-		cwp_hl_rebuild_hospitals = { LEVEL = 8 }
+		limit = { owner = { has_technology_researched = immunosuppressants } }
+		cwp_hl_set_method = { PM = pm_cwp_hl_intensive_care }
 	}
 	else_if = {
-		limit = { b:building_public_hospital = { level >= 8 } }
-		cwp_hl_rebuild_hospitals = { LEVEL = 4 }
-	}
-	else_if = {
-		limit = { b:building_public_hospital = { level >= 4 } }
-		cwp_hl_rebuild_hospitals = { LEVEL = 2 }
-	}
-	else_if = {
-		limit = { b:building_public_hospital = { level >= 2 } }
-		cwp_hl_rebuild_hospitals = { LEVEL = 1 }
+		limit = { owner = { has_technology_researched = paracetamol } }
+		cwp_hl_set_method = { PM = pm_cwp_hl_specialist_departments }
 	}
 	else = {
-		remove_building = building_public_hospital
+		cwp_hl_set_method = { PM = pm_cwp_hl_general_wards }
 	}
 }
 
-# Country scope, AI only, every half year. Vanilla's AI is only known to downsize offices, barracks and the like, and the
-# engine's automatic downsizing needs empty private levels, so nothing would ever close a hospital. A country found in
-# deficit at two half-yearly pulses in a row closes half the hospitals of the state that has most, then goes on each half
-# year until the deficit ends.
-cwp_hl_ai_retrench = {
-	if = {
-		limit = {
-			has_building = building_public_hospital
-			cwp_hl_in_deficit = yes
-		}
+# Country scope. Opens hospitals until they can serve PEOPLE (a script value), and closes the rest. The states that have
+# them come first, then the states with the most offices.
+cwp_hl_plan = {
+	set_variable = { name = cwp_hl_left value = $PEOPLE$ }
+	ordered_scope_state = {
+		limit = { has_building = building_government_administration }
+		order_by = cwp_hl_plan_order
+		max = 200
+		check_range_bounds = no
 		if = {
-			limit = { has_variable = cwp_hl_deficit_seen }
-			ordered_scope_state = {
-				limit = { has_building = building_public_hospital }
-				order_by = b:building_public_hospital.level
-				position = 0
-				check_range_bounds = no
-				cwp_hl_close_half = yes
-			}
+			limit = { owner = { var:cwp_hl_left > 0 } }
+			cwp_hl_open_state = yes
+			save_scope_value_as = { name = cwp_hl_places_v value = cwp_hl_possible_places }
+			owner = { change_variable = { name = cwp_hl_left subtract = scope:cwp_hl_places_v } }
 		}
 		else = {
-			set_variable = cwp_hl_deficit_seen
+			cwp_hl_set_method = { PM = pm_cwp_hl_no_public_hospitals }
 		}
 	}
-	else_if = {
-		limit = { has_variable = cwp_hl_deficit_seen }
-		remove_variable = cwp_hl_deficit_seen
+	remove_variable = cwp_hl_left
+}
+
+# Country scope, 1946: hospitals for the share of the people that the country's capacity tier reaches.
+cwp_hl_start_plan = {
+	if = {
+		limit = {
+			has_variable = cwp_hl_start_tier
+			cwp_hl_has_health_system = yes
+		}
+		cwp_hl_plan = { PEOPLE = cwp_hl_start_people }
+	}
+}
+
+# Country scope, AI only, once a year. In lasting deficit half of the hospitals close; with money to spare more open;
+# otherwise the places stay, less those that nobody needs.
+cwp_hl_ai_year = {
+	if = {
+		limit = { cwp_hl_has_health_system = yes }
+		if = {
+			limit = { cwp_hl_in_deficit = yes }
+			cwp_hl_plan = { PEOPLE = cwp_hl_people_half }
+		}
+		else_if = {
+			limit = { cwp_hl_can_afford_hospitals = yes }
+			cwp_hl_plan = { PEOPLE = cwp_hl_people_more }
+		}
+		else = {
+			cwp_hl_plan = { PEOPLE = cwp_hl_people_same }
+		}
 	}
 }
