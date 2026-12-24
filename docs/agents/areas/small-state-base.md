@@ -10,7 +10,7 @@ A minor country that its camp leader relies on can threaten to close its door to
 
 - Small state: independent, below unrecognized major power, at least 3 fishing wharf levels to open (1 to stay open), in a camp, not its leader, grants the leader military access by treaty or is in the leader's power bloc.
 - Rival: independent, same camp, not the leader, larger GDP, fishing wharves on the same or a neighbouring sea (same strategic region, or a listed neighbouring pair in `cwp_base_sea_neighbour`; a hand-made table, since script has no test for shared sea).
-- Yearly: candidates and their rival are cached (a rival with negative relations first, then the one with the most fishing wharf levels); 15% chance to open one. Never more than two by the roll. It also opens by itself for a candidate whose relations with the rival are -50 or worse, so a player can bring it about.
+- Yearly: candidates and their rival are cached (a rival with negative relations first, then the one with the most fishing wharf levels); 15% chance to call one up (`cwp_base_called`, 3 months), never while two are open. The entry has one opener, its own `possible` block: called, or relations with the rival at -50 or worse, so a player can bring it about. Script never adds it, because every country already holds the inactive entry and `add_journal_entry` would fail.
 - 15 years cooldown after an ending, 2 after a lapse. 5 years to send the ultimatum.
 
 ## Flow
