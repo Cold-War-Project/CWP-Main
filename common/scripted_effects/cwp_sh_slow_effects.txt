@@ -1,0 +1,281 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Ageing, a warming world, the last page.
+#
+# VARIABLES
+#   country cwp_sh_age            the age index (every country over 2 million, from the start of the campaign)
+#   country cwp_sh_ag_last_pop    population a year ago; cwp_sh_ag_growth  smoothed yearly growth, percent
+#   country cwp_sh_ag_door_years / _paid_years    years the exits have held; cwp_sh_ag_robots  robot share, percent
+#   country cwp_sh_ag_done        25 years after the entry ended
+#   global  cwp_sh_heat           degrees above the preindustrial climate
+#   global  cwp_sh_heat_base      world pollution when the count began; cwp_sh_heat_now  this year's
+#   country cwp_sh_cl_months, cwp_sh_cl_clean (percent), cwp_sh_cl_adapt (policy), cwp_sh_cl_adapt_months,
+#           cwp_sh_cl_accord (1 joined, 2 refused), cwp_sh_cl_done
+#   global  cwp_sh_cl_accord_open, 10 years after an accord was proposed
+#   global  cwp_sh_last_page      the last page has been shown
+
+cwp_sh_ag_yearly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sh_age }
+			total_population >= 2000000
+		}
+		if = {
+			limit = { average_sol >= 22 }
+			set_variable = { name = cwp_sh_age value = cwp_sh_ag_start_rich }
+		}
+		else = {
+			set_variable = { name = cwp_sh_age value = cwp_sh_ag_start_poor }
+		}
+		set_variable = { name = cwp_sh_ag_growth value = 1 }
+		set_variable = { name = cwp_sh_ag_last_pop value = total_population }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sh_age }
+		set_variable = { name = cwp_sh_ag_now value = cwp_sh_ag_growth_now }
+		if = {
+			limit = {
+				var:cwp_sh_ag_now < 6
+				var:cwp_sh_ag_now > -6
+			}
+			set_variable = {
+				name = cwp_sh_ag_growth
+				value = {
+					value = var:cwp_sh_ag_growth
+					multiply = 0.9
+					add = {
+						value = var:cwp_sh_ag_now
+						multiply = 0.1
+					}
+				}
+			}
+		}
+		remove_variable = cwp_sh_ag_now
+		set_variable = { name = cwp_sh_ag_last_pop value = total_population }
+		change_variable = { name = cwp_sh_age add = cwp_sh_ag_step }
+	}
+	if = {
+		limit = { cwp_sh_ag_candidate = yes }
+		set_variable = { name = cwp_sh_ag_door_years value = 0 }
+		set_variable = { name = cwp_sh_ag_paid_years value = 0 }
+		set_variable = { name = cwp_sh_ag_robots value = 0 }
+		add_journal_entry = { type = je_cwp_sh_ageing }
+		cwp_sh_ag_refresh = yes
+		trigger_event = { id = cwp_sh_ag.1 popup = yes }
+	}
+}
+
+cwp_sh_ag_refresh = {
+	if = {
+		limit = { has_modifier = cwp_sh_ag_old }
+		remove_modifier = cwp_sh_ag_old
+	}
+	save_scope_value_as = { name = cwp_sh_ag_mult value = cwp_sh_ag_weight }
+	add_modifier = { name = cwp_sh_ag_old multiplier = scope:cwp_sh_ag_mult }
+	set_variable = { name = cwp_sh_ag_robots value = cwp_sh_robot_share }
+}
+
+cwp_sh_ag_je_yearly = {
+	cwp_sh_ag_refresh = yes
+	if = {
+		limit = { cwp_sh_ag_open_door = yes }
+		change_variable = { name = cwp_sh_ag_door_years add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_ag_door_years value = 0 }
+	}
+	if = {
+		limit = { cwp_sh_ag_paid_for = yes }
+		change_variable = { name = cwp_sh_ag_paid_years add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_ag_paid_years value = 0 }
+	}
+}
+
+cwp_sh_ag_monthly = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_old_age_pension }
+		cwp_stance_renew_cost = { COST = cwp_sh_ag_pension_cost TIER = cwp_cost_s }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_sh_ag_pension_cost }
+		remove_modifier = cwp_sh_ag_pension_cost
+	}
+	cwp_neglect = { X = sh_ageing GRACE = 24 }
+}
+
+cwp_sh_ag_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_sh_ag_old }
+		remove_modifier = cwp_sh_ag_old
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ag_pension_cost }
+		remove_modifier = cwp_sh_ag_pension_cost
+	}
+	remove_variable = cwp_sh_ag_door_years
+	remove_variable = cwp_sh_ag_paid_years
+	remove_variable = cwp_sh_ag_robots
+	set_variable = { name = cwp_sh_ag_done years = 25 }
+}
+
+########## A warming world ##########
+
+# No scope, yearly. The count begins once a great power knows economic_globalization; a late start begins warmer.
+cwp_sh_heat_yearly = {
+	if = {
+		limit = {
+			cwp_sh_pressures_on = yes
+			NOT = { has_global_variable = cwp_sh_heat }
+			any_country = {
+				country_rank >= rank_value:great_power
+				has_technology_researched = economic_globalization
+			}
+		}
+		set_global_variable = {
+			name = cwp_sh_heat
+			value = {
+				value = year
+				subtract = 1991
+				multiply = 0.021
+				min = 0
+				add = 0.6
+			}
+		}
+		set_global_variable = {
+			name = cwp_sh_heat_base
+			value = {
+				value = cwp_sh_world_pollution
+				min = 1
+			}
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_sh_heat }
+		set_global_variable = { name = cwp_sh_heat_now value = cwp_sh_world_pollution }
+		change_global_variable = {
+			name = cwp_sh_heat
+			add = {
+				value = global_var:cwp_sh_heat_now
+				divide = global_var:cwp_sh_heat_base
+				multiply = 0.021
+				max = 0.05
+			}
+		}
+	}
+}
+
+cwp_sh_cl_try_open = {
+	if = {
+		limit = { cwp_sh_cl_candidate = yes }
+		set_variable = { name = cwp_sh_cl_months value = 0 }
+		set_variable = { name = cwp_sh_cl_adapt_months value = 0 }
+		set_variable = { name = cwp_sh_cl_clean value = cwp_sh_clean_share }
+		add_journal_entry = { type = je_cwp_sh_climate }
+		trigger_event = { id = cwp_sh_cl.1 popup = yes }
+	}
+}
+
+cwp_sh_cl_monthly = {
+	change_variable = { name = cwp_sh_cl_months add = 1 }
+	if = {
+		limit = {
+			has_variable = cwp_sh_cl_adapt
+			in_default = yes
+		}
+		cwp_sh_cl_end_adapt = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_sh_cl_adapt }
+		change_variable = { name = cwp_sh_cl_adapt_months add = 1 }
+		cwp_stance_renew_cost = { COST = cwp_sh_cl_adapt_cost TIER = cwp_cost_s }
+	}
+	cwp_neglect = { X = sh_climate GRACE = 24 }
+}
+
+cwp_sh_cl_yearly = {
+	set_variable = { name = cwp_sh_cl_clean value = cwp_sh_clean_share }
+}
+
+# Yearly for every country that has or had the entry: the heat does not end with the journal entry.
+cwp_sh_cl_heat_yearly = {
+	if = {
+		limit = {
+			OR = {
+				has_journal_entry = je_cwp_sh_climate
+				has_variable = cwp_sh_cl_done
+			}
+		}
+		cwp_sh_cl_feel_heat = yes
+	}
+}
+
+cwp_sh_cl_feel_heat = {
+	if = {
+		limit = { has_modifier = cwp_sh_cl_heat }
+		remove_modifier = cwp_sh_cl_heat
+	}
+	save_scope_value_as = { name = cwp_sh_cl_steps value = cwp_sh_heat_steps }
+	if = {
+		limit = { scope:cwp_sh_cl_steps > 0 }
+		add_modifier = { name = cwp_sh_cl_heat multiplier = scope:cwp_sh_cl_steps }
+	}
+}
+
+cwp_sh_cl_end_adapt = {
+	if = {
+		limit = { has_variable = cwp_sh_cl_adapt }
+		remove_variable = cwp_sh_cl_adapt
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_cl_adapt }
+		remove_modifier = cwp_sh_cl_adapt
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_cl_adapt_cost }
+		remove_modifier = cwp_sh_cl_adapt_cost
+	}
+}
+
+cwp_sh_cl_cleanup = {
+	cwp_sh_cl_end_adapt = yes
+	if = {
+		limit = { has_modifier = cwp_sh_cl_in_accord }
+		remove_modifier = cwp_sh_cl_in_accord
+	}
+	if = {
+		limit = { has_variable = cwp_sh_cl_accord }
+		remove_variable = cwp_sh_cl_accord
+	}
+	remove_variable = cwp_sh_cl_months
+	remove_variable = cwp_sh_cl_adapt_months
+	remove_variable = cwp_sh_cl_clean
+	set_variable = { name = cwp_sh_cl_done years = 100 }
+}
+
+########## The last page ##########
+
+# No scope, monthly in the last half year of the campaign: the order that is left behind. It changes nothing.
+cwp_sh_show_last_page = {
+	set_global_variable = cwp_sh_last_page
+	every_country = {
+		limit = { has_journal_entry = je_cwp_sh_leading_power }
+		cwp_record_ending = { JE = sh_leading_power END = primacy_held }
+	}
+	if = {
+		limit = { has_global_variable = cwp_eur_ec_founded }
+		if = {
+			limit = { global_var:cwp_eur_ec_stage ?= 4 }
+			cwp_record_ending_global = { JE = sh_union END = currency_held }
+		}
+		else = {
+			cwp_record_ending_global = { JE = sh_union END = market_held }
+		}
+	}
+	every_country = {
+		limit = {
+			is_player = yes
+			has_global_variable = cwp_sh_order
+		}
+		trigger_event = { id = cwp_sh_world.4 popup = yes }
+	}
+}

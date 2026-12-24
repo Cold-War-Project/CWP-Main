@@ -1,0 +1,312 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The World Order page.
+# Contextless: run once a year from je_cwp_sh_world_order.
+#
+# VARIABLES
+#   country  cwp_sh_weight   own GDP + subjects' GDP + half the GDP of its bloc's other members (yearly)
+#   country  cwp_sh_side     1, 2 or 3: belongs to the first, second or third power (its bloc or subject tree); map colour
+#   global   cwp_sh_pole_1 / _2 / _3          the three weightiest countries that lead no weaker self: scopes
+#   global   cwp_sh_share_2 / cwp_sh_share_3  their weight as a percentage of the first's
+#   global   cwp_sh_order    1 unipolar, 2 bipolar, 3 multipolar (announced only after three yearly readings in a row)
+#   global   cwp_sh_mood     1 concert, 2 rivalry, 3 separate blocs
+#   global   cwp_sh_open_share  percentage of world GDP in countries that trade openly
+
+cwp_sh_update_world_order = {
+	# 1. Weights. The insurgents of a civil war are not powers.
+	every_country = {
+		limit = { has_variable = cwp_sh_weight }
+		remove_variable = cwp_sh_weight
+	}
+	set_global_variable = { name = cwp_sh_world_gdp value = 0 }
+	set_global_variable = { name = cwp_sh_open_gdp value = 0 }
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			is_revolutionary = no
+		}
+		set_variable = { name = cwp_sh_weight value = gdp }
+		set_variable = { name = cwp_sh_own_gdp value = gdp }
+		change_global_variable = { name = cwp_sh_world_gdp add = var:cwp_sh_own_gdp }
+		if = {
+			limit = {
+				NOR = {
+					has_law_or_variant = law_type:law_isolationism
+					has_law_or_variant = law_type:law_command_economy
+				}
+			}
+			change_global_variable = { name = cwp_sh_open_gdp add = var:cwp_sh_own_gdp }
+		}
+	}
+	every_country = {
+		limit = {
+			is_subject = yes
+			has_variable = cwp_sh_own_gdp
+			top_overlord ?= { has_variable = cwp_sh_weight }
+		}
+		top_overlord = {
+			change_variable = { name = cwp_sh_weight add = prev.var:cwp_sh_own_gdp }
+		}
+	}
+	# A union with a common currency acts as one economy: its members count in full for the largest of them.
+	cwp_sh_union_weight = yes
+	every_country = {
+		limit = {
+			is_subject = no
+			is_in_power_bloc = yes
+			is_power_bloc_leader = no
+			has_variable = cwp_sh_weight
+			NOT = { has_variable = cwp_sh_union_head } # The union stands for itself, not for its military bloc
+			power_bloc ?= { power_bloc_leader ?= { has_variable = cwp_sh_weight } }
+		}
+		save_scope_value_as = {
+			name = cwp_sh_half
+			value = { value = var:cwp_sh_weight multiply = 0.5 }
+		}
+		power_bloc = {
+			power_bloc_leader = {
+				change_variable = { name = cwp_sh_weight add = scope:cwp_sh_half }
+			}
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_sh_own_gdp }
+		remove_variable = cwp_sh_own_gdp
+	}
+	set_global_variable = {
+		name = cwp_sh_open_share
+		value = {
+			value = global_var:cwp_sh_open_gdp
+			divide = { value = global_var:cwp_sh_world_gdp min = 1 }
+			multiply = 100
+			round = yes
+		}
+	}
+
+	# 2. The three weightiest. A bloc member's weight is already counted for its leader, so members are left out.
+	cwp_sh_clear_pole = { N = 1 }
+	cwp_sh_clear_pole = { N = 2 }
+	cwp_sh_clear_pole = { N = 3 }
+	cwp_sh_find_pole = { N = 1 }
+	cwp_sh_find_pole = { N = 2 }
+	cwp_sh_find_pole = { N = 3 }
+	set_global_variable = { name = cwp_sh_share_2 value = 0 }
+	set_global_variable = { name = cwp_sh_share_3 value = 0 }
+	cwp_sh_set_share = { N = 2 }
+	cwp_sh_set_share = { N = 3 }
+
+	# 3. Whose side each country is on, for the map.
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		if = {
+			limit = { has_variable = cwp_sh_side }
+			remove_variable = cwp_sh_side
+		}
+		cwp_sh_set_side = { N = 3 }
+		cwp_sh_set_side = { N = 2 }
+		cwp_sh_set_side = { N = 1 }
+		# A power is never a follower, even the head of a currency union inside another power's bloc.
+		cwp_sh_set_own_side = { N = 1 }
+		cwp_sh_set_own_side = { N = 2 }
+		cwp_sh_set_own_side = { N = 3 }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_sh_union_head
+			has_variable = cwp_sh_side
+		}
+		save_scope_value_as = { name = cwp_sh_head_side value = var:cwp_sh_side }
+		every_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				NOT = { has_variable = cwp_sh_union_head }
+			}
+			set_variable = { name = cwp_sh_side value = scope:cwp_sh_head_side }
+		}
+	}
+
+	# 4. The order. Exactly one of the three holds; a change must be read three years running.
+	if = {
+		limit = { global_var:cwp_sh_share_2 <= 50 }
+		set_global_variable = { name = cwp_sh_order_now value = 1 }
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_share_3 >= 50 }
+		set_global_variable = { name = cwp_sh_order_now value = 3 }
+	}
+	else = {
+		set_global_variable = { name = cwp_sh_order_now value = 2 }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_sh_order } }
+		set_global_variable = { name = cwp_sh_order value = global_var:cwp_sh_order_now }
+		set_global_variable = { name = cwp_sh_order_years value = 0 }
+		set_global_variable = { name = cwp_sh_order_pending value = global_var:cwp_sh_order_now }
+	}
+	else_if = {
+		limit = { global_var:cwp_sh_order_now = global_var:cwp_sh_order }
+		set_global_variable = { name = cwp_sh_order_years value = 0 }
+		set_global_variable = { name = cwp_sh_order_pending value = global_var:cwp_sh_order_now }
+	}
+	else = {
+		if = {
+			limit = { global_var:cwp_sh_order_now = global_var:cwp_sh_order_pending }
+			change_global_variable = { name = cwp_sh_order_years add = 1 }
+		}
+		else = {
+			set_global_variable = { name = cwp_sh_order_pending value = global_var:cwp_sh_order_now }
+			set_global_variable = { name = cwp_sh_order_years value = 1 }
+		}
+		if = {
+			limit = { global_var:cwp_sh_order_years >= 3 }
+			set_global_variable = { name = cwp_sh_order value = global_var:cwp_sh_order_now }
+			set_global_variable = { name = cwp_sh_order_years value = 0 }
+			every_country = {
+				limit = {
+					NOT = { is_country_type = decentralized }
+					country_rank >= rank_value:major_power
+				}
+				trigger_event = { id = cwp_sh_world.1 }
+			}
+		}
+	}
+
+	# 5. A challenger to the first (cwp_sh_powers_effects.txt).
+	if = {
+		limit = { cwp_sh_pt_can_open = yes }
+		cwp_sh_pt_open_effect = yes
+	}
+
+	global_var:cwp_sh_pole_1 ?= {
+		set_global_variable = { name = cwp_sh_first_income value = country_gdp_per_capita }
+	}
+
+	cwp_sh_heat_yearly = yes # cwp_sh_slow_effects.txt
+
+	# 6. The mood among the three.
+	if = {
+		limit = { global_var:cwp_sh_open_share < 60 }
+		set_global_variable = { name = cwp_sh_mood value = 3 }
+	}
+	else_if = {
+		limit = { cwp_sh_poles_at_odds = yes }
+		set_global_variable = { name = cwp_sh_mood value = 2 }
+	}
+	else = {
+		set_global_variable = { name = cwp_sh_mood value = 1 }
+	}
+}
+
+cwp_sh_clear_pole = {
+	if = {
+		limit = { has_global_variable = cwp_sh_pole_$N$ }
+		remove_global_variable = cwp_sh_pole_$N$
+	}
+}
+
+cwp_sh_find_pole = {
+	ordered_country = {
+		limit = {
+			has_variable = cwp_sh_weight
+			is_subject = no
+			OR = {
+				is_in_power_bloc = no
+				is_power_bloc_leader = yes
+				has_variable = cwp_sh_union_head
+			}
+			NOT = { global_var:cwp_sh_pole_1 ?= this }
+			NOT = { global_var:cwp_sh_pole_2 ?= this }
+		}
+		order_by = cwp_sh_weight_value
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_sh_pole_$N$ value = this }
+	}
+}
+
+cwp_sh_set_share = {
+	if = {
+		limit = {
+			has_global_variable = cwp_sh_pole_1
+			has_global_variable = cwp_sh_pole_$N$
+		}
+		global_var:cwp_sh_pole_1 = {
+			save_scope_value_as = {
+				name = cwp_sh_first_weight
+				value = { value = var:cwp_sh_weight min = 1 }
+			}
+		}
+		global_var:cwp_sh_pole_$N$ = {
+			set_global_variable = {
+				name = cwp_sh_share_$N$
+				value = {
+					value = var:cwp_sh_weight
+					multiply = 100
+					divide = scope:cwp_sh_first_weight
+					round = yes
+				}
+			}
+		}
+	}
+}
+
+# Country scope: this country, its top overlord, or the leader of the bloc of either is the Nth power.
+cwp_sh_set_side = {
+	if = {
+		limit = {
+			OR = {
+				global_var:cwp_sh_pole_$N$ ?= this
+				power_bloc ?= { global_var:cwp_sh_pole_$N$ ?= this.power_bloc_leader }
+				top_overlord ?= {
+					OR = {
+						global_var:cwp_sh_pole_$N$ ?= this
+						power_bloc ?= { global_var:cwp_sh_pole_$N$ ?= this.power_bloc_leader }
+					}
+				}
+			}
+		}
+		set_variable = { name = cwp_sh_side value = $N$ }
+	}
+}
+
+# With a common currency (cwp_eur_ec_stage 4) the largest member carries the whole weight of the others.
+cwp_sh_union_weight = {
+	every_country = {
+		limit = { has_variable = cwp_sh_union_head }
+		remove_variable = cwp_sh_union_head
+	}
+	if = {
+		limit = { global_var:cwp_eur_ec_stage ?= 4 }
+		ordered_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				is_subject = no
+				has_variable = cwp_sh_weight
+			}
+			order_by = cwp_sh_weight_value
+			position = 0
+			check_range_bounds = no
+			set_variable = cwp_sh_union_head
+			save_scope_as = cwp_sh_head
+		}
+		every_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				is_subject = no
+				has_variable = cwp_sh_weight
+				NOT = { has_variable = cwp_sh_union_head }
+				exists = scope:cwp_sh_head
+			}
+			save_scope_value_as = { name = cwp_sh_member_weight value = var:cwp_sh_weight }
+			scope:cwp_sh_head = {
+				change_variable = { name = cwp_sh_weight add = scope:cwp_sh_member_weight }
+			}
+			set_variable = { name = cwp_sh_weight value = 0 }
+		}
+	}
+}
+
+cwp_sh_set_own_side = {
+	if = {
+		limit = { global_var:cwp_sh_pole_$N$ ?= this }
+		set_variable = { name = cwp_sh_side value = $N$ }
+	}
+}

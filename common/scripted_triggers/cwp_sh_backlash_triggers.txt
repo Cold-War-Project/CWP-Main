@@ -1,0 +1,131 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The left behind, democratic backsliding.
+
+cwp_sh_pressures_on = { NOT = { has_game_rule = cwp_sh_pressures_off } }
+
+# Country scope: rich enough to lose its factories: half the first power's income per head, and an industrial country.
+cwp_sh_lb_candidate = {
+	cwp_sh_pressures_on = yes
+	is_subject = no
+	is_revolutionary = no
+	NOT = { has_journal_entry = je_cwp_sh_left_behind }
+	NOT = { has_variable = cwp_sh_lb_done }
+	country_rank >= rank_value:major_power
+	cwp_sh_ro_income_gap >= 50
+	any_scope_state = {
+		count >= 3
+		is_incorporated = yes
+		cwp_sh_factory_levels >= 20
+	}
+}
+
+# Wave 1: a giant has opened and the world trades freely enough. Wave 2: robots.
+cwp_sh_lb_wave_1_open = {
+	NOT = { has_variable = cwp_sh_lb_wave_1_seen }
+	has_global_variable = cwp_sh_giant_open
+	has_technology_researched = economic_globalization
+}
+cwp_sh_lb_wave_2_open = {
+	NOT = { has_variable = cwp_sh_lb_wave_2_seen }
+	has_technology_researched = autonomous_industrial_robots
+}
+
+cwp_sh_lb_protected = {
+	OR = {
+		has_law_or_variant = law_type:law_protectionism
+		has_law_or_variant = law_type:law_mercantilism
+		has_law_or_variant = law_type:law_isolationism
+	}
+}
+
+# A tax on those who own the machines, and a welfare state that pays everyone.
+cwp_sh_lb_shared = {
+	OR = {
+		has_law_or_variant = law_type:law_proportional_taxation
+		has_law_or_variant = law_type:law_graduated_taxation
+	}
+	OR = {
+		has_law_or_variant = law_type:law_wage_subsidies
+		has_law_or_variant = law_type:law_old_age_pension
+	}
+	institution_investment_level = {
+		institution = institution_social_security
+		value >= 4
+	}
+}
+
+cwp_sh_lb_all_recovered = {
+	any_scope_state = { has_variable = cwp_sh_lb_state }
+	NOT = {
+		any_scope_state = {
+			has_variable = cwp_sh_lb_state
+			cwp_sh_workplaces < var:cwp_sh_lb_goal
+		}
+	}
+}
+
+# Country scope: a democracy with many radicals and a grievance to feed them.
+cwp_sh_bs_candidate = {
+	cwp_sh_pressures_on = yes
+	is_revolutionary = no
+	NOT = { has_journal_entry = je_cwp_sh_backsliding }
+	NOT = { has_variable = cwp_sh_bs_done }
+	has_technology_researched = economic_globalization
+	country_has_voting_franchise = yes
+	cwp_cw_is_communist_state = no
+	total_population >= 5000000
+	radical_population_fraction >= 0.15
+	OR = {
+		has_journal_entry = je_cwp_sh_left_behind
+		in_default = yes
+		government_legitimacy < 40
+	}
+	any_interest_group = { cwp_sh_bs_ig_fits = yes }
+}
+
+# An outsider: a group in opposition whose leader does not rule.
+cwp_sh_bs_ig_fits = {
+	is_marginal = no
+	is_in_government = no
+	leader ?= { is_ruler_of_own_country = no }
+	OR = {
+		is_interest_group_type = ig_petty_bourgeoisie
+		is_interest_group_type = ig_rural_folk
+		is_interest_group_type = ig_trade_unions
+		is_interest_group_type = ig_landowners
+		is_interest_group_type = ig_devout
+		is_interest_group_type = ig_industrialists
+	}
+}
+
+# Character scope
+cwp_sh_bs_still_leads = {
+	is_character_alive = yes
+	OR = {
+		is_ruler_of_own_country = yes
+		is_interest_group_leader = yes
+	}
+}
+cwp_sh_bs_governs = {
+	is_character_alive = yes
+	OR = {
+		is_ruler_of_own_country = yes
+		AND = {
+			is_interest_group_leader = yes
+			interest_group = { is_in_government = yes }
+		}
+	}
+}
+
+# Country scope
+cwp_sh_bs_in_power = {
+	var:cwp_sh_bs_leader ?= { cwp_sh_bs_governs = yes }
+}
+
+# Read by cwp_neglect (docs/agents/areas/je-neglect.md): the politician is in opposition, radicals are at 8% or more, and nobody
+# keeps the party out or listens to its voters.
+cwp_neglect_sh_backsliding_when = {
+	cwp_sh_bs_in_power = no
+	radical_population_fraction >= 0.08
+	NOT = { has_variable = cwp_sh_bs_cordon }
+	NOT = { has_modifier = cwp_sh_bs_listening }
+}

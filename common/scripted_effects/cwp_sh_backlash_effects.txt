@@ -1,0 +1,341 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The left behind, democratic backsliding.
+#
+# VARIABLES
+#   country cwp_sh_lb_wave_1_seen / _2_seen   that wave has come (once per country)
+#   country cwp_sh_lb_wave                    1 globalization, 2 robots
+#   country cwp_sh_lb_months / _protected_years / _shared_years
+#   country cwp_sh_lb_rebuild                 the retraining policy is paid for; _lockout 5 years
+#   country cwp_sh_lb_done                    3 years between waves
+#   state   cwp_sh_lb_state, cwp_sh_lb_goal   marked, and the workplaces that count as recovery
+#   country cwp_sh_bs_leader (character), cwp_sh_bs_months, cwp_sh_bs_power_months, cwp_sh_bs_calm_months,
+#           cwp_sh_bs_out_months (since governing), cwp_sh_bs_shortcuts (0-3), cwp_sh_bs_courts/_press/_net (offered), cwp_sh_bs_cordon, cwp_sh_bs_done
+
+cwp_sh_lb_try_open = {
+	if = {
+		limit = {
+			cwp_sh_lb_candidate = yes
+			OR = {
+				cwp_sh_lb_wave_1_open = yes
+				cwp_sh_lb_wave_2_open = yes
+			}
+		}
+		if = {
+			limit = { cwp_sh_lb_wave_2_open = yes }
+			set_variable = cwp_sh_lb_wave_2_seen
+			set_variable = cwp_sh_lb_wave_1_seen # The robots overtake a first wave that never came
+			set_variable = { name = cwp_sh_lb_wave value = 2 }
+		}
+		else = {
+			set_variable = cwp_sh_lb_wave_1_seen
+			set_variable = { name = cwp_sh_lb_wave value = 1 }
+		}
+		set_variable = { name = cwp_sh_lb_months value = 0 }
+		set_variable = { name = cwp_sh_lb_protected_years value = 0 }
+		set_variable = { name = cwp_sh_lb_shared_years value = 0 }
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				cwp_sh_factory_levels >= 20
+			}
+			order_by = cwp_sh_factory_levels
+			max = 3
+			check_range_bounds = no
+			set_variable = cwp_sh_lb_state
+			set_variable = { name = cwp_sh_lb_goal value = { value = cwp_sh_workplaces multiply = 1.25 } }
+			add_modifier = {
+				name = cwp_sh_factories_closing
+				years = 15
+				is_decaying = yes
+				multiplier = cwp_sh_pressure_scale
+			}
+		}
+		add_journal_entry = { type = je_cwp_sh_left_behind }
+		if = {
+			limit = { var:cwp_sh_lb_wave = 2 }
+			trigger_event = { id = cwp_sh_lb.2 popup = yes }
+		}
+		else = {
+			trigger_event = { id = cwp_sh_lb.1 popup = yes }
+		}
+	}
+}
+
+cwp_sh_lb_monthly = {
+	change_variable = { name = cwp_sh_lb_months add = 1 }
+	if = {
+		limit = {
+			has_variable = cwp_sh_lb_rebuild
+			in_default = yes
+		}
+		cwp_sh_lb_end_rebuild = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_sh_lb_rebuild }
+		cwp_stance_renew_cost = { COST = cwp_sh_lb_rebuild_cost TIER = cwp_cost_m }
+	}
+}
+
+cwp_sh_lb_yearly = {
+	if = {
+		limit = { cwp_sh_lb_protected = yes }
+		change_variable = { name = cwp_sh_lb_protected_years add = 1 }
+		if = {
+			limit = { NOT = { has_modifier = cwp_sh_lb_protection_price } }
+			add_modifier = { name = cwp_sh_lb_protection_price }
+		}
+	}
+	else = {
+		set_variable = { name = cwp_sh_lb_protected_years value = 0 }
+		if = {
+			limit = { has_modifier = cwp_sh_lb_protection_price }
+			remove_modifier = cwp_sh_lb_protection_price
+		}
+	}
+	if = {
+		limit = { cwp_sh_lb_shared = yes }
+		change_variable = { name = cwp_sh_lb_shared_years add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_lb_shared_years value = 0 }
+	}
+	cwp_sh_lb_refresh_states = yes
+}
+
+# The marked states carry what the country's policies give them, renewed every year.
+cwp_sh_lb_refresh_states = {
+	every_scope_state = {
+		limit = { has_variable = cwp_sh_lb_state }
+		if = {
+			limit = { has_modifier = cwp_sh_lb_sheltered }
+			remove_modifier = cwp_sh_lb_sheltered
+		}
+		if = {
+			limit = { has_modifier = cwp_sh_lb_rebuilding }
+			remove_modifier = cwp_sh_lb_rebuilding
+		}
+		if = {
+			limit = {
+				has_modifier = cwp_sh_factories_closing
+				owner = { cwp_sh_lb_protected = yes }
+			}
+			add_modifier = { name = cwp_sh_lb_sheltered days = 400 multiplier = cwp_sh_pressure_scale }
+		}
+		if = {
+			limit = { owner = { has_variable = cwp_sh_lb_rebuild } }
+			add_modifier = { name = cwp_sh_lb_rebuilding days = 400 }
+		}
+	}
+}
+
+cwp_sh_lb_end_rebuild = {
+	if = {
+		limit = { has_variable = cwp_sh_lb_rebuild }
+		remove_variable = cwp_sh_lb_rebuild
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_lb_rebuild_cost }
+		remove_modifier = cwp_sh_lb_rebuild_cost
+	}
+	cwp_sh_lb_refresh_states = yes
+}
+
+# A marked state that changed hands keeps its mark, which only this entry of its owner reads; what policy gave it
+# is dated and runs out.
+cwp_sh_lb_cleanup = {
+	cwp_sh_lb_end_rebuild = yes
+	if = {
+		limit = { has_modifier = cwp_sh_lb_protection_price }
+		remove_modifier = cwp_sh_lb_protection_price
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_sh_lb_state }
+		remove_variable = cwp_sh_lb_state
+		remove_variable = cwp_sh_lb_goal
+		if = {
+			limit = { has_modifier = cwp_sh_lb_sheltered }
+			remove_modifier = cwp_sh_lb_sheltered
+		}
+		if = {
+			limit = { has_modifier = cwp_sh_factories_closing }
+			remove_modifier = cwp_sh_factories_closing
+		}
+	}
+	remove_variable = cwp_sh_lb_wave
+	remove_variable = cwp_sh_lb_months
+	remove_variable = cwp_sh_lb_protected_years
+	remove_variable = cwp_sh_lb_shared_years
+	set_variable = { name = cwp_sh_lb_done years = 3 }
+}
+
+########## Democratic backsliding ##########
+
+cwp_sh_bs_try_open = {
+	if = {
+		limit = { cwp_sh_bs_candidate = yes }
+		random_interest_group = {
+			limit = { cwp_sh_bs_ig_fits = yes }
+			weight = {
+				base = 10
+				modifier = {
+					trigger = {
+						OR = {
+							is_interest_group_type = ig_petty_bourgeoisie
+							is_interest_group_type = ig_rural_folk
+						}
+					}
+					add = 20
+				}
+			}
+			save_scope_as = cwp_sh_bs_ig
+			leader = { save_scope_as = cwp_sh_bs_char }
+		}
+		if = {
+			limit = { exists = scope:cwp_sh_bs_char }
+			set_variable = { name = cwp_sh_bs_leader value = scope:cwp_sh_bs_char }
+			set_variable = { name = cwp_sh_bs_months value = 0 }
+			set_variable = { name = cwp_sh_bs_power_months value = 0 }
+			set_variable = { name = cwp_sh_bs_calm_months value = 0 }
+			set_variable = { name = cwp_sh_bs_out_months value = 0 }
+			set_variable = { name = cwp_sh_bs_shortcuts value = 0 }
+			scope:cwp_sh_bs_char = { add_modifier = { name = cwp_sh_bs_populist } }
+			scope:cwp_sh_bs_ig = { add_modifier = { name = cwp_sh_bs_ig_surge years = 10 is_decaying = yes } }
+			add_journal_entry = { type = je_cwp_sh_backsliding }
+			trigger_event = { id = cwp_sh_bs.1 popup = yes }
+		}
+	}
+}
+
+cwp_sh_bs_monthly = {
+	change_variable = { name = cwp_sh_bs_months add = 1 }
+	if = {
+		limit = { cwp_sh_bs_in_power = yes }
+		change_variable = { name = cwp_sh_bs_power_months add = 1 }
+		set_variable = { name = cwp_sh_bs_out_months value = 0 }
+		if = {
+			limit = { has_variable = cwp_sh_bs_cordon }
+			cwp_sh_bs_end_cordon = yes
+		}
+	}
+	else_if = {
+		limit = { var:cwp_sh_bs_power_months > 0 }
+		change_variable = { name = cwp_sh_bs_out_months add = 1 }
+	}
+	if = {
+		limit = { radical_population_fraction < 0.08 }
+		change_variable = { name = cwp_sh_bs_calm_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_bs_calm_months value = 0 }
+	}
+	cwp_neglect = { X = sh_backsliding GRACE = 12 }
+	cwp_sh_bs_grow_party = yes
+}
+
+# While the country ignores the politician, the party behind them grows with each step of the neglect. Renewed monthly.
+cwp_sh_bs_grow_party = {
+	var:cwp_sh_bs_leader ?= {
+		interest_group ?= {
+			if = {
+				limit = { has_modifier = cwp_sh_bs_ig_growth }
+				remove_modifier = cwp_sh_bs_ig_growth
+			}
+			if = {
+				limit = { owner = { has_modifier = cwp_neglect_sh_backsliding } }
+				add_modifier = { name = cwp_sh_bs_ig_growth months = 2 multiplier = scope:cwp_neglect_step }
+			}
+		}
+	}
+}
+
+# One shortcut a year is offered while the politician governs, and what stands on shortcuts wears out.
+cwp_sh_bs_yearly = {
+	if = {
+		limit = { cwp_sh_bs_in_power = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_bs_courts } }
+			set_variable = cwp_sh_bs_courts
+			trigger_event = { id = cwp_sh_bs.2 popup = yes }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_sh_bs_press } }
+			set_variable = cwp_sh_bs_press
+			trigger_event = { id = cwp_sh_bs.3 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_sh_bs_net }
+				has_technology_researched = world_wide_web
+			}
+			set_variable = cwp_sh_bs_net
+			trigger_event = { id = cwp_sh_bs.4 popup = yes }
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_bs_hollow }
+		remove_modifier = cwp_sh_bs_hollow
+	}
+	if = {
+		limit = { var:cwp_sh_bs_shortcuts > 0 }
+		save_scope_value_as = { name = cwp_sh_bs_wear value = cwp_sh_bs_wear_value }
+		add_modifier = { name = cwp_sh_bs_hollow multiplier = scope:cwp_sh_bs_wear }
+	}
+}
+
+cwp_sh_bs_take = {
+	change_variable = { name = cwp_sh_bs_shortcuts add = 1 }
+	add_modifier = { name = $MOD$ }
+}
+
+cwp_sh_bs_end_cordon = {
+	if = {
+		limit = { has_variable = cwp_sh_bs_cordon }
+		remove_variable = cwp_sh_bs_cordon
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_bs_cordon }
+		remove_modifier = cwp_sh_bs_cordon
+	}
+	var:cwp_sh_bs_leader ?= {
+		if = {
+			limit = { has_modifier = cwp_sh_bs_shunned }
+			remove_modifier = cwp_sh_bs_shunned
+		}
+	}
+}
+
+cwp_sh_bs_drop = {
+	if = {
+		limit = { has_modifier = $MOD$ }
+		remove_modifier = $MOD$
+	}
+}
+cwp_sh_bs_forget = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+cwp_sh_bs_cleanup = {
+	cwp_sh_bs_end_cordon = yes
+	var:cwp_sh_bs_leader ?= {
+		if = {
+			limit = { has_modifier = cwp_sh_bs_populist }
+			remove_modifier = cwp_sh_bs_populist
+		}
+	}
+	cwp_sh_bs_drop = { MOD = cwp_sh_bs_packed_courts }
+	cwp_sh_bs_drop = { MOD = cwp_sh_bs_licensed_press }
+	cwp_sh_bs_drop = { MOD = cwp_sh_bs_filtered_net }
+	cwp_sh_bs_drop = { MOD = cwp_sh_bs_hollow }
+	cwp_sh_bs_forget = { VAR = cwp_sh_bs_courts }
+	cwp_sh_bs_forget = { VAR = cwp_sh_bs_press }
+	cwp_sh_bs_forget = { VAR = cwp_sh_bs_net }
+	# cwp_sh_bs_leader stays: the texts of the concluded entry name the politician. The next opening overwrites it.
+	remove_variable = cwp_sh_bs_months
+	remove_variable = cwp_sh_bs_power_months
+	remove_variable = cwp_sh_bs_calm_months
+	remove_variable = cwp_sh_bs_out_months
+	remove_variable = cwp_sh_bs_shortcuts
+	set_variable = { name = cwp_sh_bs_done years = 12 }
+}

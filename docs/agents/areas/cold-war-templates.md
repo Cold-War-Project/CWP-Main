@@ -9,7 +9,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 | Code | Journal entry | Owner | `scope:target` | What it tracks |
 |---|---|---|---|---|
 | `er` | `je_cwp_tmpl_emergency_rule` | any government (democratic or not, communist included) facing low legitimacy and high turmoil or a strong movement or insurgency | none | emergency rule: normal politics restored, or emergency rule entrenched |
-| `ds` | `je_cwp_tmpl_developmental_state` | any country that adopts a growth plan (decision) | none | state-led growth: the plan's GDP target met, or abandoned |
+| `ds` | `je_cwp_tmpl_developmental_state` | any country that adopts a growth plan (decision) | none | state-led growth: the plan's GDP target met, missed (under 15% after five years, or short of 75% after ten) or void under laissez-faire |
 | `dp` | `je_cwp_tmpl_dominant_party` | a democracy where one coalition has governed for years | none | dominant-party system: entrenchment or alternation in power |
 | `ac` | `je_cwp_tmpl_army_vs_communists` | a country whose armed forces are powerful (or in government with clout 0.20 or more), whose communist movement has 12% support or more, and whose government is weak (legitimacy below 40 or turmoil 15% or more); at most 3 open among AI countries | none | the army against the communists: military regime, communist state, or civilian democracy |
 | `na` | `je_cwp_tmpl_nonaligned_leader` | an independent former colony (decolonization's `cwp_former_colony`), or a communist state, outside both camps and every power bloc, minor power or above | the ruler (character) | non-aligned leadership: judged when that leader leaves office |

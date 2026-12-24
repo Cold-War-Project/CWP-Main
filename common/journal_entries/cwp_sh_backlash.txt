@@ -1,0 +1,324 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The left behind, democratic backsliding.
+
+je_cwp_sh_left_behind = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_sh_lb_rebuild_button
+	scripted_button = cwp_sh_lb_rebuild_end_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_lb_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_lb_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_left_behind_status_2
+				trigger = { var:cwp_sh_lb_wave ?= 2 }
+			}
+			desc = je_cwp_sh_left_behind_status_1
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { has_variable = cwp_sh_lb_state }
+			value = "cwp_sh_pole_1"
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_left_behind_recovery_header
+		effect_header = je_cwp_sh_left_behind_recovery_effect_header
+		conclusion_desc = je_cwp_sh_left_behind_recovery_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lb_recovered_tt
+				cwp_sh_lb_all_recovered = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_left_behind END = recovery }
+			every_scope_state = {
+				limit = { has_variable = cwp_sh_lb_state }
+				add_modifier = { name = cwp_sh_lb_new_work years = 10 }
+			}
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_left_behind_shared_gains_header
+		effect_header = je_cwp_sh_left_behind_shared_gains_effect_header
+		conclusion_desc = je_cwp_sh_left_behind_shared_gains_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lb_wave_2_tt
+				var:cwp_sh_lb_wave ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_sh_lb_shared_tt
+				has_variable = cwp_sh_lb_shared_years
+				var:cwp_sh_lb_shared_years >= 10
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_left_behind END = shared_gains }
+			add_modifier = { name = cwp_sh_lb_social_dividend years = 15 }
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_left_behind_protection_header
+		effect_header = je_cwp_sh_left_behind_protection_effect_header
+		conclusion_desc = je_cwp_sh_left_behind_protection_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lb_protected_tt
+				has_variable = cwp_sh_lb_protected_years
+				var:cwp_sh_lb_protected_years >= 10
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_left_behind END = protection }
+			add_modifier = { name = cwp_sh_lb_protection_price_lasting years = 10 }
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_left_behind_decline_header
+		effect_header = je_cwp_sh_left_behind_decline_effect_header
+		conclusion_desc = je_cwp_sh_left_behind_decline_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lb_wave_1_tt
+				var:cwp_sh_lb_wave ?= 1
+			}
+			custom_tooltip = {
+				text = cwp_sh_lb_15_tt
+				has_variable = cwp_sh_lb_months
+				var:cwp_sh_lb_months >= 180
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_left_behind END = decline }
+			every_scope_state = {
+				limit = { has_variable = cwp_sh_lb_state }
+				add_modifier = { name = cwp_sh_lb_rust_belt years = 20 is_decaying = yes multiplier = cwp_sh_pressure_scale }
+			}
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_left_behind_two_tier_header
+		effect_header = je_cwp_sh_left_behind_two_tier_effect_header
+		conclusion_desc = je_cwp_sh_left_behind_two_tier_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lb_wave_2_tt
+				var:cwp_sh_lb_wave ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_sh_lb_15_tt
+				has_variable = cwp_sh_lb_months
+				var:cwp_sh_lb_months >= 180
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_left_behind END = two_tier }
+			every_scope_state = {
+				limit = { has_variable = cwp_sh_lb_state }
+				add_modifier = { name = cwp_sh_lb_rust_belt years = 20 is_decaying = yes multiplier = cwp_sh_pressure_scale }
+			}
+			add_modifier = { name = cwp_sh_lb_two_tier years = 10 is_decaying = yes }
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				NOT = { any_scope_state = { has_variable = cwp_sh_lb_state } }
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_sh_lb_cleanup = yes }
+		}
+	}
+
+	weight = 120
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_sh_backsliding = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_sh_bs_cordon_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_bs_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_bs_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_backsliding_status_in
+				trigger = { cwp_sh_bs_in_power = yes }
+			}
+			desc = je_cwp_sh_backsliding_status_out
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_backsliding_dictatorship_header
+		effect_header = je_cwp_sh_backsliding_dictatorship_effect_header
+		conclusion_desc = je_cwp_sh_backsliding_dictatorship_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_bs_no_vote_tt
+				country_has_voting_franchise = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_backsliding END = dictatorship }
+			add_modifier = { name = cwp_sh_bs_after_democracy years = 10 }
+			hidden_effect = { cwp_sh_bs_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_backsliding_entrenched_header
+		effect_header = je_cwp_sh_backsliding_entrenched_effect_header
+		conclusion_desc = je_cwp_sh_backsliding_entrenched_desc
+		color = "blue_negative"
+		trigger = {
+			country_has_voting_franchise = yes
+			custom_tooltip = {
+				text = cwp_sh_bs_10_tt
+				has_variable = cwp_sh_bs_power_months
+				var:cwp_sh_bs_power_months >= 120
+				cwp_sh_bs_in_power = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_bs_2_tt
+				has_variable = cwp_sh_bs_shortcuts
+				var:cwp_sh_bs_shortcuts >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_backsliding END = entrenched }
+			add_modifier = { name = cwp_sh_bs_illiberal_democracy years = 15 }
+			hidden_effect = { cwp_sh_bs_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_backsliding_scarred_header
+		effect_header = je_cwp_sh_backsliding_scarred_effect_header
+		conclusion_desc = je_cwp_sh_backsliding_scarred_desc
+		color = "blue_negative"
+		trigger = {
+			country_has_voting_franchise = yes
+			OR = {
+				custom_tooltip = {
+					text = cwp_sh_bs_gone_tt
+					NOT = { var:cwp_sh_bs_leader ?= { cwp_sh_bs_still_leads = yes } }
+				}
+				custom_tooltip = {
+					text = cwp_sh_bs_out2_tt
+					has_variable = cwp_sh_bs_out_months
+					var:cwp_sh_bs_out_months >= 24
+				}
+			}
+			custom_tooltip = {
+				text = cwp_sh_bs_2_tt
+				has_variable = cwp_sh_bs_shortcuts
+				var:cwp_sh_bs_shortcuts >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_backsliding END = scarred }
+			add_modifier = { name = cwp_sh_bs_scars years = 10 is_decaying = yes }
+			hidden_effect = { cwp_sh_bs_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_backsliding_repaired_header
+		effect_header = je_cwp_sh_backsliding_repaired_effect_header
+		conclusion_desc = je_cwp_sh_backsliding_repaired_desc
+		color = "gold_positive"
+		trigger = {
+			country_has_voting_franchise = yes
+			custom_tooltip = {
+				text = cwp_sh_bs_lt2_tt
+				has_variable = cwp_sh_bs_shortcuts
+				var:cwp_sh_bs_shortcuts < 2
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_sh_bs_gone_tt
+					NOT = { var:cwp_sh_bs_leader ?= { cwp_sh_bs_still_leads = yes } }
+				}
+				custom_tooltip = {
+					text = cwp_sh_bs_out2_tt
+					has_variable = cwp_sh_bs_out_months
+					var:cwp_sh_bs_out_months >= 24
+				}
+				custom_tooltip = {
+					text = cwp_sh_bs_calm_tt
+					has_variable = cwp_sh_bs_calm_months
+					var:cwp_sh_bs_calm_months >= 24
+				}
+				custom_tooltip = {
+					text = cwp_sh_bs_never_tt
+					has_variable = cwp_sh_bs_months
+					var:cwp_sh_bs_months >= 144
+					cwp_sh_bs_in_power = no
+					OR = {
+						has_variable = cwp_sh_bs_cordon
+						radical_population_fraction < 0.15
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_backsliding END = repaired }
+			add_modifier = { name = cwp_sh_bs_resilient years = 10 }
+			hidden_effect = { cwp_sh_bs_cleanup = yes }
+		}
+	}
+
+	weight = 160
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

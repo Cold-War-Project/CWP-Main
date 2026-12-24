@@ -1,0 +1,106 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Ever closer union, after the plan.
+# The union grows out of je_cwp_eur_communities (cwp_eur_integration.txt): cwp_eur_ec_stage 3 single market,
+# 4 common currency; a federation ends the entry.
+
+# Country scope: a member that uses the common currency.
+cwp_sh_eu_in_currency = {
+	has_variable = cwp_io_member_ec
+	global_var:cwp_eur_ec_stage ?= 4
+	NOT = { has_variable = cwp_sh_eu_optout }
+}
+
+# Country scope: a currency member the union can be asked to rescue. A country already in its own debt crisis entry
+# settles its debts there.
+cwp_sh_eu_needs_rescue = {
+	cwp_sh_eu_in_currency = yes
+	in_default = yes
+	NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
+}
+
+# Country scope: a currency member that can pay for a rescue.
+cwp_sh_eu_can_pay = {
+	cwp_sh_eu_in_currency = yes
+	in_default = no
+	is_subject = no
+}
+
+# Country scope: the union answers for this country's debts, so je_cwp_latam_debt_crisis stays closed. True while the
+# union has not used its rescue and a member can pay for one, and for a year after this country's own rescue.
+cwp_sh_eu_answers_for_debts = {
+	cwp_sh_eu_in_currency = yes
+	OR = {
+		has_variable = cwp_sh_eu_rescue_wait
+		AND = {
+			NOT = { has_global_variable = cwp_sh_eu_crisis }
+			any_country = { cwp_sh_eu_can_pay = yes }
+		}
+	}
+}
+
+# No scope: the next treaty can be put to the members. Shown as the button's checklist.
+cwp_sh_eu_no_member_in_default = {
+	NOT = {
+		any_country = {
+			has_variable = cwp_io_member_ec
+			in_default = yes
+		}
+	}
+}
+
+# Country scope: a member that has cause to leave: a left-behind region, a nationalist in power or a bitter rescue.
+cwp_sh_eu_exit_mood = {
+	has_variable = cwp_io_member_ec
+	is_subject = no
+	radical_population_fraction >= 0.12
+	OR = {
+		has_journal_entry = je_cwp_sh_left_behind
+		AND = {
+			has_journal_entry = je_cwp_sh_backsliding
+			cwp_sh_bs_in_power = yes
+		}
+		has_modifier = cwp_sh_eu_austerity
+	}
+}
+
+# Country scope: how the AI, and its parliament, feel about more union.
+cwp_sh_eu_sceptic = {
+	OR = {
+		cwp_sh_eu_exit_mood = yes
+		government_legitimacy < 35
+		ig:ig_petty_bourgeoisie ?= {
+			is_powerful = yes
+			is_in_government = yes
+		}
+	}
+}
+
+# Country scope: after the plan. A country whose communist state has fallen and that has left the planned economy.
+cwp_sh_ap_candidate = {
+	has_variable = cwp_sh_ap_due # Set with cwp_tr_fell, which the political transition deletes when it ends
+	cwp_cw_is_communist_state = no
+	is_subject = no
+	is_revolutionary = no
+	NOT = { has_variable = cwp_sh_ap_seen }
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+	any_scope_state = {
+		any_scope_building = { is_building_group = bg_manufacturing }
+	}
+}
+
+cwp_sh_ap_rule_of_law = {
+	OR = {
+		has_law_or_variant = law_type:law_independent_judiciary
+		AND = {
+			has_law_or_variant = law_type:law_judicial_interference
+			institution_investment_level = {
+				institution = institution_judiciary
+				value >= 3
+			}
+		}
+	}
+}
+
+# No scope: at least two thirds of the members voted for the federation.
+cwp_sh_eu_two_thirds_for = {
+	cwp_sh_eu_share_for >= 66
+}

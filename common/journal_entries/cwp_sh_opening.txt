@@ -1,0 +1,180 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Reform and opening.
+
+je_cwp_sh_reform_opening = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_ro_try_offer only. Quiet until the country opens: its bar stands at zero.
+
+	scripted_button = cwp_sh_ro_open_button
+	scripted_button = cwp_sh_ro_watch_end_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_ro_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			if = {
+				limit = { has_variable = cwp_sh_ro_opened }
+				cwp_sh_ro_refresh = yes
+			}
+		}
+	}
+
+	current_value = {
+		value = cwp_sh_ro_growth
+	}
+
+	goal_add_value = {
+		add = 300
+	}
+
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_reform_opening_status_waiting
+				trigger = { NOT = { has_variable = cwp_sh_ro_opened } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_reform_opening_status_rights
+				trigger = { has_variable = cwp_sh_ro_promised }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_reform_opening_status_watch
+				trigger = { has_variable = cwp_sh_ro_watch }
+			}
+			desc = je_cwp_sh_reform_opening_status_open
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_reform_opening_miracle_header
+		effect_header = je_cwp_sh_reform_opening_miracle_effect_header
+		conclusion_desc = je_cwp_sh_reform_opening_miracle_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ro_opened_tt
+				has_variable = cwp_sh_ro_opened
+			}
+			custom_tooltip = {
+				text = cwp_sh_ro_x4_tt
+				cwp_sh_ro_ratio >= 4
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_reform_opening END = miracle }
+			add_modifier = { name = cwp_sh_ro_miracle years = 10 }
+			hidden_effect = { cwp_sh_ro_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_reform_opening_broken_header
+		effect_header = je_cwp_sh_reform_opening_broken_effect_header
+		conclusion_desc = je_cwp_sh_reform_opening_broken_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ro_opened_tt
+				has_variable = cwp_sh_ro_opened
+			}
+			OR = {
+				in_default = yes
+				has_revolution = yes
+				has_law_or_variant = law_type:law_isolationism
+				has_law_or_variant = law_type:law_command_economy
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_reform_opening END = broken }
+			add_modifier = { name = cwp_sh_ro_broken years = 5 is_decaying = yes }
+			hidden_effect = { cwp_sh_ro_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_reform_opening_middle_income_header
+		effect_header = je_cwp_sh_reform_opening_middle_income_effect_header
+		conclusion_desc = je_cwp_sh_reform_opening_middle_income_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ro_opened_tt
+				has_variable = cwp_sh_ro_opened
+			}
+			custom_tooltip = {
+				text = cwp_sh_ro_25_tt
+				has_variable = cwp_sh_ro_months
+				var:cwp_sh_ro_months >= 300
+			}
+			custom_tooltip = {
+				text = cwp_sh_ro_x2_tt
+				cwp_sh_ro_ratio >= 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_reform_opening END = middle_income }
+			add_modifier = { name = cwp_sh_ro_moderate years = 10 }
+			hidden_effect = { cwp_sh_ro_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_reform_opening_trap_header
+		effect_header = je_cwp_sh_reform_opening_trap_effect_header
+		conclusion_desc = je_cwp_sh_reform_opening_trap_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_ro_opened_tt
+				has_variable = cwp_sh_ro_opened
+			}
+			custom_tooltip = {
+				text = cwp_sh_ro_25_tt
+				has_variable = cwp_sh_ro_months
+				var:cwp_sh_ro_months >= 300
+			}
+			custom_tooltip = {
+				text = cwp_sh_ro_under2_tt
+				cwp_sh_ro_ratio < 2
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_reform_opening END = trap }
+			add_modifier = { name = cwp_sh_ro_trap years = 10 is_decaying = yes }
+			hidden_effect = { cwp_sh_ro_cleanup = yes }
+		}
+	}
+
+	# Never opened, and no longer the kind of country this is about: the offer lapses. Nothing is recorded.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				AND = {
+					NOT = { has_variable = cwp_sh_ro_opened }
+					OR = {
+						cwp_sh_ro_income_gap > 35
+						cwp_sh_ro_world_share < 0.7
+					}
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_sh_ro_cleanup = yes }
+		}
+	}
+
+	weight = 150
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

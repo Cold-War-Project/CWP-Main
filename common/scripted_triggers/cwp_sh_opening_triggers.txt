@@ -1,0 +1,64 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Reform and opening.
+
+# Country scope: a large poor country: 1% of the world's people, under a quarter of the first power's income per head.
+cwp_sh_ro_candidate = {
+	is_subject = no
+	is_revolutionary = no
+	has_global_variable = cwp_sh_pole_1
+	NOT = { global_var:cwp_sh_pole_1 = this }
+	NOT = { has_variable = cwp_sh_ro_done }
+	NOT = { has_journal_entry = je_cwp_sh_reform_opening }
+	NOT = { has_journal_entry = je_cwp_tmpl_developmental_state }
+	country_gdp_per_capita > 0
+	cwp_sh_ro_world_share >= 1
+	cwp_sh_ro_income_gap <= 25
+}
+
+# Country scope: a trade or investment treaty with a country at least twice as rich.
+cwp_sh_ro_has_rich_partner = {
+	save_temporary_scope_as = cwp_sh_ro_host
+	any_country = {
+		NOT = { this = scope:cwp_sh_ro_host }
+		cwp_sh_ro_twice_as_rich = yes
+		any_scope_treaty = {
+			binds = scope:cwp_sh_ro_host
+			any_scope_article = {
+				OR = {
+					has_type = foreign_investment_rights
+					has_type = trade_privilege
+					has_type = no_tariffs
+					has_type = goods_transfer
+				}
+			}
+		}
+	}
+}
+
+cwp_sh_ro_twice_as_rich = {
+	save_temporary_scope_value_as = {
+		name = cwp_sh_ro_need
+		value = scope:cwp_sh_ro_host.cwp_sh_ro_twice_income
+	}
+	country_gdp_per_capita >= scope:cwp_sh_ro_need
+}
+
+# The economy is open to private and foreign money. Party states may open without giving up the party.
+cwp_sh_ro_market_law = {
+	OR = {
+		has_law_or_variant = law_type:law_interventionism
+		has_law_or_variant = law_type:law_laissez_faire
+		has_law_or_variant = law_type:law_cooperative_ownership
+	}
+}
+
+# The laws the new middle class asks for.
+cwp_sh_ro_rights_granted = {
+	OR = {
+		has_law_or_variant = law_type:law_right_of_assembly
+		has_law_or_variant = law_type:law_protected_speech
+	}
+	OR = {
+		has_law_or_variant = law_type:law_judicial_interference
+		has_law_or_variant = law_type:law_independent_judiciary
+	}
+}

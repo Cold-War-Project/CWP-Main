@@ -290,6 +290,7 @@ je_cwp_eur_communities = {
 	}
 
 	scripted_button = cwp_eur_treaties_of_rome_button
+	scripted_button = cwp_sh_eu_treaty_button # docs/agents/areas/second-half.md
 
 	immediate = {
 		# Unanimity: one member's no blocks an accession. The Council presidency rotated among the members.
@@ -313,6 +314,7 @@ je_cwp_eur_communities = {
 			cwp_eur_ec_settle_rome = yes
 			cwp_eur_ec_apply_benefits = yes
 			cwp_eur_ec_admissions = yes
+			cwp_sh_eu_monthly = yes
 		}
 	}
 
@@ -322,11 +324,16 @@ je_cwp_eur_communities = {
 				limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
 				cwp_io_rotate_presidency = { ORG = ec }
 			}
+			cwp_sh_eu_yearly = yes
 		}
 	}
 
 	status_desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_treaty
+				trigger = { has_global_variable = cwp_sh_eu_treaty }
+			}
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_admission
 				trigger = {
@@ -337,6 +344,14 @@ je_cwp_eur_communities = {
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_ratification
 				trigger = { has_global_variable = cwp_eur_rome_open }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_currency
+				trigger = { global_var:cwp_eur_ec_stage ?= 4 }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_market
+				trigger = { global_var:cwp_eur_ec_stage ?= 3 }
 			}
 			# The Council presidency (cwp_io_ec_president, set by cwp_io_rotate_presidency) is named in the status
 			# while its holder is still a member.
@@ -352,6 +367,33 @@ je_cwp_eur_communities = {
 				trigger = { global_var:cwp_io_ec_president ?= { has_variable = cwp_io_member_ec } }
 			}
 			desc = je_cwp_eur_communities_status_members
+		}
+	}
+
+	# The members that voted for it have become one country (cwp_sh_eu_settle_federation).
+	outcome = {
+		header = je_cwp_eur_communities_federation_header
+		effect_header = je_cwp_eur_communities_federation_effect_header
+		conclusion_desc = je_cwp_eur_communities_federation_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_eu_federated_tt
+				has_global_variable = cwp_sh_eu_federated
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_union END = federation }
+			custom_tooltip = cwp_sh_eu_federation_result_tt
+			hidden_effect = {
+				every_country = {
+					limit = { has_variable = cwp_io_member_ec }
+					cwp_io_remove_member = { ORG = ec }
+				}
+				cwp_sh_eu_forget = yes
+				set_global_variable = cwp_sh_eu_federation_formed
+				remove_global_variable = cwp_eur_ec_founded
+			}
 		}
 	}
 
@@ -371,6 +413,7 @@ je_cwp_eur_communities = {
 				limit = { has_variable = cwp_io_member_ec }
 				cwp_io_remove_member = { ORG = ec }
 			}
+			cwp_sh_eu_forget = yes
 			remove_global_variable = cwp_eur_ec_founded
 		}
 	}

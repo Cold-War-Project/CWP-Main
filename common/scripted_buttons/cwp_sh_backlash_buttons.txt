@@ -1,0 +1,108 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The left behind, democratic backsliding.
+
+cwp_sh_lb_rebuild_button = {
+	name = "cwp_sh_lb_rebuild_button"
+	desc = "cwp_sh_lb_rebuild_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_left_behind
+			NOT = { has_variable = cwp_sh_lb_rebuild }
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		in_default = no
+		custom_tooltip = {
+			text = cwp_sh_lb_lockout_tt
+			NOT = { has_variable = cwp_sh_lb_rebuild_lockout }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_lb_rebuild_je_tt
+		hidden_effect = {
+			set_variable = cwp_sh_lb_rebuild
+			cwp_stance_renew_cost = { COST = cwp_sh_lb_rebuild_cost TIER = cwp_cost_m }
+			cwp_sh_lb_refresh_states = yes
+		}
+	}
+
+	ai_chance = {
+		value = 30
+		if = {
+			limit = { scaled_debt > 0.5 }
+			value = 0
+		}
+	}
+}
+
+cwp_sh_lb_rebuild_end_button = {
+	name = "cwp_sh_lb_rebuild_end_button"
+	desc = "cwp_sh_lb_rebuild_end_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_left_behind
+			has_variable = cwp_sh_lb_rebuild
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	effect = {
+		custom_tooltip = cwp_stance_end_tt
+		hidden_effect = {
+			cwp_sh_lb_end_rebuild = yes
+			set_variable = { name = cwp_sh_lb_rebuild_lockout years = 2 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { scaled_debt > 0.7 }
+			value = 50
+		}
+	}
+}
+
+cwp_sh_bs_cordon_button = {
+	name = "cwp_sh_bs_cordon_button"
+	desc = "cwp_sh_bs_cordon_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_backsliding
+			NOT = { has_variable = cwp_sh_bs_cordon }
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sh_bs_out_tt
+			cwp_sh_bs_in_power = no
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_bs_cordon_je_tt
+		hidden_effect = {
+			set_variable = cwp_sh_bs_cordon
+			add_modifier = { name = cwp_sh_bs_cordon }
+			var:cwp_sh_bs_leader ?= { add_modifier = { name = cwp_sh_bs_shunned } }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}

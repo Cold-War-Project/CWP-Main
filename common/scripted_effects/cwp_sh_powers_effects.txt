@@ -1,0 +1,482 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The leading power and power transition.
+#
+# VARIABLES
+#   country  cwp_sh_lead_opened        the entry was added (cleared by its cleanup)
+#   country  cwp_sh_lead_done          10 years after it ended
+#   country  cwp_sh_lead_stance        1 deep engagement, 2 liberal internationalism, 3 offshore balancing
+#   country  cwp_sh_lead_lockout       5 years after a choice
+#   country  cwp_sh_lead_protected     countries it protects, counted yearly
+#   country  cwp_sh_lead_offshore_years / cwp_sh_lead_second_years    years in a row
+#   country  cwp_sh_lead_fatigue       months at war, less 0.4 a month of peace
+#   country  cwp_sh_lead_ally / _ally_months / _pledged    the attacked country, months since, whether we promised help
+#   global   cwp_sh_pt_open / _leader / _challenger / _months / _accord_months / _cooldown
+#   country  cwp_sh_pt_stance          1 engage, 2 contain (leader); 3 bide, 4 assert (challenger); 5 hedge (in between)
+#   country  cwp_sh_pt_lockout         3 years after a choice
+#   country  cwp_sh_pd_target          army size to reach for the peace dividend (5 years)
+
+cwp_sh_lead_try_open = {
+	if = {
+		limit = {
+			cwp_sh_is_leading_power = yes
+			is_subject = no
+			NOT = { has_variable = cwp_sh_lead_done }
+			NOT = { has_journal_entry = je_cwp_sh_leading_power }
+		}
+		set_variable = cwp_sh_lead_opened
+		set_variable = { name = cwp_sh_lead_stance value = 0 }
+		set_variable = { name = cwp_sh_lead_protected value = 0 }
+		set_variable = { name = cwp_sh_lead_offshore_years value = 0 }
+		set_variable = { name = cwp_sh_lead_second_years value = 0 }
+		set_variable = { name = cwp_sh_lead_fatigue value = 0 }
+		cwp_sh_lead_count_protected = yes
+		add_journal_entry = { type = je_cwp_sh_leading_power }
+		trigger_event = { id = cwp_sh_lead.1 popup = yes }
+	}
+}
+
+cwp_sh_lead_count_protected = {
+	set_variable = { name = cwp_sh_lead_protected value = 0 }
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			cwp_sh_protected_by_root = yes
+		}
+		root = { change_variable = { name = cwp_sh_lead_protected add = 1 } }
+	}
+}
+
+# STANCE = 1|2|3. Changing course is a decision for five years.
+cwp_sh_lead_take_stance = {
+	cwp_sh_lead_clear_stance = yes
+	set_variable = { name = cwp_sh_lead_stance value = $STANCE$ }
+	set_variable = { name = cwp_sh_lead_lockout years = 5 }
+	set_variable = { name = cwp_sh_lead_offshore_years value = 0 }
+	cwp_sh_lead_apply_stance = yes
+}
+
+cwp_sh_lead_apply_stance = {
+	if = {
+		limit = { var:cwp_sh_lead_stance ?= 1 }
+		if = {
+			limit = { has_modifier = cwp_sh_deep_engagement }
+			remove_modifier = cwp_sh_deep_engagement
+		}
+		save_scope_value_as = { name = cwp_sh_lead_n value = cwp_sh_lead_protected_capped }
+		add_modifier = { name = cwp_sh_deep_engagement multiplier = scope:cwp_sh_lead_n }
+		cwp_sh_lead_pay = yes
+	}
+	else_if = {
+		limit = {
+			var:cwp_sh_lead_stance ?= 2
+			NOT = { has_modifier = cwp_sh_liberal_internationalism }
+		}
+		add_modifier = { name = cwp_sh_liberal_internationalism }
+	}
+	else_if = {
+		limit = {
+			var:cwp_sh_lead_stance ?= 3
+			NOT = { has_modifier = cwp_sh_offshore_balancing }
+		}
+		add_modifier = { name = cwp_sh_offshore_balancing }
+	}
+}
+
+# The price of deep engagement grows with the number of countries protected.
+cwp_sh_lead_pay = {
+	if = {
+		limit = { var:cwp_sh_lead_protected >= 15 }
+		cwp_stance_renew_cost = { COST = cwp_sh_deep_engagement_cost TIER = cwp_cost_l }
+	}
+	else_if = {
+		limit = { var:cwp_sh_lead_protected >= 6 }
+		cwp_stance_renew_cost = { COST = cwp_sh_deep_engagement_cost TIER = cwp_cost_m }
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_sh_deep_engagement_cost TIER = cwp_cost_s }
+	}
+}
+
+cwp_sh_lead_clear_stance = {
+	if = {
+		limit = { has_modifier = cwp_sh_deep_engagement }
+		remove_modifier = cwp_sh_deep_engagement
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_deep_engagement_cost }
+		remove_modifier = cwp_sh_deep_engagement_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_liberal_internationalism }
+		remove_modifier = cwp_sh_liberal_internationalism
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_offshore_balancing }
+		remove_modifier = cwp_sh_offshore_balancing
+	}
+	set_variable = { name = cwp_sh_lead_stance value = 0 }
+}
+
+cwp_sh_lead_yearly = {
+	cwp_sh_lead_count_protected = yes
+	cwp_sh_lead_apply_stance = yes
+	if = {
+		limit = { var:cwp_sh_lead_stance ?= 3 }
+		change_variable = { name = cwp_sh_lead_offshore_years add = 1 }
+	}
+	if = {
+		limit = { cwp_sh_is_leading_power = yes }
+		set_variable = { name = cwp_sh_lead_second_years value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_sh_lead_second_years add = 1 }
+	}
+}
+
+cwp_sh_lead_monthly = {
+	if = {
+		limit = { is_at_war = yes }
+		change_variable = { name = cwp_sh_lead_fatigue add = 1 }
+	}
+	else = {
+		change_variable = { name = cwp_sh_lead_fatigue subtract = 0.4 }
+		clamp_variable = { name = cwp_sh_lead_fatigue max = 600 min = 0 }
+	}
+	if = {
+		limit = {
+			var:cwp_sh_lead_stance ?= 1
+			in_default = yes
+		}
+		cwp_sh_lead_clear_stance = yes # The bases close when the money runs out
+	}
+	else_if = {
+		limit = { var:cwp_sh_lead_stance ?= 1 }
+		cwp_sh_lead_pay = yes
+	}
+	if = {
+		limit = { has_variable = cwp_sh_lead_ally }
+		cwp_sh_lead_judge_commitment = yes
+	}
+	else_if = {
+		limit = {
+			any_country = { cwp_sh_lead_ally_in_need = yes }
+		}
+		random_country = {
+			limit = { cwp_sh_lead_ally_in_need = yes }
+			set_variable = { name = cwp_sh_lead_recent years = 5 }
+			root = {
+				set_variable = { name = cwp_sh_lead_ally value = prev }
+				set_variable = { name = cwp_sh_lead_ally_months value = 0 }
+				trigger_event = { id = cwp_sh_lead.2 popup = yes }
+			}
+		}
+	}
+}
+
+# Six months to help, through the game's own war and treaty screens.
+cwp_sh_lead_judge_commitment = {
+	change_variable = { name = cwp_sh_lead_ally_months add = 1 }
+	if = {
+		limit = {
+			NOT = { var:cwp_sh_lead_ally ?= { is_country_alive = yes } }
+		}
+		cwp_sh_lead_break_commitment = yes
+	}
+	else_if = {
+		limit = { cwp_sh_lead_ally_helped = yes }
+		add_modifier = { name = cwp_sh_commitment_kept years = 5 is_decaying = yes }
+		every_country = {
+			limit = {
+				NOT = { is_country_type = decentralized }
+				cwp_sh_protected_by_root = yes
+			}
+			change_relations = { country = root value = 5 }
+		}
+		cwp_sh_lead_clear_ally = yes
+	}
+	else_if = {
+		limit = {
+			var:cwp_sh_lead_ally ?= { is_at_war = no }
+		}
+		cwp_sh_lead_clear_ally = yes
+	}
+	else_if = {
+		limit = { var:cwp_sh_lead_ally_months >= 6 }
+		cwp_sh_lead_break_commitment = yes
+	}
+}
+
+cwp_sh_lead_break_commitment = {
+	if = {
+		limit = { has_variable = cwp_sh_lead_pledged }
+		add_modifier = { name = cwp_sh_commitment_broken years = 5 is_decaying = yes multiplier = 2 }
+	}
+	else = {
+		add_modifier = { name = cwp_sh_commitment_broken years = 5 is_decaying = yes }
+	}
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			cwp_sh_protected_by_root = yes
+		}
+		change_relations = { country = root value = -10 }
+	}
+	cwp_sh_lead_clear_ally = yes
+}
+
+cwp_sh_lead_clear_ally = {
+	remove_variable = cwp_sh_lead_ally
+	remove_variable = cwp_sh_lead_ally_months
+	if = {
+		limit = { has_variable = cwp_sh_lead_pledged }
+		remove_variable = cwp_sh_lead_pledged
+	}
+}
+
+cwp_sh_lead_cleanup = {
+	cwp_sh_lead_clear_stance = yes
+	if = {
+		limit = { has_variable = cwp_sh_lead_ally }
+		cwp_sh_lead_clear_ally = yes
+	}
+	remove_variable = cwp_sh_lead_opened
+	remove_variable = cwp_sh_lead_stance
+	remove_variable = cwp_sh_lead_offshore_years
+	remove_variable = cwp_sh_lead_second_years
+	remove_variable = cwp_sh_lead_fatigue
+	set_variable = { name = cwp_sh_lead_done years = 10 }
+}
+
+########## Power transition (contextless) ##########
+
+cwp_sh_pt_open_effect = {
+	set_global_variable = cwp_sh_pt_open
+	set_global_variable = { name = cwp_sh_pt_leader value = global_var:cwp_sh_pole_1 }
+	set_global_variable = { name = cwp_sh_pt_challenger value = global_var:cwp_sh_pole_2 }
+	set_global_variable = { name = cwp_sh_pt_months value = 0 }
+	set_global_variable = { name = cwp_sh_pt_accord_months value = 0 }
+	global_var:cwp_sh_pt_leader = {
+		set_variable = { name = cwp_sh_pt_stance value = 0 }
+		trigger_event = { id = cwp_sh_pt.1 popup = yes }
+	}
+	global_var:cwp_sh_pt_challenger = {
+		set_variable = { name = cwp_sh_pt_stance value = 0 }
+		trigger_event = { id = cwp_sh_pt.2 popup = yes }
+	}
+	add_contextless_journal_entry = je_cwp_sh_power_transition
+}
+
+# Country scope. STANCE = 1..5.
+cwp_sh_pt_take_stance = {
+	cwp_sh_pt_clear_stance = yes
+	set_variable = { name = cwp_sh_pt_stance value = $STANCE$ }
+	set_variable = { name = cwp_sh_pt_lockout years = 3 }
+	if = {
+		limit = { var:cwp_sh_pt_stance = 1 }
+		add_modifier = { name = cwp_sh_pt_engagement }
+	}
+	else_if = {
+		limit = { var:cwp_sh_pt_stance = 2 }
+		add_modifier = { name = cwp_sh_pt_containment }
+		global_var:cwp_sh_pt_challenger ?= { add_modifier = { name = cwp_sh_pt_contained } }
+	}
+	else_if = {
+		limit = { var:cwp_sh_pt_stance = 3 }
+		add_modifier = { name = cwp_sh_pt_bide }
+	}
+	else_if = {
+		limit = { var:cwp_sh_pt_stance = 4 }
+		add_modifier = { name = cwp_sh_pt_assert }
+	}
+	else = {
+		add_modifier = { name = cwp_sh_pt_hedge }
+	}
+}
+
+cwp_sh_pt_clear_stance = {
+	if = {
+		limit = { has_modifier = cwp_sh_pt_engagement }
+		remove_modifier = cwp_sh_pt_engagement
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_pt_containment }
+		remove_modifier = cwp_sh_pt_containment
+		every_country = {
+			limit = { has_modifier = cwp_sh_pt_contained }
+			remove_modifier = cwp_sh_pt_contained
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_pt_bide }
+		remove_modifier = cwp_sh_pt_bide
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_pt_assert }
+		remove_modifier = cwp_sh_pt_assert
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_pt_coalition }
+		remove_modifier = cwp_sh_pt_coalition
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_pt_hedge }
+		remove_modifier = cwp_sh_pt_hedge
+	}
+	set_variable = { name = cwp_sh_pt_stance value = 0 }
+}
+
+cwp_sh_pt_monthly = {
+	change_global_variable = { name = cwp_sh_pt_months add = 1 }
+	if = {
+		limit = { cwp_sh_pt_in_accord = yes }
+		change_global_variable = { name = cwp_sh_pt_accord_months add = 1 }
+	}
+	else = {
+		set_global_variable = { name = cwp_sh_pt_accord_months value = 0 }
+	}
+	# A leader without a policy loses influence, and the challenger gains it.
+	global_var:cwp_sh_pt_challenger ?= {
+		if = {
+			limit = { has_modifier = cwp_sh_pt_vacuum }
+			remove_modifier = cwp_sh_pt_vacuum
+		}
+	}
+	global_var:cwp_sh_pt_leader ?= {
+		cwp_neglect = { X = sh_power_transition GRACE = 24 }
+		if = {
+			limit = { has_modifier = cwp_neglect_sh_power_transition }
+			global_var:cwp_sh_pt_challenger ?= {
+				add_modifier = { name = cwp_sh_pt_vacuum months = 2 multiplier = scope:cwp_neglect_step }
+			}
+		}
+	}
+	# Biding one's time ends with the challenger's first diplomatic play.
+	global_var:cwp_sh_pt_challenger ?= {
+		if = {
+			limit = {
+				var:cwp_sh_pt_stance ?= 3
+				is_diplomatic_play_initiator = yes
+			}
+			cwp_sh_pt_clear_stance = yes
+		}
+	}
+	# A crisis between the two: those in between are asked to choose (once).
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_sh_pt_crisis_seen }
+			global_var:cwp_sh_pt_leader ?= { is_diplomatic_play_enemy_of = global_var:cwp_sh_pt_challenger }
+		}
+		set_global_variable = cwp_sh_pt_crisis_seen
+		every_country = {
+			limit = { var:cwp_sh_pt_stance ?= 5 }
+			trigger_event = { id = cwp_sh_pt.4 popup = yes }
+		}
+	}
+	every_country = {
+		limit = {
+			cwp_sh_pt_in_between = yes
+			NOT = { is_involved_in_journal_entry = je_cwp_sh_power_transition }
+		}
+		scope:journal_entry ?= { add_involved_country = prev }
+	}
+}
+
+cwp_sh_pt_yearly = {
+	global_var:cwp_sh_pt_leader ?= {
+		if = {
+			limit = { var:cwp_sh_pt_stance ?= 1 }
+			change_relations = { country = global_var:cwp_sh_pt_challenger value = 8 }
+		}
+		else_if = {
+			limit = { var:cwp_sh_pt_stance ?= 2 }
+			change_relations = { country = global_var:cwp_sh_pt_challenger value = -8 }
+		}
+	}
+	global_var:cwp_sh_pt_challenger ?= {
+		if = {
+			limit = { var:cwp_sh_pt_stance ?= 3 }
+			change_relations = { country = global_var:cwp_sh_pt_leader value = 4 }
+		}
+		else_if = {
+			limit = { var:cwp_sh_pt_stance ?= 4 }
+			change_relations = { country = global_var:cwp_sh_pt_leader value = -8 }
+		}
+		# Strength shown too early: others draw together against it.
+		if = {
+			limit = {
+				var:cwp_sh_pt_stance ?= 4
+				global_var:cwp_sh_pole_2 ?= this
+				global_var:cwp_sh_share_2 < 85
+			}
+			if = {
+				limit = { NOT = { has_modifier = cwp_sh_pt_coalition } }
+				add_modifier = { name = cwp_sh_pt_coalition }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = cwp_sh_pt_coalition }
+			remove_modifier = cwp_sh_pt_coalition
+		}
+	}
+	every_country = {
+		limit = { var:cwp_sh_pt_stance ?= 5 }
+		if = {
+			limit = { cwp_sh_pt_in_between = yes }
+			random = {
+				chance = 35
+				trigger_event = { id = cwp_sh_pt.3 popup = yes }
+			}
+		}
+		else = { cwp_sh_pt_clear_stance = yes } # It has taken a side by treaty or bloc
+	}
+}
+
+cwp_sh_pt_cleanup = {
+	# Also when the leader that imposed it no longer exists.
+	global_var:cwp_sh_pt_challenger ?= {
+		if = {
+			limit = { has_modifier = cwp_sh_pt_contained }
+			remove_modifier = cwp_sh_pt_contained
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_sh_pt_stance }
+		cwp_sh_pt_clear_stance = yes
+		remove_variable = cwp_sh_pt_stance
+	}
+	remove_global_variable = cwp_sh_pt_open
+	remove_global_variable = cwp_sh_pt_months
+	remove_global_variable = cwp_sh_pt_accord_months
+	if = {
+		limit = { has_global_variable = cwp_sh_pt_crisis_seen }
+		remove_global_variable = cwp_sh_pt_crisis_seen
+	}
+	set_global_variable = { name = cwp_sh_pt_cooldown years = 10 }
+}
+
+########## Peace dividend ##########
+
+# Country scope, yearly: the army has been cut to the size promised in cwp_sh_world.2.
+cwp_sh_peace_dividend_check = {
+	if = {
+		limit = {
+			has_variable = cwp_sh_pd_target
+			army_size <= var:cwp_sh_pd_target
+		}
+		remove_variable = cwp_sh_pd_target
+		add_modifier = { name = cwp_sh_peace_dividend years = 10 }
+		trigger_event = { id = cwp_sh_world.3 }
+	}
+}
+
+# Country scope, from the endings of je_cwp_cold_war: a major power of the winning side (or of either, in a settlement)
+# with an army worth cutting.
+cwp_sh_offer_peace_dividend = {
+	if = {
+		limit = {
+			is_subject = no
+			country_rank >= rank_value:major_power
+			army_size >= 20
+		}
+		trigger_event = { id = cwp_sh_world.2 days = 60 popup = yes }
+	}
+}
