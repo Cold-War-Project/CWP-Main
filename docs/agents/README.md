@@ -39,6 +39,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/currency.md` | Money (`cwp_fx_`): the Currency tab, inflation, the central bank, banking laws, exchange rates, gold; files, tuning targets, what a launch must check |
+| `areas/money-signs.md` | The sign of a country's money ($, £, ₽) in the top bar and the budget texts: table, generator, euro, what a launch must check |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
