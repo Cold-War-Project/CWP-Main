@@ -10,7 +10,7 @@
 types cwp_cwb_types {
 	### The flags of one camp, piled up from the floor, the largest economy on top. A click opens the country's menu
 	type cwp_cwb_pile = widget {
-		size = { 144 512 }
+		size = { 128 512 }
 
 		background = {
 			using = cwp_ui_well_bg
@@ -25,13 +25,13 @@ types cwp_cwb_types {
 
 			item = {
 				widget = {
-					size = { 34 25 }
+					size = { 30 22 }
 					datacontext = "[Scope.GetCountry]"
 
 					cwp_cwb_flag = {
 						visible = "[Country.IsValid]"
 						parentanchor = center
-						size = { 32 22 }
+						size = { 28 19 }
 						alpha = "[Select_float(Country.MakeScope.Var('cwp_cw_core').IsSet, '(float)1.0', '(float)0.55')]"
 					}
 				}
@@ -59,14 +59,14 @@ types cwp_cwb_types {
 
 	### The leader of a camp: face, flag, and how far the others trust a promise of this superpower
 	type cwp_cwb_leader = widget {
-		size = { 144 192 }
+		size = { 128 192 }
 
 		background = {
 			using = cwp_ui_well_bg
 		}
 
 		cwp_ui_portrait_big = {
-			position = { 20 8 }
+			position = { 12 8 }
 			block "leader_missing" {}
 		}
 
@@ -79,7 +79,7 @@ types cwp_cwb_types {
 				block "leader_context" {}
 
 				cwp_ui_portrait_big = {
-					position = { 20 8 }
+					position = { 12 8 }
 					blockoverride "portrait_context" {
 						datacontext = "[Country.GetRuler]"
 					}
@@ -143,6 +143,7 @@ types cwp_cwb_types {
 	### A country between the camps: how strongly each side pulls
 	type cwp_cwb_row = widget {
 		size = { 1160 28 }
+		visible = "[Country.MakeScope.Var('cwp_cwb_w').IsSet]"
 
 		block "row_background" {}
 
@@ -265,6 +266,7 @@ types cwp_cwb_types {
 	### Who leads one part of the world: the ring is the whole region, blue for the West and red for the East
 	type cwp_cwb_dial = widget {
 		size = { 64 64 }
+		block "dial_tooltip" {}
 
 		cwp_cwb_dial_ring = {
 			texture = "gfx/interface/cwp_ui/bars/ring_east.dds"
@@ -294,11 +296,22 @@ types cwp_cwb_types {
 			}
 		}
 
-		button = {
-			size = { 100% 100% }
-			using = glow_button
-			block "dial_click" {}
-			block "dial_tooltip" {}
+		### The journal entry about this part of the world. Entries without a country of their own can only be found
+		### in the player's list
+		dynamicgridbox = {
+			max_update_rate = 1
+			datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+			block "dial_has_entry" { visible = no }
+
+			item = {
+				button = {
+					block "dial_entry" { visible = no }
+					size = { 64 64 }
+					using = glow_button
+					onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+					block "dial_tooltip" {}
+				}
+			}
 		}
 	}
 	type cwp_cwb_dial_ring = animated_progresspie {
@@ -381,11 +394,11 @@ types cwp_cwb_types {
 		block "policy_color" {}
 	}
 
-	### In the top bar: opens and closes the window. A clock where world tension is known, else the picture of the window
+	### Below the date: opens and closes the window. A clock where world tension is known, else the picture of the window
 	type cwp_ui_hud_coldwar = widget {
 		size = { 74 74 }
 		allow_outside = yes
-		visible = "[GetGlobalVariable('cwp_cw_correlation').IsSet]"
+		visible = "[GetGlobalVariable('cwp_cw_active').IsSet]"
 
 		icon = {
 			visible = "[Not(GetGlobalVariable('cwp_th_tension').IsSet)]"
@@ -418,7 +431,7 @@ types cwp_cwb_types {
 		### A crisis between the superpowers: the flag of the country it is about
 		widget = {
 			visible = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
-			position = { 78 20 }
+			position = { -56 21 }
 			size = { 48 32 }
 
 			cwp_cwb_flag = {
@@ -450,7 +463,7 @@ types cwp_cwb_types {
 		cwp_cwb_clock_part = {
 			texture = "gfx/interface/cwp_ui/clock/minute_strip.dds"
 			framesize = { 148 148 }
-			frame = "[FixedPointToInt(Add_CFixedPoint('(CFixedPoint)1.5', Multiply_CFixedPoint(GetGlobalVariable('cwp_th_tension').GetValue, '(CFixedPoint)0.17')))]"
+			frame = "[FixedPointToInt(Add_CFixedPoint('(CFixedPoint)1.0', Multiply_CFixedPoint(GetGlobalVariable('cwp_th_tension').GetValue, '(CFixedPoint)0.17')))]"
 		}
 		cwp_cwb_clock_part = {
 			texture = "gfx/interface/cwp_ui/clock/glass.dds"
@@ -498,13 +511,13 @@ types cwp_cwb_types {
 cwp_ui_board = {
 	name = "cwp_coldwar_board"
 	blockoverride "board_size" {
-		size = { 1480 880 }
+		size = { 1448 880 }
 	}
 	blockoverride "board_visible" {
 		visible = "[GetVariableSystem.HasValue('cwp_window', 'coldwar')]"
 	}
 	blockoverride "board_opened" {
-		on_start = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		on_finish = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 	}
 	blockoverride "board_icon" {
 		texture = "gfx/interface/cwp_ui/sidebar/coldwar.dds"
@@ -515,8 +528,15 @@ cwp_ui_board = {
 
 	### The balance between the two camps, and which way it has moved lately
 	blockoverride "board_head" {
+		### Places for others: the briefing and the way to the window "The Military Balance"
+		cwp_ui_slot_brief = {
+			position = { 976 2 }
+		}
+		cwp_ui_slot_balance = {
+			position = { 1028 2 }
+		}
 		icon = {
-			position = { 0 10 }
+			position = { -16 10 }
 			size = { 28 28 }
 			texture = "gfx/interface/cwp_ui/marks/push.dds"
 			color = { 0.31 0.64 0.85 1 }
@@ -524,7 +544,7 @@ cwp_ui_board = {
 			tooltip = "cwp_cw_correlation_bar_explain_tt"
 		}
 		icon = {
-			position = { 812 10 }
+			position = { 796 10 }
 			size = { 28 28 }
 			texture = "gfx/interface/cwp_ui/marks/push_left.dds"
 			color = { 0.90 0.22 0.18 1 }
@@ -532,7 +552,7 @@ cwp_ui_board = {
 			tooltip = "cwp_cw_correlation_bar_explain_tt"
 		}
 		widget = {
-			position = { 32 10 }
+			position = { 16 10 }
 			size = { 776 28 }
 			tooltip = "cwp_cw_correlation_bar_explain_tt"
 
@@ -558,17 +578,18 @@ cwp_ui_board = {
 	}
 
 	blockoverride "board_content" {
-		### Ask for fresh data when the window has been open for a year, and when a crisis begins
+		### Ask for fresh data when the window has been open for a year, when the player changes country, and when a
+		### crisis begins
 		widget = {
 			state = {
-				trigger_when = "[Not(GetGlobalVariable('cwp_cwb_open').IsSet)]"
-				on_start = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				trigger_when = "[Not(And(GetGlobalVariable('cwp_cwb_open').IsSet, GetPlayer.MakeScope.Var('cwp_cwb_watching').IsSet))]"
+				on_finish = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			}
 		}
 		widget = {
 			state = {
 				trigger_when = "[GetGlobalVariable('cwp_th_crisis').IsSet]"
-				on_start = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				on_finish = "[GetScriptedGui('cwp_cwb_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			}
 		}
 
@@ -579,14 +600,14 @@ cwp_ui_board = {
 			}
 		}
 		cwp_cwb_pile = {
-			position = { 1328 8 }
+			position = { 1312 8 }
 			blockoverride "pile_list" {
 				datamodel = "[GetGlobalList('cwp_cwb_east')]"
 			}
 		}
 
 		cwp_ui_world = {
-			position = { 160 8 }
+			position = { 144 8 }
 			blockoverride "world_areas" {
 				cwp_ui_world_camps = {}
 			}
@@ -663,8 +684,11 @@ cwp_ui_board = {
 						blockoverride "dial_east_leads" {
 							visible = "[And(GetGlobalVariable('cwp_cw_east_leader').IsSet, EqualTo_string(GetGlobalVariable('cwp_th_se_lead').GetFlagName, 'east'))]"
 						}
-						blockoverride "dial_click" {
-							onclick = "[InformationPanelBar.OpenJournalEntryPanel(GetPlayerJournalEntry('je_cwp_th_se').AccessSelf)]"
+						blockoverride "dial_has_entry" {
+							visible = "[GetGlobalVariable('cwp_th_se_open').IsSet]"
+						}
+						blockoverride "dial_entry" {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_th_se')]"
 						}
 						blockoverride "dial_tooltip" {
 							tooltip = "cwp_cwb_dial_se_tt"
@@ -768,8 +792,11 @@ cwp_ui_board = {
 						blockoverride "dial_east_leads" {
 							visible = "[And(GetGlobalVariable('cwp_cw_east_leader').IsSet, EqualTo_string(GetGlobalVariable('cwp_th_me_lead').GetFlagName, 'east'))]"
 						}
-						blockoverride "dial_click" {
-							onclick = "[InformationPanelBar.OpenJournalEntryPanel(GetPlayerJournalEntry('je_cwp_th_me').AccessSelf)]"
+						blockoverride "dial_has_entry" {
+							visible = "[GetGlobalVariable('cwp_th_me_open').IsSet]"
+						}
+						blockoverride "dial_entry" {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_th_me')]"
 						}
 						blockoverride "dial_tooltip" {
 							tooltip = "cwp_cwb_dial_me_tt"
@@ -873,8 +900,11 @@ cwp_ui_board = {
 						blockoverride "dial_east_leads" {
 							visible = "[And(GetGlobalVariable('cwp_cw_east_leader').IsSet, EqualTo_string(GetGlobalVariable('cwp_th_af_lead').GetFlagName, 'east'))]"
 						}
-						blockoverride "dial_click" {
-							onclick = "[InformationPanelBar.OpenJournalEntryPanel(GetPlayerJournalEntry('je_cwp_th_af').AccessSelf)]"
+						blockoverride "dial_has_entry" {
+							visible = "[GetGlobalVariable('cwp_th_af_open').IsSet]"
+						}
+						blockoverride "dial_entry" {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_th_af')]"
 						}
 						blockoverride "dial_tooltip" {
 							tooltip = "cwp_cwb_dial_af_tt"
@@ -978,8 +1008,11 @@ cwp_ui_board = {
 						blockoverride "dial_east_leads" {
 							visible = "[And(GetGlobalVariable('cwp_cw_east_leader').IsSet, EqualTo_string(GetGlobalVariable('cwp_th_la_lead').GetFlagName, 'east'))]"
 						}
-						blockoverride "dial_click" {
-							onclick = "[InformationPanelBar.OpenJournalEntryPanel(GetPlayerJournalEntry('je_cwp_th_la').AccessSelf)]"
+						blockoverride "dial_has_entry" {
+							visible = "[GetGlobalVariable('cwp_th_la_open').IsSet]"
+						}
+						blockoverride "dial_entry" {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_th_la')]"
 						}
 						blockoverride "dial_tooltip" {
 							tooltip = "cwp_cwb_dial_la_tt"
@@ -1085,7 +1118,7 @@ cwp_ui_board = {
 			}
 		}
 		cwp_cwb_leader = {
-			position = { 1328 528 }
+			position = { 1312 528 }
 			blockoverride "leader_missing" {
 				visible = "[Not(GetGlobalVariable('cwp_cw_east_leader').IsSet)]"
 			}
@@ -1099,7 +1132,7 @@ cwp_ui_board = {
 
 		### The tall row: a country in a crisis, else our own, else the first of the list
 		widget = {
-			position = { 160 528 }
+			position = { 144 528 }
 			size = { 1160 80 }
 
 			widget = {
@@ -1133,7 +1166,7 @@ cwp_ui_board = {
 			}
 		}
 		dynamicgridbox = {
-			position = { 160 612 }
+			position = { 144 612 }
 			visible = "[GetPlayer.MakeScope.Var('cwp_cwb_leads').IsSet]"
 			datamodel = "[DataModelFirst(DataModelSkipFirst(GetPlayer.MakeScope.GetList('cwp_cwb_rows'), '(int32)1'), '(int32)4')]"
 
@@ -1144,7 +1177,7 @@ cwp_ui_board = {
 			}
 		}
 		dynamicgridbox = {
-			position = { 160 612 }
+			position = { 144 612 }
 			visible = "[Not(GetPlayer.MakeScope.Var('cwp_cwb_leads').IsSet)]"
 			datamodel = "[DataModelFirst(GetPlayer.MakeScope.GetList('cwp_cwb_rows'), '(int32)4')]"
 
@@ -1156,51 +1189,56 @@ cwp_ui_board = {
 		}
 
 		### Open journal entries of the Cold War, those that wait for the player first
-		flowcontainer = {
+		widget = {
 			position = { 8 728 }
-			direction = horizontal
-			ignoreinvisible = yes
+			size = { 1432 100 }
+			scissor = yes
 
-			dynamicgridbox = {
-				flipdirection = yes
-				datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+			flowcontainer = {
+				direction = horizontal
+				ignoreinvisible = yes
 
-				item = {
-					cwp_cwb_file = {
-						visible = "[And(Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_cold_war'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_decolonization'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_global_international_situations'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_foreign_affairs'), EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_crises'))))), GreaterThan_int32(JournalEntry.GetNumPossibleScriptedButtons, '(int32)0'))]"
-						blockoverride "file_picture" {
-							position = { 34 4 }
-							size = { 48 48 }
-						}
-						blockoverride "file_name" {
-							textbox = {
-								position = { 6 50 }
-								size = { 104 32 }
-								multiline = yes
-								align = center|nobaseline
-								elide = right
-								fontsize = 13
-								fontsize_min = 11
-								alwaystransparent = yes
-								raw_text = "[JournalEntry.GetName]"
+				dynamicgridbox = {
+					flipdirection = yes
+					datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+
+					item = {
+						cwp_cwb_file = {
+							visible = "[And(Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_cold_war'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_decolonization'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_global_international_situations'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_foreign_affairs'), EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_crises'))))), GreaterThan_int32(JournalEntry.GetNumPossibleScriptedButtons, '(int32)0'))]"
+							blockoverride "file_picture" {
+								position = { 34 4 }
+								size = { 48 48 }
 							}
-							cwp_ui_lamp = {
-								position = { 94 4 }
-								blockoverride "lamp_call" {}
+							blockoverride "file_name" {
+								textbox = {
+									position = { 6 50 }
+									size = { 104 32 }
+									multiline = yes
+									align = center|nobaseline
+									elide = right
+									fontsize = 13
+									fontsize_min = 11
+									alwaystransparent = yes
+									raw_text = "[JournalEntry.GetName]"
+								}
+								cwp_ui_lamp = {
+									position = { 94 4 }
+									blockoverride "lamp_call" {}
+								}
 							}
 						}
 					}
 				}
-			}
-			dynamicgridbox = {
-				flipdirection = yes
-				datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+				dynamicgridbox = {
+					flipdirection = yes
+					datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
 
-				item = {
-					cwp_cwb_file = {
-						visible = "[And(Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_cold_war'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_decolonization'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_global_international_situations'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_foreign_affairs'), EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_crises'))))), EqualTo_int32(JournalEntry.GetNumPossibleScriptedButtons, '(int32)0'))]"
-						blockoverride "file_look" {
-							alpha = 0.6
+					item = {
+						cwp_cwb_file = {
+							visible = "[And(Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_cold_war'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_cwp_decolonization'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_global_international_situations'), Or(EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_foreign_affairs'), EqualTo_string(JournalEntry.GetType.GetGroup.GetKey, 'je_group_crises'))))), EqualTo_int32(JournalEntry.GetNumPossibleScriptedButtons, '(int32)0'))]"
+							blockoverride "file_look" {
+								alpha = 0.6
+							}
 						}
 					}
 				}

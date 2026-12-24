@@ -102,7 +102,8 @@ def hud_boxes(width: int, height: int) -> list[tuple[float, float, float, float]
 	middle = width / 2
 	return [
 		(0, 0, 712, 90),  # flag, resources
-		(720, 2, 786, 70),  # tension or era clock
+		(720, 0, 1420, 66),  # "Current Situation" button, alerts, proposals: up to ten of them
+		(middle - 35, 175, middle + 35, 237),  # "Paused"
 		(width - 440, 0, width, 145),  # date, speed, construction
 		(0, 184, 50, 853),  # sidebar
 		(width - 365, 150, width, height - 42),  # outliner

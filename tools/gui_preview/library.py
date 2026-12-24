@@ -106,8 +106,9 @@ def _first_file(candidates: list[Path]) -> Path | None:
 
 
 def cache_file(kind: str, key: str) -> Path:
-	folder = Path(tempfile.gettempdir()) / "cwp_gui_preview"
-	folder.mkdir(exist_ok=True)
+	# Pickles are only read from a folder of our own: anybody can write into the shared one
+	folder = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cwp_gui_preview"
+	folder.mkdir(parents=True, exist_ok=True)
 	digest = hashlib.sha1(f"{CACHE_VERSION}|{kind}|{key}".encode()).hexdigest()[:16]
 	return folder / f"{kind}_{digest}.pickle"
 
