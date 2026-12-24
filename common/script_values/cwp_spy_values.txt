@@ -1,0 +1,617 @@
+﻿# Cold War Project: espionage (docs/agents/areas/intelligence.md). Country scope. Costs and odds of an operation stand in the cwp_spy_begin_* effects.
+
+# How large a country is as a target: multiplies capacity and work.
+cwp_spy_size = {
+	value = 1
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		add = 2
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = 1
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		add = 0.5
+	}
+}
+
+# The same for the work an operation takes: preparing one against a superpower takes twice as long, not three times.
+cwp_spy_work_size = {
+	value = cwp_spy_size
+	add = 1
+	divide = 2
+}
+
+# Black site levels in the whole country, and how many a country of this rank can keep
+cwp_spy_site_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_black_site }
+		add = level
+	}
+}
+
+cwp_spy_site_cap = {
+	value = 2
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		add = 10
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = 6
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		add = 2
+	}
+}
+
+# Officers: staffed directorate levels, more for each with better methods.
+cwp_spy_capacity = {
+	value = modifier:country_cwp_spy_capacity_add
+}
+
+# Staffed black site levels: the work done in a month at each busy desk.
+cwp_spy_sites = {
+	value = modifier:country_cwp_spy_work_add
+}
+
+cwp_spy_mission_use = {
+	value = 0
+	if = {
+		limit = { has_variable_list = cwp_spy_m_station }
+		every_in_list = {
+			variable = cwp_spy_m_station
+			add = cwp_spy_size
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_signals }
+		every_in_list = {
+			variable = cwp_spy_m_signals
+			add = cwp_spy_size
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_science }
+		every_in_list = {
+			variable = cwp_spy_m_science
+			add = {
+				value = cwp_spy_size
+				multiply = 1.5
+			}
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_party }
+		every_in_list = {
+			variable = cwp_spy_m_party
+			add = cwp_spy_size
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_measures }
+		every_in_list = {
+			variable = cwp_spy_m_measures
+			add = cwp_spy_size
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_liaison }
+		every_in_list = {
+			variable = cwp_spy_m_liaison
+			add = cwp_spy_size
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_guard }
+		every_in_list = {
+			variable = cwp_spy_m_guard
+			add = {
+				value = cwp_spy_size
+				multiply = 2
+			}
+		}
+	}
+	if = {
+		limit = { has_variable_list = cwp_spy_m_tap }
+		every_in_list = {
+			variable = cwp_spy_m_tap
+			add = cwp_spy_size
+		}
+	}
+}
+
+cwp_spy_op_use = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s1_cap }
+		add = var:cwp_spy_s1_cap
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s2_cap }
+		add = var:cwp_spy_s2_cap
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s3_cap }
+		add = var:cwp_spy_s3_cap
+	}
+}
+
+cwp_spy_free = {
+	value = cwp_spy_capacity
+	subtract = cwp_spy_mission_use
+	subtract = cwp_spy_op_use
+}
+
+# Desks by staffed black site levels: 1, 2 from 4, 3 from 8. Minus the busy ones.
+cwp_spy_desks = {
+	value = 0
+	if = {
+		limit = { cwp_spy_sites >= 0.5 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_spy_sites >= 3.5 }
+		add = 1
+	}
+	if = {
+		limit = { cwp_spy_sites >= 7.5 }
+		add = 1
+	}
+}
+
+cwp_spy_open_slots = {
+	value = cwp_spy_desks
+	if = {
+		limit = { has_variable = cwp_spy_s1_op }
+		subtract = 1
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s2_op }
+		subtract = 1
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s3_op }
+		subtract = 1
+	}
+	min = 0
+}
+
+# For the bar in the window, 0 to 1: missions, then missions and operations.
+cwp_spy_bar_missions = {
+	value = cwp_spy_mission_use
+	divide = {
+		value = cwp_spy_capacity
+		min = 1
+	}
+	max = 1
+}
+
+cwp_spy_bar_all = {
+	value = cwp_spy_mission_use
+	add = cwp_spy_op_use
+	divide = {
+		value = cwp_spy_capacity
+		min = 1
+	}
+	max = 1
+}
+
+# Desk 1 for the window, 0 to 1
+cwp_spy_s1_ring = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s1_need }
+		add = var:cwp_spy_s1_work
+		divide = var:cwp_spy_s1_need
+	}
+	max = 1
+}
+
+cwp_spy_s1_heat = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s1_susp }
+		add = var:cwp_spy_s1_susp
+		divide = 100
+	}
+}
+
+# Desk 2 for the window, 0 to 1
+cwp_spy_s2_ring = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s2_need }
+		add = var:cwp_spy_s2_work
+		divide = var:cwp_spy_s2_need
+	}
+	max = 1
+}
+
+cwp_spy_s2_heat = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s2_susp }
+		add = var:cwp_spy_s2_susp
+		divide = 100
+	}
+}
+
+# Desk 3 for the window, 0 to 1
+cwp_spy_s3_ring = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s3_need }
+		add = var:cwp_spy_s3_work
+		divide = var:cwp_spy_s3_need
+	}
+	max = 1
+}
+
+cwp_spy_s3_heat = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spy_s3_susp }
+		add = var:cwp_spy_s3_susp
+		divide = 100
+	}
+}
+
+
+# Capacity the operation would take against the country chosen in the window
+cwp_spy_sel_size = {
+	value = 1
+	if = {
+		limit = { exists = var:cwp_spy_sel }
+		value = var:cwp_spy_sel.cwp_spy_size
+	}
+}
+
+cwp_spy_show_cap_design = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_design = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 50
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_defector = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_months_defector = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 20
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_tap = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_tap = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 60
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_forged = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_months_forged = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 25
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_election = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_election = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 30
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_sabotage = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_sabotage = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 50
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_network = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_network = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 70
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_kill = {
+	value = cwp_spy_sel_size
+	multiply = 3
+}
+
+cwp_spy_show_months_kill = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 80
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_coup = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_coup = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 90
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_counter = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+cwp_spy_show_months_counter = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 20
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_palace = {
+	value = cwp_spy_sel_size
+	multiply = 3
+}
+
+cwp_spy_show_months_palace = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 110
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_uprising = {
+	value = cwp_spy_sel_size
+	multiply = 3
+}
+
+cwp_spy_show_months_uprising = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 110
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_landing = {
+	value = cwp_spy_sel_size
+	multiply = 4
+}
+
+cwp_spy_show_months_landing = {
+	value = {
+		value = cwp_spy_sel_size
+		add = 1
+		divide = 2
+	}
+	multiply = 140
+	divide = {
+		value = cwp_spy_sites
+		min = 0.5
+	}
+	ceiling = yes
+}
+
+cwp_spy_show_cap_station = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_cap_signals = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_cap_science = {
+	value = cwp_spy_sel_size
+	multiply = 1.5
+}
+
+cwp_spy_show_cap_party = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_cap_measures = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_cap_liaison = {
+	value = cwp_spy_sel_size
+	multiply = 1
+}
+
+cwp_spy_show_cap_guard = {
+	value = cwp_spy_sel_size
+	multiply = 2
+}
+
+# Work that desk 1 gains this month
+cwp_spy_s1_pace = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_spy_s1_stage ?= 1
+			cwp_spy_free >= 0
+			NOT = { cwp_spy_hall_paused = { S = 1 } }
+		}
+		add = cwp_spy_sites
+		if = {
+			limit = { cwp_spy_hall_short = { S = 1 } }
+			multiply = 0.5
+		}
+		if = {
+			limit = { has_variable = cwp_spy_s1_quiet }
+			multiply = 0.6
+		}
+	}
+}
+
+# Work that desk 2 gains this month
+cwp_spy_s2_pace = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_spy_s2_stage ?= 1
+			cwp_spy_free >= 0
+			NOT = { cwp_spy_hall_paused = { S = 2 } }
+		}
+		add = cwp_spy_sites
+		if = {
+			limit = { cwp_spy_hall_short = { S = 2 } }
+			multiply = 0.5
+		}
+		if = {
+			limit = { has_variable = cwp_spy_s2_quiet }
+			multiply = 0.6
+		}
+	}
+}
+
+# Work that desk 3 gains this month
+cwp_spy_s3_pace = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_spy_s3_stage ?= 1
+			cwp_spy_free >= 0
+			NOT = { cwp_spy_hall_paused = { S = 3 } }
+		}
+		add = cwp_spy_sites
+		if = {
+			limit = { cwp_spy_hall_short = { S = 3 } }
+			multiply = 0.5
+		}
+		if = {
+			limit = { has_variable = cwp_spy_s3_quiet }
+			multiply = 0.6
+		}
+	}
+}

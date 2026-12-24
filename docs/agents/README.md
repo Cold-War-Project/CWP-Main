@@ -25,7 +25,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/situations.md` | Long conflicts with chapters (`cwp_sit_`): the core's contract, and Korea, China after the civil war and Vietnam after the French |
 | `areas/arms-and-doctrine.md` | What each army law costs, one doctrine per army, reliance on a foreign arms supplier and what happens when it stops |
 | `areas/irregular-war-and-draft.md` | Backed rebels who fight as guerrillas, tank armies tied to the roads, and what the dead of a chosen war cost a country with conscription |
-| `areas/intelligence.md` | The intelligence service: capacity, rivals as targets, results, turned sources |
+| `areas/intelligence.md` | Espionage: directorates, black sites, missions, operations, foreign coups, the intelligence window |
 | `areas/broadcasting.md` | International broadcasting into countries without a free press |
 | `areas/second-half.md` | The second half of the campaign (`cwp_sh_`): the Balance of Power, the Soviet question, the leading power, reform and opening, the left behind, backsliding, the union after the common market, ageing, climate, the last page |
 | `areas/decade-chronicle.md` | The decade page for players (`cwp_chron_`): what it reads, story priority, the debug event |

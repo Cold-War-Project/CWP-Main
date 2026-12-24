@@ -1,21 +1,9 @@
 ﻿# Cold War Project: the intelligence service (docs/agents/areas/intelligence.md). Country scope.
 
-# What the country already has: rank, the internal security law, the home affairs institution, late technology, a
-# great-power patron. Nothing is bought here.
-cwp_intel_capacity = {
+# What both sides of the service share: the internal security law, the home affairs institution, late technology, a
+# great-power patron, minus an inquiry.
+cwp_intel_tradecraft = {
 	value = 0
-	if = {
-		limit = { country_rank >= rank_value:superpower }
-		add = 3
-	}
-	else_if = {
-		limit = { country_rank >= rank_value:great_power }
-		add = 2
-	}
-	else_if = {
-		limit = { country_rank >= rank_value:major_power }
-		add = 1
-	}
 	if = {
 		limit = {
 			OR = {
@@ -63,12 +51,12 @@ cwp_intel_capacity = {
 	min = 0
 }
 
+# Abroad: 1 more for every 5 capacity (cwp_spy_capacity), 6 at most.
 cwp_intel_attack = {
-	value = cwp_intel_capacity
-	if = {
-		limit = { has_variable = cwp_stance_intel_active_measures }
-		add = 2
-	}
+	value = cwp_spy_capacity
+	divide = 5
+	max = 6
+	add = cwp_intel_tradecraft
 	if = {
 		limit = { has_variable = cwp_stance_intel_mole_hunt }
 		subtract = 2
@@ -76,8 +64,12 @@ cwp_intel_attack = {
 	min = 0
 }
 
+# At home the officers count half.
 cwp_intel_defense = {
-	value = cwp_intel_capacity
+	value = cwp_spy_capacity
+	divide = 10
+	max = 3
+	add = cwp_intel_tradecraft
 	if = {
 		limit = { has_law_or_variant = law_type:law_secret_police }
 		add = 2
@@ -86,12 +78,36 @@ cwp_intel_defense = {
 		limit = { has_variable = cwp_stance_intel_mole_hunt }
 		add = 3
 	}
+	# A friend's service works with ours (cwp_spy_missions_month)
+	if = {
+		limit = { has_variable = cwp_spy_shield }
+		add = 2
+	}
 }
 
-# Root = spying country, scope:cwp_intel_rival = the rival. Our attack minus its defense.
+# This = root = the sponsor, scope:cwp_intel_rival = the target. Our attack minus its defense.
 cwp_intel_margin = {
 	value = cwp_intel_attack
 	subtract = scope:cwp_intel_rival.cwp_intel_defense
+	# A station and signals intelligence count from the second year, a cable tap at once
+	if = {
+		limit = {
+			is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival }
+			NOT = { is_target_in_variable_list = { name = cwp_spy_n_station target = scope:cwp_intel_rival } }
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			is_target_in_variable_list = { name = cwp_spy_m_signals target = scope:cwp_intel_rival }
+			NOT = { is_target_in_variable_list = { name = cwp_spy_n_signals target = scope:cwp_intel_rival } }
+		}
+		add = 1
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_tap target = scope:cwp_intel_rival } }
+		add = 3
+	}
 	# A defector quietly debriefed (cwp_intel.3)
 	if = {
 		limit = {
@@ -122,22 +138,4 @@ cwp_intel_noticed_chance = {
 	add = 10
 	min = 2
 	max = 35
-}
-
-# For the journal entry's status line.
-
-cwp_intel_num_rivals = {
-	value = 0
-	every_rival_country = {
-		limit = { always = yes }
-		add = 1
-	}
-}
-
-cwp_intel_num_weaker = {
-	value = 0
-	every_rival_country = {
-		limit = { cwp_intel_defense < root.cwp_intel_attack }
-		add = 1
-	}
 }

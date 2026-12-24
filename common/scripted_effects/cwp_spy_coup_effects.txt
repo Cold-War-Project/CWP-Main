@@ -1,0 +1,287 @@
+﻿# Cold War Project: espionage (docs/agents/areas/intelligence.md). 
+
+# ---- Governments changed from abroad (docs/agents/areas/coups.md, "Coups from abroad"). This = the sponsor.
+
+# The officers' coup leaves our hands here: the conspiracy opens in the target (je_cwp_coup). Quietly while the target
+# suspects little; with an announcement of foreign money from a suspicion of 50. A conspiracy that is already running
+# gets our support instead.
+cwp_spy_launch_coup = {
+	if = {
+		limit = { exists = var:cwp_spy_s$S$_man }
+		var:cwp_spy_s$S$_man = {
+			if = {
+				limit = {
+					cwp_coup_is_sponsored_candidate = yes
+					owner ?= scope:cwp_intel_rival
+				}
+				save_scope_as = cwp_spy_leader
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_spy_leader } }
+		scope:cwp_intel_rival = {
+			ordered_scope_character = {
+				limit = {
+					cwp_coup_is_sponsored_candidate = yes
+					cwp_coup_fits_sponsor = { SPONSOR = scope:cwp_intel_sponsor }
+				}
+				order_by = commander_coup_strength
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_spy_leader
+			}
+		}
+	}
+	save_scope_value_as = { name = cwp_spy_suspicion value = var:cwp_spy_s$S$_susp }
+	if = { # Marks "asked" from here on (cwp_spy_coup_month)
+		limit = { has_variable = cwp_spy_s$S$_quiet }
+		remove_variable = cwp_spy_s$S$_quiet
+	}
+	scope:cwp_intel_rival = {
+		if = {
+			limit = { cwp_coup_is_under_way = yes }
+			if = {
+				limit = { NOT = { has_variable = coup_sponsor } }
+				set_variable = { name = coup_sponsor value = scope:cwp_intel_sponsor years = 3 }
+			}
+			set_variable = { name = cwp_spy_coup_by value = scope:cwp_intel_sponsor years = 4 }
+		}
+		else_if = {
+			limit = {
+				exists = scope:cwp_spy_leader
+				cwp_coup_country_eligible = yes
+				is_at_war = no
+				NOT = { has_variable = cwp_coup_cooldown }
+				NOT = { has_variable = cwp_coup_caretaker }
+			}
+			set_variable = { name = coup_sponsor value = scope:cwp_intel_sponsor years = 3 }
+			set_variable = { name = cwp_spy_coup_by value = scope:cwp_intel_sponsor years = 4 }
+			if = {
+				limit = { scope:cwp_spy_suspicion < 50 }
+				cwp_coup_open_plot = { CHARACTER = scope:cwp_spy_leader }
+			}
+			else = {
+				# Stale markers from a plot whose events were cancelled must not pick the next plotter
+				every_scope_character = {
+					limit = { has_variable = golpista_var }
+					remove_variable = golpista_var
+				}
+				every_interest_group = {
+					limit = { has_variable = golpista_ig_var }
+					remove_variable = golpista_ig_var
+				}
+				cwp_coup_open_sponsored_plot = { CHARACTER = scope:cwp_spy_leader }
+			}
+		}
+	}
+	if = {
+		limit = { scope:cwp_intel_rival = { var:cwp_spy_coup_by ?= scope:cwp_intel_sponsor } }
+		scope:cwp_intel_rival = {
+			add_modifier = { name = cwp_spy_groundwork months = 36 }
+		}
+		cwp_spy_note_result = { S = $S$ }
+		cwp_spy_cool_down = { S = $S$ }
+		set_variable = { name = cwp_spy_s$S$_stage value = 3 }
+		set_variable = { name = cwp_spy_s$S$_months value = 0 }
+		cwp_record_ending_global = { JE = foreign_coup END = launched }
+		cwp_spy_set_methods = { S = $S$ }
+	}
+	else = {
+		# Nobody is left who would do it: the stores wait
+		post_notification = cwp_spy_no_leader
+	}
+}
+
+# Each month while the conspiracy runs. The stores give it a head start once its bars exist; what the target already
+# suspects becomes evidence.
+cwp_spy_coup_month = {
+	change_variable = { name = cwp_spy_s$S$_months add = 1 }
+	if = {
+		limit = {
+			scope:cwp_intel_rival = { has_journal_entry = je_cwp_coup }
+			has_variable = cwp_spy_s$S$_odds
+		}
+		save_scope_value_as = { name = cwp_spy_head_start value = var:cwp_spy_s$S$_odds }
+		save_scope_value_as = {
+			name = cwp_spy_evidence
+			value = {
+				value = var:cwp_spy_s$S$_susp
+				divide = 2
+			}
+		}
+		scope:cwp_intel_rival = {
+			je:je_cwp_coup ?= {
+				add_progress = { value = scope:cwp_spy_head_start name = cwp_coup_plot_bar }
+				add_progress = { value = scope:cwp_spy_evidence name = cwp_coup_evidence_bar }
+			}
+		}
+		remove_variable = cwp_spy_s$S$_odds
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_months >= 2
+			scope:cwp_intel_rival = { cwp_coup_is_under_way = no }
+		}
+		# Uncovered or collapsed without a strike: the coup system's hooks have not taken the mark away
+		if = {
+			limit = { scope:cwp_intel_rival = { var:cwp_spy_coup_by ?= scope:cwp_intel_sponsor } }
+			cwp_record_ending_global = { JE = foreign_coup END = fizzled }
+			scope:cwp_intel_rival = { cwp_spy_forget_coup = yes }
+		}
+		cwp_spy_clear_slot = { S = $S$ }
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_months >= 4
+			scope:cwp_intel_rival = {
+				has_journal_entry = je_cwp_coup
+				var:coup_sponsor ?= scope:cwp_intel_sponsor
+			}
+			NOT = { has_variable = cwp_spy_s$S$_quiet }
+		}
+		# Asked once: from here the mark means "answered"
+		set_variable = cwp_spy_s$S$_quiet
+		trigger_event = { id = cwp_spy.2 popup = yes }
+	}
+}
+
+# In the target: our part in the conspiracy is over.
+cwp_spy_forget_coup = {
+	if = {
+		limit = { has_variable = cwp_spy_coup_by }
+		remove_variable = cwp_spy_coup_by
+	}
+	if = {
+		limit = { has_modifier = cwp_spy_groundwork }
+		remove_modifier = cwp_spy_groundwork
+	}
+}
+
+cwp_spy_recall = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			var:cwp_spy_s$S$_stage ?= 3
+		}
+		cwp_spy_recall_now = { S = $S$ }
+	}
+}
+
+cwp_spy_recall_now = {
+	cwp_record_ending_global = { JE = foreign_coup END = recalled }
+	scope:cwp_intel_rival = {
+		if = {
+			limit = { var:coup_sponsor ?= scope:cwp_intel_sponsor }
+			set_variable = { name = cwp_coup_backing_withdrawn years = 1 }
+			remove_variable = coup_sponsor
+		}
+		cwp_spy_forget_coup = yes
+	}
+	cwp_spy_clear_slot = { S = $S$ }
+}
+
+cwp_spy_commit = {
+	scope:cwp_intel_rival = {
+		je:je_cwp_coup ?= { add_progress = { value = 25 name = cwp_coup_plot_bar } }
+		cwp_coup_expose_sponsor = yes
+	}
+}
+
+cwp_spy_set_man = {
+	set_variable = { name = cwp_spy_s$S$_man value = scope:cwp_spy_choice }
+}
+
+cwp_spy_wait = {
+	if = {
+		limit = { cwp_spy_desk_waits = { S = $S$ } }
+		set_variable = { name = cwp_spy_s$S$_stage value = 1 }
+		cwp_spy_set_methods = { S = $S$ }
+	}
+}
+
+# Air cover for a landing: +20 to the odds, and nobody will believe that we had no part in it.
+cwp_spy_land_covered = {
+	if = {
+		limit = { cwp_spy_desk_waits = { S = $S$ } }
+		change_variable = { name = cwp_spy_s$S$_odds add = 20 }
+		set_variable = { name = cwp_spy_s$S$_susp value = 200 } # Proven also after a success, where it counts half
+		cwp_spy_resolve = { S = $S$ }
+	}
+}
+
+# ---- In the target: root = this = the target, scope:cwp_intel_sponsor = the sponsor.
+
+# The coup system's memory of a changed government, for coups that do not run through its entry (its pressure reads it),
+# and the sponsor's price (cwp_coup.6).
+cwp_spy_after_regime_change = {
+	set_variable = { name = cwp_coup_cooldown years = 3 }
+	set_variable = { name = cwp_coup_trap years = 10 }
+	set_variable = { name = cwp_coup_past_coup years = 20 }
+	set_variable = { name = cwp_coup_sponsor_of_coup value = scope:cwp_intel_sponsor days = 60 }
+	trigger_event = { id = cwp_coup.6 days = 11 popup = yes }
+	cwp_spy_open_file = yes
+}
+
+# What was done stays in a file for 25 years.
+cwp_spy_open_file = {
+	add_to_variable_list = { name = cwp_spy_file target = scope:cwp_intel_sponsor years = 25 }
+	set_variable = { name = cwp_spy_has_file years = 25 }
+	scope:cwp_intel_sponsor = {
+		set_variable = { name = cwp_spy_own_file value = root years = 25 }
+	}
+}
+
+cwp_spy_close_file = {
+	remove_list_variable = { name = cwp_spy_file target = scope:cwp_intel_sponsor }
+	scope:cwp_intel_sponsor = {
+		if = {
+			limit = { var:cwp_spy_own_file ?= root }
+			remove_variable = cwp_spy_own_file
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable_list = cwp_spy_file } }
+		remove_variable = cwp_spy_has_file
+	}
+}
+
+# A one-party state whose rulers have fallen to a rising or a landing loses the laws that kept them there. This records
+# what has already happened; the economy and the rest are left to the new government.
+cwp_spy_end_party_state = {
+	if = {
+		limit = {
+			scope:cwp_intel_sponsor = { cwp_cw_is_communist_state = no }
+			cwp_cw_is_communist_state = yes
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_council_republic }
+			activate_law = law_type:law_presidential_republic
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_single_party_state }
+			activate_law = law_type:law_universal_suffrage
+		}
+	}
+}
+
+# scope:cwp_spy_leader takes power, with the interest group behind the coup.
+cwp_spy_new_ruler = {
+	if = {
+		limit = { exists = scope:cwp_spy_leader }
+		cwp_spy_new_ruler_now = yes
+	}
+}
+
+cwp_spy_new_ruler_now = {
+	scope:cwp_spy_leader = {
+		interest_group ?= { save_scope_as = cwp_spy_new_ig }
+	}
+	scope:cwp_spy_new_ig ?= {
+		if = {
+			limit = { is_in_government = no }
+			add_ruling_interest_group = yes
+		}
+	}
+	scope:cwp_spy_leader = { set_character_as_ruler = yes }
+}

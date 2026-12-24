@@ -5,22 +5,31 @@
 #   cwp_intel_tech          flag of the design in the current report; _share full or part of its progress
 #   cwp_intel_turned_by     the rival that runs our source against us, with _months, _false_tech, _missed_warning
 #   cwp_intel_confidence    1 low, 2 moderate, 3 high, as the report states it
-#   cwp_intel_last_report   flag for the journal entry's last line
 
-# Monthly, from the journal entry.
+# Monthly, from cwp_spy_month. The missions "science" and "signals" bring the results (docs/agents/areas/intelligence.md).
 cwp_intel_monthly = {
 	cwp_intel_check_policies = yes
 	cwp_intel_check_turned = yes
 	if = {
-		limit = {
-			NOT = { has_variable = cwp_intel_cd }
-			any_rival_country = { exists = this }
-		}
-		random_rival_country = {
+		limit = { NOT = { has_variable = cwp_intel_cd } }
+		cwp_intel_try_mission = { MISSION = science RESULT = cwp_intel_science_result }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_intel_cd } }
+		cwp_intel_try_mission = { MISSION = signals RESULT = cwp_intel_signals_result }
+	}
+}
+
+cwp_intel_try_mission = {
+	if = {
+		limit = { variable_list_size = { name = cwp_spy_m_$MISSION$ target >= 1 } }
+		random_in_list = {
+			variable = cwp_spy_m_$MISSION$
 			save_scope_as = cwp_intel_rival
 		}
 		if = {
 			limit = {
+				exists = scope:cwp_intel_rival
 				NOT = {
 					is_target_in_variable_list = {
 						name = cwp_intel_blocked
@@ -30,24 +39,32 @@ cwp_intel_monthly = {
 			}
 			random = {
 				chance = cwp_intel_result_chance
-				cwp_intel_result = yes
+				cwp_intel_set_confidence = yes
+				$RESULT$ = yes
 			}
 		}
 	}
 }
 
-# One result from scope:cwp_intel_rival. A turned source can only bring a design, and a false one.
-cwp_intel_result = {
-	cwp_intel_set_confidence = yes
+# A warning, if scope:cwp_intel_rival means us harm. A turned source keeps silent.
+cwp_intel_signals_result = {
 	if = {
-		limit = {
-			cwp_intel_is_turned_by_rival = yes
-			cwp_intel_rival_is_hostile = yes
+		limit = { cwp_intel_rival_is_hostile = yes }
+		if = {
+			limit = { cwp_intel_is_turned_by_rival = yes }
+			set_variable = cwp_intel_turned_missed_warning
 		}
-		set_variable = cwp_intel_turned_missed_warning
+		else = {
+			set_variable = { name = cwp_intel_cd months = 7 }
+			trigger_event = { id = cwp_intel.2 popup = yes }
+		}
 	}
+}
+
+# A design or a defector from scope:cwp_intel_rival. A turned source can only bring a design, and a false one.
+cwp_intel_science_result = {
 	random_list = {
-		45 = {
+		60 = {
 			trigger = { cwp_intel_can_steal_any = yes }
 			cwp_intel_pick_design = yes
 			# Kept with the report: the source may be exposed before we answer
@@ -60,22 +77,11 @@ cwp_intel_result = {
 				remove_variable = cwp_intel_report_false
 			}
 			set_variable = { name = cwp_intel_cd months = 7 }
-			set_variable = { name = cwp_intel_last_report value = flag:design }
 			trigger_event = { id = cwp_intel.1 popup = yes }
 		}
-		30 = {
-			trigger = {
-				cwp_intel_is_turned_by_rival = no
-				cwp_intel_rival_is_hostile = yes
-			}
-			set_variable = { name = cwp_intel_cd months = 7 }
-			set_variable = { name = cwp_intel_last_report value = flag:warning }
-			trigger_event = { id = cwp_intel.2 popup = yes }
-		}
-		15 = {
+		20 = {
 			trigger = { cwp_intel_is_turned_by_rival = no }
 			set_variable = { name = cwp_intel_cd months = 7 }
-			set_variable = { name = cwp_intel_last_report value = flag:defector }
 			trigger_event = { id = cwp_intel.3 popup = yes }
 		}
 		10 = {
@@ -89,7 +95,6 @@ cwp_intel_result = {
 				remove_variable = cwp_intel_report_false
 			}
 			set_variable = { name = cwp_intel_cd months = 7 }
-			set_variable = { name = cwp_intel_last_report value = flag:defector }
 			trigger_event = { id = cwp_intel.4 popup = yes }
 		}
 	}
@@ -290,10 +295,6 @@ cwp_intel_roll_noticed = {
 			chance = {
 				value = cwp_intel_noticed_chance
 				add = $EXTRA$
-				if = {
-					limit = { has_variable = cwp_stance_intel_active_measures }
-					add = 5
-				}
 			}
 			save_scope_as = cwp_intel_sponsor
 			scope:cwp_intel_rival = {
@@ -310,6 +311,9 @@ cwp_intel_block_rival = {
 		target = $RIVAL$
 		months = 24
 	}
+	save_scope_as = cwp_intel_sponsor
+	$RIVAL$ = { save_scope_as = cwp_intel_rival }
+	cwp_spy_close_all_there = yes
 }
 
 # A turned source lasts until war with the rival, 36 months, or the day the mole hunt finds it.
@@ -371,15 +375,29 @@ cwp_intel_clear_turned_record = {
 	}
 }
 
-# The two standing policies (docs/agents/je-design-patterns.md, "A standing stance").
+# The mole hunt is a standing policy (docs/agents/je-design-patterns.md, "A standing stance"). An AI hunts for as long as
+# it is shaken by an exposed source.
 cwp_intel_check_policies = {
 	if = {
-		limit = { has_variable = cwp_stance_intel_active_measures }
-		if = {
-			limit = { in_default = no }
-			cwp_stance_renew_cost = { COST = cwp_intel_active_measures_cost TIER = cwp_cost_s }
+		limit = {
+			is_ai = yes
+			has_variable = cwp_intel_shaken
+			NOR = {
+				has_variable = cwp_stance_intel_mole_hunt
+				has_variable = cwp_stance_intel_mole_hunt_lockout
+			}
 		}
-		else = { cwp_intel_active_measures_end = yes }
+		add_modifier = { name = cwp_intel_mole_hunt }
+		set_variable = cwp_stance_intel_mole_hunt
+		set_variable = { name = cwp_intel_hunt_months value = 0 }
+	}
+	else_if = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_stance_intel_mole_hunt
+			NOT = { has_variable = cwp_intel_shaken }
+		}
+		cwp_intel_mole_hunt_end = yes
 	}
 	if = {
 		limit = { has_variable = cwp_stance_intel_mole_hunt }
@@ -398,10 +416,6 @@ cwp_intel_check_policies = {
 	}
 }
 
-cwp_intel_active_measures_end = {
-	cwp_stance_close = { X = intel_active_measures COST = cwp_intel_active_measures_cost }
-}
-
 cwp_intel_mole_hunt_end = {
 	cwp_stance_close = { X = intel_mole_hunt COST = cwp_intel_mole_hunt }
 	if = {
@@ -411,21 +425,5 @@ cwp_intel_mole_hunt_end = {
 	if = {
 		limit = { has_variable = cwp_intel_wilderness_asked }
 		remove_variable = cwp_intel_wilderness_asked
-	}
-}
-
-# The service is closed down: the country is too weak to keep one.
-cwp_intel_close_service = {
-	if = {
-		limit = { has_variable = cwp_stance_intel_active_measures }
-		cwp_intel_active_measures_end = yes
-	}
-	if = {
-		limit = { has_variable = cwp_stance_intel_mole_hunt }
-		cwp_intel_mole_hunt_end = yes
-	}
-	if = {
-		limit = { has_variable = cwp_intel_turned_by }
-		cwp_intel_clear_turned = yes
 	}
 }

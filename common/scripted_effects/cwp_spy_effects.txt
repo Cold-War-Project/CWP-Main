@@ -1,0 +1,2440 @@
+﻿# Cold War Project: espionage (docs/agents/areas/intelligence.md). This = the sponsor unless said.
+# scope:cwp_intel_sponsor = the sponsor, scope:cwp_intel_rival = the target, scope:cwp_spy_slot = the desk (1 to 3).
+# Variables on the sponsor, @ = 1, 2, 3 (a desk):
+#   cwp_spy_s@_op _target      flag of the operation, its target country
+#   cwp_spy_s@_work _need      work done and needed; _cap capacity held
+#   cwp_spy_s@_stage           1 in preparation, 2 ready, 3 under way (officers' coup), 4 waiting for our answer
+#   cwp_spy_s@_susp _step      suspicion 0 to 100, and the last threshold passed (0 to 3)
+#   cwp_spy_s@_noise _base     from the table of operations; _odds the chance shown and rolled
+#   cwp_spy_s@_quiet _turned   works quietly; the target has turned it
+#   cwp_spy_s@_man             the person abroad chosen to lead (coup, palace coup)
+#   cwp_spy_m_<mission>        lists of countries; cwp_spy_n_<mission> the same for the first 12 months
+#   cwp_spy_cd_<operation>     lists of countries where it cannot be tried again yet
+# On the target: cwp_spy_shield (a friend's service helps, +2 defense), cwp_spy_alarm (1 to 3), cwp_spy_file (list of
+# sponsors whose part in a change of government is still secret, 25 years).
+
+cwp_spy_say_missing_design = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { cwp_intel_can_steal_any = yes } }
+		custom_tooltip = cwp_spy_miss_steal_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_design target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_24_tt
+	}
+}
+
+cwp_spy_say_missing_defector = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_defector target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_24_tt
+	}
+}
+
+cwp_spy_say_missing_tap = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_tap target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_notap_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_tap target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_24_tt
+	}
+}
+
+cwp_spy_say_missing_forged = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { any_country = { cwp_spy_is_friend_of_target = yes } } } }
+		custom_tooltip = cwp_spy_miss_friends_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_forged target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_36_tt
+	}
+}
+
+cwp_spy_say_missing_election = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { any_active_party = { always = yes } } } }
+		custom_tooltip = cwp_spy_miss_elections_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_election target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_36_tt
+	}
+}
+
+cwp_spy_say_missing_sabotage = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_sabotage target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_36_tt
+	}
+}
+
+cwp_spy_say_missing_network = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { has_technology_researched = cyber_warfare } }
+		custom_tooltip = cwp_spy_miss_cyber_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_network target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_36_tt
+	}
+}
+
+cwp_spy_say_missing_kill = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_cw_is_west_leader = no cwp_cw_is_east_leader = no } } }
+		custom_tooltip = cwp_spy_miss_notleader_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { exists = ruler } } }
+		custom_tooltip = cwp_spy_miss_ruler_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 3
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_kill target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_60_tt
+	}
+}
+
+cwp_spy_say_missing_coup = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { NOT = { has_variable = cwp_coup_cooldown } NOT = { has_variable = cwp_coup_caretaker } } } }
+		custom_tooltip = cwp_spy_miss_cooled_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { country_rank < scope:cwp_intel_sponsor.country_rank } } }
+		custom_tooltip = cwp_spy_miss_weaker_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_cw_is_west_leader = no cwp_cw_is_east_leader = no } } }
+		custom_tooltip = cwp_spy_miss_notleader_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_coup_country_eligible = yes } } }
+		custom_tooltip = cwp_spy_miss_eligible_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { is_at_war = no } } }
+		custom_tooltip = cwp_spy_miss_peace_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { any_scope_character = { cwp_coup_is_sponsored_candidate = yes cwp_coup_fits_sponsor = { SPONSOR = scope:cwp_intel_sponsor } } } } }
+		custom_tooltip = cwp_spy_miss_candidate_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_60_tt
+	}
+}
+
+cwp_spy_say_missing_counter = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { has_journal_entry = je_cwp_coup } } }
+		custom_tooltip = cwp_spy_miss_plot_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { NOT = { var:coup_sponsor ?= scope:cwp_intel_sponsor } } } }
+		custom_tooltip = cwp_spy_miss_notours_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_counter target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_12_tt
+	}
+}
+
+cwp_spy_say_missing_palace = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { NOT = { has_variable = cwp_coup_cooldown } NOT = { has_variable = cwp_coup_caretaker } } } }
+		custom_tooltip = cwp_spy_miss_cooled_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { country_rank < scope:cwp_intel_sponsor.country_rank } } }
+		custom_tooltip = cwp_spy_miss_weaker_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_cw_is_west_leader = no cwp_cw_is_east_leader = no } } }
+		custom_tooltip = cwp_spy_miss_notleader_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { is_subject = no } } }
+		custom_tooltip = cwp_spy_miss_nosubject_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { OR = { country_has_voting_franchise = no has_law_or_variant = law_type:law_single_party_state cwp_cw_is_communist_state = yes } } } }
+		custom_tooltip = cwp_spy_miss_unelected_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { any_interest_group = { is_marginal = no leader ?= { is_ruler_of_own_country = no cwp_coup_fits_sponsor = { SPONSOR = scope:cwp_intel_sponsor } } } } } }
+		custom_tooltip = cwp_spy_miss_courtier_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 3
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_60_tt
+	}
+}
+
+cwp_spy_say_missing_uprising = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { NOT = { has_variable = cwp_coup_cooldown } NOT = { has_variable = cwp_coup_caretaker } } } }
+		custom_tooltip = cwp_spy_miss_cooled_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { country_rank < scope:cwp_intel_sponsor.country_rank } } }
+		custom_tooltip = cwp_spy_miss_weaker_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_cw_is_west_leader = no cwp_cw_is_east_leader = no } } }
+		custom_tooltip = cwp_spy_miss_notleader_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { is_subject = no } } }
+		custom_tooltip = cwp_spy_miss_nosubject_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { radical_fraction = { value >= 0.10 } } } }
+		custom_tooltip = cwp_spy_miss_radical_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { any_interest_group = { is_in_government = no is_marginal = no leader ?= { is_ruler_of_own_country = no cwp_coup_fits_sponsor = { SPONSOR = scope:cwp_intel_sponsor } } } } } }
+		custom_tooltip = cwp_spy_miss_opposition_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 3
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_60_tt
+	}
+}
+
+cwp_spy_say_missing_landing = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { cwp_spy_open_slots > 0 } }
+		custom_tooltip = cwp_spy_miss_slot_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { NOT = { has_variable = cwp_coup_cooldown } NOT = { has_variable = cwp_coup_caretaker } } } }
+		custom_tooltip = cwp_spy_miss_cooled_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { country_rank < scope:cwp_intel_sponsor.country_rank } } }
+		custom_tooltip = cwp_spy_miss_weaker_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { cwp_cw_is_west_leader = no cwp_cw_is_east_leader = no } } }
+		custom_tooltip = cwp_spy_miss_notleader_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { is_subject = no } } }
+		custom_tooltip = cwp_spy_miss_nosubject_tt
+	}
+	if = {
+		limit = { NOT = { OR = { is_adjacent_to_country = scope:cwp_intel_rival capital.region ?= scope:cwp_intel_rival.capital.region any_country = { cwp_spy_lends_a_beach = yes OR = { is_adjacent_to_country = scope:cwp_intel_rival capital.region ?= scope:cwp_intel_rival.capital.region } } } } }
+		custom_tooltip = cwp_spy_miss_beach_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 4
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_cooldown_60_tt
+	}
+}
+
+cwp_spy_say_missing_station = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_signals = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { has_technology_researched = radio } }
+		custom_tooltip = cwp_spy_miss_radio_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_science = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { NOT = { cwp_intel_can_steal_any = yes } }
+		custom_tooltip = cwp_spy_miss_steal_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1.5
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_party = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_measures = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } } }
+		custom_tooltip = cwp_spy_miss_station_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_liaison = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { OR = { relations:root >= relations_threshold:cordial var:cwp_coup_client_of ?= root } } } }
+		custom_tooltip = cwp_spy_miss_cordial_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 1
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+cwp_spy_say_missing_guard = {
+	if = {
+		limit = { scope:cwp_intel_rival = this }
+		custom_tooltip = cwp_spy_miss_other_tt
+	}
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_intel_blocked target = scope:cwp_intel_rival } }
+		custom_tooltip = cwp_spy_miss_blocked_tt
+	}
+	if = {
+		limit = { NOT = { in_default = no } }
+		custom_tooltip = cwp_spy_miss_solvent_tt
+	}
+	if = {
+		limit = { NOT = { scope:cwp_intel_rival = { OR = { relations:root >= relations_threshold:cordial var:cwp_coup_client_of ?= root } } } }
+		custom_tooltip = cwp_spy_miss_cordial_tt
+	}
+	if = {
+		limit = { cwp_spy_has_service = no }
+		custom_tooltip = cwp_spy_miss_service_tt
+	}
+	else_if = {
+		limit = {
+			cwp_spy_free < {
+				value = scope:cwp_intel_rival.cwp_spy_size
+				multiply = 2
+			}
+		}
+		custom_tooltip = cwp_spy_miss_capacity_tt
+	}
+}
+
+# Puts an operation on desk S. Numbers from the callers below.
+cwp_spy_fill = {
+	set_variable = cwp_spy_active
+	set_variable = { name = cwp_spy_s$S$_op value = flag:$KEY$ }
+	set_variable = { name = cwp_spy_s$S$_target value = scope:cwp_intel_rival }
+	set_variable = {
+		name = cwp_spy_s$S$_need
+		value = {
+			value = scope:cwp_intel_rival.cwp_spy_work_size
+			multiply = $NEED$
+		}
+	}
+	set_variable = {
+		name = cwp_spy_s$S$_cap
+		value = {
+			value = scope:cwp_intel_rival.cwp_spy_size
+			multiply = $CAP$
+		}
+	}
+	set_variable = { name = cwp_spy_s$S$_noise value = $NOISE$ }
+	set_variable = { name = cwp_spy_s$S$_base value = $BASE$ }
+	set_variable = { name = cwp_spy_s$S$_work value = 0 }
+	set_variable = { name = cwp_spy_s$S$_susp value = 0 }
+	set_variable = { name = cwp_spy_s$S$_step value = 0 }
+	set_variable = { name = cwp_spy_s$S$_stage value = 1 }
+	set_variable = { name = cwp_spy_s$S$_odds value = 5 }
+	cwp_spy_find_odds = { S = $S$ }
+	cwp_spy_set_methods = { S = $S$ }
+}
+
+cwp_spy_begin_design = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = design NEED = 50 CAP = 2 NOISE = 0.7 BASE = 40 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = design NEED = 50 CAP = 2 NOISE = 0.7 BASE = 40 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = design NEED = 50 CAP = 2 NOISE = 0.7 BASE = 40 }
+	}
+}
+
+cwp_spy_begin_defector = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = defector NEED = 20 CAP = 1 NOISE = 0.5 BASE = 40 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = defector NEED = 20 CAP = 1 NOISE = 0.5 BASE = 40 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = defector NEED = 20 CAP = 1 NOISE = 0.5 BASE = 40 }
+	}
+}
+
+cwp_spy_begin_tap = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = tap NEED = 60 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = tap NEED = 60 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = tap NEED = 60 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+}
+
+cwp_spy_begin_forged = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = forged NEED = 25 CAP = 1 NOISE = 0.6 BASE = 55 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = forged NEED = 25 CAP = 1 NOISE = 0.6 BASE = 55 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = forged NEED = 25 CAP = 1 NOISE = 0.6 BASE = 55 }
+	}
+}
+
+cwp_spy_begin_election = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = election NEED = 30 CAP = 2 NOISE = 0.7 BASE = 60 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = election NEED = 30 CAP = 2 NOISE = 0.7 BASE = 60 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = election NEED = 30 CAP = 2 NOISE = 0.7 BASE = 60 }
+	}
+}
+
+cwp_spy_begin_sabotage = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = sabotage NEED = 50 CAP = 2 NOISE = 1.2 BASE = 45 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = sabotage NEED = 50 CAP = 2 NOISE = 1.2 BASE = 45 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = sabotage NEED = 50 CAP = 2 NOISE = 1.2 BASE = 45 }
+	}
+}
+
+cwp_spy_begin_network = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = network NEED = 70 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = network NEED = 70 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = network NEED = 70 CAP = 2 NOISE = 0.8 BASE = 50 }
+	}
+}
+
+cwp_spy_begin_kill = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = kill NEED = 80 CAP = 3 NOISE = 1.3 BASE = 30 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = kill NEED = 80 CAP = 3 NOISE = 1.3 BASE = 30 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = kill NEED = 80 CAP = 3 NOISE = 1.3 BASE = 30 }
+	}
+}
+
+cwp_spy_begin_coup = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = coup NEED = 90 CAP = 2 NOISE = 1.0 BASE = 0 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = coup NEED = 90 CAP = 2 NOISE = 1.0 BASE = 0 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = coup NEED = 90 CAP = 2 NOISE = 1.0 BASE = 0 }
+	}
+}
+
+cwp_spy_begin_counter = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = counter NEED = 20 CAP = 2 NOISE = 0.3 BASE = 65 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = counter NEED = 20 CAP = 2 NOISE = 0.3 BASE = 65 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = counter NEED = 20 CAP = 2 NOISE = 0.3 BASE = 65 }
+	}
+}
+
+cwp_spy_begin_palace = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = palace NEED = 110 CAP = 3 NOISE = 1.0 BASE = 35 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = palace NEED = 110 CAP = 3 NOISE = 1.0 BASE = 35 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = palace NEED = 110 CAP = 3 NOISE = 1.0 BASE = 35 }
+	}
+}
+
+cwp_spy_begin_uprising = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = uprising NEED = 110 CAP = 3 NOISE = 1.2 BASE = 30 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = uprising NEED = 110 CAP = 3 NOISE = 1.2 BASE = 30 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = uprising NEED = 110 CAP = 3 NOISE = 1.2 BASE = 30 }
+	}
+}
+
+cwp_spy_begin_landing = {
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s1_op } }
+		cwp_spy_fill = { S = 1 KEY = landing NEED = 140 CAP = 4 NOISE = 1.6 BASE = 35 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s2_op } }
+		cwp_spy_fill = { S = 2 KEY = landing NEED = 140 CAP = 4 NOISE = 1.6 BASE = 35 }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = cwp_spy_s3_op } }
+		cwp_spy_fill = { S = 3 KEY = landing NEED = 140 CAP = 4 NOISE = 1.6 BASE = 35 }
+	}
+}
+
+# The hall of desk S buys the goods of its operation while it is in preparation, and nothing otherwise.
+cwp_spy_set_methods = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_stage ?= 1
+			OR = {
+				var:cwp_spy_s$S$_op ?= flag:design
+				var:cwp_spy_s$S$_op ?= flag:tap
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_technical
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_stage ?= 1
+			OR = {
+				var:cwp_spy_s$S$_op ?= flag:defector
+				var:cwp_spy_s$S$_op ?= flag:forged
+				var:cwp_spy_s$S$_op ?= flag:election
+				var:cwp_spy_s$S$_op ?= flag:counter
+				var:cwp_spy_s$S$_op ?= flag:palace
+				var:cwp_spy_s$S$_op ?= flag:uprising
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_money
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_stage ?= 1
+			OR = {
+				var:cwp_spy_s$S$_op ?= flag:sabotage
+				var:cwp_spy_s$S$_op ?= flag:kill
+				var:cwp_spy_s$S$_op ?= flag:coup
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_arms
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_stage ?= 1
+			OR = {
+				var:cwp_spy_s$S$_op ?= flag:network
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_computer
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_stage ?= 1
+			OR = {
+				var:cwp_spy_s$S$_op ?= flag:landing
+			}
+		}
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_expedition
+		}
+	}
+	else = {
+		activate_production_method = {
+			building_type = building_cwp_black_site
+			production_method = pm_cwp_spy_hall_$S$_idle
+		}
+	}
+}
+
+cwp_spy_clear_slot = {
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_op }
+		remove_variable = cwp_spy_s$S$_op
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_target }
+		remove_variable = cwp_spy_s$S$_target
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_need }
+		remove_variable = cwp_spy_s$S$_need
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_cap }
+		remove_variable = cwp_spy_s$S$_cap
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_noise }
+		remove_variable = cwp_spy_s$S$_noise
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_base }
+		remove_variable = cwp_spy_s$S$_base
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_work }
+		remove_variable = cwp_spy_s$S$_work
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_susp }
+		remove_variable = cwp_spy_s$S$_susp
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_step }
+		remove_variable = cwp_spy_s$S$_step
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_stage }
+		remove_variable = cwp_spy_s$S$_stage
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_odds }
+		remove_variable = cwp_spy_s$S$_odds
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_quiet }
+		remove_variable = cwp_spy_s$S$_quiet
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_turned }
+		remove_variable = cwp_spy_s$S$_turned
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_man }
+		remove_variable = cwp_spy_s$S$_man
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_asked }
+		remove_variable = cwp_spy_s$S$_asked
+	}
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_months }
+		remove_variable = cwp_spy_s$S$_months
+	}
+	cwp_spy_set_methods = { S = $S$ }
+}
+
+# The chance shown is the chance rolled: base + 3 for each point our attack exceeds its defense - half of what is
+# missing from the stores in percent + the operation's own term, 5 to 90.
+cwp_spy_find_odds = {
+	if = {
+		limit = { exists = scope:cwp_intel_rival }
+		set_variable = {
+			name = cwp_spy_s$S$_odds
+			value = {
+				value = var:cwp_spy_s$S$_work
+				divide = var:cwp_spy_s$S$_need
+				subtract = 1
+				multiply = 50
+				add = var:cwp_spy_s$S$_base
+				add = {
+					value = cwp_intel_margin
+					multiply = 3
+				}
+			}
+		}
+		if = {
+			limit = {
+				var:cwp_spy_s$S$_op ?= flag:palace
+				scope:cwp_intel_rival = { government_legitimacy < 40 }
+			}
+			change_variable = { name = cwp_spy_s$S$_odds add = 10 }
+		}
+		if = {
+			limit = {
+				var:cwp_spy_s$S$_op ?= flag:uprising
+				scope:cwp_intel_rival = { radical_fraction = { value >= 0.2 } }
+			}
+			change_variable = { name = cwp_spy_s$S$_odds add = 15 }
+		}
+		# An officers' coup is decided by the conspiracy itself; this is the head start its bar gets
+		if = {
+			limit = { var:cwp_spy_s$S$_op ?= flag:coup }
+			change_variable = { name = cwp_spy_s$S$_odds add = 30 }
+		}
+		clamp_variable = { name = cwp_spy_s$S$_odds max = 90 min = 5 }
+	}
+}
+
+# ---- The month (cwp_spy_on_actions.txt). This = root = a country with a service.
+cwp_spy_month = {
+	save_scope_as = cwp_intel_sponsor
+	cwp_spy_missions_month = yes
+	cwp_intel_monthly = yes
+	cwp_spy_slot_month = { S = 1 }
+	cwp_spy_slot_month = { S = 2 }
+	cwp_spy_slot_month = { S = 3 }
+	if = {
+		limit = {
+			is_ai = yes
+			in_default = no
+		}
+		cwp_spy_ai_month = yes
+	}
+}
+
+cwp_spy_slot_month = {
+	if = {
+		limit = {
+			has_variable = cwp_spy_s$S$_op
+			OR = {
+				NOT = { exists = var:cwp_spy_s$S$_target }
+				var:cwp_spy_s$S$_target ?= { is_country_alive = no }
+			}
+		}
+		cwp_spy_clear_slot = { S = $S$ }
+	}
+	# An AI may have chosen another method for an empty hall
+	else_if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_variable = cwp_spy_s$S$_op }
+			any_scope_building = {
+				is_building_type = building_cwp_black_site
+				NOT = { has_active_production_method = pm_cwp_spy_hall_$S$_idle }
+			}
+		}
+		cwp_spy_set_methods = { S = $S$ }
+	}
+	else_if = {
+		limit = { has_variable = cwp_spy_s$S$_op }
+		var:cwp_spy_s$S$_target = { save_scope_as = cwp_intel_rival }
+		save_scope_value_as = { name = cwp_spy_slot value = $S$ }
+		if = {
+			limit = { var:cwp_spy_s$S$_stage = 1 }
+			cwp_spy_work_step = { S = $S$ }
+		}
+		if = {
+			limit = {
+				var:cwp_spy_s$S$_stage <= 2
+				# Money in a drawer, waiting for a campaign, attracts nobody
+				NAND = {
+					var:cwp_spy_s$S$_stage = 2
+					var:cwp_spy_s$S$_op = flag:election
+				}
+			}
+			cwp_spy_suspicion_step = { S = $S$ }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_spy_s$S$_op
+				var:cwp_spy_s$S$_stage <= 2
+			}
+			cwp_spy_find_odds = { S = $S$ }
+			if = {
+				limit = { NOT = { cwp_spy_hall_paused = { S = $S$ } } }
+				cwp_spy_set_methods = { S = $S$ }
+			}
+		}
+		else_if = {
+			limit = { var:cwp_spy_s$S$_stage ?= 3 }
+			cwp_spy_coup_month = { S = $S$ }
+		}
+		# An answer that never came
+		else_if = {
+			limit = { var:cwp_spy_s$S$_stage ?= 4 }
+			if = {
+				limit = { NOT = { has_variable = cwp_spy_s$S$_months } }
+				set_variable = { name = cwp_spy_s$S$_months value = 0 }
+			}
+			change_variable = { name = cwp_spy_s$S$_months add = 1 }
+			if = {
+				limit = { var:cwp_spy_s$S$_months >= 6 }
+				cwp_spy_clear_slot = { S = $S$ }
+			}
+		}
+	}
+}
+
+# Work (cwp_spy_s@_pace): staffed black site levels, halved while our market is badly short of a
+# good that the hall buys, 40% less when quiet, none while the missions and
+# operations together need more officers than we have.
+cwp_spy_work_step = {
+	change_variable = { name = cwp_spy_s$S$_work add = cwp_spy_s$S$_pace }
+	if = {
+		limit = { var:cwp_spy_s$S$_work >= var:cwp_spy_s$S$_need }
+		set_variable = { name = cwp_spy_s$S$_work value = var:cwp_spy_s$S$_need }
+		set_variable = { name = cwp_spy_s$S$_stage value = 2 }
+		post_notification = cwp_spy_ready
+	}
+	# A quarter of the stores is in place: whom do we back?
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_work >= {
+				value = var:cwp_spy_s$S$_need
+				multiply = 0.25
+			}
+			NOT = { has_variable = cwp_spy_s$S$_asked }
+			OR = {
+				var:cwp_spy_s$S$_op = flag:coup
+				var:cwp_spy_s$S$_op = flag:palace
+			}
+		}
+		set_variable = cwp_spy_s$S$_asked
+		trigger_event = { id = cwp_spy.1 popup = yes }
+	}
+}
+
+# Suspicion in the target: noise x (3 + 0.3 for each point its defense exceeds our attack, 1 to 8), x 0.4 when quiet.
+cwp_spy_suspicion_step = {
+	change_variable = {
+		name = cwp_spy_s$S$_susp
+		add = {
+			value = cwp_intel_margin
+			multiply = -0.3
+			add = 3
+			min = 1
+			max = 8
+			multiply = var:cwp_spy_s$S$_noise
+			if = {
+				limit = { has_variable = cwp_spy_s$S$_quiet }
+				multiply = 0.4
+			}
+		}
+	}
+	clamp_variable = { name = cwp_spy_s$S$_susp max = 100 min = 0 }
+	# A turned operation looks healthy from our side and is never broken up
+	if = {
+		limit = { has_variable = cwp_spy_s$S$_turned }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_susp >= 100 }
+		cwp_spy_broken_up = { S = $S$ PROVEN = yes }
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_susp >= 75
+			var:cwp_spy_s$S$_step < 3
+		}
+		set_variable = { name = cwp_spy_s$S$_step value = 3 }
+		cwp_spy_raise_alarm = { LEVEL = 3 }
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.21 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_susp >= 50
+			var:cwp_spy_s$S$_step < 2
+		}
+		set_variable = { name = cwp_spy_s$S$_step value = 2 }
+		cwp_spy_raise_alarm = { LEVEL = 2 }
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.20 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			var:cwp_spy_s$S$_susp >= 25
+			var:cwp_spy_s$S$_step < 1
+		}
+		set_variable = { name = cwp_spy_s$S$_step value = 1 }
+		cwp_spy_raise_alarm = { LEVEL = 1 }
+		scope:cwp_intel_rival = { post_notification = cwp_spy_noticed }
+	}
+}
+
+# The lamp in the target's own window
+cwp_spy_raise_alarm = {
+	scope:cwp_intel_rival = {
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_spy_alarm }
+					var:cwp_spy_alarm < $LEVEL$
+				}
+			}
+			set_variable = { name = cwp_spy_alarm value = $LEVEL$ months = 12 }
+		}
+	}
+}
+
+# The target has ended the operation on desk S. PROVEN = yes: with proof that it can show the world.
+cwp_spy_broken_up = {
+	cwp_spy_note_result = { S = $S$ }
+	cwp_spy_cool_down = { S = $S$ }
+	cwp_spy_clear_slot = { S = $S$ }
+	post_notification = cwp_spy_operation_broken
+	scope:cwp_intel_rival = {
+		post_notification = cwp_spy_operation_caught
+		if = {
+			limit = { has_variable = cwp_spy_alarm }
+			remove_variable = cwp_spy_alarm
+		}
+	}
+	if = {
+		limit = { always = $PROVEN$ }
+		cwp_spy_prove = yes
+	}
+}
+
+# Keeps for the events what desk S was doing: scope:cwp_spy_did (its number, in the order below), and the infamy and
+# relations at stake. Scopes, not variables: two operations may be waiting for answers at once.
+cwp_spy_note_result = {
+	if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:design }
+		save_scope_value_as = { name = cwp_spy_did value = 1 } # design
+		save_scope_value_as = { name = cwp_spy_infamy value = 2 }
+		save_scope_value_as = { name = cwp_spy_relations value = -20 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:defector }
+		save_scope_value_as = { name = cwp_spy_did value = 2 } # defector
+		save_scope_value_as = { name = cwp_spy_infamy value = 2 }
+		save_scope_value_as = { name = cwp_spy_relations value = -20 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:tap }
+		save_scope_value_as = { name = cwp_spy_did value = 3 } # tap
+		save_scope_value_as = { name = cwp_spy_infamy value = 3 }
+		save_scope_value_as = { name = cwp_spy_relations value = -30 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:forged }
+		save_scope_value_as = { name = cwp_spy_did value = 4 } # forged
+		save_scope_value_as = { name = cwp_spy_infamy value = 4 }
+		save_scope_value_as = { name = cwp_spy_relations value = -30 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:election }
+		save_scope_value_as = { name = cwp_spy_did value = 5 } # election
+		save_scope_value_as = { name = cwp_spy_infamy value = 5 }
+		save_scope_value_as = { name = cwp_spy_relations value = -30 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:sabotage }
+		save_scope_value_as = { name = cwp_spy_did value = 6 } # sabotage
+		save_scope_value_as = { name = cwp_spy_infamy value = 8 }
+		save_scope_value_as = { name = cwp_spy_relations value = -50 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:network }
+		save_scope_value_as = { name = cwp_spy_did value = 7 } # network
+		save_scope_value_as = { name = cwp_spy_infamy value = 5 }
+		save_scope_value_as = { name = cwp_spy_relations value = -40 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:kill }
+		save_scope_value_as = { name = cwp_spy_did value = 8 } # kill
+		save_scope_value_as = { name = cwp_spy_infamy value = 20 }
+		save_scope_value_as = { name = cwp_spy_relations value = -100 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:coup }
+		save_scope_value_as = { name = cwp_spy_did value = 9 } # coup
+		save_scope_value_as = { name = cwp_spy_infamy value = 10 }
+		save_scope_value_as = { name = cwp_spy_relations value = -50 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:counter }
+		save_scope_value_as = { name = cwp_spy_did value = 10 } # counter
+		save_scope_value_as = { name = cwp_spy_infamy value = 1 }
+		save_scope_value_as = { name = cwp_spy_relations value = -10 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:palace }
+		save_scope_value_as = { name = cwp_spy_did value = 11 } # palace
+		save_scope_value_as = { name = cwp_spy_infamy value = 10 }
+		save_scope_value_as = { name = cwp_spy_relations value = -50 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:uprising }
+		save_scope_value_as = { name = cwp_spy_did value = 12 } # uprising
+		save_scope_value_as = { name = cwp_spy_infamy value = 10 }
+		save_scope_value_as = { name = cwp_spy_relations value = -50 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:landing }
+		save_scope_value_as = { name = cwp_spy_did value = 13 } # landing
+		save_scope_value_as = { name = cwp_spy_infamy value = 15 }
+		save_scope_value_as = { name = cwp_spy_relations value = -70 }
+	}
+}
+
+# The operation is proven: the target answers (cwp_spy.36), then we do (cwp_spy.12).
+cwp_spy_prove = {
+	scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.36 popup = yes } }
+}
+
+cwp_spy_cool_down = {
+	if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:design }
+		add_to_variable_list = { name = cwp_spy_cd_design target = scope:cwp_intel_rival months = 24 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:defector }
+		add_to_variable_list = { name = cwp_spy_cd_defector target = scope:cwp_intel_rival months = 24 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:tap }
+		add_to_variable_list = { name = cwp_spy_cd_tap target = scope:cwp_intel_rival months = 24 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:forged }
+		add_to_variable_list = { name = cwp_spy_cd_forged target = scope:cwp_intel_rival months = 36 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:election }
+		add_to_variable_list = { name = cwp_spy_cd_election target = scope:cwp_intel_rival months = 36 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:sabotage }
+		add_to_variable_list = { name = cwp_spy_cd_sabotage target = scope:cwp_intel_rival months = 36 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:network }
+		add_to_variable_list = { name = cwp_spy_cd_network target = scope:cwp_intel_rival months = 36 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:kill }
+		add_to_variable_list = { name = cwp_spy_cd_kill target = scope:cwp_intel_rival months = 60 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:coup }
+		add_to_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival months = 60 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:counter }
+		add_to_variable_list = { name = cwp_spy_cd_counter target = scope:cwp_intel_rival months = 12 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:palace }
+		add_to_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival months = 60 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:uprising }
+		add_to_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival months = 60 }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op ?= flag:landing }
+		add_to_variable_list = { name = cwp_spy_cd_regime target = scope:cwp_intel_rival months = 60 }
+	}
+}
+
+# ---- Launch. From 60% of the stores. Two operations ask one more question first.
+cwp_spy_launch = {
+	var:cwp_spy_s$S$_target = { save_scope_as = cwp_intel_rival }
+	save_scope_as = cwp_intel_sponsor
+	save_scope_value_as = { name = cwp_spy_slot value = $S$ }
+	cwp_spy_find_odds = { S = $S$ }
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_op = flag:coup
+			NOT = { has_variable = cwp_spy_s$S$_turned }
+		}
+		cwp_spy_launch_coup = { S = $S$ }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op = flag:landing }
+		set_variable = { name = cwp_spy_s$S$_stage value = 4 }
+		trigger_event = { id = cwp_spy.3 popup = yes }
+	}
+	else_if = {
+		limit = { var:cwp_spy_s$S$_op = flag:election }
+		set_variable = { name = cwp_spy_s$S$_stage value = 4 }
+		trigger_event = { id = cwp_spy.4 popup = yes }
+	}
+	else = {
+		cwp_spy_resolve = { S = $S$ }
+	}
+}
+
+# One roll for success; then the chance of proof: the suspicion after a failure, half of it after a success.
+cwp_spy_answer = {
+	if = {
+		limit = { cwp_spy_desk_waits = { S = $S$ } }
+		cwp_spy_resolve = { S = $S$ }
+	}
+}
+
+cwp_spy_resolve = {
+	set_variable = { name = cwp_spy_s$S$_stage value = 4 }
+	cwp_spy_note_result = { S = $S$ }
+	cwp_spy_cool_down = { S = $S$ }
+	if = {
+		limit = { has_variable = cwp_spy_won }
+		remove_variable = cwp_spy_won
+	}
+	if = {
+		limit = { has_variable = cwp_spy_proven }
+		remove_variable = cwp_spy_proven
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_spy_s$S$_turned } }
+		random = {
+			chance = var:cwp_spy_s$S$_odds
+			set_variable = cwp_spy_won
+		}
+	}
+	else = { set_variable = cwp_spy_proven }
+	random = {
+		chance = {
+			value = var:cwp_spy_s$S$_susp
+			if = {
+				limit = { has_variable = cwp_spy_won }
+				divide = 2
+			}
+		}
+		set_variable = cwp_spy_proven
+	}
+	save_scope_value_as = { name = cwp_spy_known value = 0 }
+	if = {
+		limit = { has_variable = cwp_spy_proven }
+		save_scope_value_as = { name = cwp_spy_known value = 1 }
+	}
+	if = {
+		limit = { exists = var:cwp_spy_s$S$_man }
+		var:cwp_spy_s$S$_man = { save_scope_as = cwp_spy_picked }
+	}
+	if = {
+		limit = { has_variable = cwp_spy_won }
+		cwp_spy_win = yes
+		if = {
+			limit = { scope:cwp_spy_did = 11 }
+			cwp_record_ending_global = { JE = foreign_palace END = won }
+		}
+		else_if = {
+			limit = { scope:cwp_spy_did = 13 }
+			cwp_record_ending_global = { JE = foreign_landing END = won }
+		}
+		cwp_spy_clear_slot = { S = $S$ }
+		# How an uprising ends is decided in the target (cwp_spy.31)
+		if = {
+			limit = { NOT = { scope:cwp_spy_did = 12 } }
+			trigger_event = { id = cwp_spy.10 popup = yes }
+		}
+	}
+	else = {
+		if = {
+			limit = { scope:cwp_spy_did = 9 }
+			cwp_record_ending_global = { JE = foreign_coup END = lost }
+		}
+		else_if = {
+			limit = { scope:cwp_spy_did = 11 }
+			cwp_record_ending_global = { JE = foreign_palace END = lost }
+		}
+		else_if = {
+			limit = { scope:cwp_spy_did = 12 }
+			cwp_record_ending_global = { JE = foreign_uprising END = lost }
+		}
+		else_if = {
+			limit = { scope:cwp_spy_did = 13 }
+			cwp_record_ending_global = { JE = foreign_landing END = lost }
+		}
+		if = {
+			limit = { scope:cwp_spy_did = 13 } # landing
+			scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.33 popup = yes } }
+		}
+		trigger_event = { id = cwp_spy.11 popup = yes }
+	}
+	if = {
+		limit = { has_variable = cwp_spy_proven }
+		cwp_spy_prove = yes
+	}
+}
+
+# What each operation does when it works.
+cwp_spy_win = {
+	if = {
+		limit = { scope:cwp_spy_did = 1 } # design
+		if = {
+			limit = { cwp_intel_can_steal_any = yes }
+			# A report of the science mission may be on its way: its design is put back afterwards
+			if = {
+				limit = {
+					has_variable = cwp_intel_tech
+					has_variable = cwp_intel_share
+				}
+				set_variable = { name = cwp_spy_keep_tech value = var:cwp_intel_tech }
+				set_variable = { name = cwp_spy_keep_share value = var:cwp_intel_share }
+			}
+			cwp_intel_pick_design = yes
+			set_variable = { name = cwp_intel_share value = flag:full }
+			cwp_intel_deliver = yes
+			if = {
+				limit = { has_variable = cwp_spy_keep_tech }
+				set_variable = { name = cwp_intel_tech value = var:cwp_spy_keep_tech }
+				set_variable = { name = cwp_intel_share value = var:cwp_spy_keep_share }
+				remove_variable = cwp_spy_keep_tech
+				remove_variable = cwp_spy_keep_share
+			}
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 2 } # defector
+		trigger_event = { id = cwp_intel.3 popup = yes }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 3 } # tap
+		add_to_variable_list = { name = cwp_spy_m_tap target = scope:cwp_intel_rival }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 4 } # forged
+		# The two closest friends quarrel over letters that neither of them wrote
+		random_country = {
+			limit = { cwp_spy_is_friend_of_target = yes }
+			weight = {
+				base = 1
+				modifier = {
+					trigger = { is_power_bloc_leader = yes }
+					add = 4
+				}
+			}
+			save_scope_as = cwp_spy_friend
+		}
+		if = {
+			limit = { exists = scope:cwp_spy_friend }
+			scope:cwp_intel_rival = {
+				change_relations = { country = scope:cwp_spy_friend value = -50 }
+				post_notification = cwp_spy_quarrel
+			}
+			scope:cwp_spy_friend = { post_notification = cwp_spy_quarrel }
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 5 } # election
+		scope:cwp_spy_party ?= { add_momentum = momentum_large }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 6 } # sabotage
+		scope:cwp_intel_rival = {
+			ordered_scope_state = {
+				order_by = total_urbanization
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_spy_state
+				add_modifier = { name = cwp_spy_sabotage months = 18 }
+			}
+			post_notification = cwp_spy_sabotaged
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 7 } # network
+		scope:cwp_intel_rival = {
+			add_modifier = { name = cwp_spy_network_down months = 12 }
+			post_notification = cwp_spy_network_hit
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 8 } # kill
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.34 popup = yes } }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 10 } # counter
+		scope:cwp_intel_rival = {
+			if = {
+				limit = { has_journal_entry = je_cwp_coup }
+				change_relations = { country = scope:cwp_intel_sponsor value = 25 }
+			}
+			je:je_cwp_coup ?= { add_progress = { value = 50 name = cwp_coup_evidence_bar } }
+			if = {
+				limit = { cwp_coup_is_sponsored = yes }
+				cwp_coup_expose_sponsor = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 11 } # palace
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.30 popup = yes } }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 12 } # uprising
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.31 popup = yes } }
+	}
+	else_if = {
+		limit = { scope:cwp_spy_did = 13 } # landing
+		scope:cwp_intel_rival = { trigger_event = { id = cwp_spy.32 popup = yes } }
+	}
+}
+
+# ---- What the target does about desk S (events cwp_spy.20, .21). This = the sponsor.
+cwp_spy_hit_hard = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOT = { var:cwp_spy_s$S$_stage ?= 3 }
+			NOT = { var:cwp_spy_s$S$_stage ?= 4 }
+		}
+		change_variable = { name = cwp_spy_s$S$_work multiply = 0.5 }
+		if = {
+			limit = { var:cwp_spy_s$S$_stage ?= 2 }
+			set_variable = { name = cwp_spy_s$S$_stage value = 1 }
+			cwp_spy_set_methods = { S = $S$ }
+		}
+		set_variable = { name = cwp_spy_s$S$_susp value = 20 }
+		set_variable = { name = cwp_spy_s$S$_step value = 0 }
+	}
+}
+
+cwp_spy_hit_wide = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOT = { var:cwp_spy_s$S$_stage ?= 3 }
+			NOT = { var:cwp_spy_s$S$_stage ?= 4 }
+		}
+		change_variable = { name = cwp_spy_s$S$_susp subtract = 25 }
+		set_variable = { name = cwp_spy_s$S$_step value = 1 }
+	}
+}
+
+cwp_spy_hit_arrest = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOT = { var:cwp_spy_s$S$_stage ?= 3 }
+			NOT = { var:cwp_spy_s$S$_stage ?= 4 }
+		}
+		cwp_spy_broken_up = { S = $S$ PROVEN = no }
+	}
+}
+
+cwp_spy_hit_publish = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOT = { var:cwp_spy_s$S$_stage ?= 3 }
+			NOT = { var:cwp_spy_s$S$_stage ?= 4 }
+		}
+		cwp_spy_broken_up = { S = $S$ PROVEN = yes }
+	}
+}
+
+cwp_spy_hit_turn = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOT = { var:cwp_spy_s$S$_stage ?= 3 }
+			NOT = { var:cwp_spy_s$S$_stage ?= 4 }
+		}
+		set_variable = cwp_spy_s$S$_turned
+	}
+}
+
+# A second try after a failure that nobody can prove: 40% of the stores are still there.
+cwp_spy_close_desk = {
+	if = {
+		limit = { cwp_spy_desk_waits = { S = $S$ } }
+		cwp_spy_clear_slot = { S = $S$ }
+	}
+}
+
+cwp_spy_try_again = {
+	if = {
+		limit = { cwp_spy_desk_waits = { S = $S$ } }
+		change_variable = { name = cwp_spy_s$S$_work multiply = 0.4 }
+		set_variable = { name = cwp_spy_s$S$_stage value = 1 }
+		cwp_spy_find_odds = { S = $S$ }
+		cwp_spy_set_methods = { S = $S$ }
+	}
+}
+
+# ---- Missions: standing work that holds officers for as long as it lasts.
+cwp_spy_open_station = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_station target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_station = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_station target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_station target = scope:cwp_intel_rival }
+	}
+}
+
+cwp_spy_open_signals = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_signals target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_signals target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_signals = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_signals target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_signals target = scope:cwp_intel_rival }
+	}
+}
+
+cwp_spy_open_science = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_science target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_science target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_science = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_science target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_science target = scope:cwp_intel_rival }
+	}
+}
+
+cwp_spy_open_party = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_party target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_party target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_party = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_party target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_party target = scope:cwp_intel_rival }
+	}
+	if = {
+		limit = {
+			NOT = {
+				any_country = { is_target_in_variable_list = { name = cwp_spy_m_party target = scope:cwp_intel_rival } }
+			}
+		}
+		scope:cwp_intel_rival = {
+			if = {
+				limit = { has_modifier = cwp_spy_party_west }
+				remove_modifier = cwp_spy_party_west
+			}
+			if = {
+				limit = { has_modifier = cwp_spy_party_east }
+				remove_modifier = cwp_spy_party_east
+			}
+		}
+	}
+}
+
+cwp_spy_open_measures = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_measures target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_measures target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_measures = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_measures target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_measures target = scope:cwp_intel_rival }
+	}
+	if = {
+		limit = {
+			NOT = {
+				any_country = { is_target_in_variable_list = { name = cwp_spy_m_measures target = scope:cwp_intel_rival } }
+			}
+		}
+		scope:cwp_intel_rival = {
+			if = {
+				limit = { has_modifier = cwp_spy_measures }
+				remove_modifier = cwp_spy_measures
+			}
+		}
+	}
+}
+
+cwp_spy_open_liaison = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_liaison target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_liaison target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_liaison = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_liaison target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_liaison target = scope:cwp_intel_rival }
+	}
+}
+
+cwp_spy_open_guard = {
+	set_variable = cwp_spy_active
+	add_to_variable_list = { name = cwp_spy_m_guard target = scope:cwp_intel_rival }
+	add_to_variable_list = { name = cwp_spy_n_guard target = scope:cwp_intel_rival months = 12 }
+}
+
+cwp_spy_close_guard = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_guard target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_guard target = scope:cwp_intel_rival }
+	}
+	if = {
+		limit = {
+			NOT = {
+				any_country = { is_target_in_variable_list = { name = cwp_spy_m_guard target = scope:cwp_intel_rival } }
+			}
+		}
+		scope:cwp_intel_rival = {
+			if = {
+				limit = { has_modifier = cwp_spy_guard }
+				remove_modifier = cwp_spy_guard
+			}
+		}
+	}
+}
+
+# Our officers leave the country altogether.
+cwp_spy_close_all_there = {
+	cwp_spy_close_station = yes
+	cwp_spy_close_signals = yes
+	cwp_spy_close_science = yes
+	cwp_spy_close_party = yes
+	cwp_spy_close_measures = yes
+	cwp_spy_close_liaison = yes
+	cwp_spy_close_guard = yes
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_spy_m_tap target = scope:cwp_intel_rival } }
+		remove_list_variable = { name = cwp_spy_m_tap target = scope:cwp_intel_rival }
+	}
+	cwp_spy_abandon = { S = 1 }
+	cwp_spy_abandon = { S = 2 }
+	cwp_spy_abandon = { S = 3 }
+}
+
+# Without a station an operation in preparation is lost.
+cwp_spy_abandon = {
+	if = {
+		limit = {
+			var:cwp_spy_s$S$_target ?= scope:cwp_intel_rival
+			NOR = {
+				var:cwp_spy_s$S$_op ?= flag:counter
+				var:cwp_spy_s$S$_stage ?= 3
+				var:cwp_spy_s$S$_stage ?= 4
+			}
+		}
+		cwp_spy_clear_slot = { S = $S$ }
+	}
+}
+
+# Effects of the missions that act on the country itself. The modifiers run for 13 months and are renewed, so that they
+# end by themselves when the sponsor disappears.
+cwp_spy_missions_month = {
+	cwp_spy_forget_dead = { MISSION = station }
+	cwp_spy_forget_dead = { MISSION = signals }
+	cwp_spy_forget_dead = { MISSION = science }
+	cwp_spy_forget_dead = { MISSION = party }
+	cwp_spy_forget_dead = { MISSION = measures }
+	cwp_spy_forget_dead = { MISSION = liaison }
+	cwp_spy_forget_dead = { MISSION = guard }
+	cwp_spy_forget_dead = { MISSION = tap }
+	if = {
+		limit = { has_variable_list = cwp_spy_m_party }
+		every_in_list = {
+			variable = cwp_spy_m_party
+			limit = {
+				NOR = {
+					has_modifier = cwp_spy_party_west
+					has_modifier = cwp_spy_party_east
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						root = { cwp_cw_in_east = yes }
+						root = { cwp_cw_is_communist_state = yes }
+					}
+				}
+				add_modifier = { name = cwp_spy_party_east months = 13 }
+			}
+			else = {
+				add_modifier = { name = cwp_spy_party_west months = 13 }
+			}
+		}
+	}
+
+	if = {
+		limit = { has_variable_list = cwp_spy_m_measures }
+		every_in_list = {
+			variable = cwp_spy_m_measures
+			limit = { NOT = { has_modifier = cwp_spy_measures } }
+			add_modifier = { name = cwp_spy_measures months = 13 }
+		}
+	}
+
+	if = {
+		limit = { has_variable_list = cwp_spy_m_guard }
+		every_in_list = {
+			variable = cwp_spy_m_guard
+			set_variable = { name = cwp_spy_shield months = 2 }
+			if = {
+				limit = { NOT = { has_modifier = cwp_spy_guard } }
+				add_modifier = { name = cwp_spy_guard months = 13 }
+			}
+		}
+	}
+
+	if = {
+		limit = { has_variable_list = cwp_spy_m_liaison }
+		every_in_list = {
+			variable = cwp_spy_m_liaison
+			set_variable = { name = cwp_spy_shield months = 2 }
+			root = { set_variable = { name = cwp_spy_shield months = 2 } }
+		}
+	}
+
+	# A cable tap is found with a chance of 2% a month
+	if = {
+		limit = { has_variable_list = cwp_spy_m_tap }
+		random_in_list = {
+			variable = cwp_spy_m_tap
+			save_scope_as = cwp_spy_tapped
+		}
+		if = {
+			limit = { exists = scope:cwp_spy_tapped }
+			random = {
+				chance = 2
+				scope:cwp_spy_tapped = {
+					save_scope_as = cwp_intel_rival
+					change_relations = { country = root value = -30 }
+				}
+				remove_list_variable = { name = cwp_spy_m_tap target = scope:cwp_intel_rival }
+				post_notification = cwp_spy_tap_found
+			}
+		}
+	}
+	# Party money and forgeries leave traces: 2% a month that the country finds the source (cwp_intel.5)
+	if = {
+		limit = {
+			OR = {
+				has_variable_list = cwp_spy_m_party
+				has_variable_list = cwp_spy_m_measures
+			}
+		}
+		if = {
+			limit = { has_variable_list = cwp_spy_m_party }
+			random_in_list = {
+				variable = cwp_spy_m_party
+				save_scope_as = cwp_spy_loud
+			}
+		}
+		if = {
+			limit = {
+				has_variable_list = cwp_spy_m_measures
+				NOT = { exists = scope:cwp_spy_loud }
+			}
+			random_in_list = {
+				variable = cwp_spy_m_measures
+				save_scope_as = cwp_spy_loud
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_spy_loud }
+			random = {
+				chance = 2
+				scope:cwp_spy_loud = {
+					save_scope_as = cwp_intel_rival
+					trigger_event = { id = cwp_intel.5 popup = yes }
+				}
+			}
+		}
+	}
+	# More work than officers: one station a month is given up, with everything that hangs on it
+	if = {
+		limit = { cwp_spy_mission_use > cwp_spy_capacity }
+		if = {
+			limit = {
+				has_variable_list = cwp_spy_m_station
+				NOT = { exists = scope:cwp_spy_leaving }
+			}
+			random_in_list = {
+				variable = cwp_spy_m_station
+				save_scope_as = cwp_spy_leaving
+			}
+		}
+		if = {
+			limit = {
+				has_variable_list = cwp_spy_m_liaison
+				NOT = { exists = scope:cwp_spy_leaving }
+			}
+			random_in_list = {
+				variable = cwp_spy_m_liaison
+				save_scope_as = cwp_spy_leaving
+			}
+		}
+		if = {
+			limit = {
+				has_variable_list = cwp_spy_m_guard
+				NOT = { exists = scope:cwp_spy_leaving }
+			}
+			random_in_list = {
+				variable = cwp_spy_m_guard
+				save_scope_as = cwp_spy_leaving
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_spy_leaving }
+			scope:cwp_spy_leaving = { save_scope_as = cwp_intel_rival }
+			cwp_spy_close_all_there = yes
+			post_notification = cwp_spy_station_closed
+		}
+	}
+}
+
+# ---- Buildings a country starts with, and those the AI adds. This = a country.
+cwp_spy_start_buildings = {
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		cwp_spy_give_buildings = { OFFICES = 10 SITES = 4 }
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		cwp_spy_give_buildings = { OFFICES = 5 SITES = 2 }
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		cwp_spy_give_buildings = { OFFICES = 2 SITES = 1 }
+	}
+}
+
+cwp_spy_give_buildings = {
+	capital ?= {
+		create_building = {
+			building = building_cwp_intelligence_directorate
+			level = $OFFICES$
+			reserves = 1
+		}
+		create_building = {
+			building = building_cwp_black_site
+			level = $SITES$
+			reserves = 1
+		}
+	}
+}
+
+# Once a year: one level at a time, up to a size that fits the rank, and only while the budget is sound.
+cwp_spy_ai_build = {
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		cwp_spy_ai_build_to = { OFFICES = 16 SITES = 5 }
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		cwp_spy_ai_build_to = { OFFICES = 8 SITES = 4 }
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		cwp_spy_ai_build_to = { OFFICES = 4 SITES = 2 }
+	}
+}
+
+cwp_spy_ai_build_to = {
+	capital ?= {
+		if = {
+			limit = {
+				NOT = { any_scope_building = { is_building_type = building_cwp_intelligence_directorate level >= $OFFICES$ } }
+				can_construct_building = building_cwp_intelligence_directorate
+			}
+			start_building_construction = building_cwp_intelligence_directorate
+		}
+		else_if = {
+			limit = {
+				NOT = { any_scope_building = { is_building_type = building_cwp_black_site level >= $SITES$ } }
+				can_construct_building = building_cwp_black_site
+			}
+			start_building_construction = building_cwp_black_site
+		}
+	}
+}
+
+# A country that is gone holds none of our officers. One a month from each list.
+cwp_spy_forget_dead = {
+	if = {
+		limit = { has_variable_list = cwp_spy_m_$MISSION$ }
+		random_in_list = {
+			variable = cwp_spy_m_$MISSION$
+			limit = { is_country_alive = no }
+			save_scope_as = cwp_spy_gone_$MISSION$
+		}
+		if = {
+			limit = { exists = scope:cwp_spy_gone_$MISSION$ }
+			remove_list_variable = { name = cwp_spy_m_$MISSION$ target = scope:cwp_spy_gone_$MISSION$ }
+		}
+	}
+}
+
+# A player opens the window on the other camp's front line rather than on an empty map.
+cwp_spy_first_look = {
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_variable = cwp_spy_region }
+		}
+		if = {
+			limit = {
+				OR = {
+					cwp_cw_in_east = yes
+					cwp_cw_is_communist_state = yes
+				}
+			}
+			cwp_spy_show_region = { REGION = western_europe }
+		}
+		else = { cwp_spy_show_region = { REGION = eastern_europe } }
+	}
+	# Its country is gone
+	else_if = {
+		limit = {
+			has_variable = cwp_spy_sel
+			NOT = { var:cwp_spy_sel ?= { is_country_alive = yes } }
+		}
+		remove_variable = cwp_spy_sel
+	}
+}
+
+# ---- The window's list of countries: those with their capital in the region, the largest first.
+cwp_spy_show_region = {
+	set_variable = { name = cwp_spy_region value = flag:$REGION$ }
+	clear_variable_list = cwp_spy_shown
+	ordered_country = {
+		limit = {
+			NOT = { this = root }
+			NOT = { is_country_type = decentralized }
+			is_revolutionary = no
+			capital ?= { region = sr:region_$REGION$ }
+		}
+		order_by = gdp
+		max = 24
+		check_range_bounds = no
+		root = { add_to_variable_list = { name = cwp_spy_shown target = prev } }
+	}
+	# The first of them is chosen
+	ordered_in_list = {
+		variable = cwp_spy_shown
+		order_by = gdp
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_spy_first
+	}
+	if = {
+		limit = { exists = scope:cwp_spy_first }
+		set_variable = { name = cwp_spy_sel value = scope:cwp_spy_first }
+	}
+	else_if = {
+		limit = { has_variable = cwp_spy_sel }
+		remove_variable = cwp_spy_sel
+	}
+}
