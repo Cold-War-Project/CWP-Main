@@ -79,43 +79,41 @@ cwp_line_open_with_rival = {
 ########## Monthly, from je_cwp_line_struggle ##########
 
 cwp_line_month = {
+	# The rival died, left the country or lost the group: nobody else dares, whatever was decided last month.
 	if = {
+		limit = { cwp_line_rival_stands = no }
+		set_variable = { name = cwp_line_result value = 1 }
+	}
+	else_if = {
 		limit = { NOT = { has_variable = cwp_line_result } }
 		change_variable = { name = cwp_line_months add = 1 }
 		if = {
-			limit = { cwp_line_rival_stands = no }
-			# The rival died, left the country or lost the group: nobody else dares.
-			set_variable = { name = cwp_line_result value = 1 }
-		}
-		else = {
+			limit = { has_variable = cwp_line_youth_months }
+			change_variable = { name = cwp_line_youth_months add = 1 }
 			if = {
-				limit = { has_variable = cwp_line_youth_months }
-				change_variable = { name = cwp_line_youth_months add = 1 }
-				if = {
-					limit = { var:cwp_line_youth_months = 2 }
-					trigger_event = { id = cwp_line.5 popup = yes }
-				}
-				else_if = {
-					limit = { var:cwp_line_youth_months = 6 }
-					trigger_event = { id = cwp_line.6 popup = yes }
-				}
+				limit = { var:cwp_line_youth_months = 2 }
+				trigger_event = { id = cwp_line.5 popup = yes }
 			}
-			if = {
-				limit = {
-					OR = {
-						cwp_line_months_left <= 0
-						AND = {
-							var:cwp_line_months >= 3
-							NOT = { has_variable = cwp_line_youth_months }
-							OR = {
-								cwp_line_lead >= 30
-								cwp_line_lead <= -30
-							}
+			else_if = {
+				limit = { var:cwp_line_youth_months = 6 }
+				trigger_event = { id = cwp_line.6 popup = yes }
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					cwp_line_months_left <= 0
+					AND = {
+						var:cwp_line_months >= 3
+						NOT = { has_variable = cwp_line_youth_months }
+						OR = {
+							cwp_line_lead >= 30
+							cwp_line_lead <= -30
 						}
 					}
 				}
-				cwp_line_vote = yes
 			}
+			cwp_line_vote = yes
 		}
 	}
 }
@@ -139,11 +137,15 @@ cwp_line_vote = {
 
 # Results: 3 = the ruler gives up the government, 4 = the ruler resigns.
 cwp_line_self_criticism = {
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		custom_tooltip = cwp_line_wins_back_tt
+	}
 	custom_tooltip = cwp_line_self_criticism_tt
 	show_as_tooltip = {
-		add_modifier = { name = cwp_line_figurehead }
+		add_modifier = { name = cwp_line_figurehead years = 8 }
 		var:cwp_line_rival ?= {
-			interest_group ?= { add_modifier = { name = cwp_line_ig_governs } }
+			interest_group ?= { add_modifier = { name = cwp_line_ig_governs years = 8 } }
 		}
 	}
 	hidden_effect = { set_variable = { name = cwp_line_result value = 3 } }
