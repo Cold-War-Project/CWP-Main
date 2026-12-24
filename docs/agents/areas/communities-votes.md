@@ -13,14 +13,14 @@ No date anywhere. From stage 2 (the common market), a new chair (yearly rotation
 | Open internal market | all: export advantage +5%, manufacturing +3% | nobody |
 | Majority voting | the rule changes | needs two adopted policies, 96 months of common market and every vote |
 
-- **Rule:** `global_var:cwp_eur_ec_rule`. Unanimity needs 100% of the votes, majority voting 71%, the compromise 71% with a veto for each member with four votes. Accessions and the rule itself always need every vote.
-- **Votes:** 4 with 15% of the members' population, 2 with 4%, else 1. The vote runs on the organization template as proposal `ec_package`; `cwp_io_vote_weight_ec` returns the population votes only while a package is open. The first enlargement needs two adopted policies ([western-europe.md](western-europe.md)). Accessions wait while a package is open or a chair is about to propose, so the two never overlap.
+- **Rule:** `global_var:cwp_eur_ec_rule`. Unanimity needs 100% of the votes, majority voting 70% (the Treaty of Rome's 12 of 17 votes is 70.6%), the compromise 70% with a veto for each member with four votes. Accessions and the rule itself always need every vote.
+- **Votes:** 4 with 15% of the members' population, 2 with 4%, else 1. The vote runs on the organization template as proposal `ec_package`; `cwp_io_vote_weight_ec` returns the population votes only while a package is open. The first enlargement needs two adopted policies ([western-europe.md](western-europe.md)). Accessions wait while a package is open or a chair is about to propose, so the two never overlap. An accession already before the members when a chair is left stands still until the Council sits again.
 - **Who pays** is worked out by `cwp_ecv_sort_members`, each year and before a chair proposes.
 - **AI:** yes 80, a price 20 (+60 if it pays), no 0 (+60 if it pays or its cabinet dislikes the policy: `cwp_ecv_government_dislikes`).
 
 ## The empty chair
 
-Two ways in, both for a member with four votes that voted no (`cwp_ecv.3`): a package passed over its vote, or its vote alone kept majority voting out while the rule was unanimity. It may accept (its angriest governing group -2 for 2 years, only when outvoted) or leave its chair empty: legitimacy +5, no packages, no accessions, and no member receives any benefit of membership.
+Two ways in, both for a member with four votes that voted no (`cwp_ecv.3`): a package passed over its vote, or majority voting failed while the rule was unanimity. If several voted no, the largest is asked. It may accept (its angriest governing group -2 for 2 years, only when outvoted) or leave its chair empty: legitimacy +5, no packages, no accessions, and no member receives any benefit of membership.
 
 | Month | |
 |---|---|
