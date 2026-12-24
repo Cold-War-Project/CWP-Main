@@ -127,10 +127,10 @@ PixelShader =
 					Water.rgb = Water.rgb * saturate( ShadowTerm + _WaterShadowMultiplier );
 				#endif
 
-				// CWP: black water. The waves stay visible as a trace of light.
+				// CWP: the near black sea of the mod's old map
 				#if !defined( POND ) && !defined( GUI_SHADER ) && !defined( WATER_UI )
 					bool WarRoom = CwpWarRoom();
-					if ( WarRoom ) { Water.rgb = lerp( vec3( dot( Water.rgb, float3( 0.2126f, 0.7152f, 0.0722f ) ) ), Water.rgb, 0.35f ) * 0.18f; }
+					if ( WarRoom ) { Water.rgb *= float3( 0.42f, 0.30f, 0.42f ); }
 				#endif
 
 				// Fog
@@ -143,7 +143,7 @@ PixelShader =
 					{
 						float3 Flatmap = PdxTex2D( FlatmapTexture, Input.UV01 ).rgb;
 						#ifndef WATER_UI // CWP
-						if ( !WarRoom ) // CWP: the board has no paper to shade
+						if ( WarRoom ) { Flatmap += vec3( 0.0068f ); } else // CWP: as in CwpBoard() of pdxterrain.shader
 						#endif // CWP
 						Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
 						Water.rgb = lerp( Water.rgb, Flatmap, _FlatmapLerp );

@@ -18,10 +18,11 @@ python3 build.py                                  # the whole skin, about ten mi
 python3 build.py --only buttons/ tabs/tab_button  # only names that contain one of these
 python3 build.py --only cwp_ui/ --out /tmp/try    # somewhere else, to look at it first
 python3 build.py --list                           # every name
-python3 board.py --cache /tmp/board --vanilla <game folder>   # the map, its table and the things on it
+git show a2e6a55bd:gfx/map/textures/flatmap.dds > /tmp/dark.dds
+python3 board.py --dark /tmp/dark.dds --vanilla <game folder>   # the map, its table and the things on it
 ```
 
-`board.py` needs the game folder only for the tools on the table, whose pictures must fit the shapes of the game's models. Delete `__pycache__` before committing.
+The map itself is the team's own dark map of 2023; the picture is in the history of this repository, and `--dark` names it. `board.py` needs the game folder only for the tools on the table, whose pictures must fit the shapes of the game's models. Delete `__pycache__` before committing.
 
 ## What is where
 

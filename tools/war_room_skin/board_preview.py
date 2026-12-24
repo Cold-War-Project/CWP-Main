@@ -31,8 +31,12 @@ ROWS = 3520  # of our flat map, see board.py
 # about 160 pixels (measured on a screenshot: the dark edge of 0.035 is 5.5 pixels wide).
 REACH, INSIDE, OUTSIDE, WIDTH, EDGE, EDGE_SOFT, EDGE_MUL = 160.0, 0.8, 1.0, 0.5, 0.03, 0.005, 0.7
 
+# The curve that turns the light of the scene into the picture on the screen: tonemap_curve in
+# gfx/map/environment/environment.txt. CWP_HAZE is the light that CwpBoard() lays over everything.
+CURVE, WHITE, HAZE = (0.318, 0.145, 0.148, 0.423, 0.025, 0.288), 4.20, 0.0068
+
 # What common/dynamic_country_map_colors and dynamic_country_names give by script at the start.
-COLOURS = {"RUS": (0.55, 0.10, 0.08), "FRA": (0.15, 0.39, 0.61), "TUR": (0.92, 0.25, 0.17)}
+COLOURS = {"RUS": (0.35, 0.0208, 0.0175), "FRA": (0.15, 0.39, 0.61), "TUR": (0.92, 0.25, 0.17)}
 NAMES = {
     "RUS": "Union of Soviet Socialist Republics", "NEJ": "Saudi Arabia", "HND": "British Raj",
     "WAU": "French West Africa", "EQA": "French Equatorial Africa", "SDN": "Anglo-Egyptian Sudan",
@@ -51,6 +55,12 @@ overlay = lambda a, b: np.where(a < 0.5, 2 * a * b, 1 - 2 * (1 - a) * (1 - b))
 def smooth(a, b, x):
     t = clip((x - a) / (b - a))
     return t * t * (3 - 2 * t)
+
+
+def curve(x):
+    a, b, c, d, e, f = CURVE
+    hable = lambda x: (x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f) - e / f
+    return clip(hable(2 * x) / hable(WHITE))
 
 
 def hsv(h, s, v):
@@ -126,11 +136,11 @@ def paper_map(tex, sea, land, colour, paint, noise):
 
 
 def war_room(tex, colour, paint):
-    """CwpBoard() in pdxterrain.shader: the colour is light behind glass, brighter at borders."""
+    """CwpBoard() in pdxterrain.shader: the picture, a quarter paler, times the plain country colour."""
     away = clip((OUTSIDE - paint) / (OUTSIDE - INSIDE)) * WIDTH
-    glass = 0.36 + 0.55 * np.exp(-away / 0.045) + 0.32 * np.exp(-away / 0.18)
-    glass /= 1 + (EDGE_MUL - 1) * smooth(EDGE_SOFT, 0, away)
-    return tex * (1 - 0.8 * paint)[..., None] + PAPER * colour * (paint * glass)[..., None]
+    colour = colour / (1 + (EDGE_MUL - 1) * smooth(EDGE_SOFT, 0, away))[..., None]
+    land = 0.96 * (0.75 * tex + 0.25 * PAPER) * colour
+    return tex + (land - tex) * clip(paint / INSIDE)[..., None] + HAZE
 
 
 def picture(at, vanilla, size=(1920, 1080), names=True):
@@ -160,7 +170,8 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
     edge = smooth(EDGE + EDGE_SOFT, EDGE, dist)
     paint = INSIDE + (OUTSIDE - INSIDE) * clip(1 - (dist - EDGE) / WIDTH)
     paint = np.maximum(paint, edge) * (who >= 0)
-    colour = linear(colours)[np.maximum(who, 0)] * (1 + (EDGE_MUL - 1) * edge)[..., None]
+    colour = colours[np.maximum(who, 0)].astype(np.float32)  # the game takes these numbers as light
+    colour = colour * (1 + (EDGE_MUL - 1) * edge)[..., None]
 
     noise = None
     if vanilla:  # paper grain; CwpWithoutGrain() takes it off the board
@@ -177,7 +188,7 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
     cut = pad // step
     out, who = out[cut:-cut, cut:-cut], who[cut:-cut, cut:-cut]
     im = np.stack([np.asarray(Image.fromarray(out[..., c]).resize(size, Image.BOX if step > 1 or w > size[0] else Image.BICUBIC)) for c in range(3)], -1)
-    im = Image.fromarray((clip(stored(im)) * 255 + 0.5).astype(np.uint8))
+    im = Image.fromarray((clip(stored(curve(im))) * 255 + 0.5).astype(np.uint8))
     return label(im, who, tags, bool(vanilla)) if names else im
 
 
@@ -210,19 +221,17 @@ def label(im, who, tags, dark):
         wide = font.getlength(word)
         gap = clip((length - wide) / max(1, len(word) - 1), 0, size * 0.9)
         layer = Image.new("L", (int(wide + gap * len(word)) + 12, size + 12))
-        edge, pen = layer.copy(), 6.0
+        pen = 6.0
         for ch in word:
             ImageDraw.Draw(layer).text((pen, 6), ch, 255, font)
-            ImageDraw.Draw(edge).text((pen, 6), ch, 255, font, stroke_width=1)
             pen += font.getlength(ch) + gap
         angle = -np.degrees(np.arctan2(ax[1], ax[0]))
-        layer, edge = (t.rotate(angle, Image.BICUBIC, expand=True) for t in (layer, edge))
+        layer = layer.rotate(angle, Image.BICUBIC, expand=True)
         at = (int(c[0] * scale - layer.width / 2), int(c[1] * scale - layer.height / 2))
         if dark:
             im.paste((20, 20, 24), at, layer.point(lambda v: int(v * 0.75)))
         else:
-            im.paste((0, 0, 0), at, edge.point(lambda v: int(v * 0.6)))
-            im.paste((255, 248, 236), at, layer.point(lambda v: int(v * 0.92)))
+            im.paste((228, 228, 228), at, layer)
     return im
 
 

@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""The map side of the war room skin: zoomed out, the paper map becomes a black board lit from
-behind, lying on a black lacquered table under a ring of lamps.
+"""The map side of the war room skin: zoomed out, the paper map becomes the mod's dark map of 2023,
+lying on a black lacquered table under a ring of lamps.
 
-    python3 board.py --cache DIR [--only flatmap table ...] [--vanilla GAMEFOLDER]
+    git show a2e6a55bd:gfx/map/textures/flatmap.dds > /tmp/dark.dds
+    python3 board.py --dark /tmp/dark.dds [--only flatmap table ...] [--vanilla GAMEFOLDER]
 
-Everything is painted by code. The coast comes from the mod's own map_data (provinces.png and the
-sea and lake lists of default.map), because the game's map shader tells land from water by
-province too. The tools on the table need the shapes of vanilla's meshes: they are only painted
-when --vanilla names the game folder.
+The map is the team's own picture (relief, black sea, sea names in terminal letters), as in the
+screenshots on the mod's Workshop page. Everything else is painted by code. The tools on the table
+need the shapes of vanilla's meshes: they are only painted when --vanilla names the game folder.
 
 Coordinates are pixels of the flat map (8192 x 3616), colours are stored values from 0 to 1.
 """
 import argparse
-import re
 import struct
 from pathlib import Path
 
@@ -29,7 +28,6 @@ MODELS = ROOT / "gfx/models/papermap/cwp_war_room"
 FONT = ROOT / "fonts/cwe/BebasNeue.ttf"
 
 W, H = 8192, 3616
-LAND, SEA, LAKE = 0, 1, 2
 
 # The map is a Miller projection. Zero point and scale were fitted to twenty capes (error: 3 px).
 K = W / (2 * np.pi)
@@ -155,83 +153,46 @@ def chain(t, last=1):
 
 
 # --- the flat map --------------------------------------------------------------------------------
-def coast(cache):
-    """Distance to the sea coast in pixels, positive at sea, and a soft mask of the lakes."""
-    if cache and (cache / "coast.npy").exists():
-        return np.load(cache / "coast.npy").astype(np.float32), np.load(cache / "lake.npy").astype(np.float32)
-    rgb = np.asarray(Image.open(ROOT / "map_data/provinces.png").convert("RGB"), np.uint32)
-    code = rgb[..., 0] << 16 | rgb[..., 1] << 8 | rgb[..., 2]
-    text = (ROOT / "map_data/default.map").read_text("utf-8-sig")
-    kind = np.full(1 << 24, LAND, np.uint8)
-    for key, value in (("sea_starts", SEA), ("lakes", LAKE)):
-        found = re.search(key + r"\s*=\s*{([^}]*)}", text)[1]
-        kind[[int(x, 16) for x in re.findall(r"x([0-9A-Fa-f]{6})", found)]] = value
-    kind = kind[code]
-    pad, dist = 128, np.empty((H, W), np.float32)
-    for y in range(0, H, 452):
-        a, b = max(0, y - pad), min(H, y + 452 + pad)
-        sea = np.pad(kind[a:b] == SEA, ((0, 0), (pad, pad)), "wrap")  # the world is round
-        d = ndimage.distance_transform_edt(sea).astype(np.float32)
-        d -= ndimage.distance_transform_edt(~sea).astype(np.float32)
-        # The blur rounds the stairs that the pixels of the province map leave in the coast.
-        d = ndimage.gaussian_filter(clip(d - 0.5 * np.sign(d), -pad, pad), 1.5)
-        dist[y:y + 452] = d[y - a:y - a + 452, pad:-pad]
-    lake = ndimage.gaussian_filter((kind == LAKE).astype(np.float32), 1.2)
-    # Half precision with or without the cache, so that every run paints the same picture.
-    dist, lake = dist.astype(np.float16), lake.astype(np.float16)
-    if cache:
-        cache.mkdir(parents=True, exist_ok=True)
-        np.save(cache / "coast.npy", dist)
-        np.save(cache / "lake.npy", lake)
-    return dist.astype(np.float32), lake.astype(np.float32)
+def linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
 
-def graticule(s, shape):
-    """Lines every 15 degrees for texels of s pixels."""
-    x, y = (np.arange(shape[1]) + 0.5) * s, (np.arange(shape[0]) + 0.5) * s * H / ROWS
-    lon = X0 + K * np.radians(np.arange(-180, 181, 15))
-    lat = Y0 - K * np.arcsinh(np.tan(0.8 * np.radians(np.arange(-75, 76, 15)))) / 0.8
-    near = lambda at, lines: np.abs(at[:, None] - lines).min(1)
-    line = lambda d: clip((max(0.5, 0.25 * s) + 0.5 * s - d) / s)
-    return np.maximum(line(near(x, lon))[None, :], line(near(y, lat))[:, None]).astype(np.float32)
+def stored(c):
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055).astype(np.float32)
 
 
+@part
+def flatmap(opt):
+    """The dark map of 2023 for CwpBoard() in the map shader, now with smaller versions for the view
+    from far away."""
+    if not opt.dark:
+        return print("flatmap: needs --dark")
+    t = np.array(Image.open(opt.dark).convert("RGB"))
+    # "BEUFORT S.": the rest of the name moves on by one letter, the A comes from ALASKA.
+    name = t[45:90, 691:905].copy()
+    t[45:90, 691:719] = t[45:90, 905:933]
+    t[45:90, 719:933] = name
+    t[51:84, 693:717] = t[664:697, 708:732]
+    t = linear(t.astype(np.float32) / 255)
+    # to the ROWS of the switch: each row is the average of the 1.03 rows that it covers
+    a, b = np.arange(ROWS) * H / ROWS, np.arange(1, ROWS + 1) * H / ROWS
+    out = 0
+    for k in range(3):
+        row = a.astype(int) + k
+        share = clip(np.minimum(b, row + 1) - np.maximum(a, row)) * ROWS / H
+        out = out + t[np.minimum(row, H - 1)] * share.astype(np.float32)[:, None, None]
+    levels = [out]
+    while max(levels[-1].shape[:2]) > 1:
+        levels.append(half(levels[-1]))
+    save(MAPS / "cwp_board.dds", [[stored(v) for v in levels]])
+
+
+# --- lamps, strips and the table -----------------------------------------------------------------
 def over(v, line, white):
     """Lays a line over a picture, mixed as light and not as stored value."""
     return np.sqrt(v * v + (white * white - v * v) * line)
 
 
-def board(d, lake, s):
-    """The picture for texels of s pixels. Each mip level draws its own lines: a shrunken line
-    fades to grey, and the coast has to stay white when the whole world is in view."""
-    away = np.abs(d)
-    near, far = np.exp(-away / 7.0), np.exp(-away / 38.0)
-    sea = 0.031 + 0.11 * near + 0.05 * far + 0.07 * graticule(s, d.shape) * smooth(4, 24, d)
-    # On land the glow keeps a few pixels away from the line, so that the line stands free.
-    land = 0.12 + (0.12 * np.exp(-away / 11.0) + 0.06 * far) * smooth(1, 6, -d)
-    land += (0.031 - land) * smooth(0.35, 0.65, lake)
-    land = over(land, 16 * (lake * (1 - lake)) ** 2, 0.42)
-    # The line lies on the water, where no country colours it.
-    half_width = max(0.62, 0.40 * s)
-    line = clip((half_width + 0.5 * s - np.abs(d - half_width - 0.65)) / s)
-    return over(np.where(d > 0, sea, land), line, 0.95)
-
-
-@part
-def flatmap(opt):
-    at = (np.arange(ROWS) + 0.5) * H / ROWS - 0.5
-    row, part_ = at.astype(int), (at % 1).astype(np.float32)[:, None]
-    d, lake = (t[row] * (1 - part_) + t[row + 1] * part_ for t in coast(opt.cache))
-    levels, s = [], 1
-    while True:
-        levels.append(light(board(d, lake, s)))
-        if max(d.shape) == 1:
-            break
-        d, lake, s = half(d), half(lake), s * 2
-    save(MAPS / "cwp_board.dds", [levels])
-
-
-# --- lamps, strips and the table -----------------------------------------------------------------
 def grid(w, h):
     return np.meshgrid(np.arange(w, dtype=np.float32) + 0.5, np.arange(h, dtype=np.float32) + 0.5)
 
@@ -243,8 +204,7 @@ def lamp(v, d, r, on=0.95):
 
 
 def strip(top):
-    """Frame of the board above or below the map: a row of lamps, one for every 5 degrees. Those on
-    the lines of the graticule are lit and numbered."""
+    """Frame above or below the map: a row of lamps, one for every 5 degrees, every third one lit."""
     w, h = W, 128
     x, y = grid(w, h)
     e = h - y if top else y  # distance from the map
@@ -258,12 +218,6 @@ def strip(top):
     v = over(v, clip(1.1 - np.abs(dx)) * (e > 5) * (e < np.where(big, 18, 12)), 0.45)
     d = np.hypot(dx, e - 36)
     v = np.where(big, lamp(v, d, 5.0), lamp(v, d, 3.4, 0.20))
-    words = Image.new("L", (w, h))
-    pen, font = ImageDraw.Draw(words), ImageFont.truetype(str(FONT), 34)
-    for a, m in zip(lon, at):
-        if a % 15 == 0:
-            pen.text((m, h - 74 if top else 74), "%d\u00b0" % abs(a), 255, font, anchor="mm")
-    v = over(v, np.asarray(words, np.float32) / 255, 0.40)
     save(MODELS / ("cwp_board_strip_%s.dds" % ("top" if top else "bottom")), [chain(light(v))])
 
 
@@ -315,14 +269,9 @@ def room(opt):
 
 @part
 def small(opt):
-    """The overlay for folds and drawings on the paper is empty. Trees get darker with the ground.
-    Terrain that nobody can cross is hatched in grey, because white haze would glare at night."""
+    """Two empty pictures: no folds and drawings lie on the map, and no small things on the table."""
     save(MAPS / "cwp_board_overlay.dds", [[np.zeros((32, 64, 3), np.float32)]], b"DXT5", lambda t: bytes(t.shape[0] * t.shape[1]))
     save(MODELS / "cwp_board_empty.dds", [[np.zeros((4, 4, 3), np.float32)]], b"DXT5", lambda t: bytes(16))
-    save(MAPS / "cwp_board_trees.dds", [chain(np.ones((32, 64, 3), np.float32) * (0.26, 0.28, 0.25), 4)])
-    x, y = grid(256, 256)
-    hatch = clip(3.5 - np.abs((x + y) % 64 - 32))
-    save(MAPS / "cwp_board_impassable.dds", [chain(light(over(np.full_like(x, 0.10), hatch, 0.30)))])
 
 
 # --- things on the table -------------------------------------------------------------------------
@@ -471,7 +420,7 @@ def cloth(opt):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="+", choices=list(PARTS), help="paint only these")
-    ap.add_argument("--cache", type=Path, help="folder that keeps the distances to the coast between runs")
+    ap.add_argument("--dark", type=Path, help="the mod's flat map of March 2023, see above")
     ap.add_argument("--vanilla", type=Path, help="game folder with gfx/models/papermap/*.mesh")
     opt = ap.parse_args()
     for name in opt.only or PARTS:

@@ -259,40 +259,56 @@ PixelShader =
 			return ColorOverlay;
 		}
 
-		// CWP: the flat map as a black board lit from behind. Vanilla prints the map colours on paper
-		// (multiply), which leaves nothing of them on black: here they are light and get added.
-		// Ddx and Ddy are the slopes of ProvinceCoords, so that no texture read has to leave the branch.
+		// CWP: the mod's dark map of 2023, by its own formula: country colour times the picture, with a
+		// quarter of LAND_COLOR in it so that dark forests keep some of the colour. The numbers 0.96 and
+		// 0.0068 (a thin haze over the whole map) were measured on a screenshot of that map. Ddx and Ddy
+		// are the slopes of ProvinceCoords, so that no texture read has to leave the branch.
 		float3 CwpBoard( float3 Board, float2 ProvinceCoords, float2 Ddx, float2 Ddy, float3 ColorOverlay, float Blend )
 		{
-			// Colours are as bright as on paper in every map mode but the political one ("occupation"
-			// map modes with gradient borders). There a country is dim glass with a bright edge.
-			float Light = 1.0f;
 			if ( !_UseMapmodeTextures && !_EnableMapPowerBloc && !_EnableMapHarvestCondition )
 			{
 				ColorOverlay = CwpWithoutGrain( ColorOverlay, ProvinceCoords, Ddx, Ddy );
 				if ( _CoaConstants._Enabled && GB_GradientWidth > 0.0f )
 				{
-					// Vanilla fades the blend from the border inwards: that is the distance, already read.
-					// An occupier's stripes have the full blend, so they shine as bright as a border.
+					// The political map has one plain colour per country. Vanilla makes the middle of a
+					// country paler and its rim darker: Blend fades from the border inwards and tells how
+					// far away the border is, which is enough to undo both.
 					float Fade = saturate( ( GB_GradientAlphaOutside - Blend ) / max( 0.01f, GB_GradientAlphaOutside - GB_GradientAlphaInside ) );
-					float Inside = Fade * GB_GradientWidth;
-					Light = 0.36f + 0.55f * exp( -Inside / 0.045f ) + 0.32f * exp( -Inside / 0.18f );
-
-					// Undo the darker rim that vanilla draws along the border
-					Light /= max( 0.1f, lerp( GB_GradientColorMul, GB_EdgeColorMul, smoothstep( max( 0.001f, GB_EdgeSmoothness ), 0.0f, Inside ) ) );
+					float Rim = smoothstep( max( 0.001f, GB_EdgeSmoothness ), 0.0f, Fade * GB_GradientWidth );
+					ColorOverlay /= max( 0.1f, lerp( GB_GradientColorMul, GB_EdgeColorMul, Rim ) );
+					Blend = saturate( Blend / max( 0.1f, GB_GradientAlphaInside ) );
 				}
 			}
 
-			return Board * ( 1.0f - 0.8f * Blend ) + LAND_COLOR * ColorOverlay * Blend * Light;
+			float3 Land = 0.96f * ( 0.75f * Board + 0.25f * LAND_COLOR ) * ColorOverlay;
+			return lerp( Board, Land, Blend ) + vec3( 0.0068f );
 		}
 
-		// CWP: night over the land. Used before any map colour is laid over the ground, so that borders,
-		// stripes and highlights keep their light. Close to the ground it is milder, because buildings
-		// and units are lit as always.
-		float3 CwpNight( float3 Diffuse )
+		// CWP: the land as on the mod's old map. When the camera rises above the trees (zoom step 6), the
+		// colour of the country settles over its land, until the flat map takes over (step 10).
+		float CwpHeight()
 		{
-			float Light = lerp( 0.65f, 0.42f, smoothstep( 60.0f, 350.0f, CameraPosition.y ) );
-			return lerp( vec3( dot( Diffuse, float3( 0.2126f, 0.7152f, 0.0722f ) ) ), Diffuse, 0.6f ) * Light;
+			return saturate( ( CameraPosition.y - 200.0f ) / 400.0f );
+		}
+
+		void CwpGround( inout float3 ColorOverlay, inout float PreLightingBlend, inout float PostLightingBlend )
+		{
+			if ( !_UseMapmodeTextures && !_EnableMapPowerBloc && !_EnableMapHarvestCondition )
+			{
+				// Black is not a country but the sea floor of a beach
+				float Tint = dot( ColorOverlay, vec3( 1.0f ) ) > 0.001f ? 0.5f * CwpHeight() : 0.0f;
+				PreLightingBlend = max( PreLightingBlend, Tint );
+				PostLightingBlend = max( PostLightingBlend, Tint );
+				ColorOverlay *= lerp( 1.4f, 1.0f, CwpHeight() );
+			}
+		}
+
+		// CWP: distance darkens the old map, where vanilla lays a bright haze over it. Near the ground
+		// vanilla's haze stays, because trees and buildings have it too.
+		float3 CwpHaze( float3 Hazy, float3 Clear, float3 WorldSpacePos )
+		{
+			float3 Dark = Clear * lerp( vec3( 1.0f ), float3( 0.70f, 0.74f, 0.86f ), GameCalculateDistanceFogFactor( WorldSpacePos ) );
+			return lerp( Hazy, Dark, CwpHeight() );
 		}
 	]]
 
@@ -416,7 +432,6 @@ PixelShader =
 				float3 ColorMap = PdxTex2D( ColorTexture, float2( MapCoords.x, 1.0 - MapCoords.y ) ).rgb;
 				float3 Diffuse = SoftLight( DetailDiffuse.rgb, ColorMap, ( 1 - DetailMaterial.r ) );
 				bool WarRoom = CwpWarRoom(); // CWP
-				if ( WarRoom ) { Diffuse = CwpNight( Diffuse ); } // CWP
 
 				MATERIAL_DEBUG_TANGENT_NORMAL( DetailNormal, Normal );
 
@@ -427,6 +442,9 @@ PixelShader =
 
 				#ifndef UNDERWATER
 					GameProvinceOverlayAndBlend( ProvinceCoords, Input.WorldSpacePos, ColorOverlay, PreLightingBlend, PostLightingBlend );
+					float3 BoardOverlay = ColorOverlay; // CWP: for the flat map
+					float BoardBlend = saturate( PreLightingBlend + PostLightingBlend ); // CWP
+					if ( WarRoom ) { CwpGround( ColorOverlay, PreLightingBlend, PostLightingBlend ); } // CWP
 					Diffuse = ApplyColorOverlay( Diffuse, ColorOverlay, saturate( PreLightingBlend ) );
 				#endif
 
@@ -447,13 +465,15 @@ PixelShader =
 				#ifndef UNDERWATER
 					FinalColor = ApplyColorOverlay( FinalColor, ColorOverlay, PostLightingBlend );
 					FinalColor = ApplyFogOfWar( FinalColor, Input.WorldSpacePos );
+					float3 Clear = FinalColor; // CWP
 					FinalColor = GameApplyDistanceFog( FinalColor, Input.WorldSpacePos );
+					if ( WarRoom ) { FinalColor = CwpHaze( FinalColor, Clear, Input.WorldSpacePos ); } // CWP
 
 					// Blend from Terrain to Flatmap
 					#ifdef TERRAIN_FLAT_MAP_LERP
 						// Flatmap texture and style
 						float3 Flatmap = PdxTex2D( FlatmapTexture, float2( MapCoords.x, 1.0 - MapCoords.y ) ).rgb;
-						if ( WarRoom ) { Flatmap = CwpBoard( Flatmap, ProvinceCoords, ddx( ProvinceCoords ), ddy( ProvinceCoords ), ColorOverlay, saturate( PreLightingBlend + PostLightingBlend ) ); } else { // CWP: instead of the paper
+						if ( WarRoom ) { Flatmap = CwpBoard( Flatmap, ProvinceCoords, ddx( ProvinceCoords ), ddy( ProvinceCoords ), BoardOverlay, BoardBlend ); } else { // CWP: instead of the paper
 						Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
 
 						// Border color overlay on flatmap
@@ -527,20 +547,24 @@ PixelShader =
 				// Colormap overlay
 				float3 Diffuse = SoftLight( DetailDiffuse.rgb, ColorMap, ( 1 - DetailMaterial.r ) );
 				bool WarRoom = CwpWarRoom(); // CWP
-				if ( WarRoom ) { Diffuse = CwpNight( Diffuse ); } // CWP
 
 				// Border color overlay
 				float3 ColorOverlay;
 				float PreLightingBlend;
 				float PostLightingBlend;
 				GameProvinceOverlayAndBlend( ProvinceCoords, Input.WorldSpacePos, ColorOverlay, PreLightingBlend, PostLightingBlend );
+				float3 BoardOverlay = ColorOverlay; // CWP: for the flat map
+				float BoardBlend = saturate( PreLightingBlend + PostLightingBlend ); // CWP
+				if ( WarRoom ) { CwpGround( ColorOverlay, PreLightingBlend, PostLightingBlend ); } // CWP
 				Diffuse = ApplyColorOverlay( Diffuse, ColorOverlay, saturate( PreLightingBlend ) );
 
 				#ifndef UNDERWATER
 					// Effects, post light
 					Diffuse = ApplyColorOverlay( Diffuse, ColorOverlay, PostLightingBlend );
 					Diffuse = ApplyFogOfWar( Diffuse, Input.WorldSpacePos );
+					float3 Clear = Diffuse; // CWP
 					Diffuse = GameApplyDistanceFog( Diffuse, Input.WorldSpacePos );
+					if ( WarRoom ) { Diffuse = CwpHaze( Diffuse, Clear, Input.WorldSpacePos ); } // CWP
 
 					// Blend from Terrain to Flatmap
 					#ifdef TERRAIN_FLAT_MAP_LERP
@@ -548,7 +572,7 @@ PixelShader =
 						float2 BoardCoords = float2( MapCoords.x, 1.0 - MapCoords.y ); // CWP
 						float2 BoardDdx = ddx( BoardCoords ); // CWP
 						float2 BoardDdy = ddy( BoardCoords ); // CWP
-						if ( WarRoom ) { Flatmap = CwpBoard( PdxTex2DGrad( FlatmapTexture, BoardCoords, BoardDdx, BoardDdy ).rgb, ProvinceCoords, BoardDdx, BoardDdy, ColorOverlay, saturate( PreLightingBlend + PostLightingBlend ) ); } else { // CWP: read again, because Input.Flatmap has one colour per corner of the mesh, too coarse for lines
+						if ( WarRoom ) { Flatmap = CwpBoard( PdxTex2DGrad( FlatmapTexture, BoardCoords, BoardDdx, BoardDdy ).rgb, ProvinceCoords, BoardDdx, BoardDdy, BoardOverlay, BoardBlend ); } else { // CWP: read again, because Input.Flatmap has one colour per corner of the mesh, too coarse for lines
 						Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
 
 						// Border color overlay on flatmap
@@ -596,7 +620,7 @@ PixelShader =
 				// Flatmap texture and style
 				float3 Flatmap = PdxTex2D( FlatmapTexture, float2( MapCoords.x, 1.0 - MapCoords.y ) ).rgb;
 				bool WarRoom = CwpWarRoom(); // CWP
-				if ( !WarRoom ) // CWP: the board has no paper to shade
+				if ( !WarRoom ) // CWP: the dark map has no paper to shade
 				Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
 
 				// Border color overlay

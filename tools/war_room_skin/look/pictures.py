@@ -1,6 +1,6 @@
 """Maps hang on the wall: the strips under the titles of the windows and above the journal entries.
 
-A strip is a slice of the Big Board (board.py) with its lamps turned down: the true coast as a thin
+A strip is a slice of the world in the projection of the game's map (board.py): the true coast as a thin
 line lit from behind, dim land, and on it the one thing the window is about, in lamps, lines and plots.
 
 All places are true. Coast and provinces come from the mod's map_data, borders and homelands from
@@ -30,15 +30,43 @@ from build import tex
 from paint import Tex, box, clip, ellipse, fbm, polygon, rgb, round_box, smooth
 
 TOP, JOURNAL = "illustrations/top_illus/top_illu_", "illustrations/journal/"
-LINE = "#DFDED7"                  # a line lit from behind: white, no warmer than the coast on the board
+LINE = "#DFDED7"                  # a line lit from behind: white
 BLUE, RED = "#7DBDE6", "#F0584C"  # lines and plots of the two sides; their lamps are WEST and EAST
 
 
 # --- what the mod knows about the world ------------------------------------------------------------
 @functools.lru_cache(None)
 def coast():
+    """Distance to the sea coast in pixels, positive at sea, and a soft mask of the lakes."""
     folder = os.environ.get("CWP_BOARD_CACHE")
-    return big.coast(Path(folder) if folder else None)
+    cache = Path(folder) if folder else None
+    if cache and (cache / "coast.npy").exists():
+        return np.load(cache / "coast.npy").astype(np.float32), np.load(cache / "lake.npy").astype(np.float32)
+    rgb = np.asarray(Image.open(big.ROOT / "map_data/provinces.png").convert("RGB"), np.uint32)
+    code = rgb[..., 0] << 16 | rgb[..., 1] << 8 | rgb[..., 2]
+    text = (big.ROOT / "map_data/default.map").read_text("utf-8-sig")
+    kind = np.zeros(1 << 24, np.uint8)
+    for key, value in (("sea_starts", 1), ("lakes", 2)):
+        found = re.search(key + r"\s*=\s*{([^}]*)}", text)[1]
+        kind[[int(x, 16) for x in re.findall(r"x([0-9A-Fa-f]{6})", found)]] = value
+    kind = kind[code]
+    pad, dist = 128, np.empty((big.H, big.W), np.float32)
+    for y in range(0, big.H, 452):
+        a, b = max(0, y - pad), min(big.H, y + 452 + pad)
+        sea = np.pad(kind[a:b] == 1, ((0, 0), (pad, pad)), "wrap")  # the world is round
+        d = ndimage.distance_transform_edt(sea).astype(np.float32)
+        d -= ndimage.distance_transform_edt(~sea).astype(np.float32)
+        # The blur rounds the stairs that the pixels of the province map leave in the coast.
+        d = ndimage.gaussian_filter(clip(d - 0.5 * np.sign(d), -pad, pad), 1.5)
+        dist[y:y + 452] = d[y - a:y - a + 452, pad:-pad]
+    lake = ndimage.gaussian_filter((kind == 2).astype(np.float32), 1.2)
+    # Half precision with or without the cache, so that every run paints the same picture.
+    dist, lake = dist.astype(np.float16), lake.astype(np.float16)
+    if cache:
+        cache.mkdir(parents=True, exist_ok=True)
+        np.save(cache / "coast.npy", dist)
+        np.save(cache / "lake.npy", lake)
+    return dist.astype(np.float32), lake.astype(np.float32)
 
 
 @functools.lru_cache(None)
