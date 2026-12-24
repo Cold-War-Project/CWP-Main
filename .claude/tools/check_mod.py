@@ -46,7 +46,8 @@ Checks
      variable_list_size, unquoted relations with a saved scope, a value block after "=" in a trigger, can_build on a
      building, a building picture that isn't there, a building group modifier without a type, a message group with
      mixed kinds, a $concept$ in quotes without |q, an entry's _goal text that nothing shows, and an event video that
-     is no media alias (or vanilla's unspecific_airplane, whose file name fails on Linux).
+     is no media alias (or vanilla's unspecific_airplane, whose file name fails on Linux), a cwp_ journal entry that is
+     asked for but defined nowhere, and an event whose every option has a trigger while none is the default_option.
  16. Running cost, a WARNING only: a pulse or an entry's opening conditions that read a lot, or a loop over pops every
      week or month (running_cost.py ranks them all; docs/agents/areas/performance.md has the cheaper forms).
 
@@ -533,6 +534,7 @@ BAD_FORMS = [
 def check_log_faults(root=MOD):
     """Faults that only the game's log showed until now (rule 15)."""
     building_keys, seen_mods, defined, videos = {'can_build'}, [], set(), []
+    je_uses, je_keys = [], set()
     for sub in ('common', 'events'):
         for dp, _, fn in os.walk(os.path.join(root, sub)):
             for f in sorted(fn):
@@ -550,7 +552,18 @@ def check_log_faults(root=MOD):
                         continue
                     for m in rx.finditer(clean):
                         report(path, at(m.start()), msg)
+                if r.startswith('common/journal_entries/'):
+                    je_keys |= set(re.findall(r'(?m)^(je_cwp_\w+)\s*=', clean))
+                je_uses += [(path, at(m.start()), m.group(1)) for m in re.finditer(
+                    r'(?:\b(?:has|remove)_journal_entry\s*=\s*|\bje:|\badd_journal_entry\s*=\s*\{[^{}]*?\btype\s*=\s*)'
+                    r'(je_cwp_\w+)\b(?!\$)', clean)]
                 if r.startswith('events/'):
+                    for name, a, b in _top_blocks(clean):
+                        opts = [_block_at(clean, m.end() - 1)[0]
+                                for m in re.compile(r'(?m)^\s+option\s*=\s*\{').finditer(clean, a, b)]
+                        if opts and all(re.search(r'(?m)^\t\ttrigger\s*=', o) for o in opts) \
+                                and not any(re.search(r'\bdefault_option\b', o) for o in opts):
+                            report(path, at(a), f"{name}: every option has a trigger, so one needs default_option = yes")
                     videos += [(path, at(m.start()), m.group(1))
                                for m in re.finditer(r'\bvideo\s*=\s*"([^"/]+)"', clean)]
                 if r.startswith('common/buildings/'):
@@ -584,6 +597,9 @@ def check_log_faults(root=MOD):
     for path, line, name in seen_mods:
         if name not in defined:
             report(path, line, f"{name} has no entry in common/modifier_type_definitions")
+    for path, line, name in je_uses:
+        if name not in je_keys:
+            report(path, line, f"no journal entry {name} in common/journal_entries")
     # Vanilla's media aliases as the guide lists them, plus our own.
     media = os.path.join(root, 'Claude-Vic3-Content-Design-Guide', 'reference', 'generated', 'event_media.md')
     known = set(re.findall(r'(?m)^\| `(\w+)`', read(media)[1])) if os.path.exists(media) else set()
