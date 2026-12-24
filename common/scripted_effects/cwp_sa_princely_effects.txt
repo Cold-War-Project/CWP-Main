@@ -1,0 +1,131 @@
+﻿# Cold War Project: the princely states (je_cwp_sa_princely). A new state inherits lands under indirect rule; each ruler is dealt with in turn.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_pr_opened   flag: the entry is open            cwp_sa_pr_done   flag: never again for this country
+#   cwp_sa_pr_total / _settled / _forced   counts of princely lands
+#   cwp_sa_pr_state    state: the ruler now being dealt with
+#   cwp_sa_pr_gap      timed: pause before the next ruler
+#   cwp_sa_pr_long     timed: ten years
+#   cwp_sa_pr_purse_age  timed: eight years after the first purse; then the purses can be questioned
+# State variables: cwp_sa_prince (unsettled), cwp_sa_pr_wait (timed, asked again later), cwp_sa_pr_promise (timed)
+
+# Root = country, monthly from the on_action until it opens, so that it follows independence within months.
+cwp_sa_pr_try_open = {
+	if = {
+		limit = { cwp_sa_pr_candidate = yes }
+		set_variable = cwp_sa_pr_opened
+		set_variable = cwp_sa_pr_done
+		set_variable = { name = cwp_sa_pr_min months = 2 }
+		set_variable = { name = cwp_sa_pr_gap months = 3 }
+		set_variable = { name = cwp_sa_pr_long months = 120 }
+		set_variable = { name = cwp_sa_pr_total value = 0 }
+		set_variable = { name = cwp_sa_pr_settled value = 0 }
+		set_variable = { name = cwp_sa_pr_forced value = 0 }
+		every_scope_state = {
+			limit = { cwp_sa_princely_region = yes }
+			set_variable = cwp_sa_prince
+			root = { change_variable = { name = cwp_sa_pr_total add = 1 } }
+		}
+		add_journal_entry = { type = je_cwp_sa_princely }
+		debug_log = "cwp_sa princely opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
+}
+
+# Root = country, from the entry's monthly pulse: the next ruler answers.
+cwp_sa_pr_next_ruler = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_pr_gap }
+			is_at_war = no
+			any_scope_state = {
+				has_variable = cwp_sa_prince
+				NOT = { has_variable = cwp_sa_pr_wait }
+			}
+		}
+		set_variable = { name = cwp_sa_pr_gap months = 4 }
+		random_scope_state = {
+			limit = {
+				has_variable = cwp_sa_prince
+				NOT = { has_variable = cwp_sa_pr_wait }
+			}
+			root = { set_variable = { name = cwp_sa_pr_state value = prev } }
+			if = {
+				limit = { cwp_sa_pr_claimed_abroad = yes }
+				root = { trigger_event = { id = cwp_sa_princely.2 popup = yes } }
+			}
+			else = {
+				root = { trigger_event = { id = cwp_sa_princely.1 popup = yes } }
+			}
+		}
+	}
+}
+
+# State scope; root = the owner. The ruler has given up his throne, on terms or by force.
+cwp_sa_pr_settle = {
+	remove_variable = cwp_sa_prince
+	if = {
+		limit = { is_incorporated = no }
+		set_state_type = incorporated
+	}
+	root = { change_variable = { name = cwp_sa_pr_settled add = 1 } }
+}
+
+cwp_sa_pr_cleanup = {
+	remove_variable = cwp_sa_pr_opened
+	remove_variable = cwp_sa_pr_min
+	remove_variable = cwp_sa_pr_gap
+	remove_variable = cwp_sa_pr_long
+	every_scope_state = {
+		limit = { has_variable = cwp_sa_prince }
+		remove_variable = cwp_sa_prince
+	}
+}
+
+# Root = country, yearly: the purses questioned, and a promised vote that falls due.
+cwp_sa_pr_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_pr_opened
+			NOT = { has_variable = cwp_sa_pr_min }
+			NOT = { has_journal_entry = je_cwp_sa_princely }
+		}
+		cwp_sa_pr_cleanup = yes
+	}
+	if = {
+		limit = {
+			is_subject = no
+			NOT = { has_variable = cwp_sa_pr_purses_asked }
+			NOT = { has_variable = cwp_sa_pr_purse_age }
+			country_has_voting_franchise = yes
+			ig:ig_landowners ?= { is_in_government = no }
+			any_scope_state = { has_modifier = cwp_sa_pr_purse }
+		}
+		random = {
+			chance = 35
+			set_variable = cwp_sa_pr_purses_asked
+			trigger_event = { id = cwp_sa_princely.4 popup = yes }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_state = {
+				has_variable = cwp_sa_pr_promised
+				NOT = { has_variable = cwp_sa_pr_promise_wait }
+				cwp_sa_pr_claimed_abroad = yes
+			}
+		}
+		random_scope_state = {
+			limit = {
+				has_variable = cwp_sa_pr_promised
+				NOT = { has_variable = cwp_sa_pr_promise_wait }
+				cwp_sa_pr_claimed_abroad = yes
+			}
+			remove_variable = cwp_sa_pr_promised
+			root = {
+				set_variable = { name = cwp_sa_pr_state value = prev }
+				trigger_event = { id = cwp_sa_princely.5 popup = yes }
+			}
+		}
+	}
+}

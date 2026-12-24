@@ -1,0 +1,120 @@
+﻿# Cold War Project: civil-military relations (je_cwp_sa_army). A new state with a strong army and weak politicians: who governs in the end?
+# docs/agents/areas/south-asia.md
+
+je_cwp_sa_army = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sa_army_status_army
+				trigger = { cwp_coup_army_rules = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_army_status_civil
+				trigger = { cwp_sa_ar_civilians_rule = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_army_status_other
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sa_ar_monthly = yes
+		}
+	}
+
+	# Civilian supremacy
+	outcome = {
+		header = je_cwp_sa_army_civilian_rule_header
+		effect_header = je_cwp_sa_army_civilian_rule_effect_header
+		conclusion_desc = je_cwp_sa_army_civilian_rule_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_ar_min_tt
+				NOT = { has_variable = cwp_sa_ar_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_ar_civil_tt
+				cwp_sa_ar_civil_goal_met = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_army END = civilian_rule }
+			add_modifier = { name = cwp_sa_ar_e_civil months = 180 }
+			hidden_effect = { cwp_sa_ar_cleanup = yes }
+		}
+	}
+
+	# Ten years of officers
+	outcome = {
+		header = je_cwp_sa_army_army_state_header
+		effect_header = je_cwp_sa_army_army_state_effect_header
+		conclusion_desc = je_cwp_sa_army_army_state_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_ar_army_tt
+				var:cwp_sa_ar_army >= 120
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_army END = army_state }
+			add_modifier = { name = cwp_sa_ar_e_state months = 180 }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+			hidden_effect = { cwp_sa_ar_cleanup = yes }
+		}
+	}
+
+	# Neither
+	outcome = {
+		header = je_cwp_sa_army_tutelage_header
+		effect_header = je_cwp_sa_army_tutelage_effect_header
+		conclusion_desc = je_cwp_sa_army_tutelage_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_ar_long_tt
+				NOT = { has_variable = cwp_sa_ar_long20 }
+			}
+			custom_tooltip = {
+				text = cwp_sa_ar_neither_tt
+				cwp_sa_ar_civil_goal_met = no
+				var:cwp_sa_ar_army < 120
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_army END = tutelage }
+			add_modifier = { name = cwp_sa_ar_e_guardian months = 180 }
+			hidden_effect = { cwp_sa_ar_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_army END = void }
+			cwp_sa_ar_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

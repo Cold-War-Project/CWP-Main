@@ -1,0 +1,126 @@
+﻿# Cold War Project: the minority question (je_cwp_sa_minority). One people governs the new state; a large minority with a homeland asks for its place in it.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_mn_opened flag; cwp_sa_mn_done flag: never again
+#   cwp_sa_mn_culture  the minority; cwp_sa_mn_state, _region  its homeland province
+#   cwp_sa_mn_policy   0 = nothing decided, 1 = one official language, 2 = equal languages, 3 = pact kept
+#   cwp_sa_mn_calm / _angry   months (calm in a row, anger in total)
+#   cwp_sa_mn_gap, cwp_sa_mn_long15   timed; cwp_sa_mn_pact_asked, cwp_sa_mn_youth_asked   flags
+
+cwp_sa_mn_try_open = {
+	if = {
+		limit = { cwp_sa_mn_candidate = yes }
+		random = {
+			chance = 30
+			random_scope_culture = {
+				limit = { cwp_sa_mn_is_minority = yes }
+				save_scope_as = cwp_sa_mn_c
+			}
+			if = {
+				limit = { exists = scope:cwp_sa_mn_c }
+				set_variable = { name = cwp_sa_mn_culture value = scope:cwp_sa_mn_c }
+				random_scope_state = {
+					limit = {
+						state_region = { is_homeland = scope:cwp_sa_mn_c }
+						culture_percent_state = {
+							target = scope:cwp_sa_mn_c
+							value >= 0.1
+						}
+					}
+					save_temporary_scope_as = cwp_sa_mn_s
+					root = {
+						set_variable = { name = cwp_sa_mn_state value = scope:cwp_sa_mn_s }
+						set_variable = { name = cwp_sa_mn_region value = scope:cwp_sa_mn_s.state_region }
+					}
+				}
+				set_variable = cwp_sa_mn_opened
+				set_variable = cwp_sa_mn_done
+				set_variable = { name = cwp_sa_mn_min months = 2 }
+				set_variable = { name = cwp_sa_mn_policy value = 0 }
+				set_variable = { name = cwp_sa_mn_calm value = 0 }
+				set_variable = { name = cwp_sa_mn_angry value = 0 }
+				set_variable = { name = cwp_sa_mn_gap months = 30 }
+				set_variable = { name = cwp_sa_mn_long15 months = 180 }
+				add_journal_entry = { type = je_cwp_sa_minority }
+				trigger_event = { id = cwp_sa_minority.1 days = 30 popup = yes }
+				debug_log = "cwp_sa minority opened [THIS.GetCountry.GetNameNoFormatting]"
+			}
+		}
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_mn_monthly = {
+	if = {
+		limit = { cwp_sa_mn_is_angry = yes }
+		change_variable = { name = cwp_sa_mn_angry add = 1 }
+		set_variable = { name = cwp_sa_mn_calm value = 0 }
+	}
+	else = {
+		change_variable = { name = cwp_sa_mn_calm add = 1 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_mn_gap }
+			var:cwp_sa_mn_policy < 2
+			is_at_war = no
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_sa_mn_pact_asked } }
+			set_variable = cwp_sa_mn_pact_asked
+			set_variable = { name = cwp_sa_mn_gap months = 30 }
+			trigger_event = { id = cwp_sa_minority.2 popup = yes }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_sa_mn_riot_asked } }
+			set_variable = cwp_sa_mn_riot_asked
+			set_variable = { name = cwp_sa_mn_gap months = 36 }
+			trigger_event = { id = cwp_sa_minority.4 popup = yes }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_sa_mn_youth_asked }
+				cwp_sa_mn_is_angry = yes
+			}
+			set_variable = cwp_sa_mn_youth_asked
+			trigger_event = { id = cwp_sa_minority.5 popup = yes }
+		}
+	}
+}
+
+# Root = country. The minority's movement gains weight.
+cwp_sa_mn_stir = {
+	var:cwp_sa_mn_culture ?= {
+		save_temporary_scope_as = cwp_sa_mn_fc
+		root = {
+			add_fervor_target_modifier = {
+				culture = scope:cwp_sa_mn_fc
+				months = 60
+				multiplier = 2
+			}
+		}
+	}
+}
+
+cwp_sa_mn_cleanup = {
+	remove_variable = cwp_sa_mn_opened
+	remove_variable = cwp_sa_mn_min
+	remove_variable = cwp_sa_mn_gap
+	remove_variable = cwp_sa_mn_long15
+}
+
+cwp_sa_mn_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_mn_opened
+			NOT = { has_variable = cwp_sa_mn_min }
+			NOT = { has_journal_entry = je_cwp_sa_minority }
+		}
+		cwp_sa_mn_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sa_mn_done } }
+		cwp_sa_mn_try_open = yes
+	}
+}

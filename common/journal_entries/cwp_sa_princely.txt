@@ -1,0 +1,138 @@
+﻿# Cold War Project: the princely states (je_cwp_sa_princely). A new state inherits lands under indirect rule; each ruler is dealt with in turn.
+# docs/agents/areas/south-asia.md
+
+je_cwp_sa_princely = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	modifiers_while_active = {
+		cwp_sa_pr_unsettled
+	}
+
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_sa_prince
+				owner ?= { has_journal_entry = je_cwp_sa_princely }
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sa_princely_status_count
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sa_pr_next_ruler = yes
+		}
+	}
+
+	# Terms for most of them
+	outcome = {
+		header = je_cwp_sa_princely_acceded_header
+		effect_header = je_cwp_sa_princely_acceded_effect_header
+		conclusion_desc = je_cwp_sa_princely_acceded_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_pr_min_tt
+				NOT = { has_variable = cwp_sa_pr_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_pr_all_tt
+				cwp_sa_pr_none_left = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_pr_few_forced_tt
+				cwp_sa_pr_mostly_forced = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_princely END = acceded }
+			add_modifier = { name = cwp_sa_pr_acceded months = 120 }
+			hidden_effect = { cwp_sa_pr_cleanup = yes }
+		}
+	}
+
+	# The army for many of them
+	outcome = {
+		header = je_cwp_sa_princely_by_force_header
+		effect_header = je_cwp_sa_princely_by_force_effect_header
+		conclusion_desc = je_cwp_sa_princely_by_force_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_pr_min_tt
+				NOT = { has_variable = cwp_sa_pr_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_pr_all_tt
+				cwp_sa_pr_none_left = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_pr_many_forced_tt
+				cwp_sa_pr_mostly_forced = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_princely END = by_force }
+			add_modifier = { name = cwp_sa_pr_by_force months = 60 }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+			hidden_effect = { cwp_sa_pr_cleanup = yes }
+		}
+	}
+
+	# Left unsettled
+	outcome = {
+		header = je_cwp_sa_princely_thrones_kept_header
+		effect_header = je_cwp_sa_princely_thrones_kept_effect_header
+		conclusion_desc = je_cwp_sa_princely_thrones_kept_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_pr_long_tt
+				NOT = { has_variable = cwp_sa_pr_long }
+			}
+			custom_tooltip = {
+				text = cwp_sa_pr_left_tt
+				cwp_sa_pr_none_left = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_princely END = thrones_kept }
+			add_modifier = { name = cwp_sa_pr_thrones months = 180 }
+			hidden_effect = { cwp_sa_pr_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				NOT = { any_scope_state = { cwp_sa_princely_region = yes } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_princely END = void }
+			cwp_sa_pr_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

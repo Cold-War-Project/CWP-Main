@@ -1,0 +1,238 @@
+﻿# Cold War Project: the majority province (je_cwp_sa_majority). The largest people of the country lives far from the capital and does not govern it: the Bengalis of Pakistan, or any country in the same position.
+# docs/agents/areas/south-asia.md
+
+je_cwp_sa_majority = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	modifiers_while_active = {
+		cwp_sa_mj_distance
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_war
+				trigger = { cwp_sa_mj_war = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_gov
+				trigger = { cwp_sa_mj_governs = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_auto
+				trigger = { var:cwp_sa_mj_plan = 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_army
+				trigger = { has_variable = cwp_sa_mj_army_in }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_strike
+				trigger = { has_variable = cwp_sa_mj_arrested }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_seats
+				trigger = { var:cwp_sa_mj_plan = 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_pop
+				trigger = { var:cwp_sa_mj_plan = 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_majority_status_none
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sa_mj_monthly = yes
+		}
+	}
+
+	# Independence by agreement
+	outcome = {
+		header = je_cwp_sa_majority_independence_agreed_header
+		effect_header = je_cwp_sa_majority_independence_agreed_effect_header
+		conclusion_desc = je_cwp_sa_majority_independence_agreed_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mj_parted_tt
+				has_variable = cwp_sa_mj_parted
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = independence_agreed }
+			add_modifier = { name = cwp_sa_mj_e_part months = 120 }
+			hidden_effect = { cwp_sa_mj_cleanup = yes }
+		}
+	}
+
+	# Independence by war
+	outcome = {
+		header = je_cwp_sa_majority_independence_war_header
+		effect_header = je_cwp_sa_majority_independence_war_effect_header
+		conclusion_desc = je_cwp_sa_majority_independence_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mj_free_tt
+				cwp_sa_mj_is_free = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_notagreed_tt
+				NOT = { has_variable = cwp_sa_mj_parted }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_nowar_tt
+				cwp_sa_mj_war = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = independence_war }
+			add_modifier = { name = cwp_sa_mj_e_war months = 120 }
+			ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+			hidden_effect = {
+				random_country = {
+					limit = {
+						cwp_sa_mj_is_rebel = yes
+						any_scope_state = { state_region = root.var:cwp_sa_mj_region }
+					}
+					cwp_sa_mj_found = yes
+				}
+			}
+			hidden_effect = { cwp_sa_mj_cleanup = yes }
+		}
+	}
+
+	# The winner governs
+	outcome = {
+		header = je_cwp_sa_majority_majority_government_header
+		effect_header = je_cwp_sa_majority_majority_government_effect_header
+		conclusion_desc = je_cwp_sa_majority_majority_government_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mj_min_tt
+				NOT = { has_variable = cwp_sa_mj_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_own_tt
+				cwp_sa_mj_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_gov_tt
+				cwp_sa_mj_governs = yes
+				has_variable = cwp_sa_mj_governs_seen
+				NOT = { has_variable = cwp_sa_mj_settle }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_nowar_tt
+				cwp_sa_mj_war = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = majority_government }
+			add_modifier = { name = cwp_sa_mj_e_gov months = 180 }
+			hidden_effect = { cwp_sa_mj_cleanup = yes }
+		}
+	}
+
+	# Self-government held
+	outcome = {
+		header = je_cwp_sa_majority_autonomy_header
+		effect_header = je_cwp_sa_majority_autonomy_effect_header
+		conclusion_desc = je_cwp_sa_majority_autonomy_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mj_own_tt
+				cwp_sa_mj_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_self_tt
+				var:cwp_sa_mj_plan = 3
+				NOT = { has_variable = cwp_sa_mj_settle }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_nowar_tt
+				cwp_sa_mj_war = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = autonomy }
+			add_modifier = { name = cwp_sa_mj_e_conf months = 180 }
+			hidden_effect = { cwp_sa_mj_cleanup = yes }
+		}
+	}
+
+	# No settlement and no independence
+	outcome = {
+		header = je_cwp_sa_majority_held_header
+		effect_header = je_cwp_sa_majority_held_effect_header
+		conclusion_desc = je_cwp_sa_majority_held_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mj_own_tt
+				cwp_sa_mj_holds = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_held_tt
+				OR = {
+					AND = {
+						has_variable = cwp_sa_mj_army_in
+						NOT = { has_variable = cwp_sa_mj_settle }
+					}
+					var:cwp_sa_mj_age >= 360
+				}
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_noauto_tt
+				var:cwp_sa_mj_plan < 3
+				cwp_sa_mj_governs = no
+			}
+			custom_tooltip = {
+				text = cwp_sa_mj_nowar_tt
+				cwp_sa_mj_war = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = held }
+			add_modifier = { name = cwp_sa_mj_e_held months = 180 }
+			hidden_effect = { cwp_sa_mj_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				NOT = { exists = var:cwp_sa_mj_culture }
+				AND = {
+					cwp_sa_mj_holds = no
+					cwp_sa_mj_is_free = no
+					NOT = { has_variable = cwp_sa_mj_parted }
+					cwp_sa_mj_war = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_majority END = void }
+			cwp_sa_mj_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

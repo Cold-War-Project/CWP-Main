@@ -1,0 +1,165 @@
+﻿# Cold War Project: after the founder (je_cwp_sa_succession). The first ruler of a new republic is gone; the ruling party finds a successor or splits.
+# docs/agents/areas/south-asia.md
+
+je_cwp_sa_succession = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sa_succession_status_out
+				trigger = { var:cwp_sa_sc_out >= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_succession_status_heir
+				trigger = { cwp_sa_sc_heir_rules = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_succession_status_party
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sa_sc_monthly = yes
+		}
+	}
+
+	# A dynasty
+	outcome = {
+		header = je_cwp_sa_succession_dynasty_header
+		effect_header = je_cwp_sa_succession_dynasty_effect_header
+		conclusion_desc = je_cwp_sa_succession_dynasty_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_sc_two_tt
+				var:cwp_sa_sc_votes >= 2
+				NOT = { has_variable = cwp_sa_sc_settle }
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_in_tt
+				cwp_sa_sc_party_rules = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_heir_yes_tt
+				cwp_sa_sc_heir_rules = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_succession END = dynasty }
+			add_modifier = { name = cwp_sa_sc_e_dynasty months = 180 }
+			hidden_effect = { cwp_sa_sc_cleanup = yes }
+		}
+	}
+
+	# The party without a dynasty
+	outcome = {
+		header = je_cwp_sa_succession_party_rule_header
+		effect_header = je_cwp_sa_succession_party_rule_effect_header
+		conclusion_desc = je_cwp_sa_succession_party_rule_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_sc_two_tt
+				var:cwp_sa_sc_votes >= 2
+				NOT = { has_variable = cwp_sa_sc_settle }
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_in_tt
+				cwp_sa_sc_party_rules = yes
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_heir_no_tt
+				cwp_sa_sc_heir_rules = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_succession END = party_rule }
+			add_modifier = { name = cwp_sa_sc_e_party months = 180 }
+			hidden_effect = { cwp_sa_sc_cleanup = yes }
+		}
+	}
+
+	# A change of government
+	outcome = {
+		header = je_cwp_sa_succession_opposition_header
+		effect_header = je_cwp_sa_succession_opposition_effect_header
+		conclusion_desc = je_cwp_sa_succession_opposition_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_sc_one_tt
+				var:cwp_sa_sc_votes >= 1
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_out_tt
+				var:cwp_sa_sc_out >= 12
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_free_tt
+				country_has_voting_franchise = yes
+				NOT = { has_variable = cwp_coup_recent }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_succession END = opposition }
+			add_modifier = { name = cwp_sa_sc_e_opposition months = 120 }
+			hidden_effect = { cwp_sa_sc_cleanup = yes }
+		}
+	}
+
+	# No more elections
+	outcome = {
+		header = je_cwp_sa_succession_ended_by_force_header
+		effect_header = je_cwp_sa_succession_ended_by_force_effect_header
+		conclusion_desc = je_cwp_sa_succession_ended_by_force_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_sc_min_tt
+				NOT = { has_variable = cwp_sa_sc_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_sc_force_tt
+				OR = {
+					has_variable = cwp_coup_recent
+					country_has_voting_franchise = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_succession END = ended_by_force }
+			add_modifier = { name = cwp_sa_sc_e_force months = 60 }
+			hidden_effect = { cwp_sa_sc_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				cwp_sa_sc_own_crown = yes
+				NOT = { exists = var:cwp_sa_sc_ig }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_succession END = void }
+			cwp_sa_sc_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

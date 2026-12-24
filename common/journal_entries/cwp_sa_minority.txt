@@ -1,0 +1,153 @@
+﻿# Cold War Project: the minority question (je_cwp_sa_minority). One people governs the new state; a large minority with a homeland asks for its place in it.
+# docs/agents/areas/south-asia.md
+
+je_cwp_sa_minority = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sa_minority_status_angry
+				trigger = { cwp_sa_mn_is_angry = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_minority_status_fair
+				trigger = { var:cwp_sa_mn_policy >= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sa_minority_status_calm
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sa_mn_monthly = yes
+		}
+	}
+
+	# A settlement that held
+	outcome = {
+		header = je_cwp_sa_minority_power_shared_header
+		effect_header = je_cwp_sa_minority_power_shared_effect_header
+		conclusion_desc = je_cwp_sa_minority_power_shared_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mn_min_tt
+				NOT = { has_variable = cwp_sa_mn_min }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mn_fair_tt
+				var:cwp_sa_mn_policy >= 2
+			}
+			custom_tooltip = {
+				text = cwp_sa_mn_calm60_tt
+				var:cwp_sa_mn_calm >= 60
+			}
+			custom_tooltip = {
+				text = cwp_sa_mn_notangry_tt
+				var:cwp_sa_mn_angry < 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_minority END = power_shared }
+			add_modifier = { name = cwp_sa_mn_e_shared months = 180 }
+			hidden_effect = { cwp_sa_mn_cleanup = yes }
+		}
+	}
+
+	# No settlement, no revolt
+	outcome = {
+		header = je_cwp_sa_minority_majority_rule_header
+		effect_header = je_cwp_sa_minority_majority_rule_effect_header
+		conclusion_desc = je_cwp_sa_minority_majority_rule_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mn_unfair_tt
+				var:cwp_sa_mn_policy < 2
+			}
+			custom_tooltip = {
+				text = cwp_sa_mn_long15_tt
+				NOT = { has_variable = cwp_sa_mn_long15 }
+			}
+			custom_tooltip = {
+				text = cwp_sa_mn_notangry_tt
+				var:cwp_sa_mn_angry < 24
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_minority END = majority_rule }
+			add_modifier = { name = cwp_sa_mn_e_rule months = 120 }
+			hidden_effect = { cwp_sa_mn_cleanup = yes }
+		}
+	}
+
+	# Armed revolt
+	outcome = {
+		header = je_cwp_sa_minority_insurgency_header
+		effect_header = je_cwp_sa_minority_insurgency_effect_header
+		conclusion_desc = je_cwp_sa_minority_insurgency_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sa_mn_angry_tt
+				OR = {
+					var:cwp_sa_mn_angry >= 24
+					cwp_sa_mn_broke_away = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_minority END = insurgency }
+			add_modifier = { name = cwp_sa_mn_e_insurgency months = 120 }
+			custom_tooltip = {
+				text = cwp_sa_mn_awakening_tt
+				hidden_effect = {
+					var:cwp_sa_mn_culture ?= {
+						save_temporary_scope_as = cwp_sa_mn_ac
+						root = {
+							start_national_awakening = {
+								culture = scope:cwp_sa_mn_ac
+								months = 60
+							}
+						}
+					}
+				}
+			}
+			hidden_effect = { cwp_sa_mn_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				cwp_cw_is_communist_state = yes
+				NOT = { exists = var:cwp_sa_mn_culture }
+				var:cwp_sa_mn_culture ?= { is_primary_culture_of = root }
+				AND = {
+					NOT = { cwp_tmpl_holds_region = { REGION = cwp_sa_mn_region } }
+					cwp_sa_mn_broke_away = no
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sa_minority END = void }
+			cwp_sa_mn_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

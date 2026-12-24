@@ -1,0 +1,182 @@
+﻿# Cold War Project: a country between two powers (je_cwp_sa_buffer). Nepal, Afghanistan, Burma or any other small country with rival powers on two borders.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_bf_opened / _done flags; cwp_sa_bf_a, cwp_sa_bf_b  the two powers; cwp_sa_bf_was_free  flag: independent at the start
+#   cwp_sa_bf_even     months on good terms with both, in total; cwp_sa_bf_turn  flag: the second power's turn to offer
+#   cwp_sa_bf_gap, cwp_sa_bf_long15  timed; cwp_sa_bf_kin_asked flag; cwp_sa_bf_closed_cd  timed
+
+cwp_sa_bf_try_open = {
+	if = {
+		limit = { cwp_sa_bf_candidate = yes }
+		random_country = {
+			limit = { cwp_sa_bf_has_rival = yes }
+			save_scope_as = cwp_sa_bf_a
+		}
+		scope:cwp_sa_bf_a ?= { save_temporary_scope_as = cwp_sa_bf_ta }
+		random_country = {
+			limit = {
+				exists = scope:cwp_sa_bf_ta
+				NOT = { this = scope:cwp_sa_bf_a }
+				cwp_sa_bf_is_power = yes
+				save_temporary_scope_as = cwp_sa_bf_tb
+				cwp_sa_bf_rivals = yes
+			}
+			save_scope_as = cwp_sa_bf_b
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_sa_bf_a
+				exists = scope:cwp_sa_bf_b
+			}
+			set_variable = { name = cwp_sa_bf_a value = scope:cwp_sa_bf_a }
+			set_variable = { name = cwp_sa_bf_b value = scope:cwp_sa_bf_b }
+			set_variable = cwp_sa_bf_opened
+			set_variable = cwp_sa_bf_done
+			set_variable = { name = cwp_sa_bf_min months = 2 }
+			set_variable = { name = cwp_sa_bf_gap months = 18 }
+			set_variable = { name = cwp_sa_bf_long15 months = 180 }
+			set_variable = { name = cwp_sa_bf_even value = 0 }
+			if = {
+				limit = { is_subject = no }
+				set_variable = cwp_sa_bf_was_free
+			}
+			add_journal_entry = { type = je_cwp_sa_buffer }
+			trigger_event = { id = cwp_sa_buffer.1 days = 20 popup = yes }
+			debug_log = "cwp_sa buffer opened [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_bf_monthly = {
+	if = {
+		limit = { cwp_sa_bf_both = yes }
+		if = {
+			limit = { cwp_sa_bf_balanced = yes }
+			change_variable = { name = cwp_sa_bf_even add = 1 }
+		}
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_variable = cwp_sa_bf_was_free }
+			}
+			set_variable = cwp_sa_bf_was_free
+			set_variable = { name = cwp_sa_bf_long15 months = 180 }
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sa_bf_gap }
+				is_at_war = no
+			}
+			set_variable = { name = cwp_sa_bf_gap months = 24 }
+			cwp_sa_bf_next = yes
+		}
+	}
+}
+
+# Root = country. The next move: a closed border if a neighbor is angry, once the people across the line, else an offer.
+cwp_sa_bf_next = {
+	save_scope_as = cwp_sa_bf_us
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_bf_closed_cd }
+			OR = {
+				var:cwp_sa_bf_a ?= { relations:root <= relations_threshold:poor }
+				var:cwp_sa_bf_b ?= { relations:root <= relations_threshold:poor }
+			}
+		}
+		set_variable = { name = cwp_sa_bf_closed_cd months = 96 }
+		if = {
+			limit = { var:cwp_sa_bf_a ?= { relations:root <= relations_threshold:poor } }
+			var:cwp_sa_bf_a = { save_scope_as = cwp_sa_bf_x }
+		}
+		else = {
+			var:cwp_sa_bf_b = { save_scope_as = cwp_sa_bf_x }
+		}
+		trigger_event = { id = cwp_sa_buffer.4 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_bf_kin_asked }
+			any_primary_culture = {
+				save_temporary_scope_as = cwp_sa_bf_cu
+				OR = {
+					root.var:cwp_sa_bf_a = { any_scope_state = { cwp_sa_bf_kin_state = yes } }
+					root.var:cwp_sa_bf_b = { any_scope_state = { cwp_sa_bf_kin_state = yes } }
+				}
+			}
+		}
+		set_variable = cwp_sa_bf_kin_asked
+		random_primary_culture = {
+			limit = {
+				save_temporary_scope_as = cwp_sa_bf_cu
+				OR = {
+					root.var:cwp_sa_bf_a = { any_scope_state = { cwp_sa_bf_kin_state = yes } }
+					root.var:cwp_sa_bf_b = { any_scope_state = { cwp_sa_bf_kin_state = yes } }
+				}
+			}
+			save_scope_as = cwp_sa_bf_cu
+		}
+		if = {
+			limit = { var:cwp_sa_bf_a = { any_scope_state = { cwp_sa_bf_kin_state = yes } } }
+			var:cwp_sa_bf_a = { save_scope_as = cwp_sa_bf_x }
+		}
+		else = {
+			var:cwp_sa_bf_b = { save_scope_as = cwp_sa_bf_x }
+		}
+		trigger_event = { id = cwp_sa_buffer.5 popup = yes }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sa_bf_turn }
+		remove_variable = cwp_sa_bf_turn
+		var:cwp_sa_bf_a = { save_scope_as = cwp_sa_bf_y }
+		var:cwp_sa_bf_b = {
+			save_scope_as = cwp_sa_bf_x
+			trigger_event = { id = cwp_sa_buffer.2 popup = yes }
+		}
+	}
+	else = {
+		set_variable = cwp_sa_bf_turn
+		var:cwp_sa_bf_b = { save_scope_as = cwp_sa_bf_y }
+		var:cwp_sa_bf_a = {
+			save_scope_as = cwp_sa_bf_x
+			trigger_event = { id = cwp_sa_buffer.2 popup = yes }
+		}
+	}
+}
+
+# Root = the small country; needs scope:cwp_sa_bf_x. A state that borders the power (none if they touch only at sea).
+cwp_sa_bf_pick_state = {
+	random_scope_state = {
+		limit = {
+			any_neighbouring_state = { owner = scope:cwp_sa_bf_x }
+		}
+		save_scope_as = cwp_sa_state
+	}
+}
+
+cwp_sa_bf_cleanup = {
+	remove_variable = cwp_sa_bf_opened
+	remove_variable = cwp_sa_bf_min
+	remove_variable = cwp_sa_bf_gap
+	remove_variable = cwp_sa_bf_long15
+}
+
+cwp_sa_bf_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_sa_bf_opened
+			NOT = { has_variable = cwp_sa_bf_min }
+			NOT = { has_journal_entry = je_cwp_sa_buffer }
+		}
+		cwp_sa_bf_cleanup = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sa_bf_done } }
+		random = {
+			chance = 30
+			cwp_sa_bf_try_open = yes
+		}
+	}
+}

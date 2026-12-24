@@ -32,6 +32,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/interest-rates.md` | Anything that changes the interest on government debt: how the rate adds up, the rule that keeps it above zero, rates by rank and decade |
 | `areas/africa-after-independence.md` | Border claims, breakaway regions, one-party states, the OAU and resource states after decolonization (`cwp_afr_`) |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
+| `areas/south-asia.md` | South Asia after independence (`cwp_sa_`): princely states, language states, minorities, succession, army, the majority province, buffer states, river waters |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
 | `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`, events only): trigger, event chain, frequency estimate, debug events |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |

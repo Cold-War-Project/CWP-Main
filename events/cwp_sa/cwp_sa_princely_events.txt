@@ -1,0 +1,337 @@
+﻿# Cold War Project: the princely states (je_cwp_sa_princely). A new state inherits lands under indirect rule; each ruler is dealt with in turn.
+# docs/agents/areas/south-asia.md
+
+namespace = cwp_sa_princely
+
+# A ruler decides (target: var:cwp_sa_pr_state).
+cwp_sa_princely.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_princely.1.t
+	desc = cwp_sa_princely.1.d
+
+	event_image = { video = "votp_monarch_holding_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_pr_state
+		var:cwp_sa_pr_state ?= {
+			owner = root
+			has_variable = cwp_sa_prince
+		}
+	}
+
+	immediate = {
+		var:cwp_sa_pr_state ?= { save_scope_as = cwp_sa_state }
+	}
+
+	option = {
+		name = cwp_sa_princely.1.a
+		default_option = yes
+		custom_tooltip = cwp_sa_pr_settle_tt
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_pr_purse }
+			hidden_effect = { cwp_sa_pr_settle = yes }
+		}
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_sa_pr_first_purse } }
+				set_variable = cwp_sa_pr_first_purse
+				set_variable = { name = cwp_sa_pr_purse_age months = 96 }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.1.b
+		trigger = {
+			is_at_war = no
+			any_military_formation = { is_army = yes }
+		}
+		custom_tooltip = cwp_sa_pr_settle_tt
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_pr_police_action months = 36 }
+			add_radicals_in_state = { value = 0.10 }
+			hidden_effect = { cwp_sa_pr_settle = yes }
+		}
+		custom_tooltip = cwp_sa_pr_forced_tt
+		add_modifier = { name = cwp_sa_pr_forces_cost months = 12 }
+		hidden_effect = {
+			change_variable = { name = cwp_sa_pr_forced add = 1 }
+			if = {
+				limit = { NOT = { has_variable = cwp_sa_pr_inquiry_asked } }
+				set_variable = cwp_sa_pr_inquiry_asked
+				trigger_event = { id = cwp_sa_princely.3 days = 120 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 13
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes } }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.1.c
+		custom_tooltip = cwp_sa_pr_wait_tt
+		hidden_effect = { scope:cwp_sa_state ?= { set_variable = { name = cwp_sa_pr_wait months = 24 } } }
+		ai_chance = {
+			base = 17
+		}
+	}
+}
+
+# A ruler whose land a foreign government claims decides.
+cwp_sa_princely.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_princely.2.t
+	desc = cwp_sa_princely.2.d
+
+	event_image = { video = "votp_monarch_holding_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_pr_state
+		var:cwp_sa_pr_state ?= {
+			owner = root
+			has_variable = cwp_sa_prince
+		}
+	}
+
+	immediate = {
+		var:cwp_sa_pr_state ?= { save_scope_as = cwp_sa_state }
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				scope:cwp_sa_state ?= { has_claim_by = prev }
+			}
+			save_scope_as = cwp_sa_claimant
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.2.a
+		default_option = yes
+		custom_tooltip = cwp_sa_pr_settle_tt
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_pr_purse }
+			hidden_effect = { cwp_sa_pr_settle = yes }
+		}
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_sa_pr_first_purse } }
+				set_variable = cwp_sa_pr_first_purse
+				set_variable = { name = cwp_sa_pr_purse_age months = 96 }
+			}
+		}
+		scope:cwp_sa_claimant ?= { change_relations = { country = root value = -10 } }
+		custom_tooltip = cwp_sa_pr_promise_tt
+		hidden_effect = {
+			scope:cwp_sa_state ?= {
+				set_variable = cwp_sa_pr_promised
+				set_variable = { name = cwp_sa_pr_promise_wait months = 36 }
+			}
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.2.b
+		custom_tooltip = cwp_sa_pr_settle_tt
+		scope:cwp_sa_state ?= {
+			add_modifier = { name = cwp_sa_pr_purse }
+			hidden_effect = { cwp_sa_pr_settle = yes }
+		}
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_sa_pr_first_purse } }
+				set_variable = cwp_sa_pr_first_purse
+				set_variable = { name = cwp_sa_pr_purse_age months = 96 }
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_sa_claimant ?= { change_relations = { country = root value = -30 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.2.c
+		custom_tooltip = cwp_sa_pr_wait_tt
+		hidden_effect = { scope:cwp_sa_state ?= { set_variable = { name = cwp_sa_pr_wait months = 24 } } }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Four months after the first use of force.
+cwp_sa_princely.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_princely.3.t
+	desc = cwp_sa_princely.3.d
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_pr_state
+	}
+
+	immediate = {
+		if = {
+			limit = { NOT = { exists = scope:cwp_sa_state } }
+			var:cwp_sa_pr_state ?= { save_scope_as = cwp_sa_state }
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.3.a
+		default_option = yes
+		scope:cwp_sa_state ?= { add_loyalists_in_state = { value = 0.10 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.3.b
+		scope:cwp_sa_state ?= { add_radicals_in_state = { value = 0.10 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# The purses questioned once landowners are out of an elected government.
+cwp_sa_princely.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_princely.4.t
+	desc = cwp_sa_princely.4.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_scope_state = { has_modifier = cwp_sa_pr_purse }
+	}
+
+	option = {
+		name = cwp_sa_princely.4.a
+		default_option = yes
+		custom_tooltip = cwp_sa_pr_abolish_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = { has_modifier = cwp_sa_pr_purse }
+				remove_modifier = cwp_sa_pr_purse
+			}
+		}
+		add_modifier = { name = cwp_sa_pr_abolished months = 120 }
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.4.b
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_concession years = 5 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Three years after the promise.
+cwp_sa_princely.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_princely.5.t
+	desc = cwp_sa_princely.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_sa_pr_state ?= { owner = root }
+	}
+
+	immediate = {
+		var:cwp_sa_pr_state ?= { save_scope_as = cwp_sa_state }
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				scope:cwp_sa_state ?= { has_claim_by = prev }
+			}
+			save_scope_as = cwp_sa_claimant
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.5.a
+		default_option = yes
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_pr_autonomy months = 180 } }
+		scope:cwp_sa_claimant ?= { change_relations = { country = root value = -15 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sa_princely.5.b
+		scope:cwp_sa_state ?= { add_radicals_in_state = { value = 0.15 } }
+		scope:cwp_sa_claimant ?= { change_relations = { country = root value = -30 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Console only: opens the entry at once if this country meets the conditions (it is marked as a former colony first).
+cwp_sa_princely.90 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		set_variable = cwp_former_colony
+		cwp_sa_pr_try_open = yes
+	}
+}

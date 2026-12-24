@@ -1,0 +1,99 @@
+﻿# Cold War Project: settlements for border disputes: line of control, summit, mountain frontier, river waters. Works on top of the shared disputed-territory entry (je_cwp_tmpl_disputed_territory) and reads its variables; it never opens or closes that entry.
+# docs/agents/areas/south-asia.md
+
+# Variables on the holder of the disputed land:
+#   cwp_sa_dp_other      the claimant, kept after the shared entry ends; cwp_sa_dp_cd  timed: years between summits
+#   cwp_sa_dp_line_asked, cwp_sa_dp_posts_asked   flags
+# On the lower river country: cwp_sa_rv_done  flag; cwp_sa_rv_cd  timed
+
+# Root = country, yearly.
+cwp_sa_dp_yearly = {
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_tmpl_disputed_territory
+			exists = var:cwp_tmpl_dt_claimant
+		}
+		set_variable = { name = cwp_sa_dp_other value = var:cwp_tmpl_dt_claimant }
+	}
+	# A claimant that fought and failed: the line of the ceasefire.
+	if = {
+		limit = {
+			has_modifier = cwp_tmpl_dt_held
+			NOT = { has_variable = cwp_sa_dp_line_asked }
+			exists = var:cwp_sa_dp_other
+			is_at_war = no
+			var:cwp_tmpl_dt_state ?= { owner = root }
+		}
+		set_variable = cwp_sa_dp_line_asked
+		trigger_event = { id = cwp_sa_dispute.1 popup = yes }
+	}
+	else_if = {
+		limit = {
+			cwp_sa_dp_can_talk = yes
+			NOT = { has_variable = cwp_sa_dp_posts_asked }
+			var:cwp_tmpl_dt_state ?= { cwp_sa_dp_high_frontier = yes }
+		}
+		random = {
+			chance = 35
+			set_variable = cwp_sa_dp_posts_asked
+			set_variable = { name = cwp_sa_dp_cd months = 48 }
+			trigger_event = { id = cwp_sa_dispute.5 popup = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_sa_dp_can_talk = yes
+			NOT = { has_variable = cwp_sa_dp_cd }
+			var:cwp_tmpl_dt_claimant ?= { relations:root > relations_threshold:poor }
+		}
+		set_variable = { name = cwp_sa_dp_cd months = 84 }
+		trigger_event = { id = cwp_sa_dispute.3 popup = yes }
+	}
+}
+
+# Root = country. The claimant sits in scope:cwp_sa_dp_other, the holder in scope:cwp_sa_dp_holder, the land in scope:cwp_sa_state.
+cwp_sa_dp_scopes = {
+	save_scope_as = cwp_sa_dp_holder
+	var:cwp_sa_dp_other ?= { save_scope_as = cwp_sa_dp_other }
+	var:cwp_tmpl_dt_state ?= { save_scope_as = cwp_sa_state }
+}
+
+# Root = the lower country; $UP$, $DOWN$ state regions. Saves the upper country and asks.
+cwp_sa_rv_ask = {
+	s:$UP$ = {
+		random_scope_state = {
+			limit = {
+				owner = {
+					NOT = { this = root }
+					is_subject = no
+				}
+			}
+			owner = { save_scope_as = cwp_sa_rv_upper }
+		}
+	}
+	random_scope_state = {
+		limit = { state_region = s:$DOWN$ }
+		save_scope_as = cwp_sa_state
+	}
+	save_scope_as = cwp_sa_rv_lower
+	set_variable = cwp_sa_rv_done
+	trigger_event = { id = cwp_sa_dispute.7 popup = yes }
+}
+
+# Root = country, yearly. The rivers that partition cut: the Indus and its tributaries, the Ganges. Add a pair to add a river.
+cwp_sa_rv_yearly = {
+	if = {
+		limit = { cwp_sa_rv_shares = { UP = STATE_HILL_PUNJAB DOWN = STATE_PUNJAB } }
+		random = {
+			chance = 40
+			cwp_sa_rv_ask = { UP = STATE_HILL_PUNJAB DOWN = STATE_PUNJAB }
+		}
+	}
+	else_if = {
+		limit = { cwp_sa_rv_shares = { UP = STATE_WEST_BENGAL DOWN = STATE_EAST_BENGAL } }
+		random = {
+			chance = 15
+			cwp_sa_rv_ask = { UP = STATE_WEST_BENGAL DOWN = STATE_EAST_BENGAL }
+		}
+	}
+}

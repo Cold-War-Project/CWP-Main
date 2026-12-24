@@ -1,0 +1,87 @@
+﻿# Cold War Project: the majority province (je_cwp_sa_majority). The largest people of the country lives far from the capital and does not govern it: the Bengalis of Pakistan, or any country in the same position.
+# docs/agents/areas/south-asia.md
+
+# Culture scope; root = the country. Three in ten of the people or more, not primary, and at home in a province away from the capital.
+cwp_sa_mj_is_people = {
+	NOT = { is_primary_culture_of = root }
+	save_temporary_scope_as = cwp_sa_mj_tc
+	root = {
+		culture_percent_country = {
+			target = scope:cwp_sa_mj_tc
+			value >= 0.3
+		}
+		any_scope_state = { cwp_sa_mj_is_home = { C = scope:cwp_sa_mj_tc } }
+	}
+}
+
+# State scope. $C$ (culture) is seven in ten of the people of this homeland province, which is not the capital.
+cwp_sa_mj_is_home = {
+	is_capital = no
+	state_region = { is_homeland = $C$ }
+	culture_percent_state = {
+		target = $C$
+		value >= 0.7
+	}
+}
+
+# Country scope, checked yearly.
+cwp_sa_mj_candidate = {
+	is_subject = no
+	cwp_frag_has_entry = no
+	has_variable = cwp_former_colony
+	cwp_cw_is_communist_state = no
+	NOT = { has_variable = cwp_sa_mj_opened }
+	NOT = { has_variable = cwp_sa_mj_done }
+	any_scope_culture = { cwp_sa_mj_is_people = yes }
+	cwp_tmpl_ai_cap = { JE = je_cwp_sa_majority N = 3 }
+}
+
+# Country scope. We still own the province (its region; the state itself can be replaced in a secession).
+cwp_sa_mj_holds = { cwp_tmpl_holds_region = { REGION = cwp_sa_mj_region } }
+
+# Country scope. The province belongs to the state that its people set up against us. A neighbor that takes it does not count.
+cwp_sa_mj_is_free = {
+	any_country = {
+		cwp_sa_mj_is_rebel = yes
+		any_scope_state = { state_region = root.var:cwp_sa_mj_region }
+	}
+}
+
+# Country scope. The people of the province are now one of the peoples that govern the country.
+cwp_sa_mj_governs = {
+	var:cwp_sa_mj_culture ?= { is_primary_culture_of = root }
+}
+
+# Country scope; root = the country with the entry. The state that the province's people set up against us, during the rising and after
+# it: noted when the secession starts (cwp_sa_majority_secession), or read from the engine.
+cwp_sa_mj_is_rebel = {
+	NOT = { this = root }
+	OR = {
+		root.var:cwp_sa_mj_rebel ?= this
+		AND = {
+			is_secessionist = yes
+			civil_war_origin_country ?= root
+		}
+	}
+	any_primary_culture = { this = root.var:cwp_sa_mj_culture }
+}
+
+# Country scope. A secession has broken out and is not decided. The new state exists before war is declared, so the engine's own
+# trigger comes first.
+cwp_sa_mj_war = {
+	OR = {
+		AND = {
+			has_any_secessionists_broken_out = yes
+			any_country = { cwp_sa_mj_is_rebel = yes }
+		}
+		cwp_sa_mj_fighting = yes
+	}
+}
+
+# Country scope. The two are at war.
+cwp_sa_mj_fighting = {
+	any_country = {
+		cwp_sa_mj_is_rebel = yes
+		has_war_with = root
+	}
+}

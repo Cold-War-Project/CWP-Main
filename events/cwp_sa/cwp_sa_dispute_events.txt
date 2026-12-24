@@ -1,0 +1,483 @@
+﻿# Cold War Project: settlements for border disputes: line of control, summit, mountain frontier, river waters. Works on top of the shared disputed-territory entry (je_cwp_tmpl_disputed_territory) and reads its variables; it never opens or closes that entry.
+# docs/agents/areas/south-asia.md
+
+namespace = cwp_sa_dispute
+
+# To the holder, after a war that the claimant did not win.
+cwp_sa_dispute.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.1.t
+	desc = cwp_sa_dispute.1.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_sa_dp_other
+		var:cwp_tmpl_dt_state ?= { owner = root }
+	}
+
+	immediate = {
+		cwp_sa_dp_scopes = yes
+	}
+
+	option = {
+		name = cwp_sa_dispute.1.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sa_dp_ask_tt
+			scope:cwp_sa_dp_other ?= { trigger_event = { id = cwp_sa_dispute.2 days = 45 popup = yes } }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.1.b
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_sa_dp_other ?= {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# To the claimant.
+cwp_sa_dispute.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.2.t
+	desc = cwp_sa_dispute.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sa_dp_holder
+	}
+
+	option = {
+		name = cwp_sa_dispute.2.a
+		default_option = yes
+		add_modifier = { name = cwp_sa_dp_line months = 120 }
+		scope:cwp_sa_dp_holder ?= {
+			add_modifier = { name = cwp_sa_dp_line months = 120 }
+			change_relations = {
+				country = root
+				value = 25
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.2.b
+		scope:cwp_sa_dp_holder ?= {
+			change_relations = {
+				country = root
+				value = -15
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# To the holder, while the dispute is open and relations are better than poor; every seven years at most.
+cwp_sa_dispute.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.3.t
+	desc = cwp_sa_dispute.3.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sa_dp_can_talk = yes
+	}
+
+	immediate = {
+		cwp_sa_dp_scopes = yes
+	}
+
+	option = {
+		name = cwp_sa_dispute.3.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sa_dp_ask_tt
+			scope:cwp_sa_dp_other ?= { trigger_event = { id = cwp_sa_dispute.4 days = 45 popup = yes } }
+		}
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.3.b
+		scope:cwp_sa_dp_other ?= {
+			change_relations = {
+				country = root
+				value = 15
+			}
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.3.c
+		scope:cwp_sa_dp_other ?= {
+			change_relations = {
+				country = root
+				value = -15
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# To the claimant. The shared entry then ends by itself (claim dropped).
+cwp_sa_dispute.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.4.t
+	desc = cwp_sa_dispute.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sa_dp_holder
+		exists = scope:cwp_sa_state
+	}
+
+	option = {
+		name = cwp_sa_dispute.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sa_dp_renounce_tt
+			scope:cwp_sa_state ?= {
+				state_region = { remove_claim = root }
+			}
+		}
+		add_modifier = { name = cwp_sa_dp_settled months = 120 }
+		scope:cwp_sa_dp_holder ?= {
+			add_modifier = { name = cwp_sa_dp_settled months = 120 }
+			change_relations = {
+				country = root
+				value = 40
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 5 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { "relations(scope:cwp_sa_dp_holder)" >= relations_threshold:cordial }
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.4.b
+		scope:cwp_sa_dp_holder ?= {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+}
+
+# To the holder, once, if the land lies in high mountains.
+cwp_sa_dispute.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.5.t
+	desc = cwp_sa_dispute.5.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sa_dp_can_talk = yes
+	}
+
+	immediate = {
+		cwp_sa_dp_scopes = yes
+	}
+
+	option = {
+		name = cwp_sa_dispute.5.a
+		default_option = yes
+		add_modifier = { name = cwp_sa_dp_posts months = 60 }
+		custom_tooltip = {
+			text = cwp_sa_dp_posts_tt
+			scope:cwp_sa_dp_other ?= { trigger_event = { id = cwp_sa_dispute.6 days = 90 popup = yes } }
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.5.b
+		scope:cwp_sa_dp_other ?= {
+			change_relations = {
+				country = root
+				value = 15
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.5.c
+		custom_tooltip = {
+			text = cwp_sa_dp_ask_tt
+			scope:cwp_sa_dp_other ?= { trigger_event = { id = cwp_sa_dispute.4 days = 45 popup = yes } }
+		}
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# To the claimant.
+cwp_sa_dispute.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.6.t
+	desc = cwp_sa_dispute.6.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sa_dp_holder
+	}
+
+	option = {
+		name = cwp_sa_dispute.6.a
+		default_option = yes
+		scope:cwp_sa_dp_holder ?= {
+			change_relations = {
+				country = root
+				value = -40
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		add_modifier = { name = cwp_sa_dp_posts months = 36 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.6.b
+		scope:cwp_sa_dp_holder ?= {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.6.c
+		scope:cwp_sa_dp_holder ?= {
+			change_relations = {
+				country = root
+				value = 10
+			}
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# To the lower country on a river that a new border has cut.
+cwp_sa_dispute.7 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.7.t
+	desc = cwp_sa_dispute.7.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sa_rv_upper
+		exists = scope:cwp_sa_state
+	}
+
+	option = {
+		name = cwp_sa_dispute.7.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_sa_rv_ask_tt
+			scope:cwp_sa_rv_upper ?= { trigger_event = { id = cwp_sa_dispute.8 days = 60 popup = yes } }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.7.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sa_rv_canals months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_rv_dry months = 24 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.7.c
+		scope:cwp_sa_rv_upper ?= {
+			change_relations = {
+				country = root
+				value = -40
+			}
+		}
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_rv_dry months = 60 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# To the upper country.
+cwp_sa_dispute.8 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_sa_dispute.8.t
+	desc = cwp_sa_dispute.8.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sa_rv_lower
+		exists = scope:cwp_sa_state
+	}
+
+	option = {
+		name = cwp_sa_dispute.8.a
+		default_option = yes
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_rv_treaty months = 240 } }
+		random_scope_state = {
+			limit = {
+				any_neighbouring_state = { this = scope:cwp_sa_state }
+			}
+			add_modifier = { name = cwp_sa_rv_treaty months = 240 }
+		}
+		scope:cwp_sa_rv_lower ?= {
+			change_relations = {
+				country = root
+				value = 35
+			}
+		}
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.8.b
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_rv_treaty months = 60 } }
+		scope:cwp_sa_rv_lower ?= {
+			change_relations = {
+				country = root
+				value = 15
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_sa_dispute.8.c
+		scope:cwp_sa_state ?= { add_modifier = { name = cwp_sa_rv_dry months = 120 } }
+		scope:cwp_sa_rv_lower ?= {
+			change_relations = {
+				country = root
+				value = -40
+			}
+		}
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 15
+		}
+	}
+}
