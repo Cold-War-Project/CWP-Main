@@ -1,0 +1,605 @@
+﻿namespace = cwp_self_coup
+
+# Cold War Project: the self-coup (je_cwp_self_coup): an elected ruler, with the army's support, governs by emergency
+# decree against parliament, courts and unions. .1 the powers win, .2 the constitution holds, .11-.17 beats, .90 test
+# (console only). See docs/agents/areas/coups.md, "Self-coup".
+
+# The emergency powers win: what replaces the constitution.
+cwp_self_coup.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.1.t
+	desc = cwp_self_coup.1.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_self_coup_rolling
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.1.a
+		default_option = yes
+		if = {
+			limit = { NOT = { has_law = law_type:law_autocracy } }
+			activate_law = law_type:law_autocracy
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_protected_speech
+					has_law_or_variant = law_type:law_right_of_assembly
+				}
+			}
+			activate_law = law_type:law_censorship
+		}
+		cwp_self_coup_narrow_government = yes
+		add_modifier = {
+			name = cwp_self_coup_personal_rule
+			years = 5
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_autocratic_agenda }
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.1.b
+		trigger = {
+			NOT = { has_law_or_variant = law_type:law_single_party_state }
+		}
+		activate_law = law_type:law_single_party_state
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_protected_speech
+					has_law_or_variant = law_type:law_right_of_assembly
+				}
+			}
+			activate_law = law_type:law_censorship
+		}
+		add_modifier = {
+			name = cwp_self_coup_state_party
+			years = 5
+		}
+		ig:ig_bureaucrats ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_ai_course = { STRATEGY = ai_strategy_nationalist_agenda }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.1.c
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_protected_speech
+					has_law_or_variant = law_type:law_right_of_assembly
+				}
+			}
+			activate_law = law_type:law_censorship
+		}
+		add_modifier = {
+			name = cwp_self_coup_guided_democracy
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_self_coup_close = yes }
+	}
+}
+
+# The constitution holds.
+cwp_self_coup.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.2.t
+	desc = cwp_self_coup.2.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_self_coup_rolling
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.2.a
+		default_option = yes
+		cwp_self_coup_ruler_falls = yes
+		add_modifier = {
+			name = cwp_self_coup_defended
+			years = 5
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.2.b
+		add_modifier = {
+			name = cwp_self_coup_humiliated
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		custom_tooltip = cwp_self_coup_opposition_enters_tt
+		hidden_effect = { cwp_self_coup_opposition_enters = yes }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.2.c
+		trigger = {
+			ig:ig_armed_forces ?= { ig_approval >= 0 }
+		}
+		custom_tooltip = cwp_self_coup_army_tt
+		hidden_effect = {
+			random_list = {
+				40 = {
+					modifier = {
+						if = {
+							limit = { ig:ig_armed_forces ?= { ig_approval >= 10 } }
+							add = 30
+						}
+					}
+					cwp_self_coup_army_obeys = yes
+				}
+				60 = { cwp_self_coup_army_refuses = yes }
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_self_coup_close = yes }
+	}
+}
+
+# The deputies meet elsewhere.
+cwp_self_coup.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.11.t
+	desc = cwp_self_coup.11.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.11.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_15 VALUE = 15 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_8 VALUE = 8 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.11.b
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_14 VALUE = 14 }
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_3 VALUE = 3 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The press under the emergency.
+cwp_self_coup.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.12.t
+	desc = cwp_self_coup.12.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.12.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_12 VALUE = 12 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_6 VALUE = 6 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.12.b
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_12 VALUE = 12 }
+		cwp_self_coup_move_bar = { BAR = powers KEY = down_3 VALUE = -3 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A general strike against the emergency.
+cwp_self_coup.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.13.t
+	desc = cwp_self_coup.13.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.13.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = resistance KEY = down_12 VALUE = -12 }
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_4 VALUE = 4 }
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.13.b
+		cwp_self_coup_move_bar = { BAR = resistance KEY = down_6 VALUE = -6 }
+		cwp_self_coup_move_bar = { BAR = powers KEY = down_6 VALUE = -6 }
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.13.c
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_18 VALUE = 18 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The supreme court rules on the decrees.
+cwp_self_coup.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.14.t
+	desc = cwp_self_coup.14.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.14.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_15 VALUE = 15 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_10 VALUE = 10 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.14.b
+		cwp_self_coup_move_bar = { BAR = powers KEY = down_10 VALUE = -10 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = down_10 VALUE = -10 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The generals want something in return.
+cwp_self_coup.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.15.t
+	desc = cwp_self_coup.15.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.15.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_18 VALUE = 18 }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.15.b
+		cwp_self_coup_move_bar = { BAR = powers KEY = down_8 VALUE = -8 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_4 VALUE = 4 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A friendly power asks for elections.
+cwp_self_coup.16 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.16.t
+	desc = cwp_self_coup.16.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.16.a
+		default_option = yes
+		cwp_self_coup_move_bar = { BAR = resistance KEY = down_12 VALUE = -12 }
+		cwp_self_coup_move_bar = { BAR = powers KEY = down_5 VALUE = -5 }
+		change_relations = {
+			country = global_var:cwp_cw_west_leader
+			value = 10
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.16.b
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_8 VALUE = 8 }
+		change_relations = {
+			country = global_var:cwp_cw_west_leader
+			value = -25
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A plebiscite on the emergency powers.
+cwp_self_coup.17 = {
+	type = country_event
+	placement = root
+
+	title = cwp_self_coup.17.t
+	desc = cwp_self_coup.17.d
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_self_coup
+		cwp_self_coup_live = yes
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_self_coup_ruler_scope }
+	}
+
+	option = {
+		name = cwp_self_coup.17.a
+		default_option = yes
+		custom_tooltip = cwp_self_coup_plebiscite_tt
+		hidden_effect = {
+			random_list = {
+				50 = {
+					modifier = {
+						if = {
+							limit = { ruler ?= { popularity >= 25 } }
+							add = 50
+						}
+					}
+					je:je_cwp_self_coup ?= { add_progress = { value = 25 name = cwp_self_coup_powers_bar } }
+				}
+				50 = {
+					je:je_cwp_self_coup ?= { add_progress = { value = 25 name = cwp_self_coup_resistance_bar } }
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { ruler ?= { popularity >= 25 } }
+				add = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_self_coup.17.b
+		cwp_self_coup_move_bar = { BAR = powers KEY = up_8 VALUE = 8 }
+		cwp_self_coup_move_bar = { BAR = resistance KEY = up_8 VALUE = 8 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Test (console only): the self-coup starts now, whatever the conditions.
+cwp_self_coup.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_self_coup_start = yes
+	}
+}

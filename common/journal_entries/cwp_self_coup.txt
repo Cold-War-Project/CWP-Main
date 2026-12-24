@@ -1,0 +1,116 @@
+﻿# Cold War Project: the self-coup or autogolpe (Korea 1972, the Philippines 1972, Uruguay 1973). Opened by
+# cwp_self_coup_decision (players) or cwp_self_coup_ai_pulse (AI). Two bars, no buttons; events move them. The price is
+# the risk: if the constitution holds, the ruler can fall. See docs/agents/areas/coups.md, "Self-coup".
+je_cwp_self_coup = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_progress_bar = cwp_self_coup_powers_bar
+	scripted_progress_bar = cwp_self_coup_resistance_bar
+
+	immediate = {
+		set_variable = { name = cwp_self_coup_beat_pause days = 25 }
+	}
+
+	on_monthly_pulse = {
+		effect = { cwp_self_coup_draw_beat = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_self_coup_status_army
+				trigger = { cwp_self_coup_army_loyal = yes }
+			}
+			desc = cwp_self_coup_status_wavering
+		}
+	}
+
+	timeout = 730
+
+	outcome = {
+		header = cwp_self_coup_powers_header
+		effect_header = cwp_self_coup_powers_effect_header
+		conclusion_desc = cwp_self_coup_powers_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { cwp_self_coup_live = yes }
+			custom_tooltip = {
+				text = cwp_self_coup_powers_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_self_coup_powers_bar)" >= 100 }
+			}
+		}
+		effect = {
+			cwp_self_coup_wins = yes
+			custom_tooltip = cwp_self_coup_powers_result_tt
+		}
+	}
+
+	outcome = {
+		header = cwp_self_coup_held_header
+		effect_header = cwp_self_coup_held_effect_header
+		conclusion_desc = cwp_self_coup_held_desc
+		color = "blue_negative"
+		trigger = {
+			hidden_trigger = { cwp_self_coup_live = yes }
+			custom_tooltip = {
+				text = cwp_self_coup_resistance_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_self_coup_resistance_bar)" >= 100 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = self_coup END = constitution_held }
+			custom_tooltip = cwp_self_coup_held_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_self_coup_rolling days = 30 }
+				trigger_event = { id = cwp_self_coup.2 popup = yes }
+			}
+		}
+	}
+
+	# Two years without a decision: the decrees lapse and nobody has won.
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			cwp_record_ending = { JE = self_coup END = lapsed }
+			add_modifier = {
+				name = cwp_self_coup_humiliated
+				years = 3
+			}
+			hidden_effect = { cwp_self_coup_close = yes }
+		}
+	}
+
+	# The ruler is gone, or a war, a coup or a reform has overtaken the emergency.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = cwp_self_coup_void_desc
+		trigger = {
+			hidden_trigger = { cwp_self_coup_live = yes }
+			OR = {
+				NOT = { exists = ruler }
+				ruler ?= { NOT = { this = root.var:cwp_self_coup_ruler } }
+				country_has_voting_franchise = no
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = self_coup END = void }
+			cwp_self_coup_close = yes
+		}
+	}
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}

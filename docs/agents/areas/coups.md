@@ -54,6 +54,16 @@ Two bars and no buttons. Six beats (`cwp_party_coup.11`-`.16`) move them like th
 
 **Test event:** `event cwp_party_coup.90` opens the entry.
 
+### Self-coup
+
+`je_cwp_self_coup` "State of Emergency" (kind 7; files `cwp_self_coup_*`). A player starts it with the decision `cwp_self_coup_decision` "Suspend the Constitution"; an AI ruler from the yearly `cwp_self_coup_ai_pulse` (12% a year, only with a motive: an authoritarian ruler, or an officer in office at legitimacy below 30).
+
+Shown in a sovereign republic with an elected parliament that is not a long-established democracy. Possible at peace, with no plot under way, Armed Forces approval 5 or more, a crisis to invoke (legitimacy below 50, radicals 10%, default, a lost war or a communist insurgency), and no self-coup in ten years. A one-party state without a franchise has no parliament to suspend, so it does not qualify; a communist state with elections does.
+
+Two bars, no buttons, seven beats (`cwp_self_coup.11`-`.17`). Emergency Powers at 100: a new constitution (`.1`: personal rule, a party of the state, or guided democracy). The old order is recorded and the coup trap opens, so a counter-coup can restore it. Constitutional Resistance at 100 (`.2`): the ruler resigns, repeals the decrees, or sends in the army (40%, or 54% with a very loyal army; else the ruler falls). A simulation with even choices gives about 60% powers, 40% resistance, after about 13 months.
+
+**Test event:** `event cwp_self_coup.90` starts it whatever the conditions.
+
 ### Frequency
 
 Old roll per qualifying month: 13.0% (pressure 3-5) or 23.1% (6+), and the plot opened at once. Now two steps: warning 25% or 50%, then plot 25% or 40%. A simulation with the assumptions of "Frequency arithmetic" below (p = 0.35 a year, 30% bought off) gives plot entries per qualifying country and year:
