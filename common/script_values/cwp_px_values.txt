@@ -2,6 +2,13 @@
 
 cwp_px_review_months = 36 # the question returns after three years
 
+# A side without soldiers arms its supporters (cwp_px_muster_one): battalions by population, 1 below the first line, then
+# 2, 3 and 6. One battalion is 1,000 men.
+cwp_px_muster_small = 500000
+cwp_px_muster_medium = 2500000
+cwp_px_muster_large = 8000000
+cwp_px_no_army_drain = 8 # war support a week; more than aid (+2) and the pull back toward 50 (up to +4) together
+
 # Patron scope: what all its commitments cost a week. A government costs 5% of revenue, an insurgency 2%.
 cwp_px_total_cost = {
 	value = 0
@@ -23,7 +30,8 @@ cwp_px_total_cost = {
 
 # Root = the country whose war support changes, scope:war = the war. Added to war_support_from_journal_entries
 # (zz_vanilla_script_values.txt). Only in the civil war itself: +1 for each camp on our side, -1 for each on the other, so
-# help to both sides cancels out and the war goes on.
+# help to both sides cancels out and the war goes on. A side with no soldiers left loses heart, so no war stands still for
+# want of armies.
 cwp_px_war_support = {
 	value = 0
 	# The government, against its own rebels.
@@ -56,6 +64,10 @@ cwp_px_war_support = {
 			limit = { has_variable = cwp_proxy_rebel_aid_east }
 			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
 		}
+		if = {
+			limit = { cwp_px_fights_without_soldiers = yes }
+			subtract = { value = cwp_px_no_army_drain desc = "CWP_PX_WAR_SUPPORT_NO_ARMY" }
+		}
 	}
 	# The rebels, against the government they broke away from.
 	else_if = {
@@ -85,6 +97,10 @@ cwp_px_war_support = {
 		if = {
 			limit = { civil_war_origin_country ?= { has_variable = cwp_proxy_gov_aid_east } }
 			subtract = { value = 1 desc = "CWP_PX_WAR_SUPPORT_THEIRS" }
+		}
+		if = {
+			limit = { cwp_px_fights_without_soldiers = yes }
+			subtract = { value = cwp_px_no_army_drain desc = "CWP_PX_WAR_SUPPORT_NO_ARMY" }
 		}
 	}
 }

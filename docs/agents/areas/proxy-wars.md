@@ -32,6 +32,13 @@ Each civil war has two patron places on the government (`cwp_px_patron_west/_eas
 
 A patron that leaves, goes bankrupt or withdraws from a defence pact sets `cwp_px_patron_left` for 3 years: a grievance, +1 coup pressure ([coups.md](coups.md)) and a window for neighbours. The arms trade branch owns the penalty for cut-off spare parts. `cwp_px_patron_walks_away` calls `cwp_arms_apply_cut = { STRENGTH = 0.5 MONTHS = 12 }` in the client's scope, unless a cut already runs (added in the combined trial build). Do not add it to `cwp_px_pact_ended`: the arms branch already applies the cut when a military assistance treaty ends. That branch also reads `cwp_proxy_rebel_aid_east/_west` on the government, so keep those names.
 
+**Wars without soldiers** (trial build 5a096d598, save of February 1958). The revolutions in Liberia (since November 1953) and Laos (since August 1956) stood still: neither side had a unit or a barracks. The cause is older than this work: about 35 countries hold no army, because the AI's peacetime ceiling (one barracks level per 1.5M GDP, [military.md](military.md)) leaves poor countries at zero, and a country without barracks never called up conscripts in the save. Two rules in the war itself:
+
+- `cwp_px_muster_both_sides`: in the first month of a civil war, a side with no soldiers gets irregular brigades at its capital, 1 to 6 by population (`cwp_px_muster_*`), and a notification. Once per war (`cwp_px_mustered_against` on the rebels). It also reaches wars that already run in an old save.
+- A side that has no soldiers and no ally with soldiers three months into the war loses 8 war support a week (`cwp_px_no_army_drain`). An AI side capitulates near 0; the engine's stalemate rule does not cover civil wars, so a player at 0 may still hold out.
+
+Applies to every revolution and secession, colonies included. "No soldiers" counts battalions, so two sides with one empty battalion each are not covered. To check in a launch: the notification, the war support line, the units appear with their barracks, a front opens, and Laos and Liberia end.
+
 ## 3. Regional wars (`cwp_rw_`)
 
 `cwp_rw_window`: we claim a state the holder keeps, and the holder is in civil war, lost a war, is bankrupt or lost its patron; or our own officers rule with legitimacy under 40. Never against a superpower, a nuclear power (`cwp_is_nuclear_power`), a camp's inner ring or a subject. While it is open the AI's `recklessness` rises by 0.75 (1.0 in a civil war), `aggression` by 1.5 (0.3 with a shared camp) and the return of the claimed state scores double. Once a year an AI claimant may demand it outright (`cwp_rw_quarrel_chance`, about 8 to 30%, only with at least half the holder's army strength) in an ordinary `dp_return_state` play.
@@ -39,6 +46,8 @@ A patron that leaves, goes bankrupt or withdraws from a defence pact sets `cwp_p
 Known gap: in the one run read (to 1980), Ethiopia had no army buildings in any save although it starts with one brigade, and Pakistan had about a fifth to a quarter of India's. Weak claimants stay quiet until the AI keeps armies. This belongs to the AI and military work.
 
 Rump states: a shared camp no longer protects a country that is reabsorbable (ai.md item 27), and a remnant under 50,000 people gets a minimum score.
+
+**Reform movements and elected governments.** In the same run a revolution won in Israel (war of summer 1957). Our grievances had no part in it: Israel had universal suffrage and our grievance terms touch only the communist, peasant, national populist and Islamist movements. The new laws (cooperative ownership and factory councils, with parliament and the vote kept) point to vanilla's labour movement, which could revolt with 5% support and no cause; the save doesn't name the movement. The government had no army, so it lost without a battle. Now the labour, socialist, land reform, liberal, radical, feminist and constitutional monarchist movements revolt only where the executive is not elected, or where legitimacy is under 50 and there is a cause as for the communists. Communists, anarchists, fascists, corporatists and absolutists reject the vote and keep their rules (`cwp_reform_movement_may_revolt`; it needs part 1's `cwp_rc_elected_executive`).
 
 ## 4. A Revolutionary Situation
 
