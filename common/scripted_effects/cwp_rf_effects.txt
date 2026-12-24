@@ -7,7 +7,8 @@
 # VARIABLES
 # State (the home that people fled): cwp_rf_n refugees counted (fled less returned), cwp_rf_d the state that took them,
 #        cwp_rf_h that state's owner, cwp_rf_cu the culture that flees, cwp_rf_m months since the first left,
-#        cwp_rf_force (debug: counts as unsafe).
+#        cwp_rf_force (debug: counts as unsafe), cwp_rf_no_host (3 months) no neighbour takes its people, so the search
+#        rests.
 # Any state: cwp_rf_old_d devastation that is not from the present war (its level at the last month of peace, or at the
 #        start of the game, falling as the state recovers); cwp_rf_busy (2 months, renewed) people leave here or arrive
 #        here, read by other migration systems; cwp_rf_housing (36 months) this system gave it cwp_mig_refugee_housing.
@@ -17,7 +18,8 @@
 #        country of the latest arrivals; cwp_rf_ev_cu their culture; cwp_rf_old a home state sent its first refugees ten
 #        years ago; cwp_rf_old_asked; cwp_rf_back the people of a home state went back; cwp_rf_stayed people of a home
 #        state stayed for good.
-# Global: cwp_rf_active home states with refugees, recounted monthly; cwp_rf_init the damage of the start is noted.
+# Global: cwp_rf_scan (6 months) the last note of old damage in all states;
+#        cwp_rf_active home states with refugees, recounted monthly; cwp_rf_init the damage of the start is noted.
 
 # No scope, monthly.
 cwp_rf_monthly = {
@@ -26,20 +28,38 @@ cwp_rf_monthly = {
 		set_variable = { name = cwp_rf_sum value = 0 }
 		set_variable = { name = cwp_rf_in_m value = 0 }
 	}
-	every_state = {
-		limit = {
-			OR = {
-				devastation >= cwp_rf_damage_unsafe
-				has_variable = cwp_rf_old_d
+	# All states in the first month and then twice a year; in between only the states of countries at war.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_rf_scan } }
+		set_global_variable = { name = cwp_rf_scan value = 1 months = 6 }
+		every_state = {
+			limit = {
+				OR = {
+					devastation >= cwp_rf_damage_unsafe
+					has_variable = cwp_rf_old_d
+				}
+			}
+			cwp_rf_note_old_damage = yes
+		}
+		set_global_variable = { name = cwp_rf_init value = 1 }
+	}
+	else = {
+		every_country = {
+			limit = { is_at_war = yes }
+			every_scope_state = {
+				limit = { has_variable = cwp_rf_old_d }
+				cwp_rf_note_old_damage = yes
 			}
 		}
-		cwp_rf_note_old_damage = yes
 	}
-	set_global_variable = { name = cwp_rf_init value = 1 }
-	set_global_variable = { name = cwp_rf_active value = 0 }
-	every_state = {
-		limit = { has_variable = cwp_rf_n }
-		cwp_rf_state_step = yes
+	# Last month's count tells whether any state has a record. Without one, no state is searched.
+	if = {
+		limit = { NOT = { global_var:cwp_rf_active ?= 0 } }
+		set_global_variable = { name = cwp_rf_active value = 0 }
+		every_state = {
+			limit = { has_variable = cwp_rf_n }
+			cwp_rf_state_step = yes
+		}
 	}
 	if = {
 		limit = { global_var:cwp_rf_active < cwp_rf_state_cap }
@@ -49,6 +69,7 @@ cwp_rf_monthly = {
 				any_scope_state = {
 					cwp_rf_unsafe = yes
 					NOT = { has_variable = cwp_rf_n }
+					NOT = { has_variable = cwp_rf_no_host }
 				}
 				NOT = {
 					any_scope_state = {
@@ -62,6 +83,7 @@ cwp_rf_monthly = {
 					cwp_rf_unsafe = yes
 					state_population >= 50000
 					NOT = { has_variable = cwp_rf_n }
+					NOT = { has_variable = cwp_rf_no_host }
 					NOT = { has_variable = cwp_mig_flow }
 				}
 				order_by = cwp_rf_fresh_damage
@@ -166,6 +188,9 @@ cwp_rf_start = {
 		set_variable = { name = cwp_rf_h value = scope:cwp_rf_dst.owner }
 		set_variable = { name = cwp_rf_cu value = scope:cwp_rf_cu_s }
 		cwp_rf_state_step = yes
+	}
+	else = {
+		set_variable = { name = cwp_rf_no_host value = 1 months = 3 }
 	}
 	clear_saved_scope = cwp_rf_s
 	clear_saved_scope = cwp_rf_o
@@ -297,7 +322,7 @@ cwp_rf_state_step = {
 
 # State scope of the home: this month's flight. The rate follows the damage of this war; the host's room limits it.
 cwp_rf_flee = {
-	save_scope_value_as = { name = cwp_rf_pool_v value = cwp_rf_people_here }
+	save_scope_value_as = { name = cwp_rf_pool_v value = cwp_rf_people_leaving }
 	save_scope_value_as = { name = cwp_rf_room_v value = scope:cwp_rf_hst.cwp_rf_host_room }
 	save_scope_value_as = { name = cwp_rf_rate_v value = 0.01 }
 	if = {
@@ -414,7 +439,10 @@ cwp_rf_flee = {
 # State scope of the home. R: the share of its largest culture that leaves this month (a literal).
 cwp_rf_ship = {
 	every_scope_pop = {
-		limit = { cwp_rf_flees = yes }
+		limit = {
+			cwp_rf_flees = yes
+			total_size >= 500
+		}
 		move_partial_pop = {
 			state = scope:cwp_rf_dst
 			population_ratio = $R$
