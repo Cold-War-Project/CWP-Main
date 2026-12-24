@@ -1,6 +1,6 @@
 ﻿# Cold War Project: test events of the trial build only. Fired from the console, never by script; no feature branch has this
 # file. "event cwp_trial.1" fires one for the country you play. They set what each event asks for, so screens and texts can
-# be seen without playing to that date. Results on later content are not real: use a throwaway game.
+# be seen without playing to that date. Events .2 to .9 open the journal entry too. Results on later content are not real: use a throwaway game.
 #   .1  space program with lift, for the orbits window       .2  the lead of the leading power     .3  reform and opening
 #   .4  the left behind, first wave                          .5  the left behind, second wave      .6  democratic backsliding
 #   .7  after the plan      .8  the ageing society      .9  a warming world      .10  the union's treaty and debts
@@ -59,6 +59,13 @@ cwp_trial.2 = {
 			}
 			root = { set_variable = { name = cwp_sh_lead_ally value = prev } }
 		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_leading_power } }
+			set_variable = { name = cwp_sh_lead_offshore_years value = 0 }
+			set_variable = { name = cwp_sh_lead_second_years value = 0 }
+			cwp_sh_lead_count_protected = yes
+			add_journal_entry = { type = je_cwp_sh_leading_power }
+		}
 		trigger_event = { id = cwp_sh_lead.1 days = 1 popup = yes }
 		trigger_event = { id = cwp_sh_lead.2 days = 3 popup = yes }
 	}
@@ -73,6 +80,10 @@ cwp_trial.3 = {
 			limit = { NOT = { has_variable = cwp_sh_ro_opened } }
 			cwp_sh_ro_open = yes
 		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_reform_opening } }
+			add_journal_entry = { type = je_cwp_sh_reform_opening }
+		}
 		trigger_event = { id = cwp_sh_ro.1 days = 1 popup = yes }
 		trigger_event = { id = cwp_sh_ro.2 days = 3 popup = yes }
 	}
@@ -84,6 +95,30 @@ cwp_trial.4 = {
 	orphan = yes
 	immediate = {
 		set_variable = { name = cwp_sh_lb_wave value = 1 }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_left_behind } }
+			set_variable = { name = cwp_sh_lb_months value = 0 }
+			set_variable = { name = cwp_sh_lb_protected_years value = 0 }
+			set_variable = { name = cwp_sh_lb_shared_years value = 0 }
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					cwp_sh_factory_levels >= 1
+				}
+				order_by = cwp_sh_factory_levels
+				max = 3
+				check_range_bounds = no
+				set_variable = cwp_sh_lb_state
+				set_variable = { name = cwp_sh_lb_goal value = { value = cwp_sh_workplaces multiply = 1.25 } }
+				add_modifier = {
+					name = cwp_sh_factories_closing
+					years = 15
+					is_decaying = yes
+					multiplier = cwp_sh_pressure_scale
+				}
+			}
+			add_journal_entry = { type = je_cwp_sh_left_behind }
+		}
 		trigger_event = { id = cwp_sh_lb.1 days = 1 popup = yes }
 	}
 }
@@ -94,6 +129,30 @@ cwp_trial.5 = {
 	orphan = yes
 	immediate = {
 		set_variable = { name = cwp_sh_lb_wave value = 2 }
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_left_behind } }
+			set_variable = { name = cwp_sh_lb_months value = 0 }
+			set_variable = { name = cwp_sh_lb_protected_years value = 0 }
+			set_variable = { name = cwp_sh_lb_shared_years value = 0 }
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					cwp_sh_factory_levels >= 1
+				}
+				order_by = cwp_sh_factory_levels
+				max = 3
+				check_range_bounds = no
+				set_variable = cwp_sh_lb_state
+				set_variable = { name = cwp_sh_lb_goal value = { value = cwp_sh_workplaces multiply = 1.25 } }
+				add_modifier = {
+					name = cwp_sh_factories_closing
+					years = 15
+					is_decaying = yes
+					multiplier = cwp_sh_pressure_scale
+				}
+			}
+			add_journal_entry = { type = je_cwp_sh_left_behind }
+		}
 		trigger_event = { id = cwp_sh_lb.2 days = 1 popup = yes }
 	}
 }
@@ -114,6 +173,16 @@ cwp_trial.6 = {
 		if = {
 			limit = { exists = scope:cwp_trial_leader }
 			set_variable = { name = cwp_sh_bs_leader value = scope:cwp_trial_leader }
+			if = {
+				limit = { NOT = { has_journal_entry = je_cwp_sh_backsliding } }
+				set_variable = { name = cwp_sh_bs_months value = 0 }
+				set_variable = { name = cwp_sh_bs_power_months value = 0 }
+				set_variable = { name = cwp_sh_bs_calm_months value = 0 }
+				set_variable = { name = cwp_sh_bs_out_months value = 0 }
+				set_variable = { name = cwp_sh_bs_shortcuts value = 0 }
+				scope:cwp_trial_leader = { add_modifier = { name = cwp_sh_bs_populist } }
+				add_journal_entry = { type = je_cwp_sh_backsliding }
+			}
 			trigger_event = { id = cwp_sh_bs.1 days = 1 popup = yes }
 			trigger_event = { id = cwp_sh_bs.2 days = 3 popup = yes }
 			trigger_event = { id = cwp_sh_bs.3 days = 5 popup = yes }
@@ -131,6 +200,10 @@ cwp_trial.7 = {
 			limit = { NOT = { has_variable = cwp_sh_ap_months } }
 			set_variable = { name = cwp_sh_ap_months value = 0 }
 		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_after_plan } }
+			add_journal_entry = { type = je_cwp_sh_after_plan }
+		}
 		trigger_event = { id = cwp_sh_ap.1 days = 1 popup = yes }
 		trigger_event = { id = cwp_sh_ap.2 days = 3 popup = yes }
 	}
@@ -144,6 +217,14 @@ cwp_trial.8 = {
 		if = {
 			limit = { NOT = { has_variable = cwp_sh_age } }
 			set_variable = { name = cwp_sh_age value = 30 }
+		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_ageing } }
+			set_variable = { name = cwp_sh_ag_door_years value = 0 }
+			set_variable = { name = cwp_sh_ag_paid_years value = 0 }
+			set_variable = { name = cwp_sh_ag_robots value = 0 }
+			add_journal_entry = { type = je_cwp_sh_ageing }
+			cwp_sh_ag_refresh = yes
 		}
 		trigger_event = { id = cwp_sh_ag.1 days = 1 popup = yes }
 	}
@@ -161,6 +242,12 @@ cwp_trial.9 = {
 		if = {
 			limit = { NOT = { has_global_variable = cwp_sh_heat } }
 			set_global_variable = { name = cwp_sh_heat value = 1 }
+		}
+		if = {
+			limit = { NOT = { has_journal_entry = je_cwp_sh_climate } }
+			set_variable = { name = cwp_sh_cl_adapt_months value = 0 }
+			set_variable = { name = cwp_sh_cl_clean value = cwp_sh_clean_share }
+			add_journal_entry = { type = je_cwp_sh_climate }
 		}
 		trigger_event = { id = cwp_sh_cl.1 days = 1 popup = yes }
 		trigger_event = { id = cwp_sh_cl.2 days = 3 popup = yes }
