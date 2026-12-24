@@ -16,6 +16,12 @@ What counts as "used"
   5. State region and hub names (map_data)
   6. Keys inside other texts ($key$, [concept_x], tooltips, Localize) and in the mod's gui files
 
+It also reports data functions ([SCOPE.sCountry('x').GetName]) that vanilla never uses in any text or gui file, because
+the game shows nothing, or an error, for a function it does not know. The names only: it does not check that a function
+fits the object it is called on, or that a saved scope exists, and it does not see an expression that spans several
+lines or the outer part of one with brackets inside ([A(Concept('concept_x','[concept_x]'))]). A function that the game has but vanilla never uses goes
+in loc_allow.txt.
+
 Where a text may come from
   The mod's localization/english, counting only lines the game can load (BOM, l_english header, file name, line
   syntax), or vanilla's English. Vanilla's files may not be in this public repo, so vanilla_loc.bin holds only short
@@ -40,8 +46,8 @@ MOD = os.path.abspath(os.path.join(HERE, '..', '..'))
 VANILLA_BIN = os.path.join(HERE, 'vanilla_loc.bin')
 ALLOW = os.path.join(HERE, 'loc_allow.txt')
 WIDTH = 6           # bytes per hash; about one false match per billion lookups
-SECTIONS = ('keys', 'gaps')
-MAGIC = b'CWPLOC2\n'
+SECTIONS = ('keys', 'gaps', 'functions')
+MAGIC = b'CWPLOC3\n'
 
 
 # ---------------------------------------------------------------- reading files
@@ -310,6 +316,10 @@ CHOICE_CALL = re.compile(r'\b(SelectLocalization|AddLocalizationIf)\(')
 QUOTED_KEY = re.compile(r"^\s*'([\w.\-]+)'\s*$")
 CUSTOM_REF = re.compile(r"GetCustom\(\s*'([\w.\-]+)'")
 GUI_FIELD = re.compile(r'\b(?:text|tooltip)\s*=\s*(?:"([^"\n]*)"|([\w.\-]+))')
+GUI_CODE = re.compile(r'(?:"[^"]*"|[^"#])*"?')          # a gui line up to its comment
+EXPRESSION = re.compile(r'(?<!@)\[([^\[\]\n]+)\]')
+NOT_CODE = re.compile(r"'[^']*'|\|[^,()]*$")       # quoted arguments and the number format at the end
+FUNCTION = re.compile(r'\b(?!concept_)[A-Za-z_]\w*')
 PARAM = re.compile(r'\$(\w+)\$')
 
 
@@ -343,6 +353,7 @@ class Usage:
         self.need = {}                      # key -> (where, why), first use
         self.custom_used = {}
         self.custom_defs = set()
+        self.functions = {}                 # name of a data function or object -> its uses, (where, why)
         self.sentences = {}
         self.unnamed = []                   # (id, where, message): objects without the field that names their text
         self.trees = {}
@@ -511,6 +522,9 @@ class Usage:
 
     # 6. keys inside other texts and in gui files
     def _refs(self, text, where, why):
+        for m in EXPRESSION.finditer(text):
+            for name in FUNCTION.findall(NOT_CODE.sub('', m.group(1))):
+                self.functions.setdefault(name, []).append((where, why))
         for m in LOC_REF.finditer(text):
             self.add(m.group(1), where, why)
         for rx in (CONCEPT_REF, TOOLTIP_REF, LOCALIZE_REF):
@@ -531,7 +545,7 @@ class Usage:
         for p in files(self.root, 'gui', '.gui'):
             f = os.path.relpath(p, self.root).replace('\\', '/')
             for i, line in enumerate(read(p).splitlines(), 1):
-                line = re.sub(r'^\s*#.*', '', line)
+                line = GUI_CODE.match(line).group()
                 self._refs(line, f'{f}:{i}', 'gui')
                 for m in GUI_FIELD.finditer(line):
                     v = m.group(1) if m.group(1) is not None else m.group(2)
@@ -546,7 +560,7 @@ def digest(key):
 
 
 def load_vanilla():
-    """keys, gaps: hashes. defined: custom localization or trigger/effect localization name -> its files.
+    """keys, gaps, functions: hashes. defined: custom localization or trigger/effect localization name -> its files.
     calls: vanilla text key -> custom localizations it calls."""
     with open(VANILLA_BIN, 'rb') as f:
         data = f.read()
@@ -570,7 +584,7 @@ def build_vanilla(game):
         sys.exit(f'no localization/english in {game}')
     u = Usage(game)
     gaps = {k for k in u.need if k not in u.loc} | {name for name, _, _ in u.unnamed}
-    sets = {'keys': u.loc, 'gaps': gaps}
+    sets = {'keys': u.loc, 'gaps': gaps, 'functions': u.functions}
     lines = {f'defined\t{name}\t{where.rsplit(":", 1)[0]}' for folder in DEFINITION_FOLDERS
              for name, (_, where) in u.objects(folder).items()}
     lines |= {f'calls\t{key}\t{m.group(1)}' for key, (text, _, _) in u.loc.items() for m in CUSTOM_REF.finditer(text)
@@ -636,6 +650,14 @@ def check(root, vanilla, allow):
                 used_allow.add(name)
             else:
                 findings.append((where, f"GetCustom('{name}') is not defined in common/customizable_localization [{why}]"))
+    for name, uses in u.functions.items():
+        if digest(name) in vanilla['functions']:
+            continue
+        if name in allow:
+            used_allow.add(name)
+        else:
+            findings += [(where, f"vanilla never uses the data function '{name}': check its name [{why}]")
+                         for where, why in dict.fromkeys(uses)]
     for name, (where, why) in u.sentences.items():
         if name not in u.sentence_defs and name not in loaded:
             findings.append((where, f"'{name}' is not defined in common/trigger_localization or effect_localization [{why}]"))
@@ -677,7 +699,7 @@ def main():
         print(f'{where}: {msg}')
     print(f'check_loc: {len(u.need)} keys used, {len(u.loc)} English texts in the mod, {len(findings)} problem(s)')
     if findings:
-        print('Add the text under localization/english/cwp/ (docs/agents/loc-style.md), or fix the key.')
+        print('Add the text under localization/english/cwp/ (docs/agents/loc-style.md), or fix the name.')
     return 1 if findings else 0
 
 
