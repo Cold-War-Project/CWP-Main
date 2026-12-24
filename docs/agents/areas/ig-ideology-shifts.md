@@ -243,4 +243,5 @@ Pop-weight changes (decision 13) belong to the IG-attraction work. P3 items stay
 
 - **Do not REPLACE a trigger in a `zz_vanilla_` file that `00_scripted_triggers.txt` (a same-name overwrite) already defines**: the later copy wins and the edit in `00_` is dead. The same holds for `common/political_movements/`.
 - Uses where the whole family is too wide have their own trigger in `cwp_ideology_triggers.txt`: `cwp_has_communist_ideology` (council republic, communist revolt names and clothes, the election event "False Democracy", the single-party events about communists, the majority movement's penalty, the hardline communist strategy), `cwp_has_early_socialist_ideology` (the two republic laws, next to `cwp_ai_approves_*`), `cwp_ai_wants_crown_restored` (the monarchy law).
-- The reformist communist strategy takes the socialist family without Marxist-Leninists and Maoists.
+- The reformist communist strategy takes the socialist family without Marxist-Leninists and Maoists; the conservative one takes the progressive family and vanguardists, without neocommunists.
+- Still open: `has_reactionary_ideology` is live from `zz_vanilla_scripted_triggers.txt`, which adds the royalist to the list in `00_`; the tooltip does not name the royalist.
