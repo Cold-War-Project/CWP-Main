@@ -1,8 +1,8 @@
 ﻿namespace = cwp_nbr
 # Cold War Project: quarrel with the neighbours (docs/agents/areas/neighbour-quarrel.md). scope:cwp_nbr_h is the host,
 # cwp_nbr_n the home country of the settlers, cwp_nbr_s the host state, cwp_nbr_cu their culture (not set in the
-# shared-culture variant, marked by cwp_nbr_settlers on the host). In the journal
-# entry cwp_nbr_o is the other side. Debug: event cwp_nbr.90 to cwp_nbr.95 TAG.
+# shared-culture variant, marked by cwp_nbr_settlers on the host), cwp_nbr_x a named exile. In the journal
+# entry cwp_nbr_o is the other side. Debug: event cwp_nbr.90 to cwp_nbr.97 TAG.
 
 # ---- .1 the host's choice ----
 cwp_nbr.1 = {
@@ -1305,6 +1305,212 @@ cwp_nbr.32 = {
 	}
 }
 
+cwp_nbr.41 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_exiles_expel_run = yes
+	}
+}
+
+cwp_nbr.42 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nbr_open_1_run = yes
+	}
+}
+
+# ---- .40 the neighbour's exiles, to the country that shelters them ----
+cwp_nbr.40 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.40.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.40.d_named
+				trigger = { exists = scope:cwp_nbr_x }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.40.d
+				trigger = { always = yes }
+			}
+		}
+	}
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	duration = 3
+	trigger = {
+		var:cwp_nbr_home ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
+	}
+	immediate = {
+		cwp_nbr_load_host = yes
+		cwp_nbr_load_exile = yes
+	}
+	option = {
+		name = cwp_nbr.40.a
+		custom_tooltip = cwp_nbr_exiles_go_tt
+		add_modifier = {
+			name = cwp_nbr_exiles_expelled
+			months = 36
+		}
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = 20
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.41 } }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_n)" >= relations_threshold:neutral }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_nbr_n = {
+						army_power_projection >= {
+							value = root.army_power_projection
+							multiply = 2
+						}
+					}
+				}
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.40.b
+		default_option = yes
+		custom_tooltip = cwp_nbr_refuse_tt
+		add_modifier = {
+			name = cwp_nbr_asylum
+			months = 36
+		}
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = -20
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.42 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+	option = {
+		name = cwp_nbr.40.c
+		custom_tooltip = cwp_nbr_refuse_tt
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nbr_exile_funds
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		change_infamy = 3
+		change_relations = {
+			country = scope:cwp_nbr_n
+			value = -35
+		}
+		scope:cwp_nbr_n = {
+			add_modifier = {
+				name = cwp_nbr_exile_broadcasts
+				months = 24
+			}
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.42 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_n)" <= relations_threshold:cold }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_revenue_week <= 0 }
+				add = -20
+			}
+		}
+	}
+}
+
+# ---- .50 smuggling, to the country the goods are smuggled into ----
+cwp_nbr.50 = {
+	type = country_event
+	placement = root
+	title = cwp_nbr.50.t
+	desc = cwp_nbr.50.d
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	duration = 3
+	trigger = {
+		var:cwp_nbr_host ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
+	}
+	immediate = {
+		cwp_nbr_load_home = yes
+	}
+	option = {
+		name = cwp_nbr.50.a
+		custom_tooltip = cwp_nbr_refuse_tt
+		change_relations = {
+			country = scope:cwp_nbr_h
+			value = -10
+		}
+		hidden_effect = { trigger_event = { id = cwp_nbr.42 } }
+		ai_chance = {
+			base = 45
+		}
+	}
+	option = {
+		name = cwp_nbr.50.b
+		custom_tooltip = cwp_nbr_opens_closed_tt
+		show_as_tooltip = { add_modifier = { name = cwp_nbr_stage_closed } }
+		add_modifier = {
+			name = cwp_nbr_customs_drive
+			months = 24
+		}
+		change_relations = {
+			country = scope:cwp_nbr_h
+			value = -20
+		}
+		# As with an embargo: the entry opens at step 2, and the other side hears that the frontier is closed.
+		hidden_effect = { trigger_event = { id = cwp_nbr.15 } }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_h)" <= relations_threshold:cold }
+				add = 20
+			}
+		}
+	}
+	option = {
+		name = cwp_nbr.50.c
+		default_option = yes
+		add_modifier = {
+			name = cwp_nbr_smuggling_tolerated
+			months = 36
+		}
+		custom_tooltip = cwp_nbr_no_quarrel_tt
+		hidden_effect = { cwp_nbr_end_from_home = yes }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { "relations(scope:cwp_nbr_h)" >= relations_threshold:neutral }
+				add = 10
+			}
+		}
+	}
+}
+
 # ---- debug (console): open a quarrel with TAG as host, ignoring the roll and most conditions ----
 cwp_nbr.90 = {
 	type = country_event
@@ -1366,5 +1572,24 @@ cwp_nbr.95 = {
 			set_variable = cwp_nbr_strain
 			trigger_event = { id = cwp_nbr.30 popup = yes }
 		}
+	}
+}
+
+# Exiles, TAG shelters them (cwp_nbr.40), and smuggling, TAG sells the goods (cwp_nbr.50 goes to a neighbor).
+cwp_nbr.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_nbr_debug_open_other = { FIRST = cwp_nbr_home_exiles START = cwp_nbr_start_exiles }
+	}
+}
+
+cwp_nbr.97 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_nbr_debug_open_other = { FIRST = cwp_nbr_home_smuggling START = cwp_nbr_start_smuggling }
 	}
 }

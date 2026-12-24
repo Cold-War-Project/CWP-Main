@@ -159,16 +159,114 @@ cwp_nbr_home_has_settlers = {
 	}
 }
 
+# Country scope (reads scope:cwp_nbr_h): a neighbour with a quarrel over people, over exiles or over smuggling.
+cwp_nbr_home_any = {
+	cwp_nbr_home_basic = yes
+	OR = {
+		cwp_nbr_home_people = yes
+		cwp_nbr_home_exiles = yes
+		cwp_nbr_home_smuggling = yes
+	}
+}
+
+cwp_nbr_home_people = {
+	cwp_nbr_home_full = yes
+	OR = {
+		cwp_nbr_home_has_community = yes
+		cwp_nbr_home_has_settlers = yes
+	}
+}
+
+# Country scope (reads scope:cwp_nbr_h): what the two newer kinds ask beside cwp_nbr_home_basic.
+cwp_nbr_home_other_basic = {
+	country_rank < rank_value:great_power
+	NOT = { has_variable = cwp_nbr_complaint_cd }
+	cwp_nbr_bad_blood = yes
+}
+
+# The host shelters this country's opposition: an agitator from here lives there, or the two regimes are opposed and a
+# radical movement here has somewhere to flee to.
+cwp_nbr_home_exiles = {
+	cwp_nbr_home_other_basic = yes
+	OR = {
+		cwp_nbr_home_has_named_exile = yes
+		AND = {
+			cwp_nbr_regimes_opposed = yes
+			any_political_movement = {
+				political_movement_support >= cwp_nbr_exile_support
+				political_movement_radicalism >= cwp_nbr_exile_radicalism
+			}
+		}
+	}
+}
+
+cwp_nbr_home_has_named_exile = {
+	save_temporary_scope_as = cwp_nbr_self
+	scope:cwp_nbr_h = {
+		any_scope_character = { cwp_nbr_is_exile_from_self = yes }
+	}
+}
+
+# Character scope (reads scope:cwp_nbr_self, a country).
+cwp_nbr_is_exile_from_self = {
+	has_role_of_type = agitator
+	exists = home_country
+	home_country = { this = scope:cwp_nbr_self }
+}
+
+cwp_nbr_regimes_opposed = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			scope:cwp_nbr_h = { cwp_cw_is_communist_state = no }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			scope:cwp_nbr_h = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_nbr_h = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_nbr_h = { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+# Goods come over the border from the host, where they are cheap, to this country, where they are dear.
+cwp_nbr_home_smuggling = {
+	cwp_nbr_home_other_basic = yes
+	NOT = { market_capital.market = scope:cwp_nbr_h.market_capital.market }
+	OR = {
+		cwp_nbr_gap_in = { G = clothes }
+		cwp_nbr_gap_in = { G = consumer_electronics }
+		cwp_nbr_gap_in = { G = coffee }
+		cwp_nbr_gap_in = { G = tobacco }
+		cwp_nbr_gap_in = { G = liquor }
+		cwp_nbr_gap_in = { G = refined_fuel }
+		cwp_nbr_gap_in = { G = sugar }
+	}
+}
+
+# G: a good. Country scope (reads scope:cwp_nbr_h).
+cwp_nbr_gap_in = {
+	market ?= { mg:$G$ ?= { market_goods_pricier >= cwp_nbr_price_gap } }
+	scope:cwp_nbr_h = {
+		market ?= {
+			mg:$G$ ?= {
+				market_goods_sell_orders > 0
+				NOT = { market_goods_pricier > 0 }
+			}
+		}
+	}
+}
+
 # Country scope: a host with some neighbour to quarrel with.
 cwp_nbr_host_ok = {
 	save_temporary_scope_as = cwp_nbr_h
-	any_country = {
-		cwp_nbr_home_full = yes
-		OR = {
-			cwp_nbr_home_has_community = yes
-			cwp_nbr_home_has_settlers = yes
-		}
-	}
+	any_country = { cwp_nbr_home_any = yes }
 }
 
 # Debug (cwp_nbr.90 and .91): the neighbour test without the pressure, relations, size and living standard tests.

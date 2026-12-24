@@ -21,7 +21,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
-| `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`): trigger, opening events, journal entry on both sides, endings, frequency estimate, debug events |
+| `areas/neighbour-quarrel.md` | Quarrel with the neighbours (`cwp_nbr_`; settlers, exiles, smuggling): trigger, opening events, settlement, journal entry on both sides, endings, frequency estimate, debug events |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
 | `areas/state-traits.md` | State traits for 1946-2046: the `tools/state_traits` spec and generator, the tech-gate rules, open map gaps |

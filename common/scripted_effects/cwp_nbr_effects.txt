@@ -20,9 +20,12 @@ cwp_nbr_yearly = {
 			}
 		}
 	}
-	random_country = {
-		limit = { has_variable = cwp_nbr_rolled }
-		cwp_nbr_open = yes
+	random = {
+		chance = cwp_nbr_year_chance
+		random_country = {
+			limit = { has_variable = cwp_nbr_rolled }
+			cwp_nbr_open = yes
+		}
 	}
 	every_country = {
 		limit = { has_variable = cwp_nbr_rolled }
@@ -30,29 +33,47 @@ cwp_nbr_yearly = {
 	}
 }
 
-# Country scope (the host).
+# Country scope (the host). One neighbour with any reason, then one of the reasons that fit.
 cwp_nbr_open = {
 	save_scope_as = cwp_nbr_h
 	clear_saved_scope = cwp_nbr_n
 	random_country = {
-		limit = {
-			cwp_nbr_home_full = yes
-			OR = {
-				cwp_nbr_home_has_community = yes
-				cwp_nbr_home_has_settlers = yes
-			}
-		}
+		limit = { cwp_nbr_home_any = yes }
 		save_scope_as = cwp_nbr_n
 	}
 	if = {
 		limit = { exists = scope:cwp_nbr_n }
+		# A variable, not a saved scope: a scope saved inside random_list is lost after it.
+		random_list = {
+			3 = {
+				trigger = { scope:cwp_nbr_n = { cwp_nbr_home_people = yes } }
+				set_variable = { name = cwp_nbr_pick value = 1 }
+			}
+			3 = {
+				trigger = { scope:cwp_nbr_n = { cwp_nbr_home_exiles = yes } }
+				set_variable = { name = cwp_nbr_pick value = 3 }
+			}
+			2 = {
+				trigger = { scope:cwp_nbr_n = { cwp_nbr_home_smuggling = yes } }
+				set_variable = { name = cwp_nbr_pick value = 4 }
+			}
+		}
 		if = {
+			limit = { var:cwp_nbr_pick ?= 3 }
+			cwp_nbr_start_exiles = yes
+		}
+		else_if = {
+			limit = { var:cwp_nbr_pick ?= 4 }
+			cwp_nbr_start_smuggling = yes
+		}
+		else_if = {
 			limit = { scope:cwp_nbr_n = { cwp_nbr_home_has_community = yes } }
 			cwp_nbr_start_community = yes
 		}
 		else = {
 			cwp_nbr_start_settlers = yes
 		}
+		cwp_nbr_rm = { V = cwp_nbr_pick }
 	}
 }
 
