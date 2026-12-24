@@ -30,6 +30,14 @@ Leading a region: Middle East influence +10%, prestige +5%; Southeast Asia prest
 
 `cwp_th.20` to `.23`, one per region and superpower, at most once in 24 months. West: `doctrine`, `development`, `restraint`, `own` (pillars, counterinsurgency, security aid, minority governments). East: `clients`, `liberation`, `coexist`. What a policy does in a country is one modifier (`cwp_th_country_modifiers`). The money is one modifier for all policies (`cwp_th_policy_cost`).
 
+## Answers and crises (`cwp_th_answer_effects.txt`)
+
+When a country changes sides, the superpower that lost it is asked (`cwp_th.1`): demand, draw a line at the neighbors, open the intervention file, or accept. Limits: one question in 6 months per superpower, 18 per region, 60 per country, none for a state's first three years.
+
+A demand starts a crisis, at most one in the world: `.2` patron, `.3` challenger, `.4` patron, `.5` challenger's last word; each step raises the stakes (1 to 5). One proposal of neutrality per crisis (`.6`, `.12`), a neutral mediator (`.11`), and the country itself can declare neutrality (`.7`). Backing down costs 8 credibility and 5% prestige per step and 10 relations with every country that relies on our word. Nothing here starts a war. A crisis nobody answers cools after ten months. Recorded as `th_crisis`.
+
+A courted country gets offers from both superpowers once in three years (`.8`, `.9`). When a major ally attacks a country of the four regions, its superpower restrains it or stands by it, and the region remembers for five years (`.10`).
+
 ## Names for other content (read only)
 
 | Name | Scope | Meaning |
@@ -45,5 +53,6 @@ Guard reads with `has_global_variable` or `?=`.
 
 ## Levers
 
+- Too many crises: the limits in `cwp_th_ask_in`, then the weight of option a in `cwp_th.1`. One ending dominates: option weights in `.2` to `.6`.
 - Too much stays uncommitted: lower the 20 in `cwp_th_read_side`. Sides flicker: raise the three months or lower the 5.
 - One camp always leads a region: the region block at the end of the two point values, then the option weights of the policy events.

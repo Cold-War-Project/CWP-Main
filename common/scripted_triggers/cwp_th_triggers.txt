@@ -371,3 +371,71 @@ cwp_th_can_be_pillar = {
 	army_size >= 5
 	global_var:cwp_cw_west_leader ?= { relations:prev > relations_threshold:poor }
 }
+
+# scope:cwp_th_country = the country that turned: its neighbors that the rival has not won, seen from a leader (root)
+cwp_th_line_covers = {
+	is_adjacent_to_country = scope:cwp_th_country
+	cwp_th_counts = yes
+	has_variable = cwp_th_side
+	NOT = { cwp_cw_is_communist_state = yes }
+	trigger_if = {
+		limit = { root = { cwp_cw_is_west_leader = yes } }
+		NOT = { cwp_th_on_east_side = yes }
+	}
+	trigger_else = {
+		NOT = { cwp_th_on_west_side = yes }
+	}
+}
+cwp_th_behind_line = {
+	has_variable = cwp_th_line
+	var:cwp_th_line = flag:$CAMP$
+}
+
+# scope:cwp_th_loser backed down: who relied on its word?
+cwp_th_is_ally_of_loser = {
+	NOT = { this = scope:cwp_th_country }
+	OR = {
+		AND = {
+			scope:cwp_th_loser = { cwp_cw_is_west_leader = yes }
+			cwp_th_src_promise = { CAMP = west }
+		}
+		AND = {
+			scope:cwp_th_loser = { cwp_cw_is_east_leader = yes }
+			cwp_th_src_promise = { CAMP = east }
+		}
+	}
+}
+
+# In an event of a crisis: it still runs, and we play this part in it
+cwp_th_crisis_role = {
+	cwp_th_crisis_runs = yes
+	global_var:cwp_th_$ROLE$ = this
+}
+
+# A member of the camp, not its leader, that attacked an uncommitted or rival country of the four regions
+cwp_th_attacks_region = {
+	has_variable = cwp_cw_$CAMP$
+	is_subject = no
+	is_revolutionary = no
+	cwp_th_is_leader = no
+	country_rank >= rank_value:major_power
+	is_at_war = yes
+	NOT = { has_variable = cwp_th_allies_war_told }
+	diplomatic_play ?= {
+		is_war = yes
+		initiator ?= prev
+		target ?= {
+			cwp_th_counts = yes
+			NOT = {
+				has_variable = cwp_th_side
+				var:cwp_th_side = flag:$CAMP$
+			}
+			OR = {
+				cwp_th_in = { R = me }
+				cwp_th_in = { R = se }
+				cwp_th_in = { R = la }
+				cwp_th_in = { R = af }
+			}
+		}
+	}
+}
