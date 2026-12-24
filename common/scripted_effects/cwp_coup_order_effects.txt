@@ -86,10 +86,22 @@ cwp_coup_restore_law = {
 	}
 }
 
-# The constitution of the old order: form of state, distribution of power, free speech, internal security.
+# The constitution of the old order: form of state, distribution of power, free speech, internal security. A
+# parliamentary republic and an autocracy exclude each other, so whichever of the two is in force goes first.
 cwp_coup_restore_constitution = {
-	cwp_coup_restore_law = { LAW = governance }
-	cwp_coup_restore_law = { LAW = power }
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_parliamentary_republic
+			has_variable = cwp_coup_old_governance
+			NOT = { has_law = var:cwp_coup_old_governance }
+		}
+		cwp_coup_restore_law = { LAW = governance }
+		cwp_coup_restore_law = { LAW = power }
+	}
+	else = {
+		cwp_coup_restore_law = { LAW = power }
+		cwp_coup_restore_law = { LAW = governance }
+	}
 	cwp_coup_restore_law = { LAW = speech }
 	cwp_coup_restore_law = { LAW = security }
 }
@@ -144,6 +156,18 @@ cwp_coup_restore_civilian_ruler = {
 			check_range_bounds = no
 			leader ?= { set_character_as_ruler = yes }
 		}
+	}
+}
+
+# Autocracy excludes a parliamentary republic, so the presidency comes first.
+cwp_coup_activate_autocracy = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_parliamentary_republic }
+		activate_law = law_type:law_presidential_republic
+	}
+	if = {
+		limit = { NOT = { has_law = law_type:law_autocracy } }
+		activate_law = law_type:law_autocracy
 	}
 }
 
@@ -204,10 +228,7 @@ cwp_coup_revolutionary_regime = {
 		}
 		cwp_coup_seat_leader = yes
 	}
-	if = {
-		limit = { NOT = { has_law = law_type:law_autocracy } }
-		activate_law = law_type:law_autocracy
-	}
+	cwp_coup_activate_autocracy = yes
 }
 
 # The new rulers decide how to govern: the event fits the kind of coup (cwp_coup_variant).
@@ -247,8 +268,13 @@ cwp_coup_ai_course = {
 	}
 }
 
-# The end of a party's monopoly of power: a republic with free elections, speech and assembly.
+# The end of a party's monopoly of power: a republic with free elections, speech and assembly. The franchise first: a
+# parliamentary republic excludes an autocracy.
 cwp_coup_restore_civil_rights = {
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:law_universal_suffrage } }
+		activate_law = law_type:law_universal_suffrage
+	}
 	if = {
 		limit = {
 			NOR = {
@@ -257,10 +283,6 @@ cwp_coup_restore_civil_rights = {
 			}
 		}
 		activate_law = law_type:law_parliamentary_republic
-	}
-	if = {
-		limit = { NOT = { has_law_or_variant = law_type:law_universal_suffrage } }
-		activate_law = law_type:law_universal_suffrage
 	}
 	if = {
 		limit = {

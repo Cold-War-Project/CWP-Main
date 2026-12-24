@@ -82,8 +82,8 @@ cwp_coup_unmark_plotter = {
 	}
 }
 
-# The reports reach the government (cwp_coup.10) or a plot opens (cwp_coup_open_domestic_plot): a disloyal officer leads it, Armed Forces men first, then the
-# strongest (cwp_coup_plotter_rank). Vanilla's ip4_coup.1 immediate with the mod's candidate trigger. If cwp_coup.10 is
+# The reports reach the government (cwp_coup.10) or a plot opens (cwp_coup_open_domestic_plot): a disloyal officer
+# leads it, Armed Forces men first, then the strongest (cwp_coup_plotter_rank). Vanilla's ip4_coup.1 immediate with the mod's candidate trigger. If cwp_coup.10 is
 # cancelled (plotter dead or exiled), its after block does not run; cwp_coup_is_under_way then ignores the stale
 # coup_event_active because no marked plotter is left.
 cwp_coup_begin_plot = {
@@ -302,6 +302,15 @@ cwp_coup_succeed = {
 	cwp_coup_save_scopes = yes
 	custom_tooltip = pronunciamento_victory_tt
 	hidden_effect = {
+		if = { # A takeover without a plot (another module's landing): the risk entry's preview of the kind does not apply
+			limit = {
+				NOR = {
+					has_variable = cwp_coup_rolling
+					has_journal_entry = je_cwp_coup
+				}
+			}
+			cwp_coup_forget_variant = yes
+		}
 		if = { # A counter-coup keeps the record of the order before the first coup
 			limit = {
 				OR = {
@@ -553,7 +562,7 @@ cwp_coup_expose_sponsor = {
 			set_variable = { name = cwp_coup_sponsor_exposed days = 365 }
 			if = {
 				limit = { NOT = { has_variable = cwp_coup_foreign_suspected } }
-				set_variable = { name = cwp_coup_foreign_suspected days = 730 }
+				set_variable = { name = cwp_coup_foreign_suspected days = 1200 } # Outlasts the plot (1095 days)
 			}
 			set_variable = { name = cwp_coup_exposed_by value = var:coup_sponsor years = 10 }
 			create_diplomatic_catalyst = {
@@ -591,7 +600,7 @@ cwp_coup_suspect_sponsor = {
 				country = var:coup_sponsor
 				value = -20
 			}
-			set_variable = { name = cwp_coup_foreign_suspected days = 730 }
+			set_variable = { name = cwp_coup_foreign_suspected days = 1200 } # Outlasts the plot (1095 days)
 			if = { # The journal entry now names the kind of plot
 				limit = {
 					has_variable = cwp_coup_variant
