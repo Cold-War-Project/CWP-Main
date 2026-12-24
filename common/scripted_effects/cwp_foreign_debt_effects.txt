@@ -1073,21 +1073,24 @@ cwp_fd_offer_project = {
 			var:cwp_fd_unfinished_type = { save_scope_as = cwp_fd_type }
 		}
 		else = {
-			random_list = {
-				40 = { bt:building_hydroelectric_power_plant = { save_scope_as = cwp_fd_type } }
-				40 = { bt:building_steelworks = { save_scope_as = cwp_fd_type } }
-				20 = { bt:building_chemical_plants = { save_scope_as = cwp_fd_type } }
+			# A number is drawn first: a scope saved inside random_list was not set when the site was chosen (launch log,
+			# 24 December 2026).
+			set_variable = {
+				name = cwp_fd_draw
+				value = { integer_range = { min = 1 max = 100 } }
 			}
-			ordered_scope_state = {
-				limit = {
-					is_incorporated = yes
-					cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type }
-				}
-				order_by = state_population
-				position = 0
-				check_range_bounds = no
-				save_scope_as = cwp_fd_site
+			if = {
+				limit = { var:cwp_fd_draw <= 40 }
+				cwp_fd_choose_site = { BUILDING = building_hydroelectric_power_plant }
 			}
+			else_if = {
+				limit = { var:cwp_fd_draw <= 80 }
+				cwp_fd_choose_site = { BUILDING = building_steelworks }
+			}
+			else = {
+				cwp_fd_choose_site = { BUILDING = building_chemical_plants }
+			}
+			remove_variable = cwp_fd_draw
 		}
 	}
 	if = {
@@ -1102,6 +1105,21 @@ cwp_fd_offer_project = {
 		else = {
 			cwp_fd_sign_project_sized_by = { LENDER = root }
 		}
+	}
+}
+
+# Borrower scope: BUILDING goes to the most populous incorporated state that can take it.
+cwp_fd_choose_site = {
+	bt:$BUILDING$ = { save_scope_as = cwp_fd_type }
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			can_construct_building = $BUILDING$
+		}
+		order_by = state_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_fd_site
 	}
 }
 
