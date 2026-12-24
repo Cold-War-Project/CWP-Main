@@ -18,7 +18,8 @@ cwp_emp_set_hardliners_govern = {
 	}
 }
 
-# A law that majority rule needs is being enacted: the vote, or a citizenship law without a color bar.
+# A law that majority rule needs is being enacted: the vote, or a citizenship law without a color bar. National supremacy
+# is one of those (cwp_afr_has_minority_citizenship does not count it).
 cwp_emp_set_vote_under_way = {
 	is_enacting_law = law_type:law_universal_suffrage
 }
@@ -26,6 +27,7 @@ cwp_emp_set_vote_under_way = {
 cwp_emp_set_citizenship_under_way = {
 	cwp_afr_has_minority_citizenship = yes
 	OR = {
+		is_enacting_law = law_type:law_national_supremacy
 		is_enacting_law = law_type:law_cultural_exclusion
 		is_enacting_law = law_type:law_multicultural
 	}
@@ -64,6 +66,13 @@ cwp_emp_set_siege_wears = {
 			}
 		}
 	}
+}
+
+# cwp_emp_set.6, when the government answers: the entry is still open and no talks have begun since the event came.
+cwp_emp_set_fatigue_stands = {
+	has_journal_entry = je_cwp_afr_minority_rule
+	NOT = { has_variable = cwp_stance_afr_negotiations }
+	NOT = { cwp_sit_c_in_phase = { SIT = mr PHASE = talks } }
 }
 
 # Siege, hold_b: the guerrillas have no neighbor to work from, or no following.
@@ -174,13 +183,16 @@ cwp_emp_set_mr_returns = {
 ### Neighbors
 
 # Scope: a neighbor of $REGIME$. Trade still runs through it: it is settler-ruled itself or a power's colony, and
-# neither it nor its overlord embargoes the regime.
+# neither it nor its overlord embargoes the regime. The regime's own subjects and its overlord do not count: neither can
+# cut off a country that it rules, or that rules it.
 cwp_emp_set_is_lifeline = {
 	is_adjacent_to_country = $REGIME$
 	OR = {
 		cwp_afr_settler_self_government = yes
 		cwp_is_tracked_colony = yes
 	}
+	NOT = { is_subject_of = $REGIME$ }
+	$REGIME$ = { NOT = { is_subject_of = prev } }
 	NOT = { has_variable = cwp_emp_lifeline_closed }
 	NOT = {
 		has_diplomatic_pact = {
@@ -209,26 +221,51 @@ cwp_emp_has_lifeline = {
 
 ### Sanctions
 
-# Scope: the country that would impose the embargo. Only what a fall in relations cannot change.
+# Scope: the country that would impose the embargo. The conditions of the pact (REPLACE:embargo in
+# zz_vanilla_diplomatic_actions.txt), except poor relations, which cwp_emp_set_embargo brings about.
 cwp_emp_set_can_embargo = {
+	save_temporary_scope_as = cwp_emp_set_sender
 	has_technology_researched = international_monetary_policy
 	is_subject = no
 	is_junior_in_customs_union = no
+	country_has_isolationism_or_sakoku = no
 	NOT = { is_in_same_power_bloc = $TARGET$ }
 	$TARGET$ = {
 		is_subject = no
 		is_junior_in_customs_union = no
+		country_has_isolationism_or_sakoku = no
+		NOT = { has_treaty_trade_privilege_with = { TARGET = scope:cwp_emp_set_sender } }
+		NOT = { has_treaty_foreign_investment_rights_with = { TARGET = scope:cwp_emp_set_sender } }
+		NOT = { has_treaty_port_in_market = scope:cwp_emp_set_sender.market }
 	}
-	NOT = {
-		has_diplomatic_pact = {
-			who = $TARGET$
-			type = embargo
-			is_initiator = yes
+	NOT = { cwp_emp_set_embargoes = { TARGET = $TARGET$ } }
+}
+
+# Scope: a country. It embargoes $TARGET$.
+cwp_emp_set_embargoes = {
+	has_diplomatic_pact = {
+		who = $TARGET$
+		type = embargo
+		is_initiator = yes
+	}
+}
+
+# The former overlord that refused recognition has no more reason to: it has recognized the state itself, the world has,
+# or it is gone.
+cwp_emp_set_refusal_over = {
+	has_variable = cwp_emp_set_refused_by
+	OR = {
+		NOT = { has_variable = cwp_sov_unrecognized }
+		NOT = { exists = var:cwp_emp_set_refused_by }
+		is_target_in_variable_list = {
+			name = cwp_recognized_by
+			target = var:cwp_emp_set_refused_by
 		}
 	}
 }
 
-# The regime is due a round of sanctions: a guerrilla war, a banned opposition or an independence nobody recognizes.
+# The regime is due a round of sanctions: a guerrilla war, a banned opposition (not while it is at the table) or an
+# independence nobody recognizes.
 cwp_emp_set_round_due = {
 	is_subject = no
 	NOT = { has_variable = cwp_emp_set_round_cd }
@@ -236,7 +273,10 @@ cwp_emp_set_round_due = {
 	cwp_afr_civil_rights_support_ge = { VALUE = 0.2 }
 	OR = {
 		cwp_sit_c_in_phase = { SIT = mr PHASE = siege }
-		has_variable = cwp_afr_liberation_ban
+		AND = {
+			has_variable = cwp_afr_liberation_ban
+			NOT = { cwp_sit_c_in_phase = { SIT = mr PHASE = talks } }
+		}
 		has_variable = cwp_sov_unrecognized
 	}
 }
@@ -262,12 +302,12 @@ cwp_emp_set_round_candidate = {
 
 ### Leaving the overlord
 
-# The overlord presses for majority rule: it imposed a law on the vote or citizenship in the last 36 months, or an
+# The overlord presses for majority rule: it demanded a law on the vote or citizenship in the last 36 months, or an
 # anti-colonial government governs it while the tide is high.
 cwp_emp_set_is_pressed = {
 	is_subject = yes
 	OR = {
-		has_variable = cwp_emp_set_imposed
+		has_variable = cwp_emp_set_demanded
 		AND = {
 			cwp_emp_set_tide_high = yes
 			overlord ?= { cwp_has_anticolonial_leaning_government = yes }
@@ -327,7 +367,7 @@ cwp_emp_set_recon_can_open = {
 	NOT = { has_journal_entry = je_cwp_emp_reconstruction }
 }
 
-# The popups: the first 144 months, one every 18 months at most.
+# The popups: until the entry is on paper (144 months), and none within 18 months of the last one.
 cwp_emp_set_recon_popup_open = {
 	has_journal_entry = je_cwp_emp_reconstruction
 	NOT = { has_variable = cwp_emp_set_recon_popup_cd }
@@ -351,6 +391,14 @@ cwp_emp_set_recon_earned = {
 cwp_emp_set_recon_seated = {
 	exists = var:cwp_emp_lead
 	var:cwp_emp_lead = { is_primary_culture_of = root }
+}
+
+# The ruling cultures have been half the people or more for 6 months without the majority's culture: nothing left to do.
+cwp_emp_set_recon_void = {
+	cwp_emp_set_ruling_majority = yes
+	cwp_sit_c_held = { KEY = emp_recon_void MONTHS = 6 }
+	cwp_emp_set_recon_earned = no
+	cwp_emp_set_recon_seated = no
 }
 
 # Scope: a primary culture of scope:cwp_emp_set_country. It has made its peace with the new order: loyalists are 20% of
