@@ -40,3 +40,14 @@ Nothing here has run in the game yet.
 - "Near revolt" = at least 25% of the minority radical, or a secession; 24 such months in total end in insurgency,
   which starts a national awakening, so the engine's own secession can follow (template `sr` then takes over).
 - Levers: the 25% threshold, `ai_chance` in events 1 to 3, 60 calm months.
+
+## After the founder (`je_cwp_sa_succession`)
+
+- Two years after independence the ruler of an elected republic is marked as the founder (`cwp_sa_founder` on the
+  character, interest group in `cwp_sa_sc_ig`); a handover governor or a ruler of another culture is not. The entry
+  opens when that ruler is gone after at least five more years, by death, retirement or party vote, while the same
+  interest group governs. At most 8 AI countries.
+- Event 1 the successor, 2 the regional bosses, 3 the first campaign. The founder's child is Indira Gandhi (figure pool
+  template) for India, a generated character elsewhere; the figure pool's guards are respected, so she is never created twice.
+- Endings are read from two elections (`on_election_campaign_end`), government membership and the coup system.
+- Levers: `ai_chance` of the family options (20 in event 1, 25 in event 2), 12 months out of government.

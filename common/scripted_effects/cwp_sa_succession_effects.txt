@@ -1,0 +1,156 @@
+﻿# Cold War Project: after the founder (je_cwp_sa_succession). The first ruler of a new republic is gone; the ruling party finds a successor or splits.
+# docs/agents/areas/south-asia.md
+
+# Country variables:
+#   cwp_sa_sc_wait     timed: 2 years after independence; then the ruler is marked as the founder
+#   cwp_sa_sc_ig       interest group scope: the founder's; cwp_sa_sc_term  timed: 5 years in office before it counts
+#   cwp_sa_sc_opened / _done   flags
+#   cwp_sa_sc_votes    elections held since the entry opened; cwp_sa_sc_settle  timed: months to form a government after one
+#   cwp_sa_sc_out      months in a row the founder's group has been out of government
+#   cwp_sa_sc_split    timed: until the quarrel in the party; cwp_sa_sc_promise_asked flag
+# Character variables: cwp_sa_founder, cwp_sa_heir
+
+# Root = country, yearly.
+cwp_sa_sc_yearly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_sc_started }
+			is_subject = no
+		}
+		set_variable = cwp_sa_sc_started
+		set_variable = { name = cwp_sa_sc_wait months = 24 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_sc_wait }
+			NOT = { has_variable = cwp_sa_sc_ig }
+			NOT = { has_variable = cwp_sa_sc_done }
+			cwp_sa_sc_republic = yes
+			exists = ruler
+			ruler = {
+				culture = { is_primary_culture_of = root }
+				NOT = { has_variable = cwp_handover_governor_var }
+				exists = interest_group
+			}
+		}
+		ruler = {
+			set_variable = cwp_sa_founder
+			interest_group = { save_temporary_scope_as = cwp_sa_sc_g }
+		}
+		set_variable = { name = cwp_sa_sc_ig value = scope:cwp_sa_sc_g }
+		set_variable = { name = cwp_sa_sc_term months = 60 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_sa_sc_opened
+			NOT = { has_variable = cwp_sa_sc_min }
+			NOT = { has_journal_entry = je_cwp_sa_succession }
+		}
+		cwp_sa_sc_cleanup = yes
+	}
+}
+
+# Root = country, monthly while a founder is marked and the entry has not opened.
+cwp_sa_sc_watch = {
+	if = {
+		limit = { cwp_sa_sc_candidate = yes }
+		set_variable = cwp_sa_sc_done
+		# A ruler who lasted less than five years left no gap to fill.
+		if = {
+			limit = { NOT = { has_variable = cwp_sa_sc_term } }
+			set_variable = cwp_sa_sc_opened
+			set_variable = { name = cwp_sa_sc_min months = 2 }
+			set_variable = { name = cwp_sa_sc_votes value = 0 }
+			set_variable = { name = cwp_sa_sc_out value = 0 }
+			set_variable = { name = cwp_sa_sc_split months = 30 }
+			add_journal_entry = { type = je_cwp_sa_succession }
+			trigger_event = { id = cwp_sa_succession.1 days = 10 popup = yes }
+			debug_log = "cwp_sa succession opened [THIS.GetCountry.GetNameNoFormatting]"
+		}
+	}
+}
+
+# Root = country, from the entry's monthly pulse.
+cwp_sa_sc_monthly = {
+	if = {
+		limit = { cwp_sa_sc_party_rules = no }
+		change_variable = { name = cwp_sa_sc_out add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sa_sc_out value = 0 }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_sc_split }
+			NOT = { has_variable = cwp_sa_sc_split_asked }
+			cwp_sa_sc_party_rules = yes
+			in_election_campaign = no
+		}
+		set_variable = cwp_sa_sc_split_asked
+		trigger_event = { id = cwp_sa_succession.2 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sa_sc_promise_asked }
+			in_election_campaign = yes
+			cwp_sa_sc_party_rules = yes
+		}
+		set_variable = cwp_sa_sc_promise_asked
+		trigger_event = { id = cwp_sa_succession.3 popup = yes }
+	}
+}
+
+# Root = country, after each election.
+cwp_sa_sc_election = {
+	change_variable = { name = cwp_sa_sc_votes add = 1 }
+	set_variable = { name = cwp_sa_sc_settle months = 4 }
+}
+
+# Root = country. The founder's child takes over the party and the government.
+cwp_sa_sc_call_heir = {
+	if = {
+		limit = {
+			c:HND ?= this
+			NOT = { has_global_variable = cwp_fig_HND_indira_gandhi }
+			NOT = { is_template_used = cwp_fig_HND_indira_gandhi }
+		}
+		set_global_variable = cwp_fig_HND_indira_gandhi
+		create_character = {
+			template = cwp_fig_HND_indira_gandhi
+			save_scope_as = cwp_sa_heir_ch
+			on_created = { cwp_mark_historical_figure = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			c:HND ?= this
+			any_scope_character = { has_template = cwp_fig_HND_indira_gandhi }
+		}
+		random_scope_character = {
+			limit = { has_template = cwp_fig_HND_indira_gandhi }
+			save_scope_as = cwp_sa_heir_ch
+		}
+	}
+	else = {
+		create_character = {
+			interest_group = var:cwp_sa_sc_ig
+			age = { 28 48 }
+			save_scope_as = cwp_sa_heir_ch
+		}
+	}
+	scope:cwp_sa_heir_ch ?= {
+		set_variable = cwp_sa_heir
+		if = {
+			limit = { is_interest_group_leader = no }
+			set_as_interest_group_leader = yes
+		}
+		set_character_as_ruler = yes
+	}
+}
+
+cwp_sa_sc_cleanup = {
+	remove_variable = cwp_sa_sc_opened
+	remove_variable = cwp_sa_sc_min
+	remove_variable = cwp_sa_sc_split
+	remove_variable = cwp_sa_sc_settle
+}
