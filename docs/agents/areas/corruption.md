@@ -1,6 +1,6 @@
 # Corruption (`cwp_corruption`)
 
-Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit, followed by one commit of review fixes across all parts. Part 3 needs part 2; 4a needs only part 1. Part 4b (military goods) now sits in the part 1 modifiers. To leave a part out, ask for a branch rebuilt without it rather than reverting by hand. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
+Status 23 December 2026: built on its own branch, **not run in game**. Jack decides which parts go in; each part is one commit, followed by one commit of review fixes across all parts. Part 3 needs part 2; 4a needs only part 1. Part 4b (military goods) sits in the part 1 modifiers: to leave it out, delete the two `country_military_goods_cost_mult` lines and the sentences about it in the concept text and `cwp_corruption_systemic_desc`. To leave a part out, ask for a branch rebuilt without it rather than reverting by hand. It replaces the player-only system of the old `master`, which went with the 1.5 interface files.
 
 ## The rule
 
@@ -32,8 +32,8 @@ A country has exactly one corruption modifier at a time (Jack, 24 December 2026:
 | above 20 | `cwp_corruption_moderate` | Tax Waste and government dividends waste +0.2% a point |
 | 40 | `cwp_corruption_high` | the same, and approval of interest groups in government +0.05 a point (+1 at 40, +2 at 60, +3 at 80) |
 | 60 | `cwp_corruption_systemic` | the same, and military goods cost +0.125% a point (+5% at 60) |
-| 80 | `cwp_corruption_kleptocracy` | the same (+7.5% on military goods at 80) |
-| any above 20, strength 0 | `cwp_corruption_effects_off` | none |
+| 80 | `cwp_corruption_kleptocracy` | the same (+7.5% on military goods at 80; at 100, 16% waste, +4 approval, +10% military goods) |
+| any above 20, strength 0 | `cwp_corruption_effects_off` | none; the level itself is in `var:cwp_corruption` |
 | 60 | term in `cwp_coup_pressure` | +1 |
 
 ## Actions
