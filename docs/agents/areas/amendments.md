@@ -32,6 +32,7 @@ Certainty: C certain, P probable.
 | Government by Assembly | FRA | law of 2 Nov 1945: government answerable to the constituent assembly; de Gaulle resigned over it on 20 Jan 1946. Dropped automatically if France goes presidential | C |
 | No Re-election | MEX ARG CHL CLM PEU URU | Mexico 1917/1933; Argentina 1853 art. 77 (Perón removed it in 1949); Chile 1925; Colombia; Peru 1933; Uruguay 1942. Left out: BRZ (1937 charter at start; the ban returns with the Sept 1946 constitution) | P (ARG CHL CLM PEU URU details) |
 | Military Guardianship | BRZ ARG TUR THA VNZ PRG ELS PEU | Brazil: army deposed Vargas Oct 1945; Argentina: GOU regime 1943-46; Turkey: 1935 Army Internal Service Law art. 34 (art. 35 of the 1961 law, cited for the 1960/71/80 coups); Thailand: officer politics since 1932 (1947 coup); Venezuela: Oct 1945 coup; Paraguay: Morínigo; El Salvador: army rule 1931-79; Peru: army as arbiter (1948 Odría coup) | C, P for THA PEU |
+| Subordination of the Military (`cwp_amendment_civilian_control`) | USA GBR CAN AST NZL IRE SWI SWE NOR DEN NET BEL LUX ICL FIN FRA RUS | by condition, not by tag ([army-weight.md](army-weight.md)): long-established democracies, and a party-state with Home Affairs at 4 or more | C |
 | Cult of Personality (vanilla) | RUS YUG SPA DCR MGL | Stalin, Tito, Franco ("Caudillo"), Trujillo (Ciudad Trujillo), Choibalsan | C |
 | Leading Role of the Party | RUS YUG ALB MGL PRC (where communists rule alone) | 1936 Soviet constitution art. 126 ("leading core"); Article 6 came in 1977. Democratic centralism folded in. Coalition people's democracies get it through sovietization, not at start | C |
 | Nomenklatura | RUS | party appointment lists since the 1920s | C |
@@ -49,6 +50,7 @@ Not set at start: Norway (23 in 1946), Switzerland (20): no matching vanilla vot
 |---|---|---|
 | No Re-election for the USA (22nd Amendment, 1951) | sponsored by IGs out of government or that favour parliamentary over presidential power | franchise abolished |
 | Military Guardianship elsewhere | the armed forces sponsor it | the armed forces stop being powerful |
+| Subordination of the Military elsewhere | a decision for elected governments, or the Intelligentsia, Trade Unions or Bureaucrats sponsor it; not together with Military Guardianship or Article 9 | a successful coup, or neither the vote nor a communist party rules |
 | Leading Role of the Party, Nomenklatura | communists rule (ruler ideology, or command economy without a vote) | communists lose power |
 | State of Emergency | any country at war | the war ends |
 | Article 9, Symbol of the State | #815 Japan constitution JE | |
