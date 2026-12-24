@@ -70,6 +70,7 @@ Engine-side or accepted; do not propose fixes, only mention if their pattern cha
 - `Error: "Failed to read key reference: : , near line: 1" in file: ""`.
 - `Assertion failed: War.GetWarParticipant( Country.GetReference() ).IsValid()`.
 - `Assertion failed: Trying to reposition an invalid formation` / `... a dead formation` and similar formation/unit assertions.
+- `Promote 'FindChild' returned nullptr ... FindChild('interest_group_top').TriggerAnimation('show')`: the base game's own fault (`politics_panel_types.gui` names a widget that only the outliner has), logged for each movement shown when the politics panel opens. Nothing visible is missing.
 - `Assertion failed: Additional Interest Group Types database objects added` (the mod's ninth interest group).
 
 Acceptance: no new lines over the `cwp_rebuild` baseline recorded in `docs/agents/forge-testing.md` (the branch is not at zero). Known open items: the RUS-USA historical rivalry pact line, the skyscraper locator.
