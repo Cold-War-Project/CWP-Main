@@ -5,7 +5,7 @@ Jack (2026-12-11): population is tracked against history continually. The tool i
 ## The command
 
 ```
-python3 -m tools.econ_bench popmon <run dir | facts.json | AAR run name> [--out DIR] [--curve fixed|vanilla|collapse] [--jobs N] [--section]
+python3 -m tools.econ_bench popmon <run dir | facts.json | AAR run name> [--out DIR] [--curve g|fixed|vanilla|collapse] [--jobs N] [--section]
 ```
 
 - **Input**: a finished observer run (`~/forge/observer/<run>`, its `saves/` or a folder of saves; `.v3` and `.v3.zst`, the latter read in memory through Python 3.14 `compression.zstd`, never decompressed to disk), or an AAR `facts.json` (a path, a folder holding one, or a run name under `~/forge/runs/aar/`) when the saves are gone. Facts give population and average SoL only.
@@ -41,7 +41,8 @@ Monthly rates per head, from vanilla's own segment lines (POP-COLLAPSE.md establ
 
 | Preset | MIN_BIRTH | MIN_MORT | STABLE_SOL | Meaning |
 |---|---|---|---|---|
-| `fixed` (default) | 0.0010 | 0.00075 | 25 | the defines now in `cwp_defines.txt` (12 births and 9 deaths per 1,000 a year above SoL 25) |
+| `g` (default) | 0.00242 | 0.000919 | 18 | the current mod ("Curve G", population.md): births also -18% plus the transition term `cwp_demog_trans`, deaths -20%, literacy penalty 0.1 |
+| `fixed` | 0.0010 | 0.00075 | 25 | the build of 11 Dec 2026 before the transition term (12 births and 9 deaths per 1,000 a year above SoL 25) |
 | `vanilla` | 0.0006 | 0.00045 | 25 | the base game (literacy penalty -0.1; the other presets use the branch's -0.2). Use it for runs of the control build |
 | `collapse` | 0.0010 | 0.00075 | 50 | the stack-2 build that extended vanilla's lines to SoL 50 (births negative above 27); use it to read runs from before the 11 Dec fix |
 

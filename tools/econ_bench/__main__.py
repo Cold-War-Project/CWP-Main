@@ -92,7 +92,7 @@ def main(argv=None):
     pm = sub.add_parser("popmon", help="population vs history per decade for 20 countries plus successor and memo rows (saves or AAR facts.json)")
     pm.add_argument("run", help="observer run dir, folder of saves, facts.json, or an AAR run name")
     pm.add_argument("--out")
-    pm.add_argument("--curve", default="fixed", choices=["fixed", "vanilla", "collapse"])
+    pm.add_argument("--curve", default="g", choices=["g", "fixed", "vanilla", "collapse"])
     pm.add_argument("--jobs", type=int, default=None, help="saves read in parallel (default min(4, cpus))")
     pm.add_argument("--build-sha", help="read heritage and homelands (common/cultures, common/history/states) from this commit of --repo instead of the checkout")
     pm.add_argument("--repo", help="git checkout for --build-sha (default: the checkout holding tools/econ_bench)")

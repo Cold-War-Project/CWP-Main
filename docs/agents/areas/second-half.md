@@ -22,7 +22,7 @@ To check in game: force both endings from a save, then look for frozen camps, th
 
 - **The crisis can come round again.** `cwp_ebloc_stagnation_done_var` and `cwp_ebloc_perestroika_done_var` last 15 years instead of forever, and `cwp_ebloc_stagnation_decay_var` 10 (as long as its modifier). Opening the reform course clears the coup results of an earlier one (`cwp_sh_reform_course_open`), which would otherwise end it at once.
 - **Reform without democracy** (`economy_only`): a party-state with cooperative ownership or interventionism, neither free speech nor assembly, legitimacy 50, GDP per head up 25% since the course opened, all held five years. The Soviet Union already ran cooperative ownership in 3 of 9 test runs, so growth and the holding period do the work.
-- **Openness without results**: while press or assembly is free and living standards have not risen by 1 since the course opened, legitimacy -20 (`cwp_sh_open_criticism`). This is the lever behind the break-up: `je_cwp_frag_nations` needs legitimacy under 40, and no long run had opened it.
+- **Openness without results**: while press or assembly is free and living standards have not risen by 0.8 since the course opened, legitimacy -20 (`cwp_sh_open_criticism`). This is the lever behind the break-up: `je_cwp_frag_nations` needs legitimacy under 40, and no long run had opened it.
 - **Settlement**: a third ending of `je_cwp_cold_war`. The camp leaders are at peace, not rivals and at least cordial for 60 months. Both camps and both treaties dissolve. Expected to be rare: relations were around -60 with a rivalry in the one save read.
 
 Target for a Soviet crisis: break-up about half the time, reform and a forced hold a quarter each (Jack has not ruled on it; default taken).

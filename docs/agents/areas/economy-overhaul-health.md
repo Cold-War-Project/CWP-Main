@@ -36,7 +36,7 @@ A country short of authority drops it in `cwp_ai_withdraw_one_decree`.
 | Health system at level 1 or 2 | 1 |
 | Health system at level 3 or more | 0.6 |
 | `mass_vaccination` researched | 0.5 |
-| Average living standard under 15 / 15 to 25 / 25 and over | 1.5 / 1 / 0.6 |
+| Average living standard under 10 / 10 to 21 / 21 and over (new living standards scale) | 1.5 / 1 / 0.6 |
 
 The worst case is 2.25 times the base, the best 0.18. In a state region split between countries the worst-served part counts. An outbreak also spreads to neighbouring regions, however healthy they are.
 

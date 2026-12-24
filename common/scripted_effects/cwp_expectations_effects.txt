@@ -1,0 +1,74 @@
+﻿# Cold War Project: rising expectations and postwar rationing (docs/agents/areas/standard-of-living.md). Country scope.
+
+# Stored on the country: cwp_expect_habit (the SoL it is used to), cwp_expect_level (whole points added to minimum
+# expected SoL).
+cwp_expectations_update = {
+	if = {
+		limit = { has_variable = cwp_expect_habit }
+		set_variable = { name = cwp_expect_habit value = cwp_expect_habit_next }
+	}
+	else = {
+		set_variable = { name = cwp_expect_habit value = average_sol }
+	}
+	set_local_variable = { name = cwp_expect_best value = 0 }
+	every_country = {
+		limit = {
+			country_rank >= rank_value:great_power
+			average_sol > local_var:cwp_expect_best
+		}
+		set_local_variable = { name = cwp_expect_best value = average_sol }
+	}
+	set_variable = {
+		name = cwp_expect_level
+		value = {
+			value = cwp_expect_from_habit
+			add = cwp_expect_from_demonstration
+			round = yes
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_rising_expectations }
+		remove_modifier = cwp_rising_expectations
+	}
+	if = {
+		limit = { var:cwp_expect_level > 0 }
+		add_modifier = { name = cwp_rising_expectations multiplier = var:cwp_expect_level }
+	}
+}
+
+# 1946 history only (common/history/global/cwp_rationing_1946.txt).
+cwp_rationing_start = {
+	set_variable = { name = cwp_rationing_points value = $POINTS$ }
+	add_modifier = { name = cwp_postwar_rationing multiplier = var:cwp_rationing_points }
+}
+
+# Yearly, for a country with rationing: one point is lifted if it is at peace and its economy grew over the year. The
+# first run only notes the size of the economy.
+cwp_rationing_update = {
+	if = {
+		limit = { has_variable = cwp_rationing_gdp }
+		if = {
+			limit = {
+				is_at_war = no
+				gdp > var:cwp_rationing_gdp
+			}
+			change_variable = { name = cwp_rationing_points subtract = 1 }
+			remove_modifier = cwp_postwar_rationing
+			if = {
+				limit = { var:cwp_rationing_points > 0 }
+				add_modifier = { name = cwp_postwar_rationing multiplier = var:cwp_rationing_points }
+			}
+		}
+	}
+	if = {
+		limit = { var:cwp_rationing_points > 0 }
+		set_variable = { name = cwp_rationing_gdp value = gdp }
+	}
+	else = {
+		remove_variable = cwp_rationing_points
+		if = {
+			limit = { has_variable = cwp_rationing_gdp }
+			remove_variable = cwp_rationing_gdp
+		}
+	}
+}
