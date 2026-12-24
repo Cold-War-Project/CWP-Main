@@ -5,7 +5,9 @@
 **Endings.** `cleared`, `talked_down`, `opened` (elections promised, and a franchise without single-party state within 36 months), `refused`, `void`. A promise that is not kept also counts as `talked_down`, but has an outcome of its own with 3% radicals, legitimacy -5 and intelligentsia -5. Undecided in month 9: `cleared` if the army obeys, else `talked_down`.
 **Tone.** `cleared` gives no benefit, says that civilians were killed and that the number is disputed. Keep it that way.
 **Knobs** (top of `common/script_values/cwp_cm_values.txt`): `cwp_cm_open_chance`, `cwp_cm_radicals_needed`, `cwp_cm_waver_chance`. The AI's choices are the `ai_chance` lines.
-**Seams, not wired.** L5: `NOT = { has_variable = cwp_ls_opened }` in `cwp_cm_candidate`. L8: `cwp_corruption` 50 or more as a fourth line in `cwp_cm_grievance`.
+The founder, the strongman and the capital never run in one country at the same time (`cwp_ls_opened`, `cwp_sm_opened`, `cwp_cm_opened` in the three candidate triggers; own link commit).
+
+**Seams, not wired.** L8: `cwp_corruption` 50 or more as a fourth line in `cwp_cm_grievance`.
 **Tuning.** The AI decides 65 order, 15 demand, 20 promise. By hand, with half the leaderships divided and armies obeying, wavering and refusing at 60, 25 and 15%: about 53% `cleared`, 9% `refused`, 13% promises, 25% demands accepted. `opened` is the share of promises the AI keeps, which rests on the line in `cwp_je_ai_wants_law`. In the measured runs China often keeps traditionalism for good, and then this entry never opens there.
 **Launch checks.** The status line's tooltip shows live numbers; the bill gets its +25% once; the ruler goes in `refused`.
 **Console.** `cwp_cm.90` opens it; `.91`, `.92`, `.93` bring the decision in 3 days with the army at about 5, -3 and -8; `.99` prints the numbers.
