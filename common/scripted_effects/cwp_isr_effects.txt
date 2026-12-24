@@ -437,6 +437,7 @@ cwp_isr_proclaim = {
 				origin = scope:cwp_isr_from
 				state = scope:cwp_isr_seed_s
 			}
+			c:ISR ?= { cwp_isr_founding_laws = yes }
 		}
 		else = {
 			scope:cwp_isr_seed_s = { set_state_owner = c:ISR }
@@ -573,6 +574,44 @@ cwp_isr_setup_state = {
 	}
 	# Jerusalem's Jews stay in the rump (map rule, 3 Dec); Israel claims the hills (Jack's question 2, default).
 	s:STATE_PALESTINE = { add_claim = c:ISR }
+}
+
+# Country scope (Israel, just created; never an ISR that existed before). The laws on money, schools, religion and
+# unions of 1948. create_country gives a new tag default laws, among them theocracy, traditionalism, a state religion
+# and consumption taxes alone. On those Israel collected no income tax and could not pay down the debt of its first
+# war, so its AI had stopped public construction (save of January 1950, run 5a096d598). Sources: docs/agents/areas/israel.md.
+cwp_isr_founding_laws = {
+	# Theocracy rules out freedom of conscience.
+	if = {
+		limit = { has_law = law_type:law_theocracy }
+		activate_law = law_type:law_parliamentary_republic
+	}
+	# The Declaration of Independence (14 May 1948) guarantees freedom of religion and conscience. First, because a
+	# state religion rules out public schools.
+	if = {
+		limit = { NOT = { has_law = law_type:law_freedom_of_conscience } }
+		activate_law = law_type:law_freedom_of_conscience
+	}
+	# The government manages the economy next to private firms and those of the Histadrut.
+	if = {
+		limit = { NOT = { has_law = law_type:law_interventionism } }
+		activate_law = law_type:law_interventionism
+	}
+	# The progressive income tax of the Mandate, raised by the Provisional State Council in September 1948.
+	if = {
+		limit = { NOT = { has_law = law_type:law_graduated_taxation } }
+		activate_law = law_type:law_graduated_taxation
+	}
+	# The school network of the Jewish National Council (Vaad Leumi) becomes the state's.
+	if = {
+		limit = { NOT = { has_law = law_type:law_public_schools } }
+		activate_law = law_type:law_public_schools
+	}
+	# The Histadrut, founded in 1920, organizes most Jewish workers.
+	if = {
+		limit = { NOT = { has_law = law_type:law_right_to_associate } }
+		activate_law = law_type:law_right_to_associate
+	}
 }
 
 # No scope needed; needs scope:cwp_isr_from. The Jewish characters of the seed's former owner go to Israel (not its
@@ -1028,10 +1067,15 @@ cwp_isr_aliyah_monthly = {
 			}
 		}
 		else = {
+			# Above 115% of the target only countries that push their Jews out are asked (the selective immigration of 1951-53).
 			ordered_country = {
 				limit = {
 					cwp_isr_wave_source = yes
 					NOT = { has_variable = cwp_isr_wave_cd }
+					OR = {
+						cwp_isr_jewish_vs_target <= 1.15
+						cwp_isr_wave_push = yes
+					}
 				}
 				order_by = { value = var:cwp_isr_jewish_now }
 				position = 0
@@ -1571,6 +1615,7 @@ cwp_isr_found_alt = {
 				origin = $HOST$
 				state = $STATE$
 			}
+			c:ISR ?= { cwp_isr_founding_laws = yes }
 		}
 		else = {
 			$STATE$ = { set_state_owner = c:ISR }
