@@ -1,0 +1,33 @@
+﻿# Cold War Project: chapter tools for a journal entry that belongs to one country (scope = that country). They complete the
+# country store in cwp_situation_effects.txt. Contract: docs/agents/areas/chapter-tools.md.
+
+# Move the entry's pointer: new chapter and phase, months in the chapter back to 0, the exit counters cleared, the visit
+# counted. The entry's own effect cwp_<area>_<sit>_to_<chapter> calls this first and then fires the change events.
+cwp_sit_c_chapter_set = {
+	set_variable = { name = cwp_sit_$SIT$_ch value = flag:$CH$ }
+	set_variable = { name = cwp_sit_$SIT$_months value = 0 }
+	if = {
+		limit = { NOT = { has_variable = cwp_sit_$SIT$_visits_$CH$ } }
+		set_variable = { name = cwp_sit_$SIT$_visits_$CH$ value = 0 }
+	}
+	change_variable = { name = cwp_sit_$SIT$_visits_$CH$ add = 1 }
+	cwp_sit_c_phase_set = { SIT = $SIT$ PHASE = $PHASE$ }
+}
+
+# Monthly: one more month in the chapter
+cwp_sit_c_month_tick = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sit_$SIT$_months } }
+		set_variable = { name = cwp_sit_$SIT$_months value = 0 }
+	}
+	change_variable = { name = cwp_sit_$SIT$_months add = 1 }
+}
+
+# When the entry has ended: the pointer goes, so that nothing reads a finished story. Visit counts stay.
+cwp_sit_c_clear = {
+	remove_variable = cwp_sit_$SIT$_ch
+	remove_variable = cwp_sit_$SIT$_phase
+	remove_variable = cwp_sit_$SIT$_months
+	remove_variable = cwp_sit_$SIT$_hold_a
+	remove_variable = cwp_sit_$SIT$_hold_b
+}
