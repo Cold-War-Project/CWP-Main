@@ -31,16 +31,24 @@ cwp_dis_press_silenced = {
 
 # --- The preparations. Country, during the journal entry. ---
 
+# Grain that has arrived (0 months to go, or -1).
 cwp_dis_dr_has_grain = {
 	OR = {
-		has_variable = cwp_dis_dr_grain
-		has_variable = cwp_dis_dr_aid
 		has_variable = cwp_dis_dr_reserve_used
+		AND = {
+			has_variable = cwp_dis_dr_grain
+			var:cwp_dis_dr_grain <= 0
+		}
+		AND = {
+			has_variable = cwp_dis_dr_aid
+			var:cwp_dis_dr_aid <= 0
+		}
 	}
 }
 
 cwp_dis_dr_has_works = {
 	has_variable = cwp_dis_dr_works
+	var:cwp_dis_dr_works <= 0
 }
 
 cwp_dis_dr_has_decree = {
@@ -105,18 +113,18 @@ cwp_dis_dr_at_least = {
 	}
 }
 
-# Three in a drought, four in a severe one, one more while grain is exported.
+# Four in a drought, five in a severe one, one more if grain was exported.
 cwp_dis_dr_prepared = {
 	trigger_if = {
-		limit = { var:cwp_dis_dr_need <= 3 }
-		cwp_dis_dr_at_least = { N = 3 }
-	}
-	trigger_else_if = {
-		limit = { var:cwp_dis_dr_need = 4 }
+		limit = { var:cwp_dis_dr_need <= 4 }
 		cwp_dis_dr_at_least = { N = 4 }
 	}
-	trigger_else = {
+	trigger_else_if = {
+		limit = { var:cwp_dis_dr_need = 5 }
 		cwp_dis_dr_at_least = { N = 5 }
+	}
+	trigger_else = {
+		cwp_dis_dr_at_least = { N = 6 }
 	}
 }
 
@@ -134,20 +142,52 @@ cwp_dis_dr_enough_done = {
 		}
 		AND = {
 			cwp_dis_dr_hungry = yes
-			cwp_dis_dr_severity <= 1
-			cwp_dis_dr_relief_given = yes
+			cwp_dis_dr_forecast < 1
 		}
 	}
 }
 
-# Country: some relief is being given.
-cwp_dis_dr_relief_given = {
+# Country: grain costs cwp_cost_m now and cwp_cost_l later.
+cwp_dis_dr_grain_cheap = {
+	cwp_dis_dr_hungry = no
+	var:cwp_dis_dr_months >= 6
+}
+
+# Country, in the lean season: this relief would arrive in time to save someone. Nobody pays for what saves nobody.
+cwp_dis_dr_works_help = {
 	OR = {
-		has_variable = cwp_dis_dr_kitchens
-		has_variable = cwp_dis_dr_works
-		has_variable = cwp_dis_dr_grain
-		has_variable = cwp_dis_dr_aid
-		has_variable = cwp_dis_dr_reserve_used
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_works < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_grain_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_grain < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_aid_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		cwp_dis_dr_forecast_aid < cwp_dis_dr_forecast
+	}
+}
+
+cwp_dis_dr_kitchens_help = {
+	cwp_dis_dr_hungry = yes
+	cwp_dis_dr_forecast_kitchens < cwp_dis_dr_forecast
+}
+
+# The answer takes two months and the ships two more.
+cwp_dis_dr_appeal_helps = {
+	OR = {
+		cwp_dis_dr_hungry = no
+		AND = {
+			var:cwp_dis_dr_months >= 4
+			cwp_dis_dr_forecast > cwp_dis_dr_toll_share
+		}
 	}
 }
 
@@ -163,9 +203,10 @@ cwp_dis_dr_can_appeal = {
 	NOT = { has_variable = cwp_dis_dr_denied }
 }
 
-# Country: can import grain at all.
+# Country: can import grain at all. Grain sold under contract cannot be bought at the same time.
 cwp_dis_dr_can_buy_grain = {
 	in_default = no
+	NOT = { has_variable = cwp_dis_dr_export }
 	market ?= {
 		mg:grain ?= { market_goods_has_goods_shortage = no }
 	}

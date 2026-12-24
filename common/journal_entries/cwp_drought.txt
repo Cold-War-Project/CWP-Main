@@ -12,6 +12,7 @@ je_cwp_drought = {
 
 	scripted_button = cwp_dis_buy_grain_button
 	scripted_button = cwp_dis_open_works_button
+	scripted_button = cwp_dis_open_kitchens_button
 	scripted_button = cwp_dis_appeal_button
 	scripted_button = cwp_dis_stop_exports_button
 	scripted_button = cwp_dis_admit_button
@@ -38,6 +39,25 @@ je_cwp_drought = {
 				trigger = { cwp_dis_dr_hungry = yes }
 			}
 			triggered_desc = {
+				desc = je_cwp_drought_status_warning_both
+				trigger = {
+					cwp_dis_dr_grain_due < 99
+					has_variable = cwp_dis_dr_works
+					var:cwp_dis_dr_works > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning_grain
+				trigger = { cwp_dis_dr_grain_due < 99 }
+			}
+			triggered_desc = {
+				desc = je_cwp_drought_status_warning_works
+				trigger = {
+					has_variable = cwp_dis_dr_works
+					var:cwp_dis_dr_works > 0
+				}
+			}
+			triggered_desc = {
 				desc = je_cwp_drought_status_warning
 			}
 		}
@@ -58,6 +78,7 @@ je_cwp_drought = {
 		}
 		effect = {
 			cwp_record_ending = { JE = drought END = void }
+			cwp_dis_dr_stop_paying = yes
 			cwp_dis_dr_close = yes
 		}
 	}
@@ -77,8 +98,15 @@ je_cwp_drought = {
 		}
 		effect = {
 			cwp_record_ending = { JE = drought END = avoided }
-			add_modifier = { name = cwp_dis_dr_avoided months = 36 }
-			var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.1 } }
+			if = {
+				limit = { has_variable = cwp_dis_dr_severe }
+				add_modifier = { name = cwp_dis_dr_avoided_severe months = 36 }
+				var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.1 } }
+			}
+			else = {
+				add_modifier = { name = cwp_dis_dr_avoided months = 24 }
+				var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
+			}
 			cwp_dis_dr_commission = yes
 			cwp_dis_dr_close = yes
 		}
@@ -104,15 +132,10 @@ je_cwp_drought = {
 				cwp_dis_dr_hungry = yes
 				cwp_dis_dr_toll_share < 1
 			}
-			custom_tooltip = {
-				text = cwp_dis_dr_relief_given_tt
-				cwp_dis_dr_relief_given = yes
-			}
 		}
 		effect = {
 			cwp_record_ending = { JE = drought END = relieved }
 			add_modifier = { name = cwp_dis_dr_relieved months = 24 }
-			var:cwp_dis_dr_state ?= { add_loyalists_in_state = { strata = lower value = 0.05 } }
 			cwp_dis_dr_commission = yes
 			cwp_dis_dr_close = yes
 		}
@@ -135,10 +158,7 @@ je_cwp_drought = {
 			}
 			custom_tooltip = {
 				text = cwp_dis_dr_unrelieved_tt
-				OR = {
-					cwp_dis_dr_toll_share >= 1
-					NOT = { cwp_dis_dr_relief_given = yes }
-				}
+				cwp_dis_dr_toll_share >= 1
 			}
 		}
 		effect = {
