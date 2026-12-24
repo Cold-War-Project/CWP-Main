@@ -1,7 +1,7 @@
 ﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Middle power diplomacy.
 #
 # VARIABLES
-#   global   cwp_sh_mp_mediation    a mediation is under way or recent: 4 months from the invitation, 2 years from an offer
+#   global   cwp_sh_mp_mediation    a mediation is under way or recent: 4 months from the invitation, 1 year from an offer
 #   country  cwp_sh_mp_open         the entry is running (counted for the cap of 8);  cwp_sh_mp_done  15 years after it ended
 #   country  cwp_sh_mp_road         1 niche diplomacy, 2 a club of our own, 3 the alliance first
 #   country  cwp_sh_mp_months       months since the entry began
@@ -9,13 +9,21 @@
 #   country  cwp_sh_mp_first_yes    the first of them has accepted
 #   country  cwp_sh_mp_refused      12 months after a refusal
 #   country  cwp_sh_mp_count        mediations that both powers accepted
-#   country  cwp_sh_mp_club_months  months since our conference
+#   country  cwp_sh_mp_club_months  months since our (last) conference
 #   country  cwp_sh_mp_club         list: the countries that joined
 #   country  cwp_sh_mp_asked        cwp_sh_mp.5 was sent
 # SCOPES in cwp_sh_mp.2, .3 and .6: cwp_sh_mp_mediator, cwp_sh_mp_first and cwp_sh_mp_second (the two powers).
 
 # Root = country, yearly.
 cwp_sh_mp_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_mp_open
+			NOT = { has_journal_entry = je_cwp_sh_middle_power }
+		}
+		cwp_sh_mp_cleanup = yes
+	}
 	if = {
 		limit = { cwp_sh_mp_candidate = yes }
 		random = {
@@ -62,12 +70,22 @@ cwp_sh_mp_yearly = {
 			NOT = { has_variable = cwp_sh_mp_pending }
 			cwp_sh_mp_can_mediate = yes
 		}
-		random = {
-			chance = 35
-			set_global_variable = { name = cwp_sh_mp_mediation months = 4 }
-			trigger_event = { id = cwp_sh_mp.2 popup = yes }
+		if = {
+			limit = { is_player = yes }
+			cwp_sh_mp_invite = yes
+		}
+		else = {
+			random = {
+				chance = 50
+				cwp_sh_mp_invite = yes
+			}
 		}
 	}
+}
+
+cwp_sh_mp_invite = {
+	set_global_variable = { name = cwp_sh_mp_mediation months = 4 }
+	trigger_event = { id = cwp_sh_mp.2 popup = yes }
 }
 
 # Root = the mediator: saves the weightiest quarrel it could mediate.
@@ -100,7 +118,7 @@ cwp_sh_mp_offer = {
 			limit = { has_global_variable = cwp_sh_mp_mediation }
 			remove_global_variable = cwp_sh_mp_mediation
 		}
-		set_global_variable = { name = cwp_sh_mp_mediation years = 2 }
+		set_global_variable = { name = cwp_sh_mp_mediation months = 12 }
 		if = {
 			limit = { has_variable = cwp_sh_mp_refused }
 			remove_variable = cwp_sh_mp_refused
