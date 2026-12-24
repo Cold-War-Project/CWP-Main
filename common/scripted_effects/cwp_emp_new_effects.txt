@@ -66,12 +66,20 @@ cwp_emp_new_state_pulse = {
 		var:cwp_metropole = { save_scope_as = cwp_emp_met }
 		if = {
 			limit = {
-				scope:cwp_emp_met = { cwp_emp_new_terms_stand = yes }
+				OR = {
+					scope:cwp_emp_met = { cwp_emp_new_terms_stand = yes }
+					# Part of a former federation: never a question of its own, the last answer applies.
+					AND = {
+						has_variable = cwp_emp_part_of
+						scope:cwp_emp_met = { has_variable = cwp_emp_terms }
+					}
+				}
 			}
 			cwp_emp_new_apply_terms = yes
 		}
 		else_if = {
 			limit = {
+				NOT = { has_variable = cwp_emp_part_of }
 				scope:cwp_emp_met = {
 					NOT = { has_variable = cwp_emp_terms_asked }
 					OR = {
@@ -159,10 +167,14 @@ cwp_emp_new_apply_terms = {
 	else = {
 		cwp_emp_new_nothing = yes
 	}
-	cwp_emp_new_notify = { KIND = terms }
+	if = {
+		limit = { NOT = { has_variable = cwp_emp_part_of } }
+		cwp_emp_new_notify = { KIND = terms }
+	}
 }
 
-# The four terms. Country scope: the new state; scopes as in cwp_emp_new_apply_terms.
+# The four terms. Country scope: the new state; scopes as in cwp_emp_new_apply_terms. A part of a former federation
+# takes what the others got without a question (and is not counted as a case of its own).
 cwp_emp_new_offer = {
 	set_variable = cwp_emp_terms_done
 	set_variable = {
@@ -170,13 +182,22 @@ cwp_emp_new_offer = {
 		value = scope:cwp_emp_met.var:cwp_emp_terms
 		months = 12
 	}
-	trigger_event = { id = cwp_emp_new.2 days = 15 popup = yes }
+	if = {
+		limit = { has_variable = cwp_emp_part_of }
+		cwp_emp_new_accept = { BASES = yes SHARE = 1 }
+	}
+	else = {
+		trigger_event = { id = cwp_emp_new.2 days = 15 popup = yes }
+	}
 }
 
 cwp_emp_new_friendship = {
 	hidden_effect = {
 		set_variable = cwp_emp_terms_done
-		cwp_record_ending = { JE = emp_terms END = friendship }
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			cwp_record_ending = { JE = emp_terms END = friendship }
+		}
 	}
 	change_relations = {
 		country = scope:cwp_emp_met
@@ -196,7 +217,10 @@ cwp_emp_new_friendship = {
 cwp_emp_new_nothing = {
 	hidden_effect = {
 		set_variable = cwp_emp_terms_done
-		cwp_record_ending = { JE = emp_terms END = nothing }
+		if = {
+			limit = { NOT = { has_variable = cwp_emp_part_of } }
+			cwp_record_ending = { JE = emp_terms END = nothing }
+		}
 	}
 	change_relations = {
 		country = scope:cwp_emp_met
