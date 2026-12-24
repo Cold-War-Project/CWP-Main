@@ -1,0 +1,275 @@
+﻿# Cold War Project: space program, weapons and the Outer Space Treaty (docs/agents/areas/space.md). Country scope unless noted.
+
+# --- The first weapon a country puts into orbit: its rivals answer (event .62). KEY = shield | bombard | laser ---
+cwp_sp_once_weapon_in_orbit = {
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_weapon_told } }
+		set_variable = cwp_sp_weapon_told
+		set_variable = cwp_sp_first_weapon_$KEY$
+		save_scope_as = cwp_sp_armer
+		every_country = {
+			limit = {
+				cwp_space_holds_site = yes
+				cwp_rx_is_rival_of = { WHO = cwp_sp_armer }
+			}
+			trigger_event = { id = cwp_space.62 days = 7 popup = yes }
+		}
+	}
+}
+# Several rivals may protest; the world blames the owner once in a year.
+cwp_sp_blame_armer = {
+	scope:cwp_sp_armer = {
+		if = {
+			limit = { NOT = { has_variable = cwp_sp_blamed } }
+			set_variable = { name = cwp_sp_blamed months = 12 }
+			change_infamy = 10
+		}
+	}
+}
+
+# --- The strike: interceptors destroy one system of the enemy with the most in low and medium orbit ---
+cwp_sp_strike_now = {
+	if = {
+		limit = { cwp_sp_can_strike = yes }
+		save_scope_as = cwp_sp_striker
+		set_variable = { name = cwp_sp_asat_spent months = 12 }
+		cwp_space_add_debris = { AMOUNT = 20 }
+		set_global_variable = { name = cwp_space_debris_cause value = this years = 15 }
+		ordered_enemy_in_war = {
+			limit = { cwp_sp_low_target = yes }
+			order_by = cwp_sp_low_systems
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sp_struck
+			cwp_sp_strike_choose = yes
+		}
+	}
+}
+# Scope: the enemy. Military systems first; a crew aboard a station costs the attacker its good name.
+cwp_sp_strike_choose = {
+	if = {
+		limit = { has_variable = cwp_sp_on_recon }
+		cwp_sp_strike_hits = { KEY = recon }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_nav }
+		cwp_sp_strike_hits = { KEY = nav }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_bombard }
+		cwp_sp_strike_hits = { KEY = bombard }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_shield }
+		cwp_sp_strike_hits = { KEY = shield }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_laser }
+		cwp_sp_strike_hits = { KEY = laser }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_station }
+		cwp_sp_strike_hits = { KEY = station }
+		scope:cwp_sp_striker = { change_infamy = 10 }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_netsat }
+		cwp_sp_strike_hits = { KEY = netsat }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_monitor }
+		cwp_sp_strike_hits = { KEY = monitor }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_survey }
+		cwp_sp_strike_hits = { KEY = survey }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_weather }
+		cwp_sp_strike_hits = { KEY = weather }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_factory }
+		cwp_sp_strike_hits = { KEY = factory }
+	}
+	else_if = {
+		limit = { has_variable = cwp_sp_on_cleaner }
+		cwp_sp_strike_hits = { KEY = cleaner }
+	}
+}
+cwp_sp_strike_hits = {
+	set_variable = { name = cwp_sp_last value = cwp_sp_id_$KEY$ }
+	cwp_sp_lose_$KEY$ = yes
+	if = {
+		limit = { is_ai = no }
+		post_notification = cwp_sp_msg_struck
+	}
+	scope:cwp_sp_striker = {
+		if = {
+			limit = { is_ai = no }
+			post_notification = cwp_sp_msg_strike_hit
+		}
+	}
+}
+
+# AI, monthly: one strike in a war at most. The first call decides whether a camp leader's government wants weapons.
+cwp_sp_ai_strike = {
+	if = {
+		limit = {
+			cwp_space_is_camp_leader = yes
+			NOT = { has_variable = cwp_sp_hawk_rolled }
+		}
+		set_variable = cwp_sp_hawk_rolled
+		random_list = {
+			80 = { }
+			20 = { set_variable = cwp_sp_hawk }
+		}
+	}
+	if = {
+		limit = { is_at_war = no }
+		if = {
+			limit = { has_variable = cwp_sp_struck_in_war }
+			remove_variable = cwp_sp_struck_in_war
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_sp_struck_in_war }
+			cwp_sp_can_strike = yes
+		}
+		random = {
+			chance = 25
+			set_variable = cwp_sp_struck_in_war
+			cwp_sp_strike_now = yes
+		}
+	}
+}
+
+# --- Outer Space Treaty: global list cwp_sp_treaty_signers ---
+cwp_sp_sign_treaty = {
+	if = {
+		limit = { cwp_sp_signed_treaty = no }
+		add_to_global_variable_list = { name = cwp_sp_treaty_signers target = this }
+	}
+}
+cwp_sp_propose_treaty = {
+	if = {
+		limit = { cwp_sp_treaty_possible = yes }
+		set_global_variable = { name = cwp_sp_treaty_talks value = 3 }
+		set_global_variable = { name = cwp_sp_treaty_recent years = 10 }
+		clear_global_variable_list = cwp_sp_treaty_signers
+		cwp_sp_sign_treaty = yes
+		save_scope_as = cwp_sp_proposer
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_sp_proposer }
+				cwp_sp_space_power = yes
+			}
+			trigger_event = { id = cwp_space.63 days = 7 popup = yes }
+		}
+	}
+}
+# World pulse, monthly, no scope: three months after the proposal the signatures are counted.
+cwp_sp_treaty_count = {
+	if = {
+		limit = { has_global_variable = cwp_sp_treaty_talks }
+		change_global_variable = { name = cwp_sp_treaty_talks subtract = 1 }
+		if = {
+			limit = { global_var:cwp_sp_treaty_talks <= 0 }
+			remove_global_variable = cwp_sp_treaty_talks
+			if = {
+				limit = { cwp_sp_treaty_has_enough = yes }
+				set_global_variable = cwp_sp_treaty_in_force
+				every_country = {
+					limit = { cwp_sp_signed_treaty = yes }
+					cwp_sp_disarm = yes
+					add_modifier = { name = cwp_sp_treaty_mod }
+				}
+				cwp_record_ending_global = { JE = space_orbits END = treaty }
+				cwp_sp_treaty_tell = { MSG = cwp_sp_msg_treaty_in_force }
+			}
+			else = {
+				clear_global_variable_list = cwp_sp_treaty_signers
+				cwp_sp_treaty_tell = { MSG = cwp_sp_msg_treaty_failed }
+			}
+		}
+	}
+}
+cwp_sp_treaty_tell = {
+	every_country = {
+		limit = {
+			is_ai = no
+			cwp_sp_space_power = yes
+		}
+		post_notification = $MSG$
+	}
+}
+# Weapons in orbit are brought down, those in a hall or on the pad are scrapped.
+cwp_sp_disarm = {
+	if = {
+		limit = { has_variable = cwp_sp_on_shield }
+		cwp_sp_lose_shield = yes
+	}
+	cwp_sp_scrap = { ID = 12 }
+	if = {
+		limit = { has_variable = cwp_sp_on_bombard }
+		cwp_sp_lose_bombard = yes
+	}
+	cwp_sp_scrap = { ID = 15 }
+	if = {
+		limit = { has_variable = cwp_sp_on_laser }
+		cwp_sp_lose_laser = yes
+	}
+	cwp_sp_scrap = { ID = 16 }
+}
+cwp_sp_scrap = {
+	if = {
+		limit = { var:cwp_sp_s0_type ?= $ID$ }
+		cwp_sp_clear = { S = 0 }
+	}
+	if = {
+		limit = { var:cwp_sp_s1_type ?= $ID$ }
+		cwp_sp_cancel = { S = 1 }
+	}
+	if = {
+		limit = { var:cwp_sp_s2_type ?= $ID$ }
+		cwp_sp_cancel = { S = 2 }
+	}
+	if = {
+		limit = { var:cwp_sp_s3_type ?= $ID$ }
+		cwp_sp_cancel = { S = 3 }
+	}
+}
+cwp_sp_leave_treaty = {
+	save_scope_as = cwp_sp_leaver
+	remove_list_global_variable = { name = cwp_sp_treaty_signers target = this }
+	if = {
+		limit = { has_modifier = cwp_sp_treaty_mod }
+		remove_modifier = cwp_sp_treaty_mod
+	}
+	every_country = {
+		limit = { cwp_sp_signed_treaty = yes }
+		change_relations = { country = scope:cwp_sp_leaver value = -20 }
+		if = {
+			limit = { is_ai = no }
+			post_notification = cwp_sp_msg_treaty_left
+		}
+	}
+	# One signature is no treaty.
+	if = {
+		limit = {
+			NOT = {
+				any_country = {
+					count >= 2
+					cwp_sp_signed_treaty = yes
+				}
+			}
+		}
+		every_country = {
+			limit = { has_modifier = cwp_sp_treaty_mod }
+			remove_modifier = cwp_sp_treaty_mod
+		}
+		clear_global_variable_list = cwp_sp_treaty_signers
+		remove_global_variable = cwp_sp_treaty_in_force
+	}
+}

@@ -1,0 +1,156 @@
+﻿namespace = cwp_space
+
+# Cold War Project: space program, weapons and the Outer Space Treaty (docs/agents/areas/space.md). No event is tied to a country or a date.
+
+# A rival has put its first weapon into orbit. Fired by cwp_sp_once_weapon_in_orbit.
+cwp_space.62 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.62.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_space.62.d1
+				trigger = { scope:cwp_sp_armer ?= { has_variable = cwp_sp_first_weapon_shield } }
+			}
+			triggered_desc = {
+				desc = cwp_space.62.d2
+				trigger = { scope:cwp_sp_armer ?= { has_variable = cwp_sp_first_weapon_laser } }
+			}
+			desc = cwp_space.62.d3
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sp_armer
+	}
+
+	option = {
+		name = cwp_space.62.a
+		trigger = {
+			cwp_sp_signed_treaty = no
+		}
+		custom_tooltip = cwp_space.62.a_tt
+		hidden_effect = {
+			if = {
+				limit = { scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_shield } }
+				set_variable = { name = cwp_sp_try_shield years = 5 }
+			}
+			if = {
+				limit = { scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_bombard } }
+				set_variable = { name = cwp_sp_try_bombard years = 5 }
+			}
+			if = {
+				limit = { scope:cwp_sp_armer = { has_variable = cwp_sp_first_weapon_laser } }
+				set_variable = { name = cwp_sp_try_laser years = 5 }
+			}
+			change_relations = { country = scope:cwp_sp_armer value = -20 }
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { cwp_sp_can_match = no }
+				add = -30
+			}
+		}
+	}
+	option = {
+		name = cwp_space.62.b
+		default_option = yes
+		custom_tooltip = cwp_space.62.b_tt
+		add_modifier = { name = cwp_sp_protest_mod years = 5 }
+		hidden_effect = { cwp_sp_blame_armer = yes }
+		ai_chance = {
+			base = 35
+		}
+	}
+	option = {
+		name = cwp_space.62.c
+		trigger = {
+			cwp_sp_treaty_possible = yes
+		}
+		custom_tooltip = cwp_sp_propose_treaty_tt
+		custom_tooltip = cwp_sp_treaty_duties_tt
+		show_as_tooltip = {
+			add_modifier = { name = cwp_sp_treaty_mod }
+		}
+		hidden_effect = { cwp_sp_propose_treaty = yes }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_sp_can_match = no }
+				add = 30
+			}
+		}
+	}
+}
+
+# The proposal reaches every other space power. Fired by cwp_sp_propose_treaty.
+cwp_space.63 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.63.t
+	desc = cwp_space.63.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_sp_proposer
+		has_global_variable = cwp_sp_treaty_talks
+	}
+
+	option = {
+		name = cwp_space.63.a
+		default_option = yes
+		custom_tooltip = cwp_space.63.a_tt
+		custom_tooltip = cwp_sp_treaty_duties_tt
+		show_as_tooltip = {
+			add_modifier = { name = cwp_sp_treaty_mod }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_sp_treaty_talks }
+				cwp_sp_sign_treaty = yes
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = {
+					cwp_sp_armed_in_orbit = yes
+					scope:cwp_sp_proposer = { cwp_sp_armed_in_orbit = no }
+				}
+				add = -40
+			}
+		}
+	}
+	option = {
+		name = cwp_space.63.b
+		custom_tooltip = cwp_space.63.b_tt
+		hidden_effect = {
+			change_relations = { country = scope:cwp_sp_proposer value = -10 }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					cwp_sp_armed_in_orbit = yes
+					scope:cwp_sp_proposer = { cwp_sp_armed_in_orbit = no }
+				}
+				add = 40
+			}
+		}
+	}
+}

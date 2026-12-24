@@ -95,6 +95,30 @@ cwp_sp_deliver_docking = {
 	remove_variable = cwp_sp_again
 }
 
+# --- Satellite Interceptors ---
+cwp_sp_start_asat = {
+	if = {
+		limit = { cwp_sp_can_asat = yes }
+		cwp_sp_take_hall = { KEY = asat ID = 6 DEST = 1 REC = 4 MIN = 12 MASS = 12 ODDS = 100 UPK = 1 CREW = 0 }
+		cwp_sp_set_methods = yes
+	}
+}
+cwp_sp_deliver_asat = {
+	cwp_sp_deliver = { KEY = asat DEST = low }
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_military } }
+		set_variable = { name = cwp_sp_told_military years = 5 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+	}
+	remove_variable = cwp_sp_is_first
+	cwp_sp_report = { MSG = cwp_sp_msg_arrived KEY = asat }
+	remove_variable = cwp_sp_again
+}
+cwp_sp_lose_asat = {
+	cwp_sp_lose = { KEY = asat }
+	remove_variable = cwp_sp_upk_asat
+}
+
 # --- Earth Observation Satellites ---
 cwp_sp_start_survey = {
 	if = {
@@ -223,6 +247,35 @@ cwp_sp_lose_cleaner = {
 	}
 }
 
+# --- Space-Based Missile Defense ---
+cwp_sp_start_shield = {
+	if = {
+		limit = { cwp_sp_can_shield = yes }
+		cwp_sp_take_hall = { KEY = shield ID = 12 DEST = 1 REC = 4 MIN = 24 MASS = 400 ODDS = 100 UPK = 25 CREW = 0 }
+		cwp_sp_set_methods = yes
+	}
+}
+cwp_sp_deliver_shield = {
+	cwp_sp_deliver = { KEY = shield DEST = low }
+	cwp_sp_once_weapon_in_orbit = { KEY = shield }
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_military } }
+		set_variable = { name = cwp_sp_told_military years = 5 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+	}
+	remove_variable = cwp_sp_is_first
+	cwp_sp_report = { MSG = cwp_sp_msg_arrived KEY = shield }
+	remove_variable = cwp_sp_again
+}
+cwp_sp_lose_shield = {
+	cwp_sp_lose = { KEY = shield }
+	remove_variable = cwp_sp_upk_shield
+	if = {
+		limit = { has_modifier = cwp_sp_mod_shield }
+		remove_modifier = cwp_sp_mod_shield
+	}
+}
+
 # --- Test Detection Satellites ---
 cwp_sp_start_monitor = {
 	if = {
@@ -277,6 +330,64 @@ cwp_sp_lose_nav = {
 	if = {
 		limit = { has_modifier = cwp_sp_mod_nav }
 		remove_modifier = cwp_sp_mod_nav
+	}
+}
+
+# --- Orbital Bombardment System ---
+cwp_sp_start_bombard = {
+	if = {
+		limit = { cwp_sp_can_bombard = yes }
+		cwp_sp_take_hall = { KEY = bombard ID = 15 DEST = 2 REC = 4 MIN = 12 MASS = 30 ODDS = 100 UPK = 4 CREW = 0 }
+		cwp_sp_set_methods = yes
+	}
+}
+cwp_sp_deliver_bombard = {
+	cwp_sp_deliver = { KEY = bombard DEST = medium }
+	cwp_sp_once_weapon_in_orbit = { KEY = bombard }
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_military } }
+		set_variable = { name = cwp_sp_told_military years = 5 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+	}
+	remove_variable = cwp_sp_is_first
+	cwp_sp_report = { MSG = cwp_sp_msg_arrived KEY = bombard }
+	remove_variable = cwp_sp_again
+}
+cwp_sp_lose_bombard = {
+	cwp_sp_lose = { KEY = bombard }
+	remove_variable = cwp_sp_upk_bombard
+	if = {
+		limit = { has_modifier = cwp_sp_mod_bombard }
+		remove_modifier = cwp_sp_mod_bombard
+	}
+}
+
+# --- Laser Battle Stations ---
+cwp_sp_start_laser = {
+	if = {
+		limit = { cwp_sp_can_laser = yes }
+		cwp_sp_take_hall = { KEY = laser ID = 16 DEST = 2 REC = 4 MIN = 30 MASS = 500 ODDS = 100 UPK = 30 CREW = 0 }
+		cwp_sp_set_methods = yes
+	}
+}
+cwp_sp_deliver_laser = {
+	cwp_sp_deliver = { KEY = laser DEST = medium }
+	cwp_sp_once_weapon_in_orbit = { KEY = laser }
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_told_military } }
+		set_variable = { name = cwp_sp_told_military years = 5 }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+	}
+	remove_variable = cwp_sp_is_first
+	cwp_sp_report = { MSG = cwp_sp_msg_arrived KEY = laser }
+	remove_variable = cwp_sp_again
+}
+cwp_sp_lose_laser = {
+	cwp_sp_lose = { KEY = laser }
+	remove_variable = cwp_sp_upk_laser
+	if = {
+		limit = { has_modifier = cwp_sp_mod_laser }
+		remove_modifier = cwp_sp_mod_laser
 	}
 }
 
@@ -1007,6 +1118,19 @@ cwp_sp_upkeep = {
 			cwp_sp_darken = { KEY = weather LIMIT = 24 }
 		}
 	}
+	# Satellite Interceptors
+	if = {
+		limit = { has_variable = cwp_sp_on_asat }
+		if = {
+			limit = {
+				var:cwp_sp_free >= cwp_sp_up_asat
+			}
+			cwp_sp_serve = { KEY = asat }
+		}
+		else = {
+			cwp_sp_darken = { KEY = asat LIMIT = 24 }
+		}
+	}
 	# Earth Observation Satellites
 	if = {
 		limit = { has_variable = cwp_sp_on_survey }
@@ -1073,6 +1197,19 @@ cwp_sp_upkeep = {
 			cwp_sp_darken = { KEY = cleaner LIMIT = 24 }
 		}
 	}
+	# Space-Based Missile Defense
+	if = {
+		limit = { has_variable = cwp_sp_on_shield }
+		if = {
+			limit = {
+				var:cwp_sp_free >= cwp_sp_up_shield
+			}
+			cwp_sp_serve = { KEY = shield }
+		}
+		else = {
+			cwp_sp_darken = { KEY = shield LIMIT = 24 }
+		}
+	}
 	# Test Detection Satellites
 	if = {
 		limit = { has_variable = cwp_sp_on_monitor }
@@ -1097,6 +1234,32 @@ cwp_sp_upkeep = {
 		}
 		else = {
 			cwp_sp_darken = { KEY = nav LIMIT = 24 }
+		}
+	}
+	# Orbital Bombardment System
+	if = {
+		limit = { has_variable = cwp_sp_on_bombard }
+		if = {
+			limit = {
+				var:cwp_sp_free >= cwp_sp_up_bombard
+			}
+			cwp_sp_serve = { KEY = bombard }
+		}
+		else = {
+			cwp_sp_darken = { KEY = bombard LIMIT = 24 }
+		}
+	}
+	# Laser Battle Stations
+	if = {
+		limit = { has_variable = cwp_sp_on_laser }
+		if = {
+			limit = {
+				var:cwp_sp_free >= cwp_sp_up_laser
+			}
+			cwp_sp_serve = { KEY = laser }
+		}
+		else = {
+			cwp_sp_darken = { KEY = laser LIMIT = 24 }
 		}
 	}
 	# Telecommunications Satellites
@@ -1369,8 +1532,11 @@ cwp_sp_bonuses = {
 	cwp_sp_keep_bonus = { KEY = factory }
 	cwp_sp_keep_bonus = { KEY = netsat }
 	cwp_sp_keep_bonus = { KEY = cleaner }
+	cwp_sp_keep_bonus = { KEY = shield }
 	cwp_sp_keep_bonus = { KEY = monitor }
 	cwp_sp_keep_bonus = { KEY = nav }
+	cwp_sp_keep_bonus = { KEY = bombard }
+	cwp_sp_keep_bonus = { KEY = laser }
 	cwp_sp_keep_bonus = { KEY = telecom }
 	cwp_sp_keep_bonus = { KEY = warning }
 	cwp_sp_keep_bonus = { KEY = broadcast }
@@ -1410,6 +1576,10 @@ cwp_sp_send = {
 		cwp_sp_depart = { KEY = docking MONTHS = 0 }
 	}
 	else_if = {
+		limit = { var:cwp_sp_s0_type ?= 6 }
+		cwp_sp_depart = { KEY = asat MONTHS = 0 }
+	}
+	else_if = {
 		limit = { var:cwp_sp_s0_type ?= 7 }
 		cwp_sp_depart = { KEY = survey MONTHS = 0 }
 	}
@@ -1430,12 +1600,24 @@ cwp_sp_send = {
 		cwp_sp_depart = { KEY = cleaner MONTHS = 0 }
 	}
 	else_if = {
+		limit = { var:cwp_sp_s0_type ?= 12 }
+		cwp_sp_depart = { KEY = shield MONTHS = 0 }
+	}
+	else_if = {
 		limit = { var:cwp_sp_s0_type ?= 13 }
 		cwp_sp_depart = { KEY = monitor MONTHS = 0 }
 	}
 	else_if = {
 		limit = { var:cwp_sp_s0_type ?= 14 }
 		cwp_sp_depart = { KEY = nav MONTHS = 0 }
+	}
+	else_if = {
+		limit = { var:cwp_sp_s0_type ?= 15 }
+		cwp_sp_depart = { KEY = bombard MONTHS = 0 }
+	}
+	else_if = {
+		limit = { var:cwp_sp_s0_type ?= 16 }
+		cwp_sp_depart = { KEY = laser MONTHS = 0 }
 	}
 	else_if = {
 		limit = { var:cwp_sp_s0_type ?= 17 }
@@ -1617,6 +1799,19 @@ cwp_sp_arrive_docking = {
 	remove_variable = cwp_sp_fate_docking
 	remove_variable = cwp_sp_spent_docking
 }
+cwp_sp_arrive_asat = {
+	if = {
+		limit = { has_variable = cwp_sp_fate_asat }
+		cwp_sp_deliver_asat = yes
+	}
+	else = {
+		cwp_sp_fail = { KEY = asat }
+		cwp_sp_flight_fails = yes
+	}
+	remove_variable = cwp_sp_trip_asat
+	remove_variable = cwp_sp_fate_asat
+	remove_variable = cwp_sp_spent_asat
+}
 cwp_sp_arrive_survey = {
 	if = {
 		limit = { has_variable = cwp_sp_fate_survey }
@@ -1682,6 +1877,19 @@ cwp_sp_arrive_cleaner = {
 	remove_variable = cwp_sp_fate_cleaner
 	remove_variable = cwp_sp_spent_cleaner
 }
+cwp_sp_arrive_shield = {
+	if = {
+		limit = { has_variable = cwp_sp_fate_shield }
+		cwp_sp_deliver_shield = yes
+	}
+	else = {
+		cwp_sp_fail = { KEY = shield }
+		cwp_sp_flight_fails = yes
+	}
+	remove_variable = cwp_sp_trip_shield
+	remove_variable = cwp_sp_fate_shield
+	remove_variable = cwp_sp_spent_shield
+}
 cwp_sp_arrive_monitor = {
 	if = {
 		limit = { has_variable = cwp_sp_fate_monitor }
@@ -1707,6 +1915,32 @@ cwp_sp_arrive_nav = {
 	remove_variable = cwp_sp_trip_nav
 	remove_variable = cwp_sp_fate_nav
 	remove_variable = cwp_sp_spent_nav
+}
+cwp_sp_arrive_bombard = {
+	if = {
+		limit = { has_variable = cwp_sp_fate_bombard }
+		cwp_sp_deliver_bombard = yes
+	}
+	else = {
+		cwp_sp_fail = { KEY = bombard }
+		cwp_sp_flight_fails = yes
+	}
+	remove_variable = cwp_sp_trip_bombard
+	remove_variable = cwp_sp_fate_bombard
+	remove_variable = cwp_sp_spent_bombard
+}
+cwp_sp_arrive_laser = {
+	if = {
+		limit = { has_variable = cwp_sp_fate_laser }
+		cwp_sp_deliver_laser = yes
+	}
+	else = {
+		cwp_sp_fail = { KEY = laser }
+		cwp_sp_flight_fails = yes
+	}
+	remove_variable = cwp_sp_trip_laser
+	remove_variable = cwp_sp_fate_laser
+	remove_variable = cwp_sp_spent_laser
 }
 cwp_sp_arrive_telecom = {
 	if = {
@@ -2208,13 +2442,17 @@ cwp_sp_rebuild_lists = {
 	clear_global_variable_list = cwp_sp_fly_weather
 	clear_global_variable_list = cwp_sp_fly_crew
 	clear_global_variable_list = cwp_sp_fly_docking
+	clear_global_variable_list = cwp_sp_fly_asat
 	clear_global_variable_list = cwp_sp_fly_survey
 	clear_global_variable_list = cwp_sp_fly_station
 	clear_global_variable_list = cwp_sp_fly_factory
 	clear_global_variable_list = cwp_sp_fly_netsat
 	clear_global_variable_list = cwp_sp_fly_cleaner
+	clear_global_variable_list = cwp_sp_fly_shield
 	clear_global_variable_list = cwp_sp_fly_monitor
 	clear_global_variable_list = cwp_sp_fly_nav
+	clear_global_variable_list = cwp_sp_fly_bombard
+	clear_global_variable_list = cwp_sp_fly_laser
 	clear_global_variable_list = cwp_sp_fly_telecom
 	clear_global_variable_list = cwp_sp_fly_warning
 	clear_global_variable_list = cwp_sp_fly_broadcast
@@ -2274,6 +2512,10 @@ cwp_sp_rebuild_lists = {
 			add_to_global_variable_list = { name = cwp_sp_fly_docking target = this }
 		}
 		if = {
+			limit = { has_variable = cwp_sp_on_asat }
+			add_to_global_variable_list = { name = cwp_sp_fly_asat target = this }
+		}
+		if = {
 			limit = { has_variable = cwp_sp_on_survey }
 			add_to_global_variable_list = { name = cwp_sp_fly_survey target = this }
 		}
@@ -2294,12 +2536,24 @@ cwp_sp_rebuild_lists = {
 			add_to_global_variable_list = { name = cwp_sp_fly_cleaner target = this }
 		}
 		if = {
+			limit = { has_variable = cwp_sp_on_shield }
+			add_to_global_variable_list = { name = cwp_sp_fly_shield target = this }
+		}
+		if = {
 			limit = { has_variable = cwp_sp_on_monitor }
 			add_to_global_variable_list = { name = cwp_sp_fly_monitor target = this }
 		}
 		if = {
 			limit = { has_variable = cwp_sp_on_nav }
 			add_to_global_variable_list = { name = cwp_sp_fly_nav target = this }
+		}
+		if = {
+			limit = { has_variable = cwp_sp_on_bombard }
+			add_to_global_variable_list = { name = cwp_sp_fly_bombard target = this }
+		}
+		if = {
+			limit = { has_variable = cwp_sp_on_laser }
+			add_to_global_variable_list = { name = cwp_sp_fly_laser target = this }
 		}
 		if = {
 			limit = { has_variable = cwp_sp_on_telecom }
@@ -2421,11 +2675,13 @@ cwp_sp_rebuild_lists = {
 					has_variable = cwp_sp_on_weather
 					has_variable = cwp_sp_on_crew
 					has_variable = cwp_sp_on_docking
+					has_variable = cwp_sp_on_asat
 					has_variable = cwp_sp_on_survey
 					has_variable = cwp_sp_on_station
 					has_variable = cwp_sp_on_factory
 					has_variable = cwp_sp_on_netsat
 					has_variable = cwp_sp_on_cleaner
+					has_variable = cwp_sp_on_shield
 				}
 			}
 			add_to_global_variable_list = { name = cwp_sp_at_low target = this }
@@ -2435,6 +2691,8 @@ cwp_sp_rebuild_lists = {
 				OR = {
 					has_variable = cwp_sp_on_monitor
 					has_variable = cwp_sp_on_nav
+					has_variable = cwp_sp_on_bombard
+					has_variable = cwp_sp_on_laser
 				}
 			}
 			add_to_global_variable_list = { name = cwp_sp_at_medium target = this }
@@ -2578,6 +2836,19 @@ cwp_sp_say_missing_docking = {
 	}
 	cwp_sp_say_missing = yes
 }
+cwp_sp_say_missing_asat = {
+	if = {
+		limit = {
+			NOT = { has_technology_researched = integrated_air_defense }
+		}
+		custom_tooltip = cwp_sp_miss_integrated_air_defense_tt
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_did_recon } }
+		custom_tooltip = cwp_sp_miss_done_recon_tt
+	}
+	cwp_sp_say_missing = yes
+}
 cwp_sp_say_missing_survey = {
 	if = {
 		limit = {
@@ -2643,6 +2914,27 @@ cwp_sp_say_missing_cleaner = {
 	}
 	cwp_sp_say_missing = yes
 }
+cwp_sp_say_missing_shield = {
+	if = {
+		limit = {
+			NOT = { has_technology_researched = fourth_generation_computers }
+		}
+		custom_tooltip = cwp_sp_miss_fourth_generation_computers_tt
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_did_warning } }
+		custom_tooltip = cwp_sp_miss_done_warning_tt
+	}
+	if = {
+		limit = { NOT = { cwp_is_nuclear_power = yes } }
+		custom_tooltip = cwp_sp_miss_nuclear_power_tt
+	}
+	if = {
+		limit = { NOT = { cwp_sp_signed_treaty = no } }
+		custom_tooltip = cwp_sp_miss_treaty_free_tt
+	}
+	cwp_sp_say_missing = yes
+}
 cwp_sp_say_missing_monitor = {
 	if = {
 		limit = {
@@ -2666,6 +2958,48 @@ cwp_sp_say_missing_nav = {
 	if = {
 		limit = { NOT = { has_variable = cwp_sp_did_recon } }
 		custom_tooltip = cwp_sp_miss_done_recon_tt
+	}
+	cwp_sp_say_missing = yes
+}
+cwp_sp_say_missing_bombard = {
+	if = {
+		limit = {
+			NOT = { has_technology_researched = heavy_lift_rockets }
+		}
+		custom_tooltip = cwp_sp_miss_heavy_lift_rockets_tt
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_did_recon } }
+		custom_tooltip = cwp_sp_miss_done_recon_tt
+	}
+	if = {
+		limit = { NOT = { cwp_is_nuclear_power = yes } }
+		custom_tooltip = cwp_sp_miss_nuclear_power_tt
+	}
+	if = {
+		limit = { NOT = { cwp_sp_signed_treaty = no } }
+		custom_tooltip = cwp_sp_miss_treaty_free_tt
+	}
+	cwp_sp_say_missing = yes
+}
+cwp_sp_say_missing_laser = {
+	if = {
+		limit = {
+			NOT = { has_technology_researched = directed_energy_weapons }
+		}
+		custom_tooltip = cwp_sp_miss_directed_energy_weapons_tt
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sp_did_shield } }
+		custom_tooltip = cwp_sp_miss_done_shield_tt
+	}
+	if = {
+		limit = { NOT = { cwp_is_nuclear_power = yes } }
+		custom_tooltip = cwp_sp_miss_nuclear_power_tt
+	}
+	if = {
+		limit = { NOT = { cwp_sp_signed_treaty = no } }
+		custom_tooltip = cwp_sp_miss_treaty_free_tt
 	}
 	cwp_sp_say_missing = yes
 }
@@ -3189,6 +3523,7 @@ cwp_sp_ai_list_cold = {
 	cwp_sp_ai_try = { KEY = lprobe UP = 0 }
 	cwp_sp_ai_try = { KEY = mprobe UP = 0 }
 	cwp_sp_ai_try = { KEY = telescope UP = 2 }
+	cwp_sp_ai_try = { KEY = asat UP = 1 }
 	cwp_sp_ai_try = { KEY = grandtour UP = 0 }
 	cwp_sp_ai_try = { KEY = prospect UP = 0 }
 	cwp_sp_ai_try = { KEY = moon UP = 0 }
@@ -3214,6 +3549,7 @@ cwp_sp_ai_list_armed = {
 	cwp_sp_ai_try = { KEY = weather UP = 1 }
 	cwp_sp_ai_try = { KEY = telecom UP = 3 }
 	cwp_sp_ai_try = { KEY = monitor UP = 1 }
+	cwp_sp_ai_try = { KEY = asat UP = 1 }
 	cwp_sp_ai_try = { KEY = nav UP = 4 }
 	cwp_sp_ai_try = { KEY = lprobe UP = 0 }
 }
@@ -3229,6 +3565,10 @@ cwp_sp_ai_list_civil = {
 	cwp_sp_ai_try = { KEY = grandtour UP = 0 }
 }
 cwp_sp_ai_list_weapons = {
+	cwp_sp_ai_try = { KEY = asat UP = 1 }
+	cwp_sp_ai_try = { KEY = shield UP = 25 }
+	cwp_sp_ai_try = { KEY = bombard UP = 4 }
+	cwp_sp_ai_try = { KEY = laser UP = 30 }
 }
 cwp_sp_ai_list_earth = {
 	cwp_sp_ai_try = { KEY = defence UP = 5 }
@@ -3251,10 +3591,12 @@ cwp_sp_collision = {
 			OR = {
 				has_variable = cwp_sp_on_recon
 				has_variable = cwp_sp_on_weather
+				has_variable = cwp_sp_on_asat
 				has_variable = cwp_sp_on_survey
 				has_variable = cwp_sp_on_factory
 				has_variable = cwp_sp_on_netsat
 				has_variable = cwp_sp_on_cleaner
+				has_variable = cwp_sp_on_shield
 			}
 		}
 		random_list = {
@@ -3268,6 +3610,12 @@ cwp_sp_collision = {
 				trigger = { has_variable = cwp_sp_on_weather }
 				cwp_sp_report = { MSG = cwp_sp_msg_collision KEY = weather }
 				cwp_sp_lose_weather = yes
+				cwp_space_add_debris = { AMOUNT = 5 }
+			}
+			1 = {
+				trigger = { has_variable = cwp_sp_on_asat }
+				cwp_sp_report = { MSG = cwp_sp_msg_collision KEY = asat }
+				cwp_sp_lose_asat = yes
 				cwp_space_add_debris = { AMOUNT = 5 }
 			}
 			1 = {
@@ -3294,6 +3642,12 @@ cwp_sp_collision = {
 				cwp_sp_lose_cleaner = yes
 				cwp_space_add_debris = { AMOUNT = 5 }
 			}
+			1 = {
+				trigger = { has_variable = cwp_sp_on_shield }
+				cwp_sp_report = { MSG = cwp_sp_msg_collision KEY = shield }
+				cwp_sp_lose_shield = yes
+				cwp_space_add_debris = { AMOUNT = 5 }
+			}
 		}
 	}
 }
@@ -3311,6 +3665,4 @@ cwp_sp_prove_all = {
 }
 
 # Not in this build.
-cwp_sp_ai_strike = { }
-cwp_sp_treaty_count = { }
 cwp_sp_asteroid_yearly_world = { }
