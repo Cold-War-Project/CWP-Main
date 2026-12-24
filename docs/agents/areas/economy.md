@@ -43,6 +43,7 @@ A PM may still carry `state_modifiers` for its building's own vanilla-style func
 | Building | Allowed state modifiers |
 |---|---|
 | Government administration, universities | tax capacity, education access, qualifications |
+| Public hospitals | `state_cwp_hl_served_add`, script-only; coverage stops at 100% ([public-health.md](public-health.md)) |
 | Railways, ports, airports, urban-center public transport | `state_infrastructure_add` |
 | Trade centers | trade capacity, weekly trades, trade quantity; migration pull pending (see below) |
 | Naval bases and fortifications | blockade resistance, naval fortification |

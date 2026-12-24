@@ -32,4 +32,4 @@ Scan: every `goods_output_*_add` on a PM attached to a building, against PM inpu
 - `lithium`: same pattern, first consumer era 4 (`pm_anxiolytic_drugs`, a pharmaceutical PM). No 1946 mines. Not fixed.
 - `gold`: `tradeable = no`, `fixed_price = yes`, no consumer by design (vanilla's gold pattern).
 - `deposits`: `tradeable = no`, floating price; made by urban centers, bought by banks (`deposits.md`).
-- `pharmaceuticals`: era-1 and era-2 gap (mobilization options and a field-hospital ship mod only); the era-3 `pm_crop_sanitation_*` plantation PMs are the first PM consumers. Deferred by Jack.
+- `pharmaceuticals`: era-1 and era-2 gap (mobilization options and a field-hospital ship mod only); the era-3 `pm_crop_sanitation_*` plantation PMs are the first plantation consumers. Closed by public hospitals, which buy them from 1946 ([public-health.md](public-health.md)).

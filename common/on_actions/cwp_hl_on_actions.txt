@@ -1,0 +1,68 @@
+﻿# Cold War Project: public hospitals (docs/agents/areas/public-health.md). Chained into the code on_actions, so no
+# shared file changes.
+
+on_game_started = {
+	on_actions = { cwp_hl_game_started }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_hl_monthly }
+}
+
+on_half_yearly_pulse_country = {
+	on_actions = { cwp_hl_half_yearly }
+}
+
+on_law_activated = {
+	on_actions = { cwp_hl_law_activated }
+}
+
+# No root. The start hospitals stand empty until they hire, so every hospital counts as fully staffed and supplied for the
+# first 12 months, and nobody dies more on day one because of that.
+cwp_hl_game_started = {
+	effect = {
+		set_global_variable = { name = cwp_hl_start_staffing value = 1 months = 12 }
+		every_country = { cwp_hl_refresh_country = yes }
+	}
+}
+
+# Players monthly, so that a new hospital, institution level or shortage shows at once. Everybody monthly through 1946,
+# while the start hospitals hire.
+cwp_hl_monthly = {
+	trigger = {
+		OR = {
+			is_player = yes
+			game_date < 1947.1.1
+		}
+	}
+	effect = {
+		cwp_hl_refresh_country = yes
+	}
+}
+
+cwp_hl_half_yearly = {
+	trigger = {
+		is_player = no
+		game_date >= 1947.1.1
+	}
+	effect = {
+		cwp_hl_refresh_country = yes
+		cwp_hl_ai_retrench = yes
+	}
+}
+
+# Root = the law
+cwp_hl_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_no_health_system
+			type = law_type:law_charitable_health_system
+			type = law_type:law_private_health_insurance
+			type = law_type:law_public_health_insurance
+			type = law_type:law_national_health_service
+		}
+	}
+	effect = {
+		owner = { cwp_hl_refresh_country = yes }
+	}
+}

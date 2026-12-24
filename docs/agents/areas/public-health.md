@@ -18,7 +18,7 @@ All five use `institution_health_system`. What a level of it gives, everything b
 
 | | Charity | Private | Statutory insurance | National Health Service |
 |---|---|---|---|---|
-| Deaths | -3% | -0.2% per wealth level | -5%, peasants -4% | -5% |
+| Deaths, public hospitals included (below) | -3% | -0.1% per wealth level and -0.1% per point of average living standard | -5%, peasants -4% | -5% |
 | Standard of living | - | +0.5, upper strata only | +0.5 | +0.5, lower strata +0.6 |
 | Bureaucracy cost of the institution | -20% | -40% | 0 | +25% |
 
@@ -93,7 +93,87 @@ What the changed laws do on day one: insurance gives +0.5 standard of living a l
 
 A console check in game: Britain shows Statutory Health Insurance at level 3, the USSR the National Health Service at level 5, India no health system.
 
+## Public hospitals (a2)
+
+`building_public_hospital` (Development tab, group `bg_public_health`, 200 construction, government-owned) delivers the part of the cut that needs money, medicines and educated staff.
+
+**Coverage.** `cwp_hl_coverage` (state scope, 0 to 1) = levels x places of the active method (`cwp_hl_full_places`) x occupancy, x 0.75 while the market is short of pharmaceuticals, / `state_population`. Script computes it from the building, because no vanilla or mod production method feeds a script-only modifier that script then reads. `state_cwp_hl_served_add` on the production method only shows the number to the player; if it reads 0 in game, the tooltip is empty and the deaths are still right. A state without hospitals reads 0. Only a medicine shortage counts, not `building_has_goods_shortage`: most markets run short of some paper (note in `07_government.txt`). Other pieces may read the coverage.
+
+**Start bridge.** 1,052 levels stand empty at the start. `on_game_started` sets the global variable `cwp_hl_start_staffing` for 12 months; while it lasts, occupancy counts as 100% and medicine as supplied, everywhere. So deaths do not jump on day one, and from January 1947 only real staff and medicine count.
+
+**The cut.** `cwp_hl_hospital_care` on the state: -0.1% deaths a unit, multiplier `cwp_hl_hospital_care_value` = coverage x Health System level x weight of the law. Weight and law line change together:
+
+| Per level | Old law line | Law line now | Hospitals at full coverage | Sum |
+|---|---|---|---|---|
+| Charity | -3% | -2% | -1% | -3% |
+| Private | -0.2% per wealth level | -0.1% per wealth level | -0.1% per point of the state's average standard of living | the same for a pop at the average, at any wealth; the poor a little better off, the rich a little worse |
+| Statutory insurance | -5% (peasants -4%) | -3% (peasants -2%) | -2% | the same |
+| National Health Service | -5% | -3% | -2% | the same |
+
+`state_mortality_wealth_mult` is taken to multiply by the pop's wealth level (its name says "per Wealth"); not proven in game. Standard of living is wealth plus living-standard modifiers, so hospitals give private insurance a little more where those modifiers are high (+0.1% a level per point).
+
+**Refresh** (`cwp_hl_on_actions.txt`): players monthly, everybody monthly in 1946, the AI every half year, and at once on a new health law. Only states with a hospital are visited, and the modifier is rewritten only when its value moved. Unincorporated states get nothing. State variable: `cwp_hl_care` (the multiplier applied).
+
+**Bounds.** A level can be built only in an incorporated state, under a health law other than none, in a state without a hospital or while more than 100,000 people would lack a place if all levels had full staff. If the law is repealed the hospitals stay, cost money and do nothing.
+
+**Production methods** (2,500 staff each; goods value at base price; a wage unit is the pop type's `wage_weight`):
+
+| Method | Technology | Serves | Goods | Value | Wage units | Per million served: goods, wage units |
+|---|---|---|---|---|---|---|
+| General Wards | - | 1.0M | 1 pharmaceuticals, 1 paper | 90 | 3,875 | 90, 3,875 |
+| Specialist Departments | paracetamol (era 3) | 1.25M | 2 pharmaceuticals, 1 electricity | 150 | 4,450 | 120, 3,560 |
+| Intensive Care | immunosuppressants (era 6) | 1.5M | 2 pharmaceuticals, 1 electricity, 0.5 professional services, 0.5 electronics | 225 | 5,200 | 150, 3,467 |
+| Electronic Health Records | big_data_science (era 9) | 2.0M | the same and 0.5 computers | 270 | 6,350 | 135, 3,175 |
+
+Goods value a level grows 3 times over the century (90 to 270), places 2 times. A new method also raises the bill of every level already built. The same number of levels, at base prices and 1946 wages (0.07 to 0.117 a wage unit, from the cost of an office below):
+
+| | Goods a level | Wages a level | Total a level | USA, 152 levels | Total per million places |
+|---|---|---|---|---|---|
+| General Wards | 90 | 270-455 | 360-545 | 55,000-83,000 | 360-545 |
+| Specialist Departments | 150 | 310-520 | 460-670 | 70,000-102,000 | 370-535 |
+| Intensive Care | 225 | 365-610 | 590-835 | 90,000-127,000 | 390-555 |
+| Electronic Health Records | 270 | 445-745 | 715-1,015 | 109,000-154,000 | 355-505 |
+
+So the same levels cost about 1.9 times as much at the end, before wages grow, and care for a million people costs the same throughout. A country that keeps its levels serves twice the people.
+
+**Cost.** An office (7,250 wage units and 150 of paper) costs 650 to 1,000 a week in 1946 (institutions.md), so a hospital costs about 360 to 545, 0.55 of an office. The USA's 152 levels are then about 85 offices, 2.5% of its income (227 offices are 7%); the USSR's 202 about 110 offices; Britain's 53 about 30.
+
+**AI** (`ai_value`, `should_auto_expand`; both use `cwp_hl_can_afford_hospitals`). It builds only with a health law, `cwp_ai_state_affordable`, no loans, and `net_fixed_income` of at least 1,000 or 1% of `total_income`, whichever is more (`cwp_hl_surplus_needed`: 1,000 carries about two levels; 1% of the USA's weekly 2.8M carries about 60, because one wave can queue a level in every state). One level at a time in a state: none while one is under construction. A first hospital only in the capital state or where 250,000 people or more live. `ai_value` is then 1,000, +500 at Health System 3 or more, +500 under half coverage (administration is 1,000 to 2,500, a university 1,000). Automatic expansion follows the same money rule for a player who turns it on. India without a law builds none; at full coverage it would need 423 levels, about 190,000 a week, more than its income of about 100,000 in 1957 (institutions.md).
+
+**AI in lasting deficit** (`cwp_hl_ai_retrench`, half-yearly, from 1947). Vanilla does not shrink hospitals as far as its files show: automatic downsizing needs empty private levels (`AUTO_DOWNSIZE_BUILDING_MIN_EMPTY_PRIVATE_LEVELS`), and the AI's spending defines name only military, construction, bureaucracy and innovation. So script does it. A country in default, or taking loans at `scaled_debt` 0.5 or more, at two half-yearly pulses in a row closes half the hospitals (32 or more to 16, 16 to 8, 8 to 4, 4 to 2, 2 to 1, 1 to none) of the state that has most, and again every half year until the deficit ends. No effect lowers a level, so `cwp_hl_close_half` removes the building and creates a smaller one, which hires again and starts on General Wards. The state keeps its old Hospital Care until the next half-yearly refresh. A player closes levels by hand.
+
+### 1946 start
+
+`common/history/global/cwp_hl_hospitals_1946.txt`, generated by `python3 tools/start_hospitals/gen.py --write` (without `--write` it prints the table). It is a history file of its own, so no generated file in `common/history/buildings` changes. Share of the people served by capacity tier: tiers 5 and 4 all, 3 60%, 2 40%, 1 20%; each incorporated state's levels round up from a quarter. 1,052 levels: RUS 202, USA 152, JAP 79, GBR 53, FRA 50, ITA 49, BRZ 35. HKN, SGP, MAO and RYU have no incorporated state and get none, nor do ICL, DJI and GRN (under 250,000 people).
+
+**Medicine.** 1,052 pharmaceuticals a week against about 3,900 from the 1946 plants, which had almost no buyers. Three big countries made less than their hospitals need, so the generator adds plants (30 a level): USA 4 levels in New Jersey (60 -> 180, need 152), USSR 5 in Moscow (120 -> 270, need 202), France 3 in Paris (0 -> 90, need 50). Britain and Italy have 60 each against 53 and 49. Poland, Czechoslovakia, Hungary, Yugoslavia, Romania and Japan must import part.
+
+### Deaths before and after
+
+Points of the engine's additive mortality multiplier from the health law and hospitals only. Wealth: USA 18, Britain 19 (assumed near average standard of living).
+
+| | Before, 1946 | Now, 1946 | Now, no hospitals | Before, level 5 | Now, level 5, full hospitals |
+|---|---|---|---|---|---|
+| USA (private, level 3, 99% served) | -10.8 | -5.4 - 5.3 = -10.7 | -5.4 | -18 | -9 - 9 = -18 |
+| Britain (private -> insurance, level 3, 99%) | -11.4 | -9 - 5.9 = -14.9 (peasants -11.9) | -9 | -25 as insurance | -15 - 10 = -25 (peasants -20) |
+| USSR (service, level 5, 98%) | -25 | -15 - 9.8 = -24.8 | -15 | -25 | -15 - 10 = -25 |
+| India (none, 0) | 0 | 0 | 0 | -25 as insurance | -25 as service, 423 levels; a poor start: charity level 1, 20% served, -2.2 |
+
+With all six medical technologies (-22 points) the floor stays 1 - 0.25 - 0.22 = 0.53, or 5.8 deaths per 1,000 on Curve F's 11: the same as before this work. Britain's extra 3.5 points in 1946 come from the law change, about 0.4 deaths per 1,000 a year, and it was above its history already; watch it. Under the start bridge the 1946 column holds from day one. Losers on day one: countries on tiers 1 to 3 (coverage 20 to 80%), by about 2 points at most (Greece: level 3 x 2 x 0.33 unserved), because their hospitals did not reach everybody.
+
+### Test and force
+
+- `event cwp_hl.90 TAG`: enough hospitals in every incorporated state (after 1946 they still have to hire). `event cwp_hl.93 TAG`: the state with most hospitals closes half, as the AI does in a lasting deficit. `event cwp_hl.91 TAG`: refresh now and log each state's `cwp_hl_care`. `event cwp_hl.92 TAG`: no hospitals.
+
 ## What a launch must check
+
+- Hospitals: the state modifier "Hospital Care" appears on day one or within the first month (USSR about -10%, Britain about -6%) and stays in 1947 once the bridge ends. If it falls to 0 in January 1947 while hospitals are staffed, `b:building_public_hospital.occupancy` does not read as a value: fix before landing.
+- `state_cwp_hl_served_add` shows a number in the hospital's panel (display only).
+- `event cwp_hl.93 RUS`: the hospital comes back at about half its level, does not vanish and does not stay whole.
+- The hospital stands in cities on the map (`gfx/map/city_data/city_types`, it borrows the university's model).
+- Screens: the Public Hospital in the Development tab, its panel with the served number, the two reasons when it cannot be built, the law tooltips.
+- Hospitals are staffed by mid 1946 and pharmaceuticals sell near base price in the USA and the USSR.
+- An observer run: hospitals in poor countries grow without pushing them into debt.
 
 - The law panel: five health laws, the new icon, the names; the tooltip of the service shows its +25% cost.
 - No `Failed to read key reference` for `law_national_health_service`, no variant or stance warnings from `common/ideologies`.
