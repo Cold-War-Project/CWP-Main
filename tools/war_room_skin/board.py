@@ -35,9 +35,9 @@ LAND, SEA, LAKE = 0, 1, 2
 K = W / (2 * np.pi)
 X0, Y0 = 4094.1, 2103.25
 
-# The switch of the shaders: a square of pure green in the bottom left corner, which is open
-# ocean. gfx/FX/*.shader look at its middle and turn the war room look on when they find it.
-FLAG = 64
+# The switch of the shaders: this flat map is wider for its height than any other, because it has 96 rows
+# less. CwpWarRoom() in gfx/FX/*.shader asks for the size, which costs no texture read.
+ROWS = 3520
 
 LAMP = np.array([1.0, 0.973, 0.925], np.float32)  # #FFF8EC
 PARTS = {}
@@ -188,7 +188,7 @@ def coast(cache):
 
 def graticule(s, shape):
     """Lines every 15 degrees for texels of s pixels."""
-    x, y = (np.arange(shape[1]) + 0.5) * s, (np.arange(shape[0]) + 0.5) * s
+    x, y = (np.arange(shape[1]) + 0.5) * s, (np.arange(shape[0]) + 0.5) * s * H / ROWS
     lon = X0 + K * np.radians(np.arange(-180, 181, 15))
     lat = Y0 - K * np.arcsinh(np.tan(0.8 * np.radians(np.arange(-75, 76, 15)))) / 0.8
     near = lambda at, lines: np.abs(at[:, None] - lines).min(1)
@@ -219,15 +219,12 @@ def board(d, lake, s):
 
 @part
 def flatmap(opt):
-    d, lake = coast(opt.cache)
+    at = (np.arange(ROWS) + 0.5) * H / ROWS - 0.5
+    row, part_ = at.astype(int), (at % 1).astype(np.float32)[:, None]
+    d, lake = (t[row] * (1 - part_) + t[row + 1] * part_ for t in coast(opt.cache))
     levels, s = [], 1
     while True:
-        v = board(d, lake, s)
-        rgb = light(v)
-        n = FLAG // s
-        if n >= 4:
-            rgb[-n:, :n] = (0, 1, 0)
-        levels.append(rgb)
+        levels.append(light(board(d, lake, s)))
         if max(d.shape) == 1:
             break
         d, lake, s = half(d), half(lake), s * 2

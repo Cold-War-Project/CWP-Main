@@ -80,19 +80,13 @@ PixelShader =
 		}
 
 		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
-		// has a pure green square of 64 pixels in the bottom left corner, where other flat maps show water.
-		// Returns 1 for our theme and 0 for all others: they never enter a branch marked CWP.
-		float CwpWarRoom()
+		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616). Asking for the size
+		// reads no texture, and all other themes skip every branch marked CWP.
+		bool CwpWarRoom()
 		{
-			float3 Flag = PdxTex2DLod0( FlatmapTexture, float2( 32.0f / 8192.0f, 1.0f - 32.0f / 3616.0f ) ).rgb;
-			return step( 0.9f, Flag.g ) * step( Flag.r, 0.1f ) * step( Flag.b, 0.1f );
-		}
-
-		// CWP: the texture as it is drawn, with black sea in place of the switch.
-		float3 CwpBoardTexture( float3 Board, float2 UV )
-		{
-			float Switch = step( abs( frac( UV.x + 0.5f ) - 0.5f ), 80.0f / 8192.0f ) * step( 1.0f - 80.0f / 3616.0f, UV.y );
-			return lerp( Board, vec3( 0.0025f ), Switch );
+			float2 Size;
+			PdxTex2DSize( FlatmapTexture, Size );
+			return Size.x > 2.3f * Size.y;
 		}
 	]]
 
@@ -135,7 +129,8 @@ PixelShader =
 
 				// CWP: black water. The waves stay visible as a trace of light.
 				#if !defined( POND ) && !defined( GUI_SHADER ) && !defined( WATER_UI )
-					if ( CwpWarRoom() > 0.5f ) { Water.rgb = lerp( vec3( dot( Water.rgb, float3( 0.2126f, 0.7152f, 0.0722f ) ) ), Water.rgb, 0.35f ) * 0.18f; }
+					bool WarRoom = CwpWarRoom();
+					if ( WarRoom ) { Water.rgb = lerp( vec3( dot( Water.rgb, float3( 0.2126f, 0.7152f, 0.0722f ) ) ), Water.rgb, 0.35f ) * 0.18f; }
 				#endif
 
 				// Fog
@@ -147,9 +142,10 @@ PixelShader =
 					if( _FlatmapLerp > 0.0f )
 					{
 						float3 Flatmap = PdxTex2D( FlatmapTexture, Input.UV01 ).rgb;
-						float3 Board = Flatmap; // CWP
+						#ifndef WATER_UI // CWP
+						if ( !WarRoom ) // CWP: the board has no paper to shade
+						#endif // CWP
 						Flatmap = ApplyDynamicFlatmap( Flatmap, ProvinceCoords, Input.WorldSpacePos.xz );
-						if ( CwpWarRoom() > 0.5f ) { Flatmap = CwpBoardTexture( Board, Input.UV01 ); } // CWP
 						Water.rgb = lerp( Water.rgb, Flatmap, _FlatmapLerp );
 					}
 				#endif

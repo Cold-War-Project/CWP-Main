@@ -25,7 +25,7 @@ FONT = ROOT / "fonts/cwe/BebasNeue.ttf"
 W, H = 8192, 3616
 VIEWS = {"world": (0, -496, 8192, 4608), "europe": (3620, 470, 1920, 1080)}
 SEA, LAKE, NOBODY = -1, -2, -3
-FLAG = 80
+ROWS = 3520  # of our flat map, see board.py
 
 # gfx/map/gradient_border_settings: "default" on the flat map. The distance field counts 1 for
 # about 160 pixels (measured on a screenshot: the dark edge of 0.035 is 5.5 pixels wide).
@@ -125,11 +125,11 @@ def paper_map(tex, sea, land, colour, paint, noise):
     return tex * (1 + (colour - 1) * paint[..., None])
 
 
-def war_room(tex, sea, land, colour, paint, dist):
+def war_room(tex, colour, paint):
     """CwpBoard() in pdxterrain.shader: the colour is light behind glass, brighter at borders."""
-    away = np.maximum(dist - EDGE, 0)
+    away = clip((OUTSIDE - paint) / (OUTSIDE - INSIDE)) * WIDTH
     glass = 0.36 + 0.55 * np.exp(-away / 0.045) + 0.32 * np.exp(-away / 0.18)
-    glass /= 1 + (EDGE_MUL - 1) * smooth(EDGE + EDGE_SOFT, EDGE, dist)
+    glass /= 1 + (EDGE_MUL - 1) * smooth(EDGE_SOFT, 0, away)
     return tex * (1 - 0.8 * paint)[..., None] + PAPER * colour * (paint * glass)[..., None]
 
 
@@ -148,9 +148,7 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
     if vanilla:
         tex = read(path)[row][:, xs]
     else:
-        tex = read(path, step.bit_length() - 1)[row // step][:, xs // step]
-        flag = (xs < FLAG)[None, :] & (ys > H - FLAG)[:, None]
-        tex = np.where(flag[..., None], 8, tex)  # the shader hides its switch
+        tex = read(path, step.bit_length() - 1)[row * ROWS // (H * step)][:, xs // step]
     tex = linear(tex.astype(np.float32) / 255)
 
     same = np.ones(who.shape, bool)
@@ -173,7 +171,7 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
         colour = clip(overlay((1 - d)[..., None], colour))
         noise = {"shore": tile(u * 40, v * 40, 0), "step": step}
     sea, land = who == SEA, (who != SEA) & (who != LAKE)
-    out = paper_map(tex, sea, land, colour, paint, noise) if vanilla else war_room(tex, sea, land, colour, paint, dist)
+    out = paper_map(tex, sea, land, colour, paint, noise) if vanilla else war_room(tex, colour, paint)
     out[line & (who >= 0)] *= 0.5  # pdxborder.shader: black, half transparent
     out[~inside], who[~inside] = 0.35 if vanilla else 0.002, NOBODY
     cut = pad // step

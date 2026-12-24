@@ -34,7 +34,7 @@ PixelShader =
 		SampleModeV = "Clamp"
 	}
 
-	# CWP: the flat map is only read for the switch of the war room theme
+	# CWP: the flat map is only asked for its size, the switch of the war room theme
 	TextureSampler FlatmapTexture
 	{
 		Ref = Flatmap
@@ -48,20 +48,21 @@ PixelShader =
 	Code
 	[[
 		// CWP: the switch of the war room theme. Its flat map (gfx/map/textures/cwp_war_room/cwp_board.dds)
-		// has a pure green square of 64 pixels in the bottom left corner, where other flat maps show water.
-		// Returns 1 for our theme and 0 for all others: they never enter a branch marked CWP.
-		float CwpWarRoom()
+		// is wider for its height than all others (8192 x 3520, theirs 8192 x 3616). Asking for the size
+		// reads no texture, and all other themes skip every branch marked CWP.
+		bool CwpWarRoom()
 		{
-			float3 Flag = PdxTex2DLod0( FlatmapTexture, float2( 32.0f / 8192.0f, 1.0f - 32.0f / 3616.0f ) ).rgb;
-			return step( 0.9f, Flag.g ) * step( Flag.r, 0.1f ) * step( Flag.b, 0.1f );
+			float2 Size;
+			PdxTex2DSize( FlatmapTexture, Size );
+			return Size.x > 2.3f * Size.y;
 		}
 
 		// CWP: names on the black board are lamp light with a thin dark edge, a second and wider cut
-		// through the same distance field.
-		void CwpName( float2 UV, inout float3 Color, inout float Alpha )
+		// through the same distance field. Ddx and Ddy are the slopes of UV, Ratio is CalcTexelPixelRatio().
+		void CwpName( float2 UV, float2 Ddx, float2 Ddy, float Ratio, inout float3 Color, inout float Alpha )
 		{
-			float Sample = PdxTex2DUpscaleNative( FontAtlas, UV ).r;
-			float HalfRange = 0.0025f + CalcTexelPixelRatio( UV * TextureSize ) * LodFactor * 0.5f;
+			float Sample = PdxTex2DGradUpscaleNative( FontAtlas, UV, Ddx, Ddy ).r;
+			float HalfRange = 0.0025f + Ratio * LodFactor * 0.5f;
 			float Mid = 0.5f - ThicknessBias;
 			float Edge = smoothstep( max( 0.02f, Mid - 5.0f * HalfRange ), max( 0.03f, Mid - HalfRange ), Sample ) * Transparency * 0.6f;
 
@@ -91,7 +92,10 @@ PixelShader =
 				// Flatmap color
 				Color = lerp( Color, FlatmapColor, _FlatmapLerp);
 
-				if ( CwpWarRoom() > 0.5f ) { CwpName( Input.TexCoord, Color, Alpha ); } // CWP
+				float2 NameDdx = ddx( Input.TexCoord ); // CWP
+				float2 NameDdy = ddy( Input.TexCoord ); // CWP
+				float NameRatio = CalcTexelPixelRatio( Input.TexCoord * TextureSize ); // CWP
+				if ( CwpWarRoom() ) { CwpName( Input.TexCoord, NameDdx, NameDdy, NameRatio, Color, Alpha ); } // CWP
 
 				return float4( Color, Alpha );
 			}
