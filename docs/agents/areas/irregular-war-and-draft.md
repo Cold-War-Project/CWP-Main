@@ -1,6 +1,6 @@
 # Irregular war and the draft
 
-Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands until Jack has seen it. Each part is its own commit and can be left out. The guerrilla part needs the doctrine commit ([arms-and-doctrine.md](arms-and-doctrine.md)) for Clear and Hold.
+Built 2026-12-23 for the next patch; launched once in the combined build (1946 to 1960); the fixes of 2026-12-24 are **not launched yet**. Nothing here lands until Jack has seen it. Each part is its own commit and can be left out. The guerrilla part needs the doctrine commit ([arms-and-doctrine.md](arms-and-doctrine.md)) for Clear and Hold.
 
 ## Irregular war (`cwp_irr_*`)
 
@@ -13,12 +13,20 @@ Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands un
 
 ## The draft (`cwp_draft_*`, event `cwp_draft.1`)
 
-- **Who:** an independent country with `law_mass_conscription` in a war it started or joined. The defending war leader and a government fighting its own rebels are left out: they did not choose the war. An attacked country that is not the war leader is not caught by this, so the text makes no claim about who chose.
+- **Who:** an independent country that sends conscripts (`cwp_draft_sends_conscripts`: `law_mass_conscription`, or `law_professional_army` with conscripts called up) in a war it started or joined. The defending war leader and a government fighting its own rebels are left out: they did not choose the war. An attacked country that is not the war leader is not caught by this, so the text makes no claim about who chose.
 - **When:** its own dead in that war pass 0.002%, 0.02% and 0.2% of its population, never below 500, at least six months apart. For 141 million people that is 2,820, 28,200 and 282,000 dead. Lines passed during the six months are taken together. One war is watched at a time, the costliest when the watch begins, so a long small war can hide a later large one.
-- **Options:** Student deferments (war support -3, Organized Labor approval -2 for 24 months); another class (war support -6, conscription rate +1% for 24 months); a promise of an all-volunteer force (once per war, war support +3).
+- **Options:** Student deferments (war support -3, Organized Labor approval -2 for 24 months); another class (war support -6, conscription rate +1% for 24 months); a promise of an all-volunteer force (only under mass conscription, once per war, war support +3).
 - **The promise** adds 0.15 to the success chance while Professional Army is being enacted, with the law panel's own button. It is an enactment modifier, once per enactment. The promise ends when mass conscription is no longer in force, whatever replaces it. If it still is 36 months after the war and Professional Army is not being enacted, legitimacy falls by 10 for 24 months. The modifier `cwp_draft_promise_made` keeps it in view.
 - **AI:** deferments. Below 40 war support a government promises if its strategy has a `max_regressiveness` of 50 or more, because professional army is 50 points more regressive than mass conscription and the others could never enact it. After the war `cwp_je_ai_wants_law` weighs the law.
 - War support moves only as a one-off event effect, never from the pulse.
+
+## What the first combined run showed (saves of January 1950 and February 1958)
+
+None of this appeared, and the saves show why:
+
+- **Guerrilla Warfare:** the only backed rising in 1958 was in Liberia (Soviet arms). Neither side had a single battalion, so the army test (0 below 80% of 0) failed. The same is true of Laos. Such wars stand still for years, whatever this modifier does. `cwp_guerrilla_war` (Indochina) was there in 1950.
+- **Road-bound Army:** no AI army had 25% armor in 1950, and one of 191 in 1958. The AI armies of the USA and the USSR were 3% to 11% armor overall. In practice this is a price for players who send tanks.
+- **The draft:** only ten countries had mass conscription, mostly in the Eastern bloc, and none was in a war of its own choosing in either save. The United States starts with a professional army but has 312 conscript battalions to call up, so conscripts beside a professional army now count.
 
 ## Test in game
 
