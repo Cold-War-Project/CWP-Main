@@ -54,7 +54,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/founder-succession.md` | The founder of a one-party state and the struggle to succeed (`cwp_ls_`) |
 | `areas/capital-crisis.md` | Crisis in the capital of a one-party state (`cwp_cm_`) |
 | `areas/party-factions.md` | Factions of a dominant party (`cwp_pf_`) |
-| `areas/party-merger.md` | Merger of conservative parties and the dominant-party count (`cwp_pm_`, `cwp_dp_count_*`) |
+| `areas/party-merger.md` | Merger of conservative parties and the dominant-party count (`cwp_rmg_`, `cwp_dp_count_*`) |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
