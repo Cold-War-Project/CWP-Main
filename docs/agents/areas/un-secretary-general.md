@@ -1,6 +1,6 @@
 # The Secretary-General of the United Nations (`cwp_unsg_`)
 
-Built 24 December 2026 (part of the UN work: un-security-council.md, un-assembly-questions.md, intl-orgs.md). **Untested in game.** Stands alone: delete the `cwp_unsg` files and nothing else refers to them.
+Built 24 December 2026 (part of the UN work: un-security-council.md, un-assembly-questions.md, intl-orgs.md). **Untested in game.** To remove it, delete the `cwp_unsg` files and the `unsg` rows in `outcome-targets.tsv`; grep `unsg` first, because the organizations window may read its variables.
 
 One contextless entry, `je_cwp_unsg`, active the whole game; every member is involved. It has no bar and no vote: an election is a short exchange of names with vetoes shown. State layout: head of `common/scripted_effects/cwp_unsg_effects.txt`.
 
@@ -20,7 +20,7 @@ In a first term the holder is the first name. If a permanent member vetoes them 
 
 Standing with each camp starts at 50 and returns toward 50 by 0.5 a month. A Council condemnation of a country costs -15 with its camp, one adopted by the Assembly after a veto -10 more, forces sent -10 more; if the aggressor is the holder's own country, -15 with both. Accepted mediation: +10 with both. Room to act is the lower of the two, halved while a permanent member boycotts.
 
-- **Good offices** (room 30 or more, at most once in 12 months, monthly chance half the room, certain if a side asks): a war of three months between governments, a crisis before war, or a divided nation with tension of 50. Both sides answer `cwp_unsg.4` within four weeks. Both accept: `end_play`, a five-year truce and, after a war, the emergency force of `cwp_unq`; for a divided nation -25 tension on both halves. Refusing: -5% prestige for 12 months.
+- **Good offices** (room 30 or more, at most once in 12 months, monthly chance half the room, certain if a side asks): a war of three months between governments, a crisis before war, or a divided nation with tension of 50. Both sides answer `cwp_unsg.4` within four weeks. Both accept: `end_play`, a five-year truce and, after a war, the emergency force of `cwp_unq`; for a divided nation -25 tension on both halves. Refusing: -5% prestige for 12 months. Both sides are then left alone for two years after a failure and five after a success. The button to ask shows only in a dispute that fits.
 - **Boycott:** a permanent member whose camp's standing is below 25 (AI, 15% a month; players may from below 40, by button). -5% prestige for it. The AI ends it at 40. After 24 months the holder resigns with 5% a month.
 - **Home country** (`cwp_unsg.3`): +10 prestige and +25% infamy from its own actions if it leaves the holder independent; or +10 prestige and +5% influence, at -20 standing with the other camp.
 
