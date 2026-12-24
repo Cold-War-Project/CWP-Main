@@ -126,6 +126,69 @@ cwp_tg_consumer_socialism_button = {
 	}
 }
 
+# Soviet Union: demand that the western powers leave West Berlin, once per game. The Berlin crisis: the western powers
+# answer (cwp_two_germanies.9), then Moscow decides how it ends (.10). The Wall is one way out.
+cwp_tg_berlin_ultimatum_button = {
+	name = "cwp_tg_berlin_ultimatum_button"
+	desc = "cwp_tg_berlin_ultimatum_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		cwp_sit_in = { SIT = de CH = hallstein }
+		NOT = { has_global_variable = cwp_tg_berlin_used }
+		NOT = { has_global_variable = cwp_gq_berlin_lost }
+		NOT = { has_global_variable = cwp_tg_wall }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tg_berlin_drain_tt
+			cwp_tg_emigration_active = yes
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_legitimacy_tt
+			scope:journal_entry ?= { "scripted_bar_progress(cwp_sit_de_bar)" <= 40 }
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_relations_tt
+			exists = c:USA
+			"relations(c:USA)" <= -20
+		}
+		custom_tooltip = {
+			text = cwp_tg_berlin_guarantee_tt
+			NOT = { has_global_variable = cwp_tg_support_withdrawn }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_tg_berlin_ultimatum
+			months = 12
+		}
+		c:USA ?= { change_relations = { country = root value = -20 } }
+		cwp_tg_shift_legitimacy = { VALUE = -5 TT = cwp_tg_legitimacy_down_5_tt }
+		custom_tooltip = cwp_tg_berlin_ultimatum_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_tg_berlin_used
+			set_global_variable = { name = cwp_tg_berlin_crisis_on months = 24 }
+			every_country = {
+				limit = {
+					OR = {
+						c:USA ?= this
+						c:GBR ?= this
+						c:FRA ?= this
+					}
+				}
+				trigger_event = { id = cwp_two_germanies.9 days = 7 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
 # Federal Republic: drop the Hallstein Doctrine and deal with the East
 cwp_tg_ostpolitik_button = {
 	name = "cwp_tg_ostpolitik_button"

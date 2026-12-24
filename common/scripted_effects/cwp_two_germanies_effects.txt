@@ -72,6 +72,7 @@ cwp_sit_de_to_wende = {
 		set_global_variable = { name = cwp_sit_de_cause value = flag:party }
 	}
 	cwp_tg_stances_end = yes
+	cwp_tg_berlin_crisis_end = yes
 	cwp_sit_chapter_set = { SIT = de CH = wende PHASE = none }
 	scope:journal_entry = {
 		set_bar_progress = { name = cwp_sit_de_bar value = cwp_sit_de_revolution_start }
@@ -111,6 +112,7 @@ cwp_sit_de_close = {
 			cwp_dw_clear_stance = yes
 		}
 		cwp_tg_flight_modifiers_end = yes
+		cwp_tg_berlin_crisis_end = yes
 		c:RUS ?= {
 			if = {
 				limit = { has_modifier = cwp_tg_support_withdrawn }
@@ -384,10 +386,62 @@ cwp_tg_build_wall = {
 	}
 	custom_tooltip = cwp_tg_wall_je_tt
 	hidden_effect = {
+		# With the way out closed, there is nothing left to demand
+		cwp_tg_berlin_crisis_end = yes
 		every_country = {
 			limit = {
 				cwp_dw_is_party = yes
 				NOT = { c:DDR ?= this }
+			}
+			trigger_event = { id = cwp_two_germanies.2 days = 1 popup = yes }
+		}
+	}
+}
+
+# ---- The Berlin crisis (cwp_tg_berlin_ultimatum_button) ----
+
+cwp_tg_berlin_crisis_end = {
+	if = {
+		limit = { has_global_variable = cwp_tg_berlin_crisis_on }
+		remove_global_variable = cwp_tg_berlin_crisis_on
+	}
+	if = {
+		limit = { has_global_variable = cwp_tg_berlin_talks }
+		remove_global_variable = cwp_tg_berlin_talks
+	}
+}
+
+# The United States' scope: the western powers leave West Berlin, and the GDR closes the border around it
+cwp_tg_berlin_given_up = {
+	every_country = {
+		limit = {
+			OR = {
+				c:USA ?= this
+				c:GBR ?= this
+				c:FRA ?= this
+			}
+		}
+		add_modifier = {
+			name = cwp_gq_berlin_abandoned
+			days = normal_modifier_time
+		}
+	}
+	c:RUS ?= {
+		add_modifier = {
+			name = cwp_gq_berlin_won
+			days = normal_modifier_time
+		}
+	}
+	c:GER ?= { change_relations = { country = root value = -40 } }
+	custom_tooltip = cwp_gq_berlin_lost_tt
+	hidden_effect = {
+		set_global_variable = cwp_gq_berlin_lost
+		cwp_tg_berlin_crisis_end = yes
+		c:DDR ?= { cwp_tg_seal_border = yes }
+		every_country = {
+			limit = {
+				cwp_dw_is_party = yes
+				NOT = { this = root }
 			}
 			trigger_event = { id = cwp_two_germanies.2 days = 1 popup = yes }
 		}

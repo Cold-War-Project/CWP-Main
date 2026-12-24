@@ -126,7 +126,15 @@ cwp_two_germanies.2 = {
 	placement = root
 
 	title = cwp_two_germanies.2.t
-	desc = cwp_two_germanies.2.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_two_germanies.2.d_berlin
+				trigger = { has_global_variable = cwp_gq_berlin_lost }
+			}
+			desc = cwp_two_germanies.2.d
+		}
+	}
 	flavor = cwp_two_germanies.2.f
 
 	event_image = { video = "unspecific_military_parade" }
@@ -462,6 +470,194 @@ cwp_two_germanies.8 = {
 				trigger = { exists = c:USA average_sol < c:USA.average_sol }
 				add = 3
 			}
+		}
+	}
+}
+
+# Moscow demands that the western powers leave West Berlin. Washington's answer goes on to Moscow (.10).
+cwp_two_germanies.9 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.9.t
+	desc = cwp_two_germanies.9.d
+	flavor = cwp_two_germanies.9.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_tg_berlin_crisis_on
+		exists = c:DDR
+	}
+
+	option = {
+		name = cwp_two_germanies.9.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_berlin_garrison_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		c:GER ?= { change_relations = { country = root value = 10 } }
+		hidden_effect = {
+			if = {
+				limit = {
+					OR = {
+						c:USA ?= this
+						AND = {
+							c:GBR ?= this
+							NOT = { exists = c:USA }
+						}
+					}
+				}
+				c:RUS ?= { trigger_event = { id = cwp_two_germanies.10 days = 30 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_two_germanies.9.b
+		c:RUS ?= { change_relations = { country = root value = 10 } }
+		c:GER ?= { change_relations = { country = root value = -10 } }
+		hidden_effect = {
+			if = {
+				limit = {
+					OR = {
+						c:USA ?= this
+						AND = {
+							c:GBR ?= this
+							NOT = { exists = c:USA }
+						}
+					}
+				}
+				set_global_variable = { name = cwp_tg_berlin_talks months = 24 }
+				c:RUS ?= { trigger_event = { id = cwp_two_germanies.10 days = 30 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 28
+		}
+	}
+
+	# Only the United States can give the city up
+	option = {
+		name = cwp_two_germanies.9.c
+		trigger = {
+			c:USA ?= this
+		}
+		cwp_tg_berlin_given_up = yes
+		cwp_tg_shift_legitimacy = { VALUE = 10 TT = cwp_tg_legitimacy_up_10_tt }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The West has answered: Moscow decides how the Berlin crisis ends
+cwp_two_germanies.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_two_germanies.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_two_germanies.10.d_talks
+				trigger = { has_global_variable = cwp_tg_berlin_talks }
+			}
+			desc = cwp_two_germanies.10.d
+		}
+	}
+	flavor = cwp_two_germanies.10.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_tg_berlin_crisis_on
+		exists = c:DDR
+	}
+
+	option = {
+		name = cwp_two_germanies.10.a
+		default_option = yes
+		if = {
+			limit = { c:DDR = { is_player = no } }
+			cwp_tg_build_wall = yes
+		}
+		else = {
+			custom_tooltip = cwp_tg_berlin_gdr_decides_tt
+			hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		}
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { je:je_cwp_two_germanies ?= { "scripted_bar_progress(cwp_sit_de_bar)" <= 25 } }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_two_germanies.10.b
+		trigger = {
+			NOT = { has_global_variable = cwp_tg_berlin_talks }
+		}
+		c:USA ?= { change_relations = { country = root value = 20 } }
+		cwp_tg_shift_legitimacy = { VALUE = -5 TT = cwp_tg_legitimacy_down_5_tt }
+		add_modifier = {
+			name = cwp_tg_berlin_backed_down
+			days = normal_modifier_time
+		}
+		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_two_germanies.10.b_talks
+		trigger = {
+			has_global_variable = cwp_tg_berlin_talks
+		}
+		c:USA ?= { change_relations = { country = root value = 20 } }
+		cwp_tg_shift_legitimacy = { VALUE = -3 TT = cwp_tg_legitimacy_down_3_tt }
+		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_two_germanies.10.c
+		every_country = {
+			limit = {
+				OR = {
+					c:USA ?= this
+					c:GBR ?= this
+					c:FRA ?= this
+				}
+			}
+			change_relations = { country = root value = -20 }
+		}
+		c:DDR = { change_relations = { country = root value = 20 } }
+		cwp_tg_shift_legitimacy = { VALUE = 5 TT = cwp_tg_legitimacy_up_5_tt }
+		hidden_effect = { cwp_tg_berlin_crisis_end = yes }
+		ai_chance = {
+			base = 10
 		}
 	}
 }
