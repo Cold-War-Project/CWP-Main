@@ -8,6 +8,7 @@
 #   country var  cwp_io_member_gatt           member of the General Agreement on Tariffs and Trade
 #   country var  cwp_trade_rounds_signed      rounds this member has signed, 1 to 8
 #   country var  cwp_io_vote_gatt_round       flag:yes or flag:no in the open round
+#   country var  cwp_trade_prefs              countries this one gives a trade preference to
 #   country var  cwp_trade_sponsor_declined   timed; does not want to call a conference
 #   global var   cwp_io_gatt_round_open       a round is open; settled by the next yearly pulse
 #   global var   cwp_io_gatt_round_cooldown   timed; no new round yet
@@ -32,6 +33,42 @@ cwp_trade_refresh = {
 	if = {
 		limit = { has_variable = cwp_trade_rounds_signed }
 		add_modifier = { name = cwp_trade_concessions multiplier = var:cwp_trade_rounds_signed }
+	}
+}
+
+# Country scope: count the countries this one gives a trade preference to (article trade_privilege, source side).
+# A grant inside one market or customs union does not count. Refreshes the ceiling only when the number changes.
+cwp_trade_prefs_update = {
+	save_scope_as = cwp_pref_giver
+	set_local_variable = { name = cwp_prefs_now value = 0 }
+	every_scope_treaty = {
+		every_scope_article = {
+			limit = {
+				has_type = trade_privilege
+				source_country = scope:cwp_pref_giver
+				target_country = { NOT = { cwp_trade_share_market = { PARTNER = scope:cwp_pref_giver } } }
+			}
+			change_local_variable = { name = cwp_prefs_now add = 1 }
+		}
+	}
+	if = {
+		limit = {
+			local_var:cwp_prefs_now > 0
+			OR = {
+				NOT = { has_variable = cwp_trade_prefs }
+				NOT = { var:cwp_trade_prefs = local_var:cwp_prefs_now }
+			}
+		}
+		set_variable = { name = cwp_trade_prefs value = local_var:cwp_prefs_now }
+		cwp_trade_refresh = yes
+	}
+	else_if = {
+		limit = {
+			local_var:cwp_prefs_now = 0
+			has_variable = cwp_trade_prefs
+		}
+		remove_variable = cwp_trade_prefs
+		cwp_trade_refresh = yes
 	}
 }
 
