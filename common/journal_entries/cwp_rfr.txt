@@ -1,0 +1,186 @@
+﻿# Cold War Project: Reform or Revolution. A revolution has won within earshot of a country with a communist movement of its
+# own, and with great estates or no vote. The government takes the ground from under the communists (reform) or sends the
+# army into the hills (pacification); each road damages the other. Pattern: competing checklists, five reforms ticked in
+# the panel (docs/agents/areas/cwp_rfr.md). Added only by cwp_rfr_open (yearly, cwp_rfr_on_actions.txt).
+
+je_cwp_rfr_example = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_rfr_announce_reforms_button
+	scripted_button = cwp_rfr_send_army_button
+	scripted_button = cwp_rfr_change_course_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rfr_example_status_army
+				trigger = { has_variable = cwp_rfr_pacify }
+			}
+			triggered_desc = {
+				desc = je_cwp_rfr_example_status_stalled
+				trigger = {
+					has_variable = cwp_rfr_reform
+					cwp_rfr_neglected = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_rfr_example_status_reform
+				trigger = { has_variable = cwp_rfr_reform }
+			}
+			desc = je_cwp_rfr_example_status_unanswered
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_rfr_monthly = yes
+		}
+	}
+
+	# The first outcome that is true wins, so a revolution or a coup is judged before the government's successes.
+
+	# Communists take power, or the country slides into a revolution
+	outcome = {
+		header = je_cwp_rfr_example_revolution_header
+		effect_header = je_cwp_rfr_example_revolution_effect_header
+		conclusion_desc = je_cwp_rfr_example_revolution_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_rfr_communist_tt
+					cwp_cw_is_communist_state = yes
+				}
+				custom_tooltip = {
+					text = cwp_rfr_revolt_tt
+					cwp_rfr_revolt_at_home = yes
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = revolution }
+			custom_tooltip = cwp_rfr_revolution_result_tt
+			hidden_effect = { cwp_rfr_cleanup = yes }
+		}
+	}
+
+	# The officers overthrow the reforming government
+	outcome = {
+		header = je_cwp_rfr_example_coup_header
+		effect_header = je_cwp_rfr_example_coup_effect_header
+		conclusion_desc = je_cwp_rfr_example_coup_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rfr_on_reform_tt
+				has_variable = cwp_rfr_reform
+			}
+			custom_tooltip = {
+				text = cwp_rfr_couped_tt
+				has_variable = cwp_rfr_couped
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = coup }
+			custom_tooltip = cwp_rfr_coup_result_tt
+			hidden_effect = { cwp_rfr_cleanup = yes }
+		}
+	}
+
+	# Two more reforms than at the opening, and no communist movement has a mass following
+	outcome = {
+		header = je_cwp_rfr_example_peaceful_revolution_header
+		effect_header = je_cwp_rfr_example_peaceful_revolution_effect_header
+		conclusion_desc = je_cwp_rfr_example_peaceful_revolution_desc
+		color = "gold_positive"
+		trigger = {
+			cwp_rfr_enough_ticks = yes
+			custom_tooltip = {
+				text = cwp_rfr_movement_8_tt
+				NOT = { cwp_cw_communist_movement_support = { VALUE = 0.08 } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = peaceful_revolution }
+			add_modifier = { name = cwp_rfr_peaceful_revolution months = 120 }
+			hidden_effect = { cwp_rfr_cleanup = yes }
+		}
+	}
+
+	# Three years of pacification, and hardly any communists left
+	outcome = {
+		header = je_cwp_rfr_example_pacified_header
+		effect_header = je_cwp_rfr_example_pacified_effect_header
+		conclusion_desc = je_cwp_rfr_example_pacified_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rfr_on_pacify_tt
+				has_variable = cwp_rfr_pacify
+			}
+			custom_tooltip = {
+				text = cwp_rfr_pacify_done_tt
+				has_variable = cwp_rfr_pacify
+				NOT = { has_variable = cwp_rfr_pacify_clock }
+			}
+			custom_tooltip = {
+				text = cwp_rfr_movement_5_tt
+				NOT = { cwp_cw_communist_movement_support = { VALUE = 0.05 } }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = pacified }
+			add_modifier = { name = cwp_rfr_pacified months = 120 }
+			hidden_effect = { cwp_rfr_cleanup = yes }
+		}
+	}
+
+	# The example is gone, or twelve years have passed
+	outcome = {
+		header = je_cwp_rfr_example_faded_header
+		effect_header = je_cwp_rfr_example_faded_effect_header
+		conclusion_desc = je_cwp_rfr_example_faded_desc
+		color = "white_outcome"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_rfr_no_example_tt
+					NOT = { has_variable = cwp_rfr_test }
+					cwp_rfr_communist_state_in_earshot = no
+				}
+				custom_tooltip = {
+					text = cwp_rfr_long_tt
+					NOT = { has_variable = cwp_rfr_long }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = faded }
+			custom_tooltip = cwp_rfr_faded_result_tt
+			hidden_effect = { cwp_rfr_cleanup = yes }
+		}
+	}
+
+	# We lost our independence
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_record_ending = { JE = rfr_example END = void }
+			cwp_rfr_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
