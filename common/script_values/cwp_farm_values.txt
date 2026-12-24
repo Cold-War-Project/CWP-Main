@@ -1,0 +1,113 @@
+﻿# Cold War Project: collective and state farms (docs/agents/areas/collective-farms.md). Country scope.
+
+# --- How hard peasants resist collectivization, 10 to 80. It decides what a forced drive costs. ---
+cwp_farm_resistance_value = {
+	value = 20
+	# They own the land they are to give up (Peasant Proprietorship or Homesteading until now)
+	if = {
+		limit = { has_variable = cwp_farm_owners }
+		add = 30
+	}
+	# The Rural Folk
+	if = {
+		limit = { ig:ig_rural_folk ?= { is_in_government = no } }
+		add = 15
+	}
+	if = {
+		limit = { ig:ig_rural_folk ?= { ig_approval < 0 } }
+		add = 15
+	}
+	else_if = {
+		limit = { ig:ig_rural_folk ?= { ig_approval >= 5 } }
+		subtract = 15
+	}
+	# Cadres, credit and tractor stations
+	if = {
+		limit = { institution_investment_level = { institution = institution_land_reform value >= 4 } }
+		subtract = 15
+	}
+	else_if = {
+		limit = { institution_investment_level = { institution = institution_land_reform value >= 2 } }
+		subtract = 5
+	}
+	min = 10
+	max = 80
+}
+
+# Percent of the peasants who become radicals in a forced drive (0-0.4).
+cwp_farm_drive_radicals_value = {
+	value = cwp_farm_resistance_value
+	multiply = 0.005
+}
+
+# Food shortfall shock of a forced drive for two years (cwp_food_campaign_shock, 0-40).
+cwp_farm_drive_shock_value = {
+	value = cwp_farm_resistance_value
+	multiply = 0.5
+	round = yes
+}
+
+# Property taken from the peasants: one week of state revenue.
+cwp_farm_confiscation_value = {
+	value = cwp_revenue_week
+	divide = 1000
+	round = yes
+	multiply = 1000
+}
+
+# --- Leaving the collectives: percent of farm output lost at first, fading over eight years. ---
+# Land-rich, mechanized farming loses most, because it lived on machinery, seed and buyers that the plan supplied. Crowded
+# hand-worked farming loses least. Nothing is lost where households already farm under contract.
+cwp_farm_breakup_value = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_farm_years
+			var:cwp_farm_years >= 5
+			NOT = { has_variable = cwp_farm_contracted }
+		}
+		add = {
+			value = 1
+			subtract = cwp_demog_land_lack
+			multiply = 15
+		}
+		add = 10
+		if = {
+			limit = { NOT = { has_law_or_variant = law_type:law_command_economy } }
+			add = 10
+		}
+		if = {
+			limit = { institution_investment_level = { institution = institution_land_reform value >= 4 } }
+			subtract = 10
+		}
+		else_if = {
+			limit = { institution_investment_level = { institution = institution_land_reform value >= 2 } }
+			subtract = 5
+		}
+	}
+	min = 0
+	max = 35
+	round = yes
+}
+
+# AI: contracting is taken up when the plan is being reformed anyway, after a famine, or outside a planned party-state.
+cwp_farm_contract_ai_value = {
+	value = 0
+	if = {
+		limit = { cwp_ai_plan_reform_open = yes }
+		add = 3
+	}
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_food_event_recent
+				has_variable = cwp_food_memory_size
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = { cwp_ai_plan_party_state_planned = no }
+		add = 3
+	}
+}

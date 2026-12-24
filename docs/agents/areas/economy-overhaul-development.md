@@ -130,7 +130,7 @@ When Peasant Proprietorship or Homesteading replaces serfdom, manorialism, tenan
 | level 2 | nothing | nothing |
 | level 3 or more | +5% | +5% |
 
-- **Once a country.** `cwp_land_reform_years` counts the years of owner farming after the first reform and is never reset, so switching laws back and forth neither repeats the loss nor restarts the gain. Countries that start with owner farming, and a move from commercial or collective farming, are not touched.
+- **Once a country.** `cwp_land_reform_years` counts the years of owner farming after the first reform and is never reset, so switching laws back and forth neither repeats the loss nor restarts the gain. Countries that start with owner farming, and a move from commercial or collective farming, are not touched. Leaving collective farms has its own losses ([collective-farms.md](collective-farms.md)).
 - **No double count with improved seed** ([food](economy-overhaul-food.md), section 3). The draft gave +5% for each level from the third. Here it is +5% in all, because the seed's +25% already stands for chemicals and advice. Together they reach +30% on peasant grain farms.
 - `building_group_bg_agriculture_throughput_add` covers farms, peasant farms, ranches and logging camps, and not plantations. Peasant farms are included on purpose: the new owners are peasants.
 - The old law is recorded in `cwp_land_had_estates` when an enactment starts and once a year, as in `cwp_ig_ideology_on_actions.txt`.

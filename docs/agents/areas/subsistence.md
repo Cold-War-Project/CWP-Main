@@ -15,7 +15,7 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
    PM in `pmg_serfdom_building_subsistence_*`. The five `pm_base_building_subsistence_*` PMs carry none. So
    homesteading *replaces* the base income (4 units) instead of adding to it (was 3 + 4 = 7).
 3. **Units by land law:** 4 under homesteading and peasant proprietorship, 3 under every other law (serfdom-type laws
-   keep 3, Jack's D2). Check: `python3 -I tools/subsistence/check_income.py`.
+   keep 3, Jack's D2), except collectivized agriculture: collective farms 2.7, state farms 3. Check: `python3 -I tools/subsistence/check_income.py`.
 4. **Own produce counts toward SoL, and more so the deeper the cut.** Peasants in subsistence buildings get
    +3 SoL (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`)
    plus the wealth levels their state's ceiling steps cost them at equilibrium, as a whole-level table
@@ -44,7 +44,7 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 
 | | CWP2 before | This branch |
 |---|---|---|
-| Income units: tenant, commercialized, collectivized | 3 (base PM) | 3 (`pm_serfdom_no`) |
+| Income units: tenant, commercialized, collectivized | 3 (base PM) | 3 (`pm_serfdom_no`; collectivized since then 2.7 or 3) |
 | Homesteading | 3 + 4 = 7 | 4 |
 | Serfdom, manorialism, latifundias, expanded latifundias, peasant proprietorship | 3 (base PM; land-law PMG empty) | P0-3's PM: 3 / 3 / 3 / 3 / 4 |
 | Income where the cap binds | land law's | cut until P <= W_low - 1, at most -70% (14 steps of 5%) |
@@ -199,10 +199,10 @@ expected SoL) and migration pull, read by econ_bench as `cwp_stat_*`.
   `building_subsistence_output_add` in `unscaled`, for serfdom, manorialism, latifundias and expanded latifundias
   (value 3) and peasant proprietorship (value 4). This branch lands with or after P0-3; alone it drops those five
   laws to zero income. `check_income.py` lists the 25 missing (building, law) pairs until then.
-- **Collective farms:** the household-plot PM under `law_collectivized_agriculture` must set an **absolute**
-  `building_subsistence_output_add = 3` (not a delta such as -2.7, which assumed the 3 in the base PM and would now
-  go negative). Once the collective organisation PMs exist, exclude buildings running them from
-  `cwp_subsistence_wage_job_building` (judge's D7), so the ceiling does not chase kolkhoz wealth down.
+- **Collective farms** ([collective-farms.md](collective-farms.md)): built. Under `law_collectivized_agriculture` the land-law
+  group offers two PMs with absolute incomes, collective farms 2.7 and state farms 3. They run on the subsistence
+  buildings, so their members count in P and `cwp_subsistence_wage_job_building` needs no exclusion (judge's D7). Household
+  contracting adds `building_subsistence_output_mult = 0.3`, which adds to the ceiling's steps.
 - **P0-1 (land tax):** peasant income in poor markets falls 30-60%; re-run its revenue estimate on this build.
 - **P1-12 (crop prices):** tune after this rule; higher grain prices raise wages and the cap follows.
 

@@ -17,6 +17,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 | [economy-overhaul-health.md](economy-overhaul-health.md) | village health workers, disease outbreaks |
 | [economy-overhaul-development.md](economy-overhaul-development.md) | development strategies, land reform, commodity swings |
 | [economy-overhaul-poor-giants.md](economy-overhaul-poor-giants.md) | why China and India do not grow: Traditionalism, landlords, idle savings, development planning |
+| [collective-farms.md](collective-farms.md) | collective farms, state farms, forced collectivization, household contracting, leaving the collectives |
 | [economy-overhaul-living-standards.md](economy-overhaul-living-standards.md) | Latin American start wages, pensions and taxes; Britain against the USA; values for the new living standards scale |
 
 ## A. Births slow where farmland runs out

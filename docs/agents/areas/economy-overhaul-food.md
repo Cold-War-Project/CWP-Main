@@ -32,7 +32,7 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 
 **The AI** gives Emergency Relief +300 weight in a state with 20 points or more, and keeps it while the shortfall lasts. The decree may be enacted in any state with a shortfall.
 
-**Hook for a mass campaign.** `cwp_food_campaign_shock` on the country, 0 to 40. This part sets it to 0 when missing and reads it; the campaign must set it, and set it back to 0 at the end. It counts at the next half-yearly check, or at once if the campaign calls `cwp_food_apply = yes` (country scope).
+**Hook for a mass campaign.** `cwp_food_campaign_shock` on the country, 0 to 40. This part sets it to 0 when missing and reads it; the campaign must set it, and set it back to 0 at the end. Forced collectivization is the first user ([collective-farms.md](collective-farms.md)). It counts at the next half-yearly check, or at once if the campaign calls `cwp_food_apply = yes` (country scope).
 
 **Hunger without a cause.** A state in famine with no shock gets Food Imports (+15% food security a step, up to four) after a year if it has under 2 million people, after three years otherwise. They last ten years; if hunger returns afterwards, the same step returns at the next check.
 

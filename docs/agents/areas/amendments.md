@@ -51,6 +51,7 @@ Not set at start: Norway (23 in 1946), Switzerland (20): no matching vanilla vot
 | Military Guardianship elsewhere | the armed forces sponsor it | the armed forces stop being powerful |
 | Leading Role of the Party, Nomenklatura | communists rule (ruler ideology, or command economy without a vote) | communists lose power |
 | State of Emergency | any country at war | the war ends |
+| Household Contracting ([collective-farms.md](collective-farms.md)) | a decision after five years of Collectivized Agriculture | the land law changes, or repeal |
 | Article 9, Symbol of the State | #815 Japan constitution JE | |
 | Basic Law (FRG) | built in #837 (`cwp_amendment_basic_law`, German question) | |
 
