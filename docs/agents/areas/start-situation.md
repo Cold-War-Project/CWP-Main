@@ -1435,8 +1435,18 @@ road, [Avenida General Paz](https://en.wikipedia.org/wiki/Avenida_General_Paz) a
 in a source: the rest of its road programme since 1932 was ordinary roads). They were a leftover and are gone. Each gave 100
 infrastructure, 10% more of it, and a little from cars. Without them every state stays above its use: in the July save, with
 railways far below full staff, the tightest is Rio Negro, at about 230 against 177.
-Open: nobody can build the National Highway System (`potential` in `08_monuments.txt` is `always = no`), but the journal
-entry `je_interstate_highway_system` needs it, so that entry can't be completed by anyone.
+Open on this branch: nobody can build the National Highway System (`potential` is `always = no`), so
+`je_interstate_highway_system` can't be completed; the building tabs work corrects that on its own branch.
+
+**Power bloc statues.** Venezuela (Miranda) and Uruguay each held a finished power bloc statue. The statue is something a
+bloc's member builds in the game, not a monument of 1946, and no other country had one. Both, and the motorways, came in
+with one commit in August 2026 ("building history", f61a8147b) whose follow-up calls it generated history, not a choice
+anyone wrote down. They are gone (3 prestige, 25%
+conscription in the state and 500 soldiers' jobs each).
+
+**Easter Island.** The Easter Island heads stood in the French part of `STATE_TAHITI`; they are now in the Chilean part, which
+is Easter Island (2,400 people). That part also lost a university and a railway. The other monuments of the start are real and
+belong to the right country; Arg-e Bam stays in Laristan though Bam is in Kerman (it is only a map model).
 
 **Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
 levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
