@@ -31,6 +31,9 @@ timed.
   correlation, so estimates in minutes on this page are rough.
 - Merging, timed: 7.23 minutes against 7.37 for 1 April to 1 January, 1.8% faster and inside the noise. Mondays were no faster. Live
   pops were 138,300 with merging against 143,200 without it (3.4% fewer), far below the ceiling. Merging is not the answer.
+- The mod's monthly to yearly pulse scripts, switched off: 7.20 minutes for the same nine months, 2.3% under the 7.37 of the plain
+  build and inside the reading error of about 2.5%. Mondays took 5.5 seconds on average, against 5.4. Pulse script of the hotfix is
+  not the cause. Scripts the engine evaluates outside the pulses (AI weights, journal entries, `possible` blocks) were not switched off.
 
 ## What the pops are made of
 
