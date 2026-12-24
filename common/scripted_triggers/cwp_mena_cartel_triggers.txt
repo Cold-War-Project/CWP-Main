@@ -1,17 +1,37 @@
 ﻿# Cold War Project: the producers' cartel (je_cwp_mena_cartel). Nothing here names a country, region or date.
 
-# Country scope. A major oil exporter: an independent country with at least 12 levels of oil extraction whose
-# market sells more oil abroad than it buys. The threshold comes from the 1946 building history: only the United States (94), the
-# Soviet Union (32) and Venezuela (21) have that much at the start, and the export test drops any of them that burn
-# more than they pump, so the cartel cannot open until other producers develop their fields.
-# The levels are cached yearly in cwp_mena_oil_levels_var (cwp_mena_cartel_on_actions.txt) to keep pulses cheap.
+# An oil exporter that lives off the price and gains more from dear oil than it loses. Size does not count: the country
+# with the most wells is usually the one that burns the most oil. Four tests, separate so that a button can show each.
+
+# Country scope. Its spare oil and fuel is worth at least 20% of its GDP (cwp_mena_cartel_oil_dependence). The share is
+# read once a year into cwp_mena_oil_dependence_var (cwp_mena_cartel_on_actions.txt) to keep pulses cheap.
+cwp_mena_cartel_lives_off_oil = {
+	has_variable = cwp_mena_oil_dependence_var
+	var:cwp_mena_oil_dependence_var >= 0.20
+}
+
+# Country scope. It has no rich industrial economy beside its oil, which would pay the higher price too.
+cwp_mena_cartel_not_industrial = {
+	cwp_mena_cartel_other_income < 2
+}
+
+# Country scope. Its market sells more oil or fuel abroad than it buys. Leaves out a producer that sells inside a
+# consumer's own market.
+cwp_mena_cartel_market_exports = {
+	market ?= {
+		OR = {
+			mg:oil ?= { cwp_mena_cartel_net_exports > 0 }
+			mg:refined_fuel ?= { cwp_mena_cartel_net_exports > 0 }
+		}
+	}
+}
+
+# Country scope. All of the above, and independent.
 cwp_mena_cartel_exporter = {
 	is_subject = no
-	has_variable = cwp_mena_oil_levels_var
-	var:cwp_mena_oil_levels_var >= 12
-	market ?= {
-		mg:oil = { cwp_mena_cartel_net_exports > 0 }
-	}
+	cwp_mena_cartel_lives_off_oil = yes
+	cwp_mena_cartel_not_industrial = yes
+	cwp_mena_cartel_market_exports = yes
 }
 
 # Country scope. A member of the cartel.
@@ -25,7 +45,15 @@ cwp_mena_cartel_oil_short = {
 	cwp_mining_world_ratio_oil >= 1.10
 }
 
-# No scope. The cartel can open: four exporters, no cartel running, none ended in the last ten years.
+# Country scope. An exporter that can convene the others: it knows how governments run a permanent organization together.
+# Keeps the entry from opening in the first years if four exporters exist early.
+cwp_mena_cartel_convener = {
+	cwp_mena_cartel_exporter = yes
+	has_technology_researched = international_institutions
+}
+
+# No scope. The cartel can open: four exporters, one of which can convene them, no cartel running, none ended in the
+# last ten years.
 cwp_mena_cartel_can_open = {
 	NOT = { has_global_variable = cwp_mena_cartel_active }
 	NOT = { has_global_variable = cwp_mena_cartel_done }
@@ -34,4 +62,5 @@ cwp_mena_cartel_can_open = {
 		count >= 4
 		cwp_mena_cartel_exporter = yes
 	}
+	any_country = { cwp_mena_cartel_convener = yes }
 }
