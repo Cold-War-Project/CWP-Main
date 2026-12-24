@@ -1,0 +1,377 @@
+﻿# Cold War Project: the beats of a coup plot. Country scope. See docs/agents/areas/coups.md, "Beats".
+
+# Move a bar of the plot and say so. $BAR$ plot or evidence, $KEY$ up_12 or down_12 (tooltip key), $VALUE$ 12 or -12.
+cwp_coup_move_bar = {
+	custom_tooltip = {
+		text = cwp_coup_$BAR$_$KEY$_tt
+		je:je_cwp_coup ?= {
+			add_progress = { value = $VALUE$ name = cwp_coup_$BAR$_bar }
+		}
+	}
+}
+
+# Monthly (je_cwp_coup): one beat at most every two months, none twice within a plot. What tilts the odds here is what the
+# journal entry tells the player (cwp_coup_tilt_*, common/customizable_localization/cwp_coup_plot_custom_loc.txt): change
+# both together.
+cwp_coup_draw_beat = {
+	if = {
+		limit = {
+			cwp_coup_plot_live = yes
+			NOT = { has_variable = cwp_coup_beat_pause }
+		}
+		random = {
+			chance = 85
+			set_variable = { name = cwp_coup_beat_pause days = 55 }
+			random_list = {
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_informer }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = no }
+							add = 8
+						}
+						if = {
+							limit = { has_variable = cwp_coup_informant }
+							add = 5
+						}
+					}
+					set_variable = { name = cwp_coup_beat_informer days = 1000 }
+					trigger_event = { id = cwp_coup.14 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_money }
+						cwp_coup_is_sponsored = yes
+					}
+					set_variable = { name = cwp_coup_beat_money days = 1000 }
+					trigger_event = { id = cwp_coup.15 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_civilians }
+						cwp_coup_civilian_conspirators = yes
+					}
+					set_variable = { name = cwp_coup_beat_civilians days = 1000 }
+					trigger_event = { id = cwp_coup.16 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_troops }
+						any_scope_character = {
+							has_variable = golpista_var
+							has_role_of_type = general
+						}
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = yes }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_coup_beat_troops days = 1000 }
+					trigger_event = { id = cwp_coup.17 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_letters }
+						cwp_coup_has_security_service = yes
+					}
+					modifier = {
+						if = {
+							limit = { has_variable = cwp_coup_informant }
+							add = 5
+						}
+						if = {
+							limit = { has_modifier = cwp_coup_investigation }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_coup_beat_letters days = 1000 }
+					trigger_event = { id = cwp_coup_beat.1 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_board }
+					}
+					set_variable = { name = cwp_coup_beat_board days = 1000 }
+					trigger_event = { id = cwp_coup_beat.2 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_quarrel }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = no }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_coup_beat_quarrel days = 1000 }
+					trigger_event = { id = cwp_coup_beat.3 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_patron }
+						OR = {
+							AND = {
+								cwp_cw_in_west = yes
+								cwp_cw_is_west_leader = no
+								global_var:cwp_cw_west_leader ?= {
+									is_country_alive = yes
+									NOT = { has_war_with = root }
+									relations:root >= relations_threshold:cordial
+								}
+							}
+							AND = {
+								cwp_cw_in_east = yes
+								cwp_cw_is_east_leader = no
+								global_var:cwp_cw_east_leader ?= {
+									is_country_alive = yes
+									NOT = { has_war_with = root }
+									relations:root >= relations_threshold:cordial
+								}
+							}
+						}
+					}
+					set_variable = { name = cwp_coup_beat_patron days = 1000 }
+					trigger_event = { id = cwp_coup_beat.4 popup = yes }
+				}
+				10 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_pay }
+						in_default = no
+						ig:ig_armed_forces ?= { ig_approval < 5 }
+						NOT = { has_variable = cwp_coup_raise_2 }
+					}
+					set_variable = { name = cwp_coup_beat_pay days = 1000 }
+					trigger_event = { id = cwp_coup_beat.5 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_garrison }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = yes }
+							add = 8
+						}
+						if = {
+							limit = { cwp_coup_pressure >= 6 }
+							add = 4
+						}
+					}
+					set_variable = { name = cwp_coup_beat_garrison days = 1000 }
+					trigger_event = { id = cwp_coup_beat.6 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_pamphlets }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_pressure >= 6 }
+							add = 4
+						}
+					}
+					set_variable = { name = cwp_coup_beat_pamphlets days = 1000 }
+					trigger_event = { id = cwp_coup_beat.7 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_speaks_out }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = yes }
+							add = 4
+						}
+					}
+					set_variable = { name = cwp_coup_beat_speaks_out days = 1000 }
+					trigger_event = { id = cwp_coup_beat.8 popup = yes }
+				}
+				7 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_services }
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_plotter_stronger = no }
+							add = 8
+						}
+					}
+					set_variable = { name = cwp_coup_beat_services days = 1000 }
+					trigger_event = { id = cwp_coup_beat.9 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_missing }
+					}
+					modifier = {
+						if = {
+							limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+							add = 6
+						}
+						if = {
+							limit = { cwp_coup_has_security_service = no }
+							add = 5
+						}
+					}
+					set_variable = { name = cwp_coup_beat_missing days = 1000 }
+					trigger_event = { id = cwp_coup_beat.10 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_minister }
+						any_interest_group = {
+							is_in_government = yes
+							NOT = { is_interest_group_type = ig_armed_forces }
+						}
+					}
+					set_variable = { name = cwp_coup_beat_minister days = 1000 }
+					trigger_event = { id = cwp_coup_beat.11 popup = yes }
+				}
+				8 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_unions }
+						ig:ig_trade_unions ?= { is_marginal = no }
+					}
+					set_variable = { name = cwp_coup_beat_unions days = 1000 }
+					trigger_event = { id = cwp_coup_beat.12 popup = yes }
+				}
+				12 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_crisis }
+						cwp_coup_regime_discredited = yes
+					}
+					modifier = {
+						if = {
+							limit = { cwp_coup_pressure >= 6 }
+							add = 4
+						}
+					}
+					set_variable = { name = cwp_coup_beat_crisis days = 1000 }
+					trigger_event = { id = cwp_coup_beat.13 popup = yes }
+				}
+				12 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_exiles }
+						has_variable = cwp_coup_variant
+						var:cwp_coup_variant = 3
+						has_variable = cwp_coup_restoration
+					}
+					set_variable = { name = cwp_coup_beat_exiles days = 1000 }
+					trigger_event = { id = cwp_coup_beat.14 popup = yes }
+				}
+				12 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_spoils }
+						has_variable = cwp_coup_variant
+						var:cwp_coup_variant = 3
+						NOT = { has_variable = cwp_coup_restoration }
+					}
+					set_variable = { name = cwp_coup_beat_spoils days = 1000 }
+					trigger_event = { id = cwp_coup_beat.15 popup = yes }
+				}
+				12 = {
+					trigger = {
+						NOT = { has_variable = cwp_coup_beat_free_officers }
+						has_variable = cwp_coup_variant
+						var:cwp_coup_variant = 6
+					}
+					set_variable = { name = cwp_coup_beat_free_officers days = 1000 }
+					trigger_event = { id = cwp_coup_beat.16 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# A plot is over: the next one draws from the whole pool again.
+cwp_coup_clear_beats = {
+	if = {
+		limit = { has_variable = cwp_coup_beat_pause }
+		remove_variable = cwp_coup_beat_pause
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_informer }
+		remove_variable = cwp_coup_beat_informer
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_money }
+		remove_variable = cwp_coup_beat_money
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_civilians }
+		remove_variable = cwp_coup_beat_civilians
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_troops }
+		remove_variable = cwp_coup_beat_troops
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_letters }
+		remove_variable = cwp_coup_beat_letters
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_board }
+		remove_variable = cwp_coup_beat_board
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_quarrel }
+		remove_variable = cwp_coup_beat_quarrel
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_patron }
+		remove_variable = cwp_coup_beat_patron
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_pay }
+		remove_variable = cwp_coup_beat_pay
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_garrison }
+		remove_variable = cwp_coup_beat_garrison
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_pamphlets }
+		remove_variable = cwp_coup_beat_pamphlets
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_speaks_out }
+		remove_variable = cwp_coup_beat_speaks_out
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_services }
+		remove_variable = cwp_coup_beat_services
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_missing }
+		remove_variable = cwp_coup_beat_missing
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_minister }
+		remove_variable = cwp_coup_beat_minister
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_unions }
+		remove_variable = cwp_coup_beat_unions
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_crisis }
+		remove_variable = cwp_coup_beat_crisis
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_exiles }
+		remove_variable = cwp_coup_beat_exiles
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_spoils }
+		remove_variable = cwp_coup_beat_spoils
+	}
+	if = {
+		limit = { has_variable = cwp_coup_beat_free_officers }
+		remove_variable = cwp_coup_beat_free_officers
+	}
+}

@@ -95,10 +95,6 @@ cwp_coup_begin_plot = {
 	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
 	je:je_cwp_coup ?= {
 		if = {
-			limit = { has_variable = cwp_coup_pay_done }
-			remove_variable = cwp_coup_pay_done
-		}
-		if = {
 			limit = { has_variable = cwp_coup_rotate_done }
 			remove_variable = cwp_coup_rotate_done
 		}
@@ -186,10 +182,10 @@ cwp_coup_defuse = {
 	}
 }
 
-# Pay off the officers (cwp_coup.10 b for 24 months, cwp_coup_btn_pay for 12). A raise works once in full; a second one
+# Pay off the officers (cwp_coup.10 b for 24 months, cwp_coup_beat.5 for 12). A raise works once in full; a second one
 # within five years of the last is worth half and leaves the officers expecting more (cwp_coup_pressure); a third is not
 # offered (the callers test cwp_coup_raise_2). Both markers run five years from the last raise and are cleared by a
-# successful coup. The caller handles the plot and cwp_coup_pay_slow, the plot bar's weekly term.
+# successful coup. The caller moves the plot bar, or sets cwp_coup_pay_slow, its weekly term.
 cwp_coup_pay_officers = {
 	custom_tooltip = cwp_cost_m_$MONTHS$m_tt
 	if = {
@@ -591,6 +587,13 @@ cwp_coup_suspect_sponsor = {
 				value = -20
 			}
 			set_variable = { name = cwp_coup_foreign_suspected days = 730 }
+			if = { # The journal entry now names the kind of plot
+				limit = {
+					has_variable = cwp_coup_variant
+					var:cwp_coup_variant = 1
+				}
+				set_variable = { name = cwp_coup_variant value = 2 }
+			}
 		}
 	}
 }
@@ -608,10 +611,6 @@ cwp_coup_open_plot = {
 	}
 	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
 	je:je_cwp_coup ?= {
-		if = {
-			limit = { has_variable = cwp_coup_pay_done }
-			remove_variable = cwp_coup_pay_done
-		}
 		if = {
 			limit = { has_variable = cwp_coup_rotate_done }
 			remove_variable = cwp_coup_rotate_done
@@ -662,10 +661,6 @@ cwp_coup_open_sponsored_plot = {
 	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
 	je:je_cwp_coup ?= {
 		if = {
-			limit = { has_variable = cwp_coup_pay_done }
-			remove_variable = cwp_coup_pay_done
-		}
-		if = {
 			limit = { has_variable = cwp_coup_rotate_done }
 			remove_variable = cwp_coup_rotate_done
 		}
@@ -684,7 +679,7 @@ cwp_coup_open_sponsored_plot = {
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 	}
-	cwp_coup_set_variant = { WHO = cwp_coup_is_marked_plotter }
+	set_variable = { name = cwp_coup_variant value = 2 }
 	set_variable = { name = coup_event_active days = 90 }
 	trigger_event = { id = cwp_coup.11 popup = yes }
 }
@@ -757,14 +752,14 @@ cwp_coup_end_quietly = {
 cwp_coup_close_plot = {
 	ip4_coup_cleanup_effects = yes
 	# Vanilla's cleanup sets a five-year coup_cooldown_var; the mod's own cooldowns set the pace instead (crushed 3 years,
-	# set by cwp_coup_fail; uncovered, collapsed or timed out 2 years).
+	# set by cwp_coup_fail; uncovered, collapsed or timed out 1 year).
 	if = {
 		limit = { has_variable = coup_cooldown_var }
 		remove_variable = coup_cooldown_var
 	}
 	if = {
 		limit = { NOT = { has_variable = cwp_coup_cooldown } }
-		set_variable = { name = cwp_coup_cooldown years = 2 }
+		set_variable = { name = cwp_coup_cooldown years = 1 }
 	}
 	cwp_coup_clear_vars = yes
 	cwp_coup_clear_plot_vars = yes
@@ -794,10 +789,6 @@ cwp_coup_clear_plot_vars = {
 		remove_variable = cwp_coup_tipped
 	}
 	if = {
-		limit = { has_variable = cwp_coup_patron_asked }
-		remove_variable = cwp_coup_patron_asked
-	}
-	if = {
 		limit = { has_variable = cwp_coup_end_uncovered }
 		remove_variable = cwp_coup_end_uncovered
 	}
@@ -805,29 +796,11 @@ cwp_coup_clear_plot_vars = {
 		limit = { has_variable = cwp_coup_informant }
 		remove_variable = cwp_coup_informant
 	}
-	# The loyalty investigation ends with the plot (no lockout: the next plot is a new occurrence)
-	cwp_coup_investigate_stance_clear = yes
-}
-
-# Country scope (the government). End the loyalty investigation by choice or lapse: its modifier, the variable and the lockout.
-cwp_coup_investigate_stance_end = {
-	cwp_stance_close = { X = coup_investigate COST = cwp_coup_investigation }
-}
-
-# Country scope. End the loyalty investigation because the plot is over: no lockout.
-cwp_coup_investigate_stance_clear = {
-	if = {
-		limit = { has_variable = cwp_stance_coup_investigate }
-		remove_variable = cwp_stance_coup_investigate
-	}
-	if = {
-		limit = { has_variable = cwp_stance_coup_investigate_lockout }
-		remove_variable = cwp_stance_coup_investigate_lockout
-	}
-	if = {
+	if = { # The loyalty board has done its work
 		limit = { has_modifier = cwp_coup_investigation }
 		remove_modifier = cwp_coup_investigation
 	}
+	cwp_coup_clear_beats = yes
 }
 
 # Clear the system's own plot variables (vanilla's are cleared by ip4_coup_cleanup_effects).
