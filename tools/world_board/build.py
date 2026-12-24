@@ -42,12 +42,13 @@ SMALL_ISLAND = 12 * WORK ** 2   # an island smaller than this shines beyond its 
 LAMPS = 29                  # distance of the lamps behind the board (screen pixels): two in every field of the grid
 SPOT = 44                   # size of the round place to click (screen pixels)
 SITE = 44, 64               # box around the middle of a state, for marks that script switches on
+SITE_EDGE = 13               # a mark of 26 x 26 stays on the board
 SPOT_GAP = 40               # wanted distance between two of them
 
 # Colours, 0 to 1 as in .gui files. Every layer on the sea is one colour with varying opacity: block compression
 # keeps opacity smooth, while dark shades of colour would turn into visible steps.
 SEA_DARK, SEA_LIGHT = (0.030, 0.043, 0.052), (0.055, 0.078, 0.093)
-LAND = (0.129, 0.159, 0.161)
+LAND = (0.205, 0.248, 0.255)   # clearly lighter than the sea: unlit land must not look like a hole
 COAST = (0.62, 0.72, 0.74)
 BORDER = (0.50, 0.60, 0.62)
 GRID = (0.35, 0.45, 0.47)
@@ -636,6 +637,8 @@ types cwp_ui_world_sites_types {{
 
 """
     for state, (x, y) in middles.items():
+        # the board cuts off what lies beyond its edge
+        x, y = min(max(x, SITE_EDGE), BOARD_W - SITE_EDGE), min(max(y, SITE_EDGE), BOARD_H - SITE_EDGE)
         text += (f"\t\twidget = {{ position = {{ {x - w // 2} {y - h // 2} }} size = {{ {w} {h} }} "
                  f"datacontext = \"[GetStateRegion('{state}')]\" visible = \"[StateRegion.GetLargestStateOwner.IsValid]\" "
                  "block \"site\" {} }\n")

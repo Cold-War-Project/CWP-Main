@@ -93,7 +93,7 @@ def chosen(size=88):
 
 
 WEST, EAST, PLAIN = (0.31, 0.64, 0.85), (0.90, 0.22, 0.18), (0.91, 0.95, 0.93)
-TRACK = (0.105, 0.115, 0.122)
+TRACK = (0.200, 0.226, 0.236)    # light enough to see on the slate cloth and on black how long the full bar is
 
 
 def bar(colour, size=32):

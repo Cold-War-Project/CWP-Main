@@ -2,7 +2,8 @@
 """The figures of the window "The Military Balance": rows of small missiles, jets, tanks, soldiers, warships and
 submarines, each standing for a round number. White with a thin dark edge, so that the game can tint them; the same
 outlines empty, for those that one side lacks. All of them face right, the game mirrors them.
-Also the flag pin for the world map, the sign of the window and the line of light between the two armies.
+Also the flag pin and the signs for bombs, trouble and rivals, the sign of the window and the line of light
+between the two armies.
 
     python3 tools/ui_art/figures.py [output folder, default gfx/interface/cwp_ui]
 
@@ -235,6 +236,53 @@ def balance():
     return s.full()
 
 
+def bomb_sign():
+    """A country with nuclear weapons: the three blades of the radiation sign on a dark disc, 48x48."""
+    s = Figure((48, 48))
+    s.disc(24, 24, 20)
+    disc = s.full()
+    s = Figure((48, 48))
+    s.d.pieslice([5 * SS, 5 * SS, 43 * SS, 43 * SS], 0, 360, fill=0)
+    for turn in (30, 150, 270):
+        s.d.pieslice([6 * SS, 6 * SS, 42 * SS, 42 * SS], turn - 30, turn + 30, fill=255)
+    s.disc(24, 24, 7.4, on=0)
+    s.disc(24, 24, 4.2)
+    blades = s._down(np.ones((48 * SS, 48 * SS, 3), np.float32), s._shape())
+    alpha = blades[..., 3:4]
+    disc[..., :3] = np.array([0.035, 0.042, 0.050]) * (1 - alpha) + alpha
+    return disc
+
+
+def rival():
+    """A rival country: two crossed swords, 48x48."""
+    s = Figure((48, 48))
+    for side in (1, -1):
+        def at(x, y, side=side):
+            return 24 + side * (x - 24), y
+        s.poly([at(8.4, 5), at(12.6, 7), at(34.4, 31.4), at(31.4, 34.4), at(7, 12.6), at(5, 8.4)])
+        s.line([at(25.6, 38.4), at(38.4, 25.6)], 4.2)
+        s.line([at(33, 33), at(41, 41)], 4.6)
+        s.disc(*at(42.2, 42.2), 3.4)
+    return s.full()
+
+
+def alert():
+    """Trouble at a place on the map: an amber triangle with an exclamation mark, 48x48."""
+    s = Figure((48, 48))
+    corners = [(24, 8), (41, 39), (7, 39)]
+    s.poly(corners)
+    s.line(corners + corners[:1], 5.2)
+    sign = s.full()
+    s = Figure((48, 48))
+    s.poly([(21, 15), (27, 15), (25.6, 29), (22.4, 29)])
+    s.disc(24, 34.2, 2.6)
+    mark = s._down(np.ones((48 * SS, 48 * SS, 3), np.float32), s._shape())[..., 3:4]
+    dark = np.array([0.035, 0.042, 0.050])
+    lit = sign[..., :3].max(-1, keepdims=True) * np.array([1.0, 0.69, 0.18])
+    sign[..., :3] = np.where(sign[..., :3].max(-1, keepdims=True) > 0.3, lit, dark) * (1 - mark) + dark * mark
+    return sign
+
+
 def light(size=(64, 64)):
     """The line where the two armies meet: a bright core that fades to both sides; stretched upward by the game."""
     w, h = size
@@ -267,7 +315,10 @@ def main():
     dds.write(str(out / 'figures' / 'light.dds'), light())
     dds.write(str(out / 'marks' / 'pin.dds'), pin())
     dds.write(str(out / 'marks' / 'balance.dds'), balance())
-    print(f'{len(FIGURES) * 2 + 3} pictures in {out}')
+    dds.write(str(out / 'marks' / 'bomb.dds'), bomb_sign())
+    dds.write(str(out / 'marks' / 'alert.dds'), alert())
+    dds.write(str(out / 'marks' / 'rival.dds'), rival())
+    print(f'{len(FIGURES) * 2 + 6} pictures in {out}')
 
 
 if __name__ == '__main__':

@@ -33,16 +33,13 @@ def grooves(name, x, y):
     """Distance (in glass radii) to the nearest groove cut into the glass. y points down."""
     r = np.hypot(x, y)
     far = np.full_like(r, 9.0)
-    if name == 'red':        # cross cut
-        s = np.sqrt(0.5)
-        return np.minimum(np.abs(x + y) * s, np.abs(x - y) * s)
     if name == 'green':      # ring cut
         return np.abs(r - 0.56)
     if name == 'amber':      # two bars
         return np.minimum(np.abs(y - 0.33), np.abs(y + 0.33))
     if name == 'blue':       # diamond cut
         return np.abs(np.abs(x) + np.abs(y) - 0.74) * np.sqrt(0.5)
-    return far
+    return far               # red and white: plain. A cross would read as "no" or "failed"
 
 
 def dome(name, super_sampling=8):

@@ -19,7 +19,7 @@
 # State region: cwp_bal_war         the war that is fought there
 # Country:  cwp_bal_K, cwp_bal_power, cwp_bal_army (all battalions)
 #           cwp_bal_land_w, _e, _n  how brightly its land is lit, 0 to 1, by its strength (west, east, neither)
-# Player:   cwp_bal_K_line          its own share of a full row, 0 to 1
+# Player:   cwp_bal_K_own_w, _e     how many figures of each camp are its own
 #           cwp_bal_wars            list: its own wars, then those of the strongest countries
 #           cwp_bal_rivals          list: the countries it rivals or that rival it, strongest first
 #           cwp_bal_powers          list: the strongest other countries of the world
@@ -161,8 +161,12 @@ cwp_bal_measure = {
 			limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.05 } }
 			set_local_variable = { name = cwp_bal_share value = 0.075 }
 		}
+		else_if = {
+			limit = { country_army_unit_type_fraction = { target = unit_type:$UNIT$ value >= 0.02 } }
+			set_local_variable = { name = cwp_bal_share value = 0.035 }
+		}
 		else = {
-			set_local_variable = { name = cwp_bal_share value = 0.03 }
+			set_local_variable = { name = cwp_bal_share value = 0.01 }
 		}
 		change_variable = { name = cwp_bal_$K$ add = cwp_bal_share_of_army }
 	}
@@ -371,11 +375,11 @@ cwp_bal_clear_war_places = {
 # Player scope.
 cwp_bal_refresh_player = {
 	save_scope_as = cwp_bal_viewer
-	cwp_bal_draw_line = { K = men SLOTS = 20 }
-	cwp_bal_draw_line = { K = tanks SLOTS = 10 }
-	cwp_bal_draw_line = { K = air SLOTS = 10 }
-	cwp_bal_draw_line = { K = ships SLOTS = 10 }
-	cwp_bal_draw_line = { K = subs SLOTS = 10 }
+	cwp_bal_count_own_figures = { K = men }
+	cwp_bal_count_own_figures = { K = tanks }
+	cwp_bal_count_own_figures = { K = air }
+	cwp_bal_count_own_figures = { K = ships }
+	cwp_bal_count_own_figures = { K = subs }
 
 	# The list at the side has 16 rows: ours, up to 6 wars, up to 4 rivals, and the strongest countries in the rest
 	set_local_variable = { name = cwp_bal_rows value = 6 }
@@ -433,17 +437,35 @@ cwp_bal_note = {
 	}
 }
 
-# Player scope.
-cwp_bal_draw_line = {
+# Player scope: how many figures of a row are its own. None in a camp it does not belong to.
+cwp_bal_count_own_figures = {
+	set_variable = { name = cwp_bal_$K$_own_w value = 0 }
+	set_variable = { name = cwp_bal_$K$_own_e value = 0 }
 	if = {
-		limit = { has_global_variable = cwp_bal_$K$_u }
+		limit = {
+			has_global_variable = cwp_bal_$K$_u
+			has_variable = cwp_cw_west
+		}
 		set_variable = {
-			name = cwp_bal_$K$_line
+			name = cwp_bal_$K$_own_w
 			value = {
 				value = var:cwp_bal_$K$
 				divide = global_var:cwp_bal_$K$_u
-				divide = $SLOTS$
-				max = 1
+				round = yes
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_bal_$K$_u
+			has_variable = cwp_cw_east
+		}
+		set_variable = {
+			name = cwp_bal_$K$_own_e
+			value = {
+				value = var:cwp_bal_$K$
+				divide = global_var:cwp_bal_$K$_u
+				round = yes
 			}
 		}
 	}
@@ -459,8 +481,10 @@ cwp_bal_forget = {
 	cwp_bal_forget_kind = { K = air }
 	cwp_bal_forget_kind = { K = ships }
 	cwp_bal_forget_kind = { K = subs }
-	cwp_bal_forget_kind = { K = power }
-	cwp_bal_forget_kind = { K = money }
+	cwp_ui_drop_global = { V = cwp_bal_power_w }
+	cwp_ui_drop_global = { V = cwp_bal_power_e }
+	cwp_ui_drop_global = { V = cwp_bal_money_w }
+	cwp_ui_drop_global = { V = cwp_bal_money_e }
 	cwp_bal_clear_war_places = yes
 	cwp_ui_drop_global_list = { V = cwp_bal_wars }
 	cwp_ui_drop_global_list = { V = cwp_bal_top_w }
@@ -483,11 +507,16 @@ cwp_bal_forget = {
 		cwp_ui_drop = { V = cwp_bal_land_w }
 		cwp_ui_drop = { V = cwp_bal_land_e }
 		cwp_ui_drop = { V = cwp_bal_land_n }
-		cwp_ui_drop = { V = cwp_bal_men_line }
-		cwp_ui_drop = { V = cwp_bal_tanks_line }
-		cwp_ui_drop = { V = cwp_bal_air_line }
-		cwp_ui_drop = { V = cwp_bal_ships_line }
-		cwp_ui_drop = { V = cwp_bal_subs_line }
+		cwp_ui_drop = { V = cwp_bal_men_own_w }
+		cwp_ui_drop = { V = cwp_bal_men_own_e }
+		cwp_ui_drop = { V = cwp_bal_tanks_own_w }
+		cwp_ui_drop = { V = cwp_bal_tanks_own_e }
+		cwp_ui_drop = { V = cwp_bal_air_own_w }
+		cwp_ui_drop = { V = cwp_bal_air_own_e }
+		cwp_ui_drop = { V = cwp_bal_ships_own_w }
+		cwp_ui_drop = { V = cwp_bal_ships_own_e }
+		cwp_ui_drop = { V = cwp_bal_subs_own_w }
+		cwp_ui_drop = { V = cwp_bal_subs_own_e }
 		cwp_ui_drop_list = { V = cwp_bal_wars }
 		cwp_ui_drop_list = { V = cwp_bal_rivals }
 		cwp_ui_drop_list = { V = cwp_bal_powers }

@@ -2,8 +2,8 @@
 #
 # On top two armies of small figures stand nose to nose, the Western camp left and the Eastern camp right. Every figure of
 # a row stands for the same round number. Where one side has fewer, the missing figures stand there as outlines: the gap.
-# The white lines under them are our own share. Below: a map, lit by the strength of the countries, with the wars and the
-# bases, and beside it the wars, our rivals and the strongest countries.
+# The bright ones are our own. Below: a map, lit by the strength of the countries, with the wars and the bases, and beside
+# it the wars, our own strength, our rivals and the strongest countries.
 #
 # It opens with the interface variable cwp_window = balance. What it shows is stored by common/scripted_effects/
 # cwp_bal_effects.txt; the window only reads. Variables named cwp_air_*, cwp_basing_*, cwp_arms_* and cwp_license_*
@@ -68,7 +68,7 @@ types cwp_bal_types {
 								block "rank_empty" {}
 								block "rank_west_look" {}
 								color = { 0.31 0.64 0.85 1 }
-								alpha = 0.55
+								alpha = 0.7
 							}
 						}
 					}
@@ -87,11 +87,20 @@ types cwp_bal_types {
 						}
 					}
 				}
-			}
-			cwp_bal_line = {
-				invertprogress = yes
-				visible = "[Not(GetPlayer.MakeScope.Var('cwp_cw_east').IsSet)]"
-				block "rank_line" {}
+				dynamicgridbox = {
+					flipdirection = yes
+					block "rank_west_ours" {}
+
+					item = {
+						cwp_bal_figure = {
+							blockoverride "figure_look" {
+								block "rank_full" {}
+								block "rank_west_look" {}
+								color = { 0.72 0.89 1.0 1 }
+							}
+						}
+					}
+				}
 			}
 		}
 		widget = {
@@ -119,6 +128,21 @@ types cwp_bal_types {
 
 				dynamicgridbox = {
 					flipdirection = yes
+					block "rank_east_ours" {}
+
+					item = {
+						cwp_bal_figure = {
+							blockoverride "figure_look" {
+								block "rank_full" {}
+								block "rank_east_look" {}
+								color = { 1.0 0.74 0.66 1 }
+								mirror = horizontal
+							}
+						}
+					}
+				}
+				dynamicgridbox = {
+					flipdirection = yes
 					block "rank_east_there" {}
 
 					item = {
@@ -143,15 +167,11 @@ types cwp_bal_types {
 								block "rank_east_look" {}
 								color = { 0.90 0.22 0.18 1 }
 								mirror = horizontal
-								alpha = 0.55
+								alpha = 0.9
 							}
 						}
 					}
 				}
-			}
-			cwp_bal_line = {
-				visible = "[Not(GetPlayer.MakeScope.Var('cwp_cw_west').IsSet)]"
-				block "rank_line" {}
 			}
 		}
 
@@ -171,9 +191,6 @@ types cwp_bal_types {
 			using = fontsize_xl
 			block "rank_east_number" {}
 		}
-
-		### Whose design we build, or who supplies us: the small flag between the lines
-		block "rank_supplier" {}
 	}
 
 	### The place of one figure; it stands on the line
@@ -191,20 +208,6 @@ types cwp_bal_types {
 			alwaystransparent = yes
 			block "figure_look" {}
 		}
-	}
-
-	### Our own share of a row
-	type cwp_bal_line = progressbar {
-		parentanchor = bottom
-		size = { 520 4 }
-		alwaystransparent = yes
-		min = 0
-		max = 1
-		noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
-		progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
-		spriteType = Corneredtiled
-		spriteborder = { 4 4 }
-		texture_density = 2
 	}
 
 	### A flag of any size. A click opens the country's menu beside it and leaves the window open
@@ -256,22 +259,27 @@ types cwp_bal_types {
 						size = { 300 26 }
 						datacontext = "[Scope.GetCountry]"
 
-						cwp_bal_flag_picture = {
-							parentanchor = vcenter
-							size = { 30 20 }
-						}
-						textbox = {
-							position = { 40 0 }
-							size = { 190 26 }
-							align = left|nobaseline
-							elide = right
-							raw_text = "[Country.GetNameNoFlag]"
-						}
-						textbox = {
-							position = { 230 0 }
-							size = { 70 26 }
-							align = right|nobaseline
-							block "rank_top_number" {}
+						widget = {
+							size = { 100% 100% }
+							visible = "[Country.IsValid]"
+
+							cwp_bal_flag_picture = {
+								parentanchor = vcenter
+								size = { 30 20 }
+							}
+							textbox = {
+								position = { 40 0 }
+								size = { 190 26 }
+								align = left|nobaseline
+								elide = right
+								raw_text = "[Country.GetNameNoFlag]"
+							}
+							textbox = {
+								position = { 230 0 }
+								size = { 70 26 }
+								align = right|nobaseline
+								block "rank_top_number" {}
+							}
 						}
 					}
 				}
@@ -388,10 +396,11 @@ types cwp_bal_types {
 		}
 	}
 
-	### The sky over one of our fronts: whose aircraft fly there. Beyond the lines the stronger side has air superiority
+	### The sky over one of our fronts. The side that holds the air reaches toward the enemy, further with air supremacy.
+	### Nobody: two aircraft nose to nose, or an amber missile where air defense keeps the stronger side out
 	type cwp_bal_air_row = widget {
 		size = { 252 34 }
-		visible = "[State.MakeScope.Var('cwp_air_s_bar').IsSet]"
+		visible = "[State.MakeScope.Var('cwp_air_s_level').IsSet]"
 		tooltip = "cwp_bal_air_row_tt"
 
 		background = {
@@ -403,48 +412,116 @@ types cwp_bal_types {
 			size = { 158 16 }
 			alwaystransparent = yes
 
-			cwp_bal_camp_bar = {
+			background = {
+				texture = "gfx/interface/cwp_ui/bars/bar_track.dds"
+				spriteType = Corneredtiled
+				spriteborder = { 4 4 }
+				texture_density = 2
+			}
+
+			widget = {
 				size = { 100% 100% }
 				alwaystransparent = yes
-				datacontext = "[State.MakeScope.Var('cwp_air_s_a_leader').GetCountry]"
-				blockoverride "camp_bar_value" {
-					value = "[State.MakeScope.Var('cwp_air_s_bar').GetValue]"
+				visible = "[GreaterThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)0')]"
+
+				cwp_bal_camp_bar = {
+					size = { 100% 100% }
+					alwaystransparent = yes
+					datacontext = "[State.MakeScope.Var('cwp_air_s_a_leader').GetCountry]"
+					blockoverride "camp_bar_track" {}
+					blockoverride "camp_bar_value" {
+						value = "[Select_CFixedPoint(GreaterThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)1'), '(CFixedPoint)0.9', '(CFixedPoint)0.7')]"
+					}
+				}
+				icon = {
+					position = { 92 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)1')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
+				}
+				icon = {
+					position = { 124 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[GreaterThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)1')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
 				}
 			}
-			cwp_bal_camp_bar = {
+			widget = {
 				size = { 100% 100% }
 				alwaystransparent = yes
-				datacontext = "[State.MakeScope.Var('cwp_air_s_d_leader').GetCountry]"
-				blockoverride "camp_bar_track" {}
-				blockoverride "camp_bar_value" {
-					invertprogress = yes
-					value = "[Subtract_CFixedPoint('(CFixedPoint)1', State.MakeScope.Var('cwp_air_s_bar').GetValue)]"
+				visible = "[LessThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)0')]"
+
+				cwp_bal_camp_bar = {
+					size = { 100% 100% }
+					alwaystransparent = yes
+					datacontext = "[State.MakeScope.Var('cwp_air_s_d_leader').GetCountry]"
+					blockoverride "camp_bar_track" {}
+					blockoverride "camp_bar_value" {
+						invertprogress = yes
+						value = "[Select_CFixedPoint(LessThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)-1'), '(CFixedPoint)0.9', '(CFixedPoint)0.7')]"
+					}
+				}
+				icon = {
+					position = { 30 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)-1')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
+					mirror = horizontal
+				}
+				icon = {
+					position = { -2 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[LessThan_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)-1')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
+					mirror = horizontal
 				}
 			}
-			cwp_bal_tick = {
-				position = { 52 -3 }
-			}
-			cwp_bal_tick = {
-				position = { 104 -3 }
-			}
-			icon = {
-				parentanchor = center
-				size = { 36 23 }
+			widget = {
+				size = { 100% 100% }
 				alwaystransparent = yes
-				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_deny').GetValue, '(CFixedPoint)0')]"
-				texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
-				framesize = { 100 64 }
-				frame = 2
-			}
-			icon = {
-				parentanchor = center
-				size = { 14 26 }
-				alwaystransparent = yes
-				visible = "[Not(EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_deny').GetValue, '(CFixedPoint)0'))]"
-				texture = "gfx/interface/cwp_ui/figures/warhead.dds"
-				framesize = { 48 92 }
-				frame = 2
-				color = { 1.0 0.69 0.18 1 }
+				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_level').GetValue, '(CFixedPoint)0')]"
+
+				icon = {
+					position = { 42 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_deny').GetValue, '(CFixedPoint)0')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
+				}
+				icon = {
+					position = { 80 -4 }
+					size = { 36 23 }
+					alwaystransparent = yes
+					visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_deny').GetValue, '(CFixedPoint)0')]"
+					texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+					framesize = { 100 64 }
+					frame = 2
+					mirror = horizontal
+				}
+				icon = {
+					parentanchor = center
+					size = { 14 26 }
+					alwaystransparent = yes
+					visible = "[Not(EqualTo_CFixedPoint(State.MakeScope.Var('cwp_air_s_deny').GetValue, '(CFixedPoint)0'))]"
+					texture = "gfx/interface/cwp_ui/figures/warhead.dds"
+					framesize = { 48 92 }
+					frame = 2
+					color = { 1.0 0.69 0.18 1 }
+				}
 			}
 		}
 
@@ -463,7 +540,7 @@ types cwp_bal_types {
 			}
 		}
 	}
-	# Red lamp: too few runways, some aircraft stay on the ground
+	# Red lamp: fewer runways than battalions with aircraft
 	type cwp_bal_air_side = widget {
 		size = { 36 24 }
 
@@ -475,10 +552,27 @@ types cwp_bal_types {
 			blockoverride "lamp_red" {}
 		}
 	}
-	type cwp_bal_tick = icon {
-		size = { 2 22 }
-		alwaystransparent = yes
-		texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+	### Whose design we build: the weapon and the flag of the country that licenses it
+	type cwp_bal_license = widget {
+		size = { 48 28 }
+
+		icon = {
+			parentanchor = vcenter
+			alwaystransparent = yes
+			block "license_picture" {}
+		}
+		widget = {
+			position = { 24 6 }
+			size = { 24 16 }
+			block "license_country" {}
+
+			cwp_bal_flag = {
+				size = { 100% 100% }
+				blockoverride "flag_tooltip" {
+					block "license_tooltip" {}
+				}
+			}
+		}
 	}
 
 	### A country and its army and navy, measured against the strongest of the world. Ours is framed
@@ -531,7 +625,8 @@ types cwp_bal_types {
 			}
 		}
 
-		### A base abroad: the flag of the power that uses it. Amber: protests, or a date to leave
+		### A base abroad: the flag of the power that uses it, left of its pole for the West and right for the East. A warning
+		### sign: protests, or a date to leave
 		widget = {
 			size = { 100% 100% }
 			visible = "[StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_basing_power').IsSet]"
@@ -547,22 +642,55 @@ types cwp_bal_types {
 					texture = "gfx/interface/cwp_ui/marks/pin.dds"
 				}
 				widget = {
-					position = { 23 3 }
-					size = { 21 14 }
+					size = { 100% 100% }
 					datacontext = "[State.MakeScope.Var('cwp_basing_power').GetCountry]"
 
-					cwp_bal_flag = {
-						size = { 100% 100% }
-						blockoverride "flag_tooltip" {
-							tooltip = "cwp_bal_base_tt"
-						}
+					cwp_bal_base_flag = {
+						visible = "[Not(Country.MakeScope.Var('cwp_cw_east').IsSet)]"
+						position = { -1 3 }
+					}
+					cwp_bal_base_flag = {
+						visible = "[Country.MakeScope.Var('cwp_cw_east').IsSet]"
+						position = { 23 3 }
 					}
 				}
-				cwp_ui_lamp = {
-					position = { 38 -4 }
-					size = { 12 12 }
+				icon = {
+					position = { 14 -8 }
+					size = { 16 16 }
+					alwaystransparent = yes
 					visible = "[Or(State.MakeScope.Var('cwp_basing_leaving').IsSet, GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_basing_grievance').GetValue, '(CFixedPoint)50'))]"
-					blockoverride "lamp_amber" {}
+					texture = "gfx/interface/cwp_ui/marks/alert.dds"
+				}
+			}
+		}
+
+		### The capital of a country with nuclear weapons
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			visible = "[StateRegion.MakeScope.Var('cwp_bal_bomb').IsSet]"
+
+			widget = {
+				size = { 100% 100% }
+				alwaystransparent = yes
+				datacontext = "[StateRegion.MakeScope.Var('cwp_bal_bomb').GetCountry]"
+
+				widget = {
+					position = { 11 21 }
+					size = { 22 22 }
+					tooltip = "cwp_bal_bomb_tt"
+
+					cwp_bal_bomb = {
+						visible = "[Country.MakeScope.Var('cwp_cw_west').IsSet]"
+						color = { 0.62 0.86 1.0 1 }
+					}
+					cwp_bal_bomb = {
+						visible = "[Country.MakeScope.Var('cwp_cw_east').IsSet]"
+						color = { 1.0 0.62 0.55 1 }
+					}
+					cwp_bal_bomb = {
+						visible = "[Not(Or(Country.MakeScope.Var('cwp_cw_west').IsSet, Country.MakeScope.Var('cwp_cw_east').IsSet))]"
+					}
 				}
 			}
 		}
@@ -611,6 +739,17 @@ types cwp_bal_types {
 			}
 		}
 	}
+	type cwp_bal_base_flag = cwp_bal_flag {
+		size = { 21 14 }
+		blockoverride "flag_tooltip" {
+			tooltip = "cwp_bal_base_tt"
+		}
+	}
+	type cwp_bal_bomb = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/cwp_ui/marks/bomb.dds"
+	}
 	type cwp_bal_site_airbase = icon {
 		position = { 15 25 }
 		size = { 14 14 }
@@ -632,7 +771,7 @@ types cwp_bal_types {
 	### On the head of the game's military panel
 	type cwp_ui_hud_balance = widget {
 		size = { 44 44 }
-		visible = "[And(InformationPanelBar.IsPanelOpen('military'), GetGlobalVariable('cwp_cw_active').IsSet)]"
+		visible = "[GetGlobalVariable('cwp_cw_active').IsSet]"
 
 		cwp_ui_icon_button = {
 			blockoverride "button_do" {
@@ -668,6 +807,7 @@ cwp_ui_board = {
 	### All armies and navies of both camps against each other, and what the camps spend on them
 	blockoverride "board_head" {
 		textbox = {
+			visible = "[GetGlobalVariable('cwp_bal_power_share').IsSet]"
 			position = { 4 0 }
 			size = { 124 48 }
 			align = right|nobaseline
@@ -684,6 +824,7 @@ cwp_ui_board = {
 			}
 
 			progressbar = {
+				visible = "[GetGlobalVariable('cwp_bal_power_share').IsSet]"
 				position = { 4 4 }
 				size = { 512 20 }
 				alwaystransparent = yes
@@ -704,6 +845,7 @@ cwp_ui_board = {
 			}
 		}
 		textbox = {
+			visible = "[GetGlobalVariable('cwp_bal_power_share').IsSet]"
 			position = { 664 0 }
 			size = { 124 48 }
 			align = left|nobaseline
@@ -749,13 +891,17 @@ cwp_ui_board = {
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_nukes_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_nukes_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_nukes_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_nukes_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_nukes_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_nukes_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_nukes_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_nukes_w').GetValue, GetGlobalVariable('cwp_bal_nukes_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -773,13 +919,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_nukes_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_nukes_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_nukes_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_nukes_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_nukes_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_nukes_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_nukes_e').GetValue, GetGlobalVariable('cwp_bal_nukes_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -817,36 +967,22 @@ cwp_ui_board = {
 						position = { 0 -5 }
 						size = { 24 46 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_nukes_line').GetValue]"
-					}
-					blockoverride "rank_supplier" {
-						widget = {
-							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_missiles').IsSet]"
-							parentanchor = center
-							size = { 30 20 }
-
-							cwp_bal_flag = {
-								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_missiles').GetCountry]"
-								size = { 100% 100% }
-								blockoverride "flag_tooltip" {
-									tooltip = "cwp_bal_licence_missiles_tt"
-								}
-							}
-						}
-					}
 				}
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_air_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_air_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_air_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_air_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_air_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_air_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_air_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_air_w').GetValue, GetGlobalVariable('cwp_bal_air_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -864,13 +1000,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_air_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_air_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_air_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_air_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_air_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_air_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_air_e').GetValue, GetGlobalVariable('cwp_bal_air_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -908,36 +1048,22 @@ cwp_ui_board = {
 						position = { 0 -11 }
 						size = { 50 32 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_air_line').GetValue]"
-					}
-					blockoverride "rank_supplier" {
-						widget = {
-							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').IsSet]"
-							parentanchor = center
-							size = { 30 20 }
-
-							cwp_bal_flag = {
-								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').GetCountry]"
-								size = { 100% 100% }
-								blockoverride "flag_tooltip" {
-									tooltip = "cwp_bal_licence_military_aircraft_tt"
-								}
-							}
-						}
-					}
 				}
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_tanks_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_tanks_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_tanks_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_tanks_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_tanks_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_tanks_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_tanks_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_tanks_w').GetValue, GetGlobalVariable('cwp_bal_tanks_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -955,13 +1081,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_tanks_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_tanks_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_tanks_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_tanks_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_tanks_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_tanks_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_tanks_e').GetValue, GetGlobalVariable('cwp_bal_tanks_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -999,36 +1129,22 @@ cwp_ui_board = {
 						position = { 0 -5 }
 						size = { 50 32 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_tanks_line').GetValue]"
-					}
-					blockoverride "rank_supplier" {
-						widget = {
-							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_tanks').IsSet]"
-							parentanchor = center
-							size = { 30 20 }
-
-							cwp_bal_flag = {
-								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_tanks').GetCountry]"
-								size = { 100% 100% }
-								blockoverride "flag_tooltip" {
-									tooltip = "cwp_bal_licence_tanks_tt"
-								}
-							}
-						}
-					}
 				}
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_men_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_men_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_men_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_men_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_men_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_men_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_men_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_men_w').GetValue, GetGlobalVariable('cwp_bal_men_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -1046,13 +1162,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_men_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_men_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_men_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_men_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_men_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_men_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_men_e').GetValue, GetGlobalVariable('cwp_bal_men_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -1082,36 +1202,22 @@ cwp_ui_board = {
 						position = { 0 -4 }
 						size = { 24 46 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_men_line').GetValue]"
-					}
-					blockoverride "rank_supplier" {
-						widget = {
-							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_small_arms').IsSet]"
-							parentanchor = center
-							size = { 30 20 }
-
-							cwp_bal_flag = {
-								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_small_arms').GetCountry]"
-								size = { 100% 100% }
-								blockoverride "flag_tooltip" {
-									tooltip = "cwp_bal_licence_small_arms_tt"
-								}
-							}
-						}
-					}
 				}
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_ships_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_ships_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_ships_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_ships_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_ships_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_ships_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_ships_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_ships_w').GetValue, GetGlobalVariable('cwp_bal_ships_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -1129,13 +1235,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_ships_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_ships_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_ships_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_ships_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_ships_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_ships_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_ships_e').GetValue, GetGlobalVariable('cwp_bal_ships_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -1173,21 +1283,22 @@ cwp_ui_board = {
 						position = { 0 -4 }
 						size = { 50 32 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_ships_line').GetValue]"
-					}
 				}
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_subs_u').IsSet]"
 					blockoverride "rank_west_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_subs_nw').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_subs_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_subs_own_w').GetValue)))]"
+					}
+					blockoverride "rank_west_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_subs_own_w').GetValue))]"
 					}
 					blockoverride "rank_west_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_subs_mw').GetValue))]"
 					}
 					blockoverride "rank_west_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_subs_w').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_subs_w').GetValue, GetGlobalVariable('cwp_bal_subs_e').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_west_tooltip" {
 						tooltipwidget = {
@@ -1205,13 +1316,17 @@ cwp_ui_board = {
 						}
 					}
 					blockoverride "rank_east_there" {
-						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_subs_ne').GetValue))]"
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_subs_ne').GetValue, GetPlayer.MakeScope.Var('cwp_bal_subs_own_e').GetValue)))]"
+					}
+					blockoverride "rank_east_ours" {
+						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetPlayer.MakeScope.Var('cwp_bal_subs_own_e').GetValue))]"
 					}
 					blockoverride "rank_east_missing" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(GetGlobalVariable('cwp_bal_subs_me').GetValue))]"
 					}
 					blockoverride "rank_east_number" {
 						raw_text = "[GetGlobalVariable('cwp_bal_subs_e').GetValue|0]"
+						alpha = "[Select_float(LessThan_CFixedPoint(GetGlobalVariable('cwp_bal_subs_e').GetValue, GetGlobalVariable('cwp_bal_subs_w').GetValue), '(float)0.5', '(float)1')]"
 					}
 					blockoverride "rank_east_tooltip" {
 						tooltipwidget = {
@@ -1241,9 +1356,6 @@ cwp_ui_board = {
 						position = { 0 -4 }
 						size = { 50 32 }
 					}
-					blockoverride "rank_line" {
-						value = "[GetPlayer.MakeScope.Var('cwp_bal_subs_line').GetValue]"
-					}
 				}
 			}
 			### The leaders of the camps
@@ -1259,28 +1371,6 @@ cwp_ui_board = {
 				visible = "[GetGlobalVariable('cwp_cw_east_leader').IsSet]"
 				blockoverride "leader_context" {
 					datacontext = "[GetGlobalVariable('cwp_cw_east_leader').GetCountry]"
-				}
-			}
-			### White is our own share
-			widget = {
-				parentanchor = bottom|hcenter
-				position = { 0 -5 }
-				size = { 36 24 }
-
-				cwp_bal_flag = {
-					datacontext = "[GetPlayer]"
-					size = { 100% 100% }
-					blockoverride "flag_tooltip" {
-						tooltip = "cwp_bal_own_tt"
-					}
-				}
-				### Our supplier has stopped deliveries
-				cwp_ui_lamp = {
-					parentanchor = top|right
-					position = { 7 -7 }
-					tooltip = "cwp_bal_suspended_tt"
-					visible = "[GetPlayer.MakeScope.Var('cwp_arms_suspended').IsSet]"
-					blockoverride "lamp_red" {}
 				}
 			}
 		}
@@ -1353,7 +1443,105 @@ cwp_ui_board = {
 				cwp_bal_power_row = {
 					datacontext = "[GetPlayer]"
 				}
-				### Our rivals: amber, red when one is much stronger than we are
+				### Whose designs we build, and a supplier that has stopped its deliveries to us
+				widget = {
+					size = { 252 28 }
+					visible = "[Or(Or(Or(Or(GetPlayer.MakeScope.Var('cwp_arms_suspended').IsSet, GetPlayer.MakeScope.Var('cwp_license_by_missiles').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_tanks').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_small_arms').IsSet)]"
+
+					flowcontainer = {
+						position = { 41 0 }
+						direction = horizontal
+						ignoreinvisible = yes
+						spacing = 4
+						cwp_bal_license = {
+							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_missiles').IsSet]"
+							blockoverride "license_picture" {
+								position = { 5 0 }
+								size = { 12 23 }
+								texture = "gfx/interface/cwp_ui/figures/warhead.dds"
+								framesize = { 48 92 }
+								frame = 2
+							}
+							blockoverride "license_country" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_missiles').GetCountry]"
+							}
+							blockoverride "license_tooltip" {
+								tooltip = "cwp_bal_licence_missiles_tt"
+							}
+						}
+						cwp_bal_license = {
+							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').IsSet]"
+							blockoverride "license_picture" {
+								position = { 0 0 }
+								size = { 24 15 }
+								texture = "gfx/interface/cwp_ui/figures/aircraft.dds"
+								framesize = { 100 64 }
+								frame = 2
+							}
+							blockoverride "license_country" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').GetCountry]"
+							}
+							blockoverride "license_tooltip" {
+								tooltip = "cwp_bal_licence_military_aircraft_tt"
+							}
+						}
+						cwp_bal_license = {
+							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_tanks').IsSet]"
+							blockoverride "license_picture" {
+								position = { 0 0 }
+								size = { 24 15 }
+								texture = "gfx/interface/cwp_ui/figures/tank.dds"
+								framesize = { 100 64 }
+								frame = 2
+							}
+							blockoverride "license_country" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_tanks').GetCountry]"
+							}
+							blockoverride "license_tooltip" {
+								tooltip = "cwp_bal_licence_tanks_tt"
+							}
+						}
+						cwp_bal_license = {
+							visible = "[GetPlayer.MakeScope.Var('cwp_license_by_small_arms').IsSet]"
+							blockoverride "license_picture" {
+								position = { 5 0 }
+								size = { 12 23 }
+								texture = "gfx/interface/cwp_ui/figures/soldier.dds"
+								framesize = { 48 92 }
+								frame = 1
+							}
+							blockoverride "license_country" {
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_license_by_small_arms').GetCountry]"
+							}
+							blockoverride "license_tooltip" {
+								tooltip = "cwp_bal_licence_small_arms_tt"
+							}
+						}
+						widget = {
+							size = { 30 28 }
+							visible = "[GetPlayer.MakeScope.Var('cwp_arms_suspended').IsSet]"
+
+							widget = {
+								position = { 0 6 }
+								size = { 24 16 }
+								datacontext = "[GetPlayer.MakeScope.Var('cwp_arms_suspended').GetCountry]"
+
+								cwp_bal_flag = {
+									size = { 100% 100% }
+									blockoverride "flag_tooltip" {
+										tooltip = "cwp_bal_suspended_tt"
+									}
+								}
+								cwp_ui_lamp = {
+									parentanchor = top|right
+									position = { 6 -6 }
+									blockoverride "lamp_red" {}
+								}
+							}
+						}
+					}
+				}
+				### Our rivals, red when one is much stronger than we are
 				dynamicgridbox = {
 					datamodel = "[GetPlayer.MakeScope.GetList('cwp_bal_rivals')]"
 
@@ -1361,16 +1549,13 @@ cwp_ui_board = {
 						cwp_bal_power_row = {
 							datacontext = "[Scope.GetCountry]"
 							blockoverride "power_lamp" {
-								cwp_ui_lamp = {
+								icon = {
 									parentanchor = right|vcenter
-									position = { -3 0 }
+									position = { -2 0 }
+									size = { 20 20 }
+									texture = "gfx/interface/cwp_ui/marks/rival.dds"
 									tooltip = "cwp_bal_rival_tt"
-									blockoverride "lamp_amber" {
-										visible = "[Not(GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_bal_power').GetValue, Multiply_CFixedPoint(GetPlayer.MakeScope.Var('cwp_bal_power').GetValue, '(CFixedPoint)1.5')))]"
-									}
-									blockoverride "lamp_red" {
-										visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_bal_power').GetValue, Multiply_CFixedPoint(GetPlayer.MakeScope.Var('cwp_bal_power').GetValue, '(CFixedPoint)1.5'))]"
-									}
+									color = "[Select_CVector4f(GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_bal_power').GetValue, Multiply_CFixedPoint(GetPlayer.MakeScope.Var('cwp_bal_power').GetValue, '(CFixedPoint)1.5')), '(CVector4f){1.0 0.35 0.28 1}', '(CVector4f){0.85 0.88 0.86 1}')]"
 								}
 							}
 						}
@@ -1382,20 +1567,9 @@ cwp_ui_board = {
 					alpha = 0.3
 					texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
 				}
-				# The rows of the air war take the place of the last countries
+				# The rows of the air war and of the licenses take the place of the last countries
 				dynamicgridbox = {
-					visible = "[IsDataModelEmpty(GetPlayer.MakeScope.GetList('cwp_air_sectors'))]"
-					datamodel = "[GetPlayer.MakeScope.GetList('cwp_bal_powers')]"
-
-					item = {
-						cwp_bal_power_row = {
-							datacontext = "[Scope.GetCountry]"
-						}
-					}
-				}
-				dynamicgridbox = {
-					visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_air_sectors'))]"
-					datamodel = "[DataModelFirst(GetPlayer.MakeScope.GetList('cwp_bal_powers'), '(int32)8')]"
+					datamodel = "[DataModelFirst(GetPlayer.MakeScope.GetList('cwp_bal_powers'), Max_int32('(int32)0', Subtract_int32(GetDataModelSize(GetPlayer.MakeScope.GetList('cwp_bal_powers')), Add_int32(Select_int32(DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_air_sectors')), '(int32)4', '(int32)0'), Select_int32(Or(Or(Or(Or(GetPlayer.MakeScope.Var('cwp_arms_suspended').IsSet, GetPlayer.MakeScope.Var('cwp_license_by_missiles').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_military_aircraft').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_tanks').IsSet), GetPlayer.MakeScope.Var('cwp_license_by_small_arms').IsSet), '(int32)1', '(int32)0')))))]"
 
 					item = {
 						cwp_bal_power_row = {
