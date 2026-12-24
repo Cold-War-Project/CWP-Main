@@ -50,7 +50,6 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 | `je_cwp_eur_csce` | conference lapses | influence -5% for 2 years for a camp leader who never tabled its demand |
 | `je_cwp_eur_cold_war_election` | stalemate after three elections | legitimacy -5 for 3 years |
 | `je_cwp_eur_prec` | stalemate after four years | legitimacy -5 for 5 years |
-| `je_cwp_nato` | a member stays out for five months while a major or great power (not a subject or a revolt) attacks an ally | prestige -10% for 2 years, relations -20 with the ally |
 | `je_cwp_tmpl_nonaligned_leader` | the country takes a side | legitimacy -5 for 2 years |
 | `je_cwp_latam_intervention` | times out with the threat still there and we never acted | prestige -5% for 3 years, Defense Establishment -2 for 5 years |
 | `je_cwp_latam_debt_crisis` | times out with debt still at 60% or more | capital flight for 5 years |
@@ -68,7 +67,7 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 - Membership and votes: IMF, NATO and Warsaw Pact founding and admission, UN and its resolutions, `eur_communities`, `eur_erp`.
 - Voluntary: `civil_nuclear_programme`, `bureaucratic_authoritarianism`, `mena_cartel`, `union_*`, `isr_ingathering`, the interstate highways, the `obj_*` objectives.
 - Already costly when ignored: the remaining `je_cwp_*` entries (the wars, coups, secessions, `afr_minority_rule`, `belgian_congo`, `ebloc_bloc_crisis`, `imf_programme`, `new_left`, `usa_stagflation` and others).
-- Elsewhere: `red_scare` and `usa_mccarthyism` (own branch, 24 December); `austrian_state_treaty` (replaced by the Austria redesign, which should add its own).
+- Elsewhere: `je_cwp_nato` (staying out of an attacked ally's war: branch of the alliance breach rules, `docs/agents/areas/intl-orgs.md` there); `red_scare` and `usa_mccarthyism` (own branch, 24 December); `austrian_state_treaty` (replaced by the Austria redesign, which should add its own).
 
 ## Check in game
 
@@ -76,5 +75,4 @@ While the Gold Coast or Kenya cost applies, the colony also gains 0.5 liberty de
 - The `_reason` text of the entries above still fits the panel; the longest are the Portuguese revolution, the Royal Question and Ending the Occupation.
 - Outcome shares: Kenya, Gold Coast, `usa_civil_rights`, `ebloc_stagnation` and `tmpl_army_vs_communists` now lose legitimacy, authority or liberty desire when the AI is slow. Compare the next observer runs with `outcome-targets.tsv`.
 - `check_content.py` lists `cwp_neglect_$X$` as undefined and the `cwp_neglect_*` modifiers as unused: false positives from the parameter.
-- NATO: a colony's war of independence must not cost the other members prestige.
 - How often the AI misses its development plan at 15% in five years and 75% in ten.
