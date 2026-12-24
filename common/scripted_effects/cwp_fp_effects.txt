@@ -18,6 +18,7 @@
 # cwp_fp_dropped, cwp_fp_drop_wait   the government ended its policy; 7 years to choose another
 # cwp_fp_clergy_asked   the clergy's event has fired for this entry
 # cwp_fp_endorsed       the clergy endorsed the clinics (10 years)
+# cwp_fp_ban_months     months of the ban whose births are not booked yet
 # cwp_fp_gen_1..4, cwp_fp_gen_old, cwp_fp_gen_year   the generations, below; cwp_fp_echo: units of the modifier in force
 
 # Every year, for every country that takes part or has had a policy.
@@ -51,6 +52,7 @@ cwp_fp_yearly = {
 			limit = { NOT = { has_variable = cwp_fp_pct } }
 			set_variable = { name = cwp_fp_pct value = 0 }
 		}
+		cwp_fp_book_ban = yes
 		set_variable = { name = cwp_fp_before value = cwp_fp_births_before }
 		set_variable = { name = cwp_fp_pct value = cwp_fp_next_pct }
 		cwp_fp_apply_births = yes
@@ -141,6 +143,8 @@ cwp_fp_entry_yearly = {
 
 # Takes the policy in force out, with its costs. Births move back a step a year.
 cwp_fp_clear_program = {
+	cwp_fp_book_ban = yes
+	cwp_fp_count_reset = { V = ban_months }
 	if = {	# the jump of the ban lasts only as long as the police enforce it
 		limit = {
 			cwp_fp_policy_is = { N = 4 }
@@ -317,17 +321,11 @@ cwp_fp_devout_step = {
 # Ratio rises; 15 to 19 years after the birth they move to cwp_fp_gen_old, where the workers are missing and the ratio
 # falls. The old group loses an eighth every five years, as it leaves working age.
 cwp_fp_generations_step = {
-	if = {
-		limit = { NOT = { has_variable = cwp_fp_gen_year } }
-		set_variable = { name = cwp_fp_gen_1 value = 0 }
-		set_variable = { name = cwp_fp_gen_2 value = 0 }
-		set_variable = { name = cwp_fp_gen_3 value = 0 }
-		set_variable = { name = cwp_fp_gen_4 value = 0 }
-		set_variable = { name = cwp_fp_gen_old value = 0 }
-		set_variable = { name = cwp_fp_gen_year value = 0 }
-		set_variable = { name = cwp_fp_echo value = 0 }
+	cwp_fp_generations_open = yes
+	if = {	# the ban's births: cwp_fp_book_ban
+		limit = { NOT = { cwp_fp_policy_is = { N = 4 } } }
+		change_variable = { name = cwp_fp_gen_1 add = cwp_fp_missing_now }
 	}
-	change_variable = { name = cwp_fp_gen_1 add = cwp_fp_missing_now }
 	change_variable = { name = cwp_fp_gen_year add = 1 }
 	if = {
 		limit = { var:cwp_fp_gen_year >= 5 }
@@ -366,6 +364,34 @@ cwp_fp_generations_step = {
 		}
 	}
 	cwp_fp_generation_watch = yes
+}
+
+cwp_fp_generations_open = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fp_gen_year } }
+		set_variable = { name = cwp_fp_gen_1 value = 0 }
+		set_variable = { name = cwp_fp_gen_2 value = 0 }
+		set_variable = { name = cwp_fp_gen_3 value = 0 }
+		set_variable = { name = cwp_fp_gen_4 value = 0 }
+		set_variable = { name = cwp_fp_gen_old value = 0 }
+		set_variable = { name = cwp_fp_gen_year value = 0 }
+		set_variable = { name = cwp_fp_echo value = 0 }
+	}
+}
+
+# A ban's extra births, booked for the months it was in force: at each yearly count, and when it ends. It changes births
+# too fast for one booking a year, and it may end before the first count.
+cwp_fp_book_ban = {
+	if = {
+		limit = {
+			cwp_fp_policy_is = { N = 4 }
+			has_variable = cwp_fp_ban_months
+			has_variable = cwp_fp_pct
+		}
+		cwp_fp_generations_open = yes
+		change_variable = { name = cwp_fp_gen_1 add = cwp_fp_ban_births }
+		set_variable = { name = cwp_fp_ban_months value = 0 }
+	}
 }
 
 # ---- endings -------------------------------------------------------------------------------------------------------

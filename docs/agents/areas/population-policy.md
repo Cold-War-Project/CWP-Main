@@ -49,6 +49,7 @@ Small Age Groups (conscription -10%, armed forces and petty bourgeoisie -1) whil
 
 **The generations.** The game takes a birth cut from workers and children alike, at once. Missing births per 1,000 people are therefore added up in five-year groups (`cwp_fp_gen_1` to `_4`); 15 to 19 years after the birth they move to `cwp_fp_gen_old`, which loses an eighth every five years (40 working years). (Children missing - workers missing) / 5 is the number of units of 0.1 points of Workforce Ratio, capped at 5 points. Positive: Demographic Dividend. Negative: Missing Generation. Scale: 200 missing per 1,000 people (20 years of strict quotas) would shift a true ratio of 0.45 by about 9 points; the mod uses 4, near the unions' +5.
 After a rise in births the first 15 to 20 years cost workers (More Children to Raise). When the loss reaches 1.2 points and 60 workers per 1,000 people are missing, event `cwp_fp.3` tells it once: a later retirement age or higher wages.
+A ban's births are booked by the month (`cwp_fp_book_ban`): the jump x births before policy x months in force / 12, at each yearly count and when the ban ends. A ban of six months at Police 2 (+56%) on 14 births books 0.56 x 14 x 6 / 12 = 4 extra births per 1,000 people. Before, a ban that ended ahead of its first count left no trace here.
 
 **Backlash.** Quotas and the ban collapse when (a) the interest group that led the government when they began leaves it within 12 months of an election, (b) legitimacy is below 25 or radicals are 25% for 12 months in a row, or (c) the free speech law no longer silences people. Event `cwp_fp.2` warns once (at an election, or 10% radicals) and offers clinics instead. After a collapse, clinics work half as well for 10 years, as in India after 1977.
 
@@ -71,7 +72,7 @@ The entry cannot reopen for 10 years. A policy that already goes on as an ordina
 
 ## AI
 
-Clinics: weight 25 (5 where a preaching clergy meets a state religion), times `cwp_ai_money_factor`.
+Clinics: weight 25 (5 where a preaching clergy meets a state religion), times `cwp_ai_money_factor`; 0 while less than 10% of its bureaucracy is unused (`relative_bureaucracy`, a fraction) or `scaled_debt` is above 0.5. Above 0.5 it also closes the clinics that the program pays (weight 25), as it ends allowances; clinics that became ordinary health care stay.
 Most states never coerce. Quotas: only with 20 or fewer units of arable land a million people, ten crowded counts in a row, no voting franchise, unfree speech, no state religion and no devout in the government; then a 1% roll a year, about 3% in a one-party state or a command economy (`cwp_fp_ai_resolved`). That is about 60% within 30 years for the hardest case, a quarter for the others. It ends quotas at 14 births. The ban: low births, no franchise, outlawed dissent, the same roll. Allowances: only from a surplus larger than their cost and debt under 25% of the limit; ended above 50%.
 
 ## Simulation
