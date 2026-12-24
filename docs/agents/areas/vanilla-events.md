@@ -61,12 +61,40 @@ vanilla for key swaps that changed meaning.
   (Christian Democratic, National Development and National Popular are in none).
 - `revolution_pulse_events.12` and `.14` to `.20` (an interwar fascist takeover chain) stay switched off.
 
+## Second read for broken events (24 Dec 2026)
+
+Every live event's script was read again after a player report ("A movement event"), next to the error logs of 14 long
+test runs. About 70 events were repaired; the changes carry `# CWP:` comments. The patterns, for anyone who writes or
+ports an event:
+
+- **Check and pick must match.** The trigger asked "any lobby that ..." and the immediate then picked any lobby, state or
+  movement without the condition, so texts showed empty names and options did nothing. Copy the whole condition into the
+  `limit`. When the trigger needs two objects that belong together, nest the second check inside the first (save the first
+  with `save_temporary_scope_as`, then `root = { ... }`), as in `lobby_events.54` and `fund_lobbies_events.5`.
+- **`trigger_if` without `trigger_else` passes** when its limit is false. Add `trigger_else = { always = no }` if the
+  condition is a requirement.
+- **`set_temporary_event_immortality` acts at once.** An option whose trigger asks `is_immortal = no` of the same character
+  never shows. Also accept `has_variable = temporary_immortality_var`.
+- **Follow-up events** sent with `trigger_event = { days = ... }` check their trigger when they arrive. Do not give them
+  the shared cooldown variable (`revolution_event_cooldown`) that other events set.
+- **Law opinions:** `law_stance` is the opinion of a law; `law_enactment_stance` compares it with the current law.
+  Use the same one in the trigger and the pick.
+- **Lists of communists** name `ideology_cwp_marxist_leninist` and `ideology_cwp_maoist` too, or use
+  `cwp_has_communist_ideology` (which also covers nihilist and utopian leaders).
+- **Never mark a shared object** (a host country) with a plain flag that one sender's follow-up removes; store the object
+  on the sender, as `cwp_fact_finding_host` in `revolution_pulse2_events.1`/`.2`.
+- `agitators_election_events.43` option c (women may vote) had been switched off with `always = no`; it is back.
+
 ## Open
+
+- About 30 events (`lobby_events.1`-`.18`, `fund_lobbies_events`, `government_petition_events.1` and others) use
+  `cancellation_trigger = { NOR = { exists = ... } }`, which cancels only when every scope is gone, so a waiting event
+  outlives its lobby. The options are null-safe; some of the scopes are missing by design, so check each before changing.
+- Left as they are: `sol_events` and the strike events (switched off on purpose), `labour_associations` events that do not
+  know `law_factory_councils` and `law_cwp_social_partnership`, `famine_events.4`, `lobby_proposal.1`/`.2`/`.4`.
 
 - `ai_avoids_radicals` / `ai_wants_radicals` are `always = no` mod-wide (rebuild): 347 `ai_chance` uses in live events
   no longer steer the AI toward or away from radicalizing options. For the AI thread.
-- `single_party_state.5` option b applies `modifier_fascist_repressed` to socialist IGs; no socialist counterpart exists.
-- `lobby_events.13` (vanilla bug): its leader block needs three ideologies at once and never passes.
 - About 15-25 KEEP events have small dated flavor lines (reviewer's estimate); not rewritten.
 - Pictures on live events in vanilla-only files were not swapped where that would need a new overwrite file; list in
   the phase B report.
