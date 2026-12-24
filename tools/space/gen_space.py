@@ -520,7 +520,7 @@ class Space:
 		"""Everything that the window shows, stored: tools/space/window.py names it while it draws."""
 		self.files["gui/cwp_sp_gen_parts.gui"] = window.parts(self, Out(), DESTS)
 		e("\n# --- What Mission Control shows, worked out once: when a player opens it, after each click and each month while it is\n"
-		  "# used. The variables go by themselves three months after that ---\ncwp_sp_see = {\nif = {\nlimit = { has_variable = cwp_sp_watching }")
+		  "# used. The variables go by themselves three months after that ---\ncwp_sp_see = {\nif = {\nlimit = {\nhas_variable = cwp_sp_watching\nis_ai = no\n}")
 		for name in window.SEEN:
 			e(f"set_variable = {{ name = {window.seen(name)} value = {name} months = 3 }}")
 		for name in window.FLAGS:

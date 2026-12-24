@@ -161,6 +161,11 @@ def card(o, r):
 	""")
 	o(icon(f"m_{k}", 4, 4, 228, 84, at_least(state, 1)))
 	o(icon(f"m_{k}", 4, 14, 228, 84, eq(state, 0), "color = { 0.16 0.16 0.16 1 }\n"))
+	# Of a mine we can start one more while one is in service.
+	free = eq(state, 1)
+	if r["kind"] == "count":
+		FLAGS[f"open_{k}"] = f"cwp_sp_open_{k} = yes"
+		free = flag(f"open_{k}")
 	o(f"""
 		textbox = {{
 			visible = "[{at_least(state, 1)}]"
@@ -173,7 +178,7 @@ def card(o, r):
 			text = "cwp_sp_name_{k}"
 		}}
 		flowcontainer = {{
-			visible = "[{eq(state, 1)}]"
+			visible = "[{free}]"
 			position = {{ 8 106 }}
 			alwaystransparent = yes
 			direction = horizontal
