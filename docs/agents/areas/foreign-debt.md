@@ -98,7 +98,7 @@ welfare: Nejd paid 6.4k a week in welfare and 5.8k in interest out of 15.5k, Isr
   then borrows 20% cheaper for five years, during which it cannot start a new plan. The price of accepting, for ten years: welfare -60%, investment pool -20%, interest +25%,
   legitimacy -5; with the Fund welfare -50%, pool -10%, legitimacy -5. Welfare has to stay low, because at full welfare Israel would
   be back at 40% within a year. `add_treasury` pays it: money and home debt are never both above zero in the saves.
-- **Nothing stacks:** the Fund's welfare cut (`cwp_imf_welfare_cut_modifier`) steps aside for a bankruptcy or a settlement; a
+- **Nothing stacks:** a
   bankruptcy removes the settlement at the next monthly pass; a new plan or programme removes the interest cut of the last one.
 - The AI does not start a plan with a revolution, turmoil of 10% or legitimacy under 35.
 - On paper (February 1958 figures, taxes and GDP unchanged): Nejd ends two Fund years at about 40% of its limit and settles to about
