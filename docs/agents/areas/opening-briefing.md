@@ -59,3 +59,5 @@ One pair of files per feature that can be landed or dropped alone: `common/game_
 - No entry for something its journal entry or tooltip already explains.
 - Links from the feature's own text are rows in [`../help-links.tsv`](../help-links.tsv): key, phrase, concept. `.claude/tools/help_links.py --write` applies the rows whose text and concept are both in the tree. Run it after merging a feature.
 - When a feature changes a rule, change its entry in the same commit.
+
+Known gaps: a country divided without a war between its halves (two Germanies, two Koreas) gets no "divided" line. The button works once a window defines the empty slot `cwp_ui_slot_brief`; until then use `event cwp_brief.1`.
