@@ -69,11 +69,52 @@ cwp_emp_isl_follows = {
 	}
 }
 
-# State scope: a dependency that can be called to vote (cwp_emp_isl_waits is marked monthly).
+# State scope: other land of the owner follows this territory's vote: a group, which votes once and stays together.
+cwp_emp_isl_has_followers = {
+	state_region = s:STATE_GABON
+	is_incorporated = no
+	owner ?= {
+		any_scope_state = { cwp_emp_isl_follows = yes }
+	}
+}
+
+# State scope: a dependency that can be called to vote (cwp_emp_isl_waits is marked monthly). Nobody votes while an
+# enemy holds the territory or a part of its group.
 cwp_emp_isl_can_be_called = {
 	has_variable = cwp_emp_isl_waits
 	cwp_emp_is_dependency = yes
 	cwp_emp_isl_follows = no
+	controller ?= owner
+	NOT = {
+		AND = {
+			cwp_emp_isl_has_followers = yes
+			owner = {
+				any_scope_state = {
+					cwp_emp_isl_follows = yes
+					NOT = { controller ?= owner }
+				}
+			}
+		}
+	}
+}
+
+# State scope; needs scope:cwp_emp_isl_owner and scope:cwp_emp_isl_people. COUNTRY, a saved scope, owns all the rest of
+# the state region, and the people is at home there.
+cwp_emp_isl_neighbor_has_rest = {
+	state_region = {
+		is_homeland = scope:cwp_emp_isl_people
+		any_scope_state = { owner ?= $COUNTRY$ }
+		NOT = {
+			any_scope_state = {
+				owner ?= {
+					NOR = {
+						this = scope:cwp_emp_isl_owner
+						this = $COUNTRY$
+					}
+				}
+			}
+		}
+	}
 }
 
 # State scope: a people that lives here has gone at least N (0-1) of the way to a secession from the owner.
