@@ -25,13 +25,14 @@ Hiring, wages, infrastructure and schools do not hold them back. A "poor farming
 - Of 249 enactments under way in seven saves, 239 were within the limit of the strategy the country had at the save. Strategies change during an enactment, which can explain the other ten.
 - A command economy was out of reach from Traditionalism for every agenda except the egalitarian one (1,000).
 
-**Rule.** `cwp_ai_reform_reach` is the `min` of `max_progressiveness` in every political strategy: 100 at peace, under Traditionalism, while a governing interest group prefers a way out; 150 in a council republic whose leader stands for a planned economy. In such a country `law_command_economy` weighs 22,000 against 11,000 for the other two, so most go straight to the plan and some take the mixed road. No law is enacted by script; an enactment can stall or fail.
+**Rule.** `cwp_ai_reform_reach` is the `min` of `max_progressiveness` in every political strategy, at peace, under Traditionalism, while a governing interest group prefers a way out: 100, but 50 (an agrarian economy and no more) while a governing group also prefers another franchise or form of government, and 150 in a council republic whose leader stands for a planned economy. In such a country `law_command_economy` weighs 22,000 against 11,000 for the other two, so most go straight to the plan and some take the mixed road. No law is enacted by script; an enactment can stall or fail.
 
+- **It reaches other laws too.** `max_progressiveness` knows no law group, so in these years laws of every group are within the same step. The 50 keeps suffrage and new regimes out of an authoritarian government's reach where a governing group wants them. Under a leader who wants the plan, and for groups of laws such as schools or labor rights, only the weights (11,000 to 22,000 for the ways out) put the economic law first. Governments with a liberal agenda had a limit of 100 before.
 - **Not opened:** governments of landowners, who like Traditionalism. India in 1958 (landowners 66% of the clout, in government) stays until its politics change.
 - **Relation to `fix/prc-party-state`** (secret police at the start) and `fix/prc-party-state-cpg` (the apparatus joins the government): no shared files or effects. Neither could work alone, because the limit stopped the plan whoever governed. Test this first; those two may no longer be needed.
 - A mixed-economy communist country still can't move on to the plan (a step of 50 against 30). Left alone, so that countries which left the plan do not flip back.
-- **Pass:** `PRC` off Traditionalism by 1960 in at least two of three runs that it survives, with a command economy in most, not all. No more than two extra civil wars by 1970 among the countries of 1946 with Traditionalism.
-- **Launch check:** no error lines on `min` in `max_progressiveness` or on `cwp_ai_may_leave_traditionalism`.
+- **Pass:** `PRC` off Traditionalism by 1960 in at least two of three runs that it survives, with a command economy in most, not all. No more than two extra civil wars by 1970 among the countries of 1946 with Traditionalism. Among those with an authoritarian agenda, no more changes to a wider franchise or a republic while still under Traditionalism than in the baseline (one more at most).
+- **Launch check:** no error lines on `min` in `max_progressiveness` or on `cwp_ai_may_leave_traditionalism` or `cwp_ai_government_wants_other_regime`.
 
 ## B. Land reform breaks the landlords
 
@@ -80,7 +81,7 @@ By the two designs' models (judgment, not measurement) with A to E: India 2.1-2.
 - A cheap labor-intensive building method (design 2): it makes poor countries build cheaper, against the decision of 7 December.
 - `start_privately_funded_building_construction` (design 1): documented, but unused in the game and the mod.
 
-## F. Labor mobilization (optional, the last commit)
+## F. Labor mobilization (optional, a commit of its own)
 
 **Needs the lead's yes:** it softens the decision of 7 December 2026 that poor countries build dearer. It is tied to effort and stays below the rich countries' advantage. Nothing else depends on it.
 
