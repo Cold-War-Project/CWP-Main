@@ -40,6 +40,8 @@ TEXT = '''l_english:
  t.1.a: "A"
 '''
 VANILLA = {'keys': {check_loc.digest('concept_law')}, 'gaps': {check_loc.digest('VALUE')},
+           'functions': {check_loc.digest(f) for f in ('ROOT', 'SCOPE', 'GetCustom', 'gsInterestGroup', 'GetName', 'A', 'Is', 'Get',
+                                                       'Not', 'GreaterThan', 'SelectLocalization', 'AddLocalizationIf', 'int')},
            'defined': {'old': ['common/customizable_localization/old.txt']}, 'calls': {'vanilla_text': ['old']}}
 
 
@@ -101,6 +103,17 @@ class CheckLoc(unittest.TestCase):
         text = TEXT + " extra: \"[SelectLocalization(GreaterThan(A.Get('x'), '(int)0'), 'tanks', 'zz_2')]\"\n"
         self.missing("'zz_2'", text=text)
         self.missing("'zz_3'", text=TEXT + " extra: \"[AddLocalizationIf(Not(A.Is('x')), 'zz_3')]\"\n")
+
+    def test_unknown_data_function(self):
+        text = TEXT + " extra: \"The [SCOPE.%s('landowners_ig').GetName|v] and [concept_law]\"\n"
+        self.assertEqual(self.run_check(text=text % 'gsInterestGroup'), [])
+        self.missing("'sInterestGroup'", text=text % 'sInterestGroup')
+        self.assertEqual(self.run_check(text=text % 'sInterestGroup', allow={'sInterestGroup': (1, 'why')}), [])
+
+    def test_gui_file(self):
+        self.assertEqual(self.run_check(script={'gui/a.gui': 'a = {\n\t# text = "[Old.Gone]"\n\tsize = { @[width*2] 10 }\n'
+                                                '\ttext = "#v [ROOT.GetName]#!" # was [Old.Gone]\n}\n'}), [])
+        self.missing("'GetNam'", script={'gui/a.gui': 'a = { visible = yes tooltip = "#v [ROOT.GetNam]#!" }\n'})
 
     def test_comment_after_a_text(self):
         self.assertEqual(self.run_check(text=TEXT + ' extra: "x" # was "$zz$"\n'), [])
