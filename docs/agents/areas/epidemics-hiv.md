@@ -43,7 +43,7 @@ Endings: contained 41%, treated 38%, generation lost 22% of entries. Real 2001 f
 
 **Levers:** the growth rate 0.4 and fall 0.1 in `cwp_ep_hiv_step`, the spread draw in `cwp_ep_hiv_seed`, 0.8% a month in `cwp_ep_hiv_world_month`.
 
-**Hospital coverage.** A commit of its own, which needs public hospitals: a weak health system adds 4 points to the ceiling, less 0.5 a Health System level and up to 2 for hospital coverage in the capital state. Before the link, it was 4 less 1 a level.
+**Hospital coverage.** A commit of its own, which needs public hospitals: a weak health system adds 4 points to the ceiling, less 0.5 a Health System level and up to 2 for hospital coverage in the whole country (`cwp_hl_country_coverage`, each state's coverage weighted by its population). Before the link, it was 4 less 1 a level.
 
 ## Launch must check
 
