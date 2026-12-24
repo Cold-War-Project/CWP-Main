@@ -1,0 +1,187 @@
+﻿# Cold War Project: labor recruitment agreement (docs/agents/areas/guest-workers.md). The source country recruits
+# workers in the target country. The article only opens the door: cwp_gw_monthly (common/scripted_effects/
+# cwp_gw_effects.txt) moves people every month while the source has open jobs and little unemployment.
+# Modelled on cwp_garrison_subsidy.
+cwp_gw_labor_recruitment = {
+	kind = directed
+	cost = 10
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 30
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/trade_agreement_treaties.dds"
+
+	flags = {
+		show_in_lens
+		can_be_renegotiated
+		friendly
+	}
+
+	maintenance_paid_by = source_country
+	usage_limit = once_per_treaty
+
+	# root = the host (source), scope:other_country = the sender (target)
+	visible = {
+		cwp_gw_pair_allowed = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_gw_host_open_tt
+			NOT = { has_law_or_variant = law_type:law_closed_borders }
+		}
+		custom_tooltip = {
+			text = cwp_gw_sender_open_tt
+			scope:other_country = { NOT = { has_law_or_variant = law_type:law_closed_borders } }
+		}
+		custom_tooltip = {
+			text = cwp_gw_richer_tt
+			cwp_gw_sol_gap >= 3
+		}
+		NOT = { has_war_with = scope:other_country }
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			scope:source_country = {
+				NOT = { has_law_or_variant = law_type:law_closed_borders }
+				NOT = { has_war_with = scope:target_country }
+			}
+			scope:target_country = {
+				NOT = { has_law_or_variant = law_type:law_closed_borders }
+			}
+		}
+	}
+
+	can_ratify = {
+		scope:source_country = {
+			is_revolutionary = no
+		}
+		# one agreement per pair and direction (vanilla military_assistance's duplicate guard)
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = {
+									is_renegotiation = no
+								}
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_gw_labor_recruitment
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	on_entry_into_force = {
+		scope:article_options.source_country ?= { cwp_gw_host_open = yes }
+	}
+	on_withdrawal = {}
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			economy
+		}
+
+		article_ai_usage = {
+			request
+			offer
+		}
+
+		# root = the AI that builds a proposal: a host short of hands, or a country with many out of work.
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = { has_law_or_variant = law_type:law_closed_borders }
+				value = 0
+			}
+			else_if = {
+				limit = { cwp_gw_short_of_hands = yes }
+				add = 0.2
+			}
+			else_if = {
+				limit = { cwp_gw_unemployment >= 0.05 }
+				add = 0.1
+			}
+		}
+
+		proposal_weight = {
+			value = 1
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The host: only while its own people have work and jobs stay open.
+			if = {
+				limit = { scope:source_country ?= this }
+				if = {
+					limit = { cwp_gw_short_of_hands = yes }
+					add = {
+						desc = "CWP_GW_ACCEPT_OPEN_JOBS"
+						value = 35
+					}
+					if = {
+						limit = { has_law_or_variant = law_type:law_migration_controls }
+						add = {
+							desc = "CWP_GW_ACCEPT_MIGRATION_CONTROLS"
+							value = -10
+						}
+					}
+				}
+				# Above the withdrawal threshold of -50, so that a slump finds the agreement in force and the government
+				# has to decide about the guests.
+				else = {
+					add = {
+						desc = "CWP_GW_ACCEPT_NO_JOBS"
+						value = -35
+					}
+				}
+				if = {
+					limit = { has_law_or_variant = law_type:law_ethnostate }
+					add = {
+						desc = "CWP_GW_ACCEPT_ETHNOSTATE"
+						value = -50
+					}
+				}
+			}
+
+			# The sender: money home, and fewer people without work.
+			if = {
+				limit = { scope:target_country ?= this }
+				add = {
+					desc = "CWP_GW_ACCEPT_REMITTANCES"
+					value = 25
+				}
+				if = {
+					limit = { cwp_gw_unemployment >= 0.05 }
+					add = {
+						desc = "CWP_GW_ACCEPT_UNEMPLOYMENT"
+						value = 20
+					}
+				}
+				if = {
+					limit = { cwp_gw_short_of_hands = yes }
+					add = {
+						desc = "CWP_GW_ACCEPT_NEEDS_OWN_WORKERS"
+						value = -60
+					}
+				}
+			}
+		}
+	}
+}

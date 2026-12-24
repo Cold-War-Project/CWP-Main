@@ -1,0 +1,97 @@
+﻿# Cold War Project: guest workers, triggers (docs/agents/areas/guest-workers.md).
+
+# Country scope; reads scope:other_country. No agreement between a pair with Israel or Palestine while the Palestine
+# switch of the mass-migration system is off.
+cwp_gw_pair_allowed = {
+	OR = {
+		global_var:cwp_mig_exc_palestine ?= 1
+		NOR = {
+			c:ISR ?= this
+			c:PAL ?= this
+			c:ISR ?= scope:other_country
+			c:PAL ?= scope:other_country
+		}
+	}
+}
+
+# Country scope: the residence permit is tied to the employer and there is no path to settlement, as in the Gulf
+# monarchies: an ethnostate, or subjects (Subjecthood) or races (Racial Segregation) without a vote for everybody. The
+# segregated USA has universal suffrage, so it is not one; South Africa, with its Census Voting, is.
+cwp_gw_sponsorship = {
+	OR = {
+		has_law_or_variant = law_type:law_ethnostate
+		AND = {
+			OR = {
+				has_law_or_variant = law_type:law_subjecthood
+				has_law_or_variant = law_type:law_racial_segregation
+			}
+			NOT = { has_law_or_variant = law_type:law_universal_suffrage }
+		}
+	}
+}
+
+# Country scope: little unemployment, and open jobs for at least 0.5% of the people.
+cwp_gw_short_of_hands = {
+	cwp_gw_unemployment < cwp_gw_unemployment_low
+	cwp_gw_vacancies >= cwp_gw_vacancies_needed
+}
+
+# Country scope = the host, monthly: the jobs have run out. Clear unemployment, or few open jobs together with some
+# unemployment or a falling GDP (three signs, because state_unemployment_rate may read too low).
+cwp_gw_in_slump = {
+	OR = {
+		cwp_gw_unemployment >= cwp_gw_unemployment_high
+		AND = {
+			cwp_gw_vacancies < cwp_gw_vacancies_needed
+			OR = {
+				gdp < cwp_gw_gdp_low
+				cwp_gw_unemployment >= cwp_gw_unemployment_low
+			}
+		}
+	}
+}
+
+# Country scope: this country recruits under at least one agreement in force.
+cwp_gw_has_agreement = {
+	save_temporary_scope_as = cwp_gw_me
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = cwp_gw_labor_recruitment
+			source_country = scope:cwp_gw_me
+		}
+	}
+}
+
+# Country scope = the sender; reads scope:cwp_gw_h, the host: an agreement between the two is in force.
+cwp_gw_agreement_in_force = {
+	save_temporary_scope_as = cwp_gw_me
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = cwp_gw_labor_recruitment
+			source_country = scope:cwp_gw_h
+			target_country = scope:cwp_gw_me
+		}
+	}
+}
+
+# Pop scope: people a recruiter can sign on: the country's own people, peasants or lower strata without a job.
+cwp_gw_recruitable = {
+	pop_has_primary_culture = yes
+	OR = {
+		is_pop_type = peasants
+		AND = {
+			strata = lower
+			is_employed = no
+			NOR = {
+				is_pop_type = soldiers
+				is_pop_type = slaves
+			}
+		}
+	}
+}
+
+# Pop scope; reads scope:cwp_gw_s, the sender: a pop in the host that belongs to the sender's own cultures.
+cwp_gw_is_community = {
+	culture = { is_primary_culture_of = scope:cwp_gw_s }
+	NOT = { is_pop_type = slaves }
+}

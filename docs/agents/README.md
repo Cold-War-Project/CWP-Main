@@ -22,6 +22,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
 | `areas/epidemics.md` | Epidemics (`cwp_ep_`): what emerges when, the death arithmetic, simulated tolls and endings, console events |
+| `areas/guest-workers.md` | Guest workers (`cwp_gw_`): the Labor Recruitment treaty article, the monthly flows and the counted stock, remittances, the recruitment stop |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/epidemics-hiv.md` | HIV and AIDS (`cwp_ep_hiv_`): what sets a country's prevalence, the simulated spread and endings, console events |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |

@@ -1,0 +1,743 @@
+﻿# Cold War Project: guest workers and remittances (docs/agents/areas/guest-workers.md).
+#
+# Own small loop, not cwp_mig_flow_start: that system moves 1-27% of a group a month for a fixed number of months, ends
+# flows by kind and shares a cap of 30 states. Here flows are small, last as long as the treaty and run both ways.
+#
+# VARIABLES
+# Host:   cwp_gw_senders     variable list of the countries with guests here
+#         cwp_gw_stock_map   variable map, key = the sender, value = guests counted (persons moved by us, less returns)
+#         cwp_gw_host        flag: this country has a list
+#         cwp_gw_guests      all counted guests, last month
+#         cwp_gw_slump       months in a row in a slump (cwp_gw_in_slump)
+#         cwp_gw_gdp_ref     the host's GDP, smoothed over about ten months, to see it fall
+#         cwp_gw_cause       why the government was asked: 1 a slump, 2 ended agreements
+#         cwp_gw_policy      after the recruitment stop: 1 send home, 2 families join, 3 no decision; cwp_gw_left months left
+# Sender: cwp_gw_in          money sent home in a year, summed over its hosts, rebuilt every month
+#         cwp_gw_paid        money that left the hosts' investment pools for it this month
+#         cwp_gw_units       the multiplier of the remittance modifier in force
+#         cwp_gw_peak        highest share of GDP from remittances (percent)
+# Global: cwp_gw_scan        12 months: the last search of all countries for hosts
+
+# No scope, monthly.
+cwp_gw_monthly = {
+	every_country = {
+		limit = { has_variable = cwp_gw_in }
+		set_variable = { name = cwp_gw_in value = 0 }
+		set_variable = { name = cwp_gw_paid value = 0 }
+	}
+	# The article marks a host when it enters into force. Once a year, and in the first month for the treaties of the
+	# start, all countries are searched too.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_gw_scan } }
+		set_global_variable = { name = cwp_gw_scan value = 1 months = 12 }
+		every_country = {
+			limit = {
+				NOT = { has_variable = cwp_gw_host }
+				cwp_gw_has_agreement = yes
+			}
+			cwp_gw_host_open = yes
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_gw_host }
+		cwp_gw_host_step = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_gw_in }
+		cwp_gw_sender_step = yes
+	}
+}
+
+# Country scope: becomes a host. Also called by the treaty article.
+cwp_gw_host_open = {
+	if = {
+		limit = { NOT = { has_variable = cwp_gw_host } }
+		set_variable = cwp_gw_host
+		set_variable = { name = cwp_gw_guests value = 0 }
+		set_variable = { name = cwp_gw_slump value = 0 }
+		set_variable = { name = cwp_gw_gdp_ref value = gdp }
+	}
+}
+
+# Country scope = the host, monthly.
+cwp_gw_host_step = {
+	save_scope_as = cwp_gw_h
+	# New agreements join the list.
+	every_scope_treaty = {
+		every_scope_article = {
+			limit = {
+				has_type = cwp_gw_labor_recruitment
+				source_country = scope:cwp_gw_h
+			}
+			target_country = {
+				save_scope_as = cwp_gw_s
+				scope:cwp_gw_h = {
+					if = {
+						limit = {
+							NOT = {
+								is_target_in_variable_list = {
+									name = cwp_gw_senders
+									target = scope:cwp_gw_s
+								}
+							}
+						}
+						add_to_variable_list = { name = cwp_gw_senders target = scope:cwp_gw_s }
+					}
+				}
+			}
+		}
+	}
+	# The host's numbers for this month.
+	save_scope_value_as = { name = cwp_gw_vac_v value = cwp_gw_vacancies }
+	save_scope_value_as = { name = cwp_gw_cap_v value = cwp_gw_host_cap }
+	save_scope_value_as = { name = cwp_gw_monthly_v value = cwp_gw_host_monthly }
+	save_scope_value_as = { name = cwp_gw_head_v value = cwp_gw_gdp_head }
+	save_scope_value_as = { name = cwp_gw_total_v value = var:cwp_gw_guests }
+	# Settling guests send less home every month until the count ends.
+	if = {
+		limit = {
+			has_variable = cwp_gw_policy
+			var:cwp_gw_policy >= 2
+		}
+		save_scope_value_as = { name = cwp_gw_head_v value = cwp_gw_fading_head }
+	}
+	if = {
+		limit = { cwp_gw_in_slump = yes }
+		change_variable = { name = cwp_gw_slump add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_gw_slump value = 0 }
+	}
+	set_variable = { name = cwp_gw_gdp_ref value = cwp_gw_gdp_smoothed }
+	clear_saved_scope = cwp_gw_open
+	if = {
+		limit = {
+			cwp_gw_short_of_hands = yes
+			NOT = { has_variable = cwp_gw_policy }
+		}
+		save_scope_value_as = { name = cwp_gw_open value = 1 }
+	}
+	# The monthly share of guests that goes home: 2%, 3% under sponsorship; after a decision see the area doc. A negative
+	# share is families that arrive.
+	save_scope_value_as = { name = cwp_gw_ret_v value = 0.02 }
+	if = {
+		limit = { cwp_gw_sponsorship = yes }
+		save_scope_value_as = { name = cwp_gw_ret_v value = 0.03 }
+	}
+	if = {
+		limit = { var:cwp_gw_policy ?= 1 }
+		save_scope_value_as = { name = cwp_gw_ret_v value = 0.04 }
+		if = {
+			limit = { cwp_gw_sponsorship = yes }
+			save_scope_value_as = { name = cwp_gw_ret_v value = 0.1 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_gw_policy ?= 2 }
+		save_scope_value_as = { name = cwp_gw_ret_v value = -0.01 }
+	}
+	else_if = {
+		limit = { var:cwp_gw_policy ?= 3 }
+		save_scope_value_as = { name = cwp_gw_ret_v value = 0.01 }
+	}
+	set_variable = { name = cwp_gw_guests value = 0 }
+	set_variable = { name = cwp_gw_orphans value = 0 }
+	every_in_list = {
+		variable = cwp_gw_senders
+		limit = { is_country_alive = yes }
+		save_scope_as = cwp_gw_s
+		cwp_gw_pair_step = yes
+	}
+	cwp_gw_host_decide = yes
+	# A sender that is gone, or an ended agreement with nobody left: off the list, one a month.
+	clear_saved_scope = cwp_gw_gone
+	random_in_list = {
+		variable = cwp_gw_senders
+		limit = {
+			save_temporary_scope_as = cwp_gw_s
+			OR = {
+				is_country_alive = no
+				AND = {
+					cwp_gw_agreement_in_force = no
+					cwp_gw_stock < 50
+				}
+			}
+		}
+		save_scope_as = cwp_gw_gone
+	}
+	if = {
+		limit = { exists = scope:cwp_gw_gone }
+		if = {
+			limit = {
+				is_key_in_variable_map = {
+					name = cwp_gw_stock_map
+					target = scope:cwp_gw_gone
+				}
+			}
+			remove_from_variable_map = { name = cwp_gw_stock_map key = scope:cwp_gw_gone }
+		}
+		remove_list_variable = { name = cwp_gw_senders target = scope:cwp_gw_gone }
+	}
+	if = {
+		limit = {
+			cwp_gw_has_agreement = no
+			NOT = {
+				any_in_list = {
+					variable = cwp_gw_senders
+					always = yes
+				}
+			}
+		}
+		cwp_gw_host_close = yes
+	}
+	remove_variable = cwp_gw_orphans
+	clear_saved_scope = cwp_gw_gone
+	clear_saved_scope = cwp_gw_open
+	clear_saved_scope = cwp_gw_s
+	clear_saved_scope = cwp_gw_h
+}
+
+# Country scope = the host: nothing left to follow.
+cwp_gw_host_close = {
+	remove_variable = cwp_gw_host
+	remove_variable = cwp_gw_guests
+	remove_variable = cwp_gw_slump
+	remove_variable = cwp_gw_gdp_ref
+	if = {
+		limit = { has_variable = cwp_gw_cause }
+		remove_variable = cwp_gw_cause
+	}
+	if = {
+		limit = { has_variable = cwp_gw_policy }
+		remove_variable = cwp_gw_policy
+	}
+	if = {
+		limit = { has_variable = cwp_gw_left }
+		remove_variable = cwp_gw_left
+	}
+}
+
+# Country scope = the sender (scope:cwp_gw_s); reads scope:cwp_gw_h and the host's numbers. Recruits and returns are
+# netted, so that people move one way a month.
+cwp_gw_pair_step = {
+	save_scope_value_as = { name = cwp_gw_stock_v value = cwp_gw_stock }
+	set_variable = { name = cwp_gw_net value = 0 }
+	clear_saved_scope = cwp_gw_ended
+	if = {
+		limit = { cwp_gw_agreement_in_force = no }
+		save_scope_value_as = { name = cwp_gw_ended value = 1 }
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_gw_open
+			NOT = { exists = scope:cwp_gw_ended }
+		}
+		change_variable = { name = cwp_gw_net add = cwp_gw_quota }
+	}
+	change_variable = {
+		name = cwp_gw_net
+		subtract = {
+			value = scope:cwp_gw_stock_v
+			multiply = scope:cwp_gw_ret_v
+		}
+	}
+	save_scope_value_as = { name = cwp_gw_moved_v value = 0 }
+	if = {
+		limit = { NOT = { has_war_with = scope:cwp_gw_h } }
+		if = {
+			limit = { var:cwp_gw_net >= 50 }
+			cwp_gw_send_out = yes
+		}
+		else_if = {
+			limit = { var:cwp_gw_net <= -50 }
+			cwp_gw_send_back = yes
+		}
+	}
+	# New count. An ended agreement with fewer than 10,000 guests: they stay for good.
+	set_variable = {
+		name = cwp_gw_net
+		value = {
+			value = scope:cwp_gw_stock_v
+			add = scope:cwp_gw_moved_v
+			min = 0
+		}
+	}
+	round_variable = { name = cwp_gw_net nearest = 1 }
+	if = {
+		limit = {
+			exists = scope:cwp_gw_ended
+			var:cwp_gw_net < 10000
+		}
+		set_variable = { name = cwp_gw_net value = 0 }
+	}
+	save_scope_value_as = { name = cwp_gw_stock_v value = var:cwp_gw_net }
+	scope:cwp_gw_h = {
+		if = {
+			limit = {
+				is_key_in_variable_map = {
+					name = cwp_gw_stock_map
+					target = scope:cwp_gw_s
+				}
+			}
+			remove_from_variable_map = { name = cwp_gw_stock_map key = scope:cwp_gw_s }
+		}
+		add_to_variable_map = {
+			name = cwp_gw_stock_map
+			key = scope:cwp_gw_s
+			value = scope:cwp_gw_stock_v
+		}
+		change_variable = { name = cwp_gw_guests add = scope:cwp_gw_stock_v }
+		if = {
+			limit = { exists = scope:cwp_gw_ended }
+			change_variable = { name = cwp_gw_orphans add = scope:cwp_gw_stock_v }
+		}
+	}
+	# Money sent home, paid out by cwp_gw_sender_step.
+	if = {
+		limit = { scope:cwp_gw_stock_v > 0 }
+		if = {
+			limit = { NOT = { has_variable = cwp_gw_in } }
+			set_variable = { name = cwp_gw_in value = 0 }
+			set_variable = { name = cwp_gw_paid value = 0 }
+		}
+		change_variable = { name = cwp_gw_in add = cwp_gw_sent_home }
+		save_scope_value_as = { name = cwp_gw_ask_v value = cwp_gw_pair_drain }
+		# The part that reaches the sender's investors and treasury leaves the host's investment pool. The sender gets no
+		# more than the pool holds.
+		save_scope_value_as = { name = cwp_gw_drain_v value = 0 }
+		scope:cwp_gw_h = {
+			if = {
+				limit = { investment_pool > 0 }
+				save_scope_value_as = { name = cwp_gw_drain_v value = cwp_gw_can_drain }
+				add_investment_pool = cwp_gw_drain
+			}
+		}
+		change_variable = { name = cwp_gw_paid add = scope:cwp_gw_drain_v }
+	}
+	remove_variable = cwp_gw_net
+	clear_saved_scope = cwp_gw_ended
+}
+
+# Country scope = the sender: people leave one of its states for the host's state with the most open jobs.
+cwp_gw_send_out = {
+	clear_saved_scope = cwp_gw_from
+	clear_saved_scope = cwp_gw_to
+	random_scope_state = {
+		limit = {
+			state_population >= 20000
+			NOT = { has_variable = cwp_mig_flow }
+			any_scope_pop = { cwp_gw_recruitable = yes }
+		}
+		save_scope_as = cwp_gw_from
+	}
+	scope:cwp_gw_h = {
+		ordered_scope_state = {
+			order_by = cwp_gw_jobs_here
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_gw_to
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_gw_from
+			exists = scope:cwp_gw_to
+		}
+		save_scope_value_as = { name = cwp_gw_want_v value = var:cwp_gw_net }
+		scope:cwp_gw_from = {
+			save_scope_value_as = { name = cwp_gw_pool_v value = cwp_gw_idle_here }
+			save_scope_value_as = {
+				name = cwp_gw_share_v
+				value = {
+					value = scope:cwp_gw_want_v
+					divide = {
+						value = scope:cwp_gw_pool_v
+						min = 1
+					}
+				}
+			}
+			if = {
+				limit = { scope:cwp_gw_share_v >= 0.05 }
+				cwp_gw_ship = { R = 0.05 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.035 }
+				cwp_gw_ship = { R = 0.035 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.025 }
+				cwp_gw_ship = { R = 0.025 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.018 }
+				cwp_gw_ship = { R = 0.018 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.013 }
+				cwp_gw_ship = { R = 0.013 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.01 }
+				cwp_gw_ship = { R = 0.01 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.007 }
+				cwp_gw_ship = { R = 0.007 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.005 }
+				cwp_gw_ship = { R = 0.005 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0035 }
+				cwp_gw_ship = { R = 0.0035 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0025 }
+				cwp_gw_ship = { R = 0.0025 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0018 }
+				cwp_gw_ship = { R = 0.0018 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0013 }
+				cwp_gw_ship = { R = 0.0013 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.001 }
+				cwp_gw_ship = { R = 0.001 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0007 }
+				cwp_gw_ship = { R = 0.0007 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0005 }
+				cwp_gw_ship = { R = 0.0005 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0003 }
+				cwp_gw_ship = { R = 0.0003 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0002 }
+				cwp_gw_ship = { R = 0.0002 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0001 }
+				cwp_gw_ship = { R = 0.0001 }
+			}
+		}
+	}
+	clear_saved_scope = cwp_gw_from
+	clear_saved_scope = cwp_gw_to
+}
+
+# State scope of the sender. R: the share of the recruitable people that leaves (a literal: population_ratio with a
+# script value is undocumented).
+cwp_gw_ship = {
+	every_scope_pop = {
+		limit = { cwp_gw_recruitable = yes }
+		move_partial_pop = {
+			state = scope:cwp_gw_to
+			population_ratio = $R$
+		}
+	}
+	save_scope_value_as = {
+		name = cwp_gw_moved_v
+		value = {
+			value = scope:cwp_gw_pool_v
+			multiply = $R$
+		}
+	}
+}
+
+# Country scope = the sender: guests go home from the host's state with the largest community.
+cwp_gw_send_back = {
+	clear_saved_scope = cwp_gw_from
+	clear_saved_scope = cwp_gw_to
+	random_scope_state = {
+		limit = { state_population >= 20000 }
+		save_scope_as = cwp_gw_to
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_gw_to } }
+		capital ?= { save_scope_as = cwp_gw_to }
+	}
+	scope:cwp_gw_h = {
+		ordered_scope_state = {
+			order_by = cwp_gw_community_here
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_gw_from
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_gw_from
+			exists = scope:cwp_gw_to
+		}
+		save_scope_value_as = {
+			name = cwp_gw_want_v
+			value = {
+				value = var:cwp_gw_net
+				multiply = -1
+			}
+		}
+		scope:cwp_gw_from = {
+			save_scope_value_as = { name = cwp_gw_pool_v value = cwp_gw_community_here }
+			save_scope_value_as = {
+				name = cwp_gw_share_v
+				value = {
+					value = scope:cwp_gw_want_v
+					divide = {
+						value = scope:cwp_gw_pool_v
+						min = 1
+					}
+				}
+			}
+			if = {
+				limit = { scope:cwp_gw_pool_v < 50 }
+				# The community has merged into the population or moved on: count it down.
+				save_scope_value_as = {
+					name = cwp_gw_moved_v
+					value = {
+						value = scope:cwp_gw_want_v
+						multiply = -1
+					}
+				}
+			}
+			# The rung nearest to the share: rungs are about 1.4 times apart, thresholds 0.85 of a rung.
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.425 }
+				cwp_gw_ship_back = { R = 0.5 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.2975 }
+				cwp_gw_ship_back = { R = 0.35 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.2125 }
+				cwp_gw_ship_back = { R = 0.25 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.153 }
+				cwp_gw_ship_back = { R = 0.18 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.1105 }
+				cwp_gw_ship_back = { R = 0.13 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.085 }
+				cwp_gw_ship_back = { R = 0.1 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0595 }
+				cwp_gw_ship_back = { R = 0.07 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0425 }
+				cwp_gw_ship_back = { R = 0.05 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.02975 }
+				cwp_gw_ship_back = { R = 0.035 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.02125 }
+				cwp_gw_ship_back = { R = 0.025 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0153 }
+				cwp_gw_ship_back = { R = 0.018 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.01105 }
+				cwp_gw_ship_back = { R = 0.013 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0085 }
+				cwp_gw_ship_back = { R = 0.01 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00595 }
+				cwp_gw_ship_back = { R = 0.007 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00425 }
+				cwp_gw_ship_back = { R = 0.005 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00297 }
+				cwp_gw_ship_back = { R = 0.0035 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00213 }
+				cwp_gw_ship_back = { R = 0.0025 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00153 }
+				cwp_gw_ship_back = { R = 0.0018 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.0011 }
+				cwp_gw_ship_back = { R = 0.0013 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00085 }
+				cwp_gw_ship_back = { R = 0.001 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00059 }
+				cwp_gw_ship_back = { R = 0.0007 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00042 }
+				cwp_gw_ship_back = { R = 0.0005 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00025 }
+				cwp_gw_ship_back = { R = 0.0003 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00017 }
+				cwp_gw_ship_back = { R = 0.0002 }
+			}
+			else_if = {
+				limit = { scope:cwp_gw_share_v >= 0.00009 }
+				cwp_gw_ship_back = { R = 0.0001 }
+			}
+		}
+	}
+	clear_saved_scope = cwp_gw_from
+	clear_saved_scope = cwp_gw_to
+}
+
+# State scope of the host. R: the share of the community that goes home.
+cwp_gw_ship_back = {
+	every_scope_pop = {
+		limit = { cwp_gw_is_community = yes }
+		move_partial_pop = {
+			state = scope:cwp_gw_to
+			population_ratio = $R$
+		}
+	}
+	save_scope_value_as = {
+		name = cwp_gw_moved_v
+		value = {
+			value = scope:cwp_gw_pool_v
+			multiply = $R$
+			multiply = -1
+		}
+	}
+}
+
+# ---- the recruitment stop ----------------------------------------------------------------------------------------
+
+# Country scope = the host. Six months of a slump, or ended agreements, with at least 1% of the people (and
+# 50,000) guests: the government is asked once. A decision runs its months; recruiting can start again after it.
+cwp_gw_host_decide = {
+	if = {
+		limit = { has_variable = cwp_gw_policy }
+		change_variable = { name = cwp_gw_left add = -1 }
+		if = {
+			limit = { var:cwp_gw_left <= 0 }
+			# Those still here have settled. The counts go; the money home fades with them.
+			clear_variable_map = cwp_gw_stock_map
+			set_variable = { name = cwp_gw_guests value = 0 }
+			remove_variable = cwp_gw_policy
+			remove_variable = cwp_gw_left
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_gw_asked }
+			OR = {
+				AND = {
+					var:cwp_gw_slump >= cwp_gw_slump_months
+					var:cwp_gw_guests >= cwp_gw_many_guests
+				}
+				var:cwp_gw_orphans >= cwp_gw_many_guests
+			}
+		}
+		# The timer covers an event that is still on the screen.
+		set_variable = { name = cwp_gw_asked months = 6 }
+		set_variable = { name = cwp_gw_cause value = 2 }
+		if = {
+			limit = {
+				var:cwp_gw_slump >= cwp_gw_slump_months
+				var:cwp_gw_guests >= cwp_gw_many_guests
+			}
+			set_variable = { name = cwp_gw_cause value = 1 }
+		}
+		trigger_event = { id = cwp_gw.1 popup = yes }
+	}
+}
+
+# ---- the sender --------------------------------------------------------------------------------------------------
+
+# Country scope = the sender, monthly: pays the month's remittances and sets the household modifier.
+cwp_gw_sender_step = {
+	if = {
+		limit = { var:cwp_gw_paid > 0 }
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			add_treasury = cwp_gw_state_share_command
+		}
+		else = {
+			add_treasury = cwp_gw_state_share
+			add_investment_pool = cwp_gw_state_share
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_gw_units } }
+		set_variable = { name = cwp_gw_units value = 0 }
+		set_variable = { name = cwp_gw_peak value = 0 }
+	}
+	if = {
+		limit = {
+			NOT = { var:cwp_gw_units = cwp_gw_sol_units }
+		}
+		set_variable = { name = cwp_gw_units value = cwp_gw_sol_units }
+		if = {
+			limit = { has_modifier = cwp_gw_remittances }
+			remove_modifier = cwp_gw_remittances
+		}
+		if = {
+			limit = { var:cwp_gw_units > 0 }
+			add_modifier = {
+				name = cwp_gw_remittances
+				multiplier = var:cwp_gw_units
+			}
+		}
+	}
+	# Dependence: remittances were 5% of GDP or more and have fallen by half.
+	if = {
+		limit = { var:cwp_gw_peak < cwp_gw_remit_share }
+		set_variable = { name = cwp_gw_peak value = cwp_gw_remit_share }
+	}
+	else_if = {
+		limit = {
+			var:cwp_gw_peak >= 5
+			var:cwp_gw_peak >= {
+				value = cwp_gw_remit_share
+				multiply = 2
+			}
+		}
+		set_variable = { name = cwp_gw_peak value = cwp_gw_remit_share }
+		trigger_event = { id = cwp_gw.2 popup = yes }
+	}
+	if = {
+		limit = { var:cwp_gw_in <= 0 }
+		if = {
+			limit = { has_modifier = cwp_gw_remittances }
+			remove_modifier = cwp_gw_remittances
+		}
+		remove_variable = cwp_gw_in
+		remove_variable = cwp_gw_paid
+		remove_variable = cwp_gw_units
+		remove_variable = cwp_gw_peak
+	}
+}
