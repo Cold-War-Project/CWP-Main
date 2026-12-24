@@ -92,6 +92,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/small-state-base.md` | The fishing limits dispute (`cwp_base_`): a small ally threatens to close a base; who qualifies, numbers, what to test |
 | `areas/deals.md` | Patronage deals (corruption as a political choice): buying a vote, veto, exposure, trial, leaks, 1946 deals, AI limits, test list |
 | `areas/nationalization.md` | Nationalization disputes worldwide: when foreign owners meet a demand, the answers on both sides, endings, hooks for coups and canal or oil crises |
+| `areas/opening-briefing.md` | The briefing popup (once per player country, opens again from a button), and the rules for help entries, one file pair per feature, with links from `help-links.tsv` |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
