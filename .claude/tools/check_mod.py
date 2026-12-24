@@ -34,6 +34,8 @@ Checks
      when the targets include common/ or events/: such an entry already exists inactive in every country, so the
      effect fails with "already has a journal entry". Vanilla entries switched off (possible = { always = no }) are
      exempt, and so are entries that declare only possible (vanilla adds those by script).
+ 12. has_law_or_variant with a law that is itself a variant (it has a parent), when the targets include common/ or
+     events/: the game wants the parent there and logs an error each time. Use has_law for one variant.
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -387,6 +389,32 @@ def check_je_openers(root=MOD):
                                f"add_journal_entry fails, the entry already exists inactive")
 
 
+def check_law_variants(root=MOD):
+    """has_law_or_variant takes the parent law, never a variant (rule 12)."""
+    parent, uses = {}, []
+    for sub in ('common', 'events'):
+        for dp, _, fn in os.walk(os.path.join(root, sub)):
+            for f in sorted(fn):
+                if not f.endswith('.txt'):
+                    continue
+                path = os.path.join(dp, f)
+                _, text = read(path)
+                in_laws = os.path.basename(dp) == 'laws'
+                if not in_laws and 'has_law_or_variant' not in text:
+                    continue
+                clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+                for m in re.finditer(r'\bhas_law_or_variant\s*=\s*law_type:(\w+)', clean):
+                    uses.append((path, clean.count('\n', 0, m.start()) + 1, m.group(1)))
+                if in_laws:
+                    for name, a, b in _top_blocks(clean):
+                        up = re.search(r'^\s*parent\s*=\s*(\w+)', clean[a:b], flags=re.M)
+                        if up:
+                            parent[KEYWORD.sub('', name)] = up.group(1)
+    for path, line, law in uses:
+        if law in parent:
+            report(path, line, f"has_law_or_variant with '{law}', a variant of {parent[law]}: use has_law")
+
+
 def apply_grind_baseline(hits, full_run):
     base = set()
     if os.path.exists(GRIND_BASELINE):
@@ -527,6 +555,7 @@ def main():
         check_build_tabs()
     if script_seen:
         check_je_openers()
+        check_law_variants()
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
