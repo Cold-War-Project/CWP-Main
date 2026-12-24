@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Shows the zoomed-out map without the game: a software copy of the flat map pass of
+gfx/FX/pdxterrain.shader with the countries of the start date.
+
+    python3 board_preview.py OUT.png [--view world|europe | --at x,y,w,h] [--vanilla GAMEFOLDER]
+
+Without --vanilla it shows the war room board, with it the game's own paper map and formula, so
+that the copy can be held against a screenshot. What the engine draws on top (borders, names) is
+only sketched. Coordinates are pixels of the flat map (8192 x 3616).
+"""
+import argparse
+import io
+import re
+import struct
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
+
+Image.MAX_IMAGE_PIXELS = None
+ROOT = Path(__file__).resolve().parents[2]
+BOARD = ROOT / "gfx/map/textures/cwp_war_room/cwp_board.dds"
+FONT = ROOT / "fonts/cwe/BebasNeue.ttf"
+W, H = 8192, 3616
+VIEWS = {"world": (0, -496, 8192, 4608), "europe": (3620, 470, 1920, 1080)}
+SEA, LAKE, NOBODY = -1, -2, -3
+FLAG = 80
+
+# gfx/map/gradient_border_settings: "default" on the flat map. The distance field counts 1 for
+# about 160 pixels (measured on a screenshot: the dark edge of 0.035 is 5.5 pixels wide).
+REACH, INSIDE, OUTSIDE, WIDTH, EDGE, EDGE_SOFT, EDGE_MUL = 160.0, 0.8, 1.0, 0.5, 0.03, 0.005, 0.7
+
+# What common/dynamic_country_map_colors and dynamic_country_names give by script at the start.
+COLOURS = {"RUS": (0.55, 0.10, 0.08), "FRA": (0.15, 0.39, 0.61), "TUR": (0.92, 0.25, 0.17)}
+NAMES = {
+    "RUS": "Union of Soviet Socialist Republics", "NEJ": "Saudi Arabia", "HND": "British Raj",
+    "WAU": "French West Africa", "EQA": "French Equatorial Africa", "SDN": "Anglo-Egyptian Sudan",
+    "CNG": "Belgian Congo", "OVM": "Angola", "MKU": "Mozambique", "SOK": "Nigeria", "DLA": "Cameroon",
+    "KKY": "Kenya", "TNZ": "Tanganyika", "LZO": "North Rhodesia", "MTB": "South Rhodesia",
+    "TSW": "Bechuanaland", "NAM": "South West Africa", "IDS": "Dutch East Indies", "MYY": "Malaya",
+    "VNM": "French Indochina",
+}
+
+clip = lambda a, lo=0.0, hi=1.0: np.clip(a, lo, hi)
+linear = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
+stored = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
+overlay = lambda a, b: np.where(a < 0.5, 2 * a * b, 1 - 2 * (1 - a) * (1 - b))
+
+
+def smooth(a, b, x):
+    t = clip((x - a) / (b - a))
+    return t * t * (3 - 2 * t)
+
+
+def hsv(h, s, v):
+    k = (np.array([5, 3, 1]) + h * 6) % 6
+    return v - v * s * clip(np.minimum(k, 4 - k))
+
+
+PAPER = linear(hsv(0.11, 0.06, 0.89))  # LAND_COLOR
+
+
+# --- what the game reads -------------------------------------------------------------------------
+def read(path, mip=0):
+    """One mip level of a DXT or 32 bit picture, stored values."""
+    b = Path(path).read_bytes()
+    h, w = struct.unpack_from("<II", b, 12)
+    raw = b[84:88] == b"\0\0\0\0"
+    size = lambda m: max(1, w >> m) * max(1, h >> m) * 4 if raw else \
+        ((max(1, w >> m) + 3) // 4) * ((max(1, h >> m) + 3) // 4) * (8 if b[84:88] == b"DXT1" else 16)
+    at = 128 + sum(size(m) for m in range(mip))
+    w, h, n = max(1, w >> mip), max(1, h >> mip), size(mip)
+    if raw:
+        return np.frombuffer(b, np.uint8, n, at).reshape(h, w, 4)[..., 2::-1]
+    head = bytearray(b[:128])
+    struct.pack_into("<II", head, 12, h, w)
+    struct.pack_into("<I", head, 28, 1)
+    return np.asarray(Image.open(io.BytesIO(bytes(head) + b[at:at + n])).convert("RGB"))
+
+
+def text(pattern):
+    return "\n".join(re.sub(r"#.*", "", p.read_text("utf-8-sig", "replace")) for p in sorted(ROOT.glob(pattern)))
+
+
+def countries():
+    """Owner of each province at the start and the colour each country has on the map."""
+    owner, tags = np.full(1 << 24, NOBODY, np.int16), []
+    states = text("common/history/states/*.txt")
+    for tag, provinces in re.findall(r"country\s*=\s*c:(\w+)\s+owned_provinces\s*=\s*{([^}]*)}", states):
+        if tag not in tags:
+            tags.append(tag)
+        owner[[int(p, 16) for p in re.findall(r"x([0-9A-Fa-f]{6})", provinces)]] = tags.index(tag)
+    default = text("map_data/default.map")
+    for key, value in (("sea_starts", SEA), ("lakes", LAKE)):
+        found = re.search(key + r"\s*=\s*{([^}]*)}", default)[1]
+        owner[[int(p, 16) for p in re.findall(r"x([0-9A-Fa-f]{6})", found)]] = value
+    colour = {}
+    for tag, rgb in re.findall(r"(?m)^(\w+)\s*=\s*{\s*color\s*=\s*{([^}]*)}", text("common/country_definitions/*.txt")):
+        c = np.array(COLOURS.get(tag, rgb.split()[:3]), float)
+        c = c / 255 if c.max() > 1 else c
+        hi, lo = c.max(), c.min()
+        s = (hi - lo) / hi if hi else 0
+        if s > 0:  # the game keeps the saturation between .25 and .75
+            c = hi - (hi - c) * clip(s, 0.25, 0.75) / s
+        colour[tag] = c
+    # Subjects are drawn in a shade of their overlord.
+    pacts = text("common/history/diplomacy/00_subject_relationships.txt")
+    for block in re.split(r"(?m)^\s*c:(?=\w+\s*\??=)", pacts)[1:]:
+        lord = block[:3]
+        for tag in re.findall(r"country\s*=\s*c:(\w+)\s+type\s*=\s*(?!grant)", block):
+            if lord in colour and tag in tags:
+                colour[tag] = colour[lord] * (0.94 if tags.index(tag) % 2 else 1.04)
+    return owner, tags, np.array([colour.get(t, np.array([0.5, 0.5, 0.5])) for t in tags])
+
+
+# --- the pass ------------------------------------------------------------------------------------
+def paper_map(tex, sea, land, colour, paint, noise):
+    """Vanilla: paper times country colour, stripes along the coast."""
+    if noise is not None:
+        blur = ndimage.gaussian_filter(land.astype(np.float32), 14 / noise["step"])
+        stripes = clip(clip(blur * noise["shore"] * 0.6 * 8) * 0.6, 0, 0.5)
+        tex = tex * (1 - stripes)[..., None]
+    tex = np.where(land[..., None], PAPER, tex)
+    return tex * (1 + (colour - 1) * paint[..., None])
+
+
+def war_room(tex, sea, land, colour, paint, dist):
+    """CwpBoard() in pdxterrain.shader: the colour is light behind glass, brighter at borders."""
+    away = np.maximum(dist - EDGE, 0)
+    glass = 0.36 + 0.55 * np.exp(-away / 0.045) + 0.32 * np.exp(-away / 0.18)
+    glass /= 1 + (EDGE_MUL - 1) * smooth(EDGE + EDGE_SOFT, EDGE, dist)
+    return tex * (1 - 0.8 * paint)[..., None] + PAPER * colour * (paint * glass)[..., None]
+
+
+def picture(at, vanilla, size=(1920, 1080), names=True):
+    x, y, w, h = at
+    step = max(1, min(4, 2 ** int(np.log2(max(1, w / size[0])))))
+    pad = 160
+    owner, tags, colours = countries()
+    xs = (np.arange(x - pad, x + w + pad, step) + step // 2) % W
+    ys = np.arange(y - pad, y + h + pad, step) + step // 2
+    inside = (ys >= 0) & (ys < H)
+    row = clip(ys, 0, H - 1)
+    rgb = np.asarray(Image.open(ROOT / "map_data/provinces.png").convert("RGB"))[row][:, xs].astype(np.uint32)
+    who = owner[rgb[..., 0] << 16 | rgb[..., 1] << 8 | rgb[..., 2]]
+    path = vanilla / "gfx/models/papermap/flatmap.dds" if vanilla else BOARD
+    if vanilla:
+        tex = read(path)[row][:, xs]
+    else:
+        tex = read(path, step.bit_length() - 1)[row // step][:, xs // step]
+        flag = (xs < FLAG)[None, :] & (ys > H - FLAG)[:, None]
+        tex = np.where(flag[..., None], 8, tex)  # the shader hides its switch
+    tex = linear(tex.astype(np.float32) / 255)
+
+    same = np.ones(who.shape, bool)
+    same[:, 1:] &= who[:, 1:] == who[:, :-1]
+    same[1:] &= who[1:] == who[:-1]
+    line = ~same
+    dist = ndimage.distance_transform_edt(same) * step / REACH
+    dist = ndimage.gaussian_filter(dist, 1.5 / step)
+    edge = smooth(EDGE + EDGE_SOFT, EDGE, dist)
+    paint = INSIDE + (OUTSIDE - INSIDE) * clip(1 - (dist - EDGE) / WIDTH)
+    paint = np.maximum(paint, edge) * (who >= 0)
+    colour = linear(colours)[np.maximum(who, 0)] * (1 + (EDGE_MUL - 1) * edge)[..., None]
+
+    noise = None
+    if vanilla:  # paper grain; CwpWithoutGrain() takes it off the board
+        n = read(vanilla / "gfx/map/textures/flatmap_noise.dds").astype(np.float32) / 255
+        u, v = np.meshgrid(xs / W, 1 - ys / H)
+        tile = lambda a, b, ch: ndimage.map_coordinates(n[..., ch], [b * 512 % 512, a * 512 % 512], order=1, mode="grid-wrap")
+        d = overlay(tile(u * 6, 1 - v * 3, 1), tile(u * 20, 1 - v * 10, 1))
+        colour = clip(overlay((1 - d)[..., None], colour))
+        noise = {"shore": tile(u * 40, v * 40, 0), "step": step}
+    sea, land = who == SEA, (who != SEA) & (who != LAKE)
+    out = paper_map(tex, sea, land, colour, paint, noise) if vanilla else war_room(tex, sea, land, colour, paint, dist)
+    out[line & (who >= 0)] *= 0.5  # pdxborder.shader: black, half transparent
+    out[~inside], who[~inside] = 0.35 if vanilla else 0.002, NOBODY
+    cut = pad // step
+    out, who = out[cut:-cut, cut:-cut], who[cut:-cut, cut:-cut]
+    im = np.stack([np.asarray(Image.fromarray(out[..., c]).resize(size, Image.BOX if step > 1 or w > size[0] else Image.BICUBIC)) for c in range(3)], -1)
+    im = Image.fromarray((clip(stored(im)) * 255 + 0.5).astype(np.uint8))
+    return label(im, who, tags, bool(vanilla)) if names else im
+
+
+def label(im, who, tags, dark):
+    """Country names, straight along the longest direction of the largest piece of land."""
+    names = dict(re.findall(r"(?m)^\s*(\w+):\d*\s*\"([^\"]*)\"", text("localization/english/replace/map/countries_l_english.yml")))
+    k = max(1, who.shape[1] // 960)
+    small, scale = who[::k, ::k], im.width / who.shape[1] * k
+    for i, tag in enumerate(tags):
+        parts, n = ndimage.label(small == i)
+        if not n:
+            continue
+        count = np.bincount(parts.ravel())
+        count[0] = 0
+        if count.max() < 60:
+            continue
+        py, px = np.nonzero(parts == count.argmax())
+        c = np.array([px.mean(), py.mean()])
+        _, axes = np.linalg.eigh(np.cov(np.stack([px, py])))
+        ax = axes[:, 1] * (np.sign(axes[0, 1]) or 1)
+        along = (np.stack([px, py], 1) - c) @ ax
+        across = (np.stack([px, py], 1) - c) @ np.array([-ax[1], ax[0]])
+        length = 1.9 * np.sqrt(3) * along.std() * scale * 0.86
+        tall = 1.9 * np.sqrt(3) * across.std() * scale * 0.5
+        word = NAMES.get(tag, names.get(tag, tag)).upper()
+        size = int(min(tall, length / max(1, len(word)) * 2.1, 90))
+        if size < 9:
+            continue
+        font = ImageFont.truetype(str(FONT), size)
+        wide = font.getlength(word)
+        gap = clip((length - wide) / max(1, len(word) - 1), 0, size * 0.9)
+        layer = Image.new("L", (int(wide + gap * len(word)) + 12, size + 12))
+        edge, pen = layer.copy(), 6.0
+        for ch in word:
+            ImageDraw.Draw(layer).text((pen, 6), ch, 255, font)
+            ImageDraw.Draw(edge).text((pen, 6), ch, 255, font, stroke_width=1)
+            pen += font.getlength(ch) + gap
+        angle = -np.degrees(np.arctan2(ax[1], ax[0]))
+        layer, edge = (t.rotate(angle, Image.BICUBIC, expand=True) for t in (layer, edge))
+        at = (int(c[0] * scale - layer.width / 2), int(c[1] * scale - layer.height / 2))
+        if dark:
+            im.paste((20, 20, 24), at, layer.point(lambda v: int(v * 0.75)))
+        else:
+            im.paste((0, 0, 0), at, edge.point(lambda v: int(v * 0.6)))
+            im.paste((255, 248, 236), at, layer.point(lambda v: int(v * 0.92)))
+    return im
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("out")
+    ap.add_argument("--view", choices=list(VIEWS), default="world")
+    ap.add_argument("--at", help="x,y,w,h in map pixels instead of a named view")
+    ap.add_argument("--vanilla", type=Path, help="game folder: show its paper map instead")
+    ap.add_argument("--no-names", action="store_true")
+    opt = ap.parse_args()
+    at = tuple(map(int, opt.at.split(","))) if opt.at else VIEWS[opt.view]
+    picture(at, opt.vanilla, names=not opt.no_names).save(opt.out)
+
+
+if __name__ == "__main__":
+    main()
