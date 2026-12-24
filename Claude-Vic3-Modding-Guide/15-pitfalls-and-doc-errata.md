@@ -181,7 +181,7 @@ These slips were found while compiling this guide; there may be others.
 | `state_religious_acceptance` | example uses `re:catholic`; the religion prefix is `rel:` |
 | `has_civil_war_from_movement_type` | example passes `law_type:law_autocracy`; it takes a political movement type (`movement_type:…`) |
 | `has_modifier` | text lists "Front" as supported; the supported-scopes line does not |
-| `variable_list_size` | comparison key printed as `target >=`; map and list size triggers use `value >=` |
+| `variable_list_size` | comparison key printed as `target >=`; map and list size triggers use `value >=`. [GAME, log of 24 Dec 2026] `target >= N` logs "Failed to read 'target'"; `any_in_list = { variable = X count >= N always = yes }` is the form in use |
 | `exists`, `is_set` | examples use `from.owner…`; there is no `from` link in Victoria 3 |
 | `kill_population*` descriptions | say "all parameters except percent are optional" for the versions that take `value` |
 | `month` vs `real_month` | `month` is 0 to 11, `real_month` is 1 to 12 |
