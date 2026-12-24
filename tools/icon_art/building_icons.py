@@ -54,13 +54,16 @@ def point_icon(building,icon):
 def source_row(file,title,info):
     x=info['extmetadata']; field=lambda n: ' '.join(re.sub('<[^>]+>','',x.get(n,{}).get('value') or '').split())
     licence=field('LicenseShortName')
-    if not licence.startswith(sources.OPEN) or '-SA' in licence or '-N' in licence: raise SystemExit(f'{title}: licence {licence} is not one we use')
-    return [file,title,field('Artist') or 'unknown',licence,field('LicenseUrl').replace('http:','https:') or 'https://creativecommons.org/publicdomain/mark/1.0/',info['descriptionurl'],'background: cropped, colours and contrast changed, framed']
+    if not sources.allowed(licence): raise SystemExit(f'{title}: licence {licence} is not one we use')
+    return [file,title,re.sub(r'^(Unknown( author)?)\1',r'\1',re.sub(r'\s*https?://\S+','',field('Artist'))) or 'unknown',licence,field('LicenseUrl').replace('http:','https:') or 'https://creativecommons.org/publicdomain/mark/1.0/',info['descriptionurl'],'background: cropped, colours and contrast changed, framed']
 if __name__=='__main__':
-    names=sys.argv[1:]; info=information(sorted({OPTIONS[n]['photo'] for n in names})); new=[]
-    for n in names:
-        o=OPTIONS[n]; i=info[o['photo']]; file=f'{ICONS}building_icons/{n}.dds'; new.append(source_row(file,o['photo'],i))
+    names=sys.argv[1:]; info=information(sorted({OPTIONS[n]['photo'] for n in names}))
+    absent=[OPTIONS[n]['photo'] for n in names if OPTIONS[n]['photo'] not in info]
+    if absent: raise SystemExit('not on Wikimedia Commons under exactly this title: '+'; '.join(absent))
+    rows=[source_row(f'{ICONS}building_icons/{n}.dds',OPTIONS[n]['photo'],info[OPTIONS[n]['photo']]) for n in names]     # stops on a licence we do not use, before anything is written
+    for n,row in zip(names,rows):
+        o=OPTIONS[n]; i=info[o['photo']]; file=row[0]
         save(draw(o,photo(o['photo'],i)),f'{ROOT}/{file}')
+        sources.replace([row])
         for b in o['buildings']: point_icon(b,file)
         print(n,flush=True)
-    sources.replace(new)

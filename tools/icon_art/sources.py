@@ -6,6 +6,7 @@ import glyph_icons
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TABLE=f'{ROOT}/gfx/interface/icons/icon_sources.csv'
 OPEN=('Public domain','CC0','No restrictions','Attribution','CC BY 1','CC BY 2','CC BY 3','CC BY 4','PDM')          # not share-alike, NC or ND
+def allowed(licence): return licence.startswith(OPEN) and not re.search(r'-?SA\b|share.?alike|\bNC\b|\bND\b|non.?commercial|no.?deriv',licence,re.I)
 def glyph_row(file,glyph,icons,changes='recoloured, embossed, resized'):
     "row for a game-icons.net glyph; None for the mod's own glyphs"
     if glyph.startswith('own/'): return None

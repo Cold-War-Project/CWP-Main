@@ -3,6 +3,7 @@
   python3 company_logos.py --add              add a row for every company type that has none (then edit the row to taste)
   python3 company_logos.py <game-icons> [key ...]   draw all badges, or only the named ones, and point the icon lines at them
 
+A row whose company is not in the mod yet is drawn all the same, for firms still on another branch.
 The tsv columns are key, name, glyph, shape, pattern, field, second, metal, font. A generic company has an empty name.
 The badges are the mod's own designs: never copy a firm's real emblem (no lions for Peugeot, no shell for Shell).
 """
@@ -131,7 +132,9 @@ def pattern_mask(kind):
     if kind=='rays': return picture(lambda d:[d.polygon([(c,c),*[(c+N*np.sin(a),c-N*np.cos(a)) for a in (2*np.pi*i/12,2*np.pi*(i+.5)/12)]],fill=255) for i in range(12)])
     return np.zeros((N,N),np.float32)
 def font(kind,size):
-    f=subprocess.run(['fc-match','-f','%{file}',FONTS[kind]],capture_output=True,text=True).stdout; return ImageFont.truetype(f,size)
+    f,family=subprocess.run(['fc-match','-f','%{file}|%{family}',FONTS[kind]],capture_output=True,text=True).stdout.split('|')
+    if FONTS[kind].split(':')[0] not in family: raise SystemExit(f'font {FONTS[kind]} is not installed')
+    return ImageFont.truetype(f,size)
 def text_mask(text,kind,width,height,y):
     f=font(kind,200); l,t,r,b=f.getbbox(text); k=min(width/(r-l),height/(f.getbbox('H')[3]-f.getbbox('H')[1])); f=font(kind,int(200*k))
     return picture(lambda d:d.text((N/2,y),text,font=f,fill=255,anchor='mm'))
@@ -182,7 +185,8 @@ def default_row(key,buildings):
 def point_icon(key,path):
     "set the icon line of the company type; keeps BOM and line endings"
     with open(path,encoding='utf-8',newline='') as f: t=f.read()
-    new=re.sub(r'(^'+key+r'\s*=\s*\{.*?^\s*icon\s*=\s*)"[^"]*"',lambda m:f'{m[1]}"{OUT}{key}.dds"',t,count=1,flags=re.M|re.S)
+    new,n=re.subn(r'(^\ufeff?'+key+r'\s*=\s*\{(?:(?!^\}).)*?^\s*icon\s*=\s*)"[^"]*"',lambda m:f'{m[1]}"{OUT}{key}.dds"',t,count=1,flags=re.M|re.S)
+    if not n: raise SystemExit(f'{key} has no icon line in {path}: add one with any path and run this again')
     if new!=t:
         with open(path,'w',encoding='utf-8',newline='') as f: f.write(new)
 def job(a): row,icons=a; save(badge(row,icons),f'{ROOT}/{OUT}{row["key"]}.dds')
@@ -192,8 +196,9 @@ if __name__=='__main__':
         new=[k for k in types if k not in rows]; rows.update({k:default_row(k,types[k][1]) for k in new}); write(rows); print(len(new),'rows added:',*new)
     else:
         from concurrent.futures import ProcessPoolExecutor
-        icons,keys=sys.argv[1],sys.argv[2:] or [k for k in rows if k in types]; os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
+        icons,keys=sys.argv[1],sys.argv[2:] or list(rows); os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
         with ProcessPoolExecutor() as p: list(p.map(job,[(rows[k],icons) for k in keys]))
-        for k in keys: point_icon(k,types[k][0])
         sources.replace([r for k in keys if (r:=sources.glyph_row(f'{OUT}{k}.dds',rows[k]['glyph'],icons))])
+        for k in keys:
+            if k in types: point_icon(k,types[k][0])
         print(len(keys),'badges drawn; no row yet:',*[k for k in types if k not in rows])

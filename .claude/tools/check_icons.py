@@ -31,7 +31,8 @@ def entries(folder, prefix):
         for i, m in enumerate(starts):
             body = text[m.end():starts[i + 1].start() if i + 1 < len(starts) else len(text)]
             icon = re.search(r'^\s*icon\s*=\s*"([^"]+)"', body, re.M)
-            yield m[1], icon[1] if icon else None
+            hidden = "bg_monuments_hidden" in body
+            yield m[1], icon[1] if icon else None, hidden
 
 
 def main():
@@ -40,11 +41,11 @@ def main():
     findings = collections.defaultdict(list)
     users = collections.defaultdict(list)
     for kind, folder in (("building", "common/buildings"), ("company", "common/company_types")):
-        for key, icon in entries(folder, kind + "_"):
+        for key, icon, hidden in entries(folder, kind + "_"):
             if icon is None:
-                if kind == "company":
+                if not hidden:
                     findings[kind].append(f"{key}: no icon line")
-                continue  # a building without an icon line is hidden
+                continue
             users[icon].append((kind, key))
             if not (ROOT / icon).is_file():
                 findings[kind].append(f"{key}: {icon} is not in the mod (a vanilla picture, or missing)")
