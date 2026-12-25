@@ -38,8 +38,6 @@ KEYS = {                                  # faces of the keys: up, chosen. The t
     "red": ("#371412", "#672019"),        # guarded switch: destroys
 }
 OFF = "#121312"                           # face of a key that can't be pressed
-BARS = {"default": "#45707F", "white": "#3E3E3A", "gold": "#A8742A", "green": "#2F7A48", "bad": "#8E2F27"}
-GLOWS = {"default": "#9FE0F2", "white": "#FFFDF2", "gold": "#FFD48A", "green": "#8FE6A6", "bad": "#FF9A86"}
 WEST, EAST = "#4FA3D9", "#E6382E"         # signal lamps, the same as in the style sheet for new screens
 AMBER, GREEN, RED_LAMP = "#FFB02E", "#4FD17D", "#FF5A44"
 
