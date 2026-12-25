@@ -11,8 +11,31 @@ cwp_revenue_week = {
 	min = 0
 }
 
+# AI countries only: how much room their revenue has for one more program, 1 with none running, 0.1 at the least. Every
+# feature charges its share without looking at the others: in two test runs to 1962 the USSR's programs took 21 to 36% of
+# its income and the AI had nothing left to build with (docs/agents/areas/economy-overhaul-builders.md, C). So an AI starts
+# each further program on a smaller scale, and all of them together stay under a quarter of revenue. The effects of a
+# program don't shrink, so a player, who chooses, always pays the full share.
+cwp_cost_ai_room = {
+	value = 1
+	if = {
+		limit = {
+			is_ai = yes
+			fixed_income > 0
+		}
+		subtract = {
+			value = modifier:country_expenses_add
+			divide = fixed_income
+			divide = 0.25
+		}
+		min = 0.1
+		max = 1
+	}
+}
+
 cwp_cost_s_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.02
 }
 
@@ -53,6 +76,7 @@ cwp_cost_s = {
 
 cwp_cost_m_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.05
 }
 
@@ -93,6 +117,7 @@ cwp_cost_m = {
 
 cwp_cost_l_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.10
 }
 
