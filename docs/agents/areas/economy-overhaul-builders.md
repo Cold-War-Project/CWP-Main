@@ -84,7 +84,7 @@ Nobody else qualifies: Britain, West Germany, Japan, Canada and France held unde
 
 ## C. The Soviet Union hardly grew
 
-Two runs of the combined test build, before any of this branch's work of 24 December. Real Soviet output grew 5.2% a year in the 1950s by the CIA's estimate ([Harrison 2002, table 1](https://warwick.ac.uk/fac/soc/economics/staff/mharrison/public/brezhnev2002.pdf)) and 5.7% by [Ofer's](https://apps.dtic.mil/sti/pdfs/ADA220336.pdf), which makes about 50 to 55% from 1950 to 1958; Khanin's 7.2% would make about 75%.
+Two runs of the combined test build, before any of this branch's work of 24 December. Real Soviet output grew 5.2% a year in the 1950s by the CIA's estimate ([Harrison 2002, table 1](https://warwick.ac.uk/fac/soc/economics/staff/mharrison/public/brezhnev2002.pdf)) and 5.7% by [Ofer's](https://apps.dtic.mil/sti/pdfs/ADA220336.pdf), which makes about 50 to 56% from 1950 to 1958; Khanin's 7.2% would make about 75%.
 
 | Run, year | GDP | Sector levels | Points made / used a week | Planner's monthly cap | Construction, share of income | Fixed program costs, share of income |
 |---|---|---|---|---|---|---|
@@ -111,30 +111,30 @@ Two different shares: a price in the game is a share of **government income**; h
 | | Real USSR | Game USSR (runs 60269e37e, 5a096d598) | Real USA |
 |---|---|---|---|
 | Whole defense, share of GDP | 24% in 1951, 14% in 1959 (CIA, 1982 prices); 9% in 1955 in the prices of the day, official budget | army, nuclear forces and bomb programs 22% in 1950, 19% in 1955, 15% in 1958; 24% in February 1958 in the other run | 5% in 1950, 11% in 1955, 10% in 1958 |
-| Atomic industry (bombs, not bombers and missiles) | about 100 billion rubles to mid-1960, under 1% of GDP a year; 1.1% in the mid-1960s | nuclear forces 4.4 to 6.6%, each bomb program 2.3 to 2.5% more, up to three at once | about 1% at its peak in 1953, 5% of the budget |
-| Space | up to 1.5% (1980s) | 0.9 to 2.9% in 1955 and 1958 | 0.03% in 1958, 0.3% in 1962 |
+| Atomic industry (bombs, not bombers and missiles) | about 100 billion rubles to mid-1960, under 1% of GDP a year; 1.1% in the mid-1960s | nuclear forces (bombs, bombers and missiles together) 4.4 to 6.6%, each bomb program 2.3 to 2.5% more, up to three at once | 4.1 billion voted for 1953, 1% of GDP; less was spent in the year |
+| Space | up to 1.5% (1980s) | 0.9 to 2.9% in 1955 and 1958 | 0.03% in 1958, 0.3% in 1962 (all science and space) |
 | Sport | no separate figure found; all health care and sport together 5 to 6% of the budget | 2% of income, 0.9 to 1.3% of GDP | no federal program |
 | Foreign intelligence and covert action | no figure found; police, camps, border troops and state security together 5% of the budget in 1950, 2.5% in 1955 | 2% of income, 1% of GDP | covert action 82 million in 1952, 0.1% of the budget |
 | Foreign aid | net aid to developing countries 0.03% of GDP in 1968; no share found for loans to China and Eastern Europe in the 1950s | 2 to 8.5% of income, 1 to 5.6% of GDP | 11% of the budget in 1950 with the Marshall Plan (1.7% of GDP), 4% in 1958 (0.7%) |
 
 Sources: Soviet budget [istmat.org](https://istmat.org/node/18453); Soviet GDP 1955 [Bornstein, NBER](https://www.nber.org/chapters/c5095.pdf); defense share [CIA, Watching the Bear, ch. 2](https://www.cia.gov/resources/csi/static/Watching-the-Bear-2-Chap2-TheEconomy.pdf); atomic industry [CIA, Costing Nuclear Programs](https://www.cia.gov/resources/csi/static/Costing-Nuclear-Programs.pdf); space [GlobalSecurity](https://www.globalsecurity.org/space/world/russia/1981_1987_resource_burden_of_the_soviet_space_programs.htm); aid [NATO economic committee 1969](https://mfa.bg/upload/77818/AC_89-WP_287_ENG_NHQL600606.pdf); USA [Historical Tables 3.1](https://www.govinfo.gov/content/pkg/BUDGET-2009-TAB/html/BUDGET-2009-TAB-5-1.htm), [Atomic Energy Commission history](https://www.energy.gov/sites/default/files/2013/08/f2/HewlettandHollAtomsforPeaceandWarComplete.pdf), [Church Committee, book IV](https://www.aarclibrary.org/publib/church/reports/book4/pdf/ChurchB4_1_CIA.pdf). Shares not quoted there are worked out from their amounts.
 
-So total Soviet defense is about right; the smaller programs are far too dear, and the bomb is paid for twice. New prices, for everyone, players included (share of income):
+Against the CIA's figures total Soviet defense is about right, against the official budget it is high; after these cuts it is about 14% in 1955 and 12% in 1958. The smaller programs are far too dear, and the bomb is paid for twice. New prices, for everyone, players included (share of income):
 
 | Program | Was | Now | Where |
 |---|---|---|---|
 | Hydrogen bomb program | 5% | 2% | this branch |
-| Money for a friendly party abroad (`cwp_eur_cwe`) | 2% | 0.5% | this branch |
-| First bomb program, and the crash program on top of it, GDP above 300 million | 5% each | 2% each | patch |
+| Money for a friendly party abroad (`cwp_eur_cwe`), aid to one side of a divided nation (`cwp_tmpl_dn.4`) | 2% | 0.5% | this branch |
+| First bomb program, and the crash program on top of it, GDP of 200 million or more | 5% each | 2% each | patch |
 | Hydrogen bomb test at a remote site, one year | 5% | 2% | patch |
 | State sport, hosting the Games, training center, trainers | 2% | 0.5% | patch |
-| Aid to a side in China, Korea or Vietnam | 5% or 2% | 2% or 0.5% | patch |
+| Aid to a side in China, Korea, Vietnam or Latin America | 5% or 2% | 2% or 0.5% | patch |
 | Rebuilding aid after those wars | 5% or 2% | 2% or 0.5% | patch |
 | Aid in a civil war: to the government, to the rebels | 5%, 2% | 2%, 0.5% | patch |
 
 "Patch" is work on features of other branches, against the combined test build. Left alone: nuclear forces (already halved in the build, at most 5%), rearmament 5% (the real USA went from 5% to 13% of GDP), the Marshall Plan 10% (real: about 8% of the budget), public works 2% (they give 15% more construction). Space and intelligence are buildings in the build, paid in goods and wages; not measured yet.
 
-The same Soviet programs at the new prices, before the AI's discount: 1950 25% of income to about 11%, 1955 34% to about 15%, 1958 21% to about 7%, February 1958 in the other run 36% to about 10%. Half or less of that comes from the nuclear forces halved earlier and from space and intelligence, which the build no longer charges this way (their goods and wages come on top).
+The same Soviet programs at the new prices, before the AI's discount: 1950 25% of income to about 11%, 1955 34% to about 15%, 1958 21% to about 7%, February 1958 in the other run 36% to about 12%. Not all of that is this change: nuclear forces were halved before it, only one hydrogen bomb program runs at a time (that run had three), and the build no longer charges space and intelligence this way (their goods and wages come on top). In 1958 those make up about two thirds of the drop.
 
 - **Pass (observer run to 1962):** the USSR's program costs (first number of `weekly_expenses`) under 15% of income in 1950, 1955 and 1958; `cwp_ai_plan_cap_final` at 12 (1200000 in the save); at least 80% of its points used while it isn't borrowing; construction above 15% of income in 1955 and rising; GDP up 25 to 60% from 1950 to 1958.
 - **Watch:** East Germany, which now orders 6 units a month instead of 1 and already spent over three quarters of its income on construction, and Korea and Portugal under a planned economy: no default. The USA and Britain also gain money: their construction and debt.
