@@ -18,7 +18,7 @@ The camp of each country comes from the Cold War layer's monthly cache (`cwp_cw_
 
 | Happening | Detected from (owner) | Who reacts | Event | Choice |
 |---|---|---|---|---|
-| A country's first atomic test | `cwp_nuclear_power_var` on a country not yet noted (minor content) | Nuclear rivals | `cwp_rx.1` | Hydrogen bomb program (expense, army +, intelligentsia -) or international control (legitimacy -5, army -, intelligentsia +). Fear +10 / +5 if the tester is communist |
+| A country's first atomic test | `cwp_nuclear_power_var` on a country not yet noted (minor content) | Nuclear rivals without a running hydrogen bomb program | `cwp_rx.1` | Hydrogen bomb program (expense, army +, intelligentsia -) or international control (legitimacy -5, army -, intelligentsia +). Fear +10 / +5 if the tester is communist |
 | | | Major rivals without the bomb | `cwp_rx.3` | Rely on the camp leader's deterrent (legitimacy -5, army -) or raise the defense budget (expense, army +, unions -); without a nuclear patron, call for an end to tests instead |
 | | | Non-communist states with communists at 5%+, if the tester is communist | `cwp_rx.2` | Ban the petition campaign (appeal -10%, unions and intelligentsia -) or let it circulate (appeal +15%) |
 | Communists win the mainland | `cwp_ccw_outcome_communist` or `_standoff` (China) | The Western camp leader | `cwp_rx.10` | Investigate the China hands (fear +10, bureaucrats -3, devout +) or publish a white paper (legitimacy -5, fear +3, devout -) |

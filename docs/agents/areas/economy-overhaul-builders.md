@@ -81,3 +81,25 @@ Nobody else qualifies: Britain, West Germany, Japan, Canada and France held unde
 - **Watch:** construction goods. India would buy half as much again; if a point costs over 3,000 a week, the batches are too large.
 - **Not confirmed:** `max` in `ordered_scope_state` with a computed number (documented, not used elsewhere in the mod), and that `is_under_construction` counts a sector that still waits in the queue. If it doesn't, the six months are the only brake.
 - **Left as it was:** `has_wasted_construction` in the planner of command economies, in `cwp_ai_construction_backstop` (a change would speed up Japan) and in `cwp_takeoff_plan_points`. There it gives India's planning commission all of the construction instead of its share if the trigger is true too often; a year of work in the queue still stops it.
+
+## C. The Soviet Union hardly grew
+
+Two runs of the combined test build, before any of this branch's work of 24 December. Real Soviet GDP grew by about 45 to 50% from 1950 to 1958.
+
+| Run, year | GDP | Sector levels | Points made / used a week | Planner's monthly cap | Construction, share of income | Fixed program costs, share of income |
+|---|---|---|---|---|---|---|
+| 60269e37e, 1950 | 334M | 28 | 353 / 275 | 2 | 14% | 25% |
+| 60269e37e, 1955 | 356M | 22 | 263 / 105 | 2 | 5% | 34% |
+| 60269e37e, 1958 | 345M | 30 | 303 / 210 | 2 | 7% | 21% |
+| 60269e37e, 1962 | 385M | 36 | 516 / 554 | 2 | 18% | 21% |
+| 5a096d598, 1950 | 347M | 64 | 847 / 877 | 12 | 34% | 24% |
+| 5a096d598, 1958 | 397M | 18 | 291 / 312 | 2 | 9% | 36% |
+| power bloc branch, 1956 | 408M | 153 | not read / 1160 | not read | 33% | 21% |
+
+1. **The planner ordered two factories a month.** Its cap rose from 2 to 12 at 50 sector levels. That line was drawn when a level made 1 to 4 points; since 2 December 2026 a level makes 5 to 15. The USSR stood at 22 to 36 levels, so it stayed under the line for sixteen years, with one to four weeks of work in the queue in 1950, 1955 and 1958. The line is now 150 points, which is what 50 levels made. The upper lines (300 and 800 levels) are as stale but were left: the runs that grew did so at 12, at about the real pace.
+2. **Three hydrogen bomb programs at once.** Every rival's first test offered one, each 5% of revenue for five years: 570,000 a week in February 1958, 13% of income, and 15% in a power bloc run in 1956. A country with a running program is no longer asked again (`cwp_rx_fire_bomb`).
+3. **Many programs together.** Each feature charges 2 to 10% of revenue and none looks at the others: nuclear forces (10%), sport, intelligence, space, aid, public works. They come before construction. Not changed here. Nuclear forces cost half as much in later builds.
+4. **Lower profits of state firms.** 1.9M a week in 1950 with the living standards branch, 3.5M without. Its wage patch (economy-overhaul-living-standards.md) covers that. The first corruption feature took another 7 to 8%; it has been replaced.
+
+- **Pass (observer run to 1962):** `cwp_ai_plan_cap_final` is 12 (1200000 in the save) for the USSR from 1946; at least 80% of its points used in 1950 and 1955; construction at 25% of income or more; GDP up 30 to 60% from 1950 to 1958.
+- **Watch:** program costs (first number of the weekly expenses) under 20% of income; East Germany, Poland and Korea, which also cross the line: no default, debt under a quarter of the limit.
