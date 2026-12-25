@@ -6,7 +6,7 @@ The interface and the map look like the war room of *Dr. Strangelove*. Built on 
 
 ## Two looks, one switch
 
-The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old frames and the old map. The icons and the words cut from the screens (see "Words") are the same in both looks, because icons that databases name, texts and `.gui` files can't follow a theme.
+The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old frames and the old map. To offer the look without turning it on, set `dynamic_weight = 0` there (the old look has 1, the highest wins): in all eight themes, only in `cwp_war_room_skin` for the windows, or only in the other seven for the map. The icons and the words cut from the screens (see "Words") are the same in both looks, because icons that databases name, texts and `.gui` files can't follow a theme.
 
 | Part | Files | Without it |
 |---|---|---|
@@ -16,6 +16,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, six shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders are black again; without `tree.shader` alone, snowy trees are white grain on the dark land |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
 | Badge of a superpower | `gui/shared/00_cwp_superpower_badge.gui`: the game's type `rank_badge` with a fifth picture, for both looks, and the war room's `flag/power_rank_05.dds` | delete both: superpowers show a bare number, as they did before |
+| Frame of a superpower's flag | the war room's `flag/flag_power_*.dds`, strips of five frames, the fifth with two lines. The strips of the old look hold four, and the game shows the fourth, the one of great powers, for a superpower too | cut the strips to four frames (`flag_power` in `tools/war_room_skin/look/gauges.py`): superpowers show the frame of great powers |
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
@@ -33,11 +34,13 @@ A shader can't ask which theme is on. It asks how large the flat map is: ours ha
 
 Shipping routes are dark grey dashes instead of blue ones. What is drawn by other parts of the game and looks like today's game, not like 2023: the frame round the selected country, the colour of front lines, the lettering of country names.
 
+**Vulkan and DirectX.** The launches so far ran without DirectX. All 120 variants of the six shaders compile for DirectX 11 with Microsoft's own compiler as well, with as many samplers as the game's and at most one texture more, but nobody has seen the map there yet.
+
 **Cost.** Measured in the second launch, paused, camera at the same spot: 123 frames per second zoomed out against 117 with the paper map, 80 in both close to the ground. Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9, borders 2 to 2, trees the same number. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and they take less memory: the skin 108 MB where the files it replaces take 280 MB, the shared signs and maps 61 MB instead of about 190 MB.
 
 ## After a game patch
 
-1. Compare the six shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places.
+1. Compare the six shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places. Then `tools/war_room_skin/shader_check.py` compiles them without the game.
 2. New or resized interface pictures: compare the game's `gfx/interface` with `tools/war_room_skin/vanilla_sizes.tsv`. A picture that the skin lacks shows as the game drew it, which is out of place but not broken. A picture that the game cuts into frames must have the game's new size. Then `tools/war_room_skin/places.py --game <game folder>` finds out again which pictures the theme can swap, and `build.py` paints what is missing.
 3. Compare `gui/shared/00_cwp_superpower_badge.gui` with the type `rank_badge` in the game's `gui/shared/flags.gui`.
 4. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
@@ -48,4 +51,4 @@ Every word on a screen must earn its place (Jack, 24 December 2026): an icon, a 
 
 ## To check in the game
 
-The list for the first launch is in the test cards of the sprint. Seen in the first two: the windows of the first screens, the clock without its word, the zoomed-out map in both looks, the frame rate, no line of ours in the error log. Not seen yet: everything after commit b997a443f (evenly wide white borders, the wider glow of war fronts and coming wars, the edge of the map in the Pacific without its pale line, trees in the colour of the dark land, the badge of a superpower in both looks), the dark map half way down and in other map modes (heat maps, power blocs, markets), the lowest graphics quality, the main menu, and signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels).
+The list for the first launch is in the test cards of the sprint. Seen in the first two: the windows of the first screens, the clock without its word, the zoomed-out map in both looks, the frame rate, no line of ours in the error log. Not seen yet: everything after commit b997a443f (evenly wide white borders, the wider glow of war fronts and coming wars, the edge of the map in the Pacific without its pale line, trees in the colour of the dark land, the badge of a superpower in both looks, the frame of two lines round its flag in the war room), the dark map half way down and in other map modes (heat maps, power blocs, markets), the lowest graphics quality, the main menu, and signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels).

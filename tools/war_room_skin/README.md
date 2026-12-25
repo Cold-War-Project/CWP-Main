@@ -40,6 +40,7 @@ The currency desk (`cwp_currency_desk/`) has a painter of its own, `tools/curren
 | `sources.py` | The artists of the outlines in `credits.txt` |
 | `paint.py`, `dds.py` | Shapes, light, noise; reading and writing `.dds` |
 | `scene.py`, `gui_sprite.py`, `pdx_gui.py`, `board_preview.py` | Previews: test screens drawn from the real `.gui` files, and the map without the game |
+| `shader_check.py`, `fxc.c` | Compiles the map's shaders without the game, see below |
 
 ## A new picture
 
@@ -52,6 +53,20 @@ The game swaps a picture only where a `.gui` file names it in plain text. `build
 Rules that `build.py` and `dds.py` follow by themselves: from 8,192 pixels on a picture is stored as BC7, whose sides must divide by 4, so they are rounded up. Pictures that the game reads frame by frame or shows pixel for pixel keep their exact size and are listed in `EXACT`. A name painted twice stops the build.
 
 A rule for you: a picture that a window lays over another one (`blend_mode` in a `modify_texture`) is taken without its alpha, except for `normal` and `alphamultiply`. To paint "nothing" there, use half grey for `overlay`, white for `multiply` and `darken`, black for the others; `nothing` makes the widget black.
+
+## Checking the shaders
+
+A shader that does not compile leaves the map black, and Vulkan and DirectX have different compilers. `shader_check.py` compiles every effect that carries a line of ours in all quality levels, next to the game's own version: 120 variants in about four minutes. Run it after every change in `gfx/FX/` and after a game patch.
+
+```
+apt install glslang-tools spirv-tools wine64 gcc-mingw-w64-x86-64-win32
+pip download --platform win_amd64 --only-binary=:all: --no-deps PyQt5-Qt5   # a zip file; take d3dcompiler_47.dll out of it
+x86_64-w64-mingw32-gcc -O1 -o fxc.exe fxc.c                                 # the .dll beside it
+python3 shader_check.py --game <folder> --fxc fxc.exe
+python3 shader_check.py --game <folder> --fxc fxc.exe pdxborder low         # only names with one of these words
+```
+
+`<folder>` holds the game's shader files in the game's own folders `game/gfx/FX`, `jomini/gfx/FX` and `clausewitz/gfx/FX`. Without `--fxc` it checks Vulkan alone. What it can't see: whether the engine hands over the flat map, and how anything looks.
 
 ## Sources
 

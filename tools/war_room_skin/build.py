@@ -29,10 +29,10 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 PAINTERS = {}
 BOTH = set()
 NAMED = places.table()
-# Read frame by frame or drawn pixel for pixel, so the size must be vanilla's. All other large textures are
+# Read frame by frame or drawn pixel for pixel, so the size must stay as it is. All other large textures are
 # stretched to the size of their widget and may be a few pixels larger, to let the graphics card compress them.
 EXACT = ("buttons/button_disabled_stripes", "buttons/default_button_bg", "buttons/glow_button", "flag/flag_button_glow",
-         "icons/proposal_icons/envelope_anim", "main_hud/pause_button", "main_hud/play_button",
+         "flag/flag_power_tiny", "icons/proposal_icons/envelope_anim", "main_hud/pause_button", "main_hud/play_button",
          "main_hud/speedometer_", "map_list/map_list_status", "menu/menu_top_corner.", "notifications/dec_frame",
          "tabs/tab_button_1")
 
