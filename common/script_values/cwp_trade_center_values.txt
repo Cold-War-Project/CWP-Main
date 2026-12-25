@@ -1,0 +1,42 @@
+﻿# Cold War Project: how many states of an AI country may have a trade center (docs/agents/areas/performance-trade.md).
+# The numbers to tune are here.
+
+cwp_trade_centers_share = 0.33			# this share of the country's states, rounded up
+cwp_trade_centers_min = 3				# but never fewer than this
+cwp_trade_centers_moved_a_year = 2		# surplus trade centers moved into the larger ones each year
+
+# Country scope
+cwp_trade_center_count = {
+	value = 0
+	every_scope_state = {
+		limit = { has_building = building_trade_center }
+		add = 1
+	}
+}
+
+# Country scope
+cwp_trade_centers_allowed = {
+	value = 0
+	every_scope_state = {
+		add = 1
+	}
+	multiply = cwp_trade_centers_share
+	ceiling = yes
+	min = cwp_trade_centers_min
+}
+
+# State scope, only for states with a trade center: the smallest come first
+cwp_trade_center_smallest_first = {
+	value = b:building_trade_center.level
+	multiply = -1
+}
+
+# State scope, only for states with a trade center, inside cwp_trade_centers_move: its level after it has taken its share
+# of the levels that were moved
+cwp_trade_center_level_after_move = {
+	value = local_var:cwp_tc_moved
+	divide = local_var:cwp_tc_kept
+	add = 1
+	multiply = b:building_trade_center.level
+	round = yes
+}

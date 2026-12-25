@@ -1,0 +1,29 @@
+# Late-game speed: trade centers and refresh intervals
+
+Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
+at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
+
+## Trade centers
+
+- World trade is worked out between trade centers, so its cost rises with about the square of their number. In saves: 453 states had
+  one in 1946, 632 of 763 in 2004; vanilla has at most 357 in 1929. The weekly `UpdateWorldMarket` step takes 382 ms against vanilla's 105.
+- Cause: the AI opens a trade center where a state's yearly GDP passes `TRADE_CENTER_MINIMUM_GDP_*`. Our GDPs are about 100 times
+  vanilla's, so nearly every state passes.
+- The rule: an AI country has trade centers in at most a third of its states, rounded up, and never fewer than three are allowed.
+  `cwp_ai_can_open_trade_center` stops new ones once the country is full. Once a year the smallest surplus centers, at most two per
+  country, close and their levels pass to the others in proportion to size, so trade capacity stays the same. The capital, the
+  market capital and treaty ports keep theirs. Player countries are exempt. Numbers: `common/script_values/cwp_trade_center_values.txt`.
+- On paper: 344 centers instead of 632 in 2004, and 22% of the levels move.
+- The 1946 start is unchanged; the largest countries take about ten years to get there.
+- **To test at once in a late save**, observer mode, in the console:
+  `effect every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
+- A launch must check: `create_building` raises the level of an existing self-owned trade center (compare the world's total levels
+  before and after); the number of centers falls and stays down; exports, shortages and joblessness in the states that lost theirs;
+  the build tooltip.
+
+## Refresh intervals
+
+`common/defines/cwp_performance.txt` makes the game repeat some work less often: government spending plans, investors with nothing to
+build, trade prospects of states without a trade center, map markers, flags and alerts. One setting changes play: people inside a
+market move only to states at least 90% as attractive as the best one (vanilla 75%). A launch must check that poor states don't empty
+and that alerts and map markers don't lag noticeably.
