@@ -1,0 +1,180 @@
+﻿# Cold War Project: test scenes for our windows (docs/agents/areas/screens.md, "Test scenes").
+#
+# Typed into the console only; nothing in the mod fires them. They change the world, so use a game made for looking.
+# Start in 1946, let the game run until the second month has begun, pause, type the command, then open the window. What a
+# scene shows by hand stays until the next month begins. Scenes 3 and 4 free countries for good, so run 1 and 2 before them.
+#   event cwp_show.1   Eastern Bloc: the communists take over, at every stage
+#   event cwp_show.2   Eastern Bloc as in 1956: an uprising, a strike, a crowd of every size
+#   event cwp_show.3   Eastern Bloc as in 1968: the same bloc, calm, behind the wall
+#   event cwp_show.4   Eastern Bloc as in 1989: Moscow has renounced intervention, two countries have left
+#   event cwp_show.5   The Winds of Change as in 1960: colonies at every height, five of ours just free
+#   event cwp_show.6   The Military Balance as in the 1980s: large armies, modern figures
+namespace = cwp_show
+
+cwp_show.1 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		cwp_show_open_bloc = yes
+		c:DDR ?= { cwp_show_satellite = { WISH = 5 HEAT = 0 } }
+		c:BUL ?= { cwp_show_takeover = { CONTROL = 95 HEAT = 10 } }
+		c:ALB ?= { cwp_show_takeover = { CONTROL = 80 HEAT = 25 } }
+		c:ROM ?= { cwp_show_takeover = { CONTROL = 65 HEAT = 50 } }
+		c:HUN ?= { cwp_show_takeover = { CONTROL = 40 HEAT = 75 } }
+		c:POL ?= { cwp_show_takeover = { CONTROL = 25 HEAT = 100 } }
+	}
+}
+
+cwp_show.2 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		c:RUS ?= {
+			cwp_ui_drop = { V = cwp_ebloc_doctrine_var }
+			cwp_ui_drop = { V = cwp_ebloc_sinatra_var }
+		}
+		cwp_show_open_bloc = yes
+		c:BUL ?= { cwp_show_satellite = { WISH = 5 HEAT = 10 } }
+		c:ALB ?= { cwp_show_satellite = { WISH = 15 HEAT = 25 } }
+		c:ROM ?= { cwp_show_satellite = { WISH = 30 HEAT = 50 } }
+		c:DDR ?= { cwp_show_satellite = { WISH = 40 HEAT = 75 } }
+		c:POL ?= {
+			cwp_show_satellite = { WISH = 60 HEAT = 100 }
+			set_variable = { name = cwp_sat_strike value = yes }
+		}
+		c:HUN ?= {
+			cwp_show_satellite = { WISH = 90 HEAT = 100 }
+			set_variable = { name = cwp_sat_crisis value = yes }
+		}
+	}
+}
+
+cwp_show.3 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		c:RUS ?= {
+			set_variable = cwp_ebloc_doctrine_var
+			cwp_ui_drop = { V = cwp_ebloc_sinatra_var }
+		}
+		cwp_show_open_bloc = yes
+		c:BUL ?= { cwp_show_satellite = { WISH = 5 HEAT = 0 } }
+		c:DDR ?= { cwp_show_satellite = { WISH = 10 HEAT = 0 } }
+		c:HUN ?= { cwp_show_satellite = { WISH = 20 HEAT = 10 } }
+		c:ROM ?= { cwp_show_satellite = { WISH = 35 HEAT = 25 } }
+		c:POL ?= { cwp_show_satellite = { WISH = 45 HEAT = 50 } }
+		c:ALB ?= { cwp_show_leaves = { TIE = 10 PLACE = 1 } }
+	}
+}
+
+cwp_show.4 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		c:RUS ?= {
+			cwp_ui_drop = { V = cwp_ebloc_doctrine_var }
+			set_variable = cwp_ebloc_sinatra_var
+		}
+		cwp_show_open_bloc = yes
+		c:BUL ?= { cwp_show_satellite = { WISH = 55 HEAT = 50 } }
+		c:ROM ?= {
+			cwp_show_satellite = { WISH = 75 HEAT = 100 }
+			set_variable = { name = cwp_sat_crisis value = yes }
+		}
+		c:DDR ?= {
+			cwp_show_satellite = { WISH = 85 HEAT = 100 }
+			set_variable = { name = cwp_sat_crisis value = yes }
+		}
+		c:POL ?= { cwp_show_leaves = { TIE = 60 PLACE = 2 } }
+		c:HUN ?= { cwp_show_leaves = { TIE = 30 PLACE = 1 } }
+	}
+}
+
+cwp_show.5 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		je:je_cwp_winds_of_change ?= {
+			set_bar_progress = { name = cwp_tide_bar value = 80 }
+		}
+		set_global_variable = { name = cwp_tide_tier value = 3 }
+		# Five of our own go, or of the world's if we have none
+		ordered_country = {
+			limit = {
+				cwp_is_tracked_colony = yes
+				trigger_if = {
+					limit = {
+						root = { cwp_has_tracked_colonies = yes }
+					}
+					overlord ?= root
+				}
+			}
+			order_by = total_population
+			max = 5
+			check_range_bounds = no
+			random_list = {
+				1 = { change_relations = { country = overlord value = 70 } }
+				1 = { change_relations = { country = overlord value = 30 } }
+				1 = { change_relations = { country = overlord value = -40 } }
+			}
+			make_independent = yes
+		}
+		every_country = {
+			limit = { cwp_is_tracked_colony = yes }
+			random_list = {
+				1 = { cwp_show_wish = { WISH = 5 } }
+				1 = { cwp_show_wish = { WISH = 15 } }
+				1 = { cwp_show_wish = { WISH = 25 } }
+				1 = { cwp_show_wish = { WISH = 40 } }
+				1 = { cwp_show_wish = { WISH = 60 } }
+				1 = { cwp_show_wish = { WISH = 85 } }
+			}
+		}
+		# The window measures again when it opens
+		cwp_ui_drop_global = { V = cwp_pole_fresh }
+		every_country = {
+			limit = { is_player = yes }
+			cwp_ui_drop = { V = cwp_pole_looked }
+		}
+	}
+}
+
+cwp_show.6 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_global_variable = { name = cwp_bal_open value = 12 }
+		every_country = {
+			limit = { is_player = yes }
+			set_variable = { name = cwp_bal_watching value = yes years = 1 }
+		}
+		cwp_bal_refresh = yes
+		cwp_show_arms = { K = men WEST = 480 EAST = 690 SLOTS = 20 }
+		cwp_show_arms = { K = tanks WEST = 140 EAST = 330 SLOTS = 10 }
+		cwp_show_arms = { K = air WEST = 260 EAST = 210 SLOTS = 10 }
+		cwp_show_arms = { K = ships WEST = 290 EAST = 130 SLOTS = 10 }
+		cwp_show_arms = { K = subs WEST = 90 EAST = 150 SLOTS = 10 }
+		set_global_variable = { name = cwp_bal_look_tanks_w value = 3 }
+		set_global_variable = { name = cwp_bal_look_tanks_e value = 2 }
+		set_global_variable = { name = cwp_bal_look_air_w value = 3 }
+		set_global_variable = { name = cwp_bal_look_air_e value = 2 }
+		set_global_variable = { name = cwp_bal_look_ships_w value = 2 }
+		set_global_variable = { name = cwp_bal_look_ships_e value = 2 }
+		every_country = {
+			limit = { is_player = yes }
+			cwp_bal_refresh_player = yes
+		}
+	}
+}

@@ -58,7 +58,26 @@ The parts that all windows of the mod share, the places in the main interface th
 - `datacontext` on a widget also holds for its own `visible`. To ask about the thing above, put the `datacontext` one widget further in.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
 - Event windows, from the vanilla files and the Community Mod Framework: an event takes the window `gui_window = <name>` from `gui/eventwindow.gui` alone, so that file needs a line `<name> = {}`; its type may stand in any file. The picture (`event_content`) is as large as the window, and the event's text covers it from x 562 or 582 on. Options give a window only their text, so a sign beside an option can only be a text icon in its text. `character_portrait_front_vs_left` and `_right` are the two generals of the battle panel: face to face, without a frame.
+- The politics panel fills the screen. The game's template `half_and_fullscreen_hide` hides whatever uses it while that panel, a change of law, the technology tree, the pop or building browser or a treaty draft is open. A place on the politics panel therefore needs a widget of its own outside that template, measured from the top middle.
+- A scripted button with `autocomplete = yes` cannot be pressed by the player: leave it out of a window's keys with `Not(ScriptedButton.IsAutocomplete)`.
+- `has_journal_entry` does not see an entry that script added in the same tick. A window that opens right after it asks for a variable that the entry's opening sets.
+- `add_liberty_desire` takes a script value block and does nothing to a country without an overlord. So `value = X subtract = liberty_desire` sets it to X exactly (`cwp_show_wish`).
 - Taken from vanilla files, not yet seen in one of our windows: stripes over a colored shape are a `modify_texture` with `spriteType = Corneredtiled` and `blend_mode = alphamultiply` (`power_bloc_panel.gui`); an icon inside `marker = {}` of a progress bar sits at the end of its filled part (`shared/progressbars.gui`); `FancyTooltip_Character` needs a `datacontext` that is a character, not a country; a state with `duration = 0` before the first real one keeps a widget dark until its turn (`cwp_ui_world_colors_on`).
+
+## Test scenes
+
+Most states of our windows take decades of a game to come about. The events in `events/cwp_show_events.txt` set them up by hand, so one launch in 1946 shows them all. They run only from the console and change the world: use a game made for looking. Let it run until the second month has begun, pause, type the command, then open the window. What a scene sets by hand lasts until the next month begins; then the window's own script measures the world again. Scenes 3 and 4 make countries independent for good, so run 1 and 2 before them.
+
+| Command | Window | Shows |
+|---|---|---|
+| `event cwp_show.1` | "Eastern Bloc" | the communists take over: red flags at five heights, a crowd of every size |
+| `event cwp_show.2` | "Eastern Bloc" | 1956: an uprising in Hungary, a strike in Poland, barbed wire |
+| `event cwp_show.3` | "Eastern Bloc" | 1968: limited sovereignty, the wall, Albania gone |
+| `event cwp_show.4` | "Eastern Bloc" | 1989: the broken wall, Poland and Hungary gone, two countries in crisis |
+| `event cwp_show.5` | "The Winds of Change" | 1960: colonies at every height, our five largest just free, the light far down. Run it as an empire (`tag GBR`); any other country frees the five largest of the world |
+| `event cwp_show.6` | "The Military Balance" | the 1980s: large armies, modern figures |
+
+The scenes of the bloc look the same from every country, but the keys at the right are those of the player: run them as the Soviet Union, and scene 2 once as Hungary (`tag HUN`), before scenes 3 and 4. A question that a scene settles by hand (the takeover) leaves the journal and the keys only on the next day. A new window gets a scene for every state its card asks a tester to look at. The effects behind them are in `common/scripted_effects/cwp_show_effects.txt`.
 
 ## The window "Cold War"
 
