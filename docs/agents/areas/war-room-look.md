@@ -1,6 +1,6 @@
 # The war room look
 
-The interface and the map look like the war room of *Dr. Strangelove*. Built on 24 December 2026. Two launches that night showed the interface, the map, the table and the switch between both looks working. It lands only when Jack says so. The painters and how to use them: [`tools/war_room_skin/README.md`](../../../tools/war_room_skin/README.md).
+The interface and the map look like the war room of *Dr. Strangelove*. Built on 24 December 2026. Three launches that night showed the interface, the map, the table and the switch between both looks working. It lands only when Jack says so. The painters and how to use them: [`tools/war_room_skin/README.md`](../../../tools/war_room_skin/README.md).
 
 **The rule of the look.** The room is black, colourless and lit only from the ring of lamps above. Green cloth marks where the player decides, maps hang on the wall, and every other colour is a lamp that reports something: red loss or danger, amber attention, green consent or growth, blue influence. Icons are flat ivory signs with at most one lit part. Buildings, goods, technologies, production methods, flags and company badges keep their colours.
 
@@ -53,4 +53,6 @@ Every word on a screen must earn its place (Jack, 24 December 2026): an icon, a 
 
 ## To check in the game
 
-The list for the first launch is in the test cards of the sprint. Seen in the first two: the windows of the first screens, the clock without its word, the zoomed-out map in both looks, the frame rate, no line of ours in the error log. Not seen yet: everything after commit b997a443f (evenly wide white borders, the wider glow of war fronts and coming wars, the edge of the map in the Pacific without its pale line, trees in the colour of the dark land, the badge of a superpower in both looks, the frame of two lines round its flag in the war room), the dark map half way down and in other map modes (heat maps, power blocs, markets), the lowest graphics quality, the main menu, and signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels).
+Three launches, the last at commit d607e9a49 on 25 December 2026. Seen: the windows of the first screens, the clock without its word, the main menu, the bar at the bottom with its signs, the map in both looks from all the way out down to camera height 360, the map modes for markets, blocs, strategic regions and relations, evenly wide white borders with the glow of the war fronts over them, the edge of the map in the Pacific, the badge of a superpower in both looks and its frame, the lowest graphics quality, the frame rate, no line of ours in the error log. Snowy trees are darker than their land again, as in the game's own look: bright grain covered 15 to 17 percent of snowy plains in the second launch, 1 to 3 percent in the third, and 2 to 6 percent in the old look.
+
+Not seen yet: heat maps such as standard of living, the windows for technology, armies, construction and diplomacy with another country (drawn without the game, where they fit), signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels), and anything on Windows with DirectX.
