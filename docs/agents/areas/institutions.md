@@ -36,7 +36,7 @@ Each law adds a further `institution_modifier`, also per level. Examples: public
 | liberal_republic (USA, FRA, ITA) | 55 | 300 | 250 |
 | soviet_socialist_republic (RUS, YUG) | 62 | 325 | 815 |
 | fascist_corporatist_state (SPA, POR) | 55 | 290 | 825 |
-| south_asian_dominion (HND, PAK, SRI) | 1 | 5 | 0 |
+| south_asian_dominion (HND, MYM, SRI; as audited in November 2026) | 1 | 5 | 0 |
 | colonial_plantation (20 colonies) | 5 | 25 | 30 |
 
 This fits "multiracial democracy costs capacity": a liberal state buys rights, not authority, with its bureaucracy. It also means an authoritarian state gets roughly three times the authority per bureaucracy point.
@@ -220,7 +220,7 @@ Diagnosis from `observer/ai-res-base-831affc99` (CWP2 gameplay hash 9c2502031e0f
 - **Government administration costs more than these states earn.** HND 1957: offices 148k/week against 103k income (1.44x; GBR 0.05x); PRC 442k against ~430-600k. Cost per unit of bureaucracy is the same everywhere (~4-5 money a week); the gap is revenue. India's GDP per head reads ~1/60 of Britain's (historically ~1/11), its taxes 7-29k/week, and bureaucracy demand scales with headcount: 15k for its states' population (`STATE_BUREAUCRACY_POP_BASE_COST` 4 per 100k) plus ~5k per level-1 institution across 400M people. Below a bureaucracy ratio of 1.0 the engine builds offices regardless of money (ai.md).
 - **Interest is ~20%.** `base_values` sets `country_loan_interest_rate_add = 0.2`; vanilla's banking technologies (-0.02 each) don't exist in CWP, and `common/country_ranks` cuts it only for major powers (-25%), great powers (-50%, -35% since 0.3.1) and superpowers (-75%, -45% since 0.3.1). HND paid 313k/week on 72.5M debt, the PRC 441k on 111M. Economy thread.
 - **Construction.** The PRC ran construction sectors at 0.9-1.2x its income while in debt (budget terms capped at income/2500 points, about all of income).
-- **Ours.** No tax is lost to capacity in HND or the PRC, so a higher Administration level buys no revenue; yet our +300 score raised PRC Administration 1 -> 2 around 1959-61, about 13k bureaucracy (~15% of income in offices). It came after most of the defaults, so it isn't the main cause, but it is a wrong push. India has no Administration institution, so it isn't affected.
+- **Ours.** No tax is lost to capacity in HND or the PRC, so a higher Administration level buys no revenue; yet our +300 score raised PRC Administration 1 -> 2 around 1959-61, about 13k bureaucracy (~15% of income in offices). It came after most of the defaults, so it isn't the main cause, but it is a wrong push. India had no Administration institution then, so it wasn't affected (it starts with level 1 since 23 Dec 2026, see "India, Burma and Ceylon").
 
 Changes:
 - `common/scripted_triggers/cwp_institution_triggers.txt`: `cwp_ai_state_affordable` (not in default, not borrowing at 25%+ scaled debt as in the admin building's money test, and under 50% scaled debt at all, so a weekly surplus doesn't flip it) and `cwp_ai_tax_capacity_binds` (an incorporated state taxes past its capacity).
@@ -261,3 +261,22 @@ Locks: ROC and PRC are not touched (the Chinese Civil War thread owns the tags; 
 **Rerun on the combined round-2 tree (460eb0c62 probe, saves 1946.11.1 and 1947.9.1).** Net about -90 offices: the USA (-153), South Africa (-37), Japan (-16), France (-12) and a dozen others shed provision the merged laws and institutions no longer need; Russia (+105), Indonesia (+23), Spain (+20), Ethiopia (+13) and Iceland (+7) gain. India's result (+44) was not applied: by 1946.11 Pakistan had split off with part of its offices, so the save understates British India's 1 January administration (it opened at 0.83). Every country is at <= 0.85 after it except ROC (1.01, locked). The first save of that probe is ten months in, so AI-built or AI-downsized offices count as history (Iceland measured 1 of its 6 offices); rerun on a 1946.2 save when one exists.
 
 Rerun the tool (`--save <first autosave> --later <1946.12 save> --save-has-provision --write`) after any change to 1946 laws, tiers, populations or administration, on a start save of that build. Open: confirm in a run that the tax take of the former zero-tax states is non-zero from the first month, and watch paper prices in isolated markets (Indonesia).
+
+## India, Burma and Ceylon: appointed officials and courts (branch `fix/india-1946-civil-service`, 23 December 2026, untested in game)
+
+The `south_asian_dominion` package gave HND, MYM and SRI hereditary bureaucrats and arbitrary legalism, and so neither an Administration nor a Judiciary institution. The tier table above puts these countries in tiers 2 and 3 because of their civil services, so the laws were a mistake.
+
+- **Bureaucracy: appointed.** The Indian Civil Service was filled by competitive examination from the 1850s, with examinations in India from 1922; it had 980 officers in 1947, about half of them Indian (Wikipedia, "Indian Civil Service"). Ceylon's service also took cadets by open examination (Wikipedia, "Ceylon Civil Service"). Burma's grew out of the Indian one after the separation of 1937; its recruitment was not checked against a source.
+- **Judiciary: judicial interference, not independent.** High Court judges held office to the age of 60 and could be removed only on a report of the Privy Council's Judicial Committee (Government of India Act 1935, section 220). But the government appointed, paid and promoted the magistrates who tried most criminal cases (J. D. Young, "The Judiciary and the Executive", Allahabad High Court). That is ordinary justice under executive control, the rule in [start-laws.md](start-laws.md), and the same law as the crown colonies. Ceylon and Burma follow the package; their courts were not checked separately. The settler states' superior courts (SAF, MTB, NAM) stay independent by the earlier ruling in that file; whether their magistrates should count the same way is open there.
+- **Level 1 of each,** below the tier cap, as in Nationalist China: every level costs India about 5,350 bureaucracy. The AI can raise them.
+
+**Offices.** Two things have to be covered, both calculated from the 1946 history, not measured:
+
+1. *Bureaucracy.* India opened at 0.83 used / produced on an older build. Losing the hereditary law's -25% population cost adds about 3.7k and the two institutions at most 10.7k; without more offices that would be about 1.4 (40% of taxes wasted).
+2. *Tax capacity.* The hereditary law also gave every state 200 tax capacity on a base of 100, against 20 and 5% from Administration level 1. Most Indian states already have far more people than they can tax efficiently (about 7 in 10 by this estimate), so losing it would cut revenue, and in Burma waste would rise from about 1 in 8 to nearly half.
+
+So every state gets the offices it needs to tax what it could before (none to four), and India's remaining ones are spread by size: India 155 to 267 (+112), Burma 10 to 23 (+13, the first ones in Kachin, Mandalay and Shan), Ceylon 6 to 9 (+3). All are marked `start-admin` like the other provisions, for 0.85 or less. Rerun `start-admin` on a start save of this build, but do not let it take off offices a state needs for tax capacity, which the tool does not look at. India can pay: on build 6e9c231ba (November 1946) it took in 473k a week and spent 148k, and an office cost about 660 a week.
+
+Other effects: 200 less authority from arbitrary legalism against about 40 from the two institutions, 15% less political strength for aristocrats, and countries that split off India inherit the new laws.
+
+Check in game: India, Burma and Ceylon show the two laws and level 1 institutions; bureaucracy and authority are positive; no tax waste from bureaucracy in the first months, and tax capacity by state no worse than before; offices find clerks and paper; Pakistan opens solvent after a partition.
