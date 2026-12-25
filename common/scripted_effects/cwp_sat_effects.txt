@@ -6,11 +6,13 @@
 # Global:   cwp_sat_open           months the window is still kept up to date
 #           cwp_sat_fresh          the data are from today
 #           cwp_sat_gone           countries that got away, counted so far (stays)
-# Country:  cwp_sat_from           whose bloc it belongs to, or belonged to (stays)
+# Country:  cwp_sat_from           whose bloc it belongs to, belonged to, or is to belong to
+#           cwp_sat_held           it does belong to it, or did (stays, and cwp_sat_from with it)
+#           cwp_sat_soviet         that is the Soviet Union's bloc (stays)
 #           cwp_sat_left           it got away: its place in the order in which they left (stays)
 #           cwp_sat_tie            it stands on its own: relations with its old ruler, 0 to 100
 #           cwp_sat_ally           it stands on its own, but still belongs to its old ruler's power bloc
-#           cwp_sat_taken          the communists are taking over: cwp_sov_control_current_var is its height
+#           cwp_sat_taken          the communists are taking over: cwp_sat_heat is the resistance to them
 #           cwp_sat_heat           how close it is to a crisis, or to an uprising during the takeover, 0 to 100
 #           cwp_sat_crowd          the same as a picture, 1 to 4. Not set: the square is empty
 #           cwp_sat_radicals       a satellite: radicals, in percent of the population
@@ -22,13 +24,15 @@
 #           cwp_sat_tanks          the ruler's troops are in the country
 #           cwp_sat_year           a satellite: its liberty desire in a year at today's pace, 0 to 100
 # Ruler:    cwp_sat_led            how many countries belong or belonged to its bloc
-#           cwp_sat_legitimacy, cwp_sat_peace, cwp_sat_army: the three conditions of cwp_ebloc_intervention_prevails that hold
+#           cwp_sat_army           its armed forces approve, one of the three conditions of cwp_ebloc_intervention_prevails
 # Player:   cwp_sat_row            list: the poles from left to right. The calmest country first, the most restless last, then
 #                                  those that got away, the last to leave first
 #           cwp_sat_count          how many there are
 #           cwp_sat_ruler          whose bloc it is
+#           cwp_sat_named          that is a power bloc with a name of its own
 #           cwp_sat_pick           the country in the beam
 #           cwp_sat_watching       this player opened the window within the last year
+#           cwp_sat_looked         this player opened it today
 #           cwp_sat_seen           cwp_sat_gone at the last look (stays)
 
 # Player scope: the window has just been opened, or has been open for a year. Once a day is enough, also because the window
@@ -44,10 +48,15 @@ cwp_sat_open_window = {
 		}
 		set_variable = { name = cwp_sat_watching value = yes years = 1 }
 		cwp_sat_refresh = yes
-		cwp_sat_choose = yes
 	}
 	else = {
 		set_variable = { name = cwp_sat_watching value = yes years = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_sat_looked } }
+		set_variable = { name = cwp_sat_looked value = yes days = 1 }
+		cwp_sat_choose = yes
+		set_variable = { name = cwp_sat_seen value = global_var:cwp_sat_gone }
 	}
 }
 
@@ -55,7 +64,13 @@ cwp_sat_open_window = {
 cwp_sat_refresh = {
 	set_global_variable = { name = cwp_sat_fresh value = yes days = 1 }
 	every_country = {
-		limit = { has_variable = cwp_sat_led }
+		limit = {
+			OR = {
+				has_variable = cwp_sat_from
+				has_variable = cwp_sat_led
+			}
+		}
+		cwp_sat_drop_country = yes
 		cwp_sat_drop_ruler = yes
 	}
 	every_country = {
@@ -78,7 +93,6 @@ cwp_sat_refresh = {
 
 # Country scope: a satellite, a country that is being taken over, or one that stands on its own.
 cwp_sat_measure = {
-	cwp_sat_drop_country = yes
 	cwp_sat_find_from = yes
 	if = {
 		limit = {
@@ -138,11 +152,13 @@ cwp_sat_measure = {
 	cwp_sat_fill_square = yes
 }
 
-# Country scope: whose bloc this is.
+# Country scope: whose bloc this is. A neighbor that only is to be taken over, as Finland was, is not held: if its democracy
+# survives, it has got away from nobody and leaves the window.
 cwp_sat_find_from = {
 	if = {
 		limit = { is_subject = yes }
 		set_variable = { name = cwp_sat_from value = overlord }
+		set_variable = { name = cwp_sat_held value = yes }
 	}
 	else_if = {
 		limit = { has_journal_entry = je_cwp_peoples_democracy }
@@ -152,13 +168,41 @@ cwp_sat_find_from = {
 			limit = { exists = scope:cwp_sov_occupier }
 			set_variable = { name = cwp_sat_from value = scope:cwp_sov_occupier }
 		}
+		if = {
+			limit = { cwp_sat_in_its_bloc = yes }
+			set_variable = { name = cwp_sat_held value = yes }
+		}
+	}
+	else = {
+		# It left before anybody looked, or the Soviet Union is a new country since a revolution
+		if = {
+			limit = {
+				exists = c:RUS
+				OR = {
+					NOT = { has_variable = cwp_sat_from }
+					AND = {
+						has_variable = cwp_sat_soviet
+						NOT = {
+							var:cwp_sat_from ?= { is_country_alive = yes }
+						}
+					}
+				}
+			}
+			set_variable = { name = cwp_sat_from value = c:RUS }
+		}
+		set_variable = { name = cwp_sat_held value = yes }
+	}
+	if = {
+		limit = {
+			var:cwp_sat_from ?= { c:RUS ?= this }
+		}
+		set_variable = { name = cwp_sat_soviet value = yes }
 	}
 	else_if = {
 		limit = {
-			NOT = { has_variable = cwp_sat_from }
-			exists = c:RUS
+			var:cwp_sat_from ?= { is_country_alive = yes }
 		}
-		set_variable = { name = cwp_sat_from value = c:RUS }
+		cwp_ui_drop = { V = cwp_sat_soviet }
 	}
 }
 
@@ -171,6 +215,8 @@ cwp_sat_measure_heat = {
 	ordered_political_movement = {
 		limit = { cwp_sat_is_against_party = yes }
 		order_by = political_movement_support
+		position = 0
+		check_range_bounds = no
 		save_scope_as = cwp_sat_movement
 		scope:cwp_sat_country = {
 			set_variable = { name = cwp_sat_unrest value = cwp_sat_unrest_now }
@@ -247,16 +293,8 @@ cwp_sat_fill_square = {
 	}
 }
 
-# Country scope: the ruler of a bloc. The conditions of cwp_ebloc_intervention_prevails, one lamp each.
+# Country scope: the ruler of a bloc. The interface reads the other two conditions of cwp_ebloc_intervention_prevails itself.
 cwp_sat_measure_ruler = {
-	if = {
-		limit = { government_legitimacy >= 30 }
-		set_variable = { name = cwp_sat_legitimacy value = yes }
-	}
-	if = {
-		limit = { is_at_war = no }
-		set_variable = { name = cwp_sat_peace value = yes }
-	}
 	if = {
 		limit = {
 			ig:ig_armed_forces ?= { ig_approval >= 0 }
@@ -302,7 +340,7 @@ cwp_sat_find_ruler = {
 	else_if = {
 		limit = {
 			cwp_sat_belongs = yes
-			has_variable = cwp_sat_from
+			var:cwp_sat_from ?= { is_country_alive = yes }
 		}
 		set_variable = { name = cwp_sat_ruler value = var:cwp_sat_from }
 	}
@@ -311,6 +349,7 @@ cwp_sat_find_ruler = {
 		ordered_country = {
 			limit = { has_variable = cwp_sat_led }
 			order_by = cwp_sat_size
+			position = 0
 			check_range_bounds = no
 			save_scope_as = cwp_sat_country
 			scope:cwp_sat_viewer = {
@@ -320,24 +359,42 @@ cwp_sat_find_ruler = {
 	}
 }
 
-# Player scope.
+# Player scope. If the row is too long, the calmest satellites and the first that left drop out.
 cwp_sat_refresh_row = {
 	clear_variable_list = cwp_sat_row
 	set_variable = { name = cwp_sat_count value = 0 }
+	cwp_ui_drop = { V = cwp_sat_named }
 	cwp_sat_find_ruler = yes
 	if = {
 		limit = { has_variable = cwp_sat_ruler }
+		if = {
+			limit = {
+				var:cwp_sat_ruler = { is_in_power_bloc = yes }
+			}
+			set_variable = { name = cwp_sat_named value = yes }
+		}
 		save_scope_as = cwp_sat_viewer
 		ordered_country = {
 			limit = {
 				cwp_sat_in_row = yes
 				cwp_sat_has_left = no
 			}
+			order_by = cwp_sat_restless
+			max = 37
+			check_range_bounds = no
+			save_scope_as = cwp_sat_country
+			scope:cwp_sat_viewer = {
+				add_to_variable_list = { name = cwp_sat_pool target = scope:cwp_sat_country }
+			}
+		}
+		ordered_in_list = {
+			variable = cwp_sat_pool
 			order_by = cwp_sat_calm
 			max = 37
 			check_range_bounds = no
 			cwp_sat_set_up = yes
 		}
+		clear_variable_list = cwp_sat_pool
 		ordered_country = {
 			limit = {
 				cwp_sat_in_row = yes
@@ -348,6 +405,16 @@ cwp_sat_refresh_row = {
 			check_range_bounds = no
 			cwp_sat_set_up = yes
 		}
+	}
+	# The country in the beam is no longer in the row
+	if = {
+		limit = {
+			has_variable = cwp_sat_pick
+			NOT = {
+				is_target_in_variable_list = { name = cwp_sat_row target = var:cwp_sat_pick }
+			}
+		}
+		cwp_sat_choose = yes
 	}
 }
 
@@ -388,6 +455,7 @@ cwp_sat_choose = {
 				var:cwp_sat_left > scope:cwp_sat_viewer.var:cwp_sat_seen
 			}
 			order_by = cwp_sat_last_to_leave
+			position = 0
 			check_range_bounds = no
 			cwp_sat_point_at = yes
 		}
@@ -398,6 +466,7 @@ cwp_sat_choose = {
 			variable = cwp_sat_row
 			limit = { cwp_sat_has_left = no }
 			order_by = cwp_sat_restless
+			position = 0
 			check_range_bounds = no
 			cwp_sat_point_at = yes
 		}
@@ -408,11 +477,11 @@ cwp_sat_choose = {
 			variable = cwp_sat_row
 			limit = { has_variable = cwp_sat_left }
 			order_by = cwp_sat_last_to_leave
+			position = 0
 			check_range_bounds = no
 			cwp_sat_point_at = yes
 		}
 	}
-	set_variable = { name = cwp_sat_seen value = global_var:cwp_sat_gone }
 }
 
 # Country scope: the beam of scope:cwp_sat_viewer.
@@ -438,13 +507,20 @@ cwp_sat_drop_country = {
 	cwp_ui_drop = { V = cwp_sat_gdr }
 	cwp_ui_drop = { V = cwp_sat_tanks }
 	cwp_ui_drop = { V = cwp_sat_year }
+	# It was not taken over after all
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_sat_held }
+			cwp_sat_belongs = no
+		}
+		cwp_ui_drop = { V = cwp_sat_from }
+		cwp_ui_drop = { V = cwp_sat_soviet }
+	}
 }
 
 # Country scope.
 cwp_sat_drop_ruler = {
 	cwp_ui_drop = { V = cwp_sat_led }
-	cwp_ui_drop = { V = cwp_sat_legitimacy }
-	cwp_ui_drop = { V = cwp_sat_peace }
 	cwp_ui_drop = { V = cwp_sat_army }
 }
 
@@ -464,6 +540,7 @@ cwp_sat_forget = {
 		cwp_sat_drop_ruler = yes
 		cwp_ui_drop = { V = cwp_sat_count }
 		cwp_ui_drop = { V = cwp_sat_ruler }
+		cwp_ui_drop = { V = cwp_sat_named }
 		cwp_ui_drop = { V = cwp_sat_pick }
 		cwp_ui_drop_list = { V = cwp_sat_row }
 	}

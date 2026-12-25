@@ -90,7 +90,7 @@ types cwp_sat_types {
 
 		### Being taken over
 		widget = {
-			visible = "[Country.MakeScope.Var('cwp_sat_taken').IsSet]"
+			visible = "[Country.MakeScope.Var('cwp_sov_control_current_var').IsSet]"
 			size = { 100% 100% }
 			alwaystransparent = yes
 
@@ -103,7 +103,6 @@ types cwp_sat_types {
 				cwp_pole_folds = {}
 			}
 			cwp_sat_carrier = {
-				visible = "[Country.MakeScope.Var('cwp_sov_control_current_var').IsSet]"
 				block "pole_run" { position = { 0 144 } size = { 120 256 } }
 				value = "[Country.MakeScope.Var('cwp_sov_control_current_var').GetValue]"
 				blockoverride "carrier_flag" {
@@ -120,7 +119,7 @@ types cwp_sat_types {
 
 		### A satellite
 		widget = {
-			visible = "[And(Country.IsSubject, Not(Country.MakeScope.Var('cwp_sat_taken').IsSet))]"
+			visible = "[And(Country.IsSubject, Not(Country.MakeScope.Var('cwp_sov_control_current_var').IsSet))]"
 			size = { 100% 100% }
 			alwaystransparent = yes
 
@@ -206,7 +205,7 @@ types cwp_sat_types {
 
 		### It stands on its own
 		widget = {
-			visible = "[Not(Or(Country.IsSubject, Country.MakeScope.Var('cwp_sat_taken').IsSet))]"
+			visible = "[Not(Or(Country.IsSubject, Country.MakeScope.Var('cwp_sov_control_current_var').IsSet))]"
 			size = { 100% 100% }
 			alwaystransparent = yes
 
@@ -344,29 +343,35 @@ types cwp_sat_types {
 						size = { 100% 100% }
 
 						### It fights for its independence, may do so at any time, or is in a crisis
-						icon = {
-							visible = "[And(Country.IsSubject, Country.IsAtWarWith(Country.GetOverlord.Self))]"
-							parentanchor = hcenter
-							block "row_sign" { position = { 0 554 } size = { 36 36 } }
-							alwaystransparent = yes
-							texture = "gfx/interface/cwp_ui/marks/rival.dds"
-						}
 						widget = {
-							visible = "[Not(And(Country.IsSubject, Country.IsAtWarWith(Country.GetOverlord.Self)))]"
+							visible = "[Country.IsSubject]"
 							parentanchor = hcenter
 							block "row_sign" { position = { 0 554 } size = { 36 36 } }
 							alwaystransparent = yes
 
 							icon = {
-								visible = "[Or(Country.MakeScope.Var('cwp_sat_crisis').IsSet, And(Country.IsSubject, GreaterThanOrEqualTo_CFixedPoint(Country.GetLibertyDesireRaw, '(CFixedPoint)90')))]"
+								visible = "[Country.IsAtWarWith(Country.GetOverlord.Self)]"
+								size = { 100% 100% }
+								alwaystransparent = yes
+								texture = "gfx/interface/cwp_ui/marks/rival.dds"
+							}
+							icon = {
+								visible = "[And(Not(Country.IsAtWarWith(Country.GetOverlord.Self)), Or(Country.MakeScope.Var('cwp_sat_crisis').IsSet, GreaterThanOrEqualTo_CFixedPoint(Country.GetLibertyDesireRaw, '(CFixedPoint)90')))]"
 								size = { 100% 100% }
 								alwaystransparent = yes
 								texture = "gfx/interface/cwp_ui/marks/alert.dds"
 							}
 						}
+						icon = {
+							visible = "[And(Not(Country.IsSubject), Country.MakeScope.Var('cwp_sat_crisis').IsSet)]"
+							parentanchor = hcenter
+							block "row_sign" { position = { 0 554 } size = { 36 36 } }
+							alwaystransparent = yes
+							texture = "gfx/interface/cwp_ui/marks/alert.dds"
+						}
 						### Which camp a country belongs to that stands on its own
 						widget = {
-							visible = "[And(Not(Or(Country.IsSubject, Or(Country.MakeScope.Var('cwp_sat_taken').IsSet, Country.MakeScope.Var('cwp_sat_crisis').IsSet))), Or(Country.MakeScope.Var('cwp_cw_west').IsSet, Country.MakeScope.Var('cwp_cw_east').IsSet))]"
+							visible = "[And(Not(Or(Country.IsSubject, Or(Country.MakeScope.Var('cwp_sov_control_current_var').IsSet, Country.MakeScope.Var('cwp_sat_crisis').IsSet))), Or(Country.MakeScope.Var('cwp_cw_west').IsSet, Country.MakeScope.Var('cwp_cw_east').IsSet))]"
 							parentanchor = hcenter
 							block "row_sign" { position = { 0 554 } size = { 36 36 } }
 							alwaystransparent = yes
@@ -389,7 +394,7 @@ types cwp_sat_types {
 							using = glow_button
 							onclick = "[GetScriptedGui('cwp_sat_pick_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_sat_target', Country.MakeScope).End)]"
 							onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
-							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_sat_taken').IsSet, 'cwp_sat_taken_tt', SelectLocalization(Country.IsSubject, 'cwp_sat_satellite_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_ally').IsSet, 'cwp_sat_ally_tt', 'cwp_sat_left_tt')))]"
+							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_sov_control_current_var').IsSet, 'cwp_sat_taken_tt', SelectLocalization(Country.IsSubject, 'cwp_sat_satellite_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_ally').IsSet, 'cwp_sat_ally_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_left').IsSet, 'cwp_sat_left_tt', 'cwp_sat_new_tt'))))]"
 						}
 					}
 				}
@@ -527,7 +532,7 @@ cwp_ui_board = {
 		texture = "gfx/interface/cwp_ui/bloc/window.dds"
 	}
 	blockoverride "board_title" {
-		text = "EAST_BLOC"
+		text = "[SelectLocalization(GetPlayer.MakeScope.Var('cwp_sat_named').IsSet, 'cwp_sat_title', 'EAST_BLOC')]"
 	}
 
 	blockoverride "board_head" {
@@ -581,10 +586,10 @@ cwp_ui_board = {
 							texture = "gfx/interface/icons/generic_icons/legitimacy.dds"
 						}
 						blockoverride "condition_met" {
-							visible = "[Country.MakeScope.Var('cwp_sat_legitimacy').IsSet]"
+							visible = "[GreaterThanOrEqualTo_int32(Country.GetGovernmentLegitimacy, '(int32)30')]"
 						}
 						blockoverride "condition_not_met" {
-							visible = "[Not(Country.MakeScope.Var('cwp_sat_legitimacy').IsSet)]"
+							visible = "[LessThan_int32(Country.GetGovernmentLegitimacy, '(int32)30')]"
 						}
 					}
 					cwp_sat_condition = {
@@ -593,10 +598,10 @@ cwp_ui_board = {
 							texture = "gfx/interface/cwp_ui/bloc/peace.dds"
 						}
 						blockoverride "condition_met" {
-							visible = "[Country.MakeScope.Var('cwp_sat_peace').IsSet]"
+							visible = "[Not(Country.IsAtWar)]"
 						}
 						blockoverride "condition_not_met" {
-							visible = "[Not(Country.MakeScope.Var('cwp_sat_peace').IsSet)]"
+							visible = "[Country.IsAtWar]"
 						}
 					}
 					cwp_sat_condition = {
@@ -705,7 +710,7 @@ cwp_ui_board = {
 							size = { 144 96 }
 							onclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
 							onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
-							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_sat_taken').IsSet, 'cwp_sat_taken_tt', SelectLocalization(Country.IsSubject, 'cwp_sat_satellite_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_ally').IsSet, 'cwp_sat_ally_tt', 'cwp_sat_left_tt')))]"
+							tooltip = "[SelectLocalization(Country.MakeScope.Var('cwp_sov_control_current_var').IsSet, 'cwp_sat_taken_tt', SelectLocalization(Country.IsSubject, 'cwp_sat_satellite_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_ally').IsSet, 'cwp_sat_ally_tt', SelectLocalization(Country.MakeScope.Var('cwp_sat_left').IsSet, 'cwp_sat_left_tt', 'cwp_sat_new_tt'))))]"
 
 							cwp_sat_flag = {}
 						}
@@ -730,7 +735,7 @@ cwp_ui_board = {
 
 							### Taken over: how much of the state the communists hold, and how much resistance there is
 							cwp_pole_cause = {
-								visible = "[Country.MakeScope.Var('cwp_sat_taken').IsSet]"
+								visible = "[Country.MakeScope.Var('cwp_sov_control_current_var').IsSet]"
 								blockoverride "cause_sign" {
 									texture = "gfx/interface/cwp_ui/bloc/star.dds"
 								}
@@ -811,7 +816,7 @@ cwp_ui_board = {
 
 							### Foreign governments that support its independence. Half a point a week is the game's limit
 							cwp_pole_cause = {
-								visible = "[And(Country.IsSubject, Not(Country.MakeScope.Var('cwp_sat_taken').IsSet))]"
+								visible = "[And(Country.IsSubject, Not(Country.MakeScope.Var('cwp_sov_control_current_var').IsSet))]"
 								blockoverride "cause_sign" {
 									texture = "gfx/interface/cwp_ui/poles/backing.dds"
 								}

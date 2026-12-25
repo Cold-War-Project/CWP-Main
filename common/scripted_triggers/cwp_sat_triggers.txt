@@ -1,12 +1,18 @@
 ﻿# Cold War Project: which countries stand in the window "Eastern Bloc" (cwp_sat_effects.txt). Country scope.
 
-# Everybody the window knows: the subjects of a communist state, the countries where the communists are taking over, and
-# those that stand on their own now.
+# Everybody the window knows: the subjects of a communist state, also when it gives up communism later, the countries where
+# the communists are taking over, and those that stand on their own now.
 cwp_sat_belongs = {
 	OR = {
 		AND = {
 			is_subject = yes
-			overlord ?= { cwp_cw_is_communist_state = yes }
+			OR = {
+				overlord ?= { cwp_cw_is_communist_state = yes }
+				AND = {
+					has_variable = cwp_sat_held
+					var:cwp_sat_from ?= { this = prev.overlord }
+				}
+			}
 		}
 		has_journal_entry = je_cwp_peoples_democracy
 		cwp_sat_is_free = yes
@@ -19,7 +25,8 @@ cwp_sat_is_free = {
 	is_subject = no
 	NOT = { has_journal_entry = je_cwp_peoples_democracy }
 	OR = {
-		has_variable = cwp_sat_from
+		has_variable = cwp_sat_held
+		cwp_sat_in_its_bloc = yes
 		AND = {
 			has_variable = cwp_ebloc_was_bloc_var
 			cwp_ebloc_is_communist_overlord = no
@@ -29,12 +36,16 @@ cwp_sat_is_free = {
 	}
 }
 
-# It got away: it does not even belong to the power bloc of its old ruler any more, as the GDR does after its sovereignty.
+# It belongs to the power bloc of its ruler or old ruler, as the GDR does after its sovereignty.
+cwp_sat_in_its_bloc = {
+	is_in_power_bloc = yes
+	var:cwp_sat_from ?= { is_in_same_power_bloc = prev }
+}
+
+# It got away.
 cwp_sat_has_left = {
 	cwp_sat_is_free = yes
-	NOT = {
-		var:cwp_sat_from ?= { is_in_same_power_bloc = prev }
-	}
+	cwp_sat_in_its_bloc = no
 }
 
 # In the row of scope:cwp_sat_viewer.
