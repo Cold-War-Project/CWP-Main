@@ -10,8 +10,10 @@
 # Country:  cwp_pole_flag          the place of its future flag in the sheet (cwp_pole_flags.txt)
 #           cwp_pole_ready         a colony that Transfer Power could free today
 #           cwp_pole_story         a colony whose own journal entry decides when it leaves: flag, the entry's key
-#           cwp_pole_stays         a colony that its ruler does not let go (cwp_is_long_holdout_colony)
+#           cwp_pole_stays         a colony that its ruler does not let go
+#           cwp_pole_year          a colony: its liberty desire in a year at today's pace, 0 to 100
 #           cwp_pole_left          a former colony: its place in the order in which they left (stays)
+#           cwp_pole_from          a former colony: its old ruler, if that still exists
 #           cwp_pole_tie           a former colony: relations with its old ruler, 0 to 100
 # Player:   cwp_pole_row           list: the poles from left to right. The calmest colony first, the most restless last, then
 #                                  the free ones, the last to leave first
@@ -22,7 +24,8 @@
 #           cwp_pole_watching      this player opened the window within the last year
 #           cwp_pole_seen          cwp_pole_gone at the last look (stays)
 
-# Player scope: the window has just been opened, or has been open for a year. Once a day is enough for the data.
+# Player scope: the window has just been opened, or has been open for a year. Once a day is enough, also because the window
+# can ask twice when it opens.
 cwp_pole_open_window = {
 	set_global_variable = { name = cwp_pole_open value = 12 }
 	if = {
@@ -34,11 +37,11 @@ cwp_pole_open_window = {
 		}
 		set_variable = { name = cwp_pole_watching value = yes years = 1 }
 		cwp_pole_refresh = yes
+		cwp_pole_choose = yes
 	}
 	else = {
 		set_variable = { name = cwp_pole_watching value = yes years = 1 }
 	}
-	cwp_pole_choose = yes
 }
 
 # No scope.
@@ -113,26 +116,82 @@ cwp_pole_measure = {
 	remove_variable = cwp_pole_ready
 	remove_variable = cwp_pole_story
 	remove_variable = cwp_pole_stays
+	remove_variable = cwp_pole_year
+	remove_variable = cwp_pole_from
 	remove_variable = cwp_pole_tie
 	if = {
 		limit = { is_subject = yes }
+		set_variable = { name = cwp_pole_year value = cwp_pole_in_a_year }
 		cwp_pole_find_story = yes
 		if = {
 			limit = { cwp_withdrawal_candidate = yes }
 			set_variable = { name = cwp_pole_ready value = yes }
 		}
+		# The provinces of Portugal under the Estado Novo have a path of their own, but no entry before it opens.
 		else_if = {
-			limit = { cwp_is_long_holdout_colony = yes }
+			limit = {
+				NOT = { has_variable = cwp_pole_story }
+				OR = {
+					cwp_is_long_holdout_colony = yes
+					cwp_has_own_decolonization_path = yes
+				}
+			}
 			set_variable = { name = cwp_pole_stays value = yes }
+		}
+	}
+	else = {
+		cwp_pole_find_old_ruler = yes
+		if = {
+			limit = { has_variable = cwp_pole_from }
+			var:cwp_pole_from = { save_scope_as = cwp_pole_old_ruler }
+			set_variable = { name = cwp_pole_tie value = cwp_pole_tie_now }
+		}
+	}
+}
+
+# Country scope: who ruled this former colony. cwp_metropole is only noted on the colonies of 1946; the states that journal
+# entries make on former colonial land are named here.
+cwp_pole_find_old_ruler = {
+	if = {
+		limit = { has_variable = cwp_metropole }
+		if = {
+			limit = {
+				var:cwp_metropole ?= {
+					is_country_alive = yes
+					NOT = { this = prev }
+				}
+			}
+			set_variable = { name = cwp_pole_from value = var:cwp_metropole }
 		}
 	}
 	else_if = {
 		limit = {
-			exists = var:cwp_metropole
-			NOT = { var:cwp_metropole = this }
+			exists = c:GBR
+			OR = {
+				c:PAK ?= this
+				c:ISR ?= this
+			}
 		}
-		var:cwp_metropole = { save_scope_as = cwp_pole_old_ruler }
-		set_variable = { name = cwp_pole_tie value = cwp_pole_tie_now }
+		set_variable = { name = cwp_pole_from value = c:GBR }
+	}
+	else_if = {
+		limit = {
+			exists = c:FRA
+			OR = {
+				c:DAI ?= this
+				c:LAO ?= this
+				c:CAM ?= this
+				c:ALD ?= this
+			}
+		}
+		set_variable = { name = cwp_pole_from value = c:FRA }
+	}
+	else_if = {
+		limit = {
+			exists = c:NET
+			c:IDS ?= this
+		}
+		set_variable = { name = cwp_pole_from value = c:NET }
 	}
 }
 
@@ -209,9 +268,9 @@ cwp_pole_find_ruler = {
 		else_if = {
 			limit = {
 				cwp_pole_is_free = yes
-				exists = var:cwp_metropole
+				has_variable = cwp_pole_from
 			}
-			set_variable = { name = cwp_pole_ruler value = var:cwp_metropole }
+			set_variable = { name = cwp_pole_ruler value = var:cwp_pole_from }
 		}
 		else_if = {
 			limit = {
@@ -351,9 +410,12 @@ cwp_pole_forget = {
 		cwp_ui_drop = { V = cwp_pole_ready }
 		cwp_ui_drop = { V = cwp_pole_story }
 		cwp_ui_drop = { V = cwp_pole_stays }
+		cwp_ui_drop = { V = cwp_pole_year }
+		cwp_ui_drop = { V = cwp_pole_from }
 		cwp_ui_drop = { V = cwp_pole_tie }
 		cwp_ui_drop = { V = cwp_pole_count }
 		cwp_ui_drop = { V = cwp_pole_ruler }
+		cwp_ui_drop = { V = cwp_pole_world }
 		cwp_ui_drop = { V = cwp_pole_pick }
 		cwp_ui_drop_list = { V = cwp_pole_row }
 	}

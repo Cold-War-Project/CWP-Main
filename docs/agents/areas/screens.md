@@ -107,25 +107,27 @@ The end of empire as a row of flagpoles. Opened by the flag on the head of the g
 
 | Part | Shows | Source |
 |---|---|---|
-| Pole | One colony of 1946. On top the ruler's flag, below it the flag of the people, as high as its liberty desire. The colored end of the pole is what it climbs or falls in a year at the present pace. The calmest colony stands left, the next one to leave last | live from the game; order: list `cwp_pole_row` on the player |
+| Pole | One colony of 1946. On top the ruler's flag, below it the flag of the people, as high as its liberty desire. The colored end of the pole is what it climbs or falls in a year at the present pace. The calmest colony stands left, the next one to leave last | live from the game; the pace `cwp_pole_year`; order: list `cwp_pole_row` on the player |
 | The colony's flag | The flag it will fly, from a sheet of 56: today many colonies still have the ruler's. Without a place in the sheet it is the game's flag | `cwp_pole_flag`, from `cwp_pole_find_flag` (generated) |
-| Red line | Where it demands a date (75), or, after a refusal, where it can go to war (90) | `cwp_emp_*` |
-| Light | The part of the sky from which Transfer Power reaches a colony: 75, then 40, 20, 10 as the tide rises. Flags below it are dark. An amber lamp: it can be let go today | `cwp_pole_light`, `cwp_pole_ready` |
-| Ring | The months until an agreed date, or how long it has been asking for one | `cwp_emp_promise_months`, `cwp_emp_demand_months` |
-| Free countries | Right of the colonies, the last to leave first: own flag on top, and the old ruler's as high as their relations. A blue or red lamp for its camp | `cwp_pole_left`, `cwp_pole_tie`, `cwp_cw_west`, `cwp_cw_east` |
+| Red line | 90: from there it can go to war for its independence. 75, if it is one of those that will demand a date | the game's define; `cwp_emp_demand_months` |
+| Light | The part of the sky from which Transfer Power reaches a colony: 75, then 40, 20, 10 as the tide rises. Flags below it are dark, unless the colony can go for another reason (the Philippines were promised it). Those that no light helps, because their ruler keeps them, say so in the tooltip | `cwp_pole_light`, `cwp_pole_ready`, `cwp_pole_stays` |
+| Ring | Green: the months until an agreed date. Red: the months until it demands one | `cwp_emp_promise_months`, `cwp_emp_demand_months` |
+| Free countries | Right of the colonies, the last to leave first: own flag on top, and the old ruler's as high as their relations. A blue or red lamp for its camp | `cwp_pole_left`, `cwp_pole_from`, `cwp_pole_tie`, `cwp_cw_west`, `cwp_cw_east` |
 | Title bar | The tide of anticolonial nationalism with its marks; a click opens the journal entry. Then, for an empire at war with colonies, the months of colonial war | the entry's first bar, `cwp_emp_war_months` |
 | Table | The country in the beam: what makes its flag climb (the tide, foreign support, shelter abroad), its keys for more or less autonomy or a treaty, and the key to its own journal entry if that decides about it. For a free country the relations with the old ruler and the treaty of independence | live; `cwp_emp_bases`, `cwp_emp_answer`, `cwp_pole_story` |
 | Keys at the right | The buttons of the journal entry "The Winds of Change", with their own conditions, prices and tooltips | `icon` in `cwp_decolonization_buttons.txt` |
 
-The demands, the promised dates, the red line, the shelter, the treaties and the months of colonial war come from the branch "end of empire" (`cwp_emp_*`). The window only reads them, so without that branch these parts are simply absent, and no patch is needed.
+The demands and the line at 75, the promised dates, the shelter, the treaties and the months of colonial war come from the branch "end of empire" (`cwp_emp_*`). The window only reads them, so without that branch these parts are simply absent. With it, a small link patch puts the colonies with a date where their flags hang and marks those that settlers govern, because script has to read that branch's variables for it.
+
+A new state that a journal entry makes on former colonial land (Pakistan, Israel, Laos, Cambodia, the Democratic Republic of Vietnam, Algeria, Indonesia) has no `cwp_metropole`; `cwp_pole_find_old_ruler` names its old ruler. A new entry of that kind needs a line there, or its state stands only among those of the world. A player whom the entry does not concern may see no tide bar and no keys; the light still shows how far the tide has come.
 
 The flags of the sheet are those of the open collection `flag-icons` (MIT license, text beside the sheet) and a few of our own drawing; `tools/ui_art/poles_flags.tsv` says which country has which.
 
-**Levers.** Who is in the row: `cwp_pole_find_ruler`. How many poles: 55 in `cwp_pole_refresh_row` and `cwp_pole_set_up`; the window knows four widths, for up to 8, 16, 34 and 55. If the numbers of `cwp_withdrawal_candidate` change, `cwp_pole_measure_light` and the text `cwp_pole_tide_tt` have to follow.
+**Levers.** Who is in the row: `cwp_pole_find_ruler`. How many poles: 55 in `cwp_pole_refresh_row` and `cwp_pole_set_up`; in a longer row the first to leave drop out. The window knows four widths, for up to 8, 16, 37 (Britain has 36) and 55 poles. If the numbers of `cwp_withdrawal_candidate` change, `cwp_pole_measure_light` and the text `cwp_pole_tide_tt` have to follow.
 
-**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 17,700 statements a month by `running_cost.py`, most of them the search for a flag, which each country does once); nothing otherwise. Opening it again on the same day costs nothing. What stays is one number on each former colony, its place in the order of leaving, because the game does not keep it.
+**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 18,500 statements a month by `running_cost.py`, most of them the search for a flag, which a country with a place in the sheet does once); nothing otherwise. Opening it again on the same day costs nothing. The open window asks for the entry's buttons once a second, because the conditions of Transfer Power go through all subjects. What stays: one number on each former colony, its place in the order of leaving, because the game does not keep it, how many there are (`cwp_pole_gone`), and up to where each player has seen them (`cwp_pole_seen`).
 
-**Take it out.** Remove `gui/cwp_flagpoles_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_pole_*.txt`, `cwp_pole_l_english.yml` and `gfx/interface/cwp_ui/poles/`, and in `cwp_decolonization_buttons.txt` the `icon` and `tags` lines that name them. The button on the diplomatic panel then disappears by itself.
+**Take it out.** Remove `gui/cwp_flagpoles_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_pole_*.txt`, `cwp_pole_l_english.yml` and `gfx/interface/cwp_ui/poles/`, and in `cwp_decolonization_buttons.txt` the `icon` and `tags` lines that name them. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/poles.py` with `poles_flags.tsv`: remove these too, their lines in `all.sh` and the README there, and the line about flag-icons in `credits.txt`.
 
 ## The crisis room
 
