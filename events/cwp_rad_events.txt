@@ -3,7 +3,7 @@
 # Reactor accidents (docs/agents/areas/reactor-accidents.md). 1 contained accident, 2 partial meltdown, 3 major release,
 # 4 foreign specialists, 5 the secret comes out, 6 a neighbor is hit, 7 compensation, 8 the land is lost, 9 refugees at
 # the border, 10 our plant next to uninhabitable land, 11 protest against nuclear power, 12 what to do with the zone,
-# 13 four regions uninhabitable.
+# 13 four regions uninhabitable, 14 a state is given up, 15 empty land can be settled, 16 a country is dying, 17 it has ended.
 
 cwp_rad.1 = {
 	type = country_event
@@ -969,6 +969,87 @@ cwp_rad.50 = {
 				cwp_rad_rm = { V = cwp_rad_out }
 			}
 			add_modifier = { name = cwp_rad_early_return years = 10 }
+		}
+	}
+}
+
+# Weapons have killed the last land of a country. When fewer than 20,000 people are left it ends.
+cwp_rad.16 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.16.t
+	desc = cwp_rad.16.d
+	flavor = cwp_rad.16.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.16.a
+		default_option = yes
+		custom_tooltip = cwp_rad_dying_tt
+		add_modifier = { name = cwp_rad_last_government years = 5 }
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_rad.16.b
+		custom_tooltip = cwp_rad_dying_tt
+		custom_tooltip = cwp_rad_dying_abroad_tt
+		hidden_effect = {
+			scope:cwp_rad_site.state_region = {
+				random_neighbouring_state = {
+					limit = {
+						owner ?= {
+							NOT = { this = root }
+							NOT = { is_country_type = decentralized }
+							NOT = { has_war_with = root }
+							capital ?= { cwp_rad_clean = yes }
+						}
+					}
+					owner = { trigger_event = { id = cwp_rad.9 days = 20 popup = yes } }
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# To every player: a country has ended.
+cwp_rad.17 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.17.t
+	desc = cwp_rad.17.d
+	flavor = cwp_rad.17.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.17.a
+		default_option = yes
+		custom_tooltip = cwp_rad_ended_tt
+		ai_chance = {
+			base = 1
 		}
 	}
 }

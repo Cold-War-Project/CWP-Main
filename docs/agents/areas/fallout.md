@@ -8,7 +8,7 @@ It is one scale, and no step on it is scripted to follow another:
 2. **Soil.** The three state traits of [reactor-accidents.md](reactor-accidents.md): restricted farmland, exclusion zone, uninhabitable.
 3. **Empty.** On uninhabitable land 12% of the people leave every month. At 20,000 the government leaves too (`cwp_rad_give_up`, end of the monthly pass; the owner must be at peace and hold the state): the state falls to **NML, No Man's Land**, a decentralized country that is not on the map in 1946. The last owner keeps a claim.
 4. **Settled again.** Any country can colonize NML with the game's own tool (map lens, Establish Colony).
-5. **A remnant.** A country can lose any number of states, its capital included, and keeps claims on all of them. Only its last habitable state stops at an exclusion zone (`cwp_rad_can_die`).
+5. **A remnant.** A country can lose any number of states, its capital included, and keeps claims on all of them. A reactor never takes its last habitable state (`cwp_rad_can_die`). Weapons do (Jack, 25 Dec 2026: "you can, in fact, end up with a game over if you get enough nukes"): `cwp_rad.16` tells the country, and when the last 20,000 people are left and it is at peace, its last state falls to No Man's Land and the country is gone. A player then gets the game's own end screen; other players get `cwp_rad.17`.
 
 ## Where fallout comes from
 
@@ -45,4 +45,5 @@ Read from the game's files, not tried: the reasons the game gives for refusing a
 6. The condition's icon, tooltip and map color; a strike on 50 states puts lines in the feed, not 50 toasts.
 7. After a general exchange: how long the monthly pass takes with 100 to 200 contaminated regions.
 8. Financial districts and company headquarters in a given-up state: who owns what they owned?
-9. AI countries found colonies only on habitable empty land.
+9. A country whose every state is uninhabitable after a strike: it ends once its people have left, with the game's own end screen for a player and no errors about a dead country.
+10. AI countries found colonies only on habitable empty land.
