@@ -173,3 +173,45 @@ saved 1.8%, inside the reading error, and small peoples would have paid for it, 
   in groups under 2% of their state were jobless, against 0.8 to 4.9% in three older runs in 1962, and peoples under 2 million grew at
   the same median rate as before (7% from 1950 to 1958). Subsistence farms are not bound by the limit. If a later run shows harm, try a
   minimum of 3 first.
+
+## Measured against vanilla (25 Dec 2026)
+
+An unmodded vanilla 1.15.2 campaign in August 1929, loaded fresh on the same machine as observer, took 32 s for September and 130 s
+for September to December: 1.07 s a day, or 6.5 minutes a year. Ours, all loaded fresh from one save of January 2003 and timed from
+1 April 2003 to 1 January 2004:
+
+| Build | Minutes | Seconds a day | Against vanilla |
+|---|---|---|---|
+| hotfix 0.3.2 (cd2405ae3) | 5.78 | 1.26 | 18% slower |
+| closer update with these changes (ce855fc47) | 5.31 | 1.16 | 9% slower |
+| these changes alone (a3ae9a203) | 5.28 | 1.15 | 8% slower |
+
+**Read the 9% with care.** The January 2003 save had already run for months with these changes and with pop merging: it holds 123,100
+employed and jobless pops, against 143,100 in the original save of August 2002. So it flatters 0.3.2 for certain, and it may flatter the
+others. The runs that started from the original save and went on without reloading were much slower: 7.37 minutes (hotfix) and 6.38
+(these changes plus merging), 51% and 31% over vanilla. Not known yet: whether a long session itself slows the game, or the machine was
+slower that day. Only compare runs loaded fresh from the same save.
+
+Vanilla's world of 1929 has 126,500 pops, 16,400 buildings and 11,600 army units; ours of 2002 has 143,100, 24,700 and 22,000. Time
+in tasks, in ms a tick (vanilla September 1929, ours December 2003):
+
+| Task | Vanilla | 0.3.2 | These changes |
+|---|---|---|---|
+| All tasks | 115 | 205 | 169 |
+| HandleAutonomousInvestment | 6 | 64 | 37 |
+| UpdateWorldMarket | 3 | 15 | 15 |
+| UpdateBuildingSpendingPriorities, both stages | 3 | 11 | 14 |
+| ProcessEconomicMigration | 7 | 15 | 14 |
+| UpdateStateTrades | 7 | 23 | 13 |
+| RecalculateModifierNodes | 9 | 13 | 14 |
+
+Private investment is the only large gap. A call stack profile (2 to 16 September 2002) puts 17% of the simulation thread there, most of it
+in scoring every state for every building type again, the rest in checks each time something is queued. Each other gap is worth 4% or less
+of the running time even if it closed completely.
+
+Tried on that step and dropped, both over the same nine months:
+
+- **5 to 20 levels a decision** (script on `on_start_expanding_building`): 5.17 minutes against 5.28, inside the reading error. Small countries
+  ended up with years of queued work (Iraq 306 levels, 630 weeks).
+- **Keeping the chosen state four times longer** (`MIN_`/`MAX_TICKS_TO_UPDATE_BUILDING_SPENDING_STATE` 400/800): 5.12 minutes, but the same
+  task time (169.4 ms a tick against 169.1). Investment itself got no cheaper.
