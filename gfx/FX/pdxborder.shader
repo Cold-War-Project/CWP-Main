@@ -58,13 +58,13 @@ VertexShader =
 
 	Code
 	[[
-		// CWP: the switch of the war room theme, as in mapname.shader: the game supplies the flat map here
-		// (seen on Linux). Should it not do so elsewhere, borders are white in every theme.
+		// CWP: the switch of the war room theme: the game supplies the flat map here (seen on Linux). Should
+		// it not do so elsewhere, borders stay the game's in every theme.
 		bool CwpWarRoom()
 		{
 			float2 Size;
 			PdxTex2DSize( FlatmapTexture, Size );
-			return Size.x > 2.3f * Size.y || Size.x < 2.0f * Size.y || Size.y < 1.0f;
+			return Size.x > 2.3f * Size.y;
 		}
 
 		// CWP: the width of a white border in units of the map: 1.65 pixels of a screen with 1080 lines,
@@ -115,10 +115,10 @@ VertexShader =
 					}
 				#endif
 
-				// CWP: fronts lie on such a line and grow with it, so that they always cover it. 3 of the 5 units
-				// of their ribbon can be seen, which makes them a fifth wider than the line
+				// CWP: fronts lie on such a line and grow with it, so that they cover it on the flat map. 3 of the
+				// 5 units of their ribbon can be seen, which makes them a fifth wider than the line
 				#ifdef CWP_FRONT
-					if ( CwpWarRoom() )
+					if ( _AlternateCountryBorders == false && CwpWarRoom() )
 					{
 						Position.xz += ( Input.Position - Input.Center ) * ( max( CwpLineWidth( Position ) / 2.5f, 1.0f ) - 1.0f );
 					}
