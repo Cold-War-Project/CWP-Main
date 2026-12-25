@@ -1,5 +1,5 @@
 ﻿# Cold War Project: reactor accidents (docs/agents/areas/reactor-accidents.md). Self-contained: nothing outside
-# cwp_rad_ files calls it.
+# cwp_rad_ files calls it, except cwp_nw_add_fallout (nuclear weapons, tests and waste), which ends in cwp_rad_war_fallout.
 #
 # VARIABLE CONTRACT
 # State:   cwp_rad_grade (0 sound, 1 strained, 2 poor, 3 critical), cwp_rad_pm and cwp_rad_age (kind of reactor, years with
@@ -8,7 +8,9 @@
 #          the next lower level), cwp_rad_clean_up (clock runs at 1.5), cwp_rad_arable (land before), cwp_rad_arable_out
 #          (land taken away), cwp_rad_out (months a zone still empties), cwp_rad_orphan (months until a plant next to
 #          uninhabitable land is rolled for), cwp_rad_fail, cwp_rad_clear (marks for the end of the monthly pass),
-#          cwp_rad_big (the plant had 10 levels or more), cwp_rad_swept (timed: buildings given up this year), cwp_rad_hit (mark while a plume spreads), cwp_rad_abroad (country that takes in refugees).
+#          cwp_rad_big (the plant had 10 levels or more), cwp_rad_swept (timed: buildings given up this year), cwp_rad_hit (mark while a plume spreads), cwp_rad_abroad (country that takes in refugees),
+#          cwp_rad_cloud (timed: intensity of the harvest condition Fallout), cwp_rad_dose (timed: fallout from weapons, one
+#          for a strike that kills a fifth of the people), cwp_rad_from_war (contaminated by weapons: recovers twice as fast).
 # Country: cwp_rad_em_state (state of the emergency), cwp_rad_em_money, _evac, _result (1 contained, 2 lost),
 #          cwp_rad_experts, cwp_rad_lesson (timed), cwp_rad_moratorium (timed), cwp_rad_worst
 #          (state with the most faults), cwp_rad_orphan_told, cwp_rad_dead_told, cwp_rad_zone_told (timed: asked lately), cwp_rad_em_region, cwp_rad_good_months.
@@ -210,6 +212,7 @@ cwp_rad_major_release = {
 	}
 	remove_building = building_nuclear_power_plant
 	state_region = {
+		cwp_rad_rm = { V = cwp_rad_from_war }
 		cwp_rad_raise_to = { N = 2 }
 		random_neighbouring_state = {
 			state_region = { cwp_rad_raise_to = { N = 1 } }
@@ -292,6 +295,70 @@ cwp_rad_raise_to = {
 			}
 		}
 		cwp_rad_set_level = { N = $N$ }
+		if = {
+			limit = { var:cwp_rad_level = 2 }
+			cwp_rad_cloud = { TIER = 6 DAYS = 1460 }
+		}
+		else = {
+			cwp_rad_cloud = { TIER = 2 DAYS = 365 }
+		}
+	}
+}
+
+# State region scope. The harvest condition Fallout with intensity TIER (2, 4, 6 or 9) for DAYS. A thinner cloud never
+# replaces a thicker one. The variable follows the condition, whose intensity a region cannot read back.
+cwp_rad_cloud = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_rad_cloud }
+				var:cwp_rad_cloud <= $TIER$
+			}
+		}
+		if = {
+			limit = { has_harvest_condition = cwp_fallout }
+			finish_harvest_condition = cwp_fallout
+		}
+		start_harvest_condition_with_params = {
+			type = cwp_fallout
+			intensity = $TIER$
+			duration = $DAYS$
+		}
+		set_variable = { name = cwp_rad_cloud value = $TIER$ days = $DAYS$ }
+	}
+}
+
+# State region scope, after cwp_nw_add_fallout has added to cwp_rad_dose: the cloud, and what stays in the soil. Land
+# lost to weapons recovers twice as fast as land lost to a reactor: a bomb leaves far less long-lived material.
+cwp_rad_war_fallout = {
+	if = {
+		limit = { var:cwp_rad_dose >= 0.4 }
+		cwp_rad_cloud = { TIER = 4 DAYS = 730 }
+	}
+	else = {
+		cwp_rad_cloud = { TIER = 2 DAYS = 365 }
+	}
+	if = {
+		limit = { var:cwp_rad_dose >= 0.75 }
+		if = {
+			limit = { NOT = { has_variable = cwp_rad_level } }
+			set_variable = cwp_rad_from_war
+		}
+		if = {
+			limit = {
+				var:cwp_rad_dose >= 2.4
+				cwp_rad_can_die = yes
+			}
+			cwp_rad_make_dead = yes
+		}
+		else_if = {
+			limit = { var:cwp_rad_dose >= 1.5 }
+			cwp_rad_cloud = { TIER = 6 DAYS = 1460 }
+			cwp_rad_raise_to = { N = 2 }
+		}
+		else = {
+			cwp_rad_raise_to = { N = 1 }
+		}
 	}
 }
 
@@ -301,7 +368,10 @@ cwp_rad_make_dead = {
 		limit = {
 			OR = {
 				cwp_rad_can_die = no
-				cwp_rad_world_full = yes
+				AND = {
+					NOT = { has_variable = cwp_rad_from_war }
+					cwp_rad_world_full = yes
+				}
 			}
 		}
 		cwp_rad_raise_to = { N = 2 }
@@ -387,6 +457,11 @@ cwp_rad_set_level = {
 			cwp_rad_close_all = yes
 		}
 		set_variable = { name = cwp_rad_swept years = 1 }
+		cwp_rad_cloud = { TIER = 9 DAYS = 2190 }
+	}
+	if = {
+		limit = { has_variable = cwp_rad_from_war }
+		change_variable = { name = cwp_rad_clock multiply = 0.5 }
 	}
 	if = {
 		limit = { NOT = { has_global_variable = cwp_rad_entry_open } }
@@ -541,6 +616,7 @@ cwp_rad_close = {
 cwp_rad_lose_land = {
 	cwp_rad_rm = { V = cwp_rad_orphan }
 	cwp_rad_rm = { V = cwp_rad_fail }
+	cwp_rad_rm = { V = cwp_rad_from_war }
 	save_scope_as = cwp_rad_here
 	every_scope_state = {
 		limit = { cwp_rad_has_plant = yes }
@@ -815,6 +891,7 @@ cwp_rad_release_land = {
 	cwp_rad_rm = { V = cwp_rad_big }
 	cwp_rad_rm = { V = cwp_rad_abroad }
 	cwp_rad_rm = { V = cwp_rad_clear }
+	cwp_rad_rm = { V = cwp_rad_from_war }
 }
 
 # State scope. RATE: the share that leaves this month. Most go to the larger clean states of their own country; if another
