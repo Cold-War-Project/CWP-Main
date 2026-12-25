@@ -105,11 +105,11 @@ class Widget:
 		"""Nothing moves in a picture, but what fades or slides in is drawn the way it ends up.
 
 		Follows the states that run by themselves when the widget appears, up to the one that fades it out again. A `_show`
-		of no length ends there: in the game its `next` never came (seen in the first launch of our windows).
+		of no length ends there: in our windows its `next` was never reached (seen in the game).
 		"""
 		by_name = {state["name"]: state for state in self.states if "name" in state}
-		first = [state for state in self.states if state.get("trigger_on_create") == "yes"]
-		first += [by_name[name] for name in ("_show", "show") if name in by_name]
+		created = [state for state in self.states if state.get("trigger_on_create") == "yes"]
+		first = created + [by_name[name] for name in ("_show", "show") if name in by_name]
 		for start in first:
 			state: dict[str, Any] | None = start
 			passed: list[dict[str, Any]] = []
@@ -120,7 +120,7 @@ class Widget:
 						self.set(key, state[key])
 				if "[PdxGuiWidget.Hide]" in state.get("on_finish", ()):  # the greeting at the start of a game
 					self.set("visible", "no")
-				if state.get("name") == "_show" and state.get("duration") in _NO_LENGTH:
+				if state.get("name") == "_show" and state.get("duration") in _NO_LENGTH and state not in created:
 					break
 				state = by_name.get(state.get("next"))
 

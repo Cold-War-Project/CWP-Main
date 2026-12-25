@@ -131,7 +131,7 @@ Not like the game, or guessed:
 
 - Nothing moves: hover and pressed looks are left out. What fades or slides in by itself (`_show`, `trigger_on_create`)
   is drawn the way it ends up; other `state = { }` blocks do nothing. A `_show` with `duration = 0`
-  ends there, as in the game: its `next` never came.
+  ends there: in our windows its `next` was never reached (seen in the game).
 - Flags without a picture are striped boxes of the right size, people are a silhouette (`person.png` where the game shows
   two opponents without a frame), other 3D pictures are plain boxes, charts are a circle or a box.
 - A lamp that blinks or flickers on is drawn lit.
