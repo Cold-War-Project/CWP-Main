@@ -245,7 +245,7 @@ class Layout:
 		if not marker:
 			return
 		marker.size = list(widget.size)
-		share = progress(widget)
+		end = 1 - progress(widget) if fills_from_the_far_end(widget) else progress(widget)
 		vertical = widget.word("direction") == "vertical"
 		for child in marker.children:
 			if child.visible:
@@ -254,7 +254,7 @@ class Layout:
 				self.place(child, widget.size)
 				axis = 1 if vertical else 0
 				child.pos[axis] = (
-					share * widget.size[axis] - at_widget[axis] * self.outer(child)[axis] + self._shift(child, widget.size)[axis]
+					end * widget.size[axis] - at_widget[axis] * self.outer(child)[axis] + self._shift(child, widget.size)[axis]
 				)
 
 	# --- text
@@ -619,6 +619,11 @@ class Layout:
 				growing.remove(cell)
 		free = space - sum(cell.size for cell in cells)
 		return max(0.0, free) / (len(cells) + 1)
+
+
+def fills_from_the_far_end(widget: Widget) -> bool:
+	"""A bar fills from the left, an upright one from the bottom; `invertprogress` turns both round."""
+	return (widget.word("direction") == "vertical") != widget.flag("invertprogress")
 
 
 def progress(widget: Widget) -> float:
