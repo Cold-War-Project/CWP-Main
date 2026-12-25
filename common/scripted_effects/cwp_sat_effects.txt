@@ -15,11 +15,13 @@
 #           cwp_sat_taken          the communists are taking over: cwp_sat_heat is the resistance to them
 #           cwp_sat_heat           how close it is to a crisis, or to an uprising during the takeover, 0 to 100
 #           cwp_sat_crowd          the same as a picture, 1 to 4. Not set: the square is empty
-#           cwp_sat_radicals       a satellite: radicals, in percent of the population
-#           cwp_sat_unrest         a satellite: support of the strongest movement against the party, in percent
-#           cwp_sat_limit          a satellite: the support at which a crisis can open, in percent
-#           cwp_sat_crisis         a satellite: its crisis is open
-#           cwp_sat_strike         its workers are on strike (the entry Workers' Unrest). No crisis can open meanwhile
+#           cwp_sat_unrest         its unrest (cwp_ebloc_unrest_value), in percent
+#           cwp_sat_limit          the unrest at which a crisis can open, in percent
+#           cwp_sat_radicals       radicals, in percent of the population
+#           cwp_sat_streets        how close the streets are to a crisis: unrest, or the resistance during the takeover, 0 to 100
+#           cwp_sat_workers        its living standards have fallen: how close its workers are to a crisis, 0 to 100
+#           cwp_sat_fall           how far they have fallen below their peak of five years
+#           cwp_sat_crisis         its crisis is open
 #           cwp_sat_gdr            the GDR after its sovereignty: the legitimacy it has left, 100 to 0
 #           cwp_sat_tanks          the ruler's troops are in the country
 #           cwp_sat_year           a satellite: its liberty desire in a year at today's pace, 0 to 100
@@ -140,11 +142,15 @@ cwp_sat_measure = {
 			limit = { has_journal_entry = je_cwp_peoples_democracy }
 			set_variable = { name = cwp_sat_taken value = yes }
 			set_variable = { name = cwp_sat_heat value = cwp_sat_resistance }
+			set_variable = { name = cwp_sat_streets value = var:cwp_sat_heat }
 		}
 		else = {
 			set_variable = { name = cwp_sat_year value = cwp_sat_in_a_year }
 			if = {
-				limit = { cwp_ebloc_is_satellite = yes }
+				limit = {
+					cwp_ebloc_is_satellite = yes
+					cwp_ebloc_germany_has_own_entry = no
+				}
 				cwp_sat_measure_heat = yes
 			}
 		}
@@ -206,67 +212,82 @@ cwp_sat_find_from = {
 	}
 }
 
-# Country scope: a satellite. A crisis needs radicals and a strong movement against the party; what is further away counts.
+# Country scope: a satellite. A crisis opens in the streets, among the workers or through reformers in the party
+# (cwp_ebloc_door_street, _workers, _reform). The nearest of the three counts.
 cwp_sat_measure_heat = {
-	save_scope_as = cwp_sat_country
-	set_variable = { name = cwp_sat_radicals value = cwp_sat_radicals_now }
+	set_variable = { name = cwp_sat_unrest value = cwp_sat_unrest_now }
 	set_variable = { name = cwp_sat_limit value = cwp_sat_unrest_limit }
-	set_variable = { name = cwp_sat_unrest value = 0 }
-	ordered_political_movement = {
-		limit = { cwp_sat_is_against_party = yes }
-		order_by = political_movement_support
-		position = 0
-		check_range_bounds = no
-		save_scope_as = cwp_sat_movement
-		scope:cwp_sat_country = {
-			set_variable = { name = cwp_sat_unrest value = cwp_sat_unrest_now }
-		}
+	set_variable = { name = cwp_sat_radicals value = cwp_sat_radicals_now }
+	if = {
+		limit = { cwp_ebloc_sol_fall_value > 0 }
+		set_variable = { name = cwp_sat_fall value = cwp_ebloc_sol_fall_value }
 	}
 	if = {
 		limit = { has_journal_entry = je_cwp_ebloc_bloc_crisis }
 		set_variable = { name = cwp_sat_crisis value = yes }
 		set_variable = { name = cwp_sat_heat value = 100 }
 	}
-	else_if = {
-		limit = { has_journal_entry = je_cwp_ebloc_labour_unrest }
-		set_variable = { name = cwp_sat_strike value = yes }
-		set_variable = { name = cwp_sat_heat value = 100 }
-	}
 	else = {
-		set_variable = { name = cwp_sat_heat value = cwp_sat_radicals_share }
+		# The streets: unrest, and an angry public or a weak government
+		set_variable = { name = cwp_sat_heat value = cwp_sat_unrest_share }
 		if = {
-			limit = { var:cwp_sat_heat > cwp_sat_unrest_share }
-			set_variable = { name = cwp_sat_heat value = cwp_sat_unrest_share }
+			limit = {
+				government_legitimacy >= 50
+				var:cwp_sat_heat > cwp_sat_radicals_share
+			}
+			set_variable = { name = cwp_sat_heat value = cwp_sat_radicals_share }
+		}
+		set_variable = { name = cwp_sat_streets value = var:cwp_sat_heat }
+		# The workers: living standards have fallen, and they are organized or face price rises
+		if = {
+			limit = { has_variable = cwp_sat_fall }
+			set_variable = { name = cwp_sat_workers value = cwp_sat_fall_share }
+			if = {
+				limit = {
+					NOT = { has_modifier = cwp_ebloc_price_rises }
+					var:cwp_sat_workers > cwp_sat_unions_share
+				}
+				set_variable = { name = cwp_sat_workers value = cwp_sat_unions_share }
+			}
+			if = {
+				limit = { var:cwp_sat_workers > var:cwp_sat_heat }
+				set_variable = { name = cwp_sat_heat value = var:cwp_sat_workers }
+			}
+		}
+		# Reformers
+		if = {
+			limit = { cwp_ebloc_door_reform = yes }
+			set_variable = { name = cwp_sat_heat value = 100 }
 		}
 	}
 }
 
-# Country scope: it stands on its own, but in the bloc. Entries of its own tell the troubles of the GDR: its legitimacy runs out
-# ("The Two Germanies"), then its people rise ("Die Wende").
+# Country scope: it stands on its own, but in the bloc. The entry "The Two Germanies" tells the troubles of the GDR: its
+# legitimacy runs out, then its people rise (the chapter Die Wende). Elsewhere a crisis opens as in a satellite.
 cwp_sat_measure_ally = {
 	if = {
-		limit = {
-			c:DDR ?= this
-			has_global_variable = cwp_tg_wende
-			NOT = { has_global_variable = cwp_dw_concluded }
+		limit = { cwp_ebloc_germany_has_own_entry = yes }
+		if = {
+			limit = { has_global_variable = cwp_sit_de_ch }
+			if = {
+				limit = { global_var:cwp_sit_de_ch = flag:wende }
+				set_variable = { name = cwp_sat_gdr value = 0 }
+				set_variable = { name = cwp_sat_crisis value = yes }
+				set_variable = { name = cwp_sat_heat value = 100 }
+			}
+			else = {
+				set_variable = { name = cwp_sat_gdr value = cwp_sat_gdr_legitimacy }
+				set_variable = { name = cwp_sat_heat value = cwp_sat_gdr_heat }
+			}
+			set_variable = { name = cwp_sat_streets value = var:cwp_sat_heat }
 		}
-		set_variable = { name = cwp_sat_gdr value = 0 }
-		set_variable = { name = cwp_sat_crisis value = yes }
-		set_variable = { name = cwp_sat_heat value = 100 }
 	}
 	else_if = {
-		limit = { has_journal_entry = je_cwp_ebloc_labour_unrest }
-		set_variable = { name = cwp_sat_strike value = yes }
-		set_variable = { name = cwp_sat_heat value = 100 }
-	}
-	else_if = {
 		limit = {
-			c:DDR ?= this
-			is_involved_in_journal_entry = je_cwp_two_germanies
-			NOT = { has_global_variable = cwp_tg_concluded }
+			cwp_cw_is_communist_state = yes
+			cwp_ebloc_is_party_state = yes
 		}
-		set_variable = { name = cwp_sat_gdr value = cwp_sat_gdr_legitimacy }
-		set_variable = { name = cwp_sat_heat value = cwp_sat_gdr_heat }
+		cwp_sat_measure_heat = yes
 	}
 }
 
@@ -503,7 +524,9 @@ cwp_sat_drop_country = {
 	cwp_ui_drop = { V = cwp_sat_unrest }
 	cwp_ui_drop = { V = cwp_sat_limit }
 	cwp_ui_drop = { V = cwp_sat_crisis }
-	cwp_ui_drop = { V = cwp_sat_strike }
+	cwp_ui_drop = { V = cwp_sat_streets }
+	cwp_ui_drop = { V = cwp_sat_workers }
+	cwp_ui_drop = { V = cwp_sat_fall }
 	cwp_ui_drop = { V = cwp_sat_gdr }
 	cwp_ui_drop = { V = cwp_sat_tanks }
 	cwp_ui_drop = { V = cwp_sat_year }
