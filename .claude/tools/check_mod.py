@@ -50,6 +50,8 @@ Checks
      asked for but defined nowhere, and an event whose every option has a trigger while none is the default_option.
  16. Running cost, a WARNING only: a pulse or an entry's opening conditions that read a lot, or a loop over pops every
      week or month (running_cost.py ranks them all; docs/agents/areas/performance.md has the cheaper forms).
+ 17. Modifier type colours: `color` is good, bad or neutral. The game shows any other word as bad (a bonus turns
+     red)
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -130,6 +132,13 @@ def check_script(path, text, top_keys):
                 pass
     if depth != 0:
         report(path, line, f"{depth} unclosed opening brace(s) at end of file")
+
+
+def check_modifier_colors(path, text):
+    for i, line in enumerate(text.splitlines(), 1):
+        m = re.search(r'\bcolor\s*=\s*([^\s}]+)', line.split('#', 1)[0])
+        if m and m.group(1) not in ('good', 'bad', 'neutral'):
+            report(path, i, f"modifier type color '{m.group(1)}' is not good, bad or neutral")
 
 
 def check_je_bars(path, text):
@@ -739,6 +748,8 @@ def main():
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
                     check_je_outcomes(path, text)
+                if os.path.dirname(r).startswith('common/modifier_type_definitions'):
+                    check_modifier_colors(path, text)
                 if os.path.dirname(r).startswith('common/scripted_buttons'):
                     check_button_regrind(path, text, grind_hits)
                     button_files.add(path)
