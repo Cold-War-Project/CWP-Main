@@ -20,6 +20,7 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 | Reading `scope:x` that only an earlier, unrelated event saved | Saved scopes travel only down an unbroken chain; otherwise store a variable |
 | Using a link that can be empty without a guard (`overlord`, `heir`, `power_bloc`, `c:TAG`) | `exists = …`, `?=`, or `trigger_if` |
 | Setting a variable on one object and reading it on another | Variables live on the scope where `set_variable` ran |
+| Calling `activate_production_method` on a building that already uses the method (a monthly script, or a whole country when only one state needs it) | Each call adds another copy with its full inputs and modifiers (seen in 1.15.3 saves). Loop over states with `has_building` and `NOT = { is_production_method_active = { … } }` |
 | Expecting `root` to be the country inside a state or character on-action | `root` is whatever the on-action or event was fired on |
 
 ### Syntax mistakes
