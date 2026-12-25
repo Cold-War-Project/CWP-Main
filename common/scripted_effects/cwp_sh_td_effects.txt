@@ -50,6 +50,16 @@ cwp_sh_td_drop_fences = {
 
 # Country scope, yearly.
 cwp_sh_td_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_td_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_tech_denial }
+		}
+		cwp_sh_td_cleanup = yes
+		remove_variable = cwp_sh_td_done
+	}
 	if = {
 		limit = { cwp_sh_td_candidate = yes }
 		random = {
@@ -129,15 +139,19 @@ cwp_sh_td_renew_denial = {
 
 # WAY = 1|2.
 cwp_sh_td_take_way = {
-	cwp_sh_td_clear_way = yes
-	set_variable = { name = cwp_sh_td_way value = $WAY$ }
+	# Nothing if the entry ended before the event was answered
 	if = {
-		limit = { var:cwp_sh_td_way ?= 1 }
-		add_modifier = { name = cwp_sh_td_champions }
-		cwp_stance_renew_cost = { COST = cwp_sh_td_champions_cost TIER = cwp_cost_m }
-	}
-	else = {
-		add_modifier = { name = cwp_sh_td_middlemen }
+		limit = { has_variable = cwp_sh_td_open }
+		cwp_sh_td_clear_way = yes
+		set_variable = { name = cwp_sh_td_way value = $WAY$ }
+		if = {
+			limit = { var:cwp_sh_td_way ?= 1 }
+			add_modifier = { name = cwp_sh_td_champions }
+			cwp_stance_renew_cost = { COST = cwp_sh_td_champions_cost TIER = cwp_cost_m }
+		}
+		else = {
+			add_modifier = { name = cwp_sh_td_middlemen }
+		}
 	}
 }
 

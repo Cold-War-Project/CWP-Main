@@ -74,6 +74,16 @@ cwp_sh_ai_reveal = {
 }
 
 cwp_sh_ai_try_open = {
+	# A revolution that wins may inherit our variables but not the entry: clear them, or it could never open again.
+	if = {
+		limit = {
+			has_variable = cwp_sh_ai_open
+			is_revolutionary = no
+			NOT = { has_journal_entry = je_cwp_sh_ai }
+		}
+		cwp_sh_ai_cleanup = yes
+		remove_variable = cwp_sh_ai_done
+	}
 	if = {
 		limit = { cwp_sh_ai_candidate = yes }
 		# The window between the draw and the answer is short: a player always gets the choice.
@@ -100,19 +110,23 @@ cwp_sh_ai_open_now = {
 
 # POLICY = 1|2|3.
 cwp_sh_ai_take_policy = {
-	cwp_sh_ai_clear_policy = yes
-	set_variable = { name = cwp_sh_ai_policy value = $POLICY$ }
+	# Nothing if the entry ended before the event was answered
 	if = {
-		limit = { var:cwp_sh_ai_policy ?= 1 }
-		add_modifier = { name = cwp_sh_ai_race }
-		cwp_stance_renew_cost = { COST = cwp_sh_ai_race_cost TIER = cwp_cost_m }
-	}
-	else_if = {
-		limit = { var:cwp_sh_ai_policy ?= 2 }
-		add_modifier = { name = cwp_sh_ai_rules }
-	}
-	else = {
-		add_modifier = { name = cwp_sh_ai_watch }
+		limit = { has_variable = cwp_sh_ai_open }
+		cwp_sh_ai_clear_policy = yes
+		set_variable = { name = cwp_sh_ai_policy value = $POLICY$ }
+		if = {
+			limit = { var:cwp_sh_ai_policy ?= 1 }
+			add_modifier = { name = cwp_sh_ai_race }
+			cwp_stance_renew_cost = { COST = cwp_sh_ai_race_cost TIER = cwp_cost_m }
+		}
+		else_if = {
+			limit = { var:cwp_sh_ai_policy ?= 2 }
+			add_modifier = { name = cwp_sh_ai_rules }
+		}
+		else = {
+			add_modifier = { name = cwp_sh_ai_watch }
+		}
 	}
 }
 
