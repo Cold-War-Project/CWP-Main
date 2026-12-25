@@ -1,0 +1,360 @@
+﻿# Cold War Project: what the window "The Winds of Change" shows (gui/cwp_flagpoles_board.gui, docs/agents/areas/screens.md).
+#
+# Runs when a player opens the window, and once a month for a year after that (cwp_pole_on_actions.txt). While nobody
+# looks, nothing runs. Liberty desire, flags and wars are read live by the window.
+#
+# Global:   cwp_pole_open          months the window is still kept up to date
+#           cwp_pole_fresh         the data are from today
+#           cwp_pole_light         the liberty desire from which a colony may be let go: the edge of the light
+#           cwp_pole_gone          former colonies counted so far (stays)
+# Country:  cwp_pole_flag          the place of its future flag in the sheet (cwp_pole_flags.txt)
+#           cwp_pole_ready         a colony that Transfer Power could free today
+#           cwp_pole_story         a colony whose own journal entry decides when it leaves: flag, the entry's key
+#           cwp_pole_stays         a colony that its ruler does not let go (cwp_is_long_holdout_colony)
+#           cwp_pole_left          a former colony: its place in the order in which they left (stays)
+#           cwp_pole_tie           a former colony: relations with its old ruler, 0 to 100
+# Player:   cwp_pole_row           list: the poles from left to right. The calmest colony first, the most restless last, then
+#                                  the free ones, the last to leave first
+#           cwp_pole_count         how many there are
+#           cwp_pole_ruler         whose poles they are; without it they are those of the world
+#           cwp_pole_world         the player asked for those of the world
+#           cwp_pole_pick          the country in the beam
+#           cwp_pole_watching      this player opened the window within the last year
+#           cwp_pole_seen          cwp_pole_gone at the last look (stays)
+
+# Player scope: the window has just been opened, or has been open for a year. Once a day is enough for the data.
+cwp_pole_open_window = {
+	set_global_variable = { name = cwp_pole_open value = 12 }
+	if = {
+		limit = {
+			NAND = {
+				has_global_variable = cwp_pole_fresh
+				has_variable = cwp_pole_watching
+			}
+		}
+		set_variable = { name = cwp_pole_watching value = yes years = 1 }
+		cwp_pole_refresh = yes
+	}
+	else = {
+		set_variable = { name = cwp_pole_watching value = yes years = 1 }
+	}
+	cwp_pole_choose = yes
+}
+
+# No scope.
+cwp_pole_refresh = {
+	set_global_variable = { name = cwp_pole_fresh value = yes days = 1 }
+	cwp_pole_measure_light = yes
+	cwp_pole_count_departures = yes
+	every_country = {
+		limit = {
+			OR = {
+				cwp_is_tracked_colony = yes
+				cwp_pole_is_free = yes
+			}
+		}
+		cwp_pole_measure = yes
+	}
+	every_country = {
+		limit = {
+			is_player = yes
+			has_variable = cwp_pole_watching
+		}
+		cwp_pole_refresh_row = yes
+	}
+}
+
+# No scope: the numbers of cwp_withdrawal_candidate, which falls as anticolonial nationalism spreads.
+cwp_pole_measure_light = {
+	set_global_variable = { name = cwp_pole_light value = 75 }
+	if = {
+		limit = { has_global_variable = cwp_tide_tier }
+		if = {
+			limit = { global_var:cwp_tide_tier >= 4 }
+			set_global_variable = { name = cwp_pole_light value = 10 }
+		}
+		else_if = {
+			limit = { global_var:cwp_tide_tier >= 3 }
+			set_global_variable = { name = cwp_pole_light value = 20 }
+		}
+		else_if = {
+			limit = { global_var:cwp_tide_tier >= 2 }
+			set_global_variable = { name = cwp_pole_light value = 40 }
+		}
+	}
+}
+
+# No scope: numbers the new states in the order in which they left. Those that left before anybody looked, and those of
+# one month, go by population.
+cwp_pole_count_departures = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_pole_gone } }
+		set_global_variable = { name = cwp_pole_gone value = 0 }
+	}
+	ordered_country = {
+		limit = {
+			cwp_pole_is_free = yes
+			NOT = { has_variable = cwp_pole_left }
+		}
+		order_by = total_population
+		max = 100
+		check_range_bounds = no
+		change_global_variable = { name = cwp_pole_gone add = 1 }
+		set_variable = { name = cwp_pole_left value = global_var:cwp_pole_gone }
+	}
+}
+
+# Country scope: a colony or a former colony.
+cwp_pole_measure = {
+	if = {
+		limit = { NOT = { has_variable = cwp_pole_flag } }
+		cwp_pole_find_flag = yes
+	}
+	remove_variable = cwp_pole_ready
+	remove_variable = cwp_pole_story
+	remove_variable = cwp_pole_stays
+	remove_variable = cwp_pole_tie
+	if = {
+		limit = { is_subject = yes }
+		cwp_pole_find_story = yes
+		if = {
+			limit = { cwp_withdrawal_candidate = yes }
+			set_variable = { name = cwp_pole_ready value = yes }
+		}
+		else_if = {
+			limit = { cwp_is_long_holdout_colony = yes }
+			set_variable = { name = cwp_pole_stays value = yes }
+		}
+	}
+	else_if = {
+		limit = {
+			exists = var:cwp_metropole
+			NOT = { var:cwp_metropole = this }
+		}
+		var:cwp_metropole = { save_scope_as = cwp_pole_old_ruler }
+		set_variable = { name = cwp_pole_tie value = cwp_pole_tie_now }
+	}
+}
+
+# Country scope: the colonies of cwp_has_own_decolonization_path, and the entry that decides for each of them.
+cwp_pole_find_story = {
+	if = {
+		limit = {
+			has_global_variable = cwp_india_active
+			c:HND ?= this
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_india_transfer_of_power }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_indochina_active
+			OR = {
+				c:VNM ?= this
+				c:DAI ?= this
+			}
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_indochina_war }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_gold_active
+			c:GLC ?= this
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_gold_coast }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_kenya_active
+			c:KKY ?= this
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_kenya }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_congo_active
+			c:CNG ?= this
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_belgian_congo }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_portugal_active
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+				c:GNB ?= this
+			}
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_portuguese_africa }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_isr_case
+			has_global_variable = cwp_isr_case_active
+		}
+		set_variable = { name = cwp_pole_story value = flag:je_cwp_isr_mandate }
+	}
+}
+
+# Player scope: whose poles stand in the row. A colony and a former colony see those of the country that rules or ruled
+# them, an empire its own. The two superpowers, everybody else and who asks for it see those of the world.
+cwp_pole_find_ruler = {
+	remove_variable = cwp_pole_ruler
+	if = {
+		limit = { NOT = { has_variable = cwp_pole_world } }
+		if = {
+			limit = { cwp_is_tracked_colony = yes }
+			set_variable = { name = cwp_pole_ruler value = overlord }
+		}
+		else_if = {
+			limit = {
+				cwp_pole_is_free = yes
+				exists = var:cwp_metropole
+			}
+			set_variable = { name = cwp_pole_ruler value = var:cwp_metropole }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_colonial_power
+				NOR = {
+					c:USA ?= this
+					c:RUS ?= this
+				}
+			}
+			set_variable = { name = cwp_pole_ruler value = this }
+		}
+	}
+}
+
+# Player scope.
+cwp_pole_refresh_row = {
+	clear_variable_list = cwp_pole_row
+	set_variable = { name = cwp_pole_count value = 0 }
+	cwp_pole_find_ruler = yes
+	save_scope_as = cwp_pole_viewer
+	ordered_country = {
+		limit = {
+			cwp_is_tracked_colony = yes
+			cwp_pole_in_row = yes
+		}
+		order_by = cwp_pole_calm
+		max = 55
+		check_range_bounds = no
+		cwp_pole_set_up = yes
+	}
+	ordered_country = {
+		limit = {
+			cwp_pole_is_free = yes
+			cwp_pole_in_row = yes
+		}
+		order_by = cwp_pole_last_to_leave
+		max = 55
+		check_range_bounds = no
+		cwp_pole_set_up = yes
+	}
+}
+
+# Country scope: one more pole for scope:cwp_pole_viewer. There is room for 55.
+cwp_pole_set_up = {
+	save_scope_as = cwp_pole_country
+	scope:cwp_pole_viewer = {
+		if = {
+			limit = { var:cwp_pole_count < 55 }
+			change_variable = { name = cwp_pole_count add = 1 }
+			add_to_variable_list = { name = cwp_pole_row target = scope:cwp_pole_country }
+		}
+	}
+}
+
+# Player scope: where the beam stands when the window opens. A colony sees itself; then comes whoever left since the last
+# look, then the colony that goes next, then the last one that left.
+cwp_pole_choose = {
+	remove_variable = cwp_pole_pick
+	save_scope_as = cwp_pole_viewer
+	if = {
+		limit = { cwp_is_tracked_colony = yes }
+		set_variable = { name = cwp_pole_pick value = this }
+	}
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_pole_pick }
+			has_variable = cwp_pole_seen
+		}
+		ordered_in_list = {
+			variable = cwp_pole_row
+			limit = {
+				cwp_pole_is_free = yes
+				var:cwp_pole_left > scope:cwp_pole_viewer.var:cwp_pole_seen
+			}
+			order_by = cwp_pole_last_to_leave
+			check_range_bounds = no
+			cwp_pole_point_at = yes
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_pole_pick } }
+		ordered_in_list = {
+			variable = cwp_pole_row
+			limit = { cwp_is_tracked_colony = yes }
+			order_by = cwp_pole_next
+			check_range_bounds = no
+			cwp_pole_point_at = yes
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_pole_pick } }
+		ordered_in_list = {
+			variable = cwp_pole_row
+			limit = { cwp_pole_is_free = yes }
+			order_by = cwp_pole_last_to_leave
+			check_range_bounds = no
+			cwp_pole_point_at = yes
+		}
+	}
+	set_variable = { name = cwp_pole_seen value = global_var:cwp_pole_gone }
+}
+
+# Country scope: the beam of scope:cwp_pole_viewer.
+cwp_pole_point_at = {
+	save_scope_as = cwp_pole_country
+	scope:cwp_pole_viewer = {
+		set_variable = { name = cwp_pole_pick value = scope:cwp_pole_country }
+	}
+}
+
+# Player scope: between the own row and that of the world.
+cwp_pole_turn_world = {
+	if = {
+		limit = { has_variable = cwp_pole_world }
+		remove_variable = cwp_pole_world
+	}
+	else = {
+		set_variable = { name = cwp_pole_world value = yes }
+	}
+	cwp_pole_refresh_row = yes
+	cwp_pole_choose = yes
+}
+
+# No scope: nobody has opened the window for a year. The order of leaving stays, because the game does not keep it.
+cwp_pole_forget = {
+	cwp_ui_drop_global = { V = cwp_pole_open }
+	cwp_ui_drop_global = { V = cwp_pole_light }
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_colony
+				has_variable = cwp_former_colony
+				has_variable = cwp_pole_count
+			}
+		}
+		cwp_ui_drop = { V = cwp_pole_flag }
+		cwp_ui_drop = { V = cwp_pole_ready }
+		cwp_ui_drop = { V = cwp_pole_story }
+		cwp_ui_drop = { V = cwp_pole_stays }
+		cwp_ui_drop = { V = cwp_pole_tie }
+		cwp_ui_drop = { V = cwp_pole_count }
+		cwp_ui_drop = { V = cwp_pole_ruler }
+		cwp_ui_drop = { V = cwp_pole_pick }
+		cwp_ui_drop_list = { V = cwp_pole_row }
+	}
+}
