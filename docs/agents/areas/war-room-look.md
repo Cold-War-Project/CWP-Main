@@ -34,11 +34,13 @@ A shader can't ask which theme is on. It asks how large the flat map is: ours ha
 
 Shipping routes are dark grey dashes instead of blue ones. What is drawn by other parts of the game and looks like today's game, not like 2023: the frame round the selected country, the colour of front lines, the lettering of country names.
 
+**Vulkan and DirectX.** The launches so far ran without DirectX. All 120 variants of the six shaders compile for DirectX 11 with Microsoft's own compiler as well, with as many samplers as the game's and at most one texture more, but nobody has seen the map there yet.
+
 **Cost.** Measured in the second launch, paused, camera at the same spot: 123 frames per second zoomed out against 117 with the paper map, 80 in both close to the ground. Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9, borders 2 to 2, trees the same number. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and they take less memory: the skin 108 MB where the files it replaces take 280 MB, the shared signs and maps 61 MB instead of about 190 MB.
 
 ## After a game patch
 
-1. Compare the six shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places.
+1. Compare the six shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places. Then `tools/war_room_skin/shader_check.py` compiles them without the game.
 2. New or resized interface pictures: compare the game's `gfx/interface` with `tools/war_room_skin/vanilla_sizes.tsv`. A picture that the skin lacks shows as the game drew it, which is out of place but not broken. A picture that the game cuts into frames must have the game's new size. Then `tools/war_room_skin/places.py --game <game folder>` finds out again which pictures the theme can swap, and `build.py` paints what is missing.
 3. Compare `gui/shared/00_cwp_superpower_badge.gui` with the type `rank_badge` in the game's `gui/shared/flags.gui`.
 4. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
