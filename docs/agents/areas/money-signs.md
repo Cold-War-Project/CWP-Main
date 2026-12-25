@@ -34,8 +34,8 @@ and every country showed the dollar.
   dependence texts, still show the dollar; so do the breakdowns of a building's income and poll tax. The
   price tags on the map (`map_markers.gui`) keep it too: there is one per state and the map reads them all the time. So does
   one column of the building list in the map list, a window that is otherwise about GDP.
-- **War room look**: the signs are ordinary pictures under `gfx/interface/icons/cwp_currency/`; a skin that
-  only changes `icons/topbar/income_power_icon.dds` no longer changes the top bar's sign, it needs its own version of these.
+- **War room look**: the signs look the same in every look. A theme swaps only pictures that a `.gui` file names in plain
+  text, and these are text icons.
 
 **Running cost**: one pass over all countries on the first day, then once a month for players' countries and those without
 a sign yet; one question a month for the others. The top bar
