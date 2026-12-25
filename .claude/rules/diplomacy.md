@@ -31,7 +31,7 @@ Scopes: `root` = initiator, `scope:target` (older files) / `scope:target_country
 
 Main keys: `groups = { general / subject / overlord / power_bloc }`, `requires_approval`, `uses_random_approval`, `show_confirmation_box`, `is_hostile`, `selectable`, `potential`, `possible`, `accept_effect`, `decline_effect`, `state_selection` + `first_state_trigger`/`second_state_trigger`, `unlocking_technologies`, `texture`, sounds, and the `pact` and `ai` blocks below.
 
-**Picture:** the lens bar shows `gfx/interface/icons/lens_toolbar_icons/<key>.dds`, and so does every window if the action has no `texture`. Without that file the button is empty (`python3 tools/war_room_skin/places.py --check` lists such actions).
+**Picture:** the lens bar shows `gfx/interface/icons/lens_toolbar_icons/<key>.dds`, and so does every window if the action has no `texture`. Without that file the button is empty. `python3 tools/war_room_skin/places.py --check` lists what is missing.
 
 ```
 pact = {

@@ -2,7 +2,7 @@
 
     python3 places.py --game <game folder>     after a game patch, or after new windows of the mod
     python3 places.py --check                  is every picture of the skin one that the theme can swap, and has every
-                                               diplomatic action of the mod its picture for the lens bar?
+                                               button of the lens bar a sign?
     python3 places.py --missing                pictures of the mod's own windows without a war room version
 
 A theme swaps a picture only where a .gui file names it. Where a database or a text icon names it (journal entries,
@@ -123,9 +123,11 @@ def check():
             bad.append(f"{n}: no .gui file names it, so no theme can swap it")
         if not (n in vanilla or n in named or os.path.exists(os.path.join(PLAIN, n))):
             bad.append(f"{n}: no original below gfx/interface, the game writes a line into the error log")
-    for k in sorted({k for _, p in files(ROOT, "common/diplomatic_actions", ".txt") for k in actions(text(p))}):
-        if not (LENS + k + ".dds" in vanilla or os.path.exists(os.path.join(PLAIN, LENS + k + ".dds"))):
-            bad.append(f"{LENS}{k}.dds: missing, so the action {k} is a button without a picture in the lens bar")
+    lens = {n for n in named if n.startswith(LENS)}
+    lens |= {LENS + k + ".dds" for _, p in files(ROOT, "common/diplomatic_actions", ".txt") for k in actions(text(p))}
+    for n in sorted(lens):
+        if not os.path.exists(os.path.join(PLAIN, n)):
+            bad.append(f"{n}: missing, so the lens bar shows " + ("the game's old picture" if n in vanilla else "an empty button"))
     print(*bad, sep="\n")
     print(len(bad), "findings")
     return len(bad)
