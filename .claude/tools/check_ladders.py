@@ -41,6 +41,9 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          mod nor in the game's gfx (base game and DLC folders).
   REF    a PM's unlocking_technologies names a tech that does not exist (the other checks would count it
          as era 0, a 1946 rung, and could miss a SAME or BACK finding).
+  LEVEL  a country or state percentage (a name in _mult, _throughput_add or _efficiency_add) scaled by
+         workforce, level or throughput, on a building whose levels nothing limits (not unique, no
+         has_max_level, not expandable = no): it adds up over every level without end.
 Law and tech gates are ignored by HEAD and GOODS (conservative); GOODS respects
 unlocking_production_methods (an add-on tied to one base PM is held to that PM), HEAD does not.
 """
@@ -61,6 +64,7 @@ GAME_CANDIDATES = [os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 
 PENDING_STEP = "open: step above x2 not yet re-derived (economy audit 2026-12-03 P0-5 fixed same-tech pairs and backward rungs only)"
 # Documented exceptions: (check, PM) -> reason. Keep each reason a rule, not a balance wish.
 EXCEPTIONS = {
+    ('LEVEL', 'pm_corvee_labor'): "vanilla's own value, 0.1% a level; subsistence levels are limited by arable land",
     ('ICON', 'pmg_dummy'): "engine default group, never shown (vanilla's has no texture either)",
     ('ICON', 'pm_dummy'): "engine default PM, never shown (vanilla's has no texture either)",
     # STEP: the 16 base-group steps above x2 on 3 Dec 2026. Each is a ladder to re-derive (the rung before it is
@@ -337,6 +341,20 @@ def main():
                 best = (tot, list(combo))
         return best
 
+    # LEVEL: percentages that add up over the levels of a building without a level limit
+    for bk, gl in sorted(live_groups.items()):
+        b = bld_raw[bk]
+        if get(b, 'unique') == 'yes' or get(b, 'has_max_level') == 'yes' or get(b, 'expandable') == 'no':
+            continue
+        for p in (p for g in gl for p in G[g]['pms']):
+            for sect in ('country_modifiers', 'state_modifiers'):
+                for scale, body in (get(pm_raw[p], sect) or []):
+                    if scale == 'unscaled' or not isinstance(body, list):
+                        continue
+                    for k, x in body:
+                        if k and num(x) and k.endswith(('_mult', '_throughput_add', '_efficiency_add')):
+                            flag('LEVEL', p, f"{bk}: {p} gives {k} = {x} for every level, without a limit")
+
     # HEAD and GOODS: every combination's lowest total per pop type / good, per building
     swap_slots = defaultdict(set)
     for bk, gl in sorted(live_groups.items()):
@@ -385,7 +403,7 @@ def main():
     counts = defaultdict(int)
     for f in findings:
         counts[f.split()[0]] += 1
-    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON', 'REF'))
+    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON', 'REF', 'LEVEL'))
     print(f"check_ladders: {len(findings)} finding(s) ({summary}); {len(users)} live groups, "
           f"{len(EXCEPTIONS)} documented exceptions")
     return 1 if findings else 0
