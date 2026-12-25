@@ -30,7 +30,7 @@
 #   cwp_mr_concession_payer   flag: pays the grant cost; cwp_mr_grants_recent (value): its direct subjects with
 #                             cwp_mr_granted, recounted monthly; the cost multiplier is capped at 4 (cwp_mr_concession_mult)
 #   cwp_mr_emergency_payer    flag: pays for at least one emergency; cwp_mr_emergency_total (value)
-#   cwp_mr_tide_cd            timed flag, 12 months: an emergency adds to the tide at most once a year per overlord
+#   cwp_mr_tide_cd            timed flag, 12 months: an emergency adds infamy and a tide step at most once a year per overlord
 #   cwp_mr_toast_colony       country: the colony named by toast cwp_mr.3 (removed by the event)
 # Globals: cwp_mr_tide_pending (tide steps owed to the Winds of Change bar; read by cwp_tide_bar and reset by
 #   cwp_decolonization_monthly_update), cwp_mr_colonies (count for the Winds of Change status line), cwp_mr_tide_total (all tide steps ever, for observer runs).
@@ -277,7 +277,12 @@ cwp_mr_emergency = {
 		}
 	}
 	scope:cwp_mr_overlord ?= {
-		change_infamy = 2
+		# At most once a year for all colonies together, like the tide step: infamy fades by 3 a year, so repeated
+		# emergencies in a large empire never make it a pariah by themselves. Must stay above the cooldown's set.
+		if = {
+			limit = { NOT = { has_variable = cwp_mr_tide_cd } }
+			change_infamy = 2
+		}
 		hidden_effect = {
 			set_variable = cwp_mr_emergency_payer
 			cwp_mr_update_emergency_cost = yes

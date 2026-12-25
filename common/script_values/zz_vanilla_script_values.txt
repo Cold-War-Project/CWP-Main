@@ -3472,9 +3472,13 @@ REPLACE:state_infamy_value = {
 	}
 
 	# Cold War Project: "territorial integrity" (UN Charter, Article 2(4)). Taking land from a state the international
-	# community recognizes costs half as much again; unrecognized breakaway, warlord and rogue states get the rank
-	# discount (country_infamy_generation_against_unrecognized_mult) above instead. Not for an overlord taking from its
-	# own subject, scripted unifications or divided nations (recognition rule, 2026-12-02).
+	# community recognizes costs twice as much (1.5 until 2026-12-24). Conquering (Conquer State, Annex Country) an
+	# incorporated state without a claim is worth at least 15, or 40 when it is the last state of an independent
+	# country, which ceases to exist (Kuwait, 1990); rank, technology and the game rule scale it afterwards.
+	# Subjugation and liberation goals get no minimum: they save neither of the two scopes tested below. Unrecognized
+	# breakaway, warlord and rogue states get the rank discount (country_infamy_generation_against_unrecognized_mult)
+	# above instead. Not for an overlord taking from its own subject, scripted unifications or divided nations.
+	# docs/agents/areas/infamy.md has the reasoning and numbers.
 	if = {
 		limit = {
 			scope:infamy_target_state.owner = {
@@ -3492,7 +3496,35 @@ REPLACE:state_infamy_value = {
 		}
 		multiply = {
 			desc = "cwp_infamy_territorial_integrity"
-			value = 1.5
+			value = 2
+		}
+		if = {
+			limit = {
+				is_incorporated = yes
+				OR = {
+					exists = scope:infamy_ignores_claim	# saved by vanilla's conquer_state
+					exists = scope:cwp_infamy_conquest	# saved by annex_country (zz_vanilla_war_goal_types.txt)
+				}
+				NOT = { has_claim_by = root }
+			}
+			if = {
+				limit = {
+					scope:infamy_target_state.owner = {
+						is_subject = no
+						any_scope_state = { count = 1 }
+					}
+				}
+				min = {
+					desc = "cwp_infamy_extinguished_country_minimum"
+					value = 40
+				}
+			}
+			else = {
+				min = {
+					desc = "cwp_infamy_seized_state_minimum"
+					value = 15
+				}
+			}
 		}
 	}
 
