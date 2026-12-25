@@ -1,17 +1,20 @@
 # Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`, `cwp_nq_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change", "Eastern Bloc" and "The National Question", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change", "Eastern Bloc" and "The National Question", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; "The National Question" and the crisis room have not been looked at there.
+
+The other four windows were opened in the game on 25 Dec 2026. What that showed is repaired: empty rows of figures, a map without colors, gray flags. These repairs and the frame that comes out of the side have not been seen there yet.
 
 ## Files
 
 | File | What |
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
-| `gui/00_cwp_ui_drawer.gui` | The drawer: a wide window that comes out of the side of the screen. Used by the intelligence window and Mission Control |
+| `gui/00_cwp_ui_drawer.gui` | The drawer: the frame of a wide window under a second name, for the intelligence window and Mission Control, which each create a panel of their own |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
 | `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel, one on its politics panel) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
+| `gui/cwp_ui_board_back.gui`, `gui/scripted_widgets/cwp_ui_board_back_widgets.txt` | The panels behind the wide windows, one for each width |
 | `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
 | `gui/cwp_coldwar_board.gui` | The window "Cold War" and the clock that opens it |
 | `gui/cwp_balance_board.gui` | The window "The Military Balance" and the buttons that open it |
@@ -38,10 +41,25 @@ The parts that all windows of the mod share, the places in the main interface th
 ## A new window
 
 1. `cwp_ui_board` (wide, beside the sidebar) or `cwp_ui_panel` (as wide as the game's own panels). Fill the blocks: `board_visible` with `[GetVariableSystem.HasValue('cwp_window', 'x')]`, `board_title`, `board_icon`, `board_content`, and `board_opened` with an `on_finish = "[GetScriptedGui('x').Execute(...)]"` if script has to prepare something.
-   **Opened from the sidebar? Then a drawer** (Jack, 25 Dec 2026: a wide window must not look as if it could be dragged around or minimized; the organizations panel is the example). `cwp_ui_drawer` takes the blocks of `cwp_ui_board`, except that `drawer_visible` stands for `board_visible` and there is no `board_tabs`. It needs a second widget, `cwp_ui_drawer_back`, with the same `drawer_visible` and a `drawer_width` of 64 more than the content (53 for the sidebar and a margin). The back is the panel itself, drawn below the game's interface, so that it runs under the sidebar and the top bar down to the lower edge of the screen. The content lies above the interface, 60 from the left edge, and must end above the map lens bar, y 997 (`board_size` up to 1448 x 910). An open lens closes when a drawer opens; one that is opened afterwards stands half behind the content, as with `cwp_ui_board`. While a drawer is open the clock below the date is hidden: name a new drawer there in `gui/cwp_ui_root.gui`. `drawer_behind` is for pictures that go on behind the sidebar.
+   Every wide window comes out of the side of the screen (next section). The intelligence window and Mission Control do it through `cwp_ui_drawer` and `cwp_ui_drawer_back`, the same frame with one name, `drawer_visible`, for the condition of both widgets. So each of the two creates a back of its own instead of using one of `gui/cwp_ui_board_back.gui`; Mission Control needs that, because its Earth goes on behind the sidebar (`back_behind`). A new window takes `cwp_ui_board`.
 2. Add `gui/<file>.gui = <name of the widget>` to a file in `gui/scripted_widgets/`; for a drawer one line for each of its two widgets, the back first.
 3. A place that opens it: define `cwp_ui_slot_<x>` from `cwp_ui_slot` in the window's own file. The first loaded definition of a type wins, so it replaces the empty one in `zz_cwp_ui_defaults.gui`, and without the file the place is empty.
-4. Draw it: `tools/gui_preview/README.md`. Free room at 1920 x 1080: x 56 to 1508, y 90 to 995 (right of it stand the construction box and the outliner).
+4. Draw it: `tools/gui_preview/README.md`. Free room at 1920 x 1080: x 53 to 1516, y 85 to 997 (right of it stand the construction box and the outliner).
+
+## The frame of a wide window
+
+A wide window comes out of the side of the screen, like the game's own panels and the organizations panel: it cannot be dragged or minimized, so it must not look like it (Jack, 25 Dec 2026). It is two widgets, because the game has one layer below its interface and one above it.
+
+- `cwp_ui_board_back` is the panel, below the interface: from behind the sidebar and the top bar down to the lower edge of the screen, with a frame and a shadow only on its free side. `gui/cwp_ui_board_back.gui` creates one for each width in use. **A new wide window adds its `cwp_window` there**, or a third panel if it is much narrower.
+- `cwp_ui_board` is what stands on the panel, above the interface, whose "Paused" sign, construction box and messages would cover it otherwise: the head, 18 higher than the 48 that `board_size` counts for the title, and the content.
+
+**Size.** `board_size` may be up to 1452 x 893. The window then ends just above the map lens bar (y 997 of 1080). It takes the clicks of whatever it covers, so it must not reach further.
+
+**Larger interface scales, smaller screens.** At an interface scale of 120% a screen of 1920 x 1080 has room for 1600 x 900. The template `cwp_ui_fit` shrinks both widgets toward their upper left corner until lens bar and outliner are as free as before: 0.78 at 120%, 0.56 at 150%. Nothing else has to be done for it. Draw a new window with `--size 1600x900` too, to see whether its smallest words can still be read.
+
+**Map lenses.** An open lens pushes its bar up by 200, under the window. So the panel closes an open lens when it appears, and `cwp_ui_rules` closes the window when a lens opens. The organizations panel is as narrow as the game's own and stays.
+
+**What it covers.** The place of the clock below the date, unless it is one of the narrow ones, 1240 wide: `cwp_ui_hud_coldwar` is away while a window lies there. A new narrow window is added to its condition. Escape or the button in the head closes every window.
 
 ## Engine facts (checked in the game or in the vanilla files)
 
@@ -51,7 +69,7 @@ The parts that all windows of the mod share, the places in the main interface th
 - A panel of the game's own and a window of ours stand in the same room: `cwp_ui_rules` closes one when the other opens.
 - The country's right-click menu (`RightClickMenuManager.ShowForCountry`) opens over our window and leaves it open. The game's flags open the country panel instead, which closes ours. So a click on a flag in our windows opens the menu.
 - Layers (`layers.gui`): `layer_ingame_menu` lies UNDER the game's interface, so its "Paused" sign, construction box and messages cover a window there (seen in game). `cwp_ui_board` therefore uses `layer_ingame_menu_save`, which vanilla does not use: above the interface with its map lens bar (both stand in `ingame_hud`; `layer_lens_toolbar` is not used by any vanilla window), below events, menus and tooltips. So a window over the lens bar covers it and takes its clicks, also the bar that an open lens has pushed up by 200. It hides itself while the pause menu is open, because that one belongs to the interface.
-- One widget has one layer. What must lie partly under and partly over the interface is two widgets (`cwp_ui_drawer_back` and `cwp_ui_drawer`; not yet seen in the game).
+- One widget has one layer. What must lie partly under and partly over the interface is two widgets (`cwp_ui_board_back` and `cwp_ui_board`; not yet seen in the game).
 - Right of the game's top bar stand its "Current Situation" button and up to ten alerts and proposals (x 720 to 1420, y 0 to 66). Free places for a button of ours: below the date (x 1346 to 1478, y 78 to 152), left of the map lenses (x 616 to 740, y 1000 to 1080). A panel of the game's own reaches to x 615.
 - `GetPlayerJournalEntry` is only known to find entries that belong to a country. For entries without one (our world-wide ones), take `AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries` and compare `JournalEntry.GetType.GetKey`.
 - `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country. `.GetLargestStateInRegion`, a state, cannot follow it directly ("requires non const promote", seen in the log): set `datacontext = "[GetStateRegion('STATE_X')]"` and ask `StateRegion.GetLargestStateInRegion`.
@@ -71,6 +89,8 @@ The parts that all windows of the mod share, the places in the main interface th
 - What appears when a window opens gets the pair of the game's `default_content_fade`: `_show` goes to the final look in one state of real length, `_hide` sets the look to start from, with `duration = 0` (`cwp_ui_world_colors_on`). The final look also stands in the widget's own values, so that it is there even if no state runs; the first time a window opens, it may simply be there. A `_show` of no length that made a widget dark and handed over with `next` left it dark in our windows: the figures, the map's colors and the clock were missing in the first look at them. Why is not known. The game's files have such a `_show` only where nobody would notice a fault (`add_wargoal_panel.gui`, `diplomatic_play_panel.gui`); where it counts, they start dark with `trigger_on_create = yes` (`popups.gui`, `credits_window.gui`), and so does the crisis room (not yet seen in the game). Round bars were drawn all the same: they do not take over the transparency of what they stand in.
 - What stands in the `marker` of a bar rides on the end of its filled part, also outside the marker's own box with `allow_outside = yes`: so the flags climb their poles. `modify_texture` with `blend_mode = alphamultiply` cuts a hole through which one sees what lies below (both seen in the game).
 - Taken from vanilla files, not yet seen in one of our windows: stripes over a colored shape are a `modify_texture` with `spriteType = Corneredtiled` and `blend_mode = alphamultiply` (`power_bloc_panel.gui`); `FancyTooltip_Character` needs a `datacontext` that is a character, not a country.
+- `scale` takes a function, and what stands inside shrinks with it. The game's front end fits whole screens that way: `ScaleToFitElementInside('(int32)1920', '(int32)1080')` is the factor at which something of that size just fits the screen (`frontend_main.gui`, `frontend_bookmarks.gui`). Sums go through `Min_float`, `Add_float`, `Subtract_float`, `Multiply_float` and `Divide_float`, with numbers written as `'(float)0.5'`. A shrunken widget keeps its upper left corner and its `position`: the flag of the country panel is 550 x 309 at `{ 5 13 }` with a scale of 0.57, and the key over it begins at that corner (`country_panel.gui`). Not yet seen in one of our windows.
+- A `state` with `trigger_when` runs once each time its condition becomes true. `GetLensToolbar` reaches the map lens bar from anywhere (`GetLensToolbar.IsAnyLensOpen`, `GetLensToolbar.Close`; `right_click_menu.gui`), while `LensToolbar` alone is known only inside `lens_toolbar.gui`. Choosing between two names of an interface variable is `Select_CString(<condition>, 'a', 'b')`. All from the game's files and lists of functions, not yet seen in the game.
 
 ## Test scenes
 
