@@ -1,0 +1,61 @@
+# The slide into corporate rule ("The Hollow State")
+
+A country can hand its public services to private firms one law at a time, and take each back the same way. Nothing
+forces it. Untested in game.
+
+## The seven services
+
+`cwp_slide_count_now` counts them; `cwp_slide_recount` stores the count in `cwp_slide_count_var` when a law is
+activated and once a year, only for countries with `economic_globalization`.
+
+| Service | Private law | Public answer |
+|---|---|---|
+| Hospitals | `law_private_health_insurance` | any other health law |
+| Schools | `law_private_schools` | any other school law |
+| Lobbying | `law_corporatized_lobbying` | any other lobbying law |
+| State industry | `law_corporate_deregulation` (needs laissez-faire) | any other corporate law |
+| Police | `law_cwp_contract_policing` | `law_dedicated_police` and others |
+| Army | `law_cwp_contract_army` | `law_professional_army` and others |
+| Records | `law_cwp_contracted_administration` | `law_appointed_bureaucrats` and others |
+
+## What moves a country
+
+- **Toward private hands:** debt over half the limit (`cwp_slide_fiscal_crisis`, +10% enactment) or default
+  (`_deep`, +20%), and the industrialists' political strength, which five of the seven laws raise.
+- **Back:** the stances in `common/ideologies`, and a contractor that goes under. A country with a contract law, in
+  default or in a year in which GDP fell 7%, has a 35% chance a year of `cwp_slide.1` to `.3`, at most once in 10 years.
+- **AI:** `cwp_slide_ai_private_weight` and `cwp_slide_ai_public_weight` are added to the law weights.
+- **Far end:** all seven private makes an independent republic a Corporatocracy
+  (`common/government_types/cwp_0000_corporatocracies.txt`). Each type keeps the transfer of power the constitution
+  gave it. The file name must sort before the other government types: the first valid type wins.
+
+`je_cwp_hollow_state` opens at two services and shows which is where. It is opened by script and may come back, so it
+must not declare `is_shown_when_inactive` or `possible`. The legitimacy for taking everything back comes once a game.
+
+The contractor is never named: the mod has real companies.
+
+## Near-future pieces (one commit each)
+
+The same tool does something else depending on who holds the service.
+
+| Piece | Technology | In public hands | In private hands |
+|---|---|---|---|
+| Citizen scoring | `machine_learning` | Social Credit System amendment | Consumer Scoring amendment |
+| Patrol robots | `autonomous_vehicles` | a decree, state by state | a country modifier, everywhere |
+| Drones | `infantry_combat_drones` | Combat Drones (existing) | Contract Drones |
+| Arcology | `hyperdense_urbanism` | Public Housing | Company Town |
+| Life extension | `gene_therapies` | lower mortality, dearer health system | longer lives for politicians, resentful poor |
+
+Speed: everything runs on a yearly pulse behind a technology check, or when a law changes. No monthly script.
+
+## Not built
+
+A company that is given a port city and becomes a country of its own. It waits for console tests of company countries.
+
+## To check in game
+
+1. Private laws show their tooltips; stances appear for every interest group.
+2. The entry opens at two, its two lists fit, its status line shows the right number.
+3. All seven: the name and ruler title change, the ruler and election date do not.
+4. The three contractor events: money, law change, approval.
+5. Observer run 1991 to 2021: countries at 0 to 7, moving in both directions.
