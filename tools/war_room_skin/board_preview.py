@@ -37,11 +37,10 @@ REACH, INSIDE, OUTSIDE, WIDTH, EDGE, EDGE_SOFT, EDGE_MUL = 160.0, 0.8, 1.0, 0.5,
 # gfx/map/environment/environment.txt. HAZE is the light that CwpBoard() lays over everything.
 CURVE, WHITE, HAZE = (0.318, 0.145, 0.148, 0.423, 0.025, 0.288), 4.20, 0.0068
 
-# gfx/FX/pdxborder.shader. The game: black, half transparent, 1.5 pixels of the map wide. The war room:
-# light, density, and how many pixels of a picture 1080 pixels high a line spans.
-RIBBON = 1.5
-LINE = (0.0, 0.5, 0.0)
-LINE_WAR_ROOM = (0.75, 0.9, 1.65)
+# gfx/FX/pdxborder.shader. The game: black, half transparent, 1.5 pixels of the map wide. The war room: the same
+# with soft edges, and never thinner than 1.2 pixels of a picture 1080 pixels high. From far away the game's own
+# line breaks into dots, which --vanilla does not show.
+RIBBON, THINNEST = 1.5, 1.2
 
 # What common/dynamic_country_map_colors and dynamic_country_names give by script at the start.
 COLOURS = {"RUS": (0.35, 0.0208, 0.0175), "FRA": (0.15, 0.39, 0.61), "TUR": (0.92, 0.25, 0.17)}
@@ -99,7 +98,7 @@ def countries():
     """Owner of each province at the start and the colour each country has on the map."""
     owner, tags = np.full(1 << 24, NOBODY, np.int16), []
     states = text("common/history/states/*.txt")
-    for tag, provinces in re.findall(r"country\s*=\s*c:(\w+)\s+owned_provinces\s*=\s*{([^}]*)}", states):
+    for tag, provinces in re.findall(r"country\s*=\s*c:(\w+)\s+(?:state_type\s*=\s*\w+\s+)?owned_provinces\s*=\s*{([^}]*)}", states):
         if tag not in tags:
             tags.append(tag)
         owner[[int(p, 16) for p in re.findall(r"x([0-9A-Fa-f]{6})", provinces)]] = tags.index(tag)
@@ -145,17 +144,17 @@ def war_room(tex, colour, paint):
     return tex + (land - tex) * clip(paint / INSIDE)[..., None] + HAZE
 
 
-def borders(who, step, unit, kind):
-    """How much of the border ribbons covers each point. Coasts have none, and both countries draw theirs."""
+def borders(who, step, unit, vanilla):
+    """How dark the border ribbons make each point. Coasts have none, and both countries draw theirs."""
     land, line = who >= 0, np.zeros(who.shape, bool)
     for a, b in ((np.s_[:, 1:], np.s_[:, :-1]), (np.s_[1:], np.s_[:-1])):
         cut = (who[a] != who[b]) & land[a] & land[b]
         line[a] |= cut
         line[b] |= cut
-    _, density, wide = kind
-    away = ndimage.gaussian_filter((ndimage.distance_transform_edt(~line) + 0.5) * step, 1 / step) - 0.5
-    cover = clip(wide / 2 - away / unit) if wide else away < max(RIBBON, step) / 2
-    return 1 - (1 - density * cover) ** 2
+    away = ndimage.gaussian_filter((ndimage.distance_transform_edt(~line) + 0.5) * step, 0.5 / step)
+    wide = max(RIBBON / unit, THINNEST)
+    cover = away < max(RIBBON, step) / 2 if vanilla else clip((wide + 1) / 2 - away / unit)
+    return 1 - (1 - 0.5 * cover) ** 2
 
 
 def picture(at, vanilla, size=(1920, 1080), names=True):
@@ -198,8 +197,7 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
         noise = {"shore": tile(u * 40, v * 40, 0), "step": step}
     sea, land = who == SEA, (who != SEA) & (who != LAKE)
     out = paper_map(tex, sea, land, colour, paint, noise) if vanilla else war_room(tex, colour, paint)
-    kind = LINE if vanilla else LINE_WAR_ROOM
-    out += (kind[0] - out) * borders(who, step, h / 1080, kind)[..., None]
+    out *= 1 - borders(who, step, h / 1080, vanilla)[..., None]
     out[~inside], who[~inside] = 0.35 if vanilla else 0.002, NOBODY
     cut = pad // step
     out, who = out[cut:-cut, cut:-cut], who[cut:-cut, cut:-cut]
