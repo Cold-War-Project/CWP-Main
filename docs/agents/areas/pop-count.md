@@ -56,22 +56,19 @@ timed.
   plain run and 24,500 in the hiring limit's run; world GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much between runs
   anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps nearly all of
   the drop and lets rich countries decide twice as often. That value has not been timed.
-- **Shorter construction queues.** Each investment decision looks through its country's queue. The AI may now queue about a third as many
-  projects (`CONSTRUCTION_MAX_NUM_*_CONSTRUCTIONS_SCALED` 0.015, vanilla 0.05; upper limits 300 and 30, vanilla 999 and 99), and every source of
-  `country_max_weekly_construction_progress_add` (base values, five technologies, command economy, interstate highways) is four times
-  what it was, so on paper the same construction output can be used at every date. Change the two together. Two AI backstops that count queued
-  levels were lowered with it (`cwp_ai_effects.txt`). For players: a project finishes up to four times sooner if the country has the
-  construction output, and fewer run at once. Monuments, canals and wartime
-  barracks are quicker too.
-- **Nine months with everything on this page (550a04462): 6.30 minutes against 7.37, 14.5% faster**, about 8.4 minutes a game year.
-  Part of the game's memory was swapped out in that run, which may have cost a little. Between January 2003 and January 2004 the world
-  gained about 22,800 productive levels a year (hotfix 21,250 on the same count), GDP grew 4.2% (3.1%), the investment pools ended at
-  21.8 billion (21.6), and queues held 2,900 projects (6,600). All of the gain is in the simulation steps; about 143 ms a tick passes
-  outside them, as before.
-- **Don't trust one-month tests of the queues.** August 2002 took 55.1 seconds on the hotfix, 49.0 with everything before the queues and
-  42.0 with them. But the save's queues were far above the new limits, so the AI made no investment decisions until they had drained.
-  By December 2003 the queues stood at their limits and investment took 52 ms a tick again, against 59 before the shorter queues in
-  that August. So the queues' lasting effect on speed is probably small. A nine-month run without them is still to be timed.
+- **Nine months with everything on this page (c20136193): 6.38 minutes against 7.37, 13.5% faster**, about 8.5 minutes a game year. Of a
+  tick's 353 ms, about 40% passes outside the simulation steps the game lists, as before. Over the year from January 2003 the world
+  gained 21,900 productive levels (hotfix 21,250 on the same count), GDP grew 3.0% (3.1%) and the investment pools ended at 22.4
+  billion (21.6). Pops fell to 120,600 (145,700).
+- **Shorter construction queues, tried and taken out** (revert 63fa32361 to get them back). Each investment decision looks through its
+  country's queue, so the AI was allowed about a third as many projects (`CONSTRUCTION_MAX_NUM_*_CONSTRUCTIONS_SCALED` 0.015, upper
+  limits 300 and 30), with every source of `country_max_weekly_construction_progress_add` four times as high so that the same output
+  could be used. Nine months took 6.30 minutes: 1.3% less, within the reading error. Queues held 2,900 projects instead of 6,000,
+  22,800 levels were gained, and GDP grew 4.2%, though GDP differs that much between runs anyway. As a gameplay change it finishes a
+  project up to four times sooner when the country has the output, with fewer under way at once.
+- **Don't trust one-month tests when a limit is lowered.** August 2002 took 55.1 seconds on the hotfix, 49.0 on c20136193 and 42.0 with
+  the shorter queues. The save's queues were far above the new limit, so the AI made no investment decisions until they had drained.
+- Playing as Iberia instead of observing took the same time (55.1 seconds for August 2002).
 - Tried on top and dropped, no clear gain: 5 to 10 levels per investment decision (48.0), following a finished level with another (49.3),
   and slower wage changes, hiring retries, trade, politics and migration together (49.2). Frame caps, vsync off and the lowest graphics
   preset did not help either. The launch option `-disable_renderframeifneeded` cut a tick from 414 to 312 ms once, with a choppy picture.
