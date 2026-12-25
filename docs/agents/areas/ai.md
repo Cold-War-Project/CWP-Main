@@ -249,7 +249,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       from `tools/labour_density/factors.tsv`. Changes 11 and 14's "levels a month" and "projects per type" are
       these caps. The monthly cap keeps total output, not each good's share (high-f goods at the front of the
       list can use it up); details and known effects in [labour-density.md](labour-density.md).
-    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
+    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 40` (base 40, techs up to +120; all four times the first values since the queues were shortened, see pop-count.md):
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
 
