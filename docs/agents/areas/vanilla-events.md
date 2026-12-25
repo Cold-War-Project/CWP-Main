@@ -93,8 +93,7 @@ ports an event:
 - Left as they are: `sol_events` and the strike events (switched off on purpose), `labour_associations` events that do not
   know `law_factory_councils` and `law_cwp_social_partnership`, `famine_events.4`, `lobby_proposal.1`/`.2`/`.4`.
 
-- `ai_avoids_radicals` / `ai_wants_radicals` are `always = no` mod-wide (rebuild): 347 `ai_chance` uses in live events
-  no longer steer the AI toward or away from radicalizing options. For the AI thread.
+- `ai_avoids_radicals` / `ai_wants_radicals` steer the AI again since 2026-12-23 ([ai.md](ai.md) item 30).
 - About 15-25 KEEP events have small dated flavor lines (reviewer's estimate); not rewritten.
 - Pictures on live events in vanilla-only files were not swapped where that would need a new overwrite file; list in
   the phase B report.

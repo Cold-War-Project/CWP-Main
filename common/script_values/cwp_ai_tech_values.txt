@@ -1,0 +1,311 @@
+﻿# Cold War Project: which countries want which kind of technology (docs/agents/areas/ai.md item 29).
+# A technology's ai_weight is its base priority (1 ordinary, 1.15 important, 1.3 key) times at most one of the values
+# below (columns ai_weight and ai_profile of tools/tech_tree/tree.csv) times the pace of its era
+# (cwp_ai_tech_pace_values.txt, generated). Country scope. 1 = no preference.
+# Keep the preferences small. The engine rolls each weight with a random factor of up to 2, so 1.2 already decides most
+# close calls, and its penalty for technology ahead of its time counts only the same category: in the order model
+# (ai.md item 29) preferences of 1.5 to 2 without the pace sent the superpowers through the military tree to the 1990s
+# by 1975, with production stuck in the 1950s.
+# The conditions are regime, strategy, rank and geography, never a date or a tag (Jack, 2026-12-18: AI weights follow
+# what countries of that kind really did). Values below 1 that come from a regime's own choices are dropped for a
+# country playing to win against a player (cwp_ai_motives_apply); those that come from means or geography are not.
+
+# Heavy industry, machinery, chemicals, materials: the planned economies' first priority and the core of every
+# industrialisation drive. Landed regimes that lived on rents left it alone.
+cwp_ai_tech_heavy = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				has_strategy = ai_strategy_superpower_industrial_complex
+				has_strategy = ai_strategy_industrial_expansion
+				has_strategy = ai_strategy_postwar_reconstruction
+			}
+		}
+		multiply = 1.2
+	}
+	if = {
+		limit = { cwp_ai_motive_patrimonial = yes }
+		multiply = 0.75
+	}
+}
+
+# Mining and forestry: raw material exporters and the planned economies.
+cwp_ai_tech_mining = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				has_strategy = ai_strategy_resource_expansion
+				has_strategy = ai_strategy_colonial_extraction
+			}
+		}
+		multiply = 1.2
+	}
+}
+
+# Oil and gas: the producers.
+cwp_ai_tech_petroleum = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_petroleum_export_economy
+				has_strategy = ai_strategy_oil_entrepot
+			}
+		}
+		multiply = 1.4
+	}
+	else_if = {
+		limit = { any_scope_building = { is_building_type = building_oil_rig } }
+		multiply = 1.2
+	}
+}
+
+# Cars, household goods, packaged food, television, mass travel: the market economies' consumer society. The planned
+# economies put it last as long as no reform course is open (cwp_ai_motive_defence is the hardline plan).
+cwp_ai_tech_consumer = {
+	value = 1
+	if = {
+		limit = { cwp_ai_motive_defence = yes }
+		multiply = 0.7
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+			cwp_ai_motives_apply = yes
+		}
+		multiply = 0.85
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_high_value_export_economy
+				has_strategy = ai_strategy_superpower_industrial_complex
+				has_strategy = ai_strategy_maintain_hegemony
+			}
+		}
+		multiply = 1.2
+	}
+	if = {
+		limit = { cwp_ai_motive_patrimonial = yes }
+		multiply = 0.9
+	}
+}
+
+# Electronics, computers, networks: the export economies (Japan, later South Korea and Taiwan) and the superpowers.
+# Planned economies fell behind: their ministries copied older foreign designs.
+cwp_ai_tech_electronics = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_high_value_export_economy
+				has_strategy = ai_strategy_superpower_industrial_complex
+				has_strategy = ai_strategy_maintain_hegemony
+			}
+		}
+		multiply = 1.3
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+			cwp_ai_motives_apply = yes
+		}
+		multiply = 0.8
+	}
+	if = {
+		limit = { literacy_rate < 0.4 }
+		multiply = 0.75
+	}
+}
+
+# Farming and fishing: agricultural exporters, and large poor countries that must feed themselves (the Green
+# Revolution in India, Pakistan, Indonesia and China).
+cwp_ai_tech_farming = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				has_strategy = ai_strategy_agricultural_expansion
+				has_strategy = ai_strategy_plantation_economy
+				AND = {
+					total_population >= 50000000
+					gdp_per_capita_ranking > 60
+				}
+			}
+		}
+		multiply = 1.3
+	}
+}
+
+# Reactors for power: states with the means. Most countries never built one.
+cwp_ai_tech_nuclear_energy = {
+	value = 0.6
+	if = {
+		limit = {
+			OR = {
+				country_rank >= rank_value:major_power
+				cwp_is_nuclear_power = yes
+			}
+		}
+		value = 1.2
+	}
+}
+
+# Clean air, climate science, renewables: rich elected governments with voters who ask for it.
+cwp_ai_tech_environment = {
+	value = 0.85
+	if = {
+		limit = {
+			cwp_coup_electoral_democracy = yes
+			gdp_per_capita_ranking <= 30
+		}
+		value = 1.2
+	}
+}
+
+# Laboratories and universities: the leading powers, the export economies and countries with an educated population.
+cwp_ai_tech_science = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				country_rank >= rank_value:great_power
+				has_strategy = ai_strategy_high_value_export_economy
+			}
+		}
+		multiply = 1.3
+	}
+	else_if = {
+		limit = { literacy_rate >= 0.65 }
+		multiply = 1.1
+	}
+	else_if = {
+		limit = { literacy_rate < 0.4 }
+		multiply = 0.8
+	}
+}
+
+# Banking, credit, corporate organisation: market economies. A command economy has little use for them.
+cwp_ai_tech_finance = {
+	value = 1
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+			cwp_ai_motives_apply = yes
+		}
+		multiply = 0.75
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_laissez_faire }
+		multiply = 1.2
+	}
+}
+
+# Medicine: states that run a public health service, whatever their politics (the USSR, later Britain's NHS and Cuba).
+cwp_ai_tech_health = {
+	value = 1
+	if = {
+		limit = { has_law_or_variant = law_type:law_public_health_insurance }
+		multiply = 1.15
+	}
+}
+
+# Diplomacy: the powers with a world role.
+cwp_ai_tech_diplomacy = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				cwp_ai_motive_camp_leader = yes
+				country_rank >= rank_value:great_power
+			}
+		}
+		multiply = 1.2
+	}
+}
+
+# How much a country wants military technology at all; the four fields below start from it.
+# Camp leaders run the arms race; war, a hardline party-state and army rule raise it. A pacifist constitution or an
+# abolished army lowers it, and smaller countries buy weapons rather than develop them.
+cwp_ai_tech_military = {
+	value = 1
+	if = {
+		limit = { cwp_ai_plays_to_win = yes }
+		value = 1.2
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_ai_motive_pacifist = yes
+				has_law_or_variant = law_type:law_disarmed_nation
+			}
+		}
+		value = 0.9
+	}
+	else_if = {
+		limit = {
+			OR = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_ai_motive_defence = yes
+				is_at_war = yes
+			}
+		}
+		value = 1.2
+	}
+	else_if = {
+		limit = {
+			country_rank < rank_value:major_power
+			cwp_coup_army_rules = no
+		}
+		value = 0.85
+	}
+}
+
+# Ground forces.
+cwp_ai_tech_army = {
+	value = cwp_ai_tech_military
+}
+
+# Aircraft, air defence, drones, military electronics: dearer than infantry weapons, so the leading powers' field.
+cwp_ai_tech_air = {
+	value = cwp_ai_tech_military
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		multiply = 1.05
+	}
+}
+
+# Rockets and missiles: the camp leaders and the nuclear powers.
+cwp_ai_tech_missiles = {
+	value = cwp_ai_tech_military
+	if = {
+		limit = {
+			OR = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_is_nuclear_power = yes
+			}
+		}
+		multiply = 1.15
+	}
+	else_if = {
+		limit = { country_rank < rank_value:major_power }
+		multiply = 0.9
+	}
+}
+
+# Ships and naval aviation: navies of some size (20 flotillas); little for a country without a port.
+cwp_ai_tech_naval = {
+	value = cwp_ai_tech_military
+	if = {
+		limit = { has_port_country = no }
+		multiply = 0.5
+	}
+	else_if = {
+		limit = { navy_size >= 20 }
+		multiply = 1.1
+	}
+}
