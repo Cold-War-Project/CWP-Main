@@ -1,4 +1,4 @@
-# The number of pops, and merging the tiny ones
+# Late-game speed: pops, buildings and investment
 
 Part of the performance work Jack asked for on 2026-12-24 (players call the game unplayable after 2000). Script cost is a separate
 subject.
@@ -30,7 +30,7 @@ timed.
   about two thirds of the differences (R² 0.66); buildings, ownership records and units add nothing once pops are counted. It is a
   correlation, so estimates in minutes on this page are rough.
 - Merging, timed: 7.23 minutes against 7.37 for 1 April to 1 January, 1.8% faster and inside the noise. Mondays were no faster. Live
-  pops were 138,300 with merging against 143,200 without it (3.4% fewer), far below the ceiling. Merging is not the answer.
+  pops were 138,300 with merging against 143,200 without it (3.4% fewer), far below the ceiling. Merging is not the answer and is no longer in.
 - The mod's monthly to yearly pulse scripts, switched off: 7.20 minutes for the same nine months, 2.3% under the 7.37 of the plain
   build and inside the reading error of about 2.5%. Mondays took 5.5 seconds on average, against 5.4. Pulse script of the hotfix is
   not the cause. Scripts the engine evaluates outside the pulses (AI weights, journal entries, `possible` blocks) were not switched off.
@@ -52,14 +52,18 @@ timed.
   country. Our budgets are about 100 times vanilla's. Worked out from the saves that is 138 a tick worldwide in 1947, 131 in 1962,
   288 in 1991 and 476 in 2002. The construction queues each decision may look through grew from 680 entries (1947) to 4,850 (1991) and
   6,770 (2002). A divisor of 10 million brings 2002 back to about 140. **Timed: 6.75 minutes against 7.37, 8% faster**, with as many
-  pops as before. In the end save, 13 months later, the world had gained about 21,500 productive levels a year, against 26,300 in the
-  plain run and 24,500 in the hiring limit's run; world GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much between runs
-  anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps nearly all of
-  the drop and lets rich countries decide twice as often. That value has not been timed.
+  pops as before. In its end save, 13 months later, the world had gained 16,900 productive levels a year, against 21,250 in the plain
+  run and 19,400 in the hiring limit's run (one count for every run on this page: farms, mines, factories, power and services; no
+  government, military, trade, port or ownership buildings). World GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much
+  between runs anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps
+  nearly all of the drop and lets rich countries decide twice as often. It also applies to a player's private investors: to check, a
+  rich player country's investment pool and private queue over a few years.
 - **Nine months with everything on this page (c20136193): 6.38 minutes against 7.37, 13.5% faster**, about 8.5 minutes a game year. Of a
   tick's 353 ms, about 40% passes outside the simulation steps the game lists, as before. Over the year from January 2003 the world
-  gained 21,900 productive levels (hotfix 21,250 on the same count), GDP grew 3.0% (3.1%) and the investment pools ended at 22.4
-  billion (21.6). Pops fell to 120,600 (145,700).
+  gained 21,900 productive levels (plain hotfix 21,250), GDP grew 3.0% (3.1%) and the investment pools ended at 22.4
+  billion (21.6). Pops fell to 120,600 (145,700). Joblessness among
+  groups under 2% of their state was 23.8% (21.7%). This still included the pop merging, so expect a little less without it. A year
+  is too short to show what the rule on new industrial sites does; that needs a run from 1946.
 - **Shorter construction queues, tried and taken out** (revert 63fa32361 to get them back). Each investment decision looks through its
   country's queue, so the AI was allowed about a third as many projects (`CONSTRUCTION_MAX_NUM_*_CONSTRUCTIONS_SCALED` 0.015, upper
   limits 300 and 30), with every source of `country_max_weekly_construction_progress_add` four times as high so that the same output
@@ -126,13 +130,15 @@ Soviet and 18 of 34 Chinese states would be open.
 
 `common/defines/cwp_graphics.txt` had switched off the limit on city buildings drawn from far away, on top of a denser city grid
 (`GRID_SCALE` 0.6, vanilla 1.1). Vanilla hides 70% of a city's buildings at a camera distance of 400 and 95% from 600; we now use its
-values again. Cities grow through the campaign, so this may weigh most on late years and weak graphics cards. Not timed yet. To check
+values again. Cities grow through the campaign, so this may weigh most on late years and weak graphics cards. On the test
+machine it saved no game time (7.33 minutes against 7.37). To check
 in game: a big late city at camera distances of about 300, 400 and beyond 600, by day and night, for emptiness, popping and lights.
 
-## The settings (`common/defines/cwp_defines.txt`)
+## Stronger pop merging: tried and taken out
 
 Vanilla merges a pop into another of its profession in the same building under 30 to 50 workers, if the building has 3 or 4 such pops.
-We merge under 100 workers, climbing to 250 when the world has 100,000 pops, from 2 such pops up.
+We tried under 100 workers, climbing to 250 when the world has 100,000 pops, from 2 such pops up (`POP_MERGE_*`, commit 25c5e0e86). It
+saved 1.8%, inside the reading error, and small peoples would have paid for it, so vanilla's values are back. What we knew about it:
 
 - **At most 19% of late pops qualify** (25,900 of 134,800 in 1991, 26,700 of 143,100 in 2002). Expect less: about 6,000 pops that
   already meet vanilla's own limits are still there in both saves, because the clean-up is slow, tiny pops keep forming, or the rule
@@ -140,11 +146,10 @@ We merge under 100 workers, climbing to 250 when the world has 100,000 pops, fro
 - **Small peoples lose the most.** If the largest pop of a group absorbs the rest, 0.04% of the world changes culture in one pass, and
   about as many change religion. The two worst cases lose 11% (25,000 people) and 3% (106,000) in 1991, 5% and 4% in 2002. At a
   limit of 500 it is 24% and 4% in 1991, 13% and 11% in 2002. Merging repeats, so a long run must compare small peoples' totals.
-- **It also acts early.** 11% of pops qualify in January 1947, so balance baselines from older builds can move.
-- **Other game rules move too:** the minor rule climbs to 100 workers, and the aggressive one goes from 250 to 500.
+- **It also acts early.** 11% of pops qualified in January 1947.
 - The workforce limit also applies to unemployed pops, which the counts above leave out.
 
-## Two neighbours of these settings
+## Two neighbouring settings
 
 - `POP_DISSOLVE_MAX_TOTAL_SIZE` (vanilla 100 people) clearly works: the number of employed pops per size nearly doubles just above it.
   Don't raise it. It turns workers into dependents, so professions with about 100 jobs a level might never stay staffed.
@@ -152,4 +157,5 @@ We merge under 100 workers, climbing to 250 when the world has 100,000 pops, fro
   that. We use base 100 with `MIN_POPS_PER_PROFESSION` 2, so nearly all jobs in a building go to at most three different pops. After
   thirteen months in the 2002 save, joblessness was 17.1% against 17.0% without the limit, and staffing was unchanged. Among groups
   under 2% of their state it was 24.8% against 21.7%, and a few small peoples were hit harder (Sephardic Jews 29% against 20%). One
-  run each, so single peoples' numbers are uncertain.
+  run each, so single peoples' numbers are uncertain. From 1946 it is untested: compare small groups' joblessness and numbers in
+  1962. If they suffer, try a minimum of 3 first.
