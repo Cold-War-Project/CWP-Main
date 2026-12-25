@@ -1,6 +1,6 @@
 # Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`, `cwp_nq_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change" and "Eastern Bloc", and the crisis room, a window for events. All of them have been opened in the game (two looks, 25 Dec 2026), in the frame that comes out of the side. The second look showed the figures, the map's colors and the crisis room as they should be, but the ruler's flags in the two windows with flagpoles were still gray. Their second repair has not been seen there yet, and neither have a window at an interface scale of 120%, an autosave with a window open, and a crisis in the window "Cold War".
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change", "Eastern Bloc" and "The National Question", and the crisis room, a window for events. All of them have been opened in the game (two looks, 25 Dec 2026), in the frame that comes out of the side. The second look showed the figures, the map's colors and the crisis room as they should be, but the ruler's flags in the two windows with flagpoles were still gray, and "The National Question" asked for a country before it had one. These repairs have not been seen there yet, and neither have a window at an interface scale of 120%, an autosave with a window open, and a crisis in the window "Cold War".
 
 ## Files
 
