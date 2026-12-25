@@ -69,14 +69,14 @@ The historical percentages on this page are quoted from memory. Only the titles 
 
 ## The AI
 
-Once a year a collectivized AI country with debt under 10% and a surplus above 2% of revenue turns one state with half-empty farms into state farms, if the surplus is more than twice what that state would cost (`cwp_farm_state_farm_cost_value`: 85 a week for each staffed level, wet rice 196). In default, or in deficit with debt over 25% of the ceiling, it turns one back.
+Once a year a collectivized AI country with debt under 10% and a surplus above 2% of revenue turns one state with half-empty farms into state farms, if the surplus is more than twice what that state would cost (`cwp_farm_state_farm_cost_value`: 85 a week for each staffed level, wet rice 196). In default, or in deficit with debt over 25% of the ceiling, it turns one back. The game's own AI must not choose state farms (`ai_value = -100000000` on both methods): in the run to 1960 it had turned every Soviet farm by 1950 and nearly every Yugoslav one by 1952.
 
 ## Launch checks
 
 1. USSR, January 1946: all peasant farms run Collective Farms. If the game picked State Farms, or left "No Serfdom", mark `pm_cwp_collective_farm` as the default instead of relying on the order.
 2. **The budget lines.** No vanilla method uses `country_tax_income_add` or `country_expenses_add` (gold mines use `country_minting_add` the same way). Read the Soviet budget: about +38,000. Switch one state: expenses rise by 60 a staffed level.
 3. **Inputs on a peasant farm.** No other peasant farm buys goods. A state farm must buy its 0.2 of each and stay staffed.
-4. **The AI's own method choice.** At base prices collective farms make more profit a level, so the game's AI may undo the yearly script. Count states with `pm_cwp_state_farm` in an observer save of 1960. None, or states that flip back and forth: the engine overrules the script.
+4. **The AI's own method choice.** At base prices collective farms make more profit a level, so the game's AI may undo the yearly script. Count states with `pm_cwp_state_farm` in an observer save of 1960. The run to 1960 showed the opposite: all of them, chosen by the engine. After the repair: none, or states that flip back and forth, means the engine undoes the script's choice; harmless, but then the yearly rule does nothing.
 5. `event cwp_farm.1`: tooltip fits; the numbers match the modifier applied.
 6. Decision after five years: the amendment appears on the law with the modifiers. How often the AI takes it depends on how the engine reads the small weights: no more than one AI country in three within ten years without a famine or a reform.
 7. The two new modifier types give no "unknown modifier type" line, and a contracted country's logging camps show no bonus.

@@ -23,6 +23,27 @@ cwp_builders_count_idle_months = {
 	}
 }
 
+# Country scope, monthly, AI. The budget rule (cwp_builders_outgrow_budget) counts finished sectors only, and the game's AI orders them in
+# waves, one in nearly every state. A planned economy that has sectors under construction in three states waits for those.
+cwp_builders_mark_growth = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_command_economy
+			modifier:country_construction_add > 50
+			any_scope_building = {
+				count >= 3
+				is_building_type = building_construction_sector
+				is_under_construction = yes
+			}
+		}
+		set_variable = cwp_builders_growing_var
+	}
+	else_if = {
+		limit = { has_variable = cwp_builders_growing_var }
+		remove_variable = cwp_builders_growing_var
+	}
+}
+
 # Country scope, monthly, AI. After two years of idle builders a market economy gives up the sectors of its smallest state, at most
 # one state in six months. It keeps three times what its queue can use and 5 points for each million of GDP. A command economy
 # keeps its sectors, because the planner's monthly orders grow with them.
