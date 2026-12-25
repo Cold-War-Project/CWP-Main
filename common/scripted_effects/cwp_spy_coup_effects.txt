@@ -34,10 +34,6 @@ cwp_spy_launch_coup = {
 		}
 	}
 	save_scope_value_as = { name = cwp_spy_suspicion value = var:cwp_spy_s$S$_susp }
-	if = { # Marks "asked" from here on (cwp_spy_coup_month)
-		limit = { has_variable = cwp_spy_s$S$_quiet }
-		remove_variable = cwp_spy_s$S$_quiet
-	}
 	scope:cwp_intel_rival = {
 		if = {
 			limit = { cwp_coup_is_under_way = yes }
@@ -83,6 +79,10 @@ cwp_spy_launch_coup = {
 		}
 		cwp_spy_note_result = { S = $S$ }
 		cwp_spy_cool_down = { S = $S$ }
+		if = { # Marks "asked" from here on (cwp_spy_coup_month)
+			limit = { has_variable = cwp_spy_s$S$_quiet }
+			remove_variable = cwp_spy_s$S$_quiet
+		}
 		set_variable = { name = cwp_spy_s$S$_stage value = 3 }
 		set_variable = { name = cwp_spy_s$S$_months value = 0 }
 		cwp_record_ending_global = { JE = foreign_coup END = launched }
@@ -177,7 +177,10 @@ cwp_spy_recall_now = {
 			set_variable = { name = cwp_coup_backing_withdrawn years = 1 }
 			remove_variable = coup_sponsor
 		}
-		cwp_spy_forget_coup = yes
+		if = { # another sponsor of the same coup keeps its support
+			limit = { var:cwp_spy_coup_by ?= scope:cwp_intel_sponsor }
+			cwp_spy_forget_coup = yes
+		}
 	}
 	cwp_spy_clear_slot = { S = $S$ }
 }
