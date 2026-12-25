@@ -6,7 +6,7 @@ The interface and the map look like the war room of *Dr. Strangelove*. Built on 
 
 ## Two looks, one switch
 
-The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old frames and the old map. The icons and the words cut from the screens (see "Words") are the same in both looks, because icons that databases name, texts and `.gui` files can't follow a theme.
+The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_themes.txt`. Its weight makes it the first choice for everyone who never touched that window. "Default" brings back the old frames and the old map. To offer the look without turning it on, set `dynamic_weight = 0` there (the old look has 1, the highest wins): in all eight themes, only in `cwp_war_room_skin` for the windows, or only in the other seven for the map. The icons and the words cut from the screens (see "Words") are the same in both looks, because icons that databases name, texts and `.gui` files can't follow a theme.
 
 | Part | Files | Without it |
 |---|---|---|
