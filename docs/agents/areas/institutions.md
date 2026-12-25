@@ -45,7 +45,7 @@ This fits "multiracial democracy costs capacity": a liberal state buys rights, n
 
 Only one law makes capacity cheaper: elected bureaucrats, -10% investment cost per Administration level. Two amendments add -5%.
 
-**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Social Security, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics.
+**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics. Social Security follows its own two technologies (last section).
 
 ## 1946 start levels
 
@@ -305,3 +305,37 @@ An institution's name depends on the law that provides it: Education reads "Publ
 - **Known limit:** other engine texts about another country or a power bloc (trigger tooltips such as "Has the X institution", the state incorporation tooltip, principle effects) use the player's name for the institution.
 - **When adding a law that provides an institution**, add its name in both files. For a new institution also add a row in the `.gui` file.
 - Model: The Great Rework (Workshop) names institutions with `GetCustom` inside `institution_x` and compares `Institution.GetNameNoFormatting` with `Localize('institution_x')` in its GUI.
+
+## Social Security grows with the decades (25 December 2026)
+
+Welfare payments top up every worker below a share of the normal wage: 30% a level under old-age pensions. Level 5 is 150%, so most of
+the workforce draws them; level 3 (90%) reaches mainly the unemployed and the poor. Costs on 1 January 1947 in two builds that differ in
+the start level, among other things:
+
+| | Level 5 (next-patch, item 11 run) | Level 3 (combined build 60269e37e) |
+|---|---|---|
+| Netherlands | 84% of income | 33% |
+| Belgium | 77% | 33% |
+| Norway | 69% | 21% |
+| Britain | 64% | 21% |
+| Denmark | 62% | 21% |
+| Australia | 62% | 11% |
+
+At level 5 the Netherlands spent its cash by June 1946 and the AI then cut its army during the war on Java. Starting at 3 repairs 1946, but
+the AI often raises the level again: in the combined run Britain, Sweden, Norway and the Netherlands paid 51 to 71% of income
+again by 1950, and at level 5 in 1962 welfare took 14 to 24% of GDP in Britain, Sweden, the Netherlands and Belgium. Real social transfers there
+were 10 to 13% of GDP in 1960, 13 to 23% in 1970 and 16 to 30% in 1980 ([Lindert, table 1, OECD data](https://personal.lse.ac.uk/LARCINES/SummerSchool/lindert.pdf); health included).
+
+So the ceiling follows the decades, in vanilla too technologies raise it. Old-age pensions allow level 3 (was 5), `management_cybernetics`
+(era 4) adds one and `automated_teller_machines` (era 5) another; `medical_science` no longer gives +5, which had left every law's own ceiling
+without effect. Poor laws start
+from 3 as well and gain the same two levels (Japan, Spain, Portugal and Mexico had 4 or 5 in the 1962 save). Wage subsidies keep 5 (they cost
+the USSR 1 to 4% of income). The Social Revolution entry asks for level 3 or more instead of exactly 5.
+
+**Open.** This postpones the cost, it doesn't cure it. Level 4 took 51% of income in Britain and 58% in the Netherlands in 1950, and level 5 took 74%
+in Britain, 52% in Canada and 48% in Belgium in the 1991 save. If budgets break after the first technology (late 1960s), levels 4 and 5 need a lower payment.
+
+Not run in game. A run to 1962 should show no country above level 3 on pensions before the first of the two technologies and Dutch welfare
+payments (`weekly_expenses`, item 14) under 35% of income from March 1946 on (the first weeks have little income). Watch the standard of living and radicals of the poor in Britain and
+Scandinavia: they lose payments they had at level 5, and movements a small calming bonus. The freed bureaucracy goes to other institutions. A player
+can't build a large welfare state before the late 1960s.
