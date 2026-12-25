@@ -81,8 +81,9 @@ which were all on the paper map. Time all future runs on the paper map (loading 
   while time runs at speed 5 and slow menus; a paused game is normal. Only the player can set it. On
   this branch without the pop merging (a3ae9a203) the month took 49.5 seconds, and 38.5 with the option: 30% under the plain hotfix.
 - Zoomed out to the paper map the same month took 49.7 seconds, 10% faster. With the closer update (d0309a116) a quarter of
-  the same campaign took 118.0 seconds there, against 129.4 and 131.8 zoomed in on Iberia. The launch option was only timed zoomed in, so
-  its gain on the paper map is not known.
+  the same campaign took 118.0 seconds there, against 129.4 and 131.8 zoomed in on Iberia. On the paper map the
+  launch option saves 18%: August 2002 took 35.6 seconds with it and 43.7 without (d0309a116, one run each), at 6 to 13 frames a second
+  against 47 to 59.
 - **Time outside the listed steps** was 158 ms a tick in August 2002, 55 in October 1947 (October 1947 took 13.5 seconds in all), 154 on
   the paper map and 100 with the launch option. So it grows with the world, but not with pops, queues or 3D objects on the map.
 - Playing a country costs nothing extra: August 2002 took 55.1 seconds as Iberia, 52.8 as the USA and 55.1 as an observer.
