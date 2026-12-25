@@ -146,6 +146,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/party-merger.md` | Merger of conservative parties and the dominant-party count (`cwp_rmg_`, `cwp_dp_count_*`) |
 | `areas/games.md` | The Games (`cwp_games_`): the four-year cycle of bids, host, protest, boycott and medal table, the records, the sports programme and the stories, numbers to tune, what a launch must check |
 | `areas/war-room-look.md` | Drawing any window, icon or map texture: the war room theme (skin and map), its switch, the rule of the look, which words were cut from the screens, what to do after a game patch |
+| `areas/gdp-display.md` | GDP shown a thousand times larger (1990 dollars): the script that writes it, what is not scaled, what a launch must check. Read before writing text or an interface that shows GDP. |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
