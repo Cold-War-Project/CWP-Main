@@ -171,4 +171,5 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
 - Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (sources: `gfx/interface/icons/icon_sources.csv`).
+- Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (`tools/icon_art/README.md`).
 - AI weights are all `value = 1`.
