@@ -639,27 +639,6 @@ def paper_texture(w, h, name):
     return grey(0.5 + (fbm(w, h, 160, 61, 3) - 0.5) * 0.05 + (noise(w, h, 1.8, 63) - 0.5) * 0.06)
 
 
-@tex(BG + "round_frame_dec.dds")
-def round_frame_dec(w, h, name):
-    """The ring from straight below: thirty lamps round a black hole in which the subject sits."""
-    t = Tex(w, h, ss=2)
-    c = w / 2
-    d = circle(t.x, t.y, c, c, 116)
-    t.over("#000000", 0.7 * np.exp(-np.square(np.maximum(d - 14, 0) / 7)))
-    t.over("#0C0C0C", cov(t, d - 14))
-    t.over("#080808", cov(t, d + 14))
-    t.over(LAMP, clip(-d - 10) * 0.13 * np.exp((d + 10) / 24))
-    ring(t, d - 12.8, 2.4, 0.66, 0.16)
-    a = 2 * np.pi * (np.arange(LAMPS) + 0.5) / LAMPS
-    m, glow = np.full(t.a.shape, 99, np.float32), np.zeros(t.a.shape, np.float32)
-    for x, y in zip(c + 116 * np.cos(a), c + 116 * np.sin(a)):
-        i = (slice(*np.searchsorted(t.y[:, 0], (y - 26, y + 26))), slice(*np.searchsorted(t.x[0], (x - 26, x + 26))))
-        b = circle(t.x[i], t.y[i], x, y, 5.0)
-        m[i], glow[i] = np.minimum(m[i], b), np.maximum(glow[i], np.exp(-np.square(np.maximum(b, 0) / 7)))
-    t.over(LAMP, 0.30 * glow)
-    return t.over(CORE, cov(t, m))
-
-
 @tex(BG + "revolution_clock_frame.dds")
 def revolution_clock_frame(w, h, name):
     """Hub and rim. Between them the game draws its progress ring: that gap stays clear."""
@@ -708,10 +687,8 @@ def char_bg_frame(w, h, name):
     return line_frame(Tex(w, h), w, h, 37, 2, 1146, 967, 160)
 
 
-def portrait(t, cx, cy, rx, ry, band, wire, n=0, lamp=5.0, power=0.7):
-    """The ring from below, round a face. The game lays the portrait on it, cut to the same ellipse.
-    n: so many lamps burn for somebody who is in the history books. Not at full power: there may be
-    twenty faces in a list."""
+def portrait(t, cx, cy, rx, ry, band, wire):
+    """A steel line round a face. The game lays the portrait on it, cut to the same ellipse."""
     d = ellipse(t.x, t.y, cx, cy, rx, ry)
     v = clip((t.y - cy + ry) / (2 * ry))
     t.over("#000000", 0.6 * np.exp(-np.square(np.maximum(d - band, 0) / (band * 0.45))))
@@ -720,37 +697,8 @@ def portrait(t, cx, cy, rx, ry, band, wire, n=0, lamp=5.0, power=0.7):
     t.over(LAMP, cov(t, d) * 0.12 * np.exp(-np.square((t.x - cx) / (rx * (0.35 + 0.55 * v)))) * np.exp(-np.square(v / 0.6)))
     t.over("#000000", cov(t, d) * clip(1 + d / (band * 1.4)) ** 2 * 0.55)
     ring(t, d - band + wire / 2, wire, 0.66, 0.22)
-    if n:
-        a = np.linspace(0, 2 * np.pi, 2000)
-        r = band * 0.46
-        bulbs = [(x, y, lamp) for x, y in evenly(cx + (rx + r) * np.sin(a), cy - (ry + r) * np.cos(a), n + 1)[1:]]
-        halo(t, bulbs, lamp, 0.25 * power, lamp * 1.4)
-        lamps(t, bulbs, lamp, power)
-    else:
-        ring(t, d - wire / 2, wire * 0.8, 0.30, 0.10)
+    ring(t, d - wire / 2, wire * 0.8, 0.30, 0.10)
     return dither(t)
-
-
-@tex(*(f"portraits/portrait_frame_head{k}.dds" for k in
-       ("", "_small", "_historical_info_link", "_historical_no_info_link")))
-def portrait_frame_head(w, h, name):
-    return portrait(Tex(w, h, ss=3), 80, 80, 63, 69, 9, 2.6, 20 if "historical" in name else 0, 3.0, 0.55)
-
-
-@tex("portraits/portrait_frame_torso.dds", "portraits/portrait_frame_torso_historical_info_link.dds",
-     "portraits/portrait_frame_torso_historical_no_info_link.dds", "portraits/portrait_frame_torso_tsarpoint.dds",
-     "portraits/portrait_frame_torso_historical_info_link_tsarpoint.dds",
-     "portraits/portrait_frame_torso_historical_no_info_link_tsarpoint.dds")
-def portrait_frame_torso(w, h, name):
-    t = Tex(w, h, ss=2)
-    size = (289, 378, 212, 272) if "tsarpoint" in name else (290, 316, 243, 270)
-    out = portrait(t, *size, 20, 4.0, LAMPS if "historical" in name else 0, 6.0)
-    if "no_info" in name or "info" not in name:
-        return out
-    y = size[1] + size[3] + 8           # there is more to read about this one
-    seat(t, 290, y, 31, 0.66)
-    i = np.minimum(circle(t.x, t.y, 290, y - 13, 4.5), round_box(t.x, t.y, 286, y - 5, 294, y + 17, 1))
-    return dither(t.over(SIGN, cov(t, i)))
 
 
 @tex("character_panel/ceo_character_frame.dds")
@@ -811,34 +759,9 @@ def divider_gold(w, h, name):
 
 
 # --- scroll bars, selections -----------------------------------------------------------------------
-@tex("scrollbars/scrollbar_slider.dds", "scrollbars/scrollbar_slider_horizontal.dds")
-def scrollbar_slider(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = round_box(t.x, t.y, 2, 2, w - 2, h - 2, 3)
-    t.over("#3C3C3A", cov(t, d))
-    return ring(t, d + 1, 2, 0.66, 0.35)
-
-
 @tex("scrollbars/scrollbar_track.dds", "scrollbars/scrollbar_track_horizontal.dds")
 def scrollbar_track(w, h, name):
     return Tex(w, h).over("#000000", 0.45)
-
-
-@tex("selections/highlighted_square_selection.dds", "selections/selected_square_selection.dds",
-     "selections/active_square_selection.dds")
-def square_selection(w, h, name):
-    t = Tex(w, h)
-    d = round_box(t.x, t.y, 6, 6, w - 6, h - 6, 5)
-    t.over(LAMP, 0.28 * np.exp(-np.square(d / 4)))
-    return t.over(CORE, line(t, d, 3) * 0.92)
-
-
-@tex("selections/highlighted_circle_selection_big.dds", "selections/highlighted_circle_selection_small.dds")
-def circle_selection(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = circle(t.x, t.y, w / 2, h / 2, w / 2 - 7)
-    t.over(LAMP, 0.28 * np.exp(-np.square(d / 4)))
-    return t.over(CORE, line(t, d, 3.4) * 0.92)
 
 
 @tex("selections/highlighted_square_selection_anim.dds")

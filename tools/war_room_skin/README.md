@@ -32,6 +32,8 @@ The currency desk (`cwp_currency_desk/`) has a painter of its own, `tools/curren
 |---|---|
 | `look/base.py` | Colours, light and materials. Every other module takes them from here |
 | `look/frames.py`, `keys.py`, `bars.py`, `edge.py` | Windows, buttons and tabs, bars, the rim of the screen with the clock |
+| `stage.py`, `look/parts.py` | A small photo studio: builds a piece from outlines and heights in Blender (`pip install bpy numpy scipy pillow etcpak`, no program to install) and photographs it under the ring of lamps. Only painting such a piece needs Blender, not listing or painting the others |
+| `look/dials.py`, `look/chosen.py` | Built that way: steel bezels round charts, signs, faces and goods; the lamp strip on a chosen field and the slider of a scrollbar |
 | `look/gauges.py`, `glows.py`, `markers.py`, `war.py` | Instruments, glows, what stands on the map, war screens |
 | `look/pictures.py` | Maps under window titles and above journal entries |
 | `look/signs*.py`, `signs/*.tsv` | The ivory signs, the same in both looks: one row in a table for each picture, one short function for each word |
