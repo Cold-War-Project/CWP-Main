@@ -6,7 +6,7 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
 - The painted pictures of December 2026 are in `gfx/event_pictures/cwp/`: seven from 23 December and eight from 25 December. The eleven earlier (April) repaints are not shipped for now; they are in the project files (`event-art/discord/final/`).
-- Match the picture to what the text says happens. `cwp_flag_lowering` shows the Union Jack and an African guard, so events whose metropole varies ask `cwp_british_african_independence` first. `cwp_coup_announcement` shows Latin American or Southern European officers: `cwp_coup_announcement_picture_fits` limits it. `cwp_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `cwp_night_arrests` shows Soviet-style uniforms: only for the socialist bloc. `cwp_troops_moving_up` shows American trucks and Sherman tanks, and `cwp_soldiers_and_crowd` the same kit in a brick-built Western street: `cwp_western_army_picture_fits` limits both to non-communist countries of Europe and North America. `cwp_cabinet_table` has a readable map of Europe with East Germany in red and Western officers: only for Western governments on European matters.
+- Match the picture to what the text says happens. `cwp_flag_lowering` shows the Union Jack and an African guard, so events whose metropole varies ask `cwp_british_african_independence` first. `cwp_coup_announcement` shows Latin American or Southern European officers: `cwp_coup_announcement_picture_fits` limits it. `cwp_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `cwp_night_arrests` shows Soviet-style uniforms: only for the socialist bloc. `cwp_troops_moving_up` shows American trucks and Sherman tanks, and `cwp_soldiers_and_crowd` the same kit in a brick-built Western street: `cwp_western_army_picture_fits` limits both to non-communist countries of Europe and North America. `cwp_cabinet_table` shows ministers and generals during the Suez Crisis, with a readable map of Europe and the Mediterranean. Jack wants it used broadly (2026-12-25): any cabinet or general staff decision, in any region; communist states keep vanilla's video.
 
 ## Format
 
@@ -21,12 +21,12 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 
 | Scene | Events | What to paint | April picture that would fit |
 |---|---|---|---|
-| `parade` | 22 | Military parade or officers after 1945: tanks, missiles, uniforms of the period | `eastbloc_anniversaryparade` |
-| `troops` | 19 | Modern troops on the move: trucks, tanks, field radios | `westbloc_conflictfire` |
+| `parade` | 21 | Military parade or officers after 1945: tanks, missiles, uniforms of the period | `eastbloc_anniversaryparade` |
+| `troops` | 18 | Modern troops on the move: trucks, tanks, field radios | `westbloc_conflictfire` |
 | `front` | 15 | A post-1945 front line: dug-in infantry, artillery, armour | `westbloc_conflictfire` |
 | `nuclear` | 11 | Atomic test, reactor hall or control room |  |
 | `students` | 11 | Student occupation, sit-in or antiwar march | `westbloc_riotmillitary` |
-| `boardroom` | 9 | Businessmen, bankers or officials in a postwar office | `unspecified_confrence` |
+| `boardroom` | 7 | Businessmen, bankers or officials in a postwar office | `unspecified_confrence` |
 | `factory` | 9 | Postwar factory floor or assembly line | `westbloc_carfactory` |
 | `street_fight` | 9 | Street fighting or a blockade with cars, buses and tanks | `eastbloc_revolutiontank` |
 | `rail` | 9 | Diesel or electric train, station of the period |  |
@@ -43,7 +43,7 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 | `city` | 3 | City street or newsstand after 1945 |  |
 | `conference` | 2 | International organization in session: delegates, name plates, microphones | `unspecified_confrence` |
 | `hearing` | 2 | Televised committee hearing: microphones, cameras, witness table |  |
-| `airlift` | 2 | Transport aircraft landing or unloading |  |
+| `airlift` | 1 | Transport aircraft landing or unloading |  |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s | `westbloc_euroterrorism` |
 
 ## Loading screens and backgrounds
