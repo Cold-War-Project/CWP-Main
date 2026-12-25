@@ -56,14 +56,16 @@ timed.
   plain run and 24,500 in the hiring limit's run; world GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much between runs
   anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps nearly all of
   the drop and lets rich countries decide twice as often. That value has not been timed.
-- **Shorter construction queues.** Each investment decision looks through its country's queue. The AI may now queue a quarter as many
-  projects (`CONSTRUCTION_MAX_NUM_*_CONSTRUCTIONS_SCALED` 0.0125, vanilla 0.05), and every source of
+- **Shorter construction queues.** Each investment decision looks through its country's queue. The AI may now queue about a third as many
+  projects (`CONSTRUCTION_MAX_NUM_*_CONSTRUCTIONS_SCALED` 0.015, vanilla 0.05; upper limits 300 and 30, vanilla 999 and 99), and every source of
   `country_max_weekly_construction_progress_add` (base values, five technologies, command economy, interstate highways) is four times
-  what it was, so the same construction output can be used at every date. Change the two together. Two AI backstops that count queued
+  what it was, so on paper the same construction output can be used at every date. Change the two together. Two AI backstops that count queued
   levels were lowered with it (`cwp_ai_effects.txt`). For players: a project finishes up to four times sooner if the country has the
-  construction output, and fewer run at once; total output is the same.
+  construction output, and fewer run at once. Monuments, canals and wartime
+  barracks are quicker too.
 - Timed for August 2002, one month, about 4% noise: hotfix 55.1 seconds, everything built before the queues 49.0, with the queues 41.5
-  (a test version: base 150 instead of 40, technologies unchanged, so 180 against 160 a week in 2002). Not yet seen: a long run's growth.
+  (a test version: 0.0125 with vanilla's upper limits, and a limit of 180 a week per project in 2002 against 160 here). To be
+  measured before landing: the values here, and the levels built over nine months from 2002 and over some years from 1946.
 - Tried on top and dropped, no clear gain: 5 to 10 levels per investment decision (48.0), following a finished level with another (49.3),
   and slower wage changes, hiring retries, trade, politics and migration together (49.2). Frame caps, vsync off and the lowest graphics
   preset did not help either. The launch option `-disable_renderframeifneeded` cut a tick from 414 to 312 ms once, with a choppy picture.
