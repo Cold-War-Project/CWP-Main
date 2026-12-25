@@ -58,7 +58,8 @@ temporary folder; later runs take one to three seconds.
   colour, or a picture, such as a screenshot or the real interface (next section).
 - `--at x,y`: the place of the top left corner. A side panel or a bare type has no place of its own: vanilla's panels
   stand at `--at 0,85`.
-- `--size 1920x1080`, `--scale 2` (twice the pixels, same layout), `--crop` (only the window).
+- `--size 1920x1080`, `--scale 2` (twice the pixels, same layout), `--crop` (only the window). The game's interface
+  scale is a smaller size here: what it leaves of 1920x1080 is 1745x982 at 110%, 1600x900 at 120%, 1280x720 at 150%.
 - `--boxes`: a frame and a name around every widget.
 - `--extra FOLDER`: another mod folder with `gui/`, `gfx/` or `localization/` that wins over this repository.
 
@@ -70,6 +71,14 @@ window among the real bars:
 ```
 python3 tools/gui_preview/render.py $CWP_VANILLA_GUI/ingame_hud.gui ingame_hud --data tools/gui_preview/hud.json --backdrop none -o hud.png
 python3 tools/gui_preview/render.py gui/cwp_space_window.gui cwp_space_window --backdrop hud.png -o space.png
+```
+
+A wide window of ours is two widgets, its panel below the interface and the window above it, so draw three times:
+
+```
+python3 tools/gui_preview/render.py gui/cwp_ui_board_back.gui cwp_ui_back_wide --data values.json --backdrop none -o back.png
+python3 tools/gui_preview/render.py $CWP_VANILLA_GUI/ingame_hud.gui ingame_hud --data tools/gui_preview/hud.json --backdrop back.png -o hud.png
+python3 tools/gui_preview/render.py gui/cwp_coldwar_board.gui cwp_coldwar_board --data values.json --backdrop hud.png -o window.png
 ```
 
 Types that the mod replaces are drawn in the mod's version; if the mod has its own `ingame_hud.gui`, name that file

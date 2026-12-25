@@ -224,6 +224,14 @@ class Expressions(unittest.TestCase):
 			self.assertEqual(items, [None] * count)
 		self.assertEqual(self.report.lines, {})
 
+	def test_a_screen_smaller_than_the_drawing_shrinks_it(self) -> None:
+		self.addCleanup(setattr, Scope, "screen", Scope.screen)
+		Scope.screen = (1600, 1200)
+		inside = "[ScaleToFitElementInside('(int32)3200', '(int32)1200')]"
+		self.assertEqual(self.scope.evaluate(inside), 0.5)
+		self.assertEqual(self.scope.evaluate(inside.replace("Inside", "Outside")), 1.0)
+		self.assertEqual(self.scope.evaluate(f"[Min_float('(float)0.25', {inside[1:-1]})]"), 0.25)
+
 	def test_a_variable_is_read_from_the_kind_of_object_that_is_asked(self) -> None:
 		objects = {
 			"base": {"State.GetName": "Luzon", "strength": 5},
