@@ -179,7 +179,7 @@ def main() -> None:
 	parser.add_argument("--crop", action="store_true", help="save only the window with a small margin")
 	options = parser.parse_args()
 
-	width, height = (int(part) for part in options.size.lower().split("x"))
+	width, height = Scope.screen = tuple(int(part) for part in options.size.lower().split("x"))
 	report = Report()
 	library = Library(folders_from(options, options.skin))
 	scope = Scope.from_file(options.data, report)
