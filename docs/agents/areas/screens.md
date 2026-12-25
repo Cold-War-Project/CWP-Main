@@ -1,6 +1,6 @@
 # Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`, `cwp_nq_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change", "Eastern Bloc" and "The National Question", and the crisis room, a window for events. All of them have been opened in the game (two looks, 25 Dec 2026), in the frame that comes out of the side. The second look showed the figures, the map's colors and the crisis room as they should be, but the ruler's flags in the two windows with flagpoles were still gray, and "The National Question" asked for a country before it had one. These repairs have not been seen there yet, and neither have a window at an interface scale of 120%, an autosave with a window open, and a crisis in the window "Cold War".
+The parts that all windows of the mod share, the places in the main interface that open them, the windows themselves, each with a section below, and the crisis room, a window for events. All of them have been opened in the game (three looks, 25 Dec 2026), also at an interface scale of 120% and with an autosave while one was open. What has not been seen there since says so in its section.
 
 ## Files
 
@@ -9,7 +9,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_ui_drawer.gui` | The drawer: the frame of a wide window under a second name, for the intelligence window and Mission Control, which each create a panel of their own |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel, one on its politics panel) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, keys on the heads of the game's own panels) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
 | `gui/cwp_ui_board_back.gui`, `gui/scripted_widgets/cwp_ui_board_back_widgets.txt` | The panels behind the wide windows, one for each width |
@@ -97,7 +97,7 @@ Most states of our windows take decades of a game to come about. The events in `
 
 | Command | Window | Shows |
 |---|---|---|
-| `event cwp_nq.90` | "The National Question" | as the Soviet Union (`tag RUS`) or Yugoslavia (`tag YUG`): opens the journal entry and puts the nations on the four stages, every fifth on none |
+| `event cwp_nq.90` | "The National Question" | as the Soviet Union (`tag RUS`) or Yugoslavia (`tag YUG`): opens the journal entry and puts the nations on the four stages, every fifth on none. `tag USA` after it shows what another country sees. Run in a country without such nations, it brings no key |
 | `event cwp_show.1` | "Eastern Bloc" | the communists take over: red flags at five heights, a crowd of every size |
 | `event cwp_show.2` | "Eastern Bloc" | 1956: an uprising in Hungary, a strike in Poland, barbed wire |
 | `event cwp_show.3` | "Eastern Bloc" | 1968: limited sovereignty, the wall, Albania gone |
@@ -212,7 +212,7 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 
 ## The window "The National Question"
 
-The nations inside a multinational state, as a stone wall with one flag for each. On top hangs the flag of the state; as a nation climbs from agitation to independence, that flag comes off from the lower right corner in five steps, and the nation's own flag shows below it. Opened by the flag left of the title of the game's politics panel, which shows while the journal entry "The National Question" (`je_cwp_frag_nations`) is open in our own state or in another. Our own state comes first; the flags in the title bar switch to the others.
+The nations inside a multinational state, as a stone wall with one flag for each. On top hangs the flag of the state; as a nation climbs from agitation to independence, that flag comes off from the lower right corner in five steps, and the nation's own flag shows below it. Opened by the flag left of the title of the game's politics panel, which shows while the journal entry "The National Question" (`je_cwp_frag_nations`) is open in our own state or in another, and goes with the last of them (if that state is annexed instead, with the next click on the key, or after two months). Our own state comes first; the flags in the title bar switch to the others. Not seen in the game yet: its tooltips the first time the window opens (they asked for a country before there was one), and the key going.
 
 | Part | Shows | Source |
 |---|---|---|
