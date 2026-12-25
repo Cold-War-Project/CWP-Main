@@ -167,21 +167,30 @@ def rank_progress(w, h, name):
 FRAMES = {"tiny": (66, 48, 6), "small": (124, 92, 14), "normal": (160, 116, 14), "large": (228, 164, 18)}
 
 
-@tex(*(FLAG + f"flag_power_{k}.dds" for k in FRAMES))
 def flag_power(w, h, name):
+    """One frame per rank. The strips of the old look end at the fourth, great powers, and the game shows that one
+    again for a superpower. This one has a fifth: a second line round the first, and more light."""
     cw, ch, m = FRAMES[name.split("_")[-1][:-4]]
     out = []
-    for n in range(4):
+    for n in range(w // cw):
         t = Tex(cw, ch, ss=4 if cw < 100 else 2)
         d = box(t.x, t.y, m, m, cw - m, ch - m)
-        thick = 2.0 + (n == 3) + (cw > 100)
-        t.over("#000000", 0.75 * glow(d - thick, m * 0.30))
-        if n == 3:
-            t.over(LAMP, 0.32 * glow(d - thick, m * 0.36))
-        t.over("#000000", cov(t, d - thick - 1))
-        t.over(CORE if n == 3 else STEEL, cov(t, d - thick) * EDGES[n])
+        thick = 2.0 + (n > 2) + (cw > 100)
+        rim = thick + (2.5 + (cw > 100)) * (n == 4)
+        t.over("#000000", 0.75 * glow(d - rim, m * 0.30))
+        if n > 2:
+            t.over(LAMP, (0.32 if n == 3 else 0.62) * glow(d - rim, m * 0.36))
+        t.over("#000000", cov(t, d - rim - 1))
+        if n == 4:
+            t.over(CORE, cov(t, d - rim) * 0.95)
+            t.over("#000000", cov(t, d - thick - 1))
+        t.over(CORE if n > 2 else STEEL, cov(t, d - thick) * EDGES[n])
         out.append(t.cut(1 - cov(t, d)))
     return strip(out)
+
+
+for _k, (_w, _h, _m) in FRAMES.items():
+    tex(FLAG + f"flag_power_{_k}.dds", size=(5 * _w, _h))(flag_power)
 
 
 @tex(FLAG + "flag_overlay.dds")
