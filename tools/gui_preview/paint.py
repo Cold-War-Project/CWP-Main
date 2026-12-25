@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from data import UNKNOWN, Report
 from layout import SCROLLBAR_WIDTH, fills_from_the_far_end, progress, text_align
-from sprites import SIMPLE, STRETCHED, TILED, Layer, TextureStore, draw_sprite
+from sprites import SIMPLE, STRETCHED, TILED, Layer, TextureStore, draw_sprite, sample_layer
 from text import Run, TextEngine
 from tree import Widget
 
@@ -297,7 +297,7 @@ class Painter:
 		country = "ours" if country is UNKNOWN else str(country)
 		color = scope.flag_color(country)
 		if isinstance(color, str) and not color.startswith("#"):
-			self._flag_picture(Path(color), x, y, size, zoom, alpha, clip)
+			self._flag_picture(widget, Path(color), x, y, size, zoom, alpha, clip)
 			return
 		if not isinstance(color, str):
 			hue = int(hashlib.sha1(country.encode()).hexdigest()[:4], 16) / 65535
@@ -314,7 +314,7 @@ class Painter:
 		self._frame_lines(box, (0.1, 0.09, 0.08), alpha, clip)
 
 	def _flag_picture(
-		self, path: Path, x: float, y: float, size: list[float], zoom: float, alpha: float, clip: Box
+		self, widget: Widget, path: Path, x: float, y: float, size: list[float], zoom: float, alpha: float, clip: Box
 	) -> None:
 		box: Box = (round(x), round(y), round(x + size[0] * zoom), round(y + size[1] * zoom))
 		window = self._window(box, clip)
@@ -324,7 +324,13 @@ class Painter:
 		with Image.open(path) as picture:
 			flag = np.asarray(picture.convert("RGB").resize((width, height), Image.LANCZOS), dtype=np.float32) / 255
 		left, top = window[0] - int(box[0]), window[1] - int(box[1])
-		self._blend(window, flag[top : top + window[3] - window[1], left : left + window[2] - window[0]], alpha)
+		cloth: Array | float = alpha
+		for modifier in widget.modify:
+			layer = self._modifier(modifier)
+			if layer and layer.blend == "alphamultiply":
+				mask = sample_layer(layer, *_places(window, box), (size[0], size[1]), zoom)
+				cloth = cloth * mask[..., layer.channel : layer.channel + 1]
+		self._blend(window, flag[top : top + window[3] - window[1], left : left + window[2] - window[0]], cloth)
 		self._frame_lines(box, (0.1, 0.09, 0.08), alpha, clip)
 
 	def _placeholder(

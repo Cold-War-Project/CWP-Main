@@ -1,6 +1,6 @@
-# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`)
+# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance" and "The Winds of Change", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change" and "Eastern Bloc", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
 
 ## Files
 
@@ -8,13 +8,15 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, flag on its diplomatic panel) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
 | `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
 | `gui/cwp_coldwar_board.gui` | The window "Cold War" and the clock that opens it |
 | `gui/cwp_balance_board.gui` | The window "The Military Balance" and the buttons that open it |
+| `gui/00_cwp_ui_poles.gui` | What the two windows with flagpoles share: flags carried by upright bars, wells for causes, keys, the switch for more or less autonomy |
 | `gui/cwp_flagpoles_board.gui` | The window "The Winds of Change" and the button that opens it |
+| `gui/cwp_bloc_board.gui` | The window "Eastern Bloc" and the button that opens it |
 | `gui/cwp_crisis_room.gui` | The crisis room: the event window for a crisis between the superpowers |
 | `gui/eventwindow.gui` | The game's file with two lines more, which create the crisis room |
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
@@ -77,7 +79,7 @@ With the regional struggles (`cwp_th_*`) in the build it also has: dials for sev
 
 **Levers.** Which countries stand in the field: `cwp_cwb_race` in `cwp_cwb_values.txt`. How bright land is lit, and when it counts as courted by both: `cwp_cwb_light_country`. Which entries stand at the bottom: the groups in the block "Open journal entries" of the `.gui` file (twice).
 
-**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 6,200 statements a month by `running_cost.py`); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second; a crisis adds about 1,400 for the sign at the capital. Opening the window again on the same day costs nothing.
+**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (an estimated 6,200 statements a month); nothing otherwise. The open window asks about 3,000 questions a second, most of them for the map, which refreshes once a second; a crisis adds about 1,400 for the sign at the capital. Opening the window again on the same day costs nothing.
 
 **Take it out.** First the crisis room (below), which is made from its pieces. Then remove `gui/cwp_coldwar_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_cwb_*.txt` and `cwp_cwb_l_english.yml`. The place below the date is then empty. The shared parts and the map stay for the other windows.
 
@@ -99,7 +101,7 @@ With other content in the build the same window shows more, without a patch, bec
 
 **Levers.** Steps of what one figure stands for: `cwp_bal_round_number`. What counts as a warship or as tanks: `cwp_bal_ships_now`, `cwp_bal_count_country`. Brightness: `cwp_bal_land_light`. Pictures: `tools/ui_art/figures.py`.
 
-**Running cost.** Like the window "Cold War": one pass over all countries when a player opens it and once a month for a year after that (about 7,700 statements a month by `running_cost.py`); nothing otherwise. The map's marks ask four questions for each of the 677 states once a second while the window is open.
+**Running cost.** Like the window "Cold War": one pass over all countries when a player opens it and once a month for a year after that (an estimated 7,700 statements a month); nothing otherwise. The map's marks ask four questions for each of the 677 states once a second while the window is open.
 
 **Take it out.** Remove `gui/cwp_balance_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_bal_*.txt`, `cwp_bal_l_english.yml` and `gfx/interface/cwp_ui/figures/`. Both buttons then disappear by themselves.
 
@@ -127,9 +129,36 @@ The flags of the sheet are those of the open collection `flag-icons` (MIT licens
 
 **Levers.** Who is in the row: `cwp_pole_find_ruler`. How many poles: 55 in `cwp_pole_refresh_row` and `cwp_pole_set_up`; in a longer row the first to leave drop out. The window knows four widths, for up to 8, 16, 37 (Britain has 36) and 55 poles. If the numbers of `cwp_withdrawal_candidate` change, `cwp_pole_measure_light` and the text `cwp_pole_tide_tt` have to follow.
 
-**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 18,500 statements a month by `running_cost.py`, most of them the search for a flag, which a country with a place in the sheet does once); nothing otherwise. Opening it again on the same day costs nothing. The open window asks for the entry's buttons once a second, because the conditions of Transfer Power go through all subjects. What stays: one number on each former colony, its place in the order of leaving, because the game does not keep it, how many there are (`cwp_pole_gone`), and up to where each player has seen them (`cwp_pole_seen`).
+**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (an estimated 18,500 statements a month, most of them the search for a flag, which a country with a place in the sheet does once); nothing otherwise. Opening it again on the same day costs nothing. The open window asks for the entry's buttons once a second, because the conditions of Transfer Power go through all subjects. What stays: one number on each former colony, its place in the order of leaving, because the game does not keep it, how many there are (`cwp_pole_gone`), and up to where each player has seen them (`cwp_pole_seen`).
 
-**Take it out.** Remove `gui/cwp_flagpoles_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_pole_*.txt`, `cwp_pole_l_english.yml` and `gfx/interface/cwp_ui/poles/`, and in `cwp_decolonization_buttons.txt` the `icon` and `tags` lines that name them. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/poles.py` with `poles_flags.tsv`: remove these too, their lines in `all.sh` and the README there, and the line about flag-icons in `credits.txt`.
+**Take it out.** Remove `gui/cwp_flagpoles_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_pole_*.txt`, `cwp_pole_l_english.yml` and `gfx/interface/cwp_ui/poles/` (while the window "Eastern Bloc" stays, keep `beam`, `pole`, `rising`, `falling`, `folds`, `backing` and `appeal`, and `tools/ui_art/poles.py`, whose functions `bloc.py` uses; whichever of the two goes last also takes `gui/00_cwp_ui_poles.gui`), and in `cwp_decolonization_buttons.txt` the `icon` and `tags` lines that name them. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/poles.py` with `poles_flags.tsv`: remove these too, their lines in `all.sh` and the README there, and the line about flag-icons in `credits.txt`.
+
+## The window "Eastern Bloc"
+
+What a communist state holds, is taking over or has lost, as a row of flagpoles on a city square at night. Opened by the second flag on the head of the game's diplomatic panel. A state with a bloc sees its own, a satellite or a former one that of its ruler, everybody else the largest one.
+
+| Part | Shows | Source |
+|---|---|---|
+| Pole of a country that is being taken over | Its own flag on top; the ruler's flag climbs with communist control and arrives at 100 | `cwp_sov_control_current_var`, live |
+| Pole of a satellite | The ruler's flag on top; its own flag climbs with its liberty desire. The colored end of the pole is what it climbs or falls in a year at the present pace, the red line is 90, from where it can go to war for its independence | live; `cwp_sat_year` |
+| Pole of a country that stands on its own | Its own flag on top; the old ruler's hangs as high as their relations. A blue or red lamp for its camp. Members of the ruler's power bloc stand among the satellites, as the GDR does after its sovereignty; those that got away stand at the right, the last to leave first | `cwp_sat_from`, `cwp_sat_tie`, `cwp_sat_ally`, `cwp_sat_left`, `cwp_cw_west`, `cwp_cw_east` |
+| Crowd | How close a crisis is, in four sizes from a quarter of the way on; during the takeover, how strong the resistance is; in the sovereign GDR, how much of its legitimacy is gone ("The Two Germanies") | `cwp_sat_heat`, `cwp_sat_crowd` |
+| Hole in the flag | The crisis is open, or Die Wende in the GDR, as in Budapest in 1956 and in Bucharest and East Berlin in 1989, when people cut the emblem out of their flags | `cwp_sat_crisis` |
+| Tank | The ruler's troops occupy the country: a military occupation, or an intervention that won | `cwp_sat_tanks` |
+| Border | Barbed wire; a wall once the ruler has proclaimed limited sovereignty; a broken wall once it has renounced intervention | `cwp_ebloc_doctrine_var`, `cwp_ebloc_sinatra_var` on the ruler, live |
+| Title bar | The name of the bloc, its ruler, and whether the ruler's troops would still win: a lamp each for legitimacy, peace and the army. Then our own open journal entries about the bloc | live; `cwp_sat_named`, `cwp_sat_army` |
+| Table | The country in the beam: communist control and resistance, or how close the crisis is and foreign support for its independence; its keys for more or less autonomy or a treaty | live and as above |
+| Keys at the right | Our decisions about the bloc and the buttons of our open journal entries about it, with their own conditions, prices and tooltips | `GetPlayer.GetDecisions`, found by name; `icon` in `cwp_ebloc_buttons.txt` and `cwp_sovietization_buttons.txt` |
+
+**When a crisis opens** is repeated here from the journal entry "Crisis in the Bloc": 15% radicals and a movement against the party with 20% support, 15% once the overlord has denounced the cult or the Helsinki Final Act is signed (`cwp_sat_radicals_limit`, `cwp_sat_unrest_limit`, `cwp_sat_is_against_party`). If the entry's conditions change, these and the text `cwp_sat_heat_text` have to follow. While a satellite's workers are on strike ("Workers' Unrest"), no crisis can open: the table shows the strike instead (`cwp_sat_strike`).
+
+**Whose bloc a country was in** is noted while a player uses the window (`cwp_sat_from`, with `cwp_sat_held` once it really belonged to it). A country that left before anybody looked is only known by `cwp_ebloc_was_bloc_var`; it counts as one of the Soviet Union's. A neighbor whose democracy survives a takeover, such as Finland, never belonged to the bloc and leaves the window. Satellites stay in it when their ruler gives up communism.
+
+**Levers.** Who is in the row: `cwp_sat_belongs`, `cwp_sat_has_left`. Whose row: `cwp_sat_find_ruler`. How many poles: 37 in `cwp_sat_refresh_row` and `cwp_sat_set_up`; in a longer row the calmest satellites and those that left drop out. A new decision about the bloc becomes a key with one more `cwp_sat_decision` in the window.
+
+**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (an estimated 18,000 statements a month); nothing otherwise. What stays: on each country of a bloc whose it is (`cwp_sat_from`, `cwp_sat_held`, `cwp_sat_soviet`), on those that got away their place in the order of leaving, how many there are (`cwp_sat_gone`), and up to where each player has seen them (`cwp_sat_seen`).
+
+**Take it out.** Remove `gui/cwp_bloc_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_sat_*.txt`, `cwp_sat_l_english.yml`, `gfx/interface/cwp_ui/bloc/`, and the `icon` lines in the two button files. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/bloc.py`: remove it too, and its lines in `all.sh` and the README there. If "The Winds of Change" is gone as well, `gui/00_cwp_ui_poles.gui` and the pictures it uses go too.
 
 ## The crisis room
 
