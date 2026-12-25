@@ -23,7 +23,9 @@ SUFFIX = re.compile(r"_(CFixedPoint|int32|uint32|int64|uint64|float|double|strin
 COMPARE = ("EqualTo", "NotEqualTo", "GreaterThan", "LessThan", "GreaterThanOrEqualTo", "LessThanOrEqualTo", "Min", "Max",
            "Add", "Subtract", "Multiply", "Divide", "Modulo", "Abs", "Negate", "Select", "Clamp")
 STRINGS = {"CString", "CUTF8String", "string", "CString const&"}
-WRITTEN = {"int32", "uint32", "int64", "uint64", "float", "double", "bool", "CFixedPoint"}
+WHOLE, BROKEN = r"-?\d+", r"-?\d*\.?\d+"
+WRITTEN = {"int32": WHOLE, "uint32": r"\d+", "int64": WHOLE, "uint64": r"\d+", "float": BROKEN, "double": BROKEN,
+           "CFixedPoint": BROKEN, "bool": "yes|no|true|false"}
 # Seen in the log: "requires non const promote". A thing fetched by its key is read-only, and these want one they may
 # change: hand it over with datacontext and start the chain with its type.
 READ_ONLY = {("GetStateRegion", "GetLargestStateInRegion"): "datacontext = \"[GetStateRegion('X')]\", then StateRegion.GetLargestStateInRegion"}
@@ -139,12 +141,20 @@ class Checker:
         m = re.match(r"\((\w+)\)", text)
         if not m:
             return "string"
-        if m.group(1).startswith(("C", "int", "uint")) and m.group(1) not in WRITTEN:
-            self.found.append("the game cannot read a written %s" % m.group(1))
-        return m.group(1)
+        kind, value = m.group(1), text[m.end():].strip()
+        if kind not in WRITTEN:
+            if kind.startswith(("C", "int", "uint")):
+                self.found.append("the game cannot read a written %s" % kind)
+        elif "$" not in value and not re.fullmatch(WRITTEN[kind], value):
+            self.found.append("%r is no %s" % (value, kind))
+        return kind
 
     def arg_type(self, a):
-        return self.literal(a[1]) if a[0] == "str" else self.walk(a[1])
+        if a[0] == "chain":
+            return self.walk(a[1])
+        for e in expressions(a[1]):  # a text with functions of its own as an argument
+            self.found += check_one(e, self.types, self.glob, self.macros, True)
+        return self.literal(a[1])
 
     def fits(self, want, got):
         if UNKNOWN in (want, got) or want == got:
@@ -171,7 +181,7 @@ class Checker:
                     self.found.append("%s needs yes or no, but gets %s" % (where, g))
         elif name == "FixedPointToInt" and given and not self.fits("CFixedPoint", given[0]):
             self.found.append("%s needs CFixedPoint, but gets %s" % (where, given[0]))
-        elif name in ("IntToFixedPoint", "IntToFloat") and given and not self.fits("int32", given[0]):
+        elif name == "IntToFixedPoint" and given and not self.fits("int32", given[0]):
             self.found.append("%s needs int32, but gets %s" % (where, given[0]))
         rets = {o[2] for o in options} - {None, "[unregistered]"}
         return rets.pop() if len(rets) == 1 else UNKNOWN
@@ -212,8 +222,11 @@ class Checker:
         return cur
 
 
+OPEN = "a bracket or a quote is not closed"
+
+
 def expressions(line):
-    """The [ ... ] of a line; quotes inside may hold brackets."""
+    """The [ ... ] of a line; quotes inside may hold brackets. OPEN stands for one without an end."""
     i = 0
     while True:
         i = line.find("[", i)
@@ -230,45 +243,45 @@ def expressions(line):
                 depth -= 1
             j += 1
         if depth:
-            return
+            yield OPEN
+            i += 1
+            continue
         yield line[i + 1:j - 1]
         i = j
 
 
-def strip_comment(line):
-    quoted = False
-    for i, c in enumerate(line):
-        if c == '"':
-            quoted = not quoted
-        elif c == "#" and not quoted:
-            return line[:i]
-    return line
+def gui_values(text):
+    """(line, value) of every quoted text and every bare [ ... ], over several lines too. Not comments, not sums: @[a / 2]."""
+    for m in re.finditer(r'#[^\n]*|"([^"]*)"|@\[[^\]\n]*\]|(\[[^\]\n"]*\]?)', text):
+        value = m.group(1) if m.group(1) is not None else m.group(2)
+        if value and "[" in value:
+            yield text.count("\n", 0, m.start()) + 1, value
+
+
+def text_values(text):
+    for n, line in enumerate(text.split("\n"), 1):
+        m = re.match(r'\s*([^\s:#]+):\d*\s*"(.*)"[^"]*$', line) if "[" in line else None
+        if m:
+            yield n, m.group(2)
 
 
 def check_file(path, types, glob, macros, cache):
     is_text = path.endswith(".yml")
     out = []
     with open(path, encoding="utf-8-sig", errors="replace") as f:
-        for n, line in enumerate(f, 1):
-            if "[" not in line:
-                continue
-            if is_text:
-                m = re.match(r'\s*([\w.\-]+):\d*\s*"(.*)"[^"]*$', line)
-                if not m:
-                    continue
-                body = m.group(2)
-            else:
-                body = " ".join(re.findall(r'"([^"]*)"', strip_comment(line)))
-            for e in expressions(body):
-                key = (is_text, e)
-                if key not in cache:
-                    cache[key] = check_one(e, types, glob, macros, is_text)
-                for fault in cache[key]:
-                    out.append((n, fault, e))
+        content = f.read()
+    for n, value in (text_values if is_text else gui_values)(content):
+        for e in expressions(value):
+            key = (is_text, e)
+            if key not in cache:
+                cache[key] = check_one(e, types, glob, macros, is_text)
+            out += [(n, fault, e if e != OPEN else value) for fault in cache[key]]
     return out
 
 
 def check_one(e, types, glob, macros, is_text):
+    if e == OPEN:
+        return [OPEN]
     core = e.strip()
     m = re.match(r"((?:[^'|]|'[^']*')*)\|(.*)$", core)  # the format after |
     if m:

@@ -59,6 +59,24 @@ class Functions(unittest.TestCase):
 		self.assertEqual(self.faults("Not('(CVector4f){1 0 0 1}')")[0], "the game cannot read a written CVector4f")
 		self.assertTrue(any("cannot follow" in f for f in self.faults("GetStateRegion('STATE_X').GetLargestStateInRegion.HasOccupation")))
 
+	def test_written_values(self):
+		self.assertEqual(self.faults("EqualTo_int32(Nation.GetRank, '(int32)1.5')"), ["'1.5' is no int32"])
+		self.assertEqual(self.faults("Not('(bool)yes')"), [])
+
+	def test_nothing_is_skipped_silently(self):
+		def found(name, content):
+			with tempfile.TemporaryDirectory() as d:
+				path = Path(d, name)
+				path.write_text(content, encoding="utf-8")
+				return [(n, f) for n, f, _ in cf.check_file(str(path), *self.lists, {})]
+
+		fault, open_end = "Nation has no GetNmae", cf.OPEN
+		self.assertEqual(found("a.gui", "visible = [GetNation.GetNmae]\n"), [(1, fault)])
+		self.assertEqual(found("a.gui", 'text = "two\nlines [GetNation.GetNmae]"\n'), [(1, fault)])
+		self.assertEqual(found("a.gui", 'size = { @[width / 2] 3 } text = "[GetNation.GetName"\n'), [(1, open_end)])
+		self.assertEqual(found("a_l_english.yml", " a: \"[ and [GetNation.GetNmae]\"\n"), [(1, open_end), (1, fault)])
+		self.assertEqual(found("a_l_english.yml", " a'b: \"[SelectLocalization(GetNation.IsAtWarWith(GetNation), '[GetNation.GetNmae]', '')]\"\n"), [(1, fault)])
+
 	def test_stops_where_the_list_ends(self):
 		self.assertEqual(self.faults("GetNation.GetCities.Anything.Goes"), [])
 		self.assertEqual(self.faults("$WHO$.GetName", is_text=True), [])
