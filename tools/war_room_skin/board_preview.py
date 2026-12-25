@@ -5,8 +5,8 @@ gfx/FX/pdxterrain.shader with the countries of the start date.
     python3 board_preview.py OUT.png [--view world|europe | --at x,y,w,h] [--vanilla GAMEFOLDER]
 
 Without --vanilla it shows the war room board, with it the game's own paper map and formula, so
-that the copy can be held against a screenshot. What the engine draws on top (borders, names) is
-only sketched. Coordinates are pixels of the flat map (8192 x 3616).
+that the copy can be held against a screenshot. What the engine draws on top (borders between
+countries, names) is only sketched. Coordinates are pixels of the flat map (8192 x 3616).
 """
 import argparse
 import io
@@ -36,6 +36,11 @@ REACH, INSIDE, OUTSIDE, WIDTH, EDGE, EDGE_SOFT, EDGE_MUL = 160.0, 0.8, 1.0, 0.5,
 # The curve that turns the light of the scene into the picture on the screen: tonemap_curve in
 # gfx/map/environment/environment.txt. HAZE is the light that CwpBoard() lays over everything.
 CURVE, WHITE, HAZE = (0.318, 0.145, 0.148, 0.423, 0.025, 0.288), 4.20, 0.0068
+
+# gfx/FX/pdxborder.shader. The game: black, half transparent, 2 pixels of the map wide. The war room:
+# light, density, and how many pixels of a picture 1080 pixels high a line spans at least.
+LINE = (0.0, 0.5, 0.0)
+LINE_WAR_ROOM = (0.75, 0.9, 2.2)
 
 # What common/dynamic_country_map_colors and dynamic_country_names give by script at the start.
 COLOURS = {"RUS": (0.35, 0.0208, 0.0175), "FRA": (0.15, 0.39, 0.61), "TUR": (0.92, 0.25, 0.17)}
@@ -139,6 +144,22 @@ def war_room(tex, colour, paint):
     return tex + (land - tex) * clip(paint / INSIDE)[..., None] + HAZE
 
 
+def borders(who, step, unit, kind):
+    """How much of the border ribbons covers each point. Coasts have none, and both countries draw theirs."""
+    land, line = who >= 0, np.zeros(who.shape, bool)
+    for a, b in ((np.s_[:, 1:], np.s_[:, :-1]), (np.s_[1:], np.s_[:-1])):
+        cut = (who[a] != who[b]) & land[a] & land[b]
+        line[a] |= cut
+        line[b] |= cut
+    _, density, least = kind
+    away = ndimage.gaussian_filter((ndimage.distance_transform_edt(~line) + 0.5) * step, 1 / step) - 0.5
+    if least:
+        cover = clip(max(1.0, least * unit / 2) / unit - away / unit)
+    else:
+        cover = away < max(1.0, step / 2)
+    return 1 - (1 - density * cover) ** 2
+
+
 def picture(at, vanilla, size=(1920, 1080), names=True):
     x, y, w, h = at
     step = max(1, min(4, 2 ** int(np.log2(max(1, w / size[0])))))
@@ -179,7 +200,8 @@ def picture(at, vanilla, size=(1920, 1080), names=True):
         noise = {"shore": tile(u * 40, v * 40, 0), "step": step}
     sea, land = who == SEA, (who != SEA) & (who != LAKE)
     out = paper_map(tex, sea, land, colour, paint, noise) if vanilla else war_room(tex, colour, paint)
-    out[line & (who >= 0)] *= 0.5  # pdxborder.shader: black, half transparent
+    kind = LINE if vanilla else LINE_WAR_ROOM
+    out += (kind[0] - out) * borders(who, step, h / 1080, kind)[..., None]
     out[~inside], who[~inside] = 0.35 if vanilla else 0.002, NOBODY
     cut = pad // step
     out, who = out[cut:-cut, cut:-cut], who[cut:-cut, cut:-cut]
