@@ -1,4 +1,8 @@
-﻿# Cold War Project: same-name overwrite of the vanilla 1.15.3 file. One change: with the prestige goods filter on Yes, companies that show no prestige goods are hidden (search for potential_company_item).
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15.3 file (docs/agents/areas/companies.md, "The companies panel's speed").
+# 1. With the prestige goods filter on Yes, companies that show no prestige goods are hidden.
+# 2. Speed: the two long lists are grids of fixed-height rows, and the lists and counts refresh a few times a second instead
+#    of on every frame. A row's height is a constant below: a new line in potential_company_item needs a new height.
+# Our lines are marked CWP.
 # COPY-PASTED FOR NOW
 @panel_width_minus_10 = 530			# used to be 450
 @panel_width_minus_20 = 520
@@ -10,6 +14,16 @@
 @panel_width_plus_20 = 560			# used to be 480
 @panel_width_plus_30 = 570			# used to be 490
 @panel_width_plus_70 = 610			# used to be 530
+
+# CWP: row heights of the not yet established companies, with and without the charter lines (Charters of Commerce).
+# card = 53 around the details box (margins, name line, spacing) + details + 3 spare; row = card + 5 between cards
+@cwp_company_details_height = 308
+@cwp_company_card_height = 364
+@cwp_company_row_height = 369
+@cwp_company_details_height_no_charters = 228
+@cwp_company_card_height_no_charters = 284
+@cwp_company_row_height_no_charters = 289
+@cwp_company_ranking_row_height = 34
 
 company_change_name_popup_type = {
 	name = company_change_name_popup
@@ -327,6 +341,7 @@ types companies_panel
 					flowcontainer = {
 						parentanchor = hcenter
 						visible = "[Not(IsDataModelEmpty(AccessPlayer.GetCompanies))]"
+						max_update_rate = 10 # CWP
 						datamodel = "[AccessPlayer.GetCompanies]"
 						direction = vertical
 						spacing = 10
@@ -413,31 +428,77 @@ types companies_panel
 					parentanchor = hcenter
 					direction = vertical
 
+					# CWP: vanilla has one flowcontainer here, with no limit on how often it refreshes. A grid of fixed-height
+					# rows should be much lighter with many rows, but leaves a gap for a hidden row. Only the prestige goods filter
+					# hides rows, so only that view (the shorter list) keeps vanilla's container.
+					cwp_potential_company_grid = {
+						visible = "[And(HasDlcFeature('mp1_charter_companies'), Not(CompaniesPanel.IsPrestigeGoodsFilterSelected('with_prestige_goods')))]"
+						addrow = @cwp_company_row_height
+
+						item = {
+							widget = {
+								size = { @panel_width @cwp_company_card_height }
+
+								potential_company_item = {}
+							}
+						}
+					}
+
+					cwp_potential_company_grid = {
+						visible = "[And(Not(HasDlcFeature('mp1_charter_companies')), Not(CompaniesPanel.IsPrestigeGoodsFilterSelected('with_prestige_goods')))]"
+						addrow = @cwp_company_row_height_no_charters
+
+						item = {
+							widget = {
+								size = { @panel_width @cwp_company_card_height_no_charters }
+
+								potential_company_item = {
+									blockoverride "cwp_details_size" {
+										minimumsize = { 380 @cwp_company_details_height_no_charters }
+										maximumsize = { 380 @cwp_company_details_height_no_charters }
+									}
+								}
+							}
+						}
+					}
+
 					flowcontainer = {
+						visible = "[CompaniesPanel.IsPrestigeGoodsFilterSelected('with_prestige_goods')]"
 						parentanchor = hcenter
 						datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
+						max_update_rate = 10 # CWP
 						direction = vertical
 						spacing = 5
 
 						item = {
 							potential_company_item = {
-								# Cold War Project: the game's prestige goods filter counts every good a company type lists, also goods this
-								# country cannot make, which the row does not show. With the filter on, hide a row that shows no prestige goods.
-								visible = "[Or(Not(CompaniesPanel.IsPrestigeGoodsFilterSelected('with_prestige_goods')), Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods)))]"
+								# CWP: the game's prestige goods filter counts every good a company type lists, also goods this
+								# country cannot make, which the row does not show. Hide a row that shows no prestige goods.
+								visible = "[Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))]"
+
+								blockoverride "cwp_details_size" {
+									minimumsize = { 380 130 }
+									maximumsize = { 380 -1 }
+								}
 							}
 						}
 					}
 
-					empty_state = {
-						blockoverride "visible" {
-							visible = "[EqualTo_int32(CompaniesPanel.GetNumFilteredCompanies, '(int32)0')]"
-						}
+					flowcontainer = {
+						parentanchor = hcenter
+						max_update_rate = 5 # CWP: the count builds the filtered list again
 
-						blockoverride "text" {
-							text = "NONE"
+						empty_state = {
+							blockoverride "visible" {
+								visible = "[EqualTo_int32(CompaniesPanel.GetNumFilteredCompanies, '(int32)0')]"
+							}
+
+							blockoverride "text" {
+								text = "NONE"
+							}
 						}
 					}
-				}			
+				}
 			}
 
 			flowcontainer = {
@@ -509,95 +570,103 @@ types companies_panel
 					}
 				}
 
-				flowcontainer = {
-					direction = vertical
-
+				# CWP: vanilla has a flowcontainer here, with every company in the world and no limit on how often it refreshes
+				fixedgridbox = {
+					addcolumn = @panel_width_plus_14
+					addrow = @cwp_company_ranking_row_height
 					datamodel = "[CompaniesPanel.GetCompanies]"
+					datamodel_reuse_widgets = yes
+					max_update_rate = 10
 
 					item = {
-						flowcontainer = {
+						widget = {
+							size = { @panel_width_plus_14 @cwp_company_ranking_row_height }
+
 							tooltipwidget = {
 								FancyTooltip_Company = {}
 							}
-							minimumsize = { @panel_width 34 }
-							margin_left = 10
-							margin_right = 10
 
 							using = alternating_dark_bg
 
-							tiny_flag = {
-								datacontext = "[Company.GetCountry]"
-								parentanchor = vcenter
-							}
+							flowcontainer = {
+								minimumsize = { @panel_width 34 }
+								margin_left = 10
+								margin_right = 10
 
-							widget = {
-								size = { 10 10 }
-							}
+								tiny_flag = {
+									datacontext = "[Company.GetCountry]"
+									parentanchor = vcenter
+								}
 
-							textbox = {
-								text = "[Company.GetName]"
-								autoresize = yes
-								align = nobaseline
-								minimumsize = { 240 -1 }
-								maximumsize = { 240 -1 }
-								elide = right
-								margin_right = 5
-								parentanchor = vcenter
-							}
+								widget = {
+									size = { 10 10 }
+								}
 
-							button_icon_goto = {
-								visible = "[Company.GetBuilding.IsValid]"
-								parentanchor = vcenter
-								size = { 23 23 }
-								using = tooltip_above
-								tooltip = "GO_TO_BUTTON_COMPANY"
-								onclick = "[InformationPanelBar.OpenCompanyPanel(Company.Self)]"
-							}
+								textbox = {
+									text = "[Company.GetName]"
+									autoresize = yes
+									align = nobaseline
+									minimumsize = { 240 -1 }
+									maximumsize = { 240 -1 }
+									elide = right
+									margin_right = 5
+									parentanchor = vcenter
+								}
 
-							widget = { size = { 10 10 } }
+								button_icon_goto = {
+									visible = "[Company.GetBuilding.IsValid]"
+									parentanchor = vcenter
+									size = { 23 23 }
+									using = tooltip_above
+									tooltip = "GO_TO_BUTTON_COMPANY"
+									onclick = "[InformationPanelBar.OpenCompanyPanel(Company.Self)]"
+								}
 
-							overlappingitembox = {
-								spacing = 2
-								datamodel = "[Company.GetBuildingTypes]"
-								size = { 110 30 }
-								parentanchor = vcenter
+								widget = { size = { 10 10 } }
 
-								item = {
-									button = {
-										texture = "[BuildingType.GetIcon]"
-										onrightclick = "[RightClickMenuManager.ShowForBuildingType(BuildingType.AccessSelf)]"
-										effectname = "NoHighlight"
-										distribute_visual_state = no
-										inherit_visual_state = no
-										alpha = "[TransparentIfZero_int32(BuildingType.GetNumLevelsOwnedByCompanyRaw(Company.Self))]"
-										size = { 30 30 }
+								overlappingitembox = {
+									spacing = 2
+									datamodel = "[Company.GetBuildingTypes]"
+									size = { 110 30 }
+									parentanchor = vcenter
+
+									item = {
+										button = {
+											texture = "[BuildingType.GetIcon]"
+											onrightclick = "[RightClickMenuManager.ShowForBuildingType(BuildingType.AccessSelf)]"
+											effectname = "NoHighlight"
+											distribute_visual_state = no
+											inherit_visual_state = no
+											alpha = "[TransparentIfZero_int32(BuildingType.GetNumLevelsOwnedByCompanyRaw(Company.Self))]"
+											size = { 30 30 }
 										
-										textbox = {
-											autoresize = yes
-											position = { 4 0 }
-											parentanchor = bottom
-											align = right|nobaseline
-											max_width = 26
-											elide = right
-											fontsize_min = 12
-											raw_text = "[BuildingType.GetNumLevelsOwnedByCompanyFormatted(Company.Self)]"
-										}
+											textbox = {
+												autoresize = yes
+												position = { 4 0 }
+												parentanchor = bottom
+												align = right|nobaseline
+												max_width = 26
+												elide = right
+												fontsize_min = 12
+												raw_text = "[BuildingType.GetNumLevelsOwnedByCompanyFormatted(Company.Self)]"
+											}
 
-										tooltipwidget = {
-											FancyTooltip_BuildingType = {}
+											tooltipwidget = {
+												FancyTooltip_BuildingType = {}
+											}
 										}
 									}
 								}
-							}
 
 
-							textbox = {
-								raw_text = "@money![Company.GetProfit|v+=D]"
-								autoresize = yes
-								align = right|nobaseline
-								minimumsize = { 100 -1 }
-								maximumsize = { 100 -1 }
-								parentanchor = vcenter
+								textbox = {
+									raw_text = "@money![Company.GetProfit|v+=D]"
+									autoresize = yes
+									align = right|nobaseline
+									minimumsize = { 100 -1 }
+									maximumsize = { 100 -1 }
+									parentanchor = vcenter
+								}
 							}
 						}
 					}
@@ -973,6 +1042,15 @@ types companies_panel
 		}		
 	}
 	
+	# CWP: grid for potential_company_item; every item is a widget of the card's fixed height
+	type cwp_potential_company_grid = fixedgridbox {
+		parentanchor = hcenter
+		addcolumn = @panel_width
+		datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
+		datamodel_reuse_widgets = yes
+		max_update_rate = 10
+	}
+
 	type potential_company_item = flowcontainer {
 		direction = vertical
 		minimumsize = { @panel_width -1 }		
@@ -1010,10 +1088,14 @@ types companies_panel
 				textbox = {
 					text = "[CompanyType.GetNameNoFormatting]"
 					default_format = "#header"
+					# CWP: always one line, so that every row has the same height
 					autoresize = yes
 					multiline = no
+					align = nobaseline
+					elide = right
+					fontsize_min = 14
+					max_width = 500
 					using = fontsize_large
-					using = company_item_text
 					margin_bottom = 5
 				}	
 			}	
@@ -1027,8 +1109,10 @@ types companies_panel
 				flowcontainer = {
 					direction = vertical
 					parentanchor = vcenter
-					minimumsize = { 380 130 }
-					maximumsize = { 380 -1 }
+					block "cwp_details_size" {
+						minimumsize = { 380 @cwp_company_details_height }
+						maximumsize = { 380 @cwp_company_details_height }
+					}
 					margin = { 10 10 }
 					spacing = 4
 
@@ -1132,10 +1216,10 @@ types companies_panel
 					}
 
 					textbox = {
-						autoresize = yes
-						align = nobaseline
+						# CWP: fixed size, three lines (a long building name takes two)
+						size = { 360 68 }
+						align = left|top|nobaseline
 						using = elide_fontsize_min
-						max_width = 360
 						multiline = yes
 						text = "COMPANY_TYPE_PROSPERITY_MODIFIER"
 					}
@@ -1368,6 +1452,8 @@ types companies_panel
 
 				blockoverride "right_text" {
 					section_header_right_text = {
+						max_update_rate = 2 # CWP: each of these counts builds whole lists of companies
+
 						block "companies_ranking" {
 							text = "COMPANIES_FILTER_COUNT"
 						}
@@ -1613,6 +1699,7 @@ types companies_panel
 
 					flowcontainer = {
 						wrap_count = 10
+						max_update_rate = 10 # CWP
 						datamodel = "[CompaniesPanel.GetAllBuildingTypes]"
 
 						item = {
