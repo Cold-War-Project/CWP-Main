@@ -169,21 +169,25 @@ FRAMES = {"tiny": (66, 48, 6), "small": (124, 92, 14), "normal": (160, 116, 14),
 
 def flag_power(w, h, name):
     """One frame per rank. The strips of the old look end at the fourth, great powers, and the game shows that one
-    again for a superpower. This one has a fifth: a second line round the first, and more light."""
+    again for a superpower (seen in the first launches). This one has a fifth: a second line round the first, and more
+    light. Lines and gap are an even number of pixels, because windows show these pictures at half their size."""
     cw, ch, m = FRAMES[name.split("_")[-1][:-4]]
     out = []
     for n in range(w // cw):
         t = Tex(cw, ch, ss=4 if cw < 100 else 2)
-        d = box(t.x, t.y, m, m, cw - m, ch - m)
-        thick = 2.0 + (n > 2) + (cw > 100)
-        rim = thick + (2.5 + (cw > 100)) * (n == 4)
-        t.over("#000000", 0.75 * glow(d - rim, m * 0.30))
+        tiny, top = cw < 100, n == 4
+        m2 = m + 2 * (tiny and top)  # no room for two lines round the tiniest flags: the inner one lies on the flag's edge
+        d = box(t.x, t.y, m2, m2, cw - m2, ch - m2)
+        thick = 4.0 - tiny - (n < 3 or tiny and top)
+        rim = thick + 4 * top
+        fade = np.clip(-box(t.x, t.y, 0, 0, cw, ch) / 4, 0, 1) if top else 1  # the light must not reach the next frame
+        t.over("#000000", 0.75 * glow(d - rim, m * 0.30) * fade)
         if n > 2:
-            t.over(LAMP, (0.32 if n == 3 else 0.62) * glow(d - rim, m * 0.36))
+            t.over(LAMP, (0.62 if top else 0.32) * glow(d - rim, m * 0.36) * fade)
         t.over("#000000", cov(t, d - rim - 1))
-        if n == 4:
+        if top:
             t.over(CORE, cov(t, d - rim) * 0.95)
-            t.over("#000000", cov(t, d - thick - 1))
+            t.over("#000000", cov(t, d - thick - 2))
         t.over(CORE if n > 2 else STEEL, cov(t, d - thick) * EDGES[n])
         out.append(t.cut(1 - cov(t, d)))
     return strip(out)
