@@ -22,7 +22,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
 | `gfx/skins/cwp_war_room/cwp_ui/` | Second versions of eleven of them for the war room look, painted on the skin's branch. They stand here because a skin's picture whose original is not in the build writes a line into the error log (seen in the first launch of the skin); without the skin the folder does nothing |
-| `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
+| `tools/gui_preview/` | Draws a `.gui` window as a picture without the game. `check_functions.py` there finds functions in windows and texts that the game does not have |
 
 ## Rules
 
