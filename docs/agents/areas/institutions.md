@@ -24,7 +24,7 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Schools | education_system | innovation +10, tech spread +5 |
 | Health System | health_system | working adult ratio +1% |
 | Workplace Safety | labor_rights | working conditions -20% |
-| Social Security | welfare | welfare payments +0.2, food security +2% |
+| Social Security | welfare | welfare payments +0.18, food security +2% |
 | Border Control | migration | migration restrictiveness +2 |
 
 Each law adds a further `institution_modifier`, also per level. Examples: public schools +12.5% education access per level, public health insurance -5% mortality and SoL +0.5, universal suffrage voting power +10, multicultural acceptance bonuses.
@@ -45,7 +45,7 @@ This fits "multiracial democracy costs capacity": a liberal state buys rights, n
 
 Only one law makes capacity cheaper: elected bureaucrats, -10% investment cost per Administration level. Two amendments add -5%.
 
-**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics. Social Security follows its own two technologies (last section).
+**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Social Security, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics.
 
 ## 1946 start levels
 
@@ -306,36 +306,45 @@ An institution's name depends on the law that provides it: Education reads "Publ
 - **When adding a law that provides an institution**, add its name in both files. For a new institution also add a row in the `.gui` file.
 - Model: The Great Rework (Workshop) names institutions with `GetCustom` inside `institution_x` and compares `Institution.GetNameNoFormatting` with `Localize('institution_x')` in its GUI.
 
-## Social Security grows with the decades (25 December 2026)
+## What a level of Social Security pays (25 December 2026)
 
-Welfare payments top up every worker below a share of the normal wage: 30% a level under old-age pensions. Level 5 is 150%, so most of
-the workforce draws them; level 3 (90%) reaches mainly the unemployed and the poor. Costs on 1 January 1947 in two builds that differ in
-the start level, among other things:
+Welfare payments top up every incorporated worker who earns less than a share of the normal wage. Vanilla pays 20% a level, 30% under
+old-age pensions. At level 5 that was 150%: from a sixth to four fifths of the workforce drew it, the unemployed in Britain and the
+Netherlands lived better than laborers with a job (1962: wealth 28 and 29 against 27 and 26), and it took 46 to 95% of Dutch income in every save up to 1962.
 
-| | Level 5 (next-patch, item 11 run) | Level 3 (combined build 60269e37e) |
-|---|---|---|
-| Netherlands | 84% of income | 33% |
-| Belgium | 77% | 33% |
-| Norway | 69% | 21% |
-| Britain | 64% | 21% |
-| Denmark | 62% | 21% |
-| Australia | 62% | 11% |
+Now each level pays 18% under every law, so level 5 pays 90%. Pensions keep what makes them pensions: 20% more income for dependents a level, minimum
+wages, food security, votes. Aid through chiefs still pays 10%, and veterans' pensions add 6% (was 10%).
 
-At level 5 the Netherlands spent its cash by June 1946 and the AI then cut its army during the war on Java. Starting at 3 repairs 1946, but
-the AI often raises the level again: in the combined run Britain, Sweden, Norway and the Netherlands paid 51 to 71% of income
-again by 1950, and at level 5 in 1962 welfare took 14 to 24% of GDP in Britain, Sweden, the Netherlands and Belgium. Real social transfers there
-were 10 to 13% of GDP in 1960, 13 to 23% in 1970 and 16 to 30% in 1980 ([Lindert, table 1, OECD data](https://personal.lse.ac.uk/LARCINES/SummerSchool/lindert.pdf); health included).
+Share of government income (without the investment pool), at the pops' real wages in saves of 1946 to 1962. "Before" is the level the country had then, 5 unless noted:
 
-So the ceiling follows the decades, in vanilla too technologies raise it. Old-age pensions allow level 3 (was 5), `management_cybernetics`
-(era 4) adds one and `automated_teller_machines` (era 5) another; `medical_science` no longer gives +5, which had left every law's own ceiling
-without effect. Poor laws start
-from 3 as well and gain the same two levels (Japan, Spain, Portugal and Mexico had 4 or 5 in the 1962 save). Wage subsidies keep 5 (they cost
-the USSR 1 to 4% of income). The Social Revolution entry asks for level 3 or more instead of exactly 5.
+| | Before 1946 / 1950 / 1962 | Level 3 now | Level 5 now |
+|---|---|---|---|
+| Netherlands | 95 / 58 (level 4) / 59% | 15 / 13 / 6% | 33 / 33 / 19% |
+| Britain | 77 / 51 (level 4) / 37% | 10 / 13 / 8% | 25 / 31 / 15% |
+| Sweden | 81 / 70 / 53% | 6 / 6 / 8% | 19 / 21 / 17% |
+| Belgium | 70 / 10 (level 3) / 69% | 12 / 4 / 15% | 24 / 10 / 25% |
+| Australia | 61 / 8 (level 3) / 48% | 6 / 2 / 7% | 19 / 8 / 17% |
 
-**Open.** This postpones the cost, it doesn't cure it. Level 4 took 51% of income in Britain and 58% in the Netherlands in 1950, and level 5 took 74%
-in Britain, 52% in Canada and 48% in Belgium in the 1991 save. If budgets break after the first technology (late 1960s), levels 4 and 5 need a lower payment.
+As a share of GDP, level 5 comes to 4 to 12% in Britain, Sweden, Norway, the Netherlands and Belgium between 1950 and 1962. Real transfers were 8 to 13% of GDP
+in 1960 ([Lindert, table 1, OECD data](https://personal.lse.ac.uk/LARCINES/SummerSchool/lindert.pdf); health included, which the game pays for separately). By 1991 it falls to
+1 to 6%, below the real 20% and more: wages in the save have outgrown the floor. A game government also collects a smaller share of GDP than a real one.
 
-Not run in game. A run to 1962 should show no country above level 3 on pensions before the first of the two technologies and Dutch welfare
-payments (`weekly_expenses`, item 14) under 35% of income from March 1946 on (the first weeks have little income). Watch the standard of living and radicals of the poor in Britain and
-Scandinavia: they lose payments they had at level 5, and movements a small calming bonus. The freed bureaucracy goes to other institutions. A player
-can't build a large welfare state before the late 1960s.
+**Start.** Constitutional monarchies, social democracies, settler dominions (all 5 before) and Turkey's package (4) start at level 3, and so do the
+liberal republics such as the USA, Ireland and Austria (2 before), whose level 3 now pays about what level 2 did. The welfare state is there
+to be built from 1946 on, one level at a time, and a player may go to 5 at once.
+
+**The AI** scores Social Security in every political strategy, by up to 200, which outweighed the penalty for debt. All these scores are now multiplied by
+`cwp_ai_social_security_room`: 0 from level 2 on unless the regular budget, before construction, leaves an eighth of revenue free and debt is
+under 30% of the credit limit. The penalties at 40% and 70% of the limit therefore work, and stop at level 2. An eighth and no more: vanilla's AI starts
+to cut taxes at a surplus of about a fifth, and running programs already take part of the room (Britain 1946: 15% left at level 3 with programs counted, 32% without).
+
+**The poor.** Under level 5 the unemployed get 40% less than before, about 4 wealth levels, which puts them a little below laborers with a job. Level 3 pays 54%, close to the old
+level 2, on which they lived at wealth 13 in the USA in 1946 and 14 in France in 1950: poorer than peasants there, and the reason to build further. Poor laws and wage subsidies pay a tenth less than before. An income of 0.9 of the normal wage was level 3 until now, and in
+the 1950 save the unemployed on it lived at 19 to 22 in Denmark, Belgium, Australia and Italy, and at 15 in Canada.
+
+An earlier version of this fix capped pensions at level 3 until technologies of the 1960s and 1970s. It was dropped: no large welfare state could
+be built before then, and levels 4 and 5 stayed too dear afterwards.
+
+Not run in game; the figures hold wages and jobs as they were. A run should show Dutch welfare (`weekly_expenses`, item 14) under 20% of income in 1946 and under 40% after,
+Britain and Sweden at level 4 or 5 by the early 1950s, and no fall in the level while a country is solvent. If the level drops when the score is 0, give the value a small minimum. The Social Revolution entry
+still asks for pensions at level 5, which AI countries now reach later or not at all.

@@ -82,7 +82,8 @@ level 2. That gave British laborers 109 a week against 84, and transfers worth a
 start branch lowers the package to 3 (also the social democracies and the dominions). That fits spending: social security cost 11.3% of national
 income in Britain in 1949, after the reforms of 1946-48, and 4.8% in the USA (International Labour Review, March 1953). In
 its July 1946 save British laborers earn 85 against 93, and households spend 10% less per head
-than Americans, where they had spent 22% more. Nothing is changed here, so that the branches do not collide.
+than Americans, where they had spent 22% more. Since 25 December 2026 a level pays 18% of the normal wage instead of 30%
+([institutions.md](institutions.md), last section), so level 3 pays less than in that save. Nothing else is changed here, so that the branches do not collide.
 
 **In the mid-1950s** GDP per head is still below the USA's (0.75 to 0.83 in 1955, history about 0.7). Living standards were
 above it because of the start level above. That should go with the start branch; no run has shown it yet.
@@ -102,7 +103,7 @@ the wrong guide and the value follows the scale's plain meaning (poor under 10, 
 |---|---|---|---|
 | Disease outbreaks more likely (`disease_outbreak`, poor) | < 15 | 13.4 | **< 10**: at 13 over half of mankind would count, where 15 caught only the worst part of the poor world |
 | Disease outbreaks less likely (`disease_outbreak`, rich) | < 25 in the `NOT` | 21.3 | **< 21** |
-| Ageing starts high (`cwp_sh_ag_yearly`, combined build) | >= 22 | 19.1 | **>= 16**: the scale's page puts Britain at 19, but with social security at 3 it should be 16 to 17. Leaves out Poland and India (11), which passed 22 by the old fault. France and the USSR (16) are on the line: read the first save |
+| Ageing starts high (`cwp_sh_ag_yearly`, combined build) | >= 22 | 19.1 | **>= 16**: the scale's page puts Britain at 19, but with social security at 3 it should be 16 to 17, perhaps lower since payments per level fell on 25 December. Leaves out Poland and India (11), which passed 22 by the old fault. France and the USSR (16) are on the line: read the first save |
 | AI starts a mass campaign (`cwp_camp_yearly`, combined build) | >= 18 | 15.6 | **>= 10**: it keeps a hungry country out, and China starts near 9 |
 | AI pays disaster relief (`cwp_dis_events.txt`, combined build) | >= 15 | 13.4 | **>= 13** |
 | AI appeals abroad after a disaster (`cwp_dis_events.txt`, combined build) | < 10 | 9.7 | **< 10**, unchanged |
