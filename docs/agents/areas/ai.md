@@ -104,8 +104,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    - A gate probe (`probe/rus-planner` 5b76ceec8) found what held the planner back:
      `construction_queue_government_duration < 52` is false on an empty queue (23 idle months in that probe),
      so the planner could only join a queue the vanilla AI had started. An empty queue now counts as short.
-   - The size gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month
-     (12 above). A month's batch starts only on an empty queue or one estimated under 52 weeks.
+   - The size gate is now GDP >= 2M. Below 150 construction points (50 sector levels until 25 Dec 2026, see
+     economy-overhaul-builders.md, C) the planner queues at most 2 levels a month (12 above). A month's batch starts only on an empty queue or one estimated under 52 weeks.
    - The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
      in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
      now comes before them, since they use it.

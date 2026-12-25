@@ -11,8 +11,31 @@ cwp_revenue_week = {
 	min = 0
 }
 
+# AI countries only: the part of a price they pay, 1 with no program running and less with each one. Every feature charges
+# its share without looking at the others: in two test runs to 1962 the USSR's programs took 21 to 36% of its income and
+# the AI had nothing left to build with (docs/agents/areas/economy-overhaul-builders.md, C). So an AI starts each further
+# program on a smaller scale: shares that add up to 21% cost about 14%, 36% about 20%. A player chooses and pays in full.
+# The curve must stay this gentle: a renewed bill counts itself, and a hard ceiling made such bills jump up and down.
+cwp_cost_ai_room = {
+	value = 1
+	if = {
+		limit = {
+			is_ai = yes
+			fixed_income > 0
+		}
+		divide = {
+			value = modifier:country_expenses_add
+			divide = fixed_income
+			multiply = 8
+			min = 0
+			add = 1
+		}
+	}
+}
+
 cwp_cost_s_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.02
 }
 
@@ -53,6 +76,7 @@ cwp_cost_s = {
 
 cwp_cost_m_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.05
 }
 
@@ -93,6 +117,7 @@ cwp_cost_m = {
 
 cwp_cost_l_raw = {
 	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
 	multiply = 0.10
 }
 
@@ -146,4 +171,124 @@ cwp_ai_money_factor = {
 		limit = { in_default = yes }
 		value = 0.05
 	}
+}
+
+# ---- The same shares in full for every country, player or AI: money received or saved, penalties, and sums that two countries
+# agree on or that a text states. A price that the reader pays for its own program uses cwp_cost_s, _m, _l.
+
+cwp_sum_s_raw = {
+	value = cwp_revenue_week
+	multiply = 0.02
+}
+
+cwp_sum_s = {
+	value = cwp_sum_s_raw
+	if = {
+		limit = { cwp_sum_s_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_sum_s_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_sum_s_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_sum_s_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+cwp_sum_m_raw = {
+	value = cwp_revenue_week
+	multiply = 0.05
+}
+
+cwp_sum_m = {
+	value = cwp_sum_m_raw
+	if = {
+		limit = { cwp_sum_m_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_sum_m_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_sum_m_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_sum_m_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+cwp_sum_l_raw = {
+	value = cwp_revenue_week
+	multiply = 0.10
+}
+
+cwp_sum_l = {
+	value = cwp_sum_l_raw
+	if = {
+		limit = { cwp_sum_l_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_sum_l_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_sum_l_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_sum_l_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
 }

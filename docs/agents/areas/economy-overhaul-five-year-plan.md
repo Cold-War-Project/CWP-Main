@@ -16,7 +16,7 @@
 | Heavy industry | Power plants where power is dear, then steel, coal, iron, cement, tools, engines and explosives up to half the monthly cap, then the usual list. The consumer pass is skipped, so no furniture, car or consumer electronics plants |
 | Consumer goods | Power plants, then the existing consumer pass up to half the cap in every month (balanced: only while money idles), then the usual list |
 
-The first goods accept prices up to 30% under base only while the treasury is above its reserve limit with a surplus; otherwise 10%. Monthly caps, per-type caps, solvency and the half pace inside another country's market are the same for every priority, so nothing extra is built. In an economy with under 50 construction sectors the monthly cap is 2, less than one steelworks (2.5), so there the priority can take a whole month's order.
+The first goods accept prices up to 30% under base only while the treasury is above its reserve limit with a surplus; otherwise 10%. Monthly caps, per-type caps, solvency and the half pace inside another country's market are the same for every priority, so nothing extra is built. In an economy with under 150 construction points the monthly cap is 2, less than one steelworks (2.5), so there the priority can take a whole month's order.
 
 **AI**, once a year: consumer goods as soon as the treasury has been idle for a year (`cwp_ai_plan_idle_years`), even inside the five years; once they are over, heavy industry while steel, cement, iron or tools sell more than 25% above base, else balanced. The AI therefore no longer always plans in balance: this rule is the one change to its behaviour. To undo it, remove the `cwp_plan_ai_choose_priority` call in `cwp_five_year_plan_on_actions.txt`.
 

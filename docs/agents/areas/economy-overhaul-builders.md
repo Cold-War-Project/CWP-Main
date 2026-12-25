@@ -81,3 +81,30 @@ Nobody else qualifies: Britain, West Germany, Japan, Canada and France held unde
 - **Watch:** construction goods. India would buy half as much again; if a point costs over 3,000 a week, the batches are too large.
 - **Not confirmed:** `max` in `ordered_scope_state` with a computed number (documented, not used elsewhere in the mod), and that `is_under_construction` counts a sector that still waits in the queue. If it doesn't, the six months are the only brake.
 - **Left as it was:** `has_wasted_construction` in the planner of command economies, in `cwp_ai_construction_backstop` (a change would speed up Japan) and in `cwp_takeoff_plan_points`. There it gives India's planning commission all of the construction instead of its share if the trigger is true too often; a year of work in the queue still stops it.
+
+## C. The Soviet Union hardly grew
+
+Two runs of the combined test build, before any of this branch's work of 24 December. Real Soviet GDP grew by about 45 to 50% from 1950 to 1958.
+
+| Run, year | GDP | Sector levels | Points made / used a week | Planner's monthly cap | Construction, share of income | Fixed program costs, share of income |
+|---|---|---|---|---|---|---|
+| 60269e37e, 1950 | 334M | 28 | 353 / 275 | 2 | 14% | 25% |
+| 60269e37e, 1955 | 356M | 22 | 263 / 105 | 2 | 5% | 34% |
+| 60269e37e, 1958 | 345M | 30 | 303 / 210 | 2 | 7% | 21% |
+| 60269e37e, 1962 | 385M | 36 | 516 / 554 | 2 | 18% | 21% |
+| 5a096d598, 1950 | 347M | 64 | 847 / 877 | 12 | 34% | 24% |
+| 5a096d598, 1958 | 397M | 18 | 291 / 312 | 2 | 9% | 36% |
+| power bloc branch, 1956 | 408M | 153 | not read / 1160 | not read | 33% | 21% |
+
+The combined runs had no growth work of 24 December in them. What binds, in order:
+
+1. **Programs take the money first.** Every feature charges 2 to 10% of revenue and none looks at the others: nuclear forces (10%, half as much in later builds), hydrogen bomb, sport, intelligence, space, aid, public works. Then the treasury stays empty, some debt builds up, and the AI's target for construction (made of income, idle reserves and debt) stays at about 240 to 310 points, which is what the USSR had. In 1955 it was borrowing, so its planner stood still. The great powers carry most of this: in 1958 the USA paid 28% and Britain 27%, nobody else over 17%.
+   **Rule** (`cwp_cost_ai_room`, `common/script_values/cwp_cost_values.txt`): for an AI country each further program costs a smaller share: the price is divided by 1 + 8 times the load it already carries. Shares that add up to 36% cost about 20%, 21% about 14%, 60% about 28%. A player's programs cost the full share. Money received or saved, penalties, and sums that two countries agree on or a text states use `cwp_sum_s|m|l`, the full share for everybody. No loop, no change to what a program does. A hard ceiling was tried first: a bill that is renewed every month counts itself and jumped between 26% and 3%.
+2. **Weak profits of state firms.** 1.9M a week in 1950 with the living standards branch, 3.5M without. Its wage patch (economy-overhaul-living-standards.md) covers that. The first corruption feature took another 7 to 8%; it has been replaced. Neither repair was in these runs.
+3. **The planner's order limit was out of date.** It rose from 2 to 12 units a month at 50 sector levels, a line drawn when a level made 1 to 4 points; since 2 December 2026 a level makes 5 to 15. It is now 150 points. In 1950, 1955 and 1958 the USSR left 20 to 60% of its points unused; in 1962 it used them all at the low limit, so this alone would add little. The upper lines (300 and 800 levels) are as stale but were left.
+4. **Three hydrogen bomb programs at once.** Every rival's first test offered one, 5% of revenue for five years: 570,000 a week in February 1958, 13% of income, and 14% in two power bloc runs in 1956. A country with a running program is no longer asked (`cwp_rx_fire_bomb`, `cwp_rx.1`); it also gets no fear of Communism from that later test.
+
+- **Pass (observer run to 1962):** the USSR's program costs (first number of `weekly_expenses`) under 20% of income in 1950, 1955 and 1958; `cwp_ai_plan_cap_final` at 12 (1200000 in the save); at least 80% of its points used while it isn't borrowing; construction above 15% of income in 1955 and rising; GDP up 25 to 60% from 1950 to 1958.
+- **Watch:** East Germany, which now orders 6 units a month instead of 1 and already spent over three quarters of its income on construction, and Korea and Portugal under a planned economy: no default. The USA and Britain also gain money: their construction and debt.
+- **If the USSR still builds under 15% of income without debt:** the income term for command economies in `wanted_construction_output` is next.
+- **Not confirmed:** that `modifier:country_expenses_add` counts a program from the day it starts. If it counts a day later, programs started on the same day don't see each other. The AI's target can't be read from a save; the numbers above are worked out.
