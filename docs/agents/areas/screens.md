@@ -76,6 +76,9 @@ Most states of our windows take decades of a game to come about. The events in `
 | `event cwp_show.4` | "Eastern Bloc" | 1989: the broken wall, Poland and Hungary gone, two countries in crisis |
 | `event cwp_show.5` | "The Winds of Change" | 1960: colonies at every height, our five largest just free, the light far down. Run it as an empire (`tag GBR`); any other country frees the five largest of the world |
 | `event cwp_show.6` | "The Military Balance" | the 1980s: large armies, modern figures |
+| `event cwp_showc.1` | the crisis room | Cuba has changed sides, a question to us |
+| `event cwp_showc.2`, `.3` | the crisis room | a crisis over Cuba at its first step, and on the brink of war |
+| `event cwp_showc.4` | "Cold War" | October 1962: the clock near midnight, a note on its way |
 
 The scenes of the bloc look the same from every country, but the keys at the right are those of the player: run them as the Soviet Union, and scene 2 once as Hungary (`tag HUN`), before scenes 3 and 4. A question that a scene settles by hand (the takeover) leaves the journal and the keys only on the next day. A new window gets a scene for every state its card asks a tester to look at. The effects behind them are in `common/scripted_effects/cwp_show_effects.txt`.
 
