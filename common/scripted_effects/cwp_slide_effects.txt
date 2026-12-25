@@ -2,17 +2,26 @@
 
 # The recount and post_change_to_* (zz_vanilla_scripted_effects.txt) both call this, whichever comes first.
 cwp_slide_keep_ruler = {
-	# The name changes when the seventh service goes or comes back; the ruler stays (post_change_to_* reads this).
+	# Only the name changes when a republic hands over its seventh service or takes one back, so the ruler stays
+	# (post_change_to_* reads keep_current_ruler_var). A republic that was no corporatocracy for another reason, a crown
+	# or a new country gets a new ruler as usual.
 	if = {
 		limit = {
+			has_variable = cwp_slide_count_var
+			exists = ruler
 			OR = {
 				AND = {
-					cwp_slide_count_now >= 7
 					cwp_slide_count < 7
+					cwp_slide_is_named_corporatocracy = yes
 				}
 				AND = {
+					has_variable = cwp_slide_named_var
 					cwp_slide_count_now < 7
-					cwp_slide_count >= 7
+					is_subject = no
+					OR = {
+						has_law_or_variant = law_type:law_presidential_republic
+						has_law_or_variant = law_type:law_parliamentary_republic
+					}
 				}
 			}
 		}
@@ -37,6 +46,14 @@ cwp_slide_recount = {
 	else_if = {
 		limit = { has_variable = cwp_slide_count_var }
 		remove_variable = cwp_slide_count_var
+	}
+	if = {
+		limit = { cwp_slide_is_named_corporatocracy = yes }
+		set_variable = cwp_slide_named_var
+	}
+	else_if = {
+		limit = { has_variable = cwp_slide_named_var }
+		remove_variable = cwp_slide_named_var
 	}
 	# The entry is opened by script because a self-opening entry never comes back once it has concluded.
 	if = {
