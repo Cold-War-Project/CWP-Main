@@ -1,8 +1,8 @@
 # The slide into corporate rule ("The Hollow State")
 
 A country can hand its public services to private firms one law at a time, and take each back the same way. Nothing
-forces it. First launch 25 Dec 2026 (USA, 1946): laws, entry, events and near-future pieces work; the debt modifier
-and the government type did not and were changed after it.
+forces it. Launched twice on 25 Dec 2026 (USA, 1946): laws,
+entry, contractor events, debt, Corporatocracy both ways and all five near-future pieces work. No long run yet.
 
 ## The seven services
 
@@ -64,8 +64,4 @@ A company that is given a port city and becomes a country of its own. It waits f
 
 ## To check in game
 
-1. Private laws show their tooltips; the contractor warning shows.
-2. The entry opens at two, its two lists fit, its status line shows the right number.
-3. All seven: the name and ruler title change, the ruler and election date do not.
-4. The three contractor events: money, law change, approval.
-5. Observer run 1991 to 2021: countries at 0 to 7, moving in both directions.
+An observer run 1991 to 2021: countries at 0 to 7 (`cwp_slide_count_var`), moving in both directions.
