@@ -2,8 +2,14 @@
 # Fired from the console in a throwaway game, best as the USA in 1946:
 #   event cwp_rad_trial.1   weapons fallout of strength 3 on our least populated state away from the capital
 #   event cwp_rad_trial.2   the same state is emptied to 15,000 people and given up at once (No Man's Land appears)
-#   event cwp_rad_trial.3   all empty land becomes an exclusion zone, so it can be settled; the owner is asked (cwp_rad.15)
+#   event cwp_rad_trial.3   all empty land becomes an exclusion zone, so it can be settled; two days later its last owner is asked (cwp_rad.15)
 #   event cwp_rad_trial.4   fallout of strength 3 on our capital (a country that loses its capital)
+#
+# Game over, through the real strike code. In a new game type "tag COS" first (Costa Rica, one region), then:
+#   event cwp_rad_trial.5   the USA gets 25,000 warheads on missiles and declares war on us
+#   event cwp_rad_trial.6   the USA orders a general strike on us (again after a day if the region is not uninhabitable)
+#   event cwp_rad_trial.7   after the reports: the war ends without gains, and at most 20,000 people are left; the region is
+#                           given up with the next month, and the country is gone
 
 namespace = cwp_rad_trial
 
@@ -67,5 +73,81 @@ cwp_rad_trial.4 = {
 	orphan = yes
 	immediate = {
 		capital = { cwp_nw_add_fallout = { AMOUNT = 3 } }
+	}
+}
+
+cwp_rad_trial.5 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { this = c:USA }
+			}
+			c:USA = {
+				set_variable = cwp_nuclear_power_var
+				set_variable = { name = cwp_nw_warheads value = 25000 }
+				set_variable = { name = cwp_nw_load_s value = 0 }
+				set_variable = { name = cwp_nw_load_m value = 25000 }
+				set_variable = { name = cwp_nw_load_b value = 0 }
+				if = {
+					limit = { NOT = { has_war_with = root } }
+					create_diplomatic_play = {
+						name = cwp_nw_ultimatum_play
+						target_country = root
+						type = dp_humiliation
+						war = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_rad_trial.6 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		save_scope_as = cwp_nw_vic
+		if = {
+			limit = {
+				has_war_with = c:USA
+				c:USA = { cwp_nw_has_arsenal = yes }
+			}
+			c:USA = { trigger_event = { id = cwp_rad_trial.8 } }
+		}
+	}
+}
+
+# On the USA, called by .6
+cwp_rad_trial.8 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_nw_strike_general = { SIZE = cwp_nw_general_size }
+	}
+}
+
+cwp_rad_trial.7 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_war_with = c:USA }
+			save_scope_as = cwp_nw_end_a
+			c:USA = { save_scope_as = cwp_nw_end_b }
+			cwp_nw_end_war = yes
+		}
+		every_scope_state = {
+			while = {
+				count = 40
+				limit = { state_population > 15000 }
+				kill_population_percent_in_state = { percent = 0.32 }
+			}
+		}
 	}
 }

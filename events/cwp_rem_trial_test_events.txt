@@ -5,8 +5,14 @@
 #   event cwp_rem_trial.3   every region out of reach counts as two years out: a rival government forms with the next month
 #   event cwp_rem_trial.4   relations with the rival governments become cordial (then the button Negotiate a Return)
 #   event cwp_rem_trial.5   the world recognizes a rival government
-#   event cwp_rem_trial.7   a rival is a UN member, is recognized and takes our place (seat, veto, recognition)
+#   event cwp_rem_trial.7   a rival is a UN member, is recognized, and takes our place (seat, veto, recognition) within a month or two
 #   event cwp_rem_trial.6   we give 60% of our regions away to No Man's Land: a remnant
+# A war of secession must leave no lost regions. In another new game as the USA:
+#   event cwp_rem_trial.8   records our regions as a war does; 30 small states leave as one country, and three days later the
+#                           war of secession begins. Let them win (give in at the peace desk)
+#   event cwp_rem_trial.9   writes to debug.log whether the record is gone. Use it on the day of .8 (kept), during the
+#                           war and two weeks after the peace (record gone). Continuity of Government must not open, although
+#                           we govern fewer than half of our old regions
 
 namespace = cwp_rem_trial
 
@@ -116,13 +122,66 @@ cwp_rem_trial.7 = {
 		}
 		if = {
 			limit = { exists = scope:cwp_rem_trial_new }
-			# make it the larger of the two
-			while = {
-				count = 12
-				limit = { total_population >= scope:cwp_rem_trial_new.total_population }
-				every_scope_state = { kill_population_percent_in_state = { percent = 0.32 } }
+			# Make it the larger of the two. A fixed number of rounds: the game does not count the people again in between
+			every_scope_state = {
+				while = {
+					count = 12
+					kill_population_percent_in_state = { percent = 0.32 }
+				}
 			}
 			scope:cwp_rem_trial_new = { cwp_recognition_grant = yes }
 		}
+	}
+}
+
+cwp_rem_trial.8 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_rem_record = yes
+		save_scope_as = cwp_rem_trial_old
+		ordered_scope_state = {
+			limit = { is_capital = no is_incorporated = yes }
+			order_by = { value = 0 subtract = state_population }
+			position = 0
+			max = 30
+			check_range_bounds = no
+			set_variable = cwp_rem_trial_go
+			save_scope_as = cwp_rem_trial_site
+		}
+		create_dynamic_country = {
+			origin = scope:cwp_rem_trial_old
+			capital = scope:cwp_rem_trial_site
+			color = random
+			cede_state_trigger = { has_variable = cwp_rem_trial_go }
+		}
+		if = {
+			limit = {
+				scope:cwp_rem_trial_site ?= {
+					owner ?= { NOT = { this = scope:cwp_rem_trial_old } }
+				}
+			}
+			scope:cwp_rem_trial_site.owner = {
+				save_scope_as = cwp_frag_leaver
+				every_scope_state = { remove_variable = cwp_rem_trial_go }
+				cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_rem_trial_old }
+				cwp_frag_raise_army = yes
+			}
+			trigger_event = { id = cwp_frag.29 days = 3 }
+		}
+	}
+}
+
+cwp_rem_trial.9 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_rem_total }
+			debug_log = "cwp_rem trial: record KEPT"
+		}
+		else = { debug_log = "cwp_rem trial: record GONE" }
 	}
 }
