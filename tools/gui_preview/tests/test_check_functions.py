@@ -17,6 +17,11 @@ LIST = "\n\n-----------------------\n\n".join([
 	"Nation.GetName\nDefinition type: Function\nReturn type: CString",
 	"Nation.GetSize\nDefinition type: Function\nReturn type: CFixedPoint",
 	"Nation.GetRank\nDefinition type: Function\nReturn type: int32",
+	"Nation.GetRuler\nDefinition type: Promote\nReturn type: Nation",
+	"Nation.AccessSelf\nDefinition type: Promote\nReturn type: Nation",
+	"Nation.GetAlly( Arg0 )\nDefinition type: Promote\nReturn type: Nation",
+	"City\nDefinition type: Type",
+	"City.GetNation\nDefinition type: Promote\nReturn type: Nation",
 	"Nation.GetCities\nDefinition type: Function\nReturn type: [unregistered]",
 	"Nation.IsAtWarWith( Arg0 )\nDefinition type: Function\nReturn type: bool",
 	"GetNation\nDefinition type: Global promote\nReturn type: Nation",
@@ -76,6 +81,21 @@ class Functions(unittest.TestCase):
 		self.assertEqual(found("a.gui", 'size = { @[width / 2] 3 } text = "[GetNation.GetName"\n'), [(1, open_end)])
 		self.assertEqual(found("a_l_english.yml", " a: \"[ and [GetNation.GetNmae]\"\n"), [(1, open_end), (1, fault)])
 		self.assertEqual(found("a_l_english.yml", " a'b: \"[SelectLocalization(GetNation.IsAtWarWith(GetNation), '[GetNation.GetNmae]', '')]\"\n"), [(1, fault)])
+
+	def test_datacontext_of_its_own_kind(self):
+		def lines(content):
+			with tempfile.TemporaryDirectory() as d:
+				path = Path(d, "a.gui")
+				path.write_text(content, encoding="utf-8")
+				return [n for n, f, _ in cf.check_file(str(path), *self.lists, {}) if "must not begin with Nation" in f]
+
+		self.assertEqual(lines('w = {\n\tdatacontext = "[Nation.GetRuler]"\n}\n'), [2])
+		self.assertEqual(lines('datacontext = "[GetNation.GetAlly(Nation.GetRuler)]"\n'), [1])
+		self.assertEqual(lines('w = { text = "#v 1#!" datacontext = "[Nation.GetRuler]" }\n'), [1])
+		self.assertEqual(lines('datacontext = "[City.GetNation]"\ntext = "a"\ndatacontext = "[Nation.GetRuler]"\n'), [3])
+		for right in ('datacontext = "[City.GetNation.GetRuler]"', 'datacontext = "[GetNation.GetRuler]"', 'datacontext = "[Nation]"',
+				'datacontext = "[Nation.AccessSelf]"', 'text = "[Nation.GetRuler.GetName]"', '# datacontext = "[Nation.GetRuler]"'):
+			self.assertEqual(lines(right + "\n"), [], right)
 
 	def test_stops_where_the_list_ends(self):
 		self.assertEqual(self.faults("GetNation.GetCities.Anything.Goes"), [])

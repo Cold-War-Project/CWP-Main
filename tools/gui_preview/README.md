@@ -23,8 +23,9 @@ python3 tools/gui_preview/check_functions.py --types FOLDER gui/cwp_space_window
 
 Follows every `[Country.GetX.GetY(...)]` in windows and texts through the game's own list of functions. It reports names
 the game does not have, wrong numbers of arguments, a number of one kind compared with one of another, brackets and
-quotes without an end, and two faults that a launch has shown: a color written out in a function, and
-`GetStateRegion('X').GetLargestStateInRegion`. Such faults only show in the game's log, as a missing text or as a widget
+quotes without an end, and three faults that a launch has shown: a color written out in a function,
+`GetStateRegion('X').GetLargestStateInRegion`, and a `datacontext` that begins with the kind of thing it yields, such as
+`"[Country.GetOverlord]"` (a flag stays gray). Such faults only show in the game's log, as a missing text or as a widget
 that never appears. `FOLDER` (or `CWP_DATA_TYPES`) holds the files that the console command `dump_data_types` writes to
 `logs/data_types`. They are not in this repository.
 
@@ -122,8 +123,8 @@ assumed to be true, widgets of the file that `visible` hides, and values it had 
 - `scripted`: scripted guis; not listed means shown and valid.
 - `lists`: how many items a `datamodel` has, or one object per item with the values inside that item.
 - `objects`: a country (state, character) with the values and variables that belong to it. Written as `"@USA"` it can
-  be a list item, the value of a variable or of any expression (`"GetPlayer": "@USA"`), and a `datacontext` with that
-  value makes everything below read from it. `ObjectsEqual` compares by name.
+  be a list item (then `Scope` stands for it), the value of a variable or of any expression (`"GetPlayer": "@USA"`), and
+  a `datacontext` with that value makes everything below read from it. `ObjectsEqual` compares by name.
 - `flags`: the colour of a country's flag or a picture of it, by its `Country.GetName`.
 - `And`, `Or`, `Not`, comparisons, sums, `Select_...`, `TransparentIfFalse` and conversions are computed. A condition
   that is not listed counts as true, or as false with `"default_visible": false`.
