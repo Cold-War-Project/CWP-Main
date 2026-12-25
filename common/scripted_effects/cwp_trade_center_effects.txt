@@ -41,7 +41,7 @@ cwp_trade_centers_move = {
 		set_local_variable = { name = cwp_tc_kept value = 0 }
 		ordered_scope_state = {
 			limit = {
-				has_building = building_trade_center
+				cwp_has_open_trade_center = yes
 				is_capital = no
 				is_treaty_port = no
 				NOT = { this = owner.market_capital }
@@ -53,7 +53,7 @@ cwp_trade_centers_move = {
 			remove_building = building_trade_center
 		}
 		every_scope_state = {
-			limit = { has_building = building_trade_center }
+			limit = { cwp_has_open_trade_center = yes }
 			change_local_variable = { name = cwp_tc_kept add = b:building_trade_center.level }
 		}
 		if = {
@@ -61,15 +61,27 @@ cwp_trade_centers_move = {
 				local_var:cwp_tc_moved >= 1
 				local_var:cwp_tc_kept >= 1
 			}
-			every_scope_state = {
-				limit = { has_building = building_trade_center }
-				save_temporary_scope_value_as = {
-					name = cwp_tc_level
-					value = cwp_trade_center_level_after_move
-				}
-				create_building = {
-					building = building_trade_center
-					level = scope:cwp_tc_level
+			set_local_variable = { name = cwp_tc_left value = local_var:cwp_tc_moved }
+			ordered_scope_state = {
+				limit = { cwp_has_open_trade_center = yes }
+				order_by = cwp_trade_center_level
+				max = cwp_trade_center_count
+				check_range_bounds = no
+				if = {
+					limit = { local_var:cwp_tc_left >= 1 }
+					set_local_variable = { name = cwp_tc_taken value = cwp_trade_center_levels_taken }
+					change_local_variable = { name = cwp_tc_left subtract = local_var:cwp_tc_taken }
+					save_temporary_scope_value_as = {
+						name = cwp_tc_level
+						value = {
+							value = b:building_trade_center.level
+							add = local_var:cwp_tc_taken
+						}
+					}
+					create_building = {
+						building = building_trade_center
+						level = scope:cwp_tc_level
+					}
 				}
 			}
 		}

@@ -9,7 +9,7 @@ cwp_trade_centers_moved_a_year = 2		# surplus trade centers moved into the large
 cwp_trade_center_count = {
 	value = 0
 	every_scope_state = {
-		limit = { has_building = building_trade_center }
+		limit = { cwp_has_open_trade_center = yes }
 		add = 1
 	}
 }
@@ -25,18 +25,21 @@ cwp_trade_centers_allowed = {
 	min = cwp_trade_centers_min
 }
 
-# State scope, only for states with a trade center: the smallest come first
+# State scope, only for states with a trade center: for sorting
+cwp_trade_center_level = {
+	value = b:building_trade_center.level
+}
 cwp_trade_center_smallest_first = {
 	value = b:building_trade_center.level
 	multiply = -1
 }
 
-# State scope, only for states with a trade center, inside cwp_trade_centers_move: its level after it has taken its share
-# of the levels that were moved
-cwp_trade_center_level_after_move = {
-	value = local_var:cwp_tc_moved
+# State scope, only for states with a trade center, inside cwp_trade_centers_move: how many of the moved levels it takes.
+# Rounded up and never more than are left, so every level finds a place and none is added.
+cwp_trade_center_levels_taken = {
+	value = b:building_trade_center.level
+	multiply = local_var:cwp_tc_moved
 	divide = local_var:cwp_tc_kept
-	add = 1
-	multiply = b:building_trade_center.level
-	round = yes
+	ceiling = yes
+	max = local_var:cwp_tc_left
 }

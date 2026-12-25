@@ -11,14 +11,17 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
   vanilla's, so nearly every state passes.
 - The rule: an AI country has trade centers in at most a third of its states, rounded up, and never fewer than three are allowed.
   `cwp_ai_can_open_trade_center` stops new ones once the country is full. Once a year the smallest surplus centers, at most two per
-  country, close and their levels pass to the others in proportion to size, so trade capacity stays the same. The capital, the
-  market capital and treaty ports keep theirs. Player countries are exempt. Numbers: `common/script_values/cwp_trade_center_values.txt`.
+  country, close and their levels pass to the others in proportion to size. No level is lost, but
+  a moved level trades only once its jobs are filled. The capital, the
+  market capital and treaty ports keep theirs and may always open one. Player countries are exempt. Numbers: `common/script_values/cwp_trade_center_values.txt`.
+- The limit is checked once a year, so a country just below it can pass it in between; the next years close the surplus.
 - On paper: 344 centers instead of 632 in 2004, and 22% of the levels move.
 - The 1946 start is unchanged; the largest countries take about ten years to get there.
 - **To test at once in a late save**, observer mode, in the console:
   `effect every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
-- A launch must check: `create_building` raises the level of an existing self-owned trade center (compare the world's total levels
-  before and after); the number of centers falls and stays down; exports, shortages and joblessness in the states that lost theirs;
+- A launch must check: `create_building` raises the level of an existing trade center (compare the world's total levels before and
+  after) and who owns the new levels (nearly all centers of the 1946 start are state-owned); staffing and infrastructure in the
+  receiving states; the number of centers falls and stays down; exports, shortages and joblessness in the states that lost theirs;
   the build tooltip.
 
 ## Refresh intervals
@@ -26,13 +29,15 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
 `common/defines/cwp_performance.txt` makes the game repeat some work less often: government spending plans, investors with nothing to
 build, trade prospects of states without a trade center, map markers, flags and alerts. One setting changes play: people inside a
 market move only to states at least 90% as attractive as the best one (vanilla 75%). A launch must check that poor states don't empty
-and that alerts and map markers don't lag noticeably.
+(a state that loses its trade center also loses that building's +25% migration pull, which adds to this), that AI governments still
+react to deficits and wars in time, and that alerts and map markers don't lag noticeably.
 
 ## Batches of private construction
 
 - Each private level the AI queues makes it weigh every building in every state again, about two thirds of what
   `HandleAutonomousInvestment` costs (37 ms a tick, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 3 in all from 10 levels, 5 from 20, 10 from 100. The pool pays as usual.
+  The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
 - An earlier version (5, 10 and 20 levels) gained nothing, because the queues doubled and every new entry checks the whole queue. This
   one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
