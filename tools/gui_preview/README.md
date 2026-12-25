@@ -21,11 +21,17 @@ python3 tools/gui_preview/check_functions.py --types FOLDER                     
 python3 tools/gui_preview/check_functions.py --types FOLDER gui/cwp_space_window.gui
 ```
 
-Follows every `[Country.GetX.GetY(...)]` in windows and texts through the game's own list of functions, and reports
-names the game does not have, wrong numbers of arguments, and a number of one kind compared with one of another. Such
-faults only show in the game's log, as a missing text or a widget that never appears. `FOLDER` (or `CWP_DATA_TYPES`)
-holds the files that the console command `dump_data_types` writes to `logs/data_types`. They are not in this
-repository. On vanilla's own 208 `.gui` files it reports six leftovers of vanilla, so take each finding seriously.
+Follows every `[Country.GetX.GetY(...)]` in windows and texts through the game's own list of functions. It reports names
+the game does not have, wrong numbers of arguments, a number of one kind compared with one of another, brackets and
+quotes without an end, and two faults that a launch has shown: a color written out in a function, and
+`GetStateRegion('X').GetLargestStateInRegion`. Such faults only show in the game's log, as a missing text or as a widget
+that never appears. `FOLDER` (or `CWP_DATA_TYPES`) holds the files that the console command `dump_data_types` writes to
+`logs/data_types`. They are not in this repository.
+
+It cannot check what the list does not say: the kinds of object a function takes, what follows a function marked
+`[unregistered]`, a single word without a dot (a game concept in a text, a value from script in a window), and whether
+a widget has the object it asks about. On vanilla's own 208 `.gui` files it finds two places, both about
+`GetDraggedDatacontext`, which the list leaves out. So a finding is nearly always a fault.
 
 ## Vanilla files
 
