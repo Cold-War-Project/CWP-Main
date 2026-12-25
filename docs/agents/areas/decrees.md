@@ -16,7 +16,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 - **Magnitude:** +20% for broad building groups, +40% for narrow building sets (SEZ +25%: manufacturing only, coast only).
 - **Families, one per state:** Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`,
   `decree_cwp_defense_production`; a new member must be added to every member's `NOR`, including the mining
-  branch's resource decree if it lands) and Order (`decree_violent_suppression` = State of Emergency, `decree_cwp_hearts_and_minds`).
+  branch's resource decree if it lands) and Order (`decree_violent_suppression` = State of Emergency, `decree_cwp_hearts_and_minds`, `decree_cwp_patrol_robots`).
 - **Threshold decrees** use a stay band: `OR = { <enter>  AND = { has_decree = <self>  <lower value> } }`.
 - **Reworks keep their keys** (vanilla events and script values check them); only body and loc change.
 
