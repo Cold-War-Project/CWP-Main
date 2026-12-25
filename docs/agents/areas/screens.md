@@ -139,9 +139,9 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 |---|---|---|
 | Pole of a country that is being taken over | Its own flag on top; the ruler's flag climbs with communist control and arrives at 100 | `cwp_sov_control_current_var`, live |
 | Pole of a satellite | The ruler's flag on top; its own flag climbs with its liberty desire. The colored end of the pole is what it climbs or falls in a year at the present pace, the red line is 90, from where it can go to war for its independence | live; `cwp_sat_year` |
-| Pole of a country that got away | Its own flag on top; the ruler's hangs as high as their relations. A blue or red lamp for its camp | `cwp_sat_from`, `cwp_sat_left`, `cwp_sat_tie`, `cwp_cw_west`, `cwp_cw_east` |
-| Crowd | How close a crisis is, in four sizes from a quarter of the way on; during the takeover, how strong the resistance is | `cwp_sat_heat`, `cwp_sat_crowd` |
-| Hole in the flag | The crisis is open, as in Budapest in 1956 and in Bucharest and East Berlin in 1989, when people cut the emblem out of their flags | `cwp_sat_crisis` |
+| Pole of a country that stands on its own | Its own flag on top; the old ruler's hangs as high as their relations. A blue or red lamp for its camp. Members of the ruler's power bloc stand among the satellites, as the GDR does after its sovereignty; those that got away stand at the right, the last to leave first | `cwp_sat_from`, `cwp_sat_tie`, `cwp_sat_ally`, `cwp_sat_left`, `cwp_cw_west`, `cwp_cw_east` |
+| Crowd | How close a crisis is, in four sizes from a quarter of the way on; during the takeover, how strong the resistance is; in the sovereign GDR, how much of its legitimacy is gone ("The Two Germanies") | `cwp_sat_heat`, `cwp_sat_crowd` |
+| Hole in the flag | The crisis is open, or Die Wende in the GDR, as in Budapest in 1956 and in Bucharest and East Berlin in 1989, when people cut the emblem out of their flags | `cwp_sat_crisis` |
 | Tank | The ruler's troops occupy the country: a military occupation, or an intervention that won | `cwp_sat_tanks` |
 | Border | Barbed wire; a wall once the ruler has proclaimed limited sovereignty; a broken wall once it has renounced intervention | `cwp_ebloc_doctrine_var`, `cwp_ebloc_sinatra_var` on the ruler, live |
 | Title bar | The ruler, and whether its troops would still win: a lamp each for legitimacy, peace and the army. Then our own open journal entries about the bloc | `cwp_sat_legitimacy`, `cwp_sat_peace`, `cwp_sat_army` |

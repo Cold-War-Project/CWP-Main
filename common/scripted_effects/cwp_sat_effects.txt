@@ -8,7 +8,8 @@
 #           cwp_sat_gone           countries that got away, counted so far (stays)
 # Country:  cwp_sat_from           whose bloc it belongs to, or belonged to (stays)
 #           cwp_sat_left           it got away: its place in the order in which they left (stays)
-#           cwp_sat_tie            it got away: relations with its old ruler, 0 to 100
+#           cwp_sat_tie            it stands on its own: relations with its old ruler, 0 to 100
+#           cwp_sat_ally           it stands on its own, but still belongs to its old ruler's power bloc
 #           cwp_sat_taken          the communists are taking over: cwp_sov_control_current_var is its height
 #           cwp_sat_heat           how close it is to a crisis, or to an uprising during the takeover, 0 to 100
 #           cwp_sat_crowd          the same as a picture, 1 to 4. Not set: the square is empty
@@ -16,7 +17,8 @@
 #           cwp_sat_unrest         a satellite: support of the strongest movement against the party, in percent
 #           cwp_sat_limit          a satellite: the support at which a crisis can open, in percent
 #           cwp_sat_crisis         a satellite: its crisis is open
-#           cwp_sat_strike         a satellite: its workers are on strike (the entry Workers' Unrest). No crisis can open meanwhile
+#           cwp_sat_strike         its workers are on strike (the entry Workers' Unrest). No crisis can open meanwhile
+#           cwp_sat_gdr            the GDR after its sovereignty: the legitimacy it has left, 100 to 0
 #           cwp_sat_tanks          the ruler's troops are in the country
 #           cwp_sat_year           a satellite: its liberty desire in a year at today's pace, 0 to 100
 # Ruler:    cwp_sat_led            how many countries belong or belonged to its bloc
@@ -74,7 +76,7 @@ cwp_sat_refresh = {
 	}
 }
 
-# Country scope: a satellite, a country that is being taken over, or one that got away.
+# Country scope: a satellite, a country that is being taken over, or one that stands on its own.
 cwp_sat_measure = {
 	cwp_sat_drop_country = yes
 	cwp_sat_find_from = yes
@@ -93,7 +95,12 @@ cwp_sat_measure = {
 		}
 	}
 	if = {
-		limit = { cwp_sat_has_left = yes }
+		limit = { cwp_sat_is_free = yes }
+		if = {
+			limit = { cwp_sat_has_left = no }
+			set_variable = { name = cwp_sat_ally value = yes }
+			cwp_sat_measure_ally = yes
+		}
 		if = {
 			limit = {
 				var:cwp_sat_from ?= {
@@ -127,8 +134,8 @@ cwp_sat_measure = {
 				cwp_sat_measure_heat = yes
 			}
 		}
-		cwp_sat_fill_square = yes
 	}
+	cwp_sat_fill_square = yes
 }
 
 # Country scope: whose bloc this is.
@@ -185,6 +192,35 @@ cwp_sat_measure_heat = {
 			limit = { var:cwp_sat_heat > cwp_sat_unrest_share }
 			set_variable = { name = cwp_sat_heat value = cwp_sat_unrest_share }
 		}
+	}
+}
+
+# Country scope: it stands on its own, but in the bloc. Entries of its own tell the troubles of the GDR: its legitimacy runs out
+# ("The Two Germanies"), then its people rise ("Die Wende").
+cwp_sat_measure_ally = {
+	if = {
+		limit = {
+			c:DDR ?= this
+			has_global_variable = cwp_tg_wende
+			NOT = { has_global_variable = cwp_dw_concluded }
+		}
+		set_variable = { name = cwp_sat_gdr value = 0 }
+		set_variable = { name = cwp_sat_crisis value = yes }
+		set_variable = { name = cwp_sat_heat value = 100 }
+	}
+	else_if = {
+		limit = { has_journal_entry = je_cwp_ebloc_labour_unrest }
+		set_variable = { name = cwp_sat_strike value = yes }
+		set_variable = { name = cwp_sat_heat value = 100 }
+	}
+	else_if = {
+		limit = {
+			c:DDR ?= this
+			is_involved_in_journal_entry = je_cwp_two_germanies
+			NOT = { has_global_variable = cwp_tg_concluded }
+		}
+		set_variable = { name = cwp_sat_gdr value = cwp_sat_gdr_legitimacy }
+		set_variable = { name = cwp_sat_heat value = cwp_sat_gdr_heat }
 	}
 }
 
@@ -390,6 +426,7 @@ cwp_sat_point_at = {
 # Country scope.
 cwp_sat_drop_country = {
 	cwp_ui_drop = { V = cwp_sat_tie }
+	cwp_ui_drop = { V = cwp_sat_ally }
 	cwp_ui_drop = { V = cwp_sat_taken }
 	cwp_ui_drop = { V = cwp_sat_heat }
 	cwp_ui_drop = { V = cwp_sat_crowd }
@@ -398,6 +435,7 @@ cwp_sat_drop_country = {
 	cwp_ui_drop = { V = cwp_sat_limit }
 	cwp_ui_drop = { V = cwp_sat_crisis }
 	cwp_ui_drop = { V = cwp_sat_strike }
+	cwp_ui_drop = { V = cwp_sat_gdr }
 	cwp_ui_drop = { V = cwp_sat_tanks }
 	cwp_ui_drop = { V = cwp_sat_year }
 }
