@@ -245,6 +245,8 @@ class Report:
 class Scope:
 	"""One place to look values up: the whole data file, or one item of a list on top of its parent."""
 
+	screen = (1920, 1080)  # the same for every scope of a drawing; render.py sets it
+
 	def __init__(self, raw: dict[str, Any], parent: Scope | None, report: Report):
 		self.parent = parent
 		self.report = report
@@ -422,6 +424,9 @@ class Scope:
 			return UNKNOWN
 		if name == "ObjectsEqual" and any(_is_object(value) for value in values):
 			return values[0] == values[1]
+		if name in ("ScaleToFitElementInside", "ScaleToFitElementOutside") and len(values) == 2:
+			fits = [side / wanted for side, wanted in zip(Scope.screen, values)]
+			return min(fits) if name == "ScaleToFitElementInside" else max(fits)
 		kind = name.split("_")[0]
 		try:
 			if kind in _COMPARISONS:
