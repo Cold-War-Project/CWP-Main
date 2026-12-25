@@ -101,11 +101,15 @@ cwp_rem_count = {
 			# a remnant claims what it loses later, too
 			if = {
 				limit = {
-					scope:cwp_rem_me = { has_variable = cwp_rem_remnant }
+					scope:cwp_rem_me = {
+						has_variable = cwp_rem_remnant
+						NOT = { has_claim = prev }
+					}
 					NOT = {
 						any_scope_state = { owner = scope:cwp_rem_me }
 					}
 				}
+				scope:cwp_rem_me = { set_variable = { name = cwp_claims_quiet days = 1 } }
 				add_claim = scope:cwp_rem_me
 			}
 		}
@@ -148,6 +152,7 @@ cwp_rem_check_remnant = {
 		}
 		set_variable = cwp_rem_remnant
 		save_scope_as = cwp_rem_me
+		set_variable = { name = cwp_claims_quiet days = 1 }
 		every_in_list = {
 			variable = cwp_rem_home
 			limit = {
@@ -190,6 +195,7 @@ cwp_rem_monthly_work = {
 	}
 	cwp_rem_count = yes
 	cwp_rem_check_remnant = yes
+	cwp_rem_watch_rivals = yes
 	if = {
 		limit = {
 			var:cwp_rem_doubt = 0
@@ -444,6 +450,7 @@ cwp_rem_setup_rival = {
 	cwp_rad_rm = { V = cwp_io_veto_un }
 	cwp_rad_rm = { V = cwp_un_p5_seat_var }
 	cwp_rad_rm = { V = cwp_rem_formed }
+	cwp_rad_rm = { V = cwp_rem_recognized }
 	cwp_rad_rm = { V = cwp_nw_struck }
 	if = {
 		limit = { has_modifier = cwp_rem_commissioners }
@@ -459,7 +466,10 @@ cwp_rem_setup_rival = {
 		limit = { NOT = { has_modifier = cwp_new_nation } }
 		add_modifier = { name = cwp_new_nation years = 10 is_decaying = yes }
 	}
-	# the old government claims these states, and this one claims the whole country
+	# the old government claims these states, and this one claims the whole country. Players get one message, not one for
+	# each region (on_claim_added)
+	set_variable = { name = cwp_claims_quiet days = 1 }
+	scope:cwp_rem_me = { set_variable = { name = cwp_claims_quiet days = 1 } }
 	cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_rem_me }
 	scope:cwp_rem_me = {
 		add_to_variable_list = { name = cwp_rem_rivals target = scope:cwp_rem_new }
@@ -476,6 +486,13 @@ cwp_rem_setup_rival = {
 	change_global_variable = { name = cwp_rem_rivals_formed add = 1 }
 	scope:cwp_rem_me = {
 		trigger_event = { id = cwp_rem.4 days = 1 popup = yes }
+	}
+	every_country = {
+		limit = {
+			is_player = yes
+			NOT = { this = scope:cwp_rem_me }
+		}
+		post_notification = cwp_rem_rival_formed
 	}
 	# great and major powers, and the neighbors, are asked whom they believe
 	every_country = {
@@ -496,48 +513,67 @@ cwp_rem_setup_rival = {
 	}
 }
 
-# Scope: a rival government that the world now recognizes, called from cwp_recognition_grant. If it governs more of the
-# country than the old government, it takes its place; if not, there are two states, and both keep their claims.
+# Scope: a rival government that the world now recognizes, called from cwp_recognition_grant. From then on there
+# are two states, and both keep their claims; cwp_rem_watch_rivals asks each month whether it takes our place.
 cwp_rem_rival_recognized = {
 	save_scope_as = cwp_rem_new
 	var:cwp_rem_rival_of ?= { save_scope_as = cwp_rem_me }
 	cwp_recognition_set_recognized = yes
+	set_variable = cwp_rem_recognized
+}
+
+# Country scope, monthly: a rival that the world recognizes and that governs more people than we do takes our place, at once
+# or years later. Not on the day of the recognition: the game counts a country's people anew only once in a while, so
+# right after a split or a strike the numbers are old.
+cwp_rem_watch_rivals = {
+	save_scope_as = cwp_rem_me
 	if = {
 		limit = {
-			scope:cwp_rem_me ?= {
-				has_journal_entry = je_cwp_rem
-				total_population < scope:cwp_rem_new.total_population
+			any_in_list = {
+				variable = cwp_rem_rivals
+				cwp_rem_takes_over_from = { OLD = scope:cwp_rem_me }
 			}
 		}
-		if = {
-			limit = {
-				scope:cwp_rem_me = { has_variable = cwp_io_member_un }
-			}
-			if = {
-				limit = { NOT = { has_variable = cwp_io_member_un } }
-				cwp_io_add_member = { ORG = un }
-			}
-			scope:cwp_rem_me = { cwp_io_remove_member = { ORG = un } }
-		}
-		if = {
-			limit = {
-				scope:cwp_rem_me = { has_variable = cwp_io_veto_un }
-			}
-			set_variable = cwp_io_veto_un
-			scope:cwp_rem_me = { remove_variable = cwp_io_veto_un }
-		}
-		if = {
-			limit = {
-				scope:cwp_rem_me = { has_variable = cwp_un_p5_seat_var }
-			}
-			set_variable = cwp_un_p5_seat_var
-			scope:cwp_rem_me = { remove_variable = cwp_un_p5_seat_var }
-		}
-		remove_variable = cwp_rem_rival_of
-		scope:cwp_rem_me = {
-			set_variable = { name = cwp_rem_replaced value = scope:cwp_rem_new }
+		random_in_list = {
+			variable = cwp_rem_rivals
+			limit = { cwp_rem_takes_over_from = { OLD = scope:cwp_rem_me } }
+			save_scope_as = cwp_rem_new
+			cwp_rem_take_place = yes
 		}
 	}
+}
+
+# Scope: the rival, saved as cwp_rem_new; scope:cwp_rem_me = the old government.
+cwp_rem_take_place = {
+	if = {
+		limit = {
+			scope:cwp_rem_me = { has_variable = cwp_io_member_un }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_io_member_un } }
+			cwp_io_add_member = { ORG = un }
+		}
+		scope:cwp_rem_me = { cwp_io_remove_member = { ORG = un } }
+	}
+	if = {
+		limit = {
+			scope:cwp_rem_me = { has_variable = cwp_io_veto_un }
+		}
+		set_variable = cwp_io_veto_un
+		scope:cwp_rem_me = { remove_variable = cwp_io_veto_un }
+	}
+	if = {
+		limit = {
+			scope:cwp_rem_me = { has_variable = cwp_un_p5_seat_var }
+		}
+		set_variable = cwp_un_p5_seat_var
+		scope:cwp_rem_me = { remove_variable = cwp_un_p5_seat_var }
+	}
+	remove_variable = cwp_rem_rival_of
+	scope:cwp_rem_me = {
+		set_variable = { name = cwp_rem_replaced value = scope:cwp_rem_new }
+	}
+	cwp_rad_rm = { V = cwp_rem_recognized }
 }
 
 # Country scope: the entry ends, whatever the ending.
@@ -714,4 +750,12 @@ cwp_rem_drop_record = {
 		}
 		cwp_rem_forget = yes
 	}
+}
+
+# Scope: a country about to be annexed: it withdraws what it has asked of the international organizations.
+cwp_rem_withdraw_applications = {
+	cwp_rad_rm = { V = cwp_io_applicant_un }
+	cwp_rad_rm = { V = cwp_io_applicant_imf }
+	cwp_rad_rm = { V = cwp_io_applicant_nato }
+	cwp_rad_rm = { V = cwp_io_applicant_wp }
 }

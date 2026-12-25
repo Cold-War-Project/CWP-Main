@@ -1,8 +1,8 @@
-﻿# Cold War Project: the country panel of No Man's Land shows no ruler and no button to draft a treaty
+﻿# Cold War Project: the country panel of No Man's Land and its right-click menu show no ruler, no treaties and no diplomacy
 # (docs/agents/areas/fallout.md). No Man's Land is the only colonizable country in the mod.
-# This redefines TWO vanilla types, country_panel and country_panel_information_content, copied from
-# gui/country_panel.gui (1.15.3). The first definition of a gui type wins, so this file must load before country_panel.gui:
-# keep the 00_ prefix. Only the four lines marked "Cold War Project" differ. After each game update compare the rest.
+# This redefines THREE vanilla types: country_panel and country_panel_information_content, copied from
+# gui/country_panel.gui, and country_right_click_menu_items, copied from gui/right_click_menu.gui (1.15.3). The first
+# definition of a gui type wins, so this file must load before those: keep the 00_ prefix. Only the six lines marked "Cold War Project" differ. After each game update compare the rest.
 
 @panel_width_minus_20 = 520
 @panel_width_minus_10 = 530			# used to be 530
@@ -1356,6 +1356,744 @@ types cwp_empty_land_panel_types {
 						autoresize = yes
 						align = nobaseline
 						parentanchor = right|vcenter
+					}
+				}
+			}
+		}
+	}
+
+	# from gui/right_click_menu.gui
+	type country_right_click_menu_items = flowcontainer {
+		direction = vertical
+
+		right_click_menu_item = {
+			visible = "[And(Not(Country.IsColonizable), Not(Country.IsLocalPlayer))]"	# Cold War Project: no diplomacy with empty land
+
+			blockoverride "properties" {
+				onclick = "[InformationPanelBar.OpenCountryPanelTab(Country.Self, 'diplomacy')]"
+			}
+
+			blockoverride "texture" {
+				texture = "gfx/interface/main_hud/dip_btn.dds"
+			}
+
+			blockoverride = "text" {
+				text = "STATE_RIGHT_CLICK_MENU_DIPLOMACY"
+			}
+		}
+
+		### DRAFT A TOTALLY NEW TREATY
+		right_click_menu_item = {
+			visible = "[And(Not(Country.IsColonizable), Not(Country.IsLocalPlayer))]"	# Cold War Project: no diplomacy with empty land
+			tooltip = "TREATY_CAN_SIGN_WITH"
+
+			blockoverride "properties" {
+				onclick = "[InformationPanelBar.OpenTreatyDraftPanelForNewDraft(GetPlayer.Self, Country.Self)]"
+				enabled = "[GetPlayer.CanSignTreatyWith(Country.Self)]"
+			}
+
+			blockoverride "texture" {
+				texture = "gfx/interface/icons/generic_icons/diplomatic_treaties.dds"
+			}
+
+			blockoverride "text" {
+				text = "DRAFT_A_TREATY"
+			}
+		}
+
+		### KICK BLOC MEMBER
+		right_click_menu_item = {
+			visible = "[Country.GetPowerBloc.IsLeader(GetPlayer.Self)]"
+			tooltip = "POWER_BLOC_KICK_MEMBER_TOOLTIP"
+
+			blockoverride "properties" {
+				onclick = "[PopupManager.AskConfirmation(Country.GetPowerBloc.Kick(Country.Self))]"
+				enabled = "[IsValid(Country.GetPowerBloc.Kick(Country.Self))]"
+			}
+
+			blockoverride "texture" {
+				texture = "gfx/interface/buttons/button_icons/kick_out.dds"
+			}
+
+			blockoverride = "text" {
+				text = "POWER_BLOC_KICK_MEMBER"
+			}
+		}
+
+		### SUBJECT ---> OVERLORD INTERACTIONS
+		right_click_menu_dropdown = {
+			visible = "[GetPlayer.IsSubjectOf(Country.Self)]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "AVAILABLE_SUBJECT_ACTIONS_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "SUBJECT_ACTIONS"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetAllSubjectDiploActions)]#!"
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_subject_actions_right_click_menu')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_subject_actions_right_click_menu'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_subject_actions_right_click_menu')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_subject_actions_right_click_menu')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetAllSubjectDiploActions]"
+			}
+
+			blockoverride "properties" {
+				using = diplomatic_action_button_properties
+				onclick = "[GetVariableSystem.Toggle('show_subject_actions_right_click_menu')]" # This is here in order to not close the dropdown when clicked.
+			}
+
+			blockoverride "rclick_item_after_label" {
+				using = diplomatic_action_button_after_label
+			}
+
+			blockoverride "sound" {
+				using = generic_diplomatic_action_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticAction.GetType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "DIPLOMATIC_ACTION_ACTIVE_AND_NON_ACTIVE_NAME"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### POWER BLOC LEADER INTERACTIONS
+		right_click_menu_dropdown = {
+			visible = "[And(GetPlayer.GetPowerBloc.IsLeader(GetPlayer.Self), Not(IsDataModelEmpty(Country.GetAllPowerBlocLeaderDiploActions)))]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "AVAILABLE_BLOC_LEADER_ACTIONS_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "BLOC_LEADER_ACTIONS"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetAllPowerBlocLeaderDiploActions)]#!"
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_bloc_leader_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_bloc_leader_actions_right_click_dropdown'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_bloc_leader_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_bloc_leader_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetAllPowerBlocLeaderDiploActions]"
+			}
+
+			blockoverride "properties" {
+				using = diplomatic_action_button_properties
+				onclick = "[GetVariableSystem.Toggle('show_bloc_leader_actions_right_click_dropdown')]" # This is here in order to not close the dropdown when clicked.
+			}
+
+			blockoverride "rclick_item_after_label" {
+				using = diplomatic_action_button_after_label
+			}
+
+			blockoverride "sound" {
+				using = generic_diplomatic_action_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticAction.GetType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "DIPLOMATIC_ACTION_ACTIVE_AND_NON_ACTIVE_NAME"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### POWER BLOC MEMBER INTERACTIONS
+		right_click_menu_dropdown = {
+			visible = "[And(GetPlayer.GetPowerBloc.IsMember(Country.Self), Not(IsDataModelEmpty(Country.GetAllPowerBlocMemberDiploActions)))]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "AVAILABLE_BLOC_ACTIONS_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "BLOC_MEMBER_ACTIONS"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetAllPowerBlocMemberDiploActions)]#!"
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_bloc_member_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_bloc_member_actions_right_click_dropdown'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_bloc_member_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_bloc_member_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetAllPowerBlocMemberDiploActions]"
+			}
+
+			blockoverride "properties" {
+				using = diplomatic_action_button_properties
+				onclick = "[GetVariableSystem.Toggle('show_bloc_member_actions_right_click_dropdown')]" # This is here in order to not close the dropdown when clicked.
+			}
+
+			blockoverride "rclick_item_after_label" {
+				using = diplomatic_action_button_after_label
+			}
+
+			blockoverride "sound" {
+				using = generic_diplomatic_action_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticAction.GetType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "DIPLOMATIC_ACTION_ACTIVE_AND_NON_ACTIVE_NAME"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### OVERLORD ---> SUBJECT INTERACTIONS
+		right_click_menu_dropdown = {
+			visible = "[Country.IsSubjectOf(GetPlayer.Self)]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "AVAILABLE_OVERLORD_ACTIONS_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "OVERLORD_ACTIONS"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetAllOverlordDiploActions)]#!"
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_overlord_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_overlord_actions_right_click_dropdown'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_overlord_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_overlord_actions_right_click_dropdown')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetAllOverlordDiploActions]"
+			}
+
+			blockoverride "properties" {
+				using = diplomatic_action_button_properties
+				onclick = "[GetVariableSystem.Toggle('show_overlord_actions_right_click_dropdown')]" # This is here in order to not close the dropdown when clicked.
+			}
+
+			blockoverride "rclick_item_after_label" {
+				using = diplomatic_action_button_after_label
+			}
+
+			blockoverride "sound" {
+				using = generic_diplomatic_action_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticAction.GetType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "DIPLOMATIC_ACTION_ACTIVE_AND_NON_ACTIVE_NAME"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### ACTIVE TREATIES
+		right_click_menu_dropdown = {
+			visible = "[And(Not(IsDataModelEmpty(Country.GetTreatiesWith(GetPlayer.Self))), Not(Country.IsLocalPlayer))]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "COUNTRY_RIGHT_CLICK_MENU_ACTIVE_TREATIES_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "ACTIVE_TREATIES"
+			}
+
+			blockoverride "section_header_right_text" {
+				flowcontainer = {
+					spacing = 5
+
+					flowcontainer = {
+						parentanchor = vcenter
+						spacing = 2
+						datamodel = "[Country.GetUnenforcedTreatiesWith(GetPlayer.Self)]"
+
+						item = {
+							flowcontainer = {
+								datamodel = "[Treaty.GetMutualAgreements]"
+								alpha = "[TransparentIfTrue(Treaty.IsFrozenForBothCountries)]"
+
+								item = {
+									article_icon_all_items = {
+										blockoverride "article_size" {
+											size = { 30 30 }
+										}
+
+										blockoverride "icon_size" {
+											size = { 30 30 }
+										}
+									}
+								}
+							}
+						}
+					}
+
+					flowcontainer = {
+						visible = "[Not(IsDataModelEmpty(Country.GetEnforcedTreatiesWith(GetPlayer.Self)))]"
+						parentanchor = vcenter
+						spacing = 2
+						margin_right = 10
+
+						icon = {
+							parentanchor = vcenter
+							size = { 30 27 }
+							texture = "gfx/interface/outliner/war_button_icon.dds"
+						}
+
+						textbox = {
+							parentanchor = vcenter
+							autoresize = yes
+							elide = right
+							alwaystransparent = yes
+							fontsize_min = 12
+							raw_text = "#v [GetDataModelSize(Country.GetEnforcedTreatiesWith(GetPlayer.Self))]#!"
+						}
+					}
+
+					flowcontainer = {
+						parentanchor = vcenter
+						spacing = 2
+						margin_right = 10
+						alpha = "[TransparentIfTrue(IsDataModelEmpty(Country.GetUnenforcedTreatiesWith(GetPlayer.Self)))]"
+
+						icon = {
+							parentanchor = vcenter
+							size = { 30 30 }
+							texture = "gfx/interface/icons/generic_icons/diplomatic_treaties.dds"
+						}
+
+						textbox = {
+							parentanchor = vcenter
+							autoresize = yes
+							elide = right
+							alwaystransparent = yes
+							fontsize_min = 12
+							raw_text = "#v [GetDataModelSize(Country.GetUnenforcedTreatiesWith(GetPlayer.Self))]#!"
+						}
+					}
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_active_treaties_right_click_menu')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_active_treaties_right_click_menu'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_active_treaties_right_click_menu')]"
+			}
+
+			blockoverride "dropdown_items" {
+				### TREATIES
+				flowcontainer = {
+					visible = "[GetVariableSystem.Exists('show_active_treaties_right_click_menu')]"
+					direction = vertical
+					spacing = 2
+
+					### ENFORCED TREATIES WITH THIS COUNTRY - LIST
+					flowcontainer = {
+						visible = "[Not(IsDataModelEmpty(Country.GetEnforcedTreatiesWith(GetPlayer.Self)))]"
+						parentanchor = hcenter
+						direction = vertical
+						spacing = 2
+						datamodel = "[Country.GetEnforcedTreatiesWith(GetPlayer.Self)]"
+
+						item = {
+							container = {
+								compact_treaty_item = {
+									visible = "[Not(Treaty.IsEnforced)]"
+
+									blockoverride "treaty_item_size" {
+										size = { 460 35 }
+									}
+
+									blockoverride "treaty_item_minimumsize" {
+										minimumsize = { 460 50 }
+									}
+
+									blockoverride "treaty_name_max_width" {
+										max_width = 230
+									}
+								}
+
+								compact_war_reparation_treaty_item = {
+									visible = "[Treaty.IsEnforced]"
+
+									blockoverride "treaty_item_size" {
+										size = { 460 35 }
+									}
+
+									blockoverride "treaty_item_minimumsize" {
+										minimumsize = { 460 50 }
+									}
+
+									blockoverride "treaty_name_max_width" {
+										max_width = 230
+									}
+								}
+							}
+						}
+					}
+
+					### NOT ENFORCED TREATIES WITH THIS COUNTRY - LIST
+					flowcontainer = {
+						visible = "[Not(IsDataModelEmpty(Country.GetUnenforcedTreatiesWith(GetPlayer.Self)))]"
+						parentanchor = hcenter
+						direction = vertical
+						spacing = 2
+						datamodel = "[Country.GetUnenforcedTreatiesWith(GetPlayer.Self)]"
+
+						item = {
+							container = {
+								compact_treaty_item = {
+									visible = "[Not(Treaty.IsEnforced)]"
+
+									blockoverride "treaty_item_size" {
+										size = { 460 35 }
+									}
+
+									blockoverride "treaty_item_minimumsize" {
+										minimumsize = { 460 50 }
+									}
+
+									blockoverride "treaty_name_max_width" {
+										max_width = 230
+									}
+								}
+
+								compact_war_reparation_treaty_item = {
+									visible = "[Treaty.IsEnforced]"
+
+									blockoverride "treaty_item_size" {
+										size = { 460 35 }
+									}
+
+									blockoverride "treaty_item_minimumsize" {
+										minimumsize = { 460 50 }
+									}
+
+									blockoverride "treaty_name_max_width" {
+										max_width = 230
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		### GENERAL DIPLOMATIC ACTIONS
+		right_click_menu_dropdown = {
+			visible = "[Not(IsDataModelEmpty(Country.GetAllGeneralDiploActions))]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "COUNTRY_RIGHT_CLICK_MENU_DIPLOMATIC_ACTIONS_TOOLTIP"
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "DIPLOMATIC_ACTIONS_TEXT"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetAllGeneralDiploActions)]#!"
+				}
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_potential_diplomatic_actions_right_click_menu')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_potential_diplomatic_actions_right_click_menu'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_potential_diplomatic_actions_right_click_menu')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_potential_diplomatic_actions_right_click_menu')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetAllGeneralDiploActions]"
+			}
+
+			blockoverride "properties" {
+				using = diplomatic_action_button_properties
+				onclick = "[GetVariableSystem.Toggle('show_potential_diplomatic_actions_right_click_menu')]" # This is here in order to not close the dropdown when clicked.
+			}
+
+			blockoverride "rclick_item_after_label" {
+				using = diplomatic_action_button_after_label
+			}
+
+			blockoverride "sound" {
+				using = generic_diplomatic_action_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticAction.GetType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "DIPLOMATIC_ACTION_ACTIVE_AND_NON_ACTIVE_NAME"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### ALL GENERAL DIPLOMATIC DEMANDS
+		right_click_menu_dropdown = {
+			visible = "[Not(IsDataModelEmpty(Country.GetPotentialDiploPlays))]"
+
+			blockoverride "section_header_tooltip" {
+				tooltip = "COUNTRY_RIGHT_CLICK_MENU_DIPLOMATIC_DEMANDS_TOOLTIP"
+			}
+
+			blockoverride "section_header_right_text" {
+				section_header_right_text = {
+					raw_text = "#v [GetDataModelSize(Country.GetPotentialDiploPlays)]#!"
+				}
+			}
+
+			blockoverride "section_header_size" {
+				size = { 460 44 }
+			}
+
+			blockoverride "left_text" {
+				text = "DIPLOMATIC_DEMANDS_TEXT"
+			}
+
+			blockoverride "onclick" {
+				onclick = "[GetVariableSystem.Toggle('show_potential_diplomatic_demands_right_click_menu')]"
+			}
+
+			blockoverride "onclick_showmore" {
+				visible = "[Not(GetVariableSystem.Exists('show_potential_diplomatic_demands_right_click_menu'))]"
+			}
+
+			blockoverride "onclick_showless" {
+				visible = "[GetVariableSystem.Exists('show_potential_diplomatic_demands_right_click_menu')]"
+			}
+
+			blockoverride "items_visibility" {
+				visible = "[GetVariableSystem.Exists('show_potential_diplomatic_demands_right_click_menu')]"
+			}
+
+			blockoverride "dropdown_datamodel" {
+				datamodel = "[Country.GetPotentialDiploPlays]"
+			}
+
+			blockoverride "properties" {
+				tooltip = "[DiplomaticPlayType.GetStartTooltipCountry(GetPlayer, Country.Self)]"
+				onclick = "[DiplomaticPlayType.ShowConfirmationCountry(Country.Self)]"
+				onclick = "[GetVariableSystem.Toggle('show_potential_diplomatic_demands_right_click_menu')]" # This is here in order to not close the dropdown when clicked.
+				onclick = "[RightClickMenuManager.Close]"
+			}
+
+			blockoverride "sound" {
+				using = diplomatic_play_confirmation_sound
+			}
+
+			blockoverride "texture" {
+				texture = "[DiplomaticPlayType.GetTexture]"
+			}
+
+			blockoverride "text" {
+				text = "[DiplomaticPlayType.GetName]"
+			}
+
+			blockoverride "item_margin" {
+				margin_left = 55
+			}
+		}
+
+		### STRATEGIC REGION
+		container = {
+			minimumsize = { 460 -1 }
+			datacontext = "[Country.GetCapital.GetStateRegion.GetStrategicRegion]"
+
+			block "capital_strategic_region_visibility" {}
+
+			background = {
+				using = fade_center_colored_black
+			}
+
+			flowcontainer = {
+				parentanchor = vcenter
+				spacing = 5
+				margin_top = 20
+				margin_left = 10
+
+				textbox = {
+					parentanchor = vcenter
+					autoresize = yes
+					align = nobaseline
+					text = "COUNTRY_RIGHT_CLICK_MENU_STRATEGIC_REGION_TITLE"
+				}
+
+				button_icon_goto = {
+					parentanchor = vcenter
+					size = { 28 28 }
+					onclick = "[InformationPanelBar.OpenStrategicRegionPanel(StrategicRegion.Self)]"
+					onclick = "[RightClickMenuManager.Close]"
+					tooltip = "GO_TO_BUTTON_STRATEGIC_REGION"
+					input_action = "go_to_details"
+				}
+			}
+
+			flowcontainer = {
+				parentanchor = right|vcenter
+				margin_right = 10
+				spacing = 5
+
+				button_icon_zoom = {
+					parentanchor = vcenter
+					size = { 28 28 }
+					tooltip = "ZOOM_TO_STRATEGIC_REGION"
+					onclick = "[StrategicRegion.ZoomToFar]"
+					enabled = "[Not( StrategicRegion.IsZoomingTo )]"
+				}
+
+				button_icon_toggle_pin = {
+					parentanchor = vcenter
+					size = { 28 28 }
+
+					blockoverride "tooltip" {
+						tooltip = "STRATEGIC_REGION_PIN_IN_OUTLINER"
+					}
+
+					blockoverride "view_1" {
+						visible = "[Not(StrategicRegion.IsPinnedInOutliner)]"
+					}
+
+					blockoverride "view_2" {
+						visible = "[StrategicRegion.IsPinnedInOutliner]"
+					}
+
+					blockoverride "on_click" {
+						onclick = "[StrategicRegion.TogglePinInOutliner]"
 					}
 				}
 			}
