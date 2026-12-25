@@ -124,6 +124,7 @@ class ExampleWindow(unittest.TestCase):
 
 	def test_what_flickers_or_blinks_is_drawn_lit(self) -> None:
 		self.assertEqual(self.named("flicker").number("alpha"), 0.9)
+		self.assertEqual(self.named("stuck").number("alpha"), 0)
 		self.assertEqual(self.named("blinker").number("alpha"), 0.7)
 
 	def test_anchor_and_percent(self) -> None:

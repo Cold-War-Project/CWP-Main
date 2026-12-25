@@ -54,7 +54,7 @@ cwp_ui_world = {
 
 - Names: `cwp_ui_world_region_<x>`, `cwp_ui_world_area_<a>`, `cwp_ui_world_state_<x>` for shapes; `cwp_ui_world_spot_region_<x>`, `cwp_ui_world_spot_area_<a>` for places to click.
 - The last number of a colour is its strength: about 0.70 for a lit shape, 0.20 for a dim one. The land stays visible below.
-- The board is switched on when a window opens: `world_areas` lights up first, then `world_marks`. Nothing to do for a window; its own animations go on the widgets inside.
+- The board is switched on when a window opens: `world_areas` lights up quickly, `world_marks` more slowly. Nothing to do for a window; its own animations go on the widgets inside.
 - To colour every state by its owner's camp, put `cwp_ui_world_camps = {}` into `world_areas` and let script store on each country how brightly its land is lit, 0 to 1: `cwp_wb_west`, `cwp_wb_east`, `cwp_wb_contested` (courted by both). A variable that is not set leaves the land dark. The owner is read live, once a second. States under occupation flash white, and all land of a country with the variable `cwp_wb_alert`.
 
 ## Change it
