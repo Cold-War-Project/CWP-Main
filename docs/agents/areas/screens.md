@@ -62,7 +62,7 @@ The parts that all windows of the mod share, the places in the main interface th
 
 ## Test scenes
 
-Most states of our windows take decades of a game to come about. The events in `events/cwp_show_events.txt` set them up by hand, so one launch in 1946 shows them all. They run only from the console and change the world: use a game made for looking. Let it run until the second month has begun, pause, type the command, then open the window. What a scene sets by hand lasts until the next month begins; then the window's own script measures the world again.
+Most states of our windows take decades of a game to come about. The events in `events/cwp_show_events.txt` set them up by hand, so one launch in 1946 shows them all. They run only from the console and change the world: use a game made for looking. Let it run until the second month has begun, pause, type the command, then open the window. What a scene sets by hand lasts until the next month begins; then the window's own script measures the world again. Scenes 3 and 4 make countries independent for good, so run 1 and 2 before them.
 
 | Command | Window | Shows |
 |---|---|---|
@@ -70,10 +70,10 @@ Most states of our windows take decades of a game to come about. The events in `
 | `event cwp_show.2` | "Eastern Bloc" | 1956: an uprising in Hungary, a strike in Poland, barbed wire |
 | `event cwp_show.3` | "Eastern Bloc" | 1968: limited sovereignty, the wall, Albania gone |
 | `event cwp_show.4` | "Eastern Bloc" | 1989: the broken wall, Poland and Hungary gone, two countries in crisis |
-| `event cwp_show.5` | "The Winds of Change" | 1960: colonies at every height, five just free, the light far down |
+| `event cwp_show.5` | "The Winds of Change" | 1960: colonies at every height, our five largest just free, the light far down. Run it as an empire (`tag GBR`); any other country frees the five largest of the world |
 | `event cwp_show.6` | "The Military Balance" | the 1980s: large armies, modern figures |
 
-The scenes of the bloc look the same from every country, but the keys at the right are those of the player: run them as the Soviet Union, and once as Hungary (`tag HUN`). A new window gets a scene for every state its card asks a tester to look at. The effects behind them are in `common/scripted_effects/cwp_show_effects.txt`.
+The scenes of the bloc look the same from every country, but the keys at the right are those of the player: run them as the Soviet Union, and scene 2 once as Hungary (`tag HUN`), before scenes 3 and 4. A question that a scene settles by hand (the takeover) leaves the journal and the keys only on the next day. A new window gets a scene for every state its card asks a tester to look at. The effects behind them are in `common/scripted_effects/cwp_show_effects.txt`.
 
 ## The window "Cold War"
 
