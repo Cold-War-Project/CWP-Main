@@ -19,7 +19,7 @@ import marks
 import post
 from figures import Figure, old_tank
 from flat import smooth
-from poles import cloth_of_noise, flag_shape, sample
+from poles import cloth_of_noise, sample
 
 MOD = pathlib.Path(__file__).resolve().parents[2]
 SQUARE = (1436, 600)
@@ -415,15 +415,14 @@ def hem():
 # --- signs, 96 texture pixels
 
 def window(s):
-    """A flag with a hole, over a wall."""
-    s.box(17, 6, 23, 70)
-    flag_shape(s, 23, 9, 62, 40)
-    s.disc(54, 30, 10.5, on=0)
+    """A star over a wall. No flag: that is the sign of "The Winds of Change", whose key stands beside this one."""
     for i in range(4):
-        s.box(6 + i * 21.4, 66, 25.6 + i * 21.4, 90)
-    s.box(4, 60, 92, 67, 3.5)
+        s.box(6 + i * 21.4, 68, 25.6 + i * 21.4, 91)
+    s.box(4, 62, 92, 69, 3.5)
     for i in range(1, 4):
-        s.box(3.7 + i * 21.4, 69, 5.9 + i * 21.4, 90, on=0)
+        s.box(3.7 + i * 21.4, 71, 5.9 + i * 21.4, 91, on=0)
+    s.poly(marks.star(48, 36, 39, 15.8), 0)
+    s.poly(marks.star(48, 36, 33, 13.2))
 
 
 def people(s):

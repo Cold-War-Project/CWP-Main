@@ -1,6 +1,6 @@
 # Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change" and "Eastern Bloc", and the crisis room, a window for events. All of them have been opened in the game (two looks, 25 Dec 2026), in the frame that comes out of the side. The second look showed the figures, the map's colors and the crisis room as they should be, but the ruler's flags in the two windows with flagpoles were still gray. Their second repair has not been seen there yet, and neither have a window at an interface scale of 120%, an autosave with a window open, and a crisis in the window "Cold War".
+The parts that all windows of the mod share, the places in the main interface that open them, the windows themselves, each with a section below, and the crisis room, a window for events. All of them have been opened in the game (three looks, 25 Dec 2026), also at an interface scale of 120% and with an autosave while one was open. What has not been seen there since says so in its section.
 
 ## Files
 
@@ -8,7 +8,7 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, keys on the heads of the game's own panels) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
 | `gui/cwp_ui_board_back.gui`, `gui/scripted_widgets/cwp_ui_board_back_widgets.txt` | The panels behind the wide windows, one for each width |
@@ -74,7 +74,7 @@ A wide window comes out of the side of the screen, like the game's own panels an
 - A scripted button may have a picture and words of its own for the interface: `icon = "<path>"` (`ScriptedButton.GetIcon`) and `tags = { x }` (`ScriptedButton.HasTag('x')`), both in the game's `scripted_buttons.md`. So a window of ours can show the buttons of a journal entry as keys with signs: they stay one thing, with the entry's own conditions, prices and tooltips.
 - `datacontext` on a widget also holds for its own `visible`. To ask about the thing above, put the `datacontext` one widget further in.
 - **A `datacontext` never begins with the kind of thing it yields.** `"[Country.GetOverlord]"` and `"[Country.MakeScope.Var('x').GetCountry]"` end without a country, and a flag that reads it stays gray, on the icon itself as well as on a widget around it (seen in both looks at the windows). Most likely the game works the line out again with the country it has just found, and that one has no overlord. Begin with another kind: `Scope` for an item of a list (`"[Scope.GetCountry.GetOverlord]"`), `GetPlayer`, a state. Of some 3,500 such lines in the game's files and nine other mods none begins with its own kind, except where a second time changes nothing (`"[Country]"`, `Goods.WithMarketContext(...)`). `check_functions.py` finds them.
-- **Ask `IsValid` first when a variable may not be set yet.** While `x` is empty, `visible = "[GetPlayer.MakeScope.Var('x').GetCountry.MakeScope.Var('y').IsSet]"` most likely does not hide the widget: in the moment between the first opening of a window and the end of its script, a tooltip below such a condition asked for a country in vain (seen in the log). Ask `Var('x').GetCountry.IsValid` instead, as the game does for journal entries without a country (`"[JournalEntry.GetCountry.IsValid]"`); whatever else has to be asked goes on a widget further in. This repair has not been seen in the game yet.
+- **A text asks by itself whether its object is there.** The first time a window opens, its widgets are on the screen for a moment before the game has asked their `visible`, and the tooltip under the mouse pointer is built in that moment. If it says `[Country.GetName]` and the country only comes with the script of `board_opened`, the log gets five lines each time the text is built, 130 in all. Seen twice, each time only at the very first opening, although a widget further out asked `IsValid` first; the reason is a conclusion from that. So the tooltip asks as well, as on the game's map lens bar: `tooltip = "[SelectLocalization(GetPlayer.MakeScope.Var('x').GetCountry.IsValid, 'KEY', '')]"`, and the text begins at the same place (`GetPlayer.MakeScope.Var('x').GetCountry.GetName`) instead of taking the `Country` of the widget. Only the widget that lies under the key which opens the window needs this, but where that is depends on the size of the screen. For everything else `visible = "[GetPlayer.MakeScope.Var('x').GetCountry.IsValid]"` further out is enough.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
 - Event windows, from the vanilla files and the Community Mod Framework: an event takes the window `gui_window = <name>` from `gui/eventwindow.gui` alone, so that file needs a line `<name> = {}`; its type may stand in any file. The picture (`event_content`) is as large as the window, and the event's text covers it from x 562 or 582 on. Options give a window only their text, so a sign beside an option can only be a text icon in its text. `character_portrait_front_vs_left` and `_right` are the two generals of the battle panel: face to face, without a frame.
 - The politics panel fills the screen. The game's template `half_and_fullscreen_hide` hides whatever uses it while that panel, a change of law, the technology tree, the pop or building browser or a treaty draft is open. A place on the politics panel therefore needs a widget of its own outside that template, measured from the top middle.
@@ -89,7 +89,7 @@ A wide window comes out of the side of the screen, like the game's own panels an
 
 ## Test scenes
 
-Most states of our windows take decades of a game to come about. The events in `events/cwp_show_events.txt` set them up by hand, so one launch in 1946 shows them all. They run only from the console and change the world: use a game made for looking. Let it run until the second month has begun, pause, type the command, then open the window. What a scene sets by hand lasts until the next month begins; then the window's own script measures the world again. Scenes 3 and 4 make countries independent for good, so run 1 and 2 before them.
+Most states of our windows take decades of a game to come about. The events in `events/cwp_show_events.txt` set them up by hand, so one launch in 1946 shows them all. They run only from the console and change the world: use a game made for looking. Let it run until the second month has begun, when many journal entries have opened (scenes 1 to 5 do without), pause, type the command, then open the window. What a scene sets by hand lasts until the next month begins; then the window's own script measures the world again. Scenes 3 and 4 make countries independent for good, so run 1 and 2 before them.
 
 | Command | Window | Shows |
 |---|---|---|
@@ -147,7 +147,7 @@ With other content in the build the same window shows more, without a patch, bec
 
 ## The window "The Winds of Change"
 
-The end of empire as a row of flagpoles. Opened by the flag on the head of the game's diplomatic panel; it exists as soon as the journal entry of the same name has started (`cwp_free_former_colonies` is set). A colony and a former colony see the poles of the country that rules or ruled them, an empire its own, everybody else those of the world; the globe in the title bar switches.
+The end of empire as a row of flagpoles. Opened by the flag on the head of the game's diplomatic panel. It is there from the first day: the journal entry of the same name opens at the first month's end and only then marks the colonies, so until then `cwp_pole_is_colony` asks what the entry will ask. The bar in the title and the entry's buttons come with the entry. The first month has not been seen in the game yet. A colony and a former colony see the poles of the country that rules or ruled them, an empire its own, everybody else those of the world; the globe in the title bar switches.
 
 | Part | Shows | Source |
 |---|---|---|
@@ -175,7 +175,7 @@ The flags of the sheet are those of the open collection `flag-icons` (MIT licens
 
 ## The window "Eastern Bloc"
 
-What a communist state holds, is taking over or has lost, as a row of flagpoles on a city square at night. Opened by the second flag on the head of the game's diplomatic panel. A state with a bloc sees its own, a satellite or a former one that of its ruler, everybody else the largest one.
+What a communist state holds, is taking over or has lost, as a row of flagpoles on a city square at night. Opened by the star over a wall on the head of the game's diplomatic panel, beside the flag of "The Winds of Change". A state with a bloc sees its own, a satellite or a former one that of its ruler, everybody else the largest one.
 
 | Part | Shows | Source |
 |---|---|---|
