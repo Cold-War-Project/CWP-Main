@@ -229,7 +229,7 @@ add_loyalists_in_state = { value = 0.1 culture = cu:polish }
 kill_population_in_state = { value = 5000 }
 kill_population_percent_in_state = { percent = 0.05 pop_type = soldiers }
 convert_population = { target = rel:catholic value = 0.5 }
-add_acceptance = { culture = cu:romanian value = -10 }
+add_acceptance = { target = cu:romanian value = -10 }   # the field is `target`; script_docs says `culture`, which the game rejects
 add_cultural_community = cu:zulu
 create_mass_migration = { origin = c:GBR culture = cu:british }
 
