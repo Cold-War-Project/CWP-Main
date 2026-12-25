@@ -198,3 +198,49 @@ So a contextless ending that is meant to be followed by another round is not an 
 - The producers' cartel: `cwp_mena_cartel_close_check` ([mena-content.md](mena-content.md)).
 
 These endings no longer appear in the panel's outcome list, so the status line's tooltip names them (`cwp_<x>_closes_tt`). In the 15 runs no AI colonial power won one of the three wars, so mostly players of France or the Netherlands meet the change. **Untested in game:** check that each entry opens in 1946 as before, that a crushed rising closes the entry with its event, that it returns after the cooldown with a fresh bar and the later-round text of its opening event, and take a screenshot of the status tooltips. Also check how soon the entry opens after its flag is set, that a win in the same month as a closing check still counts as the win, that `is_involved_in_journal_entry` (read in `cwp_frag_triggers.txt` and `cwp_tmpl_territory_triggers.txt`) turns false once an entry goes quiet, and that a cartel in an old save does not keep its former 7300-day timeout. Saves in which such an ending has already concluded the entry stay as they are; saves made before the ending ledger (19 December) can set the flag without an entry. A cartel already open in a save starts its twenty years again.
+
+## The constituent assembly (2026-12-24)
+
+**Problem.** Combined build 5a096d598 (saves of January 1950 and February 1958): Rural Landowners held 52-75% of clout in India, Pakistan, the Philippines, Indonesia, Cambodia and South Vietnam. India and Indonesia changed no law after independence.
+
+**Cause.** Votes count as political strength, and these states have almost none.
+- Measured as clout total less the groups' own strength: 6.4 a worker in Thailand, 7.8 in Ceylon, 4.5 in Persia (universal suffrage); 0.04 in India and Pakistan (census suffrage, 1958), 0 under oligarchy.
+- India's electorate fell from 45 million at the 1946 election to 1.6 million in 1958. Census suffrage has a wealth threshold, and most peasants sit below it.
+- Without votes, 270,000 aristocrats at wealth 59 outweigh 257 million peasants at wealth 8. That is vanilla's wealth curve, which Jack chose to keep.
+- Persia (universal, landowners 24% in 1950 and 44% in 1958) is no counterexample: supporters of the landowners' party cast 23% of the raw votes, and campaign momentum (x2.45) made it 56%. The next election can undo it.
+
+**What was built.** `cwp_constituent.1`, once per country, six months after `cwp_constituent_monthly_pulse` finds a new state (`cwp_new_nation`) that is eligible (`cwp_constituent_is_eligible`: first two years of independence, no universal suffrage, no recent coup, not communist or under minority rule). Engine secessions, Katanga and countries released in a peace deal do not carry `cwp_new_nation` and get no assembly. It chooses universal suffrage, census suffrage, or no national election, and a new franchise brings a first election 12 months later, because votes only count from an election on. It decides nothing else: no republic, no land reform.
+
+AI weights (universal / limited / none), by reading the 1950 and 1958 saves with a suffrage movement assumed:
+
+| State | Weights | Universal | Limited | None |
+|---|---|---|---|---|
+| India (shared Crown, so no third option) | 165 / 15 / - | 92% | 8% | - |
+| Pakistan (a theocracy in that run; as India where it shares the Crown) | 165 / 15 / 15 | 85% | 8% | 8% |
+| Indonesia (won by war) | 140 / 15 / 15 | 82% | 9% | 9% |
+| Philippines (literacy test in force, most can read) | 125 / 165 / 5 | 42% | 56% | 2% |
+| Monarchy under oligarchy (Malaya, Libya) | 95 / 15 / 30 | 68% | 11% | 21% |
+| Absolute monarchy (the Gulf, Morocco), no movement, ruler against | 20 / 15 / 80 | 17% | 13% | 70% |
+
+**Expected effect of the franchise alone**, before the tenants' vote rule below (pops' interest group support in the 1958 save, 10 votes a supporter, neutral momentum; the same model gives the raw party vote shares of Thailand, Mexico and Turkey to the point): landowners in India 66 to about 45%, Pakistan 57 to 33, Indonesia 54 to 42, Philippines 52 to 31, Cambodia 52 to 35, South Vietnam 75 to 48. Agrarian Communities rise to 17-36%. One election's momentum moves this by 10 points or more either way.
+
+**Landlords deliver their tenants' votes** (Jack, 2026-12-24: landowners did keep a grip on many new nations, so clout should show the de facto side). `RURAL_CLIENTELISM` in `common/interest_groups/cwp_landowners.txt` already gave landowners a weight of 150 on peasants and farm laborers under tenant farming; under universal suffrage it is now 250. Literacy still weakens it. It is an attraction weight on all peasants and farm laborers, voters or not. It applies to every country with both laws, not only new nations. Forecast from the 1958 save, same model as above:
+
+| Landowners' clout | 1958 | Universal suffrage | With tenants' votes | After land reform |
+|---|---|---|---|---|
+| India | 66% | 42-45% | 49-51% | 22-26% |
+| Pakistan | 57% | 31-33% | 37-39% | 16-19% |
+| Indonesia | 54% | 40-42% | 44-46% | 27-30% |
+| Philippines | 52% | 29-31% | 35-36% | 13-15% |
+| Cambodia | 52% | 33-35% | 38-40% | 19-22% |
+| South Vietnam | 75% | 45-48% | 51-54% | 26-31% |
+
+Agrarian Communities end at 25-27% in India and Pakistan, 15-17% in Indonesia and 32-34% in the Philippines; after land reform 42-45%, 36-39%, 24-26% and 46-49%.
+
+Countries that already had both laws in that save move by 1-5 points at neutral momentum: Thailand, Persia, Mexico, Turkey, Ceylon, Uruguay (15 to 20%), and also Canada, Australia and New Zealand (1-3 points), whose tenant farming law is worth an audit of its own. The land reform column takes away the tenants' weight and an estimate of the law's +25%; it leaves the aristocrats' wealth alone and ignores the 75 that plantation laborers keep. It is only usable for the states in the table.
+
+**Risk:** India and South Vietnam land near 50%, the bottom of the range that froze them, and landowners oppose the land bill that would break their hold. A run must show whether either of them starts a land bill or any other law within five years of its first election. Lever: the `add = 100` (75 instead gives only about one point less, 0 gives the franchise-alone column).
+
+**Levers if landowners still rule too often**, in this order: the landowner share that remains comes from +50% (lobbying, Jack's), +25% (tenant farmers), their tenants' votes and the aristocrats' wealth, so look at land reform first (`je_cwp_latam_agrarian_reform` opens anywhere a land bill is being enacted). Do not touch the wealth curve.
+
+**Not tested in game:** whether `call_election` works in a country that had no franchise a moment before; whether the government is re-formed after the first election; the size of landowners' anger (they strongly disapprove of universal suffrage) and whether it ends in a coup or a revolution.
