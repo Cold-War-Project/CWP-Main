@@ -27,3 +27,12 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
 build, trade prospects of states without a trade center, map markers, flags and alerts. One setting changes play: people inside a
 market move only to states at least 90% as attractive as the best one (vanilla 75%). A launch must check that poor states don't empty
 and that alerts and map markers don't lag noticeably.
+
+## Batches of private construction
+
+- Each private level the AI queues makes it weigh every building in every state again, about two thirds of what
+  `HandleAutonomousInvestment` costs (37 ms a tick, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
+  more levels, `cwp_invest_batch_effect` queues more with it: 3 in all from 10 levels, 5 from 20, 10 from 100. The pool pays as usual.
+- An earlier version (5, 10 and 20 levels) gained nothing, because the queues doubled and every new entry checks the whole queue. This
+  one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
+- A launch must check: queue sizes against a run without it, especially in small countries, and growth.
