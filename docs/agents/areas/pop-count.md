@@ -23,6 +23,10 @@ timed.
 
 ## Timed on the test machine (24 Dec 2026, hotfix build, the 2002 save, observer, speed 5)
 
+**Every time in this section and the next was taken in the 3D view, zoomed in on Iberia**, unless it says paper map. That view costs
+about 9 to 10% of the running time. These times can be compared with each other, but not with the ones under "Measured against vanilla",
+which were all on the paper map. Time all future runs on the paper map (loading a save resets the view).
+
 - A game year takes 9.8 minutes (before any change on this page, with all city buildings drawn). The date stands still for about 5.4
   seconds every Monday, the weekly update (4.4 to 7.3 seconds, 19 Mondays). Other days take about 1.1 seconds. Mondays are 44% of the time.
 - The first of the month shows no such stall, so the monthly script is not what freezes the game. A 1 January was not recorded.
@@ -76,7 +80,9 @@ timed.
   an earlier, looser run gave 25%). It stops the game from drawing between the steps of a tick. The price is about 16 frames a second
   while time runs at speed 5 and slow menus; a paused game is normal. Only the player can set it. On
   this branch without the pop merging (a3ae9a203) the month took 49.5 seconds, and 38.5 with the option: 30% under the plain hotfix.
-- Zoomed out to the paper map the same month took 49.7 seconds, 10% faster.
+- Zoomed out to the paper map the same month took 49.7 seconds, 10% faster. With the closer update (d0309a116) a quarter of
+  the same campaign took 118.0 seconds there, against 129.4 and 131.8 zoomed in on Iberia. The launch option was only timed zoomed in, so
+  its gain on the paper map is not known.
 - **Time outside the listed steps** was 158 ms a tick in August 2002, 55 in October 1947 (October 1947 took 13.5 seconds in all), 154 on
   the paper map and 100 with the launch option. So it grows with the world, but not with pops, queues or 3D objects on the map.
 - Playing a country costs nothing extra: August 2002 took 55.1 seconds as Iberia, 52.8 as the USA and 55.1 as an observer.
@@ -187,10 +193,19 @@ for September to December: 1.07 s a day, or 6.5 minutes a year. Ours, all loaded
 | these changes alone (a3ae9a203) | 5.28 | 1.15 | 8% slower |
 
 **Read the 9% with care.** The January 2003 save had already run for months with these changes and with pop merging: it holds 123,100
-employed and jobless pops, against 143,100 in the original save of August 2002. So it flatters 0.3.2 for certain, and it may flatter the
-others. The runs that started from the original save and went on without reloading were much slower: 7.37 minutes (hotfix) and 6.38
-(these changes plus merging), 51% and 31% over vanilla. Not known yet: whether a long session itself slows the game, or the machine was
-slower that day. Only compare runs loaded fresh from the same save.
+live pops, against 143,100 in the original save of August 2002. On that original campaign, also on the paper map:
+
+| Build | Timed | Seconds a day | Against vanilla |
+|---|---|---|---|
+| hotfix (3a812e788) | August 2002: 49.7 s | 1.60 | 50% slower |
+| closer update (d0309a116) | 1 November 2002 to 1 February 2003: 118.0 s | 1.28 | 20% slower |
+
+The two cover different months, so their difference is not a clean measure of the update's gain. That is 8% on the lighter save, and
+13.5% for c20136193, which also merged pops, over nine months of the original campaign (both runs in the 3D view).
+
+**Long sessions do not slow the game.** We suspected it, because runs that never reloaded were 15 to 19% slower than fresh loads. But those
+runs were in the 3D view, and a load opens on the paper map. On the paper map (1962 save run to 1966, d0309a116) half a year took 96.5
+seconds before a save and reload and 95.1 after. The view explains 9 to 10 of those 15 to 19%; the rest is unexplained.
 
 Vanilla's world of 1929 has 126,500 pops, 16,400 buildings and 11,600 army units; ours of 2002 has 143,100, 24,700 and 22,000. Time
 in tasks, in ms a tick (vanilla September 1929, ours December 2003):
