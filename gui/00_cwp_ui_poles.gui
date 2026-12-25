@@ -1,0 +1,236 @@
+﻿# Cold War Project: parts that the windows with flagpoles share, "The Winds of Change" (cwp_flagpoles_board.gui) and "Eastern
+# Bloc" (cwp_bloc_board.gui). See docs/agents/areas/screens.md.
+# In .gui files the FIRST loaded definition of a type wins: this file sorts before the windows that use it.
+
+types cwp_ui_pole_parts {
+	### An upright bar from 0 to 100 that shows nothing of itself
+	type cwp_pole_run = progressbar {
+		direction = vertical
+		alwaystransparent = yes
+		min = 0
+		max = 100
+	}
+
+	### Live flag of a country
+	type cwp_pole_live_flag = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "[Country.GetFlag.GetMediumFlagTexture]"
+		frame = "[Country.GetFlag.GetMediumFlagFrame]"
+		framesize = "[GetMediumFlagFrameSize]"
+	}
+
+	### Light and shadow of the cloth, over any flag
+	type cwp_pole_folds = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/cwp_ui/poles/folds.dds"
+	}
+
+	### A flag that the light doesn't reach
+	type cwp_pole_dark = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+		color = { 0.04 0.04 0.06 0.62 }
+	}
+
+	type cwp_pole_ring = animated_progresspie {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		framesize = { 164 164 }
+		frame = 2
+		min = 0
+	}
+
+	type cwp_pole_ring_number = textbox {
+		size = { 100% 100% }
+		align = center|nobaseline
+		alwaystransparent = yes
+		using = fontsize_small
+	}
+
+	### One cause of its wish to leave, or one tie that is left: a sign, and lamps or a bar below it
+	type cwp_pole_cause = widget {
+		size = { 128 176 }
+
+		background = {
+			using = cwp_ui_well_bg
+		}
+
+		icon = {
+			parentanchor = hcenter
+			position = { 0 24 }
+			size = { 72 72 }
+			alwaystransparent = yes
+			block "cause_sign" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+		widget = {
+			parentanchor = hcenter
+			position = { 0 122 }
+			size = { 104 24 }
+			block "cause_strength" {}
+		}
+		widget = {
+			size = { 100% 100% }
+			block "cause_tooltip" {}
+		}
+	}
+
+	type cwp_pole_step = cwp_ui_lamp {
+		size = { 20 20 }
+		parentanchor = vcenter
+		alwaystransparent = yes
+		blockoverride "lamp_white" {
+			block "step_lit" { visible = no }
+		}
+	}
+
+	### A key on the table. The lamp stands beside the button, not in it: the game turns everything in a locked button gray
+	type cwp_pole_key = widget {
+		size = { 92 176 }
+
+		button = {
+			using = default_button
+			size = { 100% 100% }
+			block "key_do" {}
+
+			icon = {
+				parentanchor = hcenter
+				position = { 0 34 }
+				size = { 72 72 }
+				alwaystransparent = yes
+				block "key_sign" {
+					texture = "gfx/interface/icons/generic_icons/transparent.dds"
+				}
+			}
+		}
+		block "key_lamp" {}
+	}
+
+	### Half of the switch for one colony: up for more autonomy, down for less
+	type cwp_pole_autonomy = button {
+		using = default_button
+		size = { 92 86 }
+		block "autonomy_context" {}
+		block "autonomy_do" {
+			enabled = "[IsValid(DiplomaticAction.ExecuteAction)]"
+			onclick = "[DiplomaticAction.ExecuteWithConfirmation]"
+			using = generic_diplomatic_action_sound
+			tooltipwidget = {
+				FancyTooltip_DiplomaticActionWithTargetCountry = {}
+			}
+		}
+
+		icon = {
+			parentanchor = vcenter
+			position = { 8 0 }
+			size = { 50 50 }
+			alwaystransparent = yes
+			block "autonomy_sign" {}
+		}
+		icon = {
+			parentanchor = vcenter|right
+			position = { -6 0 }
+			size = { 26 26 }
+			alwaystransparent = yes
+			block "autonomy_arrow" {}
+		}
+	}
+
+	### The switch for one subject of ours, the country in the datacontext: the same actions as in the game's country panel.
+	### Where there is no higher step left, the upper key grants independence
+	type cwp_pole_autonomy_over = widget {
+		visible = "[Country.IsSubjectOf(GetPlayer.Self)]"
+		size = { 92 176 }
+
+		widget = {
+			size = { 100% 100% }
+			datacontext = "[Country.GetSubjectType]"
+
+			cwp_pole_autonomy = {
+				visible = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid]"
+				blockoverride "autonomy_context" {
+					datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_subject', GetPlayer.Self, Country.Self)]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).GetTexture]"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+			cwp_pole_autonomy = {
+				visible = "[Not(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid)]"
+				blockoverride "autonomy_context" {
+					datacontext = "[Country.GetSubjectPact.GetDiplomaticAction]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "gfx/interface/icons/war_goals/independence.dds"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+			cwp_pole_autonomy = {
+				visible = "[SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid]"
+				position = { 0 90 }
+				blockoverride "autonomy_context" {
+					datacontext = "[GetCountryDiplomaticAction('da_decrease_autonomy', GetPlayer.Self, Country.Self)]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "[SubjectType.GetLowerAutonomySubjectType(Country.Self).GetTexture]"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_down.dds"
+				}
+			}
+		}
+	}
+
+	### The same for ourselves, if we are the country in the datacontext and a subject: ask for more autonomy, and at the last
+	### step for independence
+	type cwp_pole_autonomy_own = widget {
+		visible = "[And(ObjectsEqual(Country.Self, GetPlayer.Self), Country.IsSubject)]"
+		size = { 92 86 }
+
+		widget = {
+			size = { 100% 100% }
+			datacontext = "[GetPlayer.GetOverlord]"
+			datacontext = "[GetPlayer.GetSubjectType]"
+
+			cwp_pole_autonomy = {
+				visible = "[SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid]"
+				blockoverride "autonomy_context" {
+					datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_self', GetPlayer.Self, Country.Self)]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "[SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).GetTexture]"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+			cwp_pole_autonomy = {
+				visible = "[Not(SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid)]"
+				blockoverride "autonomy_context" {
+					datacontext = "[GetDiplomaticPlayType('dp_independence')]"
+				}
+				blockoverride "autonomy_do" {
+					enabled = "[IsValid(DiplomaticPlayType.GetStartCommandCountry(GetPlayer.Self, Country.Self))]"
+					onclick = "[DiplomaticPlayType.ShowConfirmationCountry(Country.Self)]"
+					using = diplomatic_play_confirmation_sound
+					tooltip = "[DiplomaticPlayType.GetStartTooltipCountry(GetPlayer.Self, Country.Self)]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "gfx/interface/icons/war_goals/independence.dds"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+		}
+	}
+}
