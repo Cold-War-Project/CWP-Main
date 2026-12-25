@@ -15,6 +15,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, five shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders are black again |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
+| Badge of a superpower | `gui/shared/00_cwp_superpower_badge.gui`: the game's type `rank_badge` with a fifth picture, for both looks, and the war room's `flag/power_rank_05.dds` | delete both: superpowers show a bare number, as they did before |
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
@@ -38,7 +39,8 @@ Shipping routes are dark grey dashes instead of blue ones. What is drawn by othe
 
 1. Compare the five shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places.
 2. New or resized interface pictures: compare the game's `gfx/interface` with `tools/war_room_skin/vanilla_sizes.tsv`. A picture that the skin lacks shows as the game drew it, which is out of place but not broken. A picture that the game cuts into frames must have the game's new size. Then `tools/war_room_skin/places.py --game <game folder>` finds out again which pictures the theme can swap, and `build.py` paints what is missing.
-3. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
+3. Compare `gui/shared/00_cwp_superpower_badge.gui` with the type `rank_badge` in the game's `gui/shared/flags.gui`.
+4. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
 
 ## Words
 
