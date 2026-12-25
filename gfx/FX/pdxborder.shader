@@ -58,19 +58,21 @@ VertexShader =
 
 	Code
 	[[
-		// CWP: the switch of the war room theme, as in mapname.shader: should the game not supply the flat
-		// map here, borders are white in every theme, because black ones can't be seen on the dark map.
+		// CWP: the switch of the war room theme: the game supplies the flat map here (seen on Linux). Should
+		// it not do so elsewhere, borders stay the game's in every theme.
 		bool CwpWarRoom()
 		{
 			float2 Size;
 			PdxTex2DSize( FlatmapTexture, Size );
-			return Size.x > 2.3f * Size.y || Size.x < 2.0f * Size.y || Size.y < 1.0f;
+			return Size.x > 2.3f * Size.y;
 		}
 
-		// CWP: the width of a white border, as a share of its distance from the camera: 2.2 pixels of a
-		// screen with 1080 lines. The game's ribbon is 2 units wide, thinner than a pixel from far away.
-		#define CWP_LINE_WIDTH 0.0021f
-		#define CWP_RIBBON_WIDTH 2.0f
+		// CWP: the width of a white border in units of the map: 1.65 pixels of a screen with 1080 lines,
+		// where a pixel spans 0.00096 of the depth
+		float CwpLineWidth( float3 Position )
+		{
+			return 0.0016f * dot( Position - CameraPosition, CameraLookAtDir );
+		}
 	]]
 
 	MainCode VertexShader
@@ -100,15 +102,25 @@ VertexShader =
 
 				Position.y = lerp( Position.y, _FlatmapHeight, _FlatmapLerp );
 
-				// CWP: from where the plain colours of the dark map begin (CwpHeight() in pdxterrain.shader),
-				// a country's border is a white line that never gets thinner than a pixel
+				// CWP: the ribbon of a country is 1.5 units wide, less than a pixel from far away, and falls apart
+				// into dots. In the war room it carries a white line and grows with the distance to hold it. The
+				// line begins where the plain colours of the dark map do (CwpHeight() in pdxterrain.shader).
 				Out.CwpLine = vec2( 0.0f );
 				#ifdef COUNTRY_COLOR
 					if ( _AlternateCountryBorders == false && CwpWarRoom() )
 					{
-						float Width = CWP_LINE_WIDTH * length( CameraPosition - Position ) / CWP_RIBBON_WIDTH;
-						Position.xz += ( Input.Position - Input.Center ) * ( max( Width, 1.0f ) - 1.0f );
-						Out.CwpLine = float2( saturate( ( CameraPosition.y - 200.0f ) / 400.0f ), 0.5f * min( Width, 1.0f ) );
+						float Share = CwpLineWidth( Position ) / 1.5f;
+						Position.xz += ( Input.Position - Input.Center ) * ( max( Share, 1.0f ) - 1.0f );
+						Out.CwpLine = float2( saturate( ( CameraPosition.y - 200.0f ) / 400.0f ), 0.5f * min( Share, 1.0f ) );
+					}
+				#endif
+
+				// CWP: fronts lie on such a line and grow with it, so that they cover it on the flat map. 3 of the
+				// 5 units of their ribbon can be seen, which makes them a fifth wider than the line
+				#ifdef CWP_FRONT
+					if ( _AlternateCountryBorders == false && CwpWarRoom() )
+					{
+						Position.xz += ( Input.Position - Input.Center ) * ( max( CwpLineWidth( Position ) / 2.5f, 1.0f ) - 1.0f );
 					}
 				#endif
 
@@ -376,16 +388,6 @@ PixelShader =
 						Diffuse.a = lerp( Diffuse.a, 0.5f, _FlatmapLerp );
 					}
 
-					// CWP: the white line along the middle of the ribbon, with soft edges one pixel wide, over
-					// what is left of the ribbon itself. As white as the names of the countries
-					if ( Input.CwpLine.x > 0.0f )
-					{
-						float Pixel = max( abs( texDdx.y ) + abs( texDdy.y ), 0.0001f );
-						float White = 0.9f * Input.CwpLine.x * saturate( ( Input.CwpLine.y - abs( Input.UV.y - 0.5f ) ) / Pixel );
-						float Alpha = lerp( Diffuse.a * ( 1.0f - Input.CwpLine.x ), 1.0f, White );
-						Diffuse = float4( lerp( Diffuse.rgb, vec3( 0.75f ), White / max( Alpha, 0.0001f ) ), Alpha );
-					}
-
 				#endif
 
 				#ifdef IMPASSABLE_BORDER
@@ -399,6 +401,18 @@ PixelShader =
 					Diffuse.rgb = GameApplyDistanceFog( Diffuse.rgb, Input.WorldSpacePos );
 					Diffuse.rgb = lerp( Diffuse.rgb, Unfogged, _FlatmapLerp );
 				}
+
+				// CWP: the white line along the middle of the ribbon, with soft edges one pixel wide, over what is
+				// left of the ribbon itself. After the fog, so that it is as white as the names of the countries
+				#ifdef COUNTRY_COLOR
+					if ( Input.CwpLine.x > 0.0f )
+					{
+						float Pixel = max( length( float2( texDdx.y, texDdy.y ) ), 0.0001f );
+						float White = 0.9f * Input.CwpLine.x * saturate( ( Input.CwpLine.y - abs( Input.UV.y - 0.5f ) ) / Pixel );
+						float Alpha = lerp( Diffuse.a * ( 1.0f - Input.CwpLine.x ), 1.0f, White );
+						Diffuse = float4( lerp( Diffuse.rgb, vec3( 0.75f ), White / max( Alpha, 0.0001f ) ), Alpha );
+					}
+				#endif
 
 				// Close fadeout
 				Diffuse.a = FadeCloseAlpha( Diffuse.a );
@@ -678,13 +692,16 @@ Effect ImpassableBorder
 	PixelShader = "BorderPs"
 	Defines = { "IMPASSABLE_BORDER" }
 }
+# CWP: the define of this effect and the next one, see the vertex shader
 Effect FlatWarBorder
 {
 	VertexShader = "VertexShader"
 	PixelShader = "FlatWarBorderPs"
+	Defines = { "CWP_FRONT" }
 }
 Effect FlatEscalationBorder
 {
 	VertexShader = "VertexShader"
 	PixelShader = "FlatEscalationBorderPs"
+	Defines = { "CWP_FRONT" }
 }

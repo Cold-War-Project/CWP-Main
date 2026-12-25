@@ -1,6 +1,6 @@
 # The war room look
 
-The interface and the map look like the war room of *Dr. Strangelove*. Built on 24 December 2026. A launch that evening showed the interface working; the map and the table have not been seen in the game yet. It lands only when Jack says so. The painters and how to use them: [`tools/war_room_skin/README.md`](../../../tools/war_room_skin/README.md).
+The interface and the map look like the war room of *Dr. Strangelove*. Built on 24 December 2026. Two launches that night showed the interface, the map, the table and the switch between both looks working. It lands only when Jack says so. The painters and how to use them: [`tools/war_room_skin/README.md`](../../../tools/war_room_skin/README.md).
 
 **The rule of the look.** The room is black, colourless and lit only from the ring of lamps above. Green cloth marks where the player decides, maps hang on the wall, and every other colour is a lamp that reports something: red loss or danger, amber attention, green consent or growth, blue influence. Icons are flat ivory signs with at most one lit part. Buildings, goods, technologies, production methods, flags and company badges keep their colours.
 
@@ -15,6 +15,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, five shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders are black again |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
+| Badge of a superpower | `gui/shared/00_cwp_superpower_badge.gui`: the game's type `rank_badge` with a fifth picture, for both looks, and the war room's `flag/power_rank_05.dds` | delete both: superpowers show a bare number, as they did before |
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
@@ -28,17 +29,18 @@ A shader can't ask which theme is on. It asks how large the flat map is: ours ha
 
 **The look is the mod's own dark map of 2023**, as on the screenshots of the Workshop page (Jack, 24 December 2026): the team's old flat map picture and that version's arithmetic, `(0.75 picture + 0.25 LAND_COLOR) x country colour`, one plain colour per country, white names without an edge. Measured on a screenshot laid over the map, eight countries and two seas come out within 6 of 255 steps. Closer to the ground the colour of the country settles over the land from zoom step 6 on (`CwpGround()`), distance darkens instead of brightening (`CwpHaze()`), and the sea is nearly black. To compare a change, draw the map without the game: `tools/war_room_skin/board_preview.py`.
 
-**Borders between countries are white** (Jack, 25 December 2026; on the map of 2023 they were dark). The game draws them as ribbons two map units wide, which zoomed out is less than a pixel and broke the line into dots. `pdxborder.shader` therefore widens the ribbon with the distance of the camera and paints a line of 2.2 pixels (on a screen 1080 pixels high) along its middle, with soft edges. It appears where the plain colours of the land do, between camera heights 200 and 600; below that the ribbons have the country's colour as in the game. Coasts have no ribbon and so no line. Map modes with `use_alternate_country_borders`, borders of states and the glow of a war border stay the game's.
+**Borders between countries are white** (Jack, 25 December 2026; on the map of 2023 they were dark). The game draws them as ribbons 1.5 map units wide, which zoomed out is less than a pixel and breaks the line into dots. `pdxborder.shader` therefore widens the ribbon with the distance and paints a line of 1.65 pixels (on a screen 1080 pixels high) along its middle, with soft edges. It appears where the plain colours of the land do, between camera heights 200 and 600; below that the ribbons have the country's colour as in the game. Coasts have no ribbon and so no line. The orange glow of a war front or a coming war lies on the same border and widens with it, so that it covers the white on the flat map. Should a graphics interface not hand the flat map to this shader, borders stay the game's in both looks. Map modes with `use_alternate_country_borders` and the borders of states stay the game's.
 
-Shipping routes are dark grey dashes instead of blue ones. What is drawn by other parts of the game and looks like today's game, not like 2023: the frame round the selected country, front lines, the lettering of country names.
+Shipping routes are dark grey dashes instead of blue ones. What is drawn by other parts of the game and looks like today's game, not like 2023: the frame round the selected country, the colour of front lines, the lettering of country names.
 
-**Cost.** Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9, borders 2 to 2. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and they take less memory: the skin 108 MB where the files it replaces take 280 MB, the shared signs and maps 61 MB instead of about 190 MB.
+**Cost.** Measured in the second launch, paused, camera at the same spot: 123 frames per second zoomed out against 117 with the paper map, 80 in both close to the ground. Pictures read per point of the screen, war room against the paper map: whole map 143 to 156, water 112 to 122, low quality water 33 to 41, half way between board and landscape 337 to 348, landscape 332 to 332, names 1 to 9, borders 2 to 2. The flat map takes 19 MB of graphics memory, the game's 158 MB. The interface draws as many pictures as before, and they take less memory: the skin 108 MB where the files it replaces take 280 MB, the shared signs and maps 61 MB instead of about 190 MB.
 
 ## After a game patch
 
 1. Compare the five shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places.
 2. New or resized interface pictures: compare the game's `gfx/interface` with `tools/war_room_skin/vanilla_sizes.tsv`. A picture that the skin lacks shows as the game drew it, which is out of place but not broken. A picture that the game cuts into frames must have the game's new size. Then `tools/war_room_skin/places.py --game <game folder>` finds out again which pictures the theme can swap, and `build.py` paints what is missing.
-3. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
+3. Compare `gui/shared/00_cwp_superpower_badge.gui` with the type `rank_badge` in the game's `gui/shared/flags.gui`.
+4. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
 
 ## Words
 
@@ -46,4 +48,4 @@ Every word on a screen must earn its place (Jack, 24 December 2026): an icon, a 
 
 ## To check in the game
 
-The list for the first launch is in the test cards of the sprint. What only the game can show: whether the frame rate is at least that of the paper map, whether the map still matches the Workshop screenshots with the game's own borders and routes on it, signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels), and the paused clock without its word.
+The list for the first launch is in the test cards of the sprint. Seen in the first two: the windows of the first screens, the clock without its word, the zoomed-out map in both looks, the frame rate, no line of ours in the error log. Not seen yet: everything after commit b997a443f (evenly wide white borders, the wider glow of war fronts and coming wars, the edge of the map in the Pacific without its pale line, the badge of a superpower in both looks), the dark map half way down and in other map modes (heat maps, power blocs, markets), the lowest graphics quality, the main menu, and signs at their smallest size (war goals and state traits on the map, mobilization at 25 pixels).

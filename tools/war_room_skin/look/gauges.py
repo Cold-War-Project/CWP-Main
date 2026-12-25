@@ -2,8 +2,8 @@
 
 An instrument of the room is a black face with thin steel lines; what it reports is a lamp. White is a
 state that has been reached, amber one that is under way, red one that ends in war. Levels are steps
-that rise, lit from below. Rank is a black plate with one to four stars, and the top rank has a lamp
-along its edge.
+that rise, lit from below. Rank is a black plate with one to five stars, great powers have a lamp along
+its edge, and superpowers a second one inside.
 """
 import numpy as np
 from scipy import ndimage
@@ -113,7 +113,7 @@ def escalation_phase_shift(w, h, name):
 
 
 # --- rank -------------------------------------------------------------------------------------------------------------
-EDGES = (0.30, 0.46, 0.68, 0.98)          # how bright the edge of a plate is, by rank
+EDGES = (0.30, 0.46, 0.68, 0.98, 0.98)    # how bright the edge of a plate is, by rank
 
 
 def stars(t, n, cx, y, r, gap):
@@ -127,21 +127,24 @@ def stars(t, n, cx, y, r, gap):
 def rank_plate(t, d, n, mark):
     """Black plate, its edge lit by rank, its stars at the foot."""
     t.over("#000000", 0.7 * glow(d, 8))
-    if n == 4:
-        t.over(LAMP, 0.28 * glow(d, 11))
+    if n > 3:
+        t.over(LAMP, (0.28 if n == 4 else 0.50) * glow(d, 11))
     t.over("#131413", cov(t, d))
     t.over(LAMP, cov(t, d) * 0.06 * smooth(150, 30, t.y))
     up = smooth(0.4, 1.0, facing_up(d))
-    t.over(CORE if n == 4 else STEEL, line(t, d + 3.4, 6.8) * EDGES[n - 1] * (1 if n == 4 else 0.62 + 0.38 * up))
-    return t.over(CORE if n == 4 else SIGN, cov(t, mark))
+    t.over(CORE if n > 3 else STEEL, line(t, d + 3.4, 6.8) * EDGES[n - 1] * (1 if n > 3 else 0.62 + 0.38 * up))
+    if n == 5:
+        t.over(CORE, line(t, d + 12.5, 3.2) * 0.9)
+    return t.over(CORE if n > 3 else SIGN, cov(t, mark))
 
 
-@tex(*(FLAG + f"power_rank_0{n}.dds" for n in range(1, 5)))
+@tex(*(FLAG + f"power_rank_0{n}.dds" for n in range(1, 6)), size=(240, 240))
 def power_rank(w, h, name):
-    """Beside the flag. The place in the world stands in the middle, on major_progress."""
+    """Beside the flag. The place in the world stands in the middle, on major_progress. The fifth is ours: superpowers."""
     n = int(name[-5])
     t = Tex(w, h, ss=2)
-    return rank_plate(t, cut_box(t.x, t.y, 44, 32, 196, 214, 18, "br bl"), n, stars(t, n, 120, 189, 15, 31))
+    r, gap = (15, 31) if n < 5 else (11.5, 22.5)
+    return rank_plate(t, cut_box(t.x, t.y, 44, 32, 196, 214, 18, "br bl"), n, stars(t, n, 120, 189 - (n == 5) * 4, r, gap))
 
 
 @tex(*(FLAG + f"powerbloc_rank_0{n}.dds" for n in range(1, 5)))
