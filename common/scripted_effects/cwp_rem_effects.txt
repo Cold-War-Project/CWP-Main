@@ -534,9 +534,12 @@ cwp_rem_watch_rivals = {
 				cwp_rem_takes_over_from = { OLD = scope:cwp_rem_me }
 			}
 		}
-		random_in_list = {
+		ordered_in_list = {
 			variable = cwp_rem_rivals
 			limit = { cwp_rem_takes_over_from = { OLD = scope:cwp_rem_me } }
+			order_by = total_population
+			position = 0
+			check_range_bounds = no
 			save_scope_as = cwp_rem_new
 			cwp_rem_take_place = yes
 		}
@@ -606,6 +609,14 @@ cwp_rem_close = {
 	cwp_rad_rm = { V = cwp_rem_doubt }
 	cwp_rad_rm = { V = cwp_rem_told }
 	cwp_rad_rm = { V = cwp_rem_told_out }
+	# a rival that is left is a country like any other from now on
+	save_scope_as = cwp_rem_me
+	every_in_list = {
+		variable = cwp_rem_rivals
+		limit = { var:cwp_rem_rival_of ?= scope:cwp_rem_me }
+		remove_variable = cwp_rem_rival_of
+		cwp_rad_rm = { V = cwp_rem_recognized }
+	}
 	clear_variable_list = cwp_rem_rivals
 	cwp_rem_forget = yes
 }
@@ -638,6 +649,7 @@ cwp_rem_accept_rival = {
 		change_relations = { country = scope:cwp_rem_new value = 50 }
 	}
 	cwp_rad_rm = { V = cwp_rem_rival_of }	# or the grant would do the split again
+	cwp_rad_rm = { V = cwp_rem_recognized }
 	cwp_recognition_grant = yes
 }
 
@@ -752,10 +764,21 @@ cwp_rem_drop_record = {
 	}
 }
 
-# Scope: a country about to be annexed: it withdraws what it has asked of the international organizations.
+# Scope: a country about to be annexed: it withdraws what it has asked of the international organizations, and a vote on it
+# ends.
 cwp_rem_withdraw_applications = {
-	cwp_rad_rm = { V = cwp_io_applicant_un }
-	cwp_rad_rm = { V = cwp_io_applicant_imf }
-	cwp_rad_rm = { V = cwp_io_applicant_nato }
-	cwp_rad_rm = { V = cwp_io_applicant_wp }
+	cwp_rem_withdraw_application = { ORG = un }
+	cwp_rem_withdraw_application = { ORG = imf }
+	cwp_rem_withdraw_application = { ORG = nato }
+	cwp_rem_withdraw_application = { ORG = wp }
+}
+cwp_rem_withdraw_application = {
+	cwp_rad_rm = { V = cwp_io_applicant_$ORG$ }
+	if = {
+		limit = {
+			has_global_variable = cwp_io_$ORG$_admission_open
+			global_var:cwp_$ORG$_admission_target ?= this
+		}
+		cwp_io_close_proposal = { PROP = $ORG$_admission }
+	}
 }

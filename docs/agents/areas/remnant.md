@@ -24,7 +24,7 @@ Without the entry: one pass over the states of each participant when a war start
 
 ## Shared files touched
 
-`00_code_on_actions.txt` (`on_claim_added`), `cwp_nw_actions.txt` (no stationing in empty land), `cwp_nw_use_effects.txt`, `cwp_rad_effects.txt`, `cwp_recognition_effects.txt` (`cwp_recognition_grant`), `00_decree.txt`, `cwp_decrees.txt`, `cwp_ai_decree_values.txt`, `00_dynamic_country_names.txt`, `outcome-targets.tsv`.
+`00_code_on_actions.txt` (`on_claim_added`), `cwp_nw_actions.txt` and `cwp_coup_actions.txt` (not aimed at empty land), `cwp_nw_use_effects.txt`, `cwp_rad_effects.txt`, `cwp_recognition_effects.txt` (`cwp_recognition_grant`), `00_decree.txt`, `cwp_decrees.txt`, `cwp_ai_decree_values.txt`, `00_dynamic_country_names.txt`, `outcome-targets.tsv`.
 
 ## Known gaps
 
