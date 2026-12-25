@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from data import UNKNOWN, Report
-from layout import SCROLLBAR_WIDTH, progress, text_align
+from layout import SCROLLBAR_WIDTH, fills_from_the_far_end, progress, text_align
 from sprites import SIMPLE, STRETCHED, TILED, Layer, TextureStore, draw_sprite
 from text import Run, TextEngine
 from tree import Widget
@@ -244,10 +244,9 @@ class Painter:
 	def _progressbar(self, widget: Widget, x: float, y: float, zoom: float, alpha: float, clip: Box) -> None:
 		share = progress(widget)
 		vertical = widget.word("direction") == "vertical"
-		inverted = widget.flag("invertprogress")
 		filled: Box = (0.0, 0.0, share, 1.0) if not vertical else (0.0, 0.0, 1.0, share)
 		rest: Box = (share, 0.0, 1.0, 1.0) if not vertical else (0.0, share, 1.0, 1.0)
-		if inverted:
+		if fills_from_the_far_end(widget):
 			filled = (1 - share, 0.0, 1.0, 1.0) if not vertical else (0.0, 1 - share, 1.0, 1.0)
 			rest = (0.0, 0.0, 1 - share, 1.0) if not vertical else (0.0, 0.0, 1.0, 1 - share)
 		if share < 1:

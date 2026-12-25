@@ -1,0 +1,1237 @@
+﻿# Cold War Project: the window "The Winds of Change": one flagpole for every colony of 1946 (docs/agents/areas/screens.md).
+# A button on the head of the game's diplomatic panel opens it. What script prepares for it: cwp_pole_effects.txt.
+#
+# Two flags on every pole. At the top flies the flag of whoever rules, below it the flag of the country to come, as high as
+# its wish to leave (liberty desire, read live). A free country's own flag is at the top, and that of its old ruler hangs as
+# high as the two get along. The dark ends where a colony may be let go: a flag above its edge stands in the light.
+#
+# Four sizes of pole, for up to 8, 16, 34 and 55 countries. The middle of a flag at the value v, 0 to 100, stands at
+#   to 8   y = 440 - 2.96 v     to 16   y = 470 - 3.74 v     to 34   y = 478 - 4.15 v     to 55   y = 484 - 4.36 v
+# Upright bars carry the flags: the game moves a bar's marker with the end of the filled part, which grows from the bottom.
+# The marker's box is 2 px high and everything in it hangs from its middle, so it doesn't matter which edge the game uses.
+
+types cwp_pole_types {
+	### An upright bar from 0 to 100 that shows nothing of itself
+	type cwp_pole_run = progressbar {
+		direction = vertical
+		alwaystransparent = yes
+		min = 0
+		max = 100
+	}
+
+	### Live flag of a country
+	type cwp_pole_live_flag = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "[Country.GetFlag.GetMediumFlagTexture]"
+		frame = "[Country.GetFlag.GetMediumFlagFrame]"
+		framesize = "[GetMediumFlagFrameSize]"
+	}
+	### Light and shadow of the cloth, over any flag
+	type cwp_pole_folds = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/cwp_ui/poles/folds.dds"
+	}
+	### A flag that the light doesn't reach
+	type cwp_pole_dark = icon {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+		color = { 0.04 0.04 0.06 0.62 }
+	}
+	### The flag of the country to come, from our own sheet, because most colonies fly nearly the same ensign. A colony that
+	### isn't in the sheet shows today's
+	type cwp_pole_next_flag = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		icon = {
+			visible = "[Country.MakeScope.Var('cwp_pole_flag').IsSet]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/poles/flags.dds"
+			framesize = { 120 80 }
+			frame = "[FixedPointToInt(Country.MakeScope.Var('cwp_pole_flag').GetValue)]"
+		}
+		cwp_pole_live_flag = {
+			visible = "[Not(Country.MakeScope.Var('cwp_pole_flag').IsSet)]"
+		}
+		cwp_pole_folds = {}
+	}
+
+	### One pole. The four sizes differ only in the blocks
+	type cwp_pole = widget {
+		visible = "[Country.IsValid]"
+		block "pole_place" { size = { 168 600 } }
+
+		icon = {
+			parentanchor = hcenter
+			block "pole_strip" { position = { 0 4 } size = { 6 510 } }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/poles/pole.dds"
+		}
+
+		### A colony
+		widget = {
+			visible = "[Country.IsSubject]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			### From here on it asks for its independence, or can fight for it
+			widget = {
+				visible = "[Not(Country.MakeScope.Var('cwp_emp_promise_months').IsSet)]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+
+				icon = {
+					visible = "[And(Country.MakeScope.Var('cwp_emp_demand_months').IsSet, Not(Or(Or(Country.MakeScope.Var('cwp_emp_refused').IsSet, Country.MakeScope.Var('cwp_emp_demand_cd').IsSet), Or(Country.MakeScope.Var('cwp_pole_story').IsSet, Country.MakeScope.Var('cwp_pole_stays').IsSet))))]"
+					parentanchor = hcenter
+					block "pole_line_demand" { position = { 0 217 } size = { 168 2 } }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+					color = { 0.86 0.2 0.15 1 }
+				}
+				icon = {
+					visible = "[Not(And(Country.MakeScope.Var('cwp_emp_demand_months').IsSet, Not(Or(Or(Country.MakeScope.Var('cwp_emp_refused').IsSet, Country.MakeScope.Var('cwp_emp_demand_cd').IsSet), Or(Country.MakeScope.Var('cwp_pole_story').IsSet, Country.MakeScope.Var('cwp_pole_stays').IsSet)))))]"
+					parentanchor = hcenter
+					block "pole_line_revolt" { position = { 0 173 } size = { 168 2 } }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+					color = { 0.86 0.2 0.15 1 }
+				}
+			}
+
+			### The way its flag goes within a year at today's pace: red up, green down. Two bars, the upper one in the color
+			### of the pole, leave only that stretch. With an agreed date the pace no longer matters
+			widget = {
+				visible = "[And(Country.MakeScope.Var('cwp_pole_year').IsSet, Not(Country.MakeScope.Var('cwp_emp_promise_months').IsSet))]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+
+				widget = {
+					visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_pole_year').GetValue, Country.GetLibertyDesireRaw)]"
+					size = { 100% 100% }
+					alwaystransparent = yes
+
+					cwp_pole_run = {
+						parentanchor = hcenter
+						block "pole_run_up" { position = { 0 104 } size = { 6 296 } }
+						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+						progresstexture = "gfx/interface/cwp_ui/poles/rising.dds"
+						value = "[Country.MakeScope.Var('cwp_pole_year').GetValue]"
+					}
+					cwp_pole_run = {
+						parentanchor = hcenter
+						block "pole_run_up" { position = { 0 104 } size = { 6 296 } }
+						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+						progresstexture = "gfx/interface/cwp_ui/poles/pole.dds"
+						value = "[Country.GetLibertyDesireRaw]"
+					}
+				}
+				widget = {
+					visible = "[LessThan_CFixedPoint(Country.MakeScope.Var('cwp_pole_year').GetValue, Country.GetLibertyDesireRaw)]"
+					size = { 100% 100% }
+					alwaystransparent = yes
+
+					cwp_pole_run = {
+						parentanchor = hcenter
+						block "pole_run_down" { position = { 0 184 } size = { 6 296 } }
+						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+						progresstexture = "gfx/interface/cwp_ui/poles/falling.dds"
+						value = "[Country.GetLibertyDesireRaw]"
+					}
+					cwp_pole_run = {
+						parentanchor = hcenter
+						block "pole_run_down" { position = { 0 184 } size = { 6 296 } }
+						noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+						progresstexture = "gfx/interface/cwp_ui/poles/pole.dds"
+						value = "[Country.MakeScope.Var('cwp_pole_year').GetValue]"
+					}
+				}
+			}
+
+			### The ruler's flag
+			widget = {
+				parentanchor = hcenter
+				block "pole_top" { position = { 0 8 } size = { 120 80 } }
+				alwaystransparent = yes
+
+				cwp_pole_live_flag = {
+					datacontext = "[Country.GetOverlord]"
+				}
+				cwp_pole_folds = {}
+			}
+
+			### The flag of the country to come, dark where the light does not reach it. Once a date is agreed it stands at 100
+			### less the months that are left
+			cwp_pole_run = {
+				visible = "[Not(Country.MakeScope.Var('cwp_emp_promise_months').IsSet)]"
+				parentanchor = hcenter
+				block "pole_run" { position = { 0 144 } size = { 120 296 } }
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				value = "[Country.GetLibertyDesireRaw]"
+
+				marker = {
+					widget = {
+						size = { 100% 2 }
+						allow_outside = yes
+						alwaystransparent = yes
+
+						widget = {
+							parentanchor = center
+							block "pole_flag" { size = { 120 80 } }
+							alwaystransparent = yes
+
+							cwp_pole_next_flag = {}
+							cwp_pole_dark = {
+								visible = "[And(LessThan_CFixedPoint(Country.GetLibertyDesireRaw, GetGlobalVariable('cwp_pole_light').GetValue), Not(Or(Country.MakeScope.Var('cwp_pole_ready').IsSet, ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('cwp_pole_pick').GetCountry.Self))))]"
+							}
+						}
+					}
+				}
+			}
+			cwp_pole_run = {
+				visible = "[Country.MakeScope.Var('cwp_emp_promise_months').IsSet]"
+				parentanchor = hcenter
+				block "pole_run" { position = { 0 144 } size = { 120 296 } }
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				value = "[Subtract_CFixedPoint('(CFixedPoint)100', Country.MakeScope.Var('cwp_emp_promise_months').GetValue)]"
+
+				marker = {
+					widget = {
+						size = { 100% 2 }
+						allow_outside = yes
+						alwaystransparent = yes
+
+						widget = {
+							parentanchor = center
+							block "pole_flag" { size = { 120 80 } }
+							alwaystransparent = yes
+
+							cwp_pole_next_flag = {}
+						}
+					}
+				}
+			}
+
+			### Below: it fights, it may rise at any time, or the months until it asks or until it goes
+			icon = {
+				visible = "[Or(Country.IsAtWarWith(Country.GetOverlord.Self), Country.MakeScope.Var('cwp_emp_front').IsSet)]"
+				parentanchor = hcenter
+				block "pole_sign" { position = { 0 518 } size = { 36 36 } }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/marks/rival.dds"
+			}
+			icon = {
+				visible = "[And(Not(Or(Country.IsAtWarWith(Country.GetOverlord.Self), Country.MakeScope.Var('cwp_emp_front').IsSet)), GreaterThanOrEqualTo_CFixedPoint(Country.GetLibertyDesireRaw, '(CFixedPoint)90'))]"
+				parentanchor = hcenter
+				block "pole_sign" { position = { 0 518 } size = { 36 36 } }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/marks/alert.dds"
+			}
+			widget = {
+				visible = "[And(Not(Country.MakeScope.Var('cwp_emp_promise_months').IsSet), And(Country.MakeScope.Var('cwp_emp_demand_months').IsSet, Not(Or(Or(Country.MakeScope.Var('cwp_emp_refused').IsSet, Country.MakeScope.Var('cwp_emp_demand_cd').IsSet), Or(Country.MakeScope.Var('cwp_pole_story').IsSet, Country.MakeScope.Var('cwp_pole_stays').IsSet)))))]"
+				parentanchor = hcenter
+				block "pole_ring" { position = { 0 554 } size = { 40 40 } }
+				alwaystransparent = yes
+
+				widget = {
+					visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_emp_demand_months').GetValue, '(CFixedPoint)0')]"
+					size = { 100% 100% }
+					alwaystransparent = yes
+
+					cwp_pole_ring = {
+						texture = "gfx/interface/cwp_ui/bars/ring_east.dds"
+						max = 12
+						value = "[Country.MakeScope.Var('cwp_emp_demand_months').GetValue]"
+					}
+					cwp_pole_ring_number = {
+						block "pole_ring_number" {}
+						raw_text = "[Subtract_CFixedPoint('(CFixedPoint)12', Country.MakeScope.Var('cwp_emp_demand_months').GetValue)|0]"
+					}
+				}
+			}
+			widget = {
+				visible = "[Country.MakeScope.Var('cwp_emp_promise_months').IsSet]"
+				parentanchor = hcenter
+				block "pole_ring" { position = { 0 554 } size = { 40 40 } }
+				alwaystransparent = yes
+
+				cwp_pole_ring = {
+					texture = "gfx/interface/cwp_ui/poles/ring_green.dds"
+					max = 24
+					value = "[Subtract_CFixedPoint('(CFixedPoint)24', Country.MakeScope.Var('cwp_emp_promise_months').GetValue)]"
+				}
+				cwp_pole_ring_number = {
+					block "pole_ring_number" {}
+					raw_text = "[Country.MakeScope.Var('cwp_emp_promise_months').GetValue|0]"
+				}
+			}
+		}
+
+		### A free country
+		widget = {
+			visible = "[Not(Country.IsSubject)]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			widget = {
+				parentanchor = hcenter
+				block "pole_top" { position = { 0 8 } size = { 120 80 } }
+				alwaystransparent = yes
+
+				cwp_pole_live_flag = {}
+				cwp_pole_folds = {}
+			}
+
+			### Its old ruler's flag, as high as the two get along. Below zero it is gone
+			widget = {
+				visible = "[Country.MakeScope.Var('cwp_pole_tie').IsSet]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+
+				cwp_pole_run = {
+					visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_pole_tie').GetValue, '(CFixedPoint)0')]"
+					parentanchor = hcenter
+					block "pole_run" { position = { 0 144 } size = { 120 296 } }
+					noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+					progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+					value = "[Country.MakeScope.Var('cwp_pole_tie').GetValue]"
+
+					marker = {
+						widget = {
+							size = { 100% 2 }
+							allow_outside = yes
+							alwaystransparent = yes
+
+							widget = {
+								parentanchor = center
+								block "pole_flag" { size = { 120 80 } }
+								alwaystransparent = yes
+
+								cwp_pole_live_flag = {
+									datacontext = "[Country.MakeScope.Var('cwp_pole_from').GetCountry]"
+								}
+								cwp_pole_folds = {}
+							}
+						}
+					}
+				}
+			}
+
+			### Which camp it has joined
+			widget = {
+				visible = "[Or(Country.MakeScope.Var('cwp_cw_west').IsSet, Country.MakeScope.Var('cwp_cw_east').IsSet)]"
+				parentanchor = hcenter
+				block "pole_sign" { position = { 0 518 } size = { 36 36 } }
+				alwaystransparent = yes
+
+				cwp_ui_lamp = {
+					parentanchor = center
+					alwaystransparent = yes
+					blockoverride "lamp_blue" {
+						visible = "[Country.MakeScope.Var('cwp_cw_west').IsSet]"
+					}
+					blockoverride "lamp_red" {
+						visible = "[Country.MakeScope.Var('cwp_cw_east').IsSet]"
+					}
+				}
+			}
+		}
+
+		### A click moves the light here
+		button = {
+			size = { 100% 100% }
+			using = glow_button
+			onclick = "[GetScriptedGui('cwp_pole_pick_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_pole_target', Country.MakeScope).End)]"
+			onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+			tooltip = "[SelectLocalization(Country.IsSubject, 'cwp_pole_colony_tt', 'cwp_pole_free_tt')]"
+		}
+	}
+	type cwp_pole_16 = cwp_pole {
+		blockoverride "pole_place" { size = { 88 600 } }
+		blockoverride "pole_strip" { position = { 0 4 } size = { 6 510 } }
+		blockoverride "pole_line_demand" { position = { 0 188 } size = { 88 2 } }
+		blockoverride "pole_line_revolt" { position = { 0 132 } size = { 88 2 } }
+		blockoverride "pole_run_up" { position = { 0 72 } size = { 6 374 } }
+		blockoverride "pole_run_down" { position = { 0 120 } size = { 6 374 } }
+		blockoverride "pole_top" { position = { 0 10 } size = { 72 48 } }
+		blockoverride "pole_run" { position = { 0 96 } size = { 72 374 } }
+		blockoverride "pole_flag" { size = { 72 48 } }
+		blockoverride "pole_sign" { position = { 0 518 } size = { 32 32 } }
+		blockoverride "pole_ring" { position = { 0 552 } size = { 38 38 } }
+	}
+	type cwp_pole_37 = cwp_pole {
+		blockoverride "pole_place" { size = { 38 600 } }
+		blockoverride "pole_strip" { position = { 0 12 } size = { 4 502 } }
+		blockoverride "pole_line_demand" { position = { 0 166 } size = { 38 2 } }
+		blockoverride "pole_line_revolt" { position = { 0 104 } size = { 38 2 } }
+		blockoverride "pole_run_up" { position = { 0 51 } size = { 4 415 } }
+		blockoverride "pole_run_down" { position = { 0 75 } size = { 4 415 } }
+		blockoverride "pole_top" { position = { 0 20 } size = { 36 24 } }
+		blockoverride "pole_run" { position = { 0 63 } size = { 36 415 } }
+		blockoverride "pole_flag" { size = { 36 24 } }
+		blockoverride "pole_sign" { position = { 0 518 } size = { 26 26 } }
+		blockoverride "pole_ring" { position = { 0 548 } size = { 36 36 } }
+	}
+	type cwp_pole_55 = cwp_pole {
+		blockoverride "pole_place" { size = { 26 600 } }
+		blockoverride "pole_strip" { position = { 0 14 } size = { 4 500 } }
+		blockoverride "pole_line_demand" { position = { 0 156 } size = { 26 2 } }
+		blockoverride "pole_line_revolt" { position = { 0 91 } size = { 26 2 } }
+		blockoverride "pole_run_up" { position = { 0 40 } size = { 4 436 } }
+		blockoverride "pole_run_down" { position = { 0 56 } size = { 4 436 } }
+		blockoverride "pole_top" { position = { 0 20 } size = { 24 16 } }
+		blockoverride "pole_run" { position = { 0 48 } size = { 24 436 } }
+		blockoverride "pole_flag" { size = { 24 16 } }
+		blockoverride "pole_sign" { position = { 0 518 } size = { 22 22 } }
+		blockoverride "pole_ring" { position = { 0 544 } size = { 24 24 } }
+		blockoverride "pole_ring_number" { visible = no }
+	}
+	type cwp_pole_ring = animated_progresspie {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		framesize = { 164 164 }
+		frame = 2
+		min = 0
+	}
+	type cwp_pole_ring_number = textbox {
+		size = { 100% 100% }
+		align = center|nobaseline
+		alwaystransparent = yes
+		using = fontsize_small
+	}
+
+	### The whole row in one size: the dark, the beam, the poles
+	type cwp_pole_row = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		block "row_visible" { visible = no }
+
+		cwp_pole_run = {
+			parentanchor = hcenter
+			block "row_run" { position = { 0 144 } size = { 1436 296 } }
+			noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+			progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+			value = "[GetGlobalVariable('cwp_pole_light').GetValue]"
+
+			marker = {
+				widget = {
+					size = { 100% 2 }
+					allow_outside = yes
+					alwaystransparent = yes
+
+					icon = {
+						position = { 0 -54 }
+						size = { 1436 640 }
+						alwaystransparent = yes
+						texture = "gfx/interface/cwp_ui/poles/dark.dds"
+					}
+				}
+			}
+		}
+		flowcontainer = {
+			parentanchor = hcenter
+			alwaystransparent = yes
+			datamodel = "[GetPlayer.MakeScope.GetList('cwp_pole_row')]"
+
+			item = {
+				widget = {
+					datacontext = "[Scope.GetCountry]"
+					block "row_pitch" { size = { 168 600 } }
+					alwaystransparent = yes
+
+					widget = {
+						visible = "[Country.IsValid]"
+						size = { 100% 100% }
+						alwaystransparent = yes
+
+						icon = {
+							visible = "[ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('cwp_pole_pick').GetCountry.Self)]"
+							parentanchor = hcenter
+							size = { 176 600 }
+							alwaystransparent = yes
+							texture = "gfx/interface/cwp_ui/poles/beam.dds"
+						}
+					}
+				}
+			}
+		}
+		flowcontainer = {
+			parentanchor = hcenter
+			max_update_rate = 1
+			datamodel = "[GetPlayer.MakeScope.GetList('cwp_pole_row')]"
+
+			item = {
+				widget = {
+					datacontext = "[Scope.GetCountry]"
+					block "row_pitch" { size = { 168 600 } }
+					block "row_pole" { cwp_pole = {} }
+				}
+			}
+		}
+	}
+
+	### One cause of its wish to leave, or one tie that is left: a sign, and lamps or a bar below it
+	type cwp_pole_cause = widget {
+		size = { 128 176 }
+
+		background = {
+			using = cwp_ui_well_bg
+		}
+
+		icon = {
+			parentanchor = hcenter
+			position = { 0 24 }
+			size = { 72 72 }
+			alwaystransparent = yes
+			block "cause_sign" {
+				texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			}
+		}
+		widget = {
+			parentanchor = hcenter
+			position = { 0 122 }
+			size = { 104 24 }
+			block "cause_strength" {}
+		}
+		widget = {
+			size = { 100% 100% }
+			block "cause_tooltip" {}
+		}
+	}
+	type cwp_pole_step = cwp_ui_lamp {
+		size = { 20 20 }
+		parentanchor = vcenter
+		alwaystransparent = yes
+		blockoverride "lamp_white" {
+			block "step_lit" { visible = no }
+		}
+	}
+
+	### A key on the table. The lamp stands beside the button, not in it: the game turns everything in a locked button gray
+	type cwp_pole_key = widget {
+		size = { 92 176 }
+
+		button = {
+			using = default_button
+			size = { 100% 100% }
+			block "key_do" {}
+
+			icon = {
+				parentanchor = hcenter
+				position = { 0 34 }
+				size = { 72 72 }
+				alwaystransparent = yes
+				block "key_sign" {
+					texture = "gfx/interface/icons/generic_icons/transparent.dds"
+				}
+			}
+		}
+		block "key_lamp" {}
+	}
+
+	### Half of the switch for one colony: up for more autonomy, down for less
+	type cwp_pole_autonomy = button {
+		using = default_button
+		size = { 92 86 }
+		block "autonomy_context" {}
+		block "autonomy_do" {
+			enabled = "[IsValid(DiplomaticAction.ExecuteAction)]"
+			onclick = "[DiplomaticAction.ExecuteWithConfirmation]"
+			using = generic_diplomatic_action_sound
+			tooltipwidget = {
+				FancyTooltip_DiplomaticActionWithTargetCountry = {}
+			}
+		}
+
+		icon = {
+			parentanchor = vcenter
+			position = { 8 0 }
+			size = { 50 50 }
+			alwaystransparent = yes
+			block "autonomy_sign" {}
+		}
+		icon = {
+			parentanchor = vcenter|right
+			position = { -6 0 }
+			size = { 26 26 }
+			alwaystransparent = yes
+			block "autonomy_arrow" {}
+		}
+	}
+
+	### A mark on the bar in the title: a light line with dark edges shows on the full and on the empty part
+	type cwp_pole_mark = widget {
+		size = { 4 28 }
+		alwaystransparent = yes
+
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+			color = { 0.05 0.05 0.06 1 }
+		}
+		icon = {
+			parentanchor = center
+			size = { 2 28 }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+		}
+	}
+
+	### The key that opens the window, on the head of the game's diplomatic panel (gui/cwp_ui_root.gui)
+	type cwp_ui_hud_poles = widget {
+		size = { 44 44 }
+		visible = "[GetGlobalVariable('cwp_free_former_colonies').IsSet]"
+
+		cwp_ui_icon_button = {
+			blockoverride "button_do" {
+				onclick = "[InformationPanelBar.ClosePanel]"
+				onclick = "[GetVariableSystem.Set('cwp_window', 'poles')]"
+				tooltip = "cwp_pole_open_tt"
+			}
+			blockoverride "button_icon" {
+				texture = "gfx/interface/cwp_ui/poles/window.dds"
+			}
+		}
+	}
+}
+
+cwp_ui_board = {
+	name = "cwp_flagpoles_board"
+	blockoverride "board_size" {
+		size = { 1452 880 }
+	}
+	blockoverride "board_visible" {
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'poles')]"
+	}
+	blockoverride "board_opened" {
+		on_finish = "[GetScriptedGui('cwp_pole_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+	}
+	blockoverride "board_icon" {
+		texture = "gfx/interface/cwp_ui/poles/window.dds"
+	}
+	blockoverride "board_title" {
+		text = "je_cwp_winds_of_change"
+	}
+
+	blockoverride "board_head" {
+		### How strong anticolonial nationalism is worldwide. The light comes down at the second, third and fourth mark
+		dynamicgridbox = {
+			max_update_rate = 1
+			datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+
+			item = {
+				widget = {
+					visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_winds_of_change')]"
+					size = { 640 48 }
+
+					icon = {
+						position = { 0 6 }
+						size = { 36 36 }
+						alwaystransparent = yes
+						texture = "gfx/interface/cwp_ui/poles/tide.dds"
+					}
+					dynamicgridbox = {
+						position = { 44 10 }
+						datamodel = "[DataModelFirst(JournalEntry.GetScriptedProgressBars, '(int32)1')]"
+
+						item = {
+							button = {
+								size = { 596 28 }
+								onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+								tooltip = "cwp_pole_tide_tt"
+
+								background = {
+									using = cwp_ui_well_bg
+								}
+
+								progressbar = {
+									position = { 4 4 }
+									size = { 588 20 }
+									alwaystransparent = yes
+									min = 0
+									max = 1
+									noprogresstexture = "gfx/interface/cwp_ui/bars/bar_track.dds"
+									progresstexture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+									spriteType = Corneredtiled
+									spriteborder = { 8 8 }
+									texture_density = 2
+									value = "[JournalEntry.GetCurrentBarProgress(ScriptedProgressBar.Self)]"
+								}
+								cwp_pole_mark = {
+									position = { 149 0 }
+								}
+								cwp_pole_mark = {
+									position = { 296 0 }
+								}
+								cwp_pole_mark = {
+									position = { 443 0 }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		### How long we have been fighting in the colonies. At the end of the bar the government pays for it
+		widget = {
+			visible = "[GetPlayer.MakeScope.Var('cwp_emp_war_months').IsSet]"
+			position = { 700 0 }
+			size = { 280 48 }
+
+			widget = {
+				visible = "[GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_emp_war_months').GetValue, '(CFixedPoint)0')]"
+				size = { 100% 100% }
+				tooltip = "cwp_pole_war_tt"
+
+				icon = {
+					position = { 0 8 }
+					size = { 32 32 }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/marks/rival.dds"
+				}
+				widget = {
+					position = { 40 10 }
+					size = { 240 28 }
+					alwaystransparent = yes
+
+					background = {
+						using = cwp_ui_well_bg
+					}
+
+					progressbar = {
+						position = { 4 4 }
+						size = { 232 20 }
+						alwaystransparent = yes
+						min = 0
+						max = 60
+						noprogresstexture = "gfx/interface/cwp_ui/bars/bar_track.dds"
+						progresstexture = "gfx/interface/cwp_ui/bars/bar_east.dds"
+						spriteType = Corneredtiled
+						spriteborder = { 8 8 }
+						texture_density = 2
+						value = "[GetPlayer.MakeScope.Var('cwp_emp_war_months').GetValue]"
+					}
+				}
+			}
+		}
+
+		### Between our own poles and those of the world
+		cwp_ui_icon_button = {
+			visible = "[GetScriptedGui('cwp_pole_world_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			position = { 1028 2 }
+			blockoverride "button_do" {
+				onclick = "[GetScriptedGui('cwp_pole_world_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[SelectLocalization(GetPlayer.MakeScope.Var('cwp_pole_world').IsSet, 'cwp_pole_world_on_tt', 'cwp_pole_world_off_tt')]"
+			}
+			blockoverride "button_icon" {
+				texture = "gfx/interface/cwp_ui/poles/world.dds"
+			}
+
+			cwp_ui_chosen = {
+				visible = "[GetPlayer.MakeScope.Var('cwp_pole_world').IsSet]"
+			}
+		}
+	}
+
+	blockoverride "board_content" {
+		### Ask for fresh data when the window has been open for a year and when the player changes country
+		widget = {
+			state = {
+				trigger_when = "[Not(And(GetGlobalVariable('cwp_pole_open').IsSet, GetPlayer.MakeScope.Var('cwp_pole_watching').IsSet))]"
+				on_finish = "[GetScriptedGui('cwp_pole_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			}
+		}
+
+		### The parade ground
+		widget = {
+			position = { 8 8 }
+			size = { 1436 600 }
+			scissor = yes
+
+			icon = {
+				size = { 1436 600 }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/poles/sky.dds"
+			}
+			### Clouds
+			widget = {
+				position = { -420 20 }
+				size = { 1024 320 }
+				alwaystransparent = yes
+
+				icon = {
+					size = { 100% 100% }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/poles/bank.dds"
+					using = cwp_pole_drift
+				}
+			}
+			widget = {
+				position = { 700 60 }
+				size = { 1024 320 }
+				alwaystransparent = yes
+
+				icon = {
+					size = { 100% 100% }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/poles/bank.dds"
+					mirror = horizontal
+					using = cwp_pole_drift
+				}
+			}
+
+			cwp_pole_row = {
+				blockoverride "row_visible" {
+					visible = "[LessThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)8')]"
+				}
+			}
+			cwp_pole_row = {
+				blockoverride "row_visible" {
+					visible = "[And(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)8'), LessThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)16'))]"
+				}
+				blockoverride "row_run" { position = { 0 96 } size = { 1436 374 } }
+				blockoverride "row_pitch" { size = { 88 600 } }
+				blockoverride "row_pole" { cwp_pole_16 = {} }
+			}
+			cwp_pole_row = {
+				blockoverride "row_visible" {
+					visible = "[And(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)16'), LessThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)37'))]"
+				}
+				blockoverride "row_run" { position = { 0 63 } size = { 1436 415 } }
+				blockoverride "row_pitch" { size = { 38 600 } }
+				blockoverride "row_pole" { cwp_pole_37 = {} }
+			}
+			cwp_pole_row = {
+				blockoverride "row_visible" {
+					visible = "[GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_pole_count').GetValue, '(CFixedPoint)37')]"
+				}
+				blockoverride "row_run" { position = { 0 48 } size = { 1436 436 } }
+				blockoverride "row_pitch" { size = { 26 600 } }
+				blockoverride "row_pole" { cwp_pole_55 = {} }
+			}
+		}
+
+		### The table: the country in the light, why it wants to leave, and what can be done
+		cwp_ui_well = {
+			position = { 8 616 }
+			blockoverride "well_size" {
+				size = { 1436 208 }
+			}
+			blockoverride "well_content" {
+				widget = {
+					visible = "[GetPlayer.MakeScope.Var('cwp_pole_pick').GetCountry.IsValid]"
+					size = { 100% 100% }
+
+					widget = {
+						size = { 100% 100% }
+						datacontext = "[GetPlayer.MakeScope.Var('cwp_pole_pick').GetCountry]"
+
+						### Who it is
+						button = {
+							position = { 28 20 }
+							size = { 144 96 }
+							onclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+							onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+							tooltip = "[SelectLocalization(Country.IsSubject, 'cwp_pole_colony_tt', 'cwp_pole_free_tt')]"
+
+							cwp_pole_next_flag = {
+								visible = "[Country.IsSubject]"
+							}
+							widget = {
+								visible = "[Not(Country.IsSubject)]"
+								size = { 100% 100% }
+								alwaystransparent = yes
+
+								cwp_pole_live_flag = {}
+								cwp_pole_folds = {}
+							}
+						}
+						textbox = {
+							position = { 12 124 }
+							size = { 176 68 }
+							align = hcenter|top
+							multiline = yes
+							elide = right
+							fontsize_min = 16
+							alwaystransparent = yes
+							using = header_font
+							fontsize = 26
+							default_format = "#header"
+							raw_text = "[Country.GetName]"
+						}
+
+						### A colony: what makes its flag climb
+						widget = {
+							visible = "[Country.IsSubject]"
+							size = { 100% 100% }
+
+							cwp_pole_cause = {
+								position = { 204 16 }
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/poles/tide.dds"
+								}
+								blockoverride "cause_strength" {
+									flowcontainer = {
+										parentanchor = center
+										alwaystransparent = yes
+										spacing = 6
+
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_tide_tier').GetValue, '(CFixedPoint)1')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_tide_tier').GetValue, '(CFixedPoint)2')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_tide_tier').GetValue, '(CFixedPoint)3')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_tide_tier').GetValue, '(CFixedPoint)4')]"
+											}
+										}
+									}
+								}
+								blockoverride "cause_tooltip" {
+									tooltip = "cwp_pole_cause_tide_tt"
+								}
+							}
+							### Foreign governments that support its independence. Half a point a week is the game's limit
+							cwp_pole_cause = {
+								position = { 340 16 }
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/poles/backing.dds"
+								}
+								blockoverride "cause_strength" {
+									cwp_ui_meter = {
+										parentanchor = center
+										blockoverride "meter_size" {
+											size = { 104 14 }
+										}
+										blockoverride "meter_3" {
+											max = 0.5
+											value = "[Country.GetWeeklyLibertyDesireChangeFromSupportIndependence]"
+										}
+									}
+								}
+								blockoverride "cause_tooltip" {
+									tooltip = "cwp_pole_cause_backing_tt"
+								}
+							}
+							cwp_pole_cause = {
+								visible = "[Country.MakeScope.Var('cwp_emp_bases').IsSet]"
+								position = { 476 16 }
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/poles/shelter.dds"
+								}
+								blockoverride "cause_strength" {
+									flowcontainer = {
+										parentanchor = center
+										alwaystransparent = yes
+										spacing = 6
+
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_bases').GetValue, '(CFixedPoint)1')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_bases').GetValue, '(CFixedPoint)2')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[GreaterThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_bases').GetValue, '(CFixedPoint)3')]"
+											}
+										}
+									}
+								}
+								blockoverride "cause_tooltip" {
+									tooltip = "cwp_pole_cause_shelter_tt"
+								}
+							}
+
+							### Its own journal entry, if that decides when it leaves
+							flowcontainer = {
+								visible = "[Country.MakeScope.Var('cwp_pole_story').IsSet]"
+								position = { 726 16 }
+								ignoreinvisible = yes
+								max_update_rate = 1
+								datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+
+								item = {
+									cwp_pole_key = {
+										visible = "[EqualTo_string(JournalEntry.GetType.GetKey, Country.MakeScope.Var('cwp_pole_story').GetFlagName)]"
+										blockoverride "key_do" {
+											onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+											tooltipwidget = {
+												FancyTooltip_JournalEntry = {}
+											}
+										}
+										blockoverride "key_sign" {
+											texture = "[JournalEntry.GetIcon]"
+										}
+									}
+								}
+							}
+
+							### More or less autonomy for this one colony, or for us: the same actions as in the game's country panel
+							widget = {
+								visible = "[Country.IsSubjectOf(GetPlayer.Self)]"
+								position = { 620 16 }
+								size = { 92 176 }
+								datacontext = "[Country.GetSubjectType]"
+
+								cwp_pole_autonomy = {
+									visible = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid]"
+									blockoverride "autonomy_context" {
+										datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_subject', GetPlayer.Self, Country.Self)]"
+									}
+									blockoverride "autonomy_sign" {
+										texture = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).GetTexture]"
+									}
+									blockoverride "autonomy_arrow" {
+										texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+									}
+								}
+								cwp_pole_autonomy = {
+									visible = "[Not(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid)]"
+									blockoverride "autonomy_context" {
+										datacontext = "[Country.GetSubjectPact.GetDiplomaticAction]"
+									}
+									blockoverride "autonomy_sign" {
+										texture = "gfx/interface/icons/war_goals/independence.dds"
+									}
+									blockoverride "autonomy_arrow" {
+										texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+									}
+								}
+								cwp_pole_autonomy = {
+									visible = "[SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid]"
+									position = { 0 90 }
+									blockoverride "autonomy_context" {
+										datacontext = "[GetCountryDiplomaticAction('da_decrease_autonomy', GetPlayer.Self, Country.Self)]"
+									}
+									blockoverride "autonomy_sign" {
+										texture = "[SubjectType.GetLowerAutonomySubjectType(Country.Self).GetTexture]"
+									}
+									blockoverride "autonomy_arrow" {
+										texture = "gfx/interface/icons/generic_icons/trend_down.dds"
+									}
+								}
+							}
+						}
+
+						widget = {
+							visible = "[And(ObjectsEqual(Country.Self, GetPlayer.Self), Country.IsSubject)]"
+							position = { 620 16 }
+							size = { 92 86 }
+
+							widget = {
+								size = { 100% 100% }
+								datacontext = "[GetPlayer.GetOverlord]"
+								datacontext = "[GetPlayer.GetSubjectType]"
+
+								cwp_pole_autonomy = {
+									visible = "[SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid]"
+									blockoverride "autonomy_context" {
+										datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_self', GetPlayer.Self, Country.Self)]"
+									}
+									blockoverride "autonomy_sign" {
+										texture = "[SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).GetTexture]"
+									}
+									blockoverride "autonomy_arrow" {
+										texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+									}
+								}
+								cwp_pole_autonomy = {
+									visible = "[Not(SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid)]"
+									blockoverride "autonomy_context" {
+										datacontext = "[GetDiplomaticPlayType('dp_independence')]"
+									}
+									blockoverride "autonomy_do" {
+										enabled = "[IsValid(DiplomaticPlayType.GetStartCommandCountry(GetPlayer.Self, Country.Self))]"
+										onclick = "[DiplomaticPlayType.ShowConfirmationCountry(Country.Self)]"
+										using = diplomatic_play_confirmation_sound
+										tooltip = "[DiplomaticPlayType.GetStartTooltipCountry(GetPlayer.Self, Country.Self)]"
+									}
+									blockoverride "autonomy_sign" {
+										texture = "gfx/interface/icons/war_goals/independence.dds"
+									}
+									blockoverride "autonomy_arrow" {
+										texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+									}
+								}
+							}
+						}
+
+						### Somebody else's colony, or a free country: a treaty, which can include support for its independence
+						cwp_pole_key = {
+							visible = "[Not(Or(Country.IsSubjectOf(GetPlayer.Self), ObjectsEqual(Country.Self, GetPlayer.Self)))]"
+							position = { 620 16 }
+							blockoverride "key_do" {
+								enabled = "[And(Not(GetMetaPlayer.IsObserver), GetPlayer.CanSignTreatyWith(Country.Self))]"
+								onclick = "[InformationPanelBar.OpenTreatyDraftPanelForNewDraft(GetPlayer.Self, Country.Self)]"
+								tooltip = "[SelectLocalization(Country.IsSubject, 'cwp_pole_treaty_colony_tt', 'cwp_pole_treaty_free_tt')]"
+							}
+							blockoverride "key_sign" {
+								texture = "gfx/interface/icons/generic_icons/diplomatic_treaties.dds"
+							}
+						}
+
+						### A free country: what is left between it and its old ruler, and where it stands
+						widget = {
+							visible = "[Not(Country.IsSubject)]"
+							size = { 100% 100% }
+
+							cwp_pole_cause = {
+								visible = "[Country.MakeScope.Var('cwp_pole_from').GetCountry.IsValid]"
+								position = { 204 16 }
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/transparent.dds"
+								}
+								blockoverride "cause_strength" {
+									cwp_ui_meter = {
+										parentanchor = center
+										blockoverride "meter_size" {
+											size = { 104 14 }
+										}
+										blockoverride "meter_1" {
+											max = 100
+											value = "[Country.MakeScope.Var('cwp_pole_tie').GetValue]"
+										}
+									}
+								}
+								blockoverride "cause_tooltip" {
+									widget = {
+										parentanchor = hcenter
+										position = { 0 36 }
+										size = { 72 48 }
+										alwaystransparent = yes
+
+										cwp_pole_live_flag = {
+											datacontext = "[Country.MakeScope.Var('cwp_pole_from').GetCountry]"
+										}
+										cwp_pole_folds = {}
+									}
+									tooltip = "cwp_pole_tie_tt"
+								}
+							}
+							cwp_pole_cause = {
+								visible = "[Country.MakeScope.Var('cwp_emp_answer').IsSet]"
+								position = { 340 16 }
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/poles/treaty.dds"
+								}
+								blockoverride "cause_strength" {
+									flowcontainer = {
+										parentanchor = center
+										alwaystransparent = yes
+										spacing = 6
+
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[LessThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_answer').GetValue, '(CFixedPoint)3')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[LessThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_answer').GetValue, '(CFixedPoint)2')]"
+											}
+										}
+										cwp_pole_step = {
+											blockoverride "step_lit" {
+												visible = "[LessThanOrEqualTo_CFixedPoint(Country.MakeScope.Var('cwp_emp_answer').GetValue, '(CFixedPoint)1')]"
+											}
+										}
+									}
+								}
+								blockoverride "cause_tooltip" {
+									tooltip = "cwp_pole_answer_tt"
+								}
+							}
+						}
+					}
+				}
+
+				### The keys of the journal entry, for all colonies at once. Green: it runs. Amber: a press frees a colony
+				flowcontainer = {
+					parentanchor = right|top
+					position = { -12 16 }
+					ignoreinvisible = yes
+					max_update_rate = 1
+					datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+
+					item = {
+						flowcontainer = {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_winds_of_change')]"
+							ignoreinvisible = yes
+							spacing = 6
+							datamodel = "[JournalEntry.GetScriptedButtons]"
+
+							item = {
+								cwp_pole_key = {
+									visible = "[ScriptedButton.IsVisible]"
+									blockoverride "key_do" {
+										enabled = "[IsValid(ScriptedButton.ExecuteEffect)]"
+										onclick = "[Execute(ScriptedButton.ExecuteEffect)]"
+										tooltip = "SCRIPTED_ACTION_TOOLTIP"
+									}
+									blockoverride "key_sign" {
+										texture = "[ScriptedButton.GetIcon]"
+									}
+									blockoverride "key_lamp" {
+										cwp_ui_lamp_big = {
+											parentanchor = hcenter
+											position = { 0 128 }
+											alwaystransparent = yes
+											blockoverride "lamp_green" {
+												visible = "[ScriptedButton.IsSelected]"
+											}
+											blockoverride "lamp_call" {
+												visible = "[And(ScriptedButton.HasTag('cwp_frees_a_colony'), ScriptedButton.IsPossible)]"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The clouds go by, there and back
+template cwp_pole_drift {
+	state = {
+		name = cwp_pole_drift_1
+		trigger_on_create = yes
+		next = cwp_pole_drift_2
+		duration = 90
+		position_x = 160
+		bezier = { 0.42 0 0.58 1 }
+	}
+	state = {
+		name = cwp_pole_drift_2
+		next = cwp_pole_drift_1
+		duration = 90
+		position_x = -160
+		bezier = { 0.42 0 0.58 1 }
+	}
+}

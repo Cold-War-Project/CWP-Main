@@ -131,10 +131,29 @@ class ExampleWindow(unittest.TestCase):
 		self.assertEqual(bar.size, [200, 10])
 		self.assertEqual(bar.pos, [100, 280])
 
-	def test_picture(self) -> None:
+	def pixels(self) -> np.ndarray:
 		painter = Painter(Image.new("RGB", (800, 600), (30, 30, 30)), self.texts, self.textures, self.report, 1)
 		painter.paint(self.window)
-		pixels = np.asarray(painter.image())
+		return np.asarray(painter.image())
+
+	def test_upright_bars_fill_from_the_bottom(self) -> None:
+		pixels = self.pixels()
+		for name, marker, column, filled_rows, empty_rows in (
+			("upright", "upright_marker", 445, (226, 249), (151, 224)),
+			("upright_inverted", "inverted_marker", 465, (151, 174), (176, 249)),
+		):
+			bar, at = self.named(name), next(iter(self.named(name).parts["marker"].children))
+			self.assertEqual(at.props["name"], marker)
+			self.assertEqual(at.pos[1], 75 if name == "upright" else 25)
+			self.assertEqual(at.size, [10, 2])
+			self.assertEqual(bar.size, [10, 100])
+			for row in filled_rows:
+				self.assertEqual(tuple(pixels[row, column]), (255, 255, 255), (name, row))
+			for row in empty_rows:
+				self.assertEqual(tuple(pixels[row, column]), (0, 0, 0), (name, row))
+
+	def test_picture(self) -> None:
+		pixels = self.pixels()
 		self.assertEqual(tuple(pixels[335, 205]), (255, 255, 255))  # filled quarter of the bar
 		self.assertEqual(tuple(pixels[335, 300]), (0, 0, 0))
 		self.assertEqual(tuple(pixels[63, 112]), (200, 200, 200))  # first card

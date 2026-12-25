@@ -1,6 +1,6 @@
-# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`)
+# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War" and "The Military Balance", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance" and "The Winds of Change", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
 
 ## Files
 
@@ -8,16 +8,18 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, flag on its diplomatic panel) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
-| `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and both windows at startup |
+| `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
 | `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
 | `gui/cwp_coldwar_board.gui` | The window "Cold War" and the clock that opens it |
 | `gui/cwp_balance_board.gui` | The window "The Military Balance" and the buttons that open it |
+| `gui/cwp_flagpoles_board.gui` | The window "The Winds of Change" and the button that opens it |
 | `gui/cwp_crisis_room.gui` | The crisis room: the event window for a crisis between the superpowers |
 | `gui/eventwindow.gui` | The game's file with two lines more, which create the crisis room |
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
+| `gfx/skins/cwp_war_room/cwp_ui/` | Second versions of eleven of them for the war room look, painted on the skin's branch. They stand here because a skin's picture whose original is not in the build writes a line into the error log (seen in the first launch of the skin); without the skin the folder does nothing |
 | `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
 
 ## Rules
@@ -39,6 +41,7 @@ The parts that all windows of the mod share, the places in the main interface th
 ## Engine facts (checked in the game or in the vanilla files)
 
 - The first loaded definition of a GUI type or template wins, in order of file names (seen in game).
+- A skin swaps only pictures that a `.gui` file names in plain text. A path that comes from a data function, script, a database or a text icon looks the same in every skin (seen in the first launch of the skin).
 - `blockoverride` reaches blocks of nested types by name, also through several levels.
 - A panel of the game's own and a window of ours stand in the same room: `cwp_ui_rules` closes one when the other opens.
 - The country's right-click menu (`RightClickMenuManager.ShowForCountry`) opens over our window and leaves it open. The game's flags open the country panel instead, which closes ours. So a click on a flag in our windows opens the menu.
@@ -48,6 +51,9 @@ The parts that all windows of the mod share, the places in the main interface th
 - `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country, `.GetLargestStateInRegion` a state.
 - `DataModelRepeatedItem(n)` is a list of n empty items: with it a widget draws a number as a row of pictures (`cwp_balance_board.gui`). `n` is an int32: `FixedPointToInt(...)`.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
+- An upright bar (`direction = vertical`) fills from the bottom, and `invertprogress = yes` turns that round (`v3_plotline_marker`, the bar of a country's rank). Its `marker` hangs from the end of the filled part as a box 2 high, so what stands in the marker needs its own position.
+- A scripted button may have a picture and words of its own for the interface: `icon = "<path>"` (`ScriptedButton.GetIcon`) and `tags = { x }` (`ScriptedButton.HasTag('x')`), both in the game's `scripted_buttons.md`. So a window of ours can show the buttons of a journal entry as keys with signs: they stay one thing, with the entry's own conditions, prices and tooltips.
+- `datacontext` on a widget also holds for its own `visible`. To ask about the thing above, put the `datacontext` one widget further in.
 - A flag of any size: `texture = "[Country.GetFlag.GetMediumFlagTexture]"`, `frame = "[Country.GetFlag.GetMediumFlagFrame]"`, `framesize = "[GetMediumFlagFrameSize]"`, `using = flag_overlay`.
 - Event windows, from the vanilla files and the Community Mod Framework: an event takes the window `gui_window = <name>` from `gui/eventwindow.gui` alone, so that file needs a line `<name> = {}`; its type may stand in any file. The picture (`event_content`) is as large as the window, and the event's text covers it from x 562 or 582 on. Options give a window only their text, so a sign beside an option can only be a text icon in its text. `character_portrait_front_vs_left` and `_right` are the two generals of the battle panel: face to face, without a frame.
 - Taken from vanilla files, not yet seen in one of our windows: stripes over a colored shape are a `modify_texture` with `spriteType = Corneredtiled` and `blend_mode = alphamultiply` (`power_bloc_panel.gui`); an icon inside `marker = {}` of a progress bar sits at the end of its filled part (`shared/progressbars.gui`); `FancyTooltip_Character` needs a `datacontext` that is a character, not a country; a state with `duration = 0` before the first real one keeps a widget dark until its turn (`cwp_ui_world_colors_on`).
@@ -96,6 +102,34 @@ With other content in the build the same window shows more, without a patch, bec
 **Running cost.** Like the window "Cold War": one pass over all countries when a player opens it and once a month for a year after that (about 7,700 statements a month by `running_cost.py`); nothing otherwise. The map's marks ask four questions for each of the 677 states once a second while the window is open.
 
 **Take it out.** Remove `gui/cwp_balance_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_bal_*.txt`, `cwp_bal_l_english.yml` and `gfx/interface/cwp_ui/figures/`. Both buttons then disappear by themselves.
+
+## The window "The Winds of Change"
+
+The end of empire as a row of flagpoles. Opened by the flag on the head of the game's diplomatic panel; it exists as soon as the journal entry of the same name has started (`cwp_free_former_colonies` is set). A colony and a former colony see the poles of the country that rules or ruled them, an empire its own, everybody else those of the world; the globe in the title bar switches.
+
+| Part | Shows | Source |
+|---|---|---|
+| Pole | One colony of 1946. On top the ruler's flag, below it the flag of the people, as high as its liberty desire. The colored end of the pole is what it climbs or falls in a year at the present pace. The calmest colony stands left, the next one to leave last | live from the game; the pace `cwp_pole_year`; order: list `cwp_pole_row` on the player |
+| The colony's flag | The flag it will fly, from a sheet of 56: today many colonies still have the ruler's. Without a place in the sheet it is the game's flag | `cwp_pole_flag`, from `cwp_pole_find_flag` (generated) |
+| Red line | 90: from there it can go to war for its independence. 75, if it is one of those that will demand a date | the game's define; `cwp_emp_demand_months` |
+| Light | The part of the sky from which Transfer Power reaches a colony: 75, then 40, 20, 10 as the tide rises. Flags below it are dark, unless the colony can go for another reason (the Philippines were promised it). Those that no light helps, because their ruler keeps them, say so in the tooltip | `cwp_pole_light`, `cwp_pole_ready`, `cwp_pole_stays` |
+| Ring | Green: the months until an agreed date. Red: the months until it demands one | `cwp_emp_promise_months`, `cwp_emp_demand_months` |
+| Free countries | Right of the colonies, the last to leave first: own flag on top, and the old ruler's as high as their relations. A blue or red lamp for its camp | `cwp_pole_left`, `cwp_pole_from`, `cwp_pole_tie`, `cwp_cw_west`, `cwp_cw_east` |
+| Title bar | The tide of anticolonial nationalism with its marks; a click opens the journal entry. Then, for an empire at war with colonies, the months of colonial war | the entry's first bar, `cwp_emp_war_months` |
+| Table | The country in the beam: what makes its flag climb (the tide, foreign support, shelter abroad), its keys for more or less autonomy or a treaty, and the key to its own journal entry if that decides about it. For a free country the relations with the old ruler and the treaty of independence | live; `cwp_emp_bases`, `cwp_emp_answer`, `cwp_pole_story` |
+| Keys at the right | The buttons of the journal entry "The Winds of Change", with their own conditions, prices and tooltips | `icon` in `cwp_decolonization_buttons.txt` |
+
+The demands and the line at 75, the promised dates, the shelter, the treaties and the months of colonial war come from the branch "end of empire" (`cwp_emp_*`). The window only reads them, so without that branch these parts are simply absent. With it, a small link patch puts the colonies with a date where their flags hang and marks those that settlers govern, because script has to read that branch's variables for it.
+
+A new state that a journal entry makes on former colonial land (Pakistan, Israel, Laos, Cambodia, the Democratic Republic of Vietnam, Algeria, Indonesia) has no `cwp_metropole`; `cwp_pole_find_old_ruler` names its old ruler. A new entry of that kind needs a line there, or its state stands only among those of the world. A player whom the entry does not concern may see no tide bar and no keys; the light still shows how far the tide has come.
+
+The flags of the sheet are those of the open collection `flag-icons` (MIT license, text beside the sheet) and a few of our own drawing; `tools/ui_art/poles_flags.tsv` says which country has which.
+
+**Levers.** Who is in the row: `cwp_pole_find_ruler`. How many poles: 55 in `cwp_pole_refresh_row` and `cwp_pole_set_up`; in a longer row the first to leave drop out. The window knows four widths, for up to 8, 16, 37 (Britain has 36) and 55 poles. If the numbers of `cwp_withdrawal_candidate` change, `cwp_pole_measure_light` and the text `cwp_pole_tide_tt` have to follow.
+
+**Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (about 18,500 statements a month by `running_cost.py`, most of them the search for a flag, which a country with a place in the sheet does once); nothing otherwise. Opening it again on the same day costs nothing. The open window asks for the entry's buttons once a second, because the conditions of Transfer Power go through all subjects. What stays: one number on each former colony, its place in the order of leaving, because the game does not keep it, how many there are (`cwp_pole_gone`), and up to where each player has seen them (`cwp_pole_seen`).
+
+**Take it out.** Remove `gui/cwp_flagpoles_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_pole_*.txt`, `cwp_pole_l_english.yml` and `gfx/interface/cwp_ui/poles/`, and in `cwp_decolonization_buttons.txt` the `icon` and `tags` lines that name them. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/poles.py` with `poles_flags.tsv`: remove these too, their lines in `all.sh` and the README there, and the line about flag-icons in `credits.txt`.
 
 ## The crisis room
 
