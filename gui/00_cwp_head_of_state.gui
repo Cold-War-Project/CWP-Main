@@ -1,0 +1,55 @@
+﻿# Cold War Project: the reigning monarch's portrait beside the Prime Minister's, in the politics overview and on
+# the character panel, drawn exactly as vanilla draws an heir.
+# This redefines ONE vanilla type, heir_and_favorite_character_portraits, copied from gui/character_panel.gui (1.15.3).
+# The first definition of a gui type wins, so this file must load before character_panel.gui: keep the 00_ prefix.
+# Only the block marked "Cold War Project addition" is new. After each game update compare the rest with vanilla:
+# docs/agents/areas/vanilla-updates.md. Notes: docs/agents/areas/constitutional-monarchy.md.
+
+types cwp_head_of_state_types {
+	type heir_and_favorite_character_portraits = flowcontainer {
+		# Cold War Project addition: the monarch who reigns while the Prime Minister governs
+		widget = {
+			visible = "[And(Character.IsRulerOfOwnCountry, GetScriptedGui('cwp_crown_has_background_monarch_sgui').IsValid( GuiScope.SetRoot( Country.MakeScope ).End ))]"
+			datacontext = "[Character.GetCountry]"
+			size = { 110 110 }
+
+			character_portrait_large = {
+				size = { 100% 100% }
+				datacontext = "[Country.MakeScope.Var('cwp_monarch_var').GetCharacter]"
+
+				blockoverride "show_hat" {}
+				blockoverride "highlight" {}
+			}
+		}
+
+		# Heir Portrait
+		widget = {
+			visible = "[And(Character.IsRulerOfOwnCountry, And(Not(Character.IsHeirOfOwnCountry), Country.AccessHeir.IsValid))]"
+			datacontext = "[Character.AccessInterestGroup.AccessCountry]"
+			size = { 110 110 }
+
+			character_portrait_large = {
+				size = { 100% 100% }
+				datacontext = "[Country.AccessHeir]"
+
+				blockoverride "show_hat" {}
+				blockoverride "highlight" {}
+			}
+		}
+
+		# Favorite Portrait
+		widget = {
+			visible = "[And(Character.IsRulerOfOwnCountry, Character.GetCountry.HasFavorite)]"
+			datacontext = "[Character.AccessInterestGroup.AccessCountry]"
+			size = { 110 110 }
+
+			character_portrait_large = {
+				size = { 100% 100% }
+				datacontext = "[Country.GetHighestProminenceCharacterOfRole('character_role_favorite')]"
+
+				blockoverride "show_hat" {}
+				blockoverride "highlight" {}
+			}
+		}
+	}
+}
