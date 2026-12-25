@@ -31,6 +31,7 @@ _LISTED = {"onclick", "onrightclick", "datacontext", "on_finish"}
 _OPENED_BY_THE_GAME = ("information_panels", "information_panels_fullscreens", "map_list_panels")
 # What a widget keeps from the animation that brings it onto the screen
 _RESTING = ("alpha", "scale", "size", "position", "position_x", "position_y")
+_NO_LENGTH = ("0", "0.0")
 
 
 class Widget:
@@ -103,7 +104,8 @@ class Widget:
 	def settle(self) -> None:
 		"""Nothing moves in a picture, but what fades or slides in is drawn the way it ends up.
 
-		Follows the states that run by themselves when the widget appears, up to the one that fades it out again.
+		Follows the states that run by themselves when the widget appears, up to the one that fades it out again. A `_show`
+		of no length ends there: in the game its `next` never came (seen in the first launch of our windows).
 		"""
 		by_name = {state["name"]: state for state in self.states if "name" in state}
 		first = [state for state in self.states if state.get("trigger_on_create") == "yes"]
@@ -118,6 +120,8 @@ class Widget:
 						self.set(key, state[key])
 				if "[PdxGuiWidget.Hide]" in state.get("on_finish", ()):  # the greeting at the start of a game
 					self.set("visible", "no")
+				if state.get("name") == "_show" and state.get("duration") in _NO_LENGTH:
+					break
 				state = by_name.get(state.get("next"))
 
 	def walk(self) -> Iterator[Widget]:

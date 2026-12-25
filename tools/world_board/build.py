@@ -530,31 +530,27 @@ def types_gui(shapes, spots):
 template cwp_ui_world_colors_on {{
 	state = {{
 		name = _show
-		next = cwp_ui_world_lit
-		duration = 0
-		alpha = 0
-	}}
-	state = {{
-		name = cwp_ui_world_lit
-		delay = 0.15
 		duration = 0.5
 		alpha = 1
 		using = Animation_Curve_Default
+	}}
+	state = {{
+		name = _hide
+		duration = 0
+		alpha = 0
 	}}
 }}
 template cwp_ui_world_marks_on {{
 	state = {{
 		name = _show
-		next = cwp_ui_world_lit
-		duration = 0
-		alpha = 0
-	}}
-	state = {{
-		name = cwp_ui_world_lit
-		delay = 0.55
-		duration = 0.4
+		duration = 1
 		alpha = 1
 		using = Animation_Curve_Default
+	}}
+	state = {{
+		name = _hide
+		duration = 0
+		alpha = 0
 	}}
 }}
 
