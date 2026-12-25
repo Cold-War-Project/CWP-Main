@@ -1,0 +1,890 @@
+﻿# Cold War Project: the window "The National Question", the nations inside a state (docs/agents/areas/screens.md).
+#
+# A stone wall with one flag for every nation. On top hangs the flag of the state. As a nation climbs from agitation to
+# independence, that flag comes off in five steps, and the nation's own flag shows below it. The bar under a flag: the
+# months toward the next step (gold) or back (green). Below the wall: the nation in the light, its grievances, our
+# concessions, and the keys of the journal entry. In the title bar: the signs that the state itself is failing.
+#
+# It opens with the interface variable cwp_window = nations. What it shows is stored by common/scripted_effects/
+# cwp_nq_effects.txt and by the journal entry itself (cwp_frag_*); the window only reads.
+
+types cwp_nq_types {
+	### A nation's own flag: from the sheet, or plain in its color. Once it has left, the flag of its country
+	type cwp_nq_own_flag = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		widget = {
+			visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			icon = {
+				visible = "[State.MakeScope.Var('cwp_nq_flag').IsSet]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/nations/flags.dds"
+				framesize = { 240 160 }
+				frame = "[FixedPointToInt(State.MakeScope.Var('cwp_nq_flag').GetValue)]"
+			}
+			icon = {
+				visible = "[Not(State.MakeScope.Var('cwp_nq_flag').IsSet)]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/bars/bar_white.dds"
+				color = "[State.MakeScope.Var('cwp_frag_seat_of').GetCulture.GetColor]"
+			}
+		}
+		widget = {
+			visible = "[Not(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self))]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			cwp_pole_live_flag = {
+				datacontext = "[State.GetOwner]"
+			}
+		}
+	}
+
+	### The flag of the state over it, as far as it is still on
+	type cwp_nq_cover = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		cwp_pole_live_flag = {
+			datacontext = "[State.GetOwner]"
+			block "cover_mask" {}
+		}
+		cwp_pole_folds = {
+			block "cover_mask" {}
+		}
+		icon = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "cover_peel" {}
+		}
+	}
+
+	type cwp_nq_flag = widget {
+		block "flag_size" {
+			size = { 300 200 }
+		}
+		alwaystransparent = yes
+
+		icon = {
+			parentanchor = center
+			size = { 108% 112% }
+			alwaystransparent = yes
+			texture = "gfx/interface/cwp_ui/nations/rod.dds"
+		}
+		cwp_nq_own_flag = {}
+		cwp_pole_folds = {}
+		widget = {
+			visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+			size = { 100% 100% }
+			alwaystransparent = yes
+
+			cwp_nq_cover = {
+				visible = "[And(State.MakeScope.Var('cwp_frag_rung').IsSet, EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)0'))]"
+				blockoverride "cover_mask" {
+					modify_texture = {
+						texture = "gfx/interface/cwp_ui/nations/cover_0.dds"
+						blend_mode = alphamultiply
+					}
+				}
+				blockoverride "cover_peel" {
+					texture = "gfx/interface/cwp_ui/nations/peel_0.dds"
+				}
+			}
+			cwp_nq_cover = {
+				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)1')]"
+				blockoverride "cover_mask" {
+					modify_texture = {
+						texture = "gfx/interface/cwp_ui/nations/cover_1.dds"
+						blend_mode = alphamultiply
+					}
+				}
+				blockoverride "cover_peel" {
+					texture = "gfx/interface/cwp_ui/nations/peel_1.dds"
+				}
+			}
+			cwp_nq_cover = {
+				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)2')]"
+				blockoverride "cover_mask" {
+					modify_texture = {
+						texture = "gfx/interface/cwp_ui/nations/cover_2.dds"
+						blend_mode = alphamultiply
+					}
+				}
+				blockoverride "cover_peel" {
+					texture = "gfx/interface/cwp_ui/nations/peel_2.dds"
+				}
+			}
+			cwp_nq_cover = {
+				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)3')]"
+				blockoverride "cover_mask" {
+					modify_texture = {
+						texture = "gfx/interface/cwp_ui/nations/cover_3.dds"
+						blend_mode = alphamultiply
+					}
+				}
+				blockoverride "cover_peel" {
+					texture = "gfx/interface/cwp_ui/nations/peel_3.dds"
+				}
+			}
+			cwp_nq_cover = {
+				visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)4')]"
+				blockoverride "cover_mask" {
+					modify_texture = {
+						texture = "gfx/interface/cwp_ui/nations/cover_4.dds"
+						blend_mode = alphamultiply
+					}
+				}
+				blockoverride "cover_peel" {
+					texture = "gfx/interface/cwp_ui/nations/peel_4.dds"
+				}
+			}
+		}
+	}
+
+	type cwp_nq_months = progressbar {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		spriteType = Corneredtiled
+		spriteborder = { 6 6 }
+		texture_density = 2
+		min = 0
+		max = 12
+	}
+
+	### One row on the wall
+	type cwp_nq_row = flowcontainer {
+		parentanchor = hcenter
+		max_update_rate = 4
+
+		item = {
+			widget = {
+				datacontext = "[Scope.GetState]"
+				block "row_pitch" {
+					size = { 336 250 }
+				}
+
+				widget = {
+					visible = "[And(State.IsValid, Or(State.MakeScope.Var('cwp_frag_seat_of').IsSet, Not(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self))))]"
+					size = { 100% 100% }
+
+					icon = {
+						visible = "[ObjectsEqual(State.Self, GetPlayer.MakeScope.Var('cwp_nq_pick').GetState.Self)]"
+						parentanchor = hcenter
+						block "row_light" {
+							position = { 0 -46 }
+							size = { 440 320 }
+						}
+						alwaystransparent = yes
+						texture = "gfx/interface/cwp_ui/nations/light.dds"
+					}
+					widget = {
+						parentanchor = hcenter
+						block "row_flag" {
+							position = { 0 16 }
+							size = { 300 200 }
+						}
+						alwaystransparent = yes
+
+						cwp_nq_flag = {
+							blockoverride "flag_size" {
+								size = { 100% 100% }
+							}
+						}
+						### It demands independence, or fights for it
+						icon = {
+							visible = "[And(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self), GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)4'))]"
+							parentanchor = right|top
+							position = { 8 -8 }
+							size = { 36 36 }
+							alwaystransparent = yes
+							texture = "gfx/interface/cwp_ui/marks/alert.dds"
+						}
+						icon = {
+							visible = "[State.GetOwner.IsAtWarWith(GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+							parentanchor = right|top
+							position = { 8 -8 }
+							size = { 36 36 }
+							alwaystransparent = yes
+							texture = "gfx/interface/cwp_ui/marks/rival.dds"
+						}
+					}
+					### Months of twelve: red toward the next step, green back
+					widget = {
+						visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+						parentanchor = hcenter
+						block "row_meter" {
+							position = { 0 226 }
+							size = { 300 10 }
+						}
+						alwaystransparent = yes
+
+						cwp_nq_months = {
+							noprogresstexture = "gfx/interface/cwp_ui/bars/bar_track.dds"
+							progresstexture = "gfx/interface/cwp_ui/bars/bar_east.dds"
+							value = "[State.MakeScope.Var('cwp_frag_up').GetValue]"
+						}
+						cwp_nq_months = {
+							visible = "[GreaterThan_CFixedPoint(State.MakeScope.Var('cwp_frag_down').GetValue, '(CFixedPoint)0')]"
+							noprogresstexture = "gfx/interface/cwp_ui/bars/bar_track.dds"
+							progresstexture = "gfx/interface/cwp_ui/nations/bar_green.dds"
+							value = "[State.MakeScope.Var('cwp_frag_down').GetValue]"
+						}
+					}
+
+					### A click moves the light here
+					button = {
+						size = { 100% 100% }
+						using = glow_button
+						onclick = "[GetScriptedGui('cwp_nq_pick_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_nq_target', State.MakeScope).End)]"
+						onrightclick = "[RightClickMenuManager.ShowForState(State.AccessSelf)]"
+						tooltip = "[SelectLocalization(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self), 'cwp_nq_nation_tt', 'cwp_nq_left_tt')]"
+					}
+				}
+			}
+		}
+	}
+
+	### The wall at one of three sizes
+	type cwp_nq_wall = widget {
+		size = { 100% 100% }
+		alwaystransparent = yes
+		block "wall_visible" { visible = no }
+
+		flowcontainer = {
+			parentanchor = center
+			position = { 0 -4 }
+			direction = vertical
+			ignoreinvisible = yes
+
+			cwp_nq_row = {
+				visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_nq_row_1'))]"
+				datamodel = "[GetPlayer.MakeScope.GetList('cwp_nq_row_1')]"
+			}
+			cwp_nq_row = {
+				visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_nq_row_2'))]"
+				datamodel = "[GetPlayer.MakeScope.GetList('cwp_nq_row_2')]"
+			}
+			cwp_nq_row = {
+				visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_nq_row_3'))]"
+				datamodel = "[GetPlayer.MakeScope.GetList('cwp_nq_row_3')]"
+			}
+			cwp_nq_row = {
+				visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('cwp_nq_row_4'))]"
+				datamodel = "[GetPlayer.MakeScope.GetList('cwp_nq_row_4')]"
+			}
+		}
+	}
+
+	### One grievance or concession: a sign and a lamp
+	type cwp_nq_cause = widget {
+		size = { 76 176 }
+
+		background = {
+			using = cwp_ui_well_bg
+		}
+
+		icon = {
+			parentanchor = hcenter
+			position = { 0 34 }
+			size = { 58 58 }
+			alwaystransparent = yes
+			block "cause_sign" {}
+		}
+		cwp_ui_lamp = {
+			parentanchor = hcenter
+			position = { 0 116 }
+			size = { 24 24 }
+			alwaystransparent = yes
+			block "cause_lamp" {}
+		}
+	}
+
+	### One sign that the state is failing, in the title bar
+	type cwp_nq_sign = widget {
+		size = { 52 48 }
+
+		icon = {
+			position = { 0 9 }
+			size = { 30 30 }
+			alwaystransparent = yes
+			block "sign_picture" {}
+		}
+		cwp_ui_lamp = {
+			position = { 28 15 }
+			size = { 18 18 }
+			alwaystransparent = yes
+			blockoverride "lamp_red" {
+				block "sign_shows" { visible = no }
+			}
+		}
+	}
+
+	### The key that opens the window, on the head of the game's politics panel (gui/cwp_ui_root.gui). It shows while the
+	### question is open in our own state or in another
+	type cwp_ui_hud_nations = widget {
+		visible = "[Or(And(GetPlayer.MakeScope.Var('cwp_frag_opened').IsSet, EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_frag_kind').GetValue, '(CFixedPoint)2')), GetGlobalVariable('cwp_nq_world').IsSet)]"
+		size = { 44 44 }
+
+		cwp_ui_icon_button = {
+			blockoverride "button_do" {
+				onclick = "[InformationPanelBar.ClosePanel]"
+				onclick = "[GetVariableSystem.Set('cwp_window', 'nations')]"
+				tooltip = "cwp_nq_open_tt"
+			}
+			blockoverride "button_icon" {
+				texture = "gfx/interface/cwp_ui/nations/window.dds"
+			}
+		}
+	}
+}
+
+cwp_ui_board = {
+	name = "cwp_nations_board"
+	blockoverride "board_size" {
+		size = { 1452 880 }
+	}
+	blockoverride "board_visible" {
+		visible = "[GetVariableSystem.HasValue('cwp_window', 'nations')]"
+	}
+	blockoverride "board_opened" {
+		on_finish = "[GetScriptedGui('cwp_nq_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+	}
+	blockoverride "board_icon" {
+		texture = "gfx/interface/cwp_ui/nations/window.dds"
+	}
+	blockoverride "board_title" {
+		text = "je_cwp_frag_nations"
+	}
+
+	blockoverride "board_head" {
+		### Whose nations they are, and whether the state itself is failing: three of the first six signs and one of the
+		### other three for six months, and it breaks apart
+		widget = {
+			visible = "[GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.MakeScope.Var('cwp_frag_opened').IsSet]"
+			size = { 760 48 }
+
+			widget = {
+				datacontext = "[GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry]"
+				size = { 100% 100% }
+
+				button = {
+					position = { 0 4 }
+					size = { 60 40 }
+					onclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+					onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+					tooltip = "[Country.GetName]"
+
+					cwp_pole_live_flag = {}
+					cwp_pole_folds = {}
+				}
+				flowcontainer = {
+					position = { 88 0 }
+
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/generic_icons/legitimacy.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s1').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_1_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/generic_icons/population_radical.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s2').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_2_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/generic_icons/capitulate.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s5').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_5_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/alert_icons/bankruptcy.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s6').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_6_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/generic_icons/secession_culture_ongoing.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s9').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_9_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/ig_icons/armed_forces.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s10').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_10_tt"
+					}
+				}
+				flowcontainer = {
+					position = { 428 0 }
+
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/cwp_ui/marks/rival.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s3').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_3_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/cwp_ui/bloc/tanks.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s4').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_4_tt"
+					}
+					cwp_nq_sign = {
+						blockoverride "sign_picture" {
+							texture = "gfx/interface/icons/alert_icons/revolution.dds"
+						}
+						blockoverride "sign_shows" {
+							visible = "[Country.MakeScope.Var('cwp_nq_s7').IsSet]"
+						}
+						tooltip = "cwp_nq_sign_7_tt"
+					}
+				}
+
+				### The months until it breaks apart, or until its republics negotiate the end
+				widget = {
+					visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_frag_breakdown_months').GetValue, '(CFixedPoint)0')]"
+					position = { 604 4 }
+					size = { 40 40 }
+					tooltip = "cwp_nq_breakdown_tt"
+
+					cwp_pole_ring = {
+						texture = "gfx/interface/cwp_ui/bars/ring_east.dds"
+						max = 6
+						value = "[Country.MakeScope.Var('cwp_frag_breakdown_months').GetValue]"
+					}
+					cwp_pole_ring_number = {
+						raw_text = "[Subtract_CFixedPoint('(CFixedPoint)6', Country.MakeScope.Var('cwp_frag_breakdown_months').GetValue)|0]"
+					}
+				}
+				widget = {
+					visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_frag_negotiation_months').GetValue, '(CFixedPoint)0')]"
+					position = { 652 4 }
+					size = { 40 40 }
+					tooltip = "cwp_nq_negotiation_tt"
+
+					cwp_pole_ring = {
+						texture = "gfx/interface/cwp_ui/bars/ring_east.dds"
+						max = 3
+						value = "[Country.MakeScope.Var('cwp_frag_negotiation_months').GetValue]"
+					}
+					cwp_pole_ring_number = {
+						raw_text = "[Subtract_CFixedPoint('(CFixedPoint)3', Country.MakeScope.Var('cwp_frag_negotiation_months').GetValue)|0]"
+					}
+				}
+			}
+		}
+
+		### The other states in which the question is open
+		flowcontainer = {
+			position = { 780 4 }
+			spacing = 8
+			ignoreinvisible = yes
+			datamodel = "[GetGlobalList('cwp_nq_cases')]"
+
+			item = {
+				widget = {
+					datacontext = "[Scope.GetCountry]"
+					visible = "[And(Country.MakeScope.Var('cwp_frag_opened').IsSet, Not(ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)))]"
+					size = { 60 40 }
+
+					button = {
+						size = { 100% 100% }
+						onclick = "[GetScriptedGui('cwp_nq_state_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('cwp_nq_target', Country.MakeScope).End)]"
+						onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+						tooltip = "cwp_nq_state_tt"
+
+						cwp_pole_live_flag = {}
+						cwp_pole_folds = {}
+						cwp_pole_dark = {}
+					}
+				}
+			}
+		}
+	}
+
+	blockoverride "board_content" {
+		### Ask for fresh data when the window has been open for a year and when the player changes country. Close when the
+		### question on the wall is settled, or none is open
+		widget = {
+			state = {
+				trigger_when = "[GetPlayer.MakeScope.Var('cwp_nq_over').IsSet]"
+				on_finish = "[GetVariableSystem.Clear('cwp_window')]"
+			}
+		}
+		widget = {
+			state = {
+				trigger_when = "[Not(And(GetGlobalVariable('cwp_nq_open').IsSet, GetPlayer.MakeScope.Var('cwp_nq_watching').IsSet))]"
+				on_finish = "[GetScriptedGui('cwp_nq_open_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			}
+		}
+
+		### The wall
+		widget = {
+			position = { 8 8 }
+			size = { 1436 600 }
+			scissor = yes
+
+			icon = {
+				size = { 1436 600 }
+				alwaystransparent = yes
+				texture = "gfx/interface/cwp_ui/nations/wall.dds"
+			}
+
+			widget = {
+				visible = "[GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.MakeScope.Var('cwp_frag_opened').IsSet]"
+				size = { 100% 100% }
+				alwaystransparent = yes
+
+				cwp_nq_wall = {
+					blockoverride "wall_visible" {
+						visible = "[LessThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nq_count').GetValue, '(CFixedPoint)8')]"
+					}
+				}
+				cwp_nq_wall = {
+					blockoverride "wall_visible" {
+						visible = "[And(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nq_count').GetValue, '(CFixedPoint)8'), LessThanOrEqualTo_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nq_count').GetValue, '(CFixedPoint)18'))]"
+					}
+					blockoverride "row_pitch" { size = { 232 172 } }
+					blockoverride "row_light" { position = { 0 -32 } size = { 304 224 } }
+					blockoverride "row_flag" { position = { 0 12 } size = { 204 136 } }
+					blockoverride "row_meter" { position = { 0 155 } size = { 204 8 } }
+				}
+				cwp_nq_wall = {
+					blockoverride "wall_visible" {
+						visible = "[GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('cwp_nq_count').GetValue, '(CFixedPoint)18')]"
+					}
+					blockoverride "row_pitch" { size = { 176 134 } }
+					blockoverride "row_light" { position = { 0 -24 } size = { 228 168 } }
+					blockoverride "row_flag" { position = { 0 10 } size = { 153 102 } }
+					blockoverride "row_meter" { position = { 0 118 } size = { 153 8 } }
+				}
+			}
+		}
+
+		### The table: the nation in the light, what drives it, what we have granted it, and what can be done
+		cwp_ui_well = {
+			position = { 8 616 }
+			blockoverride "well_size" {
+				size = { 1436 208 }
+			}
+			blockoverride "well_content" {
+				widget = {
+					visible = "[And(GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.MakeScope.Var('cwp_frag_opened').IsSet, GetPlayer.MakeScope.Var('cwp_nq_pick').GetState.IsValid)]"
+					size = { 100% 100% }
+
+					widget = {
+						size = { 100% 100% }
+						datacontext = "[GetPlayer.MakeScope.Var('cwp_nq_pick').GetState]"
+
+						### Who it is
+						button = {
+							position = { 28 20 }
+							size = { 144 96 }
+							onclick = "[RightClickMenuManager.ShowForState(State.AccessSelf)]"
+							onrightclick = "[RightClickMenuManager.ShowForState(State.AccessSelf)]"
+							tooltip = "[SelectLocalization(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self), 'cwp_nq_nation_tt', 'cwp_nq_left_tt')]"
+
+							cwp_nq_own_flag = {}
+							cwp_pole_folds = {}
+						}
+						textbox = {
+							visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+							position = { 12 124 }
+							size = { 176 68 }
+							align = hcenter|top
+							multiline = yes
+							elide = right
+							fontsize_min = 16
+							alwaystransparent = yes
+							using = header_font
+							fontsize = 26
+							default_format = "#header"
+							raw_text = "[State.MakeScope.Var('cwp_frag_seat_of').GetCulture.GetNameNoFormatting]"
+						}
+						textbox = {
+							visible = "[Not(ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self))]"
+							position = { 12 124 }
+							size = { 176 68 }
+							align = hcenter|top
+							multiline = yes
+							elide = right
+							fontsize_min = 16
+							alwaystransparent = yes
+							using = header_font
+							fontsize = 26
+							default_format = "#header"
+							raw_text = "[State.GetOwner.GetName]"
+						}
+
+						### Four steps to independence, and the months until the next one. Red: up. Green: back
+						widget = {
+							visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+							position = { 204 16 }
+							size = { 120 176 }
+							tooltip = "cwp_nq_steps_tt"
+
+							background = {
+								using = cwp_ui_well_bg
+							}
+
+							widget = {
+								visible = "[EqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_down').GetValue, '(CFixedPoint)0')]"
+								parentanchor = hcenter
+								position = { 0 26 }
+								size = { 80 80 }
+								alwaystransparent = yes
+
+								cwp_pole_ring = {
+									texture = "gfx/interface/cwp_ui/bars/ring_east.dds"
+									max = 12
+									value = "[State.MakeScope.Var('cwp_frag_up').GetValue]"
+								}
+								cwp_pole_ring_number = {
+									visible = "[And(GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_grievances').GetValue, '(CFixedPoint)3'), LessThan_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)4'))]"
+									raw_text = "[Subtract_CFixedPoint('(CFixedPoint)12', State.MakeScope.Var('cwp_frag_up').GetValue)|0]"
+								}
+							}
+							widget = {
+								visible = "[GreaterThan_CFixedPoint(State.MakeScope.Var('cwp_frag_down').GetValue, '(CFixedPoint)0')]"
+								parentanchor = hcenter
+								position = { 0 26 }
+								size = { 80 80 }
+								alwaystransparent = yes
+
+								cwp_pole_ring = {
+									texture = "gfx/interface/cwp_ui/poles/ring_green.dds"
+									max = 12
+									value = "[State.MakeScope.Var('cwp_frag_down').GetValue]"
+								}
+								cwp_pole_ring_number = {
+									raw_text = "[Subtract_CFixedPoint('(CFixedPoint)12', State.MakeScope.Var('cwp_frag_down').GetValue)|0]"
+								}
+							}
+							flowcontainer = {
+								parentanchor = hcenter
+								position = { 0 126 }
+								spacing = 4
+								alwaystransparent = yes
+
+								cwp_pole_step = {
+									blockoverride "step_lit" {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)1')]"
+									}
+								}
+								cwp_pole_step = {
+									blockoverride "step_lit" {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)2')]"
+									}
+								}
+								cwp_pole_step = {
+									blockoverride "step_lit" {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)3')]"
+									}
+								}
+								cwp_pole_step = {
+									blockoverride "step_lit" {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_frag_rung').GetValue, '(CFixedPoint)4')]"
+									}
+								}
+							}
+						}
+
+						### Its grievances: three or more of them drive it on
+						flowcontainer = {
+							visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+							position = { 342 16 }
+							spacing = 6
+
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/population_radical.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g1').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_radicals_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/bloc/people.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g2').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_discontent_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/discriminated_icon.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g3').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_second_class_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/bloc/tanks.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g4').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_force_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/secession_culture_ongoing.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g5').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_example_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/legitimacy.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g6').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_legitimacy_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/alert_icons/bankruptcy.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_red" {
+										visible = "[State.MakeScope.Var('cwp_nq_g7').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_g_failure_tt"
+							}
+						}
+						### What it has been granted: each takes one grievance away
+						flowcontainer = {
+							visible = "[ObjectsEqual(State.GetOwner.Self, GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self)]"
+							position = { 938 16 }
+							spacing = 6
+
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/icons/generic_icons/literacy.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_green" {
+										visible = "[State.MakeScope.Var('cwp_frag_rights').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_rights_tt"
+							}
+							cwp_nq_cause = {
+								blockoverride "cause_sign" {
+									texture = "gfx/interface/cwp_ui/nations/assembly.dds"
+								}
+								blockoverride "cause_lamp" {
+									blockoverride "lamp_green" {
+										visible = "[State.MakeScope.Var('cwp_frag_special').IsSet]"
+									}
+								}
+								tooltip = "cwp_nq_special_tt"
+							}
+						}
+					}
+				}
+
+				### The keys of our journal entry, but for those that press themselves once their goal is reached. Green: it
+				### runs. Amber: it can be pressed
+				flowcontainer = {
+					visible = "[ObjectsEqual(GetPlayer.MakeScope.Var('cwp_nq_state').GetCountry.Self, GetPlayer.Self)]"
+					parentanchor = right|top
+					position = { -12 16 }
+					ignoreinvisible = yes
+					max_update_rate = 1
+					datamodel = "[AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries]"
+
+					item = {
+						flowcontainer = {
+							visible = "[EqualTo_string(JournalEntry.GetType.GetKey, 'je_cwp_frag_nations')]"
+							ignoreinvisible = yes
+							spacing = 6
+							datamodel = "[JournalEntry.GetScriptedButtons]"
+
+							item = {
+								cwp_pole_key = {
+									visible = "[And(ScriptedButton.IsVisible, Not(ScriptedButton.IsAutocomplete))]"
+									blockoverride "key_do" {
+										enabled = "[IsValid(ScriptedButton.ExecuteEffect)]"
+										onclick = "[Execute(ScriptedButton.ExecuteEffect)]"
+										tooltip = "SCRIPTED_ACTION_TOOLTIP"
+									}
+									blockoverride "key_sign" {
+										texture = "[ScriptedButton.GetIcon]"
+									}
+									blockoverride "key_lamp" {
+										cwp_ui_lamp_big = {
+											parentanchor = hcenter
+											position = { 0 128 }
+											alwaystransparent = yes
+											blockoverride "lamp_green" {
+												visible = "[ScriptedButton.IsSelected]"
+											}
+											blockoverride "lamp_call" {
+												visible = "[And(ScriptedButton.IsPossible, Not(ScriptedButton.IsSelected))]"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

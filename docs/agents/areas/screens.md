@@ -1,6 +1,6 @@
-# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`)
+# Our own screens (`cwp_ui_`, `cwp_cwb_`, `cwp_bal_`, `cwp_pole_`, `cwp_sat_`, `cwp_nq_`)
 
-The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change" and "Eastern Bloc", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
+The parts that all windows of the mod share, the places in the main interface that open them, the windows "Cold War", "The Military Balance", "The Winds of Change", "Eastern Bloc" and "The National Question", and the crisis room, a window for events. The shared parts, the sidebar places and the nuclear button have run in the game; the windows and the crisis room have not.
 
 ## Files
 
@@ -9,7 +9,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_ui_drawer.gui` | The drawer: a wide window that comes out of the side of the screen. Used by the intelligence window and Mission Control |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
-| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel) |
+| `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, scales on the game's military panel, two flags on its diplomatic panel, one on its politics panel) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
 | `gui/scripted_widgets/cwp_ui_widgets.txt` | Creates the widgets above and our windows at startup |
 | `gui/cwp_ui_world_types.gui`, `_camps.gui`, `_sites.gui` | World map for windows, its land lit by owner, and one place for marks on every state; generated: `tools/world_board/README.md` |
@@ -18,6 +18,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `gui/00_cwp_ui_poles.gui` | What the two windows with flagpoles share: flags carried by upright bars, wells for causes, keys, the switch for more or less autonomy |
 | `gui/cwp_flagpoles_board.gui` | The window "The Winds of Change" and the button that opens it |
 | `gui/cwp_bloc_board.gui` | The window "Eastern Bloc" and the button that opens it |
+| `gui/cwp_nations_board.gui` | The window "The National Question" and the button that opens it |
 | `gui/cwp_crisis_room.gui` | The crisis room: the event window for a crisis between the superpowers |
 | `gui/eventwindow.gui` | The game's file with two lines more, which create the crisis room |
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
@@ -77,6 +78,7 @@ Most states of our windows take decades of a game to come about. The events in `
 
 | Command | Window | Shows |
 |---|---|---|
+| `event cwp_nq.90` | "The National Question" | as the Soviet Union (`tag RUS`) or Yugoslavia (`tag YUG`): opens the journal entry and puts the nations on the four stages, every fifth on none |
 | `event cwp_show.1` | "Eastern Bloc" | the communists take over: red flags at five heights, a crowd of every size |
 | `event cwp_show.2` | "Eastern Bloc" | 1956: an uprising in Hungary, a strike in Poland, barbed wire |
 | `event cwp_show.3` | "Eastern Bloc" | 1968: limited sovereignty, the wall, Albania gone |
@@ -188,6 +190,32 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 **Running cost.** One pass over all countries when a player opens the window and once a month for a year after that (an estimated 18,000 statements a month); nothing otherwise. What stays: on each country of a bloc whose it is (`cwp_sat_from`, `cwp_sat_held`, `cwp_sat_soviet`), on those that got away their place in the order of leaving, how many there are (`cwp_sat_gone`), and up to where each player has seen them (`cwp_sat_seen`).
 
 **Take it out.** Remove `gui/cwp_bloc_board.gui`, its line in `cwp_ui_widgets.txt`, `common/*/cwp_sat_*.txt`, `cwp_sat_l_english.yml`, `gfx/interface/cwp_ui/bloc/`, and the `icon` lines in the two button files. The button on the diplomatic panel then disappears by itself. Its pictures are made by `tools/ui_art/bloc.py`: remove it too, and its lines in `all.sh` and the README there. If "The Winds of Change" is gone as well, `gui/00_cwp_ui_poles.gui` and the pictures it uses go too.
+
+## The window "The National Question"
+
+The nations inside a multinational state, as a stone wall with one flag for each. On top hangs the flag of the state; as a nation climbs from agitation to independence, that flag comes off from the lower right corner in five steps, and the nation's own flag shows below it. Opened by the flag left of the title of the game's politics panel, which shows while the journal entry "The National Question" (`je_cwp_frag_nations`) is open in our own state or in another. Our own state comes first; the flags in the title bar switch to the others.
+
+| Part | Shows | Source |
+|---|---|---|
+| Flag on the wall | The nation's own flag from a sheet of 56, a plain one in the color of the culture without a place in the sheet. Over it the flag of the state, as far as it is still on: fully, but for a corner, before the first stage; then one step for agitation, parallel institutions, sovereignty and the demand for independence | `cwp_nq_flag`, from `cwp_nq_find_flag` (generated); `cwp_frag_rung`, live |
+| Bar below it | The months of 12 toward the next stage (red), or back (green): to the previous one, from sovereignty and the demand for independence to parallel institutions | `cwp_frag_up`, `cwp_frag_down`, live |
+| Triangle | It demands independence | stage 4 |
+| Flag without anything over it | A nation that has left, by agreement, by declaration or in a war of secession; crossed swords while it is at war with the state | `cwp_nq_has_left`; the owner of its capital, live |
+| Title bar | The signs that the state itself is failing, a red lamp each: legitimacy, turmoil, lost war, default, sovereignty, coup; then, apart from them, those of lost control: war of secession, occupation, revolution. Three of the first six and one of the others, six months in a row, and it breaks apart; the ring counts these months down, a second ring the three months to a negotiated end | `cwp_nq_s1` to `_s10`, `cwp_frag_breakdown_months`, `cwp_frag_negotiation_months` |
+| Table | The nation in the light: its stage and months; its seven grievances with red lamps (three or more drive it on, five or more twice as fast, one or none lets it fall back; opening the window counts them afresh); language rights and special status with green ones, each takes one grievance away | `cwp_nq_g1` to `_g7`, `cwp_frag_rights`, `cwp_frag_special` |
+| Keys at the right | The buttons of our own journal entry, with their own conditions, prices and tooltips, but for the two stages that complete by themselves (a player cannot press those). Only while our own state is on the wall | `icon` in `cwp_frag_buttons.txt` |
+
+**Why no flagpoles.** The judges of the first designs wanted these nations on the poles of "The Winds of Change", as a second page. A pole shows a number from 0 to 100; here a nation stands on one of four stages for a year or longer, and what matters is the state as a whole: how much of its flag is left on the wall.
+
+The stages, the grievances and the signs belong to `common/scripted_effects/cwp_frag_effects.txt` (`fragmentation.md`). The window calls the entry's own triggers, so new thresholds there reach it by themselves, but not its texts: `cwp_nq_g_*`, `cwp_nq_sign_*` and `cwp_nq_stage_*` in `cwp_nq_l_english.yml` name the numbers. A new grievance needs a line in `cwp_nq_measure`, in `cwp_nq_forget_seat` and one more `cwp_nq_cause` in the window.
+
+The flags of the sheet are those of the open collection `flag-icons` (MIT license, text beside the sheet) and a few of our own drawing; `tools/ui_art/nations_flags.tsv` says which people has which.
+
+**Levers.** At most 32 flags, in rows of equal length: one row up to 4, two up to 8, three up to 18, then four (`cwp_nq_hang`; the three sizes of the flags stand in the window). When there are more, the seats that come last in the game's own order drop out.
+
+**Running cost.** Nothing while no player uses it, but for one global variable a month for each state in which the question is open. When a player opens the window, and once a month for a year after that: the tests of the entry's nine signs and of seven grievances for each nation, and one pass over all countries for those that have left, an estimated 3,500 statements for the Soviet Union with 15 nations. What the window stores goes when a nation loses its seat (`cwp_nq_forget_seat`), when the entry ends (`cwp_nq_forget_state`; a window that shows this state closes) and a year after the last use (`cwp_nq_forget_all`). If the last question ends while nobody looks, a few numbers stay on the player.
+
+**Take it out.** Remove `gui/cwp_nations_board.gui`, its line in `cwp_ui_widgets.txt`, the last widget of `cwp_ui_panel_places` in `gui/cwp_ui_root.gui`, `common/*/cwp_nq_*.txt`, `events/cwp_nq_events.txt`, `cwp_nq_l_english.yml`, `gfx/interface/cwp_ui/nations/`, the three calls of `cwp_nq_*` in `cwp_frag_effects.txt` and the `icon` lines in `cwp_frag_buttons.txt`. Its pictures are made by `tools/ui_art/nations.py` with `nations_flags.tsv`: remove these too, their lines in `all.sh` and the README there.
 
 ## The crisis room
 

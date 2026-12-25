@@ -1,6 +1,6 @@
 # Interface pictures
 
-Scripts that model, render and write the small pictures under `gfx/interface/cwp_ui/` (all folders except `world/`). Everything is built from code: no downloaded models, textures, photos or emblems, and nothing is taken from the game's own files. The one exception is `poles/flags.dds`, a sheet of national flags from the open collection `flag-icons` (MIT license, its text lies beside the sheet and in the mod's `credits.txt`).
+Scripts that model, render and write the small pictures under `gfx/interface/cwp_ui/` (all folders except `world/`). Everything is built from code: no downloaded models, textures, photos or emblems, and nothing is taken from the game's own files. The one exception is two sheets of national flags, `poles/flags.dds` and `nations/flags.dds`, from the open collection `flag-icons` (MIT license, its text lies beside each sheet and in the mod's `credits.txt`).
 
 ## Render again
 
@@ -30,6 +30,7 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 | `figures.py` | the small missiles, aircraft, tanks, soldiers and ships of the window "The Military Balance", full and as empty outlines; its sign, the flag pin, the signs for a bomb, a rival and trouble, and the line of light. Pillow only, writes the textures itself |
 | `poles.py` | the window "The Winds of Change": sky and parade ground, darkness, beam, poles, folds of a flag, signs for its keys (Pillow only, writes the textures itself); with `--flags` the sheet of flags and the script that knows their places, from the list `poles_flags.tsv` |
 | `bloc.py` | the window "Eastern Bloc": the square at night, crowds in four sizes, a tank, the border in three states, the hole in a flag, signs for its keys (Pillow only, writes the textures itself; shares its noise with `poles.py`) |
+| `nations.py` | the window "The National Question": the stone wall, the light, the rod and shadow of a flag, the cloth that comes off in five steps (a mask for the flag on top, and the rolled cloth over it), its signs (Pillow only, writes the textures itself); with `--flags` the sheet of flags and the script that knows their places, from the list `nations_flags.tsv` |
 | `post.py` | tone curve, brush dabs, dark contour, halo, scaling |
 | `dds.py` | writes uncompressed 32-bit DDS with all mipmaps; `python3 dds.py <files>` checks files |
 | `bc7.py` | writes large pictures as BC7, a quarter of the size; `python3 bc7.py <files>` checks files |

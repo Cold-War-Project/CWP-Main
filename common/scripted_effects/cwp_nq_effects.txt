@@ -1,0 +1,365 @@
+﻿# Cold War Project: what the window "The National Question" shows (gui/cwp_nations_board.gui, docs/agents/areas/screens.md).
+#
+# Runs when a player opens the window, and for a year after that with the monthly pass of the journal entry
+# (cwp_frag_imp_monthly). While nobody looks, that pass only notes that the question is open. Stages, months and
+# concessions are the entry's own variables on a nation's seat, its most populous republic; the window reads them live.
+#
+# Global:   cwp_nq_open       a player opened the window within the last year
+#           cwp_nq_world      the question is open somewhere: the key that opens the window shows
+#           cwp_nq_cases      list: the states in which it is open
+# Country:  cwp_nq_s1 .. _s10   a state in which it is open: the signs of cwp_frag_signal_1 .. _10 it shows
+# State:    cwp_nq_flag       the seat of a nation: the place of its flag in the sheet (cwp_nq_flags.txt)
+#           cwp_nq_flag_of    the nation that flag belongs to: a seat can pass to another nation
+#           cwp_nq_g1 .. _g7  its grievances, in the order of cwp_frag_count_grievances
+# Player:   cwp_nq_state      whose nations hang on the wall
+#           cwp_nq_row_1 .. _4  lists: the flags, row by row. The seats, then the capitals of those that have left
+#           cwp_nq_count      how many there are
+#           cwp_nq_pick       the one in the light
+#           cwp_nq_watching   this player opened the window within the last year
+#           cwp_nq_fresh      today: opening it again measures nothing
+#           cwp_nq_over       the question on the wall is settled, or none is open: the window closes
+
+# Root = the player: the window has just been opened, or has been open for a year.
+cwp_nq_open_window = {
+	set_global_variable = { name = cwp_nq_open value = yes months = 12 }
+	set_variable = { name = cwp_nq_watching value = yes months = 12 }
+	cwp_ui_drop = { V = cwp_nq_over }
+	if = {
+		limit = { NOT = { has_variable = cwp_nq_fresh } }
+		clear_global_variable_list = cwp_nq_cases
+		every_country = {
+			limit = { cwp_nq_is_open = yes }
+			add_to_global_variable_list = { name = cwp_nq_cases target = this }
+		}
+		# Our own state first, then the one we looked at last, then the largest
+		if = {
+			limit = { cwp_nq_is_open = yes }
+			set_variable = { name = cwp_nq_state value = this }
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					var:cwp_nq_state ?= { cwp_nq_is_open = yes }
+				}
+			}
+			cwp_ui_drop = { V = cwp_nq_state }
+			save_scope_as = cwp_nq_viewer
+			ordered_in_global_list = {
+				variable = cwp_nq_cases
+				order_by = total_population
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_nq_case
+				scope:cwp_nq_viewer = {
+					set_variable = { name = cwp_nq_state value = scope:cwp_nq_case }
+				}
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_nq_state }
+			set_variable = { name = cwp_nq_fresh value = yes days = 1 }
+			cwp_nq_show_state = yes
+		}
+		else = {
+			set_variable = { name = cwp_nq_over value = yes days = 1 }
+		}
+	}
+}
+
+# Root = the player.
+cwp_nq_show_state = {
+	if = {
+		limit = { has_variable = cwp_nq_state }
+		# The entry's own tests ask for the state as root
+		if = {
+			limit = {
+				var:cwp_nq_state = { this = root }
+			}
+			cwp_nq_measure_now = yes
+		}
+		else = {
+			var:cwp_nq_state = {
+				trigger_event = { id = cwp_nq.1 }
+			}
+		}
+		cwp_nq_hang = yes
+	}
+}
+
+# Root = the state. Once a month, from cwp_frag_imp_monthly.
+cwp_nq_monthly = {
+	cwp_ui_drop_global = { V = cwp_nq_world }
+	set_global_variable = { name = cwp_nq_world value = yes months = 2 }
+	if = {
+		limit = { has_global_variable = cwp_nq_open }
+		if = {
+			limit = {
+				NOT = {
+					is_target_in_global_variable_list = { name = cwp_nq_cases target = this }
+				}
+			}
+			add_to_global_variable_list = { name = cwp_nq_cases target = this }
+		}
+		cwp_nq_measure = yes
+		every_country = {
+			limit = {
+				is_player = yes
+				has_variable = cwp_nq_watching
+				var:cwp_nq_state ?= { this = root }
+			}
+			cwp_nq_hang = yes
+		}
+	}
+	# Nobody has looked for a year
+	else_if = {
+		limit = { has_global_variable_list = cwp_nq_cases }
+		cwp_nq_forget_all = yes
+	}
+}
+
+# Root = the state: somebody has just opened the window. The entry counts the grievances once a month; count them now as
+# well, so that the number and the lamps agree.
+cwp_nq_measure_now = {
+	every_scope_state = {
+		limit = { has_variable = cwp_frag_seat_of }
+		cwp_frag_count_grievances = yes
+	}
+	cwp_nq_measure = yes
+}
+
+# Root = the state.
+cwp_nq_measure = {
+	cwp_nq_note_sign = { N = 1 }
+	cwp_nq_note_sign = { N = 2 }
+	cwp_nq_note_sign = { N = 3 }
+	cwp_nq_note_sign = { N = 4 }
+	cwp_nq_note_sign = { N = 5 }
+	cwp_nq_note_sign = { N = 6 }
+	cwp_nq_note_sign = { N = 7 }
+	cwp_nq_note_sign = { N = 9 }
+	cwp_nq_note_sign = { N = 10 }
+	every_scope_state = {
+		limit = { has_variable = cwp_frag_seat_of }
+		var:cwp_frag_seat_of = { save_scope_as = cwp_nq_people }
+		if = {
+			limit = {
+				NOT = { var:cwp_nq_flag_of ?= scope:cwp_nq_people }
+			}
+			cwp_ui_drop = { V = cwp_nq_flag }
+			set_variable = { name = cwp_nq_flag_of value = scope:cwp_nq_people }
+			cwp_nq_find_flag = { PEOPLE = scope:cwp_nq_people }
+		}
+		cwp_nq_note_grievance = { N = 1 TEST = cwp_frag_g_radicals_10 }
+		cwp_nq_note_grievance = { N = 2 TEST = cwp_frag_g_radicals_20 }
+		cwp_nq_note_grievance = { N = 3 TEST = cwp_frag_g_second_class }
+		cwp_nq_note_grievance = { N = 4 TEST = cwp_frag_g_force }
+		cwp_nq_note_grievance = { N = 5 TEST = cwp_frag_g_example }
+		cwp_nq_note_grievance = { N = 6 TEST = cwp_nq_no_support }
+		cwp_nq_note_grievance = { N = 7 TEST = cwp_nq_failing }
+	}
+}
+
+cwp_nq_note_sign = {
+	if = {
+		limit = { cwp_frag_signal_$N$ = yes }
+		set_variable = { name = cwp_nq_s$N$ value = yes }
+	}
+	else = {
+		cwp_ui_drop = { V = cwp_nq_s$N$ }
+	}
+}
+
+# State scope.
+cwp_nq_note_grievance = {
+	if = {
+		limit = { $TEST$ = yes }
+		set_variable = { name = cwp_nq_g$N$ value = yes }
+	}
+	else = {
+		cwp_ui_drop = { V = cwp_nq_g$N$ }
+	}
+}
+
+# Player scope: the flags of cwp_nq_state. Seats hang in the order of the game's states, so that a flag stays in its place.
+cwp_nq_hang = {
+	save_scope_as = cwp_nq_viewer
+	clear_variable_list = cwp_nq_pool
+	set_variable = { name = cwp_nq_count value = 0 }
+	var:cwp_nq_state = {
+		save_scope_as = cwp_nq_case
+		every_scope_state = {
+			limit = { has_variable = cwp_frag_seat_of }
+			cwp_nq_add_flag = yes
+		}
+	}
+	every_country = {
+		limit = { cwp_nq_has_left = yes }
+		capital ?= { cwp_nq_add_flag = yes }
+	}
+
+	# One row up to 4 flags, two up to 8, three up to 18, then four
+	clear_variable_list = cwp_nq_row_1
+	clear_variable_list = cwp_nq_row_2
+	clear_variable_list = cwp_nq_row_3
+	clear_variable_list = cwp_nq_row_4
+	set_local_variable = { name = cwp_nq_rows value = 4 }
+	if = {
+		limit = { var:cwp_nq_count <= 4 }
+		set_local_variable = { name = cwp_nq_rows value = 1 }
+	}
+	else_if = {
+		limit = { var:cwp_nq_count <= 8 }
+		set_local_variable = { name = cwp_nq_rows value = 2 }
+	}
+	else_if = {
+		limit = { var:cwp_nq_count <= 18 }
+		set_local_variable = { name = cwp_nq_rows value = 3 }
+	}
+	set_local_variable = {
+		name = cwp_nq_wide
+		value = {
+			value = var:cwp_nq_count
+			divide = local_var:cwp_nq_rows
+			ceiling = yes
+		}
+	}
+	set_local_variable = { name = cwp_nq_place value = 0 }
+	every_in_list = {
+		variable = cwp_nq_pool
+		save_scope_as = cwp_nq_seat
+		change_local_variable = { name = cwp_nq_place add = 1 }
+		scope:cwp_nq_viewer = {
+			if = {
+				limit = { local_var:cwp_nq_place <= local_var:cwp_nq_wide }
+				add_to_variable_list = { name = cwp_nq_row_1 target = scope:cwp_nq_seat }
+			}
+			else_if = {
+				limit = {
+					local_var:cwp_nq_place <= {
+						value = local_var:cwp_nq_wide
+						multiply = 2
+					}
+				}
+				add_to_variable_list = { name = cwp_nq_row_2 target = scope:cwp_nq_seat }
+			}
+			else_if = {
+				limit = {
+					local_var:cwp_nq_place <= {
+						value = local_var:cwp_nq_wide
+						multiply = 3
+					}
+				}
+				add_to_variable_list = { name = cwp_nq_row_3 target = scope:cwp_nq_seat }
+			}
+			else = {
+				add_to_variable_list = { name = cwp_nq_row_4 target = scope:cwp_nq_seat }
+			}
+		}
+	}
+
+	# The light stays where it is while that flag hangs there; otherwise it falls on the nation nearest to independence
+	if = {
+		limit = {
+			NAND = {
+				has_variable = cwp_nq_pick
+				is_target_in_variable_list = { name = cwp_nq_pool target = var:cwp_nq_pick }
+			}
+		}
+		cwp_ui_drop = { V = cwp_nq_pick }
+		ordered_in_list = {
+			variable = cwp_nq_pool
+			order_by = cwp_nq_nearness
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_nq_seat
+			scope:cwp_nq_viewer = {
+				set_variable = { name = cwp_nq_pick value = scope:cwp_nq_seat }
+			}
+		}
+	}
+	clear_variable_list = cwp_nq_pool
+}
+
+# State scope: one more flag for scope:cwp_nq_viewer. There is room for 32.
+cwp_nq_add_flag = {
+	save_scope_as = cwp_nq_seat
+	scope:cwp_nq_viewer = {
+		if = {
+			limit = { var:cwp_nq_count < 32 }
+			change_variable = { name = cwp_nq_count add = 1 }
+			add_to_variable_list = { name = cwp_nq_pool target = scope:cwp_nq_seat }
+		}
+	}
+}
+
+# State scope, no longer the seat of a nation: from cwp_frag_unseat.
+cwp_nq_forget_seat = {
+	cwp_ui_drop = { V = cwp_nq_flag }
+	cwp_ui_drop = { V = cwp_nq_flag_of }
+	cwp_ui_drop = { V = cwp_nq_g1 }
+	cwp_ui_drop = { V = cwp_nq_g2 }
+	cwp_ui_drop = { V = cwp_nq_g3 }
+	cwp_ui_drop = { V = cwp_nq_g4 }
+	cwp_ui_drop = { V = cwp_nq_g5 }
+	cwp_ui_drop = { V = cwp_nq_g6 }
+	cwp_ui_drop = { V = cwp_nq_g7 }
+}
+
+# Country scope, its journal entry has ended: from cwp_frag_cleanup. A window that shows it closes.
+cwp_nq_forget_state = {
+	cwp_nq_forget_signs = yes
+	if = {
+		limit = {
+			is_target_in_global_variable_list = { name = cwp_nq_cases target = this }
+		}
+		remove_list_global_variable = { name = cwp_nq_cases target = this }
+		save_scope_as = cwp_nq_case
+		every_country = {
+			limit = { var:cwp_nq_state ?= scope:cwp_nq_case }
+			cwp_nq_forget_player = yes
+			set_variable = { name = cwp_nq_over value = yes days = 1 }
+		}
+	}
+}
+
+# No scope.
+cwp_nq_forget_all = {
+	every_in_global_list = {
+		variable = cwp_nq_cases
+		cwp_nq_forget_signs = yes
+		every_scope_state = {
+			limit = { has_variable = cwp_nq_flag_of }
+			cwp_nq_forget_seat = yes
+		}
+	}
+	clear_global_variable_list = cwp_nq_cases
+	every_country = {
+		limit = { has_variable = cwp_nq_count }
+		cwp_nq_forget_player = yes
+	}
+}
+
+# Country scope: a player who has opened the window.
+cwp_nq_forget_player = {
+	cwp_ui_drop = { V = cwp_nq_state }
+	cwp_ui_drop = { V = cwp_nq_pick }
+	cwp_ui_drop = { V = cwp_nq_count }
+	cwp_ui_drop = { V = cwp_nq_fresh }
+	cwp_ui_drop_list = { V = cwp_nq_row_1 }
+	cwp_ui_drop_list = { V = cwp_nq_row_2 }
+	cwp_ui_drop_list = { V = cwp_nq_row_3 }
+	cwp_ui_drop_list = { V = cwp_nq_row_4 }
+}
+
+# Country scope.
+cwp_nq_forget_signs = {
+	cwp_ui_drop = { V = cwp_nq_s1 }
+	cwp_ui_drop = { V = cwp_nq_s2 }
+	cwp_ui_drop = { V = cwp_nq_s3 }
+	cwp_ui_drop = { V = cwp_nq_s4 }
+	cwp_ui_drop = { V = cwp_nq_s5 }
+	cwp_ui_drop = { V = cwp_nq_s6 }
+	cwp_ui_drop = { V = cwp_nq_s7 }
+	cwp_ui_drop = { V = cwp_nq_s9 }
+	cwp_ui_drop = { V = cwp_nq_s10 }
+}

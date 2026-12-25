@@ -1,0 +1,88 @@
+﻿# Cold War Project: the window "The National Question" (common/scripted_effects/cwp_nq_effects.txt).
+namespace = cwp_nq
+
+# Another country looks at this state: its measurements need the state as root.
+cwp_nq.1 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_nq_measure_now = yes
+	}
+}
+
+# Test scene, console only: "tag RUS" or "tag YUG", "event cwp_nq.90", then open the window on the politics panel. Opens the
+# entry if it is not open yet (as cwp_frag.96 does) and puts the nations on the four stages, from the most populous one down,
+# and every fifth on none. Radicals, a declaration of sovereignty and language rights go with them, so that the lamps and the
+# number of grievances fit. The real count goes on next month.
+cwp_nq.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_frag_opened }
+				cwp_frag_has_entry = no
+			}
+			cwp_frag_measure = yes
+			if = {
+				limit = { cwp_frag_is_imperial = yes }
+				cwp_frag_open = yes
+			}
+		}
+		set_local_variable = { name = cwp_nq_step value = 4 }
+		ordered_scope_state = {
+			limit = { has_variable = cwp_frag_seat_of }
+			order_by = state_population
+			max = 32
+			check_range_bounds = no
+			var:cwp_frag_seat_of = { save_scope_as = cwp_nq_people }
+			set_variable = { name = cwp_frag_rung value = local_var:cwp_nq_step }
+			set_variable = { name = cwp_frag_up value = 0 }
+			set_variable = { name = cwp_frag_down value = 0 }
+			if = {
+				limit = { local_var:cwp_nq_step >= 2 }
+				add_radicals_in_state = {
+					value = 0.3
+					culture = scope:cwp_nq_people
+				}
+			}
+			if = {
+				limit = {
+					local_var:cwp_nq_step >= 3
+					scope:cwp_nq_people = { cwp_frag_is_sovereign = no }
+				}
+				root = {
+					add_to_variable_list = { name = cwp_frag_sovereign target = scope:cwp_nq_people }
+				}
+			}
+			if = {
+				limit = { local_var:cwp_nq_step = 3 }
+				set_variable = { name = cwp_frag_up value = 9 }
+			}
+			else_if = {
+				limit = { local_var:cwp_nq_step = 2 }
+				set_variable = { name = cwp_frag_up value = 5 }
+			}
+			else_if = {
+				limit = { local_var:cwp_nq_step = 1 }
+				set_variable = { name = cwp_frag_down value = 4 }
+				set_variable = { name = cwp_frag_rights months = 60 }
+			}
+			if = {
+				limit = { local_var:cwp_nq_step >= 1 }
+				change_local_variable = { name = cwp_nq_step add = -1 }
+			}
+			else = {
+				set_local_variable = { name = cwp_nq_step value = 4 }
+			}
+		}
+		cwp_frag_count_sovereign = yes
+		# The window measures again when it opens
+		cwp_ui_drop = { V = cwp_nq_fresh }
+		cwp_ui_drop_global = { V = cwp_nq_world }
+		set_global_variable = { name = cwp_nq_world value = yes months = 2 }
+	}
+}

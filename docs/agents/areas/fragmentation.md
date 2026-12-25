@@ -23,6 +23,7 @@ Jack, 2 and 10 December 2026: outcomes come from game systems; journal entries g
 | `common/on_actions/cwp_frag_on_actions.txt` | `on_yearly_pulse_country` chained to `cwp_frag_yearly_pulse`; the coup hooks `cwp_coup_on_succeeded` / `_failed` chained to `cwp_frag_on_coup_succeeded` / `_failed` |
 | `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`-`.26`, the hidden follow-ups `.7`-`.9` and `.27`-`.29`, debug-only console events `.80`-`.83`, `.85`-`.87` and `.90`-`.98` |
 | `localization/english/cwp/frag/cwp_frag_l_english.yml` | all text |
+| `gui/cwp_nations_board.gui`, `cwp_nq_*` | the window "The National Question" ([screens.md](screens.md)): reads the stages, grievances and signs of the imperial entry. Its texts repeat their numbers |
 
 Other threads' files edited: only the union-crisis retirement (see "Two entries"). Read only: `cwp_former_colony` (decolonization), `recently_lost_war` (`on_lost_war`), `cwp_tmpl_er_active`, `cwp_tmpl_sr_opened`, `cwp_tmpl_sr_state`, `cwp_tmpl_in_civil_war`, `cwp_tmpl_ai_cap` (templates), `cwp_cw_is_communist_state`, `cwp_in_unresolved_civil_war`; called: `cwp_recognition_set_recognized`, `cwp_recognition_mark_unrecognized`, `cwp_recognition_extend` (recognition), `cwp_new_nation`.
 
