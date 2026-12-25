@@ -10,9 +10,11 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 
 ## Format
 
-- `event_image = { texture = "gfx/event_pictures/cwp/<name>.dds" }` shows a still. Vanilla's `gui/eventwindow.gui` has the widget for it (`Event.HasTexture`), and several Workshop mods use it. Not yet seen in our own game.
+- `event_image = { texture = "gfx/event_pictures/cwp/<name>.dds" }` shows a still. Vanilla's `gui/eventwindow.gui` has the widget for it (`Event.HasTexture`), and several Workshop mods use it. Seen working in our own game (2026-12-25).
 - Several `event_image` blocks with a `trigger` each pick a picture by condition; vanilla makes the triggers exclude each other (`ig_petitions.4`).
-- Size: 1700x1200, like vanilla's videos, as DXT1 without mipmaps (1 MB; a video is 15 MB). The text covers the right half, so the subject belongs in the left 45%. `.claude/tools/event_still.py` crops and converts.
+- Size: 1700x960, DXT1 without mipmaps (0.8 MB; a video is 15 MB). The event window stretches any still to 1120 wide and 606 to about 700 high, depending on how much text the event has (measured in game, 2026-12-25), so a 1700x1200 still comes out squashed: people 13 to 30 percent too wide.
+- Crop like vanilla: figures large, the scene running off every edge, the main subject clear of the text. The text covers the right half, so the subject belongs in the left half. A dark painting gets its shadows lifted, or its edge vanishes into the dark window. No painted border: vanilla's pictures have none.
+- `.claude/tools/event_still.py` crops, lifts and converts. Values used (fx fy zoom lift): `cwp_cabinet_table` 0.3 0.56 1.12 1.15; `cwp_committee_hearing` 0.29 0.48 1.15 1.2; `cwp_council_vote` 0.26 0.58 1.2 1.25; `cwp_coup_announcement` 0.35 0.45 1.1 1; `cwp_diplomatic_signing` 0.5 0.5 1 1; `cwp_flag_lowering` 0.33 0.6 1.15 1; `cwp_freighter_unloading` 0.64 0.5 1.15 1; `cwp_lone_gunman` 0.43 0.5 1.05 1; `cwp_midnight_in_berlin` 0.47 0.6 1.15 1.3; `cwp_newspaper_office` 0.3 0.62 1.2 1.25; `cwp_night_arrests` 0.36 0.5 1.1 1.25; `cwp_private_dinner` 0.29 0.55 1.18 1.2; `cwp_soldiers_and_crowd` 0.27 0.58 1.2 1; `cwp_strike_meeting` 0.32 0.55 1.15 1; `cwp_troops_moving_up` 0.29 0.62 1.22 1.
 - A video alias also plays its ambience; a still does not. Name the sound with `on_opened_soundeffect = "event:/SFX/Events/..."`. Leave it out when no sound suits the picture. Avoid `SFX/DLC` sounds, which may be missing without the DLC.
 
 ## Events without a fitting picture

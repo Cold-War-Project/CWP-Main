@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Turn a painting into an event picture: 1700x1200 DXT1 .dds, the size of vanilla's event videos.
+"""Turn a painting into an event picture: 1700x960 DXT1 .dds.
+
+The event window stretches the picture to its own shape, whatever the file's shape is: 1120 wide and
+606 to about 700 high (measured in 1.15.3), taller when the event has more text. A 1700x960 picture
+sits in the middle of that range, so people look at most a tenth too wide or too narrow.
 
 The event window puts its text over the right half of the picture, so the focal point (fx, fy, as
 fractions of the source) is placed over the left part. Where the source runs out on the right it is
-continued by a blurred mirror image, which sits under the text.
+continued by a blurred mirror image, which sits under the text. Crop like vanilla (zoom 1.1 to 1.2):
+figures large and running off the edges. lift (1.0 = none) brightens the shadows of a dark painting,
+whose edges otherwise vanish into the dark window.
 
-usage: event_still.py source.png gfx/event_pictures/cwp/cwp_name.dds [fx fy [zoom]]
+usage: event_still.py source.png gfx/event_pictures/cwp/cwp_name.dds [fx fy [zoom [lift]]]
 needs: Pillow, ImageMagick (convert)
 """
 import argparse, os, subprocess
 from PIL import Image, ImageFilter, ImageOps
 
-W, H, CX = 1700, 1200, 470  # CX: where the focal point goes
+W, H, CX = 1700, 960, 430  # CX: where the focal point goes
 
 
 def soften(im):
@@ -46,10 +52,16 @@ if __name__ == "__main__":
     p.add_argument("out")
     p.add_argument("fx", nargs="?", type=float, default=0.5)
     p.add_argument("fy", nargs="?", type=float, default=0.5)
-    p.add_argument("zoom", nargs="?", type=float, default=1.0)
+    p.add_argument("zoom", nargs="?", type=float, default=1.1)
+    p.add_argument("lift", nargs="?", type=float, default=1.0)
     a = p.parse_args()
+    if a.zoom < 1:
+        p.error("zoom must be 1 or more: a smaller picture leaves black strips")
     png = a.out + ".png"
-    compose(Image.open(a.src).convert("RGB"), a.fx, a.fy, a.zoom).save(png, compress_level=1)
+    im = compose(Image.open(a.src).convert("RGB"), a.fx, a.fy, a.zoom)
+    if a.lift != 1:
+        im = im.point([round(255 * (i / 255) ** (1 / a.lift)) for i in range(256)] * 3)
+    im.save(png, compress_level=1)
     try:
         subprocess.run(["convert", png, "-define", "dds:compression=dxt1", "-define", "dds:mipmaps=0", a.out], check=True)
     finally:
