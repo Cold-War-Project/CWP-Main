@@ -53,6 +53,81 @@ cwp_cw_is_east_leader = {
 	global_var:cwp_cw_east_leader ?= this
 }
 
+# Country scope: a subject on another continent than its top overlord, and not bordering the overlord's own homeland
+# (Mongolia borders Russia; Tunisia borders French Algeria, which is no French homeland, so it stays overseas).
+# A communist overlord's whole border counts: the Soviet republics are part of the Union, not colonies.
+# A state proclaimed under the Occupation Statute (either Germany) is a front-line state of its camp, never overseas.
+cwp_cw_is_overseas_subject = {
+	is_subject = yes
+	exists = top_overlord
+	NOR = {
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+	}
+	top_overlord = { save_temporary_scope_as = cwp_cw_metropole }
+	NOR = {
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			scope:cwp_cw_metropole.capital ?= { is_in_geographic_region = geographic_region_europe }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_asia }
+			scope:cwp_cw_metropole.capital ?= { is_in_geographic_region = geographic_region_asia }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_africa }
+			scope:cwp_cw_metropole.capital ?= { is_in_geographic_region = geographic_region_africa }
+		}
+		AND = {
+			capital ?= { is_in_geographic_region = geographic_region_americas }
+			scope:cwp_cw_metropole.capital ?= { is_in_geographic_region = geographic_region_americas }
+		}
+		any_scope_state = {
+			any_neighbouring_state = {
+				owner = scope:cwp_cw_metropole
+				OR = {
+					is_homeland_of_country_cultures = scope:cwp_cw_metropole
+					scope:cwp_cw_metropole = { cwp_cw_is_communist_state = yes }
+				}
+			}
+		}
+	}
+}
+
+# Country scope: an overseas subject that is a country in its own right: a dominion, or a country under occupation.
+cwp_cw_counts_for_half = {
+	cwp_cw_is_overseas_subject = yes
+	OR = {
+		is_subject_type = subject_type_dominion
+		is_subject_type = subject_type_military_occupation
+	}
+}
+
+# Country scope: cwp_cw_why (set with the camp, cwp_cw_update_camps) belongs to the camp the country is in now.
+# False on old saves until the first monthly update, and once the Cold War is over.
+cwp_cw_why_is_current = {
+	has_variable = cwp_cw_why
+	has_global_variable = cwp_cw_active
+	OR = {
+		AND = {
+			has_variable = cwp_cw_east
+			var:cwp_cw_why < 10
+		}
+		AND = {
+			has_variable = cwp_cw_west
+			var:cwp_cw_why > 10
+			var:cwp_cw_why < 20
+		}
+		AND = {
+			NOR = {
+				has_variable = cwp_cw_east
+				has_variable = cwp_cw_west
+			}
+			var:cwp_cw_why > 20
+		}
+	}
+}
+
 # Outcomes (contextless, no scope).
 cwp_cw_east_camp_has_collapsed = {
 	NOT = {
