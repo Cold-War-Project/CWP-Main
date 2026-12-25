@@ -678,9 +678,25 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - Effect expected to be moderate: in the January 1950 save the USA already held `protect` toward 27 countries, Iceland,
       Turkey, Yemen, Peru and New Zealand among them, so `has_strategic_adjacency` reaches much further than next door.
       `dominate` stays closed toward recognized countries outside one's own camp (`cwp_ai_no_hostile_domination`).
-    - Not only the USA and the USSR: in the February 1958 save Britain was a superpower and the USSR was not.
+    - Who holds the rank varies: see item 35.
     - Untested in game. Measure secret goals of each superpower by kind in 1950, 1955 and 1960 (`dominate` toward
       allies should stay rare; `protect` toward the other camp), plays started by superpowers, and direct USA-USSR wars (none more than before).
+35. The USSR rarely reached superpower rank (2026-12-25). The rank needs 20 times the average prestige. Without the power
+    bloc branch the USSR never held it in any save read: 14 times the average in January 1950 and 11 in February 1958 (trial
+    build 5a096d598), 10 in 1950 and 1958 and 11 in 1962 (60269e37e). In the power bloc branch's test games to 1962 it held the rank
+    from about 1947 at 19 to 26 times, through one rule Jack asked for on 12 December: the leader of the Eastern camp gets
+    +6% prestige per other communist state, at most +90%, while the Cold War runs. That rule is carried over here alone.
+    - Not a guarantee: it needs communist states and an economy. Applied to the trial builds' own numbers, the USSR reaches
+      about 22 times the average until 1948 to 1950, then 16 in 1950, 14 in 1955, 18 in 1958 and 20 in 1962 (60269e37e), or
+      18 in 1958 (5a096d598): there it would lose the rank around 1949-55 and perhaps not return by 1962. Soviet GDP grew
+      14% from 1950 to 1958 in one trial build and 3% in the other, against 30% from 1950 to 1956 in the power bloc branch's
+      saves (two different runs). That is an economy matter, and the better lever than a larger bonus.
+    - Britain held the rank in one of the two trial runs, from before January 1950 until 13 May 1956, and in none of the
+      power bloc saves read. Left alone. (A country keeps its superpower strategy for a while after losing the rank.)
+    - Merging with `claude/project-thread-hk3umk`: take that branch's `cwp_power_bloc_values.txt`,
+      `cwp_power_bloc_modifiers.txt` and `cwp_power_blocs_l_english.yml`, and keep the block in `cwp_ai_effects.txt` once.
+    - Untested in this build. Measure the rank and prestige over average of USA, USSR and Britain every year to
+      1962, and whether a country near 20 times flips in and out of the rank.
 
 ## Workshop AI mods
 
