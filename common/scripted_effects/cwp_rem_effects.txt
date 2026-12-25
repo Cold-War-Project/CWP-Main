@@ -1,0 +1,717 @@
+﻿# Cold War Project: remnant countries, "Continuity of Government" (docs/agents/areas/remnant.md).
+#
+# Country:  cwp_rem_home (LIST of state regions it governed when the trouble began), cwp_rem_total, cwp_rem_recorded
+#           (15 years), cwp_rem_held, cwp_rem_held_double, cwp_rem_n_out, _n_empty, _n_rival, _n_foreign, cwp_rem_doubt,
+#           cwp_rem_tick, cwp_rem_good, cwp_rem_remnant, cwp_rem_command (rules through commissioners: years),
+#           cwp_rem_rivals (LIST), cwp_rem_let_go, cwp_rem_replaced
+# Rival:    cwp_rem_rival_of (the old government)
+# State:    cwp_rem_fail (one half year without food or government), cwp_rem_out (months out of reach)
+# Region:   cwp_rem_lost_by (the country that lost it, for the map)
+# Nothing here runs for a country without the entry, except the record at the start of a war or a nuclear strike.
+
+# Country scope: what the country is now. A record that is in use stays.
+cwp_rem_record = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rem_recorded }
+			NOT = { has_journal_entry = je_cwp_rem }
+			NOT = { is_country_type = decentralized }
+			NOT = { has_variable = cwp_rem_rival_of }
+		}
+		cwp_rem_forget = yes
+		save_scope_as = cwp_rem_me
+		set_variable = { name = cwp_rem_total value = 0 }
+		every_scope_state = {
+			limit = { is_incorporated = yes }
+			state_region = {
+				if = {
+					limit = {
+						scope:cwp_rem_me = {
+							NOT = { is_target_in_variable_list = { name = cwp_rem_home target = prev } }
+						}
+					}
+					save_scope_as = cwp_rem_region
+					scope:cwp_rem_me = {
+						add_to_variable_list = { name = cwp_rem_home target = scope:cwp_rem_region }
+						change_variable = { name = cwp_rem_total add = 1 }
+					}
+				}
+			}
+		}
+		set_variable = { name = cwp_rem_recorded years = 1 }
+	}
+}
+
+cwp_rem_forget = {
+	clear_variable_list = cwp_rem_home
+	cwp_rad_rm = { V = cwp_rem_total }
+	cwp_rad_rm = { V = cwp_rem_recorded }
+	cwp_rad_rm = { V = cwp_rem_held }
+	cwp_rad_rm = { V = cwp_rem_held_double }
+}
+
+# Country scope: which regions it still governs, and who has the others. Also marks them for the map.
+cwp_rem_count = {
+	save_scope_as = cwp_rem_me
+	set_variable = { name = cwp_rem_held value = 0 }
+	set_variable = { name = cwp_rem_n_out value = 0 }
+	set_variable = { name = cwp_rem_n_empty value = 0 }
+	set_variable = { name = cwp_rem_n_rival value = 0 }
+	set_variable = { name = cwp_rem_n_foreign value = 0 }
+	every_in_list = {
+		variable = cwp_rem_home
+		if = {
+			limit = {
+				any_scope_state = {
+					owner = scope:cwp_rem_me
+					cwp_rem_is_out = no
+				}
+			}
+			scope:cwp_rem_me = { change_variable = { name = cwp_rem_held add = 1 } }
+			if = {
+				limit = { var:cwp_rem_lost_by ?= scope:cwp_rem_me }
+				remove_variable = cwp_rem_lost_by
+			}
+		}
+		else = {
+			set_variable = { name = cwp_rem_lost_by value = scope:cwp_rem_me }
+			if = {
+				limit = {
+					any_scope_state = { owner = scope:cwp_rem_me }
+				}
+				scope:cwp_rem_me = { change_variable = { name = cwp_rem_n_out add = 1 } }
+			}
+			else_if = {
+				limit = {
+					any_scope_state = {
+						owner = { var:cwp_rem_rival_of ?= scope:cwp_rem_me }
+					}
+				}
+				scope:cwp_rem_me = { change_variable = { name = cwp_rem_n_rival add = 1 } }
+			}
+			else_if = {
+				limit = {
+					any_scope_state = { cwp_rad_is_empty_land = yes }
+				}
+				scope:cwp_rem_me = { change_variable = { name = cwp_rem_n_empty add = 1 } }
+			}
+			else = {
+				scope:cwp_rem_me = { change_variable = { name = cwp_rem_n_foreign add = 1 } }
+			}
+			# a remnant claims what it loses later, too
+			if = {
+				limit = {
+					scope:cwp_rem_me = { has_variable = cwp_rem_remnant }
+					NOT = {
+						any_scope_state = { owner = scope:cwp_rem_me }
+					}
+				}
+				add_claim = scope:cwp_rem_me
+			}
+		}
+	}
+	set_variable = { name = cwp_rem_held_double value = var:cwp_rem_held }
+	change_variable = { name = cwp_rem_held_double multiply = 2 }
+}
+
+# Country scope, after a strike, a lost war or land given up: open the entry if the country qualifies. ANY = yes: also when
+# it still governs more than half.
+cwp_rem_open = {
+	if = {
+		limit = { cwp_rem_can_open = yes }
+		cwp_rem_count = yes
+		if = {
+			limit = {
+				OR = {
+					always = $ANY$
+					cwp_rem_under_half = yes
+				}
+			}
+			set_variable = { name = cwp_rem_tick value = 0 }
+			set_variable = { name = cwp_rem_good value = 0 }
+			set_variable = { name = cwp_rem_doubt value = 0 }
+			add_journal_entry = { type = je_cwp_rem }
+			cwp_rem_check_remnant = yes
+		}
+		else = {
+			cwp_rem_unmark = yes
+		}
+	}
+}
+
+# Country scope: from the moment it governs less than half, it claims all of what it lost and chooses how to rule.
+cwp_rem_check_remnant = {
+	if = {
+		limit = {
+			cwp_rem_under_half = yes
+			NOT = { has_variable = cwp_rem_remnant }
+		}
+		set_variable = cwp_rem_remnant
+		save_scope_as = cwp_rem_me
+		every_in_list = {
+			variable = cwp_rem_home
+			limit = {
+				NOT = {
+					any_scope_state = { owner = scope:cwp_rem_me }
+				}
+			}
+			add_claim = scope:cwp_rem_me
+		}
+		trigger_event = { id = cwp_rem.1 days = 3 popup = yes }
+	}
+}
+
+cwp_rem_unmark = {
+	save_scope_as = cwp_rem_me
+	every_in_list = {
+		variable = cwp_rem_home
+		limit = { var:cwp_rem_lost_by ?= scope:cwp_rem_me }
+		remove_variable = cwp_rem_lost_by
+	}
+}
+
+# Country scope, monthly while the entry runs. Every sixth month the states are judged.
+cwp_rem_monthly = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_rem_let_go }
+			NOT = { has_variable = cwp_rem_replaced }
+		}
+		cwp_rem_monthly_work = yes
+	}
+}
+cwp_rem_monthly_work = {
+	change_variable = { name = cwp_rem_tick add = 1 }
+	if = {
+		limit = { var:cwp_rem_tick >= 6 }
+		set_variable = { name = cwp_rem_tick value = 0 }
+		cwp_rem_judge = yes
+		cwp_rem_form_rival = yes
+	}
+	cwp_rem_count = yes
+	cwp_rem_check_remnant = yes
+	if = {
+		limit = {
+			var:cwp_rem_doubt = 0
+			var:cwp_rem_n_out = 0
+			cwp_rem_nine_tenths = yes
+			cwp_rem_has_rival = no
+			is_at_war = no
+		}
+		change_variable = { name = cwp_rem_good add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_rem_good value = 0 }
+	}
+	# a rule by commissioners wears out
+	if = {
+		limit = { has_variable = cwp_rem_command }
+		change_variable = { name = cwp_rem_command_months add = 1 }
+		if = {
+			limit = { var:cwp_rem_command_months >= 12 }
+			set_variable = { name = cwp_rem_command_months value = 0 }
+			if = {
+				limit = { var:cwp_rem_command < 6 }
+				change_variable = { name = cwp_rem_command add = 1 }
+			}
+			cwp_rem_apply_command = yes
+		}
+	}
+}
+
+cwp_rem_apply_command = {
+	if = {
+		limit = { has_modifier = cwp_rem_no_mandate }
+		remove_modifier = cwp_rem_no_mandate
+	}
+	add_modifier = { name = cwp_rem_no_mandate multiplier = var:cwp_rem_command }
+	call_election = { months = 24 }
+}
+
+# Country scope, twice a year: which states are fed and governed.
+cwp_rem_judge = {
+	# back under the government
+	every_scope_state = {
+		limit = {
+			cwp_rem_is_out = yes
+			OR = {
+				cwp_rem_decree_holds = yes
+				is_capital = yes
+			}
+		}
+		cwp_rem_restore = yes
+	}
+	# two half years in a row: out of reach
+	every_scope_state = {
+		limit = { has_variable = cwp_rem_fail }
+		remove_variable = cwp_rem_fail
+		if = {
+			limit = { cwp_rem_can_fall = yes }
+			add_modifier = { name = cwp_rem_no_authority months = 8 }
+			set_variable = { name = cwp_rem_out value = -6 }
+		}
+	}
+	# those who are out drift further away, and some of their people leave. Everything set on a state lasts eight months
+	# and is renewed here, so that nothing of it stays when the land falls to somebody else
+	every_scope_state = {
+		limit = {
+			cwp_rem_is_out = yes
+			has_variable = cwp_rem_out
+		}
+		change_variable = { name = cwp_rem_out add = 6 }
+		set_variable = { name = cwp_rem_out value = var:cwp_rem_out months = 8 }
+		remove_modifier = cwp_rem_no_authority
+		add_modifier = { name = cwp_rem_no_authority months = 8 }
+		if = {
+			limit = {
+				var:cwp_rem_out > 0
+				state_population > 20000
+			}
+			cwp_rad_move_out = { RATE = 0.03 }
+		}
+	}
+	# the next in doubt: at most six at a time, the worst first
+	set_variable = { name = cwp_rem_doubt value = 0 }
+	ordered_scope_state = {
+		limit = { cwp_rem_can_fall = yes }
+		order_by = cwp_rem_worst
+		max = 6
+		check_range_bounds = no
+		set_variable = { name = cwp_rem_fail months = 8 }
+		owner = { change_variable = { name = cwp_rem_doubt add = 1 } }
+	}
+	if = {
+		limit = {
+			var:cwp_rem_doubt > 0
+			NOT = { has_variable = cwp_rem_told }
+		}
+		set_variable = { name = cwp_rem_told years = 3 }
+		random_scope_state = {
+			limit = { has_variable = cwp_rem_fail }
+			save_scope_as = cwp_rem_site
+		}
+		trigger_event = { id = cwp_rem.2 days = 2 popup = yes }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_rem_told_out }
+			any_scope_state = { cwp_rem_ready = yes }
+		}
+		set_variable = { name = cwp_rem_told_out years = 3 }
+		ordered_scope_state = {
+			limit = { cwp_rem_ready = yes }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rem_site
+		}
+		trigger_event = { id = cwp_rem.3 days = 2 popup = yes }
+	}
+}
+
+# State scope
+cwp_rem_restore = {
+	if = {
+		limit = { cwp_rem_is_out = yes }
+		remove_modifier = cwp_rem_no_authority
+	}
+	cwp_rad_rm = { V = cwp_rem_out }
+	cwp_rad_rm = { V = cwp_rem_fail }
+}
+
+# Country scope, twice a year: neighboring states that nobody has governed for two years form a government of their own.
+# One a time; at most two for a country and eight in the world.
+cwp_rem_form_rival = {
+	if = {
+		limit = {
+			any_scope_state = {
+				cwp_rem_ready = yes
+				var:cwp_rem_out >= 24
+			}
+			cwp_rem_rival_count < 2
+			OR = {
+				NOT = { has_global_variable = cwp_rem_rivals_formed }
+				global_var:cwp_rem_rivals_formed < 8
+			}
+		}
+		save_scope_as = cwp_rem_me
+		save_scope_as = cwp_frag_rump	# read by cwp_nw_mark_successor
+		# up to four groups are tried, from the most populous state down; the first that is large enough goes
+		while = {
+			count = 4
+			limit = {
+				NOT = { has_variable = cwp_rem_formed }
+				any_scope_state = {
+					cwp_rem_ready = yes
+					var:cwp_rem_out >= 24
+					NOT = { has_variable = cwp_rem_tried }
+				}
+			}
+			cwp_rem_try_group = yes
+		}
+		cwp_rad_rm = { V = cwp_rem_formed }
+		every_scope_state = {
+			limit = { has_variable = cwp_rem_tried }
+			remove_variable = cwp_rem_tried
+		}
+	}
+}
+
+# Country scope, saved as cwp_rem_me.
+cwp_rem_try_group = {
+	clear_saved_scope = cwp_rem_seed
+	ordered_scope_state = {
+		limit = {
+			cwp_rem_ready = yes
+			var:cwp_rem_out >= 24
+			NOT = { has_variable = cwp_rem_tried }
+		}
+		order_by = state_population
+		position = 0
+		check_range_bounds = no
+		save_scope_as = cwp_rem_seed
+		set_variable = cwp_rem_cluster
+	}
+	while = {
+		count = 40
+		limit = {
+			any_scope_state = {
+				cwp_rem_ready = yes
+				NOT = { has_variable = cwp_rem_cluster }
+				any_neighbouring_state = { has_variable = cwp_rem_cluster }
+			}
+		}
+		every_scope_state = {
+			limit = {
+				cwp_rem_ready = yes
+				NOT = { has_variable = cwp_rem_cluster }
+				any_neighbouring_state = { has_variable = cwp_rem_cluster }
+			}
+			set_variable = cwp_rem_cluster
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					cwp_rem_cluster_states >= 2
+					cwp_rem_cluster_people >= 500000
+				}
+				cwp_rem_cluster_people >= 2000000
+			}
+		}
+		create_dynamic_country = {
+			origin = scope:cwp_rem_me
+			capital = scope:cwp_rem_seed
+			color = random
+			cede_state_trigger = { has_variable = cwp_rem_cluster }
+		}
+		# read as the seed's new owner, so that a failed creation does nothing
+		if = {
+			limit = {
+				scope:cwp_rem_seed ?= {
+					owner ?= { NOT = { this = scope:cwp_rem_me } }
+				}
+			}
+			scope:cwp_rem_seed.owner = { save_scope_as = cwp_rem_new }
+			scope:cwp_rem_new = {
+				every_scope_state = {
+					cwp_rad_rm = { V = cwp_rem_cluster }
+					cwp_rem_restore = yes
+				}
+				cwp_rem_setup_rival = yes
+			}
+			set_variable = cwp_rem_formed
+		}
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_rem_cluster }
+		remove_variable = cwp_rem_cluster
+		set_variable = cwp_rem_tried
+	}
+}
+
+# Scope: the new government. scope:cwp_rem_me is the old one.
+cwp_rem_setup_rival = {
+	# in case it copied the variables of the old one
+	cwp_rem_forget = yes
+	clear_variable_list = cwp_rem_rivals
+	clear_variable_list = cwp_recognized_by
+	cwp_rad_rm = { V = cwp_rem_remnant }
+	cwp_rad_rm = { V = cwp_rem_command }
+	cwp_rad_rm = { V = cwp_rem_command_months }
+	cwp_rad_rm = { V = cwp_io_member_un }
+	cwp_rad_rm = { V = cwp_io_veto_un }
+	cwp_rad_rm = { V = cwp_un_p5_seat_var }
+	cwp_rad_rm = { V = cwp_rem_formed }
+	cwp_rad_rm = { V = cwp_nw_struck }
+	if = {
+		limit = { has_modifier = cwp_rem_commissioners }
+		remove_modifier = cwp_rem_commissioners
+	}
+	if = {
+		limit = { has_modifier = cwp_rem_no_mandate }
+		remove_modifier = cwp_rem_no_mandate
+	}
+	set_variable = { name = cwp_rem_rival_of value = scope:cwp_rem_me }
+	cwp_nw_mark_successor = yes
+	if = {
+		limit = { NOT = { has_modifier = cwp_new_nation } }
+		add_modifier = { name = cwp_new_nation years = 10 is_decaying = yes }
+	}
+	# the old government claims these states, and this one claims the whole country
+	cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_rem_me }
+	scope:cwp_rem_me = {
+		add_to_variable_list = { name = cwp_rem_rivals target = scope:cwp_rem_new }
+		every_in_list = {
+			variable = cwp_rem_home
+			add_claim = scope:cwp_rem_new
+		}
+		change_relations = { country = scope:cwp_rem_new value = -50 }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_rem_rivals_formed } }
+		set_global_variable = { name = cwp_rem_rivals_formed value = 0 }
+	}
+	change_global_variable = { name = cwp_rem_rivals_formed add = 1 }
+	scope:cwp_rem_me = {
+		trigger_event = { id = cwp_rem.4 days = 1 popup = yes }
+	}
+	# great and major powers, and the neighbors, are asked whom they believe
+	every_country = {
+		limit = {
+			NOT = { this = scope:cwp_rem_me }
+			NOT = { this = scope:cwp_rem_new }
+			is_subject = no
+			NOT = { is_country_type = decentralized }
+			NOT = { has_variable = cwp_rem_rival_of }
+			cwp_recognition_can_recognize = yes
+			OR = {
+				country_rank >= rank_value:major_power
+				is_adjacent_to_country = scope:cwp_rem_me
+				is_adjacent_to_country = scope:cwp_rem_new
+			}
+		}
+		trigger_event = { id = cwp_rem.5 days = 20 popup = yes }
+	}
+}
+
+# Scope: a rival government that the world now recognizes, called from cwp_recognition_grant. If it governs more of the
+# country than the old government, it takes its place; if not, there are two states, and both keep their claims.
+cwp_rem_rival_recognized = {
+	save_scope_as = cwp_rem_new
+	var:cwp_rem_rival_of ?= { save_scope_as = cwp_rem_me }
+	cwp_recognition_set_recognized = yes
+	if = {
+		limit = {
+			scope:cwp_rem_me ?= {
+				has_journal_entry = je_cwp_rem
+				total_population < scope:cwp_rem_new.total_population
+			}
+		}
+		if = {
+			limit = {
+				scope:cwp_rem_me = { has_variable = cwp_io_member_un }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_io_member_un } }
+				cwp_io_add_member = { ORG = un }
+			}
+			scope:cwp_rem_me = { cwp_io_remove_member = { ORG = un } }
+		}
+		if = {
+			limit = {
+				scope:cwp_rem_me = { has_variable = cwp_io_veto_un }
+			}
+			set_variable = cwp_io_veto_un
+			scope:cwp_rem_me = { remove_variable = cwp_io_veto_un }
+		}
+		if = {
+			limit = {
+				scope:cwp_rem_me = { has_variable = cwp_un_p5_seat_var }
+			}
+			set_variable = cwp_un_p5_seat_var
+			scope:cwp_rem_me = { remove_variable = cwp_un_p5_seat_var }
+		}
+		remove_variable = cwp_rem_rival_of
+		scope:cwp_rem_me = {
+			set_variable = { name = cwp_rem_replaced value = scope:cwp_rem_new }
+		}
+	}
+}
+
+# Country scope: the entry ends, whatever the ending.
+cwp_rem_close = {
+	cwp_rem_unmark = yes
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_rem_fail
+				has_variable = cwp_rem_out
+			}
+		}
+		cwp_rem_restore = yes
+	}
+	if = {
+		limit = { has_modifier = cwp_rem_commissioners }
+		remove_modifier = cwp_rem_commissioners
+	}
+	if = {
+		limit = { has_modifier = cwp_rem_no_mandate }
+		remove_modifier = cwp_rem_no_mandate
+	}
+	cwp_rad_rm = { V = cwp_rem_command }
+	cwp_rad_rm = { V = cwp_rem_command_months }
+	cwp_rad_rm = { V = cwp_rem_remnant }
+	cwp_rad_rm = { V = cwp_rem_let_go }
+	cwp_rad_rm = { V = cwp_rem_replaced }
+	cwp_rad_rm = { V = cwp_rem_tick }
+	cwp_rad_rm = { V = cwp_rem_good }
+	cwp_rad_rm = { V = cwp_rem_doubt }
+	cwp_rad_rm = { V = cwp_rem_told }
+	cwp_rad_rm = { V = cwp_rem_told_out }
+	clear_variable_list = cwp_rem_rivals
+	cwp_rem_forget = yes
+}
+
+# Country scope: the lost regions are given up for good.
+cwp_rem_drop_claims = {
+	save_scope_as = cwp_rem_me
+	every_in_list = {
+		variable = cwp_rem_home
+		limit = {
+			NOT = {
+				any_scope_state = { owner = scope:cwp_rem_me }
+			}
+		}
+		remove_claim = scope:cwp_rem_me
+	}
+	every_in_list = {
+		variable = cwp_rem_rivals
+		limit = { cwp_rem_is_rival_state = yes }
+		save_scope_as = cwp_rem_new
+		cwp_rem_accept_rival = yes
+	}
+}
+
+# Scope: the rival, saved as cwp_rem_new; scope:cwp_rem_me = the old government, which recognizes it. Two states, and
+# neither claims the land of the other.
+cwp_rem_accept_rival = {
+	cwp_rem_split_for_good = yes
+	scope:cwp_rem_me = {
+		change_relations = { country = scope:cwp_rem_new value = 50 }
+	}
+	cwp_rad_rm = { V = cwp_rem_rival_of }	# or the grant would do the split again
+	cwp_recognition_grant = yes
+}
+
+# State scope, tooltips only: why this land is lost and what would bring it back.
+cwp_rem_say_why = {
+	if = {
+		limit = { cwp_rad_is_empty_land = yes }
+		if = {
+			limit = { cwp_rad_habitable = yes }
+			custom_tooltip_no_bullet = cwp_rem_why_empty_tt
+		}
+		else = {
+			custom_tooltip_no_bullet = cwp_rem_why_dead_tt
+		}
+	}
+	else_if = {
+		limit = { cwp_rem_is_out = yes }
+		if = {
+			limit = { has_famine = yes }
+			custom_tooltip_no_bullet = cwp_rem_why_out_famine_tt
+		}
+		else = {
+			custom_tooltip_no_bullet = cwp_rem_why_out_tt
+		}
+	}
+	else_if = {
+		limit = { owner ?= { has_variable = cwp_rem_rival_of } }
+		custom_tooltip_no_bullet = cwp_rem_why_rival_tt
+	}
+	else_if = {
+		limit = {
+			state_region = {
+				exists = var:cwp_rem_lost_by
+				var:cwp_rem_lost_by = { has_claim = prev }
+			}
+		}
+		custom_tooltip_no_bullet = cwp_rem_why_foreign_tt
+	}
+	else = {
+		custom_tooltip_no_bullet = cwp_rem_why_foreign_no_claim_tt
+	}
+}
+
+# Country scope, tooltips only: one line for each lost region.
+cwp_rem_list_lost = {
+	if = {
+		limit = {
+			any_in_list = {
+				variable = cwp_rem_home
+				has_variable = cwp_rem_lost_by
+			}
+		}
+		custom_tooltip = cwp_rem_list_tt
+		every_in_list = {
+			variable = cwp_rem_home
+			limit = { has_variable = cwp_rem_lost_by }
+			every_scope_state = {
+				limit = {
+					OR = {
+						cwp_rem_is_out = yes
+						NOT = { owner ?= root }
+					}
+				}
+				cwp_rem_say_why = yes
+			}
+		}
+	}
+}
+
+# Scope: the rival, saved as cwp_rem_new, with the consent of scope:cwp_rem_me. Its regions are no longer lost regions of
+# the old government, and it gives up its claims on the rest.
+cwp_rem_split_for_good = {
+	every_scope_state = {
+		state_region = {
+			save_scope_as = cwp_rem_region
+			if = {
+				limit = {
+					scope:cwp_rem_me = {
+						is_target_in_variable_list = { name = cwp_rem_home target = scope:cwp_rem_region }
+					}
+					NOT = {
+						any_scope_state = { owner = scope:cwp_rem_me }
+					}
+				}
+				scope:cwp_rem_me = {
+					remove_list_variable = { name = cwp_rem_home target = scope:cwp_rem_region }
+					change_variable = { name = cwp_rem_total subtract = 1 }
+				}
+				if = {
+					limit = { var:cwp_rem_lost_by ?= scope:cwp_rem_me }
+					remove_variable = cwp_rem_lost_by
+				}
+			}
+		}
+	}
+	scope:cwp_rem_me = {
+		every_in_list = {
+			variable = cwp_rem_home
+			remove_claim = scope:cwp_rem_new
+		}
+	}
+}
+
+# Country scope: peoples that leave are no lost regions, so an old record must not be read after a secession.
+cwp_rem_drop_record = {
+	if = {
+		limit = {
+			has_variable = cwp_rem_total
+			NOT = { has_journal_entry = je_cwp_rem }
+		}
+		cwp_rem_forget = yes
+	}
+}

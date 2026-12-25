@@ -334,10 +334,7 @@ cwp_rad_cloud = {
 # lost to weapons recovers twice as fast as land lost to a reactor: a bomb leaves far less long-lived material.
 cwp_rad_war_fallout = {
 	if = {
-		limit = {
-			var:cwp_rad_dose >= 2.4
-			cwp_rad_can_die = yes
-		}
+		limit = { var:cwp_rad_dose >= 2.4 }
 		if = {
 			limit = {
 				OR = {
@@ -385,12 +382,16 @@ cwp_rad_war_fallout = {
 	}
 }
 
-# State region scope. A region that holds the last habitable state of a country stops at an exclusion zone.
+# State region scope. A reactor never takes the last habitable state of a country: that land stops at an exclusion zone.
+# Weapons do, and the country then ends when its last people have left (cwp_rad_give_up).
 cwp_rad_make_dead = {
 	if = {
 		limit = {
 			OR = {
-				cwp_rad_can_die = no
+				AND = {
+					NOT = { has_variable = cwp_rad_from_war }
+					cwp_rad_can_die = no
+				}
 				AND = {
 					NOT = { has_variable = cwp_rad_from_war }
 					cwp_rad_world_full = yes
@@ -420,7 +421,29 @@ cwp_rad_make_dead = {
 			owner = {
 				set_variable = { name = cwp_rad_dead_told months = 1 }
 				save_scope_as = cwp_rad_culprit
-				trigger_event = { id = cwp_rad.8 days = 5 popup = yes }
+				if = {
+					limit = {
+						any_scope_state = { cwp_rad_habitable = yes }
+					}
+					trigger_event = { id = cwp_rad.8 days = 5 popup = yes }
+				}
+			}
+		}
+		# nothing left to live on: the country is dying
+		every_scope_state = {
+			limit = {
+				owner = {
+					NOT = { is_country_type = decentralized }
+					NOT = { has_variable = cwp_rad_dying }
+					NOT = {
+						any_scope_state = { cwp_rad_habitable = yes }
+					}
+				}
+			}
+			save_scope_as = cwp_rad_site
+			owner = {
+				set_variable = { name = cwp_rad_dying years = 25 }
+				trigger_event = { id = cwp_rad.16 days = 5 popup = yes }
 			}
 		}
 	}
@@ -849,9 +872,33 @@ cwp_rad_monthly_world = {
 cwp_rad_give_up = {
 	owner = { save_scope_as = cwp_rad_culprit }
 	state_region = { save_scope_as = cwp_rad_empty_region }
+	owner = { cwp_rem_record = yes }
+	cwp_rem_restore = yes
 	cwp_rad_close_all = yes
 	cwp_rad_move_out = { RATE = 0.9 }
 	save_scope_as = cwp_rad_site
+	if = {
+		limit = {
+			owner = {
+				NOT = {
+					any_scope_state = {
+						NOT = { this = scope:cwp_rad_site }
+					}
+				}
+			}
+		}
+		# its last state: the country ends, for a player with the game's own defeat screen
+		state_region = { set_variable = { name = cwp_rad_no_heir days = 1 } }
+		owner = {
+			every_country = {
+				limit = {
+					is_player = yes
+					NOT = { this = scope:cwp_rad_culprit }
+				}
+				trigger_event = { id = cwp_rad.17 popup = yes }
+			}
+		}
+	}
 	if = {
 		limit = {
 			c:NML ?= { is_country_alive = yes }
@@ -868,19 +915,28 @@ cwp_rad_give_up = {
 	}
 	set_global_variable = cwp_rad_empty_land
 	scope:cwp_rad_empty_region = {
-		add_claim = scope:cwp_rad_culprit
-		set_variable = { name = cwp_rad_old_owner value = scope:cwp_rad_culprit }
+		if = {
+			limit = { NOT = { has_variable = cwp_rad_no_heir } }
+			add_claim = scope:cwp_rad_culprit
+			set_variable = { name = cwp_rad_old_owner value = scope:cwp_rad_culprit }
+		}
 		# two states of one region merge when they fall to the same owner
 		random_scope_state = {
 			limit = { cwp_rad_is_empty_land = yes }
 			save_scope_as = cwp_rad_site
 		}
 	}
-	scope:cwp_rad_culprit = {
-		if = {
-			limit = { NOT = { has_variable = cwp_rad_empty_told } }
-			set_variable = { name = cwp_rad_empty_told months = 6 }
-			trigger_event = { id = cwp_rad.14 days = 3 popup = yes }
+	if = {
+		limit = {
+			scope:cwp_rad_empty_region = { NOT = { has_variable = cwp_rad_no_heir } }
+		}
+		scope:cwp_rad_culprit = {
+			if = {
+				limit = { NOT = { has_variable = cwp_rad_empty_told } }
+				set_variable = { name = cwp_rad_empty_told months = 6 }
+				trigger_event = { id = cwp_rad.14 days = 3 popup = yes }
+			}
+			trigger_event = { id = cwp_rem.20 days = 1 }
 		}
 	}
 }

@@ -1,0 +1,128 @@
+﻿# Cold War Project: test events of the trial build only, for Continuity of Government. Never on a feature branch.
+# Console, in a throwaway game, best as the USA in 1946, in this order (let the game run a few days between them):
+#   event cwp_rem_trial.1   records our regions, wrecks four neighboring regions, and opens the entry
+#   event cwp_rem_trial.2   the next half-yearly judgment comes with the next month (use it twice: doubt, then out of reach)
+#   event cwp_rem_trial.3   every region out of reach counts as two years out: a rival government forms with the next month
+#   event cwp_rem_trial.4   relations with the rival governments become cordial (then the button Negotiate a Return)
+#   event cwp_rem_trial.5   the world recognizes a rival government
+#   event cwp_rem_trial.7   a rival is a UN member, is recognized and takes our place (seat, veto, recognition)
+#   event cwp_rem_trial.6   we give 60% of our regions away to No Man's Land: a remnant
+
+namespace = cwp_rem_trial
+
+cwp_rem_trial.1 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_rem_record = yes
+		ordered_scope_state = {
+			limit = { is_capital = no is_incorporated = yes }
+			order_by = state_population
+			position = 3
+			check_range_bounds = no
+			add_devastation = 100
+			save_scope_as = cwp_rem_trial_site
+			state_region = {
+				every_neighbouring_state = {
+					limit = { owner ?= root is_capital = no }
+					add_devastation = 100
+				}
+			}
+		}
+		cwp_rem_open = { ANY = yes }
+	}
+}
+
+cwp_rem_trial.2 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_journal_entry = je_cwp_rem }
+			set_variable = { name = cwp_rem_tick value = 6 }
+		}
+	}
+}
+
+cwp_rem_trial.3 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		every_scope_state = {
+			limit = { has_modifier = cwp_rem_no_authority }
+			set_variable = { name = cwp_rem_out value = 24 }
+		}
+		if = {
+			limit = { has_journal_entry = je_cwp_rem }
+			set_variable = { name = cwp_rem_tick value = 6 }
+		}
+	}
+}
+
+cwp_rem_trial.4 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		every_in_list = {
+			variable = cwp_rem_rivals
+			change_relations = { country = root value = 100 }
+		}
+	}
+}
+
+cwp_rem_trial.5 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_in_list = {
+			variable = cwp_rem_rivals
+			limit = { cwp_rem_is_rival_state = yes }
+			cwp_recognition_grant = yes
+		}
+	}
+}
+
+cwp_rem_trial.6 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		cwp_rem_record = yes
+		ordered_scope_state = {
+			limit = { is_capital = no is_incorporated = yes }
+			order_by = state_population
+			max = 30
+			check_range_bounds = no
+			cwp_rad_give_up = yes
+		}
+	}
+}
+
+cwp_rem_trial.7 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		random_in_list = {
+			variable = cwp_rem_rivals
+			limit = { cwp_rem_is_rival_state = yes }
+			save_scope_as = cwp_rem_trial_new
+			cwp_io_add_member = { ORG = un }
+		}
+		if = {
+			limit = { exists = scope:cwp_rem_trial_new }
+			# make it the larger of the two
+			while = {
+				count = 12
+				limit = { total_population >= scope:cwp_rem_trial_new.total_population }
+				every_scope_state = { kill_population_percent_in_state = { percent = 0.32 } }
+			}
+			scope:cwp_rem_trial_new = { cwp_recognition_grant = yes }
+		}
+	}
+}

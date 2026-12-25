@@ -1,0 +1,166 @@
+﻿# Cold War Project: Continuity of Government (docs/agents/areas/remnant.md). A country that weapons, a lost war or
+# fallout has broken: which regions it still governs, and what became of the others.
+
+je_cwp_rem = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_cwp_cold_war
+
+	activation_description = { always = yes }
+
+	# Opened only by script (cwp_rem_open), so no is_shown_when_inactive or possible
+
+	scripted_button = cwp_rem_officials_button
+	scripted_button = cwp_rem_talks_button
+	scripted_button = cwp_rem_constitution_button
+	scripted_button = cwp_rem_let_go_button
+
+	on_monthly_pulse = {
+		effect = { cwp_rem_monthly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_rem_status_doubt
+				trigger = { var:cwp_rem_doubt > 0 }
+			}
+			desc = je_cwp_rem_status
+		}
+	}
+
+	# The world has turned to the other government.
+	outcome = {
+		header = je_cwp_rem_replaced_header
+		effect_header = je_cwp_rem_replaced_effect_header
+		conclusion_desc = je_cwp_rem_replaced_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rem_replaced_tt
+				has_variable = cwp_rem_replaced
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_rem_replaced_effect_tt
+			cwp_record_ending = { JE = rem END = replaced }
+			hidden_effect = {
+				var:cwp_rem_replaced ?= { save_scope_as = cwp_rem_new }
+				cwp_rem_close = yes
+				if = {
+					limit = { exists = scope:cwp_rem_new }
+					cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_rem_new }
+				}
+			}
+		}
+	}
+
+	# The lost regions are given up.
+	outcome = {
+		header = je_cwp_rem_let_go_header
+		effect_header = je_cwp_rem_let_go_effect_header
+		conclusion_desc = je_cwp_rem_let_go_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rem_let_go_done_tt
+				has_variable = cwp_rem_let_go
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_rem_new_start years = 10 }
+			cwp_record_ending = { JE = rem END = let_go }
+			hidden_effect = { cwp_rem_close = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_rem_reunited_header
+		effect_header = je_cwp_rem_reunited_effect_header
+		conclusion_desc = je_cwp_rem_reunited_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rem_good_tt
+				has_variable = cwp_rem_good
+				var:cwp_rem_good >= 12
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_rem_reunited years = 10 }
+			cwp_record_ending = { JE = rem END = reunited }
+			hidden_effect = { cwp_rem_close = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_rem_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rem_void_tt
+				OR = {
+					is_subject = yes
+					NOT = { has_variable = cwp_rem_total }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = rem END = void }
+			hidden_effect = { cwp_rem_close = yes }
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { state_region = { has_variable = cwp_rem_lost_by } }
+			if = {
+				limit = { cwp_rad_is_empty_land = yes }
+				value = "cwp_rad_map_dead"
+			}
+			else_if = {
+				limit = { cwp_rem_is_out = yes }
+				value = "cwp_rem_map_out"
+			}
+			else_if = {
+				limit = { owner ?= { has_variable = cwp_rem_rival_of } }
+				value = "cwp_rem_map_rival"
+			}
+			else = {
+				value = "cwp_rem_map_foreign"
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_rem_fail }
+			value = "cwp_rem_map_doubt"
+		}
+		else_if = {
+			limit = { owner ?= { has_journal_entry = je_cwp_rem } }
+			value = "cwp_rem_map_held"
+		}
+		else = {
+			value = "cwp_rem_map_none"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { state_region = { has_variable = cwp_rem_lost_by } }
+			cwp_rem_say_why = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_rem_fail }
+			if = {
+				limit = { has_famine = yes }
+				custom_tooltip_no_bullet = cwp_rem_map_doubt_famine_tt
+			}
+			else = {
+				custom_tooltip_no_bullet = cwp_rem_map_doubt_tt
+			}
+		}
+	}
+
+	weight = 9000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

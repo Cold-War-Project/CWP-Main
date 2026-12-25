@@ -1,0 +1,97 @@
+﻿# Cold War Project: remnant countries, "Continuity of Government" (docs/agents/areas/remnant.md).
+
+# Country scope: may it have the entry at all?
+cwp_rem_can_open = {
+	is_subject = no
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = cwp_rem_rival_of }
+	NOT = { has_journal_entry = je_cwp_rem }
+	NOT = { cwp_tmpl_in_civil_war = yes }
+	NOT = { is_involved_in_journal_entry = je_cwp_chinese_civil_war }
+	has_variable = cwp_rem_total
+	var:cwp_rem_total >= 4
+}
+
+# Country scope, after cwp_rem_count: it governs fewer than half of the regions it had.
+cwp_rem_under_half = {
+	has_variable = cwp_rem_held
+	var:cwp_rem_held_double < var:cwp_rem_total
+}
+
+# State scope. Nobody feeds it or the war has wrecked it. Land that is being given up to fallout is another matter.
+cwp_rem_distressed = {
+	cwp_rad_habitable = yes
+	OR = {
+		has_famine = yes
+		devastation >= 0.25
+	}
+}
+
+# State scope. A decree holds it: relief always, the other two where nobody starves.
+cwp_rem_decree_holds = {
+	OR = {
+		has_decree = decree_emergency_relief
+		AND = {
+			has_famine = no
+			OR = {
+				has_decree = decree_violent_suppression
+				has_decree = decree_cwp_reconstruction
+			}
+		}
+	}
+}
+
+cwp_rem_is_out = { has_modifier = cwp_rem_no_authority }
+
+# State scope: may fall out of reach. Never the capital, never land under another army.
+cwp_rem_can_fall = {
+	is_capital = no
+	controller = owner
+	is_incorporated = yes
+	cwp_rem_is_out = no
+	cwp_rem_distressed = yes
+	cwp_rem_decree_holds = no
+}
+
+# State scope: out of reach long enough to join a rival government.
+cwp_rem_ready = {
+	cwp_rem_is_out = yes
+	is_capital = no
+	controller = owner
+	has_variable = cwp_rem_out
+	var:cwp_rem_out >= 12
+}
+
+# Country scope: a rival government of ours still exists.
+cwp_rem_has_rival = {
+	any_in_list = {
+		variable = cwp_rem_rivals
+		cwp_rem_is_rival_state = yes
+	}
+}
+# a region of the old country in which we hold nothing at all
+cwp_rem_has_lost_land = {
+	save_temporary_scope_as = cwp_rem_loser
+	any_in_list = {
+		variable = cwp_rem_home
+		NOT = {
+			any_scope_state = { owner = scope:cwp_rem_loser }
+		}
+	}
+}
+cwp_rem_is_rival_state = {
+	is_country_alive = yes
+	has_variable = cwp_rem_rival_of
+}
+
+# Country scope, after cwp_rem_count: it governs nine tenths of the regions it had.
+cwp_rem_nine_tenths = {
+	cwp_rem_held_share >= 0.9
+}
+
+# Scope: a rival government that would receive our envoys. root is the old government.
+cwp_rem_would_talk = {
+	cwp_rem_is_rival_state = yes
+	NOT = { has_war_with = root }
+	relations:root >= relations_threshold:cordial
+}
