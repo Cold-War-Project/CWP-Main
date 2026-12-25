@@ -271,7 +271,7 @@ class Scope:
 	def for_item(self, raw: Any, index: int) -> Scope:
 		"""The scope of one list item. An item is {"values": ...} or, shorter, just the values, or "@name", an object."""
 		if _is_object(raw):
-			return self.for_object(raw, {"PdxGuiWidget.GetIndexInDataModel": index})
+			return self.for_object(raw, {"PdxGuiWidget.GetIndexInDataModel": index, "Scope": raw})
 		if not isinstance(raw, dict):
 			raw = {}
 		elif not {"values", "vars", "scripted", "lists", "flags"} & raw.keys():
@@ -289,7 +289,13 @@ class Scope:
 	def with_context(self, expression: str) -> Scope:
 		"""The scope below `datacontext = "[expression]"`."""
 		found = self.evaluate(expression)
-		return self.for_object(found) if _is_object(found) else self
+		if not _is_object(found):
+			return self
+		scope = self.for_object(found)
+		first, *rest = _ExpressionReader(split_expression(expression)[0]).item().calls
+		if first[0] == scope.values.find("object kind") and any(name not in ("Self", "AccessSelf") for name, _ in rest):
+			self.report.add("a datacontext that begins with its own kind of object is empty in the game", expression)
+		return scope
 
 	def _variable(self, name: str, kind: str = "") -> Any:
 		"""A script variable. One of an object is never looked for in the object around it, unless the expression asks
