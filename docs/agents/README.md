@@ -74,6 +74,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
 | `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
 | `areas/population-policy.md` | Population policy (`cwp_fp_`): the Population Policy entry, family planning and the other policies, how they meet curve F, the generations, the simulation |
+| `areas/pop-count.md` | Late-game speed: what was timed, what helped and what did not, how many pops a save holds, `tools/perf/census.py` |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
 | `areas/ownership.md` | Who owns industry and farms: the 1946 table and its tool, and when AI governments nationalize or sell |
 | `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
