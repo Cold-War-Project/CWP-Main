@@ -336,24 +336,6 @@ def pool(t, d, x, y, r, light=0.16):
     return t.over(LAMP, cov(t, d) * light * np.exp(-np.square(np.hypot(t.x - x, t.y - y) / r)))
 
 
-@tex("market_view/trade_good_icon_bg.dds")
-def trade_good_icon_bg(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = circle(t.x, t.y, w / 2, h / 2, 76)
-    t.over("#000000", 0.6 * glow(d, 6))
-    pool(t, d, w / 2, h * 0.40, 60, 0.20)
-    return ring(t, d + 2.5, 5, 0.70, 0.28)
-
-
-@tex("icons/institution_icons/institution_icon_bg.dds")
-def institution_icon_bg(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = circle(t.x, t.y, w / 2, h / 2, 103)
-    t.over("#000000", 0.6 * glow(d, 7))
-    pool(t, d, w / 2, h * 0.36, 80, 0.14)
-    return ring(t, d + 3.5, 7, 0.72, 0.26)
-
-
 @tex("market_view/trade_good_list_bg.dds")
 def trade_good_list_bg(w, h, name):
     """The game tints it with the colour of the kind of goods: light that falls in from the left."""
@@ -498,17 +480,6 @@ def treemap_frame(w, h, name):
     t.over(STEEL, cov(t, d - 5) * (0.34 + 0.40 * smooth(0.5, 1, facing_up(d))))
     t.over("#000000", cov(t, d - 1.5))
     return t.cut(cov(t, -d))
-
-
-@tex("piechart/piechart_frame.dds")
-def pie_frame(w, h, name):
-    """Reaches over the chart by 15 % at the sides and 5 % at the top and the foot."""
-    t = Tex(w, h, ss=2)
-    r = np.hypot((t.x - w / 2) / (w / 1.30), (t.y - h / 2) / (h / 1.10)) * 400
-    t.over("#000000", 0.7 * glow(r - 207, 9))
-    t.cut(cov(t, 199 - r))
-    ring(t, r - 204, 6, 0.78, 0.30)
-    return t.over("#000000", line(t, r - 200, 2.5))
 
 
 @tex("piechart/piechart.dds", "treemapchart/treemapchart.dds")
