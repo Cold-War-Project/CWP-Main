@@ -1,6 +1,6 @@
 # Fallout, empty land and settling it again
 
-What radioactive fallout does to land, whether a reactor, a weapon, a test or nuclear waste released it. **Nothing here has been run in game.** Jack, 25 Dec 2026: "a harvest condition for nuclear fallout, and that should apply for both civilian nuclear disasters and for post-nuclear war. With the ultimate consequence is, the province or state becoming uninhabited and able to be colonized later. And colonization should be open and enabled by default. I don't want to re-enable the colonization law group." It is meant as a quiet mechanic: no entry announces it, only the map, two events and the tooltips.
+What radioactive fallout does to land, whether a reactor, a weapon, a test or nuclear waste released it. What has been seen in game is under "Seen in game". Jack, 25 Dec 2026: "a harvest condition for nuclear fallout, and that should apply for both civilian nuclear disasters and for post-nuclear war. With the ultimate consequence is, the province or state becoming uninhabited and able to be colonized later. And colonization should be open and enabled by default. I don't want to re-enable the colonization law group." It is meant as a quiet mechanic: no entry announces it, only the map, two events and the tooltips.
 
 It is one scale, and no step on it is scripted to follow another:
 
@@ -23,7 +23,7 @@ The condition replaces the old state modifier `cwp_nw_fallout` and its monthly p
 
 ## Colonizing without the colonial laws
 
-Read from the game's files, not tried: the reasons the game gives for refusing a colony (`ESTABLISH_COLONY_*` in vanilla's loc) are no colonial growth, no interest of tier Engaged, out of range, the wrong rank, a truce, a treaty, a diplomatic play there, a technology that a state trait asks for, and another country's claim while that country has an interest there. The others are bureaucracy that does not cover the upkeep, a revolution, and the price of a port on a coast. No law and no institution is on the list. Against it: vanilla's texts for the colony concept and for No Colonial Affairs say that a colonizer needs the institution, and vanilla's AI only wants colonies with the technology and a colonial law. That may only describe a country without growth. Growth comes from `state_colony_growth_creation_factor`, which vanilla's institution gives and which vanilla also hands out through plain country modifiers. So `base_values` gives it to every country. If a launch shows "We do not produce any Colonial Growth", this is the place that failed.
+It works (see "Seen in game"). From the game's files: the reasons the game gives for refusing a colony (`ESTABLISH_COLONY_*` in vanilla's loc) are no colonial growth, no interest of tier Engaged, out of range, the wrong rank, a truce, a treaty, a diplomatic play there, a technology that a state trait asks for, and another country's claim while that country has an interest there. The others are bureaucracy that does not cover the upkeep, a revolution, and the price of a port on a coast. No law and no institution is on the list. Against it: vanilla's texts for the colony concept and for No Colonial Affairs say that a colonizer needs the institution, and vanilla's AI only wants colonies with the technology and a colonial law. That may only describe a country without growth. Growth comes from `state_colony_growth_creation_factor`, which vanilla's institution gives and which vanilla also hands out through plain country modifiers. So `base_values` gives it to every country. If a launch shows "We do not produce any Colonial Growth", this is the place that failed.
 
 - Speed, estimated from `NEconomy` in the defines (0.1 growth a day for each 10 million people at factor 1, never more than that, shared by all colonies; at most 0.02 of a province a day for each): with factor 1 a country of 10 million people settles a clean state of ordinary size in about 7 years, an exclusion zone in 14, uninhabitable land in 70, up to five at a time. Traits slow it (-50%, -90%).
 - `country_tension_decay_mult` in `base_values` should keep the tension with NML low (a decay of about 1,000 points a year against up to 40 for each province taken), so no native uprising starts. NML is the only decentralized country in the mod.
@@ -34,6 +34,10 @@ Read from the game's files, not tried: the reasons the game gives for refusing a
 ## Shared files touched
 
 `zz_vanilla_static_modifiers.txt` (`base_values`), `00_code_on_actions.txt` (Fallout goes to the feed, not a toast), `00_default_strategy.txt` (stance), `cwp_nw_effects.txt`, `cwp_nw_use_*`, `cwp_nw_forces.txt`.
+
+## Seen in game
+
+25 Dec 2026, trial build 3770678c6, the USA in 1946: Establish Colony works on No Man's Land without a colonial law or institution (Tonga: port of level 1, 100K, then a growing colony, 622 days to go, no uprising). Changed after that run, not run yet: the label "Endless" for long conditions (now "Years-long"), the missing sound (`has_animation = no`), and the panel of No Man's Land (`gui/00_cwp_empty_land_panel.gui`, `gov_cwp_no_government`).
 
 ## Check in game
 
