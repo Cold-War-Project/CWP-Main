@@ -309,7 +309,13 @@ je_cwp_wp_founding = {
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = { has_global_variable = cwp_io_wp_conf_open }
-	possible = { has_global_variable = cwp_io_wp_conf_open }
+	# Proclaiming the treaty closes the vote at once; the entry stays possible long enough to complete.
+	possible = {
+		OR = {
+			has_global_variable = cwp_io_wp_conf_open
+			has_global_variable = cwp_wp_founding_closing
+		}
+	}
 	can_deactivate = yes
 
 	should_be_involved = {
@@ -327,15 +333,18 @@ je_cwp_wp_founding = {
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_io_sync_involved = { ORG = wp_conf JE = je_cwp_wp_founding }
-			change_global_variable = { name = cwp_io_wp_conf_months add = 1 }
-			cwp_io_tally_votes = { ORG = wp_conf PROP = wp_conf VETO = cwp_io_no_veto_check }
-			# The caller must proclaim the treaty within a year, or the conference lapses.
 			if = {
-				limit = { global_var:cwp_io_wp_conf_months >= 12 }
-				set_global_variable = { name = cwp_io_wp_conf_result value = flag:failed }
-				set_global_variable = { name = cwp_io_wp_conf_cooldown years = 2 }
-				cwp_wp_end_conference = yes
+				limit = { NOT = { has_global_variable = cwp_wp_founding_closing } }
+				cwp_io_sync_involved = { ORG = wp_conf JE = je_cwp_wp_founding }
+				change_global_variable = { name = cwp_io_wp_conf_months add = 1 }
+				cwp_io_tally_votes = { ORG = wp_conf PROP = wp_conf VETO = cwp_io_no_veto_check }
+				# The caller must proclaim the treaty within a year, or the conference lapses.
+				if = {
+					limit = { global_var:cwp_io_wp_conf_months >= 12 }
+					set_global_variable = { name = cwp_io_wp_conf_result value = flag:failed }
+					set_global_variable = { name = cwp_io_wp_conf_cooldown years = 2 }
+					cwp_wp_end_conference = yes
+				}
 			}
 		}
 	}

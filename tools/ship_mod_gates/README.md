@@ -6,7 +6,6 @@ and rewrites `gates.csv` (hull, slot, tier, key, loc name, tech, tech era). Run 
 
 Rule: tier 1 of every slot, tier 2 of armor and propulsion, and 37 plain utility mods are free. Every other
 tier takes the tech in the `MATRIX` table at the top of `gen.py` (tier x slot). Gun batteries use the control column,
-carrier air wings the air-wing column, submarine weapons T7 `autonomous_swarms`, and 18 utility mods are gated by
 carrier air wings the air-wing column, submarine weapons T7 `autonomous_swarms`, and 19 utility mods are gated by
 content (`UTILITY`). Per-mod exceptions go in `OVERRIDES`; two are in use. The three transports (troop ship, landing
 ship, replenishment ship) have the second tier of every slot free. The ultracarrier (lowest tier 4) and arsenal ship
