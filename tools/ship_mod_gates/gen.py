@@ -3,7 +3,7 @@
 
 Rule: tier 1 of every slot, tier 2 of armor and propulsion, and the plain utility mods stay free.
 Every other tier gets the one tech of its (tier, slot) cell in MATRIX. Gun batteries use the control
-column, carrier air wings the air-wing column, submarine weapons T7 autonomous_swarms, and 18 utility
+column, carrier air wings the air-wing column, submarine weapons T7 autonomous_swarms, and 19 utility
 mods are gated by content (UTILITY). Rerunnable: an existing unlocking_technologies line is replaced.
 
 Also writes default_modifications into the warship types (common/ship_types/cwp_*.txt), so the base design of every
@@ -33,7 +33,7 @@ UTILITY = {
     'integrated_air_defense': ['airborne_early_warning_detachment'],
     'electronic_command_and_control': ['expanded_vls_magazine_complex', 'automated_missile_handling_system', 'signals_intelligence_suite', 'advanced_signals_intelligence_suite'],
     'anti_submarine_warfare': ['towed_sonar_handling_facilities', 'variable_depth_sonar_system'],
-    'recon_drones': ['unmanned_reconnaissance_detachment'],
+    'recon_drones': ['unmanned_reconnaissance_detachment', 'unmanned_surface_aerial_systems_bay'],
     'armed_drones': ['unmanned_targeting_support_detachment', 'advanced_unmanned_targeting_support_detachment'],
     'network_centric_warfare': ['distributed_strike_coordination_facilities'],
     'autonomous_swarms': ['unmanned_underwater_vehicle_support_bay'],
